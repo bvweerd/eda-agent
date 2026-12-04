@@ -16,6 +16,8 @@ written down somewhere.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import inspect
 import re
 import subprocess
@@ -168,7 +170,7 @@ def test_obj_query_attaches_the_hint():
     """
     from eda_agent.tools import generic
 
-    source = inspect.getsource(generic)
+    source = tool_module_text("generic")
     assert "pin_location_hint(object_type, properties)" in source
     assert '_hint_pin_connection' in source
 

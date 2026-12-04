@@ -70,7 +70,11 @@ def test_the_former_definition_sites_import_the_shared_one():
     }
     missing = []
     for rel, needle in expected.items():
-        text = (_SRC / "eda_agent" / rel).read_text(encoding="utf-8")
+        if rel.startswith("tools/"):
+            from tests.support import tool_module_text
+            text = tool_module_text(rel[len("tools/"):-len(".py")])
+        else:
+            text = (_SRC / "eda_agent" / rel).read_text(encoding="utf-8")
         if needle not in text:
             missing.append(rel)
     assert not missing, (

@@ -3,6 +3,8 @@
 """A symbol's pins are checked against the datasheet's pin table."""
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 
 import pytest
@@ -178,7 +180,7 @@ def test_the_panel_can_switch_the_pin_table_check_off(monkeypatch):
 
 def test_pins_into_a_symbol_just_made_are_checked_too(monkeypatch, sheet):
     from eda_agent.tools import library
-    monkeypatch.setattr(library, "_NEW_SYMBOL", [])
+    patch_tool_name(monkeypatch, library, "_NEW_SYMBOL", [])
     tools, sent = _tool(monkeypatch)
     asyncio.run(tools["lib_create_symbol"](name="LDO"))
     bad = asyncio.run(tools["lib_add_pins"](

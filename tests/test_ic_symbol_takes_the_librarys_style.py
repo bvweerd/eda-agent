@@ -9,6 +9,8 @@ and putting that right took a write per primitive.
 """
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 
 import pytest
@@ -40,10 +42,10 @@ def tool(monkeypatch):
         return None, {}
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
-    monkeypatch.setattr(lib_mod, "_pin_table_gate", gate)
-    monkeypatch.setattr(lib_mod, "_create_symbol", passes)
-    monkeypatch.setattr(lib_mod, "_pin_check", passes)
-    monkeypatch.setattr(lib_mod, "_show_new_symbol", passes)
+    patch_tool_name(monkeypatch, lib_mod, "_pin_table_gate", gate)
+    patch_tool_name(monkeypatch, lib_mod, "_create_symbol", passes)
+    patch_tool_name(monkeypatch, lib_mod, "_pin_check", passes)
+    patch_tool_name(monkeypatch, lib_mod, "_show_new_symbol", passes)
     registry = ToolRegistry()
     lib_mod.register_library_tools(registry)
     fn = {t.name: t.fn for t in asyncio.run(registry.list_tools())}["lib_create_ic_symbol"]

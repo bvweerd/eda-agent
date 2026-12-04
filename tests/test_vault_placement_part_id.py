@@ -10,6 +10,8 @@ the sheet, and read back.
 """
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 from pathlib import Path
 
@@ -52,8 +54,8 @@ def test_part_id_reaches_the_bridge(monkeypatch):
         return None
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
-    monkeypatch.setattr(generic, "_refuse_manual_sheet_layout", nothing)
-    monkeypatch.setattr(generic, "_focus_sheet", nothing)
+    patch_tool_name(monkeypatch, generic, "_refuse_manual_sheet_layout", nothing)
+    patch_tool_name(monkeypatch, generic, "_focus_sheet", nothing)
     tools = {}
 
     class Mcp:

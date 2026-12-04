@@ -13,6 +13,8 @@ under Free Pascal, so what is tested is what Altium runs.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import json
 import os
 import re
@@ -321,7 +323,7 @@ def test_every_python_write_path_asks_the_switch():
     sim = (src / "tools" / "sim.py").read_text(encoding="utf-8")
     change = sim.split("async def _change_simcfg(", 1)[1].split("\nasync def ", 1)[0]
     assert change.index("saving_off()") < change.index("write_simcfg(")
-    project = (src / "tools" / "project.py").read_text(encoding="utf-8")
+    project = tool_module_text("project")
     outjob = project.split("async def proj_create_outjob(", 1)[1].split("@mcp.tool()", 1)[0]
     assert outjob.index("saving_off()") < outjob.index('open(staged, "wb")')
     # The project's file is the one Altium saves, never one written here.

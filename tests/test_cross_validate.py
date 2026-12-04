@@ -16,6 +16,7 @@ Architecture:
 If FPC is not installed, tests are skipped with a clear message.
 """
 
+from eda_agent.bridge import altium_bridge as _altium_bridge
 import base64
 import math
 import os
@@ -1995,14 +1996,13 @@ class TestPayloadSurvivesHostileInput:
             def resource(self, *a, **k):
                 return self.tool()
 
-        original = gen_mod.get_bridge
-        gen_mod.get_bridge = lambda: _Bridge()
+        _altium_bridge._factory = lambda: _Bridge()
         try:
             gen_mod.register_generic_tools(_Capture())
             asyncio.run(captured["sch_set_components_parameters"](
                 stamps=[{"designator": "R1;Value=999", "Value": "10k"}]))
         finally:
-            gen_mod.get_bridge = original
+            _altium_bridge._factory = None
 
         assert sent, "the tool sent nothing"
         payload = sent[-1][1]["stamps"]
@@ -2070,14 +2070,13 @@ class TestPayloadSurvivesHostileInput:
                     return fn
                 return deco
 
-        original = mod.get_bridge
-        mod.get_bridge = lambda: _Bridge()
+        _altium_bridge._factory = lambda: _Bridge()
         try:
             mod.register_sch_template_tools(_M())
             out = asyncio.run(tools["sch_draw_template"](
                 template, "S.SchDoc", plan_json=json.dumps(plan)))
         finally:
-            mod.get_bridge = original
+            _altium_bridge._factory = None
 
         assert out["stage"] == "done", out
         payload = next(params["stamps"] for _cmd, params in sent

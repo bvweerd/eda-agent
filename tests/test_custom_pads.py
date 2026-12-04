@@ -10,6 +10,8 @@ reads back whether the pad holds a custom shape.
 """
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 from pathlib import Path
 
@@ -101,7 +103,7 @@ class _Recorder:
 def tools(monkeypatch):
     rec = _Recorder()
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: rec)
-    monkeypatch.setattr(lib_mod, "_unchecked_lands", lambda *a, **k: None)
+    patch_tool_name(monkeypatch, lib_mod, "_unchecked_lands", lambda *a, **k: None)
     reg = ToolRegistry()
     lib_mod.register_library_tools(reg)
     return {t.name: t.fn for t in asyncio.run(reg.list_tools())}, rec

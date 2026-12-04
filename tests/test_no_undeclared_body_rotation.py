@@ -26,6 +26,8 @@ AutoSTEPplacer.pas uses it).
 
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import pathlib
 import re
 
@@ -60,7 +62,7 @@ def test_the_rotation_goes_on_the_model_before_it_is_bound():
     the MODEL, IPCB_Model.SetState(RotX, RotY, RotZ, Dz) as the SDK
     declares it, before Body.Model takes it; the contract says it is
     written and not read back."""
-    text = LIBRARY_PY.read_text(encoding="utf-8")
+    text = tool_module_text("library")
     start = text.index("def lib_link_3d_model")
     doc = text[start:start + 4000]
     assert "sets the body's Rotation" not in doc

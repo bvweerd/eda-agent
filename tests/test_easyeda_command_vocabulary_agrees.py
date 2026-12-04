@@ -26,13 +26,14 @@ Two directions, and they fail differently:
 
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import pathlib
 import re
 
 import pytest
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
-_PY = _ROOT / "src" / "eda_agent" / "tools" / "easyeda.py"
 _JS = _ROOT / "extensions" / "easyeda" / "main.js"
 
 #: Handlers kept on purpose with no Python caller, and why.
@@ -47,7 +48,7 @@ _INTENTIONAL_ORPHANS = {
 
 
 def _called() -> set[str]:
-    src = _PY.read_text(encoding="utf-8")
+    src = tool_module_text("easyeda")
     return set(re.findall(r'_call\(\s*"([a-z_]+\.[a-z_0-9]+)"', src))
 
 

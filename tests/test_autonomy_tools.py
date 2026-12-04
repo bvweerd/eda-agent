@@ -20,6 +20,8 @@ real fab's capabilities.
 
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import json
 import zipfile
 from pathlib import Path
@@ -499,7 +501,7 @@ async def test_extract_cse_zip_default_dest_under_workspace(
     class _Cfg:
         workspace_dir = tmp_path / "workspace"
 
-    monkeypatch.setattr(library_module, "get_config", lambda: _Cfg())
+    patch_tool_name(monkeypatch, library_module, "get_config", lambda: _Cfg())
     tool = _library_tool("lib_extract_cse_zip")
     zp = _make_cse_zip(tmp_path / "LIB_STM32F103C8T6.zip")
     out = await tool(str(zp))

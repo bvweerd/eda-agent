@@ -12,12 +12,13 @@ name shows in Altium's UI. DisplayModeNames is read and written as one
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 from pathlib import Path
 
 from tests.pascal_source import load
 
 _GENERIC = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Generic.pas"
-_DOCS = Path(__file__).resolve().parents[1] / "src" / "eda_agent" / "tools" / "generic.py"
 
 
 def _units():
@@ -59,4 +60,4 @@ def test_helpers_come_before_their_callers_and_take_parameters():
 
 
 def test_the_tool_documents_it():
-    assert '"DisplayModeNames"' in _DOCS.read_text(encoding="utf-8")
+    assert '"DisplayModeNames"' in tool_module_text("generic")

@@ -13,6 +13,8 @@ gathering, the splitting of the reply and the per-item errors.
 
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 
 import pytest
@@ -283,7 +285,7 @@ def _library_tools(monkeypatch, tmp_path):
         def ensure_workspace(self):
             pass
 
-    monkeypatch.setattr(library, "get_config", lambda: _Config())
+    patch_tool_name(monkeypatch, library, "get_config", lambda: _Config())
     captured = {}
 
     class DummyMcp:

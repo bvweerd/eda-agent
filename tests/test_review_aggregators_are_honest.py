@@ -25,6 +25,8 @@ be mistakable for a healthy design.
 
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import asyncio
 
 import pytest
@@ -209,7 +211,7 @@ def test_every_review_aggregator_reports_what_it_examined():
     from eda_agent.tools import easyeda as easyeda_mod
     from eda_agent.tools import kicad as kicad_mod
 
-    easyeda_src = inspect.getsource(easyeda_mod.register_easyeda_tools)
+    easyeda_src = tool_module_text("easyeda")
     kicad_src = inspect.getsource(kicad_mod)
 
     # review_board counts what its audits examined.

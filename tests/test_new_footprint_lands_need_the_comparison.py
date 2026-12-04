@@ -8,6 +8,8 @@ lib_add_footprint_pads, which checks nothing: three parts went unchecked.
 """
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 
 import pytest
@@ -32,8 +34,8 @@ class _Bridge:
 
 @pytest.fixture
 def tools(monkeypatch):
-    monkeypatch.setattr(library, "_NEW_FOOTPRINTS", set())
-    monkeypatch.setattr(library, "_LAST_NEW", [])
+    patch_tool_name(monkeypatch, library, "_NEW_FOOTPRINTS", set())
+    patch_tool_name(monkeypatch, library, "_LAST_NEW", [])
     monkeypatch.setattr(compare_figure, "ISSUED", {})
     bridge = _Bridge()
     return _tools(monkeypatch, bridge), bridge

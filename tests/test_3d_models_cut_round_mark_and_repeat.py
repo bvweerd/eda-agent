@@ -10,6 +10,8 @@ mark drawn as a plate stands proud of the face or wraps over its edge.
 
 from __future__ import annotations
 
+from eda_agent.bridge import altium_bridge as _altium_bridge
+
 import asyncio
 import importlib.util
 import math
@@ -148,13 +150,12 @@ def test_compact_pad_rows():
                 {"name": "A1", "x_mm": -0.4, "y_mm": 0.4, "w_mm": 0.3, "shape": "round"},
                 {"name": "A2", "x_mm": 0.4, "y_mm": 0.4, "w_mm": 0.3, "shape": "round"}]}
 
-    lib_tools.get_bridge = lambda: _Bridge()
+    _altium_bridge._factory = lambda: _Bridge()
     try:
         lib_tools.register_library_tools(_Mcp())
         out = asyncio.run(tools["lib_get_pad_geometry"]("BGA", compact=True))
     finally:
-        from eda_agent.bridge import get_bridge
-        lib_tools.get_bridge = get_bridge
+        _altium_bridge._factory = None
     assert out["columns"] == ["name", "x_mm", "y_mm"]
     assert out["pads"] == [["A1", -0.4, 0.4], ["A2", 0.4, 0.4]] and out["pad_count"] == 2
 

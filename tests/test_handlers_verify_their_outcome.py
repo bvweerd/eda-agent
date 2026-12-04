@@ -16,6 +16,8 @@ each test names what was MEASURED rather than describing an intention.
 
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import pathlib
 import re
 
@@ -265,7 +267,7 @@ def test_batch_files_are_not_written_with_translated_newlines():
     A rename therefore wrote a LibReference ending in CR, and a
     parameter got a CR in its value.
     """
-    src = (TOOLS / "library.py").read_text(encoding="utf-8")
+    src = tool_module_text("library")
     writers = re.findall(r"open\(batch_path[^)]*\)", src)
     assert writers, "no batch writers found"
     for w in writers:

@@ -157,4 +157,5 @@ def test_every_reader_of_the_stack_goes_through_the_fill():
                              f.read_text(encoding="utf-8")):
             direct.append(f.relative_to(root).as_posix())
     # The outjob reads only the layer ids, which the fill does not touch.
-    assert direct == ["tools/project.py"]
+    # tools/project may be one module or a package of them.
+    assert len(direct) == 1 and direct[0].startswith("tools/project"), direct

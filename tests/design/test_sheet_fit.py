@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from eda_agent.bridge import altium_bridge as _altium_bridge
+
 from eda_agent.design.sheet_fit import (ALTIUM_FRAMES, Box, altium_frame,
                                         fit_report, next_size)
 
@@ -67,13 +69,12 @@ def _audit(frame_reply):
         def __getattr__(self, name):
             return lambda *a, **k: (lambda fn: fn)
 
-    orig = g.get_bridge
-    g.get_bridge = lambda: _B()
+    _altium_bridge._factory = lambda: _B()
     try:
         g.register_generic_tools(_M())
         return asyncio.run(tools["sch_audit_outside_sheet"]())
     finally:
-        g.get_bridge = orig
+        _altium_bridge._factory = None
 
 
 def _frame(objects, template_boxes=(), style=1):
@@ -165,13 +166,12 @@ def _apply_audit(replies):
         def __getattr__(self, name):
             return lambda *a, **k: (lambda fn: fn)
 
-    orig = g.get_bridge
-    g.get_bridge = lambda: _B()
+    _altium_bridge._factory = lambda: _B()
     try:
         g.register_generic_tools(_M())
         return asyncio.run(tools["sch_audit_outside_sheet"](apply=True)), sent
     finally:
-        g.get_bridge = orig
+        _altium_bridge._factory = None
 
 
 def test_apply_shifts_everything_back_inside():

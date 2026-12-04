@@ -14,6 +14,8 @@ passing for a success.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import asyncio
 import re
 from pathlib import Path
@@ -459,7 +461,7 @@ def test_net_structure_reports_buses_and_reads_each_field_guarded():
     assert "ParentNet := Net.DM_BusSectionParent" in body
     assert "If ParentNet <> Nil Then" in body
     assert "'bus_section_parent'" in body
-    source = (Path(project.__file__)).read_text(encoding="utf-8")
+    source = tool_module_text("project")
     start = source.index("async def proj_get_net_items(")
     text = source[start:source.index("return await", start)]
     for key in ("bus_section", "bus_element", "bus_kind", "bus_range_from",

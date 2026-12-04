@@ -23,6 +23,8 @@ the part of the handler it is about.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import inspect
 import re
 from pathlib import Path
@@ -137,7 +139,7 @@ def test_helpers_come_before_the_handler():
 def test_the_tool_says_so():
     from eda_agent.tools import project as project_tools
 
-    src = inspect.getsource(project_tools)
+    src = tool_module_text("project")
     doc = src.split("async def proj_close(", 1)[1].split('"""', 2)[1]
     assert "FOCUSED" in doc
     assert "closed_instead" in doc

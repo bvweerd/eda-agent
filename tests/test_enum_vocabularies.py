@@ -32,6 +32,8 @@ docs/RELEASE_VERIFICATION.md covers that half.
 
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import re
 from pathlib import Path
 
@@ -222,10 +224,8 @@ def test_the_docstrings_advertise_the_whole_contract():
     value mentioned in prose still counts, since what matters is that a
     caller can find it, not where it is written.
     """
-    library = (TOOLS / "library.py").read_text(encoding="utf-8",
-                                               errors="replace")
-    generic = (TOOLS / "generic.py").read_text(encoding="utf-8",
-                                               errors="replace")
+    library = tool_module_text("library")
+    generic = tool_module_text("generic")
     missing_elec = sorted(v for v in ELECTRICAL if v not in library)
     missing_style = sorted(v for v in POWER_STYLE if v not in generic)
     assert not missing_elec, (

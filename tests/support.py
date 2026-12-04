@@ -134,3 +134,18 @@ class ToolSource:
 def tool_module_files() -> list[ToolSource]:
     """Every tool module (a package as one), for scans written over paths."""
     return [ToolSource(n, t) for n, t in tool_module_texts().items()]
+
+
+def patch_tool_name(monkeypatch, module, name: str, value: Any) -> None:
+    """Replace ``name`` in a tool module and, when the module is a split
+    package, in each of its parts that imported the same object, so the
+    tools see the replacement wherever they live."""
+    import importlib
+    import pkgutil
+
+    old = getattr(module, name, None)
+    monkeypatch.setattr(module, name, value)
+    for info in pkgutil.iter_modules(getattr(module, "__path__", []) or []):
+        part = importlib.import_module(f"{module.__name__}.{info.name}")
+        if name in vars(part) and vars(part)[name] is old:
+            monkeypatch.setattr(part, name, value)

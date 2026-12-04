@@ -23,6 +23,8 @@ comment or an error message would otherwise satisfy it.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import inspect
 import re
 from pathlib import Path
@@ -140,7 +142,7 @@ def test_the_tool_tells_a_caller_how_to_answer_a_prompt_anyway():
     property only by reading source."""
     from eda_agent.tools import project as project_tools
 
-    src = inspect.getsource(project_tools)
+    src = tool_module_text("project")
     doc = src.split("async def proj_close(", 1)[1].split('"""', 2)[1]
     assert "app_press_dialog_button" in doc
     assert "save=False" in doc

@@ -14,6 +14,8 @@ after the project was closed without a save, while every reply said saved.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import re
 from pathlib import Path
 
@@ -56,7 +58,7 @@ def test_set_document_parameter_says_the_save_is_pending():
 
 
 def test_the_tool_does_not_promise_a_disk_write():
-    text = (TOOLS / "project.py").read_text(encoding="utf-8")
+    text = tool_module_text("project")
     start = text.index("async def proj_set_document_parameter(")
     doc = text[start:text.index('"""', text.index('"""', start) + 3)]
     claim = re.search(r"(goes to disk|no `?app_save_all`? is needed|"

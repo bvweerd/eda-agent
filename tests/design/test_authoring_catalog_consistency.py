@@ -14,6 +14,8 @@ entry is documented.
 
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import ast
 import re
 from pathlib import Path
@@ -131,7 +133,7 @@ def test_every_footprint_family_documented():
     fam_src = _read("src/eda_agent/design/footprint_gen.py")
     families = set(re.findall(r'if fam == "([a-z]+)":', fam_src))
     assert families, "no families parsed -- regex drifted from the source"
-    lib = _read("src/eda_agent/tools/library.py")
+    lib = tool_module_text("library")
     discipline = _read("src/eda_agent/design/discipline.py")
     for fam in families:
         assert fam in lib, f"family {fam} missing from library.py docstring"

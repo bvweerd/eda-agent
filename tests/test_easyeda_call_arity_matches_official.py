@@ -30,6 +30,8 @@ which is what ``createPanel`` was.
 
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import pathlib
 import re
 
@@ -182,7 +184,6 @@ def test_instances_we_call_are_documented_classes():
 # clean. Same defect as the handler had, in the file nobody was reading.
 # --------------------------------------------------------------------
 
-_TOOLS_PY = _ROOT / "src" / "eda_agent" / "tools" / "easyeda.py"
 
 #: {"class_name": "X", "method": "y", "args": [...]} in either key order
 _SHIM = re.compile(
@@ -200,7 +201,7 @@ def _shim_calls():
     argument count are still literal, so arity is still checkable
     against whichever classes declare that method.
     """
-    src = _TOOLS_PY.read_text(encoding="utf-8")
+    src = tool_module_text("easyeda")
     for m in _SHIM.finditer(src):
         raw = m.group("cls")
         cls = raw.strip('"') if raw.startswith('"') else None

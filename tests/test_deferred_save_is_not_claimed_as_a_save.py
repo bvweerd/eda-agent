@@ -25,6 +25,8 @@ It is now MarkDocDirtyByPath. These tests hold the line.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import re
 from pathlib import Path
 
@@ -79,7 +81,7 @@ def test_it_still_only_marks():
 @pytest.mark.parametrize("tool", ["lib_delete_footprint", "lib_rename_footprint"])
 def test_the_library_writers_do_not_claim_to_save(tool):
     """Both used to say they saved the .PcbLib."""
-    text = (TOOLS / "library.py").read_text(encoding="utf-8")
+    text = tool_module_text("library")
     # The paren anchors the name: without it lib_delete_footprint matched
     # lib_delete_footprint_primitives, which is a different tool.
     start = text.index(f"async def {tool}(")

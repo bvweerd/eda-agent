@@ -10,6 +10,8 @@ now goes into 3D from above, posts a mouse move to the middle of the view
 """
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 
 from eda_agent.tools import generic
@@ -26,7 +28,7 @@ class _Bridge:
 
 def _tool(monkeypatch, log):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(log))
-    monkeypatch.setattr(generic, "_cursor_to_view_centre",
+    patch_tool_name(monkeypatch, generic, "_cursor_to_view_centre",
                         lambda: log.append(("cursor", {})) or True)
 
     async def no_wait(_):

@@ -50,7 +50,9 @@ _OTHER_BRIDGE_MODULES = {
 
 
 def _is_other_bridge(path: Path) -> bool:
-    return (path.parent.name, path.name) in _OTHER_BRIDGE_MODULES
+    # A split module is a package: tools/easyeda/<part>.py.
+    return ((path.parent.name, path.name) in _OTHER_BRIDGE_MODULES
+            or (path.parent.parent.name, path.parent.name + ".py") in _OTHER_BRIDGE_MODULES)
 
 
 #: Handlers with no Python sender today. Shrink this; do not grow it
