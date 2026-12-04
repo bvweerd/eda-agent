@@ -1401,6 +1401,121 @@ def _pour_params(index: Optional[int], name: str) -> dict[str, Any]:
         ask["name"] = name.strip()
     return ask
 
+async def apply_geometry_map(
+    map_path: str,
+    board_path: str,
+    tolerance_mil: float = 0.01,
+    angle_tolerance_deg: float = 1e-4,
+    dry_run: bool = False,
+    repour: bool = True,
+    region_shape: str = "rebuild",
+    kinds: str = "",
+    layer: str = "",
+    nets: str = "",
+    selected: bool = False,
+    name: str = "",
+    bounds: str = "",
+) -> dict[str, Any]:
+    """What pcb_apply_geometry_map does; callable from other tools."""
+    import codecs
+    import locale
+    from pathlib import Path
+
+    from ..atomicfile import replace_with_retry
+    from ..geometry_map import build_edits, parse_dump
+
+    try:
+        geometry_map = json.loads(Path(map_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return {"success": False, "error": f"could not read the map: {e}"}
+    if not isinstance(geometry_map, dict):
+        return {"success": False, "error": "the map must be a JSON object"}
+    from ..layout import staircase
+    new_tracks = [
+        {"x1": c["geom"][0], "y1": c["geom"][1], "x2": c["geom"][2], "y2": c["geom"][3],
+         "width": c.get("width", 10), "layer": c.get("layer", ""), "net": c.get("net", ""),
+         "stub": c.get("stub", False)}
+        for c in geometry_map.get("create") or []
+        if isinstance(c, dict) and c.get("kind") == "track"
+        and isinstance(c.get("geom"), list) and len(c["geom"]) == 4
+        and str(c.get("net") or "").strip()]
+    stairs = staircase.find(new_tracks)
+    if stairs["staircase_count"]:
+        return staircase.refusal(stairs, "The map's create list")
+    shorts = staircase.short(new_tracks)
+    if shorts["short_track_count"]:
+        return staircase.short_refusal(shorts, "The map's create list")
+
+    bridge = get_bridge()
+    workspace = Path(bridge.config.workspace_dir)
+    dump_path = workspace / "geometry_dump.tsv"
+    dump_params = {"out_path": str(dump_path), "board_path": board_path}
+    if kinds.strip():
+        dump_params["kinds"] = kinds.strip()
+    if layer.strip():
+        dump_params["layer"] = layer.strip()
+    if nets.strip():
+        dump_params["nets"] = nets.strip()
+    if selected:
+        dump_params["selected"] = "true"
+    if name.strip():
+        dump_params["name"] = name.strip()
+    if bounds.strip():
+        dump_params["bounds"] = bounds.strip()
+    dumped = await bridge.send_command_async(
+        "pcb.dump_free_primitives", dump_params,
+        timeout=_GEOMETRY_MAP_TIMEOUT)
+    if not isinstance(dumped, dict) or "tracks" not in dumped:
+        return dumped
+    # TStringList.SaveToFile writes the ANSI code page.
+    dump = parse_dump(dump_path.read_text(
+        encoding=locale.getpreferredencoding(False), errors="replace"))
+
+    lines, match = build_edits(geometry_map, dump, tolerance_mil,
+                               angle_tolerance_deg)
+    result: dict[str, Any] = {"board": dumped.get("board", ""),
+                              "dry_run": dry_run, "dumped": dumped,
+                              "match": match}
+    if dry_run or not lines:
+        return result
+    # One value Altium cannot hold means the map is wrong somewhere, and
+    # applying the rest can leave a board half changed: the deletes of
+    # an outline whose replacement was refused.
+    out_of_range = {kind: rep["out_of_range"] for kind, rep in match.items()
+                    if isinstance(rep, dict) and rep.get("out_of_range")}
+    if out_of_range:
+        result["success"] = False
+        result["error"] = (
+            "nothing applied: the map holds values outside Altium's "
+            "coordinate range (+/-214,748 mil), listed in match[kind]."
+            "samples. Fix them (draw a near-straight arc as a line) and "
+            "run again.")
+        result["out_of_range"] = out_of_range
+        return result
+
+    edits_path = workspace / "geometry_edits.tsv"
+    tmp = edits_path.with_suffix(".tmp")
+    # The mark is what makes LoadFromStream read UTF-8, for a new text.
+    tmp.write_bytes(codecs.BOM_UTF8 + ("\n".join(lines) + "\n").encode("utf-8"))
+    replace_with_retry(str(tmp), edits_path)
+    apply_params = {"in_path": str(edits_path), "board_path": board_path,
+                    "region_shape": region_shape}
+    if not repour:
+        apply_params["repour"] = "false"
+    result["apply"] = await bridge.send_command_async(
+        "pcb.apply_free_primitives", apply_params,
+        timeout=_GEOMETRY_MAP_TIMEOUT)
+    # Each refused create named by its entry in the map, not its line.
+    order = (match.get("create") or {}).get("line_entries") or []
+    applied = result["apply"]
+    if isinstance(applied, dict) and applied.get("create_refused"):
+        for item in applied["create_refused"]:
+            n = item.get("create")
+            if isinstance(n, int) and 0 <= n < len(order):
+                item["entry"] = order[n]
+    return result
+
+
 def register_pcb_tools(mcp):
     """Register PCB tools with the MCP server."""
 
@@ -6408,103 +6523,21 @@ def register_pcb_tools(mcp):
             outline's closing vertex did not read back on its first. A dry run keyed on the new
             geometry shows what landed.
         """
-        import codecs
-        import locale
-        from pathlib import Path
-
-        from ..atomicfile import replace_with_retry
-        from ..geometry_map import build_edits, parse_dump
-
-        try:
-            geometry_map = json.loads(Path(map_path).read_text(encoding="utf-8"))
-        except (OSError, ValueError) as e:
-            return {"success": False, "error": f"could not read the map: {e}"}
-        if not isinstance(geometry_map, dict):
-            return {"success": False, "error": "the map must be a JSON object"}
-        from ..layout import staircase
-        new_tracks = [
-            {"x1": c["geom"][0], "y1": c["geom"][1], "x2": c["geom"][2], "y2": c["geom"][3],
-             "width": c.get("width", 10), "layer": c.get("layer", ""), "net": c.get("net", ""),
-             "stub": c.get("stub", False)}
-            for c in geometry_map.get("create") or []
-            if isinstance(c, dict) and c.get("kind") == "track"
-            and isinstance(c.get("geom"), list) and len(c["geom"]) == 4
-            and str(c.get("net") or "").strip()]
-        stairs = staircase.find(new_tracks)
-        if stairs["staircase_count"]:
-            return staircase.refusal(stairs, "The map's create list")
-        shorts = staircase.short(new_tracks)
-        if shorts["short_track_count"]:
-            return staircase.short_refusal(shorts, "The map's create list")
-
-        bridge = get_bridge()
-        workspace = Path(bridge.config.workspace_dir)
-        dump_path = workspace / "geometry_dump.tsv"
-        dump_params = {"out_path": str(dump_path), "board_path": board_path}
-        if kinds.strip():
-            dump_params["kinds"] = kinds.strip()
-        if layer.strip():
-            dump_params["layer"] = layer.strip()
-        if nets.strip():
-            dump_params["nets"] = nets.strip()
-        if selected:
-            dump_params["selected"] = "true"
-        if name.strip():
-            dump_params["name"] = name.strip()
-        if bounds.strip():
-            dump_params["bounds"] = bounds.strip()
-        dumped = await bridge.send_command_async(
-            "pcb.dump_free_primitives", dump_params,
-            timeout=_GEOMETRY_MAP_TIMEOUT)
-        if not isinstance(dumped, dict) or "tracks" not in dumped:
-            return dumped
-        # TStringList.SaveToFile writes the ANSI code page.
-        dump = parse_dump(dump_path.read_text(
-            encoding=locale.getpreferredencoding(False), errors="replace"))
-
-        lines, match = build_edits(geometry_map, dump, tolerance_mil,
-                                   angle_tolerance_deg)
-        result: dict[str, Any] = {"board": dumped.get("board", ""),
-                                  "dry_run": dry_run, "dumped": dumped,
-                                  "match": match}
-        if dry_run or not lines:
-            return result
-        # One value Altium cannot hold means the map is wrong somewhere, and
-        # applying the rest can leave a board half changed: the deletes of
-        # an outline whose replacement was refused.
-        out_of_range = {kind: rep["out_of_range"] for kind, rep in match.items()
-                        if isinstance(rep, dict) and rep.get("out_of_range")}
-        if out_of_range:
-            result["success"] = False
-            result["error"] = (
-                "nothing applied: the map holds values outside Altium's "
-                "coordinate range (+/-214,748 mil), listed in match[kind]."
-                "samples. Fix them (draw a near-straight arc as a line) and "
-                "run again.")
-            result["out_of_range"] = out_of_range
-            return result
-
-        edits_path = workspace / "geometry_edits.tsv"
-        tmp = edits_path.with_suffix(".tmp")
-        # The mark is what makes LoadFromStream read UTF-8, for a new text.
-        tmp.write_bytes(codecs.BOM_UTF8 + ("\n".join(lines) + "\n").encode("utf-8"))
-        replace_with_retry(str(tmp), edits_path)
-        apply_params = {"in_path": str(edits_path), "board_path": board_path,
-                        "region_shape": region_shape}
-        if not repour:
-            apply_params["repour"] = "false"
-        result["apply"] = await bridge.send_command_async(
-            "pcb.apply_free_primitives", apply_params,
-            timeout=_GEOMETRY_MAP_TIMEOUT)
-        # Each refused create named by its entry in the map, not its line.
-        order = (match.get("create") or {}).get("line_entries") or []
-        applied = result["apply"]
-        if isinstance(applied, dict) and applied.get("create_refused"):
-            for item in applied["create_refused"]:
-                n = item.get("create")
-                if isinstance(n, int) and 0 <= n < len(order):
-                    item["entry"] = order[n]
-        return result
+        return await apply_geometry_map(
+            map_path=map_path,
+            board_path=board_path,
+            tolerance_mil=tolerance_mil,
+            angle_tolerance_deg=angle_tolerance_deg,
+            dry_run=dry_run,
+            repour=repour,
+            region_shape=region_shape,
+            kinds=kinds,
+            layer=layer,
+            nets=nets,
+            selected=selected,
+            name=name,
+            bounds=bounds,
+        )
 
     @mcp.tool()
     async def pcb_tidy_tracks(

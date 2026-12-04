@@ -159,6 +159,7 @@ ADDED: dict[str, frozenset[str]] = {
     "pcb_place_via": frozenset({"size"}),
     "pcb_place_via_array": frozenset({"size"}),
     "pcb_place_vias": frozenset({"size"}),
+    "pcb_drag_copper": frozenset({"via_at", "track"}),
     "pcb_place_text": frozenset({"margin"}),
     "sch_place_text_frame": frozenset({"text_margin"}),
     "pcb_set_grids": frozenset({"track", "via", "visible", "visible_big",

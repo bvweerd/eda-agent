@@ -310,3 +310,61 @@ def register_board_check_tools(mcp):
             "pcb.place_tracks", {"tracks": tracks, "board_path": expect_file})
         out["applied"] = True
         return out
+
+    @mcp.tool()
+    async def pcb_drag_copper(
+        expect_file: str,
+        dx: float,
+        dy: float,
+        via_at: Optional[list[float]] = None,
+        track: Optional[list[float]] = None,
+        layer: str = "",
+        clearance_mils: Optional[float] = None,
+        apply: bool = False,
+    ) -> dict[str, Any]:
+        """Move a via or a track segment by (dx, dy) mils and keep it
+        connected: track ends that meet it follow (they stretch), and a via
+        at an end of a moved track moves with it, its tracks on the other
+        layers following too.
+
+        Free copper only (not a footprint's). Arcs do not stretch: one
+        ending on a moved point is listed in ``arcs_not_followed``. Without
+        ``apply`` it returns the plan and the clearance problems the new
+        position would have; with it the moves go through
+        ``pcb_apply_geometry_map`` in one transaction (pours are not
+        repoured: run ``pcb_repour_polygons``).
+
+        Args:
+            expect_file: The focused board's .PcbDoc path, read live and
+                changed.
+            dx, dy: The move, in mils.
+            via_at: [x, y] of the via to move (any point on it), or
+            track: [x1, y1, x2, y2] of the track to move (either order).
+            layer: The track's layer, when two tracks share those ends.
+            clearance_mils: The gap checked against other nets. Default:
+                the board's All-to-All clearance rule.
+            apply: Make the move.
+
+        Returns:
+            ``moved``, ``map`` (the geometry map), ``tracks_moved``,
+            ``vias_moved``, ``arcs_not_followed``, ``clearance_problems``,
+            and with ``apply`` the geometry map's ``result``.
+        """
+        from ..layout.drag import plan_drag
+
+        board, source = await _board("", expect_file)
+        if board is None:
+            return source
+        plan = await asyncio.to_thread(plan_drag, board, float(dx), float(dy), via_at, track,
+                                       layer, clearance_mils)
+        if not plan.get("ok") or not apply:
+            return {**plan, "applied": False}
+        from ..config import get_config
+        from .pcb import apply_geometry_map
+
+        path = get_config().workspace_dir / "drag_copper_map.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(plan["map"]), encoding="utf-8")
+        result = await apply_geometry_map(str(path), expect_file, kinds="track,via",
+                                          repour=False)
+        return {**plan, "applied": True, "result": result}
