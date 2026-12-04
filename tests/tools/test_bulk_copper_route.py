@@ -164,11 +164,11 @@ def test_both_neither_or_an_unreadable_file_is_refused(monkeypatch, tmp_path,
     "place many tracks", "delete many vias", "create thousands of regions",
     "replace hundreds of pours"])
 def test_a_question_about_many_objects_names_the_map_first(task):
-    first = guidance_for(task, "board", "altium")["recipes"][0]
+    first = guidance_for(task, "board")["recipes"][0]
     assert first["use"] == ["pcb_apply_geometry_map"]
 
 
 @pytest.mark.parametrize("task", ["place a track", "delete a via"])
 def test_a_question_about_one_object_does_not(task):
-    recipes = guidance_for(task, "board", "altium")["recipes"]
+    recipes = guidance_for(task, "board")["recipes"]
     assert all(r["use"] != ["pcb_apply_geometry_map"] for r in recipes)

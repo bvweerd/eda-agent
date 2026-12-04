@@ -74,7 +74,6 @@ def bridge(monkeypatch, tmp_path):
     monkeypatch.setattr(get_config(), "workspace_dir", tmp_path, raising=False)
     fake = _Bridge(tmp_path)
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
-    monkeypatch.setattr(srv, "ACTIVE_BACKEND", "altium")
     return fake
 
 
@@ -104,12 +103,6 @@ def test_tool_invoke_takes_it_from_the_tool_s_arguments_too():
         srv._take_target("tool_invoke", {
             "target_document": DOC,
             "name": "pcb_count_vias", "arguments": {"target_document": "C:\\b.PcbDoc"}})
-
-
-def test_another_backend_refuses_it(monkeypatch):
-    monkeypatch.setattr(srv, "ACTIVE_BACKEND", "kicad")
-    with pytest.raises(ValueError, match="names an Altium document"):
-        srv._take_target("pcb_count_vias", {"target_document": DOC})
 
 
 def test_the_target_is_ensured_before_the_tool_s_first_command(bridge):
@@ -158,4 +151,4 @@ def test_a_call_without_a_target_is_untouched(bridge):
 def test_the_briefings_say_so():
     from eda_agent.briefings import briefing
     for kind in ("board", "schematic", "project"):
-        assert "target_document" in briefing(kind, "altium")
+        assert "target_document" in briefing(kind)

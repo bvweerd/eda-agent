@@ -143,16 +143,13 @@ def test_the_cli_reads_inputs_against_the_signature(capsys):
     assert cli.cmd_calc("nonsense", []) == 2
 
 
-def test_every_calculator_is_on_every_backend():
-    """Left in register_calc_tools they would be missing on Altium."""
+def test_every_calculator_is_registered():
 
-    from eda_agent.server import register_backend
+    from eda_agent.tools import register_tools
     from eda_agent.tools.registry import ToolRegistry
 
     names = {"pcb_calc_" + k.replace("-", "_") for k in c.CALCULATORS}
-    for backend in ("altium", "kicad", "easyeda"):
-        registry = ToolRegistry()
-        register_backend(registry, backend, "full")
-        have = set(registry.hidden)
-        assert not names - have, (backend, names - have)
-        assert "pcb_calc" in registry
+    registry = ToolRegistry()
+    register_tools(registry, "full")
+    assert not names - set(registry.hidden), names - set(registry.hidden)
+    assert "pcb_calc" in registry

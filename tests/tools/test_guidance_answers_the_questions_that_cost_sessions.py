@@ -29,11 +29,11 @@ def _docs() -> dict[str, str]:
     """Docstrings off the live registry, exactly as the tool reads them."""
     import asyncio
 
-    from eda_agent.server import register_backend
+    from eda_agent.tools import register_tools
     from eda_agent.tools.registry import ToolRegistry
 
     reg = ToolRegistry()
-    register_backend(reg, "both", "full")
+    register_tools(reg, "full")
     # Members of a family tool are searched too, as tool_guide does.
     specs = list(asyncio.run(reg.list_tools())) + list(reg.hidden.values())
     return {t.name: (t.description or "") for t in specs}

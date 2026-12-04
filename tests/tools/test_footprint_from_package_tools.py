@@ -13,12 +13,11 @@ parsed back by two independent readers.
 from __future__ import annotations
 
 import asyncio
-import os
 
 import pytest
 
 from tests.design import _landpattern_cases as cases
-from tests.support import REPO, FakeMcp, patch_tool_name
+from tests.support import REPO, FakeMcp
 from tests.tools.test_cross_validate import get_batch_field, next_batch_op
 
 _Mcp = FakeMcp
@@ -359,177 +358,7 @@ def test_every_optional_pad_field_python_sends_is_read_by_the_handler():
 # --- EasyEDA -------------------------------------------------------------------
 
 
-@pytest.fixture
-def easyeda(monkeypatch):
-    import eda_agent.tools.easyeda as ez
-
-    calls: list[tuple[str, dict]] = []
-    sent_pads: list[dict] = []
-
-    def fake_call(command, params=None, timeout=None):
-        params = dict(params or {})
-        calls.append((command, params))
-        if command == "lib.create_footprint":
-            return {"ok": True, "uuid": "fp-1"}
-        if command == "pcb.add_pads":
-            sent_pads.extend(params["pads"])
-            return {"ok": True, "placed": len(params["pads"]),
-                    "of": len(params["pads"]), "stopped": False}
-        if command == "pcb.pads":
-            # The measured shape: padNumber, a [shape, w, h(, r)] tuple,
-            # a [type, d] hole tuple, rotation.
-            names = {"RECTANGLE": "RECT", "ELLIPSE": "ELLIPSE",
-                     "OBLONG": "OVAL"}
-            out = []
-            for p in sent_pads:
-                shape = [names[p["shape"]], p["width"], p["height"]]
-                if p["shape"] == "RECTANGLE":
-                    shape.append(p["corner_radius"])
-                out.append({"padNumber": p["pad_number"], "x": p["x"],
-                            "y": p["y"], "rotation": p["rotation"],
-                            "pad": shape,
-                            "hole": (["ROUND", p["hole_diameter"]]
-                                     if p["hole_diameter"] else None)})
-            return {"ok": True, "pads": out}
-        return {"ok": True, "created": {"id": len(calls)}}
-
-    patch_tool_name(monkeypatch, ez, "_call", fake_call)
-    mcp = _Mcp()
-    ez.register_easyeda_tools(mcp)
-    return mcp.tools["easyeda_create_footprint_from_package"], calls
-
-
-def test_easyeda_qfn16_is_drawn_and_read_back(easyeda):
-    tool, calls = easyeda
-    out = asyncio.run(tool(library_uuid="lib-1",
-                           package=cases.qfn16().to_dict()))
-    assert out["ok"], out
-    commands = [c for c, _ in calls]
-    assert commands[:3] == ["lib.create_footprint", "lib.open_footprint",
-                            "pcb.add_pads"]
-    assert commands[-1] == "pcb.pads"
-    fills = [p for c, p in calls if c == "pcb.add_fill"]
-    assert sum(1 for f in fills if f["layer"] == "TOP_PASTE_MASK") == 4
-    texts = [p for c, p in calls if c == "pcb.add_text"]
-    assert texts[-1]["layer"] == "TOP_ASSEMBLY" and texts[-1]["align"] == "CENTER"
-    lines = {p["layer"] for c, p in calls if c == "pcb.add_polyline"}
-    assert lines == {"TOP_SILKSCREEN", "TOP_ASSEMBLY", "DOCUMENT"}
-    assert out["readback"]["ok"] and out["pad_count"] == 17
-    assert any("paste" in n for n in out["notes"])
-
-
-def test_easyeda_refuses_a_non_plated_hole_before_creating(easyeda):
-    tool, calls = easyeda
-    out = asyncio.run(tool(library_uuid="lib-1", package={
-        "family": "custom", "name": "NPTH", "body_x": 4, "body_y": 4,
-        "custom_pads": [{"number": "MH", "x": 0, "y": 0, "width": 1.0,
-                         "height": 1.0, "shape": "circle", "hole": 1.0,
-                         "plated": False}]}))
-    assert not out["ok"] and "non-plated" in out["reason"]
-    assert calls == []
-
-
-def test_easyeda_needs_a_library_and_a_good_package(easyeda):
-    tool, calls = easyeda
-    assert not asyncio.run(tool(package=cases.qfn16().to_dict()))["ok"]
-    out = asyncio.run(tool(library_uuid="lib-1", package={"family": "qfn"}))
-    assert not out["ok"] and "needs" in out["reason"]
-    assert calls == []
-
-
 # --- KiCad ---------------------------------------------------------------------
-
-
-@pytest.fixture
-def kicad():
-    from eda_agent.tools import kicad as k
-
-    mcp = _Mcp()
-    k.register_kicad_tools(mcp)
-    return mcp.tools["kicad_create_footprint_from_package"]
-
-
-def test_kicad_qfn16_file_parses_back_with_both_readers(kicad, tmp_path):
-    from eda_agent.core.kicad_footprint import footprint_pads_mm
-    from eda_agent.design.landpattern.emit import model_from_package
-    from eda_agent.libimport.kicad.reader import read_kicad_footprint
-    from eda_agent.libimport.kicad.sexpr import loads
-
-    lib = str(tmp_path / "test.pretty")
-    out = asyncio.run(kicad(library_path=lib, package=cases.qfn16().to_dict()))
-    assert out["ok"], out["readback"]
-    assert out["pad_count"] == 17 and out["paste_windows"] == 4
-    text = open(out["path"], encoding="utf-8").read()
-    root = loads(text)
-    assert root[0] == "footprint" and root[1] == "VQFN-16 (RGT)"
-    layers = {c[1] for node in root[1:] if isinstance(node, list)
-              for c in node if isinstance(c, list) and c and c[0] == "layer"}
-    assert {"F.SilkS", "F.Fab", "F.CrtYd"} <= layers
-    assert '"${REFERENCE}"' in text and "(attr smd)" in text
-    model = model_from_package(cases.qfn16().to_dict())
-    pads = [p for p in footprint_pads_mm(text) if p["number"]]
-    for pad, got in zip(model.pads, pads):
-        assert (got["x"], got["y"]) == pytest.approx((pad.x, pad.y))
-        assert got["roundrect_rratio"] == pytest.approx(pad.corner_ratio)
-    ep = next(p for p in pads if p["number"] == "17")
-    assert ep["layers"] == ["F.Cu", "F.Mask"], "the EP keeps its own paste out"
-    # An independent reader, the KiCad importer, turns the file back into
-    # Y-up mils: its pad centres must land on the model's, which also
-    # proves the Y flip went the right way.
-    from eda_agent.libimport.easyeda.shapes import EePad
-    from eda_agent.units import MILS_PER_MM
-
-    fp = read_kicad_footprint(text)
-    imported = [s for s in fp.footprint.shapes
-                if isinstance(s, EePad) and s.number]
-    assert len(imported) == 17
-    for pad, got in zip(model.pads, imported):
-        assert got.number == pad.number
-        assert (got.cx, got.cy) == pytest.approx(
-            (pad.x * MILS_PER_MM, pad.y * MILS_PER_MM), abs=1e-6)
-        assert got.width == pytest.approx(pad.width * MILS_PER_MM, abs=1e-6)
-
-
-def test_kicad_through_hole_slot_and_npth(kicad, tmp_path):
-    from eda_agent.core.kicad_footprint import footprint_pads_mm
-
-    lib = str(tmp_path / "th.pretty")
-    out = asyncio.run(kicad(library_path=lib, package={
-        "family": "custom", "name": "SLOT_TEST", "body_x": 6, "body_y": 4,
-        "custom_pads": [
-            {"number": "1", "x": -1.5, "y": 0.5, "width": 2.4, "height": 1.4,
-             "shape": "oval", "hole": 0.8, "hole_length": 1.6},
-            {"number": "MH", "x": 1.5, "y": 0, "width": 1.0, "height": 1.0,
-             "shape": "circle", "hole": 1.0, "plated": False}]}))
-    assert out["ok"], out["readback"]
-    text = open(out["path"], encoding="utf-8").read()
-    slot, mh = footprint_pads_mm(text)
-    assert slot["type"] == "thru_hole" and slot["shape"] == "oval"
-    assert (slot["slot"], slot["drill"]) == (1.6, 0.8)
-    assert slot["y"] == 0.5 and "(at -1.5 -0.5)" in text, "Y flips"
-    assert mh["type"] == "np_thru_hole" and mh["drill"] == 1.0
-    assert "(attr through_hole)" in text
-
-
-def test_kicad_refuses_to_overwrite_unless_asked(kicad, tmp_path):
-    lib = str(tmp_path / "o.pretty")
-    first = asyncio.run(kicad(library_path=lib, package=cases.soic8().to_dict()))
-    assert first["ok"]
-    again = asyncio.run(kicad(library_path=lib, package=cases.soic8().to_dict()))
-    assert not again["ok"] and "already exists" in again["reason"]
-    forced = asyncio.run(kicad(library_path=lib, package=cases.soic8().to_dict(),
-                               overwrite=True))
-    assert forced["ok"] and os.path.exists(forced["path"])
-
-
-def test_kicad_refuses_a_bad_package_and_a_path_name(kicad, tmp_path):
-    lib = str(tmp_path / "x.pretty")
-    out = asyncio.run(kicad(library_path=lib, package={"family": "soic"}))
-    assert not out["ok"]
-    out = asyncio.run(kicad(library_path=lib, package=cases.soic8().to_dict(),
-                            name="..\\escape"))
-    assert not out["ok"] and "file name" in out["reason"]
-    assert not os.path.exists(lib)
 
 
 def test_the_3d_body_is_a_step_model_from_the_drawing_first(altium, monkeypatch):

@@ -537,7 +537,7 @@ def test_the_guide_points_a_footprint_mask_question_at_the_library_tool():
     from eda_agent.tools.guidance import guidance_for
     for question in ("set the paste mask expansion of the fills in a footprint",
                      "solder mask of a region in a pcblib footprint"):
-        out = guidance_for(question, "", "altium")
+        out = guidance_for(question)
         first = out["recipes"][0]
         assert "lib_set_footprint_mask" in first["use"], (question, first["task"])
         assert "obj_modify" in [a["tool"] for a in first.get("avoid", [])]

@@ -14,15 +14,10 @@ import pytest
 def mcp():
     from mcp.server.fastmcp import FastMCP
 
-    from eda_agent.tools import register_backend
+    from eda_agent.tools import register_tools
 
-    # register_backend, not register_all_tools: the latter is the
-    # ALTIUM-specific suite, and the backend-agnostic registrars
-    # (register_eda_tools, register_meta_tools) are layered on top of it
-    # by register_backend. Calling the inner one built a surface that no
-    # real server ever serves -- one without tool_catalog itself.
     m = FastMCP("test")
-    register_backend(m, "altium")
+    register_tools(m)
     return m
 
 

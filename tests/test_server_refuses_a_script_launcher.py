@@ -96,5 +96,4 @@ def test_serve_returns_before_anything_starts(monkeypatch, capsys):
 
 
 def test_the_instructions_say_so():
-    for backend in ("altium", "kicad", "easyeda"):
-        assert "NO SERVER OF YOUR OWN" in server.build_server_instructions(backend=backend)
+    assert "NO SERVER OF YOUR OWN" in server.build_server_instructions()

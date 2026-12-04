@@ -5,8 +5,7 @@
 ``footprint_check_package``, ``footprint_render_package`` and
 ``datasheet_fetch`` need no editor. ``lib_audit_footprint_vs_package`` is
 driven through a fake bridge answering the three reads it sends from a
-footprint the package tool would write; ``easyeda_audit_footprint_vs_package``
-through a fake ``_call``. The new Pascal read is held to its contract by
+footprint the package tool would write. The new Pascal read is held to its contract by
 reading its source, since it cannot run here.
 """
 
@@ -23,7 +22,7 @@ from eda_agent.design.landpattern import build_footprint
 from tests.design import _landpattern_cases as cases
 from tests.design.test_landpattern_audit import MECH, readback
 from tests.pascal_source import routine as _routine
-from tests.support import REPO, FakeMcp, patch_tool_name
+from tests.support import REPO, FakeMcp
 
 _Mcp = FakeMcp
 
@@ -284,53 +283,6 @@ def test_audit_says_when_the_package_itself_is_wrong(audit):
     assert any("cannot be right" in n for n in out["notes"])
 
 
-# --- easyeda_audit_footprint_vs_package ---------------------------------------------
-
-
-def test_easyeda_audit_reads_pads_and_lists_what_it_cannot(monkeypatch):
-    import eda_agent.tools.easyeda as ez
-    from eda_agent.units import MILS_PER_MM
-
-    model = build_footprint(cases.qfn16())
-    raw = []
-    for p in model.pads:
-        raw.append({"padNumber": p.number, "x": p.x * MILS_PER_MM,
-                    "y": p.y * MILS_PER_MM, "rotation": 0,
-                    "pad": ["RECT", p.width * MILS_PER_MM,
-                            p.height * MILS_PER_MM, 1.0],
-                    "hole": None,
-                    "solderMaskAndPasteMaskExpansion": (
-                        {"topPasteMask": -max(p.width, p.height) * MILS_PER_MM}
-                        if p.paste_apertures else None)})
-    calls = []
-
-    def fake_call(command, params=None, timeout=None):
-        calls.append(command)
-        assert command == "pcb.pads"
-        return {"ok": True, "pads": raw}
-
-    patch_tool_name(monkeypatch, ez, "_call", fake_call)
-    mcp = _Mcp()
-    ez.register_easyeda_tools(mcp)
-    out = run(mcp.tools["easyeda_audit_footprint_vs_package"](
-        package=cases.qfn16().to_dict()))
-    assert out["ok"], out["findings"]
-    assert calls == ["pcb.pads"] and out["pad_count_read"] == 17
-    skipped = {s["check"] for s in out["not_examined"]}
-    assert {"courtyard", "silk", "assembly", "height"} <= skipped
-    assert any("Y direction" in n for n in out["notes"])
-
-
-def test_easyeda_audit_needs_an_open_footprint(monkeypatch):
-    import eda_agent.tools.easyeda as ez
-
-    patch_tool_name(monkeypatch, ez, "_call", lambda c, p=None, timeout=None: {
-        "ok": True, "pads": []})
-    mcp = _Mcp()
-    ez.register_easyeda_tools(mcp)
-    out = run(mcp.tools["easyeda_audit_footprint_vs_package"](
-        package=cases.qfn16().to_dict()))
-    assert not out["ok"] and "easyeda_open_footprint" in out["reason"]
 
 
 # --- the Pascal read ---------------------------------------------------------------

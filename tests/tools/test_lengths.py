@@ -50,7 +50,7 @@ def _server():
         return {"width": width}
 
     @mcp.tool()
-    async def kicad_put_via(x: float, diameter_mm: float = 0.6) -> dict:
+    async def footprint_put_via(x: float, diameter_mm: float = 0.6) -> dict:
         seen["via"] = {"x": x, "diameter_mm": diameter_mm}
         return {"x": x, "diameter_mm": diameter_mm}
 
@@ -143,7 +143,7 @@ def test_one_call_can_use_the_other_unit(workspace):
 
 def test_a_millimetre_tool_converts_from_its_own_unit(workspace):
     server, seen = _server()
-    out = _call(server, "kicad_put_via", {"x": 100, "diameter_mils": 40})
+    out = _call(server, "footprint_put_via", {"x": 100, "diameter_mils": 40})
     assert seen["via"]["x"] == pytest.approx(2.54)
     assert seen["via"]["diameter_mm"] == pytest.approx(1.016)
     assert out["x"] == pytest.approx(100) and out["diameter_mils"] == pytest.approx(40)
@@ -212,7 +212,7 @@ NOT_LENGTH_NAMES = re.compile(
 
 
 def _surface():
-    from eda_agent.tools import register_backend
+    from eda_agent.tools import register_tools
 
     class Capture:
         def __init__(self):
@@ -231,13 +231,11 @@ def _surface():
         def prompt(self, *a, **k):
             return lambda f: f
 
-    tools = {}
-    for backend in ("altium", "easyeda", "kicad"):
-        cap = Capture()
-        register_backend(cap, backend)
-        tools.update(cap.t)
-        for name, spec in (cap.hidden or {}).items():
-            tools.setdefault(name, spec.fn)
+    cap = Capture()
+    register_tools(cap)
+    tools = dict(cap.t)
+    for name, spec in (cap.hidden or {}).items():
+        tools.setdefault(name, spec.fn)
     return tools
 
 

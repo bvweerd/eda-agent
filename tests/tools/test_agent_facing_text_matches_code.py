@@ -56,11 +56,11 @@ def _plan_field_names() -> set[str]:
 
 
 def _registered_tools() -> set[str]:
-    from eda_agent.server import register_backend
+    from eda_agent.tools import register_tools
     from eda_agent.tools.registry import ToolRegistry
 
     registry = ToolRegistry()
-    register_backend(registry, "both", "full")
+    register_tools(registry, "full")
     return {t.name for t in asyncio.run(registry.list_tools())}
 
 

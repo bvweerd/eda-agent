@@ -47,11 +47,11 @@ TOP_N = 5
 
 
 def _docs() -> dict[str, str]:
-    from eda_agent.server import register_backend
+    from eda_agent.tools import register_tools
     from eda_agent.tools.registry import ToolRegistry
 
     reg = ToolRegistry()
-    register_backend(reg, "both", "full")
+    register_tools(reg, "full")
     return {t.name: (t.description or "")
             for t in asyncio.run(reg.list_tools())}
 
@@ -65,7 +65,7 @@ def docs() -> dict[str, str]:
 
 def answer(question: str, docs: dict[str, str]) -> list[str]:
     """The tools in the order an agent reading ``tool_guide`` meets them."""
-    out = guidance_for(question, "", "altium", docs)
+    out = guidance_for(question, "", docs)
     seen: list[str] = []
     for block in ("recipes", "derived"):
         for r in out.get(block, []):
@@ -304,7 +304,7 @@ def _the_trap_a_session_fell_into_is_named_case(question, trap, docs):
     the Properties panel, and a rename would have recreated the Not Found
     state it was fixing. Only a curated recipe says that.
     """
-    out = guidance_for(question, "", "altium", docs)
+    out = guidance_for(question, "", docs)
     assert out["recipes"], f"tool_guide({question!r}) returned no curated recipe"
     avoided = [a["tool"] for a in out["recipes"][0].get("avoid", [])]
     assert trap in avoided, (

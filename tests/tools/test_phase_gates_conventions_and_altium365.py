@@ -30,9 +30,9 @@ from tests.platform_marks import windows_only
 
 @pytest.fixture(scope="module")
 def tools():
-    from eda_agent.tools import register_backend
+    from eda_agent.tools import register_tools
     registry = ToolRegistry()
-    register_backend(registry, "altium")
+    register_tools(registry)
     return registry
 
 

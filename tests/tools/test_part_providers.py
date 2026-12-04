@@ -793,11 +793,11 @@ def test_every_declared_converter_is_a_registered_tool():
     advertising a path that no longer exists.
     """
     from eda_agent.libimport.providers.base import ALTIUM_CONVERTIBLE_FORMATS
-    from eda_agent.tools import register_backend
+    from eda_agent.tools import register_tools
     from eda_agent.tools.registry import ToolRegistry
 
     registry = ToolRegistry()
-    register_backend(registry, "altium", "full")
+    register_tools(registry, "full")
     for fmt, tool in ALTIUM_CONVERTIBLE_FORMATS.items():
         assert tool in registry, (
             f"format {fmt} claims converter {tool}, which is not a "
@@ -851,11 +851,11 @@ def test_import_with_only_ever_names_registered_tools():
     ``import_with`` is what an agent acts on directly, so a stale entry
     would produce a call to a tool that does not exist.
     """
-    from eda_agent.tools import register_backend
+    from eda_agent.tools import register_tools
     from eda_agent.tools.registry import ToolRegistry
 
     registry = ToolRegistry()
-    register_backend(registry, "altium", "full")
+    register_tools(registry, "full")
 
     for provider in available_providers():
         out = _describe_for(provider)

@@ -477,7 +477,7 @@ def test_the_guide_points_a_fill_or_region_mask_question_at_obj_modify():
     from eda_agent.tools.guidance import guidance_for
     for question in ("set the solder mask expansion of a fill",
                      "paste mask expansion on a region"):
-        out = guidance_for(question, "", "altium")
+        out = guidance_for(question)
         tasks = [r.get("task", "") for r in out.get("recipes", [])]
         assert tasks and "fill or region" in tasks[0], (question, tasks)
         assert "obj_modify" in out["recipes"][0]["use"]

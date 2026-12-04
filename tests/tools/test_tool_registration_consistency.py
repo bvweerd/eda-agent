@@ -7,8 +7,7 @@ in sync as tool modules are added:
 
   1. ``from .X import register_X_tools`` (top-of-file imports)
   2. ``register_X_tools(mcp)`` calls inside a registration entrypoint
-     (``register_all_tools`` for the Altium suite, or ``register_backend``
-     for the KiCad / neutral EDA-agnostic tools)
+     (``register_all_tools`` or ``register_tools``)
   3. ``__all__`` re-export list
 
 If any of these drift, the failure mode varies:
@@ -60,17 +59,11 @@ def _imported_registrars() -> set[str]:
     return names
 
 
-# The registration entrypoints. ``register_all_tools`` bundles the Altium
-# suite; ``register_backend`` orchestrates per-backend registration (Altium,
-# KiCad, the neutral EDA-agnostic tools). A registrar wired through either
-# counts as registered.
-# Registration entrypoints in __init__.py. register_backend dispatches on
-# the toolset and delegates the actual per-backend calls to _register_full,
-# so that helper is an entrypoint too: leaving it out would make this guard
-# report every backend-specific registrar as "imported but never called".
+# The registration entrypoints in __init__.py. A registrar wired through
+# any of them counts as registered.
 _AGGREGATORS = {
     "register_all_tools",
-    "register_backend",
+    "register_tools",
     "_register_full",
     "_register_surface",
     "_register_minimal",
@@ -130,7 +123,7 @@ def _on_disk_registrars() -> set[str]:
 
 def test_imported_set_matches_called_set():
     """Every imported registrar is called inside a registration entrypoint
-    (register_all_tools or register_backend), and vice versa. Catches "added
+    (register_all_tools or register_tools), and vice versa. Catches "added
     the import but forgot the call" and "added the call but the symbol doesn't
     actually exist"."""
     imported = _imported_registrars()
@@ -150,12 +143,12 @@ def test_imported_set_matches_called_set():
 def test_all_export_matches_imported_set():
     """__all__ lists every imported registrar (and only those).
 
-    ``register_all_tools`` itself is defined locally in __init__.py and
-    is naturally in __all__; exclude it from comparison since the test
-    is about external-importable registrars.
+    ``register_all_tools`` and ``register_tools`` are defined locally in
+    __init__.py and are naturally in __all__; they are excluded since the
+    test is about external-importable registrars.
     """
     imported = _imported_registrars()
-    exported = _all_listed_registrars() - {"register_all_tools"}
+    exported = _all_listed_registrars() - {"register_all_tools", "register_tools"}
     not_in_all = imported - exported
     not_imported = exported - imported
     assert not not_in_all, (

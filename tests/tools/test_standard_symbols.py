@@ -24,7 +24,7 @@ from eda_agent.design.symbol_gen import (
     looks_like_amplifier,
 )
 from tests.pascal_source import load
-from tests.support import REPO, patch_tool_name
+from tests.support import REPO
 
 
 @pytest.fixture(autouse=True)
@@ -277,46 +277,3 @@ def test_audit_reports_what_the_body_is_drawn_with():
                / "Library.pas")
     body = lib["Lib_AuditStyles"]
     assert '"body":{"rectangles":' in body and '"description":"' in body
-
-
-def _easyeda(monkeypatch):
-    import eda_agent.tools.easyeda as ez
-
-    sent = []
-
-    def fake_call(command, params=None, **kw):
-        sent.append((command, params or {}))
-        if command.endswith("create_symbol") or "create" in command:
-            return {"ok": True, "uuid": "u1"}
-        return {"ok": True}
-
-    patch_tool_name(monkeypatch, ez, "_call", fake_call)
-    tools = {}
-
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
-
-        def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
-
-    ez.register_easyeda_tools(_Mcp())
-    return tools, sent
-
-
-def test_easyeda_twin_draws_the_triangle_and_the_inductor_arcs(monkeypatch):
-    """A fix usually has a twin: the EasyEDA tools share symbol_gen."""
-    tools, sent = _easyeda(monkeypatch)
-    out = asyncio.run(tools["easyeda_create_ic_symbol"](
-        library_uuid="L", name="INA", left_pins=INA[2:4],
-        right_pins=[INA[0], INA[1], INA[4]]))
-    assert out.get("body") == "amplifier", out
-    assert any("polygon" in c for c, _ in sent)
-    sent.clear()
-    out = asyncio.run(tools["easyeda_create_passive_symbol"](
-        library_uuid="L", name="L1", kind="inductor"))
-    assert out.get("ok"), out
-    assert sum("arc" in c for c, _ in sent) == 4

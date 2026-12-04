@@ -33,45 +33,9 @@ def tool_names():
     return [t.name for t in asyncio.run(m.list_tools())]
 
 
-def _names_for(backend: str) -> list[str]:
-    from eda_agent.tools import register_backend
-    from eda_agent.tools.registry import ToolRegistry
-
-    registry = ToolRegistry()
-    register_backend(registry, backend, "full")
-    return list(registry.names)
-
-
-@pytest.fixture(scope="module")
-def names_by_backend():
-    return {backend: _names_for(backend)
-            for backend in ("altium", "kicad", "easyeda")}
-
-
 def test_reference_lists_every_tool(reference, tool_names):
     for name in tool_names:
         assert f"`{name}`" in reference, f"{name} missing from the reference"
-
-
-def test_reference_lists_every_tool_on_every_backend(
-        reference, names_by_backend):
-    """The check above reads the ALTIUM surface only.
-
-    Which made "lists every tool" true of a third of them. The hole is
-    reachable rather than theoretical: if the generator stopped
-    including a backend, the staleness check below would fail and tell
-    the reader to regenerate, regenerating would make the committed file
-    match again, and every test would pass with a whole backend missing
-    from the documentation.
-    """
-    for backend, names in sorted(names_by_backend.items()):
-        assert len(names) > 40, (
-            f"only {len(names)} tools registered for {backend}; this "
-            f"guard is checking almost nothing")
-        missing = sorted(n for n in names if f"`{n}`" not in reference)
-        assert not missing, (
-            f"the {backend} backend has {len(missing)} tools absent from "
-            f"the reference: {missing[:10]}")
 
 
 def test_reference_has_legend_and_header(reference):

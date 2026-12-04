@@ -21,10 +21,10 @@ from eda_agent.tools.registry import ToolRegistry
 
 @pytest.fixture(scope="module")
 def altium():
-    from eda_agent.server import register_backend
+    from eda_agent.tools import register_tools
 
     registry = ToolRegistry()
-    register_backend(registry, "altium", "full")
+    register_tools(registry, "full")
     return registry
 
 
@@ -152,10 +152,10 @@ def test_bulk_vias_take_millimetres_as_the_single_tool_did(monkeypatch):
 
 
 def test_the_minimal_toolset_still_reaches_members():
-    from eda_agent.server import register_backend
+    from eda_agent.tools import register_tools
 
     registry = ToolRegistry()
-    register_backend(registry, "altium", "minimal")
+    register_tools(registry, "minimal")
     assert set(registry.names) == {"tool_catalog", "tool_invoke"}
     out = _run(registry.call_tool("tool_invoke", {
         "name": "pcb_calc", "arguments": {
