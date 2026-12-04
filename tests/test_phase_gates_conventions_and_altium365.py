@@ -25,6 +25,7 @@ from eda_agent.design.plan import DesignPlan
 from eda_agent.design.plan_compare import compare_plans
 from eda_agent.sim import deck_runner
 from eda_agent.tools.registry import ToolRegistry
+from tests.platform_marks import windows_only
 
 
 @pytest.fixture(scope="module")
@@ -158,6 +159,7 @@ def test_auto_takes_ngspice_first_then_ltspice(monkeypatch):
     assert deck_runner.pick_simulator("spectre")["engine"] == ""
 
 
+@windows_only("Windows paths")
 def test_a_deck_that_reaches_outside_its_folders_is_refused(tmp_path):
     folders = [tmp_path / "ws"]
     assert deck_runner.unsafe_lines(".include models.lib\n.op", tmp_path, folders) == []

@@ -13,8 +13,10 @@ from types import SimpleNamespace
 
 from eda_agent.tools import uiauto
 from eda_agent.ui import menu, ocr
+from tests.platform_marks import windows_only
 
 
+@windows_only("pywin32")
 def test_a_missing_folder_is_created(monkeypatch, tmp_path):
     tools = {}
 

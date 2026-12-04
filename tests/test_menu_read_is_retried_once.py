@@ -14,6 +14,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from eda_agent.ui import menu
+from tests.platform_marks import windows_only
 
 
 def _entry(name, y):
@@ -59,6 +60,7 @@ class _Menu:
         monkeypatch.setattr(menu, "_click", click)
 
 
+@windows_only("pywin32 drives the menus")
 def test_an_empty_first_read_is_read_again(monkeypatch):
     m = _Menu([[], TOOLS])
     m.install(monkeypatch)
@@ -67,6 +69,7 @@ def test_an_empty_first_read_is_read_again(monkeypatch):
     assert m.pressed == ["Tools", "Tools", "Update From PCB Libraries"]
 
 
+@windows_only("pywin32 drives the menus")
 def test_another_menus_items_are_read_again(monkeypatch):
     m = _Menu([DESIGN, TOOLS])
     m.install(monkeypatch)
@@ -75,6 +78,7 @@ def test_another_menus_items_are_read_again(monkeypatch):
     assert m.pressed.count("Update From PCB Libraries") == 1
 
 
+@windows_only("pywin32 drives the menus")
 def test_two_failed_reads_report_both_and_stop(monkeypatch):
     m = _Menu([DESIGN, []])
     m.install(monkeypatch)
@@ -88,6 +92,7 @@ def test_two_failed_reads_report_both_and_stop(monkeypatch):
     assert "_read_failed" not in out
 
 
+@windows_only("pywin32 drives the menus")
 def test_a_first_read_that_works_is_not_repeated(monkeypatch):
     m = _Menu([TOOLS])
     m.install(monkeypatch)
@@ -96,6 +101,7 @@ def test_a_first_read_that_works_is_not_repeated(monkeypatch):
     assert m.pressed == ["Tools", "Update From PCB Libraries"]
 
 
+@windows_only("pywin32 drives the menus")
 def test_other_failures_are_not_retried(monkeypatch):
     """A path that ends at a submenu ran nothing, and walking it again
     would not change that."""

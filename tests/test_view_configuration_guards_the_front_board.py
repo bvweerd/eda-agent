@@ -12,6 +12,7 @@ import asyncio
 
 from eda_agent.tools import pcb as pcb_tools
 from eda_agent.tools import uiauto
+from tests.platform_marks import windows_only
 
 _MINE = r"C:\scratch\Mine.PcbDoc"
 _THEIRS = r"C:\other\Theirs.PcbDoc"
@@ -66,6 +67,7 @@ def test_a_board_brought_forward_mid_switch_is_reported(monkeypatch):
     assert out["ok"] is False and _THEIRS in out["warning"]
 
 
+@windows_only("Windows paths")
 def test_the_board_in_front_is_named_on_success(monkeypatch):
     picked = []
     tool = _tool(monkeypatch, [_MINE, _MINE.lower()], picked)

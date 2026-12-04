@@ -20,6 +20,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tests.platform_marks import windows_only
 
 ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 UNIT = "RowsPcbLibMore.pas"
@@ -41,6 +42,7 @@ def _routine(unit: str, name: str) -> str:
 
 # --- the unit's shape ---------------------------------------------------------
 
+@windows_only("a Windows checkout's CRLF line ends")
 def test_the_unit_is_crlf_and_stamped():
     raw = (ALTIUM / UNIT).read_bytes()
     assert b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b"")

@@ -7,9 +7,16 @@ handler and the server's panel_wheel thread scrolls the box instead.
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
-from eda_agent.ui import panel_wheel
+import pytest
+
+if sys.platform != "win32":
+    pytest.skip("Windows only: panel_wheel builds its hooks with ctypes.WINFUNCTYPE",
+                allow_module_level=True)
+
+from eda_agent.ui import panel_wheel  # noqa: E402
 from eda_agent.ui.panel_wheel import PIXELS_PER_NOTCH, wheel_position
 
 ROOT = Path(__file__).resolve().parents[1]

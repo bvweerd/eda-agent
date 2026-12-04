@@ -29,6 +29,7 @@ from eda_agent.libimport.providers.base import (
     ProviderError,
     ProviderUnavailable,
 )
+from tests.platform_marks import windows_only
 
 
 def test_no_libraries_is_unavailable_not_empty(tmp_path, monkeypatch):
@@ -102,6 +103,7 @@ def test_the_libraries_are_never_opened_here():
         assert call not in src, call
 
 
+@windows_only("Windows drive letters")
 def test_the_roots_are_configurable_and_not_a_whole_drive_scan(monkeypatch):
     """Searching every drive behind the user's back is not acceptable."""
     from eda_agent.libimport.providers import altium_local

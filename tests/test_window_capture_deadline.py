@@ -16,6 +16,7 @@ import psutil
 import pytest
 
 from eda_agent.ui import ocr
+from tests.platform_marks import windows_only
 
 
 def test_capture_uses_hidden_worker_and_atomically_replaces(monkeypatch, tmp_path):
@@ -87,6 +88,7 @@ def test_deadline_kills_and_reaps_a_real_stalled_worker(monkeypatch, tmp_path):
     assert not list(tmp_path.glob(".eda-capture-*"))
 
 
+@windows_only("ending a Windows process tree")
 def test_timeout_also_terminates_a_worker_descendant(monkeypatch, tmp_path):
     monkeypatch.setattr(ocr, "available", lambda: True)
     parent_pid = tmp_path / "parent-pid.txt"

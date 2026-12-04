@@ -18,6 +18,7 @@ import pytest
 
 from eda_agent.bridge import altium_bridge
 from eda_agent.tools import application, generic, library, pcb, project
+from tests.platform_marks import windows_only
 
 
 @pytest.fixture(autouse=True)
@@ -129,6 +130,7 @@ def _state(sheets):
     return sorted((Path(r["_doc"]).name, r["UniqueId"], r["Designator"]) for r in sheets.rows)
 
 
+@windows_only("a .PrjPcb named by a Windows path")
 def test_a_swap_passes_through_temporary_names_and_keeps_a_part_whole(monkeypatch):
     # U1 is a two-part op amp whose parts carry their own UniqueIds (as on
     # AD 26.11); it is still one part and both parts are renamed.
@@ -145,6 +147,7 @@ def test_a_swap_passes_through_temporary_names_and_keeps_a_part_whole(monkeypatc
                               ("B.SchDoc", "CCC", "U1"), ("C.SchDoc", "DDD", "R1")]
 
 
+@windows_only("a .PrjPcb named by a Windows path")
 def test_a_name_still_held_by_another_part_is_refused_before_writing(monkeypatch):
     sheets = _Sheets([_subpart(SHEET_A, "R1", "A1"), _subpart(SHEET_B, "R2", "B1")])
     result, bridge = _rename(monkeypatch, sheets, changes=[{"designator": "R1", "to": "R2"}])
@@ -152,6 +155,7 @@ def test_a_name_still_held_by_another_part_is_refused_before_writing(monkeypatch
     assert sheets.writes == 0 and "generic.batch_modify" not in [c for c, _ in bridge.sent]
 
 
+@windows_only("a .PrjPcb named by a Windows path")
 def test_copies_of_a_sheet_need_the_sheet_named_and_their_duplicates_are_listed(monkeypatch):
     sheets = _Sheets([_subpart(SHEET_A, "U5", "A1", symbol="X"),
                       _subpart(SHEET_B, "U5", "B1", symbol="X"), _subpart(SHEET_C, "R9", "C1")])
@@ -168,6 +172,7 @@ def test_copies_of_a_sheet_need_the_sheet_named_and_their_duplicates_are_listed(
     assert ("A.SchDoc", "A1", "U5") in _state(sheets)
 
 
+@windows_only("a .PrjPcb named by a Windows path")
 def test_unannotated_parts_on_one_sheet_are_not_mistaken_for_one(monkeypatch):
     sheets = _Sheets([_subpart(SHEET_A, "R?", "A1"), _subpart(SHEET_A, "R?", "A2")])
     result, _ = _rename(monkeypatch, sheets, changes=[{"designator": "R?", "to": "R1"}])
@@ -176,6 +181,7 @@ def test_unannotated_parts_on_one_sheet_are_not_mistaken_for_one(monkeypatch):
     assert sheets.writes == 0
 
 
+@windows_only("a .PrjPcb named by a Windows path")
 def test_an_unannotated_part_is_renamed_alone_by_its_unique_id(monkeypatch):
     # Two single-part test points, both TP? with one symbol: each is a part.
     sheets = _Sheets([_subpart(SHEET_A, "TP?", "T1", symbol="TP"),
@@ -186,6 +192,7 @@ def test_an_unannotated_part_is_renamed_alone_by_its_unique_id(monkeypatch):
     assert _state(sheets) == [("A.SchDoc", "T1", "TP1"), ("A.SchDoc", "T2", "TP2")]
 
 
+@windows_only("a .PrjPcb named by a Windows path")
 def test_sub_parts_of_two_chips_are_not_renamed_together(monkeypatch):
     # A1 is part 1 of one chip, B2 part 2 of another: nothing ties them.
     sheets = _Sheets([_subpart(SHEET_A, "U?", "A1", 1, "OPA"),
@@ -196,6 +203,7 @@ def test_sub_parts_of_two_chips_are_not_renamed_together(monkeypatch):
     assert _state(sheets) == [("A.SchDoc", "A1", "U1"), ("A.SchDoc", "B2", "U?")]
 
 
+@windows_only("a .PrjPcb named by a Windows path")
 def test_sub_parts_given_one_name_together_become_one_part(monkeypatch):
     sheets = _Sheets([_subpart(SHEET_A, "U?", "A1", 1, "OPA"),
                       _subpart(SHEET_A, "U?", "A2", 2, "OPA"),
@@ -220,6 +228,7 @@ def test_sub_parts_given_one_name_together_become_one_part(monkeypatch):
     assert sheets.writes == 0
 
 
+@windows_only("a .PrjPcb named by a Windows path")
 def test_a_lost_reply_is_settled_by_reading_the_project(monkeypatch):
     sheets = _Sheets([_subpart(SHEET_A, "R1", "A1"), _subpart(SHEET_B, "R2", "B1")],
                      lose_reply=True)
@@ -230,6 +239,7 @@ def test_a_lost_reply_is_settled_by_reading_the_project(monkeypatch):
     assert _state(sheets) == [("A.SchDoc", "A1", "R2"), ("B.SchDoc", "B1", "R1")]
 
 
+@windows_only("a .PrjPcb named by a Windows path")
 def test_a_step_that_does_not_read_back_stops_and_says_where_things_are(monkeypatch):
     sheets = _Sheets([_subpart(SHEET_A, "R1", "A1"), _subpart(SHEET_B, "R2", "B1")])
     sheets.modify = lambda params: {"operations_processed": 0}
@@ -296,6 +306,7 @@ def test_one_and_many_dblib_rows_go_through_the_same_worker():
     assert "LoadComponentFromDatabaseLibrary" in _routine("Library.pas", "DbLibPlaceOne")
 
 
+@windows_only("a .PrjPcb named by a Windows path")
 def test_a_relink_to_a_key_on_several_rows_changes_nothing(monkeypatch):
     tools, bridge = _registered(generic, "register_generic_tools", monkeypatch, {
         "library.get_dblib_record": {"found": True, "match_count": 2, "scan_capped": False}})

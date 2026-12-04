@@ -10,6 +10,7 @@ documents are read than it keeps.
 """
 from __future__ import annotations
 
+import os
 import json
 import random
 import shutil
@@ -78,7 +79,7 @@ def reader(tmp_path_factory):
         data = work / "cases.txt"
         data.write_text("\n".join(f"{k}\t{d}" for k, d in cases) + "\n",
                         encoding="latin-1")
-        out = subprocess.run([str(work / "json_keys.exe"), str(data)],
+        out = subprocess.run([str(work / ("json_keys.exe" if os.name == "nt" else "json_keys")), str(data)],
                              capture_output=True, text=True, check=True)
         return [bytes.fromhex(line).decode("latin-1")
                 for line in out.stdout.splitlines()]

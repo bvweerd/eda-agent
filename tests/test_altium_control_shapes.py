@@ -27,6 +27,7 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.ui import windows as w
+from tests.platform_marks import windows_only
 
 #: Measured on the real Engineering Change Order dialog: 9 controls,
 #: class TChangeManagementForm. The grid holding the pending changes
@@ -153,6 +154,7 @@ def recorder(monkeypatch):
     return rec
 
 
+@windows_only("pywin32 (win32con)")
 def test_a_vcl_button_is_pressed_with_mouse_messages(recorder):
     """The second regression: BM_CLICK does nothing to a TXPBitBtn.
 
@@ -168,6 +170,7 @@ def test_a_vcl_button_is_pressed_with_mouse_messages(recorder):
     assert win32con.BM_CLICK not in recorder.sent
 
 
+@windows_only("pywin32 (win32con)")
 def test_a_stock_button_still_gets_bm_click(recorder):
     """The message-box path must not regress."""
     import win32con

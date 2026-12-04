@@ -14,6 +14,7 @@ import pytest
 from eda_agent.export import document_print as dp
 from eda_agent.tools import project
 from tests.pascal_source import load
+from tests.platform_marks import windows_only
 
 _ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -83,6 +84,7 @@ def _design(tmp_path):
     return sheet, board, prj
 
 
+@windows_only("Windows paths")
 def test_a_sheet_is_printed_and_the_project_folder_is_left_as_it_was(monkeypatch, tmp_path):
     sheet, board, prj = _design(tmp_path)
     bridge = _Bridge({str(prj): [str(sheet), str(board)]})
@@ -117,6 +119,7 @@ def test_the_outjob_is_added_and_removed_without_saving_the_project(monkeypatch,
     assert "OutputDocumentPath1=A.SchDoc\n" in bridge.outjob_text
 
 
+@windows_only("Windows paths")
 def test_a_board_page_is_drawn_as_a_picture(monkeypatch, tmp_path):
     sheet, board, prj = _design(tmp_path)
     bridge = _Bridge({str(prj): [str(board)]}, pages=2)
@@ -129,6 +132,7 @@ def test_a_board_page_is_drawn_as_a_picture(monkeypatch, tmp_path):
     assert "OutputType1=PCB Print" in bridge.outjob_text
 
 
+@windows_only("Windows paths")
 def test_a_page_the_pdf_lacks_is_refused(monkeypatch, tmp_path):
     sheet, board, prj = _design(tmp_path)
     bridge = _Bridge({str(prj): [str(sheet)]})
@@ -149,6 +153,7 @@ def test_a_run_that_writes_nothing_says_so_and_still_cleans_up(monkeypatch, tmp_
     assert reply["outjob_removed"]
 
 
+@windows_only("Windows paths")
 def test_the_project_is_asked_of_altium_and_must_be_one(monkeypatch, tmp_path):
     sheet, board, prj = _design(tmp_path)
     other = tmp_path / "design" / "Q.PrjPcb"

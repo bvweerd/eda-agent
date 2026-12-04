@@ -13,6 +13,7 @@ import asyncio
 
 from eda_agent import outjob
 from eda_agent.tools import project
+from tests.platform_marks import windows_only
 
 _SRC = (
     "[OutputJobFile]\r\nVersion=1.0\r\nItemGUID={ABC}\r\nRevisionId=7\r\n\r\n"
@@ -41,6 +42,7 @@ def _cloned():
     return data.decode("utf-8"), report
 
 
+@windows_only("Windows paths")
 def test_outputs_read_the_new_board():
     text, report = _cloned()
     assert "OutputDocumentPath1=New.PcbDoc\r\n" in text
@@ -55,6 +57,7 @@ def test_a_document_the_project_lacks_is_reported_not_guessed():
     assert "OutputDocumentPath3=\r\n" in text, "a whole-project output stays so"
 
 
+@windows_only("Windows paths")
 def test_containers_write_to_the_folder_and_are_not_release_managed():
     text, report = _cloned()
     assert "ReleaseManaged1" not in text
@@ -68,6 +71,7 @@ def test_containers_write_to_the_folder_and_are_not_release_managed():
     assert report["containers"] == [2, 3]
 
 
+@windows_only("Windows paths")
 def test_a_copied_project_writes_beside_itself():
     """07d worked on a copy of 07b's project, and its OutJob kept writing
     into 07b's folder: the paths were absolute."""

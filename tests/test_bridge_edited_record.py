@@ -30,6 +30,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.platform_marks import windows_only
+
 from eda_agent import safety
 from eda_agent.tools import metadata
 
@@ -143,7 +145,7 @@ end;
     built = subprocess.run([fpc, "-v0", f"-FE{tmp_path}", str(src)],
                            capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
-    ran = subprocess.run([str(tmp_path / "rules.exe")], capture_output=True, text=True,
+    ran = subprocess.run([str(tmp_path / ("rules.exe" if os.name == "nt" else "rules"))], capture_output=True, text=True,
                          timeout=60)
     assert ran.stdout.split() == [str(want).upper() for _, _, want in cases]
 
@@ -285,7 +287,7 @@ def _run(tmp_path: Path, body: list[str], extra_main: tuple[str, ...] = (),
     ])
     src = tmp_path / "edited.pas"
     src.write_text(program, encoding="utf-8")
-    exe = tmp_path / "edited.exe"
+    exe = tmp_path / ("edited.exe" if os.name == "nt" else "edited")
     built = subprocess.run([fpc, "-v0", f"-FE{tmp_path}", str(src)],
                            capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
@@ -318,6 +320,7 @@ def test_two_files_of_one_name_are_two_entries(tmp_path):
     assert "LINES=2" in out
 
 
+@windows_only("the Pascal shim reads paths with Windows rules")
 def test_a_bare_name_with_one_entry_finds_it(tmp_path):
     a = _file(tmp_path, "A/Only.SchLib")
     out = _run(tmp_path, [
@@ -362,6 +365,7 @@ def test_forget_journals_saved_and_closed_and_leaves_lost_alone(tmp_path):
     assert ops == ["E", "E", "S"]
 
 
+@windows_only("the Pascal shim reads paths with Windows rules")
 def test_refresh_clears_a_saved_file_and_reports_a_closed_one_lost(tmp_path):
     saved = _file(tmp_path, "Saved.PcbLib")
     closed = _file(tmp_path, "Closed.PcbLib")
@@ -479,6 +483,7 @@ def _journal(tmp_path: Path, lines: list[list[str]]) -> None:
         "".join("\t".join(cols) + "\r\n" for cols in lines), encoding="utf-8")
 
 
+@windows_only("the Pascal shim reads paths with Windows rules")
 def test_unwind_replays_checks_and_compacts(tmp_path):
     held = _file(tmp_path, "Held.PcbLib")
     saved = _file(tmp_path, "Saved.SchDoc")

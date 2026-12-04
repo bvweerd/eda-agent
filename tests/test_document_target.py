@@ -15,6 +15,7 @@ them; the rest is checked in the source and through the tools.
 """
 from __future__ import annotations
 
+import os
 import asyncio
 import re
 import shutil
@@ -153,7 +154,7 @@ def _run(tmp_path: Path, body: list[str]) -> list[str]:
     built = subprocess.run([fpc, "-v0", f"-FE{tmp_path}", str(src)],
                            capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
-    ran = subprocess.run([str(tmp_path / "target.exe")], capture_output=True, text=True,
+    ran = subprocess.run([str(tmp_path / ("target.exe" if os.name == "nt" else "target"))], capture_output=True, text=True,
                          timeout=60)
     assert ran.returncode == 0, ran.stdout + ran.stderr
     return ran.stdout.splitlines()

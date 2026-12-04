@@ -12,6 +12,7 @@ import asyncio
 
 from eda_agent.bridge.exceptions import AltiumError
 from tests.test_link_footprint_reads_the_link_back import _tools
+from tests.platform_marks import windows_only
 
 _SCH = r"C:\work\Chk.SchLib"
 _MINE = r"C:\work\Chk.PcbLib"
@@ -48,6 +49,7 @@ class _Bridge:
         raise AssertionError(command)
 
 
+@windows_only("Windows paths")
 def test_the_library_beside_the_symbol_is_read_and_the_schlib_put_back(monkeypatch):
     b = _Bridge()
     out = asyncio.run(_tools(monkeypatch, b)["lib_link_footprint"](

@@ -23,6 +23,7 @@ import pytest
 from eda_agent.tools import project as project_tools
 
 from tests.pascal_source import load
+from tests.platform_marks import windows_only
 
 _PROJECT_PAS = (Path(__file__).resolve().parents[1] / "scripts" / "altium"
                 / "Project.pas")
@@ -232,6 +233,7 @@ def test_an_inactive_outjob_is_named_as_the_cause(tmp_path, tools):
     assert "switched off" not in out["reason"]
 
 
+@windows_only("Windows paths and dialogs")
 def test_files_written_before_a_dialog_are_reported(tmp_path, tools):
     outjob = _outjob(tmp_path)
     gerber = tmp_path / "Project Outputs" / "GERBER" / "board.GTL"
@@ -252,6 +254,7 @@ def test_a_dialog_with_nothing_written_is_a_failure(tmp_path, tools):
     assert "Nothing new" in out["reason"]
 
 
+@windows_only("Windows paths and dialogs")
 def test_the_output_folder_is_read_per_medium(tmp_path, tools):
     """Each container's folder is the one Altium reports for it."""
     outjob = _outjob(tmp_path)
@@ -261,6 +264,7 @@ def test_the_output_folder_is_read_per_medium(tmp_path, tools):
     assert out["written"] == [str(pdf)]
 
 
+@windows_only("Windows paths and dialogs")
 def test_run_all_stops_at_a_dialog(tmp_path, tools):
     outjob = _outjob(tmp_path)
     gerber = tmp_path / "Project Outputs" / "GERBER" / "board.GTL"

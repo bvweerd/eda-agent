@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent import cli, updates
+from tests.platform_marks import windows_only
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None,
                                 reason="needs git")
@@ -307,6 +308,7 @@ def test_git_never_waits_on_a_prompt(clones):
     assert seen == "0"
 
 
+@windows_only("ending a Windows process tree")
 def test_a_hung_git_is_ended_with_what_it_started(clones):
     import time as _time
     _, user, _ = clones
@@ -481,9 +483,11 @@ def test_a_set_aside_launcher_goes_once_nothing_holds_it(running_launcher, monke
 
 
 @pytest.mark.parametrize("prefix, says", [
-    (r"D:\tools\pipx\venvs\eda-agent", "pipx upgrade eda-agent"),
+    pytest.param(r"D:\tools\pipx\venvs\eda-agent", "pipx upgrade eda-agent",
+                 marks=windows_only("a Windows install path")),
     ("/home/u/.local/share/pipx/venvs/eda-agent", "pipx upgrade eda-agent"),
-    (r"D:\tools\uv\tools\eda-agent", "uv tool upgrade eda-agent"),
+    pytest.param(r"D:\tools\uv\tools\eda-agent", "uv tool upgrade eda-agent",
+                 marks=windows_only("a Windows install path")),
     ("/home/u/.local/share/uv/tools/eda-agent", "uv tool upgrade eda-agent"),
     (r"C:\Python312", "python -m pip install --upgrade eda-agent"),
 ])

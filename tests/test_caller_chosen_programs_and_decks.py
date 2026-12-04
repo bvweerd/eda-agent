@@ -21,6 +21,7 @@ import pytest
 
 from eda_agent.convert.altium_kicad import pipeline
 from eda_agent.sim import deck_runner, ngspice
+from tests.platform_marks import windows_only
 
 B = chr(92)          # a backslash, kept out of string escapes
 
@@ -169,8 +170,10 @@ def test_an_included_file_is_screened_too(tmp_path):
     assert deck_runner.unsafe_lines(".include loop.lib\n.op", tmp_path, [tmp_path]) == []
 
 
-@pytest.mark.parametrize("target", [B * 2 + "host" + B + "s" + B + "m.lib", "//host/s/m.lib",
-                                    B + "Windows" + B + "m.lib"])
+@pytest.mark.parametrize("target", [
+    B * 2 + "host" + B + "s" + B + "m.lib", "//host/s/m.lib",
+    pytest.param(B + "Windows" + B + "m.lib",
+                 marks=windows_only("a backslash names the drive's root"))])
 def test_an_include_from_a_share_or_a_root_is_refused(tmp_path, target):
     assert deck_runner.unsafe_lines(f".include {target}\n.op", tmp_path, [tmp_path])
     if target.startswith((B * 2, "//")):

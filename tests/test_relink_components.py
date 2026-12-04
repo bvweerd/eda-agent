@@ -15,6 +15,7 @@ from pathlib import Path
 from eda_agent.tools import generic as generic_tools
 
 from tests.pascal_source import load
+from tests.platform_marks import windows_only
 
 _GENERIC = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Generic.pas"
 
@@ -110,6 +111,7 @@ def _call(monkeypatch, bridge, **kw):
     return asyncio.run(mcp.tools["sch_relink_components"](**kw))
 
 
+@windows_only("a library named by a Windows path")
 def test_a_database_row_fills_the_symbol_and_footprint(monkeypatch):
     # As the handler answers: one row, the whole table read.
     bridge = _Bridge(row={"found": True, "match_count": 1, "scan_capped": False,
@@ -128,6 +130,7 @@ def test_a_database_row_fills_the_symbol_and_footprint(monkeypatch):
     assert out["success"] and out["changed"] == 2 and out["not_found"] == []
 
 
+@windows_only("a library named by a Windows path")
 def test_a_missing_database_row_changes_nothing(monkeypatch):
     bridge = _Bridge(row={"found": False})
     out = _call(monkeypatch, bridge, designators=["R1"],

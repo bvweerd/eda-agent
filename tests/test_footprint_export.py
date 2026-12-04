@@ -17,6 +17,7 @@ from pathlib import Path
 from eda_agent import footprint_export as fe
 from eda_agent.tools import library as lib_tools
 from tests.pascal_source import functions, strip_comments
+from tests.platform_marks import windows_only
 
 _PAS = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Library.pas"
 _STEP = b"ISO-10303-21;\r\nHEADER;\r\n"
@@ -150,6 +151,7 @@ def test_altium_writes_the_export_and_the_current_footprint_comes_back():
     assert "'footprint_export':     Result := Lib_FootprintExport(Params, RequestId);" in text
 
 
+@windows_only("Windows paths")
 def test_a_model_embedded_from_a_file_path_is_found_by_its_file_name(tmp_path):
     # The export names the model by the path it was embedded from, the
     # body by its file name.

@@ -14,6 +14,7 @@ import pytest
 from eda_agent.sim.simcfg import (SimCfgError, analysis_changes, apply, describe,
                                   new_simcfg, only_analyses, parse_simcfg,
                                   read_simcfg, spice_number, write_simcfg)
+from tests.platform_marks import windows_only
 
 FILE = (
     '<?xml version="1.0"?>\r\n'
@@ -119,6 +120,7 @@ def test_only_analyses_refuses_an_unknown_name_and_an_empty_list():
         only_analyses([])
 
 
+@windows_only("Windows paths")
 def test_describe_reads_the_sheet_when_the_setup_is_per_document():
     text = FILE.replace("<Affect>Project</Affect>", "<Affect>Document</Affect>")
     cfg = apply(parse_simcfg(text), only_analyses(["dc"]))

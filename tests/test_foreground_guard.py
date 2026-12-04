@@ -20,6 +20,7 @@ import pytest
 
 from eda_agent.ui import controls, menu
 from eda_agent.ui import windows as win
+from tests.platform_marks import windows_only
 
 #: The raw Win32 calls that put input into the system.
 _SYNTHESIS = re.compile(r"user32\.(keybd_event|mouse_event)\(")
@@ -335,6 +336,7 @@ def _no_window_calls(monkeypatch, foreground):
     return calls
 
 
+@windows_only("ctypes.windll and pywin32")
 def test_a_pending_activation_is_waited_out_not_refused(monkeypatch):
     """NULL foreground for longer than the refocus timeout, then the target."""
     import time
@@ -346,6 +348,7 @@ def test_a_pending_activation_is_waited_out_not_refused(monkeypatch):
                                   busy_timeout=3.0) is True
 
 
+@windows_only("ctypes.windll and pywin32")
 def test_a_pending_activation_that_never_lands_names_the_cause(monkeypatch):
     _no_window_calls(monkeypatch, lambda: None)
     with pytest.raises(win.ForegroundLost) as caught:
@@ -355,6 +358,7 @@ def test_a_pending_activation_that_never_lands_names_the_cause(monkeypatch):
     assert "process None" not in str(caught.value)
 
 
+@windows_only("ctypes.windll and pywin32")
 def test_another_application_in_front_is_still_refused(monkeypatch):
     _no_window_calls(monkeypatch, lambda: 999)
     with pytest.raises(win.ForegroundLost) as caught:
@@ -363,6 +367,7 @@ def test_another_application_in_front_is_still_refused(monkeypatch):
     assert "process 999" in str(caught.value)
 
 
+@windows_only("ctypes.windll and pywin32")
 def test_a_session_without_input_is_refused_at_once(monkeypatch):
     """Disconnected or locked: nothing to wait for and nothing to raise."""
     calls = _no_window_calls(monkeypatch, lambda: None)
@@ -377,6 +382,7 @@ def test_a_session_without_input_is_refused_at_once(monkeypatch):
 # The kill switch.
 # --------------------------------------------------------------------
 
+@windows_only("ctypes.windll and pywin32")
 def test_disabling_stops_input_but_not_reading(monkeypatch):
     """Off means no synthesised events. It does NOT mean blind.
 

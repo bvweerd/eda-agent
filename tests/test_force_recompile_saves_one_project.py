@@ -15,6 +15,7 @@ are what the routines read, as in Altium.
 """
 from __future__ import annotations
 
+import os
 import asyncio
 import re
 import shutil
@@ -245,7 +246,7 @@ def _run_save_pass(tmp_path: Path) -> dict[str, dict[str, str]]:
     assert built.returncode == 0, built.stdout + built.stderr
     docs = tmp_path / "docs"
     docs.mkdir()
-    ran = subprocess.run([str(build / "saves.exe"), str(docs) + "\\"],
+    ran = subprocess.run([str(build / ("saves.exe" if os.name == "nt" else "saves")), str(docs) + "\\"],
                          capture_output=True, text=True, timeout=60)
     assert ran.returncode == 0, ran.stdout + ran.stderr
     out: dict[str, dict[str, str]] = {}

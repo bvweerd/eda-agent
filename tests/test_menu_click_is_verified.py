@@ -21,6 +21,7 @@ from types import SimpleNamespace
 import pytest
 
 from eda_agent.ui import menu
+from tests.platform_marks import windows_only
 
 
 class _Menu:
@@ -108,6 +109,7 @@ def _dialogs(monkeypatch, sequence):
     monkeypatch.setattr(menu.win, "dialogs", dialogs)
 
 
+@windows_only("pywin32 drives the menus")
 def test_another_dialog_than_the_one_expected_fails(monkeypatch):
     m = _Menu(ENTRIES)
     m.install(monkeypatch)
@@ -117,6 +119,7 @@ def test_another_dialog_than_the_one_expected_fails(monkeypatch):
     assert out["ok"] is False and out["opened_instead"] == ["SI Setup Options"]
 
 
+@windows_only("pywin32 drives the menus")
 def test_the_expected_dialog_passes_and_is_named(monkeypatch):
     m = _Menu(ENTRIES)
     m.install(monkeypatch)

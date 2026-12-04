@@ -19,6 +19,7 @@ from eda_agent.tools import application as app_mod
 from eda_agent.tools.registry import ToolRegistry
 
 from tests.pascal_source import load, strip_comments
+from tests.platform_marks import windows_only
 
 _ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -109,6 +110,7 @@ def test_the_keepalive_skips_its_ping_only_while_altium_answers():
 
 # -- documents a session opened --------------------------------------------
 
+@windows_only("Windows paths")
 def test_a_reply_names_what_it_opened_and_the_session_keeps_it(tmp_path):
     r = ab.CommandResponse.from_dict({"id": "1", "success": True, "data": {},
                                       "opened_documents": ["C:\\w\\a.PcbDoc"]})
@@ -164,6 +166,7 @@ def test_a_dry_run_closes_nothing(close_opened):
     assert left == ["C:\\w\\a.PcbDoc"]
 
 
+@windows_only("Windows paths")
 def test_only_what_the_session_opened_is_closed_and_modified_or_kept_ones_stay(close_opened):
     opened = ["C:\\w\\a.PcbDoc", "C:\\w\\b.SchDoc", "C:\\w\\mine.PcbDoc", "C:\\w\\gone.PcbDoc"]
     out, bridge, left = close_opened(opened, _OPEN, dry_run=False, keep=["c:\\w\\MINE.PcbDoc"])

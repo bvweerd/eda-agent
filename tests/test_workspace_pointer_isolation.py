@@ -24,6 +24,7 @@ from eda_agent.config import (
     workspace_pointer_file,
     write_workspace_pointer,
 )
+from tests.platform_marks import windows_only
 
 
 def test_pointer_write_is_refused_for_the_global_path_under_pytest(
@@ -53,6 +54,7 @@ def test_pointer_write_is_refused_for_the_global_path_under_pytest(
         )
 
 
+@windows_only("the mbcs codec")
 def test_pointer_override_redirects_the_write(tmp_path, monkeypatch):
     """With the override set, the writer targets the scratch path."""
     scratch = tmp_path / "pointer" / "workspace-path.txt"

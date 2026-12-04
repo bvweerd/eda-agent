@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from tests.platform_marks import windows_only
 
 
 class _FakeMcp:
@@ -74,6 +75,7 @@ def stub_drive(monkeypatch):
     return seen
 
 
+@windows_only("pywin32 drives the dialogs")
 def test_a_real_run_without_the_eco_confirmation_is_allowed_but_cannot_commit(
         update_tool, stub_drive):
     """The gate sits where the commit happens, and that is better.
@@ -94,18 +96,21 @@ def test_a_real_run_without_the_eco_confirmation_is_allowed_but_cannot_commit(
         "commit, which is what actually protects the design")
 
 
+@windows_only("pywin32 drives the dialogs")
 def test_confirm_execute_eco_is_what_authorises_the_commit(update_tool,
                                                            stub_drive):
     asyncio.run(update_tool(dry_run=False, confirm_execute_eco=True))
     assert stub_drive["allow_commit"] is True
 
 
+@windows_only("pywin32 drives the dialogs")
 def test_a_dry_run_never_authorises_a_commit(update_tool, stub_drive):
     asyncio.run(update_tool(dry_run=True, confirm_execute_eco=True))
     assert stub_drive["dry_run"] is True, (
         "a dry run must stay dry even when the commit was authorised")
 
 
+@windows_only("pywin32 drives the dialogs")
 def test_confirmations_are_answered_by_default(update_tool, stub_drive):
     """Altium asks "Continue and create ECO?" before every change order,
     so a default of not answering would make the tool unable to finish."""
@@ -113,6 +118,7 @@ def test_confirmations_are_answered_by_default(update_tool, stub_drive):
     assert stub_drive["allow_confirm"] is True
 
 
+@windows_only("pywin32 drives the dialogs")
 def test_confirmations_can_be_withheld(update_tool, stub_drive):
     asyncio.run(update_tool(dry_run=False, answer_confirmations=False))
     assert stub_drive["allow_confirm"] is False
@@ -174,6 +180,7 @@ def stub_menu(monkeypatch):
     return seen
 
 
+@windows_only("pywin32 drives the dialogs")
 def test_menu_launch_is_attempted_once_consent_is_given(update_tool,
                                                         stub_drive,
                                                         stub_menu):
@@ -191,6 +198,7 @@ def test_menu_launch_is_attempted_once_consent_is_given(update_tool,
         "the Tools menu carries several entries starting 'Update'")
 
 
+@windows_only("pywin32 drives the dialogs")
 def test_the_pcb_target_uses_its_own_menu_path(update_tool, stub_drive,
                                                stub_menu):
     asyncio.run(update_tool(target="pcb", launch="menu",
@@ -198,6 +206,7 @@ def test_the_pcb_target_uses_its_own_menu_path(update_tool, stub_drive,
     assert stub_menu["path"] == "Tools|Update From PCB Libraries..."
 
 
+@windows_only("pywin32 drives the dialogs")
 def test_a_menu_that_does_not_open_reports_it_and_drives_nothing(
         update_tool, monkeypatch):
     """No wizard means no driving, and the reply must say so.
