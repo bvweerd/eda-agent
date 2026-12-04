@@ -689,14 +689,34 @@ Begin
         Result := BuildErrorResponse(RequestId, 'NO_WORKSPACE', 'No workspace available');
 End;
 
+{ ADD A DOCUMENT TO A PROJECT. The project's own list is read after the   }
+{ add, and the reply says success only when it names the file. Before,   }
+{ a call with no document_path, or one Altium did not take, answered        }
+{ success and saved the project with nothing added. The path must be full  }
+{ (EnsurePathProblem, the rule of target_document): the read-back compares  }
+{ full paths, and how Altium resolves a relative one was never measured.    }
+{ A file the project already lists is not added a second time (#490).       }
 Function Proj_AddDocument(Params : String; RequestId : String) : String;
 Var
-    ProjectPath, DocumentPath : String;
+    ProjectPath, DocumentPath, Why : String;
     Workspace : IWorkspace;
     Project : IProject;
 Begin
     ProjectPath := ExtractJsonValue(Params, 'project_path');
-    DocumentPath := ExtractJsonValue(Params, 'document_path');
+    DocumentPath := Trim(ExtractJsonValue(Params, 'document_path'));
+    If DocumentPath = '' Then
+    Begin
+        Result := BuildErrorResponse(RequestId, 'MISSING_PARAM',
+            'document_path is required: the full path of the file to add. Nothing was added.');
+        Exit;
+    End;
+    Why := EnsurePathProblem(DocumentPath, False);
+    If Why <> '' Then
+    Begin
+        Result := BuildErrorResponse(RequestId, 'BAD_PARAM', 'document_path ' + DocumentPath
+            + ': ' + Why + '. Name the file by its full absolute path. Nothing was added.');
+        Exit;
+    End;
 
     Workspace := GetWorkspace;
     If Workspace <> Nil Then
@@ -708,15 +728,29 @@ Begin
 
         If Project <> Nil Then
         Begin
+            If EnsureMember(Project, DocumentPath) Then
+            Begin
+                Result := BuildSuccessResponse(RequestId, '{"success":true,"added":false,'
+                    + '"already_listed":true,"project_saved":false}');
+                Exit;
+            End;
             Project.DM_AddSourceDocument(DocumentPath);
+            If Not EnsureMember(Project, DocumentPath) Then
+            Begin
+                Result := BuildErrorResponse(RequestId, 'NOT_ADDED', DocumentPath
+                    + ' is not in the project''s document list after the add, so the'
+                    + ' project was not saved.');
+                Exit;
+            End;
             { Written now, or the add is gone after a reopen. save_project   }
             { false keeps it in memory only, for a document that is taken    }
             { out again before anything is saved.                            }
             If LowerCase(ExtractJsonValue(Params, 'save_project')) = 'false' Then
-                Result := BuildSuccessResponse(RequestId, '{"success":true,"project_saved":false}')
+                Result := BuildSuccessResponse(RequestId,
+                    '{"success":true,"added":true,"project_saved":false}')
             Else
-                Result := BuildSuccessResponse(RequestId, '{"success":true,"project_saved":'
-                    + BoolToJsonStr(SaveProjectFile(Project)) + '}');
+                Result := BuildSuccessResponse(RequestId, '{"success":true,"added":true,'
+                    + '"project_saved":' + BoolToJsonStr(SaveProjectFile(Project)) + '}');
         End
         Else
             Result := BuildErrorResponse(RequestId, 'PROJECT_NOT_FOUND', 'Project not found');
@@ -1358,8 +1392,9 @@ Begin
 End;
 
 {..............................................................................}
-{ ForceRecompileIfRequested - If Params carries force_recompile=true, flush   }
-{ dirty docs to disk, invalidate the SmartCompile cache, and run a fresh      }
+{ ForceRecompileIfRequested - If Params carries force_recompile=true, save    }
+{ the project's edited sheets (SaveProjectSheets: that project only),        }
+{ invalidate the SmartCompile cache, and run a fresh                         }
 { DM_Compile on the given project. Called by the net/connectivity handlers   }
 { below, so it must be declared BEFORE them, DelphiScript has no forward    }
 { declarations (no `Forward;` directive), functions must appear in           }
@@ -1374,11 +1409,11 @@ Begin
     Flag := LowerCase(ExtractJsonValue(Params, 'force_recompile'));
     If (Flag = 'true') Or (Flag = '1') Then
     Begin
-        { Flush editor-side edits first, DM_Compile reads from the          }
-        { on-disk project structure in some code paths, and users hit this  }
-        { tool precisely when the in-editor state has diverged from the     }
-        { cached netlist.                                                   }
-        Try SaveAllDirty(0); Except End;
+        { Save this project's edited sheets first, DM_Compile reads from    }
+        { the on-disk project structure in some code paths, and users hit   }
+        { this tool precisely when the in-editor state has diverged from    }
+        { the cached netlist. Other projects are never written here.        }
+        Try SaveProjectSheets(Project); Except End;
         LastCompileTick := 0;
         SmartCompile(Project);
     End;
@@ -2530,6 +2565,14 @@ Var
     XCoords    : TStringList;  { X, Altium's coordinate, as integer-string }
     YCoords    : TStringList;  { Y, Altium's coordinate, as integer-string }
     DocIndices : TStringList;
+    { Sub-parts of one device share a designator. PartKeys holds the
+      library reference and design item of a part with more than one
+      sub-part ('' for any other), PartIds its sub-part, OldDes the
+      designator it arrived with. Groups holds "key|designator|,ids,"
+      for each device numbered so far, OldMap "key|old=new". }
+    PartKeys, PartIds, OldDes, Groups, OldMap : TStringList;
+    GroupIdx, PartN : Integer;
+    PartKey, PartId, OldText, Hit : String;
 
     { Set of modified docs, PreProcess/PostProcess/Invalidate are scoped to these only }
     TouchedDocs : TStringList;
@@ -2568,6 +2611,11 @@ Begin
     XCoords        := TStringList.Create;
     YCoords        := TStringList.Create;
     DocIndices     := TStringList.Create;
+    PartKeys       := TStringList.Create;
+    PartIds        := TStringList.Create;
+    OldDes         := TStringList.Create;
+    Groups         := TStringList.Create;
+    OldMap         := TStringList.Create;
     TouchedDocs    := TStringList.Create;
     PrefixCounters := TStringList.Create;
 
@@ -2653,6 +2701,16 @@ Begin
                             XCoords.Add(IntToStr(Comp.Location.X));
                             YCoords.Add(IntToStr(Comp.Location.Y));
                             DocIndices.Add(IntToStr(I));
+                            PartN := 0;
+                            Try PartN := Comp.PartCount; Except PartN := 0; End;
+                            { PartCount counts the shared part zero too. }
+                            PartKey := '';
+                            If PartN > 2 Then PartKey := Comp.LibReference + '/' + Comp.DesignItemId;
+                            PartKeys.Add(PartKey);
+                            PartId := '';
+                            Try PartId := IntToStr(Comp.CurrentPartID); Except PartId := ''; End;
+                            PartIds.Add(PartId);
+                            OldDes.Add(Comp.Designator.Text);
                         End;
                     Except
                     End;
@@ -2701,6 +2759,9 @@ Begin
                     TmpStr    := XCoords[J];      XCoords[J]    := XCoords[J+1];    XCoords[J+1]    := TmpStr;
                     TmpStr    := YCoords[J];      YCoords[J]    := YCoords[J+1];    YCoords[J+1]    := TmpStr;
                     TmpStr    := DocIndices[J];   DocIndices[J] := DocIndices[J+1]; DocIndices[J+1] := TmpStr;
+                    TmpStr    := PartKeys[J];     PartKeys[J]   := PartKeys[J+1];   PartKeys[J+1]   := TmpStr;
+                    TmpStr    := PartIds[J];      PartIds[J]    := PartIds[J+1];    PartIds[J+1]    := TmpStr;
+                    TmpStr    := OldDes[J];       OldDes[J]     := OldDes[J+1];     OldDes[J+1]     := TmpStr;
                 End;
             End;
         End;
@@ -2716,6 +2777,71 @@ Begin
         For I := 0 To Total - 1 Do
         Begin
             TmpPrefix := Prefixes[I];
+            PartKey := PartKeys[I];
+            PartId := PartIds[I];
+            OldText := OldDes[I];
+            { A sub-part joins the device it belongs to: one that shared its
+              old designator, or, for one still at "<prefix>?", the first
+              device of its kind numbered so far that lacks its sub-part. }
+            Hit := '';
+            If PartKey <> '' Then
+            Begin
+                If Copy(OldText, Length(OldText), 1) <> '?' Then
+                Begin
+                    TmpStr := PartKey + '|' + OldText + '=';
+                    For J := 0 To OldMap.Count - 1 Do
+                        If Copy(OldMap[J], 1, Length(TmpStr)) = TmpStr Then
+                            Hit := Copy(OldMap[J], Length(TmpStr) + 1, Length(OldMap[J]));
+                    { The device's own group takes the sub-part, unless it
+                      holds that sub-part already: then it is a device of
+                      its own and gets a number below. }
+                    If Hit <> '' Then
+                    Begin
+                        TmpStr := PartKey + '|' + Hit + '|';
+                        For J := 0 To Groups.Count - 1 Do
+                            If Copy(Groups[J], 1, Length(TmpStr)) = TmpStr Then
+                            Begin
+                                If Pos(',' + PartId + ',', Groups[J]) > 0 Then
+                                    Hit := ''
+                                Else
+                                    Groups[J] := Groups[J] + PartId + ',';
+                            End;
+                    End;
+                End
+                Else
+                Begin
+                    For J := 0 To Groups.Count - 1 Do
+                    Begin
+                        TmpStr := Groups[J];
+                        If (Hit = '') And (Copy(TmpStr, 1, Length(PartKey) + 1) = PartKey + '|') Then
+                        Begin
+                            TmpStr := Copy(TmpStr, Length(PartKey) + 2, Length(TmpStr));
+                            N := Pos('|', TmpStr);
+                            If Pos(',' + PartId + ',', Copy(TmpStr, N, Length(TmpStr))) = 0 Then
+                            Begin
+                                Hit := Copy(TmpStr, 1, N - 1);
+                                Groups[J] := Groups[J] + PartId + ',';
+                            End;
+                        End;
+                    End;
+                End;
+            End;
+            If Hit <> '' Then
+            Begin
+                Try
+                    Comp := CompList.Items[I];
+                    If Comp <> Nil Then
+                    Begin
+                        SchBeginModify(Comp);
+                        Comp.Designator.Text := Hit;
+                        SchEndModify(Comp);
+                        Inc(RenameCount);
+                    End;
+                Except
+                    NoteWriteFailed('annotate: write a designator');
+                End;
+                Continue;
+            End;
             PrefixIdx := -1;
             For J := 0 To PrefixCounters.Count - 1 Do
             Begin
@@ -2742,6 +2868,12 @@ Begin
             End;
 
             NewDesText := TmpPrefix + IntToStr(CounterVal);
+            If PartKey <> '' Then
+            Begin
+                Groups.Add(PartKey + '|' + NewDesText + '|,' + PartId + ',');
+                If Copy(OldText, Length(OldText), 1) <> '?' Then
+                    OldMap.Add(PartKey + '|' + OldText + '=' + NewDesText);
+            End;
             Try
                 Comp := CompList.Items[I];
                 If Comp <> Nil Then
@@ -2782,6 +2914,11 @@ Begin
         DocIndices.Free;
         TouchedDocs.Free;
         PrefixCounters.Free;
+        PartKeys.Free;
+        PartIds.Free;
+        OldDes.Free;
+        Groups.Free;
+        OldMap.Free;
     End;
 
     Result := BuildSuccessResponse(RequestId,
@@ -3355,6 +3492,232 @@ Begin
     Finally
         Keys.Free;
         Vals.Free;
+    End;
+End;
+
+{..............................................................................}
+{ PhysWantedRead - the designators asked for, separated by two tildes, into  }
+{ Wanted: trimmed, upper case, each once. An empty text leaves Wanted empty, }
+{ which keeps every component.                                               }
+{..............................................................................}
+Procedure PhysWantedRead(Text : String; Wanted : TStringList);
+Var
+    Remaining, One : String;
+    SepPos : Integer;
+Begin
+    Remaining := Text;
+    While Length(Remaining) > 0 Do
+    Begin
+        SepPos := Pos('~~', Remaining);
+        If SepPos = 0 Then
+        Begin
+            One := Remaining;
+            Remaining := '';
+        End
+        Else
+        Begin
+            One := Copy(Remaining, 1, SepPos - 1);
+            Remaining := Copy(Remaining, SepPos + 2, Length(Remaining));
+        End;
+        One := UpperCase(Trim(One));
+        If (One <> '') And (Wanted.IndexOf(One) < 0) Then Wanted.Add(One);
+    End;
+End;
+
+{..............................................................................}
+{ PhysHit - whether one designator of a component is among those asked for, }
+{ case ignored (Wanted never holds an empty one). A designator that is      }
+{ asked for is added to Hit (once), so the ones no component answered to    }
+{ can be named.                                                              }
+{..............................................................................}
+Function PhysHit(Wanted : TStringList; Hit : TStringList; Designator : String) : Boolean;
+Var
+    Key : String;
+Begin
+    Result := False;
+    Key := UpperCase(Trim(Designator));
+    If Wanted.IndexOf(Key) < 0 Then Exit;
+    Result := True;
+    If Hit.IndexOf(Key) < 0 Then Hit.Add(Key);
+End;
+
+{..............................................................................}
+{ PhysPinsJson - the pins of one compiled component on one physical          }
+{ document: pin number and name, the full pin name the compiler gives it,   }
+{ and the net the pin joins across the project on that copy of the sheet.   }
+{ IComponent.DM_Pins hands out INetItem, which declares all four members;   }
+{ ConnectivityEntries reads the number, name and net of these same pins and }
+{ NetContentsJson the full pin name of a net pin.                            }
+{..............................................................................}
+Function PhysPinsJson(Comp : IComponent; Var Misses : Integer) : String;
+Var
+    Pin : INetItem;
+    K, PinTotal : Integer;
+    PinNum, PinName, FullName, Net : String;
+Begin
+    Result := '';
+    PinTotal := 0;
+    Try PinTotal := Comp.DM_PinCount; Except Inc(Misses); End;
+    For K := 0 To PinTotal - 1 Do
+    Begin
+        Pin := Nil;
+        Try Pin := Comp.DM_Pins(K); Except Pin := Nil; End;
+        If Pin = Nil Then Continue;
+        PinNum := ''; PinName := ''; FullName := ''; Net := '';
+        Try PinNum := Pin.DM_PinNumber; Except Inc(Misses); End;
+        Try PinName := Pin.DM_PinName; Except Inc(Misses); End;
+        Try FullName := Pin.DM_FullPinName; Except Inc(Misses); End;
+        Try Net := Pin.DM_FlattenedNetName; Except Inc(Misses); End;
+        If Result <> '' Then Result := Result + ',';
+        Result := Result + JsonObj(JsonStr('pin', PinNum) + ','
+            + JsonStr('name', PinName) + ','
+            + JsonStr('full_name', FullName) + ','
+            + JsonStr('net', Net));
+    End;
+End;
+
+{..............................................................................}
+{ PhysComponentJson - one compiled component under every designator Altium   }
+{ gives it: physical and logical, each also in full, the calculated          }
+{ designator and the unique id, all IComponent members; with WithPins its    }
+{ pins on this physical document.                                            }
+{..............................................................................}
+Function PhysComponentJson(Comp : IComponent; Physical : String; FullPhysical : String;
+    Logical : String; FullLogical : String; WithPins : Boolean; Var Misses : Integer) : String;
+Var
+    Calculated, UniqueId, Body : String;
+Begin
+    Calculated := ''; UniqueId := '';
+    Try Calculated := Comp.DM_CalculatedDesignator; Except Inc(Misses); End;
+    Try UniqueId := Comp.DM_UniqueId; Except Inc(Misses); End;
+    Body := JsonStr('physical', Physical) + ','
+        + JsonStr('full_physical', FullPhysical) + ','
+        + JsonStr('logical', Logical) + ','
+        + JsonStr('full_logical', FullLogical) + ','
+        + JsonStr('calculated', Calculated) + ','
+        + JsonStr('unique_id', UniqueId);
+    If WithPins Then
+        Body := Body + ',' + JsonRaw('pins', '[' + PhysPinsJson(Comp, Misses) + ']');
+    Result := JsonObj(Body);
+End;
+
+{..............................................................................}
+{ Proj_GetPhysicalDesignators - every compiled component of a project under  }
+{ the designators Altium gives it on each sheet instance. After a compile    }
+{ the project holds one physical document per sheet, and one per channel of }
+{ a repeated sheet (as Proj_GetChannels lists them); each carries its own    }
+{ components, so a part of a repeated sheet is listed once per channel with  }
+{ the physical designator of that channel. Each document gives its instance }
+{ name and path, channel index and prefix and the sheet file. A project not }
+{ compiled to physical documents falls back to its logical ones, as         }
+{ GetCompiledDocs does; physical_documents says which.                      }
+{ Params: project_path (optional), designators (optional, separated by two  }
+{ tildes: only the components that answer to one of them by any of their    }
+{ four designators, case ignored; documents left with none are left out),   }
+{ pins (true: each component with its pins and their nets on that copy).    }
+{..............................................................................}
+Function Proj_GetPhysicalDesignators(Params : String; RequestId : String) : String;
+Var
+    Workspace : IWorkspace;
+    Project : IProject;
+    Doc : IDocument;
+    Comp : IComponent;
+    ProjectPath, PinsText, ProjectFile, Kind, Items, Comps, NotFound : String;
+    Sheet, Instance, InstancePath, Prefix : String;
+    Physical, FullPhysical, Logical, FullLogical : String;
+    I, J, DocCount, CompTotal, ChanIdx, Listed, Documents, Misses : Integer;
+    UsePhysical, WithPins, ByPhysical, ByFullPhysical, ByLogical, ByFullLogical : Boolean;
+    Wanted, Hit : TStringList;
+Begin
+    ProjectPath := ExtractJsonValue(Params, 'project_path');
+    PinsText := LowerCase(Trim(ExtractJsonValue(Params, 'pins')));
+    WithPins := (PinsText = 'true') Or (PinsText = '1');
+    Workspace := GetWorkspace;
+    If Workspace = Nil Then Begin Result := BuildErrorResponse(RequestId, 'NO_WORKSPACE', 'No workspace'); Exit; End;
+    If ProjectPath <> '' Then Project := FindProjectByPath(Workspace, ProjectPath)
+    Else Project := Workspace.DM_FocusedProject;
+    If Project = Nil Then Begin Result := BuildErrorResponse(RequestId, 'NO_PROJECT', 'No project found'); Exit; End;
+    SmartCompile(Project);
+    Misses := 0;
+    Listed := 0;
+    Documents := 0;
+    Items := '';
+    ProjectFile := '';
+    Try ProjectFile := Project.DM_ProjectFullPath; Except Inc(Misses); End;
+    Wanted := TStringList.Create;
+    Hit := TStringList.Create;
+    Try
+        PhysWantedRead(ExtractJsonValue(Params, 'designators'), Wanted);
+        GetCompiledDocs(Project, DocCount, UsePhysical);
+        For I := 0 To DocCount - 1 Do
+        Begin
+            Doc := GetCompiledDoc(Project, I, UsePhysical);
+            If Doc = Nil Then Continue;
+            Kind := '';
+            Try Kind := UpperCase(Doc.DM_DocumentKind); Except End;
+            If Kind <> 'SCH' Then Continue;
+            Comps := '';
+            CompTotal := 0;
+            Try CompTotal := Doc.DM_ComponentCount; Except Inc(Misses); End;
+            For J := 0 To CompTotal - 1 Do
+            Begin
+                Comp := Nil;
+                Try Comp := Doc.DM_Components(J); Except Comp := Nil; End;
+                If Comp = Nil Then Continue;
+                Physical := ''; FullPhysical := ''; Logical := ''; FullLogical := '';
+                Try Physical := Comp.DM_PhysicalDesignator; Except Inc(Misses); End;
+                Try FullPhysical := Comp.DM_FullPhysicalDesignator; Except Inc(Misses); End;
+                Try Logical := Comp.DM_LogicalDesignator; Except Inc(Misses); End;
+                Try FullLogical := Comp.DM_FullLogicalDesignator; Except Inc(Misses); End;
+                If Wanted.Count > 0 Then
+                Begin
+                    { Each of the four asked separately, so every designator }
+                    { asked for that a component answers to is recorded.     }
+                    ByPhysical := PhysHit(Wanted, Hit, Physical);
+                    ByFullPhysical := PhysHit(Wanted, Hit, FullPhysical);
+                    ByLogical := PhysHit(Wanted, Hit, Logical);
+                    ByFullLogical := PhysHit(Wanted, Hit, FullLogical);
+                    If Not (ByPhysical Or ByFullPhysical Or ByLogical Or ByFullLogical) Then Continue;
+                End;
+                If Comps <> '' Then Comps := Comps + ',';
+                Comps := Comps + PhysComponentJson(Comp, Physical, FullPhysical,
+                    Logical, FullLogical, WithPins, Misses);
+                Inc(Listed);
+            End;
+            If (Wanted.Count > 0) And (Comps = '') Then Continue;
+            Sheet := ''; Instance := ''; InstancePath := ''; Prefix := ''; ChanIdx := -1;
+            Try Sheet := Doc.DM_FileName; Except Inc(Misses); End;
+            Try Instance := Doc.DM_PhysicalInstanceName; Except Inc(Misses); End;
+            Try InstancePath := Doc.DM_PhysicalInstancePath; Except Inc(Misses); End;
+            Try Prefix := Doc.DM_ChannelPrefix; Except Inc(Misses); End;
+            Try ChanIdx := Doc.DM_ChannelIndex; Except Inc(Misses); End;
+            If Items <> '' Then Items := Items + ',';
+            Items := Items + JsonObj(JsonStr('instance', Instance) + ','
+                + JsonStr('instance_path', InstancePath) + ','
+                + JsonInt('channel_index', ChanIdx) + ','
+                + JsonStr('channel_prefix', Prefix) + ','
+                + JsonStr('sheet', Sheet) + ','
+                + JsonRaw('components', '[' + Comps + ']'));
+            Inc(Documents);
+        End;
+        NotFound := '';
+        For I := 0 To Wanted.Count - 1 Do
+        Begin
+            If Hit.IndexOf(Wanted.Strings[I]) >= 0 Then Continue;
+            If NotFound <> '' Then NotFound := NotFound + ',';
+            NotFound := NotFound + '"' + EscapeJsonString(Wanted.Strings[I]) + '"';
+        End;
+        Result := BuildSuccessResponse(RequestId, JsonObj(
+            JsonStr('project', ProjectFile) + ','
+            + JsonBool('physical_documents', UsePhysical) + ','
+            + JsonInt('document_count', Documents) + ','
+            + JsonInt('component_count', Listed) + ','
+            + JsonInt('read_errors', Misses) + ','
+            + JsonRaw('not_found', '[' + NotFound + ']') + ','
+            + JsonRaw('documents', '[' + Items + ']')));
+    Finally
+        Wanted.Free;
+        Hit.Free;
     End;
 End;
 
@@ -8490,6 +8853,8 @@ Var
     Workspace : IWorkspace;
     Project : IProject;
     PrevTick, NewTick : Cardinal;
+    ProjectPath : String;
+    Saved : Integer;
 Begin
     Workspace := GetWorkspace;
     If Workspace = Nil Then
@@ -8497,7 +8862,19 @@ Begin
         Result := BuildErrorResponse(RequestId, 'NO_WORKSPACE', 'No workspace');
         Exit;
     End;
-    Project := Workspace.DM_FocusedProject;
+    ProjectPath := ExtractJsonValue(Params, 'project_path');
+    If ProjectPath <> '' Then
+    Begin
+        Project := FindProjectByPath(Workspace, ProjectPath);
+        If Project = Nil Then
+        Begin
+            Result := BuildErrorResponse(RequestId, 'NO_PROJECT',
+                'No open project at ' + ProjectPath);
+            Exit;
+        End;
+    End
+    Else
+        Project := Workspace.DM_FocusedProject;
     If Project = Nil Then
     Begin
         Result := BuildErrorResponse(RequestId, 'NO_PROJECT', 'No focused project');
@@ -8505,7 +8882,11 @@ Begin
     End;
 
     PrevTick := LastCompileTick;
-    Try SaveAllDirty(0); Except End;
+    Saved := 0;
+    Try
+        SaveProjectSheets(Project);
+        Saved := SaveAttempts;
+    Except End;
     LastCompileTick := 0;
     SmartCompile(Project);
     NewTick := LastCompileTick;
@@ -8514,6 +8895,7 @@ Begin
         '{"recompiled":true,'
         + '"prev_compile_tick":' + IntToStr(PrevTick) + ','
         + '"new_compile_tick":' + IntToStr(NewTick) + ','
+        + '"sheets_saved":' + IntToStr(Saved) + ','
         + '"project":"' + EscapeJsonString(Project.DM_ProjectFullPath) + '"}');
 End;
 
@@ -9054,6 +9436,7 @@ Begin
         'step_options':      Result := Proj_StepOptions(Params, RequestId);
         'get_channels':      Result := Proj_GetChannels(Params, RequestId);
         'get_hierarchy':     Result := Proj_GetHierarchy(Params, RequestId);
+        'get_physical_designators': Result := Proj_GetPhysicalDesignators(Params, RequestId);
         'component_models':  Result := Proj_ComponentModels(Params, RequestId);
         'library_lookup':    Result := Proj_LibraryLookup(Params, RequestId);
         'output_panel':      Result := Proj_OutputPanel(Params, RequestId);

@@ -37,6 +37,8 @@ NO_BULK = frozenset({
     "sim_run", "sim_run_deck", "review_design", "proj_convert_to_kicad",
     "proj_import_from_kicad",
     "length_units",
+    # Each pick waits for the person at Altium to click.
+    "pcb_pick",
 })
 
 #: Tools that take their list as their own argument and run it as one
@@ -44,7 +46,7 @@ NO_BULK = frozenset({
 #: spelling of the same call.
 LIST_NATIVE = frozenset({
     "pcb_place_vias", "pcb_place_tracks", "pcb_place_arcs", "pcb_place_pads",
-    "lib_add_footprint_pads",
+    "pcb_place_custom_pads", "lib_add_footprint_pads",
     "lib_add_footprint_tracks", "lib_add_footprint_vias",
     "proj_get_component_info_many", "proj_get_connectivity_many",
     "lib_batch_set_params",

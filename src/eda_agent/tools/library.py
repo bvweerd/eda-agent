@@ -929,6 +929,290 @@ def _unread_footprint(name: str, reason: str, code: str) -> dict[str, Any]:
 _OPTIONAL_PAD_LENGTHS = ("hole_length", "paste_expansion", "mask_expansion")
 
 
+def _outline_fields(pts: Any) -> tuple[str, str]:
+    """``points=...`` and, with arc edges, ``;arcs=...`` for one outline of
+    ``[x, y]`` / ``[x, y, sweep]`` points, as the bridge reads a region;
+    or ``("", problem)``. A closing point equal to the first is dropped."""
+    try:
+        verts = [(float(p[0]), float(p[1]),
+                  float(p[2]) if len(p) > 2 else 0.0) for p in pts]
+    except (TypeError, ValueError, IndexError, KeyError):
+        return "", "points must be [x, y] or [x, y, sweep] numbers"
+    if len(verts) > 3 and verts[0][:2] == verts[-1][:2]:
+        verts = verts[:-1]
+    if len(verts) < 3:
+        return "", "needs at least three points"
+    arcs: list[str] = []
+    for k, (x, y, sweep) in enumerate(verts):
+        if not sweep:
+            continue
+        nx, ny, _ = verts[(k + 1) % len(verts)]
+        arc = _edge_arc(x, y, nx, ny, sweep)
+        if isinstance(arc, str):
+            return "", f"point {k}: {arc}"
+        cx, cy, r, a1, a2 = arc
+        arcs.append(f"{k + 1},{format_length(cx)},{format_length(cy)},"
+                    f"{format_length(r)},{_angle_text(a1)},{_angle_text(a2)}")
+    fields = "points=" + "/".join(f"{format_length(x)},{format_length(y)}"
+                                  for x, y, _ in verts)
+    if arcs:
+        fields += ";arcs=" + "/".join(arcs)
+    return fields, ""
+
+
+def _outline_polygon(pts: list) -> list[tuple[float, float]]:
+    """The outline as a polygon: arc edges ([x, y, sweep]) walked in
+    short steps, so a point can be tested against the copper they bound."""
+    verts = [(float(p[0]), float(p[1]), float(p[2]) if len(p) > 2 else 0.0)
+             for p in pts]
+    if len(verts) > 3 and verts[0][:2] == verts[-1][:2]:
+        verts = verts[:-1]
+    poly: list[tuple[float, float]] = []
+    for k, (x, y, sweep) in enumerate(verts):
+        poly.append((x, y))
+        if not sweep:
+            continue
+        nx, ny, _ = verts[(k + 1) % len(verts)]
+        arc = _edge_arc(x, y, nx, ny, sweep)
+        if isinstance(arc, str):
+            continue
+        cx, cy = arc[0], arc[1]
+        steps = max(2, int(abs(sweep) // 10))
+        for s in range(1, steps):
+            a = math.radians(sweep * s / steps)
+            dx, dy = x - cx, y - cy
+            poly.append((cx + dx * math.cos(a) - dy * math.sin(a),
+                         cy + dx * math.sin(a) + dy * math.cos(a)))
+    return poly
+
+
+def _inside(poly: list[tuple[float, float]], x: float, y: float) -> bool:
+    """Whether (x, y) lies inside the polygon (even-odd rule)."""
+    hit = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
+
+
+def _edge_distance(poly: list[tuple[float, float]], x: float, y: float) -> float:
+    """Distance from (x, y) to the nearest edge of the polygon."""
+    best = math.inf
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        dx, dy = x2 - x1, y2 - y1
+        t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy)
+                                                 / (dx * dx + dy * dy)))
+        best = min(best, math.hypot(x - x1 - t * dx, y - y1 - t * dy))
+    return best
+
+
+def _depth(poly: list[tuple[float, float]], x: float, y: float) -> float:
+    """How deep (x, y) lies in the copper: its distance to the outline,
+    negative outside it."""
+    d = _edge_distance(poly, x, y)
+    return d if _inside(poly, x, y) else -d
+
+
+def _deepest_point(poly: list[tuple[float, float]]) -> tuple[float, float]:
+    """The point of the polygon farthest from its outline (the pole of
+    inaccessibility), by a grid search narrowed round the best cell."""
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    best = ((x0 + x1) / 2, (y0 + y1) / 2)
+    best_d = _depth(poly, *best)
+    for _ in range(12):
+        for i in range(25):
+            for j in range(25):
+                x = x0 + (x1 - x0) * (i + 0.5) / 25
+                y = y0 + (y1 - y0) * (j + 0.5) / 25
+                d = _depth(poly, x, y)
+                if d > best_d:
+                    best, best_d = (x, y), d
+        wx, wy = (x1 - x0) / 5, (y1 - y0) / 5
+        x0, x1, y0, y1 = best[0] - wx, best[0] + wx, best[1] - wy, best[1] + wy
+    return best
+
+
+def _area_centroid(poly: list[tuple[float, float]]) -> Optional[tuple[float, float]]:
+    area = cx = cy = 0.0
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        cross = x1 * y2 - x2 * y1
+        area += cross
+        cx += (x1 + x2) * cross
+        cy += (y1 + y2) * cross
+    if abs(area) < 1e-12:
+        return None
+    return cx / (3 * area), cy / (3 * area)
+
+
+def _custom_anchor(poly: list[tuple[float, float]]) -> tuple[float, float]:
+    """Where a custom pad's anchor goes when none is given: inside the
+    copper, since a track is routed to it. The middle of the outline's
+    box when it is well inside, else the area centroid when that is,
+    else the point deepest in the copper: a U, C or L has its box middle
+    in the notch."""
+    deepest = _deepest_point(poly)
+    enough = 0.5 * _depth(poly, *deepest)
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    for point in (((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2),
+                  _area_centroid(poly)):
+        if point is not None and _depth(poly, *point) >= enough:
+            return point
+    return deepest
+
+
+def round_outline(pts: Any, corner_radius: float = 0.0,
+                  inside_radius: float = 0.0) -> tuple[list, str]:
+    """An outline of plain corners with every convex corner rounded to
+    ``corner_radius`` and every concave one to ``inside_radius``.
+
+    A corner becomes the two points where the fillet meets its edges, the
+    first carrying the fillet's sweep: the turn at that corner, positive
+    for a left turn. Convex and concave are judged against the outline's
+    own direction, either way round. Returns ``(points, problem)``; an
+    edge too short for the fillets at its two ends is refused, naming the
+    edge and the largest radii of each kind that fit there.
+    """
+    try:
+        verts = [(float(p[0]), float(p[1])) for p in pts]
+        if any(len(p) > 2 and float(p[2]) for p in pts):
+            return [], "corner rounding takes an outline of plain corners, no sweeps"
+    except (TypeError, ValueError, IndexError, KeyError):
+        return [], "points must be [x, y] numbers"
+    if len(verts) > 3 and verts[0] == verts[-1]:
+        verts = verts[:-1]
+    n = len(verts)
+    if n < 3:
+        return [], "needs at least three points"
+    if corner_radius < 0 or inside_radius < 0:
+        return [], "corner_radius and inside_radius are 0 or more"
+    area = sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(verts, verts[1:] + verts[:1]))
+    if abs(area) < 1e-12:
+        return [], "the outline encloses no area"
+    corners = []          # per vertex: (tangent distance, sweep, kind, radius)
+    for k, (x, y) in enumerate(verts):
+        px, py = verts[k - 1]
+        nx, ny = verts[(k + 1) % n]
+        ax, ay, bx, by = px - x, py - y, nx - x, ny - y
+        la, lb = math.hypot(ax, ay), math.hypot(bx, by)
+        if la == 0 or lb == 0:
+            return [], f"point {k} repeats its neighbour"
+        cross = (x - px) * (ny - y) - (y - py) * (nx - x)
+        cos_t = max(-1.0, min(1.0, (ax * bx + ay * by) / (la * lb)))
+        theta = math.acos(cos_t)                      # angle inside the corner
+        convex = cross * area > 0
+        r = corner_radius if convex else inside_radius
+        if abs(cross) < 1e-12 or r == 0:
+            corners.append((0.0, 0.0, "convex" if convex else "concave", r))
+            continue
+        turn = 180.0 - math.degrees(theta)
+        corners.append((r / math.tan(theta / 2), math.copysign(turn, cross),
+                        "convex" if convex else "concave", r))
+    for k in range(n):
+        x1, y1 = verts[k]
+        x2, y2 = verts[(k + 1) % n]
+        length = math.hypot(x2 - x1, y2 - y1)
+        need = corners[k][0] + corners[(k + 1) % n][0]
+        if need > length + 1e-9:
+            f = length / need
+            kinds = {corners[k][2], corners[(k + 1) % n][2]}
+            parts = []
+            if "convex" in kinds and corner_radius:
+                parts.append(f"corner_radius {format_length(corner_radius * f)}")
+            if "concave" in kinds and inside_radius:
+                parts.append(f"inside_radius {format_length(inside_radius * f)}")
+            fit = " and ".join(parts)
+            return [], (f"edge {k} (point {k} to point {(k + 1) % n}) is "
+                        f"{format_length(length)} long, too short for the fillets "
+                        f"at its ends; it takes {fit} at most")
+    out: list = []
+    for k, (x, y) in enumerate(verts):
+        t, sweep = corners[k][0], corners[k][1]
+        if t == 0:
+            out.append([x, y])
+            continue
+        px, py = verts[k - 1]
+        nx, ny = verts[(k + 1) % n]
+        la, lb = math.hypot(px - x, py - y), math.hypot(nx - x, ny - y)
+        out.append([x + (px - x) / la * t, y + (py - y) / la * t, sweep])
+        out.append([x + (nx - x) / lb * t, y + (ny - y) / lb * t])
+    return out, ""
+
+
+def _custom_pads_payload(pads: list[dict[str, Any]],
+                         board: bool = False) -> tuple[str, list[str]]:
+    """The ``pads`` payload for library.add_footprint_custom_pads, or with
+    ``board`` for pcb.place_custom_pads: each pad's designator, layer,
+    anchor x, y (default: inside the copper, see _custom_anchor) and
+    outline, and on a board its net. A footprint pad needs a designator; a
+    board pad may have none. Returns ``(payload, problems)``."""
+    ops: list[str] = []
+    problems: list[str] = []
+    for i, pad in enumerate(pads):
+        if not isinstance(pad, dict):
+            problems.append(f"custom pad {i} is not an object")
+            continue
+        given_name = str(pad.get("designator") or pad.get("name") or "").strip()
+        if not given_name and not board:
+            problems.append(f"custom pad {i} has no designator")
+            continue
+        name = given_name or str(i)
+        outline = pad.get("outline")
+        if pad.get("corner_radius_length") or pad.get("inside_radius"):
+            try:
+                radii = (float(pad.get("corner_radius_length") or 0),
+                         float(pad.get("inside_radius") or 0))
+            except (TypeError, ValueError):
+                problems.append(f"custom pad {name}: corner_radius_length and "
+                                "inside_radius are numbers")
+                continue
+            outline, problem = round_outline(outline, *radii)
+            if problem:
+                problems.append(f"custom pad {name}: {problem}")
+                continue
+        fields, problem = _outline_fields(outline)
+        if problem:
+            problems.append(f"custom pad {name}: outline {problem}")
+            continue
+        poly = _outline_polygon(outline)
+        try:
+            given = pad.get("x") is not None or pad.get("y") is not None
+            if given:
+                x, y = float(pad["x"]), float(pad["y"])
+            else:
+                x, y = _custom_anchor(poly)
+        except (TypeError, ValueError, KeyError):
+            problems.append(f"custom pad {name}: x and y are numbers, both given")
+            continue
+        if given and not _inside(poly, x, y):
+            problems.append(f"custom pad {name}: the anchor ({format_length(x)}, "
+                            f"{format_length(y)}) is outside the outline; a track "
+                            "is routed to it, so it goes inside the copper (leave "
+                            "x and y out to have it put there)")
+            continue
+        hole = ""
+        if pad.get("hole_size"):
+            try:
+                size = float(pad["hole_size"])
+            except (TypeError, ValueError):
+                problems.append(f"custom pad {name}: hole_size is a number")
+                continue
+            if size <= 0 or _depth(poly, x, y) < size / 2:
+                problems.append(f"custom pad {name}: the hole ({format_length(size)} "
+                                "across at the anchor) does not lie inside the copper")
+                continue
+            hole = f";hole_size={format_length(size)}"
+        layer = str(pad.get("layer") or "TopLayer").strip()
+        net = ""
+        if board and str(pad.get("net") or "").strip():
+            net = f";net={_payload_safe(str(pad['net']).strip())}"
+        ops.append(f"designator={_payload_safe(given_name)};layer={_payload_safe(layer)};"
+                   f"x={format_length(x)};y={format_length(y)}{hole}{net};{fields}")
+    return "~~".join(ops), problems
+
+
 def _regions_payload(regions: list[dict[str, Any]]) -> tuple[str, list[str]]:
     """The ``regions`` batch payload for library.add_footprint_regions.
 
@@ -953,40 +1237,11 @@ def _regions_payload(regions: list[dict[str, Any]]) -> tuple[str, list[str]]:
         if not layer:
             problems.append(f"region {i} has no layer")
             continue
-        pts = region.get("points")
-        try:
-            verts = [(float(p[0]), float(p[1]),
-                      float(p[2]) if len(p) > 2 else 0.0) for p in pts]
-        except (TypeError, ValueError, IndexError, KeyError):
-            problems.append(f"region {i} points must be [x, y] or "
-                            "[x, y, sweep] numbers")
+        fields, problem = _outline_fields(region.get("points"))
+        if problem:
+            problems.append(f"region {i} {problem}")
             continue
-        if len(verts) > 3 and verts[0][:2] == verts[-1][:2]:
-            verts = verts[:-1]
-        if len(verts) < 3:
-            problems.append(f"region {i} needs at least three points")
-            continue
-        arcs: list[str] = []
-        bad_arc = ""
-        for k, (x, y, sweep) in enumerate(verts):
-            if not sweep:
-                continue
-            nx, ny, _ = verts[(k + 1) % len(verts)]
-            arc = _edge_arc(x, y, nx, ny, sweep)
-            if isinstance(arc, str):
-                bad_arc = f"region {i} point {k}: {arc}"
-                break
-            cx, cy, r, a1, a2 = arc
-            arcs.append(f"{k + 1},{format_length(cx)},{format_length(cy)},"
-                        f"{format_length(r)},{_angle_text(a1)},{_angle_text(a2)}")
-        if bad_arc:
-            problems.append(bad_arc)
-            continue
-        points = "/".join(f"{format_length(x)},{format_length(y)}"
-                          for x, y, _ in verts)
-        op = f"layer={_payload_safe(layer)};points={points}"
-        if arcs:
-            op += ";arcs=" + "/".join(arcs)
+        op = f"layer={_payload_safe(layer)};{fields}"
         keep = _keepout_op(region)
         if keep.startswith("!"):
             problems.append(f"region {i}: {keep[1:]}")
@@ -1437,6 +1692,30 @@ def _spill_pin_list(result, pins, comp, output_path):
         f"directly; it is not summarised further here."
     )
     return out
+
+
+#: What lib_get_footprint_primitives reads, as its ``kinds`` names them.
+_PRIMITIVE_KINDS = ("track", "arc", "region", "fill", "text", "via", "body")
+
+
+def _primitive_kinds(kinds: str) -> tuple[str, list[str]]:
+    """``kinds`` as the script reads it (``a|b``), and the words it would
+    not know. The script matches whole singular words between ``|``; any
+    other word matched nothing, so ``"regions,texts"`` read no region and
+    no text and the reply looked like a footprint that has none."""
+    words = [w.strip().lower() for w in
+             str(kinds or "").replace(",", "|").replace(";", "|").split("|")]
+    known, unknown = [], []
+    for w in (w for w in words if w):
+        one = {"bodies": "body"}.get(w, w[:-1] if w.endswith("s") else w)
+        if w in _PRIMITIVE_KINDS:
+            one = w
+        if one in _PRIMITIVE_KINDS:
+            if one not in known:
+                known.append(one)
+        else:
+            unknown.append(w)
+    return "|".join(known), unknown
 
 
 #: Installed library kinds lib_search cannot read, and why, as
@@ -2284,6 +2563,9 @@ def register_library_tools(mcp):
         body: str = "auto",
         invert_on_top: bool = False,
         datasheet: Optional[dict[str, Any]] = None,
+        pin_length: int = 200,
+        fill_color: int = 8454143,
+        border_color: int = 0,
     ) -> dict[str, Any]:
         """Create a complete IC symbol (body plus every pin) in one call.
         It brings the open SchLib forward itself and fits the new symbol.
@@ -2320,6 +2602,16 @@ def register_library_tools(mcp):
                 A table with a pin-number column per package also takes
                 ``package_column``, the package as the table heads its
                 column ("LQFP48"): only that column's numbers are read.
+            pin_length: rectangle only; pin length in the session's
+                unit, a multiple of 100 mil (2.54 mm; default 200 mil).
+                Give the length the library's own ICs use, so the new
+                symbol matches them.
+            fill_color, border_color: rectangle only; the body's fill
+                and outline as Altium colour numbers (blue*65536 +
+                green*256 + red). The defaults are Altium's pale yellow
+                with a black outline; read a symbol already in the
+                library (obj_query on eRectangle: AreaColor, Color) and
+                give its values to keep the house style.
 
         Returns:
             Dict with the symbol name, pin count, ``body`` drawn, body
@@ -2354,8 +2646,14 @@ def register_library_tools(mcp):
 
         # The generator is a pure function and raises on bad geometry;
         # at the tool boundary that becomes a refusal, not a stack trace.
+        for label, colour in (("fill_color", fill_color),
+                              ("border_color", border_color)):
+            if not 0 <= int(colour) <= 0xFFFFFF:
+                return {"ok": False, "reason":
+                        f"{label} must be an Altium colour number, 0 to 16777215"}
         try:
-            geom = generate_ic_symbol(left_pins, right_pins)
+            geom = generate_ic_symbol(left_pins, right_pins,
+                                      pin_length=int(pin_length))
         except ValueError as e:
             return {"ok": False, "reason": str(e)}
 
@@ -2385,8 +2683,8 @@ def register_library_tools(mcp):
             {
                 "x1": body["x1"], "y1": body["y1"],
                 "x2": body["x2"], "y2": body["y2"],
-                "fill_color": 8454143,
-                "border_color": 0,
+                "fill_color": int(fill_color),
+                "border_color": int(border_color),
             },
         )
 
@@ -3029,6 +3327,145 @@ def register_library_tools(mcp):
         return result
 
     @mcp.tool()
+    async def lib_create_electrode(
+        name: str,
+        pattern: str = "interdigitated",
+        fingers: int = 5,
+        finger_width: Optional[float] = None,
+        gap: Optional[float] = None,
+        finger_length: Optional[float] = None,
+        bus_width: Optional[float] = None,
+        round_tips: bool = True,
+        segments: Optional[int] = None,
+        segment_width: Optional[float] = None,
+        height: Optional[float] = None,
+        teeth: int = 2,
+        outer_diameter: Optional[float] = None,
+        inner_diameter: Optional[float] = None,
+        turns: int = 6,
+        trace_width: Optional[float] = None,
+        run_length: Optional[float] = None,
+        pad_size: Optional[float] = None,
+        layer: str = "TopLayer",
+        dielectric_constant: float = 4.4,
+        description: str = "",
+        units: str = "",
+    ) -> dict[str, Any]:
+        """Make a sensor electrode footprint in the active PcbLib: each
+        electrode is ONE custom-shaped pad, so it carries a net and DRC
+        sees it as a pad. Paste is turned off on every pad.
+
+        Patterns (lengths in ``units``, default the session's; any left out
+        take the pattern's default, given here in mm):
+        - "interdigitated": two combs, pads 1 and 2, ``fingers`` each
+          interleaved; finger_width 0.2, gap 0.2, finger_length 4,
+          bus_width 0.5, round_tips. Reply adds ``capacitance_pf``,
+          estimated by conformal mapping for thin fingers on a substrate of
+          ``dielectric_constant`` under air (no field solve).
+        - "slider": ``segments`` (5) touch pads in a row, segment_width 8,
+          height 8, gap 0.5, neighbours interleaved with ``teeth``.
+        - "wheel": ``segments`` (3) sectors of a ring, outer_diameter 20,
+          inner_diameter 8, gap 0.5.
+        - "meander": a serpentine of ``turns`` runs between pads 1 and 2,
+          trace_width 0.3, gap 0.3, run_length 10, pad_size 1.5. Reply adds
+          ``squares`` (length / width of the trace).
+
+        The outlines are checked before anything is written: an outline
+        that crosses itself, or copper closer than ``gap``, is refused.
+        Arc edges stay true arcs in the pad's shape.
+
+        Returns:
+            ``footprint``, ``pattern``, ``pads`` (designators),
+            ``size`` [x, y], ``min_gap`` asked and ``measured_min_gap``,
+            ``custom_pads`` (Altium's read-back) and the pattern's figures.
+        """
+        from ..design import electrode as electrode_geom
+        from ..lengths import session_unit
+        unit = normalise_units(units) if units else session_unit()
+        refusal = _units_refusal(unit)
+        if refusal:
+            return refusal
+        if not name.strip():
+            return {"ok": False, "reason": "name is required"}
+        scale = 1.0 if unit == "mm" else MILS_PER_MM
+        given = {"fingers": fingers, "finger_width": finger_width, "gap": gap,
+                 "finger_length": finger_length, "bus_width": bus_width,
+                 "round_tips": round_tips, "segments": segments,
+                 "segment_width": segment_width, "height": height, "teeth": teeth,
+                 "outer_diameter": outer_diameter, "inner_diameter": inner_diameter,
+                 "turns": turns, "trace_width": trace_width,
+                 "run_length": run_length, "pad_size": pad_size}
+        # Defaults are mm; a length given in mils is taken to mm here and
+        # the geometry is built in mm, then sent in mm.
+        counts = ("fingers", "segments", "teeth", "turns", "round_tips")
+        params = {k: (v if k in counts else float(v) / scale)
+                  for k, v in given.items() if v is not None}
+        for k, v in params.items():
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and v <= 0:
+                return {"ok": False, "reason": f"{k} is more than 0"}
+        geom = electrode_geom.build(pattern, **params)
+        if "error" in geom:
+            return {"ok": False, "reason": geom["error"]}
+        checked = electrode_geom.check(geom)
+        if checked["self_crossing"]:
+            return {"ok": False, "reason": "these outlines cross themselves with "
+                    "these sizes: " + ", ".join(checked["self_crossing"])}
+        measured = checked["measured_min_gap"]
+        if geom["pattern"] != "meander" and measured is not None \
+                and measured < geom["min_gap"] * 0.999:
+            return {"ok": False, "reason": f"copper comes {measured} mm close, under "
+                    f"the gap of {geom['min_gap']} mm; make the parts larger"}
+        pads = [{"designator": e["designator"], "x": e["anchor"][0],
+                 "y": e["anchor"][1], "layer": layer, "outline": e["outline"]}
+                for e in geom["electrodes"]]
+        payload, problems = _custom_pads_payload(pads)
+        if problems:
+            return {"ok": False, "reason": "; ".join(problems)}
+        bridge = get_bridge()
+        made = await bridge.send_command_async(
+            "library.create_footprint", {"name": name.strip(),
+                                         "description": description or
+                                         f"{geom['pattern']} electrode"})
+        if not (isinstance(made, dict) and made.get("success")):
+            return {"ok": False, "stage": "create_footprint", "reply": made}
+        custom = await bridge.send_command_async(
+            "library.add_footprint_custom_pads",
+            _with_units({"pads": payload, "footprint_name": name.strip()}, "mm"))
+        tracks_reply = None
+        if geom["tracks"]:
+            tracks_payload, _ = _tracks_payload(
+                [{**t, "layer": layer} for t in geom["tracks"]], "mm")
+            tracks_reply = await bridge.send_command_async(
+                "library.add_footprint_tracks", _with_units(
+                    {"tracks": tracks_payload, "footprint_name": name.strip()}, "mm"))
+        paste_off = 0
+        for e in geom["electrodes"]:
+            pad_params: dict[str, Any] = {"footprint_name": name.strip(),
+                                          "pad_name": e["designator"]}
+            pad_params["paste_top_enabled"] = "false"
+            r = await bridge.send_command_async("library.set_pad_properties", pad_params)
+            if isinstance(r, dict) and not r.get("error"):
+                paste_off += 1
+        out: dict[str, Any] = {
+            "footprint": name.strip(), "pattern": geom["pattern"],
+            "pads": [e["designator"] for e in geom["electrodes"]],
+            "size": [round(v * scale, 4) for v in geom["size"]],
+            "min_gap": round(geom["min_gap"] * scale, 4),
+            "measured_min_gap": None if measured is None else round(measured * scale, 4),
+            "custom_pads": custom, "paste_off": paste_off,
+            "length_units": unit}
+        if tracks_reply is not None:
+            out["tracks"] = tracks_reply
+        if geom["pattern"] == "interdigitated":
+            out["capacitance_pf"] = round(electrode_geom.idc_capacitance(
+                geom["gaps_between_fingers"] + 1, geom["overlap"] * 1e-3,
+                params.get("finger_width", 0.2) * 1e-3, params.get("gap", 0.2) * 1e-3,
+                dielectric_constant) * 1e12, 4)
+        if "squares" in geom:
+            out["squares"] = round(geom["squares"], 2)
+        return out
+
+    @mcp.tool()
     async def lib_create_standard_footprint(
         name: str,
         family: str,
@@ -3244,7 +3681,8 @@ def register_library_tools(mcp):
             return {"ok": False, "created": False,
                     "reason": "model_3d is auto, step, extruded or none"}
         from ..design.landpattern.drawing_dims import (
-            check_dims, drawing_refusal, pop_drawing, read_dims, read_numbers)
+            body_box, check_dims, drawing_refusal, outlines_of, pop_drawing,
+            read_dims, read_not_built, read_numbers)
         if isinstance(package, str):
             try:
                 package = json.loads(package)
@@ -3260,6 +3698,7 @@ def register_library_tools(mcp):
             spec = package_spec(package)
             dims = read_dims(raw_dims)
             numbers = read_numbers(raw_numbers)
+            not_built = read_not_built(raw_numbers)
         except SpecError as e:
             return {"ok": False, "reason": str(e), "created": False}
         from ..preferences import check_on, check_skipped
@@ -3275,7 +3714,8 @@ def register_library_tools(mcp):
         if why:
             return {"ok": False, "created": False, "check": "footprint_drawing", "if_the_user_insists": if_the_user_insists("footprint_drawing"),
                     "reason": why}
-        dim_rows = check_dims(dims, model.pads) if dims else []
+        dim_rows = (check_dims(dims, model.pads, body_box(spec, model),
+                               outlines_of(spec)) if dims else [])
         if checking and any(not r["ok"] for r in dim_rows):
             return {"ok": False, "created": False, "drawing_dims": dim_rows,
                     "check": "footprint_drawing", "if_the_user_insists": if_the_user_insists("footprint_drawing"),
@@ -3510,6 +3950,7 @@ def register_library_tools(mcp):
             "ok": bool(verdict.get("ok")),
             "footprint": fp_name,
             "drawing_dims": dim_rows,
+            **({"numbers_not_built": not_built} if not_built else {}),
             "library_path": lib_path,
             "family": model.family,
             "density": model.density,
@@ -4032,6 +4473,81 @@ def register_library_tools(mcp):
             "library.set_via_properties", _with_units(params, units))
 
     @mcp.tool()
+    async def lib_set_footprint_mask(
+        footprint_name: str = "",
+        library_path: str = "",
+        kind: str = "both",
+        layer: str = "",
+        selected: bool = False,
+        solder_mode: Optional[str] = None,
+        solder_expansion: Optional[float] = None,
+        paste_mode: Optional[str] = None,
+        paste_expansion: Optional[float] = None,
+    ) -> dict[str, Any]:
+        """Set the solder and paste mask of the fills and regions in a
+        footprint of an open PCB library (Altium's Solder / Paste Mask
+        Expansion on a fill or region).
+
+        Every matching fill or region takes the fields given. Values are
+        checked before anything is written. Modes go in before values, and
+        a value switches its mask to manual (a value only counts there), so
+        a value beside a ``none`` or ``rule`` mode for the same mask is
+        refused. Every write is read back.
+
+        Args:
+            footprint_name: The footprint; empty uses the one on screen.
+                A named one is made current.
+            library_path: Full path to the open .PcbLib; it must be the
+                focused library. Empty: the focused library.
+            kind: "fill", "region" or "both".
+            layer: Only objects on this layer (e.g. "TopLayer").
+            selected: Only the objects selected in the editor.
+            solder_mode, paste_mode: "none", "rule" or "manual".
+            solder_expansion, paste_expansion: Expansion, negative allowed.
+
+        Returns:
+            ``matched``, ``changed``, ``all_writes_ran``, ``objects``
+            [{kind, layer, x1, y1, x2, y2 (box from the footprint origin),
+            solder_mode, solder_expansion, paste_mode, paste_expansion}] as
+            read after the writes, and ``failed``: those objects with
+            ``not_written``. ``lib_get_footprint_primitives(mask=True)``
+            reads the same fields.
+        """
+        modes = {"none": "0", "rule": "1", "manual": "2"}
+        params: dict[str, Any] = {}
+        for key, value in (("solder_mode", solder_mode), ("paste_mode", paste_mode)):
+            if value is None:
+                continue
+            word = str(value).strip().lower()
+            if word not in modes:
+                return {"success": False,
+                        "error": f"{key} is none, rule or manual; nothing was changed"}
+            params[key] = modes[word]
+        for key, value in (("solder_expansion_mils", solder_expansion),
+                           ("paste_expansion_mils", paste_expansion)):
+            if value is not None:
+                params[key] = format_length(value)
+        if not params:
+            return {"success": False,
+                    "error": "give solder_mode, solder_expansion, paste_mode or "
+                             "paste_expansion; nothing was changed"}
+        kind_word = (kind or "both").strip().lower()
+        if kind_word not in ("fill", "region", "both"):
+            return {"success": False,
+                    "error": "kind is fill, region or both; nothing was changed"}
+        params["kind"] = kind_word
+        if footprint_name:
+            params["footprint_name"] = footprint_name
+        if library_path:
+            params["library_path"] = library_path
+        if layer:
+            params["layer"] = layer
+        if selected:
+            params["selected"] = "true"
+        bridge = get_bridge()
+        return await bridge.send_command_async("library.set_footprint_mask", params)
+
+    @mcp.tool()
     async def lib_count_layer_objects(library_path: str = "") -> dict[str, Any]:
         """Count what is on each layer across every footprint of a PCB library.
 
@@ -4098,7 +4614,18 @@ def register_library_tools(mcp):
                 - hole_size (default 0 = SMD; drilled pads are MultiLayer)
                 - shape: round, rectangular (default), octagonal or
                   roundrect; oval is round with unequal sizes. Another
-                  word refuses the whole call, no pad added
+                  word refuses the whole call, no pad added.
+                  "custom": a pad whose copper is ``outline`` (SMD, or
+                  thru-hole with hole_size, the hole inside the copper),
+                  points as in lib_add_footprint_regions ([x, y] or
+                  [x, y, sweep] for an arc edge); x, y is the pad's
+                  anchor, inside the copper (default: a point well
+                  inside it, also for a U or L whose box middle is not).
+                  An outline of plain corners is rounded with
+                  corner_radius_length (every convex corner) and
+                  inside_radius (every concave one), both lengths.
+                  Read back per pad in ``custom_pads``, with
+                  ``arc_edges``, the arc edges its shape kept
                 - corner_radius: roundrect corner in % (default 25), or
                   corner_radius_length as a length
                 - rotation: degrees
@@ -4129,7 +4656,23 @@ def register_library_tools(mcp):
         if unchecked:
             return {**unchecked, "total": len(pads)}
         skipped = _lands_skipped(footprint_name)
-        payload, skipped_invalid = _pads_payload(pads, units)
+        custom = [p for p in pads if isinstance(p, dict)
+                  and str(p.get("shape") or "").strip().lower() == "custom"]
+        plain = [p for p in pads if p not in custom]
+        custom_result: dict[str, Any] = {}
+        if custom:
+            custom_payload, problems = _custom_pads_payload(custom)
+            if problems:
+                return {"ok": False, "reason": "; ".join(problems), "added": 0,
+                        "total": len(pads)}
+            params_c: dict[str, Any] = {"pads": custom_payload}
+            if footprint_name:
+                params_c["footprint_name"] = footprint_name
+            custom_result = await get_bridge().send_command_async(
+                "library.add_footprint_custom_pads", _with_units(params_c, units))
+            if not plain:
+                return custom_result
+        payload, skipped_invalid = _pads_payload(plain, units)
 
         if not payload:
             return {
@@ -4149,6 +4692,8 @@ def register_library_tools(mcp):
             result["skipped_invalid"] = skipped_invalid
         if skipped and isinstance(result, dict):
             result["unchecked"] = skipped
+        if custom_result and isinstance(result, dict):
+            result["custom_pads"] = custom_result
         return result
 
     @mcp.tool()
@@ -8406,7 +8951,7 @@ def register_library_tools(mcp):
              name, id, x_mm, y_mm, copper_x_mm, copper_y_mm, w_mm, h_mm,
              shape, corner_pct, rotation, hole_rotation, hole_mm,
              hole_w_mm, hole_type, slot_aligned (slots only), plated,
-             layer, selected, mode, paste_expansion_mm,
+             smd, layer, selected, mode, paste_expansion_mm,
              paste_expansion_source, paste_expansion_state,
              mask_expansion_mm, mask_bottom_expansion_mm, mask_separate,
              mask_expansion_source, mask_expansion_state}]}.
@@ -8752,6 +9297,7 @@ def register_library_tools(mcp):
         footprint_name: str,
         library_path: str = "",
         kinds: str = "",
+        mask: bool = False,
     ) -> dict[str, Any]:
         """Every non-pad primitive of one PcbLib footprint, with where it is.
 
@@ -8766,7 +9312,11 @@ def register_library_tools(mcp):
                 library.
             kinds: Optional ``|`` list of what to read, from track, arc,
                 region, fill, text, via and body (``"via|body"``); empty
-                reads all. Each kind is its own filtered walk.
+                reads all. Each kind is its own filtered walk. A comma
+                and a plural are read as meant; any other word is refused.
+            mask: Add each fill's and region's solder_mode, paste_mode
+                (none, rule or manual), paste_enabled (the paste tick)
+                and solder / paste expansion.
 
         Every primitive carries ``selected``. Each via also carries its
         mask (top, bottom, separate, ``mask_expansion_source`` manual or
@@ -8799,8 +9349,19 @@ def register_library_tools(mcp):
         """
         params: dict[str, Any] = {"footprint_name": footprint_name,
                                   "library_path": library_path}
-        if kinds:
-            params["kinds"] = kinds
+        if kinds and str(kinds).strip():
+            wanted, unknown = _primitive_kinds(kinds)
+            if unknown or not wanted:
+                return {"ok": False, "reason": (
+                    f"kinds {kinds!r} names "
+                    + (", ".join(repr(w) for w in unknown) or "nothing")
+                    + ", which this read does not know; it reads "
+                    + ", ".join(_PRIMITIVE_KINDS) + " (a | list, or empty "
+                    "for all). Nothing was read: an unknown kind would have "
+                    "come back as an empty list")}
+            params["kinds"] = wanted
+        if mask:
+            params["mask"] = "true"
         bridge = get_bridge()
         result = await bridge.send_command_async(
             "library.get_footprint_primitives", params)
