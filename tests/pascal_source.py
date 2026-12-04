@@ -17,6 +17,7 @@ as "no functions found" at best and a silently empty scan at worst.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 _NL = chr(10)
 
@@ -92,3 +93,25 @@ def load(path, minimum: int = 40) -> dict[str, str]:
         f"stopped working and every check built on this would pass "
         f"over nothing")
     return found
+
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
+
+
+def unit_code(unit: str) -> str:
+    """The text of ``scripts/altium/<unit>``."""
+    return (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
+
+
+def routine(source: str, name: str) -> str:
+    """One Function or Procedure, comments stripped: from its header to the
+    ``End;`` that closes it at the left margin.
+
+    ``source`` is a unit's file name (``"Utils.pas"``) or Pascal text.
+    """
+    code = unit_code(source) if source.endswith(".pas") and "\n" not in source else source
+    start = re.search(rf"(?mi)^(?:Function|Procedure)\s+{re.escape(name)}\b", code)
+    assert start, f"missing routine {name}"
+    end = re.search(r"(?m)^End;", code[start.start():])
+    assert end, f"routine {name} has no End; at the margin"
+    return strip_comments(code[start.start():start.start() + end.end()])

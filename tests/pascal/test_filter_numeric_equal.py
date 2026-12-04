@@ -21,13 +21,10 @@ and run under Free Pascal with the decimal separator set to '.' and to
 """
 from __future__ import annotations
 
-import os
-import re
-import shutil
-import subprocess
-
 import pytest
 
+from tests.fpc import run_program
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 SCRIPTS = REPO / "scripts" / "altium"
@@ -35,16 +32,6 @@ SCRIPTS = REPO / "scripts" / "altium"
 
 def _code(unit: str) -> str:
     return (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
-
-
-def _routine(unit: str, name: str) -> str:
-    code = _code(unit)
-    start = re.search(rf"(?m)^Function {name}\b", code)
-    assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 def test_the_schematic_matcher_compares_numbers_as_numbers():
@@ -102,16 +89,8 @@ PCB_CASES = [
 ]
 
 
-def _fpc() -> str:
-    fpc = shutil.which("fpc")
-    if not fpc:
-        pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
-    return fpc
-
-
 @pytest.mark.parametrize("separator", [".", ","])
 def test_numbers_match_as_numbers_under_either_separator(tmp_path, separator):
-    fpc = _fpc()
     cases = [("MatchesFilter(S", f, w) for f, w in SCH_CASES] + \
             [("MatchesFilterPCB(P", f, w) for f, w in PCB_CASES]
     checks = [f"  if {'not ' if want else ''}{call}, '{filt}') then Halt({i});"
@@ -164,12 +143,7 @@ def test_numbers_match_as_numbers_under_either_separator(tmp_path, separator):
         *checks,
         "end.",
     ])
-    path = tmp_path / "numeric.pas"
-    path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
-    assert built.returncode == 0, built.stdout + built.stderr
-    exe = tmp_path / ("numeric.exe" if os.name == "nt" else "numeric")
-    ran = subprocess.run([str(exe)], capture_output=True, text=True)
+    ran = run_program(tmp_path, program, "numeric")
     if ran.returncode:
         call, filt, want = cases[ran.returncode - 1] if ran.returncode <= len(cases) \
             else ("?", "?", "?")

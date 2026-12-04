@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import re
 
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 SCRIPTS = REPO / "scripts" / "altium"
@@ -26,13 +27,6 @@ SCRIPTS = REPO / "scripts" / "altium"
 
 def _source() -> str:
     return (SCRIPTS / "Generic.pas").read_text(encoding="utf-8", errors="replace")
-
-
-def _routine(code: str, name: str) -> str:
-    start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
-    assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
 
 
 def test_shapes_without_text_refuse_it():

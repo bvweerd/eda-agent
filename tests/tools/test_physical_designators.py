@@ -29,6 +29,7 @@ import pytest
 
 from eda_agent.tools import project as project_tools
 from tests.pascal_source import load
+from tests.pascal_source import routine as _routine
 from tests.support import REPO, FakeMcp
 
 _PROJECT = REPO / "scripts" / "altium" / "Project.pas"
@@ -185,13 +186,6 @@ def test_the_helpers_come_before_their_caller():
 
 
 # --- the filter, compiled and run under Free Pascal ---------------------------
-
-def _routine(code: str, name: str) -> str:
-    start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
-    assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
-
 
 def test_the_designator_filter_runs(tmp_path):
     fpc = shutil.which("fpc")

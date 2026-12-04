@@ -11,17 +11,10 @@ version gate, read and write alike. It reads and writes on 25.8.1.18
 
 from __future__ import annotations
 
-import re
-
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 LIBRARY = REPO / "scripts" / "altium" / "Library.pas"
-
-
-def _routine(text: str, name: str) -> str:
-    m = re.search(rf"\nFunction {name}\b.*?\nEnd;", text, re.DOTALL)
-    assert m, f"{name} is missing from Library.pas"
-    return m.group(0)
 
 
 def test_the_gate_reads_the_major_version():

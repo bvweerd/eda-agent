@@ -31,6 +31,7 @@ import pytest
 
 from eda_agent.tools import generic
 from tests.pascal_source import load
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 SCRIPTS = REPO / "scripts" / "altium"
@@ -38,14 +39,6 @@ SCRIPTS = REPO / "scripts" / "altium"
 
 def _flat(text: str) -> str:
     return re.sub(r"\s+", " ", text)
-
-
-def _routine(unit: str, name: str) -> str:
-    code = (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
-    start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
-    assert start, f"missing {name} in {unit}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
 
 
 # -- what the source does ------------------------------------------------------

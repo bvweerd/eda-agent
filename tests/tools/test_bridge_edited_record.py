@@ -32,6 +32,7 @@ import pytest
 
 from eda_agent import safety
 from eda_agent.catalog import metadata
+from tests.pascal_source import routine as _routine
 from tests.platform_marks import windows_only
 from tests.support import REPO, FakeMcp
 
@@ -40,14 +41,6 @@ SCRIPTS = REPO / "scripts" / "altium"
 
 def _code(unit: str) -> str:
     return (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
-
-
-def _routine(unit: str, name: str) -> str:
-    code = _code(unit)
-    start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
-    assert start, f"missing {name} in {unit}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
 
 
 def _pas(s: str) -> str:

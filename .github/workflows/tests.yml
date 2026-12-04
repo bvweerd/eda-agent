@@ -166,6 +166,39 @@ jobs:
             exit 1
           }
 
+  # Every test that runs the Pascal under Free Pascal (some sixty files,
+  # not only the twelve above) on Linux, where the compiler is an apt
+  # package that installs in seconds. The whole suite runs: it is
+  # platform-neutral apart from tests that skip themselves off Windows.
+  # A Pascal test that skips for want of fpc fails the job.
+  pascal-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install Free Pascal
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fpc fp-units-fcl
+
+      - name: Install package with dev extras
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run the suite with the Pascal compiled and run
+        run: |
+          set -o pipefail
+          python -m pytest tests -q -n auto -p no:cacheprovider -rs | tee pytest.log
+          if grep -E "SKIPPED.*(fpc|Free Pascal)" pytest.log; then
+            echo "::error::Pascal tests skipped although fpc is installed"
+            exit 1
+          fi
+
   test:
     # windows-latest matches the only supported runtime (the bridge drives
     # Altium Designer on Windows); the offline engines are platform-neutral

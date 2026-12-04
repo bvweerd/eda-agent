@@ -19,13 +19,13 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import subprocess
 
 import pytest
 
 from tests.altium_simulator import AltiumSimulator
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 LIBRARY = REPO / "scripts" / "altium" / "Library.pas"
@@ -40,16 +40,6 @@ _UNKNOWN = ["rectangle", "rect", "oval", "square", "circle", "obround"]
 
 def _code() -> str:
     return LIBRARY.read_text(encoding="utf-8", errors="replace")
-
-
-def _routine(code: str, name: str) -> str:
-    start = re.search(rf"(?m)^Function {name}\b", code)
-    assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body,
-                  flags=re.DOTALL)
 
 
 def _words(tmp_path, words):

@@ -18,13 +18,13 @@ from __future__ import annotations
 
 import asyncio
 import os
-import re
 import shutil
 import subprocess
 
 import pytest
 
 from eda_agent.tools import generic as generic_module
+from tests.pascal_source import routine as _routine
 from tests.support import REPO, fake_mcp_into
 
 SCRIPTS = REPO / "scripts" / "altium"
@@ -62,16 +62,6 @@ def test_the_value_is_sent_exactly_as_given(monkeypatch, filt, tool, kwargs):
     asyncio.run(_tools(monkeypatch, bridge)[tool](filter=filt, **kwargs))
     assert bridge.calls, f"{tool} refused {filt!r}"
     assert bridge.calls[0][1]["filter"] == filt
-
-
-def _routine(unit: str, name: str) -> str:
-    code = (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
-    start = re.search(rf"(?m)^Function {name}\b", code)
-    assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 #: (filter, should match) against a track whose getter reads the values

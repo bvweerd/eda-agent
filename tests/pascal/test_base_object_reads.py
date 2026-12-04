@@ -12,19 +12,12 @@ from __future__ import annotations
 
 import re
 
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 SCRIPTS = REPO / "scripts" / "altium"
 BOARD = ("DetailString", "DRCError", "UniqueID", "IsElectricalPrim")
 SHEET = ("DescriptionString", "IdentifierString", "ErrorString")
-
-
-def _routine(unit: str, name: str) -> str:
-    code = (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
-    start = re.search(rf"(?m)^Function {name}\b", code)
-    assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
 
 
 def test_the_board_reads_are_read_gated_and_listed():

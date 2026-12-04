@@ -20,15 +20,10 @@ import pytest
 
 from eda_agent.tools import generic
 from eda_agent.tools.generic import typed_line_breaks
+from tests.pascal_source import routine as _routine
 from tests.support import REPO, fake_mcp_into
 
 ALTIUM = REPO / "scripts" / "altium"
-
-
-def _routine(unit: str, name: str) -> str:
-    text = (ALTIUM / unit).read_text(encoding="utf-8-sig")
-    at = text.index(f"Function {name}(")
-    return text[at:text.index("\nEnd;", at)]
 
 
 def _code(body: str) -> str:

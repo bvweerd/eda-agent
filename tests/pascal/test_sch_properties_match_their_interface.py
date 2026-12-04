@@ -27,6 +27,7 @@ import re
 
 import pytest
 
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 GENERIC = REPO / "scripts" / "altium" / "Generic.pas"
@@ -234,18 +235,6 @@ def test_no_hardcoded_boundary_literals_elsewhere():
         f"32-bit boundary literals outside the constant: {offenders}")
 
 # AD21 property failures: inspect the real dispatcher, not a copied table.
-def _routine(code: str, name: str) -> str:
-    start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
-    assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    assert end, f"missing end of {name}"
-    body = code[start.start():start.start() + end.end()]
-    # Keep quoted JSON/string literals intact while stripping Pascal comments.
-    return re.sub(r"'(?:(?:'')|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ",
-                  body, flags=re.DOTALL)
-
-
 def _assert_property_contract(code: str, prop: str, guard: str, rejected: str,
                               allowed: tuple = ()):
     capability = _routine(code, guard)

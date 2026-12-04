@@ -20,26 +20,16 @@ run under Free Pascal; only GetPCBProperty is a stand-in.
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import subprocess
 
 import pytest
 
 from eda_agent.tools.generic import filter_problem
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 SCRIPTS = REPO / "scripts" / "altium"
-
-
-def _routine(unit: str, name: str) -> str:
-    code = (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
-    start = re.search(rf"(?m)^Function {name}\b", code)
-    assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 @pytest.mark.parametrize("filt,bad", [

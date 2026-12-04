@@ -22,6 +22,7 @@ import pytest
 from eda_agent.design.landpattern import build_footprint
 from tests.design import _landpattern_cases as cases
 from tests.design.test_landpattern_audit import MECH, readback
+from tests.pascal_source import routine as _routine
 from tests.support import REPO, FakeMcp, patch_tool_name
 
 _Mcp = FakeMcp
@@ -338,13 +339,6 @@ def test_easyeda_audit_needs_an_open_footprint(monkeypatch):
 def _library_pas() -> str:
     return (REPO / "scripts" / "altium"
             / "Library.pas").read_text(encoding="utf-8", errors="replace")
-
-
-def _routine(code: str, name: str) -> str:
-    start = re.search(rf"(?m)^Function {name}\(", code)
-    assert start, name
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
 
 
 def test_the_primitives_read_is_dispatched_and_restores_focus():

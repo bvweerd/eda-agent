@@ -13,22 +13,15 @@ saying so.
 from __future__ import annotations
 
 import os
-import re
 import time
 
 from eda_agent.bridge import script_crash
 from eda_agent.tools import library
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 SCRIPTS = REPO / "scripts" / "altium"
 SRC = REPO / "src" / "eda_agent"
-
-
-def _routine(unit: str, name: str) -> str:
-    code = (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
-    start = re.search(rf"(?m)^Function {name}\b", code)
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
 
 
 # -- recovery -------------------------------------------------------------

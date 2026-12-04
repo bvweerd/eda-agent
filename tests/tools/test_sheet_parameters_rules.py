@@ -33,6 +33,7 @@ import pytest
 from eda_agent import safety
 from eda_agent.tools import generic
 from tests.pascal_source import load
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 _ALTIUM = REPO / "scripts" / "altium"
@@ -54,14 +55,6 @@ def _handler() -> str:
 
 
 # -- the decisions, compiled ---------------------------------------------------
-
-def _routine(unit: str, name: str) -> str:
-    code = (_ALTIUM / unit).read_text(encoding="utf-8", errors="replace")
-    start = re.search(rf"(?mi)^Function {name}\b", code)
-    assert start, f"missing {name} in {unit}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
-
 
 def _pas(s: str) -> str:
     return "'" + s.replace("'", "''") + "'"

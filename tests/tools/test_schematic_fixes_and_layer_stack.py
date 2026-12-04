@@ -37,20 +37,11 @@ from eda_agent.design.port_reference_side import (
     segments_of,
 )
 from eda_agent.tools import application, generic, pcb
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 ALTIUM = REPO / "scripts" / "altium"
 MIL = 0.0254
-
-
-def _routine(unit: str, name: str) -> str:
-    text = (ALTIUM / unit).read_text(encoding="utf-8-sig")
-    for kind in ("Function", "Procedure"):
-        head = f"{kind} {name}("
-        if head in text:
-            at = text.index(head)
-            return text[at:text.index("\nEnd;", at)]
-    raise AssertionError(f"no {name} in {unit}")
 
 
 class _FakeBridge:

@@ -26,6 +26,7 @@ import pytest
 from eda_agent.tools import library as library_module
 from eda_agent.tools import pcb as pcb_module
 from eda_agent.units import format_length, length_in, normalise_units
+from tests.pascal_source import routine as _routine
 from tests.support import REPO, fake_mcp_into
 
 SCRIPTS = REPO / "scripts" / "altium"
@@ -176,16 +177,6 @@ def test_pcb_place_pad_takes_millimetres(monkeypatch):
 # --------------------------------------------------------------------
 # The script side.
 # --------------------------------------------------------------------
-
-def _routine(unit: str, name: str) -> str:
-    code = (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
-    start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
-    assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:(?:'')|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
-
 
 def test_the_conversion_is_exact_under_fpc(tmp_path):
     fpc = shutil.which("fpc")

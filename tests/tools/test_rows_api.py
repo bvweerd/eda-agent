@@ -28,6 +28,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import rows as rows_tools
+from tests.pascal_source import routine as _routine
 from tests.support import REPO, FakeMcp
 
 ALTIUM = REPO / "scripts" / "altium"
@@ -35,16 +36,6 @@ ALTIUM = REPO / "scripts" / "altium"
 
 def _code(unit: str) -> str:
     return (ALTIUM / unit).read_text(encoding="utf-8", errors="replace")
-
-
-def _routine(unit: str, name: str) -> str:
-    code = _code(unit)
-    start = re.search(rf"(?m)^Function {name}\b", code)
-    assert start, f"missing {name} in {unit}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 # --- routing --------------------------------------------------------------

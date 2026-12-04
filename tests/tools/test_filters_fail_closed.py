@@ -27,6 +27,7 @@ import pytest
 
 from eda_agent.tools import generic as generic_module
 from eda_agent.tools.generic import filter_problem
+from tests.pascal_source import routine as _routine
 from tests.support import REPO, fake_mcp_into
 
 SCRIPTS = REPO / "scripts" / "altium"
@@ -101,15 +102,6 @@ def test_a_well_formed_filter_still_goes_through(monkeypatch):
 
 def _code(name: str) -> str:
     return (SCRIPTS / name).read_text(encoding="utf-8", errors="replace")
-
-
-def _routine(code: str, name: str) -> str:
-    start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
-    assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:(?:'')|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 @pytest.mark.parametrize("unit,entry", [

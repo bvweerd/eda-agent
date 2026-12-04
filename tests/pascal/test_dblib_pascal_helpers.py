@@ -27,6 +27,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 SCRIPTS = REPO / "scripts" / "altium"
@@ -112,13 +113,6 @@ _ROUTINES = [
     "DbLibKeyField",
     "DbLibFootprintFields",
 ]
-
-
-def _routine(code: str, name: str) -> str:
-    start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
-    assert start, f"missing routine {name} in Library.pas"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
 
 
 def _pas(s: str) -> str:

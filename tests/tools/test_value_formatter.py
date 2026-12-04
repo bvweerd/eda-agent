@@ -20,7 +20,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import re
 import shutil
 import subprocess
 
@@ -28,6 +27,7 @@ import pytest
 
 from eda_agent.tools import application
 from eda_agent.tools.application import fold_value_text
+from tests.pascal_source import routine as _routine
 from tests.support import REPO, TESTS, FakeMcp
 
 ROOT = REPO
@@ -42,14 +42,6 @@ ENGINE = ["VfField", "VfErr", "VfIsDigit", "VfIsMult", "VfKind", "VfUnitOf",
           "VfCanon", "VfToString", "VfReplaceWord", "VfNormalise",
           "VfLetterWord", "VfSkipSpace", "VfScan", "VfLastPos", "VfCount",
           "VfNumber", "VfAddNote", "VfParse", "VfCleanup"]
-
-
-def _routine(unit: str, name: str) -> str:
-    code = (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
-    start = re.search(rf"(?m)^Function {name}\b", code)
-    assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
 
 
 class _Bridge:

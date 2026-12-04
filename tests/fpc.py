@@ -77,3 +77,20 @@ def compile_pascal(src: Path, out_dir: Path, *extra: str) -> Path:
 def fpc_executable(tmp_path_factory) -> str:
     """The compiled cross-validation program."""
     return str(compile_pascal(CROSS_VALIDATE_SRC, tmp_path_factory.mktemp("fpc")))
+
+
+def run_program(out_dir: Path, text: str, name: str = "prog",
+                timeout: float = 60) -> subprocess.CompletedProcess:
+    """Compile the Pascal program ``text`` and run it. Skips the test where
+    fpc is missing; a program that does not compile fails it."""
+    fpc = shutil.which("fpc")
+    if fpc is None:
+        pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
+    src = out_dir / f"{name}.pas"
+    src.write_text(text, encoding="utf-8")
+    built = subprocess.run([fpc, str(src)], cwd=out_dir, capture_output=True,
+                           text=True, check=False)
+    assert built.returncode == 0, built.stdout + built.stderr
+    exe = src.with_suffix(".exe" if sys.platform == "win32" else "")
+    return subprocess.run([str(exe)], capture_output=True, text=True,
+                          timeout=timeout, check=False)

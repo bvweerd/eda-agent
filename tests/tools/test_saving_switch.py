@@ -24,17 +24,11 @@ import pytest
 
 from eda_agent import prjpcb, saving
 from tests.pascal_source import functions, strip_comments
+from tests.pascal_source import routine as _routine
 from tests.support import REPO, fake_mcp_into, tool_module_text
 
 SCRIPTS = REPO / "scripts" / "altium"
 SOURCES = [p for p in sorted(SCRIPTS.glob("*.pas")) if p.name != "Altium_MCP.pas"]
-
-
-def _routine(code: str, name: str) -> str:
-    start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
-    assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
 
 
 def _code(unit: str) -> str:

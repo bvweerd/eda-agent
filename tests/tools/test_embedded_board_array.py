@@ -10,6 +10,7 @@ import re
 import pytest
 
 from eda_agent.lengths import BOARD_TYPES, board_type
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 ALTIUM = REPO / "scripts" / "altium"
@@ -17,16 +18,6 @@ ALTIUM = REPO / "scripts" / "altium"
 
 def _code(name):
     return (ALTIUM / name).read_text(encoding="utf-8", errors="replace")
-
-
-def _routine(code, name):
-    start = re.search(rf"(?m)^(Function|Procedure) {name}\b", code)
-    assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    # comments out, strings kept
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 # ---------------------------------------------------------------- the type

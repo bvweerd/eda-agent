@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import math
 import os
-import re
 import shutil
 import subprocess
 
 import pytest
 
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 SCRIPTS = REPO / "scripts" / "altium"
@@ -28,15 +28,6 @@ COORD = 10000  # internal units per mil
 
 def _code(name: str) -> str:
     return (SCRIPTS / name).read_text(encoding="utf-8", errors="replace")
-
-
-def _routine(code: str, name: str) -> str:
-    start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
-    assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:(?:'')|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 def _fpc():

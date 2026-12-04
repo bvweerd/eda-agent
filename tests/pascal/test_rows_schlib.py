@@ -26,6 +26,7 @@ import subprocess
 
 import pytest
 
+from tests.pascal_source import routine as _routine
 from tests.support import REPO
 
 ALTIUM = REPO / "scripts" / "altium"
@@ -39,14 +40,6 @@ def _code(unit: str) -> str:
 def _strip(body: str) -> str:
     return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
                   lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
-
-
-def _routine(unit: str, name: str) -> str:
-    code = _code(unit)
-    start = re.search(rf"(?m)^Function {name}\b", code)
-    assert start, f"missing {name} in {unit}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return _strip(code[start.start():start.start() + end.end()])
 
 
 # --- the unit's shape --------------------------------------------------------

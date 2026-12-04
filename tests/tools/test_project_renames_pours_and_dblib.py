@@ -19,6 +19,7 @@ import pytest
 from eda_agent import footprint_export
 from eda_agent.bridge import altium_bridge
 from eda_agent.tools import application, generic, library, pcb, project
+from tests.pascal_source import routine as _routine
 from tests.platform_marks import windows_only
 from tests.support import REPO, TESTS
 
@@ -33,16 +34,6 @@ def _no_pin_table(monkeypatch):
 
 ALTIUM = REPO / "scripts" / "altium"
 FIXTURES = TESTS / "fixtures"
-
-
-def _routine(unit: str, name: str) -> str:
-    text = (ALTIUM / unit).read_text(encoding="utf-8-sig")
-    for kind in ("Function", "Procedure"):
-        head = f"{kind} {name}("
-        if head in text:
-            at = text.index(head)
-            return text[at:text.index("\nEnd;", at)]
-    raise AssertionError(f"no {name} in {unit}")
 
 
 def _unit(unit: str) -> str:
