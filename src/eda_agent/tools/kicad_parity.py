@@ -532,6 +532,7 @@ NOT_APPLICABLE: dict[str, str] = {
 
 GAPS: dict[str, str] = {
     "pcb_drag_copper": "the plan reads a LayoutBoard; no KiCad board reader feeds it yet",
+    "pcb_match_channel": "the matching reads a LayoutBoard; no KiCad board reader feeds it yet",
     "pcb_fanout_pads": "the plan reads a LayoutBoard; no KiCad board reader feeds it yet",
     "pcb_check_routing": "the check reads a LayoutBoard; no KiCad board reader feeds it yet",
     "pcb_pour_report": "the check reads a LayoutBoard; no KiCad board reader feeds it yet",

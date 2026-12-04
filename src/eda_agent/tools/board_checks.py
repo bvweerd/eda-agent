@@ -368,3 +368,45 @@ def register_board_check_tools(mcp):
         result = await apply_geometry_map(str(path), expect_file, kinds="track,via",
                                           repour=False)
         return {**plan, "applied": True, "result": result}
+
+    @mcp.tool()
+    async def pcb_match_channel(
+        source: list[str],
+        dest: list[str],
+        board_json_path: str = "",
+        expect_file: str = "",
+    ) -> dict[str, Any]:
+        """Work out which part of one channel is which part of another: the
+        ``mapping`` that ``pcb_copy_component_placement`` (placement) and
+        ``pcb_replicate_layout`` (routing) take. Changes nothing.
+
+        Parts are matched by footprint, comment and how they connect to the
+        other parts of their own group, so two channels of one circuit match
+        whatever their designators. Where several parts are alike (four
+        identical capacitors on one rail), the one placed like the source,
+        relative to the parts already matched, is taken; with no unique part
+        to start from they are listed in ``ambiguous``. Check the mapping
+        before using it.
+
+        Args:
+            source: Designators of the laid-out channel.
+            dest: Designators of the channel to lay out like it (for
+                instance from ``proj_get_channels`` and the room's parts).
+            board_json_path: A saved LayoutBoard, or
+            expect_file: the focused board's file path, read live.
+
+        Returns:
+            ``mapping`` {source: dest}, ``matched``, ``unmatched_source``,
+            ``unmatched_dest``, ``ambiguous``, ``missing`` (designators not
+            on the board) and ``turn_deg`` (the destination's turn against
+            the source, from the matched pairs).
+        """
+        from ..layout.channel_match import match_channels
+
+        if not source or not dest:
+            return {"ok": False, "reason": "give the source and dest designators"}
+        board, src = await _board(board_json_path, expect_file)
+        if board is None:
+            return src
+        result = await asyncio.to_thread(match_channels, board, list(source), list(dest))
+        return {"ok": True, "source": src, **result}
