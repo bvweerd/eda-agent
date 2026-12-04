@@ -1650,7 +1650,9 @@ def register_pcb_tools(mcp):
         Returns:
             Dict with ``bound`` / ``failed`` counts plus
             ``missing_components`` / ``missing_pads`` / ``missing_nets``
-            name lists (each capped at 50 entries).
+            name lists (each capped at 50 entries). ``bound`` counts pads:
+            every pad sharing the pin's name is bound (a shield's six "6"
+            pads count six), so it can exceed the number of bindings.
         """
         encoded = _encode_bindings_param(bindings)
         if not encoded:

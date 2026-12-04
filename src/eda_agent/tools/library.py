@@ -13,7 +13,7 @@ from ..bridge import get_bridge
 from ..preferences import if_the_user_insists
 from ..bridge.path_spelling import same_file
 from ..bridge.payload import payload_safe
-from .. import footprint_export
+from .. import dblib_direct, footprint_export
 from ..libimport import extract_cse_zip, inspect_cse_zip
 from ..library_db import (
     dblib_path_refusal, is_dblib_path, redact_connection_text, redact_reply,
@@ -1817,29 +1817,11 @@ def _coverage_note(schlib_count: int, dblib_count: int, skipped: list) -> "str |
 _DBLIB_TIMEOUT = 120.0
 
 
-async def _direct_dblib(fn, *args) -> Optional[dict[str, Any]]:
-    """Run a dblib_direct reader in a worker thread; None means ask Altium.
-
-    Reading the database from Python over ADO takes well under a second
-    where the DelphiScript row loop inside Altium took one to two
-    minutes, so this is tried first and Altium only answers when the
-    direct read cannot (no pywin32, a provider that will not open here).
-    """
-    from .. import dblib_direct
-    if not dblib_direct.enabled():
-        return None
-    try:
-        return await asyncio.to_thread(fn, *args)
-    except Exception:  # noqa: BLE001 - any failure falls back to Altium
-        return None
-
-
 async def _query_one_dblib(bridge, library_path: str, query: str,
                            limit: int) -> dict[str, Any]:
     """One database library searched by library.query_dblib, redacted."""
-    from .. import dblib_direct
-    direct = await _direct_dblib(dblib_direct.search, library_path, query, "",
-                                 (), limit)
+    direct = await dblib_direct.answer(dblib_direct.search, library_path, query,
+                                       "", (), limit)
     if direct is not None:
         return redact_reply(direct)
     reply = await bridge.send_command_async(
@@ -1953,7 +1935,6 @@ async def _search_dblibs_direct(bridge, query: str, library_path: Optional[str],
     the Pascal handler does; if any one of them cannot be read directly
     the whole search goes to Altium, so a reply never mixes readers.
     """
-    from .. import dblib_direct
     if not dblib_direct.enabled():
         return None
     if library_path:
@@ -1970,7 +1951,7 @@ async def _search_dblibs_direct(bridge, query: str, library_path: Optional[str],
         paths = [str(e.get("library_path") or "") for e in libs
                  if isinstance(e, dict) and (
                      e.get("library_type") == "database"
-                     or str(e.get("library_path") or "").lower().endswith(".dblib"))]
+                     or is_dblib_path(str(e.get("library_path") or "")))]
         paths = [p for p in paths if p]
     out: dict[str, Any] = {"query": query, "count": 0, "limit": limit,
                            "truncated": False, "rows_scanned": 0,
@@ -1983,9 +1964,9 @@ async def _search_dblibs_direct(bridge, query: str, library_path: Optional[str],
                 "library_path": path, "searched": False, "error": "LIMIT_REACHED",
                 "tables_searched": [], "tables_failed": [], "unknown_fields": []})
             continue
-        one = await _direct_dblib(dblib_direct.search, path, query,
-                                  table or "", fields, limit - hits,
-                                  max_rows - scanned)
+        one = await dblib_direct.answer(dblib_direct.search, path, query,
+                                        table or "", fields, limit - hits,
+                                        max_rows - scanned)
         if one is None:
             return None
         out["results"].extend(one.get("results") or [])
@@ -5926,9 +5907,8 @@ def register_library_tools(mcp):
         }
         if key_field:
             params["key_field"] = key_field
-        from .. import dblib_direct
-        direct = await _direct_dblib(dblib_direct.get_record, library_path,
-                                     table, key, key_field or "")
+        direct = await dblib_direct.answer(dblib_direct.get_record, library_path,
+                                           table, key, key_field or "")
         if direct is not None:
             return redact_reply(direct)
         bridge = get_bridge()

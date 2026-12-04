@@ -4470,8 +4470,8 @@ def register_generic_tools(mcp):
         """Point placed parts at another library, without Altium's dialog.
 
         The kind follows ``library_path``: a .SchLib or .IntLib links the
-        symbol (``lib_ref``) from that file; a .DbLib links a database row
-        (``dblib_table`` and ``dblib_key``, the row's key). ``footprint``
+        symbol (``lib_ref``) from that file; a .DbLib or .SVNDbLib links
+        a database row (``dblib_table`` and ``dblib_key``, the row's key). ``footprint``
         and ``footprint_library`` repoint the current footprint model.
         Only the link changes: the symbol drawn on the sheet stays until
         Altium updates from the library (``app_update_from_libraries``);
@@ -4488,8 +4488,9 @@ def register_generic_tools(mcp):
 
         Args:
             designators: the parts to relink, e.g. ["R1", "R2"].
-            library_path: target .SchLib, .IntLib or .DbLib (full path to
-                verify; a bare file name is written without checking).
+            library_path: target .SchLib, .IntLib, .DbLib or .SVNDbLib
+                (full path to verify; a bare file name is written without
+                checking).
             lib_ref: the symbol name in that library.
             dblib_table: DbLib table.
             dblib_key: the row's key, which becomes the Design Item ID.
@@ -4509,23 +4510,27 @@ def register_generic_tools(mcp):
         if any("," in d for d in names):
             return {"success": False, "error": "BAD_PARAM",
                     "reason": "a designator cannot contain a comma"}
+        from ..library_db import is_dblib_path
         ext = os.path.splitext(library_path)[1].lower()
-        kind = {".schlib": "schlib", ".intlib": "intlib",
-                ".dblib": "dblib"}.get(ext, "")
+        kind = {".schlib": "schlib", ".intlib": "intlib"}.get(ext, "")
+        if is_dblib_path(library_path):
+            # An SVNDbLib links a part the same way: its file is the
+            # library, a table and a row key name the part.
+            kind = "dblib"
         if library_path and not kind:
             return {"success": False, "error": "BAD_PARAM",
-                    "reason": "library_path must be a .SchLib, .IntLib or "
-                              ".DbLib"}
+                    "reason": "library_path must be a .SchLib, .IntLib, "
+                              ".DbLib or .SVNDbLib"}
         if kind == "dblib" and not (dblib_table and dblib_key):
             return {"success": False, "error": "MISSING_PARAM",
-                    "reason": "a .DbLib link needs dblib_table and dblib_key"}
+                    "reason": "a .DbLib or .SVNDbLib link needs dblib_table "
+                              "and dblib_key"}
         bridge = get_bridge()
         row = None
         if kind == "dblib" and verify and os.path.isabs(library_path):
-            from .library import _direct_dblib
             from .. import dblib_direct
-            row = await _direct_dblib(dblib_direct.get_record, library_path,
-                                      dblib_table, dblib_key)
+            row = await dblib_direct.answer(dblib_direct.get_record, library_path,
+                                            dblib_table, dblib_key)
             if row is None:
                 row = await bridge.send_command_async(
                     "library.get_dblib_record",

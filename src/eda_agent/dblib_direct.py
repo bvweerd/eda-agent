@@ -21,6 +21,8 @@ Altium. Nothing here ever returns the connection string.
 
 from __future__ import annotations
 
+import asyncio
+import functools
 import os
 import sys
 from dataclasses import dataclass, field
@@ -30,6 +32,7 @@ _JET_ACE = ("microsoft.jet.oledb", "microsoft.ace.oledb")
 _SQL_QUOTE_PAIRS = ("[]", '""', "``")
 _AD_VAR_WCHAR = 202
 _AD_PARAM_INPUT = 1
+_CHUNK = 500  # rows fetched per GetRows: a search that fills its limit stops early
 
 
 def enabled() -> bool:
@@ -38,6 +41,46 @@ def enabled() -> bool:
         return False
     return os.environ.get("EDA_AGENT_DBLIB_DIRECT", "1").strip().lower() not in (
         "0", "false", "no", "off")
+
+
+async def answer(fn, *args) -> Optional[dict[str, Any]]:
+    """Run ``search`` or ``get_record`` in a worker thread; None means ask Altium.
+
+    Reading the database from Python over ADO takes well under a second
+    where the DelphiScript row loop inside Altium took one to two
+    minutes, so this is tried first and Altium only answers when the
+    direct read cannot (no pywin32, a provider that will not open here).
+    """
+    if not enabled():
+        return None
+    try:
+        return await asyncio.to_thread(fn, *args)
+    except Exception:  # noqa: BLE001 - any failure falls back to Altium
+        return None
+
+
+def _with_com(fn):
+    """COM set up and torn down around one call, on whichever thread runs it.
+
+    Every COM object the call made is released when it returns (its frame
+    goes, and a failure is turned into None inside the try so no traceback
+    keeps one alive), so CoUninitialize never outlives an open connection.
+    """
+    @functools.wraps(fn)
+    def run(*args, **kwargs):
+        try:
+            import pythoncom
+        except ImportError:  # no pywin32: None hands the call to Altium
+            return None
+        pythoncom.CoInitialize()
+        try:
+            try:
+                return fn(*args, **kwargs)
+            except Exception:  # noqa: BLE001 - any failure hands the call to Altium
+                return None
+        finally:
+            pythoncom.CoUninitialize()
+    return run
 
 
 # ---------------------------------------------------------------------------
@@ -106,12 +149,20 @@ def load_definition(path: str) -> Optional[DbLibDef]:
             raw = fh.read()
     except OSError:
         return None
-    for enc in ("utf-8-sig", "cp1252"):
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        encodings: tuple[str, ...] = ("utf-16",)
+    else:
+        encodings = ("utf-8-sig", "cp1252")
+    text = ""
+    for enc in encodings:
         try:
             text = raw.decode(enc)
             break
         except UnicodeDecodeError:
             continue
+    else:
+        # cp1252 leaves five bytes undefined; latin-1 reads any byte.
+        text = raw.decode("latin-1")
     d = DbLibDef(path=path)
     current: Optional[dict[str, str]] = None
     in_table = False
@@ -218,22 +269,27 @@ def connection_for_read(d: DbLibDef) -> str:
     to the .DbLib (the Data Source in the string can be a stale path from
     another machine), else a relative Data Source made absolute against
     the .DbLib's folder. ``Mode=Read`` is set.
+
+    Any other provider gets the string exactly as written, as the bridge
+    handler sends it: ODBC values in braces (``PWD={a;b}``) do not survive
+    the split and join below.
     """
     conn = d.g("ConnectionString")
     pairs = _split_conn(conn)
     provider = _get(pairs, "Provider").lower()
-    if any(provider.startswith(p) for p in _JET_ACE):
-        base = os.path.dirname(os.path.abspath(d.path))
-        src = _get(pairs, "Data Source").strip()
-        rel = d.g("DatabasePathRelative").strip().lower() in ("1", "true")
-        lib_db = d.g("LibraryDatabasePath").strip()
-        if rel and lib_db:
-            src = lib_db if _is_abs(lib_db) else os.path.join(base, lib_db)
-        elif src and not _is_abs(src):
-            src = os.path.join(base, src)
-        if src:
-            _set(pairs, "Data Source", src)
-        _set(pairs, "Mode", "Read")
+    if not any(provider.startswith(p) for p in _JET_ACE):
+        return conn
+    base = os.path.dirname(os.path.abspath(d.path))
+    src = _get(pairs, "Data Source").strip()
+    rel = d.g("DatabasePathRelative").strip().lower() in ("1", "true")
+    lib_db = d.g("LibraryDatabasePath").strip()
+    if rel and lib_db:
+        src = lib_db if _is_abs(lib_db) else os.path.join(base, lib_db)
+    elif src and not _is_abs(src):
+        src = os.path.join(base, src)
+    if src:
+        _set(pairs, "Data Source", src)
+    _set(pairs, "Mode", "Read")
     return _join_conn(pairs)
 
 
@@ -435,23 +491,15 @@ class _Ado:
         finally:
             rs.Close()
 
-    @staticmethod
-    def _rows(rs, cap: int) -> tuple[list[str], list[list[str]], bool]:
-        cols = [rs.Fields.Item(i).Name for i in range(rs.Fields.Count)]
-        rows: list[list[str]] = []
-        if not rs.EOF:
-            data = rs.GetRows(cap)  # column-major
-            if data:
-                rows = [[as_string(c[r]) for c in data] for r in range(len(data[0]))]
-        more = not rs.EOF
-        return cols, rows, more
+    def open_read(self, qtable: str) -> "_Reader":
+        return _Reader(self.conn.Execute(f"SELECT * FROM {qtable}")[0])
 
     def read(self, qtable: str, cap: int) -> tuple[list[str], list[list[str]], bool]:
-        rs = self.conn.Execute(f"SELECT * FROM {qtable}")[0]
+        rd = self.open_read(qtable)
         try:
-            return self._rows(rs, cap)
+            return rd.cols, rd.take(cap), not rd.eof
         finally:
-            rs.Close()
+            rd.close()
 
     def read_where(self, qtable: str, qkey: str, value: str):
         cmd = self._client.Dispatch("ADODB.Command")
@@ -459,20 +507,50 @@ class _Ado:
         cmd.CommandText = f"SELECT * FROM {qtable} WHERE {qkey} = ?"
         cmd.Parameters.Append(cmd.CreateParameter(
             "dblibkey", _AD_VAR_WCHAR, _AD_PARAM_INPUT, max(1, len(value)), value))
-        rs = cmd.Execute()[0]
+        rd = _Reader(cmd.Execute()[0])
         try:
-            return self._rows(rs, 1_000_000)
+            return rd.cols, rd.take(1_000_000), not rd.eof
         finally:
-            rs.Close()
+            rd.close()
+
+
+class _Reader:
+    """An open recordset read a chunk at a time, every value as a string."""
+
+    def __init__(self, rs):
+        self.rs = rs
+        self.cols = [rs.Fields.Item(i).Name for i in range(rs.Fields.Count)]
+
+    @property
+    def eof(self) -> bool:
+        return bool(self.rs.EOF)
+
+    def next_rows(self, n: int) -> list[list[str]]:
+        if n < 1 or self.eof:
+            return []
+        data = self.rs.GetRows(n)  # column-major
+        if not data:
+            return []
+        return [[as_string(c[r]) for c in data] for r in range(len(data[0]))]
+
+    def take(self, cap: int) -> list[list[str]]:
+        rows: list[list[str]] = []
+        while len(rows) < cap and not self.eof:
+            got = self.next_rows(min(_CHUNK, cap - len(rows)))
+            if not got:
+                break
+            rows.extend(got)
+        return rows
+
+    def close(self) -> None:
+        try:
+            self.rs.Close()
+        except Exception:  # noqa: BLE001 - closing is best effort; the read is already done
+            pass
 
 
 def _open(d: DbLibDef) -> Optional[_Ado]:
     if not d.g("ConnectionString").strip():
-        return None
-    try:
-        import pythoncom
-        pythoncom.CoInitialize()
-    except Exception:  # noqa: BLE001 - no pywin32 / COM here: None hands the call to Altium
         return None
     try:
         return _Ado(connection_for_read(d))
@@ -484,6 +562,7 @@ def _open(d: DbLibDef) -> Optional[_Ado]:
 # Entry points (synchronous; run them in a worker thread)
 # ---------------------------------------------------------------------------
 
+@_with_com
 def search(library_path: str, query: str, table: str = "", fields: tuple[str, ...] = (),
            limit: int = 50, max_rows: int = 20000) -> Optional[dict[str, Any]]:
     """A ``library.query_dblib`` reply for one .DbLib, or None to ask Altium."""
@@ -522,13 +601,15 @@ def search(library_path: str, query: str, table: str = "", fields: tuple[str, ..
                 continue
             qt = qualified_table(d, t)
             if not qt:
-                failed.append({"table": t, "reason": "TABLE_NAME_REFUSED"})
-                continue
+                # Altium quotes the name its own way (the bridge reads the
+                # quote off Altium's query); let it try rather than answer
+                # with a table missing.
+                return None
             try:
-                cols, rows, more = ado.read(qt, max_rows - scanned)
-            except Exception:  # noqa: BLE001 - the table is reported under tables_failed
-                failed.append({"table": t, "reason": "QUERY_FAILED"})
-                continue
+                rd = ado.open_read(qt)
+            except Exception:  # noqa: BLE001 - a table this read cannot open goes to Altium whole
+                return None
+            cols = rd.cols
             if fields:
                 idx = []
                 for f in fields:
@@ -541,21 +622,28 @@ def search(library_path: str, query: str, table: str = "", fields: tuple[str, ..
                 idx = list(range(len(cols)))
             sh = _shape(d, cols, t)
             searched.append(t)
-            for row in rows:
-                if len(hits) >= limit:
-                    break
-                scanned += 1
-                for i in idx:
-                    v = row[i]
-                    if lq in v.lower():
-                        hits.append({
-                            "library_path": library_path, "table": t,
-                            "key": _pick(row, sh.key), "key_field": sh.key_field,
-                            **_identity(sh, row),
-                            "matched_field": cols[i], "matched_value": v[:200]})
+            try:
+                while len(hits) < limit and scanned < max_rows and not rd.eof:
+                    rows = rd.next_rows(min(_CHUNK, max_rows - scanned))
+                    if not rows:
                         break
-            if scanned >= max_rows and more:
-                capped = True
+                    for row in rows:
+                        if len(hits) >= limit:
+                            break
+                        scanned += 1
+                        for i in idx:
+                            v = row[i]
+                            if lq in v.lower():
+                                hits.append({
+                                    "library_path": library_path, "table": t,
+                                    "key": _pick(row, sh.key), "key_field": sh.key_field,
+                                    **_identity(sh, row),
+                                    "matched_field": cols[i], "matched_value": v[:200]})
+                                break
+                if scanned >= max_rows and not rd.eof:
+                    capped = True
+            finally:
+                rd.close()
     finally:
         ado.close()
     return _search_reply(query, limit, library_path, hits, scanned, capped,
@@ -576,6 +664,7 @@ def _search_reply(query, limit, path, hits, scanned, capped, error,
     }
 
 
+@_with_com
 def get_record(library_path: str, table: str, key: str, key_field_override: str = "",
                max_rows: int = 100000) -> Optional[dict[str, Any]]:
     """A ``library.get_dblib_record`` reply, or None to ask Altium.

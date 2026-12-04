@@ -148,3 +148,17 @@ def test_bad_arguments_are_refused_before_sending(monkeypatch):
     assert _call(monkeypatch, bridge, designators=["R1,R2"])["error"] == \
         "BAD_PARAM"
     assert bridge.sent == []
+
+
+def test_an_svndblib_links_a_database_row(monkeypatch):
+    # A bare file name is written without the row check; the kind follows
+    # the extension, and an SVNDbLib links a row like a DbLib.
+    bridge = _Bridge()
+    out = _call(monkeypatch, bridge, designators=["C1"],
+                library_path="Parts.SVNDbLib", dblib_table="Capacitors",
+                dblib_key="A1CC00197", lib_ref="CAP")
+    sent = dict(bridge.sent)["generic.relink_components"]
+    assert sent["kind"] == "dblib" and sent["design_item_id"] == "A1CC00197"
+    assert sent["library"] == "Parts.SVNDbLib" and out["success"]
+    assert _call(monkeypatch, _Bridge(), designators=["C1"],
+                 library_path="Parts.SVNDbLib")["error"] == "MISSING_PARAM"
