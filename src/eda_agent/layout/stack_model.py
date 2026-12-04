@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+
+import defusedxml.ElementTree as safe_xml
 from typing import Any, Optional
 
 #: The manager's layer type ids, named as pcb.layer_stack_manager names them
@@ -99,7 +101,7 @@ def _root(model_xml: str) -> ET.Element:
     start = model_xml.find("<")
     if start < 0:
         raise ValueError("no XML in the model")
-    return ET.fromstring(model_xml[start:])
+    return safe_xml.fromstring(model_xml[start:])
 
 
 def read_stack_model(model_xml: str) -> dict[str, Any]:

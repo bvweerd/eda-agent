@@ -24,12 +24,14 @@ Nothing here imports eda_agent: KiCad's interpreter does not have it.
 import json
 import os
 import sys
+# The stdlib parser, not defusedxml: KiCad's interpreter has only the
+# stdlib, and the netlist read here is one kicad-cli just wrote.
 import xml.etree.ElementTree as ET
 
 
 def _schematic(netlist_xml):
     pin_net, fields = {}, {}
-    root = ET.parse(netlist_xml).getroot()
+    root = ET.parse(netlist_xml)  # noqa: S314 (see the import).getroot()
     for net in root.iter("net"):
         for node in net.iter("node"):
             pin_net[(node.get("ref"), node.get("pin"))] = net.get("name")

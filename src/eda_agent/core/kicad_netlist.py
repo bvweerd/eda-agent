@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import os
 import tempfile
-import xml.etree.ElementTree as ET
+
+import defusedxml.ElementTree as safe_xml
 from typing import Any
 
 from .kicad_export import run_cli
@@ -20,7 +21,7 @@ from .kicad_export import run_cli
 
 def parse_kicadxml_netlist(xml_path: str) -> dict[str, Any]:
     """Parse a KiCad XML netlist file into components and nets."""
-    root = ET.parse(xml_path).getroot()
+    root = safe_xml.parse(xml_path).getroot()
 
     components: list[dict[str, Any]] = []
     comps = root.find("components")

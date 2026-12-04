@@ -11,7 +11,8 @@ are left out: the sides name unconnected pins differently.
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
+
+import defusedxml.ElementTree as safe_xml
 from collections import defaultdict
 from typing import Any, Iterable
 
@@ -29,7 +30,7 @@ def from_pairs(pairs: Iterable[tuple[Pin, str]]) -> dict[Pin, str]:
 def netlist_pins(xml_path: str) -> dict[Pin, str]:
     """``(designator, pin) -> net`` from a KiCad XML netlist."""
     pairs = []
-    for net in ET.parse(xml_path).getroot().iter("net"):
+    for net in safe_xml.parse(xml_path).getroot().iter("net"):
         for node in net.iter("node"):
             pairs.append(((node.get("ref"), node.get("pin")), net.get("name") or ""))
     return from_pairs(pairs)

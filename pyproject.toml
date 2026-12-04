@@ -49,6 +49,9 @@ dependencies = [
     # Text search in datasheet PDFs (design/datasheet_search.py): finds the
     # page a manufacturer's land pattern is on. Pure Python, BSD.
     "pypdf>=4,<7",
+    # Netlist and layer-stack XML is parsed through defusedxml, so a file
+    # with entity bombs or external entities is refused, not expanded.
+    "defusedxml>=0.7,<1",
     # Renders a region of a datasheet page as an image, with the printed
     # numbers and where they sit (design/datasheet_render.py): the
     # land-pattern figure is read zoomed and set beside the lands built
