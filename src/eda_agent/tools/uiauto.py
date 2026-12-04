@@ -1219,8 +1219,9 @@ def register_uiauto_tools(mcp):
 
     @mcp.tool()
     async def app_screenshot(path: str = "",
-                             dialog_title: str = "") -> dict[str, Any]:
-        """Capture Altium, or one dialog, to a PNG.
+                             dialog_title: str = "",
+                             show: bool = True) -> Any:
+        """Capture Altium, or one dialog, to a PNG, and show it.
 
         THE AGENT COULD NOT SEE THE UI. ui/ocr.py has been able to
         capture and read a window since it was written and none of it
@@ -1235,13 +1236,17 @@ def register_uiauto_tools(mcp):
                 directory, so the file is somewhere findable.
             dialog_title: capture that dialog rather than the main
                 window.
+            show: return the picture itself with the reply, so it can be
+                seen in any client (default). Off returns the reply alone;
+                the file is written either way.
 
         Returns:
             ``ok``, ``path``, ``hwnd``, and the picture's ``width`` and
             ``height`` in pixels; it is the window at its real size, so
             things can be measured on it. ``window_left`` /
-            ``window_top`` place it on the screen. Read the file to look
-            at it.
+            ``window_top`` place it on the screen. With ``show`` the
+            picture follows the reply, scaled down when it is larger than
+            the model can see (``shown_scale``).
         """
         import os
         import time as _time
@@ -1287,8 +1292,7 @@ def register_uiauto_tools(mcp):
         except Exception:  # noqa: BLE001 - the file is the answer; its size is a bonus
             pass
         out: dict[str, Any] = {"ok": True, "path": path, "hwnd": target, **pixels,
-                               "created_folder": created_folder,
-                               "note": "read the file to look at it"}
+                               "created_folder": created_folder}
         rect = windows.window_rect(target)
         if rect:
             out["window_left"], out["window_top"] = rect[0], rect[1]
@@ -1296,7 +1300,8 @@ def register_uiauto_tools(mcp):
                 "picture pixel (x, y) is screen point (window_left + x, "
                 "window_top + y); the click tools take screen points, or "
                 "relative_to='window' for the main window's pixels")
-        return out
+        from .images import with_picture
+        return with_picture(out, path, show)
 
     @mcp.tool()
     async def app_recover_script(force: bool = False) -> dict[str, Any]:

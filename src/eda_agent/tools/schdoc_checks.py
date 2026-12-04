@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
-"""Checks on SAVED schematics that need no running Altium.
+"""Checks and pictures of SAVED schematics that need no running Altium.
 
-Drafting checks per sheet (``schdoc/drafting.py``) and the sheet
-hierarchy of a project (``schdoc/hierarchy.py``), both ported from
-coffeenmusic/altium-mcp. They read the files on disk, so unsaved edits in
+Drafting checks per sheet (``schdoc/drafting.py``), the sheet hierarchy
+of a project (``schdoc/hierarchy.py``) and a picture of a sheet
+(``schdoc/render.py``), all ported from coffeenmusic/altium-mcp. They read the files on disk, so unsaved edits in
 Altium are not seen: save first.
 """
 
@@ -67,6 +67,40 @@ def check_hierarchy(project: str, min_severity: str = "warning",
         p, max_issues=max_issues, min_severity=min_severity)}
 
 
+def render_file(sheet_path: str, bbox: list[float] | None = None, dpi: float = 150,
+                unit: str = "mil", out_path: str = "") -> tuple[dict[str, Any], bytes | None]:
+    """The reply and the PNG of a saved sheet (None when it failed)."""
+    import io
+
+    from ..schdoc.reader import read_schdoc
+    from ..schdoc.render import render_sheet
+    from ..units import MM_PER_MIL
+    path = Path(sheet_path)
+    if path.suffix.lower() != ".schdoc" or not path.is_file():
+        return {"success": False, "error": f"not a .SchDoc file: {sheet_path}"}, None
+    if unit not in ("mil", "mm"):
+        return {"success": False, "error": "unit is mil or mm"}, None
+    box = None
+    if bbox:
+        if len(bbox) != 4:
+            return {"success": False, "error": "bbox must be [x1, y1, x2, y2]"}, None
+        k = 1 / MM_PER_MIL if unit == "mm" else 1.0
+        box = [float(v) * k for v in bbox]
+    try:
+        image, info = render_sheet(read_schdoc(path), box, dpi)
+    except (ValueError, OSError) as exc:
+        return {"success": False, "error": f"{type(exc).__name__}: {exc}"}, None
+    buf = io.BytesIO()
+    image.save(buf, format="PNG")
+    reply: dict[str, Any] = {"success": True, "sheet_path": str(path), **info,
+                             "bbox_unit": "mil"}
+    if out_path:
+        Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_path).write_bytes(buf.getvalue())
+        reply["out_path"] = out_path
+    return reply, buf.getvalue()
+
+
 def register_schdoc_check_tools(mcp):
     """Register the checks on saved schematics."""
 
@@ -127,3 +161,33 @@ def register_schdoc_check_tools(mcp):
             return await asyncio.to_thread(check_hierarchy, project, min_severity, max_issues)
         except Exception as exc:  # noqa: BLE001 - reported to the caller
             return {"success": False, "error": f"{type(exc).__name__}: {exc}"}
+
+    @mcp.tool()
+    async def sch_render_file(sheet_path: str, bbox: list[float] | None = None,
+                              dpi: float = 150, unit: str = "mil",
+                              out_path: str = "") -> Any:
+        """Draw a SAVED schematic sheet, or part of it, as a picture: wires,
+        buses, junctions, component bodies with pins, net labels, power
+        ports, ports, sheet symbols and visible texts. Returns the picture
+        itself, so you see it.
+
+        Read from the .SchDoc file: Altium need not run or have the sheet
+        open, and nothing in Altium moves. Unsaved changes are not shown:
+        save first. For the sheet as Altium draws it, with what is not yet
+        saved, use ``app_screenshot``.
+
+        Args:
+            sheet_path: Full path of the .SchDoc.
+            bbox: [x1, y1, x2, y2] in sheet coordinates (origin at the
+                bottom left), in ``unit``. Default: everything drawn.
+            dpi: Pixels per inch of sheet (default 150); lowered so the
+                longer side stays within 4000 pixels.
+            unit: "mil" (default) or "mm", for ``bbox``.
+            out_path: Also write the full-size PNG here (optional).
+
+        Returns:
+            ``bbox`` drawn (mils), ``dpi``, ``size_px``; then the picture.
+        """
+        from .images import with_picture
+        reply, png = await asyncio.to_thread(render_file, sheet_path, bbox, dpi, unit, out_path)
+        return reply if png is None else with_picture(reply, png)

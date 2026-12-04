@@ -682,7 +682,8 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_render_png(path: str, dpi: int = 300, side: str = "top",
-                             config_type: str = "", config: str = "") -> dict[str, Any]:
+                             config_type: str = "", config: str = "",
+                             show: bool = True) -> Any:
         """Draw the board as Altium itself draws it, into a PNG file.
 
         Altium's own renderer, so the picture is the board as the editor
@@ -695,10 +696,12 @@ def register(mcp):
             side: ``top`` or ``bottom``.
             config_type, config: A view configuration to draw with; empty
                 uses the board's current one.
+            show: Also return the picture itself (scaled to 1568 pixels on
+                its long side), so you see it without reading the file.
 
         Returns:
             ``written`` (a new file is there), ``size_bytes``,
-            ``return_code`` (Altium's) and ``problem``.
+            ``return_code`` (Altium's) and ``problem``; then the picture.
         """
         import os
         if not path or not os.path.isabs(path) or not path.lower().endswith(".png"):
@@ -711,9 +714,11 @@ def register(mcp):
         out = await get_bridge().send_command_async("pcb.render_png", {
             "path": path, "dpi": str(int(dpi)), "side": side,
             "config_type": config_type, "config": config}, timeout=300.0)
-        if isinstance(out, dict):
-            out["size_bytes"] = os.path.getsize(path) if os.path.isfile(path) else 0
-        return out
+        if not isinstance(out, dict):
+            return out
+        out["size_bytes"] = os.path.getsize(path) if os.path.isfile(path) else 0
+        from ..images import with_picture
+        return with_picture(out, path, show and bool(out["size_bytes"]))
 
     @mcp.tool()
     async def pcb_save_board_text(path: str, format: str = "json") -> dict[str, Any]:

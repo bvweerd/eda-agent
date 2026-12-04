@@ -507,6 +507,7 @@ GAPS: dict[str, str] = {
     "proj_compare_netlist": "kicad_export_netlist writes the nets, but no tool keeps a baseline to compare against",
     "sch_check_drafting": "the checks read Altium .SchDoc records; no KiCad schematic reader feeds them yet",
     "proj_check_hierarchy": "the checks read Altium .SchDoc records; no KiCad schematic reader feeds them yet",
+    "sch_render_file": "draws Altium .SchDoc records; no KiCad schematic reader feeds it yet",
     "lib_create_electrode": "KiCad has custom pads; the electrode outlines are not sent to them yet",
     "pcb_drc_rules": "no tool keeps an approved copy of a KiCad board's rules or compares a DRC against it",
     "pcb_pad_relief": "a KiCad pad carries its own zone connection, spoke width, gap and spoke angle; no tool sets them yet",
