@@ -62,15 +62,3 @@ class Component(BaseModel):
             param.value = value
         else:
             self.parameters.append(Parameter(name=name, value=value))
-
-
-class LibraryComponent(BaseModel):
-    """Represents a component in a library."""
-
-    name: str
-    description: str = ""
-    library_path: str = ""
-    footprints: list[str] = Field(default_factory=list)
-    models_3d: list[str] = Field(default_factory=list)
-    default_designator: str = ""
-    parameters: list[Parameter] = Field(default_factory=list)

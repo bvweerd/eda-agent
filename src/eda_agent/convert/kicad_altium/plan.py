@@ -20,7 +20,7 @@ from __future__ import annotations
 import copy
 import os
 import re
-from typing import Any, Optional
+from typing import Any
 
 from ...libimport.easyeda.altium import build_altium_plan
 from ...libimport.kicad.reader import read_kicad_footprint, read_kicad_symbol

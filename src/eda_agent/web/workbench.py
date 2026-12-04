@@ -494,7 +494,6 @@ def register(app: Flask) -> None:
         except ValueError as e:
             if "no action" in str(e) or "mode is" in str(e):
                 return jsonify({"ok": False, "reason": str(e)})
-        from .board_actions import after
 
         def done(_name):
             # Read the board again, whether or not it is in front now.

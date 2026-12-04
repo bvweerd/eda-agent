@@ -57,9 +57,6 @@ class Collector:
     requests_sent: int = 0
     _flushing: bool = False
 
-    def current_item(self) -> int:
-        return _ITEM.get()
-
     async def submit(self, command: str, params: dict,
                      timeout: Optional[float]) -> Any:
         future = asyncio.get_running_loop().create_future()

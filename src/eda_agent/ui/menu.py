@@ -675,7 +675,6 @@ def _click_path(pid: int, path, settle: float) -> dict:
     if not bring_to_front(pid):
         return {"ok": False, "reason": "no Altium main window"}
 
-    user32 = _u()
     try:
         top = bar_items(pid)
     except MenuBarUnavailable as exc:

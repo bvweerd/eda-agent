@@ -7039,9 +7039,9 @@ def register_library_tools(mcp):
             f'    )\n'
             f'    (symbol "{nm}_1_1"\n'
             + "\n".join(pin_lines) + ("\n" if pin_lines else "")
-            + f'    )\n'
-            f'  )\n'
-            f')\n'
+            + '    )\n'
+            '  )\n'
+            ')\n'
         )
 
         if output_path:

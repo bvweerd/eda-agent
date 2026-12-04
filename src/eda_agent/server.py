@@ -8,7 +8,6 @@ import os
 import sys
 import threading
 import time
-from pathlib import Path
 from typing import Any, Optional
 from mcp.server.fastmcp import FastMCP
 
@@ -1239,7 +1238,7 @@ def main() -> int:
                        help="Every type with every name not reached, as JSON.")
 
     # stop-dashboard -- terminate the dashboard process by PID file
-    stop_dash_p = subparsers.add_parser(
+    subparsers.add_parser(
         "stop-dashboard",
         help=("Stop the dashboard process (reads workspace/dashboard.pid). "
               "Use this when the dashboard was launched detached by the "

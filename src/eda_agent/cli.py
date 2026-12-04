@@ -677,7 +677,7 @@ def _install_scripts_into(dst: Path, force: bool) -> int:
                 file=sys.stderr,
             )
             return 1
-        print(f"Target directory already exists and contains files:")
+        print("Target directory already exists and contains files:")
         print(f"  {dst}")
         print(
             "Overwriting replaces every deployed script -- edits made "
@@ -735,7 +735,7 @@ def _install_scripts_into(dst: Path, force: bool) -> int:
     else:
         print("One-time setup in Altium Designer:")
         print("  DXP -> Preferences -> Scripting System -> Global Projects")
-        print(f"  Install from file -> select:")
+        print("  Install from file -> select:")
         print(f"  {prjscr}")
         if registered:
             print("  (Altium currently loads it from elsewhere: "
@@ -805,4 +805,3 @@ def cmd_calc(name: Optional[str], inputs: list[str], as_json: bool = False) -> i
                 value = f"{value:.6g}"
             print(f"{key}: {value}")
     return 0 if result.get("ok") else 1
-

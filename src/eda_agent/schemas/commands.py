@@ -14,7 +14,6 @@ Coverage is intentionally incremental: the core generic primitives are
 declared here; per-tool schemas grow as new tools are added.
 """
 
-from typing import Optional
 
 from pydantic import BaseModel, Field
 

@@ -32,7 +32,6 @@ NDA scope: reads only the current plan's topology; no cross-project state.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 from eda_agent.design.plan import DesignPlan
 

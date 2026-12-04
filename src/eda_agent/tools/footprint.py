@@ -71,10 +71,6 @@ def _split_dims(package: Any) -> tuple[Any, Any, Any]:
         except ValueError:
             return package, None, None
     return pop_drawing(package)
-    if isinstance(package, dict) and "drawing_dims" in package:
-        package = dict(package)
-        return package, package.pop("drawing_dims")
-    return package, None
 
 
 def _cited(page: str) -> set[int]:

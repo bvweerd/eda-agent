@@ -48,7 +48,6 @@ from .exceptions import (
     AltiumCommandError,
     AltiumProtocolError,
     AltiumScriptCrashError,
-    ScriptNotLoadedError,
     raise_for_code,
 )
 from .recovery import (

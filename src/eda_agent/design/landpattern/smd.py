@@ -73,12 +73,6 @@ def _column(n: int, pitch: float) -> list[float]:
     return [round(top - i * pitch, 6) for i in range(n)]
 
 
-def _need(d: Optional[Dim], what: str) -> Dim:
-    if d is None:
-        raise SpecError(f"missing {what}")
-    return d
-
-
 def _two_terminal(b: Builder, calc: ipc.LandCalc, polarized: bool) -> None:
     h = calc.span / 2.0
     b.pad("1", -h, 0.0, calc.pad_length, calc.pad_width, group="left")

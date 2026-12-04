@@ -15,8 +15,8 @@ from __future__ import annotations
 
 import html
 import json
-from collections import Counter, defaultdict
-from typing import Any, Iterable
+from collections import defaultdict
+from typing import Any
 
 
 def _h(s: Any) -> str:
@@ -110,8 +110,6 @@ def render_bom_html(
         groups.items(),
         key=lambda kv: (-len(kv[1]), kv[0][0].lower()),
     )
-
-    value_counts = Counter(g[0] for g in grouped_rows for _ in g[1])
 
     rows_json = _script_json([
         {

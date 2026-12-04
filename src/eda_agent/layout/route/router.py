@@ -1652,7 +1652,6 @@ class Router:
 
     def _via_styles(self, job: NetJob, ws) -> np.ndarray:
         """Per cell, the first via style that clears every layer; -1: none."""
-        g = self.grid
         row = self.rr.clearance_row(job.id)
         slack = None
         for l in range(self.L):
@@ -1667,11 +1666,6 @@ class Router:
         for k in range(len(job.vias) - 1, -1, -1):
             out = np.where(slack >= job.vias[k].diameter / 2 - EPS, k, out)
         return out
-
-    def _via_class(self, job: NetJob, style: np.ndarray) -> np.ndarray:
-        """Per cell, the via-radius field a via of that style is judged in."""
-        fields = np.array([self._via_field(job, v.diameter / 2) for v in job.vias])
-        return fields[np.maximum(style, 0)]
 
     def _style_at(self, job: NetJob, y: int, x: int) -> int:
         """The first via style that fits at cell (y, x); at a pad's
@@ -3775,8 +3769,8 @@ def _fallback(board: LayoutBoard, best: Router, log, kwargs) -> Router:
                         else ""))
     if r.report.failed < best.report.failed:
         gained = best.report.failed - r.report.failed
-        r.stage_report.fallback = (f"routed again without the dog-bones laid first, the class "
-                                   f"order, the IC pins kept free of vias"
+        r.stage_report.fallback = ("routed again without the dog-bones laid first, the class "
+                                   "order, the IC pins kept free of vias"
                                    + (" and pads reached only along their axes"
                                       if opts.axis_entry else "")
                                    + f": {gained} more connection{'s' if gained > 1 else ''} made")

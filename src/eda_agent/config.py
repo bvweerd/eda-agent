@@ -48,6 +48,7 @@ def _running_under_pytest() -> bool:
         os.environ.get("PYTEST_CURRENT_TEST")
     )
 
+
 CONFIG_FILE_NAME = "mcp_config.json"
 
 
@@ -358,21 +359,6 @@ class AltiumConfig(BaseModel):
             tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
             replace_with_retry(tmp, target)
         except (OSError, PermissionError):
-            pass
-
-    def reload_runtime_config(self) -> None:
-        """Re-read ``mcp_config.json`` from disk into ``self.runtime``.
-
-        Used when a long-running process wants to pick up edits made to the
-        config file by an external tool (or by a fresh ensure_workspace).
-        """
-        path = self.config_file_path
-        if not path.exists():
-            return
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            self.runtime = MCPRuntimeConfig(**data)
-        except (json.JSONDecodeError, OSError, UnicodeDecodeError, ValueError):
             pass
 
 

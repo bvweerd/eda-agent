@@ -19,7 +19,7 @@ import re
 from collections import defaultdict
 from typing import Any
 
-from .snapshot import DesignSnapshot, SnapPart
+from .snapshot import DesignSnapshot
 
 # A conventional reference designator: letter(s) then a number, optional suffix
 # (R4, U1, JP3, C12A). Used to tell real components from graphics / text

@@ -34,7 +34,6 @@ from ..placement import (
     plan_placement,
     rotate_offset,
 )
-from .bulk_hints import BulkHintTracker
 from .datasheet_hints import tag_response
 from .editor_options import run_options
 from ..layout import pad_relief
@@ -10655,7 +10654,6 @@ def register_pcb_tools(mcp):
         Returns:
             Dictionary with created status, name, coordinates, and scope
         """
-        bridge = get_bridge()
         params: dict[str, Any] = {
             "name": name,
             "x1": str(x1),

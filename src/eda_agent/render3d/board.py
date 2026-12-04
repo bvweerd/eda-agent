@@ -328,10 +328,6 @@ def _box(pts) -> tuple[float, float, float, float]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def _on_side(layer: str, side: str) -> bool:
-    return layer == ("TopLayer" if side == "top" else "BottomLayer")
-
-
 def _texts(cv: Canvas, texts, layer: str) -> None:
     for t in texts or []:
         if t.get("layer") != layer or t.get("hidden") or not str(t.get("text", "")).strip():

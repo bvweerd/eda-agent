@@ -10,7 +10,6 @@ for the convenience of opening the script project from Python.
 
 import logging
 from pathlib import Path
-from typing import Optional
 
 from .process_manager import AltiumProcessManager
 
@@ -31,29 +30,3 @@ class ScriptLauncher:
     def is_altium_running(self) -> bool:
         """Check if Altium is running."""
         return self.process_manager.is_altium_running()
-
-    def open_script_project(self) -> bool:
-        """Open the script project in a running Altium instance via COM.
-
-        Returns True if successful.
-        """
-        if not self.is_altium_running():
-            return False
-
-        try:
-            import win32com.client
-
-            altium = win32com.client.GetActiveObject("Altium.Application")
-            script_path = self.get_script_path()
-            if not script_path.exists():
-                return False
-
-            altium.OpenDocument(str(script_path))
-            return True
-
-        except ImportError:
-            logger.error("pywin32 not installed. Install with: pip install pywin32")
-            return False
-        except Exception as e:
-            logger.error("Error opening script project via COM: %s", e)
-            return False

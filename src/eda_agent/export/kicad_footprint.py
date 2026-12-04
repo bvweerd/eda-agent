@@ -126,7 +126,7 @@ def format_kicad_footprint(
     if description:
         lines.append(f'  (descr "{_esc(description)}")')
     lines += [
-        f'  (fp_text reference "REF**" (at 0 -1) (layer "F.SilkS")',
+        '  (fp_text reference "REF**" (at 0 -1) (layer "F.SilkS")',
         '    (effects (font (size 1 1) (thickness 0.15))))',
         f'  (fp_text value "{nm}" (at 0 1) (layer "F.Fab")',
         '    (effects (font (size 1 1) (thickness 0.15))))',

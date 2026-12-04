@@ -351,7 +351,7 @@ def build(template: dict, pins: dict[str, list[PinEnd]], *,
         raise TemplateError(f"unknown template keys: {', '.join(sorted(unknown))}; "
                             "known: parts, wires, ports, labels, nets")
     d = Drawing(parts=list(template.get("parts") or []), pins=pins)
-    errors, warnings = d.errors, d.warnings
+    errors = d.errors
 
     for part in d.parts:
         ref = str(part.get("designator", ""))

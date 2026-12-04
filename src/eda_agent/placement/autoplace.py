@@ -370,7 +370,6 @@ def _optimize_rotations(
     that minimizes the HPWL of the nets it touches, holding every other
     part fixed. Sweeps until stable or ``rotation_sweeps`` is hit.
     """
-    by_ref = {c.ref: c for c in comps}
     # net name -> the rotatable parts that touch it (for local scoring).
     nets_of: dict[str, list[PlaceNet]] = {}
     for n in nets:

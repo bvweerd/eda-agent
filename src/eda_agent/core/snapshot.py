@@ -32,7 +32,7 @@ _KIND_BY_PREFIX = {
     "SW": "switch", "S": "switch", "K": "relay", "T": "transformer",
     "F": "fuse", "TP": "testpoint", "MH": "mechanical", "MP": "mechanical",
     "H": "mechanical", "G": "graphic", "BT": "battery", "B": "battery",
-    "ANT": "antenna", "M": "module", "RN": "resistor", "CN": "connector",
+    "ANT": "antenna", "M": "module", "RN": "resistor",
 }
 
 

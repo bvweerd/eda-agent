@@ -89,17 +89,6 @@ class KiCadBridge:
                     unconnected += 1
         return parts, pins, unconnected
 
-    def pad_net_counts(self) -> tuple[dict[str, int], int]:
-        """(pads-per-net-name, count of pads with no net)."""
-        per_net: dict[str, int] = {}
-        no_net = 0
-        for p in self.items("pad"):
-            if p["net"]:
-                per_net[p["net"]] = per_net.get(p["net"], 0) + 1
-            elif p["pad_type"] != "npth":
-                no_net += 1
-        return per_net, no_net
-
     def tracks(self) -> list[dict[str, Any]]:
         """Copper tracks and arcs: net, layer, width, endpoints, length."""
         out = []

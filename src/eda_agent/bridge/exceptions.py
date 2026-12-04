@@ -10,7 +10,7 @@ subclasses so callers can ``except PreconditionError`` instead of
 inspecting strings.
 """
 
-from typing import Any, Optional
+from typing import Optional
 
 
 # ---------------------------------------------------------------------------

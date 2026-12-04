@@ -1267,5 +1267,5 @@ def advise(board: LayoutBoard, routed: LayoutBoard, unrouted: Iterable[str], bri
     return out
 
 
-__all__ = ["ROUND_ORDER", "open_nets", "rounds", "net_metrics", "questions", "picture",
+__all__ = ["ROUND_ORDER", "open_nets", "rounds", "net_metrics", "picture",
            "moved", "advise"]

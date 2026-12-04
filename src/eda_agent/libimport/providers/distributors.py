@@ -33,7 +33,6 @@ import hashlib
 import hmac
 import json
 import urllib.parse
-from typing import Any
 
 from eda_agent.libimport.providers._distributor import (
     DistributorProvider,

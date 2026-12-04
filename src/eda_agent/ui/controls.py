@@ -293,22 +293,6 @@ def set_text(hwnd: int, text: str, settle: float = 0.2) -> dict:
     return {"ok": True, "text": got}
 
 
-def child_count(node) -> int:
-    """How many children a node HAS, without materialising any of them.
-
-    One call, and cheap: accChildCount does not touch the children, so
-    it costs nothing like the ~116 ms per node that reading a name does.
-
-    That distinction is what lets a truncated read stay honest. A caller
-    can be told there are 162 rows and shown 50, instead of being handed
-    50 and left to assume that is all of them.
-    """
-    try:
-        return int(node.accChildCount)
-    except Exception:                            # noqa: BLE001
-        return 0
-
-
 def _child_objects(node, limit: int = 0, offset: int = 0) -> list:
     """Child IAccessible OBJECTS, which is what a grid actually returns.
 

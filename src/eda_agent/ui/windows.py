@@ -365,17 +365,6 @@ def show_without_focus(hwnd: int) -> None:
     _show_without_focus(hwnd)
 
 
-def owns_foreground(hwnd) -> bool:
-    """Whether hwnd's APPLICATION is the active one.
-
-    By process, not by handle: a dialog, a popup menu and the main frame
-    are different windows of the same application and all are legitimate
-    targets for input aimed at any of them.
-    """
-    target = window_pid(hwnd)
-    return target is not None and foreground_pid() == target
-
-
 def _force_foreground(root: int) -> None:
     """Raise a window, working around Windows' foreground lock.
 
@@ -1060,24 +1049,6 @@ def press_key(hwnd: int, key: str) -> bool:
     win32gui.PostMessage(hwnd, win32con.WM_KEYDOWN, code, 0)
     win32gui.PostMessage(hwnd, win32con.WM_KEYUP, code, 0)
     return True
-
-
-def window_text_dump(window: Window, limit: int = 60) -> list:
-    """Readable text from a window's controls, for the record.
-
-    Grids and owner-drawn lists return nothing here, which is exactly
-    why an ECO's change list cannot be enumerated before it runs. What
-    comes back is labels, static text and button captions, and that is
-    stated rather than presented as the dialog's full contents.
-    """
-    seen = []
-    for control in window.controls:
-        text = (control.text or "").strip()
-        if text and text not in seen:
-            seen.append(text)
-        if len(seen) >= limit:
-            break
-    return seen
 
 
 def send_keys(sequence: str, hold: float = 0.03, target=None) -> dict:

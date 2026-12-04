@@ -500,16 +500,3 @@ def decoupling_distances(board: LayoutBoard, ic_pads: int = 8) -> list[float]:
         if best is not None:
             out.append(best)
     return out
-
-
-def placement_score(board: LayoutBoard) -> dict:
-    from . import geom
-
-    edge = board.outline_shape()
-    outside = [c.ref for c in board.components if len(c.courtyard) >= 3
-               and not all(geom.point_in_poly(x, y, edge) for x, y in c.courtyard)]
-    dec = sorted(decoupling_distances(board))
-    return {"hpwl": round(hpwl(board), 1), "overlaps": len(overlaps(board)),
-            "outside": len(outside),
-            "decoupling_median": round(dec[len(dec) // 2], 1) if dec else None,
-            "decoupling_within_100": round(sum(d <= 100.0 for d in dec) / len(dec), 3) if dec else None}

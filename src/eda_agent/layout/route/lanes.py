@@ -314,7 +314,7 @@ def chamfer(cells, ok, min_run: float, pitch: float):
         runs = [_step(a, b) for a, b in zip(pts, pts[1:])]
         fix = None
         for i in range(len(runs) - 1):
-            (u, nu), (v, nv) = runs[i], runs[i + 1]
+            (u, _nu), (v, nv) = runs[i], runs[i + 1]
             dot = u[0] * v[0] + u[1] * v[1]
             if dot < 0:
                 return None                         # a turn of 135 degrees or more

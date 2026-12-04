@@ -2817,7 +2817,6 @@ def register_project_tools(mcp):
             dicts each with ``container``, ``container_type``,
             ``output_dir``, ``ok``, ``files``).
         """
-        from pathlib import Path
         import time as _time
 
         bridge = get_bridge()
@@ -2934,7 +2933,6 @@ def register_project_tools(mcp):
              with output_dir + files), "extras" (step/dxf results),
              "all_files" (flat list of newly-produced file paths)}.
         """
-        from pathlib import Path
         import time as _time
 
         bridge = get_bridge()

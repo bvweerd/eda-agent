@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import gzip
 import json
-from dataclasses import asdict, dataclass, field, fields, is_dataclass
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -352,7 +352,3 @@ def _build(cls, data: dict):
         else:
             kwargs[key] = value
     return cls(**kwargs)
-
-
-def is_layout_board(obj: Any) -> bool:
-    return is_dataclass(obj) and isinstance(obj, LayoutBoard)

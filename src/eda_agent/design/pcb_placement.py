@@ -76,7 +76,6 @@ from eda_agent.placement.autoplace import (
     _net_pairs_and_weights,
     _optimize_rotations,
     _rotate_offset,
-    pin_hpwl,
 )
 
 __all__ = [
@@ -691,8 +690,6 @@ def _pair_decaps_to_power_pins(
         if _is_connector(c):
             return False
         return len(c.pins) >= 3
-
-    nets_by_name = {n.name: n for n in nets}
 
     # nets a ref participates in.
     ref_nets: dict[str, list[str]] = {}
@@ -2061,10 +2058,6 @@ def sa_polish(
     if n == 0:
         return pos, rotations, sides, 0, 0
 
-    rx_lo = min(region.x1, region.x2)
-    rx_hi = max(region.x1, region.x2)
-    ry_lo = min(region.y1, region.y2)
-    ry_hi = max(region.y1, region.y2)
     grid = max(1.0, rules.grid)
     decap_pairs = _pair_decaps_to_power_pins(comps, nets)
     two_layer = rules.layers >= 2

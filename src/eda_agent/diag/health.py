@@ -12,7 +12,6 @@ import re
 from pathlib import Path
 
 from eda_agent.config import (
-    WORKSPACE_POINTER_FILE,
     workspace_pointer_file,
     get_config,
 )

@@ -39,12 +39,12 @@ import sys
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Optional
 from eda_agent.atomicfile import replace_with_retry
 
-from flask import Flask, Response, jsonify, send_from_directory, stream_with_context
+from flask import Flask, Response, jsonify, stream_with_context
 
 from eda_agent.config import get_config
 
@@ -1263,20 +1263,6 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
     # Errors return ``{"ok": False, "reason": "..."}`` so the UI can
     # render a meaningful empty state instead of a JS exception.
     # -----------------------------------------------------------------
-
-    def _proxy(command: str, params: Optional[dict] = None,
-               ttl: float = 8.0, timeout: float = 12.0,
-               cache_key: Optional[str] = None) -> dict:
-        key = cache_key or f"{command}:{json.dumps(params or {}, sort_keys=True)}"
-        def call():
-            try:
-                data = _bridge_call(command, params, timeout=timeout)
-            except Exception as e:
-                return {"ok": False, "reason": str(e)}
-            if data is None:
-                return {"ok": False, "reason": "altium-not-running"}
-            return {"ok": True, "data": data}
-        return _cached(key, ttl, call)
 
     def _project_snapshot() -> dict:
         """One bundled IPC call -> focused / documents / stats / bom / nets /

@@ -10,7 +10,7 @@ Naming-agnostic (refdes-kind + the power/ground flags). Pure offline.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from eda_agent.design.plan import DesignPlan
 

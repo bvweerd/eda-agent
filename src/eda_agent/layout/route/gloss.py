@@ -419,7 +419,6 @@ class _Gloss:
             for t0 in ends[k0]:
                 if id(t0) in used:
                     continue
-                pts = [(k0[0] * SNAP, k0[1] * SNAP)]
                 exact = [(t0.x1, t0.y1) if _key(t0.x1, t0.y1) == k0 else (t0.x2, t0.y2)]
                 seq = []
                 t, k = t0, k0

@@ -2,9 +2,9 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Design rule definitions."""
 
-from typing import Optional, Any
+from typing import Optional
 from enum import Enum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class RuleType(str, Enum):
@@ -156,18 +156,3 @@ class HoleSize(Rule):
     rule_type: RuleType = RuleType.HOLE_SIZE
     minimum: float = 8  # mils
     maximum: float = 250  # mils
-
-
-class DRCViolation(BaseModel):
-    """Represents a DRC violation."""
-
-    rule_name: str
-    rule_type: str
-    message: str
-    object_1: str = ""
-    object_2: str = ""
-    x: float = 0
-    y: float = 0
-    layer: str = ""
-    actual_value: Optional[float] = None
-    allowed_value: Optional[float] = None

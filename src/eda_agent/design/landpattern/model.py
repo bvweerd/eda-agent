@@ -240,11 +240,6 @@ class FootprintModel:
     def pads_named(self, number: str) -> list[Pad]:
         return [p for p in self.pads if p.number == str(number)]
 
-    def copper_bbox(self) -> tuple[float, float, float, float]:
-        boxes = [p.bbox() for p in self.pads]
-        return (min(b[0] for b in boxes), min(b[1] for b in boxes),
-                max(b[2] for b in boxes), max(b[3] for b in boxes))
-
     def courtyard_bbox(self) -> tuple[float, float, float, float]:
         xs = [p[0] for p in self.courtyard.points]
         ys = [p[1] for p in self.courtyard.points]

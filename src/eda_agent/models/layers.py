@@ -2,7 +2,6 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Layer definitions for PCB design."""
 
-from typing import Optional
 from pydantic import BaseModel, Field
 
 
@@ -24,21 +23,6 @@ class LayerStack(BaseModel):
 
     layers: list[Layer] = Field(default_factory=list)
     board_thickness: float = 62  # mils (typical 1.6mm = 62 mils)
-
-    def get_layer(self, name: str) -> Optional[Layer]:
-        """Get a layer by name."""
-        for layer in self.layers:
-            if layer.name.lower() == name.lower():
-                return layer
-        return None
-
-    def get_signal_layers(self) -> list[Layer]:
-        """Get all signal layers."""
-        return [l for l in self.layers if l.layer_type == "signal"]
-
-    def get_plane_layers(self) -> list[Layer]:
-        """Get all plane layers."""
-        return [l for l in self.layers if l.layer_type == "plane"]
 
 
 # Standard Altium layer names and IDs
@@ -127,16 +111,3 @@ STANDARD_LAYERS = {
     # Multi Layer
     "MultiLayer": 74,
 }
-
-
-def get_layer_id(layer_name: str) -> Optional[int]:
-    """Get the layer ID for a layer name."""
-    return STANDARD_LAYERS.get(layer_name)
-
-
-def get_layer_name(layer_id: int) -> Optional[str]:
-    """Get the layer name for a layer ID."""
-    for name, id in STANDARD_LAYERS.items():
-        if id == layer_id:
-            return name
-    return None

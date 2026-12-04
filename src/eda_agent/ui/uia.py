@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import threading
 from collections import deque
-from typing import Any, Optional
+from typing import Optional
 
 from .captions import plain
 

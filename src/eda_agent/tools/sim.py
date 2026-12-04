@@ -40,7 +40,6 @@ from ..sim.sdf import SdfError, latest_charts, read_sdf, summarise
 from ..sim.simcfg import (ANALYSES, DEFAULT_NAME, SimCfgError, analysis_changes,
                           apply, describe, new_simcfg, only_analyses, read_simcfg,
                           write_simcfg)
-from .bulk_hints import BulkHintTracker
 
 #: The results document the last sim_run produced, so sim_get_results can
 #: be called without repeating its path.

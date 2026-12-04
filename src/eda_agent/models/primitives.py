@@ -2,7 +2,6 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Schematic and PCB primitive models."""
 
-from typing import Optional
 from pydantic import BaseModel, Field
 
 
@@ -66,14 +65,6 @@ class SheetSymbol(BaseModel):
     file_name: str = ""
     sheet_name: str = ""
     unique_id: str = ""
-
-
-class BusEntry(BaseModel):
-    """Represents a bus entry."""
-
-    x: float
-    y: float
-    rotation: float = 0  # 0, 90, 180, 270
 
 
 # ============================================================================

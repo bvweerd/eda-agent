@@ -154,18 +154,6 @@ def is_verified(command: str) -> bool:
     return bool(load_verified()["commands"].get(command))
 
 
-def verified_summary() -> dict[str, Any]:
-    """Counts for a status report, without asserting anything untrue."""
-    record = load_verified()
-    commands = record["commands"]
-    return {
-        "verified_commands": sorted(k for k, v in commands.items() if v),
-        "verified_count": sum(1 for v in commands.values() if v),
-        "recorded_at": record.get("recorded_at"),
-        "editor": record.get("editor"),
-    }
-
-
 def shape_of(command: str) -> str:
     """The field names this command's result carried, when measured.
 
@@ -183,4 +171,3 @@ def sample_of(command: str) -> str:
     answer for the same reason shape_of gives it.
     """
     return str(load_verified().get("samples", {}).get(command, ""))
-

@@ -24,7 +24,6 @@ regulator's or oscillator's datasheet layout section where one is given.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from typing import Optional
 
 from eda_agent.design.loops import find_loops, graph_from_board

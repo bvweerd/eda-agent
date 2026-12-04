@@ -234,7 +234,7 @@ class StageContext:
     def __init__(self, router):
         from ..bench import copy_board
 
-        r = self.r = router
+        self.r = router
         # The stages lay copper on the router's own copy of the board; the
         # copy is made first, so the pads looked up here are its pads.
         if not router._own_board:

@@ -245,7 +245,7 @@ def _symbol_block(lib: list, lib_text: str, lib_id: str, ref: str, x: float, y: 
                   flags: dict[str, bool], project: str, inst_path: str) -> tuple[str, str]:
     uid = new_uuid()
     fn = symbol_transform(x, y, angle, mirror)
-    lines = [f"(symbol", f"\t(lib_id {q(lib_id)})", f"\t(at {num(x)} {num(y)} {num(angle)})"]
+    lines = ["(symbol", f"\t(lib_id {q(lib_id)})", f"\t(at {num(x)} {num(y)} {num(angle)})"]
     if mirror in ("x", "y"):
         lines.append(f"\t(mirror {mirror})")
     lines += [f"\t(unit {int(unit)})", "\t(body_style 1)",
@@ -630,7 +630,7 @@ def register_kicad_sch_tools(mcp) -> None:
             x, y, w, h = float(x_mm), float(y_mm), float(width_mm), float(height_mm)
             pages = [int(p) for p in re.findall(r'\(page "(\d+)"\)',
                                                 SchDoc(_root_for(path)).text)] or [1]
-            lines = [f"(sheet", f"\t(at {num(x)} {num(y)})", f"\t(size {num(w)} {num(h)})",
+            lines = ["(sheet", f"\t(at {num(x)} {num(y)})", f"\t(size {num(w)} {num(h)})",
                      "\t(exclude_from_sim no)", "\t(in_bom yes)", "\t(on_board yes)",
                      "\t(dnp no)", "\t(fields_autoplaced yes)",
                      "\t(stroke\n\t\t(width 0.1524)\n\t\t(type solid)\n\t)",

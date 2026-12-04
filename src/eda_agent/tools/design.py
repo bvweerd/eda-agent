@@ -50,7 +50,7 @@ from ..design.requirement import (
     validate_requirement,
 )
 from ..design.rule_synthesis import synthesize_rules
-from ..design.inventory import LibraryInventory, snapshot_live
+from ..design.inventory import snapshot_live
 from ..design.sheet_plan import plan_from_live_sheet
 from ..design.motif_descriptions import describe_motifs
 from ..design.net_classes import classify_nets

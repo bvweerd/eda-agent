@@ -106,7 +106,6 @@ async def _apply_board_rules(apply: bool) -> dict[str, Any]:
     """pcb_apply_policy_rules: plan, then on apply create and rewrite."""
     from ..design.library_conventions import policy_folder
     from ..design.policy_targets import load_board_rules, plan_board_rules
-    from .pcb import create_rule_params
     try:
         targets = load_board_rules(policy_folder())
     except ValueError as exc:

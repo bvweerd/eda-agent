@@ -18,7 +18,7 @@ import math
 import os
 import shutil
 import tempfile
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Optional
 
 from ..bridge import kicad_api as api
 from ..bridge.kicad_bridge import (KiCadApiError, KiCadNotReachableError,
