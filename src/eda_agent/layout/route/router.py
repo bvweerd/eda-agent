@@ -183,6 +183,8 @@ class Router:
         # copper for the ones after it (see stages.py).
         self.options = StageOptions.coerce(stages)
         self.stage_report = StageReport()
+        # The last run's report, set by whoever runs the router.
+        self.report: RouteReport | None = None
         # Route only these nets; every other net's copper stays as it is.
         self.only = frozenset(nets) if nets else None
         self.rules = rules or RuleSet.from_board(board)

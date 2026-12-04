@@ -354,7 +354,7 @@ def _attach(pool: list[str], heads: dict[str, str], nl: Netlist, signal, power,
 def _direct(r: str, h: str, nl: Netlist, signal, power) -> Member:
     """A part on a head pin: its role, and the pin its column hangs from."""
     pads = nl.board.pads
-    head_pin = {}
+    head_pin: dict[str, int] = {}
     for i in sorted(nl.pads_of[h], key=lambda i: (natural(pads[i].name), i)):
         head_pin.setdefault(pads[i].net, i)
     shared = sorted(signal[r] & set(head_pin), key=lambda n: (natural(pads[head_pin[n]].name), n))

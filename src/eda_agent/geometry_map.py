@@ -117,7 +117,7 @@ class LayerResolver:
     """A map's layer names to the board's layer ids, by the names the dump gave."""
 
     def __init__(self, layers: dict):
-        self.by_name = {}
+        self.by_name: dict[str, Any] = {}
         for lid, name in layers.items():
             self.by_name.setdefault(_norm_layer(name), lid)
         self.names = sorted(layers.values())

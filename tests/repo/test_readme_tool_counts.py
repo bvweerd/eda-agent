@@ -331,4 +331,3 @@ def test_the_real_provider_table_is_still_out_of_scope():
         assert provider not in named, (
             f"{provider} is a part provider, not a tool, but it was "
             f"picked up as one")
-

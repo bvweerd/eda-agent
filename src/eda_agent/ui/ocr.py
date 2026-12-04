@@ -248,7 +248,7 @@ def _capture_png_inline(hwnd: int, path: str, enlarge: int = 1) -> bool:
         # Screenshots are left at size: doubled they hold no more detail
         # and give wrong measurements.
         if enlarge > 1:
-            image = image.resize((width * enlarge, height * enlarge), Image.LANCZOS)
+            image = image.resize((width * enlarge, height * enlarge), Image.Resampling.LANCZOS)
         image.save(path)
         return True
     finally:

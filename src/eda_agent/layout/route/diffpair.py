@@ -48,7 +48,7 @@ def find_pairs(board) -> list[tuple[str, str, str, str]]:
         return defined + _through_parts(board, defined)
     upper = {n.upper(): n for n in nets}
     out = []
-    seen = set()
+    seen: set[str] = set()
     for n in sorted(nets):
         for pos, neg in SUFFIXES:
             if not n.upper().endswith(pos) or len(n) <= len(pos):

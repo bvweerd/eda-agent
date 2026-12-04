@@ -433,7 +433,8 @@ def convex_hull(pts) -> list[Point]:
     def cross(o, a, b):
         return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
 
-    lower, upper = [], []
+    lower: list[tuple[float, float]] = []
+    upper: list[tuple[float, float]] = []
     for q in p:
         while len(lower) >= 2 and cross(lower[-2], lower[-1], q) <= 0:
             lower.pop()
@@ -486,4 +487,3 @@ def overlap_area(a, b) -> float:
             elif inside(prev):
                 out.append(cut(prev, cur))
     return ring_area(out) if len(out) >= 3 else 0.0
-

@@ -161,7 +161,7 @@ def loop_audit(board: LayoutBoard, limit: int = 50,
     by_kind: dict[str, int] = {}
     for m in measured:
         by_kind[m["kind"]] = by_kind.get(m["kind"], 0) + 1
-    worst = {}
+    worst: dict[str, dict] = {}
     for m in measured:
         worst.setdefault(m["kind"], m)
     return {

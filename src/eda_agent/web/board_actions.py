@@ -172,7 +172,7 @@ class Runner:
                     if why:
                         raise RuntimeError(f"{board} could not be brought to the front: {why}")
                 if callable(calls):
-                    selected = {}
+                    selected: dict = {}
                     if board:
                         state = self.command("pcb.cockpit_state", {"copper": "false"})
                         selected = (state or {}).get("selected") or {}

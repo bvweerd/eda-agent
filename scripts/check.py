@@ -11,8 +11,8 @@ dispatch tables, declared imports, docs counts), the tests that name a
 Python module this branch changed, and the tests that name a Pascal
 routine it changed or a routine calling one. The full suite stays with CI.
 
-.githooks/pre-push runs this; enable it once with
-    git config core.hooksPath .githooks
+The pre-push hook in .pre-commit-config.yaml runs this; install it with
+    pre-commit install --hook-type pre-commit --hook-type pre-push
 """
 from __future__ import annotations
 

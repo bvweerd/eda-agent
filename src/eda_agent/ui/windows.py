@@ -1080,7 +1080,7 @@ def send_keys(sequence: str, hold: float = 0.03, target=None) -> dict:
         return {"ok": False, "reason": "no keys given"}
 
     user32 = ctypes.windll.user32
-    sent = []
+    sent: list[str] = []
     for item in items:
         parts = [p.strip().lower() for p in item.split("+") if p.strip()]
         if not parts:

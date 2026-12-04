@@ -247,7 +247,7 @@ def _project_classes(pro_path: str, classes: list[dict], names: dict[str, str]) 
         pro = json.load(fh)
     ns = pro.setdefault("net_settings", {})
     have = ns.setdefault("classes", [])
-    default = next((c for c in have if c.get("name") == "Default"), {})
+    default: dict = next((c for c in have if c.get("name") == "Default"), {})
     patterns = ns.setdefault("netclass_patterns", []) or []
     for c in classes:
         if not any(x.get("name") == c["name"] for x in have):

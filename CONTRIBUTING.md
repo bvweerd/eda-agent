@@ -198,9 +198,32 @@ Pascal side; the workspace pointer lives at
 - `python scripts/check.py` runs the fast checks before a push: the Pascal
   lint, the generated command rules, the repo-wide guards (copyright
   lines, dispatch tables, declared imports, docs counts) and the tests
-  that name what your branch changed. Run
-  `git config core.hooksPath .githooks` once and the pre-push hook runs it
-  for you.
+  that name what your branch changed.
+
+### Lint, types and hooks
+
+`pip install -e ".[dev]"` brings ruff, mypy and pre-commit. Install the
+hooks once:
+
+```
+pre-commit install --hook-type pre-commit --hook-type pre-push
+```
+
+A commit then runs file hygiene, `ruff check`, `mypy` and the DelphiScript
+lint, and a push runs `python scripts/check.py`. `pre-commit run
+--all-files` runs the commit hooks over the whole tree, as the `lint` CI
+job does. If you set `core.hooksPath .githooks` before, unset it first
+(`git config --unset core.hooksPath`): pre-commit will not install while
+it is set.
+
+- **ruff** is configured in `pyproject.toml`. Every ignored rule carries
+  its reason there. The project does not use `ruff format`: the code is
+  laid out by hand. `ruff check --fix` applies the safe fixes.
+- **mypy** checks `src/eda_agent` as Windows code (the platform the server
+  runs on). Modules that had errors when mypy was adopted are listed under
+  `ignore_errors` in `pyproject.toml`. That list only shrinks: fix a
+  module and take it off, never add one. `python scripts/mypy_debt.py`
+  names the listed modules that are clean now, and `--fix` removes them.
 
 The command rules (read-only, deleting, closing) live in
 `src/eda_agent/safety.py`. `StatusForm.pas` carries a generated copy: edit

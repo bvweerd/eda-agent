@@ -1,0 +1,52 @@
+# Install once:  pre-commit install --hook-type pre-commit --hook-type pre-push
+# Run by hand:   pre-commit run --all-files
+#
+# On commit: file hygiene, ruff, mypy and the DelphiScript lint.
+# On push: scripts/check.py (the repo guards and the tests your branch touches).
+# ruff and mypy run from the dev install (pip install -e .[dev]), so the
+# hooks check with the same versions and the same dependencies as CI.
+exclude: ^tests/(integration/)?fixtures/
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=2048]
+
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: mypy
+        name: mypy
+        # The whole package, as configured in pyproject.toml: a per-file run
+        # would miss what a change breaks in the files that import it.
+        entry: mypy
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+        require_serial: true
+      - id: delphiscript-lint
+        name: DelphiScript lint
+        entry: python scripts/altium/lint.py
+        language: system
+        files: ^scripts/altium/.*\.pas$
+        pass_filenames: false
+      - id: check
+        name: fast checks (scripts/check.py)
+        entry: python scripts/check.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

@@ -120,4 +120,3 @@ def test_the_draw_and_the_sheet_size_say_that_they_save(monkeypatch):
         assert "Does not save" not in doc, name
         assert inspect.signature(tools[name]).parameters["reopen"].default is True, name
     assert "SAVES" in tools["sch_audit_outside_sheet"].__doc__
-

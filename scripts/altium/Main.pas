@@ -165,7 +165,7 @@ Var
       A free document is reached once per project walk, and the second
       visit would report a library it had just written as left alone. }
     SavePassSeen : String;
-    { 'edited' while application.stop_server saves: only documents the  
+    { 'edited' while application.stop_server saves: only documents the
       editor marks modified or a tool recorded are written, and
       CleanLeftAlone counts the rest. '' (as at startup) is the forced
       flush app_save_all relies on. See SaveOneDocByDocRef. }

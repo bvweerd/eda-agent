@@ -456,7 +456,8 @@ def register(mcp):
                               "after turning it on.")
         if dry_run:
             return result
-        moved, not_moved = [], []
+        moved: list[dict] = []
+        not_moved: list[dict] = []
         for entry in result["to_move"]:
             reply = await bridge.send_command_async("generic.modify_objects", {
                 "scope": scope, "object_type": "eParameter",

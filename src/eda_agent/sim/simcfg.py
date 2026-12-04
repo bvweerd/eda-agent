@@ -298,7 +298,8 @@ def _config_spans(text: str) -> list:
     The owner is "project" or the sheet's name. A Config nested inside a
     Results block is history and is not returned.
     """
-    spans, stack = [], []
+    spans: list = []
+    stack: list = []
     sheet = None
     for m in _TAG.finditer(text):
         closing, name, _attrs, selfclose = m.group(1), m.group(2), m.group(3), m.group(4)

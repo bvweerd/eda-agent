@@ -309,7 +309,7 @@ def _flat(scene: BoardScene, view: View, width: int, height: int, background: st
         pic = pic[:, ::-1]
     img = Image.fromarray(np.ascontiguousarray(pic), "RGBA")
     scale = min(width / tw, height / th) * (1.0 - 2.0 * MARGIN) * view.zoom
-    img = img.resize((max(1, int(tw * scale)), max(1, int(th * scale))), Image.LANCZOS)
+    img = img.resize((max(1, int(tw * scale)), max(1, int(th * scale))), Image.Resampling.LANCZOS)
     b = (background or "studio").lower()
     fill = (0, 0, 0, 0) if b == "transparent" else (
         tuple(int(b[i:i + 2], 16) for i in (1, 3, 5)) + (255,) if b.startswith("#") else STUDIO_GREY + (255,))

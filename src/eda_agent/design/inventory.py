@@ -207,7 +207,7 @@ def snapshot_live(library_paths: list[Path]) -> LibraryInventory:
             libs.append(LibrarySummary(path=str(lib_path)))
             continue
 
-        rows = []
+        rows: list = []
         if isinstance(raw, dict):
             rows = raw.get("components") or raw.get("results") or []
         elif isinstance(raw, list):

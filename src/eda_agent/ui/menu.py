@@ -53,6 +53,7 @@ import ctypes
 import functools
 import time
 from ctypes import POINTER, byref, c_long, wintypes
+from typing import Any
 
 from . import altium_locale
 from . import windows as win
@@ -474,7 +475,7 @@ def _bar_items_once(pid: int) -> dict:
             node = _acc(hwnd)
         except Exception:                        # pragma: no cover - guard
             continue
-        items = {}
+        items: dict[str, Any] = {}
         for item in _children(node):
             caption = _name(item)
             if caption and _visible_rect(item) is not None:

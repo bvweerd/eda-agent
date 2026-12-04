@@ -18,6 +18,34 @@ permissions:
   contents: read
 
 jobs:
+  # The same hooks a contributor's commit runs (.pre-commit-config.yaml):
+  # file hygiene, ruff, mypy and the DelphiScript lint. Linux, because none
+  # of it needs Windows (mypy checks the win32 branch from its config) and
+  # a Linux runner starts in a fraction of the time.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install package with dev extras
+        run: python -m pip install -e ".[dev]"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Run the pre-commit hooks
+        run: pre-commit run --all-files --show-diff-on-failure
+
   # The Pascal cross-validation needs a 300 MB compiler that takes seven
   # minutes to install, and nothing else in the suite touches it. Run it
   # beside the main suite rather than in front of it: the wall clock
@@ -198,9 +226,6 @@ jobs:
       # not before, and that main.js and BUILD_STAMP.json agree.
       - name: Build the EasyEDA extension
         run: python extensions/easyeda/build.py
-
-      - name: DelphiScript lint
-        run: python scripts/altium/lint.py
 
       # tests/tools/test_dblib_direct.py reads a real Access database through
       # ADO, the way the direct DbLib read does on a user's machine. The

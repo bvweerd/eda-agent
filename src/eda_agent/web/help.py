@@ -111,4 +111,3 @@ def open_link_file(workspace_dir: Path) -> str | None:
     except Exception as e:  # noqa: BLE001 - no browser is not an error here
         log.debug("webbrowser.open failed: %s", e)
     return url
-

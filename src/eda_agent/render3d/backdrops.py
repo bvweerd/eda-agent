@@ -73,7 +73,7 @@ GRAIN_SCALE = {"desk": 1.8}
 def _noise(shape: tuple[int, int], cells: tuple[int, int], rng: np.random.Generator) -> np.ndarray:
     """Smooth value noise: random cells, resized up bicubically; unit spread."""
     small = rng.standard_normal((max(2, cells[0]), max(2, cells[1]))).astype(np.float32)
-    big = np.asarray(Image.fromarray(small, "F").resize((shape[1], shape[0]), Image.BICUBIC))
+    big = np.asarray(Image.fromarray(small, "F").resize((shape[1], shape[0]), Image.Resampling.BICUBIC))
     return big / (float(big.std()) or 1.0)
 
 
@@ -142,7 +142,7 @@ def _photo(n: int, size_mm: float, b: Backdrop) -> tuple[np.ndarray, np.ndarray]
     img = Image.open(b.image).convert("RGB")
     tile_px = max(8, int(round(n * b.image_mm / size_mm)))
     img = img.resize((tile_px, max(8, int(round(tile_px * img.height / img.width)))),
-                     Image.LANCZOS)
+                     Image.Resampling.LANCZOS)
     t = np.asarray(img, np.float32)
     row = np.concatenate([t, t[:, ::-1]], axis=1)
     block = np.concatenate([row, row[::-1]], axis=0)

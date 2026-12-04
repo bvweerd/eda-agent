@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import threading
 from collections import deque
+from typing import Any
 
 from .captions import plain
 
@@ -260,7 +261,7 @@ def _find_pressable(hwnd: int, name: str):
     if root is None:
         return None
     wanted = flat(name)
-    hits = []
+    hits: list[Any] = []
     stack = [(root, 0)]
     while stack and len(hits) < 12:
         node, level = stack.pop()

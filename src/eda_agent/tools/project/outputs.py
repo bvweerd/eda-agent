@@ -467,7 +467,8 @@ def register(mcp):
         def answer() -> dict:
             steps = {"export file": "Save", "export options": "OK",
                      "information": "OK"}
-            answered, deadline = [], _time.monotonic() + 600.0
+            answered: list[str] = []
+            deadline = _time.monotonic() + 600.0
             quiet_since = None
             while _time.monotonic() < deadline:
                 shown = windows.dialogs(pid)

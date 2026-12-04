@@ -25,7 +25,7 @@ from eda_agent.diag.health import run_health_checks
 def _altium_process_running() -> Check:
     """Look for the Altium executable in the running process list."""
     try:
-        import psutil  # type: ignore
+        import psutil
     except ImportError:
         return Check(
             name="altium process running",

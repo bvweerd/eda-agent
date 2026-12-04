@@ -353,7 +353,7 @@ def _texts(cv: Canvas, texts, layer: str) -> None:
             stamp = stamp.transpose(Image.FLIP_LEFT_RIGHT)
         rot = float(t.get("rotation", 0) or 0)
         if rot:
-            stamp = stamp.rotate(rot, expand=True, resample=Image.BICUBIC)
+            stamp = stamp.rotate(rot, expand=True, resample=Image.Resampling.BICUBIC)
         # The anchor is the text's lower corner before turning; corners
         # here are in board directions (y up), turned about the anchor.
         x, y = cv.p(float(t.get("x", 0)), float(t.get("y", 0)))

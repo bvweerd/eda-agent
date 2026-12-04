@@ -85,7 +85,10 @@ def _parse(text: str):
     Insertion, and reading Insertion as a one-line leaf dropped it.
     """
     tokens = [t for t in _TOKEN.findall(text) if not t.startswith("//")]
-    entries, trees, edits, stack = {}, {}, [], []
+    entries: dict = {}
+    trees: dict = {}
+    edits: list = []
+    stack: list = []
 
     def attrs(i):
         found = {}
@@ -142,7 +145,9 @@ def _caption(text: str) -> str:
 
 @lru_cache(maxsize=4)
 def _load(install: str):
-    entries, trees, edits = {}, {}, {}
+    entries: dict = {}
+    trees: dict = {}
+    edits: dict = {}
     system = Path(install) / "System"
     for path in sorted(system.iterdir()) if system.is_dir() else []:
         if path.suffix.lower() != ".rcs":

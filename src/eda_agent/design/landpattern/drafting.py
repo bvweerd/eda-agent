@@ -310,7 +310,7 @@ def assembly_outline(box: Box, rules: DraftingRules, *, chamfer: bool = True,
         c = round(min(rules.assembly_chamfer, 0.25 * min(x1 - x0, y1 - y0)), 4)
         cx = x0 if corner[0] < 0 else x1
         cy = y1 if corner[1] > 0 else y0
-        out = []
+        out: list[tuple[float, float]] = []
         for (px, py) in pts:
             if abs(px - cx) < 1e-9 and abs(py - cy) < 1e-9:
                 # Replace the corner by its two chamfer points, in path order

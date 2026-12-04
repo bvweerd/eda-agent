@@ -74,7 +74,7 @@ def expected_build() -> str | None:
 
         sys.path.insert(0, str(folder))
         try:
-            from build import build_id  # type: ignore[import]
+            from build import build_id
 
             value = build_id(main_js.read_text(encoding="utf-8"))
         except Exception:                          # noqa: BLE001

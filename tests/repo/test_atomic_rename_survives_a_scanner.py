@@ -238,5 +238,3 @@ def test_the_bridge_request_publish_does_not_swallow_a_failed_rename():
     assert re.search(r"^\s*raise\s*$", code, re.MULTILINE), (
         "the bridge request publish is swallowing a failed rename; the "
         "command would never reach Altium and nothing would say so")
-
-
