@@ -17,7 +17,6 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import asdict, dataclass, field, fields
-from typing import Any
 
 __all__ = [
     "LAYERS",
@@ -284,8 +283,6 @@ class FootprintModel:
             source=dict(d.get("source") or {}), ipc=d.get("ipc") or {},
             warnings=list(d.get("warnings") or []))
 
-    def to_json(self, **kw: Any) -> str:
-        return json.dumps(self.to_dict(), **kw)
 
     @classmethod
     def from_json(cls, text: str) -> FootprintModel:

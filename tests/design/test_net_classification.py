@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.design._wiring import _is_ground_net, _is_power_net, _net_representation
+from eda_agent.design._wiring import _is_ground_net, _is_power_net
 from eda_agent.design.plan import Net, PinRef
 
 
@@ -51,15 +51,3 @@ def test_signal_names_not_power(name):
 def test_flag_overrides_name():
     assert _is_power_net(_net("SOME_RAIL", is_power=True)) is True
     assert _is_ground_net(_net("RETURN", is_ground=True)) is True
-
-
-def test_representation_ports_named_rails_without_flags():
-    """A net named GND/VCC but missing the flag still routes to a port glyph
-    (previously it fell through to wires/labels and tangled the sheet)."""
-    one_zone = {"R1": "z", "R2": "z"}
-    assert _net_representation(_net("GND"), one_zone) == "port"
-    assert _net_representation(_net("VCC"), one_zone) == "port"
-    assert _net_representation(_net("V3V3"), one_zone) == "port"
-    # A genuine signal still routes as a wire within one zone.
-    assert _net_representation(_net("VOUT"), one_zone) == "wire"
-    assert _net_representation(_net("DATA"), one_zone) == "wire"

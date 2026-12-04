@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 from eda_agent.web import i18n
-from eda_agent.web.workbench_strings import PAGE, strings
+from tests.workbench_strings import PAGE, strings
 
 STATIC = Path(i18n.__file__).resolve().parent / "dashboard_static" / "i18n"
 

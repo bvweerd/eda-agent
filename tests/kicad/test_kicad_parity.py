@@ -13,7 +13,7 @@ import pytest
 from mcp.server.fastmcp import FastMCP
 
 from eda_agent.tools import register_backend
-from eda_agent.tools.kicad_parity import COVERED, GAPS, NOT_APPLICABLE
+from tests.kicad.kicad_parity import COVERED, GAPS, NOT_APPLICABLE
 
 
 def _names(backend: str) -> set[str]:

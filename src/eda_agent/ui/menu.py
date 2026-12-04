@@ -750,17 +750,6 @@ def _click_path(pid: int, path, settle: float) -> dict:
     return {"ok": True, "path": "|".join(levels)}
 
 
-def open_item(pid: int, menu_key: str, item_name: str) -> dict:
-    """Back-compat shim: two-level path with the top level named by key.
-
-    Superseded by ``click_path``, which takes the whole path by name and
-    needs no accelerator letter.
-    """
-    top = {"t": "Tools", "d": "Design", "p": "Place", "r": "Reports"}
-    return click_path(pid, f"{top.get(menu_key.lower(), menu_key)}|"
-                           f"{item_name}")
-
-
 def list_path(pid: int, path: str = "", settle: float = 1.2) -> dict:
     """List what a menu level contains, without invoking a command.
 

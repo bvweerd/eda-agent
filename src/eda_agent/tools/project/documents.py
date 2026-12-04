@@ -33,10 +33,7 @@ def register(mcp):
     _CLOSE_PROMPT_TITLES = ("Confirm Save", "Confirm Not Saving")
 
     @mcp.tool()
-    async def proj_create(
-        project_path: str,
-        project_type: str = "PCB",
-    ) -> dict[str, Any]:
+    async def proj_create(project_path: str) -> dict[str, Any]:
         """Create a new, empty Altium project, made and saved by Altium.
 
         The file's extension decides the kind: .PrjPcb a PCB project,
@@ -47,7 +44,6 @@ def register(mcp):
 
         Args:
             project_path: Full path for the new project file.
-            project_type: Not needed; the extension decides the kind.
 
         Returns:
             Dictionary with created project information

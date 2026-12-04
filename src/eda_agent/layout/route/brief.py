@@ -1512,7 +1512,7 @@ def area_walls(router, brief: Brief) -> list[tuple[np.ndarray, np.ndarray, froze
     return out
 
 
-def broken(brief: Brief, tracks, vias, before_vias: int = 0) -> dict[str, list[str]]:
+def broken(brief: Brief, tracks, vias) -> dict[str, list[str]]:
     """Net -> the rules its new copper breaks (none: obeyed)."""
     out: dict[str, list[str]] = {}
     per_net_vias: dict[str, int] = {}

@@ -464,10 +464,6 @@ class KiCadBoard:
                                    "w_mm": size[0], "h_mm": size[1]}
         return out
 
-    def hit_test(self, item_id: str, x_mm: float, y_mm: float, tolerance_mm: float = 0) -> bool:
-        body = Message().set_msg(1, self._header()).set_msg(2, kiid(item_id)) \
-            .set_msg(3, vec(x_mm, y_mm)).set_int(4, to_nm(tolerance_mm))
-        return self.call(COMMON + "HitTest", body).int(1) == 2
 
     def pad_polygons(self, pad_ids: Iterable[str], layer: Any) -> dict[str, Any]:
         body = Message().set_msg(1, self.document).set_msgs(2, [kiid(i) for i in pad_ids]) \
@@ -597,12 +593,6 @@ class KiCadBoard:
         self.call(BOARD_CMD + "SetBoardEditorAppearanceSettings", Message().set_msg(1, current))
         return self.appearance()
 
-    def expand_text(self, texts: Iterable[str]) -> list[str]:
-        body = Message().set_msg(1, self.document)
-        for t in texts:
-            body.fields.append([2, 2, str(t).encode("utf-8")])
-        reply = self.call(COMMON + "ExpandTextVariables", body)
-        return [v.decode("utf-8") for v in reply.raw(1)]
 
     # -- project ------------------------------------------------------------
     def project_document(self) -> Message:
@@ -812,9 +802,6 @@ class KiCadBoard:
             if previous:
                 self.select(previous)
 
-    def interactive_move(self, ids: Iterable[str]) -> None:
-        self.call(BOARD_CMD + "InteractiveMoveItems",
-                  Message().set_msg(1, self.document).set_msgs(2, [kiid(i) for i in ids]))
 
     def mark(self, message: str, x_mm: float, y_mm: float, ids: Iterable[str] = (),
              severity: str = "warning") -> str:
@@ -1201,10 +1188,6 @@ def make_dimension(style: str, layer: int, a, b, *, height_mm: float = 0.0,
         .set_msg(19, dist(thickness_mm)).set_msg(20, dist(1.27)) \
         .set_msg(21, dist(0.5)).set_int(22, 1).set_bool(23, True)
     return Item("Dimension", m)
-
-
-def make_group(name: str, ids: Iterable[str]) -> Item:
-    return Item("Group", Message().set_str(2, name).set_msgs(3, [kiid(i) for i in ids]))
 
 
 def _place_footprint(m: Message, new_pos: tuple[float, float] | None,

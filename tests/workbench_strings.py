@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-PAGE = Path(__file__).resolve().parent / "dashboard_static" / "workbench.html"
+PAGE = Path(__file__).resolve().parents[1] / "src" / "eda_agent" / "web" / "dashboard_static" / "workbench.html"
 
 #: Text in the page that is not words to translate: keys, units, symbols.
 NOT_WORDS = {"+", "?", "Fit", "mil", "mm", "Ctrl K", "Ctrl Enter", "Shift N", "Esc", "Space",
