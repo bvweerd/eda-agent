@@ -33,6 +33,7 @@ from .ipc_batch import register_ipc_batch_tools
 from .generic import register_generic_tools
 from .pcb import register_pcb_tools
 from .review import register_review_tools
+from .board_checks import register_board_check_tools
 from .sim import register_sim_tools
 from .design import register_design_tools
 from .render import register_render_tools
@@ -206,6 +207,7 @@ def register_all_tools(mcp):
     register_generic_tools(mcp)
     register_pcb_tools(mcp)
     register_review_tools(mcp)
+    register_board_check_tools(mcp)
     register_sim_tools(mcp)
     register_design_tools(mcp)
     register_render_tools(mcp)
@@ -376,6 +378,7 @@ def _register_surface(mcp, backend: str = DEFAULT_BACKEND) -> str:
 
 __all__ = [
     "register_all_tools",
+    "register_board_check_tools",
     "register_backend",
     "register_easyeda_tools",
     "register_kicad_tools",

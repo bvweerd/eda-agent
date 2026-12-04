@@ -112,6 +112,7 @@ _SIMULATOR_TOOLS = frozenset({
     "app_checkpoint", "app_context", "app_detach", "app_get_active_document",
     "app_get_version",
     "app_list_documents", "app_set_active_document",
+    "proj_compare_netlist",
     "audit_find_missing_decoupling",
     "audit_find_pin_net_name_mismatches",
     "audit_find_unconnected_ic_pins", "design_lint_report",
