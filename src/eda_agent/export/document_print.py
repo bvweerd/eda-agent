@@ -194,7 +194,7 @@ def pdf_pages(pdf_path: str) -> int | None:
         return None
     try:
         doc = pdfium.PdfDocument(pdf_path)
-    except Exception:                                # noqa: BLE001
+    except Exception:  # noqa: BLE001 - None: the PDF cannot be read, the caller says so
         return None
     try:
         return len(doc)

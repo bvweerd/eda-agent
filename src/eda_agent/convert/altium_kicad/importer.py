@@ -97,7 +97,7 @@ def _menu_text(menu: int, index: int) -> str:
         buf, _extras = win32gui_struct.EmptyMENUITEMINFO(win32con.MIIM_STRING | win32con.MIIM_FTYPE)
         win32gui.GetMenuItemInfo(menu, index, True, buf)
         return win32gui_struct.UnpackMENUITEMINFO(buf).text or ""
-    except Exception:                            # noqa: BLE001 - a separator
+    except Exception:  # noqa: BLE001 - a separator
         return ""
 
 
@@ -118,7 +118,7 @@ def _children(hwnd: int, class_name: str) -> list[int]:
 
     try:
         win32gui.EnumChildWindows(hwnd, visit, None)
-    except Exception:                            # noqa: BLE001 - no children
+    except Exception:  # noqa: BLE001 - no children
         pass
     return out
 
@@ -296,7 +296,7 @@ def import_project(cli_path: str, prjpcb: str, out_dir: str,
         for w in _windows(proc.pid):
             try:
                 win32gui.PostMessage(w.hwnd, win32con.WM_CLOSE, 0, 0)
-            except Exception:                    # noqa: BLE001 - already gone
+            except Exception:  # noqa: BLE001 - already gone
                 pass
         try:
             proc.wait(timeout=15)

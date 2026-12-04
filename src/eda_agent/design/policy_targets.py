@@ -146,7 +146,8 @@ def update_args(rule: dict) -> tuple[dict[str, Any], str]:
 
 
 def _same_scope(a: Any, b: Any) -> bool:
-    squash = lambda s: re.sub(r"\s+", "", str(s or "")).lower()  # noqa: E731
+    def squash(s):
+        return re.sub(r"\s+", "", str(s or "")).lower()
     return squash(a) == squash(b)
 
 

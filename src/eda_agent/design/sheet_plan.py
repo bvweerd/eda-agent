@@ -125,7 +125,7 @@ def plan_from_live_sheet(
             "properties": ("Designator.Text,LibReference,SourceLibraryName,"
                            "Comment.Text"),
         })
-    except Exception as exc:                    # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out["ok"] = False
         out["notes"].append(f"reading the components failed: {exc}")
         return out
@@ -250,7 +250,7 @@ def _sheet_size(
     """
     try:
         info = bridge.send_command("generic.get_document_info", {})
-    except Exception as exc:                    # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out["notes"].append(
             f"could not read the sheet size ({exc}); the plan carries the "
             f"default and a re-layout would use an A4 drawing area")
@@ -306,7 +306,7 @@ def _enrich_parts(
             "project_path": project_path,
             "with_pin_nets": "false",
         })
-    except Exception as exc:                    # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out["notes"].append(
             f"could not read the compiled component data ({exc}); values "
             f"and footprints come from the sheet alone and may be missing")
@@ -348,7 +348,7 @@ def _rail_nets(
             "object_type": "ePowerObject", "scope": scope,
             "properties": "Text,Style",
         })
-    except Exception as exc:                    # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out["notes"].append(
             f"reading the power ports failed ({exc}); every net will be "
             f"laid out as a signal")
@@ -385,7 +385,7 @@ def _nets_on_sheet(
         response = bridge.send_command("project.get_nets", {
             "limit": "100000", "project_path": project_path,
             "force_recompile": "true"})
-    except Exception as exc:                    # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out["notes"].append(f"reading the netlist failed: {exc}")
         return []
     by_net: dict[str, list[dict[str, str]]] = {}
@@ -459,7 +459,7 @@ def _resolve_bridge() -> Any:
         bridge = get_bridge()
         _last_bridge_failure = ""
         return bridge
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - logged
         _last_bridge_failure = f"{type(exc).__name__}: {exc}"
         logger.warning("get_bridge failed: %s", exc)
         return None

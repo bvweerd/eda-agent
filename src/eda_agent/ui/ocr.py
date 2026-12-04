@@ -102,8 +102,8 @@ def available() -> bool:
     if not win.available():
         return False
     try:
-        import PIL.Image  # noqa: F401
-        import win32ui  # noqa: F401
+        import PIL.Image  # noqa: F401 - imported to see that it loads
+        import win32ui  # noqa: F401 - imported to see that it loads
     except ImportError:
         return False
     return os.name == "nt"
@@ -264,7 +264,7 @@ def _capture_worker(argv: list[str]) -> int:
         return 2
     try:
         return 0 if _capture_png_inline(int(argv[0]), argv[1], int(argv[2])) else 1
-    except Exception:                              # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the exit code is the worker's answer
         return 1
 
 
@@ -327,7 +327,7 @@ def _recognise(hwnd: int, timeout: float, words: bool) -> list:
             return []
         return [line.strip() for line in proc.stdout.splitlines()
                 if line.strip()]
-    except Exception:                             # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no text read is the answer
         return []
     finally:
         for path in (png, script):

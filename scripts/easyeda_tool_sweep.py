@@ -239,7 +239,7 @@ def _try_open_a_design_document(bridge) -> str:
                                  ("pcb.list_boards", "boards", "PCB")):
         try:
             reply = bridge.send_editor_command(command, timeout=15.0)
-        except Exception as exc:                       # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             return f"{command} failed: {exc}"
         if "error" in reply:
             return f"{command} refused: {reply['error']}"
@@ -261,7 +261,7 @@ def _try_open_a_design_document(bridge) -> str:
         try:
             opened = bridge.send_editor_command(
                 "editor.open_document", {"uuid": uuid}, timeout=20.0)
-        except Exception as exc:                       # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             return f"editor.open_document({uuid[:8]}...) failed: {exc}"
         if "error" in opened:
             return f"editor.open_document refused: {opened['error']}"
@@ -390,7 +390,7 @@ def main() -> int:
                 if verdict is None:
                     print(f"  it worked: document is now "
                           f"{ping.get('document')!r}", flush=True)
-            except Exception as exc:                   # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 print(f"  ping after open failed: {exc}", flush=True)
 
     if verdict is not None and verdict[0] == 3:
@@ -404,7 +404,7 @@ def main() -> int:
                 ping = (bridge.send_editor_command("system.ping",
                                                    timeout=10.0)
                         .get("result") or {})
-            except Exception:                          # noqa: BLE001
+            except Exception:  # noqa: BLE001 - an editor that does not answer is skipped
                 continue
             verdict = refusal(ping, local_build_id())
             if verdict is None:
@@ -433,7 +433,7 @@ def main() -> int:
         except TimeoutError:
             results[name] = {"verdict": "timeout",
                              "seconds": round(time.time() - started, 2)}
-        except Exception as exc:                       # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             results[name] = {"verdict": "raised",
                              "seconds": round(time.time() - started, 2),
                              "reason": f"{type(exc).__name__}: {exc}",
@@ -454,7 +454,7 @@ def main() -> int:
         try:
             reply = asyncio.run(asyncio.wait_for(
                 registry.get("easyeda_review_board").fn(), timeout=90))
-        except Exception as exc:                       # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             reply = {"ok": False, "reason": str(exc)}
         print("\n--- design review of the open board ---", flush=True)
         if reply.get("ok"):
@@ -536,7 +536,7 @@ def main() -> int:
                   f"({len(hits)}):", flush=True)
             for hit in hits:
                 print(f"    {hit}", flush=True)
-    except Exception as exc:                           # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         print(f"\ncould not read the API surface: {exc}", flush=True)
 
     print("\n--- shape harvest ---", flush=True)
@@ -582,7 +582,7 @@ def main() -> int:
             else:
                 shapes[command] = _shape(
                     (reply.get("result") or {}).get(field))
-        except Exception as exc:                       # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             shapes[command] = {"error": f"{type(exc).__name__}: {exc}"}
         got = shapes[command]
         print(f"  {command:26} "
@@ -629,7 +629,7 @@ def main() -> int:
                     sample = payload[0]
                 if isinstance(sample, dict):
                     shapes[command]["sample_keys"] = sorted(sample)
-        except Exception as exc:                       # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             shapes[command] = {"error": f"{type(exc).__name__}: {exc}"}
         got = shapes[command]
         print(f"  {command:26} "
@@ -662,7 +662,7 @@ def main() -> int:
             print(f"\nrecorded {sum(outcomes.values())} of "
                   f"{len(outcomes)} harvested commands to the "
                   f"verification record", flush=True)
-    except Exception as exc:                           # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         # The record is a by-product. Losing it must not lose the run.
         print(f"\ncould not update the verification record: {exc}",
               flush=True)

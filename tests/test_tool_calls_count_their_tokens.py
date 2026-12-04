@@ -75,7 +75,7 @@ def test_the_server_counts_the_outermost_call_only(where, monkeypatch):
 
 
 def test_the_dashboard_serves_the_summary(where, tmp_path):
-    flask = pytest.importorskip("flask")  # noqa: F841
+    pytest.importorskip("flask")
     from eda_agent.web.dashboard import create_app
 
     (tmp_path / "usage").mkdir(exist_ok=True)

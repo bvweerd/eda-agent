@@ -2935,7 +2935,7 @@ def register_guidance_tools(mcp):
             specs += list((getattr(mcp, "hidden", {}) or {}).values())
             for spec in specs:
                 docs[spec.name] = getattr(spec, "description", "") or ""
-        except Exception:            # noqa: BLE001
+        except Exception:  # noqa: BLE001 - no docs: the guide lists names only
             docs = {}
         # The server is named for its backend (eda-agent-altium), and a
         # briefing is the server's own unless another backend is asked.

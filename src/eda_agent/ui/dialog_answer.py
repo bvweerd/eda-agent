@@ -115,7 +115,7 @@ def answer(pid: int, title: str, steps: list[Step],
         import comtypes
         comtypes.CoInitialize()
         owned = True
-    except Exception:                            # noqa: BLE001 - reads then fail and say so
+    except Exception:  # noqa: BLE001 - reads then fail and say so
         owned = False
     try:
         return _answer(pid, title, steps, stop or threading.Event(),

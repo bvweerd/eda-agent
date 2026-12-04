@@ -124,7 +124,7 @@ def test_the_check_result_shape_is_identical_across_backends(monkeypatch):
         for method in ("run_drc", "run_erc"):
             try:
                 result = asyncio.run(getattr(backend, method)())
-            except Exception:
+            except Exception:  # noqa: BLE001 - a backend that cannot run here is skipped
                 # A backend that cannot run here is not evidence of a
                 # shape mismatch; skip rather than assert on nothing.
                 continue
@@ -193,7 +193,7 @@ def _an_unreachable_backend_raises_the_shared_error_case(name, monkeypatch):
         asyncio.run(backend.health())
     except BackendUnavailableError:
         pass
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         pytest.fail(
             f"{name}.health() raised {type(exc).__name__} rather than "
             f"BackendUnavailableError, so the tools will not catch it: "

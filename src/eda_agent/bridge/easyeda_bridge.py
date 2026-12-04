@@ -735,7 +735,7 @@ class EasyEdaBridge:
                 self._activate_locked(sock)
             try:
                 reply = self.send_editor_command("system.ping", timeout=8.0)
-            except Exception:                          # noqa: BLE001
+            except Exception:  # noqa: BLE001 - a connection that does not answer gets no context
                 # A connection that cannot answer a ping is not usable
                 # for routing, and nothing else will ever notice.
                 # `fileno() < 0` only becomes true once this side calls

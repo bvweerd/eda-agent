@@ -167,7 +167,7 @@ def rasterize_svg(
             except subprocess.TimeoutExpired:
                 _kill_tree(proc)
                 reason = f"the browser did not exit within {timeout:g} s"
-    except Exception as exc:  # OS error starting the browser
+    except Exception as exc:  # noqa: BLE001 - OS error starting the browser
         reason = f"rasterize failed: {exc}"
     try:
         with open(log, "rb") as err:
@@ -193,7 +193,7 @@ def _kill_tree(proc: subprocess.Popen) -> None:
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            timeout=15, **no_window())
-        except Exception:  # noqa: BLE001 - fall through to kill()
+        except Exception:  # noqa: BLE001 - fall through to kill(
             pass
     try:
         proc.kill()

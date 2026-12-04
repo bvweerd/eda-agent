@@ -271,7 +271,7 @@ def _call(tool: str, args: dict) -> Any:  # pragma: no cover - needs the server
                 try:
                     bridge.send_command("application.set_active_document",
                                         {"file_path": prev}, timeout=30.0)
-                except Exception:                         # noqa: BLE001
+                except Exception:  # noqa: BLE001 - giving the front back is best effort
                     pass
 
 
@@ -291,7 +291,7 @@ def _board_rules(board: str) -> dict:  # pragma: no cover - needs Altium
                 try:
                     bridge.send_command("application.set_active_document",
                                         {"file_path": prev}, timeout=30.0)
-                except Exception:                         # noqa: BLE001
+                except Exception:  # noqa: BLE001 - giving the front back is best effort
                     pass
 
 
@@ -337,7 +337,7 @@ def _bom(project_hint: str) -> dict | None:
         with following_front():
             reply = get_bridge().send_command("project.get_bom", {"limit": "100000"},
                                               timeout=120.0)
-    except Exception:                                     # noqa: BLE001
+    except Exception:  # noqa: BLE001 - None: no BOM to show
         return None
     rows = {r["designator"]: r for r in (reply or {}).get("components") or []
             if isinstance(r, dict) and r.get("designator")}
@@ -440,7 +440,7 @@ def register(app: Flask) -> None:
         if now - _DOCS["at"] > 5 or request.args.get("fresh") == "1":
             try:
                 reply = c.send("application.get_open_documents", {}, 15.0, urgent=True)
-            except Exception as e:                        # noqa: BLE001
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 return jsonify({"ok": False, "reason": f"Altium did not answer: {e}"})
             rows = reply if isinstance(reply, list) else (reply or {}).get("documents") or []
             _DOCS.update(at=now, rows=[
@@ -534,7 +534,7 @@ def register(app: Flask) -> None:
             return jsonify({"ok": False, "reason": "no board has been read yet"})
         try:
             reply = c.send("pcb.focus_board", {"board_path": board}, 30.0, urgent=True)
-        except Exception as e:                            # noqa: BLE001
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "reason": f"{type(e).__name__}: {e}"})
         if isinstance(reply, dict) and (reply.get("error") or reply.get("success") is False):
             return jsonify({"ok": False, "reason": str(reply.get("error") or reply)})
@@ -590,7 +590,7 @@ def register(app: Flask) -> None:
             return jsonify({"ok": False, "reason": "choose a board first"})
         try:
             got = _board_rules(board)
-        except Exception as exc:                          # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "reason": f"Altium did not answer: {exc}"})
         return jsonify(rules_report(board, got))
 
@@ -604,7 +604,7 @@ def register(app: Flask) -> None:
         body = request.get_json(silent=True) or {}
         try:
             got = _board_rules(board)
-        except Exception as exc:                          # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "reason": f"Altium did not answer: {exc}"})
         rules = (got or {}).get("rules")
         if not isinstance(rules, list):

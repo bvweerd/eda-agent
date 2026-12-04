@@ -55,7 +55,7 @@ class PartsMesh:
 
 def available() -> bool:
     try:
-        import OCP  # noqa: F401
+        import OCP  # noqa: F401 - imported to see that it loads
     except ImportError:
         return False
     return True

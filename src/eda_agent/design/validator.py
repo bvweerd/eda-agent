@@ -245,19 +245,19 @@ def validate(
     if not skip_erc:
         try:
             bridge.send_command("generic.run_erc", {})
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             report.notes.append(f"run_erc failed: {exc}")
 
     try:
         messages = bridge.send_command("project.get_messages", project_param)
         _ingest_messages(report, messages)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         report.notes.append(f"get_messages failed: {exc}")
 
     try:
         unconnected = bridge.send_command("generic.get_unconnected_pins", {})
         _ingest_unconnected_pins(report, unconnected)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         report.notes.append(f"get_unconnected_pins failed: {exc}")
 
     # Atomic-parts contract: pure-Python, no Altium round-trip. Adds

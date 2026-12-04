@@ -292,7 +292,7 @@ def _page_lines(path: str, pages: set[int] | None) -> tuple[dict[int, list[str]]
         return {}, "reading the pin table needs pypdf (pip install pypdf)"
     try:
         reader = PdfReader(path)
-    except Exception as e:  # damaged or encrypted: say so
+    except Exception as e:  # noqa: BLE001 - damaged or encrypted: say so
         return {}, f"the PDF could not be opened: {e}"
     out: dict[int, list[str]] = {}
     for number, page in enumerate(reader.pages, start=1):
@@ -300,7 +300,7 @@ def _page_lines(path: str, pages: set[int] | None) -> tuple[dict[int, list[str]]
             continue
         try:
             text = page.extract_text() or ""
-        except Exception:  # one bad page does not end the read
+        except Exception:  # noqa: BLE001 - one bad page does not end the read
             continue
         out[number] = [ln.strip() for ln in text.splitlines() if ln.strip()]
     return out, ""
@@ -437,7 +437,7 @@ def _package_page_lines(path: str, pages: set[int] | None, package: str
         return {}, "reading a package's column needs pypdfium2 (pip install pypdfium2)"
     try:
         pdf = pdfium.PdfDocument(path)
-    except Exception as e:  # damaged or encrypted: say so
+    except Exception as e:  # noqa: BLE001 - damaged or encrypted: say so
         return {}, f"the PDF could not be opened: {e}"
     want = _package_key(package)
     out: dict[int, list[str]] = {}
@@ -449,7 +449,7 @@ def _package_page_lines(path: str, pages: set[int] | None, package: str
                 continue
             try:
                 words = _words(_char_boxes(pdf[number - 1]))
-            except Exception:  # one bad page does not end the read
+            except Exception:  # noqa: BLE001 - one bad page does not end the read
                 continue
             here = _package_columns(words, want)
             heads.update(here)

@@ -205,7 +205,7 @@ class LibraryView:
                        seconds=round(time.time() - st["started"], 1),
                        models_read=bool(models))
             self.state = out
-        except Exception as e:                            # noqa: BLE001
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             self.state = {"state": "failed", "board": board, "error": f"{e}"}
 
     def snapshot(self) -> dict[str, Any]:

@@ -327,7 +327,7 @@ async def _enrich(bridge, result: dict[str, Any]) -> None:
                 result["report_violation_limit"] = report["violation_limit"]
     try:
         got = await bridge.send_command_async("pcb.get_design_rules", {})
-    except Exception as exc:  # the verdict must say the rules are unknown
+    except Exception as exc:  # noqa: BLE001 - the verdict must say the rules are unknown
         result["rules"] = {"read": False, "reason": f"could not read the rules: {exc}"}
         result["verdict"] = "rules_unknown"
         result["verdict_reason"] = "the rules this DRC ran under could not be read"
@@ -357,7 +357,7 @@ async def _enrich(bridge, result: dict[str, Any]) -> None:
             "object_type": "ePolyObject", "properties": "Name,Net,Layer",
             "filter": "IgnoreViolations=true", "limit": "0"})
         section["pours_ignoring_violations"] = (pours or {}).get("objects", [])
-    except Exception:  # unread is None, never an empty list that reads as none
+    except Exception:  # noqa: BLE001 - unread is None, never an empty list that reads as none
         section["pours_ignoring_violations"] = None
     result["rules"] = section
     word, why = verdict(result, baseline, changes)
@@ -380,7 +380,7 @@ async def logged_rule_edit(bridge, tool: str, args: dict[str, Any], run) -> Any:
     if before is None:
         try:
             before = await bridge.send_command_async("pcb.get_design_rules", {})
-        except Exception:  # the edit still runs; only its log is lost, and the reply says so
+        except Exception:  # noqa: BLE001 - the edit still runs; only its log is lost, and the reply says so
             before = None
     result = await run()
     if before is None and isinstance(result, dict):
@@ -393,7 +393,7 @@ async def logged_rule_edit(bridge, tool: str, args: dict[str, Any], run) -> Any:
             board = str(after.get("board_path") or before.get("board_path") or "")
             log_change(board, tool, args, changes, session=_SESSION_TAG)
             result["rule_changes"] = changes
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             result["rule_changes_unread"] = str(exc)
     return result
 

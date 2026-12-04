@@ -86,7 +86,7 @@ def _capture(hwnd: int, path: Path) -> str:
 
         if ocr.available() and ocr.capture_png(hwnd, str(path)):
             return str(path)
-    except Exception:                                  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the capture is evidence only; recovery goes on
         pass
     return ""
 
@@ -111,7 +111,7 @@ def _press_ok(hwnd: int) -> str:
         if windows.wait_for_close(hwnd, 3.0):
             return ""
         return "the box stayed open after OK"
-    except Exception as exc:                           # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return f"pressing OK failed: {exc}"
 
 
@@ -134,7 +134,7 @@ def clear_error_boxes(pid: int, folder: Path | None = None,
         from ..ui import dialog_report
 
         report = dialog_report.report(pid)
-    except Exception:                                  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - nothing cleared is the answer
         return out
     for dialog in report.get("dialogs") or []:
         if not is_script_error_dialog(dialog):
@@ -153,7 +153,7 @@ def clear_error_boxes(pid: int, folder: Path | None = None,
         after = dialog_report.report(pid)
         if after.get("blocked"):
             out["blocking"] = after.get("summary") or "a dialog is open"
-    except Exception:                                  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the re-check only adds detail
         pass
     return out
 
@@ -163,7 +163,7 @@ def _main_frame(pid: int):
         from ..ui import menu
 
         return menu.frame(pid)
-    except Exception:                                  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no frame found is the answer
         return None
 
 

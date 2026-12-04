@@ -201,7 +201,7 @@ def findings():
                 from eda_agent.libimport.easyeda.kicad import symbol_to_kicad_sym
 
                 again = read_kicad_symbol(symbol_to_kicad_sym(comp))
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 out.round_trip.append(f"{lib}:{name} re-read raised {exc!r}")
             else:
                 before = _pin_signature(comp)
@@ -237,7 +237,7 @@ def findings():
                 plan = build_altium_plan(
                     EasyEdaComponent(mpn=name, symbol=comp.symbol),
                     "T.SchLib", "T.PcbLib")
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 out.incoherent.append(f"{lib}:{name} plan raised {exc!r}")
                 continue
 
@@ -528,7 +528,7 @@ def fp_findings():
                 from eda_agent.libimport.easyeda.kicad import footprint_to_kicad_mod
 
                 again = read_kicad_footprint(footprint_to_kicad_mod(comp))
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 out.round_trip.append(f"{where} re-read raised {exc!r}")
                 continue
             for _t in comp.footprint.shapes:

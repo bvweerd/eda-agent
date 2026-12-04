@@ -16,12 +16,10 @@ directories the same way ``test_cross_validate.py`` does.
 from __future__ import annotations
 
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
-import pytest
-
+from tests.fpc import compile_pascal
 from tests.support import TESTS
 
 TESTS_DIR = TESTS
@@ -29,62 +27,10 @@ PASCAL_LOGIC_SRC = TESTS_DIR / "test_pascal_logic.pas"
 REAL_PASCAL_SRC = TESTS_DIR / "test_real_pascal.pas"
 
 
-def _discover_fpc_unit_paths(fpc_exe: str) -> list:
-    """Mirror of test_cross_validate._discover_fpc_unit_paths, keep in sync."""
-    roots_to_scan: set = set()
-    fpc_dir = Path(fpc_exe).resolve().parent
-    for rel in ("../../units", "../units", "units"):
-        candidate = (fpc_dir / rel).resolve()
-        if candidate.is_dir():
-            roots_to_scan.add(candidate)
-    scoop_dir = Path.home() / "scoop" / "apps" / "freepascal" / "current"
-    if scoop_dir.is_dir():
-        scoop_units = scoop_dir / "units"
-        if scoop_units.is_dir():
-            roots_to_scan.add(scoop_units)
-    candidates: list = []
-    for root in roots_to_scan:
-        try:
-            for d in root.rglob("*.ppu"):
-                parent = d.parent
-                if str(parent) not in candidates:
-                    candidates.append(str(parent))
-        except OSError:
-            continue
-    return candidates
-
-
 def _compile_and_run(pas_src: Path, tmp_path: Path) -> tuple[int, str, str]:
-    """Compile pas_src with FPC into tmp_path and run the resulting exe.
-
-    Returns (return_code, stdout, stderr). Skips the calling test if FPC
-    is missing or the source doesn't exist.
-    """
-    if not pas_src.exists():
-        pytest.skip(f"Pascal source not found: {pas_src}")
-    fpc = shutil.which("fpc")
-    if fpc is None:
-        pytest.skip("Free Pascal Compiler (fpc) not on PATH")
-
-    staged = tmp_path / pas_src.name
-    shutil.copy2(pas_src, staged)
-    exe = staged.with_suffix(".exe")
-
-    cmd = ["fpc", "-Mdelphi"]
-    for path in _discover_fpc_unit_paths(fpc):
-        cmd.append(f"-Fu{path}")
-    cmd.append(str(staged))
-    compile_result = subprocess.run(
-        cmd, capture_output=True, text=True, cwd=str(tmp_path)
-    )
-    if compile_result.returncode != 0:
-        pytest.skip(
-            f"FPC compilation failed for {pas_src.name}:\n"
-            f"{compile_result.stdout}\n{compile_result.stderr}"
-        )
-    if not exe.exists():
-        pytest.skip(f"FPC reported success but produced no exe at {exe}")
-
+    """Compile pas_src with FPC into tmp_path and run it: (return code,
+    stdout, stderr). Skips the test where FPC is missing."""
+    exe = compile_pascal(pas_src, tmp_path, "-Mdelphi")
     run_result = subprocess.run(
         [str(exe)], capture_output=True, text=True, cwd=str(tmp_path), timeout=60
     )

@@ -33,7 +33,7 @@ async def _pair_names(bridge) -> set:
     try:
         pairs = await bridge.send_command_async(
             "pcb.get_differential_pairs", {}, timeout=30.0)
-    except Exception:                           # noqa: BLE001 - no board yet
+    except Exception:  # noqa: BLE001 - no board yet
         return set()
     return {str(p.get("name")) for p in _rows(pairs, "pairs")
             if isinstance(p, dict) and p.get("name")}
@@ -69,7 +69,7 @@ async def _footprint_source(bridge, designator: str) -> dict:
         reply = await bridge.send_command_async(
             "project.component_models",
             {"designator": designator, "limit": "1"}, timeout=180.0)
-    except Exception as exc:                    # noqa: BLE001 - reported, not raised
+    except Exception as exc:  # noqa: BLE001 - reported, not raised
         return {"footprint_source_error": str(exc)}
     for part in _rows(reply, "parts"):
         models = part.get("models") if isinstance(part, dict) else None

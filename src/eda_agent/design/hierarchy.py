@@ -206,7 +206,7 @@ def _coerce_plan(plan: DesignPlan | dict) -> DesignPlan | str:
         return plan
     try:
         return DesignPlan.model_validate(plan)
-    except Exception as exc:  # pydantic.ValidationError, TypeError
+    except Exception as exc:  # noqa: BLE001 - pydantic.ValidationError, TypeError
         return f"invalid plan: {exc}"
 
 

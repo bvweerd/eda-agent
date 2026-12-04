@@ -275,7 +275,7 @@ if sys.platform == "win32":
         _kernel32.WaitForSingleObject.restype = wintypes.DWORD
         _kernel32.WaitForSingleObject.argtypes = [
             wintypes.HANDLE, wintypes.DWORD]
-    except Exception as _e:  # pragma: no cover - platform dependent
+    except Exception as _e:  # pragma: no cover  # noqa: BLE001 - logged
         _kernel32 = None
         logger.debug("directory-watch unavailable, falling back to sleep: %s", _e)
 
@@ -377,7 +377,7 @@ if sys.platform == "win32":
         _user32.GetWindowThreadProcessId.restype = wintypes.DWORD
         _user32.GetWindowThreadProcessId.argtypes = [
             wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
-    except Exception as _e:  # pragma: no cover - platform dependent
+    except Exception as _e:  # pragma: no cover  # noqa: BLE001 - logged
         _user32 = None
         _ENUM_WINDOWS_PROC = None
         logger.debug("win32 wake unavailable, falling back to timer poll: %s", _e)
@@ -611,7 +611,7 @@ def bundled_script_version() -> str:
         from .. import script_paths
         text = (script_paths.get_bundled_scripts_path() / "Main.pas").read_text(
             encoding="utf-8", errors="replace")
-    except Exception:                                    # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no bundled script: no version to compare
         return ""
     m = _VERSION_RE.search(text)
     return m.group(1) if m else ""
@@ -845,7 +845,7 @@ def _tool_writes(name: str) -> bool:
     try:
         from ..catalog.metadata import READONLY, interaction_of
         return interaction_of(name) != READONLY
-    except Exception:  # noqa: BLE001  unknown: let it through unmarked
+    except Exception:  # noqa: BLE001 - unknown: let it through unmarked
         return False
 
 
@@ -1125,7 +1125,7 @@ class AltiumBridge:
         if not self._workspace_prepared:
             try:
                 self.ensure_workspace()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - logged
                 logger.debug("one-time workspace prep failed: %s", e)
                 # Fall through to the cheap mkdir so the request can still go.
             self._workspace_prepared = True
@@ -1332,7 +1332,7 @@ class AltiumBridge:
                     if consecutive_failures >= slow_after:
                         logger.info("Keep-alive: Altium answers again")
                     consecutive_failures = 0
-                except Exception:
+                except Exception:  # noqa: BLE001 - a failed ping is counted; the count is the signal
                     consecutive_failures += 1
                     if consecutive_failures == slow_after:
                         logger.warning(
@@ -1393,7 +1393,7 @@ class AltiumBridge:
             info = self.process_manager.get_altium_info()
             if info is not None and info.pid:
                 pid = int(info.pid)
-        except Exception:                        # noqa: BLE001
+        except Exception:  # noqa: BLE001 - no pid: the wake falls back to the window search
             pid = None
         target = _find_wake_target(title_prefix, pid=pid)
         if target is None:
@@ -1783,7 +1783,7 @@ class AltiumBridge:
                 return None
             report = dialog_report.report(process.pid)
             return report if report.get("dialog_count") else None
-        except Exception:                        # pragma: no cover - guard
+        except Exception:  # pragma: no cover  # noqa: BLE001 - a probe never fails the call it serves
             return None
 
     def _recover_script_crash(self, request_id: str, response_path: Path,
@@ -1818,7 +1818,7 @@ class AltiumBridge:
                 frame = script_crash._main_frame(process.pid)
                 if frame is None or not script_crash.title_shows_halt(frame.title):
                     return None
-        except Exception:                        # pragma: no cover - guard
+        except Exception:  # pragma: no cover  # noqa: BLE001 - recovery is best effort; the timeout is still reported
             return None
 
         command = getattr(_CALL, "command", "") or "a command"
@@ -1926,7 +1926,7 @@ class AltiumBridge:
             process = self.process_manager.get_altium_info()
             if not process:
                 return None
-        except Exception:                        # pragma: no cover - guard
+        except Exception:  # pragma: no cover  # noqa: BLE001 - recovery is best effort; the call goes on
             return None
         marker = Path(workspace_dir) / MAINTENANCE_FILE
         if not script_crash.claim_marker(marker,
@@ -2072,7 +2072,7 @@ class AltiumBridge:
             from ..ui import windows
             shown = windows.reshow_hidden_frames_of(
                 self.process_manager.STATUS_FORM_TITLE)
-        except Exception:                                # noqa: BLE001
+        except Exception:  # noqa: BLE001 - re-showing a frame is best effort
             return []
         if shown:
             last, at = (getattr(self, "_last_command", None)
@@ -2383,7 +2383,7 @@ class AltiumBridge:
                 await loop.run_in_executor(
                     _executor, self._execute_command,
                     "generic.zoom", {"action": "board"}, 10.0)
-            except Exception:  # a view nicety never fails the call it follows
+            except Exception:  # noqa: BLE001 - a view nicety never fails the call it follows
                 pass
         return result
 
@@ -2391,13 +2391,13 @@ class AltiumBridge:
         try:
             self.send_command("application.ping", timeout=3.0)
             return True
-        except Exception:  # any failure is the answer: Altium did not reply
+        except Exception:  # noqa: BLE001 - any failure is the answer: Altium did not reply
             return False
 
     def ping_with_version(self) -> dict[str, Any] | None:
         try:
             result = self.send_command("application.ping", timeout=3.0)
-        except Exception:  # any failure is the answer: Altium did not reply
+        except Exception:  # noqa: BLE001 - any failure is the answer: Altium did not reply
             return None
         if isinstance(result, dict):
             return result

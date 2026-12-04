@@ -90,7 +90,7 @@ def _frame_controls(pid: int) -> list:
     try:
         floating = [w for w in win.enumerate_windows(pid=pid)
                     if w.class_name == _FLOATING_PANEL]
-    except Exception:                            # noqa: BLE001 - floating is extra
+    except Exception:  # noqa: BLE001 - floating is extra
         floating = []
     for window in floating:
         held = win.capture(window.hwnd)
@@ -279,7 +279,7 @@ def read_panel(pid: int, name: str) -> dict:
     for content in panel["content"]:
         try:
             rows = controls.list_rows(content["hwnd"])
-        except Exception:                        # noqa: BLE001
+        except Exception:  # noqa: BLE001 - the panel may have no rows
             rows = []
         if not rows:
             continue
@@ -288,7 +288,7 @@ def read_panel(pid: int, name: str) -> dict:
         if node is not None:
             try:
                 label = str(node.accName(controls._self()) or "")
-            except Exception:                    # noqa: BLE001
+            except Exception:  # noqa: BLE001 - the node may have no name
                 label = ""
         total += len(rows)
         grids.append({

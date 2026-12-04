@@ -40,10 +40,10 @@ def main() -> int:
     try:
         from pathlib import Path
 
-        import cadquery  # noqa: F401
+        import cadquery  # noqa: F401 - imported to see that it loads
 
         from eda_agent.design.models3d import _write_cadquery_here
-    except Exception as exc:                    # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out.write(json.dumps({"ready": False, "error": f"{type(exc).__name__}: {exc}"}) + "\n")
         out.flush()
         return 1
@@ -67,7 +67,7 @@ def main() -> int:
                                  str(req.get("name") or "part"),
                                  Path(req["review"]) if req.get("review") else None)
             reply = {"ok": True}
-        except Exception as exc:                # noqa: BLE001 - reported
+        except Exception as exc:  # noqa: BLE001 - reported
             reply = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:500]}
         out.write(json.dumps(reply) + "\n")
         out.flush()

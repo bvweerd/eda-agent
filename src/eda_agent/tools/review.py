@@ -358,7 +358,7 @@ def register_review_tools(mcp):
                 result[section] = await bridge.send_command_async(
                     command, params, timeout=timeout
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 failed.append({
                     "section": section,
                     "error": f"{type(exc).__name__}: {exc}",
@@ -447,7 +447,7 @@ def register_review_tools(mcp):
         async def _run(name: str, command: str, params: dict[str, Any] | None = None):
             try:
                 data = await bridge.send_command_async(command, params or {})
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 failed.append(f"{name}: {e}")
                 sections[name] = {"ok": False, "error": str(e)}
                 return
@@ -507,7 +507,7 @@ def register_review_tools(mcp):
                     "violations": data.get("violations", 0),
                     "severity": LINT_SEVERITY.get(name, "info"),
                 }
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             failed.append(f"bom-side audits: {e}")
 
         if run_drc:

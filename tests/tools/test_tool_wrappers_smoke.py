@@ -226,7 +226,7 @@ def _no_argument_tools_survive_being_called_case(isolated_bridge, backend):
                 faults.append(f"{name}: {type(exc).__name__}: {exc}")
             except AssertionError:
                 raise            # the tripwire; never swallow it
-            except Exception:
+            except Exception:  # noqa: BLE001 - only what reached the bridge matters
                 pass             # refusals and domain errors are fine
 
     asyncio.run(drive())
@@ -265,7 +265,7 @@ def test_the_smoke_run_actually_reached_the_bridge(isolated_bridge):
                 await registry.call_tool(name, {})
             except AssertionError:
                 raise
-            except Exception:
+            except Exception:  # noqa: BLE001 - only what reached the bridge matters
                 pass
 
     asyncio.run(drive())

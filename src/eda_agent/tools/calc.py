@@ -219,7 +219,7 @@ def register_calc_tools(mcp) -> None:
                 target_ohms, geometry, dielectric_height_mils,
                 dielectric_constant=dielectric_constant, copper_oz=copper_oz,
                 spacing_mils=spacing_mils))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return _fail(e)
 
         # The SAME validity band the forward direction reports.
@@ -302,7 +302,7 @@ def register_calc_tools(mcp) -> None:
                     kw[k] = v
             return _ok(recommend_termination(length_mils, rise_time_ns,
                                              impedance, epsilon, **kw))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return _fail(e)
 
     @mcp.tool()
@@ -325,7 +325,7 @@ def register_calc_tools(mcp) -> None:
                 dielectric_height_mils=dielectric_height_mils,
                 skew_budget_ps=skew_budget_ps, rise_time_ns=rise_time_ns,
                 match_fraction=match_fraction, lengths=lengths))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return _fail(e)
 
         # SAY WHICH GEOMETRY PRODUCED THE DELAY.
@@ -387,7 +387,7 @@ def register_calc_tools(mcp) -> None:
             length = _either("length_mm", length_mm,
                              "board_thickness_mm", board_thickness_mm)
             return _ok(assess_thermal_vias(drill_mm, plating_um, length, **kw))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return _fail(e)
 
     @mcp.tool()
@@ -417,7 +417,7 @@ def register_calc_tools(mcp) -> None:
             return _ok(trace_width_for_current(
                 amps, copper_oz=copper_oz, delta_t_c=delta_t_c,
                 layer=layer, margin=margin, length_mils=length_mils))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return _fail(e)
 
     @mcp.tool()
@@ -433,7 +433,7 @@ def register_calc_tools(mcp) -> None:
             return {"ok": True, "current_a": round(amps, 4),
                     "width_mils": width_mils, "copper_oz": copper_oz,
                     "delta_t_c": delta_t_c, "layer": layer}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return _fail(e)
 
 

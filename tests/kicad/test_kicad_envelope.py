@@ -94,7 +94,7 @@ def _a_kicad_tool_answers_rather_than_raising_case(name, monkeypatch):
               if p.default is inspect.Parameter.empty}
     try:
         result = asyncio.run(fn(**kwargs))
-    except Exception as exc:                       # noqa: BLE001
+    except Exception as exc:  # the error goes into the result
         raise AssertionError(
             f"{name} raised {type(exc).__name__}: {exc}. A tool refuses "
             f"with a reason; it does not throw at its caller") from exc

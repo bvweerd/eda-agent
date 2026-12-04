@@ -63,7 +63,7 @@ def _ping_altium() -> dict | None:
         from eda_agent.bridge import get_bridge
         bridge = get_bridge()
         return bridge.ping_with_version()
-    except Exception:  # the check reports no reply; that is what was found
+    except Exception:  # noqa: BLE001 - the check reports no reply; that is what was found
         return None
 
 
@@ -145,7 +145,7 @@ def _check_command_canary() -> Check:
         from eda_agent.bridge import get_bridge
         bridge = get_bridge()
         bridge.send_command("application.get_open_documents", {}, timeout=15.0)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return Check(
             name="command canary",
             status=Status.FAIL,
@@ -199,7 +199,7 @@ def _check_lib_paths(library_paths: Sequence[str]) -> list[Check]:
                 {"library_path": str(p)},
                 timeout=30.0,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             checks.append(
                 Check(
                     name=name,

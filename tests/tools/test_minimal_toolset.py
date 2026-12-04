@@ -205,9 +205,10 @@ async def test_schema_shape_is_identical_in_both_toolsets(full_server,
     q = {"query": "trace_width_for_current", "with_schema": True}
     a = _unwrap(await full_server.call_tool("tool_catalog", q))
     b = _unwrap(await minimal_server.call_tool("tool_catalog", q))
-    pick = lambda r: next(  # noqa: E731
-        t for t in r["tools"]
-        if t["name"] == "pcb_calc_trace_width_for_current")
+    def pick(r):
+        return next(
+            t for t in r["tools"]
+            if t["name"] == "pcb_calc_trace_width_for_current")
     assert pick(a)["required"] == pick(b)["required"]
     assert set(pick(a)["parameters"]) == set(pick(b)["parameters"])
 

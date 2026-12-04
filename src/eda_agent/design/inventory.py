@@ -202,7 +202,7 @@ def snapshot_live(library_paths: list[Path]) -> LibraryInventory:
                 "library.get_components",
                 {"library_path": str(lib_path), "with_parameters": "true"},
             )
-        except Exception as exc:  # pragma: no cover
+        except Exception as exc:  # pragma: no cover  # noqa: BLE001 - logged
             logger.warning("library.get_components failed for %s: %s", lib_path, exc)
             libs.append(LibrarySummary(path=str(lib_path)))
             continue

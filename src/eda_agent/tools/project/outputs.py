@@ -683,7 +683,7 @@ def register(mcp):
             # stays the template's own and the reply says so.
             try:
                 stack = await bridge.send_command_async("pcb.get_layer_stackup", {})
-            except Exception:                                 # noqa: BLE001
+            except Exception:  # noqa: BLE001 - no stack: the outjob uses defaults
                 stack = None
             # Only the project's own board: the stack read is the focused one.
             if isinstance(stack, dict) and str(stack.get("board_name", "")).lower() in boards:
@@ -713,7 +713,7 @@ def register(mcp):
                 "application.save_document_copy",
                 {"file_path": staged, "copy_path": target, "kind": "OUTPUTJOB"},
                 timeout=120.0)
-        except Exception as exc:                                  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             why = str(exc) or type(exc).__name__
         finally:
             try:
@@ -883,7 +883,7 @@ def register(mcp):
             try:
                 listing = await bridge.send_command_async(
                     "project.get_documents", {"project_path": path})
-            except Exception:                                 # noqa: BLE001
+            except Exception:  # noqa: BLE001 - an unreadable project holds nothing known
                 continue
             members = listing.get("result", listing) \
                 if isinstance(listing, dict) else listing
@@ -955,7 +955,7 @@ def register(mcp):
             got = await bridge.send_command_async(
                 "application.get_active_document", {"front": "true"})
             front = str((got or {}).get("file_path") or "")
-        except Exception:                                     # noqa: BLE001
+        except Exception:  # noqa: BLE001 - no front document to give back
             front = ""
 
         stamp = uuid.uuid4().hex[:8]
@@ -992,14 +992,14 @@ def register(mcp):
                                 reply[key] = run[key]
                         if run.get("error_box_answered"):
                             reply["altium_error"] = run["error_box_answered"]
-            except Exception as exc:                          # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 reply.update(error="EXPORT_FAILED", details=str(exc) or type(exc).__name__)
             finally:
                 try:
                     await bridge.send_command_async(
                         "application.close_document",
                         {"file_path": outjob, "discard": "true"}, timeout=120.0)
-                except Exception:                             # noqa: BLE001
+                except Exception:  # noqa: BLE001 - closing the outjob is housekeeping
                     pass
                 removed = not added
                 if added:
@@ -1009,7 +1009,7 @@ def register(mcp):
                             {"document_path": outjob, "project_path": project_path,
                              "save_project": "false"})
                         removed = isinstance(rem, dict) and bool(rem.get("removed"))
-                    except Exception as exc:                  # noqa: BLE001
+                    except Exception as exc:  # noqa: BLE001 - the error goes into the result
                         reply["remove_error"] = str(exc) or type(exc).__name__
                 reply["outjob_removed"] = removed
                 if front:
@@ -1020,7 +1020,7 @@ def register(mcp):
                         got = await bridge.send_command_async(
                             "application.get_active_document", {"front": "true"})
                         now = str((got or {}).get("file_path") or "")
-                    except Exception:                         # noqa: BLE001
+                    except Exception:  # noqa: BLE001 - the front is checked and reported below
                         now = ""
                     reply["restored_front"] = _same_file(now, front)
 

@@ -21,7 +21,8 @@ def compound_file(big: bytes, small: bytes) -> bytes:
     """A version 3 compound file holding stream "FileHeader" (>= 4096 bytes,
     in regular sectors) and stream "Small" (in the mini stream)."""
     S = 512
-    pad = lambda b, n: b + b"\0" * (-len(b) % n)  # noqa: E731
+    def pad(b, n):
+        return b + b"\0" * (-len(b) % n)
     big_sectors = len(pad(big, S)) // S
     mini = pad(small, 64)
     mini_sectors = len(pad(mini, S)) // S

@@ -108,16 +108,16 @@ def _make_dpi_aware() -> None:
         if ctypes.windll.user32.SetProcessDpiAwarenessContext(
                 ctypes.c_void_p(-4)):
             return
-    except Exception:                            # pragma: no cover - platform
+    except Exception:  # pragma: no cover  # noqa: BLE001 - older Windows lacks this call; the next is tried
         pass
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
         return
-    except Exception:                            # pragma: no cover - platform
+    except Exception:  # pragma: no cover  # noqa: BLE001 - older Windows lacks this call; the next is tried
         pass
     try:
         ctypes.windll.user32.SetProcessDPIAware()
-    except Exception:                            # pragma: no cover - platform
+    except Exception:  # pragma: no cover  # noqa: BLE001 - DPI awareness is best effort
         pass
 
 
@@ -218,7 +218,7 @@ def window_at(x: int, y: int):
     try:
         return int(ctypes.windll.user32.WindowFromPoint(
             wintypes.POINT(int(x), int(y)))) or None
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no window at the point
         return None
 
 
@@ -264,7 +264,7 @@ def foreground_pid():
         if not hwnd:
             return None
         return int(win32process.GetWindowThreadProcessId(hwnd)[1])
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the window may have gone
         return None
 
 
@@ -272,7 +272,7 @@ def window_pid(hwnd):
     """Process id owning a window, or None."""
     try:
         return int(win32process.GetWindowThreadProcessId(int(hwnd))[1])
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the window may have gone
         return None
 
 
@@ -280,7 +280,7 @@ def window_title(hwnd) -> str:
     """A window's caption, or '' when it cannot be read or is gone."""
     try:
         return str(win32gui.GetWindowText(int(hwnd)) or "")
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the window may have gone
         return ""
 
 
@@ -296,7 +296,7 @@ def visible_main_frames(pid: int) -> list:
     try:
         return [w.hwnd for w in enumerate_windows(pid=pid)
                 if _is_main_frame(w)]
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the windows may have gone
         return []
 
 
@@ -315,7 +315,7 @@ def show_if_hidden(hwnds) -> list:
             if win32gui.IsWindow(hwnd) and not win32gui.IsWindowVisible(hwnd):
                 win32gui.ShowWindow(hwnd, _SW_SHOW)
                 shown.append(hwnd)
-        except Exception:                        # noqa: BLE001
+        except Exception:  # noqa: BLE001 - the window may have gone
             continue
     return shown
 
@@ -352,7 +352,7 @@ def reshow_hidden_frames_of(owner_title: str) -> list:
                 _show_without_focus(w.hwnd)
                 shown.append(w.hwnd)
         return shown
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - re-showing frames is best effort
         return []
 
 
@@ -676,7 +676,7 @@ def read_text(hwnd: int) -> str:
     _require()
     try:
         cached = win32gui.GetWindowText(hwnd)
-    except Exception:                            # pragma: no cover - races
+    except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone
         cached = ""
     if cached:
         return cached
@@ -692,7 +692,7 @@ def read_text(hwnd: int) -> str:
             win32con.SMTO_ABORTIFHUNG, 800)
         raw = bytes(buffer)[:length * 2]
         return raw.decode("utf-16-le", errors="replace").rstrip("\x00")
-    except Exception:                            # pragma: no cover - platform
+    except Exception:  # pragma: no cover  # noqa: BLE001 - a hung window gives no text
         return ""
 
 
@@ -711,7 +711,7 @@ def is_blocked(pid: int) -> bool:
         if _is_main_frame(window):
             try:
                 return not win32gui.IsWindowEnabled(window.hwnd)
-            except Exception:                    # pragma: no cover - races
+            except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone
                 return False
     return False
 
@@ -775,7 +775,7 @@ def enumerate_windows(pid: int | None = None,
             return True
         try:
             _tid, wpid = win32process.GetWindowThreadProcessId(hwnd)
-        except Exception:                        # pragma: no cover - races
+        except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone; enumeration goes on
             return True
         if pid is not None and wpid != pid:
             return True
@@ -784,7 +784,7 @@ def enumerate_windows(pid: int | None = None,
                               class_name=win32gui.GetClassName(hwnd),
                               title=win32gui.GetWindowText(hwnd),
                               pid=wpid))
-        except Exception:                        # pragma: no cover - races
+        except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone
             pass
         return True
 
@@ -805,7 +805,7 @@ def window_rect(hwnd: int) -> tuple | None:
         if not win32gui.IsWindow(hwnd):
             return None
         return tuple(win32gui.GetWindowRect(hwnd))
-    except Exception:                            # pragma: no cover - races
+    except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone
         return None
 
 
@@ -831,7 +831,7 @@ def capture(hwnd: int) -> Window | None:
         try:
             try:
                 style = win32api.GetWindowLong(child, win32con.GWL_STYLE)
-            except Exception:                    # pragma: no cover - races
+            except Exception:  # pragma: no cover  # noqa: BLE001 - the control may have gone
                 style = 0
             window.controls.append(Control(
                 hwnd=child,
@@ -845,7 +845,7 @@ def capture(hwnd: int) -> Window | None:
                 enabled=win32gui.IsWindowEnabled(child),
                 visible=win32gui.IsWindowVisible(child),
                 style=style))
-        except Exception:                        # pragma: no cover - races
+        except Exception:  # pragma: no cover  # noqa: BLE001 - the control may have gone
             pass
         return True
 
@@ -872,7 +872,7 @@ def wait_for_window(match: Callable, timeout: float,
         for window in enumerate_windows(pid=pid):
             try:
                 hit = match(window)
-            except Exception:                    # pragma: no cover - guard
+            except Exception:  # pragma: no cover  # noqa: BLE001 - a match that fails is no match
                 hit = False
             if hit:
                 full = capture(window.hwnd)
@@ -972,7 +972,7 @@ def click(control: Control) -> None:
         left, top, right, bottom = win32gui.GetClientRect(control.hwnd)
         x, y = (right - left) // 2, (bottom - top) // 2
         lparam = ((y & 0xFFFF) << 16) | (x & 0xFFFF)
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - the click falls back to the control's origin
         pass
     win32gui.PostMessage(control.hwnd, win32con.WM_LBUTTONDOWN,
                          win32con.MK_LBUTTON, lparam)
@@ -1041,7 +1041,7 @@ def press_key(hwnd: int, key: str) -> bool:
                          f"{_KEYS_HELP}")
     try:
         win32gui.SetForegroundWindow(hwnd)
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - Windows may refuse the focus; the key goes anyway
         # Windows refuses foreground changes from a background process
         # in some states. The post below can still land if the dialog
         # already has focus, so this is not fatal.

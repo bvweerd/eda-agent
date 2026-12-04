@@ -262,7 +262,7 @@ def register(mcp):
             try:
                 reply = await bridge.send_command_async(
                     "generic.batch_modify", {"operations": ops}, timeout=300.0)
-            except Exception as exc:  # the write may have landed; the read says
+            except Exception as exc:  # noqa: BLE001 - the write may have landed; the read says
                 reply = {"error": str(exc)}
             after = await read()
             expected: dict[Key, list[str]] = {}
@@ -558,7 +558,7 @@ def register(mcp):
                 reply = await bridge.send_command_async(
                     "generic.relink_components",
                     {**params, "sheet_path": sheet or ""})
-            except Exception as exc:                 # noqa: BLE001
+            except Exception as exc:  # the error goes into the result
                 if not all_sheets:
                     raise
                 reply = {"success": False, "sheet_path": sheet,

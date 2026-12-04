@@ -252,7 +252,7 @@ def test_every_numeric_argument_is_a_declared_length_or_plainly_not_one():
             continue
         try:
             hints = typing.get_type_hints(fn)
-        except Exception:                      # noqa: BLE001
+        except Exception:  # noqa: BLE001 - unresolvable hints: the raw annotations are used
             hints = {}
         keys = lengths.plain_lengths(name, {"rule_type": "width"})
         for p in inspect.signature(fn).parameters.values():
@@ -279,7 +279,7 @@ def test_the_plain_names_that_mean_lengths_elsewhere_are_declared_tool_by_tool()
             continue
         try:
             hints = typing.get_type_hints(fn)
-        except Exception:                      # noqa: BLE001
+        except Exception:  # noqa: BLE001 - unresolvable hints: the raw annotations are used
             hints = {}
         for p in inspect.signature(fn).parameters:
             kind = str(hints.get(p, ""))

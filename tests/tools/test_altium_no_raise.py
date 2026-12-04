@@ -126,7 +126,7 @@ def test_no_altium_tool_raises_at_its_caller(tmp_path):
                       if p.default is inspect.Parameter.empty}
             try:
                 result = asyncio.run(fn(**kwargs))
-            except Exception as exc:                       # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 problems.append(f"{name} raised {type(exc).__name__}: {exc}")
                 continue
             if not isinstance(result, dict):

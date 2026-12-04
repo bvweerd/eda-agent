@@ -47,7 +47,8 @@ def test_a_counted_poll_keeps_the_walked_stamp_while_the_count_holds():
 def test_unchanged_sections_come_from_the_cache():
     sent = []
     cache = ck.SectionCache()
-    send = lambda c, p: sent.append(p["section"]) or {"section": p["section"]}  # noqa: E731
+    def send(c, p):
+        return sent.append(p["section"]) or {"section": p["section"]}
     first = cache.sender(send, ALL)
     for sec in ("board", "copper", "pads"):
         first("pcb.get_layout_model", {"section": sec})

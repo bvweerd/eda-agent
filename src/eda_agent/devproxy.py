@@ -66,7 +66,7 @@ def script_version_stamp() -> dict:
         from . import script_paths
         path = script_paths.get_bundled_scripts_path() / "Main.pas"
         return {str(path): path.stat().st_mtime_ns}
-    except Exception:                                    # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no bundled script: no stamp
         return {}
 
 

@@ -105,7 +105,7 @@ def setup_logging() -> None:
         from .server_log import install
 
         install(root, get_config().workspace_dir)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the log file is optional; stderr logging still runs
         pass
 
 
@@ -328,7 +328,7 @@ def _tool_fn(server, name: str):
     try:
         tool = server._tool_manager.get_tool(name)
         fn = tool.fn if tool is not None else None
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - an unknown tool has no function
         fn = None
     if fn is None:
         spec = (getattr(server, "hidden", {}) or {}).get(name)
@@ -678,7 +678,7 @@ class _CompactFastMCP(FastMCP):
         try:
             from . import updates
             news = updates.notice_once()
-        except Exception:  # noqa: BLE001  news never breaks a tool
+        except Exception:  # noqa: BLE001 - news never breaks a tool
             news = None
         if news:
             result = add_update_notice(result, news)
@@ -731,7 +731,7 @@ def _probe_port_owner(host: str, port: int) -> int | None:
     "dashboard not loading new endpoints" experience into one obvious fix.
     """
     try:
-        import psutil  # type: ignore[import-not-found]
+        import psutil
     except ImportError:
         return None
     try:
@@ -778,7 +778,7 @@ def _take_over_dashboard(host: str, port: int, owner_pid: int,
     try:
         with urllib.request.urlopen(base + "/api/dashboard/info", timeout=2) as r:
             theirs = float(json.loads(r.read()).get("code") or 0)
-    except Exception:                                    # noqa: BLE001
+    except Exception:  # noqa: BLE001 - a dashboard that does not answer is left alone
         logger.info("dashboard on port %s (pid %s) is too old to hand over", port, owner_pid)
         return False
     mine = code_stamp()
@@ -791,7 +791,7 @@ def _take_over_dashboard(host: str, port: int, owner_pid: int,
         with urllib.request.urlopen(req, timeout=2) as r:
             if not json.loads(r.read()).get("yielding"):
                 return False
-    except Exception:                                    # noqa: BLE001
+    except Exception:  # noqa: BLE001 - a dashboard that does not yield keeps its port
         return False
     end = time.monotonic() + wait
     while time.monotonic() < end:
@@ -853,7 +853,7 @@ def _spawn_dashboard_background(host: str, port: int) -> "object | None":
         except OSError as e:
             logger.warning("dashboard could not bind %s:%s (%s)",
                            host, port, e)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - logged
             logger.warning("dashboard background thread crashed: %s", e)
 
     t = threading.Thread(target=_run, name="dashboard-server", daemon=True)
@@ -959,8 +959,8 @@ def serve_mcp(no_dashboard: bool = False) -> int:
             srv = dash.get("srv")
             try:
                 if srv is not None and hasattr(srv, "shutdown"):
-                    srv.shutdown()  # type: ignore[attr-defined]
-            except Exception as e:
+                    srv.shutdown()
+            except Exception as e:  # noqa: BLE001 - logged
                 logger.debug("dashboard shutdown raised: %s", e)
         # Before _exit, which skips atexit. A record left by a crash is
         # removed by the next server that reads the folder.
@@ -986,7 +986,7 @@ def _run_stdio(run) -> int:
         logger.exception("The MCP server stopped on an error")
         try:
             sys.stderr.flush()
-        except Exception:  # stderr closed with the client: nothing to flush
+        except Exception:  # noqa: BLE001 - stderr closed with the client: nothing to flush
             pass
         return 1
     return 0
@@ -1370,7 +1370,7 @@ def main() -> int:
             except OSError:
                 pass
             return 0
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             print(f"could not stop dashboard pid {pid}: {e}")
             return 1
     if args.command == "altium365-login":

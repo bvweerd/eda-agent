@@ -81,7 +81,7 @@ def _reports_update(fn):
         reply = await fn(*args, **kwargs)
         try:
             news = updates.notice()
-        except Exception:  # noqa: BLE001  news never breaks a ping
+        except Exception:  # noqa: BLE001 - news never breaks a ping
             news = None
         if news and isinstance(reply, dict):
             reply["update"] = news
@@ -99,7 +99,7 @@ def _screen_capture_warning() -> str | None:
         from ..ui import ocr
         if ocr.available():
             return None
-    except Exception:  # noqa: BLE001  a warning never breaks a ping
+    except Exception:  # noqa: BLE001 - a warning never breaks a ping
         pass
     return (f"screen capture is off: pywin32 or Pillow is missing from the "
             f"Python that runs this server ({sys.executable}). Install them "
@@ -210,7 +210,7 @@ def _unit_stamp_check(bridge: Any, loaded: Any) -> tuple[dict, list[str]]:
 
     try:
         reported = bridge.send_command("application.get_unit_stamps", timeout=3.0)
-    except Exception:                            # noqa: BLE001 - older script
+    except Exception:  # noqa: BLE001 - older script
         return {"unit_stamps": None}, []
     if not isinstance(reported, dict):
         return {"unit_stamps": None}, []
@@ -236,7 +236,7 @@ def _server_workspace_dir() -> str:
     try:
         from ..config import get_config
         return str(get_config().workspace_dir)
-    except Exception:                              # noqa: BLE001
+    except Exception:  # noqa: BLE001 - empty: the workspace is not known
         return ""
 
 
@@ -247,7 +247,7 @@ def _other_servers() -> tuple[list, str | None]:
 
     try:
         found = server_registry.others(get_config().workspace_dir)
-    except Exception:                            # noqa: BLE001 - a warning only
+    except Exception:  # noqa: BLE001 - a warning only
         return [], None
     return found, server_registry.duplicate_warning(found)
 
@@ -655,7 +655,7 @@ def register_application_tools(mcp):
             try:
                 active = await bridge.send_command_async(
                     "application.get_active_document", {"front": "true"}) or {}
-            except Exception as exc:            # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 warnings.append(f"could not read the active document: {exc}")
             try:
                 docs = await bridge.send_command_async(
@@ -665,7 +665,7 @@ def register_application_tools(mcp):
                 open_count = len(docs)
                 unsaved = [d.get("file_path", "") for d in docs
                            if isinstance(d, dict) and d.get("modified")]
-            except Exception as exc:            # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 warnings.append(f"could not list open documents: {exc}")
 
             if not active.get("file_path"):
@@ -918,7 +918,7 @@ def register_application_tools(mcp):
                 try:
                     reply = await get_bridge().send_command_async(
                         "application.close_document", {"file_path": path}, timeout=120.0)
-                except Exception as e:  # reported, and the path stays on the list
+                except Exception as e:  # noqa: BLE001 - reported, and the path stays on the list
                     reply = {"closed": False, "error": str(e)}
                 if isinstance(reply, dict) and reply.get("closed"):
                     out["closed"].append(path)
@@ -938,7 +938,7 @@ def register_application_tools(mcp):
         import os
         try:
             reply = await get_bridge().send_command_async("project.get_open_projects", {})
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 - the list of other projects is a hint only
             return []
         rows = reply.get("projects", []) if isinstance(reply, dict) else []
         kinds = (".prjpcb", ".prjscr", ".libpkg", ".prjmbd")
@@ -1101,7 +1101,7 @@ def register_application_tools(mcp):
         try:
             reply = await bridge.send_command_async("application.stop_server",
                                                     timeout=60.0)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             reason = f"{type(exc).__name__}: {exc}"
         bridge.detach()
         if isinstance(reply, dict) and reply.get("stopped") is True:

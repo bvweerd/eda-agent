@@ -1108,7 +1108,7 @@ def register(mcp):
                       for k, v in call.items()}
             try:
                 res = await bridge.send_command_async("pcb.modify_layer", params)
-            except Exception as exc:                        # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 res = {"success": False, "error": str(exc)}
             results.append({"layer": call["layer"], "result": res})
             ok = isinstance(res, dict) and res.get("success") is not False \

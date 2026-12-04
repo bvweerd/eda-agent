@@ -75,11 +75,11 @@ def _reap(proc, hwnd=None):
     """
     try:
         proc.kill()
-    except Exception:
+    except Exception:  # noqa: BLE001 - teardown
         pass
     try:
         proc.wait(timeout=5)
-    except Exception:
+    except Exception:  # noqa: BLE001 - teardown
         pass
     if hwnd is not None:
         w.wait_for_close(hwnd, 5.0)
@@ -127,7 +127,7 @@ def _probe_alive(pid):
 
     try:
         return psutil.Process(pid).is_running()
-    except Exception:
+    except Exception:  # noqa: BLE001 - a process that cannot be read is gone
         return False
 
 

@@ -208,7 +208,7 @@ def register(mcp):
                 entry["ok"] = bool(isinstance(res, dict) and res.get("success", True))
                 if isinstance(res, dict) and res.get("error"):
                     entry["error"] = str(res["error"])
-            except Exception as exc:  # keep going across variants
+            except Exception as exc:  # noqa: BLE001 - keep going across variants
                 entry["error"] = str(exc)
             exported.append(entry)
 
@@ -229,7 +229,7 @@ def register(mcp):
                     "project.set_active_variant", dict(params, variant_name=original)
                 )
                 restored = original
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 restore_error = str(exc)
 
         result: dict[str, Any] = {

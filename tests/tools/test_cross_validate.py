@@ -17,10 +17,7 @@ If FPC is not installed, tests are skipped with a clear message.
 """
 
 import base64
-import os
-import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 
@@ -32,12 +29,6 @@ from tests.support import TESTS, fake_mcp_into
 # ---------------------------------------------------------------------------
 
 TESTS_DIR = TESTS
-PASCAL_SRC = TESTS_DIR / "cross_validate_pascal.pas"
-PASCAL_EXE = TESTS_DIR / "cross_validate_pascal.exe"
-# Set FPC_UNIT_PATH env var to override (e.g. Scoop installs FPC under
-# %USERPROFILE%\scoop\apps\freepascal\<ver>\units\i386-win32\fcl-base).
-# If empty/unset, the test invokes fpc without -Fu and relies on fpc.cfg.
-FPC_UNIT_PATH = os.environ.get("FPC_UNIT_PATH", "")
 
 # ---------------------------------------------------------------------------
 # Python reimplementations -- EXACT mirrors of the real DelphiScript
@@ -1177,87 +1168,6 @@ def read_outputs(filepath):
 
 
 # ---------------------------------------------------------------------------
-# FPC compilation fixture
-# ---------------------------------------------------------------------------
-
-def _discover_fpc_unit_paths(fpc_exe: str) -> list:
-    """Return candidate -Fu paths for FPC unit directories (fcl-base etc.).
-
-    Scoop/zip FPC installs don't always have a fpc.cfg wired up, so we
-    discover the unit tree explicitly. Search:
-      1. Directories relative to the fpc binary (typical MSI install).
-      2. Scoop apps directory when the binary is a scoop shim.
-      3. %USERPROFILE% and %ProgramFiles% walks for freepascal/units/.
-
-    Returns every subdirectory containing a .ppu, one -Fu per directory.
-    """
-    roots_to_scan: set = set()
-    fpc_dir = Path(fpc_exe).resolve().parent
-
-    # Case 1: binary sits under .../bin/<arch>/fpc.exe, units at ../../units.
-    for rel in ("../../units", "../units", "units"):
-        candidate = (fpc_dir / rel).resolve()
-        if candidate.is_dir():
-            roots_to_scan.add(candidate)
-
-    # Case 2: scoop shim, actual install is under scoop/apps/freepascal.
-    scoop_dir = Path.home() / "scoop" / "apps" / "freepascal" / "current"
-    if scoop_dir.is_dir():
-        scoop_units = scoop_dir / "units"
-        if scoop_units.is_dir():
-            roots_to_scan.add(scoop_units)
-
-    # Flatten: every dir with at least one .ppu becomes an -Fu candidate.
-    candidates: list = []
-    for root in roots_to_scan:
-        try:
-            for d in root.rglob("*.ppu"):
-                parent = d.parent
-                if str(parent) not in candidates:
-                    candidates.append(str(parent))
-        except OSError:
-            continue
-    return candidates
-
-
-@pytest.fixture(scope="module")
-def fpc_executable():
-    """Compile the Pascal cross-validation program. Skip if FPC unavailable."""
-    fpc_path = shutil.which("fpc")
-    if fpc_path is None:
-        pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
-
-    if not PASCAL_SRC.exists():
-        pytest.skip(f"Pascal source not found: {PASCAL_SRC}")
-
-    # Compile. If FPC_UNIT_PATH is set, use it; otherwise auto-discover
-    # the fcl-base unit directory so scoop/zip installs work without config.
-    cmd = ["fpc"]
-    if FPC_UNIT_PATH:
-        cmd.append(f"-Fu{FPC_UNIT_PATH}")
-    else:
-        for path in _discover_fpc_unit_paths(fpc_path):
-            cmd.append(f"-Fu{path}")
-    cmd.append(str(PASCAL_SRC))
-    result = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        cwd=str(TESTS_DIR),
-    )
-    if result.returncode != 0:
-        pytest.skip(
-            f"FPC compilation failed:\n{result.stdout}\n{result.stderr}\n"
-            f"Ensure FPC is installed and fcl-base unit path is correct."
-        )
-
-    if not PASCAL_EXE.exists():
-        pytest.skip(f"FPC compiled but executable not found: {PASCAL_EXE}")
-
-    return str(PASCAL_EXE)
-
-
-# ---------------------------------------------------------------------------
 # Gather all test cases
 # ---------------------------------------------------------------------------
 
@@ -1497,7 +1407,7 @@ def generate_batch_field_cases():
         from eda_agent.libimport.easyeda.altium import build_altium_plan
         from eda_agent.libimport.easyeda.document import EasyEdaComponent
         from eda_agent.libimport.kicad.reader import read_kicad_symbol
-    except Exception:  # pragma: no cover - converter absent
+    except Exception:  # pragma: no cover  # noqa: BLE001 - converter absent
         return cases
 
     sym = read_kicad_symbol('''(kicad_symbol_lib (version 20251024) (generator t)
@@ -1551,7 +1461,7 @@ def generate_batch_field_cases():
             model_from_package,
             resolve_altium_layers,
         )
-    except Exception:  # pragma: no cover - engine absent
+    except Exception:  # pragma: no cover  # noqa: BLE001 - engine absent
         return cases
     layers = resolve_altium_layers([], assembly_layer="Mechanical13",
                                    courtyard_layer="Mechanical15")

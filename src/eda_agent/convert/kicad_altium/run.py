@@ -105,5 +105,5 @@ async def run_steps(mcp, steps: list[dict[str, Any]], stage: str) -> dict[str, A
 async def call(mcp, tool: str, args: dict[str, Any]) -> Any:
     try:
         return _unwrap(await mcp.call_tool(tool, args))
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return {"success": False, "error": str(exc)}

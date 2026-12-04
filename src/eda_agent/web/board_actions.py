@@ -186,12 +186,12 @@ class Runner:
                 if board and prev and not _same(prev, board):
                     try:
                         self.command("application.set_active_document", {"file_path": prev})
-                    except Exception:                     # noqa: BLE001
+                    except Exception:  # logged; the action itself succeeded
                         logger.debug("could not give the front back", exc_info=True)
         if done is not None:
             try:
                 done(record["action"])
-            except Exception:                             # noqa: BLE001
+            except Exception:  # logged; the action itself succeeded
                 logger.debug("after-action hook failed", exc_info=True)
 
     def _run_calls(self, record: dict, calls: list[tuple[str, dict]],
@@ -200,7 +200,7 @@ class Runner:
         for name, args in calls:
             try:
                 reply = self.call(name, args)
-            except Exception as exc:                      # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 reply = {"ok": False, "reason": f"{type(exc).__name__}: {exc}"}
             why = _failed(reply)
             if why:

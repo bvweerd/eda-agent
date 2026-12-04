@@ -41,14 +41,14 @@ def find_pages(path: str, terms: Iterable[str] = LAND_PATTERN_TERMS) -> dict[str
                                        "(pip install pypdf)"}
     try:
         reader = PdfReader(str(pdf))
-    except Exception as e:  # a damaged or encrypted file: say which
+    except Exception as e:  # noqa: BLE001 - a damaged or encrypted file: say which
         return {"ok": False, "reason": f"the PDF could not be opened: {e}"}
     found: list[dict[str, Any]] = []
     unreadable: list[int] = []
     for number, page in enumerate(reader.pages, start=1):
         try:
             text = page.extract_text() or ""
-        except Exception:  # one bad page does not end the search
+        except Exception:  # noqa: BLE001 - one bad page does not end the search
             unreadable.append(number)
             continue
         lines = [ln.strip() for ln in text.splitlines()

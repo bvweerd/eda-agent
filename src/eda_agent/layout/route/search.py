@@ -387,19 +387,24 @@ def find_path(win: Window, cell_cost: np.ndarray, via_cost: np.ndarray,
         if turns is not None:
             graph = build_graph_turning(win, cell_cost, via_cost, move_factor, pitch, turns,
                                         potential)
-            search = lambda limit: _turning_path(graph, win, sources, targets, limit,  # noqa: E731
-                                                 heading, arrive)
+            def search(limit):
+                return _turning_path(graph, win, sources, targets, limit,
+                                                             heading, arrive)
         else:
             graph = build_graph(win, cell_cost, via_cost, move_factor, pitch, potential)
-            search = lambda limit: shortest_path(graph, sources, targets, limit)  # noqa: E731
+            def search(limit):
+                return shortest_path(graph, sources, targets, limit)
         for limit in limits:
             path = search(limit)
             if path is not None:
                 return path
         return None
-    f64 = lambda a: np.ascontiguousarray(a, dtype="<f8").tobytes()  # noqa: E731
-    i32 = lambda a: np.ascontiguousarray(a, dtype="<i4").tobytes()  # noqa: E731
-    i64 = lambda a: np.ascontiguousarray(a, dtype="<i8").tobytes()  # noqa: E731
+    def f64(a):
+        return np.ascontiguousarray(a, dtype="<f8").tobytes()
+    def i32(a):
+        return np.ascontiguousarray(a, dtype="<i4").tobytes()
+    def i64(a):
+        return np.ascontiguousarray(a, dtype="<i8").tobytes()
     return lib.shortest_path(
         win.w, win.h, win.L, i32(win.cy), i32(win.cx), f64(cell_cost), f64(via_cost),
         f64(move_factor), float(pitch), i64(sources), i64(targets), float(limits[-1]),

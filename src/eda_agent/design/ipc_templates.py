@@ -55,7 +55,8 @@ def _read(path: str, stamp: float) -> dict[str, Any]:
             continue
         for r in range(1, sheet.nrows):
             row = _cells(sheet, r)
-            pick = lambda k: row[col[k]] if col[k] is not None and col[k] < len(row) else ""  # noqa: E731
+            def pick(k):
+                return row[col[k]] if col[k] is not None and col[k] < len(row) else ""
             if not pick("name"):
                 continue
             legend.append({"name": pick("name"), "required": pick("value required"),
@@ -75,7 +76,7 @@ def families(folder: Path) -> list[dict[str, Any]]:
     for path in sorted(folder.glob("*.xls")):
         try:
             t = read_template(path)
-        except Exception as exc:                          # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             out.append({"family": "", "file": str(path), "error": str(exc)})
             continue
         out.append({"family": t["family"], "file": str(path),

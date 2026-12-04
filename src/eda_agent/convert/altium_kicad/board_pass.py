@@ -32,7 +32,7 @@ import xml.etree.ElementTree as ET
 
 def _schematic(netlist_xml):
     pin_net, fields = {}, {}
-    root = ET.parse(netlist_xml)  # noqa: S314 (see the import).getroot()
+    root = ET.parse(netlist_xml).getroot()  # noqa: S314 - stdlib only, see the import
     for net in root.iter("net"):
         for node in net.iter("node"):
             pin_net[(node.get("ref"), node.get("pin"))] = net.get("name")

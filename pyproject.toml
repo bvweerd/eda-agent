@@ -210,6 +210,11 @@ extend-exclude = ["tests/fixtures"]
 select = [
     "E", "W", "F", "I", "UP", "B", "C4", "PIE", "SIM", "RUF", "PERF",
     "PLE", "PLW", "FURB", "ISC", "T10", "LOG",
+    # Blind excepts: each one that is meant says why on its except line
+    # (`# noqa: BLE001 - reason`); RUF100 drops markers nothing needs.
+    "BLE", "RUF100",
+    # The stdlib XML parser on files from outside: defusedxml, or say why not.
+    "S314",
 ]
 ignore = [
     "E501",     # long lines: no formatter, the layout is by hand
@@ -220,8 +225,8 @@ ignore = [
     "ISC002",   # backslash-continued f-strings are the house style
     "ISC004",   # long strings split inside lists, on purpose
     "PERF101",  # list(x) copies a collection the loop body changes
-    "PERF401",
-    "PERF403",  # the loops carry comments a comprehension would lose  # an explicit loop is sometimes the clearer form
+    "PERF401",  # an explicit loop is sometimes the clearer form
+    "PERF403",  # the loops carry comments a comprehension would lose
     "PLW0108",  # lambdas defer the lookup (monkeypatched names)
     "PLW0603",  # module-level caches use global
     "PLW1510",  # subprocess.run(check=) is decided per call
@@ -234,16 +239,15 @@ ignore = [
     "RUF059",   # unpacking names the parts even when one is unused
     "SIM102",   # nested ifs that carry a comment per condition
     "SIM105",   # try/except/pass is as clear as contextlib.suppress
-    "SIM108",
-    "SIM112",   # Windows spells its environment variables in mixed case   # a ternary is not always clearer
+    "SIM108",   # a ternary is not always clearer
+    "SIM112",   # Windows spells its environment variables in mixed case
     "UP031",    # %-formatting builds the DelphiScript source
 ]
-# Blind excepts are deliberate at the tool boundary and marked where chosen.
-external = ["BLE001", "N802", "S314", "D401"]
 
 [tool.ruff.lint.per-file-ignores]
 # F811: a test parameter named like an imported pytest fixture is the fixture.
-"tests/**" = ["E402", "SIM115", "B017", "F811"]
+# S314: tests parse the XML and SVG this code writes.
+"tests/**" = ["E402", "SIM115", "B017", "F811", "S314"]
 "scripts/**" = ["E402"]
 
 [tool.ruff.lint.isort]

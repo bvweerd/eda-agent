@@ -99,7 +99,7 @@ async def _call_validated(fn: Callable, args: dict) -> Any:
         return await result if inspect.isawaitable(result) else result
     try:
         meta = func_metadata(fn)
-    except Exception:                        # noqa: BLE001 - unusual signature
+    except Exception:  # noqa: BLE001 - unusual signature
         result = fn(**args)
         return await result if inspect.isawaitable(result) else result
     from pydantic import ValidationError

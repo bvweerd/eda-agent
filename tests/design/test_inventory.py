@@ -88,6 +88,6 @@ def test_extra_top_level_field_rejected(tmp_path: Path) -> None:
     target.write_text(json.dumps(payload), encoding="utf-8")
     try:
         LibraryInventory.from_json_file(target)
-    except Exception:
+    except Exception:  # noqa: BLE001 - any refusal passes
         return
     raise AssertionError("LibraryInventory should reject extra top-level fields")

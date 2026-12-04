@@ -134,7 +134,7 @@ def _stop_halted_script(command: list) -> None:
     try:
         subprocess.Popen([command[0], "-REditScript:Stop"],
                          close_fds=True).wait(timeout=30)
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - stopping a halted script is best effort
         pass
 
 
@@ -205,7 +205,7 @@ def _restart(command: list, frames_pid: int) -> int:
         print(line)
         try:
             _trace_log(Path(get_config().workspace_dir), f"RESTART {line}")
-        except Exception:                        # noqa: BLE001
+        except Exception:  # noqa: BLE001 - the trace log never stops a restart
             pass
 
     clear("Before the restart")
@@ -437,7 +437,7 @@ def _reshow_hidden_frames(launcher, frames: list) -> list:
     if wait is not None:
         try:
             wait(timeout=RELAUNCH_HANDOFF_TIMEOUT_S)
-        except Exception:                         # noqa: BLE001
+        except Exception:  # noqa: BLE001 - the hand-off wait is best effort
             pass
     shown: list = []
     deadline = time.monotonic() + RELAUNCH_WATCH_S

@@ -619,7 +619,8 @@ class WrongBoard(RuntimeError):
 
 
 def _same_file(a: str, b: str) -> bool:
-    norm = lambda s: s.replace("\\", "/").rstrip("/").lower()  # noqa: E731
+    def norm(s):
+        return s.replace("\\", "/").rstrip("/").lower()
     return bool(a) and bool(b) and norm(a) == norm(b)
 
 
@@ -738,7 +739,7 @@ def _physical_stack(send: Send) -> list[dict]:
     except Exception:  # noqa: BLE001 - optional: the board reads without it
         try:
             got = send("pcb.physical_stack", {}) or {}
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 - no stack read: the board falls back to two layers
             return []
     out = []
     for l in got.get("layers") or []:

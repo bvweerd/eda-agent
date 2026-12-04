@@ -175,11 +175,11 @@ def fetch_datasheet(url: str, part_number: str = "", *,
         with urllib.request.urlopen(request, timeout=timeout) as response:
             try:
                 final_url = response.geturl() or url
-            except Exception:                           # noqa: BLE001
+            except Exception:  # noqa: BLE001 - the requested URL stands in
                 final_url = url
             try:
                 content_type = str(response.headers.get("Content-Type") or "")
-            except Exception:                           # noqa: BLE001
+            except Exception:  # noqa: BLE001 - the content is sniffed instead
                 content_type = ""
             while True:
                 block = response.read(min(_CHUNK, max_bytes + 1 - total))

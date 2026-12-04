@@ -137,7 +137,7 @@ def _commands_by_tool() -> dict[str, list[str]]:
 def _error_code(sim: AltiumSimulator, command: str) -> str | None:
     try:
         reply = json.loads(sim._dispatch(command, {}, "probe"))
-    except Exception:
+    except Exception:  # noqa: BLE001 - no code: the probe failed
         # A handler that throws on empty params still exists; only an
         # explicit unknown-action reply means it is missing.
         return None

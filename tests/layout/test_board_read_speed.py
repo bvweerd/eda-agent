@@ -48,7 +48,8 @@ def test_the_text_after_a_copper_shape_is_built_once_per_key():
 def _brute(board, region, net):
     body = region.shape()
     x0, y0, x1, y1 = body.bbox
-    inside = lambda x, y: x0 <= x <= x1 and y0 <= y <= y1 and geom.point_in_poly(x, y, body)  # noqa: E731
+    def inside(x, y):
+        return x0 <= x <= x1 and y0 <= y <= y1 and geom.point_in_poly(x, y, body)
     return (any(v.net != net and region.layer in board.layers_between(v.low_layer, v.high_layer)
                 and inside(v.x, v.y) for v in board.vias)
             or any(p.net != net and (region.layer in p.layers() or (p.hole > 0 and p.plated))
@@ -63,7 +64,8 @@ def test_the_foreign_copper_index_answers_as_a_scan_of_everything():
     b = LayoutBoard(outline=[(0, 0), (100, 0), (100, 100), (0, 100)])
     b.layers = [Layer(n, order=i) for i, n in enumerate(names)]
     nets = ["GND", "VCC", "SIG", ""]
-    pick = lambda: (rnd.uniform(0, 100), rnd.uniform(0, 100))  # noqa: E731
+    def pick():
+        return (rnd.uniform(0, 100), rnd.uniform(0, 100))
     for _ in range(60):
         x, y = pick()
         b.vias.append(Via(x, y, 0.6, 0.3, rnd.choice(names), rnd.choice(names), rnd.choice(nets)))

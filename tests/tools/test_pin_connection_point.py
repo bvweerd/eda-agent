@@ -23,11 +23,7 @@ import pytest
 
 from eda_agent.tools.pin_hints import HINT, pin_location_hint
 from tests.support import REPO, TESTS, tool_module_text
-from tests.tools.test_cross_validate import (  # noqa: F401  (fixture)
-    fpc_executable,
-    read_outputs,
-    write_inputs,
-)
+from tests.tools.test_cross_validate import read_outputs, write_inputs
 
 GENERIC_PAS = REPO / "scripts" / "altium" / "Generic.pas"
 CROSS_VALIDATOR = TESTS / "cross_validate_pascal.pas"

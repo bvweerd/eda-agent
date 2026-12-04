@@ -28,11 +28,7 @@ import subprocess
 import pytest
 
 from tests.support import REPO, TESTS
-from tests.tools.test_cross_validate import (  # noqa: F401  (fixture)
-    fpc_executable,
-    read_outputs,
-    write_inputs,
-)
+from tests.tools.test_cross_validate import read_outputs, write_inputs
 
 SCRIPTS = REPO / "scripts" / "altium"
 UTILS = SCRIPTS / "Utils.pas"

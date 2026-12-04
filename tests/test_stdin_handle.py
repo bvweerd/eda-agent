@@ -20,7 +20,7 @@ CHILD = textwrap.dedent('''
     time.sleep(0.5)
     done = threading.Event()
     def load():
-        import numpy  # noqa: F401
+        import numpy
         done.set()
     threading.Thread(target=load, daemon=True).start()
     print("loaded" if done.wait(20) else "stuck", flush=True)

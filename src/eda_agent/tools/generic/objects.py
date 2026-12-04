@@ -263,7 +263,7 @@ def register(mcp):
                     if str(p.get("pin_number")) == str(pin):
                         result["compiled_net"] = p.get("net")
                         break
-            except Exception as e:  # the pin read stands; say why the net is missing
+            except Exception as e:  # noqa: BLE001 - the pin read stands; say why the net is missing
                 result["compiled_net_unread"] = str(e)
         return result
 
@@ -946,7 +946,7 @@ def register(mcp):
         try:
             from ...ui.altium_processes import unlisted
             out.update(unlisted(process_name) or {})
-        except Exception:                       # noqa: BLE001 - a hint only
+        except Exception:  # noqa: BLE001 - a hint only
             pass
         return out
 

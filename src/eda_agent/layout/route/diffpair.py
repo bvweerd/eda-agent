@@ -295,7 +295,8 @@ def _end_options(b, ps: list[int], ns: list[int], limit: float) -> list:
     one way and both ends could otherwise land on the connector; the pads
     not chosen join the pair's copper as branches.
     """
-    d = lambda i, j: math.hypot(b.pads[i].x - b.pads[j].x, b.pads[i].y - b.pads[j].y)  # noqa: E731
+    def d(i, j):
+        return math.hypot(b.pads[i].x - b.pads[j].x, b.pads[i].y - b.pads[j].y)
     couples = [(i, j) for i in ps for j in ns
                if b.pads[i].comp == b.pads[j].comp and d(i, j) <= limit]
     if not couples:

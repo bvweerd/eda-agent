@@ -141,7 +141,7 @@ if sys.platform == "win32":
             wintypes.HANDLE, ctypes.POINTER(_PROCESSENTRY32W)]
         _th_kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         _th_invalid_handle = ctypes.c_void_p(-1).value
-    except Exception as _e:  # pragma: no cover - platform dependent
+    except Exception as _e:  # pragma: no cover  # noqa: BLE001 - logged
         _th_kernel32 = None
         logger.debug("Toolhelp process scan unavailable: %s", _e)
 
@@ -166,7 +166,7 @@ def _scan_process_names_native(wanted_upper: set) -> bool | None:
             return False
         finally:
             _th_kernel32.CloseHandle(snap)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - logged
         logger.debug("native process scan failed: %s", e)
         return None
 
@@ -193,7 +193,7 @@ def _native_process_pids(wanted_upper: set) -> list[tuple[int, str]] | None:
             return found
         finally:
             _th_kernel32.CloseHandle(snap)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - logged
         logger.debug("native process scan failed: %s", e)
         return None
 
@@ -308,14 +308,14 @@ class AltiumProcessManager:
         """
         try:
             from ..ui import windows
-        except Exception:                        # noqa: BLE001
+        except Exception:  # noqa: BLE001 - no window access off Windows: None means unknown
             return None
         if not windows.available():
             return None
         try:
             found = windows.enumerate_windows(
                 visible_only=title_prefix is None)
-        except Exception:                        # noqa: BLE001
+        except Exception:  # noqa: BLE001 - None means unknown; the caller falls back
             return None
         if title_prefix is None:
             return {w.pid for w in found}
@@ -428,7 +428,7 @@ class AltiumProcessManager:
                 name = (proc.info.get("name") or "").upper()
                 if name in wanted:
                     return True
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - logged
             logger.debug("process scan failed: %s", e)
         return False
 

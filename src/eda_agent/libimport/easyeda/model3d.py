@@ -69,6 +69,11 @@ class Model3D:
         return sum(len(tris) for _, tris in self.groups)
 
 
+def _xyz(parts: list[str]) -> tuple[float, float, float]:
+    x, y, z = _floats(parts, 3)
+    return (x, y, z)
+
+
 def _floats(parts: list[str], n: int) -> tuple[float, ...]:
     out: list[float] = []
     for tok in parts[:n]:
@@ -115,7 +120,7 @@ def parse_easyeda_obj(text: str) -> Model3D:
         tag = parts[0]
 
         if tag == "v":
-            model.vertices.append(_floats(parts[1:], 3))  # type: ignore[arg-type]
+            model.vertices.append(_xyz(parts[1:]))
         elif tag == "newmtl":
             current_mtl = Material(name=parts[1] if len(parts) > 1 else "")
         elif tag == "endmtl":
@@ -124,11 +129,11 @@ def parse_easyeda_obj(text: str) -> Model3D:
                 current_mtl = None
         elif current_mtl is not None and tag in ("Ka", "Kd", "Ks", "d", "Tr"):
             if tag == "Ka":
-                current_mtl.ambient = _floats(parts[1:], 3)  # type: ignore
+                current_mtl.ambient = _xyz(parts[1:])
             elif tag == "Kd":
-                current_mtl.diffuse = _floats(parts[1:], 3)  # type: ignore
+                current_mtl.diffuse = _xyz(parts[1:])
             elif tag == "Ks":
-                current_mtl.specular = _floats(parts[1:], 3)  # type: ignore
+                current_mtl.specular = _xyz(parts[1:])
             else:
                 current_mtl.transparency = _floats(parts[1:], 1)[0]
         elif tag == "usemtl":

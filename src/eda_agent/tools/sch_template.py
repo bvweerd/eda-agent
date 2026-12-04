@@ -229,7 +229,7 @@ def _render(d: st.Drawing, png_path: str, title: str) -> dict[str, Any]:
         return {"preview_png": st.render_png(d, path, title=title)}
     except ImportError:
         return {"preview_error": "matplotlib is not installed (pip install eda-agent[render])"}
-    except Exception as exc:  # a failed picture must not hide the report
+    except Exception as exc:  # noqa: BLE001 - a failed picture must not hide the report
         return {"preview_error": f"{type(exc).__name__}: {exc}"}
 
 

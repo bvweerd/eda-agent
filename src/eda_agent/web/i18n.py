@@ -79,7 +79,7 @@ def _windows_lcid(system_locale: bool) -> int | None:
         k32 = ctypes.windll.kernel32
         return int(k32.GetSystemDefaultLCID() if system_locale
                    else k32.GetUserDefaultUILanguage())
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no locale: English
         return None
 
 

@@ -246,7 +246,7 @@ def _check_bridge_constructable() -> Check:
     try:
         from eda_agent.bridge import get_bridge
         get_bridge()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return Check(
             name="bridge constructable",
             status=Status.FAIL,
@@ -289,7 +289,7 @@ def _easyeda_build_id(source: Path) -> str | None:
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module.build_id(source.read_text(encoding="utf-8"))
-    except Exception:                       # noqa: BLE001 - diagnostic only
+    except Exception:  # noqa: BLE001 - diagnostic only
         return None
 
 

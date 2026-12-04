@@ -124,7 +124,7 @@ def main(argv: list[str]) -> int:
     tests = guards | targeted_tests(base, changed_files(base))
     args = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
     try:
-        import xdist  # noqa: F401
+        import xdist  # noqa: F401 - imported to see that it loads
         args += ["-n", "auto"]
     except ImportError:
         pass

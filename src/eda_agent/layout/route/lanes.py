@@ -428,7 +428,8 @@ def plan_group(ctx, ends, width: float, pitch: float, li: int, soft=frozenset())
     lat_b = [-offs[k] for k in range(n)]    # B's outward frame is mirrored
     ca = start(ma, fa, pa, lat_a)
     cb = start(mb, fb, pb, lat_b)
-    pt = lambda c: (float(spec.x(c[0])), float(spec.y(c[1])))    # noqa: E731
+    def pt(c):
+        return (float(spec.x(c[0])), float(spec.y(c[1])))
     pa_, pb_ = pt(ca), pt(cb)
     # The leads out of the two ends must not meet or pass each other. Two
     # ends that face each other pass when either start is beyond the other;
@@ -452,12 +453,15 @@ def plan_group(ctx, ends, width: float, pitch: float, li: int, soft=frozenset())
             break
     if path is None:
         return "no room for the lanes on this layer"
-    ok = lambda c: np.isfinite(room.cost(np.array([c[0]]), np.array([c[1]]))[0])   # noqa: E731
+    def ok(c):
+        return np.isfinite(room.cost(np.array([c[0]]), np.array([c[1]]))[0])
     # Pulled straight, the route keeps out of the way back along a lead
     # (_search); a corner cut at a lead's tip may use it.
     fenced = getattr(room, "fenced", set())
-    ok_ahead = lambda c: c not in fenced and ok(c)                                 # noqa: E731
-    step = lambda f: (int(round(f[1])), int(round(f[0])))                          # noqa: E731
+    def ok_ahead(c):
+        return c not in fenced and ok(c)
+    def step(f):
+        return (int(round(f[1])), int(round(f[0])))
     # The straight leads at either end stay as they are; the route between
     # them is pulled straight.
     na_, nb_ = room.leads

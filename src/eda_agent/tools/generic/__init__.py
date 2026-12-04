@@ -169,7 +169,7 @@ async def _refuse_manual_sheet_layout(
             {"object_type": "eSchComponent",
              "scope": scope_to_wire(scope), "filter": ""},
         )
-    except Exception:                       # noqa: BLE001 - fail open
+    except Exception:  # noqa: BLE001 - fail open
         return None
     if not isinstance(counted, dict):
         return None

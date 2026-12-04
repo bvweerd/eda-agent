@@ -315,11 +315,11 @@ class AltiumConfig(BaseModel):
         """
         try:
             from .schemas import (
-                commands,  # noqa: F401  (registers commands)
+                commands,  # noqa: F401 - importing it registers the commands
                 write_schemas_to,
             )
             write_schemas_to(self.workspace_dir)
-        except Exception:  # schema export must not stop the server starting
+        except Exception:  # noqa: BLE001 - schema export must not stop the server starting
             pass
 
     def write_runtime_config(self) -> None:

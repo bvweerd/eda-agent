@@ -341,7 +341,7 @@ def browser_login(config: Altium365Config, open_url: Callable[[str], Any],
         def log_message(self, *args: Any) -> None:
             pass
 
-        def do_GET(self) -> None:  # noqa: N802
+        def do_GET(self) -> None:  # the name http.server calls
             asked = urllib.parse.urlparse(self.path)
             fields = dict(urllib.parse.parse_qsl(asked.query))
             if asked.path == back.path and fields.get("state") == nonce and fields.get("code"):

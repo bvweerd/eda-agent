@@ -88,7 +88,7 @@ def _leave_pick(frame_hwnd: int) -> None:
     """End a pick still running, so the editor is not left waiting for a click."""
     try:
         windows.send_keys("escape escape", target=frame_hwnd)
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - leaving pick mode is best effort
         pass
 
 
@@ -108,7 +108,7 @@ def place(pid: int, x: float, y: float, text: str,
         import comtypes
         comtypes.CoInitialize()
         owned = True
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - COM may already be initialised
         owned = False
     try:
         before = {d.hwnd for d in windows.dialogs(pid)}
@@ -205,5 +205,5 @@ def place(pid: int, x: float, y: float, text: str,
         if owned:
             try:
                 comtypes.CoUninitialize()
-            except Exception:                    # pragma: no cover - guard
+            except Exception:  # pragma: no cover  # noqa: BLE001 - uninitialising COM is cleanup
                 pass

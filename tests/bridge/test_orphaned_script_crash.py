@@ -10,7 +10,7 @@ until a person closed it. Only the crashed call's own client recovered a
 crash; now a call that finds the box still up and unclaimed after
 ORPHAN_GRACE_S recovers it the same way and then runs.
 
-Uses the rig of test_script_crash_recovers_itself: the real poll loop on an
+Uses the ``rig`` fixture (tests/bridge/conftest.py): the real poll loop on an
 empty workspace, the Win32 side faked.
 """
 
@@ -21,7 +21,7 @@ import time
 
 import eda_agent.bridge.altium_bridge as ab
 from eda_agent.bridge import script_crash
-from tests.bridge.test_script_crash_recovers_itself import REQ, _box, _probe, rig  # noqa: F401
+from tests.bridge.crash_rig import REQ, _box, _probe
 
 OLD = "0123456789ab"
 

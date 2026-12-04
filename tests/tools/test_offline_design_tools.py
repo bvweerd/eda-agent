@@ -165,7 +165,7 @@ def _the_tool_never_reaches_the_altium_bridge_case(name, design_tools):
         asyncio.run(fn(**_arguments_for(fn)))
     except _Tripwire:
         pass
-    except Exception:
+    except Exception:  # noqa: BLE001 - only whether the bridge was reached matters
         # A tool refusing the stand-in arguments is fine. The question
         # is only whether it went looking for Altium.
         pass
@@ -251,7 +251,7 @@ def _a_tool_published_as_offline_does_not_reach_the_bridge_case(
         asyncio.run(fn(**args))
     except _Tripwire:
         pass
-    except Exception:
+    except Exception:  # noqa: BLE001 - only whether the bridge was reached matters
         pass
 
     assert len(hits) == before, (

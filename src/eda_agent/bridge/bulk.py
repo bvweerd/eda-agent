@@ -101,7 +101,7 @@ class Collector:
                 try:
                     result = await self.bridge.send_command_direct(
                         command, entry.params, entry.timeout or timeout)
-                except Exception as exc:          # noqa: BLE001 - per item
+                except Exception as exc:  # noqa: BLE001 - per item
                     _settle(entry.future, exc=exc)
                 else:
                     _settle(entry.future, result=result)
@@ -110,7 +110,7 @@ class Collector:
             outcomes = await self.bridge.send_bulk_async(
                 command, [e.params for e in entries], timeout,
                 keep_going=self.keep_going)
-        except Exception as exc:                  # noqa: BLE001 - whole request
+        except Exception as exc:  # noqa: BLE001 - whole request
             for entry in entries:
                 _settle(entry.future, exc=exc)
             return

@@ -305,7 +305,7 @@ class _MotifMatcher(GraphMatcher):
         super().__init__(host, motif.pattern, node_match=_node_match)
         self._motif = motif
 
-    def semantic_feasibility(self, g1_node, g2_node):  # noqa: D401
+    def semantic_feasibility(self, g1_node, g2_node):
         if not super().semantic_feasibility(g1_node, g2_node):
             return False
         # If pattern node is an internal net, host node must match its

@@ -647,7 +647,7 @@ class AltiumSimulator:
             with open(self.workspace_dir / "sim_trace.log", "a",
                       encoding="utf-8") as handle:
                 handle.write(f"{time.time():.3f} did={did} gap={gap_ms:.0f}ms\n")
-        except Exception:
+        except Exception:  # noqa: BLE001 - the trace never fails the simulator
             pass
 
     def _process_single_request(self) -> bool:
@@ -766,7 +766,7 @@ class AltiumSimulator:
             else:
                 try:
                     response_content = self._dispatch(command, params, request_id)
-                except Exception:
+                except Exception:  # noqa: BLE001 - the simulator answers every request
                     response_content = _build_error_response(
                         request_id, "INTERNAL_ERROR",
                         f"Unhandled exception processing: {command}",

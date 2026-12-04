@@ -142,7 +142,7 @@ def register(mcp):
             members = await _close_members(bridge, project_path)
         try:
             result = await bridge.send_command_async("project.close", params)
-        except Exception as exc:                    # noqa: BLE001
+        except Exception as exc:  # the error goes into the result
             prompt = _close_prompt_in(exc)
             if prompt is None:
                 raise
@@ -194,7 +194,7 @@ def register(mcp):
                         str(p.get("project_path", "")).upper()
                         for p in (listing or {}).get("projects", [])}
                     closed = str(project_path).upper() not in open_paths
-                except Exception:                   # noqa: BLE001
+                except Exception:  # noqa: BLE001 - the close is checked, not assumed
                     closed = False
             out = {"success": closed, "closed": closed,
                    "project_path": project_path, "saved": False,
@@ -245,7 +245,7 @@ def register(mcp):
         try:
             docs = await bridge.send_command_async(
                 "project.get_documents", {"project_path": project_path})
-        except Exception:                           # noqa: BLE001
+        except Exception:  # noqa: BLE001 - None: the members are not known
             return None
         if isinstance(docs, dict):
             docs = docs.get("documents", [])

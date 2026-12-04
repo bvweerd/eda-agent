@@ -102,7 +102,7 @@ def test_the_kicad_review_does_not_report_success_with_every_section_failed(
     mcp = _Mcp()
     try:
         register_kicad_tools(mcp)
-    except Exception as exc:                           # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         pytest.skip(f"kicad tools did not register: {exc}")
 
     if "kicad_full_review" not in mcp.tools:

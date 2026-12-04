@@ -883,7 +883,7 @@ def _answer_free_nets_prompt(pid, done, state, poll: float = 0.1) -> None:
                 from ...ui import dialog_report
                 try:
                     seen = dialog_report.describe_dialog(dialog)
-                except Exception:  # unreadable: not known to be ours
+                except Exception:  # noqa: BLE001 - unreadable: not known to be ours
                     seen = {}
                 text += " " + " ".join(
                     str(t) for t in (seen.get("message") or [])

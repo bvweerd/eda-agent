@@ -398,7 +398,7 @@ def main() -> int:
     bridge = EasyEdaBridge()
     try:
         bridge.start()
-    except Exception as exc:  # pragma: no cover - live path
+    except Exception as exc:  # pragma: no cover  # noqa: BLE001 - the error goes into the result
         print(f"could not start the bridge: {exc}")
         return 2
 
@@ -416,7 +416,7 @@ def main() -> int:
             verdict, detail = probe(bridge)
         except EasyEdaNotReachableError as exc:
             verdict, detail = "INCONCLUSIVE", f"unreachable: {exc}"
-        except Exception as exc:  # pragma: no cover - live path
+        except Exception as exc:  # pragma: no cover  # noqa: BLE001 - the error goes into the result
             verdict, detail = "INCONCLUSIVE", f"{type(exc).__name__}: {exc}"
         tally[verdict] = tally.get(verdict, 0) + 1
         print(f"  {verdict:13} {title}")

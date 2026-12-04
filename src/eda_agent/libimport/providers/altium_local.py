@@ -109,7 +109,7 @@ class AltiumLocalProvider:
                 reply = bridge.send_command(
                     "library.get_components", {"library_path": str(lib)},
                     timeout=60.0) or {}
-            except Exception:                         # noqa: BLE001
+            except Exception:  # noqa: BLE001 - one unreadable library does not end the search
                 # One unreadable library must not hide the rest. A
                 # corrupt or in-use file is common on a shared drive.
                 continue

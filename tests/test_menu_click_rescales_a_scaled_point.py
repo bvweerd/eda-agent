@@ -16,12 +16,12 @@ class _User32:
     def __init__(self, scale):
         self.scale = scale
 
-    def LogicalToPhysicalPointForPerMonitorDPI(self, hwnd, ref):  # noqa: N802
+    def LogicalToPhysicalPointForPerMonitorDPI(self, hwnd, ref):
         p = ref._obj
         p.x, p.y = int(p.x * self.scale), int(p.y * self.scale)
         return 1
 
-    def PhysicalToLogicalPointForPerMonitorDPI(self, hwnd, ref):  # noqa: N802
+    def PhysicalToLogicalPointForPerMonitorDPI(self, hwnd, ref):
         p = ref._obj
         p.x, p.y = int(p.x / self.scale), int(p.y / self.scale)
         return 1

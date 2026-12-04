@@ -69,9 +69,9 @@ def _one_of(span: float | None, inner_gap: float | None,
         if inner_gap < 0:
             raise ValueError("inner_gap must be non-negative")
         return inner_gap / 2.0 + pad_extent / 2.0
-    if center <= 0:                      # type: ignore[operator]
+    if center is None or center <= 0:
         raise ValueError("center span must be positive")
-    return center / 2.0                  # type: ignore[operator]
+    return center / 2.0
 
 
 def two_pin_chip(

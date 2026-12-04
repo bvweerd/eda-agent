@@ -66,7 +66,7 @@ class RedactingFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             message = record.getMessage()
-        except Exception:                        # noqa: BLE001 - a bad %
+        except Exception:  # noqa: BLE001 - a bad %
             return True
         clean = redact(message)
         if clean != message:

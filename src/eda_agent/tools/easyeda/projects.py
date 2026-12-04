@@ -80,7 +80,7 @@ def register(mcp):
             from ...bridge import easyeda_bridge as _eb
 
             status = _eb.get_easyeda_bridge().status()
-        except Exception:                              # noqa: BLE001
+        except Exception:  # noqa: BLE001 - the status only adds detail to the ping
             return reply
 
         contexts = status.get("editor_contexts") or []

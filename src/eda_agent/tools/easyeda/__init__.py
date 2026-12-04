@@ -476,10 +476,10 @@ def _local_extension_build() -> str | None:
         source = ext / "main.js"
         if source.exists():
             sys.path.insert(0, str(ext))
-            from build import build_id  # type: ignore[import]
+            from build import build_id
 
             result = build_id(source.read_text(encoding="utf-8"))
-    except Exception:                              # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no local build: nothing to compare
         # An installed wheel has no extensions/ directory. Not knowing
         # is reported as None, never as a mismatch.
         result = None

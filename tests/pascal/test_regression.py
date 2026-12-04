@@ -574,7 +574,7 @@ class TestConcurrentCallsBothComplete:
                 results[tag] = e2e_bridge.send_command(
                     "application.ping", timeout=5.0
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 errors[tag] = e
 
         threads = [threading.Thread(target=call, args=(i,)) for i in range(4)]

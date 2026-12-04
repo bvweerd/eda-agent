@@ -245,13 +245,13 @@ def test_every_step_is_a_real_tool_call(project):
     for mod_info in pkgutil.iter_modules(tools_pkg.__path__):
         try:
             mod = importlib.import_module(f"eda_agent.tools.{mod_info.name}")
-        except Exception:
+        except Exception:  # noqa: BLE001 - a module that does not import has no tools to list
             continue
         for attr in dir(mod):
             if attr.startswith("register_") and callable(getattr(mod, attr)):
                 try:
                     getattr(mod, attr)(cap)
-                except Exception:
+                except Exception:  # noqa: BLE001 - only the names registered matter
                     pass
     r = read_project(str(project))
     lib = P.library_plan(r, "C:/o/t.SchLib", "C:/o/t.PcbLib")
@@ -344,13 +344,13 @@ def test_every_board_step_is_a_real_tool_call(tmp_path):
     for mod_info in pkgutil.iter_modules(tools_pkg.__path__):
         try:
             mod = importlib.import_module(f"eda_agent.tools.{mod_info.name}")
-        except Exception:
+        except Exception:  # noqa: BLE001 - a module that does not import has no tools to list
             continue
         for attr in dir(mod):
             if attr.startswith("register_") and callable(getattr(mod, attr)):
                 try:
                     getattr(mod, attr)(cap)
-                except Exception:
+                except Exception:  # noqa: BLE001 - only the names registered matter
                     pass
     path = tmp_path / "b.kicad_pcb"
     path.write_text(_BOARD, encoding="utf-8")

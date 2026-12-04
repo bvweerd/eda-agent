@@ -1768,7 +1768,7 @@ def register(mcp):
                 saved, why = await _save_library(bridge, resolved)
                 if not saved:
                     res.setdefault("errors", []).append(f"save failed: {why}")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 res.setdefault("errors", []).append(f"save failed: {e}")
             if not await _reload_library(bridge, resolved):
                 res.setdefault("errors", []).append(
@@ -1890,7 +1890,7 @@ def register(mcp):
 
             try:
                 saved, why = await _save_library(bridge, resolved_path)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 saved, why = False, str(e)
             if not saved:
                 failed.append({"footprint": "*", "error": f"save failed: {why}"})
@@ -3373,7 +3373,7 @@ def register(mcp):
                         "land-pattern spec object or its JSON text"}
         try:
             spec = LandPatternSpec.model_validate(spec_json)
-        except Exception as e:                         # pydantic ValidationError
+        except Exception as e:  # noqa: BLE001 - pydantic ValidationError
             return {"ok": False, "reason":
                     f"spec_json does not match the land-pattern spec "
                     f"schema: {e}"}

@@ -289,7 +289,7 @@ def _query(
                 "filter": "",
             },
         )
-    except Exception as e:  # any bridge failure: record it, check the rest
+    except Exception as e:  # noqa: BLE001 - any bridge failure: record it, check the rest
         unread.append(f"{object_type} in {scope}: {e}")
         return []
     if isinstance(result, list):
@@ -319,7 +319,7 @@ def _list_sheets(bridge: Any, project_path: str | None,
         # action name surfaces as an UNKNOWN_ACTION error in the
         # activity feed.
         result = bridge.send_command("project.get_documents", params)
-    except Exception as e:  # any bridge failure: audit the active sheet only
+    except Exception as e:  # noqa: BLE001 - any bridge failure: audit the active sheet only
         if unread is not None:
             unread.append(f"the project's sheet list: {e}; "
                           "only the active sheet was checked")

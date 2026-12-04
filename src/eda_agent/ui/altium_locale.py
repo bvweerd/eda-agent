@@ -90,7 +90,7 @@ def _running_altium_exe() -> str | None:
         if not windows.available():
             return None
         everything = windows.enumerate_windows(visible_only=False)
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - None: Altium's executable is not known
         return None
     owners = [w.pid for w in everything if w.title == "EDA Agent MCP"]
     owners += [w.pid for w in everything if w.class_name == "TDocumentForm"]
@@ -226,7 +226,7 @@ def _cache_dir() -> Path | None:
     try:
         from ..config import get_config
         return Path(get_config().workspace_dir) / "cache" / "altium_ui"
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no workspace: no disk cache
         return None
 
 
@@ -262,7 +262,7 @@ def disk_cache_write(name: str, install: Path, value) -> None:
         tmp = folder / f"{name}-{stamp}.json.tmp"
         tmp.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
         replace_with_retry(tmp, folder / f"{name}-{stamp}.json")
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the cache is an optimisation
         pass
 
 
@@ -295,13 +295,13 @@ def windows_captions() -> dict:
         get = ctypes.windll.user32.MB_GetString
         get.restype = ctypes.c_wchar_p
         get.argtypes = [ctypes.c_uint]
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no system captions: English is used
         return {}
     out = {}
     for index, name in enumerate(_MB_STRINGS):
         try:
             text = get(index)
-        except Exception:                        # noqa: BLE001
+        except Exception:  # noqa: BLE001 - a missing caption is skipped
             text = None
         if text:
             out[name] = plain_caption(text)

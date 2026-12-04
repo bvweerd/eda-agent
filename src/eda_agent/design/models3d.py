@@ -484,7 +484,8 @@ def _local_bounds(s: Any) -> tuple[float, float, float, float, float, float]:
     """(xmin, xmax, ymin, ymax, zmin, zmax) of a solid before ``rot`` and
     ``dx dy dz``. Text is estimated from its size (0.6 of it per letter)."""
     g = s.get if isinstance(s, dict) else (lambda k, d=None: getattr(s, k, d))
-    f = lambda k: float(g(k, 0.0) or 0.0)  # noqa: E731
+    def f(k):
+        return float(g(k, 0.0) or 0.0)
     kind = str(g("kind", "box") or "box").lower()
     axis = str(g("axis", "z") or "z").lower()
     if kind == "box":
@@ -1399,7 +1400,7 @@ def write_step(plan: ModelPlan, path: str | Path, *, name: str = "part",
             if review and w == "cadquery" and Path(review).is_file():
                 out["review"] = str(review)
             return out
-        except Exception as exc:  # each writer's failure is reported
+        except Exception as exc:  # noqa: BLE001 - each writer's failure is reported
             tried.append({"writer": w, "error": f"{type(exc).__name__}: {exc}"[:300]})
     reason = ("no STEP writer on this machine: install CadQuery "
               "(pip install eda-agent[models3d]) or FreeCAD"

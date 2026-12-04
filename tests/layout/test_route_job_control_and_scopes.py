@@ -289,8 +289,10 @@ def test_netless_pins_a_clearance_rule_names_are_on_its_side_not_the_far_side():
                     layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
                     rules=rules)
     pitch = 25.0
-    pin = lambda: [PadCopper("TopLayer", "rect", 60, 14)]          # noqa: E731
-    big = lambda: [PadCopper("TopLayer", "rect", 50, 55)]          # noqa: E731
+    def pin():
+        return [PadCopper("TopLayer", "rect", 60, 14)]
+    def big():
+        return [PadCopper("TopLayer", "rect", 50, 55)]
     field = {9: "ISO_COM", 10: "S_B", 11: "S_D", 12: "", 13: "", 14: "ISO_COM",
              15: "S_A", 16: "S_C"}
     pads = [Pad("U5", str(n), 300, 400 - k * pitch, net=field[n], copper=pin())

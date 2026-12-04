@@ -405,7 +405,7 @@ def _registered_tools(backend: str) -> set:
         from ..catalog.backends import register_backend
 
         register_backend(server, backend)
-    except Exception:                                # noqa: BLE001
+    except Exception:  # noqa: BLE001 - a backend that fails to register offers no tools
         # A guide naming every tool beats one naming none, so an
         # unexpected registration failure falls back to no filtering.
         _BACKEND_TOOLS[backend] = set()

@@ -18,7 +18,6 @@ import ast
 import re
 from pathlib import Path
 
-from eda_agent.design.footprint_gen import generate_footprint  # noqa: F401
 from eda_agent.design.plan_blocks import _BLOCKS, BLOCK_SPECS
 from eda_agent.design.plan_edit import _EDIT_OPS
 from tests.support import tool_module_text

@@ -102,7 +102,7 @@ def _resolved_signature(fn: Callable) -> inspect.Signature:
     sig = inspect.signature(fn)
     try:
         hints = typing.get_type_hints(fn, include_extras=True)
-    except Exception:                                  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - unresolvable hints: the raw annotations are used
         hints = {}
     params = [p.replace(annotation=hints.get(p.name, p.annotation))
               for p in sig.parameters.values()]
@@ -221,7 +221,7 @@ async def run_bulk(fn: Callable, name: str, items: list, shared: dict,
         for call in calls:
             try:
                 results.append(await call())
-            except Exception as exc:                   # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 results.append(exc)
         requests = None
     else:
@@ -301,7 +301,7 @@ def removals_together(command: str, params_of):
         for p in params:
             try:
                 replies.append(await bridge.send_command_async(command, p))
-            except Exception as exc:                      # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 replies.append({"success": False, "error": str(exc)})
         out = [_item_result(r) for r in await finish_removals(bridge, replies)]
         failed = sum(1 for r in out if _failed(r))

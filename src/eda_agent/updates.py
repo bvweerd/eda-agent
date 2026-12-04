@@ -161,7 +161,7 @@ def _sync_flag() -> None:
             path.write_text(news.get("next_step", ""), encoding="utf-8")
         elif path.exists():
             path.unlink()
-    except Exception:  # noqa: BLE001  the flag never disturbs the server
+    except Exception:  # noqa: BLE001 - the flag never disturbs the server
         pass
 
 
@@ -421,12 +421,12 @@ def start_background_check() -> None:
     def run() -> None:
         try:
             remove_old_launchers()
-        except Exception:  # noqa: BLE001  housekeeping never disturbs the server
+        except Exception:  # noqa: BLE001 - housekeeping never disturbs the server
             pass
         while True:
             try:
                 check()
-            except Exception:  # noqa: BLE001  a check never disturbs the server
+            except Exception:  # noqa: BLE001 - a check never disturbs the server
                 pass
             time.sleep(RECHECK_POLL_S)
 
@@ -517,7 +517,7 @@ def _altium_running() -> bool:
     try:
         from .bridge.process_manager import AltiumProcessManager
         return bool(AltiumProcessManager().select_altium_process().candidates)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - not known to run
         return False
 
 

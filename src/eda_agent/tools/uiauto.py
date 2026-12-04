@@ -120,7 +120,7 @@ def _trace_ui_call(name: str) -> None:
 
     try:
         _trace_log(get_bridge().config.workspace_dir, f"UI tool={name}")
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the trace log never fails a UI call
         pass
 
 
@@ -1460,7 +1460,7 @@ def register_uiauto_tools(mcp):
         out: dict[str, Any] = {"ok": True, "altium_pid": pid}
         try:
             out["menu_bar"] = sorted(menu.bar_items(pid))
-        except Exception as exc:                 # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             out["menu_bar"] = []
             out["menu_bar_error"] = str(exc)
 
@@ -1472,7 +1472,7 @@ def register_uiauto_tools(mcp):
 
         try:
             out["panels"] = [p["name"] for p in panels.list_open(pid)]
-        except Exception as exc:                 # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             out["panels"] = []
             out["panel_error"] = str(exc)
 
@@ -1480,7 +1480,7 @@ def register_uiauto_tools(mcp):
             bar = menu.toolbars(pid)
             out["toolbar_buttons"] = ([b["name"] for b in bar.get("buttons", [])]
                                       if bar.get("ok") else [])
-        except Exception as exc:                 # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             out["toolbar_buttons"] = []
             out["toolbar_error"] = str(exc)
 

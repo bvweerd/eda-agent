@@ -72,7 +72,7 @@ def signatures() -> dict:
     for mod_info in pkgutil.iter_modules(tools_pkg.__path__):
         try:
             mod = importlib.import_module(f"eda_agent.tools.{mod_info.name}")
-        except Exception:
+        except Exception:  # noqa: BLE001 - a module that does not import has no tools to list
             continue
         for attr in dir(mod):
             if not attr.startswith("register_"):
@@ -81,7 +81,7 @@ def signatures() -> dict:
             if callable(fn):
                 try:
                     fn(cap)
-                except Exception:
+                except Exception:  # noqa: BLE001 - only the names registered matter
                     # A registrar needing more than an mcp object is not
                     # this guard's problem; others still register.
                     continue

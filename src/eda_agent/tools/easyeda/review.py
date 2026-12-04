@@ -372,7 +372,7 @@ def register(mcp, tools):
             for name in wanted:
                 try:
                     reply = await available[name]()
-                except Exception as exc:               # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001 - the error goes into the result
                     failed.append({"section": name,
                                    "error": f"{type(exc).__name__}: {exc}"})
                     continue
@@ -485,7 +485,7 @@ def register(mcp, tools):
 
                 out["review_guidance"] = build_guidance_block(
                     unique_parts, context="design_review")
-            except Exception:                          # noqa: BLE001
+            except Exception:  # noqa: BLE001 - the guidance block is optional
                 # Guidance is an addition to the snapshot, never a
                 # reason to lose it.
                 pass
@@ -555,7 +555,7 @@ def register(mcp, tools):
         for name in sorted(audits):
             try:
                 reply = await audits[name]()
-            except Exception as exc:                   # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 # An audit that raises is a defect, but it must not
                 # take the whole review down with it.
                 unreadable.append({"audit": name,

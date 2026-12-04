@@ -306,7 +306,7 @@ async def _remove_old_bodies(bridge, footprint: str) -> dict:
             "library.delete_footprint_primitives",
             {"footprint_name": footprint, "object_type": "component_body",
              "confirm": "true"})
-    except Exception as exc:                    # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return {"error": str(exc)}
     if isinstance(out, dict):
         return {"removed": out.get("removed", 0), "leftover": out.get("leftover", 0)}
@@ -378,7 +378,7 @@ async def _reload_library(bridge, library_path) -> bool:
             "library.reload_library", {"library_path": library_path},
             timeout=_GEOMETRY_TIMEOUT)
         return bool(isinstance(res, dict) and res.get("reloaded"))
-    except Exception:  # False is the answer; each caller reports it
+    except Exception:  # noqa: BLE001 - False is the answer; each caller reports it
         return False
 
 
@@ -397,7 +397,7 @@ async def _apply_edits(bridge, actions, resolved_path, failed):
         res = await bridge.send_command_async(
             "library.set_designators", params, timeout=_GEOMETRY_TIMEOUT)
         res = res if isinstance(res, dict) else {}
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the error goes into the result
         failed.append({"footprint": "*", "error": str(e)})
         return 0, 0
 
@@ -1790,7 +1790,7 @@ async def _search_coverage(bridge, library_path) -> dict[str, Any]:
         note = _coverage_note(len(searched), 0, skipped)
         if note:
             out["coverage_note"] = note
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - coverage unknown is reported as None
         out["not_searched"] = None
     return out
 
@@ -1944,7 +1944,7 @@ async def _search_dblibs_direct(bridge, query: str, library_path: str | None,
         try:
             inst = await bridge.send_command_async(
                 "library.get_installed_libraries", {"with_counts": "false"})
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 - None: the direct search is skipped
             return None
         libs = inst.get("libraries") if isinstance(inst, dict) else None
         if not isinstance(libs, list):
@@ -1987,7 +1987,7 @@ async def _search_named_dblib(bridge, library_path: str, query: str,
                            "limit": limit, "results": []}
     try:
         reply = await _query_one_dblib(bridge, library_path, query, limit)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return {"success": False, "error": redact_connection_text(str(exc))}
     summary = _dblib_summary(library_path, reply)
     out["results"] = [search_hit_as_result(h) for h in (reply.get("results") or [])
@@ -2214,7 +2214,7 @@ async def _footprint_lands(bridge: Any, footprint: str, library: str = "") -> li
     try:
         reply = await bridge.send_command_async("library.get_pad_geometry", params,
                                                 timeout=60.0)
-    except Exception:  # no lands to check against; the model is still built
+    except Exception:  # noqa: BLE001 - no lands to check against; the model is still built
         return []
     reply = reply.get("result", reply) if isinstance(reply, dict) else {}
     out = []
@@ -2244,7 +2244,7 @@ async def _only_open_pcblib(bridge: Any) -> str:
         libs = sorted({str(d.get("file_path") or "") for d in docs
                        if str(d.get("file_path") or "").lower().endswith(".pcblib")})
         return libs[0] if len(libs) == 1 else ""
-    except Exception:  # fall back to the focused library, as before
+    except Exception:  # noqa: BLE001 - fall back to the focused library, as before
         return ""
 
 
@@ -2281,7 +2281,7 @@ async def _unfocused_schlib(bridge: Any) -> str:
         libs = sorted({str(d.get("file_path") or "") for d in docs
                        if str(d.get("file_path") or "").lower().endswith(".schlib")})
         return libs[0] if len(libs) == 1 else ""
-    except Exception:  # the focused document stays; the tool reports what it finds there
+    except Exception:  # noqa: BLE001 - the focused document stays; the tool reports what it finds there
         return ""
 
 
@@ -2341,7 +2341,7 @@ async def _pin_check(bridge: Any, name: str,
     try:
         reply = await bridge.send_command_async(
             "library.get_pin_list", {"component_name": name})
-    except Exception as exc:  # the check reports, it never fails the tool
+    except Exception as exc:  # noqa: BLE001 - the check reports, it never fails the tool
         return {"pins_verified": None, "pins_check": f"not read: {exc}"}
     listed = reply.get("pins") if isinstance(reply, dict) else None
     if not isinstance(listed, list):
@@ -2369,7 +2369,7 @@ async def _show_new_symbol(bridge: Any) -> str:
         await bridge.send_command_async(
             "generic.run_process", {"process": "Sch:Zoom", "params": "Action=ZoomOut"})
         return "fitted"
-    except Exception as e:  # the symbol stands; only the view is left as it was
+    except Exception as e:  # noqa: BLE001 - the symbol stands; only the view is left as it was
         return f"not fitted: {e}"
 
 
@@ -2398,7 +2398,7 @@ async def _unfocused_pcblib(bridge: Any, library_path: str) -> str:
         if library_path:
             return library_path
         return await _only_open_pcblib(bridge)
-    except Exception:  # the focused library is used, as before
+    except Exception:  # noqa: BLE001 - the focused library is used, as before
         return ""
 
 
@@ -2412,7 +2412,7 @@ async def _focus_document(bridge: Any, path: str) -> None:
         if focused.lower() != path.lower():
             await bridge.send_command_async(
                 "application.set_active_document", {"file_path": path})
-    except Exception:  # the write that follows reports the focus it finds
+    except Exception:  # noqa: BLE001 - the write that follows reports the focus it finds
         return
 
 
@@ -2454,7 +2454,7 @@ async def _show_one_part(bridge: Any, name: str) -> int | None:
                   for c in (listed.get("components") or [])
                   if isinstance(listed, dict)]
         others = [o for o in others if o and o != name]
-    except Exception:  # the view is cosmetic; the symbol is already built
+    except Exception:  # noqa: BLE001 - the view is cosmetic; the symbol is already built
         others = []
     try:
         if others:
@@ -2464,7 +2464,7 @@ async def _show_one_part(bridge: Any, name: str) -> int | None:
         await bridge.send_command_async(
             "generic.run_process", {"process": "SCH:NextComponentPart", "params": ""})
         return 2
-    except Exception:  # the symbol is built; only the view stays unrefreshed
+    except Exception:  # noqa: BLE001 - the symbol is built; only the view stays unrefreshed
         return None
 
 

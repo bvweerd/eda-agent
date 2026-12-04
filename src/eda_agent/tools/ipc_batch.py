@@ -40,12 +40,13 @@ def _table_rows(path: Path) -> list[list[str]] | None:
         import xlrd
         try:
             book = xlrd.open_workbook(str(path))
-        except Exception as exc:                          # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - xlrd raises many kinds; one ValueError out
             raise ValueError(f"{path.name} could not be read as .xls: {exc}") from None
         sheet = book.sheet_by_name("Data") if "Data" in book.sheet_names() \
             else book.sheet_by_index(0)
-        text = lambda v: (str(int(v)) if v.is_integer() else repr(v)) \
-            if isinstance(v, float) else str(v).strip()  # noqa: E731
+        def text(v):
+            return (str(int(v)) if v.is_integer() else repr(v)) \
+                    if isinstance(v, float) else str(v).strip()
         return [[text(c.value) for c in sheet.row(r)] for r in range(sheet.nrows)]
     return None
 
@@ -184,7 +185,7 @@ async def generate_ipc_batch(input_file: str, output_dir: str, *,
             return {**result, "stage": "count", "reason": f"Expected {expected} footprints, read {count}"}
         result.update(ok=True, stage="complete", footprint_count=count,
             native_preferences="AD's saved batch naming/report preferences apply; EnableStepModel=True requests STEP and its presence is verified")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         result.update(stage="exception", reason=f"{type(exc).__name__}: {exc}")
     return result
 

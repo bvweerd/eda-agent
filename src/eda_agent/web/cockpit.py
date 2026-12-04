@@ -288,7 +288,7 @@ class Cockpit:
             try:
                 with turn:
                     self._load(file)
-            except Exception as exc:                      # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 self.error = f"{type(exc).__name__}: {exc}"
             finally:
                 self.loading = ""
@@ -329,7 +329,7 @@ class Cockpit:
         while time.time() - self._seen < IDLE_AFTER_S:
             try:
                 self.step()
-            except Exception as exc:                      # noqa: BLE001
+            except Exception as exc:  # logged
                 self.error = f"{type(exc).__name__}: {exc}"
                 logger.debug("cockpit step failed", exc_info=True)
             time.sleep(self.poll_seconds)

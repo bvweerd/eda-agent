@@ -71,7 +71,7 @@ def _render_region(path: str, page: int, region: Sequence[float] | None,
     dpi = max(72, min(int(dpi or 400), 800))
     try:
         pdf = pdfium.PdfDocument(path)
-    except Exception as exc:  # damaged or encrypted: say so
+    except Exception as exc:  # noqa: BLE001 - damaged or encrypted: say so
         return {"ok": False, "reason": f"the PDF could not be opened: {exc}"}
     try:
         if not 1 <= int(page) <= len(pdf):
@@ -97,7 +97,7 @@ def _render_region(path: str, page: int, region: Sequence[float] | None,
                         found.append({"value": m.group(),
                                       "at": [round((fx - x0) / (x1 - x0), 3),
                                              round((fy - y0) / (y1 - y0), 3)]})
-        except Exception:  # a page without a text layer has no text to give
+        except Exception:  # noqa: BLE001 - a page without a text layer has no text to give
             numbers, names, labels = [], [], []
     finally:
         pdf.close()

@@ -179,7 +179,7 @@ def _make_access_db(path):
         cat = win32com.client.Dispatch("ADOX.Catalog")
         cat.Create(f"Provider=Microsoft.ACE.OLEDB.12.0;Data Source={path}")
         conn = cat.ActiveConnection
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no provider: skipped
         pytest.skip("no ACE OLEDB provider on this machine")
     conn.Execute("CREATE TABLE [Resistors] ([ID] INTEGER, [Part Number] TEXT(50), "
                  "[Description] TEXT(100), [Symbol] TEXT(50), [Library Path] TEXT(100), "

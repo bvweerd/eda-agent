@@ -971,7 +971,7 @@ def register(mcp):
                               place_nets, str(out), title=title,
                               rotations=result_rotations)
                 summary["preview_png"] = str(out)
-            except Exception as exc:  # rendering must never break the move data
+            except Exception as exc:  # noqa: BLE001 - rendering must never break the move data
                 summary["preview_error"] = str(exc)
 
         return summary

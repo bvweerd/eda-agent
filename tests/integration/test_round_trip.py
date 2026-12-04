@@ -98,7 +98,7 @@ class TestConcurrentRequests:
         def fire(tag: int) -> None:
             try:
                 results[tag] = real_bridge.ping_with_version()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 errors[tag] = e
 
         threads = [threading.Thread(target=fire, args=(i,)) for i in range(8)]

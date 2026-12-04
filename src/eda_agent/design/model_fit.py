@@ -37,7 +37,7 @@ _TERMINAL_AREA = 4.0
 
 _FREECAD_SCRIPT = rf'''
 import json, sys
-import FreeCAD  # noqa: F401
+import FreeCAD
 import Part
 
 step, out = sys.argv[-2], sys.argv[-1]
@@ -348,7 +348,7 @@ def fit_report(step_path: str, pads: list[dict[str, Any]], *, rotation: float = 
             out["png"] = render_fit(out, pads, png_path, title=Path(step_path).stem)
         except ImportError:
             out["png_error"] = "matplotlib is not installed (pip install eda-agent[render])"
-        except Exception as e:  # a failed picture must not hide the check
+        except Exception as e:  # noqa: BLE001 - a failed picture must not hide the check
             out["png_error"] = f"{type(e).__name__}: {e}"
     out.pop("placed_terminals", None)
     out.pop("other_faces", None)

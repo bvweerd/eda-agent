@@ -497,7 +497,7 @@ def _identity(sh: _Shape, row: list[str]) -> dict[str, Any]:
 
 class _Ado:
     def __init__(self, conn_str: str):
-        import pythoncom  # noqa: F401  (pywin32)
+        import pythoncom  # noqa: F401 - initialises COM for win32com
         import win32com.client
         self._client = win32com.client
         self.conn = win32com.client.Dispatch("ADODB.Connection")

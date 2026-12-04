@@ -29,7 +29,7 @@ def _read(fn: Callable[[Any], Any], key: str) -> dict[str, Any]:
         value = fn(get_kicad_bridge())
     except (KiCadNotReachableError, KiCadApiError) as e:
         return {"ok": False, "reason": str(e)}
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the error goes into the result
         return {"ok": False, "reason": f"KiCad read failed: {e}"}
     out: dict[str, Any] = {"ok": True}
     if isinstance(value, list):
@@ -44,7 +44,7 @@ def _write(fn: Callable[[Any], Any]) -> dict[str, Any]:
         result = fn(get_kicad_bridge())
     except (KiCadNotReachableError, KiCadApiError) as e:
         return {"ok": False, "reason": str(e)}
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the error goes into the result
         return {"ok": False, "reason": f"KiCad write failed: {e}"}
     out: dict[str, Any] = {"ok": True}
     if isinstance(result, dict):
@@ -104,7 +104,7 @@ def _resolve_plan_libs(plan):
                 if path:
                     with open(path, encoding="utf-8") as fh:
                         mod_texts[p.refdes] = fh.read()
-    except Exception as e:  # no KiCad or no libraries: generated boxes, said so
+    except Exception as e:  # noqa: BLE001 - no KiCad or no libraries: generated boxes, said so
         return {}, {}, {}, str(e)
     return symbols, part_symbol, mod_texts, None
 
@@ -147,7 +147,7 @@ async def _pcb_export(output_dir: str | None, tag: str,
     args, produced = make_args(board, outdir)
     try:
         result = await run_cli(cli, args)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the error goes into the result
         return {"ok": False, "reason": str(e)}
     return summarize(result, produced)
 
@@ -166,7 +166,7 @@ async def _lib_export(library_path: str, output_dir: str | None, tag: str,
     args, produced = make_args(library_path, outdir)
     try:
         result = await run_cli(cli, args)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the error goes into the result
         return {"ok": False, "reason": str(e)}
     return summarize(result, produced)
 
@@ -186,7 +186,7 @@ async def _sch_export(output_dir: str | None, tag: str,
     args, produced = make_args(sch, outdir)
     try:
         result = await run_cli(cli, args)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the error goes into the result
         return {"ok": False, "reason": str(e)}
     return summarize(result, produced)
 
@@ -202,7 +202,7 @@ def register_kicad_tools(mcp) -> None:
             return {"ok": True, **get_kicad_bridge().ping()}
         except (KiCadNotReachableError, KiCadApiError) as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": f"KiCad call failed: {e}"}
 
     # -- authoring (writes) -------------------------------------------------
@@ -342,7 +342,7 @@ def register_kicad_tools(mcp) -> None:
         args = ["pcb", "upgrade"] + (["--force"] if force else []) + [board]
         try:
             result = await run_cli(cli, args)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": str(e)}
         return summarize(result, board)
 
@@ -361,7 +361,7 @@ def register_kicad_tools(mcp) -> None:
         args = ["sch", "upgrade"] + (["--force"] if force else []) + [sch]
         try:
             result = await run_cli(cli, args)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": str(e)}
         return summarize(result, sch)
 
@@ -394,7 +394,7 @@ def register_kicad_tools(mcp) -> None:
             tracks = get_kicad_bridge().tracks()
         except (KiCadNotReachableError, KiCadApiError) as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": f"KiCad read failed: {e}"}
         totals: dict[str, float] = {}
         for t in tracks:
@@ -419,7 +419,7 @@ def register_kicad_tools(mcp) -> None:
             tracks = get_kicad_bridge().tracks()
         except (KiCadNotReachableError, KiCadApiError) as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": f"KiCad read failed: {e}"}
         usage: dict[str, dict[str, Any]] = {}
         for t in tracks:
@@ -442,7 +442,7 @@ def register_kicad_tools(mcp) -> None:
             vias = get_kicad_bridge().vias()
         except (KiCadNotReachableError, KiCadApiError) as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": f"KiCad read failed: {e}"}
         counts: dict[tuple, int] = {}
         for v in vias:
@@ -493,7 +493,7 @@ def register_kicad_tools(mcp) -> None:
             _parts, pins, _u = br.component_pins()
         except (KiCadNotReachableError, KiCadApiError) as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": f"KiCad read failed: {e}"}
         ref = (reference or "").strip()
         fp = next((f for f in fps if f.get("reference") == ref), None)
@@ -526,7 +526,7 @@ def register_kicad_tools(mcp) -> None:
                         or result.get("stdout") or "stats export failed"}
             with open(out, encoding="utf-8", errors="replace") as fh:
                 data = _json.load(fh)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": str(e)}
         finally:
             try:
@@ -542,7 +542,7 @@ def register_kicad_tools(mcp) -> None:
             _parts, pins, _u = get_kicad_bridge().component_pins()
         except (KiCadNotReachableError, KiCadApiError) as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": f"KiCad read failed: {e}"}
         unconn = [{"reference": p["refdes"], "pin": p["pin"]} for p in pins
                   if not (p.get("net") or "").strip()]
@@ -558,7 +558,7 @@ def register_kicad_tools(mcp) -> None:
                     if n.get("name")]
         except (KiCadNotReachableError, KiCadApiError) as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": f"KiCad read failed: {e}"}
         bases: dict[str, dict[str, str]] = {}
         for name in nets:
@@ -581,7 +581,7 @@ def register_kicad_tools(mcp) -> None:
             _parts, pins, _u = get_kicad_bridge().component_pins()
         except (KiCadNotReachableError, KiCadApiError) as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": f"KiCad read failed: {e}"}
         name = (net_name or "").strip()
         nodes = [{"reference": p["refdes"], "pin": p["pin"]} for p in pins
@@ -600,7 +600,7 @@ def register_kicad_tools(mcp) -> None:
             fps = get_kicad_bridge().footprints()
         except (KiCadNotReachableError, KiCadApiError) as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": f"KiCad read failed: {e}"}
         q = (query or "").strip().lower()
         matches = [f for f in fps if q and (
@@ -663,7 +663,7 @@ def register_kicad_tools(mcp) -> None:
         try:
             from ..core.kicad_netlist import get_schematic_netlist
             data = await get_schematic_netlist(cli, sch)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": str(e)}
         return {"ok": True, "component_count": len(data["components"]),
                 "net_count": len(data["nets"]), **data}
@@ -697,27 +697,27 @@ def register_kicad_tools(mcp) -> None:
         async def _section(name, coro):
             try:
                 sections[name] = await coro
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 failed.append({"section": name, "error": str(e)})
 
         # PCB connectivity review (from the live board model).
         try:
             snap = await KiCadBackend().snapshot()
             sections["pcb_review"] = review_snapshot(snap)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             failed.append({"section": "pcb_review", "error": str(e)})
 
         # Schematic-side sections share one netlist export.
         netlist = None
         try:
             netlist = await get_schematic_netlist(cli, sch)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             failed.append({"section": "netlist", "error": str(e)})
         if netlist is not None:
             try:
                 sections["schematic_review"] = review_snapshot(
                     snapshot_from_netlist(netlist, os.path.basename(sch)))
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 failed.append({"section": "schematic_review", "error": str(e)})
             try:
                 pcb_refs = {p["refdes"] for p in br.component_pins()[0]
@@ -725,7 +725,7 @@ def register_kicad_tools(mcp) -> None:
                 pcb_nets = {n["name"] for n in br.nets() if n.get("name")}
                 sections["sch_pcb_compare"] = compare_schematic_to_pcb(
                     netlist, pcb_refs, pcb_nets)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 failed.append({"section": "sch_pcb_compare", "error": str(e)})
 
         if include_drc:
@@ -799,7 +799,7 @@ def register_kicad_tools(mcp) -> None:
         try:
             from ..core.kicad_netlist import get_schematic_netlist, snapshot_from_netlist
             netlist = await get_schematic_netlist(cli, sch)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": str(e)}
         from ..core.review_engine import review_snapshot
         snap = snapshot_from_netlist(netlist, board_name=os.path.basename(sch))
@@ -820,7 +820,7 @@ def register_kicad_tools(mcp) -> None:
         try:
             from ..core.kicad_netlist import bom_from_netlist, get_schematic_netlist
             netlist = await get_schematic_netlist(cli, sch)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": str(e)}
         lines = bom_from_netlist(netlist)
         return {"ok": True, "line_count": len(lines),
@@ -845,7 +845,7 @@ def register_kicad_tools(mcp) -> None:
         try:
             from ..core.kicad_netlist import compare_schematic_to_pcb, get_schematic_netlist
             netlist = await get_schematic_netlist(cli, sch)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": str(e)}
         pcb_refs = {p["refdes"] for p in parts if p.get("refdes")}
         return {"ok": True,
@@ -862,7 +862,7 @@ def register_kicad_tools(mcp) -> None:
             vias = br.vias()
         except (KiCadNotReachableError, KiCadApiError) as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": f"KiCad read failed: {e}"}
         via_sizes = len({(v.get("diameter_mm"), v.get("drill_mm"))
                          for v in vias})
@@ -1029,7 +1029,7 @@ def register_kicad_tools(mcp) -> None:
             return {"ok": False, "reason": str(e)}
         try:
             result = await run_cli(cli, [str(a) for a in (args or [])])
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": str(e)}
         ok = result["returncode"] == 0
         out: dict[str, Any] = {
@@ -1071,7 +1071,7 @@ def register_kicad_tools(mcp) -> None:
         args.append(project)
         try:
             result = await run_cli(cli, args)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": str(e)}
         ok = result["returncode"] == 0
         return {"ok": ok, "project": os.path.basename(project),
@@ -1171,7 +1171,7 @@ def register_kicad_tools(mcp) -> None:
                 return {"ok": False, "reason": "the netlist was not run",
                         "problems": refused}
             result = await run_cli(ng, ["-b", cir], cwd=run_folder)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": str(e)}
         finally:
             shutil.rmtree(run_folder, ignore_errors=True)
@@ -1288,7 +1288,7 @@ def register_kicad_tools(mcp) -> None:
         else:
             try:
                 payload = _json.loads(plan_json)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 return {"ok": False, "reason": f"invalid JSON: {e}"}
         try:
             plan = DesignPlan.model_validate(payload)
@@ -1359,7 +1359,7 @@ def register_kicad_tools(mcp) -> None:
         else:
             try:
                 payload = _json.loads(plan_json)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 return {"ok": False, "reason": f"invalid JSON: {e}"}
         try:
             plan = DesignPlan.model_validate(payload)
@@ -1396,7 +1396,7 @@ def register_kicad_tools(mcp) -> None:
                 result["render_ok"] = rr["returncode"] == 0
                 if rr["returncode"] != 0:
                     result["render_error"] = rr.get("stderr") or rr.get("stdout")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 result["render_ok"] = False
                 result["render_error"] = str(e)
         return result
@@ -1424,7 +1424,7 @@ def register_kicad_tools(mcp) -> None:
         else:
             try:
                 payload = _json.loads(plan_json)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 return {"ok": False, "reason": f"invalid JSON: {e}"}
         try:
             plan = DesignPlan.model_validate(payload)
@@ -1463,7 +1463,7 @@ def register_kicad_tools(mcp) -> None:
                 result["render_ok"] = rr["returncode"] == 0
                 if rr["returncode"] != 0:
                     result["render_error"] = rr.get("stderr") or rr.get("stdout")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 result["render_ok"] = False
                 result["render_error"] = str(e)
         return result
@@ -1501,7 +1501,7 @@ def register_kicad_tools(mcp) -> None:
                 result["render_ok"] = rr["returncode"] == 0
                 if rr["returncode"] != 0:
                     result["render_error"] = rr.get("stderr") or rr.get("stdout")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 result["render_ok"] = False
                 result["render_error"] = str(e)
         return result
@@ -1631,7 +1631,7 @@ def register_kicad_tools(mcp) -> None:
                 result["render_ok"] = rr["returncode"] == 0
                 if rr["returncode"] != 0:
                     result["render_error"] = rr.get("stderr") or rr.get("stdout")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 result["render_ok"] = False
                 result["render_error"] = str(e)
         return result
@@ -1683,7 +1683,7 @@ def register_kicad_tools(mcp) -> None:
                 result["render_ok"] = rr["returncode"] == 0
                 if rr["returncode"] != 0:
                     result["render_error"] = rr.get("stderr") or rr.get("stdout")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 result["render_ok"] = False
                 result["render_error"] = str(e)
         return result

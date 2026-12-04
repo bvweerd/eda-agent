@@ -45,7 +45,7 @@ try:                                            # pragma: no cover - platform
     from comtypes.gen import UIAutomationClient as _UIA
 
     _AVAILABLE = True
-except Exception:                               # pragma: no cover - platform
+except Exception:  # pragma: no cover  # noqa: BLE001 - any import failure means no UI Automation here
     _AVAILABLE = False
 
 #: Cached automation object, ONE PER THREAD. Creating it is the expensive
@@ -73,12 +73,12 @@ def _uia():
             # Left initialised: an executor's workers are reused, and
             # the object made here lives as long as the thread.
             _cc.comtypes.CoInitialize()
-        except Exception:                       # noqa: BLE001
+        except Exception:  # noqa: BLE001 - COM may already be initialised
             pass
         try:
             auto = _cc.CreateObject(
                 _UIA.CUIAutomation, interface=_UIA.IUIAutomation)
-        except Exception:                       # noqa: BLE001
+        except Exception:  # noqa: BLE001 - None: no UI Automation here
             return None
         _LOCAL.automation = auto
     return auto
@@ -90,7 +90,7 @@ def _element(hwnd: int):
         return None
     try:
         return auto.ElementFromHandle(hwnd)
-    except Exception:                           # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the window may have gone
         return None
 
 
@@ -103,7 +103,7 @@ def _children(element) -> list:
         condition = auto.CreateTrueCondition()
         found = element.FindAll(2, condition)    # TreeScope_Children
         return [found.GetElement(i) for i in range(found.Length)]
-    except Exception:                           # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the element may have gone: no children
         return []
 
 
@@ -112,7 +112,7 @@ def _describe(element) -> dict:
     def attr(name, default=None):
         try:
             return getattr(element, name)
-        except Exception:                       # noqa: BLE001
+        except Exception:  # noqa: BLE001 - COM properties fail on gone elements
             return default
 
     rect = attr("CurrentBoundingRectangle")
@@ -121,7 +121,7 @@ def _describe(element) -> dict:
         try:
             box = [int(rect.left), int(rect.top),
                    int(rect.right - rect.left), int(rect.bottom - rect.top)]
-        except Exception:                       # noqa: BLE001
+        except Exception:  # noqa: BLE001 - the element may have no box
             box = None
     return {
         "name": str(attr("CurrentName", "") or ""),
@@ -289,7 +289,7 @@ def _pattern(element, pattern_id: int, interface):
         if not raw:
             return None
         return raw.QueryInterface(interface)
-    except Exception:                           # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the element lacks the pattern
         return None
 
 
@@ -335,13 +335,13 @@ def invoke(hwnd: int, name: str) -> dict:
         try:
             pattern.Select()
             return {"ok": True, "element": info["name"], "how": "select"}
-        except Exception as exc:                # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "element": info["name"],
                     "reason": f"Select failed: {exc}"}
     try:
         pattern.Invoke()
         return {"ok": True, "element": info["name"], "how": "invoke"}
-    except Exception as exc:                    # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return {"ok": False, "element": info["name"],
                 "reason": f"Invoke failed: {exc}"}
 
@@ -367,13 +367,13 @@ def set_value(hwnd: int, name: str, text: str) -> dict:
             return {"ok": False, "element": info["name"],
                     "reason": "that element reports itself read-only"}
         pattern.SetValue(str(text))
-    except Exception as exc:                    # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return {"ok": False, "element": info["name"],
                 "reason": f"SetValue failed: {exc}"}
 
     try:
         got = str(pattern.CurrentValue)
-    except Exception:                           # noqa: BLE001
+    except Exception:  # noqa: BLE001 - the value is re-read only to confirm
         got = None
     if got is not None and got != str(text):
         return {"ok": False, "element": info["name"], "value": got,
@@ -412,6 +412,6 @@ def expand(hwnd: int, name: str, want: bool = True) -> dict:
         now = int(pattern.CurrentExpandCollapseState) == 1
         return {"ok": now == want, "element": info["name"], "expanded": now,
                 "changed": True}
-    except Exception as exc:                    # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return {"ok": False, "element": info["name"],
                 "reason": f"ExpandCollapse failed: {exc}"}

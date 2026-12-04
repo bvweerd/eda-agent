@@ -28,7 +28,7 @@ async def _snapshot(backend: str | None):
         snap = await be.snapshot()
     except BackendUnavailableError as e:
         return None, str(e)
-    except Exception as e:  # keep a raw backend traceback out of the response
+    except Exception as e:  # noqa: BLE001 - keep a raw backend traceback out of the response
         # Named from the request when resolution itself failed, since
         # there is no adapter to ask for a name in that case.
         who = be.name if be is not None else (backend or "the active backend")
@@ -102,7 +102,7 @@ def register_eda_tools(mcp) -> None:
             return await be.run_drc()
         except BackendUnavailableError as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             who = be.name if be is not None else (backend or "the active backend")
             return {"ok": False, "reason": f"{who} DRC failed: {e}"}
 
@@ -121,7 +121,7 @@ def register_eda_tools(mcp) -> None:
             return await be.run_erc()
         except BackendUnavailableError as e:
             return {"ok": False, "reason": str(e)}
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             who = be.name if be is not None else (backend or "the active backend")
             return {"ok": False, "reason": f"{who} ERC failed: {e}"}
 

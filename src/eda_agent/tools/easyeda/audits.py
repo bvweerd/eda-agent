@@ -3659,7 +3659,7 @@ def register(mcp):
                     f"land-pattern spec object or its JSON text")}
         try:
             spec = LandPatternSpec.model_validate(spec_json)
-        except Exception as exc:                       # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             return {"ok": False, "reason": (
                 f"spec_json does not match the land-pattern spec "
                 f"schema: {exc}")}

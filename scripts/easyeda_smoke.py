@@ -258,10 +258,10 @@ def local_build_id() -> str | None:
         return None
     sys.path.insert(0, str(root / "extensions" / "easyeda"))
     try:
-        from build import build_id  # type: ignore[import]
+        from build import build_id
 
         return build_id(source.read_text(encoding="utf-8"))
-    except Exception:                          # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no local build: the check is skipped
         return None
 
 
@@ -494,7 +494,7 @@ def main() -> int:
         ping = (bridge.send_editor_command("system.ping", timeout=10.0)
                 .get("result") or {})
         kind = str(ping.get("document") or "unknown")
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - an editor that does not answer is reported as unknown
         ping, kind = {}, "unknown"
 
     report_stale_build(ping.get("build"))
@@ -525,7 +525,7 @@ def main() -> int:
                                                        timeout=10.0)
                             .get("result") or {})
                     kind = str(ping.get("document") or "unknown")
-                except Exception:                    # noqa: BLE001
+                except Exception:  # noqa: BLE001 - an editor that does not answer is skipped
                     continue
         if kind not in ("pcb", "schematic"):
             print("Open a PCB or a schematic in EasyEDA Pro, then run "
@@ -545,7 +545,7 @@ def main() -> int:
         board_names = [str((b or {}).get("name", ""))
                        for b in (boards.get("boards") or [])
                        if isinstance(b, dict)]
-    except Exception:                            # noqa: BLE001
+    except Exception:  # noqa: BLE001 - no boards listed is what the smoke test reports
         board_names = []
     if any(name.startswith("HARNESS") for name in board_names):
         print(f"\nThe connected client is the TEST HARNESS, not an "
@@ -564,7 +564,7 @@ def main() -> int:
     try:
         caps = (bridge.send_editor_command(
             "system.capabilities", timeout=30.0).get("result") or {})
-    except Exception as exc:                     # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         caps = {}
         print(f"  capability probe failed: {exc}")
 
@@ -690,7 +690,7 @@ def main() -> int:
     try:
         editor = str(bridge.send_editor_command(
             "system.ping", timeout=10.0).get("result", {}).get("api"))
-    except Exception:            # noqa: BLE001 - the record is optional
+    except Exception:  # noqa: BLE001 - the record is optional
         editor = None
 
     path = record_verified(

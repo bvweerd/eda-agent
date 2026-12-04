@@ -262,7 +262,7 @@ class HierarchyChecker:
         for p in self.sheet_paths:
             try:
                 self.sheets[p] = self.reader(p)
-            except Exception as e:  # missing or locked file
+            except Exception as e:  # noqa: BLE001 - missing or locked file
                 self.unreadable.append({"sheet": p.name, "error": str(e)})
         # file name (and name without extension) -> every sheet of that name;
         # two folders may each hold one, managed sheets in particular

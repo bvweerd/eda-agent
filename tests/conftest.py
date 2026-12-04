@@ -22,6 +22,9 @@ import pytest
 
 from tests.support import FakeProcessManager
 
+# Fixtures shared across folders: Free Pascal for the tests that run the Pascal.
+pytest_plugins = ["tests.fpc"]
+
 # THE WHOLE SESSION GETS A SCRATCH IPC WORKSPACE, AND IT IS SET HERE, BEFORE
 # ANYTHING IMPORTS eda_agent. ``eda_agent.config`` builds its global config
 # at import time, so a fixture would run too late. The real workspace is
@@ -394,7 +397,7 @@ def e2e_bridge(altium_sim):
     yield bridge
     try:
         bridge.detach()
-    except Exception:
+    except Exception:  # noqa: BLE001 - teardown
         pass
 
 
@@ -612,7 +615,7 @@ def _close_leftover_event_loop():
         # create one and reintroduce exactly what we are cleaning up.
         loop = getattr(policy, "_local", None)
         loop = getattr(loop, "_loop", None)
-    except Exception:
+    except Exception:  # noqa: BLE001 - teardown
         return
     if loop is not None and not loop.is_closed():
         loop.close()
@@ -727,7 +730,7 @@ def _no_leaked_easyeda_server():
         try:
             if leaked.status()["listening"]:
                 leaked.stop()
-        except Exception:
+        except Exception:  # noqa: BLE001 - teardown
             pass
         easyeda_bridge._BRIDGE = None
 

@@ -158,7 +158,7 @@ def _run() -> None:
                     user32.PostMessageW(box, WM_VSCROLL,
                                         SB_THUMBPOSITION | (target << 16), 0)
                     return 1
-        except Exception:  # a hook that raises stalls every mouse in Windows
+        except Exception:  # noqa: BLE001 - a hook that raises stalls every mouse in Windows
             pass
         return user32.CallNextHookEx(None, code, wparam, lparam)
 
@@ -189,7 +189,7 @@ def _run() -> None:
             while user32.PeekMessageW(ctypes.byref(msg), None, 0, 0,
                                       PM_REMOVE):
                 pass
-        except Exception as e:   # never take the server down
+        except Exception as e:  # noqa: BLE001 - never take the server down
             logger.debug("panel wheel: %s", e)
 
 

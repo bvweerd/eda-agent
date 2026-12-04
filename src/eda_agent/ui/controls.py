@@ -54,7 +54,7 @@ try:                                            # pragma: no cover - platform
     import win32con
     import win32gui
     _AVAILABLE = True
-except Exception:                               # pragma: no cover - platform
+except Exception:  # pragma: no cover  # noqa: BLE001 - any import failure means no UI control here
     _AVAILABLE = False
 
 _OBJID_CLIENT = 0xFFFFFFFC
@@ -128,7 +128,7 @@ def read(hwnd: int) -> dict:
         return {"ok": False, "reason": "accessibility is unavailable here"}
     try:
         node = _acc(hwnd)
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone; reported
         return {"ok": False, "reason": "no accessible object for that window"}
 
     role_id = _ask(node, "accRole")
@@ -281,7 +281,7 @@ def set_text(hwnd: int, text: str, settle: float = 0.2) -> dict:
         return {"ok": False, "reason": f"{before['name']!r} is disabled"}
     try:
         win32gui.SendMessage(hwnd, win32con.WM_SETTEXT, 0, str(text))
-    except Exception as exc:                     # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return {"ok": False, "reason": f"WM_SETTEXT failed: {exc}"}
     win.wait_until(lambda: win.read_text(hwnd) == str(text), settle)
     got = win.read_text(hwnd)
@@ -327,7 +327,7 @@ def _child_objects(node, limit: int = 0, offset: int = 0) -> list:
     try:
         ctypes.oledll.oleacc.AccessibleChildren(node, skip, want, arr,
                                                 byref(got))
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone: no children
         return []
     # QueryInterface PER CHILD IS THE COST, not the enumeration.
     # Measured: 163 children took 3.785s here, and a caller that wanted
@@ -360,7 +360,7 @@ def list_rows(hwnd: int, limit: int = 0, offset: int = 0) -> list:
         return []
     try:
         node = _acc(hwnd)
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone: no rows
         return []
     # A NAME IS A COM ROUND TRIP PER ROW. Measured on a live Projects
     # panel: 162 rows cost about fifteen seconds, and the caller then
@@ -768,7 +768,7 @@ def set_cell(hwnd: int, row_name: str, column: str, text: str,
 
     try:
         win32gui.SendMessage(focused, win32con.WM_SETTEXT, 0, str(text))
-    except Exception as exc:                     # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return {"ok": False, "reason": f"WM_SETTEXT failed: {exc}"}
 
     # Commit. A grid editor keeps the old value until the edit is closed,

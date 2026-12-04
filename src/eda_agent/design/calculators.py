@@ -274,4 +274,4 @@ CALCULATORS = {
     "padstack": padstack,
 }
 
-__all__ = ["CALCULATORS", *[f.__name__ for f in CALCULATORS.values()]]  # noqa: PLE0604
+__all__ = ["CALCULATORS", *[f.__name__ for f in CALCULATORS.values()]]  # noqa: PLE0604 - the names come from the table

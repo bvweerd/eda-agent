@@ -200,7 +200,7 @@ def _bridge_call(command: str, params: dict | None = None,
         if not bridge.is_altium_running():
             return None
         return bridge.send_command(command, params or {}, timeout=timeout)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - logged
         logger.debug("bridge_call %s failed: %s", command, e)
         return None
 
@@ -660,7 +660,7 @@ def _hot_reload_render_modules() -> None:
                 importlib.reload(render_pkg)
                 render_pkg._hot_mtimes[full] = mt
                 logger.info("hot-reloaded %s (mtime change)", full)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - logged
                 logger.warning("hot-reload of %s failed: %s", full, e)
 
 
@@ -1052,7 +1052,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
         def _run(name: str, command: str, params: dict[str, Any] | None = None):
             try:
                 data = _bridge_call(command, params or {}, timeout=30)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - the error goes into the result
                 failed.append(f"{name}: {e}")
                 sections[name] = {"ok": False, "error": str(e)}
                 return
@@ -1105,7 +1105,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
                     "violations": data.get("violations", 0),
                     "severity": _LINT_SEVERITY.get(name, "info"),
                 }
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             failed.append(f"bom-side audits: {e}")
 
         if run_drc:
@@ -1178,7 +1178,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
                 ],
                 "ok": all(c.status.value in ("pass", "skip") for c in checks),
             })
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "error": str(e), "checks": []})
 
     @app.route("/api/language")
@@ -1224,9 +1224,9 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
             return jsonify({"ok": False, "error": "path not allowed"}), 400
         try:
             import os as _os
-            _os.startfile(target)  # type: ignore[attr-defined]
+            _os.startfile(target)
             return jsonify({"ok": True})
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "error": str(e)}), 500
 
     @app.route("/api/intent")
@@ -1263,7 +1263,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
             try:
                 data = _bridge_call("project.dashboard_snapshot", {},
                                     timeout=45.0)
-            except Exception:  # None, not cached: the next caller retries
+            except Exception:  # noqa: BLE001 - None, not cached: the next caller retries
                 return None
             return {"ok": True, "data": data} if data is not None else None
         val = _cached("project.dashboard_snapshot", 15.0, call)
@@ -1394,7 +1394,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
                         if c.get("pins"):
                             comp["pins"] = c["pins"]
                         break
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - logged
             logger.debug("snapshot pin-graft failed for %s: %s", des, e)
         return jsonify({"ok": True, "data": comp})
 
@@ -1417,7 +1417,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
             data = _bridge_call("project.cross_probe",
                                 {"designator": designator, "target": target},
                                 timeout=10)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "reason": str(e)})
         if data is None:
             return jsonify({"ok": False, "reason": "altium-not-running"})
@@ -1436,7 +1436,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
                                 {"net_name": name,
                                  "clear_existing": "true" if clear else "false"},
                                 timeout=10)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "reason": str(e)})
         if data is None:
             return jsonify({"ok": False, "reason": "altium-not-running"})
@@ -1499,7 +1499,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
             return jsonify({"ok": False, "reason": "another action is still running"})
         try:
             front = cockpit.send("pcb.cockpit_state", {"copper": "false"}, 10.0, urgent=True)
-        except Exception as e:                            # noqa: BLE001
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "reason": f"Altium did not answer: {e}"})
         if memo is None or not isinstance(front, dict) \
                 or str(front.get("file", "")).lower() != memo.file.lower():
@@ -1592,7 +1592,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
             if body.get("net"):
                 out["net"] = cockpit.send("generic.highlight_net", {
                     "net_name": str(body["net"]), "clear_existing": "true"}, 10.0, urgent=True)
-        except Exception as e:                            # noqa: BLE001
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "reason": f"{type(e).__name__}: {e}"})
         return jsonify(out)
 
@@ -1600,7 +1600,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
     def action_clear_highlights() -> Response:
         try:
             data = _bridge_call("generic.clear_highlights", {}, timeout=5)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "reason": str(e)})
         if data is None:
             return jsonify({"ok": False, "reason": "altium-not-running"})
@@ -1652,7 +1652,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
         """
         try:
             from eda_agent.server import mcp
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "reason": f"mcp unavailable: {e}"})
         reg = getattr(getattr(mcp, "_tool_manager", None), "_tools", None)
         if not isinstance(reg, dict):
@@ -1692,7 +1692,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
             return jsonify({"ok": False, "reason": "args must be an object"}), 400
         try:
             from eda_agent.server import mcp
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return jsonify({"ok": False, "reason": f"mcp unavailable: {e}"}), 500
         reg = getattr(getattr(mcp, "_tool_manager", None), "_tools", None)
         if not isinstance(reg, dict) or name not in reg:
@@ -1707,7 +1707,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
                 data = asyncio.run(fn(**args))
             else:
                 data = fn(**args)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             elapsed = int((_time.monotonic() - t0) * 1000)
             return jsonify({"ok": False, "reason": f"{type(e).__name__}: {e}",
                             "elapsed_ms": elapsed})
@@ -1812,7 +1812,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
         from flask import request as _req
         try:
             geom = _pcb_geometry_cached()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the error goes into the result
             return Response(
                 _empty_drawing_svg(f"PCB geometry fetch failed: {e}"),
                 mimetype="image/svg+xml", status=200)
@@ -1824,7 +1824,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
             try:
                 from eda_agent.bridge import get_bridge
                 alive = get_bridge().is_altium_running()
-            except Exception:  # only words the message; either way it says no board
+            except Exception:  # noqa: BLE001 - only words the message; either way it says no board
                 alive = False
             msg = ("No PCB geometry yet -- open a PcbDoc and refresh"
                    if alive else "Altium is not running")
@@ -1851,7 +1851,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
                 view_side=view,
             )
             svg = render_pcb_svg(geom, opts)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - logged
             import traceback
             tb = traceback.format_exc()
             # Log the full trace to the Flask logger so the user can
@@ -1859,7 +1859,7 @@ def create_app(workspace_dir: Path | None = None) -> Flask:
             # carries the short summary.
             try:
                 app.logger.error("render_pcb_svg failed: %s\n%s", e, tb)
-            except Exception:  # the reply below still carries the error
+            except Exception:  # noqa: BLE001 - the reply below still carries the error
                 pass
             return Response(
                 _empty_drawing_svg(f"PCB render failed: {e}"),
@@ -2228,7 +2228,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         try:
             srv.shutdown()
-        except Exception:  # shutting down anyway
+        except Exception:  # noqa: BLE001 - shutting down anyway
             pass
     return 0
 

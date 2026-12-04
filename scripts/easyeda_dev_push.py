@@ -144,7 +144,7 @@ def main() -> int:
                     print(f"  {peer}: client sent {len(reply)} bytes back")
             except TimeoutError:
                 pass
-        except Exception as exc:                 # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - the error goes into the result
             print(f"  {peer}: {exc}")
         finally:
             conn.close()

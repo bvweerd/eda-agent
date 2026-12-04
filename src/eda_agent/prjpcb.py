@@ -104,7 +104,7 @@ async def finish_removal(bridge, reply: Any) -> Any:
         done = await bridge.send_command_async(
             "project.rewrite_file",
             {"project_path": project_path, "expected_count": str(len(members))}) or {}
-    except Exception as exc:                              # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         done = {"rewritten": False, "reason": str(exc)}
     after = done.get("file_documents")
     if not isinstance(after, list):

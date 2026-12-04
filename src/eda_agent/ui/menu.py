@@ -69,7 +69,7 @@ try:                                            # pragma: no cover - platform
     import win32gui
     from comtypes.gen.Accessibility import IAccessible
     _AVAILABLE = True
-except Exception:                               # pragma: no cover - platform
+except Exception:  # pragma: no cover  # noqa: BLE001 - any import failure means no menu access here
     _AVAILABLE = False
 
 _OBJID_CLIENT = 0xFFFFFFFC
@@ -121,7 +121,7 @@ def _children(node) -> list:
     try:
         ctypes.oledll.oleacc.AccessibleChildren(node, 0, count, arr,
                                                 byref(got))
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - the menu may have closed: no children
         return []
     out = []
     for i in range(got.value):
@@ -185,7 +185,7 @@ def _name_at(x: int, y: int) -> str:
         ctypes.oledll.oleacc.AccessibleObjectFromPoint(
             wintypes.POINT(int(x), int(y)), byref(ptr), byref(child))
         return (ptr.accName(child) or "").strip()
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - nothing under the point
         return ""
 
 
@@ -457,7 +457,7 @@ def _bar_items_once(pid: int) -> dict:
     def visit(hwnd, _):
         try:
             cls = win32gui.GetClassName(hwnd)
-        except Exception:                        # pragma: no cover - races
+        except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone; enumeration goes on
             return True
         if "clientbarcontrol" in cls.lower() and win32gui.IsWindowVisible(hwnd):
             bars.append(hwnd)
@@ -473,7 +473,7 @@ def _bar_items_once(pid: int) -> dict:
     for hwnd in bars:
         try:
             node = _acc(hwnd)
-        except Exception:                        # pragma: no cover - guard
+        except Exception:  # pragma: no cover  # noqa: BLE001 - the bar may have gone; the next one is tried
             continue
         items: dict[str, Any] = {}
         for item in _children(node):
@@ -502,7 +502,7 @@ def _open_items(pid: int, timeout: float = 6.0) -> list:
         for popup in _submenus(pid):
             try:
                 out.extend(_children(_acc(popup.hwnd)))
-            except Exception:                    # pragma: no cover - guard
+            except Exception:  # pragma: no cover  # noqa: BLE001 - the popup may have closed
                 pass
         if out or time.monotonic() >= deadline:
             return out
@@ -557,7 +557,7 @@ def click_path(pid: int, path: str, settle: float = 1.2, expect_dialog: str = ""
     try:
         comtypes.CoInitialize()
         owned = True
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - COM may already be initialised
         owned = False
     try:
         before = {d.hwnd for d in win.dialogs(pid)}
@@ -583,7 +583,7 @@ def click_path(pid: int, path: str, settle: float = 1.2, expect_dialog: str = ""
         if owned:
             try:
                 comtypes.CoUninitialize()
-            except Exception:                    # pragma: no cover - guard
+            except Exception:  # pragma: no cover  # noqa: BLE001 - uninitialising COM is cleanup
                 pass
 
 
@@ -784,7 +784,7 @@ def list_path(pid: int, path: str = "", settle: float = 1.2) -> dict:
     try:
         comtypes.CoInitialize()
         owned = True
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - COM may already be initialised
         owned = False
     try:
         return _list_path(pid, path, settle)
@@ -792,7 +792,7 @@ def list_path(pid: int, path: str = "", settle: float = 1.2) -> dict:
         if owned:
             try:
                 comtypes.CoUninitialize()
-            except Exception:                    # pragma: no cover - guard
+            except Exception:  # pragma: no cover  # noqa: BLE001 - uninitialising COM is cleanup
                 pass
 
 
@@ -927,7 +927,7 @@ def _items_of(hwnd: int) -> list:
     """Accessible children of ONE popup window."""
     try:
         return _children(_acc(hwnd))
-    except Exception:                            # pragma: no cover - guard
+    except Exception:  # pragma: no cover  # noqa: BLE001 - the menu may have closed: no items
         return []
 
 

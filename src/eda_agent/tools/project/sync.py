@@ -171,7 +171,7 @@ def register(mcp):
                 reply = await bridge.send_command_async(
                     "application.save_document", {"file_path": target}, timeout=60.0)
                 out["saved"] = bool(isinstance(reply, dict) and reply.get("saved"))
-            except Exception as exc:                          # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 out["save_problem"] = str(exc)
         return out
 
@@ -281,7 +281,7 @@ def register(mcp):
         if isinstance(result, dict):
             try:
                 result["after_sync"] = await _after_sync(bridge, pairs_before, failed)
-            except Exception as exc:            # noqa: BLE001 - a report only
+            except Exception as exc:  # noqa: BLE001 - a report only
                 result["after_sync"] = {"error": f"not read: {exc}"}
         return result
 

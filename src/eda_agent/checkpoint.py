@@ -439,7 +439,7 @@ async def _altium_copy(bridge, source: Path, target: Path) -> str:
             "application.save_document_copy",
             {"file_path": str(source), "copy_path": str(target),
              "kind": _DOCUMENT_KINDS.get(target.suffix.lower(), "")}, timeout=180.0)
-    except Exception as exc:                                  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return str(exc) or type(exc).__name__
     if isinstance(reply, dict) and reply.get("written") and target.is_file():
         return ""

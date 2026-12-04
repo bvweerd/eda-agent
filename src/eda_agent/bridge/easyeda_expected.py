@@ -77,7 +77,7 @@ def expected_build() -> str | None:
             from build import build_id
 
             value = build_id(main_js.read_text(encoding="utf-8"))
-        except Exception:                          # noqa: BLE001
+        except Exception:  # noqa: BLE001 - no local build: nothing to compare against
             value = None
         finally:
             if sys.path and sys.path[0] == str(folder):
@@ -97,7 +97,7 @@ def expected_version() -> str | None:
         try:
             value = str(json.loads(
                 manifest.read_text(encoding="utf-8")).get("version") or "")
-        except Exception:                          # noqa: BLE001
+        except Exception:  # noqa: BLE001 - no readable manifest: nothing to compare against
             value = None
     _cache["version"] = value or None
     return _cache["version"]
