@@ -202,6 +202,28 @@ jobs:
       - name: DelphiScript lint
         run: python scripts/altium/lint.py
 
+      # tests/test_dblib_direct.py reads a real Access database through
+      # ADO, the way the direct DbLib read does on a user's machine. The
+      # runner has no ACE OLEDB provider, so without this that test
+      # skips and the only check of the real read never runs. Retried
+      # like the compiler above; a failed install is a warning, not a
+      # red run, and -rs below still names the skip.
+      - name: Install the Access Database Engine (ACE OLEDB)
+        run: |
+          foreach ($attempt in 1..3) {
+            choco install msaccess2010-redist-x64 --no-progress -y
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 20
+          }
+          $ace = (New-Object System.Data.OleDb.OleDbEnumerator).GetElements() |
+            Where-Object { $_.SOURCES_NAME -like 'Microsoft.ACE.OLEDB*' }
+          if (-not $ace) {
+            Write-Host "::warning::no ACE OLEDB provider; the real DbLib read test will skip"
+          } else {
+            Write-Host "ACE OLEDB available: $($ace.SOURCES_NAME -join ', ')"
+          }
+          exit 0
+
       - name: Pascal bundle consistency
         run: python scripts/altium/build.py
 

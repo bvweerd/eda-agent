@@ -21822,26 +21822,28 @@ End;
 { from: the table's Key setting, the column its where clause matches on, a    }
 { column named Part Number (Altium's default key), or the first column. A     }
 { name the columns hold is returned in the columns' own spelling.             }
+{ The Key setting wins over the where clause, as it does in Altium: the       }
+{ definition DbLibDefinition builds carries the key Altium answers            }
+{ (IsParameterDatabaseKey) and no where clause, and placement matches on it.  }
+{ An SVNDbLib with Key=IPN and a where clause on PartID places by IPN. A Key  }
+{ written inside the DbLib's quotes ([IPN]) is taken without them.            }
 Function DbLibKeyField(Lines : TStringList; Cols : TStringList; Table : String;
     LeftQ : String; RightQ : String; Var Source : String) : String;
 Var
-    KeyName, FromWhere, UserWhere : String;
+    KeyName, FromWhere : String;
     I : Integer;
 Begin
     KeyName := '';
     Source := '';
-    UserWhere := LowerCase(Trim(DbLibTableAttr(Lines, Table, 'UserWhere')));
     FromWhere := DbLibKeyFromWhere(DbLibTableAttr(Lines, Table, 'UserWhereText'), LeftQ, RightQ);
-    If ((UserWhere = '1') Or (UserWhere = 'true')) And (FromWhere <> '') Then
-    Begin
-        KeyName := FromWhere;
-        Source := 'where_clause';
-    End;
-    If KeyName = '' Then
-    Begin
-        KeyName := Trim(DbLibTableAttr(Lines, Table, 'Key'));
-        If KeyName <> '' Then Source := 'key_setting';
-    End;
+    KeyName := Trim(DbLibTableAttr(Lines, Table, 'Key'));
+    If (LeftQ <> '') And (RightQ <> '')
+        And (Length(KeyName) > Length(LeftQ) + Length(RightQ))
+        And (Copy(KeyName, 1, Length(LeftQ)) = LeftQ)
+        And (Copy(KeyName, Length(KeyName) - Length(RightQ) + 1, Length(RightQ)) = RightQ) Then
+        KeyName := Trim(Copy(KeyName, Length(LeftQ) + 1,
+            Length(KeyName) - Length(LeftQ) - Length(RightQ)));
+    If KeyName <> '' Then Source := 'key_setting';
     If (KeyName = '') And (FromWhere <> '') Then
     Begin
         KeyName := FromWhere;

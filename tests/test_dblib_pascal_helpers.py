@@ -80,6 +80,11 @@ _DBLIB_FILE = [
     "Key=Part Number",
     "UserWhere=1",
     "UserWhereText=[Corp PN] = '{Corp PN}'",
+    "[Table5]",
+    "TableName=Quoted",
+    "Key=[IPN]",
+    "UserWhere=1",
+    "UserWhereText=[PartID] = '{PartID}'",
     "[FieldMappings]",
     "Options=FieldName=Resistors.Sym|TableNameOnly=Resistors|FieldNameOnly=Sym|"
     "FieldType=1|ParameterName=[Library Ref]|VisibleOnAdd=False",
@@ -172,7 +177,7 @@ def test_the_definition_reader_finds_tables_settings_and_mappings(tmp_path):
         # A key that only appears inside a table section is not global.
         ("'<' + DbLibGlobalValue(L, 'TableName') + '>'", "<>"),
         ("StringReplace(DbLibTableNames(L), #9, '|', [rfReplaceAll])",
-         "Resistors|Caps_Query|ICs|Both"),
+         "Resistors|Caps_Query|ICs|Both|Quoted"),
         # TableName after the other keys of its section still owns them.
         ("DbLibTableAttr(L, 'ICs', 'SchemaName')", "dbo"),
         ("DbLibTableAttr(L, 'icS', 'Enabled')", "True"),
@@ -198,9 +203,11 @@ def test_the_key_column_says_where_it_came_from(tmp_path):
         ("Resistors", ["part number", "Sym"], "part number", "key_setting"),
         ("ICs", ["Value", "Part Number"], "Part Number", "part_number_column"),
         ("ICs", ["A", "B"], "A", "first_column"),
-        # UserWhere=1 means Altium matches with the where clause, so its
-        # column wins over a Key setting left behind in the same section.
-        ("Both", ["Part Number", "Corp PN"], "Corp PN", "where_clause"),
+        # The Key setting wins over a where clause on another column, as
+        # Altium places by the key it reports (IsParameterDatabaseKey): an
+        # SVNDbLib with Key=IPN and a clause on PartID places by IPN.
+        ("Both", ["Part Number", "Corp PN"], "Part Number", "key_setting"),
+        ("Quoted", ["PartID", "IPN"], "IPN", "key_setting"),
     ]:
         body.append("  Cols.Free; Cols := TStringList.Create;")
         body += [f"  Cols.Add({_pas(c)});" for c in cols]
@@ -210,7 +217,7 @@ def test_the_key_column_says_where_it_came_from(tmp_path):
     out = _run(tmp_path, body)
     assert out == ["corp pn|where_clause", "part number|key_setting",
                    "Part Number|part_number_column", "A|first_column",
-                   "Corp PN|where_clause"]
+                   "Part Number|key_setting", "IPN|key_setting"]
 
 
 def test_footprint_columns_pair_refs_with_libraries(tmp_path):
