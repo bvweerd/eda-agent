@@ -149,7 +149,7 @@ reason behind it.
   script. Ask a member only of the types where it was seen to exist.
 - **Dependencies.** The project uses no third-party engines beyond ngspice
   and openEMS, and every new import is declared in `pyproject.toml`
-  (`tests/test_imports_are_declared.py` checks this).
+  (`tests/repo/test_imports_are_declared.py` checks this).
 
 ### Writing style
 
@@ -260,7 +260,7 @@ own rationale contains the string it looks for.
 **Prefer behaviour to literals, and remember a count cannot see a name.**
 `tests/test_unit_conversions_agree.py` converts values rather than
 comparing constants, because keeping the constant and flipping the
-operation is the likelier mistake. `tests/tools/test_readme_names_real_tools.py`
+operation is the likelier mistake. `tests/repo/test_readme_names_real_tools.py`
 exists because the count guard beside it cannot tell a correct total
 from a table naming a tool nobody wrote.
 

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-from tests.pascal.test_pas_constants_declared import _build_files, _code
+from tests.repo.test_pas_constants_declared import _build_files, _code
 
 
 def test_only_startmcpserver_takes_no_parameters():

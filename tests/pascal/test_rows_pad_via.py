@@ -61,7 +61,7 @@ def test_every_routine_takes_a_parameter_and_the_unit_is_stamped():
 
 
 def test_getters_assign_a_local_not_result():
-    # tests/pascal/test_bridge_handlers_reachable.py reads 'x': Result := Fn( as a command.
+    # tests/repo/test_bridge_handlers_reachable.py reads 'x': Result := Fn( as a command.
     code = _code(UNIT)
     assert re.search(r"'[a-z_]+':\s*Result\s*:=", code) is None
 

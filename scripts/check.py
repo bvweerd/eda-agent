@@ -37,6 +37,7 @@ GUARDS = (
     "test_pas_constants_declared.py",
     "test_version_is_consistent.py",
     "test_request_state_is_reset_in_one_place.py",
+    "test_layers.py",
 )
 
 
@@ -114,7 +115,13 @@ def main(argv: list[str]) -> int:
     for step in steps:
         if subprocess.run(step, cwd=ROOT).returncode:
             return 1
-    tests = {TESTS / g for g in GUARDS} | targeted_tests(base, changed_files(base))
+    guards = {TESTS / "repo" / g for g in GUARDS}
+    missing = sorted(str(g.relative_to(ROOT)) for g in guards if not g.exists())
+    if missing:
+        # A guard that moved would otherwise drop out of the check unseen.
+        print(f"check: guard tests not found: {missing}", file=sys.stderr)
+        return 1
+    tests = guards | targeted_tests(base, changed_files(base))
     args = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
     try:
         import xdist  # noqa: F401

@@ -2,7 +2,7 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Every tool the README's catalog names must actually be registered.
 
-``tests/tools/test_readme_tool_counts.py`` checks that each ``### Name (N
+``tests/repo/test_readme_tool_counts.py`` checks that each ``### Name (N
 tools)`` header matches the number of ``@mcp.tool`` decorators in that
 section's source files. That is a COUNT, and a count cannot see a wrong
 NAME: the table can advertise a tool nobody implemented and still add up.
@@ -11,7 +11,7 @@ It did. ``pcb_fillet_corners`` sat in the track-operations row with a
 description of what it does, and no such tool has ever existed. The
 Pascal handler ``PCB_FilletCorners`` is real and dispatched, but exposing
 it was deliberately declined, and
-``tests/pascal/test_bridge_handlers_reachable.py`` records why: the handler's
+``tests/repo/test_bridge_handlers_reachable.py`` records why: the handler's
 own header says it has not been validated against a live Altium session,
 so a first-class tool would present unvalidated code as ready. Both
 landed in commit 8853d93; only the README got the tool it described.
@@ -146,7 +146,7 @@ def test_a_registered_tool_is_recognised():
     assert "pcb_place_tracks" in registered
     assert "pcb_fillet_corners" not in registered, (
         "exposing this was declined on purpose, see "
-        "tests/pascal/test_bridge_handlers_reachable.py; if that changed, this "
+        "tests/repo/test_bridge_handlers_reachable.py; if that changed, this "
         "assertion should be updated deliberately rather than deleted"
     )
 

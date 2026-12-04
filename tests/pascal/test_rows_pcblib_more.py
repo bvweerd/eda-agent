@@ -63,7 +63,7 @@ def test_the_unit_adds_or_removes_nothing():
 
 
 def test_no_getter_case_reads_as_a_bridge_command():
-    # tests/pascal/test_bridge_handlers_reachable.py takes any 'x': Result := F( as one
+    # tests/repo/test_bridge_handlers_reachable.py takes any 'x': Result := F( as one
     assert not re.search(r"'\w+':\s*Result\s*:=", _code(UNIT))
 
 

@@ -2,7 +2,7 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """The declared version must not be one that already shipped.
 
-``tests/pascal/test_version_is_consistent.py`` checks that the two places the
+``tests/repo/test_version_is_consistent.py`` checks that the two places the
 version is written agree with each other. Both can agree and still be
 wrong: after a release is tagged, the tree keeps the released number
 until someone remembers to bump it, and nothing notices.
