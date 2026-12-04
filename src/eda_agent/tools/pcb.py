@@ -9598,7 +9598,8 @@ def register_pcb_tools(mcp):
         Returns:
             Dict with ``document``, ``layers`` (each: layer, changed,
             problem), ``changed``, ``failed``, ``kinds_displaced``,
-            ``pairs_removed``, ``pairs_tidied`` and ``pairs_scanned_to``.
+            ``pairs_removed``, ``pairs_tidied``, ``pairs_scanned_to`` and
+            ``timing`` (ops_ms, tidy_ms, refresh_ms, holder_probes).
         """
         from .library import _encode_layer_ops
 

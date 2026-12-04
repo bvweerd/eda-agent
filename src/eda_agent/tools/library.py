@@ -6374,7 +6374,8 @@ def register_library_tools(mcp):
         Returns:
             ``library``, ``layers`` [{layer, changed, problem}],
             ``changed``, ``failed``, ``kinds_displaced``,
-            ``pairs_removed``, ``pairs_tidied``, ``pairs_scanned_to``.
+            ``pairs_removed``, ``pairs_tidied``, ``pairs_scanned_to``, and
+            ``timing`` (ops_ms, tidy_ms, refresh_ms, holder_probes).
         """
         encoded = _encode_layer_ops(layers)
         if isinstance(encoded, dict):

@@ -16606,7 +16606,12 @@ Var
     KindId, KindBack, Changed, FailedCount : Integer;
     WantEnabled, GotEnabled, First, DidSomething : Boolean;
     NameBack : String;
+    { Where the time goes, reported so a slow call can be read rather }
+    { than guessed at: the ops, the pair tidy, and the holder probes.  }
+    TickStart, TickOps, TickTidy, Probes : Integer;
 Begin
+    TickStart := GetTickCount;
+    Probes := 0;
     If Trim(OpsStr) = '' Then
     Begin
         Result := BuildErrorResponse(RequestId, 'MISSING_PARAM',
@@ -16654,6 +16659,8 @@ Begin
     Changed := 0;
     FailedCount := 0;
 
+    TickOps := TickStart;
+    TickTidy := TickStart;
     PcbBeginEdit(0);
     Try
         While Trim(OpsStr) <> '' Do
@@ -16874,6 +16881,7 @@ Begin
                             Begin
                                 If Scan <> MechNumber Then
                                 Begin
+                                    Probes := Probes + 1;
                                     OtherMech := Nil;
                                     Try
                                         OtherMech := MasterStack.GetMechanicalLayer(Scan);
@@ -17077,6 +17085,7 @@ Begin
         { are each other's opposite side. Anything else is left over, so   }
         { it goes. Pairs the ops above just built are kept by that same    }
         { test rather than by remembering them.                            }
+        TickOps := GetTickCount;
         If TidyPairs And (MechPairs <> Nil) And (MasterStack <> Nil) Then
         Begin
             PairsRemoved := 0;
@@ -17127,6 +17136,7 @@ Begin
             End;
         End;
 
+        TickTidy := GetTickCount;
         PCBServer.SendMessageToRobots(Board.I_ObjectAddress, c_Broadcast,
             PCBM_BoardRegisteration, c_NoEventData);
     Finally
@@ -17164,7 +17174,11 @@ Begin
         { The tidy sweep stops at this layer number. A stale pair above }
         { it survives, and saying so is the difference between a bound  }
         { and a silent one.                                              }
-        + '"pairs_scanned_to":' + IntToStr(MechScanLimit) + '}');
+        + '"pairs_scanned_to":' + IntToStr(MechScanLimit) + ','
+        + '"timing":{"ops_ms":' + IntToStr(TickOps - TickStart)
+        + ',"tidy_ms":' + IntToStr(TickTidy - TickOps)
+        + ',"refresh_ms":' + IntToStr(GetTickCount - TickTidy)
+        + ',"holder_probes":' + IntToStr(Probes) + '}}');
 End;
 
 { The library half: take the library by PATH and refuse unless the document  }
