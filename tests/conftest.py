@@ -284,6 +284,15 @@ def _no_live_altium(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _fresh_datasheet_session():
+    """Each test is a new session: the datasheet rules and parts were
+    not told yet (datasheet_hints tells each once a session)."""
+    from eda_agent.tools.datasheet_hints import reset_session
+
+    reset_session()
+
+
+@pytest.fixture(autouse=True)
 def _fresh_bulk_hint_counts():
     """Start each test with no calls counted toward the repeat nudge.
 

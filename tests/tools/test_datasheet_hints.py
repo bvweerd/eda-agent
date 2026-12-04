@@ -8,8 +8,9 @@ in tool responses. These tests enforce that:
 
   - The rule set is non-trivial and explicitly requires searching +
     downloading when a datasheet isn't on hand.
-  - Every component-touching response surface carries
-    `_datasheet_guidance` and `_datasheet_parts`.
+  - A component-touching reply carries `_datasheet_guidance` and
+    `_datasheet_parts` the first time it names a part; the rule list
+    goes out once a session, and each part once.
   - The guidance points Claude to WebSearch / WebFetch by name.
 """
 
@@ -19,8 +20,10 @@ import pytest
 
 from eda_agent.tools.datasheet_hints import (
     DATASHEET_RULES,
+    SHORT_RULE,
     build_guidance_block,
     extract_unique_parts,
+    reset_session,
     tag_response,
 )
 from tests.support import fake_mcp_into
@@ -84,36 +87,21 @@ class TestExtractUniqueParts:
 
 
 class TestBuildGuidanceBlock:
-    def test_contains_all_required_keys(self):
+    def test_carries_the_rule_and_the_rule_list(self):
         block = build_guidance_block([], context="test")
-        for k in (
-            "datasheet_rules",
-            "action_required",
-            "unique_part_count",
-            "search_hints",
-            "context",
-        ):
-            assert k in block
+        assert block["datasheet_rules"] == DATASHEET_RULES
+        assert block["context"] == "test"
+        assert "parts" not in block, "no parts, no empty list"
 
-    def test_action_required_names_web_tools(self):
-        block = build_guidance_block([], context="test")
-        text = block["action_required"].lower()
+    def test_the_rule_names_web_tools_and_a_pdf_query(self):
+        text = build_guidance_block()["rule"].lower()
         assert "websearch" in text
         assert "webfetch" in text
+        assert "filetype:pdf" in text
 
-    def test_search_hints_provide_filetype_pdf_query(self):
-        parts = [
-            {
-                "manufacturer": "Texas Instruments",
-                "part_number": "LM358",
-                "designators": "U1,U2",
-            }
-        ]
-        block = build_guidance_block(parts, context="test")
-        hint = block["search_hints"][0]
-        assert hint["part_number"] == "LM358"
-        assert "filetype:pdf" in hint["datasheet_query"]
-        assert "Texas Instruments" in hint["datasheet_query"]
+    def test_parts_are_named_as_one_search_string(self):
+        parts = [{"manufacturer": "Texas Instruments", "part_number": "LM358"}]
+        assert build_guidance_block(parts)["parts"] == ["Texas Instruments LM358"]
 
 
 class TestTagResponse:
@@ -124,8 +112,8 @@ class TestTagResponse:
             ]
         }
         tagged = tag_response(response, components=response, context="pcb_get_components")
-        assert "_datasheet_guidance" in tagged
-        assert "_datasheet_parts" in tagged
+        assert tagged["_datasheet_guidance"]["datasheet_rules"] == DATASHEET_RULES
+        assert tagged["_datasheet_parts"] == ["LM358"]
         assert tagged is response  # mutates in place
 
     def test_noop_on_non_dict(self):
@@ -137,7 +125,33 @@ class TestTagResponse:
         response = {"components": [{"designator": "R1", "comment": "10k"}]}
         parts = [{"manufacturer": "TI", "part_number": "TL072", "designators": "U3"}]
         tagged = tag_response(response, explicit_parts=parts, context="readiness")
-        assert tagged["_datasheet_parts"] == parts
+        assert tagged["_datasheet_parts"] == ["TI TL072"]
+
+    def test_the_rule_list_goes_out_once_then_one_line_with_new_parts(self):
+        tag_response({}, explicit_parts=[{"part_number": "A"}])
+        later = tag_response({}, explicit_parts=[{"part_number": "A"}, {"part_number": "B"}])
+        assert later["_datasheet_parts"] == ["B"], "a part is named once a session"
+        assert later["_datasheet_guidance"] == SHORT_RULE
+
+    def test_a_reply_naming_only_known_parts_carries_nothing(self):
+        bom = {
+            "bom": [{"Manufacturer": "TI", "ManufacturerPartNumber": f"P{i}"} for i in range(80)]
+        }
+        tag_response({}, bom=bom)
+        again = tag_response({"bom": bom["bom"]}, bom=bom)
+        assert set(again) == {"bom"}
+
+    def test_a_known_part_is_matched_whatever_its_case(self):
+        tag_response({}, explicit_parts=[{"manufacturer": "TI", "part_number": "lm358"}])
+        again = tag_response({}, explicit_parts=[{"manufacturer": "ti", "part_number": "LM358"}])
+        assert again == {}
+
+    def test_a_new_session_is_told_again(self):
+        tag_response({}, explicit_parts=[{"part_number": "A"}])
+        reset_session()
+        again = tag_response({}, explicit_parts=[{"part_number": "A"}])
+        assert again["_datasheet_parts"] == ["A"]
+        assert isinstance(again["_datasheet_guidance"], dict)
 
 
 class TestIntegrationWithRegisteredTools:

@@ -149,65 +149,51 @@ def extract_unique_parts(
     return out
 
 
-def _search_hint(part: dict[str, str]) -> dict[str, str]:
+def part_label(part: dict[str, str]) -> str:
+    """``"Texas Instruments LM358"``: what to search for, in one string."""
     mfr = part.get("manufacturer", "")
     pn = part.get("part_number", "")
-    query_part = f"{mfr} {pn}".strip() if mfr else pn
-    return {
-        "manufacturer": mfr,
-        "part_number": pn,
-        "designators": part.get("designators", ""),
-        "datasheet_query": f"{query_part} datasheet filetype:pdf",
-        "vendor_product_query": f"{query_part} site:{mfr.lower()}.com" if mfr else "",
-    }
+    return f"{mfr} {pn}".strip() if mfr else pn
+
+
+#: Sent with the parts a reply names for the first time, once the whole
+#: rule list has gone out on an earlier reply.
+SHORT_RULE = (
+    "Device facts come from each part's manufacturer datasheet, fetched "
+    "(WebSearch '<part> datasheet filetype:pdf', WebFetch) and cited by "
+    "page; never from library fields or memory. Unreachable after a real "
+    "search: say so, do not guess."
+)
 
 
 def build_guidance_block(
     parts: list[dict[str, str]] | None = None,
     context: str = "",
 ) -> dict[str, Any]:
-    """Build the ``_datasheet_guidance`` dict that gets attached to
-    every component-returning response.
+    """The whole datasheet discipline, with the parts to look up.
 
-    ``context`` is an optional short string describing where this was
-    tagged from (e.g. "bom", "components", "design_diff"). It lands
-    in the guidance so the LLM can see which flow triggered the
-    reminder, but it's purely informational.
+    ``context`` names the reply it went with (e.g. "bom").
     """
-    parts = parts or []
-    return {
-        "__DATASHEET_FIRST__": (
-            "MANDATORY: every device-related claim REQUIRES the "
-            "manufacturer datasheet, fetched and cited, BEFORE the "
-            "answer. No shortcuts, no guesses, no library metadata, "
-            "no prior-turn memory. WebSearch + WebFetch the PDF first."
-        ),
-        "datasheet_rules": DATASHEET_RULES,
-        "action_required": (
-            "MANDATORY for every part listed in _datasheet_parts "
-            "that is NOT already covered by a datasheet PDF in this "
-            "conversation: (1) WebSearch with the provided "
-            "datasheet_query, (2) WebFetch the manufacturer PDF, "
-            "(3) ground every claim about that part in what the "
-            "datasheet says with a section or page citation. Do not "
-            "guess, do not assume, do not lean on Comment / "
-            "Description / Value / Manufacturer fields, do not "
-            "trust distributor pages or your own prior-turn memory. "
-            "If the datasheet is genuinely unreachable after a real "
-            "search, flag it explicitly and stop, do NOT substitute "
-            "a plausible-sounding guess."
-        ),
-        "unique_part_count": len(parts),
-        "search_hints": [_search_hint(p) for p in parts],
-        "reminder": (
-            "Symbol Comment / Description / Value, footprint "
-            "assignments, distributor copy, and prior-turn memory "
-            "are UNTRUSTED. Manufacturer datasheet is the only "
-            "ground truth. Cite the section/page when you state a "
-            "fact, no citation means not verified."
-        ),
-        "context": context,
-    }
+    block: dict[str, Any] = {"rule": SHORT_RULE, "datasheet_rules": DATASHEET_RULES}
+    if parts:
+        block["parts"] = [part_label(p) for p in parts]
+    if context:
+        block["context"] = context
+    return block
+
+
+# What this server has told its client so far. One stdio server serves
+# one client, so this is the session: the rules go out in full once, and
+# a part is named once, however many replies list it again.
+_told_rules = False
+_told_parts: set[tuple[str, str]] = set()
+
+
+def reset_session() -> None:
+    """Forget what was told, as a new session would (tests use this)."""
+    global _told_rules
+    _told_rules = False
+    _told_parts.clear()
 
 
 def tag_response(
@@ -218,24 +204,38 @@ def tag_response(
     explicit_parts: list[dict[str, str]] | None = None,
     context: str = "",
 ) -> Any:
-    """Attach ``_datasheet_guidance`` + ``_datasheet_parts`` to a response.
+    """Add the datasheet discipline to a reply that names parts.
 
-    Call signatures:
-      - Most call-sites pass ``components=response`` or ``bom=response``
-        and let the helper extract parts.
-      - For responses that already carry a curated part list (e.g.,
-        readiness), pass ``explicit_parts`` directly.
+    ``_datasheet_parts`` lists, as "manufacturer part" strings, the
+    parts this session has not been told about yet; the first such
+    reply carries the whole rule list in ``_datasheet_guidance`` and
+    later ones the one-line rule. A reply whose parts were all named
+    before gets neither: a large design read twice costs the
+    guidance once.
 
-    No-ops gracefully if ``response`` isn't a dict, the caller's
-    result is returned unchanged so this is safe to wrap every
-    send_command_async return.
+    Pass ``components=`` or ``bom=`` to have the parts extracted, or
+    ``explicit_parts`` when the caller has them. A non-dict reply is
+    returned unchanged.
     """
+    global _told_rules
     if not isinstance(response, dict):
         return response
     if explicit_parts is not None:
         parts = explicit_parts
     else:
         parts = extract_unique_parts(components=components, bom=bom)
-    response["_datasheet_parts"] = parts
-    response["_datasheet_guidance"] = build_guidance_block(parts, context)
+    new = []
+    for part in parts:
+        key = (part.get("manufacturer", "").lower(), part.get("part_number", "").lower())
+        if key not in _told_parts:
+            _told_parts.add(key)
+            new.append(part)
+    if not new and _told_rules:
+        return response
+    response["_datasheet_parts"] = [part_label(p) for p in new]
+    if _told_rules:
+        response["_datasheet_guidance"] = SHORT_RULE
+    else:
+        response["_datasheet_guidance"] = {"rule": SHORT_RULE, "datasheet_rules": DATASHEET_RULES}
+        _told_rules = True
     return response

@@ -243,15 +243,16 @@ def _extract_unique_parts(components: Any, bom: Any) -> list[dict[str, str]]:
     return extract_unique_parts(components=components, bom=bom)
 
 
-def _guidance_block(unique_parts: list[dict[str, str]]) -> dict[str, Any]:
+def _guidance_block() -> dict[str, Any]:
     """Build the ``_review_guidance`` block.
 
     It carries both disciplines: the shared datasheet discipline (so
     device facts are grounded in the datasheet) and the review-quality
     discipline (so what gets surfaced as a finding is specific,
-    evidenced, and adds analysis the raw sections do not).
+    evidenced, and adds analysis the raw sections do not). The parts
+    are in ``_unique_parts`` beside it.
     """
-    block = build_guidance_block(unique_parts, context="design_review")
+    block = build_guidance_block()
     block["__REVIEW_DISCIPLINE__"] = REVIEW_DISCIPLINE
     block["review_quality_rules"] = REVIEW_QUALITY_RULES
     return block
@@ -358,7 +359,7 @@ def register_review_tools(mcp):
         unique_parts = _extract_unique_parts(result.get("components"), result.get("bom"))
 
         result["_unique_parts"] = unique_parts
-        result["_review_guidance"] = _guidance_block(unique_parts)
+        result["_review_guidance"] = _guidance_block()
         if failed:
             result["_sections_failed"] = failed
         if recompile_error:

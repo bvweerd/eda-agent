@@ -90,26 +90,19 @@ class TestExtractUniqueParts:
 
 class TestGuidanceBlock:
     def test_guidance_has_required_keys(self):
-        block = _guidance_block([])
+        block = _guidance_block()
         assert "datasheet_rules" in block
-        assert "action_required" in block
-        assert "unique_part_count" in block
-        assert "reminder" in block
+        assert "rule" in block
 
-    def test_unique_part_count_matches_input(self):
-        parts = [{"part_number": "A"}, {"part_number": "B"}]
-        assert _guidance_block(parts)["unique_part_count"] == 2
-
-    def test_action_required_mentions_datasheet_and_webfetch(self):
-        block = _guidance_block([])
-        text = block["action_required"].lower()
+    def test_the_rule_names_the_datasheet_and_the_web_tools(self):
+        text = _guidance_block()["rule"].lower()
         assert "datasheet" in text
-        assert "webfetch" in text or "websearch" in text
+        assert "webfetch" in text and "websearch" in text
 
     def test_guidance_carries_review_quality_discipline(self):
         # The _review_guidance block must instil review-quality
         # discipline, not only datasheet discipline.
-        block = _guidance_block([])
+        block = _guidance_block()
         assert "__REVIEW_DISCIPLINE__" in block
         assert "review_quality_rules" in block
         assert block["review_quality_rules"] == REVIEW_QUALITY_RULES
@@ -219,8 +212,7 @@ class TestDesignReviewSnapshotOrchestration:
 
         # Guidance block always present and references datasheets.
         guidance = result["_review_guidance"]
-        assert guidance["unique_part_count"] == 1
-        assert "datasheet" in guidance["reminder"].lower()
+        assert "datasheet" in guidance["rule"].lower()
 
     @pytest.mark.asyncio
     async def test_unknown_section_recorded_in_failures(self, monkeypatch):

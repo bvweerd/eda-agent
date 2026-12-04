@@ -269,9 +269,7 @@ def register(mcp):
     ) -> dict[str, Any]:
         """Export a full BOM from the compiled project.
 
-        DATASHEET DISCIPLINE: library metadata is NOT authoritative; read
-        a part's datasheet before drawing conclusions about it
-        (``_datasheet_guidance`` has search queries).
+        Library metadata is not authoritative: see ``_datasheet_guidance``.
 
         Every component with designator, comment, footprint, library
         reference and pin nets.

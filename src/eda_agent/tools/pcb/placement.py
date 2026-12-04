@@ -67,11 +67,7 @@ def register(mcp):
     async def pcb_get_components(body_heights: str = "max") -> dict[str, Any]:
         """Get all components from the active PCB with position and properties.
 
-        DATASHEET DISCIPLINE: The response carries a `_datasheet_guidance`
-        block. Before drawing any conclusion about a listed part's
-        electrical behavior, pin function, or voltage rating, fetch its
-        manufacturer datasheet (use WebSearch + WebFetch if you don't
-        already have it). Library metadata here is NOT authoritative.
+        Library metadata is not authoritative: see `_datasheet_guidance`.
 
         Returns:
             Dictionary with "components" array (each with designator, x, y,

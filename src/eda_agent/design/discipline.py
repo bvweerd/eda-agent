@@ -321,7 +321,7 @@ one design. They apply in every session.
    (rule 5), NEVER state a pin function, number, rating, package, polarity,
    or behaviour from symbol metadata / a distributor page / memory. Fetch
    and cite the manufacturer datasheet first, for any device, in any
-   context. Tool responses carry a `_datasheet_guidance` block: treat it
+   context. Tool responses carry a `_datasheet_guidance` block (in full once a session, then with each new part): treat it
    as a checklist, not an FYI.
 
 2. **SPICE models are vendor-only.** When setting up simulation, fetch the
