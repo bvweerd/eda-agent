@@ -21,12 +21,12 @@ claimed it was.
 
 from __future__ import annotations
 
-import pathlib
 import re
 
 from eda_agent.design.autonomy import _registered_tools
+from tests.support import REPO
 
-_SKILLS = sorted((pathlib.Path(__file__).resolve().parents[1] / "skills")
+_SKILLS = sorted((REPO / "skills")
                  .rglob("*.md"))
 
 _BACKENDS = ("altium", "easyeda", "kicad")

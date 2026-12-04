@@ -39,7 +39,9 @@ import pathlib
 import subprocess
 import sys
 
-_ROOT = pathlib.Path(__file__).resolve().parents[1]
+from tests.support import REPO
+
+_ROOT = REPO
 _INTEGRATION = _ROOT / "tests" / "integration"
 _CONFTEST = _INTEGRATION / "conftest.py"
 

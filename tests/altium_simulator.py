@@ -2377,7 +2377,7 @@ class AltiumSimulator:
         drive the Python side against a known verdict.
 
         So this is NOT per-action coverage, and must not be read as any.
-        tests/test_simulator_maturity_is_measured.py unmasks it by
+        tests/tools/test_simulator_maturity_is_measured.py unmasks it by
         probing for an action that cannot exist, and excludes the whole
         category from the published simulator label; without that the
         claim inflates by 32 tools whose checks nothing implements.

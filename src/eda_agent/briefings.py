@@ -7,7 +7,7 @@ client keeps the first 4096 characters of them and drops the rest. What
 applies to one kind (how a schematic is drawn, how a board filter is
 looked up) is here, and tool_guide returns it for a document_kind given
 with no task. Tool names here are checked against each backend's surface
-by tests/test_briefings.py.
+by tests/tools/test_briefings.py.
 """
 
 from __future__ import annotations

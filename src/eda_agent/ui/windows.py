@@ -29,7 +29,7 @@ on a DevExpress bar, and whole dialogs such as Update From Libraries
 have no scripting API at all.
 
 Three things contain it, and all three are enforced by
-tests/test_foreground_guard.py:
+tests/tools/test_foreground_guard.py:
 
   a check immediately before EVERY event, including between a key press
   and its release, which refocuses the target rather than refusing

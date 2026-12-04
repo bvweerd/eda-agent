@@ -501,7 +501,7 @@ Expect `Failed: 0`. The log is written to the workspace directory.
 
 This runs 27 assertions over `StrToIeeeSymbol`, `IeeeSymbolToStr` and
 `StripChar` inside Altium's own engine. The values match what
-`tests/test_cross_validate.py` pins against the FPC-compiled originals,
+`tests/tools/test_cross_validate.py` pins against the FPC-compiled originals,
 so a failure here means DelphiScript disagrees with Free Pascal. That
 is the gap this step exists to close.
 
@@ -690,7 +690,7 @@ this server's own audit rejected.
 
 ## 7. Enumerated words map to the right Altium enum (task #33)
 
-This covers what `tests/test_enum_vocabularies.py` cannot. That test
+This covers what `tests/pascal/test_enum_vocabularies.py` cannot. That test
 proves every advertised spelling has a branch in the `StrTo*` converter.
 It cannot prove the branch assigns the enum member the word names,
 because the ordinals only exist inside Altium.
@@ -885,7 +885,7 @@ Before the fix this fails with a file-not-found flavoured error;
 after it, the library opens and lists components. Local absolute paths
 must keep working unchanged, which step 9's queries already exercise.
 
-`tests/test_no_double_unescape.py` pins the site count at zero from
+`tests/pascal/test_no_double_unescape.py` pins the site count at zero from
 now on, so this is a one-time verification, not a recurring step.
 
 ## 11. Copy and rename actually change the library
@@ -3811,7 +3811,7 @@ Every `Try` around a property write whose `Except` was empty now either
 calls `NoteWriteFailed`, which puts `writes_failed`, `writes_failed_at`
 and `writes_warning` on the reply, or carries a comment saying why
 nothing is lost (read back below, a flag in the reply, display only).
-`tests/test_write_failures_are_reported.py` refuses a new silent one.
+`tests/pascal/test_write_failures_are_reported.py` refuses a new silent one.
 The coverage list of `sch_get_blankets` gives each blanket's `index`
 instead of a position, which the compiled blanket does not have.
 
@@ -3835,7 +3835,7 @@ held Altium's main thread for minutes (a 620 KB `obj_query` answered in
 queued behind it. The loop now reads the error only when the envelope
 says `success:false` in its first fields, takes it from what the
 handler recorded when it built the error, and parses the reply only
-when it is 64 KB or less. `tests/test_large_reply_is_not_parsed.py`
+when it is 64 KB or less. `tests/pascal/test_large_reply_is_not_parsed.py`
 refuses a whole-reply parse there.
 
 Live check after the deploy: on a scratch board with about 4000
@@ -3946,7 +3946,7 @@ and it writes nothing of its own into the output folder.
 `pcb_create_design_rule` and `pcb_create_room` added a second rule of a
 name the board already had, and Altium's priority order then decided
 which applied. Both now refuse it (`RULE_EXISTS`), and
-`tests/test_rule_names_are_unique.py` refuses a rule factory call with
+`tests/pascal/test_rule_names_are_unique.py` refuses a rule factory call with
 no name check before it. Measured 2026-11-05 on a scratch board: a
 second `DupCheck` rule and a room of that name were both refused, and
 the first rule was unchanged.

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from tests.test_sch_properties_match_their_interface import _routine, _source
+from tests.pascal.test_sch_properties_match_their_interface import _routine, _source
 
 _HAS_FONT = {"eLabel", "eNetLabel", "ePowerObject", "eCrossSheetConnector",
              "eParameter", "eDesignator", "eSheetName", "eSheetFileName",

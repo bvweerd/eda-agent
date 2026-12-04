@@ -10,14 +10,14 @@ plausibly and fails at fabrication.
 """
 from __future__ import annotations
 
-import pathlib
 import re
 
 import pytest
 
 from eda_agent import units
+from tests.support import REPO
 
-_SRC = pathlib.Path(__file__).resolve().parents[1] / "src"
+_SRC = REPO / "src"
 
 
 def test_the_factors_are_the_definitions():

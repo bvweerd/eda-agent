@@ -15,8 +15,9 @@ import subprocess
 from pathlib import Path
 
 from eda_agent.noconsole import no_window
+from tests.support import REPO
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = REPO
 SOURCES = [ROOT / "src" / "eda_agent", ROOT / "extensions"]
 
 _STARTERS = {"run", "Popen", "call", "check_call", "check_output",

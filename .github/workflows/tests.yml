@@ -123,7 +123,7 @@ jobs:
       # unrun for exactly the reason this job exists.
       - name: Pascal and Python helpers agree
         run: |
-          python -m pytest tests/test_cross_validate.py tests/test_pascal_runner.py tests/test_sch_properties_match_their_interface.py tests/test_sch_textcolor.py tests/test_filters_fail_closed.py tests/test_silkscreen_keeps_clearance.py tests/test_vias_keep_an_annular_ring.py tests/test_dblib_pascal_helpers.py tests/test_board_geometry_is_measured.py tests/test_pads_near_a_round_edge.py tests/test_poured_copper_counts_its_holes.py tests/test_lengths_in_mm_stay_exact.py -q -rs --durations=10 | Tee-Object -Variable captured
+          python -m pytest tests/tools/test_cross_validate.py tests/pascal/test_pascal_runner.py tests/pascal/test_sch_properties_match_their_interface.py tests/pascal/test_sch_textcolor.py tests/tools/test_filters_fail_closed.py tests/tools/test_silkscreen_keeps_clearance.py tests/tools/test_vias_keep_an_annular_ring.py tests/pascal/test_dblib_pascal_helpers.py tests/pascal/test_board_geometry_is_measured.py tests/pascal/test_pads_near_a_round_edge.py tests/pascal/test_poured_copper_counts_its_holes.py tests/tools/test_lengths_in_mm_stay_exact.py -q -rs --durations=10 | Tee-Object -Variable captured
           # Read the exit code BEFORE anything else runs. Piping a native
           # command into Tee-Object means the step's own success is the
           # pipeline's, not pytest's, so without this a failing
@@ -202,7 +202,7 @@ jobs:
       - name: DelphiScript lint
         run: python scripts/altium/lint.py
 
-      # tests/test_dblib_direct.py reads a real Access database through
+      # tests/tools/test_dblib_direct.py reads a real Access database through
       # ADO, the way the direct DbLib read does on a user's machine. The
       # runner has no ACE OLEDB provider, so without this that test
       # skips and the only check of the real read never runs. Retried
@@ -248,8 +248,8 @@ jobs:
       - name: Run test suite
         run: >
           python -m pytest tests/ -q -rs
-          --ignore=tests/test_cross_validate.py
-          --ignore=tests/test_pascal_runner.py
+          --ignore=tests/tools/test_cross_validate.py
+          --ignore=tests/pascal/test_pascal_runner.py
           --durations=25
 
   # pyproject says Python 3.11 is supported and everything else runs on

@@ -96,7 +96,7 @@ _CATEGORY_BY_PREFIX = (
 # implements, so the whole call can be driven in CI with no Altium.
 #
 # This list is GROUND TRUTH, not an estimate, and is not maintained by
-# hand: tests/test_simulator_maturity_is_measured.py probes the real
+# hand: tests/tools/test_simulator_maturity_is_measured.py probes the real
 # simulator for every tool and fails unless this set matches EXACTLY, in
 # both directions. Adding a simulator handler is what promotes a tool;
 # the test tells you the new list.
@@ -468,7 +468,7 @@ _EASYEDA_CATEGORY_OVERRIDE = {
     # part, which is the heading a reader would look under.
     #
     # Any tool built out of other tools lands here for the same reason,
-    # and the guard in tests/test_tool_metadata.py names the offender
+    # and the guard in tests/tools/test_tool_metadata.py names the offender
     # rather than letting it fall back quietly.
     "easyeda_create_ic_symbol": "library",
     "easyeda_create_passive_symbol": "library",

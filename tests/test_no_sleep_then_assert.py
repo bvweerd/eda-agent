@@ -33,9 +33,10 @@ The rule is only about a sleep whose next act is an assertion.
 from __future__ import annotations
 
 import ast
-from pathlib import Path
 
-TESTS = Path(__file__).resolve().parent
+from tests.support import TESTS
+
+TESTS = TESTS
 
 #: How many statements after the sleep still count as "immediately".
 #: Two, not more. At three, a sleep that simulates timing and is

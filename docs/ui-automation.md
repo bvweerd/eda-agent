@@ -62,7 +62,7 @@ The concrete hazards:
 
 **Every synthesised event is preceded by a check, immediately before it
 fires** rather than once per operation, including between a key press
-and its release. `tests/test_foreground_guard.py` enforces this per
+and its release. `tests/tools/test_foreground_guard.py` enforces this per
 line, because a function that checks once and then emits five events in
 a loop would pass a naive test while firing four unchecked events.
 

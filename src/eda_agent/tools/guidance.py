@@ -23,7 +23,7 @@ distinguish "you missed it" from "it does not exist", so the same dead
 end gets investigated again every time it comes up.
 
 Tool names here are checked against the live surface by
-``tests/test_tool_guide_names_real_tools.py``. A recipe that names a
+``tests/tools/test_tool_guide_names_real_tools.py``. A recipe that names a
 tool which has been renamed or dropped fails there rather than sending
 a caller somewhere empty.
 """

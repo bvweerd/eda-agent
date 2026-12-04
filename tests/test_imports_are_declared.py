@@ -12,9 +12,10 @@ import ast
 import re
 import sys
 import tomllib
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.support import REPO
+
+ROOT = REPO
 SRC = ROOT / "src" / "eda_agent"
 
 # Import name -> the distribution that provides it, where they differ.

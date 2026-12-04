@@ -10,7 +10,7 @@ the same name:
 - ``GAPS``: jobs KiCad could do that no tool does yet, with what is
   missing.
 
-``tests/test_kicad_parity.py`` fails when an Altium tool is in none of
+``tests/kicad/test_kicad_parity.py`` fails when an Altium tool is in none of
 them, or when a KiCad tool named here is not registered.
 """
 

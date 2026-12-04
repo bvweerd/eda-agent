@@ -24,7 +24,9 @@ import pathlib
 
 import pytest
 
-_ROOT = pathlib.Path(__file__).resolve().parents[1]
+from tests.support import REPO
+
+_ROOT = REPO
 
 
 def _redefinitions(path: pathlib.Path) -> list[tuple[str, int, int]]:

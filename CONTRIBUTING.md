@@ -155,7 +155,7 @@ reason behind it.
 
 - Tool docstrings describe what the tool does now, without history or
   issue numbers: the model reads them every session, and each has a
-  3000-character budget (`tests/test_tool_description_budget.py`). The
+  3000-character budget (`tests/tools/test_tool_description_budget.py`). The
   commit message is the place for the story.
 - Keep library, project, customer and personal names and private paths
   out of code, tests and fixtures.
@@ -193,7 +193,7 @@ Pascal side; the workspace pointer lives at
 
 - `pytest` runs the offline suite, and is safe with Altium open
 - `EDA_AGENT_INTEGRATION=1 pytest` adds the live-Altium tests
-- `python tests/test_cross_validate.py` runs the offline Pascal validator
+- `python tests/tools/test_cross_validate.py` runs the offline Pascal validator
   (requires Free Pascal in PATH)
 - `python scripts/check.py` runs the fast checks before a push: the Pascal
   lint, the generated command rules, the repo-wide guards (copyright
@@ -252,7 +252,7 @@ that passes because it read zero rows. Existing examples:
 
 **Do not let the guard match its own explanation.** If it searches for a
 literal and a nearby comment names that literal, the comment satisfies
-the search. `tests/test_no_em_dashes.py` builds its characters with
+the search. `tests/pascal/test_no_em_dashes.py` builds its characters with
 `chr()` for this reason, and the CI check in
 `tests/test_version_is_unreleased.py` ignores comment lines because its
 own rationale contains the string it looks for.
@@ -260,7 +260,7 @@ own rationale contains the string it looks for.
 **Prefer behaviour to literals, and remember a count cannot see a name.**
 `tests/test_unit_conversions_agree.py` converts values rather than
 comparing constants, because keeping the constant and flipping the
-operation is the likelier mistake. `tests/test_readme_names_real_tools.py`
+operation is the likelier mistake. `tests/tools/test_readme_names_real_tools.py`
 exists because the count guard beside it cannot tell a correct total
 from a table naming a tool nobody wrote.
 

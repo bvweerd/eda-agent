@@ -59,7 +59,7 @@ def test_round_and_swept_solids_are_measured():
 
 def test_the_panel_can_switch_the_body_check_off(monkeypatch, tmp_path):
     from eda_agent import preferences
-    from tests.test_3d_terminals_come_from_the_footprint import _LANDS, _tool
+    from tests.tools.test_3d_terminals_come_from_the_footprint import _LANDS, _tool
     monkeypatch.setattr(preferences, "_read",
                         lambda workspace=None: {"checks_off": "model_body"})
     run, sent, written = _tool(monkeypatch, tmp_path, _LANDS)
@@ -68,7 +68,7 @@ def test_the_panel_can_switch_the_body_check_off(monkeypatch, tmp_path):
 
 
 def test_without_the_drawing_the_tool_writes_nothing(monkeypatch, tmp_path):
-    from tests.test_3d_terminals_come_from_the_footprint import _LANDS, _tool
+    from tests.tools.test_3d_terminals_come_from_the_footprint import _LANDS, _tool
     run, sent, written = _tool(monkeypatch, tmp_path, _LANDS)
     out = asyncio.run(run("LGA3", [_BODY], "drawing p.1"))
     assert not out["ok"] and out["check"] == "model_body"

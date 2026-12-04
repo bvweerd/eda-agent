@@ -11,9 +11,10 @@ the reason on the ``except`` line as a comment.
 from __future__ import annotations
 
 import ast
-from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "eda_agent"
+from tests.support import REPO
+
+SRC = REPO / "src" / "eda_agent"
 BROAD = {"Exception", "BaseException"}
 
 

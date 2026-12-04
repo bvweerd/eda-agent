@@ -7,7 +7,7 @@ empty value and SheetFileName.Text was reported as unknown (#293).
 """
 from __future__ import annotations
 
-from tests.test_metric_grid_coordinates import _tools
+from tests.tools.test_metric_grid_coordinates import _tools
 
 import asyncio
 

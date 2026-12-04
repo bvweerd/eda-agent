@@ -234,7 +234,7 @@ def find_unconnected_ic_pins_from_bom(bom: dict[str, Any]) -> dict[str, Any]:
 
 #: Designator prefix to component class. Kept identical to
 #: componentClass() in the dashboard's index.html, and
-#: tests/test_designator_classes_agree.py fails if the two drift.
+#: tests/tools/test_designator_classes_agree.py fails if the two drift.
 #:
 #: Matched on the WHOLE letter prefix, so LED is a semiconductor rather
 #: than an inductor and SW is a connector rather than a switch nobody

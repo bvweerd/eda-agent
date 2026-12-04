@@ -2,7 +2,7 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """The declared version must not be one that already shipped.
 
-``tests/test_version_is_consistent.py`` checks that the two places the
+``tests/pascal/test_version_is_consistent.py`` checks that the two places the
 version is written agree with each other. Both can agree and still be
 wrong: after a release is tagged, the tree keeps the released number
 until someone remembers to bump it, and nothing notices.
@@ -29,11 +29,11 @@ from __future__ import annotations
 
 import re
 import subprocess
-from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).resolve().parents[1]
+from tests.support import REPO
+
 PYPROJECT = REPO / "pyproject.toml"
 
 

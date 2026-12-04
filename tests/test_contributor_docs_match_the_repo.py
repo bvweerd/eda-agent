@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import re
 import tomllib
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.support import REPO
+
+ROOT = REPO
 DOCS = [ROOT / "SECURITY.md", ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md",
         *sorted((ROOT / ".github" / "ISSUE_TEMPLATE").glob("*.md"))]
 

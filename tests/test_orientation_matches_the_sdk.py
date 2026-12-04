@@ -10,13 +10,13 @@ fpc job in CI, which fails on any skip, does not run this file.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
-from tests.test_sch_properties_match_their_interface import _ORIENTATION_TYPES
+from tests.support import REPO
+from tests.pascal.test_sch_properties_match_their_interface import _ORIENTATION_TYPES
 
-INDEX = Path(__file__).parent.parent / "reference" / "altium_sdk" / "altium_sdk_index.json"
+INDEX = REPO / "reference" / "altium_sdk" / "altium_sdk_index.json"
 
 
 def test_every_allowed_type_has_an_orientation_in_the_sdk():

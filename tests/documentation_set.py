@@ -24,7 +24,9 @@ from __future__ import annotations
 
 import pathlib
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+from tests.support import REPO
+
+ROOT = REPO
 
 README = ROOT / "README.md"
 BACKENDS = ROOT / "docs" / "BACKENDS.md"

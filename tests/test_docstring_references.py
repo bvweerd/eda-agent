@@ -24,14 +24,13 @@ or in the explicit allowlist below.
 
 from __future__ import annotations
 
-from tests.support import tool_module_files
-
 import ast
 import re
 from pathlib import Path
 
+from tests.support import REPO, tool_module_files
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = REPO
 TOOLS_DIR = REPO_ROOT / "src" / "eda_agent" / "tools"
 
 # Backticked references that aren't MCP tools but appear in docstrings

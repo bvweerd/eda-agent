@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import pytest
 
+from tests.support import REPO
+
 # One inch is exactly 25.4 mm by definition, so this is not a
 # measurement and must never be "improved" to more decimal places.
 MM_PER_MIL_EXACT = 0.0254
@@ -98,14 +100,13 @@ def test_the_copper_thickness_factor_is_defined_only_in_units():
     second source of truth, so only assignments and arithmetic count.
     """
     import ast
-    import pathlib
 
     # AST, not a regex over lines. Docstrings say things like "1 oz =
     # 1.378 mils", and a text scan reads that as a definition: the
     # first version of this guard flagged four docstrings and no code.
     # A numeric literal in the tree is unambiguous, because a docstring
     # is a STRING constant and can never equal the float.
-    root = pathlib.Path(__file__).resolve().parents[1] / "src" / "eda_agent"
+    root = REPO / "src" / "eda_agent"
     sites = []
     for path in sorted(root.rglob("*.py")):
         if path.name == "units.py":
@@ -135,10 +136,9 @@ def test_the_factor_is_defined_only_in_units():
     literal anywhere is a duplicate that can drift, and the fix is to
     import ``MM_PER_MIL`` (or ``MILS_PER_MM``) instead of restating it.
     """
-    import pathlib
     import re
 
-    root = pathlib.Path(__file__).resolve().parents[1] / "src" / "eda_agent"
+    root = REPO / "src" / "eda_agent"
     sites = []
     for path in sorted(root.rglob("*.py")):
         if path.name == "units.py":

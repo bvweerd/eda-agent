@@ -17,6 +17,7 @@ from pathlib import Path
 
 from eda_agent import housekeeping
 from eda_agent.checkpoint import CheckpointStore
+from tests.support import REPO
 
 
 def test_a_small_log_is_left_alone(tmp_path: Path):
@@ -126,7 +127,7 @@ def test_run_never_raises_on_an_empty_workspace(tmp_path: Path):
 
 
 def test_the_server_starts_housekeeping_off_the_main_thread():
-    src = (Path(__file__).resolve().parents[1] / "src" / "eda_agent" /
+    src = (REPO / "src" / "eda_agent" /
            "server.py").read_text(encoding="utf-8")
     assert "target=housekeeping.run, args=(config.workspace_dir,)" in src
     assert 'name="workspace-housekeeping", daemon=True).start()' in src

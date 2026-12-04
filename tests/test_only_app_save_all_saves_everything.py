@@ -13,9 +13,10 @@ application.save_document for one file.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
-_SRC = Path(__file__).resolve().parents[1] / "src" / "eda_agent"
+from tests.support import REPO
+
+_SRC = REPO / "src" / "eda_agent"
 
 
 def test_no_tool_sends_save_all_as_a_side_step():

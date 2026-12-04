@@ -18,7 +18,7 @@ pytest.importorskip("PIL")
 
 from eda_agent.design.landpattern import compare_figure
 from eda_agent.design.landpattern.compare_figure import axis_names, check_ball_names
-from tests.test_compare_with_drawing import _tools
+from tests.tools.test_compare_with_drawing import _tools
 
 
 class _Land:

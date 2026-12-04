@@ -27,8 +27,9 @@ from pathlib import Path
 import pytest
 
 from eda_agent import atomicfile
+from tests.support import REPO
 
-_SRC = Path(__file__).resolve().parents[1] / "src" / "eda_agent"
+_SRC = REPO / "src" / "eda_agent"
 
 
 class _Sticky:

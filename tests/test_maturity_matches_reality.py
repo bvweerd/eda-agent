@@ -22,16 +22,14 @@ filtered on "offline" precisely to avoid that.
 
 from __future__ import annotations
 
-from tests.support import tool_module_files
-
 import ast
-from pathlib import Path
 
 import pytest
 
 from eda_agent.catalog.metadata import tool_metadata
+from tests.support import REPO, tool_module_files
 
-TOOLS_DIR = Path(__file__).resolve().parents[1] / "src" / "eda_agent" / "tools"
+TOOLS_DIR = REPO / "src" / "eda_agent" / "tools"
 
 _BRIDGE_CALLS = {"get_bridge", "send_command", "send_command_async"}
 

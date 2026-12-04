@@ -35,9 +35,10 @@ exotic one, and nothing in that directory builds a command dynamically.
 from __future__ import annotations
 
 import ast
-from pathlib import Path
 
-INTEGRATION = Path(__file__).resolve().parent / "integration"
+from tests.support import TESTS
+
+INTEGRATION = TESTS / "integration"
 
 #: Verb prefixes that change the design. Shared with
 #: test_maturity_matches_reality, which uses the same list to check that

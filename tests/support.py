@@ -99,10 +99,20 @@ def use_bridge(monkeypatch, bridge: Any) -> Any:
     return bridge
 
 
+# --- paths -------------------------------------------------------------------
+
+from pathlib import Path as _Path  # noqa: E402
+
+#: The repository root and the tests directory. Tests name files through
+#: these rather than through their own __file__, so a test file can move
+#: to another directory and still find them.
+REPO = _Path(__file__).resolve().parents[1]
+TESTS = REPO / "tests"
+
+
 # --- tool sources ------------------------------------------------------------
 
-TOOLS_DIR = (__import__("pathlib").Path(__file__).resolve().parents[1]
-             / "src" / "eda_agent" / "tools")
+TOOLS_DIR = REPO / "src" / "eda_agent" / "tools"
 
 
 def tool_module_text(name: str) -> str:

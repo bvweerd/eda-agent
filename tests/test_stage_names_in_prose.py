@@ -8,7 +8,7 @@ high-risk mutating stage, and then they LIST those stages by name. That
 list is a copy of ``session.STAGES`` maintained by hand in two places,
 which is the shape that drifts.
 
-``tests/test_agent_facing_text_matches_code.py`` already checks the
+``tests/tools/test_agent_facing_text_matches_code.py`` already checks the
 stage COUNT across the files that state it. A count cannot see a wrong
 NAME, the same gap that let the README advertise ``pcb_fillet_corners``:
 rename a stage and the count stays 13 while both instructions point at
@@ -33,9 +33,9 @@ from __future__ import annotations
 import pathlib
 import re
 
-import pytest
+from tests.support import REPO
 
-_ROOT = pathlib.Path(__file__).resolve().parents[1]
+_ROOT = REPO
 
 #: Both copies of the instruction, whatever their formatting.
 _ANCHOR = "high-risk mutating stage"

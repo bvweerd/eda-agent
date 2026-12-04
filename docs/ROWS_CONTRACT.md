@@ -257,7 +257,7 @@ A value may not hold characters 1, 2, 16 or 17. The bridge refuses with
 `BAD_ROWS` (nothing written) a file whose counts, row ranges (one after
 another from cell 0 to M, whole numbers of at most 9 digits) or key list do
 not hold, and checks each distinct key against the kind's table (`BAD_FIELD`,
-`READ_ONLY_FIELD`). `tests/test_rows_table.py` holds the table to what the
+`READ_ONLY_FIELD`). `tests/tools/test_rows_table.py` holds the table to what the
 old parse builds from the same rows.
 
 THE PROFILE (`profile=1`, both commands): milliseconds per stage inside
