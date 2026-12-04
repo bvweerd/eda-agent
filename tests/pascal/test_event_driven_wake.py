@@ -18,10 +18,9 @@ from unittest.mock import patch
 
 from eda_agent.bridge import altium_bridge as ab
 from eda_agent.bridge.altium_bridge import AltiumBridge, CommandRequest
-from eda_agent.bridge.process_manager import AltiumProcessInfo
 from eda_agent.config import AltiumConfig, MCPRuntimeConfig
 from tests.pascal_source import load
-from tests.support import REPO
+from tests.support import REPO, FakeProcessManager
 
 _ALTIUM = REPO / "scripts" / "altium"
 
@@ -85,16 +84,7 @@ def _make_bridge(tmp_path: Path, pid: int = 4242) -> AltiumBridge:
     with patch("eda_agent.bridge.altium_bridge.get_config", return_value=cfg):
         bridge = AltiumBridge()
 
-    class _FakePM:
-        STATUS_FORM_TITLE = "EDA Agent MCP"
-
-        def is_altium_running(self):
-            return True
-
-        def get_altium_info(self):
-            return AltiumProcessInfo(pid=pid, name="X2.exe", exe_path="C:\\X2.exe")
-
-    bridge.process_manager = _FakePM()
+    bridge.process_manager = FakeProcessManager(pid)
     return bridge
 
 

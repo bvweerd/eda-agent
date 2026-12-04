@@ -94,6 +94,26 @@ class RecordingBridge:
         return self._answer(command, params)
 
 
+class FakeProcessManager:
+    """A running Altium for a real AltiumBridge in tests: process ``pid``,
+    nothing scanned."""
+
+    STATUS_FORM_TITLE = "EDA Agent MCP"
+
+    def __init__(self, pid: int = 12345):
+        self.pid = pid
+
+    def is_altium_running(self) -> bool:
+        return True
+
+    def get_altium_info(self):
+        from eda_agent.bridge.process_manager import AltiumProcessInfo
+        return AltiumProcessInfo(pid=self.pid, name="X2.exe", exe_path="C:\\X2.exe")
+
+    def get_altium_pid(self) -> int:
+        return self.pid
+
+
 def use_bridge(monkeypatch, bridge: Any) -> Any:
     """Every get_bridge() answers ``bridge`` for this test."""
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)

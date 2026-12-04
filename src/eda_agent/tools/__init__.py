@@ -50,6 +50,7 @@ from .review import register_review_tools
 from .route import register_route_tools
 from .rows import register_rows_tools
 from .sch_template import register_sch_template_tools
+from .schdoc_checks import register_schdoc_check_tools
 from .sim import register_sim_tools
 from .uiauto import register_uiauto_tools
 from .update import register_update_tools
@@ -205,6 +206,7 @@ def register_all_tools(mcp):
     register_pcb_tools(mcp)
     register_review_tools(mcp)
     register_board_check_tools(mcp)
+    register_schdoc_check_tools(mcp)
     register_sim_tools(mcp)
     register_design_tools(mcp)
     register_render_tools(mcp)
@@ -418,6 +420,7 @@ __all__ = [
     "register_route_tools",
     "register_rows_tools",
     "register_sch_template_tools",
+    "register_schdoc_check_tools",
     "register_sim_tools",
     "register_uiauto_tools",
     "register_update_tools",

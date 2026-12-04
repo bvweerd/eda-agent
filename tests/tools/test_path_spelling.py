@@ -46,6 +46,7 @@ def test_the_bridge_writes_the_one_spelling(monkeypatch):
     bridge = altium_bridge.AltiumBridge.__new__(altium_bridge.AltiumBridge)
     monkeypatch.setattr(bridge, "is_altium_running", lambda: True, raising=False)
     monkeypatch.setattr(bridge, "_ensure_keepalive", lambda: None, raising=False)
+    monkeypatch.setattr(bridge, "_refuse_near_limit", lambda command: None, raising=False)
     monkeypatch.setattr(bridge, "_execute_command",
                         lambda c, p, t: seen.append(p) or {}, raising=False)
 

@@ -2177,6 +2177,16 @@ class AltiumBridge:
         logger.warning("Command %s failed: %s - %s", command, code, message)
         raise_for_code(code, message, details)
 
+    def _refuse_near_limit(self, command: str) -> None:
+        """Refuse a call when Altium is close to running out of window
+        handles or memory (bridge/altium_resources.py); saving still goes."""
+        from . import altium_resources
+        if altium_resources.is_saving(command):
+            return
+        reason = altium_resources.limit_problem(self.process_manager.get_altium_pid)
+        if reason:
+            raise AltiumError(reason, code="ALTIUM_NEAR_LIMIT")
+
     def send_command(
         self,
         command: str,
@@ -2189,6 +2199,7 @@ class AltiumBridge:
                 "code": "REFUSED_BY_POLICY", "message": refusal}}
         if not self.is_altium_running():
             raise AltiumNotRunningError()
+        self._refuse_near_limit(command)
         if timeout is None:
             timeout = self.config.poll_timeout
         self._ensure_keepalive()
@@ -2345,6 +2356,7 @@ class AltiumBridge:
                 "code": "REFUSED_BY_POLICY", "message": refusal}}
         if not self.is_altium_running():
             raise AltiumNotRunningError()
+        self._refuse_near_limit(command)
         if timeout is None:
             timeout = self.config.poll_timeout
         self._ensure_keepalive()

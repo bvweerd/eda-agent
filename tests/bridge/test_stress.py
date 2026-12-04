@@ -21,6 +21,7 @@ from eda_agent.bridge.exceptions import AltiumCommandError, AltiumTimeoutError
 from eda_agent.config import AltiumConfig
 from tests.altium_simulator import AltiumSimulator, MockSchObject, _build_success_response
 from tests.conftest import wait_until
+from tests.support import FakeProcessManager
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -47,14 +48,6 @@ def _build_bridge(workspace, poll_interval: float, timeout: float) -> AltiumBrid
             py_poll_timeout_seconds=timeout,
         ),
     )
-
-    class FakeProcessManager:
-        def is_altium_running(self):
-            return True
-
-        def get_altium_info(self):
-            from eda_agent.bridge.process_manager import AltiumProcessInfo
-            return AltiumProcessInfo(pid=12345, name="X2.exe", exe_path="C:\\X2.exe")
 
     with patch("eda_agent.bridge.altium_bridge.get_config", return_value=test_config):
         bridge = AltiumBridge()

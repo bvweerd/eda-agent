@@ -20,6 +20,8 @@ from unittest.mock import patch
 
 import pytest
 
+from tests.support import FakeProcessManager
+
 # THE WHOLE SESSION GETS A SCRATCH IPC WORKSPACE, AND IT IS SET HERE, BEFORE
 # ANYTHING IMPORTS eda_agent. ``eda_agent.config`` builds its global config
 # at import time, so a fixture would run too late. The real workspace is
@@ -382,14 +384,6 @@ def e2e_bridge(altium_sim):
             py_poll_timeout_seconds=5.0,
         ),
     )
-
-    class FakeProcessManager:
-        def is_altium_running(self):
-            return True
-
-        def get_altium_info(self):
-            from eda_agent.bridge.process_manager import AltiumProcessInfo
-            return AltiumProcessInfo(pid=12345, name="X2.exe", exe_path="C:\\X2.exe")
 
     with patch("eda_agent.bridge.altium_bridge.get_config", return_value=test_config):
         bridge = AltiumBridge()

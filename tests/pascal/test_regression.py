@@ -25,7 +25,7 @@ from eda_agent.bridge.altium_bridge import AltiumBridge
 from eda_agent.bridge.exceptions import AltiumCommandError, AltiumTimeoutError
 from tests.altium_simulator import MockComponent, _escape_json_string
 from tests.conftest import wait_until
-from tests.support import REPO
+from tests.support import REPO, FakeProcessManager
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -74,11 +74,7 @@ class TestPerRequestFileIsolation:
         bridge.config = config
         bridge._attached = True
 
-        class FakePM:
-            def is_altium_running(self):
-                return True
-
-        bridge.process_manager = FakePM()
+        bridge.process_manager = FakeProcessManager()
 
         # Drop a foreign response file in the workspace
         foreign_path = tmp_path / "response_foreigncaller.json"
