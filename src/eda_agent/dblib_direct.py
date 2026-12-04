@@ -119,6 +119,27 @@ class DbLibDef:
                 return t.get(key.lower(), "")
         return ""
 
+    def key_mapped_field(self, table: str) -> str:
+        """The column a table's field map marks as its key (``FieldType=0``).
+
+        A DbLib saved by Altium need not carry a ``Key=`` line in its
+        ``[TableN]`` section: the key is then the one field map entry
+        with ``FieldType=0`` (the others are 1), and that is what Altium
+        reports as the table's Key.
+        """
+        want = table.strip().lower()
+        for o in self.options:
+            if o.get("tablenameonly", "").strip().lower() != want:
+                continue
+            if o.get("fieldtype", "").strip() != "0":
+                continue
+            f = o.get("fieldnameonly", "").strip()
+            if not f:
+                f = o.get("fieldname", "").strip().rsplit(".", 1)[-1]
+            if f:
+                return f
+        return ""
+
     def mapped_field(self, table: str, param: str) -> str:
         for o in self.options:
             if o.get("tablenameonly", "").strip().lower() != table.strip().lower():
@@ -395,6 +416,10 @@ def key_field(d: DbLibDef, cols: list[str], table: str) -> tuple[str, str]:
     name = _unquote(d.table_attr(table, "Key").strip(), lq, rq)
     if name:
         src = "key_setting"
+    if not name:
+        name = _unquote(d.key_mapped_field(table), lq, rq)
+        if name:
+            src = "field_map_key"
     if not name and from_where:
         name, src = from_where, "where_clause"
     if not name and _index(cols, "Part Number") >= 0:

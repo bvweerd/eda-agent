@@ -122,6 +122,40 @@ def test_without_a_key_setting_the_where_clause_names_the_key(tmp_path):
     assert dd.key_field(d, ["PartID", "IPN"], "Capacitors") == ("PartID", "where_clause")
 
 
+FIELD_MAP_KEY = """[DatabaseLinks]
+ConnectionString=Provider=MSDASQL.1;Data Source=Parts
+[Table1]
+SchemaName=
+TableName=parts_flat
+Enabled=True
+UserWhere=0
+UserWhereText=
+[FieldMap1]
+Options=FieldName=parts_flat.IPN|TableNameOnly=parts_flat|FieldNameOnly=IPN|FieldType=0|ParameterName=IPN|VisibleOnAdd=False
+[FieldMap2]
+Options=FieldName=parts_flat.Symbol|TableNameOnly=parts_flat|FieldNameOnly=Symbol|FieldType=1|ParameterName=[Library Ref]|VisibleOnAdd=False
+"""
+
+
+def test_without_a_key_line_the_field_map_marks_the_key(tmp_path):
+    # Altium saves an SVNDbLib with no Key= line: the key is the field map
+    # entry with FieldType=0, and Altium places by it. The first column
+    # (PartID) is not the key.
+    p = tmp_path / "Parts.SVNDbLib"
+    p.write_text(FIELD_MAP_KEY, encoding="utf-8")
+    d = dd.load_definition(str(p))
+    assert d.key_mapped_field("parts_flat") == "IPN"
+    assert dd.key_field(d, ["PartID", "IPN", "Symbol"], "parts_flat") == ("IPN", "field_map_key")
+
+
+def test_a_key_line_still_wins_over_the_field_map(tmp_path):
+    p = tmp_path / "Parts.SVNDbLib"
+    p.write_text(FIELD_MAP_KEY.replace("Enabled=True\n", "Enabled=True\nKey=PartID\n"),
+                 encoding="utf-8")
+    d = dd.load_definition(str(p))
+    assert dd.key_field(d, ["PartID", "IPN"], "parts_flat") == ("PartID", "key_setting")
+
+
 def test_values_read_like_asstring():
     assert dd.as_string(None) == ""
     assert dd.as_string(8.0) == "8"
