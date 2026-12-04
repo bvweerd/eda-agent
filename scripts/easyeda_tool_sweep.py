@@ -39,7 +39,7 @@ import traceback
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from eda_agent.tools import metadata as M
+from eda_agent.catalog import metadata as M
 from eda_agent.tools import register_backend
 from eda_agent.tools.registry import ToolRegistry
 

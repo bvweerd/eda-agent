@@ -611,8 +611,8 @@ _VERSION_RE = re.compile(r"SCRIPT_VERSION\s*=\s*'([^']+)'")
 def bundled_script_version() -> str:
     """SCRIPT_VERSION of the script bundle on disk now, '' if unreadable."""
     try:
-        from ..cli import get_bundled_scripts_path
-        text = (get_bundled_scripts_path() / "Main.pas").read_text(
+        from .. import script_paths
+        text = (script_paths.get_bundled_scripts_path() / "Main.pas").read_text(
             encoding="utf-8", errors="replace")
     except Exception:                                    # noqa: BLE001
         return ""
@@ -846,7 +846,7 @@ def _tool_writes(name: str) -> bool:
     if not name:
         return False
     try:
-        from ..tools.metadata import READONLY, interaction_of
+        from ..catalog.metadata import READONLY, interaction_of
         return interaction_of(name) != READONLY
     except Exception:  # noqa: BLE001  unknown: let it through unmarked
         return False
@@ -1348,35 +1348,19 @@ class AltiumBridge:
                                      consecutive_failures)
 
     def _maybe_open_dashboard_sentinel(self) -> None:
-        """If the Altium status form dropped open_dashboard.url, open it.
+        """Open what the Altium panel's link file asks for, if anything.
 
-        The sentinel file's content is a URL (anything starting with http:// or
-        https:// is accepted), or ``help:<setting>`` for the Config tab's
-        help page (see ``web.help``). Every server process and the dashboard watch
-        the same file, so it is taken with take_file_text: one of them opens
-        the page, once. Any error is logged and swallowed -- a missing
-        sentinel is the common case on every tick.
+        The bridge sits below the web layer, so the server hands it the
+        opener (``link_opener``, web.help.open_link_file) at start; with
+        none set nothing is opened. Errors are logged and swallowed: a
+        missing link file is the common case on every tick.
         """
-        from ..atomicfile import take_file_text
-
-        sentinel = self.config.workspace_dir / "open_dashboard.url"
-        if not sentinel.exists():
+        if link_opener is None:
             return
-        url = take_file_text(sentinel)
-        if url is None:
-            return
-        from ..web.help import link_target
-        target = link_target(url, self.config.workspace_dir)
-        if target is None:
-            logger.debug("dashboard sentinel had bad URL: %r", url[:80])
-            return
-        url = target
         try:
-            import webbrowser
-            webbrowser.open(url)
-            logger.info("opened dashboard URL: %s", url)
-        except Exception as e:
-            logger.debug("webbrowser.open failed: %s", e)
+            link_opener(self.config.workspace_dir)
+        except Exception as e:  # noqa: BLE001 - never stop the keep-alive
+            logger.debug("link file: %s", e)
 
     def _response_path(self, request_id: str) -> Path:
         return self.config.workspace_dir / f"response_{request_id}.json"
@@ -2421,6 +2405,10 @@ _bridge: Optional[AltiumBridge] = None
 #: replacing get_bridge per module tied each test to the file its tool
 #: happened to be in.
 _factory: Optional[Any] = None
+
+#: Opens what the Altium panel's link file asks for; set by the server
+#: (web.help.open_link_file), which the bridge must not import.
+link_opener: Optional[Any] = None
 
 
 def get_bridge() -> AltiumBridge:

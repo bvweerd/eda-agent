@@ -296,7 +296,7 @@ def test_the_tool_is_known_to_need_altium_and_to_write():
     # "_compute_" in a name reads as a pure calculation; this one runs
     # Altium's solver on the board and writes the result into it.
     from eda_agent.safety import command_only_looks
-    from eda_agent.tools import metadata as meta
+    from eda_agent.catalog import metadata as meta
 
     assert meta.maturity_of("pcb_compute_impedance") == meta.LIVE_ONLY
     assert meta.interaction_of("pcb_compute_impedance") == meta.SILENT

@@ -896,6 +896,20 @@ def serve_mcp(no_dashboard: bool = False) -> int:
 
     # Trim the logs, old checkpoints and old screenshots. Off the main
     # thread so a large prune never delays the MCP handshake.
+    # The bridge opens the Altium panel's links through the web layer,
+    # which it must not import itself.
+    from .bridge import altium_bridge
+    from .web.help import open_link_file
+    altium_bridge.link_opener = open_link_file
+
+    # And the dashboard tool starts the web app the same way.
+    from .tools import live
+
+    def _dashboard_app():
+        from .web.dashboard import create_app
+        return create_app()
+    live.dashboard_app = _dashboard_app
+
     from . import housekeeping
     threading.Thread(target=housekeeping.run, args=(config.workspace_dir,),
                      name="workspace-housekeeping", daemon=True).start()

@@ -19,134 +19,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-
-# --------------------------------------------------------------------------
-# Package-resource helpers
-# --------------------------------------------------------------------------
-
-def get_package_root() -> Path:
-    """Return the filesystem path to the installed `eda_agent` package."""
-    import eda_agent
-    return Path(eda_agent.__file__).resolve().parent
-
-
-def get_bundled_scripts_path() -> Path:
-    """Return the path to the bundled DelphiScript sources.
-
-    In a regular (wheel) install this is `eda_agent/scripts/` inside
-    the installed package -- populated by `force-include` at wheel build
-    time (see pyproject.toml).
-
-    In an editable install (`pip install -e .`), the `force-include`
-    mapping is not honoured; the loader falls back to `<repo>/scripts/altium/`
-    by walking up from the package's source location.
-    """
-    bundled = get_package_root() / "scripts"
-    if bundled.exists() and (bundled / "Altium_API.PrjScr").exists():
-        return bundled
-
-    # Editable-install fallback.
-    pkg_parent = get_package_root().parent
-    repo_root = pkg_parent.parent
-    dev_scripts = repo_root / "scripts" / "altium"
-    if dev_scripts.exists() and (dev_scripts / "Altium_API.PrjScr").exists():
-        return dev_scripts
-
-    return bundled
-
-
-# --------------------------------------------------------------------------
-# User-profile paths
-# --------------------------------------------------------------------------
-
-#: Where an Altium install keeps its Global Projects list (the Scripting
-#: System preference page), under HKCU\Software\Altium\<install>; one
-#: value per project. Read on AD 26.11.
-_GLOBAL_PROJECTS = r"DesignExplorer\Preferences\ScriptingSystem\Global Projects"
-
-
-def registered_script_projects() -> list[dict]:
-    """Every Altium_API.PrjScr an Altium install loads at startup.
-
-    [{"install": registry key name, "path": project file, "exists"}], in
-    registry order; [] off Windows or when no install registers one.
-    The folder that matters is the one Altium loads, and it need not be
-    the default this package installs to.
-    """
-    if sys.platform != "win32":
-        return []
-    try:
-        import winreg
-    except ImportError:
-        return []
-    found: list[dict] = []
-    try:
-        root = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Altium")
-    except OSError:
-        return []
-    with root:
-        index = 0
-        while True:
-            try:
-                install = winreg.EnumKey(root, index)
-            except OSError:
-                break
-            index += 1
-            try:
-                key = winreg.OpenKey(root, install + "\\" + _GLOBAL_PROJECTS)
-            except OSError:
-                continue
-            with key:
-                item = 0
-                while True:
-                    try:
-                        _name, value, _kind = winreg.EnumValue(key, item)
-                    except OSError:
-                        break
-                    item += 1
-                    if (isinstance(value, str)
-                            and Path(value.strip()).name.lower()
-                            == "altium_api.prjscr"):
-                        path = Path(value.strip())
-                        found.append({"install": install, "path": str(path),
-                                      "exists": path.is_file()})
-    return found
-
-
-def get_registered_scripts_dirs() -> list[Path]:
-    """The distinct folders Altium loads the script project from."""
-    folders: list[Path] = []
-    seen: set[str] = set()
-    for entry in registered_script_projects():
-        folder = Path(entry["path"]).parent
-        key = os.path.normcase(str(folder))
-        if key not in seen:
-            seen.add(key)
-            folders.append(folder)
-    return folders
-
-
-def get_fallback_scripts_dest() -> Path:
-    """%USERPROFILE%\\EDA Agent\\scripts\\, when Altium names no folder."""
-    userprofile = os.environ.get("USERPROFILE")
-    if userprofile:
-        return Path(userprofile) / "EDA Agent" / "scripts"
-    return Path.home() / "EDA Agent" / "scripts"
-
-
-def get_default_scripts_dest() -> Path:
-    """Where the scripts belong: the folder Altium loads them from when one
-    is registered, else %USERPROFILE%\\EDA Agent\\scripts\\.
-
-    With several installs registering different folders the first that
-    holds the script project is returned, or the first when none does;
-    `install-scripts` itself deploys to all of them.
-    """
-    registered = get_registered_scripts_dirs()
-    for folder in registered:
-        if (folder / "Altium_API.PrjScr").is_file():
-            return folder
-    return registered[0] if registered else get_fallback_scripts_dest()
+from . import script_paths
 
 
 # --------------------------------------------------------------------------
@@ -155,7 +28,7 @@ def get_default_scripts_dest() -> Path:
 
 def cmd_scripts_path() -> int:
     """Print the path to the bundled DelphiScript sources."""
-    path = get_bundled_scripts_path()
+    path = script_paths.get_bundled_scripts_path()
     if not path.exists():
         print(f"ERROR: bundled scripts directory not found: {path}", file=sys.stderr)
         print("Try reinstalling: pip install --force-reinstall eda-agent", file=sys.stderr)
@@ -489,7 +362,7 @@ def cmd_relaunch(prjscr: Optional[str] = None, dry_run: bool = False,
         print("ERROR: relaunch runs on Windows, where Altium is", file=sys.stderr)
         return 1
     project = (Path(prjscr).expanduser() if prjscr
-               else get_default_scripts_dest() / "Altium_API.PrjScr")
+               else script_paths.get_default_scripts_dest() / "Altium_API.PrjScr")
     if not project.is_file():
         print(f"ERROR: no script project at {project}. Run "
               f"`eda-agent install-scripts` first, or pass --prjscr.",
@@ -621,7 +494,7 @@ def cmd_install_scripts(dest: Optional[str] = None, force: bool = False) -> int:
     if dest:
         targets = [Path(dest).expanduser().resolve()]
     else:
-        targets = get_registered_scripts_dirs() or [get_fallback_scripts_dest()]
+        targets = script_paths.get_registered_scripts_dirs() or [script_paths.get_fallback_scripts_dest()]
     status = 0
     for target in targets:
         status = max(status, _install_scripts_into(target, force))
@@ -642,7 +515,7 @@ def _same_dir(a: Path, b: Path) -> bool:
 
 
 def _install_scripts_into(dst: Path, force: bool) -> int:
-    src = get_bundled_scripts_path()
+    src = script_paths.get_bundled_scripts_path()
 
     if not src.exists():
         print(f"ERROR: bundled scripts directory not found: {src}", file=sys.stderr)
@@ -729,7 +602,7 @@ def _install_scripts_into(dst: Path, force: bool) -> int:
     print(f"Copied {copied} files to: {dst}")
     print(f"Workspace:     {workspace_dir}")
     print()
-    registered = {os.path.normcase(str(f)) for f in get_registered_scripts_dirs()}
+    registered = {os.path.normcase(str(f)) for f in script_paths.get_registered_scripts_dirs()}
     if os.path.normcase(str(dst)) in registered:
         print("Altium already loads the script project from this folder.")
     else:
@@ -739,7 +612,7 @@ def _install_scripts_into(dst: Path, force: bool) -> int:
         print(f"  {prjscr}")
         if registered:
             print("  (Altium currently loads it from elsewhere: "
-                  f"{', '.join(map(str, get_registered_scripts_dirs()))})")
+                  f"{', '.join(map(str, script_paths.get_registered_scripts_dirs()))})")
     print()
     print("Each Altium session, start the polling loop via:")
     print("  File -> Run Script... -> Altium_API -> Dispatcher.pas -> StartMCPServer -> Run")

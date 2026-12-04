@@ -227,7 +227,7 @@ def test_no_tool_falls_into_the_other_bucket(backend):
     carry no name prefix, so prefix-derived categorisation dropped the
     product's own headline tools into "other".
     """
-    from eda_agent.tools.metadata import tool_metadata
+    from eda_agent.catalog.metadata import tool_metadata
 
     registry = ToolRegistry()
     register_backend(registry, backend, "full")

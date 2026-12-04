@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from eda_agent import cli
+from eda_agent import cli, script_paths
 from eda_agent.diag import health
 
 
@@ -38,7 +38,7 @@ def _fake_registry(monkeypatch, installs: dict):
         if path == r"Software\Altium":
             return Key(path)
         install, _, rest = path.partition("\\")
-        if install in installs and rest == cli._GLOBAL_PROJECTS:
+        if install in installs and rest == script_paths._GLOBAL_PROJECTS:
             return Key(path)
         raise OSError(path)
 
@@ -67,15 +67,15 @@ def test_the_registered_folder_is_the_destination(monkeypatch, tmp_path):
     _fake_registry(monkeypatch, {
         "Altium Designer {A}": [str(folder / "Altium_API.PrjScr"),
                                 r"C:\other\Something.PrjScr"]})
-    assert cli.get_default_scripts_dest() == folder
-    assert cli.registered_script_projects() == [
+    assert script_paths.get_default_scripts_dest() == folder
+    assert script_paths.registered_script_projects() == [
         {"install": "Altium Designer {A}",
          "path": str(folder / "Altium_API.PrjScr"), "exists": True}]
 
 
 def test_nothing_registered_falls_back_to_the_profile(monkeypatch):
     _fake_registry(monkeypatch, {})
-    assert cli.get_default_scripts_dest() == cli.get_fallback_scripts_dest()
+    assert script_paths.get_default_scripts_dest() == script_paths.get_fallback_scripts_dest()
 
 
 def test_every_registered_folder_is_installed(monkeypatch, tmp_path):
@@ -156,7 +156,7 @@ def test_scripts_altium_loads_from_the_source_folder_are_left_in_place(
     written = []
     monkeypatch.setattr(config_module, "write_workspace_pointer",
                         lambda p: written.append(Path(p)))
-    monkeypatch.setattr(cli, "get_bundled_scripts_path", lambda: src)
+    monkeypatch.setattr(script_paths, "get_bundled_scripts_path", lambda: src)
 
     def no_copy(*a, **k):
         raise AssertionError("copied a file onto itself")

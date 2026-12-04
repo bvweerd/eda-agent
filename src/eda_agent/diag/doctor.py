@@ -97,8 +97,8 @@ def _check_script_version_match(ping: Optional[dict]) -> Check:
     altium_v = ping.get("script_version", "")
     bundled_v = ""
     try:
-        from eda_agent.cli import get_bundled_scripts_path
-        main_pas = get_bundled_scripts_path() / "Main.pas"
+        from eda_agent import script_paths
+        main_pas = script_paths.get_bundled_scripts_path() / "Main.pas"
         if main_pas.exists():
             for line in main_pas.read_text(encoding="utf-8").splitlines():
                 if "SCRIPT_VERSION" in line and "=" in line:

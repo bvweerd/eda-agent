@@ -29,7 +29,7 @@ from pathlib import Path
 
 import pytest
 
-from eda_agent.tools.metadata import tool_metadata
+from eda_agent.catalog.metadata import tool_metadata
 
 TOOLS_DIR = Path(__file__).resolve().parents[1] / "src" / "eda_agent" / "tools"
 
@@ -101,7 +101,7 @@ def test_offline_tools_do_not_touch_the_bridge():
         "fail for anyone filtering for tools that work without Altium:\n  "
         + "\n  ".join(sorted(offenders))
         + "\nAdd them to _CALC_NEEDS_BRIDGE or _DESIGN_BRIDGE in "
-          "tools/metadata.py.")
+          "catalog/metadata.py.")
 
 
 @pytest.mark.parametrize("name", [
@@ -179,7 +179,7 @@ def test_readonly_tools_do_not_issue_mutating_commands():
     assert not offenders, (
         "these advertise interaction=readonly but issue mutating bridge "
         "commands:\n  " + "\n  ".join(sorted(offenders))
-        + "\nAdd an entry to INTERACTION_OVERRIDES in tools/metadata.py.")
+        + "\nAdd an entry to INTERACTION_OVERRIDES in catalog/metadata.py.")
 
 
 def test_diff_homograph_does_not_mislabel_either_way():
@@ -260,7 +260,7 @@ def test_bridge_exception_lists_have_no_stale_members():
     helper (see the coverage limit above), so a usage check here would
     report false positives.
     """
-    from eda_agent.tools.metadata import _CALC_NEEDS_BRIDGE, _DESIGN_BRIDGE
+    from eda_agent.catalog.metadata import _CALC_NEEDS_BRIDGE, _DESIGN_BRIDGE
 
     known = {name for name, _module, _node in _tool_functions()}
     assert len(known) > 400, "tool scan went blind"

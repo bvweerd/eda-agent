@@ -612,25 +612,10 @@ def _watch_open_dashboard_sentinel(workspace_dir: Path, stop: threading.Event) -
     The file is taken with take_file_text, so of all the processes watching
     it only one opens the page.
     """
-    from eda_agent.atomicfile import take_file_text
+    from eda_agent.web.help import open_link_file
 
-    sentinel = workspace_dir / "open_dashboard.url"
     while not stop.wait(0.5):
-        if not sentinel.exists():
-            continue
-        url = take_file_text(sentinel)
-        if url is None:
-            continue
-        from eda_agent.web.help import link_target
-        url = link_target(url, workspace_dir)
-        if url is None:
-            continue
-        try:
-            import webbrowser
-            webbrowser.open(url)
-            logger.info("opened dashboard URL via sentinel: %s", url)
-        except Exception as e:
-            logger.debug("webbrowser.open failed: %s", e)
+        open_link_file(workspace_dir)
 
 
 def _hot_reload_render_modules() -> None:

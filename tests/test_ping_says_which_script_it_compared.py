@@ -16,7 +16,7 @@ import asyncio
 import re
 from pathlib import Path, PureWindowsPath
 
-from eda_agent import cli
+from eda_agent import cli, script_paths
 from eda_agent.tools import application as app_mod
 from eda_agent.tools.registry import ToolRegistry
 
@@ -36,9 +36,9 @@ def _ping(monkeypatch, reply):
             return reply
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
-    monkeypatch.setattr(app_mod, "get_bundled_scripts_path", lambda: BUNDLED)
+    monkeypatch.setattr(script_paths, "get_bundled_scripts_path", lambda: BUNDLED)
     monkeypatch.setattr(app_mod, "_bundled_script_version", lambda: "2026.10.09.1")
-    monkeypatch.setattr(cli, "get_default_scripts_dest", lambda: INSTALLED)
+    monkeypatch.setattr(script_paths, "get_default_scripts_dest", lambda: INSTALLED)
     registry = ToolRegistry()
     app_mod.register_application_tools(registry)
     tools = {t.name: t.fn for t in asyncio.run(registry.list_tools())}

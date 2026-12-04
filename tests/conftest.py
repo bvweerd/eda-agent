@@ -48,6 +48,10 @@ if os.environ.get("EDA_AGENT_INTEGRATION") != "1":
 
 from tests.altium_simulator import AltiumSimulator, SIM_PROTOCOL_VERSION
 
+# As in the server: the tools are loaded, which installs the registrar the
+# design layer's guides reach through catalog.backends.
+import eda_agent.tools  # noqa: E402,F401
+
 
 #: Bridge-command verb prefixes that change the design. Defined once
 #: here because two guards classify commands with it and a second copy

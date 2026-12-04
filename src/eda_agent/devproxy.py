@@ -64,8 +64,8 @@ def script_version_stamp() -> dict:
     records its SCRIPT_VERSION at start and warns once Altium runs a newer
     one, so a version bump restarts the server as a .py change does."""
     try:
-        from .cli import get_bundled_scripts_path
-        path = get_bundled_scripts_path() / "Main.pas"
+        from . import script_paths
+        path = script_paths.get_bundled_scripts_path() / "Main.pas"
         return {str(path): path.stat().st_mtime_ns}
     except Exception:                                    # noqa: BLE001
         return {}

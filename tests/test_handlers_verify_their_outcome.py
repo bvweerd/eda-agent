@@ -294,7 +294,7 @@ def test_batch_failures_say_which_item_and_why():
 
 def test_the_measured_modal_tools_are_declared_modal():
     """Published as silent, each one blocks the bridge on a dialog."""
-    from eda_agent.tools.metadata import INTERACTION_OVERRIDES, MODAL
+    from eda_agent.catalog.metadata import INTERACTION_OVERRIDES, MODAL
     for name in ("proj_export_pdf", "proj_run_output",
                  "lib_reload_library", "proj_remove_document", "proj_close"):
         assert INTERACTION_OVERRIDES.get(name) == MODAL, (
@@ -306,7 +306,7 @@ def test_drc_runs_without_its_dialog_unless_asked():
     the Design Rule Checker dialog is only reached with allow_modal."""
     import asyncio
     from eda_agent.tools import pcb as pcb_tools
-    from eda_agent.tools.metadata import INTERACTION_OVERRIDES, SILENT
+    from eda_agent.catalog.metadata import INTERACTION_OVERRIDES, SILENT
 
     assert INTERACTION_OVERRIDES.get("pcb_run_drc") == SILENT
     sent = []

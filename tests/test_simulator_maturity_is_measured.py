@@ -55,7 +55,7 @@ from pathlib import Path
 
 import pytest
 
-from eda_agent.tools.metadata import _SIMULATOR_TOOLS, tool_metadata
+from eda_agent.catalog.metadata import _SIMULATOR_TOOLS, tool_metadata
 from tests.altium_simulator import AltiumSimulator
 
 TOOLS_DIR = Path(__file__).resolve().parents[1] / "src" / "eda_agent" / "tools"
@@ -207,10 +207,10 @@ def test_simulator_label_matches_the_simulator():
         # that only says "these are wrong" leaves the reader to rebuild
         # it by hand, which is how a guard gets worked around rather
         # than fixed.
-        detail.append("Replace _SIMULATOR_TOOLS in tools/metadata.py "
+        detail.append("Replace _SIMULATOR_TOOLS in catalog/metadata.py "
                       "with:\n\n" + _as_source(measured))
     assert not detail, (
-        "_SIMULATOR_TOOLS in tools/metadata.py disagrees with the "
+        "_SIMULATOR_TOOLS in catalog/metadata.py disagrees with the "
         "simulator.\n\n" + "\n\n".join(detail))
 
 

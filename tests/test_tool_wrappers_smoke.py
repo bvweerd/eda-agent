@@ -178,7 +178,7 @@ def _no_argument_bridge_tools(backend="altium"):
     import asyncio
     from eda_agent.core import backends
     from eda_agent.server import register_backend
-    from eda_agent.tools.metadata import tool_metadata
+    from eda_agent.catalog.metadata import tool_metadata
     from eda_agent.tools.registry import ToolRegistry
 
     previous = backends._REGISTERED

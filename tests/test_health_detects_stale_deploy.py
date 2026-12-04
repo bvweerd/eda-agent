@@ -27,6 +27,7 @@ import pathlib
 
 import pytest
 
+from eda_agent import script_paths
 from eda_agent.diag import health
 from eda_agent.diag.checks import Status
 
@@ -42,8 +43,8 @@ def deploy(tmp_path, monkeypatch):
     installed.mkdir()
 
     import eda_agent.cli as cli
-    monkeypatch.setattr(cli, "get_bundled_scripts_path", lambda: bundled)
-    monkeypatch.setattr(cli, "get_default_scripts_dest", lambda: installed)
+    monkeypatch.setattr(script_paths, "get_bundled_scripts_path", lambda: bundled)
+    monkeypatch.setattr(script_paths, "get_default_scripts_dest", lambda: installed)
     return bundled, installed
 
 

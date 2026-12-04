@@ -32,7 +32,7 @@ import pytest
 from eda_agent import safety
 from eda_agent.tools import bulk
 from eda_agent.tools import pcb as pcb_tools
-from eda_agent.tools.metadata import READONLY, interaction_of
+from eda_agent.catalog.metadata import READONLY, interaction_of
 
 from tests.pascal_source import load
 

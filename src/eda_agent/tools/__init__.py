@@ -426,3 +426,10 @@ __all__ = [
     "register_sch_template_tools",
     "register_kicad_tools",
 ]
+
+
+# The design layer registers a backend through catalog.backends, which
+# must not import this package; hand it the registrar.
+from ..catalog import backends as _catalog_backends  # noqa: E402
+
+_catalog_backends.install(register_backend)

@@ -145,7 +145,7 @@ def test_a_library_missing_from_the_available_list_is_not_called_a_type():
 def test_it_is_published_as_needing_a_live_editor(name):
     """It reads the running environment, so offline would be a false
     promise to anyone filtering the catalog for what works without it."""
-    from eda_agent.tools.metadata import tool_metadata
+    from eda_agent.catalog.metadata import tool_metadata
 
     meta = tool_metadata(name)
     assert meta["maturity"] == "live_only"

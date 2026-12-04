@@ -512,7 +512,7 @@ def _easyeda_category(name: str) -> "str | None":
         import pathlib
 
         _easyeda_categories = {}
-        package = pathlib.Path(__file__).with_name("easyeda")
+        package = pathlib.Path(__file__).parent.parent / "tools" / "easyeda"
         nodes = [node for part in sorted(package.glob("*.py"))
                  for node in ast.walk(ast.parse(part.read_text(encoding="utf-8")))]
         for node in nodes:

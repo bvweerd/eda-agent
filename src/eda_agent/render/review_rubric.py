@@ -91,7 +91,7 @@ def visual_review_guidance(target: str) -> dict[str, Any]:
         rubric = _PCB_RUBRIC
     else:
         rubric = []
-    from ..tools.folds import call_form
+    from ..catalog.folds import call_form
 
     items = []
     for item in rubric:

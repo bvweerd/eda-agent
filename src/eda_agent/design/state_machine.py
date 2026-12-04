@@ -170,7 +170,7 @@ STAGE_PLAYBOOKS = {
 
 def _advertised(tools) -> list:
     """Each tool named by the advertised tool that runs it."""
-    from ..tools.folds import call_form
+    from ..catalog.folds import call_form
 
     return list(dict.fromkeys(call_form(t) for t in tools))
 

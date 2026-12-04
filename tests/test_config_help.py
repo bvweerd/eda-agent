@@ -10,7 +10,6 @@ import re
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from eda_agent.bridge import altium_bridge as ab
 from eda_agent.web import dashboard
 from eda_agent.web import help as H
 
@@ -78,9 +77,9 @@ def test_other_link_text_is_left_alone(tmp_path):
 
 
 def test_both_watchers_open_help_links():
-    for fn in (ab.AltiumBridge._maybe_open_dashboard_sentinel,
-               dashboard._watch_open_dashboard_sentinel):
-        assert "link_target(" in inspect.getsource(fn), fn.__name__
+    # Both watchers go through open_link_file (see
+    # test_dashboard_link_opens_one_tab), which resolves help: links.
+    assert "link_target(" in inspect.getsource(H.open_link_file)
 
 
 def test_the_dashboard_serves_the_page(tmp_path):

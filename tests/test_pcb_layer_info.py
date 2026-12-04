@@ -25,7 +25,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent import safety
-from eda_agent.tools import metadata
+from eda_agent.catalog import metadata
 from eda_agent.tools import pcb as pcb_tools
 from tests.pascal_source import load
 

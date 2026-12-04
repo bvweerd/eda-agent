@@ -94,9 +94,9 @@ def _check_pointer_file() -> Check:
 
 
 def _check_bundled_scripts() -> Check:
-    from eda_agent.cli import get_bundled_scripts_path
+    from eda_agent import script_paths
 
-    scripts = get_bundled_scripts_path()
+    scripts = script_paths.get_bundled_scripts_path()
     prj = scripts / "Altium_API.PrjScr"
     if not prj.exists():
         return Check(
@@ -177,10 +177,10 @@ def _check_deployed_scripts_current() -> Check:
     WARN rather than FAIL. Nothing offline is affected, and a developer
     who has never installed the scripts is not in a broken state.
     """
-    from ..cli import get_bundled_scripts_path, get_default_scripts_dest
+    from .. import script_paths
 
-    bundled = Path(get_bundled_scripts_path()) / "Main.pas"
-    deployed = get_default_scripts_dest() / "Main.pas"
+    bundled = Path(script_paths.get_bundled_scripts_path()) / "Main.pas"
+    deployed = script_paths.get_default_scripts_dest() / "Main.pas"
 
     if not deployed.exists():
         return Check(
@@ -374,12 +374,12 @@ def _check_script_registration() -> Check:
     """
     import sys
 
-    from ..cli import registered_script_projects
+    from .. import script_paths
 
     if sys.platform != "win32":
         return Check(name="script registration", status=Status.SKIP,
                      message="Altium registrations are read on Windows")
-    entries = registered_script_projects()
+    entries = script_paths.registered_script_projects()
     if not entries:
         return Check(
             name="script registration", status=Status.WARN,

@@ -11,7 +11,7 @@ from typing import Any, Optional
 from .. import __version__ as _mcp_server_version
 from ..bridge import get_bridge, AltiumNotRunningError
 from ..bridge.exceptions import AltiumCommandError
-from ..cli import get_bundled_scripts_path
+from .. import script_paths
 from .datasheet_hints import DATASHEET_RULES
 from ..atomicfile import replace_with_retry
 from .. import updates
@@ -120,7 +120,7 @@ def _bundled_script_version() -> Optional[str]:
     reported.
     """
     try:
-        main_pas = get_bundled_scripts_path() / "Main.pas"
+        main_pas = script_paths.get_bundled_scripts_path() / "Main.pas"
         text = main_pas.read_text(encoding="utf-8", errors="replace")
     except OSError:  # no bundle to compare against; see the docstring
         return None
@@ -130,7 +130,7 @@ def _bundled_script_version() -> Optional[str]:
 
 def _bundled_script_path() -> Optional[str]:
     """The Main.pas that _bundled_script_version reads, as a string."""
-    return str(get_bundled_scripts_path() / "Main.pas")
+    return str(script_paths.get_bundled_scripts_path() / "Main.pas")
 
 
 def _folder_of(file_path: str) -> str:
@@ -153,10 +153,9 @@ def _script_location(loaded: Any) -> tuple[Optional[bool], list[str]]:
     """
     if not isinstance(loaded, list) or not loaded:
         return None, []
-    from ..cli import get_default_scripts_dest
 
     bundled = _bundled_script_path()
-    known = {_folder_of(str(get_default_scripts_dest() / "Main.pas"))}
+    known = {_folder_of(str(script_paths.get_default_scripts_dest() / "Main.pas"))}
     if bundled:
         known.add(_folder_of(bundled))
     match = any(_folder_of(str(p)) in known for p in loaded)
@@ -208,7 +207,6 @@ def _unit_stamp_check(bridge: Any, loaded: Any) -> tuple[dict, list[str]]:
     """
     from pathlib import Path
 
-    from ..cli import get_default_scripts_dest
     from ..script_stamps import stale_units
 
     try:
@@ -218,7 +216,7 @@ def _unit_stamp_check(bridge: Any, loaded: Any) -> tuple[dict, list[str]]:
     if not isinstance(reported, dict):
         return {"unit_stamps": None}, []
     folders = [Path(str(p)).parent for p in (loaded or []) if p]
-    folders.append(get_default_scripts_dest())
+    folders.append(script_paths.get_default_scripts_dest())
     folder = next((f for f in folders if (f / "Main.pas").is_file()), None)
     if folder is None:
         return {"unit_stamps": reported, "stale_units": None}, []
@@ -296,7 +294,7 @@ def register_meta_tools(mcp):
         Returns ``{count, tools:[{name, category, maturity, interaction
         [, description][, parameters, required]}], categories:{cat: n}}``.
         """
-        from .metadata import tool_metadata
+        from ..catalog.metadata import tool_metadata
 
         _SCHEMA_CAP = 40
 

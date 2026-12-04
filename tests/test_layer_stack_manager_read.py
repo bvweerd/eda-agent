@@ -141,7 +141,7 @@ def test_an_unknown_format_is_refused_before_sending(monkeypatch):
 
 
 def test_the_tool_is_classified_read_only():
-    from eda_agent.tools import metadata
+    from eda_agent.catalog import metadata
     assert metadata.INTERACTION_OVERRIDES["pcb_layer_stack_manager"] == metadata.READONLY
 
 

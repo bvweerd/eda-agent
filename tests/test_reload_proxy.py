@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pytest
 
+from eda_agent import script_paths
+
 FAKE_SERVER = textwrap.dedent('''
     import json, os, sys, time
     if os.path.exists(os.path.join(sys.argv[1], "broken")):
@@ -210,7 +212,7 @@ def test_a_script_version_bump_is_watched_too(tmp_path, monkeypatch):
     from eda_agent import cli, devproxy
     main = tmp_path / "Main.pas"
     main.write_text("SCRIPT_VERSION = '1';\n")
-    monkeypatch.setattr(cli, "get_bundled_scripts_path", lambda: tmp_path)
+    monkeypatch.setattr(script_paths, "get_bundled_scripts_path", lambda: tmp_path)
     before = devproxy.script_version_stamp()
     assert list(before) == [str(main)]
     main.write_text("SCRIPT_VERSION = '2';\n")

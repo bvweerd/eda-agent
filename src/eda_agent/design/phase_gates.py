@@ -319,7 +319,7 @@ class StageReview:
     def tools_to_run(self) -> list[str]:
         """Tools answering the checks that hold the stage, first use first,
         each named by the advertised tool that runs it."""
-        from ..tools.folds import call_form
+        from ..catalog.folds import call_form
 
         seen: dict[str, None] = {}
         for line in self.holding():

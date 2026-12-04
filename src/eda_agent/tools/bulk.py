@@ -279,3 +279,31 @@ def _failed(result: Any) -> bool:
     placed, failed = result.get("placed"), result.get("failed")
     return (isinstance(placed, int) and isinstance(failed, int)
             and placed == 0 and failed > 0)
+
+
+def removals_together(command: str, params_of):
+    """A list handler (``bulk_items_by``) for a removal tool: the removals
+    one after another, then the project file rewritten once per project.
+
+    ``params_of(args)`` gives one item's bridge parameters, or None for an
+    item that must run on its own (then the whole list does).
+    """
+    async def handler(items: list, shared: dict) -> Optional[dict[str, Any]]:
+        from ..bridge import get_bridge
+        from ..prjpcb import finish_removals
+        calls = [{**shared, **i} for i in items if isinstance(i, dict)]
+        params = [params_of(c) for c in calls]
+        if len(calls) != len(items) or any(p is None for p in params):
+            return None
+        bridge = get_bridge()
+        replies: list = []
+        for p in params:
+            try:
+                replies.append(await bridge.send_command_async(command, p))
+            except Exception as exc:                      # noqa: BLE001
+                replies.append({"success": False, "error": str(exc)})
+        out = [_item_result(r) for r in await finish_removals(bridge, replies)]
+        failed = sum(1 for r in out if _failed(r))
+        return {"bulk": True, "count": len(items), "succeeded": len(items) - failed,
+                "failed": failed, "items": out}
+    return handler

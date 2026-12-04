@@ -33,7 +33,7 @@ import pytest
 from tests.platform_marks import windows_only
 
 from eda_agent import safety
-from eda_agent.tools import metadata
+from eda_agent.catalog import metadata
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 

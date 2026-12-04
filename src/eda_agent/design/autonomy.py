@@ -402,7 +402,7 @@ def _registered_tools(backend: str) -> set:
 
     server = _Mcp()
     try:
-        from ..tools import register_backend
+        from ..catalog.backends import register_backend
 
         register_backend(server, backend)
     except Exception:                                # noqa: BLE001
@@ -521,7 +521,7 @@ def _stage_tools(stage: str, available: set) -> tuple:
     thin stage legible: "there is no tool for this here" is guidance,
     a silently empty list is a puzzle.
     """
-    from ..tools.folds import call_form
+    from ..catalog.folds import call_form
 
     wanted = STAGE_PLAYBOOKS[stage]["tools"]
     if not available:                    # filtering unavailable

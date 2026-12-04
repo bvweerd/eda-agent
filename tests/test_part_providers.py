@@ -616,7 +616,7 @@ def test_part_fetch_is_not_advertised_as_readonly():
     lib_extract_cse_zip, proj_export_pdf, pcb_render_svg) is classified
     silent, so this matches them rather than inventing a third answer.
     """
-    from eda_agent.tools.metadata import tool_metadata
+    from eda_agent.catalog.metadata import tool_metadata
 
     assert tool_metadata("part_fetch")["interaction"] == "silent"
     # part_search never writes, so it stays readonly.

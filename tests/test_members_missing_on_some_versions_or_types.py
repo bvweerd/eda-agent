@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from eda_agent import cli, sch_members
+from eda_agent import cli, sch_members, script_paths
 from eda_agent.bridge import script_crash
 from tests.test_handlers_verify_their_outcome import _body, _decommented, _src
 
@@ -105,7 +105,7 @@ def test_the_registered_folder_that_holds_the_project_is_the_default(tmp_path, m
     gone, here = tmp_path / "gone", tmp_path / "here"
     here.mkdir()
     (here / "Altium_API.PrjScr").write_text("", encoding="utf-8")
-    monkeypatch.setattr(cli, "get_registered_scripts_dirs", lambda: [gone, here])
-    assert cli.get_default_scripts_dest() == here
-    monkeypatch.setattr(cli, "get_registered_scripts_dirs", lambda: [gone])
-    assert cli.get_default_scripts_dest() == gone
+    monkeypatch.setattr(script_paths, "get_registered_scripts_dirs", lambda: [gone, here])
+    assert script_paths.get_default_scripts_dest() == here
+    monkeypatch.setattr(script_paths, "get_registered_scripts_dirs", lambda: [gone])
+    assert script_paths.get_default_scripts_dest() == gone

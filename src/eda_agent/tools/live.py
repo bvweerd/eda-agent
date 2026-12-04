@@ -30,6 +30,10 @@ DASHBOARD_PORT = 8766
 
 # The dashboard this module started, when the MCP server had not.
 _server: dict[str, Any] = {}
+
+#: Builds the dashboard's Flask app (web.dashboard.create_app). The web
+#: layer sits above the tools, so the server hands it in at start.
+dashboard_app: Any = None
 _server_lock = threading.Lock()
 
 
@@ -95,17 +99,19 @@ def _ensure_dashboard(host: str = DASHBOARD_HOST,
     with _server_lock:
         if _server.get("srv") is not None and _probe(host, port) == "live":
             return "running", ""
+        if dashboard_app is None:
+            return "failed", ("this process cannot start the dashboard; run "
+                              "`eda-agent dashboard` in a terminal")
         try:
             from werkzeug.serving import make_server
-
-            from ..web.dashboard import create_app
+            app = dashboard_app()
         except ImportError as exc:
             return "failed", (f"the dashboard needs Flask ({exc}); install the web "
                               "extra: pip install eda-agent[web]")
         try:
             # make_server binds here, so a port already taken fails now
             # rather than on a background thread nobody reads.
-            srv = make_server(host, port, create_app(), threaded=True)
+            srv = make_server(host, port, app, threaded=True)
         except OSError as exc:
             return "failed", f"could not bind {host}:{port}: {exc}"
         t = threading.Thread(target=srv.serve_forever, name="dashboard-server",

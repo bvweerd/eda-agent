@@ -472,8 +472,7 @@ def test_the_dashboard_is_started_when_nothing_answers(monkeypatch):
     monkeypatch.setattr(live_tools, "_server", {})
     import werkzeug.serving
     monkeypatch.setattr(werkzeug.serving, "make_server", lambda *a, **k: _Srv())
-    import eda_agent.web.dashboard as dash
-    monkeypatch.setattr(dash, "create_app", lambda: object())
+    monkeypatch.setattr(live_tools, "dashboard_app", lambda: object())
     state, _ = live_tools._ensure_dashboard()
     live_tools._server["thread"].join(timeout=5)
     assert state == "started" and started == [True]

@@ -23,7 +23,8 @@ from pathlib import Path
 import pytest
 
 from eda_agent.bridge.exceptions import AltiumTimeoutError
-from eda_agent.tools import metadata, pcb
+from eda_agent.catalog import metadata
+from eda_agent.tools import pcb
 from eda_agent.ui import dialog_report, uia, windows
 
 ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"

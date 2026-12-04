@@ -80,3 +80,36 @@ def page_for(setting: str, workspace_dir: Path) -> Optional[str]:
 
 
 __all__ = ["PAGE", "PREFIX", "link_target", "page_for", "page_html"]
+
+
+def open_link_file(workspace_dir: Path) -> Optional[str]:
+    """Open what the Altium panel's link file asks for, if it is there.
+
+    The panel writes a web address or ``help:<setting>`` to
+    workspace/open_dashboard.url. Every server process and the dashboard
+    watch that file, so it is taken with take_file_text: one of them opens
+    the page, once. Returns the address opened, or None.
+    """
+    import logging
+
+    from ..atomicfile import take_file_text
+
+    sentinel = Path(workspace_dir) / "open_dashboard.url"
+    if not sentinel.exists():
+        return None
+    text = take_file_text(sentinel)
+    if text is None:
+        return None
+    url = link_target(text, Path(workspace_dir))
+    log = logging.getLogger(__name__)
+    if url is None:
+        log.debug("link file held a bad address: %r", text[:80])
+        return None
+    try:
+        import webbrowser
+        webbrowser.open(url)
+        log.info("opened %s from the link file", url)
+    except Exception as e:  # noqa: BLE001 - no browser is not an error here
+        log.debug("webbrowser.open failed: %s", e)
+    return url
+

@@ -47,8 +47,13 @@ def test_a_missing_link_is_none(tmp_path):
 
 
 def test_both_watchers_take_the_link():
-    for fn in (ab.AltiumBridge._maybe_open_dashboard_sentinel,
-               dashboard._watch_open_dashboard_sentinel):
-        src = inspect.getsource(fn)
-        assert "take_file_text(sentinel)" in src, fn.__name__
-        assert "sentinel.unlink()" not in src, fn.__name__
+    """The bridge and the dashboard open links through one function,
+    which takes the file, so of all the watchers only one opens it."""
+    from eda_agent.web import help as H
+
+    src = inspect.getsource(H.open_link_file)
+    assert "take_file_text(sentinel)" in src and "sentinel.unlink()" not in src
+    assert "open_link_file(" in inspect.getsource(dashboard._watch_open_dashboard_sentinel)
+    assert "link_opener(" in inspect.getsource(ab.AltiumBridge._maybe_open_dashboard_sentinel)
+    assert "link_opener = open_link_file" in inspect.getsource(
+        __import__("eda_agent.server", fromlist=["x"]).serve_mcp)

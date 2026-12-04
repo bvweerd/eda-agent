@@ -10,8 +10,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from ...bridge import get_bridge
-from ...prjpcb import removals_together
-from ..bulk import bulk_items_by
+from ..bulk import bulk_items_by, removals_together
 from ..editor_options import run_options
 from ..library import _mils
 from . import (

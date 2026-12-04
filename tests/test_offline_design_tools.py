@@ -212,7 +212,7 @@ def _design_tool_names() -> list[str]:
 
 def _offline_claimed() -> list[str]:
     """Design tools the published metadata calls offline."""
-    from eda_agent.tools.metadata import maturity_of
+    from eda_agent.catalog.metadata import maturity_of
 
     return [n for n in _design_tool_names()
             if maturity_of(n) == "offline" and n not in _NOT_PROBED]
@@ -261,13 +261,13 @@ def test_a_tool_published_as_offline_does_not_reach_the_bridge(
     assert len(hits) == before, (
         f"{name} is published as offline in docs/TOOL_REFERENCE.md and "
         f"reaches the Altium bridge. Add it to _DESIGN_BRIDGE in "
-        f"tools/metadata.py so it publishes as live_only.")
+        f"catalog/metadata.py so it publishes as live_only.")
 
 
 def test_the_sweep_actually_reaches_a_tool_that_reads_the_sheet():
     """A sweep over a set that excludes the risky cases proves nothing
     if it also excludes every case worth checking."""
-    from eda_agent.tools.metadata import maturity_of
+    from eda_agent.catalog.metadata import maturity_of
 
     for name in ("design_plan_from_sheet",):
         assert name in _design_tool_names()

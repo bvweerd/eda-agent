@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import pcb as pcb_mod
-from eda_agent.tools.metadata import tool_metadata
+from eda_agent.catalog.metadata import tool_metadata
 from eda_agent.tools.registry import ToolRegistry
 
 from tests.pascal_source import load
