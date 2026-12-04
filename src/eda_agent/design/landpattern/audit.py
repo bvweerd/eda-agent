@@ -202,7 +202,7 @@ def _seg_box(a, b, hw: float, hh: float) -> float:
     if inside(a) or inside(b):
         return 0.0
     corners = [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)]
-    edges = list(zip(corners, corners[1:] + corners[:1]))
+    edges = list(zip(corners, corners[1:] + corners[:1], strict=False))
     if any(_segs_cross(a, b, c, d) for c, d in edges):
         return 0.0
     return min(min(_seg_seg(a, b, c, d) for c, d in edges), 1e9)
@@ -238,7 +238,7 @@ def _arc_segments(arc: dict) -> list[tuple[tuple[float, float], tuple[float, flo
     pts = [(xc + r * math.cos(math.radians(a0 + sweep * k / n)),
             yc + r * math.sin(math.radians(a0 + sweep * k / n)))
            for k in range(n + 1)]
-    return list(zip(pts, pts[1:]))
+    return list(zip(pts, pts[1:], strict=False))
 
 
 def _box_union(boxes: Iterable[tuple[float, float, float, float]]):
@@ -371,7 +371,7 @@ def _group_axis(group: str) -> str:
 
 def _row_pitch(points: list[tuple[float, float]], axis: str) -> Optional[float]:
     vals = sorted(round(p[1] if axis == "y" else p[0], 6) for p in points)
-    gaps = [b - a for a, b in zip(vals, vals[1:]) if b - a > 1e-6]
+    gaps = [b - a for a, b in zip(vals, vals[1:], strict=False) if b - a > 1e-6]
     return min(gaps) if gaps else None
 
 

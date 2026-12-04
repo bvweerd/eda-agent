@@ -314,7 +314,7 @@ class Floorplan:
         for p in self.pl.parts:
             if not p.fixed or not p.keep:
                 continue
-            for pl, kind in zip(p.keep, p.kinds):
+            for pl, kind in zip(p.keep, p.kinds, strict=True):
                 pts = [self._world(p, q) for q in pl]
                 grow = half + (self.pl.spacing / 2 if kind == "copper" else 0.0)
                 self._stamp_shape(occ, self.pl._sides(p), geom.polygon(pts), grow)
@@ -472,7 +472,7 @@ class Floorplan:
         layouts = [tile]
         for b in group[1:]:
             # Member j of each copy corresponds to member j of the first.
-            pairs = list(zip(b.members, first.members))
+            pairs = list(zip(b.members, first.members, strict=True))
             layouts.append(Layout({m.ref: tile.poses[f.ref] for m, f in pairs}, tile.box,
                                   {m.ref: tile.groups[f.ref] for m, f in pairs}))
         return layouts
@@ -613,7 +613,7 @@ class Floorplan:
             best = (None, 0.0, cols, self._origins(u, 0.0, cols, pitch, x0, y0 + h))
         _, u.turn, u.cols, u.origins = best
         u.placed = True
-        for b, lay, (tx, ty) in zip(u.blocks, u.layouts, u.origins):
+        for b, lay, (tx, ty) in zip(u.blocks, u.layouts, u.origins, strict=True):
             poses = self._set_block(b, lay, u.turn, tx, ty)
             self._close_parts(poses, self.margin if not u.packed else 0.0, u.sides)
         if not u.packed:
@@ -651,7 +651,7 @@ class Floorplan:
                 if hc > self.H or wc > self.W:
                     continue
                 mask = np.zeros((hc, wc), dtype=np.float32)
-                for lay, (tx, ty) in zip(u.layouts, origins):
+                for lay, (tx, ty) in zip(u.layouts, origins, strict=True):
                     for r, (x, y, rot) in lay.turned(turn).poses.items():
                         e = self.sh.extent(r, rot)
                         i0 = int(math.floor((tx + x + e[0]) / self.fc)) + 1
@@ -709,7 +709,7 @@ class Floorplan:
         each of their nets reaches outside the unit."""
         me = {r for b in u.blocks for r in b.refs()}
         pos = {}
-        for lay, (tx, ty) in zip(u.layouts, origins):
+        for lay, (tx, ty) in zip(u.layouts, origins, strict=True):
             for r, (x, y, rot) in lay.turned(turn).poses.items():
                 pos[r] = (tx + x, ty + y, rot)
         total = 0.0

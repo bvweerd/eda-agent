@@ -574,10 +574,11 @@ def _triangle_part(unit: dict, part: int, supply_pos: list[dict],
         raise ValueError(
             f"{max(len(supply_pos), len(supply_neg))} supply pins on one "
             f"edge do not fit a triangle this size ({len(slots)} places)")
-    for x, p in zip(slots, supply_pos):
+    # strict=False: an edge has more places than supply pins (checked above).
+    for x, p in zip(slots, supply_pos, strict=False):
         pins.append(_pin(p, x, y_top - (x - 200) // 2, 90, part,
                          show_name=True))
-    for x, p in zip(slots, supply_neg):
+    for x, p in zip(slots, supply_neg, strict=False):
         pins.append(_pin(p, x, y_bot + (x - 200) // 2, 270, part,
                          show_name=True))
 

@@ -457,7 +457,7 @@ class KiCadBoard:
             .set_int(3, 2 if with_text else 1)
         reply = self.call(COMMON + "GetBoundingBox", body)
         out = {}
-        for item_id, box in zip(reply.msgs(1), reply.msgs(2)):
+        for item_id, box in zip(reply.msgs(1), reply.msgs(2), strict=False):
             pos, size = read_vec(box.msg(1)), read_vec(box.msg(2))
             out[item_id.str(1)] = {"x_mm": pos[0], "y_mm": pos[1],
                                    "w_mm": size[0], "h_mm": size[1]}
@@ -474,7 +474,7 @@ class KiCadBoard:
         reply = self.call(BOARD_CMD + "GetPadShapeAsPolygon", body)
         return {i.str(1): {"outline": read_polyline(p.msg(1) or Message()),
                            "holes": [read_polyline(h) for h in p.msgs(2)]}
-                for i, p in zip(reply.msgs(1), reply.msgs(2))}
+                for i, p in zip(reply.msgs(1), reply.msgs(2), strict=False)}
 
     def layer_names(self) -> dict[str, int]:
         """The board's own layer names (which a user may have renamed)."""

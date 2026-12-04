@@ -254,10 +254,10 @@ def snapshot(board: "LayoutBoard", extra: dict | None = None) -> dict[str, Any]:
             own = pads_of.get(c.ref, [])
             if own:
                 half = [max((cu.w for cu in p.copper), default=0.0) / 2 for p in own]
-                x0 = min(p.x - h for p, h in zip(own, half))
-                x1 = max(p.x + h for p, h in zip(own, half))
-                y0 = min(p.y - h for p, h in zip(own, half))
-                y1 = max(p.y + h for p, h in zip(own, half))
+                x0 = min(p.x - h for p, h in zip(own, half, strict=True))
+                x1 = max(p.x + h for p, h in zip(own, half, strict=True))
+                y0 = min(p.y - h for p, h in zip(own, half, strict=True))
+                y1 = max(p.y + h for p, h in zip(own, half, strict=True))
             else:
                 x0, y0, x1, y1 = c.x - 10, c.y - 10, c.x + 10, c.y + 10
             outline = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]

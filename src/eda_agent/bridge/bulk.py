@@ -114,7 +114,7 @@ class Collector:
             for entry in entries:
                 _settle(entry.future, exc=exc)
             return
-        for entry, (ok, value) in zip(entries, outcomes):
+        for entry, (ok, value) in zip(entries, outcomes, strict=False):
             if ok:
                 _settle(entry.future, result=value)
             else:

@@ -81,7 +81,7 @@ def smallest_pitch(pads: list[dict], snap_mm: float = 0.01) -> Optional[float]:
                 pass
         for spots in lines.values():
             spots.sort()
-            gaps += [b - a for a, b in zip(spots, spots[1:]) if b - a > snap_mm]
+            gaps += [b - a for a, b in zip(spots, spots[1:], strict=False) if b - a > snap_mm]
     return min(gaps) if gaps else None
 
 

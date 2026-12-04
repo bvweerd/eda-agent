@@ -28,7 +28,7 @@ def _signal(model: FootprintModel) -> list[Pad]:
 
 def _pitch(pads: list[Pad], axis: str) -> Optional[float]:
     vals = sorted(round(p.y if axis == "y" else p.x, 6) for p in pads)
-    gaps = [round(b - a, 6) for a, b in zip(vals, vals[1:]) if b - a > 1e-6]
+    gaps = [round(b - a, 6) for a, b in zip(vals, vals[1:], strict=False) if b - a > 1e-6]
     return min(gaps) if gaps else None
 
 

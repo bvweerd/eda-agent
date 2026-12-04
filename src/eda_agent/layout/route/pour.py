@@ -341,7 +341,7 @@ def regions(router) -> list[Region]:
             if j < pr.mask.shape[0]:
                 row = np.concatenate([[False], pr.mask[j], [False]])
                 edges = np.flatnonzero(row[1:] != row[:-1])
-                runs = {(int(a), int(b)) for a, b in zip(edges[::2], edges[1::2])}
+                runs = {(int(a), int(b)) for a, b in zip(edges[::2], edges[1::2], strict=False)}
             for key in [k for k in open_runs if k not in runs]:
                 rects.append((open_runs.pop(key), j, *key))
             for key in runs:

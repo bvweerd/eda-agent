@@ -215,7 +215,7 @@ def meander(turns: int = 6, trace_width: float = 0.3, gap: float = 0.3,
             path.append([x_end, y])
     start, end = path[0], path[-1]
     tracks = [{"x1": a[0], "y1": a[1], "x2": b[0], "y2": b[1], "width": trace_width}
-              for a, b in zip(path, path[1:])]
+              for a, b in zip(path, path[1:], strict=False)]
     electrodes = []
     for name, (px, py), side in (("1", start, -1.0), ("2", end, -1.0 if turns % 2 == 0 else 1.0)):
         cx = px + side * pad_size / 2.0

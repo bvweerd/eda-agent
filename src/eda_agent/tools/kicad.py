@@ -1581,7 +1581,7 @@ def register_kicad_tools(mcp) -> None:
         if len(read) != len(model.pads):
             mismatches.append({"check": "pad_count",
                                "expected": len(model.pads), "read": len(read)})
-        for want, got in zip(model.pads, read):
+        for want, got in zip(model.pads, read, strict=False):
             if want.number != got["number"]:
                 mismatches.append({"check": "number", "expected": want.number,
                                    "read": got["number"]})

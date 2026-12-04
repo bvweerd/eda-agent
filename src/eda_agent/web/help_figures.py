@@ -168,7 +168,7 @@ def _spread(want: list[float], size: list[float], low: float, high: float) -> li
                 break
             first, last = a[0], b[1]
             offsets = [sum(size[first:i]) for i in range(first, last + 1)]
-            start = sum(want[i] - o for i, o in zip(range(first, last + 1), offsets))
+            start = sum(want[i] - o for i, o in zip(range(first, last + 1), offsets, strict=True))
             blocks[-2:] = [[first, last, start / (last - first + 1)]]
     out = [0.0] * len(want)
     floor = low
@@ -245,7 +245,7 @@ def svg(name: str) -> Optional[str]:
         size = [WIDTH_ROW + SPACE] * len(mine)
         want = [side + l[2] * ZOOM - WIDTH_ROW / 2 for l in mine]
         starts = _spread(want, size, 0.0, width + SPACE)
-        for lab, ls, x in zip(mine, lines, starts):
+        for lab, ls, x in zip(mine, lines, starts, strict=True):
             cx = x + WIDTH_ROW / 2
             px, py = side + lab[2] * ZOOM, top + lab[3] * ZOOM
             if where == "above":
@@ -257,7 +257,7 @@ def svg(name: str) -> Optional[str]:
             parts += _text(cx, y, lab[0], ls, "middle")
     for where, (mine, lines, starts) in columns.items():
         left = where == "left"
-        for lab, ls, y0 in zip(mine, lines, starts):
+        for lab, ls, y0 in zip(mine, lines, starts, strict=True):
             x = side - GAP if left else side + W + GAP
             ly = y0 + LINE * 0.7
             leader(x + (4 if left else -4), ly - 4, side + lab[2] * ZOOM, top + lab[3] * ZOOM)

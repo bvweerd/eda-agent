@@ -1320,7 +1320,7 @@ def _colour_step(path: Path, colours: list[tuple[float, float, float]]) -> bool:
         return False
     nid = max(int(n) for n, _ in found) + 1
     lines, styled = [], []
-    for brep, (r, g, b) in zip(breps, colours):
+    for brep, (r, g, b) in zip(breps, colours, strict=True):
         a = nid
         lines += [f"#{a}=COLOUR_RGB('',{r:.4f},{g:.4f},{b:.4f});",
                   f"#{a + 1}=FILL_AREA_STYLE_COLOUR('',#{a});",

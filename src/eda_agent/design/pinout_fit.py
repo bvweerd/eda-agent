@@ -33,7 +33,7 @@ def _line(us: list[float], xs: list[float]) -> Optional[tuple[float, float]]:
     var = sum((u - mu) ** 2 for u in us)
     if var < 1e-12:
         return None
-    a = sum((u - mu) * (x - mx) for u, x in zip(us, xs)) / var
+    a = sum((u - mu) * (x - mx) for u, x in zip(us, xs, strict=True)) / var
     return a, mx - a * mu
 
 

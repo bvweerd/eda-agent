@@ -8124,7 +8124,7 @@ def register_pcb_tools(mcp):
             results.append(await bridge.send_command_async(
                 "pcb.set_layer_visibility",
                 {"layer": name, "visible": "true" if visible else "false"}))
-        failed = [n for n, r in zip(names, results)
+        failed = [n for n, r in zip(names, results, strict=False)
                   if isinstance(r, dict) and r.get("success") is False]
         return {"success": not failed, "visible": visible, "layers": names,
                 "failed": failed, "results": results}

@@ -301,7 +301,7 @@ def _split(segments: list[Segment], points: set[tuple[int, int]]) -> list[Segmen
         chain = sorted([a, b, *cuts], key=key)
         if key(a) > key(b):
             chain.reverse()
-        for p, q in zip(chain, chain[1:]):
+        for p, q in zip(chain, chain[1:], strict=False):
             if p != q:
                 out.append(Segment(p[0], p[1], q[0], q[1], s.net, s.wire))
     return out
@@ -383,7 +383,7 @@ def build(template: dict, pins: dict[str, list[PinEnd]], *,
         if any(p is None for p in pts):
             continue
         pts = _orthogonal(pts, corner)
-        for a, b in zip(pts, pts[1:]):
+        for a, b in zip(pts, pts[1:], strict=False):
             if a != b:
                 raw.append(Segment(a[0], a[1], b[0], b[1], str(w.get("net", "")), i))
 

@@ -215,14 +215,14 @@ def run_ngspice(prep: dict, board: LayoutBoard, what: str, name: str,
         res.update(ok=True, peak_v=float(vals[0]), min_v=float(vals[1]))
     else:
         rails = {}
-        for rail, fn in zip(prep["rails"], prep["outputs"]):
+        for rail, fn in zip(prep["rails"], prep["outputs"], strict=True):
             f, z = parse_wrdata_complex(run["files"][fn])
             mag = [abs(x) for x in z]
             k = max(range(len(mag)), key=mag.__getitem__)
             rails[rail] = {"max_ohm": round(mag[k], 5), "at_hz": f[k],
                            "min_ohm": round(min(mag), 5)}
             if target is not None:
-                over = [fi for fi, m in zip(f, mag) if m > target]
+                over = [fi for fi, m in zip(f, mag, strict=True) if m > target]
                 rails[rail]["over_target"] = ({"from_hz": over[0], "to_hz": over[-1]}
                                               if over else None)
         res.update(ok=True, rails=rails, target_ohm=target)

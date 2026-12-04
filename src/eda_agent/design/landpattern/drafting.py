@@ -231,7 +231,7 @@ def silk_outline(outline: Sequence[tuple[float, float]], pads: Sequence[Pad],
     # chains, and judge the minimum length on the chain: an arc drawn as
     # many short edges must not vanish because each edge is short.
     pieces: list[tuple[float, float, float, float]] = []
-    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+    for (ax, ay), (bx, by) in zip(pts, pts[1:], strict=False):
         pieces.extend(clip_segment(ax, ay, bx, by, keep, 1e-6))
     chains: list[list[tuple[float, float, float, float]]] = []
     for s in pieces:

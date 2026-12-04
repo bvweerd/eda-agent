@@ -222,7 +222,8 @@ class Router:
         self.neck_nets = self._supplies(nets) if self.options.neck_pads else frozenset()
         if self.options.neck_pads and not any(
                 self.rr.width(n, pads_of.get(n, []), cap=False) > w + 1e-9
-                for n, w in zip(nets, widths) if n in self.neck_nets):
+                # strict=False: with no nets, widths is the lone default [6.0].
+                for n, w in zip(nets, widths, strict=False) if n in self.neck_nets):
             # No supply here is wider than its narrowest pad: nothing to neck.
             self.options = replace(self.options, neck_pads=False)
         self.w_def = float(np.median(widths))
@@ -1111,7 +1112,7 @@ class Router:
             depth = inner_depth(s, X, Y)
             is_deep = ok & (depth >= width / 2 - EPS)
             ys, xs = np.nonzero(ok)
-            for y, x in zip(ys, xs):
+            for y, x in zip(ys, xs, strict=True):
                 cells.append((li, int(y + j0), int(x + i0)))
                 deep.append(bool(is_deep[y, x]))
         # A pad its own copper already takes to a via or plated hole (a
@@ -1193,7 +1194,7 @@ class Router:
         shapes = [s for s in shapes if s is not None]
         if not shapes:
             return False
-        for a, b in zip(pts, pts[1:]):
+        for a, b in zip(pts, pts[1:], strict=False):
             seg = geom.capsule(a[0], a[1], b[0], b[1], job.width)
             if any(geom.clearance(seg, s) < -EPS for s in shapes):
                 return True
@@ -1221,7 +1222,7 @@ class Router:
             X = g.spec.x(np.arange(i0, i1))[None, :]
             Y = g.spec.y(np.arange(j0, j1))[:, None]
             near = shape_distance(s, X, Y) < reach
-            for y, x in zip(*np.nonzero(near)):
+            for y, x in zip(*np.nonzero(near), strict=False):
                 cell = (li, int(y + j0), int(x + i0))
                 if cell not in entries:
                     out.append(cell)
@@ -1350,7 +1351,7 @@ class Router:
                     pts = [centre, p, q] if math.hypot(q[0] - p[0], q[1] - p[1]) > EPS \
                         else [centre, q]
                     if all(self._static_clears(nid, stub_width or width, li, a_, b_)
-                           for a_, b_ in zip(pts, pts[1:])):
+                           for a_, b_ in zip(pts, pts[1:], strict=False)):
                         out[(li, qj, qi)] = pts
             d += self.pitch / 2
         return out
@@ -1496,7 +1497,7 @@ class Router:
             return False
         spec = self.grid.spec
         own = {(int(c[2]), int(c[1])) for t in job.terminals for c in t.cells}
-        for a, b in zip(pts, pts[1:]):
+        for a, b in zip(pts, pts[1:], strict=False):
             n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / (spec.pitch / 2)))
             for k in range(n + 1):
                 i, j = spec.cell(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)
@@ -1591,7 +1592,8 @@ class Router:
         G = len(self.gclear)
         w_of: list[list[float]] = [[] for _ in range(G)]
         r_of: list[list[float]] = [[] for _ in range(G)]
-        for n, w in zip(nets, widths):
+        # strict=False: with no nets, widths is the lone default [6.0].
+        for n, w in zip(nets, widths, strict=False):
             g = self.group_of[net_id[n]]
             w_of[g].append(w)
             # A net necked down reads the field of its narrower width.
@@ -1757,7 +1759,7 @@ class Router:
             if path is not None:
                 decoded = [win.decode(n) for n in path]
                 chosen = {}
-                for n, (l, y, x) in zip(path, decoded):
+                for n, (l, y, x) in zip(path, decoded, strict=True):
                     if l < 0:
                         chosen[(y, x)] = int(max(style_of[n - win.n_layer], 0))
                 self._chosen_styles = chosen
@@ -1798,7 +1800,7 @@ class Router:
             layer = nodes < win.n_layer
             r = np.where(layer, nodes % max(win.M, 1), 0)
             return zip(np.where(layer, nodes // max(win.M, 1), -1).tolist(),
-                       (win.j0 + win.cy[r]).tolist(), (win.i0 + win.cx[r]).tolist())
+                       (win.j0 + win.cy[r]).tolist(), (win.i0 + win.cx[r]).tolist(), strict=True)
 
         heading = np.array([heads.get(c, FRESH) if c[0] >= 0 else FRESH
                             for c in cells(sources)], dtype=np.int64)
@@ -1917,7 +1919,7 @@ class Router:
                 if pts is None:
                     continue
                 cells = out.setdefault(end[0], set())
-                for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+                for (ax, ay), (bx, by) in zip(pts, pts[1:], strict=False):
                     n = max(1, int(math.ceil(math.hypot(bx - ax, by - ay) / (self.pitch / 4))))
                     for k in range(n + 1):
                         ci, cj = spec.cell(ax + (bx - ax) * k / n, ay + (by - ay) * k / n)
@@ -2002,7 +2004,7 @@ class Router:
                     mt[q] |= dg < self._radii(job, 0, 0.0, width, cl[g])[0] + 0.71 - 1e-9
                 for q, (g, other) in enumerate(self.v_classes):
                     mv[q] |= dg < self._radii(job, 0, other, 0.0, cl[g])[1] + 0.71 - 1e-9
-            for st, centred in sorted({(int(a), bool(c)) for a, c in zip(vk, vc)}):
+            for st, centred in sorted({(int(a), bool(c)) for a, c in zip(vk, vc, strict=True)}):
                 sel = (vk == st) & (vc == centred)
                 grow = 0.71 if centred else 0.0
                 a = np.ones(shape, dtype=bool)
@@ -2547,7 +2549,7 @@ class Router:
                 job.width = width
                 pads = [self.board.pads[t.pad] for t in saved[2]]
                 job.terminals = [self._terminal(t.pad, p, job.id, width)
-                                 for t, p in zip(saved[2], pads)]
+                                 for t, p in zip(saved[2], pads, strict=True)]
                 job._deep = None
                 self.route_net(job, 1.0, hard=True)
                 if job.failed < saved[0][2] and not self._conflicts(job):
@@ -2671,7 +2673,7 @@ class Router:
                     # The brief's area: a straighter run could cross its edge.
                     tracks += [Track(layers[l], a[0], a[1], b[0], b[1],
                                      self._width_of(job, a, b), job.name)
-                               for a, b in zip(first, first[1:])]
+                               for a, b in zip(first, first[1:], strict=False)]
                     continue
                 pts = self._straighten(job, l, cells, meets.get(l, {}), pre, post, k)
                 pts = [p for i, p in enumerate(pts)
@@ -2683,7 +2685,7 @@ class Router:
                 if (len(pts) < 2 or not self._line_holds(job, l, pts, first)
                         or self._enters_walls(job, l, pts)):
                     pts = first
-                for a, b in zip(pts, pts[1:]):
+                for a, b in zip(pts, pts[1:], strict=False):
                     tracks.append(Track(layers[l], a[0], a[1], b[0], b[1],
                                         self._width_of(job, a, b), job.name))
             self._index_job(index, job, tracks, vias)
@@ -2698,9 +2700,9 @@ class Router:
             a, b = (round(a[0], 6), round(a[1], 6)), (round(b[0], 6), round(b[1], 6))
             return (a, b) if a <= b else (b, a)
 
-        old = {key(a, b) for a, b in zip(first, first[1:])}
+        old = {key(a, b) for a, b in zip(first, first[1:], strict=False)}
         return all(key(a, b) in old or self._piece_clears(job, li, a, b)
-                   for a, b in zip(pts, pts[1:]))
+                   for a, b in zip(pts, pts[1:], strict=False))
 
     def _junction_cells(self, job: NetJob) -> dict[int, dict]:
         """Per routing layer, the cells where a route of the net ends or
@@ -2769,7 +2771,7 @@ class Router:
                     stubs[side] = [tuple(p) for p in pts]
                     if t.neck is not None:
                         necks = self._necks.setdefault(job.id, {})
-                        for a, b in zip(stubs[side], stubs[side][1:]):
+                        for a, b in zip(stubs[side], stubs[side][1:], strict=False):
                             necks[_seg_key(a, b)] = t.neck
         lines: list[tuple] = []
         for k, (l, cells) in enumerate(runs):
@@ -2794,7 +2796,7 @@ class Router:
                 # What the second pass lays again, and what it falls back
                 # on (_straighten_all).
                 lines_out.append((l, pre, list(cells), post, number, pts))
-            for a, b in zip(pts, pts[1:]):
+            for a, b in zip(pts, pts[1:], strict=False):
                 out.tracks.append(Track(layers[l], a[0], a[1], b[0], b[1],
                                         self._width_of(job, a, b), job.name))
 
@@ -3096,7 +3098,7 @@ class Router:
                              for fx, fy in fixed)
             if cut_ok and all(self._static_clears(job.id, job.width, li, p, q)
                               and self._routed_clears(job.id, job.width, li, p, q)
-                              for p, q in zip(chain, chain[1:])):
+                              for p, q in zip(chain, chain[1:], strict=False)):
                 return chain
             s /= 2.0
         return None
@@ -3202,7 +3204,7 @@ class Router:
         def in_lane(pts) -> bool:
             if lanes is None:
                 return False
-            for p, q in zip(pts, pts[1:]):
+            for p, q in zip(pts, pts[1:], strict=False):
                 k = max(1, int(math.ceil(math.hypot(q[0] - p[0], q[1] - p[1])
                                          / (self.pitch / 4))))
                 for s in range(k + 1):
@@ -3249,7 +3251,7 @@ class Router:
                     continue
                 if self._over_own_pads(job, li, pts):
                     continue
-                if all(self._piece_clears(job, li, p, q) for p, q in zip(pts, pts[1:])):
+                if all(self._piece_clears(job, li, p, q) for p, q in zip(pts, pts[1:], strict=False)):
                     return v
             return None
 
@@ -3440,13 +3442,13 @@ class Router:
         for pts in options:
             if any(pt is None for pt in pts):
                 continue
-            pts = [pts[0]] + [b for a, b in zip(pts, pts[1:])
+            pts = [pts[0]] + [b for a, b in zip(pts, pts[1:], strict=False)
                               if math.hypot(b[0] - a[0], b[1] - a[1]) > EPS]
             if len(pts) < 2:
                 continue
             if all(self._static_clears(job.id, job.width, li, a, b)
                    and self._routed_clears(job.id, job.width, li, a, b, loose)
-                   for a, b in zip(pts, pts[1:])):
+                   for a, b in zip(pts, pts[1:], strict=False)):
                 return pts
         return None
 

@@ -279,7 +279,7 @@ def compare_live(a: FootprintModel, b: FootprintModel, *,
             continue
         boxes = sa["bbox"], sb["bbox"]
         moved = (boxes[0] and boxes[1] and
-                 max(abs(u - v) for u, v in zip(*boxes)) > tol)
+                 max(abs(u - v) for u, v in zip(*boxes, strict=False)) > tol)
         if sa["count"] != sb["count"] or moved:
             roles[role] = {"a": sa, "b": sb}
     height = (a.body.z1, b.body.z1)

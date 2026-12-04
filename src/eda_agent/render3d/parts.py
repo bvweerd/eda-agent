@@ -109,7 +109,7 @@ def load(step_path: str, deflection_mm: float = 0.01, skip: tuple[str, ...] = ("
     if cpath and cpath.exists():
         z = np.load(cpath, allow_pickle=False)
         keys = [str(k) for k in z["keys"]]
-        mats = {k: _material_from_row(row) for k, row in zip(keys, z["mats"])}
+        mats = {k: _material_from_row(row) for k, row in zip(keys, z["mats"], strict=False)}
         return PartsMesh(z["positions"], z["normals"], z["indices"], keys, z["groups"], mats,
                          [str(d) for d in z["designators"]],
                          [tuple(int(v) for v in row) for row in z["stats"]])
@@ -312,7 +312,7 @@ def model_findings(mesh: Optional[PartsMesh], fitted: list[str]) -> dict[str, An
     missing = sorted(d for d in fitted if d and d not in have)
     plain = []
     if mesh is not None:
-        for des, (solids, _tris, mats) in zip(mesh.designators, mesh.part_stats):
+        for des, (solids, _tris, mats) in zip(mesh.designators, mesh.part_stats, strict=True):
             if solids <= 2 and mats <= 1:
                 plain.append(des)
     return {"parts_without_a_model": missing, "placeholder_models": sorted(plain)}

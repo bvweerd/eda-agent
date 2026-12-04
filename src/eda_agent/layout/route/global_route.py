@@ -256,7 +256,7 @@ class GlobalRouter:
     def _edges_of(self, path: list[int]) -> np.ndarray:
         n_t = self.L * self.GY * self.GX
         out = []
-        for a, b in zip(path, path[1:]):
+        for a, b in zip(path, path[1:], strict=False):
             if a >= n_t or b >= n_t:
                 hub = a if a >= n_t else b
                 out.append(2 * self.n_e + (hub - n_t))

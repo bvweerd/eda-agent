@@ -604,7 +604,7 @@ def rule_text(rule: Any, label: str) -> tuple[str, str]:
     if len(set(keys)) != len(keys):
         return "", f"{label} names a field twice"
     parts = []
-    for key, (_, val) in zip(keys, rule.items()):
+    for key, (_, val) in zip(keys, rule.items(), strict=True):
         val = str(val)
         if not key or any(c in key for c in "=|" + FILE_FIELD_SEPARATOR) \
                 or any(c in val for c in "|" + FILE_FIELD_SEPARATOR):

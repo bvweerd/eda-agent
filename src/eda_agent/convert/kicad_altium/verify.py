@@ -123,7 +123,7 @@ def _symbol_art(body: list) -> dict[str, list]:
         for p in all_of(body, tag):
             pts = [(_mil(_num(xy, 1)), _mil(_num(xy, 2)))
                    for xy in all_of(first(p, "pts") or [], "xy")]
-            for a, b in zip(pts, pts[1:]):
+            for a, b in zip(pts, pts[1:], strict=False):
                 if math.dist(a, b) > SYMBOL_TOLERANCE:
                     segments.append((a, b))
     for c in all_of(body, "circle"):
@@ -190,7 +190,7 @@ def _match(want: list, got: list, same) -> tuple[list, list]:
 
 
 def _same_rect(w, g) -> bool:
-    return all(_close(a, b, SYMBOL_TOLERANCE) for a, b in zip(w, g))
+    return all(_close(a, b, SYMBOL_TOLERANCE) for a, b in zip(w, g, strict=True))
 
 
 def _same_segment(w, g) -> bool:
@@ -395,7 +395,7 @@ def compare_footprint(want: dict[str, Any], pads: list[dict],
             hm = float(g.get("hole_mm", 0))
             hole = tuple(sorted((hm, hw if hw > 0 else hm)))
         if (w["drill"] is None) != (hole is None) or (
-                hole and not all(_close(a, b, PAD_TOLERANCE_MM) for a, b in zip(hole, w["drill"]))):
+                hole and not all(_close(a, b, PAD_TOLERANCE_MM) for a, b in zip(hole, w["drill"], strict=True))):
             out.append(f"{label} drill is {_fmt(hole) if hole else 'none'} mm, "
                        f"KiCad {_fmt(w['drill']) if w['drill'] else 'none'}")
         if w["drill"] is not None and bool(g.get("plated", True)) != w["plated"]:

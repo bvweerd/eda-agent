@@ -897,7 +897,7 @@ def picture(before: LayoutBoard, tracks: list[dict], vias: list[dict], nets: Ite
     w = min(14.0, max(6.0, 7.0 * aspect ** 0.5))
     fig, ax = plt.subplots(figsize=(w, min(10.0, max(4.0, w / max(aspect, 0.3)))), dpi=110)
     if len(before.outline) >= 3:
-        xs, ys = zip(*(list(before.outline) + [before.outline[0]]))
+        xs, ys = zip(*(list(before.outline) + [before.outline[0]]), strict=False)
         ax.plot(xs, ys, color="#888", lw=1)
     from matplotlib.collections import PatchCollection
     from matplotlib.patches import Circle, Polygon as Patch
@@ -935,7 +935,7 @@ def picture(before: LayoutBoard, tracks: list[dict], vias: list[dict], nets: Ite
                             edgecolor="black", lw=0.8))
     for e in {id(brief.of[n]): brief.of[n] for n in nets if n in brief.of}.values():
         for ring, style in [(r, "--") for r in e.region or []] + [(r, ":") for r in e.keep_out]:
-            xs, ys = zip(*(list(ring) + [ring[0]]))
+            xs, ys = zip(*(list(ring) + [ring[0]]), strict=False)
             ax.plot(xs, ys, style, color="#7d3c98", lw=1)
     for u in unreached:
         if u["net"] in nets:

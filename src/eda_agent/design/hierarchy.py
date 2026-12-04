@@ -110,7 +110,7 @@ def plan_hierarchy(
 
     sheets: list[dict[str, Any]] = []
     sheet_of_refdes: dict[str, str] = {}
-    for name, group in zip(names, groups):
+    for name, group in zip(names, groups, strict=True):
         refdes: list[str] = []
         zones: list[str] = []
         for cid in group:

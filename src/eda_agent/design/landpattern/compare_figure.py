@@ -175,7 +175,7 @@ def draw_lands(pads: list[Any], height_px: int, view: str = "top",
     common = max(groups.values(), key=len)
     xs = _lines((-float(p.x) if mirror else float(p.x)) for p in common)
     ys = _lines(float(p.y) for p in common)
-    for a, b in zip(xs, xs[1:]):
+    for a, b in zip(xs, xs[1:], strict=False):
         (xa, _), (xb, _) = px(a, y_hi), px(b, y_hi)
         y = margin * 0.55
         draw.line([(xa, y - 6), (xa, y + 6)], fill=(180, 0, 0))
@@ -184,7 +184,7 @@ def draw_lands(pads: list[Any], height_px: int, view: str = "top",
         if xb - xa >= readable:
             draw.text(((xa + xb) / 2, y - 6), f"{b - a:.3f}".rstrip("0").rstrip("."),
                       fill=(180, 0, 0), font=small, anchor="mb")
-    for a, b in zip(ys, ys[1:]):
+    for a, b in zip(ys, ys[1:], strict=False):
         (_, ya), (_, yb) = px(x_lo, a), px(x_lo, b)
         x = margin * 0.55
         draw.line([(x - 6, ya), (x + 6, ya)], fill=(180, 0, 0))

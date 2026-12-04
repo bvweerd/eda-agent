@@ -70,7 +70,7 @@ class Stackup(BaseModel):
         if kinds[0] != "copper" or kinds[-1] != "copper":
             raise ValueError(
                 f"stackup {self.name!r}: outer layers must be copper")
-        for a, b in zip(kinds, kinds[1:]):
+        for a, b in zip(kinds, kinds[1:], strict=False):
             if a == "copper" and b == "copper":
                 raise ValueError(
                     f"stackup {self.name!r}: adjacent copper layers with no "

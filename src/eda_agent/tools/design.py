@@ -176,7 +176,7 @@ def register_design_tools(mcp) -> None:
         keys = [k for k in ("goal", "guidance", "exit_gate", "open_question")
                 if action.get(k)]
         adapted = _adapt_lines([action[k] for k in keys], backend, available)
-        for key, line in zip(keys, adapted):
+        for key, line in zip(keys, adapted, strict=False):
             action[key] = line
 
         # The tool list is names, not prose, so the "(not available on

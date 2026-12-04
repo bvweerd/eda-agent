@@ -165,7 +165,7 @@ def row_pitch(lp: LandPattern) -> float | None:
     gaps: list[float] = []
     for ys in by_x.values():
         ys.sort()
-        gaps += [round(b - a, 4) for a, b in zip(ys, ys[1:])]
+        gaps += [round(b - a, 4) for a, b in zip(ys, ys[1:], strict=False)]
     return min(gaps) if gaps else None
 
 

@@ -492,7 +492,7 @@ class Placer:
         mask = np.zeros((j1 - j0, i1 - i0), dtype=bool)
         # Each polygon on its own box: judged over the part's whole box, a
         # footprint of 1328 copper pieces took four minutes to stamp.
-        for pl, gr in zip(pts, grows):
+        for pl, gr in zip(pts, grows, strict=True):
             s = geom.polygon([(qx + x, qy + y) for qx, qy in pl])
             bx0, by0, bx1, by1 = s.bbox
             a0 = max(0, int(math.floor((bx0 - gr - self.box[0]) / c)) - i0)
@@ -546,8 +546,8 @@ class Placer:
     def _masks_cu(self, p: Part):
         """As ``_masks``, of the part's copper alone (None with no copper)."""
         if not hasattr(p, "_masks_cu"):
-            polys = [pl for pl, k in zip(p.keep, p.kinds) if k == "copper"]
-            grows = [g for g, k in zip(self._grows(p), p.kinds) if k == "copper"]
+            polys = [pl for pl, k in zip(p.keep, p.kinds, strict=True) if k == "copper"]
+            grows = [g for g, k in zip(self._grows(p), p.kinds, strict=True) if k == "copper"]
             x, y = self._cell_xy(0, 0)
             p._masks_cu = {rot: (self._raster(polys, x, y, rot, p.side == BOTTOM, grows)
                                  if polys else None) for rot in TURNS}
@@ -621,7 +621,7 @@ class Placer:
                 # diagonal, the raster covers the whole outline.
                 grows = self._grows(p)
                 j0, i0, m = self._raster(p.keep, p.x, p.y, p.rot, p.side == BOTTOM, grows)
-                cu = [(pl, g) for pl, g, k in zip(p.keep, grows, p.kinds) if k == "copper"]
+                cu = [(pl, g) for pl, g, k in zip(p.keep, grows, p.kinds, strict=True) if k == "copper"]
                 for side in self._sides(p):
                     self._stamp(occ[side], j0, i0, m)
                 if cu:

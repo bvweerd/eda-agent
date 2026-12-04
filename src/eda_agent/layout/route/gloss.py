@@ -85,13 +85,13 @@ def house_faults(pts, a_pad, b_pad, layer: str, width: float,
     and the 45 degree lines between them), ``acute_join`` (under 90 degrees
     to the copper an end meets)."""
     out = []
-    segs = list(zip(pts, pts[1:]))
+    segs = list(zip(pts, pts[1:], strict=False))
     if any(not _octilinear(a, b) for a, b in segs):
         out.append("off_grid")
     if len(segs) > 1 and any(math.hypot(b[0] - a[0], b[1] - a[1]) < width - SNAP
                              for a, b in segs):
         out.append("short_piece")
-    for a, b, c in zip(pts, pts[1:], pts[2:]):
+    for a, b, c in zip(pts, pts[1:], pts[2:], strict=False):
         u, v = _dir(a, b), _dir(b, c)
         if u and v and _turn(u, v) > 90.0 + TURN_SLACK:
             out.append("acute_corner")
@@ -166,12 +166,12 @@ def _turn(u, v) -> float:
 
 
 def _length(pts) -> float:
-    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:], strict=False))
 
 
 def _bends(pts) -> int:
     n = 0
-    for a, b, c in zip(pts, pts[1:], pts[2:]):
+    for a, b, c in zip(pts, pts[1:], pts[2:], strict=False):
         u, v = _dir(a, b), _dir(b, c)
         if u and v and _turn(u, v) > TURN_SLACK:
             n += 1
@@ -551,7 +551,7 @@ class _Gloss:
         furthest = -1
         self.blocker = ""
         for form in _forms(p, q):
-            form = [form[0]] + [x for x, y in zip(form[1:], form) if math.hypot(x[0] - y[0], x[1] - y[1]) > SNAP]
+            form = [form[0]] + [x for x, y in zip(form[1:], form, strict=False) if math.hypot(x[0] - y[0], x[1] - y[1]) > SNAP]
             if len(form) < 2:
                 continue
             new_len = _length(form)
@@ -561,7 +561,7 @@ class _Gloss:
                 # shorter than the track is wide.
                 if new_len > reach or (len(form) > 2 and any(
                         math.hypot(b[0] - a[0], b[1] - a[1]) < width - SNAP
-                        for a, b in zip(form, form[1:]))):
+                        for a, b in zip(form, form[1:], strict=False))):
                     continue
             elif not (new_len < old_len - GAIN
                       or (new_len <= old_len + SNAP and new_bends < old_bends)):
@@ -586,7 +586,7 @@ class _Gloss:
                 if nb < floor_b - TURN_SLACK:
                     continue
             furthest = max(furthest, 2)
-            shapes = [geom.capsule(a[0], a[1], b[0], b[1], width) for a, b in zip(form, form[1:])]
+            shapes = [geom.capsule(a[0], a[1], b[0], b[1], width) for a, b in zip(form, form[1:], strict=False)]
             if not all(self._clears(net, layer, s) for s in shapes):
                 continue
             furthest = max(furthest, 3)
@@ -620,7 +620,7 @@ class _Gloss:
         self.board.tracks = [t for t in self.board.tracks if id(t) not in gone]
         for t in seq:
             self.copper.drop_track(t)
-        for a, b in zip(form, form[1:]):
+        for a, b in zip(form, form[1:], strict=False):
             t = Track(layer, a[0], a[1], b[0], b[1], width, net)
             self.board.tracks.append(t)
             self.copper.add_track(t)
@@ -657,7 +657,7 @@ class _Gloss:
     def _sharp(pts) -> int:
         """Joints that turn more than 90 degrees."""
         n = 0
-        for a, b, c in zip(pts, pts[1:], pts[2:]):
+        for a, b, c in zip(pts, pts[1:], pts[2:], strict=False):
             u, v = _dir(a, b), _dir(b, c)
             if u and v and _turn(u, v) > 90.0 + TURN_SLACK:
                 n += 1
@@ -666,7 +666,7 @@ class _Gloss:
     @staticmethod
     def _odd(pts) -> int:
         """Segments that are neither on an axis nor at 45 degrees."""
-        return sum(1 for a, b in zip(pts, pts[1:]) if not _octilinear(a, b))
+        return sum(1 for a, b in zip(pts, pts[1:], strict=False) if not _octilinear(a, b))
 
     def simplify(self, net: str, layer: str, pts, seq: list[Track]) -> bool:
         """Lay a run again in the fewest segments: straight-through joints
@@ -701,9 +701,9 @@ class _Gloss:
             if not b_pad and self._end_angles(net, layer, cand[-1], cand[-2], mine) \
                     < min(old_b, 90.0) - TURN_SLACK:
                 return False
-            had = {(_key(*a), _key(*b)) for a, b in zip(laid, laid[1:])}
+            had = {(_key(*a), _key(*b)) for a, b in zip(laid, laid[1:], strict=False)}
             shapes = []
-            for a, b in zip(cand, cand[1:]):
+            for a, b in zip(cand, cand[1:], strict=False):
                 s = geom.capsule(a[0], a[1], b[0], b[1], width)
                 shapes.append(s)
                 if (_key(*a), _key(*b)) not in had and not self._clears(net, layer, s):
@@ -741,7 +741,7 @@ class _Gloss:
         self.board.tracks = [t for t in self.board.tracks if id(t) not in gone]
         for t in seq:
             self.copper.drop_track(t)
-        for a, b in zip(cur, cur[1:]):
+        for a, b in zip(cur, cur[1:], strict=False):
             t = Track(layer, a[0], a[1], b[0], b[1], width, net)
             self.board.tracks.append(t)
             self.copper.add_track(t)

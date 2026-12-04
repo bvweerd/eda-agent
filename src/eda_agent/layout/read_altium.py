@@ -311,7 +311,7 @@ def _copper(items: list[dict], board: LayoutBoard) -> None:
                 strokes = [(v[0], v[1], v[2], v[3], v[4])]
             else:
                 pts = geom.arc_points(v[0], v[1], v[2], float(o["v"][3]), float(o["v"][4]))
-                strokes = [(a[0], a[1], b[0], b[1], v[5]) for a, b in zip(pts, pts[1:])]
+                strokes = [(a[0], a[1], b[0], b[1], v[5]) for a, b in zip(pts, pts[1:], strict=False)]
             for s in strokes:
                 board.regions.append(Region(layer, geom.stroke_outline(*s), [], net, "pour",
                                             False, comp,

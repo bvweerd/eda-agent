@@ -113,7 +113,7 @@ def read_wanted(rows: Any) -> list[Wanted]:
         raise StackError("the stack has copper at the top and the bottom")
     if stack[0].plane or stack[-1].plane:
         raise StackError("the outer copper layers are signal layers, not planes")
-    for above, below in zip(stack, stack[1:]):
+    for above, below in zip(stack, stack[1:], strict=False):
         if above.copper and below.copper:
             raise StackError(f"{above.name} and {below.name} need a dielectric between them")
     return stack
@@ -246,13 +246,14 @@ def dielectric_round(board_rows: list[dict[str, Any]], wanted: list[Wanted]
     drops, holds, sets = [], [], []
     have_gaps = _per_gap(span, lambda r: r["kind"] == "copper")
     want_gaps = _per_gap(wanted, lambda w: w.copper)
-    for gap, (have, want) in enumerate(zip(have_gaps, want_gaps)):
+    for gap, (have, want) in enumerate(zip(have_gaps, want_gaps, strict=True)):
         if len(have) < len(want):
             raise StackError(f"{want_copper[gap]} to {want_copper[gap + 1]}: the board has "
                              f"{len(have)} dielectric(s), the stack wants {len(want)}, and "
                              "a script cannot add one")
         drops += [{"do": "drop", "layer": row["name"]} for row in have[len(want):]]
-        for n, (row, layer) in enumerate(zip(have, want)):
+        # strict=False: the board's extra dielectrics were dropped above.
+        for n, (row, layer) in enumerate(zip(have, want, strict=False)):
             hold = f"{PLACEHOLDER}d{gap}_{n}"
             holds.append({"do": "dielectric", "layer": row["name"], "to": hold})
             sets.append({"do": "dielectric", "layer": hold, "to": layer.name,
@@ -267,7 +268,7 @@ def mismatches(board_rows: list[dict[str, Any]], wanted: list[Wanted]) -> list[d
         return [{"what": "layer list", "board": [r.get("name") for r in span],
                  "wanted": [w.name for w in wanted]}]
     found: list[dict[str, Any]] = []
-    for row, layer in zip(span, wanted):
+    for row, layer in zip(span, wanted, strict=True):
         kind = "copper" if layer.copper else "dielectric"
         if row.get("kind") != kind or str(row.get("name", "")).upper() != layer.name.upper():
             found.append({"what": "layer", "board": [row.get("kind"), row.get("name")],

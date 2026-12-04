@@ -664,7 +664,7 @@ def _symbol_art_shape(s) -> list[dict[str, Any]]:
             if getattr(s, "closed", False) and len(pts) >= 3 and pts[0] != pts[-1]:
                 pts.append(pts[0])
             lines = [{"x1": a[0], "y1": a[1], "x2": b[0], "y2": b[1]}
-                     for a, b in zip(pts, pts[1:])]
+                     for a, b in zip(pts, pts[1:], strict=False)]
             steps.append({"tool": "lib_add_symbol_lines", "args": {"lines": lines}})
     elif s.kind in ("circle", "ellipse") and s.radius > 0:
         steps.append({"tool": "lib_add_symbol_arc", "args": {
@@ -741,7 +741,7 @@ def _footprint_art_steps(
             if getattr(s, "closed", False) and len(pts) >= 3 \
                     and pts[0] != pts[-1]:
                 pts.append(pts[0])
-            for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            for (x1, y1), (x2, y2) in zip(pts, pts[1:], strict=False):
                 tracks.append({
                     "x1": L(x1), "y1": L(y1), "x2": L(x2), "y2": L(y2),
                     "width": L(s.stroke_width) or L(6),

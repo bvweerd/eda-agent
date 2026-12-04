@@ -324,7 +324,7 @@ def _kicad_graphic(g, layer: str) -> list[str]:
             return [f"\t(fp_poly (pts {pts}) {_stroke(g.width)} (fill {fill}) "
                     f'(layer "{layer}"))']
         out = []
-        for (x1, y1), (x2, y2) in zip(g.points, g.points[1:]):
+        for (x1, y1), (x2, y2) in zip(g.points, g.points[1:], strict=False):
             out.append(f"\t(fp_line (start {_xy(x1, y1)}) (end {_xy(x2, y2)}) "
                        f'{_stroke(g.width)} (layer "{layer}"))')
         return out

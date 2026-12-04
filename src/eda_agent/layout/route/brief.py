@@ -454,7 +454,7 @@ def thermal_pad(board: LayoutBoard, rule: ThermalRule):
 
 
 def _poly_area(ring) -> float:
-    return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]))) / 2
+    return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1], strict=False))) / 2
 
 
 def thermal_measure(board: LayoutBoard, rule: ThermalRule) -> dict[str, Any]:
@@ -1173,7 +1173,7 @@ def _loop_errors(board: LayoutBoard, brief: Brief) -> list[str]:
         if missing:
             out.append(f"{tag}: no pad {missing[:5]} on the board (give them as C5.1, U1.3)")
             continue
-        hops = list(zip(lp.members, lp.members[1:]))
+        hops = list(zip(lp.members, lp.members[1:], strict=False))
         if lp.is_area:
             hops.append((lp.members[-1], lp.members[0]))
         for a, b in hops:

@@ -152,7 +152,7 @@ def _chain(edges: list[dict]) -> list[list[dict]]:
 
 def _area(points: list[list[float]]) -> float:
     return abs(sum(p[0] * q[1] - q[0] * p[1]
-                   for p, q in zip(points, points[1:] + points[:1]))) / 2
+                   for p, q in zip(points, points[1:] + points[:1], strict=False))) / 2
 
 
 def outline_step(board: dict[str, Any], frame: Frame) -> tuple[Optional[dict], list[str]]:

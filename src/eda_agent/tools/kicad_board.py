@@ -109,7 +109,7 @@ def _create_all(board: api.KiCadBoard, built: list[tuple[int, Any]],
     if good:
         with board.commit(f"eda-agent: {label}"):
             replies = board.create([it for _, it in good])
-        for (i, _), r in zip(good, replies):
+        for (i, _), r in zip(good, replies, strict=False):
             if r["ok"]:
                 results[i] = {"ok": True, **{k: v for k, v in _brief(r["item"]).items()}}
             else:
@@ -145,7 +145,7 @@ def _create_grouped(board, merged, make, save, label) -> dict[str, Any]:
     flat = [(n, it) for n, (_, it) in enumerate(built)]
     reply = _create_all(board, flat, len(built), False, label)
     per_item: list[list[dict[str, Any]]] = [[] for _ in merged]
-    for (i, _), r in zip(built, reply["items"]):
+    for (i, _), r in zip(built, reply["items"], strict=False):
         per_item[i].append(r)
     results = []
     for parts in per_item:
@@ -268,7 +268,7 @@ def _check_kept(changes: dict[str, Any], after: dict[str, Any]) -> list[str]:
                 off.append(f"{key} is {got}")
         elif isinstance(want, (list, tuple)) and isinstance(got, (list, tuple)) and \
                 len(want) == len(got) and all(isinstance(v, (int, float)) for v in want):
-            if any(abs(float(a) - float(b)) > 1e-4 for a, b in zip(want, got)):
+            if any(abs(float(a) - float(b)) > 1e-4 for a, b in zip(want, got, strict=False)):
                 off.append(f"{key} is {got}")
         elif isinstance(want, str) and key in ("net", "layer", "text", "reference", "value",
                                                "name", "number"):
@@ -289,7 +289,7 @@ def _update_all(board: api.KiCadBoard, pairs: list[tuple[int, Any, dict[str, Any
     if good:
         with board.commit(f"eda-agent: {label}"):
             replies = board.update([it for _, it, _ in good])
-        for (i, _, changes), r in zip(good, replies):
+        for (i, _, changes), r in zip(good, replies, strict=False):
             if not r["ok"]:
                 results[i] = {"ok": False, "reason": f"KiCad refused it: {r['status']} "
                                                      f"{r.get('error', '')}".strip()}

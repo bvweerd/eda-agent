@@ -270,7 +270,7 @@ def corners(cells):
     if len(cells) < 3:
         return list(cells)
     out = [cells[0]]
-    for a, b, c in zip(cells, cells[1:], cells[2:]):
+    for a, b, c in zip(cells, cells[1:], cells[2:], strict=False):
         if (b[0] - a[0], b[1] - a[1]) != (c[0] - b[0], c[1] - b[1]):
             out.append(b)
     out.append(cells[-1])
@@ -303,7 +303,7 @@ def chamfer(cells, ok, min_run: float, pitch: float):
 
     def cells_of(ps):
         out = [ps[0]]
-        for a, b in zip(ps, ps[1:]):
+        for a, b in zip(ps, ps[1:], strict=False):
             out.extend(_octi(a, b, True)[1:])
         return out
 
@@ -311,7 +311,7 @@ def chamfer(cells, ok, min_run: float, pitch: float):
         pts = corners(cells_of(pts))
         if len(pts) < 3:
             break
-        runs = [_step(a, b) for a, b in zip(pts, pts[1:])]
+        runs = [_step(a, b) for a, b in zip(pts, pts[1:], strict=False)]
         fix = None
         for i in range(len(runs) - 1):
             (u, _nu), (v, nv) = runs[i], runs[i + 1]
@@ -547,7 +547,7 @@ def _search(ctx, li, pa_, pb_, ca, cb, fa, fb, half, nids, soft, need, reach, m=
         cost = cost.copy()
         cost[0, behind] = np.inf
         # Straightened afterwards, the path keeps out of them too.
-        room.fenced = set(zip(gy[behind].tolist(), gx[behind].tolist()))
+        room.fenced = set(zip(gy[behind].tolist(), gx[behind].tolist(), strict=True))
     sources = np.array([win.node(0, y, x) for y, x in src], dtype=np.int64)
     targets = np.array([win.node(0, y, x) for y, x in dst], dtype=np.int64)
     h = r._potential(win, targets)
@@ -573,11 +573,11 @@ def _offset_lanes(ctx, cpts, fa, fb, pa, pb, offs, width, pitch, nets, li, row_g
     r = ctx.r
     n = len(nets)
     # Directions along the centreline, with the way in and out added.
-    segs = [_unit(q[0] - p[0], q[1] - p[1]) for p, q in zip(cpts, cpts[1:])]
+    segs = [_unit(q[0] - p[0], q[1] - p[1]) for p, q in zip(cpts, cpts[1:], strict=False)]
     if not segs:
         return "the lanes have no length"
     dirs = [fa] + segs + [(-fb[0], -fb[1])]
-    for u, v in zip(dirs, dirs[1:]):
+    for u, v in zip(dirs, dirs[1:], strict=False):
         if turn((0, 0), u, (u[0] + v[0], u[1] + v[1])) > 45.0 + BEND_TOL:
             return "the centreline turns too sharply"
     normals = [_rot90(u) for u in dirs]
@@ -585,9 +585,9 @@ def _offset_lanes(ctx, cpts, fa, fb, pa, pb, offs, width, pitch, nets, li, row_g
     lines = []
     for k in range(n):
         o = offs[k]
-        mid = [(p[0] + o * m[0], p[1] + o * m[1]) for p, m in zip(cpts, miters)]
+        mid = [(p[0] + o * m[0], p[1] + o * m[1]) for p, m in zip(cpts, miters, strict=True)]
         # Every offset segment must run the same way as the centreline's.
-        for (p, q), u in zip(zip(mid, mid[1:]), segs):
+        for (p, q), u in zip(zip(mid, mid[1:], strict=False), segs, strict=False):
             if _dot((q[0] - p[0], q[1] - p[1]), u) <= EPS:
                 return "a centreline run is too short for the outer lanes"
         lines.append(mid)
@@ -605,7 +605,7 @@ def _offset_lanes(ctx, cpts, fa, fb, pa, pb, offs, width, pitch, nets, li, row_g
         for p in pts[1:]:
             if math.hypot(p[0] - clean[-1][0], p[1] - clean[-1][1]) > 1e-6:
                 clean.append(p)
-        pts = [clean[0]] + [q for p, q, s in zip(clean, clean[1:], clean[2:])
+        pts = [clean[0]] + [q for p, q, s in zip(clean, clean[1:], clean[2:], strict=False)
                             if turn(p, q, s) > 1e-6] + [clean[-1]] if len(clean) > 2 else clean
         full.append(pts)
     plan = GroupPlan(nets, width, pitch, r.grid.layers[li], li, full, cpts)
@@ -669,7 +669,7 @@ def leads(pos, lat, offs, pitch, base=None) -> list[float]:
     order = sorted(range(n), key=lambda k: offs[k])
     for _ in range(n):
         changed = False
-        for j, k in zip(order, order[1:]):
+        for j, k in zip(order, order[1:], strict=False):
             if lat[j] * lat[k] <= 0:
                 continue        # moving apart, or one not moving
             s = abs(pos[k] - pos[j])
@@ -697,13 +697,13 @@ def check_lanes(ctx, plan: GroupPlan, ignore_tags=()) -> str | None:
     r = ctx.r
     li = plan.li
     shapes = []
-    for net, pts in zip(plan.nets, plan.lines):
+    for net, pts in zip(plan.nets, plan.lines, strict=True):
         nid = r.grid.net_id[net]
-        segs = [geom.capsule(a[0], a[1], b[0], b[1], plan.width) for a, b in zip(pts, pts[1:])]
+        segs = [geom.capsule(a[0], a[1], b[0], b[1], plan.width) for a, b in zip(pts, pts[1:], strict=False)]
         for s in segs:
             if not ctx.clears(nid, s, li, ignore_tags=ignore_tags or ctx.soft_tags):
                 return "a lane comes too close to copper already there"
-        for p, q, s in zip(pts, pts[1:], pts[2:]):
+        for p, q, s in zip(pts, pts[1:], pts[2:], strict=False):
             if turn(p, q, s) > 45.0 + BEND_TOL and not _on_pad(ctx, net, q, plan.layer):
                 return "a lane turns too sharply"
         shapes.append((nid, segs))
@@ -730,15 +730,15 @@ def _on_pad(ctx, net, q, layer) -> bool:
 
 def lay_group(ctx, plan: GroupPlan, tag) -> list[Track]:
     tracks = []
-    for net, pts in zip(plan.nets, plan.lines):
-        for a, b in zip(pts, pts[1:]):
+    for net, pts in zip(plan.nets, plan.lines, strict=True):
+        for a, b in zip(pts, pts[1:], strict=False):
             tracks.append(Track(plan.layer, a[0], a[1], b[0], b[1], plan.width, net))
     ctx.lay([], tracks, tag=tag)
     return tracks
 
 
 def lane_length(pts) -> float:
-    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:], strict=False))
 
 
 # ---------------------------------------------------------------------------
@@ -897,9 +897,9 @@ def _crossed_tags(ctx, plan: GroupPlan, soft) -> list:
     """The soft copper (dog-bones) the planned lanes come too close to."""
     r = ctx.r
     out = []
-    for net, pts in zip(plan.nets, plan.lines):
+    for net, pts in zip(plan.nets, plan.lines, strict=True):
         nid = r.grid.net_id[net]
-        for a, b in zip(pts, pts[1:]):
+        for a, b in zip(pts, pts[1:], strict=False):
             s = geom.capsule(a[0], a[1], b[0], b[1], plan.width)
             for owner, tag in ctx.index.blockers(s, plan.li, {nid}, ctx.clearance(nid),
                                                  edge=r.rr.edge_clearance, reach=ctx.reach(nid)):

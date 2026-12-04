@@ -273,7 +273,7 @@ def resolve(menu_path, editor: str, install: Optional[Path] = None):
             continue
         if all(w == _flat(p) or w in {
                 _flat(t) for t in altium_locale.all_captions_for(p, install)}
-               for w, p in zip(want, item.path)):
+               for w, p in zip(want, item.path, strict=True)):
             return item
     return None
 

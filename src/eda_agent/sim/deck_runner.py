@@ -368,7 +368,7 @@ def describe(wave: Waveset, wanted: Optional[list[str]] = None, samples: int = 0
     asked = {w.lower() for w in wanted or []}
     traces: dict[str, dict] = {}
     axis = wave.samples[0] if wave.samples else []
-    for (name, kind), values in zip(wave.names[1:], wave.samples[1:]):
+    for (name, kind), values in zip(wave.names[1:], wave.samples[1:], strict=False):
         if not values or (asked and name.lower() not in asked):
             continue
         size = [abs(v) for v in values] if wave.is_complex else values

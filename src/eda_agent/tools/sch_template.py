@@ -478,7 +478,7 @@ def register_sch_template_tools(mcp):
                 functools.partial(_send, bridge, "generic.mirror_component", {
                     "designator": ref, "doc_path": document_path, "mirrored": "true"})
                 for ref in to_mirror])
-            for ref, mirrored in zip(to_mirror, replies):
+            for ref, mirrored in zip(to_mirror, replies, strict=False):
                 if isinstance(mirrored, BaseException):
                     mirrored = {"success": False, "error": str(mirrored)}
                 if _failed(mirrored):

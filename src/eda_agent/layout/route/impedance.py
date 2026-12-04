@@ -32,7 +32,7 @@ def geometry(board: LayoutBoard) -> dict[str, dict]:
     if not copper or len(copper) != len(names):
         return {}
     out: dict[str, dict] = {}
-    for k, (i, name) in enumerate(zip(copper, names)):
+    for k, (i, name) in enumerate(zip(copper, names, strict=True)):
         oz = stack[i]["thickness"] / OZ_TO_MILS if stack[i]["thickness"] > 0 else 1.0
         above = stack[i - 1] if i > 0 and stack[i - 1]["kind"] == "dielectric" else None
         below = stack[i + 1] if i + 1 < len(stack) and stack[i + 1]["kind"] == "dielectric" else None

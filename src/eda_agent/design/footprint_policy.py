@@ -330,12 +330,12 @@ def _pad_schemes_of(fp: dict) -> set:
     if not names:
         return set()
     raw = [_pad_scheme(n) for n in names]
-    grid_like = [n for n, s in zip(names, raw) if s == "grid"]
+    grid_like = [n for n, s in zip(names, raw, strict=True) if s == "grid"]
     rows = {n[0].upper() for n in grid_like}
     is_array = (len(grid_like) * 2 > len(names)  # grid cells dominate the part
                 and len(rows) >= _GRID_MIN_ROWS)  # spread over several rows
     schemes = set()
-    for n, s in zip(names, raw):
+    for n, s in zip(names, raw, strict=True):
         if s == "grid" and not is_array:
             schemes.add("named")   # mounting / shield / test pad
         else:

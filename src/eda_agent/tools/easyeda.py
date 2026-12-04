@@ -11397,7 +11397,7 @@ def register_easyeda_tools(mcp):
             entry = rails[rail]
             caps = _caps_on(rail)
             sizes = [values.get(c, "") for c in caps]
-            local = [c for c, s in zip(caps, sizes) if _looks_small(s)]
+            local = [c for c, s in zip(caps, sizes, strict=True) if _looks_small(s)]
             bulk = [c for c in caps if c not in local]
             row = {
                 "rail": rail,

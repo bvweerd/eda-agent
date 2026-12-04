@@ -585,7 +585,7 @@ def _reply_lengths(body, plan):
     if kind == "items":
         if isinstance(body, dict) and isinstance(body.get("items"), list):
             items = [_reply_lengths(r, p) if i < len(plan[2]) else r
-                     for i, (r, p) in enumerate(zip(body["items"], plan[2]))]
+                     for i, (r, p) in enumerate(zip(body["items"], plan[2], strict=False))]
             return {**body, "items": items, lengths.OVERRIDE: unit}
         return body
     return body

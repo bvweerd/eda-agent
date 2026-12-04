@@ -398,7 +398,7 @@ def _lines_of_column(words: list[dict[str, Any]], columns: dict[str, float],
     pin's name together."""
     keep = columns[package]
     xs = sorted(columns.values())
-    half = min((b - a for a, b in zip(xs, xs[1:])), default=20.0) / 2
+    half = min((b - a for a, b in zip(xs, xs[1:], strict=False)), default=20.0) / 2
     lo, hi = xs[0] - half, xs[-1] + half
     rows: list[list[dict[str, Any]]] = []
     for w in sorted((w for w in words if not w["across"]), key=lambda w: -w["b"]):
@@ -514,13 +514,13 @@ def check_pin_table(datasheet: Any, pins: list[dict[str, Any]]) -> dict[str, Any
             "not build the symbol another way")}
     # A row wrapped onto the next line: only a line that prints no number of
     # its own joins the next, so one row's number never meets the next name.
-    wrapped = [f"{a} {b}" for a, b in zip(lines, lines[1:]) if not _ANY_NUMBER.search(a)]
+    wrapped = [f"{a} {b}" for a, b in zip(lines, lines[1:], strict=False) if not _ANY_NUMBER.search(a)]
     # A package drawing labels a pin as its number alone, the name on the
     # line after. A number labelled so is read with its label and never
     # with the wrapped rows: joined the other way, each name in such a
     # drawing would meet the next pin's number.
     labels: dict[str, list[str]] = {}
-    for a, b in zip(lines, lines[1:]):
+    for a, b in zip(lines, lines[1:], strict=False):
         # One pin's name: a word, or two for a subscript ("V BAT"); a
         # grid's column number over a row of names is not a label.
         if _ONLY_NUMBER.fullmatch(a) and not b.strip().isdigit() and len(b.split()) <= 2:

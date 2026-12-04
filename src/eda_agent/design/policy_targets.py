@@ -131,7 +131,7 @@ def update_args(rule: dict) -> tuple[dict[str, Any], str]:
             note = (f"a {kind} rule's value cannot be changed in place; delete "
                     "the rule and apply again to remake it")
     else:
-        for key, field in zip(("value", "max_value", "favored_value"), fields):
+        for key, field in zip(("value", "max_value", "favored_value"), fields, strict=True):
             if field and key in rule:
                 args[field] = rule[key]
     if kind in ("polygon_connect", "plane_connect") and "connect_style" in rule:

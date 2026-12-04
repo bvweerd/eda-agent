@@ -40,7 +40,7 @@ async def fill_dielectrics(bridge, result: Any) -> Any:
     copper = [i for i, l in enumerate(stack) if l["kind"] == "copper"]
     if len(copper) != len(layers):
         return result
-    for layer, i in zip(sorted(layers, key=lambda l: l.get("order", 0)), copper):
+    for layer, i in zip(sorted(layers, key=lambda l: l.get("order", 0)), copper, strict=True):
         below = stack[i + 1] if i + 1 < len(stack) and stack[i + 1]["kind"] == "dielectric" else None
         if below:
             layer["dielectric_type"] = below.get("material") or "dielectric"

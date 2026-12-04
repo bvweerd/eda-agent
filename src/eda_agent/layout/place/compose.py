@@ -116,7 +116,7 @@ class Shapes:
     def _box(self, ref, rot, bodies_only):
         p = self.by_ref[ref]
         xs, ys = [], []
-        for pl, kind in zip(p.keep, p.kinds):
+        for pl, kind in zip(p.keep, p.kinds, strict=True):
             if bodies_only and kind != "body":
                 continue
             g = self.grow if kind == "copper" else 0.0
@@ -316,13 +316,13 @@ def _lay_side(items, s: str, edge: float, offset: float, grid: float, gap: float
     spans = [max(1, math.ceil((max(tan_w(e) for _, _, e in parts) + gap) / pitch - 1e-9))
              for _, parts in items]
     centres, end = [], None
-    for (tau, _), span in zip(items, spans):
+    for (tau, _), span in zip(items, spans, strict=True):
         k = int(round(tau / pitch - (span - 1) / 2))
         if end is not None:
             k = max(k, end + 1)
         centres.append(k + (span - 1) / 2)
         end = k + span - 1
-    shift = int(round(sum(tau / pitch - c for (tau, _), c in zip(items, centres)) / len(items)))
+    shift = int(round(sum(tau / pitch - c for (tau, _), c in zip(items, centres, strict=True)) / len(items)))
     centres = [c + shift for c in centres]
     # One line per rank, from the side's typical parts.
     depth = max(len(parts) for _, parts in items)
@@ -338,7 +338,7 @@ def _lay_side(items, s: str, edge: float, offset: float, grid: float, gap: float
             v = lines[-1] + sign * (lengths[j - 1] / 2 + gap + ln / 2)
         lines.append(_out(v, grid, sign))
     out = {}
-    for (tau, parts), c in zip(items, centres):
+    for (tau, parts), c in zip(items, centres, strict=True):
         t = c * pitch
         inner = edge + sign * offset
         for j, (ref, rot, e) in enumerate(parts):
@@ -403,7 +403,7 @@ def _compose_rows(block: Block, sh: Shapes, grid, gap):
         cell.append((row, col))
     colw = [0.0] * cols
     rowh = [0.0] * rows
-    for r, (row, col) in zip(refs, cell):
+    for r, (row, col) in zip(refs, cell, strict=True):
         e = ext[r]
         colw[col] = max(colw[col], e[2] - e[0])
         rowh[row] = max(rowh[row], e[3] - e[1])
@@ -413,7 +413,7 @@ def _compose_rows(block: Block, sh: Shapes, grid, gap):
     for r in range(rows):
         ys.append(0.0 if r == 0 else _out(ys[-1] - rowh[r - 1] / 2 - gap - rowh[r] / 2, grid, -1.0))
     poses = {}
-    for r, (row, col) in zip(refs, cell):
+    for r, (row, col) in zip(refs, cell, strict=True):
         e = ext[r]
         poses[r] = (snap(xs[col] - (e[0] + e[2]) / 2, grid), snap(ys[row] - (e[1] + e[3]) / 2, grid),
                     rots[r])

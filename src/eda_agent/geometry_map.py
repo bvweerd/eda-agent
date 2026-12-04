@@ -246,7 +246,7 @@ def _settle(report: KindReport, picks: dict, pending: dict, entries: list) -> di
     for objs, items in pending.items():
         asks = {_new_of(entries[i]) for i, _what in items}
         if len(items) == len(objs) and len(asks) == 1:
-            for obj, (i, _what) in zip(objs, items):
+            for obj, (i, _what) in zip(objs, items, strict=False):
                 picks.setdefault(obj, []).append(i)
         else:
             report.ambiguous += len(items)
@@ -358,7 +358,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
             for obj in idx.near((lyr,), (w, *kk)):
                 if obj in cands:
                     continue
-                if all(abs(a - b) <= tol for a, b in zip(obj[2:], (w, *kk))):
+                if all(abs(a - b) <= tol for a, b in zip(obj[2:], (w, *kk), strict=False)):
                     cands.append(obj)
                     if flip:
                         flipped.add((obj, i))
@@ -408,7 +408,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
             bad_layer(rep, i, e.get("layer"))
             continue
         cands = [obj for obj in idx.near((lyr,), (w, cx, cy, r))
-                 if all(abs(a - b) <= tol for a, b in zip(obj[2:6], (w, cx, cy, r)))
+                 if all(abs(a - b) <= tol for a, b in zip(obj[2:6], (w, cx, cy, r), strict=False))
                  and _angle_close(float(obj[6]), sa, angle_tolerance_deg)
                  and _angle_close(float(obj[7]), ea, angle_tolerance_deg)]
         _claim(rep, picks, pending, i, cands, f"arc on {e['layer']} at {e['key']}")
@@ -517,7 +517,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
             bad_layer(rep, i, e.get("layer"))
             continue
         cands = [obj for obj in idx.near((lyr,), tuple(k))
-                 if all(abs(a - b) <= tol for a, b in zip(obj[2:6], k))]
+                 if all(abs(a - b) <= tol for a, b in zip(obj[2:6], k, strict=False))]
         _claim(rep, picks, pending, i, cands, f"fill on {e['layer']} at {e['key']}")
     for obj, i in _settle(rep, picks, pending, entries).items():
         n = [_mil(v) for v in entries[i]["new"]]

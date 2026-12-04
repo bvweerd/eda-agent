@@ -318,7 +318,7 @@ def lane_cells(r, pts, li: int, width: float) -> list:
     polyline of copper: cell centres well inside its width."""
     spec = r.grid.spec
     out = set()
-    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+    for (ax, ay), (bx, by) in zip(pts, pts[1:], strict=False):
         n = max(1, int(math.ceil(math.hypot(bx - ax, by - ay) / (r.pitch / 2))))
         for k in range(n + 1):
             x, y = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
@@ -415,8 +415,8 @@ def even_skew(ctx, plan, budget: float) -> int:
             p2 = (p1[0] + top * u[0], p1[1] + top * u[1])
             p3 = (p2[0] + h * (u[0] - o[0]), p2[1] + h * (u[1] - o[1]))
             new = [p0, p1, p2, p3]
-            segs = [geom.capsule(x[0], x[1], y[0], y[1], w) for x, y in zip(new, new[1:])]
-            other = [geom.capsule(x[0], x[1], y[0], y[1], w) for x, y in zip(partner, partner[1:])]
+            segs = [geom.capsule(x[0], x[1], y[0], y[1], w) for x, y in zip(new, new[1:], strict=False)]
+            other = [geom.capsule(x[0], x[1], y[0], y[1], w) for x, y in zip(partner, partner[1:], strict=False)]
             need = r.rr.pair_clearance(nid, r.grid.net_id[plan.nets[1 - short]])
             ok = all(ctx.clears(nid, s_, plan.li) for s_ in segs) and all(
                 geom.clearance(s_, t_) >= need - 1e-3 for s_ in segs for t_ in other)
@@ -435,7 +435,7 @@ def even_skew(ctx, plan, budget: float) -> int:
     if not count:
         return 0
     before = plan.lines[short]
-    plan.lines[short] = [pts[0]] + [q for p, q, s in zip(pts, pts[1:], pts[2:])
+    plan.lines[short] = [pts[0]] + [q for p, q, s in zip(pts, pts[1:], pts[2:], strict=False)
                                     if turn(p, q, s) > 1e-6] + [pts[-1]]
     if check_lanes(ctx, plan):
         plan.lines[short] = before
@@ -460,7 +460,7 @@ def _away(a, b, partner) -> float:
     bump to the left moves away from it), -1 when it lies to the left."""
     mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
     best = None
-    for p, q in zip(partner, partner[1:]):
+    for p, q in zip(partner, partner[1:], strict=False):
         dx, dy = q[0] - p[0], q[1] - p[1]
         ll = dx * dx + dy * dy
         t = 0.0 if ll == 0 else max(0.0, min(1.0, ((mx - p[0]) * dx + (my - p[1]) * dy) / ll))

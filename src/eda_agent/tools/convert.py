@@ -137,7 +137,7 @@ async def _check_libraries(mcp, project: dict[str, Any], lib: dict[str, Any],
     for k, (name, part) in enumerate(owners):
         objs = [(r or {}).get("objects") or [] for r in rows[4 * k:4 * k + 4]]
         art[name][part] = verify.symbol_art_from_rows(*objs)
-    for name, got in zip(names, details):
+    for name, got in zip(names, details, strict=False):
         if not isinstance(got, dict) or "pins" not in got:
             differences[f"symbol {name}"] = [f"could not be read back: {got}"]
             continue
@@ -156,7 +156,7 @@ async def _check_libraries(mcp, project: dict[str, Any], lib: dict[str, Any],
     pads_all = await _each(mcp, "lib_get_pad_geometry", each, shared)
     prims_all = await _each(mcp, "lib_get_footprint_primitives", each,
                             {**shared, "kinds": "track|arc|region|fill|text"})
-    for (fid, altium_name), pads, prims in zip(footprints, pads_all, prims_all):
+    for (fid, altium_name), pads, prims in zip(footprints, pads_all, prims_all, strict=False):
         want = verify.expected_footprint(kplan.library_footprint(first_fp[fid]))
         if not isinstance(pads, dict) or "pads" not in pads:
             differences[f"footprint {altium_name}"] = [f"could not be read back: {pads}"]

@@ -96,7 +96,7 @@ def stackup_block(layers: list[dict[str, Any]]) -> tuple[str, float]:
             '(layer "F.Mask" (type "Top Solder Mask") (thickness 0.01))']
     total = 0.0
     dielectric = 0
-    for layer, name in zip(ordered, names):
+    for layer, name in zip(ordered, names, strict=True):
         cu = round(float(layer.get("copper_thickness_mils") or 0) * MIL, 4)
         total += cu
         rows.append(f'(layer "{name}" (type "copper") (thickness {cu}))')

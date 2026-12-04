@@ -295,7 +295,7 @@ def _spread_decaps(rail: str, caps: list[str], heads: dict[str, str], nl: Netlis
             plan.append(h)
             given[h] += 1
     on_pin: dict[int, int] = {}
-    for c, h in zip(caps, sorted(plan, key=cands.index)):
+    for c, h in zip(caps, sorted(plan, key=cands.index), strict=True):
         pin = min(pins[h], key=lambda i: (on_pin.get(i, 0), natural(pads[i].name), i))
         on_pin[pin] = on_pin.get(pin, 0) + 1
         member[c] = Member(c, "decap", 1, pin, -1, h, rail)

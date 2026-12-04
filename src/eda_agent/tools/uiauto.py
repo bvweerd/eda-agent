@@ -1283,7 +1283,7 @@ def register_uiauto_tools(mcp):
         try:
             from PIL import Image
             with Image.open(path) as picture:
-                pixels = dict(zip(("width", "height"), picture.size))
+                pixels = dict(zip(("width", "height"), picture.size, strict=True))
         except Exception:  # noqa: BLE001 - the file is the answer; its size is a bonus
             pass
         out: dict[str, Any] = {"ok": True, "path": path, "hwnd": target, **pixels,

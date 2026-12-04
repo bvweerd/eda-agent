@@ -183,7 +183,7 @@ class Canvas:
 
     def arc(self, cx, cy, r, a1, a2, width, fill: int = 255) -> None:
         pts = _arc_points(cx, cy, r, a1, a2, step_deg=3.0)
-        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:], strict=False):
             self.line(xa, ya, xb, yb, width, fill)
 
     def array(self) -> np.ndarray:
@@ -409,7 +409,7 @@ def side_picture(geom: dict[str, Any], pours: list[dict[str, Any]], side: str,
     for r in geom.get("regions") or []:
         if r.get("layer") == copper_layer and len(r.get("pts") or []) >= 3:
             box = _box(r["pts"])
-            if any(max(abs(u - v) for u, v in zip(box, o)) < 2.0 for o in outlines):
+            if any(max(abs(u - v) for u, v in zip(box, o, strict=True)) < 2.0 for o in outlines):
                 continue
             cu.polygon([tuple(p) for p in r["pts"]])
     pads = [p for p in geom.get("pads") or []
@@ -486,7 +486,7 @@ def _tables(look: Look) -> tuple[np.ndarray, np.ndarray]:
     # Matte masks scatter: little clear gloss on top.
     coat = 0.25 if look.mask.startswith("matte") else 1.0
     t = MASK_TRANSLUCENCY.get(look.mask, 0.2)
-    lift = tuple(min(255, int(c * (1 + 0.9 * t) + t * k)) for c, k in zip(mask, (75, 55, 10)))
+    lift = tuple(min(255, int(c * (1 + 0.9 * t) + t * k)) for c, k in zip(mask, (75, 55, 10), strict=True))
     finish_rgb, finish_rough, finish_metal = FINISHES[look.finish]
     rows = {
         NOTHING: ((0, 0, 0, 0), (0.5, 0.0, 0.0)),
@@ -595,10 +595,10 @@ def build(geom: dict[str, Any], stackup: dict[str, Any], pours: list[dict[str, A
     # The two faces: one quad each over the texture's frame.
     corners = [(x0, y0), (x0 + w_mils, y0), (x0 + w_mils, y0 + h_mils), (x0, y0 + h_mils)]
     uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
-    top = [mesh.vertex((*at(x, y), thick), (0, 0, 1), uv) for (x, y), uv in zip(corners, uvs)]
+    top = [mesh.vertex((*at(x, y), thick), (0, 0, 1), uv) for (x, y), uv in zip(corners, uvs, strict=True)]
     mesh.face(top[0], top[1], top[2], 0)
     mesh.face(top[0], top[2], top[3], 0)
-    bot = [mesh.vertex((*at(x, y), 0.0), (0, 0, -1), uv) for (x, y), uv in zip(corners, uvs)]
+    bot = [mesh.vertex((*at(x, y), 0.0), (0, 0, -1), uv) for (x, y), uv in zip(corners, uvs, strict=True)]
     mesh.face(bot[0], bot[2], bot[1], 1)
     mesh.face(bot[0], bot[3], bot[2], 1)
     # The edge: a wall along the outline, its texture running along it.
@@ -629,7 +629,7 @@ def build(geom: dict[str, Any], stackup: dict[str, Any], pours: list[dict[str, A
                 (thick - r, (nx, ny, 0.0)), (thick, (nx * tilt, ny * tilt, tilt))]
         ring = [(mesh.vertex((*at(xa, ya), z), n, (ua, z / thick)),
                  mesh.vertex((*at(xb, yb), z), n, (ub, z / thick))) for z, n in rows]
-        for (a0, b0), (a1, b1) in zip(ring, ring[1:]):
+        for (a0, b0), (a1, b1) in zip(ring, ring[1:], strict=False):
             mesh.face(a0, b0, b1, 2)
             mesh.face(a0, b1, a1, 2)
     # Hole walls: plated for vias and plated pads.
@@ -797,7 +797,7 @@ def _barrel(mesh: Mesh, outline: list[tuple[float, float]], thick: float,
         k = math.hypot(nx, ny) or 1.0
         ring.append((mesh.vertex((x, y, 0.0), (nx / k, ny / k, 0)),
                      mesh.vertex((x, y, thick), (nx / k, ny / k, 0))))
-    for (a0, a1), (b0, b1) in zip(ring, ring[1:]):
+    for (a0, a1), (b0, b1) in zip(ring, ring[1:], strict=False):
         mesh.face(a0, b1, b0, material)
         mesh.face(a0, a1, b1, material)
 
@@ -876,7 +876,7 @@ def solder_joints(mesh: Mesh, geom: dict[str, Any], soldered: frozenset, at, thi
                 height = min(0.45, ring_w * mm * 0.9) * scale
                 zz = height * (1 - R) ** 2
                 xy = np.array([at(u, v) for u, v in zip((x + rr * np.cos(T)).ravel(),
-                                                        (y + rr * np.sin(T)).ravel())])
+                                                        (y + rr * np.sin(T)).ravel(), strict=True)])
                 xy = xy.T.reshape(2, *R.shape)
                 pts = np.dstack([xy[0], xy[1], z0 + up * (zz + 0.002)])
                 _grid_mesh(mesh, pts, up, material)
@@ -914,7 +914,7 @@ def solder_joints(mesh: Mesh, geom: dict[str, Any], soldered: frozenset, at, thi
         lxp, lyp = a_ * hw, b_ * hh
         wx = x + lxp * c - lyp * s_
         wy = y + lxp * s_ + lyp * c
-        xy = np.array([at(u, v) for u, v in zip(wx.ravel(), wy.ravel())]).T.reshape(2, *A.shape)
+        xy = np.array([at(u, v) for u, v in zip(wx.ravel(), wy.ravel(), strict=True)]).T.reshape(2, *A.shape)
         pts = np.dstack([xy[0], xy[1], z0 + up * (zz + 0.002)])
         _grid_mesh(mesh, pts, up, material)
         count += 1

@@ -139,7 +139,7 @@ def _match(pads: list[dict[str, Any]], pad_boxes: list[list[float]],
     centres = [_centre(t) for t in terminals]
     used: set[int] = set()
     bare: list[str] = []
-    for pad, b in zip(pads, pad_boxes):
+    for pad, b in zip(pads, pad_boxes, strict=True):
         hits = [i for i, (cx, cy) in enumerate(centres)
                 if b[0] - tolerance <= cx <= b[2] + tolerance
                 and b[1] - tolerance <= cy <= b[3] + tolerance]

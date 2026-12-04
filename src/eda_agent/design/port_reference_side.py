@@ -73,7 +73,7 @@ def segments_of(wires: Iterable[dict]) -> list[tuple[tuple[float, float], tuple[
             except ValueError:
                 continue
             corners.append((x, y))
-        found += list(zip(corners, corners[1:]))
+        found += list(zip(corners, corners[1:], strict=False))
     return found
 
 

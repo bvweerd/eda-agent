@@ -990,7 +990,7 @@ def _outline_polygon(pts: list) -> list[tuple[float, float]]:
 def _inside(poly: list[tuple[float, float]], x: float, y: float) -> bool:
     """Whether (x, y) lies inside the polygon (even-odd rule)."""
     hit = False
-    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1], strict=False):
         if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
             hit = not hit
     return hit
@@ -999,7 +999,7 @@ def _inside(poly: list[tuple[float, float]], x: float, y: float) -> bool:
 def _edge_distance(poly: list[tuple[float, float]], x: float, y: float) -> float:
     """Distance from (x, y) to the nearest edge of the polygon."""
     best = math.inf
-    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1], strict=False):
         dx, dy = x2 - x1, y2 - y1
         t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy)
                                                  / (dx * dx + dy * dy)))
@@ -1037,7 +1037,7 @@ def _deepest_point(poly: list[tuple[float, float]]) -> tuple[float, float]:
 
 def _area_centroid(poly: list[tuple[float, float]]) -> Optional[tuple[float, float]]:
     area = cx = cy = 0.0
-    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1], strict=False):
         cross = x1 * y2 - x2 * y1
         area += cross
         cx += (x1 + x2) * cross
@@ -1089,7 +1089,7 @@ def round_outline(pts: Any, corner_radius: float = 0.0,
         return [], "needs at least three points"
     if corner_radius < 0 or inside_radius < 0:
         return [], "corner_radius and inside_radius are 0 or more"
-    area = sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(verts, verts[1:] + verts[:1]))
+    area = sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(verts, verts[1:] + verts[:1], strict=False))
     if abs(area) < 1e-12:
         return [], "the outline encloses no area"
     corners = []          # per vertex: (tangent distance, sweep, kind, radius)
@@ -1614,7 +1614,7 @@ async def read_pin_lists(bridge, names: list[str]) -> dict[str, dict]:
             for n in chunk:                      # scripts without the list read
                 out[n] = await one(n)
             continue
-        for n, entry in zip(chunk, entries):
+        for n, entry in zip(chunk, entries, strict=False):
             if not isinstance(entry, dict) or entry.get("error"):
                 err = entry.get("error") if isinstance(entry, dict) else entry
                 out[n] = {"success": False, "error": str(err)}
@@ -2833,7 +2833,7 @@ def register_library_tools(mcp):
         result = {**check, "ok": done, "symbol": name, "part_count": len(parts),
                   "parts": [{"part": number, "pins": len(pins), "body": geom.body,
                              "width_mils": geom.width_mils, "height_mils": geom.height_mils}
-                            for number, (geom, pins) in enumerate(zip(geoms, geom_pins), 1)],
+                            for number, (geom, pins) in enumerate(zip(geoms, geom_pins, strict=True), 1)],
                   "shared": [p["designator"] for p in shared],
                   "create": created, "bodies": bodies, "pins_result": pins_reply}
         if done:

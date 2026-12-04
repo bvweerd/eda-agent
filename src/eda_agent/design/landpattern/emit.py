@@ -338,7 +338,7 @@ def _close(points: list) -> list:
 
 def _segments(points: list, closed: bool) -> list[tuple]:
     pts = _close(points) if closed else [tuple(map(float, pt)) for pt in points]
-    return [(a[0], a[1], b[0], b[1]) for a, b in zip(pts, pts[1:])
+    return [(a[0], a[1], b[0], b[1]) for a, b in zip(pts, pts[1:], strict=False)
             if (a[0], a[1]) != (b[0], b[1])]
 
 

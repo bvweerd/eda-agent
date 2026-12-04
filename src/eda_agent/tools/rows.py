@@ -365,7 +365,7 @@ def rows_as_dicts(reply: dict[str, Any]) -> list[dict[str, Any]]:
     """A rows_read reply's arrays as one dict per object."""
     data = reply.get("data", reply)
     fields = data.get("fields") or []
-    return [dict(zip(fields, values)) for values in data.get("rows") or []]
+    return [dict(zip(fields, values, strict=False)) for values in data.get("rows") or []]
 
 
 #: The rows.list_kinds entry per bridge, per (doc, kind).
@@ -409,7 +409,7 @@ def decode_reply(reply: dict[str, Any], types: dict[str, str], unit: str) -> dic
     fields = data.get("fields")
     if isinstance(fields, list) and isinstance(data.get("rows"), list):
         kinds = [_type_of(types, f) for f in fields]
-        data["rows"] = [[from_wire(t, v, unit) for t, v in zip(kinds, row)]
+        data["rows"] = [[from_wire(t, v, unit) for t, v in zip(kinds, row, strict=False)]
                         for row in data["rows"]]
     if isinstance(data.get("results"), list):
         data["results"] = [

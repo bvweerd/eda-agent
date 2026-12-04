@@ -192,13 +192,13 @@ def summarise(wave: Wave, max_points: int = 50) -> dict:
         phases = [math.degrees(cmath.phase(y)) for y in wave.y]
         out = {"name": wave.name, "unit": wave.unit, "points": wave.points,
                "complex": True, "magnitude": _stats(mags),
-               "samples": _sample(list(zip(xs, mags, phases)), max_points),
+               "samples": _sample(list(zip(xs, mags, phases, strict=True)), max_points),
                "sample_columns": ["x", "magnitude", "phase_deg"]}
     else:
         ys = [float(y) for y in wave.y]
         out = {"name": wave.name, "unit": wave.unit, "points": wave.points,
                "complex": False, **_stats(ys),
-               "samples": _sample(list(zip(xs, ys)), max_points),
+               "samples": _sample(list(zip(xs, ys, strict=True)), max_points),
                "sample_columns": ["x", "y"]}
     if wave.independent:
         out["independent"] = True

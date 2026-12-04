@@ -394,7 +394,7 @@ def footprint_to_kicad_mod(
         elif s.kind in ("track", "polyline") \
                 and len(s.points) >= 2:
             w = _mm(s.stroke_width) or 0.12
-            for (x1, y1), (x2, y2) in zip(s.points, s.points[1:]):
+            for (x1, y1), (x2, y2) in zip(s.points, s.points[1:], strict=False):
                 out.append(
                     f'  (fp_line (start {_mm(x1)} {_mm(-y1)}) '
                     f'(end {_mm(x2)} {_mm(-y2)}) (layer "{layer}") '

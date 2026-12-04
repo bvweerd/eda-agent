@@ -337,7 +337,7 @@ def compare_stackup(live: dict | list, template: str | Stackup, *,
     def off(a: float, b: float) -> bool:
         return abs(a - b) > thickness_tol_pct / 100.0 * max(abs(b), 1e-9)
 
-    for i, (b, c) in enumerate(zip(board, copper)):
+    for i, (b, c) in enumerate(zip(board, copper, strict=True)):
         if off(float(b.get("copper_thickness_mils", 0)), c.thickness_mils):
             findings.append({"layer": b.get("name"), "what": "copper thickness",
                              "board_mils": b.get("copper_thickness_mils"),
@@ -379,7 +379,7 @@ def plan_apply(live: dict | list, template: str | Stackup) -> dict:
                 f"layers in Altium's Layer Stack Manager first"}
     spans = dielectric_spans(stk)
     calls = []
-    for i, (b, c) in enumerate(zip(board, copper)):
+    for i, (b, c) in enumerate(zip(board, copper, strict=True)):
         call: dict[str, Any] = {"layer": b["name"],
                                 "copper_thickness_mils": round(c.thickness_mils, 4)}
         if i < len(spans):
