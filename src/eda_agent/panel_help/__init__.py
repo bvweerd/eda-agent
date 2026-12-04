@@ -2,12 +2,10 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """The help page of the bridge's window in Altium.
 
-The window's Help button writes ``help:`` to the same link file the
-Dashboard button writes a URL to; ``help:<setting>`` names a section to
+The window's Help button writes ``help:`` to a link file; ``help:<setting>`` names a section to
 open on. The process that takes the file opens the help page.
 
-The page is a file shipped with the package, so it opens whether or not the
-dashboard runs. A ``#fragment`` on a file link is dropped by Windows on its
+The page is a file shipped with the package. A ``#fragment`` on a file link is dropped by Windows on its
 way to the browser, so the page is copied into the workspace with the
 setting to jump to written into it and its pictures drawn in, and that
 copy is opened.
@@ -21,7 +19,7 @@ from pathlib import Path
 from ..atomicfile import replace_with_retry
 
 #: The help page as shipped.
-PAGE = Path(__file__).parent / "dashboard_static" / "help" / "config.html"
+PAGE = Path(__file__).parent / "page" / "config.html"
 
 #: What the panel writes before the setting's id.
 PREFIX = "help:"
@@ -47,7 +45,7 @@ def link_target(text: str, workspace_dir: Path) -> str | None:
 def page_html() -> str:
     """The help page with its labelled pictures of the window drawn in,
     each picture inlined, so the page stands alone."""
-    from .help_figures import FIGURES, svg
+    from .figures import FIGURES, svg
 
     html = PAGE.read_text(encoding="utf-8")
     for name in FIGURES:
@@ -85,8 +83,7 @@ def open_link_file(workspace_dir: Path) -> str | None:
     """Open what the Altium panel's link file asks for, if it is there.
 
     The panel writes a web address or ``help:<setting>`` to
-    workspace/open_dashboard.url. Every server process and the dashboard
-    watch that file, so it is taken with take_file_text: one of them opens
+    workspace/open_dashboard.url. Every server process watches that file, so it is taken with take_file_text: one of them opens
     the page, once. Returns the address opened, or None.
     """
     import logging

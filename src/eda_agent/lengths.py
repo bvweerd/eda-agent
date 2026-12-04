@@ -131,8 +131,7 @@ NO_LENGTHS_PREFIXES = ("app_", "tool_", "server_", "datasheet_", "sim_")
 NO_LENGTHS = frozenset({
     "length_units", "design_visual_review", "proj_export_image",
     "pcb_render_3d", "pcb_render_png", "pcb_render_svg", "sch_render_svg",
-    "lib_render_footprint", "footprint_render_package", "design_live_view",
-    "design_live_snapshot",
+    "lib_render_footprint", "footprint_render_package",
 })
 
 #: Plain names in LENGTH_KEYS that are not lengths in one tool, with what

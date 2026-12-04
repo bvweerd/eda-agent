@@ -14,9 +14,10 @@ from __future__ import annotations
 
 import base64
 import html
+from collections.abc import Sequence
 from pathlib import Path
 
-HERE = Path(__file__).parent / "dashboard_static" / "help"
+HERE = Path(__file__).parent / "page"
 
 #: How much a strip is enlarged.
 ZOOM = 1.6
@@ -64,7 +65,7 @@ FIGURES: dict[str, dict] = {
         "picture": "window-buttons.png",
         "alt": "The window's six buttons.",
         "labels": [
-            ("Dashboard", "Opens the web dashboard, when it runs.", 66, 4, "above"),
+            ("Dashboard", "Opens a browser page, if a tool serves one.", 66, 4, "above"),
             ("Pause", "Holds the AI's commands until you resume.", 189, 4, "above"),
             ("Renew", "Starts the auto-off countdown again.", 312, 4, "above"),
             ("Clear log", "Empties the log. Nothing else changes.", 66, 56, "below"),
@@ -153,7 +154,7 @@ def _lines(text: str, chars: int) -> list[str]:
     return out + ([cur] if cur else [])
 
 
-def _spread(want: list[float], size: list[float], low: float, high: float) -> list[float]:
+def _spread(want: Sequence[float], size: Sequence[float], low: float, high: float) -> list[float]:
     """Starts for boxes of ``size`` that want to start at ``want`` (in
     order), none overlapping, each block of touching boxes placed where
     its boxes are on average nearest what they want, all within
@@ -248,7 +249,7 @@ def svg(name: str) -> str | None:
             cx = x + WIDTH_ROW / 2
             px, py = side + lab[2] * ZOOM, top + lab[3] * ZOOM
             if where == "above":
-                y = top - GAP - LINE * len(ls) + 2
+                y: float = top - GAP - LINE * len(ls) + 2
                 leader(cx, top - GAP + 6, px, py)
             else:
                 y = top + H + GAP + 10

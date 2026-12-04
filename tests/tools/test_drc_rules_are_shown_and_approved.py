@@ -176,29 +176,6 @@ def test_the_baseline_is_readable_beside_the_board(tmp_path):
     assert "comment" not in data["rules"][0]
 
 
-def test_the_dashboard_shows_the_rules_against_the_approved_set(tmp_path):
-    from eda_agent.web.workbench import rules_report
-
-    board = str(tmp_path / "B.PcbDoc")
-    shown = rules_report(board, {"rules": [CLEAR, WIDTH]})
-    assert shown["ok"] and shown["approved"] is False and shown["changes"] == []
-    drc_rules.write_baseline(board, [CLEAR, WIDTH])
-    off = rules_report(board, {"rules": [_with(CLEAR, drc_enabled=False), WIDTH]})
-    assert off["approved"] and off["changes"][0]["loosened"] is True
-    assert off["not_checked"] == [{"rule": "Clearance", "why": "switched out of DRC"}]
-    assert rules_report(board, {"error": "x"})["ok"] is False
-
-
-def test_a_dashboard_drc_keeps_its_verdict():
-    from eda_agent.web.board_actions import _result_line
-
-    line = _result_line({"tool": "pcb_run_drc", "reply": {
-        "verdict": "pass_under_changed_rules", "verdict_reason": "differs",
-        "violation_count": 0}})
-    assert line["verdict"] == "pass_under_changed_rules" and line["verdict_reason"] == "differs"
-    assert "verdict" not in _result_line({"tool": "pcb_unroute", "reply": {"ok": True}})
-
-
 def test_altiums_report_is_matched_by_descriptor_with_every_rule_it_checked():
     report = [{"rule": "Clearance Constraint (Gap=6mil) (All),(All)", "violations": 3},
               {"rule": "Width  Constraint (Min=6mil) (Max=20mil) (Preferred=10mil) (All)",

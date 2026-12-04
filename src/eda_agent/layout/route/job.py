@@ -39,18 +39,11 @@ def route_job(params: dict[str, Any]) -> dict[str, Any]:
         brief = Brief.from_list(brief or [])
     as_read = board          # its pours as Altium last poured them, for the findings
     board, old_pours = _without_old_pours(board)
-    # The live view (design/live.py): the board before, progress while
-    # routing (throttled), the routed board after.
-    from ...design import live
-    live.publish_safe(board, f"Routing {len(nets) if nets else 'all'} nets.", "route")
     t0 = time.perf_counter()
-    shown = live.progress_logger("route")
 
     def log(text: str) -> None:
-        # Every line reaches design_job_status; the live view gets one
-        # every few seconds. A cancelled job leaves here too.
+        # Every line reaches design_job_status. A cancelled job leaves here too.
         job_control.note(text)
-        shown(text)
 
     r = route_adaptive(board, nets=frozenset(nets) if nets else None,
                        planes=bool(params.get("planes", True)),
@@ -93,9 +86,6 @@ def route_job(params: dict[str, Any]) -> dict[str, Any]:
     v = verdict(out)
     drc = v["report"]
     stages = finish_report(r, out)
-    pub = live.publish_safe(out, f"Routed: {len(drc.unrouted)} nets still open, "
-                      f"{len(drc.violations)} clearance violations, "
-                      f"{v['counts']['mask_sliver']} mask slivers.", "route")
     rep = r.report
     wanted = set(nets) if nets else None
     unrouted = {n: k for n, k in drc.unrouted.items() if wanted is None or n in wanted}
@@ -108,8 +98,6 @@ def route_job(params: dict[str, Any]) -> dict[str, Any]:
         stages["unreached"] = [u for u in stages["unreached"] if u["net"] in wanted]
     res = {
         "board": board.name,
-        # pcb_autoroute_apply republishes this version once it is written.
-        "live_version": (pub or {}).get("version"),
         "summary": {
             "completion": round(drc.completion, 4),
             "missing_connections": drc.missing_connections,

@@ -23,12 +23,9 @@ class _ThreadAwareStdout:
     real stdout (which the MCP server uses for JSON-RPC) but redirects
     every BACKGROUND-thread write to stderr.
 
-    Lenient MCP clients (Claude Code) tolerate stray stdout bytes from
-    the dashboard thread; strict clients (Codex) see a single non-JSON
-    byte and close the transport. This wrapper makes the dashboard
-    coexist with strict-stdio clients without disabling it -- any
-    background-thread print() / write() lands on stderr where it's
-    safe, while the main thread's MCP I/O stays untouched.
+    Strict MCP clients (Codex) close the transport on a single non-JSON
+    byte, so any background-thread print() / write() lands on stderr
+    where it is safe, while the main thread's MCP I/O stays untouched.
     """
 
     __slots__ = ("_real_stderr", "_real_stdout")
@@ -681,159 +678,9 @@ mcp = _CompactFastMCP("eda-agent-altium", instructions=SERVER_INSTRUCTIONS)
 register_tools(mcp, ACTIVE_TOOLSET)
 
 
-def _probe_port_owner(host: str, port: int) -> int | None:
-    """Return the OS pid that owns ``host:port`` if it's already bound, else None.
-
-    Used at startup to detect the orphan-MCP-server situation: a previous
-    eda-agent instance failed to exit on stdio EOF and is still holding
-    port 8766, so this new instance's Flask thread will silently fail to
-    bind. Surfacing the owning pid + a kill hint turns a confusing
-    "dashboard not loading new endpoints" experience into one obvious fix.
-    """
-    try:
-        import psutil
-    except ImportError:
-        return None
-    try:
-        for conn in psutil.net_connections(kind="tcp"):
-            la = conn.laddr
-            if la and la.port == port and conn.status == "LISTEN":
-                return conn.pid
-    except (psutil.AccessDenied, OSError):
-        return None
-    return None
-
-
-def _dashboard_disabled_via_env() -> bool:
-    """Check the env vars that opt out of the dashboard.
-
-    Accepts any of:
-      EDA_AGENT_NO_DASHBOARD=1      (original name)
-      EDA_AGENT_DISABLE_DASHBOARD=1 (alias requested in GH issue #4)
-      EDA_AGENT_HEADLESS=1          (alias)
-    Reading all three keeps existing setups working while matching the
-    naming pattern users / docs may have settled on.
-    """
-    import os
-    for key in ("EDA_AGENT_NO_DASHBOARD",
-                "EDA_AGENT_DISABLE_DASHBOARD",
-                "EDA_AGENT_HEADLESS"):
-        if os.environ.get(key, "").strip() in ("1", "true", "yes", "on"):
-            return True
-    return False
-
-
-def _take_over_dashboard(host: str, port: int, owner_pid: int,
-                         wait: float = 6.0) -> bool:
-    """Ask the dashboard holding the port to stop when this copy's code is
-    newer, and wait for the port. False when it is as new or newer, or too
-    old to be asked (it predates the handover and keeps the port until its
-    session ends)."""
-    import json
-    import time
-    import urllib.request
-
-    from .web.dashboard import code_stamp
-    base = f"http://{host}:{port}"
-    try:
-        with urllib.request.urlopen(base + "/api/dashboard/info", timeout=2) as r:
-            theirs = float(json.loads(r.read()).get("code") or 0)
-    except Exception:  # noqa: BLE001 - a dashboard that does not answer is left alone
-        logger.info("dashboard on port %s (pid %s) is too old to hand over", port, owner_pid)
-        return False
-    mine = code_stamp()
-    if mine <= theirs:
-        return False
-    try:
-        req = urllib.request.Request(base + "/api/dashboard/yield", method="POST",
-                                     data=json.dumps({"code": mine}).encode(),
-                                     headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=2) as r:
-            if not json.loads(r.read()).get("yielding"):
-                return False
-    except Exception:  # noqa: BLE001 - a dashboard that does not yield keeps its port
-        return False
-    end = time.monotonic() + wait
-    while time.monotonic() < end:
-        if _probe_port_owner(host, port) in (None, os.getpid()):
-            logger.info("dashboard on port %s handed over by pid %s", port, owner_pid)
-            return True
-        time.sleep(0.2)
-    return False
-
-
-def _spawn_dashboard_background(host: str, port: int) -> "object | None":
-    """Start the local web dashboard on a background thread.
-
-    Two ways the dashboard runs:
-      1. Auto-spawned in-process when MCP starts (this function) -- the
-         common case when the user opens Claude with the MCP server.
-         Dies when MCP exits.
-      2. Manually via `eda-agent dashboard --port 8766` in a terminal --
-         a standalone process the user controls.
-
-    Returns the Werkzeug server handle so the caller can ``.shutdown()``
-    it on stdio EOF. Werkzeug's request-handler threads aren't daemonic,
-    so without the explicit shutdown the process can't exit and the
-    next /mcp reconnect ends up with port 8766 still held by the orphan.
-    """
-    import os
-    import threading
-
-    if _dashboard_disabled_via_env():
-        logger.info("dashboard disabled via env var (no/disable/headless)")
-        return None
-
-    # If port is already bound -- probably a manually-launched standalone
-    # `eda-agent dashboard` -- skip with an info log. The MCP server
-    # works fine without an in-process dashboard.
-    owner_pid = _probe_port_owner(host, port)
-    if owner_pid is not None and owner_pid != os.getpid()             and not _take_over_dashboard(host, port, owner_pid):
-        logger.info(
-            "dashboard already running on port %s (pid %s) -- not "
-            "spawning another. http://%s:%s/", port, owner_pid, host, port,
-        )
-        return {"already_running": True, "owner_pid": owner_pid}
-
-    server_holder: dict[str, object] = {}
-
-    def _run():
-        try:
-            from werkzeug.serving import make_server
-
-            from .web.dashboard import create_app
-            app = create_app()
-            import logging as _log
-            _log.getLogger("werkzeug").setLevel(_log.WARNING)
-            srv = make_server(host, port, app, threaded=True)
-            server_holder["srv"] = srv
-            from .web import dashboard as _dash
-            _dash.SHUTDOWN["stop"] = srv.shutdown
-            srv.serve_forever()
-        except OSError as e:
-            logger.warning("dashboard could not bind %s:%s (%s)",
-                           host, port, e)
-        except Exception as e:  # noqa: BLE001 - logged
-            logger.warning("dashboard background thread crashed: %s", e)
-
-    t = threading.Thread(target=_run, name="dashboard-server", daemon=True)
-    t.start()
-    logger.info("dashboard scheduled on http://%s:%s/", host, port)
-    server_holder["thread"] = t
-    return server_holder
-
-
-def serve_mcp(no_dashboard: bool = False) -> int:
+def serve_mcp() -> int:
     """Start the MCP server on stdio. This is the default mode -- it's
     what an MCP-compatible client calls when it invokes `eda-agent` with no args.
-
-    Passing ``no_dashboard=True`` (or setting any of the supported env
-    vars listed in ``_dashboard_disabled_via_env``) skips the dashboard
-    background thread entirely. Strict MCP clients (Codex, MCP CLI, etc)
-    do not tolerate ANY noise on stdio, and even with the dashboard
-    running silently a stray print from a transitive import can corrupt
-    the JSON-RPC stream. Headless mode is the safe default for those
-    clients.
     """
     # CRITICAL ORDER: install the thread-aware stdio guard BEFORE any
     # other module gets a chance to print. Strict MCP stdio clients
@@ -858,19 +705,11 @@ def serve_mcp(no_dashboard: bool = False) -> int:
 
     # Trim the logs, old checkpoints and old screenshots. Off the main
     # thread so a large prune never delays the MCP handshake.
-    # The bridge opens the Altium panel's links through the web layer,
+    # The bridge opens the Altium panel's links through panel_help,
     # which it must not import itself.
     from .bridge import altium_bridge
-    from .web.help import open_link_file
+    from .panel_help import open_link_file
     altium_bridge.link_opener = open_link_file
-
-    # And the dashboard tool starts the web app the same way.
-    from .tools import live
-
-    def _dashboard_app():
-        from .web.dashboard import create_app
-        return create_app()
-    live.dashboard_app = _dashboard_app
 
     from . import housekeeping
     threading.Thread(target=housekeeping.run, args=(config.workspace_dir,),
@@ -898,30 +737,10 @@ def serve_mcp(no_dashboard: bool = False) -> int:
     if duplicate:
         logger.warning("%s", duplicate)
 
-    # Auto-launch the web dashboard in-process. Skip for headless / strict
-    # MCP clients that can't tolerate dashboard side-effects.
-    if no_dashboard or _dashboard_disabled_via_env():
-        logger.info("headless mode -- dashboard not started")
-        dash = None
-    else:
-        dash = _spawn_dashboard_background(host="127.0.0.1", port=8766)
-
     code = 0
     try:
         code = _run_stdio(lambda: mcp.run(transport="stdio"))
     finally:
-        # Shut down the in-process Werkzeug server so the process can
-        # actually exit. Werkzeug's request-handler threads aren't
-        # daemonic, so without this they keep the process alive past
-        # stdio-EOF and the next /mcp reconnect ends up with port 8766
-        # still held by the orphan.
-        if dash and isinstance(dash, dict):
-            srv = dash.get("srv")
-            try:
-                if srv is not None and hasattr(srv, "shutdown"):
-                    srv.shutdown()
-            except Exception as e:  # noqa: BLE001 - logged
-                logger.debug("dashboard shutdown raised: %s", e)
         # Before _exit, which skips atexit. A record left by a crash is
         # removed by the next server that reads the folder.
         server_registry.unregister(config.workspace_dir)
@@ -1004,20 +823,10 @@ def main() -> int:
         "--version", action="version",
         version=f"eda-agent {_pkg_version}",
     )
-    # Top-level flag so `eda-agent --no-dashboard` works without the
-    # `serve` subcommand. Important: most MCP clients invoke the binary
-    # with NO arguments, so this needs to attach at the top level.
-    parser.add_argument(
-        "--no-dashboard", action="store_true",
-        help=("Skip the in-process web dashboard. Required by strict "
-              "MCP stdio clients (Codex, etc) that can't tolerate the "
-              "dashboard thread's side-effects. Equivalent to setting "
-              "EDA_AGENT_DISABLE_DASHBOARD=1 / EDA_AGENT_HEADLESS=1."),
-    )
-    parser.add_argument(
-        "--headless", action="store_true",
-        help="Alias for --no-dashboard.",
-    )
+    # Accepted and ignored: client configs written for older versions
+    # pass them, and an unknown flag would stop the server starting.
+    for legacy in ("--no-dashboard", "--headless"):
+        parser.add_argument(legacy, action="store_true", help=argparse.SUPPRESS)
     parser.add_argument(
         "--toolset", choices=TOOLSETS, default=None,
         help=("How many tools to advertise (default: full). 'minimal' "
@@ -1033,14 +842,8 @@ def main() -> int:
         "serve",
         help="Run the MCP server on stdio (default when no args given)",
     )
-    serve_p.add_argument(
-        "--no-dashboard", action="store_true",
-        help="Skip the in-process web dashboard (see top-level flag).",
-    )
-    serve_p.add_argument(
-        "--headless", action="store_true",
-        help="Alias for --no-dashboard.",
-    )
+    for legacy in ("--no-dashboard", "--headless"):
+        serve_p.add_argument(legacy, action="store_true", help=argparse.SUPPRESS)
 
     # scripts-path
     subparsers.add_parser(
@@ -1125,23 +928,6 @@ def main() -> int:
         help="Emit machine-readable JSON instead of the text report.",
     )
 
-    # dashboard -- local web UI for the MCP bridge
-    dash_p = subparsers.add_parser(
-        "dashboard",
-        help=(
-            "Launch the local web dashboard. Open http://127.0.0.1:8766 "
-            "to see live MCP activity, performance, and health. The "
-            "in-Altium status form has an 'Open Dashboard' button that "
-            "auto-launches this server's URL via a workspace sentinel."
-        ),
-    )
-    dash_p.add_argument("--host", default="127.0.0.1",
-                        choices=("127.0.0.1", "localhost", "::1"),
-                        help="A loopback address; the dashboard is never "
-                             "served to another machine.")
-    dash_p.add_argument("--port", type=int, default=8766)
-    dash_p.add_argument("--debug", action="store_true")
-
     # altium365-login -- sign in to Nexar once for the Altium 365 tools
     subparsers.add_parser(
         "altium365-login",
@@ -1178,14 +964,6 @@ def main() -> int:
     sdk_p.add_argument("--json", action="store_true",
                        help="Every type with every name not reached, as JSON.")
 
-    # stop-dashboard -- terminate the dashboard process by PID file
-    subparsers.add_parser(
-        "stop-dashboard",
-        help=("Stop the dashboard process (reads workspace/dashboard.pid). "
-              "Use this when the dashboard was launched detached by the "
-              "Altium script and you want to kill it without rebooting."),
-    )
-
     # calc -- the offline engineering calculators, without an MCP client.
     calc_p = subparsers.add_parser(
         "calc",
@@ -1219,14 +997,7 @@ def main() -> int:
         return reload_main(sys.argv[1:])
 
     if args.command is None or args.command == "serve":
-        # Honour the flag whether it was given at the top level
-        # (`eda-agent --no-dashboard`) or on the serve subcommand
-        # (`eda-agent serve --no-dashboard`). Either form should work.
-        no_dash = bool(
-            getattr(args, "no_dashboard", False)
-            or getattr(args, "headless", False)
-        )
-        return serve_mcp(no_dashboard=no_dash)
+        return serve_mcp()
 
     # Lazy import -- keeps the hot stdio path free of CLI-only deps.
     from . import cli
@@ -1241,48 +1012,6 @@ def main() -> int:
     if args.command == "update":
         return cli.cmd_update(check_only=args.check, assume_yes=args.yes,
                               relaunch=not args.no_relaunch)
-    if args.command == "dashboard":
-        from .web.dashboard import main as dashboard_main
-        return dashboard_main([
-            "--host", args.host,
-            "--port", str(args.port),
-            *(["--debug"] if args.debug else []),
-        ])
-    if args.command == "stop-dashboard":
-        # Read the PID written by the dashboard process and SIGTERM it.
-        # No PID file = no dashboard running -> success (idempotent stop).
-        import os as _os
-        import signal as _sig
-        pid_path = get_config().workspace_dir / "dashboard.pid"
-        if not pid_path.exists():
-            print("dashboard.pid not found -- dashboard not running "
-                  "(or workspace mismatch).")
-            return 0
-        try:
-            pid = int(pid_path.read_text(encoding="utf-8").strip())
-        except (OSError, ValueError) as e:
-            print(f"could not read dashboard.pid: {e}")
-            return 1
-        try:
-            if sys.platform == "win32":
-                # On Windows, SIGTERM isn't honoured for native procs;
-                # use TerminateProcess via taskkill for reliability.
-                import subprocess as _sp
-
-                from .noconsole import no_window
-                _sp.run(["taskkill", "/PID", str(pid), "/F"],
-                        capture_output=True, check=False, **no_window())
-            else:
-                _os.kill(pid, _sig.SIGTERM)
-            print(f"stopped dashboard pid {pid}")
-            try:
-                pid_path.unlink()
-            except OSError:
-                pass
-            return 0
-        except Exception as e:  # noqa: BLE001 - the error goes into the result
-            print(f"could not stop dashboard pid {pid}: {e}")
-            return 1
     if args.command == "altium365-login":
         import webbrowser
 

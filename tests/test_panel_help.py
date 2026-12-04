@@ -10,8 +10,7 @@ import re
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from eda_agent.web import dashboard
-from eda_agent.web import help as H
+from eda_agent import panel_help as H
 from tests.support import REPO
 
 ROOT = REPO
@@ -43,7 +42,7 @@ def test_every_setting_on_the_tab_has_a_section():
 
 
 def test_every_section_of_the_window_is_pictured_and_labelled(tmp_path):
-    from eda_agent.web.help_figures import FIGURES, HERE, svg
+    from eda_agent.panel_help.figures import FIGURES, HERE, svg
 
     for name, fig in FIGURES.items():
         assert f"<!-- figure:{name} -->" in PAGE, name
@@ -77,16 +76,7 @@ def test_other_link_text_is_left_alone(tmp_path):
     assert not (tmp_path / "help").exists()
 
 
-def test_both_watchers_open_help_links():
-    # Both watchers go through open_link_file (see
-    # test_dashboard_link_opens_one_tab), which resolves help: links.
+def test_the_watcher_opens_help_links():
+    # The link file goes through open_link_file (see
+    # test_panel_link_opens_one_tab), which resolves help: links.
     assert "link_target(" in inspect.getsource(H.open_link_file)
-
-
-def test_the_dashboard_serves_the_page(tmp_path):
-    app = dashboard.create_app(tmp_path)
-    got = app.test_client().get("/help/config", headers={"Host": "127.0.0.1:8766"})
-    assert got.status_code == 200
-    body = got.get_data(as_text=True)
-    assert 'id="routing"' in body and "data:image/png;base64," in body
-    assert "<!-- figure:" not in body

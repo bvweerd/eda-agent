@@ -753,13 +753,11 @@ discipline.
    test-point labels, pin-1 marks. Where designators stay, size them to
    the fabricator's minimum with `pcb_set_text_style`.
 
-6. **Small steps, each one checked.** Open `design_live_view` at the
-   start so the person can watch the board change. Make one change,
-   look at the result (the live view, `pcb_render_svg`,
-   `design_visual_review`), fix what you see, then make the next.
-   Record each decision with its reason before acting on it
-   (`design_live_note`), so the person following the run can see why
-   the board looks the way it does. A long unchecked run that ends in
+6. **Small steps, each one checked.** Make one change, look at the
+   result (`pcb_render_svg`, `design_visual_review`), fix what you see,
+   then make the next. Record each decision with its reason before
+   acting on it (`design_session_log` with `event="note"`), so the person
+   following the run can see why the board looks the way it does. A long unchecked run that ends in
    one big reveal is how a broken board gets delivered.
 
 7. **Every phase ends with numbers.** Overlaps, pad gaps, parts on

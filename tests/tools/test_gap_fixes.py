@@ -89,17 +89,6 @@ async def test_inventory_can_drop_descriptions(_patched_design):
         assert "description" not in c
 
 
-@pytest.mark.asyncio
-async def test_inventory_caches_full_to_disk(_patched_design, tmp_path):
-    await _patched_design(library_paths=["C:\\L\\R.SchLib"], limit_per_library=5)
-    cached = tmp_path / "inventory.json"
-    assert cached.exists()
-    import json
-    full = json.loads(cached.read_text(encoding="utf-8"))
-    # The cache is the FULL unfiltered inventory, not the trimmed view.
-    assert len(full["libraries"][0]["components"]) == 201
-
-
 # --------------------------------------------------------------------
 # Gap #5: placement focuses the target document first
 # --------------------------------------------------------------------

@@ -34,9 +34,9 @@ from .state_machine import MAX_STAGE_ATTEMPTS, RETRY, STAGE_PLAYBOOKS, next_acti
 LOOP_PROTOCOL = [
     "1. Call design_get_discipline once: the hard rules (include_schema=True adds the DesignPlan schema).",
     "2. design_session_start(requirement): opens the durable journal. Keep "
-    "the returned session_id. Then design_live_view so the person can watch "
-    "the board change, and record each decision with its reason BEFORE "
-    "acting on it (design_live_note), one small checked step at a time.",
+    "the returned session_id. Record each decision with its reason BEFORE "
+    "acting on it (design_session_log event='note'), one small checked step "
+    "at a time.",
     "3. If a project is open or will be modified, app_checkpoint('before "
     "autonomous run') so the whole run is revertible.",
     "4. Loop: call design_next_action(session_id) and act on its status:",

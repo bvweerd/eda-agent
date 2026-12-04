@@ -145,29 +145,6 @@ def register_design_tools(mcp) -> None:
 
     # --- session journal (autonomy-harness durable state) ----------------
 
-    def _mirror_to_live_view(event, stage, status, text, path, kind, question,
-                             revision, topic) -> None:
-        """The live view's decision log shows the run's journal entries
-        beside the board, so a run that logs to the journal is visible
-        without also calling design_live_note. Never fails the log."""
-        line = {
-            "stage_enter": f"Starting {stage}.",
-            "stage_result": f"{stage}: {status}" + (f". {text}" if text else "."),
-            "plan_revision": f"Plan revision {revision}" + (f": {text}" if text else "."),
-            "artifact": f"Wrote {kind or 'a file'}: {path}",
-            "blocked": f"Blocked: {question}",
-            "resolved": f"Resolved: {text}",
-            "note": text,
-        }.get(event, "")
-        if not line.strip():
-            return
-        section = (topic or "note") if event == "note" else (stage or event)
-        try:
-            from ..design import live
-            live.note(section, line)
-        except Exception:  # noqa: BLE001 - the view never fails the journal
-            pass
-
     def _session_store():
         from ..config import get_config
         from ..design.session import SessionStore
@@ -264,8 +241,6 @@ def register_design_tools(mcp) -> None:
                 return {"error": f"unknown event kind: {event!r}"}
         except ValueError as e:
             return {"error": str(e)}
-        _mirror_to_live_view(event, stage, status, text, path, kind, question,
-                             revision, topic)
         out: dict[str, Any] = {"session_id": journal.session_id,
                                "state": asdict(journal.state())}
         if event == "stage_result" and data:
@@ -625,8 +600,7 @@ def register_design_tools(mcp) -> None:
         NDA scope: pass only the user's own neutral standard libraries,
         never project-local libraries from another client engagement.
 
-        The returned set is filtered and capped; the full inventory is
-        always written to ``<workspace>/inventory.json``.
+        The returned set is filtered and capped.
 
         Args:
             library_paths: Absolute paths to .SchLib files to scan.
@@ -648,16 +622,6 @@ def register_design_tools(mcp) -> None:
         paths = [Path(p) for p in library_paths]
         inventory = snapshot_live(paths)
         full_payload = inventory.model_dump()
-        # Cache the FULL snapshot (unfiltered) so the web dashboard's
-        # Libraries tab can render it without re-running the slow scan.
-        try:
-            from ..config import get_config
-            cache_path = get_config().workspace_dir / "inventory.json"
-            cache_path.write_text(
-                json.dumps(full_payload, indent=2), encoding="utf-8",
-            )
-        except OSError:
-            pass
 
         # Build a trimmed payload for the response.
         needle = name_filter.strip().lower()

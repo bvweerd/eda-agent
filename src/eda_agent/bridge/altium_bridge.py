@@ -1041,14 +1041,6 @@ class AltiumBridge:
         # _publish_request added 1s+ of disk I/O per IPC call. This flag
         # gates it to a single run; per-request we only ensure the dir.
         self._workspace_prepared = False
-        # Set when a DelphiScript fault has been persisted to last_fault.json;
-        # lets the success path clear it without touching disk on healthy calls.
-        self._fault_recorded = False
-        # A fault persisted by a PREVIOUS process leaves last_fault.json on
-        # disk while this instance's flag starts False. Sweep it once on the
-        # first successful command so a server restart can't strand a stale
-        # recovery banner; steady-state healthy calls then touch no disk.
-        self._stale_fault_checked = False
         # The last non-ping command and when, for the FRAME_SHOWN trace line.
         self._last_command: tuple | None = None
         # The document this session last had in front, sent with every
@@ -1086,27 +1078,6 @@ class AltiumBridge:
         if at or self._session_doc_at < 0:
             self._session_doc = doc
         self._session_doc_at = at
-
-    def _note_fault(self, workspace_dir, guidance: dict) -> None:
-        """Persist a fault for the dashboard recovery banner (best-effort)."""
-        from .fault_state import record_fault
-        record_fault(workspace_dir, guidance)
-        self._fault_recorded = True
-
-    def _clear_fault_if_any(self, workspace_dir) -> None:
-        """A command succeeded: the loop is alive; drop any banner state.
-
-        Clears when THIS instance recorded a fault, and once at first success
-        to sweep a stale ``last_fault.json`` left by a previous process (the
-        recovery flow can involve restarting the server). After that first
-        sweep the in-memory flag alone gates it, so healthy steady-state calls
-        touch no disk.
-        """
-        if self._fault_recorded or not self._stale_fault_checked:
-            from .fault_state import clear_fault
-            clear_fault(workspace_dir)
-            self._fault_recorded = False
-        self._stale_fault_checked = True
 
     def ensure_workspace(self) -> None:
         self.config.ensure_workspace()
@@ -1348,7 +1319,7 @@ class AltiumBridge:
         """Open what the Altium panel's link file asks for, if anything.
 
         The bridge sits below the web layer, so the server hands it the
-        opener (``link_opener``, web.help.open_link_file) at start; with
+        opener (``link_opener``, panel_help.open_link_file) at start; with
         none set nothing is opened. Errors are logged and swallowed: a
         missing link file is the common case on every tick.
         """
@@ -1614,8 +1585,6 @@ class AltiumBridge:
                             response_path.unlink()
                         except OSError:
                             pass
-                        self._note_fault(
-                            workspace_dir, recovery_guidance(CORRUPT_RESPONSE))
                         raise AltiumCommandError(
                             f"Response file for request {request_id[:8]} was "
                             f"present but unparseable after {parse_errors} "
@@ -1718,7 +1687,6 @@ class AltiumBridge:
         probe = self._dialog_probe()
 
         if extensions >= _MAX_HEARTBEAT_EXTENSIONS:
-            self._note_fault(workspace_dir, recovery_guidance(STUCK_HANDLER))
             # PAST TENSE, because that is all the evidence supports. This
             # message used to say "Altium IS responding to keepalives ...
             # likely stuck in an infinite loop", present tense, as a fixed
@@ -1743,7 +1711,6 @@ class AltiumBridge:
                 details={"recovery": recovery_guidance(STUCK_HANDLER),
                          "dialogs": probe},
             )
-        self._note_fault(workspace_dir, recovery_guidance(DEAD_LOOP))
         from ..config import pointer_mismatch
         elsewhere = pointer_mismatch(workspace_dir)
         raise AltiumTimeoutError(
@@ -2138,7 +2105,6 @@ class AltiumBridge:
 
         if response.success:
             note("Command %s succeeded", command)
-            self._clear_fault_if_any(workspace_dir)
             data = _with_envelope_notes(response.data, response)
             if command == "application.ping" and isinstance(data, dict):
                 self._loop_script_version = str(data.get("script_version") or "")
@@ -2415,7 +2381,7 @@ _bridge: AltiumBridge | None = None
 _factory: Any | None = None
 
 #: Opens what the Altium panel's link file asks for; set by the server
-#: (web.help.open_link_file), which the bridge must not import.
+#: (panel_help.open_link_file), which the bridge must not import.
 link_opener: Any | None = None
 
 

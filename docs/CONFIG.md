@@ -7,8 +7,7 @@ the AI client.
 
 The Help button at the top right of the window opens a help page written for
 the user: labelled pictures of each part of the window, then every setting explained
-(`src/eda_agent/web/dashboard_static/help/config.html`, also served by the
-dashboard at `/help/config`). Point the user to it when they ask what a
+(`src/eda_agent/panel_help/page/config.html`). Point the user to it when they ask what a
 setting does.
 
 An agent reads this page when a setting stops something the user asked for.
@@ -81,7 +80,7 @@ you draw yourself in Altium are never checked or blocked by any of this.
 
 | Setting | Choices | What it does |
 |---|---|---|
-| Token count | Off / On | On counts what each tool call costs the AI in tokens (an estimate from the size of its text and pictures) and how long it takes. The totals show on the dashboard's Tools panel and with `eda-agent usage`. Nothing is added to what the AI reads. `EDA_AGENT_USAGE_OFF=1` in the AI client's config keeps it off. |
+| Token count | Off / On | On counts what each tool call costs the AI in tokens (an estimate from the size of its text and pictures) and how long it takes. The totals show with `eda-agent usage`. Nothing is added to what the AI reads. `EDA_AGENT_USAGE_OFF=1` in the AI client's config keeps it off. |
 
 ## 3D models
 

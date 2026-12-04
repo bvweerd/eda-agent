@@ -34,9 +34,8 @@ next, do it, log the result.
 ## The loop (all clients)
 
 1. `design_get_discipline`: hard rules + the DesignPlan schema (once).
-2. `design_session_start(requirement)` → keep the `session_id`. Open
-   `design_live_view` so the board can be watched as it changes, and log
-   each decision before acting on it with `design_live_note`.
+2. `design_session_start(requirement)` → keep the `session_id`. Log each
+   decision before acting on it with `design_session_log(event="note")`.
 3. `app_checkpoints(action="make", args={"label": "before autonomous run"})`
    if a project will be modified.
 4. Repeat `design_next_action(session_id)`:

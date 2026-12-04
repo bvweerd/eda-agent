@@ -899,15 +899,6 @@ def register_route_tools(mcp):
         # notes must ask for each to be filled and capped.
         out["via_in_pad"] = list(result.get("via_in_pad") or [])
         out["notes"].append("Run pcb_run_drc to check the board with Altium's own rules.")
-        # The live view: the board this job routed, now written to Altium.
-        from ..design import live
-        pub = live.publish_applied(
-            result.get("live_version"),
-            f"Applied to Altium: {placed['tracks']['placed']} of {len(tracks)} tracks, "
-            f"{placed['vias']['placed']} of {len(vias)} vias"
-            + ("; pours rebuilt." if out["repoured"] else "."))
-        out["live_view"] = ({"version": pub["version"]} if pub else
-                            "not updated: this server no longer holds the job's board")
         return out
 
     @mcp.tool()
@@ -1150,13 +1141,6 @@ def register_route_tools(mcp):
         out.update(moved=moved, failed=failed, expected=len(moves))
         out["notes"].append("Then decide the routing in pcb_route_brief and route it in "
                             "rounds with pcb_route_round.")
-        # The live view: the board this job placed, now written to Altium.
-        from ..design import live
-        pub = live.publish_applied(result.get("live_version"),
-                                   f"Applied to Altium: {moved} of {len(moves)} moves"
-                                   + (f", {failed} failed." if failed else "."))
-        out["live_view"] = ({"version": pub["version"]} if pub else
-                            "not updated: this server no longer holds the job's board")
         return out
 
     @mcp.tool()

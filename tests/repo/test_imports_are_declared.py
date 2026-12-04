@@ -27,7 +27,7 @@ DISTRIBUTION = {
     "eda_agent_render": "eda-agent-render", "eda_agent_route": "eda-agent-route",
 }
 # Provided by a declared distribution rather than declared themselves.
-TRANSITIVE = {"werkzeug": "flask", "OCP": "cadquery"}
+TRANSITIVE = {"OCP": "cadquery"}
 # Not packages: modules a running server loads from a directory it puts on
 # sys.path itself (the EasyEDA extension's build.py).
 LOCAL = {"build"}

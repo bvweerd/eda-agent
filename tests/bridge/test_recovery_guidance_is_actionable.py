@@ -3,8 +3,8 @@
 """Recovery instructions must name things that still exist.
 
 ``eda_agent.bridge.recovery`` is what a user reads when the bridge has
-stopped answering. The steps are written into ``last_fault.json`` and
-shown by the dashboard, so they are the instructions someone follows at
+stopped answering. The steps travel with the bridge's error, so they
+are the instructions someone follows at
 the exact moment nothing else is working.
 
 That makes them the worst place in the codebase for a stale reference. A

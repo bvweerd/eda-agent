@@ -33,11 +33,6 @@ def place_job(params: dict[str, Any]) -> dict[str, Any]:
                     spread_density=float(params.get("spread_density") or 0.0),
                     strategy=params.get("strategy") or DEFAULT_STRATEGY,
                     grid=float(params["grid_mm"]) * MILS_PER_MM if params.get("grid_mm") else None)
-    # The live view (design/live.py) shows the board before and after.
-    from ...design import live
-    fixed = sorted(p.ref for p in placer.parts if p.fixed)
-    live.publish_safe(board, f"Placing {len(placer.parts) - len(fixed)} parts; "
-                      f"{len(fixed)} stay where they are.", "place", {"fixed": fixed})
     rep = placer.run()
     out = copy_board(board)
     before = {c.ref: c for c in board.components}
@@ -59,9 +54,6 @@ def place_job(params: dict[str, Any]) -> dict[str, Any]:
     # board's batch DRC then found ten.
     placed = strip_routing(out)
     v = verdict(out)
-    pub = live.publish_safe(out, f"Placed: {len(moves)} parts moved, {len(rep['failed'])} found "
-                      f"no free spot, {len(v['violations'])} violations.",
-                      "place", {"fixed": fixed, "blocks": rep.get("blocks") or []})
     moved = {m["designator"] for m in moves}
     blocks = {k: rep[k] for k in ("blocks", "legaliser_moves", "flagged_moves",
                                   "floorplan_packed", "floorplan_overflow", "fallback") if k in rep}
@@ -69,8 +61,6 @@ def place_job(params: dict[str, Any]) -> dict[str, Any]:
     return {
         "board": board.name,
         "strategy": strategy,
-        # pcb_autoplace_apply republishes this version once it is written.
-        "live_version": (pub or {}).get("version"),
         **blocks,
         "summary": {
             "strategy": strategy,

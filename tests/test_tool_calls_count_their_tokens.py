@@ -74,20 +74,6 @@ def test_the_server_counts_the_outermost_call_only(where, monkeypatch):
     assert "_count_usage" in body
 
 
-def test_the_dashboard_serves_the_summary(where, tmp_path):
-    pytest.importorskip("flask")
-    from eda_agent.web.dashboard import create_app
-
-    (tmp_path / "usage").mkdir(exist_ok=True)
-    usage.record("lib_search", {}, [], 0.3)
-    import shutil
-    for f in where.glob("*.jsonl"):
-        shutil.copy(f, tmp_path / "usage" / f.name)
-    app = create_app(tmp_path)
-    reply = app.test_client().get("/api/usage?days=2").get_json()
-    assert reply["total"]["calls"] == 1 and reply["tools"][0]["tool"] == "lib_search"
-
-
 def test_counting_is_off_until_the_panel_turns_it_on(tmp_path, monkeypatch):
     from eda_agent import preferences
     from eda_agent.config import get_config

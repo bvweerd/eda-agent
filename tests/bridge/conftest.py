@@ -17,7 +17,6 @@ def rig(tmp_path, monkeypatch):
 
     b = AltiumBridge()
     b.config.workspace_dir = tmp_path
-    monkeypatch.setattr(b, "_note_fault", lambda *a, **k: None)
     monkeypatch.setenv("EDA_AGENT_POINTER_FILE", str(tmp_path / "no-pointer.txt"))
     monkeypatch.setattr(ab, "_DIALOG_PROBE_AFTER", 0.0)
     monkeypatch.setattr(ab, "_DIALOG_PROBE_EVERY", 0.05)

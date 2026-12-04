@@ -517,20 +517,6 @@ async def test_the_tool_refuses_an_unknown_strategy_before_reading_the_board(mon
     assert "strategy" in out.get("error", "") and not reads and not bridge.calls
 
 
-def test_the_live_view_gets_the_blocks_after_placement(monkeypatch):
-    # The Layout tab draws block outlines only when the job hands them over.
-    from eda_agent.design import live
-    from eda_agent.layout.place.job import place_job
-
-    sent = []
-    monkeypatch.setattr(live, "publish_safe",
-                        lambda board, note="", kind="", extra=None, **kw: sent.append(extra or {}))
-    res = place_job({"board": mcu_board(), "strategy": "blocks"})
-    after = sent[-1]
-    assert after.get("blocks") and after["blocks"] == res["blocks"]
-    assert all(len(bl["rect"]) == 4 for bl in after["blocks"])
-
-
 def test_blocks_is_the_default_strategy():
     from eda_agent.layout.place.job import place_job
     from eda_agent.layout.place.placer import DEFAULT_STRATEGY

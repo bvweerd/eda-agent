@@ -100,18 +100,10 @@ dev = [
     # The illustrate render tests exercise the matplotlib path, so dev
     # pulls the render extra (CI installs .[dev] only).
     "matplotlib>=3.5,<4",
-    # The dashboard tests import the Flask app, so dev pulls the web extra
-    # for the same reason.
-    "flask>=3.0",
     # Lint and type checks; pre-commit runs both (see .pre-commit-config.yaml).
     "ruff>=0.16",
     "mypy>=2.0",
     "pre-commit>=4.0",
-]
-# The local web dashboard. Flask is the only runtime dep; the rest is
-# stdlib.
-web = [
-    "flask>=3.0",
 ]
 
 [project.scripts]
@@ -293,7 +285,6 @@ module = [
     "eda_agent.design.landpattern.svg",
     "eda_agent.design.landpattern.tht",
     "eda_agent.design.layer_stack_plan",
-    "eda_agent.design.live",
     "eda_agent.design.loops",
     "eda_agent.design.models3d",
     "eda_agent.design.motifs",
@@ -377,7 +368,6 @@ module = [
     "eda_agent.tools.library.models",
     "eda_agent.tools.library.sources",
     "eda_agent.tools.library.symbols",
-    "eda_agent.tools.live",
     "eda_agent.tools.pcb",
     "eda_agent.tools.pcb.copper",
     "eda_agent.tools.pcb.outputs",
@@ -399,10 +389,5 @@ module = [
     "eda_agent.ui.dialog_answer",
     "eda_agent.ui.dialog_driver",
     "eda_agent.updates",
-    "eda_agent.web.board_actions",
-    "eda_agent.web.cockpit",
-    "eda_agent.web.dashboard",
-    "eda_agent.web.help_figures",
-    "eda_agent.web.library_view",
 ]
 ignore_errors = true

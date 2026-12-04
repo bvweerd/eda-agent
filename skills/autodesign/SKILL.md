@@ -24,9 +24,9 @@ pipeline, because the integrity lives server-side.
 ## The loop
 
 1. `design_session_start(requirement)` opens the durable journal. Keep the
-   returned `session_id`; every later call takes it. Then `design_live_view`
-   so the user can watch the board change, and record each decision with
-   its reason before acting on it (`design_live_note`).
+   returned `session_id`; every later call takes it. Record each decision
+   with its reason before acting on it
+   (`design_session_log(event="note", ...)`).
 2. If a project is open or will be modified, checkpoint first so the whole
    run is revertible in one step:
    `app_checkpoints(action="make", args={"label": "before autonomous run"})`.

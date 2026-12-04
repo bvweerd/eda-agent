@@ -272,28 +272,6 @@ def test_the_focus_check_was_not_copied_into_the_untested_twin():
         "with one asserting the measured behaviour")
 
 
-def test_the_dashboard_treats_a_menu_dispatch_as_mutating(tmp_path):
-    """The same wrong belief, in a third place.
-
-    ``app_run_menu`` sat in the dashboard's read-only set, so the
-    project cache was never cleared after it ran and the page went on
-    showing pre-change data. "File|Save All" alone disproves the
-    classification, and the path is arbitrary, so nothing about it can
-    be assumed inert.
-    """
-    from eda_agent.web.dashboard import create_app
-
-    app = create_app(workspace_dir=tmp_path)
-    app.testing = True
-    tools = app.test_client().get("/api/tools").get_json()["tools"]
-    by_name = {t["name"]: t for t in tools}
-
-    if "app_run_menu" not in by_name:      # backend without the tool
-        pytest.skip("app_run_menu is not registered on this backend")
-    assert by_name["app_run_menu"]["mutates"] is True, (
-        "a tool that can dispatch File|Save All is not read-only")
-
-
 def test_execute_menu_reports_dispatch_not_execution():
     """The mapped branch may dispatch, but never claims more."""
     body = _function_body(APPLICATION_PAS.read_text(encoding="utf-8"),
