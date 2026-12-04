@@ -1,4 +1,4 @@
-# Release verification: 2026.12.02.1
+# Release verification: 2026.12.03.1
 
 Unless a section records live verification explicitly, the Pascal below has
 been checked by FPC and the linter but **not executed by Altium's DelphiScript engine**. The two are not the
@@ -268,6 +268,8 @@ works elsewhere cannot be an undeclared identifier:
 | 97, fill and region mask modes | `SetState_SolderMaskExpansionMode`, `SetState_PasteMaskExpansionMode`, `GetState_SolderMaskExpansionMode`, `GetState_PasteMaskExpansionMode` on a fill or region | no, nowhere | medium; ran live, kept over save and reopen |
 | 97, paste tick | `SetState_PasteMaskEnabled`, `GetState_PasteMaskEnabled` on a fill or region | no, nowhere | low; ran live: without it Altium saved a manual paste as no paste mask |
 | 97, free primitive | `IsFreePrimitive` on any board object | no, nowhere | none, read only |
+| 98, via IPC-4761 type | `ViaStructureType` written on a board via and a footprint via, read back through `ViaStructure.StructureType` | no, new (the read members were already used by pcb.via_structures) | medium, a new member; ran live on AD 26.12 on scratch copies (rows, set_via_properties, add_footprint_vias), kept after save and reopen; not tried on AD 25 |
+| 99, directive names | `Name` on a parameter set and a probe, through the generic writer | yes, `NewParamSet` writes it on a parameter set | low; ran live on AD 26.12, read back; not run on AD 25 |
 
 Steps 5 and 2 are the ones that justify a live session. The bottom rows
 write properties this codebase already exercises, so they are checking
@@ -442,7 +444,7 @@ objects you can delete afterwards.
 app_ping
 ```
 
-Expect `altium_script_version` = `2026.12.02.1`, `version_match` =
+Expect `altium_script_version` = `2026.12.03.1`, `version_match` =
 `true`, and `mcp_server_version` = `0.8.3`.
 
 Those are two different versions and they fail differently.
@@ -4707,6 +4709,34 @@ it:
 
 Not run: a multi-channel project for the physical designators, AD 25.
 
+## 98. A via's IPC-4761 type, named and written
+
+New Altium identifier: `ViaStructureType`, written on a board via and on a
+footprint via (`ViaStructureSet`, `Utils.pas`) and read back through the
+members `pcb_via_structures` already used (`ViaStructure`,
+`StructureType`). The number is the via's place in Altium's Via Features
+list (0 None ... 12 Type7), measured against vias set by hand in the
+Properties panel. Writers: `lib_set_via_properties` and
+`lib_add_footprint_vias` (`structure_type`), rows `pcb/via` and
+`pcblib/via`. Readers add `structure` and `structure_label`; a via with no
+type reads 0, not -1 (#511).
+
+Verified live on AD 26.12.2.9, on scratch copies of a board and a library,
+closed without saving afterwards:
+
+1. A board via written 5 and another 9 with tenting in the same row:
+   both read back, no other via changed, the first via's tenting and mask
+   source unchanged. 13 refused by rows.py; sent raw, the field was not
+   written. Kept after save, close and reopen; `none` set it back to 0.
+2. Thirteen footprint vias made with 0 to 12 and one Type7 with tenting
+   off: all typed, each read back with its name, tenting kept off;
+   `type8` refused that via. `lib_set_via_properties` by name: 3 to 11;
+   `type8` refused. Kept after save, close and reopen.
+3. The type does not tent a via or change its mask: Type1a vias on a
+   rule mask still read tenting off.
+
+Not tried on AD 25.
+
 ## Still open, and not blocking
 
 * **Redo doubles a placed schematic object.** Measured 2026-10-30 on a
@@ -4891,3 +4921,19 @@ this export call did not save it, not that a later save-all cannot do so.
 These checks compare native readback, not rendered 3D output or byte-for-byte
 STEP payload identity. Other Altium versions and unsaved source libraries need
 separate native coverage. Existing destinations are intentionally never replaced.
+
+## 99. Version checks, names of directives, copy, restart project
+
+No new Altium identifier. `DM_ExistingViolationCount` is asked from AD 26
+(AD 25.7 lacks it), `ViaStructureType` is written from AD 26, and
+`ViaStructure` is read from AD 25. `IsMirrored` is asked only of the types
+in `sch_members.py`. Ran live on AD 26.12 on scratch documents:
+
+1. `obj_query` of `IsMirrored` on a wire answers unreadable and the loop
+   goes on; on a part, label, net label, power port, cross-sheet connector,
+   parameter and designator it reads false.
+2. A parameter set and a probe are found by `Name=` and renamed.
+3. `obj_copy` of a parameter set changes the Windows clipboard.
+4. A restart names the script project the last ping reported.
+
+Not run: AD 25.7, a script project opened from an unregistered folder.
