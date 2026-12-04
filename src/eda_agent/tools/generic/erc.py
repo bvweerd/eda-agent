@@ -17,8 +17,7 @@ def register(mcp):
     """Register these 5 generic tools."""
 
     @mcp.tool()
-    async def proj_run_erc(limit: int = 100,
-                           include_suppressed: bool = False) -> dict[str, Any]:
+    async def proj_run_erc(limit: int = 100, include_suppressed: bool = False) -> dict[str, Any]:
         """Run Electrical Rules Check on the focused project.
 
         Compiles the project first (required), runs ERC, and returns
@@ -40,14 +39,15 @@ def register(mcp):
             with ``proj_get_erc_violations(offset=next_offset)``.
         """
         bridge = get_bridge()
-        params = {"limit": str(max(0, int(limit))),
-                  "include_suppressed": "true" if include_suppressed else "false"}
+        params = {
+            "limit": str(max(0, int(limit))),
+            "include_suppressed": "true" if include_suppressed else "false",
+        }
         result = await bridge.send_command_async("generic.run_erc", params)
         # A script from before 2026.10.21 answers the run with a message
         # only; read the list it left behind instead of returning nothing.
         if isinstance(result, dict) and "violation_count" not in result:
-            result = await bridge.send_command_async(
-                "generic.get_erc_violations", params)
+            result = await bridge.send_command_async("generic.get_erc_violations", params)
         return _mark_erc_page(result)
 
     @mcp.tool()
@@ -82,11 +82,12 @@ def register(mcp):
             "related_objects": [{"kind", "document", "cross_probe"}]}]}``
         """
         bridge = get_bridge()
-        params = {"limit": str(max(0, int(limit))),
-                  "offset": str(max(0, int(offset))),
-                  "include_suppressed": "true" if include_suppressed else "false"}
-        result = await bridge.send_command_async(
-            "generic.get_erc_violations", params)
+        params = {
+            "limit": str(max(0, int(limit))),
+            "offset": str(max(0, int(offset))),
+            "include_suppressed": "true" if include_suppressed else "false",
+        }
+        result = await bridge.send_command_async("generic.get_erc_violations", params)
         return _mark_erc_page(result)
 
     @mcp.tool()
@@ -143,8 +144,12 @@ def register(mcp):
         """
         if orientation is not None and orientation not in (0, 1, 2, 3):
             return {"ok": False, "reason": "orientation is 0, 1, 2 or 3"}
-        args = {"x": str(x), "y": str(y), "error_kinds": error_kinds,
-                "connection_pairs": connection_pairs}
+        args = {
+            "x": str(x),
+            "y": str(y),
+            "error_kinds": error_kinds,
+            "connection_pairs": connection_pairs,
+        }
         for key, value in (("symbol", symbol), ("orientation", orientation)):
             if value is not None:
                 args[key] = str(int(value))
@@ -153,13 +158,13 @@ def register(mcp):
                 args[key] = "true" if flag else "false"
         reply = await get_bridge().send_command_async("generic.place_no_erc", args)
         if isinstance(reply, dict) and reply.get("suppress_all") is True:
-            reply = {k: v for k, v in reply.items()
-                     if k not in ("error_kinds", "connection_pairs")}
+            reply = {k: v for k, v in reply.items() if k not in ("error_kinds", "connection_pairs")}
         return reply
 
     @mcp.tool()
-    async def sch_get_active_net(document_path: str = "", route: str = "auto",
-                                 compile: bool = False) -> dict[str, Any]:
+    async def sch_get_active_net(
+        document_path: str = "", route: str = "auto", compile: bool = False
+    ) -> dict[str, Any]:
         """Read the compiled net of the net label, port, power port or wire selected on a sheet.
 
         The first selected object of those four kinds is looked up in the

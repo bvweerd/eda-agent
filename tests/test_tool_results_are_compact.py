@@ -18,8 +18,10 @@ from eda_agent import server
 
 PAYLOAD = {
     "count": 2,
-    "objects": [{"Net": "GND", "X": 8599.9967, "Name": "R29-2"},
-                {"Net": "+3V3", "X": -1, "Name": "µC°"}],
+    "objects": [
+        {"Net": "GND", "X": 8599.9967, "Name": "R29-2"},
+        {"Net": "+3V3", "X": -1, "Name": "µC°"},
+    ],
     "nested": {"empty": [], "none": None, "flag": True},
 }
 
@@ -53,12 +55,13 @@ def test_a_dict_result_is_compact_and_the_same_data():
     # Every reply says the unit its lengths are in (lengths.py).
     said = {**PAYLOAD, "length_units": "mil"}
     assert json.loads(text) == said
-    assert "µC°" in text            # not escaped to µ
-    assert structured == said               # the same data in both copies
+    assert "µC°" in text  # not escaped to µ
+    assert structured == said  # the same data in both copies
 
 
 def test_the_compact_text_is_shorter_than_what_fastmcp_wrote():
     import pydantic_core
+
     indented = pydantic_core.to_json(PAYLOAD, indent=2).decode()
     unstructured, _ = _call("as_dict")
     assert len(unstructured[0].text) < len(indented)

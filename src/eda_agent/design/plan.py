@@ -41,7 +41,7 @@ _NET_PATTERN = r"^[A-Za-z_+\-][A-Za-z0-9_+\-/]*$"
 class PartStatus(StrEnum):
     """Whether the planner found this part in the user's libraries."""
 
-    EXISTING = "existing"           # lib_ref resolves in the user's libs
+    EXISTING = "existing"  # lib_ref resolves in the user's libs
     NEEDS_CREATION = "needs_creation"  # planner picked a part not in libs
 
 
@@ -147,8 +147,7 @@ class Net(BaseModel):
     pins: list[PinRef] = Field(min_length=2)
     is_power: bool = Field(
         default=False,
-        description="If True, executor adds a power port (VCC-style) instead "
-        "of a plain net label.",
+        description="If True, executor adds a power port (VCC-style) instead of a plain net label.",
     )
     is_ground: bool = Field(
         default=False,
@@ -203,8 +202,8 @@ class Net(BaseModel):
     def _force_flags_exclusive(self) -> Net:
         if self.force_label and self.force_wires:
             raise ValueError(
-                f"net {self.name!r}: force_label and force_wires are "
-                f"mutually exclusive")
+                f"net {self.name!r}: force_label and force_wires are mutually exclusive"
+            )
         return self
 
 
@@ -258,12 +257,8 @@ class DesignRuleDelta(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    rule_kind: str | None = Field(
-        default=None, description="Legacy: e.g. 'Width', 'Clearance'"
-    )
-    scope: str | None = Field(
-        default=None, description="Legacy: net class or 'all'"
-    )
+    rule_kind: str | None = Field(default=None, description="Legacy: e.g. 'Width', 'Clearance'")
+    scope: str | None = Field(default=None, description="Legacy: net class or 'all'")
     parameters: dict[str, str] = Field(default_factory=dict)
 
     rule_type: str | None = Field(
@@ -271,21 +266,13 @@ class DesignRuleDelta(BaseModel):
         description="One of 'width', 'clearance'. Drives which of the typed "
         "fields below are populated.",
     )
-    net: str | None = Field(
-        default=None, description="Single-net scope, used for width rules."
-    )
-    from_net: str | None = Field(
-        default=None, description="Clearance: source net."
-    )
-    to_net: str | None = Field(
-        default=None, description="Clearance: target net."
-    )
+    net: str | None = Field(default=None, description="Single-net scope, used for width rules.")
+    from_net: str | None = Field(default=None, description="Clearance: source net.")
+    to_net: str | None = Field(default=None, description="Clearance: target net.")
     min_width_mils: float | None = None
     preferred_width_mils: float | None = None
     max_width_mils: float | None = None
-    gap_mils: float | None = Field(
-        default=None, description="Clearance gap in mils."
-    )
+    gap_mils: float | None = Field(default=None, description="Clearance gap in mils.")
 
 
 class BomLine(BaseModel):
@@ -413,9 +400,7 @@ class DesignPlan(BaseModel):
         for n in self.nets:
             for pr in n.pins:
                 if pr.refdes not in part_refdes:
-                    problems.append(
-                        f"net {n.name} references unknown refdes {pr.refdes}"
-                    )
+                    problems.append(f"net {n.name} references unknown refdes {pr.refdes}")
 
         # A BOM line that names a refdes the plan no longer has is a dangling
         # reference -- it slips past every field validator (the BOM is just a
@@ -424,8 +409,6 @@ class DesignPlan(BaseModel):
         for bl in self.bom:
             for rd in bl.refdes_list:
                 if rd not in part_refdes:
-                    problems.append(
-                        f"BOM line references unknown refdes {rd}"
-                    )
+                    problems.append(f"BOM line references unknown refdes {rd}")
 
         return problems

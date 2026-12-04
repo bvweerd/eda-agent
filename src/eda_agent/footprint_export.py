@@ -11,6 +11,7 @@ came out byte for byte the file that was embedded, where the model's own
 STEP export is Altium's re-encoding). The export is read here and deleted;
 the library is never opened.
 """
+
 from __future__ import annotations
 
 import base64
@@ -48,10 +49,18 @@ async def read_export(bridge, library_path: str, footprint: str) -> dict[str, An
     """Altium's JSON export of one footprint, read and deleted."""
     out = Path(bridge.config.workspace_dir) / f"footprint_export_{uuid.uuid4().hex}.json"
     try:
-        reply = await bridge.send_command_async(
-            "library.footprint_export",
-            {"library_path": str(library_path), "footprint_name": footprint,
-             "out_path": str(out)}, timeout=120.0) or {}
+        reply = (
+            await bridge.send_command_async(
+                "library.footprint_export",
+                {
+                    "library_path": str(library_path),
+                    "footprint_name": footprint,
+                    "out_path": str(out),
+                },
+                timeout=120.0,
+            )
+            or {}
+        )
         if not reply.get("written"):
             raise ExportFailed(reply.get("problem") or "Altium wrote no export")
         try:
@@ -72,14 +81,19 @@ def body_models(export: dict[str, Any]) -> list[dict[str, Any]]:
     for prim in export.get("Primitives") or []:
         if not isinstance(prim, dict) or prim.get("TYPE") != "ComponentBody":
             continue
-        out.append({
-            "model_file": prim.get("MODEL.NAME", ""),
-            "model_type": int(_num(prim.get("MODEL.MODELTYPE"))),
-            "embedded": str(prim.get("MODEL.EMBED", "")).upper() == "TRUE",
-            "rotation_deg": [_num(prim.get("MODEL.3D.ROTX")), _num(prim.get("MODEL.3D.ROTY")),
-                             _num(prim.get("MODEL.3D.ROTZ"))],
-            "model_z_offset_mils": _mils(str(prim.get("MODEL.3D.DZ", ""))),
-        })
+        out.append(
+            {
+                "model_file": prim.get("MODEL.NAME", ""),
+                "model_type": int(_num(prim.get("MODEL.MODELTYPE"))),
+                "embedded": str(prim.get("MODEL.EMBED", "")).upper() == "TRUE",
+                "rotation_deg": [
+                    _num(prim.get("MODEL.3D.ROTX")),
+                    _num(prim.get("MODEL.3D.ROTY")),
+                    _num(prim.get("MODEL.3D.ROTZ")),
+                ],
+                "model_z_offset_mils": _mils(str(prim.get("MODEL.3D.DZ", ""))),
+            }
+        )
     return out
 
 
@@ -97,8 +111,13 @@ def model_files(export: dict[str, Any]) -> list[dict[str, Any]]:
             data: bytes | None = base64.b64decode(text, validate=True)
         except (binascii.Error, ValueError):
             data = None
-        out.append({"name": str(entry.get("FILENAME") or ""),
-                    "checksum": entry.get("CHECKSUM"), "data": data})
+        out.append(
+            {
+                "name": str(entry.get("FILENAME") or ""),
+                "checksum": entry.get("CHECKSUM"),
+                "data": data,
+            }
+        )
     return out
 
 
@@ -114,10 +133,16 @@ def _safe_name(name: str, index: int) -> str:
     return stem or f"model_{index}.step"
 
 
-async def extract_models(bridge, library_path: str, out_dir: str | Path, *,
-                         footprints: list[str], names: list[str] | None = None,
-                         overwrite: bool = False,
-                         per_footprint_directory: bool = False) -> dict[str, Any]:
+async def extract_models(
+    bridge,
+    library_path: str,
+    out_dir: str | Path,
+    *,
+    footprints: list[str],
+    names: list[str] | None = None,
+    overwrite: bool = False,
+    per_footprint_directory: bool = False,
+) -> dict[str, Any]:
     """Write the original files of the embedded models the footprints use.
 
     ``names`` limits it to those model file names (case-insensitive; a
@@ -145,12 +170,17 @@ async def extract_models(bridge, library_path: str, out_dir: str | Path, *,
             if wanted is not None and file_name not in wanted:
                 continue
             found.add(file_name)
-            info = {"name": name, "footprint": footprint, "checksum": model["checksum"],
-                    "rotation_deg": (bodies.get(file_name) or {}).get("rotation_deg")}
+            info = {
+                "name": name,
+                "footprint": footprint,
+                "checksum": model["checksum"],
+                "rotation_deg": (bodies.get(file_name) or {}).get("rotation_deg"),
+            }
             data = model["data"]
             if not data:
-                refused.append({**info, "reason": "the export's copy of the file "
-                                "could not be decoded"})
+                refused.append(
+                    {**info, "reason": "the export's copy of the file could not be decoded"}
+                )
                 continue
             folder = out / _safe_name(footprint, i) if per_footprint_directory else out
             target = folder / _safe_name(name, i)
@@ -164,13 +194,23 @@ async def extract_models(bridge, library_path: str, out_dir: str | Path, *,
             target.write_bytes(data)
             done.add(key)
             is_step = name.lower().endswith((".step", ".stp"))
-            written.append({**info, "path": str(target), "bytes": len(data),
-                            "sha256": hashlib.sha256(data).hexdigest(),
-                            "step_header": data.startswith(b"ISO-10303-21") if is_step else None})
+            written.append(
+                {
+                    **info,
+                    "path": str(target),
+                    "bytes": len(data),
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                    "step_header": data.startswith(b"ISO-10303-21") if is_step else None,
+                }
+            )
     missing = sorted(wanted - found) if wanted is not None else []
-    return {"ok": bool(written) and not refused and not missing,
-            "library": str(library_path), "written": written, "refused": refused,
-            "not_found": missing}
+    return {
+        "ok": bool(written) and not refused and not missing,
+        "library": str(library_path),
+        "written": written,
+        "refused": refused,
+        "not_found": missing,
+    }
 
 
 __all__ = ["ExportFailed", "body_models", "extract_models", "model_files", "read_export"]

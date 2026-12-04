@@ -76,6 +76,7 @@ def _reports_update(fn):
     """Add ``update`` to a reply when the daily check found a newer
     eda-agent, so a session hears of it from the tools it calls first.
     Read from the last check only; never waits on the network."""
+
     @functools.wraps(fn)
     async def wrapper(*args, **kwargs):
         reply = await fn(*args, **kwargs)
@@ -86,6 +87,7 @@ def _reports_update(fn):
         if news and isinstance(reply, dict):
             reply["update"] = news
         return reply
+
     return wrapper
 
 
@@ -97,13 +99,16 @@ def _screen_capture_warning() -> str | None:
         return None
     try:
         from ..ui import ocr
+
         if ocr.available():
             return None
     except Exception:  # noqa: BLE001 - a warning never breaks a ping
         pass
-    return (f"screen capture is off: pywin32 or Pillow is missing from the "
-            f"Python that runs this server ({sys.executable}). Install them "
-            f"with: \"{sys.executable}\" -m pip install pywin32 Pillow")
+    return (
+        f"screen capture is off: pywin32 or Pillow is missing from the "
+        f"Python that runs this server ({sys.executable}). Install them "
+        f'with: "{sys.executable}" -m pip install pywin32 Pillow'
+    )
 
 
 def _bundled_script_version() -> str | None:
@@ -163,25 +168,29 @@ def _script_location(loaded: Any) -> tuple[bool | None, list[str]]:
         warnings.append(
             f"Altium has the script project open from {', '.join(map(str, loaded))}, "
             f"but SCRIPT_VERSION was compared against {bundled}. version_match "
-            f"describes that file, not the script Altium loaded.")
+            f"describes that file, not the script Altium loaded."
+        )
     if len(loaded) > 1:
         warnings.append(
             f"{len(loaded)} Altium_API.PrjScr projects are open in Altium "
-            f"({', '.join(map(str, loaded))}); only one of them runs the bridge.")
+            f"({', '.join(map(str, loaded))}); only one of them runs the bridge."
+        )
     return match, warnings
 
 
 #: What clears Altium's compiled-unit cache. Re-running StartMCPServer does
 #: not recompile an edited unit, and restarting Altium was measured not to
 #: either, because Altium reopens the script project with its compiled units.
-RELOAD_STEP = ("close the script project in Altium's Projects panel (right-click Altium_API.PrjScr, Close Project), reopen it and run StartMCPServer")
+RELOAD_STEP = "close the script project in Altium's Projects panel (right-click Altium_API.PrjScr, Close Project), reopen it and run StartMCPServer"
 
 
 #: What helps when the script Altium runs is the newer side: this server was
 #: started from an older install than the scripts Altium has open.
-SERVER_STEP = ("Start this server from the install those scripts came from, "
-               "or update this one, then restart the MCP client (in an "
-               "editor: reload the window)")
+SERVER_STEP = (
+    "Start this server from the install those scripts came from, "
+    "or update this one, then restart the MCP client (in an "
+    "editor: reload the window)"
+)
 
 
 def _newer(running: str, bundled: str) -> bool:
@@ -191,8 +200,7 @@ def _newer(running: str, bundled: str) -> bool:
     not newer, and the caller keeps the stale-cache message.
     """
     try:
-        return ([int(x) for x in running.split(".")]
-                > [int(x) for x in bundled.split(".")])
+        return [int(x) for x in running.split(".")] > [int(x) for x in bundled.split(".")]
     except ValueError:
         return False
 
@@ -226,15 +234,21 @@ def _unit_stamp_check(bridge: Any, loaded: Any) -> tuple[dict, list[str]]:
             f"Altium is still running an older compile of {', '.join(stale)} "
             f"than the files in {folder}. To recompile, {RELOAD_STEP}. An "
             f"'Undeclared identifier' naming something those units define is "
-            f"this, not a code bug.")
-    return {"unit_stamps": reported, "stale_units": stale,
-            "unstamped_units": unstamped, "stamps_compared_with": str(folder)}, warnings
+            f"this, not a code bug."
+        )
+    return {
+        "unit_stamps": reported,
+        "stale_units": stale,
+        "unstamped_units": unstamped,
+        "stamps_compared_with": str(folder),
+    }, warnings
 
 
 def _server_workspace_dir() -> str:
     """The folder this server writes its requests to, or '' unknown."""
     try:
         from ..config import get_config
+
         return str(get_config().workspace_dir)
     except Exception:  # noqa: BLE001 - empty: the workspace is not known
         return ""
@@ -342,7 +356,8 @@ def register_meta_tools(mcp):
                 entry.pop("required", None)
             result["schema_omitted"] = (
                 f"{len(out)} tools matched, over the {_SCHEMA_CAP} cap; "
-                f"narrow with category/query to get parameters")
+                f"narrow with category/query to get parameters"
+            )
         return result
 
     @mcp.tool()
@@ -377,6 +392,7 @@ def register_meta_tools(mcp):
         if name == "tool_invoke":
             return {"error": "tool_invoke cannot invoke itself"}
         from ..bridge.altium_bridge import name_tool_call
+
         name_tool_call(name)
         try:
             result = await mcp.call_tool(name, arguments or {})
@@ -405,40 +421,57 @@ async def _run_declared_menu(bridge, menu_path: str) -> dict:
     from ..safety import refuse_process
     from ..ui import altium_menus
 
-    active = await bridge.send_command_async(
-        "application.get_active_document", {})
-    editor = str((active or {}).get("document_kind") or "").upper() \
-        if isinstance(active, dict) else ""
+    active = await bridge.send_command_async("application.get_active_document", {})
+    editor = (
+        str((active or {}).get("document_kind") or "").upper() if isinstance(active, dict) else ""
+    )
     loop = asyncio.get_running_loop()
-    item = await loop.run_in_executor(
-        None, altium_menus.resolve, menu_path, editor)
+    item = await loop.run_in_executor(None, altium_menus.resolve, menu_path, editor)
     if item is None:
-        near = await loop.run_in_executor(
-            None, lambda: altium_menus.nearest(menu_path, editor, 8))
-        return {"success": False, "dispatched": False,
-                "error": "UNMAPPED_MENU_PATH", "menu_path": menu_path,
-                "editor": editor or None,
-                "reason": (f"{menu_path!r} is not in the "
-                           f"{editor or 'focused'} editor's menus as Altium "
-                           f"declares them"),
-                "nearest": near}
+        near = await loop.run_in_executor(None, lambda: altium_menus.nearest(menu_path, editor, 8))
+        return {
+            "success": False,
+            "dispatched": False,
+            "error": "UNMAPPED_MENU_PATH",
+            "menu_path": menu_path,
+            "editor": editor or None,
+            "reason": (
+                f"{menu_path!r} is not in the "
+                f"{editor or 'focused'} editor's menus as Altium "
+                f"declares them"
+            ),
+            "nearest": near,
+        }
     refusal = refuse_process(item.command)
     if refusal is not None:
-        return {"success": False, "dispatched": False,
-                "error": "REFUSED_BY_POLICY", "reason": refusal,
-                "menu_path": "|".join(item.path), "command": item.command}
+        return {
+            "success": False,
+            "dispatched": False,
+            "error": "REFUSED_BY_POLICY",
+            "reason": refusal,
+            "menu_path": "|".join(item.path),
+            "command": item.command,
+        }
     params = "|".join(p.strip() for p in item.params.split("|") if p.strip())
-    params = "|".join("=".join(s.strip() for s in p.split("=", 1))
-                      for p in params.split("|") if p)
+    params = "|".join("=".join(s.strip() for s in p.split("=", 1)) for p in params.split("|") if p)
     result = await bridge.send_command_async(
-        "generic.run_process", {"process": item.command, "params": params})
-    out = {"success": True, "dispatched": True, "outcome_verified": False,
-           "menu_path": "|".join(item.path), "editor": editor,
-           "command": item.command, "params": params,
-           "shortcut": item.shortcut or None,
-           "note": ("run through the command behind the menu item, with no "
-                    "menu walk; Altium does not report whether a process "
-                    "did anything, so read the result back")}
+        "generic.run_process", {"process": item.command, "params": params}
+    )
+    out = {
+        "success": True,
+        "dispatched": True,
+        "outcome_verified": False,
+        "menu_path": "|".join(item.path),
+        "editor": editor,
+        "command": item.command,
+        "params": params,
+        "shortcut": item.shortcut or None,
+        "note": (
+            "run through the command behind the menu item, with no "
+            "menu walk; Altium does not report whether a process "
+            "did anything, so read the result back"
+        ),
+    }
     if isinstance(result, dict):
         out["bridge"] = result
     return out
@@ -448,8 +481,7 @@ async def _run_declared_menu(bridge, menu_path: str) -> dict:
 # U+00FF (the ohm sign, the Greek mu, the Unicode minus) arrives as "?".
 # The value engine reads these as R, u and -, so they are folded here.
 _VALUE_GROUPING = "    "
-_VALUE_FOLD = {"Ω": "R", "Ω": "R", "μ": "u", "µ": "u",
-               "−": "-", chr(0x2013): "-", "°": "", "º": ""}
+_VALUE_FOLD = {"Ω": "R", "Ω": "R", "μ": "u", "µ": "u", "−": "-", chr(0x2013): "-", "°": "", "º": ""}
 
 
 def fold_value_text(text: str) -> str:
@@ -477,11 +509,18 @@ _SI_PREFIXES = {
     "ppm": (("", 0),),
     "celsius": (("", 0),),
 }
-_SI_UNIT = {"ohm": "", "farad": "F", "henry": "H", "volt": "V", "ampere": "A",
-            "percent": "%", "ppm": "ppm", "celsius": "C"}
+_SI_UNIT = {
+    "ohm": "",
+    "farad": "F",
+    "henry": "H",
+    "volt": "V",
+    "ampere": "A",
+    "percent": "%",
+    "ppm": "ppm",
+    "celsius": "C",
+}
 _SI_UNIT_ALWAYS = ("volt", "ampere", "percent", "ppm", "celsius")
-_KIND_ALIASES = {"r": "ohm", "c": "farad", "l": "henry", "v": "volt",
-                 "a": "ampere", "%": "percent"}
+_KIND_ALIASES = {"r": "ohm", "c": "farad", "l": "henry", "v": "volt", "a": "ampere", "%": "percent"}
 
 
 def si_value_text(value: str, kind: str, with_unit: bool) -> str | None:
@@ -491,6 +530,7 @@ def si_value_text(value: str, kind: str, with_unit: bool) -> str | None:
     amperes, %, ppm and degrees C always do, farads and henries only
     ``with_unit``."""
     from decimal import Decimal, InvalidOperation, localcontext
+
     k = _KIND_ALIASES.get((kind or "").strip().lower(), (kind or "").strip().lower())
     if k not in _SI_PREFIXES:
         return None
@@ -515,8 +555,9 @@ def register_application_tools(mcp):
     """Register application tools with the MCP server."""
 
     @mcp.tool()
-    async def app_find_menu_command(query: str, editor: str = "",
-                                    limit: int = 20) -> dict[str, Any]:
+    async def app_find_menu_command(
+        query: str, editor: str = "", limit: int = 20
+    ) -> dict[str, Any]:
         """Search every Altium menu item and the command behind it.
 
         Read from Altium's own menu definitions in its install, so it
@@ -536,12 +577,16 @@ def register_application_tools(mcp):
         from ..ui import altium_locale, altium_menus
 
         loop = asyncio.get_running_loop()
-        hits = await loop.run_in_executor(
-            None, lambda: altium_menus.search(query, editor, limit))
+        hits = await loop.run_in_executor(None, lambda: altium_menus.search(query, editor, limit))
         install = altium_locale.install_dir()
-        return {"success": True, "query": query, "editor": editor or None,
-                "count": len(hits), "hits": hits,
-                "install": str(install) if install else None}
+        return {
+            "success": True,
+            "query": query,
+            "editor": editor or None,
+            "count": len(hits),
+            "hits": hits,
+            "install": str(install) if install else None,
+        }
 
     @mcp.tool()
     async def app_get_status() -> dict[str, Any]:
@@ -632,8 +677,7 @@ def register_application_tools(mcp):
         # Where the script project is open from, and other servers on this
         # workspace. Not repeated when the message above already says it.
         already = " ".join(warnings)
-        warnings.extend(w for w in ping.get("warnings") or []
-                        if w not in already)
+        warnings.extend(w for w in ping.get("warnings") or [] if w not in already)
 
         active: dict[str, Any] = {}
         open_count = 0
@@ -644,25 +688,32 @@ def register_application_tools(mcp):
             # this session's document, so the call does not bring that
             # document back over the one someone is working in.
             try:
-                active = await bridge.send_command_async(
-                    "application.get_active_document", {"front": "true"}) or {}
+                active = (
+                    await bridge.send_command_async(
+                        "application.get_active_document", {"front": "true"}
+                    )
+                    or {}
+                )
             except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 warnings.append(f"could not read the active document: {exc}")
             try:
-                docs = await bridge.send_command_async(
-                    "application.get_open_documents") or []
+                docs = await bridge.send_command_async("application.get_open_documents") or []
                 if isinstance(docs, dict):
                     docs = docs.get("documents", [])
                 open_count = len(docs)
-                unsaved = [d.get("file_path", "") for d in docs
-                           if isinstance(d, dict) and d.get("modified")]
+                unsaved = [
+                    d.get("file_path", "")
+                    for d in docs
+                    if isinstance(d, dict) and d.get("modified")
+                ]
             except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 warnings.append(f"could not list open documents: {exc}")
 
             if not active.get("file_path"):
                 warnings.append(
                     "no document is focused, so any tool that acts on the "
-                    "focused document has nothing to act on")
+                    "focused document has nothing to act on"
+                )
             session_doc = str(getattr(bridge, "session_document", "") or "")
             front = str(active.get("file_path") or "")
             if session_doc and front and session_doc.lower() != front.lower():
@@ -670,11 +721,13 @@ def register_application_tools(mcp):
                     f"this session's commands run on {session_doc}, which Altium "
                     f"puts back in front first; {front} is in front now. "
                     "app_set_active_document makes the one in front this "
-                    "session's.")
+                    "session's."
+                )
             if unsaved and not next_step:
                 next_step = (
                     f"{len(unsaved)} document(s) have unsaved changes. "
-                    "app_save_all flushes them, and reports still_dirty.")
+                    "app_save_all flushes them, and reports still_dirty."
+                )
 
         return {
             "backend": "altium",
@@ -705,19 +758,23 @@ def register_application_tools(mcp):
         try:
             bridge.attach()
             script_loaded = bridge.ping()
-            return _with_session_reminder({
-                "attached": True,
-                "script_loaded": script_loaded,
-                "message": "Connected to Altium Designer, script is responding"
-                if script_loaded
-                else "Altium is running but script is not responding. Run StartMCPServer in Altium_API.PrjScr.",
-            })
+            return _with_session_reminder(
+                {
+                    "attached": True,
+                    "script_loaded": script_loaded,
+                    "message": "Connected to Altium Designer, script is responding"
+                    if script_loaded
+                    else "Altium is running but script is not responding. Run StartMCPServer in Altium_API.PrjScr.",
+                }
+            )
         except AltiumNotRunningError as e:
-            return _with_session_reminder({
-                "attached": False,
-                "script_loaded": False,
-                "message": str(e),
-            })
+            return _with_session_reminder(
+                {
+                    "attached": False,
+                    "script_loaded": False,
+                    "message": str(e),
+                }
+            )
 
     @mcp.tool()
     async def app_save_all() -> dict[str, Any]:
@@ -738,9 +795,7 @@ def register_application_tools(mcp):
             and a ``reason`` when documents remain unsaved.
         """
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "application.save_all", timeout=60.0
-        )
+        result = await bridge.send_command_async("application.save_all", timeout=60.0)
         return result
 
     @mcp.tool()
@@ -771,8 +826,7 @@ def register_application_tools(mcp):
         """
         bridge = get_bridge()
         params = {"file_path": file_path} if file_path else {}
-        return await bridge.send_command_async(
-            "application.save_document", params, timeout=60.0)
+        return await bridge.send_command_async("application.save_document", params, timeout=60.0)
 
     @mcp.tool()
     async def app_exit_active_command() -> dict[str, Any]:
@@ -790,9 +844,7 @@ def register_application_tools(mcp):
             the count of still-modified documents before and after.
         """
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "application.exit_active_command", timeout=30.0
-        )
+        result = await bridge.send_command_async("application.exit_active_command", timeout=30.0)
         return result
 
     async def _resolve_project_dir() -> tuple[str | None, str | None, dict | None]:
@@ -806,20 +858,24 @@ def register_application_tools(mcp):
         info = await bridge.send_command_async("project.get_project_path")
         project_dir = (info or {}).get("project_dir")
         if not project_dir:
-            return None, None, {
-                "error": "no focused project (open a project in Altium first)",
-                "checkpoint": None,
-            }
+            return (
+                None,
+                None,
+                {
+                    "error": "no focused project (open a project in Altium first)",
+                    "checkpoint": None,
+                },
+            )
         return project_dir, (info or {}).get("project_name", ""), None
 
     def _checkpoint_store():
         from ..checkpoint import CheckpointStore
         from ..config import get_config
+
         return CheckpointStore(get_config().workspace_dir / "checkpoints")
 
     @mcp.tool()
-    async def app_close_document(file_path: str,
-                                 discard_changes: bool = False) -> dict[str, Any]:
+    async def app_close_document(file_path: str, discard_changes: bool = False) -> dict[str, Any]:
         """Close ONE open document, found by its full path, whatever has focus.
 
         Unlike closing through the workspace manager, which acts on the
@@ -851,11 +907,13 @@ def register_application_tools(mcp):
         if discard_changes:
             params["discard"] = "true"
         return await get_bridge().send_command_async(
-            "application.close_document", params, timeout=120.0)
+            "application.close_document", params, timeout=120.0
+        )
 
     @mcp.tool()
-    async def app_close_opened_documents(dry_run: bool = True,
-                                         keep: list[str] | None = None) -> dict[str, Any]:
+    async def app_close_opened_documents(
+        dry_run: bool = True, keep: list[str] | None = None
+    ) -> dict[str, Any]:
         """Close the documents this session's commands opened, and no other.
 
         Each reply names the documents its command loaded that were not
@@ -882,14 +940,23 @@ def register_application_tools(mcp):
 
         workspace = get_config().workspace_dir
         docs = read_opened_documents(workspace)
-        out: dict[str, Any] = {"dry_run": dry_run, "would_close" if dry_run else "closed": [],
-                               "kept_modified": [], "kept": [], "already_closed": [],
-                               "failed": [], "remaining": []}
+        out: dict[str, Any] = {
+            "dry_run": dry_run,
+            "would_close" if dry_run else "closed": [],
+            "kept_modified": [],
+            "kept": [],
+            "already_closed": [],
+            "failed": [],
+            "remaining": [],
+        }
         if not docs:
             return out
         listed = await get_bridge().send_command_async("application.get_open_documents", {})
-        state = {os.path.normcase(str(d.get("file_path") or "")): d
-                 for d in listed or [] if isinstance(d, dict)}
+        state = {
+            os.path.normcase(str(d.get("file_path") or "")): d
+            for d in listed or []
+            if isinstance(d, dict)
+        }
         keep_set = {os.path.normcase(k) for k in keep or []}
         for path in docs:
             key = os.path.normcase(path)
@@ -908,7 +975,8 @@ def register_application_tools(mcp):
             else:
                 try:
                     reply = await get_bridge().send_command_async(
-                        "application.close_document", {"file_path": path}, timeout=120.0)
+                        "application.close_document", {"file_path": path}, timeout=120.0
+                    )
                 except Exception as e:  # noqa: BLE001 - reported, and the path stays on the list
                     reply = {"closed": False, "error": str(e)}
                 if isinstance(reply, dict) and reply.get("closed"):
@@ -927,19 +995,23 @@ def register_application_tools(mcp):
         """Projects open in Altium other than ``besides``; empty when the
         list cannot be read, since it only informs the reply."""
         import os
+
         try:
             reply = await get_bridge().send_command_async("project.get_open_projects", {})
         except Exception:  # noqa: BLE001 - the list of other projects is a hint only
             return []
         rows = reply.get("projects", []) if isinstance(reply, dict) else []
         kinds = (".prjpcb", ".prjscr", ".libpkg", ".prjmbd")
-        return [path for path in (str(r.get("project_path", "")) for r in rows)
-                if path.lower().endswith(kinds)
-                and os.path.normcase(path) != os.path.normcase(besides)]
+        return [
+            path
+            for path in (str(r.get("project_path", "")) for r in rows)
+            if path.lower().endswith(kinds) and os.path.normcase(path) != os.path.normcase(besides)
+        ]
 
     @mcp.tool()
-    async def app_checkpoint(label: str = "", save_first: bool = True,
-                             project_path: str = "") -> dict[str, Any]:
+    async def app_checkpoint(
+        label: str = "", save_first: bool = True, project_path: str = ""
+    ) -> dict[str, Any]:
         """Snapshot a project so the session can be rolled back.
 
         Altium saves a copy of each design document in the project folder
@@ -968,6 +1040,7 @@ def register_application_tools(mcp):
             not.
         """
         import os
+
         saved: bool | None = None
         save_error = ""
         if not project_path:
@@ -1003,11 +1076,16 @@ def register_application_tools(mcp):
         from pathlib import Path
 
         from ..checkpoint import take
+
         store = _checkpoint_store()
-        info = await take(get_bridge(), store, Path(project_dir),
-                          project_file=project_file or "", label=label)
-        result: dict[str, Any] = {"checkpoint": info.summary(), "project": snapshot_of,
-                                  "other_open_projects": others}
+        info = await take(
+            get_bridge(), store, Path(project_dir), project_file=project_file or "", label=label
+        )
+        result: dict[str, Any] = {
+            "checkpoint": info.summary(),
+            "project": snapshot_of,
+            "other_open_projects": others,
+        }
         if save_first:
             result["saved"] = saved
             if not saved:
@@ -1053,6 +1131,7 @@ def register_application_tools(mcp):
         import os
 
         from ..saving import refused, saving_off
+
         if saving_off():
             return refused("A restore overwrites the project's files.")
         project_dir, project_file, err = await _resolve_project_dir()
@@ -1061,12 +1140,17 @@ def register_application_tools(mcp):
         from pathlib import Path
 
         from ..checkpoint import put_back
+
         store = _checkpoint_store()
         try:
             return await put_back(
-                get_bridge(), store, checkpoint_id, Path(project_dir),
+                get_bridge(),
+                store,
+                checkpoint_id,
+                Path(project_dir),
                 project_path=os.path.join(project_dir, project_file) if project_file else "",
-                prune_added=prune_added)
+                prune_added=prune_added,
+            )
         except FileNotFoundError as e:
             return {"error": str(e)}
 
@@ -1090,16 +1174,23 @@ def register_application_tools(mcp):
         reply: Any = None
         reason = ""
         try:
-            reply = await bridge.send_command_async("application.stop_server",
-                                                    timeout=60.0)
+            reply = await bridge.send_command_async("application.stop_server", timeout=60.0)
         except Exception as exc:  # noqa: BLE001 - the error goes into the result
             reason = f"{type(exc).__name__}: {exc}"
         bridge.detach()
         if isinstance(reply, dict) and reply.get("stopped") is True:
-            out = {"attached": False, "stopped": True,
-                   "message": "Detached from Altium Designer and stopped MCP server"}
-            for key in ("edited_saved", "clean_left_alone",
-                        "saving_off", "not_saved", "saving_note"):
+            out = {
+                "attached": False,
+                "stopped": True,
+                "message": "Detached from Altium Designer and stopped MCP server",
+            }
+            for key in (
+                "edited_saved",
+                "clean_left_alone",
+                "saving_off",
+                "not_saved",
+                "saving_note",
+            ):
                 if key in reply:
                     out[key] = reply[key]
             return out
@@ -1109,9 +1200,11 @@ def register_application_tools(mcp):
             "attached": False,
             "stopped": False,
             "reason": reason,
-            "message": ("Detached on this side, but Altium did not confirm its "
-                        "polling loop stopped. If it was already stopped this is "
-                        "harmless; otherwise app_ping shows it still answering."),
+            "message": (
+                "Detached on this side, but Altium did not confirm its "
+                "polling loop stopped. If it was already stopped this is "
+                "harmless; otherwise app_ping shows it still answering."
+            ),
         }
 
     @mcp.tool()
@@ -1136,6 +1229,7 @@ def register_application_tools(mcp):
             (other eda-agent servers on this workspace) and ``warnings``.
         """
         from ..saving import saving_off
+
         bridge = get_bridge()
         script_path = _bundled_script_path()
         servers, duplicate = _other_servers()
@@ -1213,27 +1307,29 @@ def register_application_tools(mcp):
             match = False
             msg = f"{msg} {stamp_warnings[0]}"
 
-        return _with_session_reminder({
-            "success": True,
-            "mcp_server_version": _mcp_server_version,
-            "altium_script_version": altium_ver,
-            "bundled_script_version": bundled,
-            "bundled_script_path": script_path,
-            "version_match": match,
-            "altium_version": result.get("altium_version") or "",
-            "script_projects_open": loaded if isinstance(loaded, list) else None,
-            "script_location_match": location_match,
-            # Whose loop answered: the folder it polls, as the script
-            # reports it. Empty from a script older than 2026.10.21.
-            "loop_workspace_dir": result.get("workspace_dir") or "",
-            "server_workspace_dir": _server_workspace_dir(),
-            # The dashboard's Saving switch: False means every save is refused.
-            "saving_allowed": not saving_off(),
-            **stamp_fields,
-            "other_servers": servers,
-            "warnings": warnings,
-            "message": msg,
-        })
+        return _with_session_reminder(
+            {
+                "success": True,
+                "mcp_server_version": _mcp_server_version,
+                "altium_script_version": altium_ver,
+                "bundled_script_version": bundled,
+                "bundled_script_path": script_path,
+                "version_match": match,
+                "altium_version": result.get("altium_version") or "",
+                "script_projects_open": loaded if isinstance(loaded, list) else None,
+                "script_location_match": location_match,
+                # Whose loop answered: the folder it polls, as the script
+                # reports it. Empty from a script older than 2026.10.21.
+                "loop_workspace_dir": result.get("workspace_dir") or "",
+                "server_workspace_dir": _server_workspace_dir(),
+                # The dashboard's Saving switch: False means every save is refused.
+                "saving_allowed": not saving_off(),
+                **stamp_fields,
+                "other_servers": servers,
+                "warnings": warnings,
+                "message": msg,
+            }
+        )
 
     @mcp.tool()
     async def app_get_report() -> dict[str, Any]:
@@ -1351,8 +1447,11 @@ def register_application_tools(mcp):
         # the bridge until someone answers it; refused here first.
         folder = os.path.dirname(file_path)
         if os.path.isabs(file_path) and folder and not os.path.isdir(folder):
-            return {"success": False, "error": "NOT_SAVED",
-                    "reason": f"the folder does not exist: {folder}"}
+            return {
+                "success": False,
+                "error": "NOT_SAVED",
+                "reason": f"the folder does not exist: {folder}",
+            }
         bridge = get_bridge()
         params: dict[str, Any] = {
             "kind": kind,
@@ -1363,9 +1462,7 @@ def register_application_tools(mcp):
             params["name"] = name
         if project_path:
             params["project_path"] = project_path
-        result = await bridge.send_command_async(
-            "application.create_document", params
-        )
+        result = await bridge.send_command_async("application.create_document", params)
         return result
 
     @mcp.tool()
@@ -1399,7 +1496,8 @@ def register_application_tools(mcp):
             ``document``, ``session`` (this one) and ``previous_owner``.
         """
         return await get_bridge().send_command_async(
-            "application.claim_document", {"file_path": file_path})
+            "application.claim_document", {"file_path": file_path}
+        )
 
     @mcp.tool()
     async def app_release_document(file_path: str = "") -> dict[str, Any]:
@@ -1418,12 +1516,12 @@ def register_application_tools(mcp):
             ``released`` (the documents given up) and ``session``.
         """
         params = {"file_path": file_path} if file_path else {}
-        return await get_bridge().send_command_async(
-            "application.release_document", params)
+        return await get_bridge().send_command_async("application.release_document", params)
 
     @mcp.tool()
-    async def app_edited_documents(project_path: str = "", file_path: str = "",
-                                   acknowledge_lost: bool = False) -> dict[str, Any]:
+    async def app_edited_documents(
+        project_path: str = "", file_path: str = "", acknowledge_lost: bool = False
+    ) -> dict[str, Any]:
         """Which open documents hold edits that are not saved to disk.
 
         The bridge's own record, by full path: every command that edits
@@ -1452,14 +1550,11 @@ def register_application_tools(mcp):
             when the bridge started again), ``journal``. With
             acknowledge_lost, ``acknowledged``.
         """
-        params = {k: v for k, v in (("project_path", project_path),
-                                    ("file_path", file_path)) if v}
+        params = {k: v for k, v in (("project_path", project_path), ("file_path", file_path)) if v}
         if acknowledge_lost:
             params.pop("project_path", None)
-            return await get_bridge().send_command_async(
-                "application.acknowledge_lost", params)
-        return await get_bridge().send_command_async(
-            "application.get_edited_documents", params)
+            return await get_bridge().send_command_async("application.acknowledge_lost", params)
+        return await get_bridge().send_command_async("application.get_edited_documents", params)
 
     @mcp.tool()
     async def app_list_documents() -> list[dict[str, Any]]:
@@ -1536,13 +1631,12 @@ def register_application_tools(mcp):
         """
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "application.get_active_document",
-            {} if session else {"front": "true"})
+            "application.get_active_document", {} if session else {"front": "true"}
+        )
         return result
 
     @mcp.tool()
-    async def app_set_active_document(file_path: str,
-                                      project_path: str = "") -> dict[str, Any]:
+    async def app_set_active_document(file_path: str, project_path: str = "") -> dict[str, Any]:
         """Bring a document to the front by its full path, and check it is.
 
         A bare file name is taken when exactly one open document carries
@@ -1570,23 +1664,28 @@ def register_application_tools(mcp):
             params["project_path"] = project_path
         opened = False
         try:
-            result = await bridge.send_command_async(
-                "application.set_active_document", params)
+            result = await bridge.send_command_async("application.set_active_document", params)
         except AltiumError as exc:
             # Without a project the bridge opens nothing: a file that is
             # not loaded is opened here the old way, then fronted.
-            if (project_path or "not loaded" not in str(exc).lower()
-                    or not os.path.isfile(file_path)):
+            if (
+                project_path
+                or "not loaded" not in str(exc).lower()
+                or not os.path.isfile(file_path)
+            ):
                 raise
             # file_path names the document the open acts on, so ownership
             # judges that one and not whichever document is in front.
-            await bridge.send_command_async("application.run_process", {
-                "process_name": "WorkspaceManager:OpenObject",
-                "parameters": f"ObjectKind=Document|FileName={file_path}",
-                "file_path": file_path})
+            await bridge.send_command_async(
+                "application.run_process",
+                {
+                    "process_name": "WorkspaceManager:OpenObject",
+                    "parameters": f"ObjectKind=Document|FileName={file_path}",
+                    "file_path": file_path,
+                },
+            )
             opened = True
-            result = await bridge.send_command_async(
-                "application.set_active_document", params)
+            result = await bridge.send_command_async("application.set_active_document", params)
         if opened:
             result = {"opened": True, **(result if isinstance(result, dict) else {})}
         if isinstance(result, dict):
@@ -1611,7 +1710,8 @@ def register_application_tools(mcp):
         """
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "application.set_active_project", {"project_path": project_path})
+            "application.set_active_project", {"project_path": project_path}
+        )
 
     @mcp.tool()
     async def app_get_project_files(project_path: str) -> dict[str, Any]:
@@ -1628,7 +1728,8 @@ def register_application_tools(mcp):
         """
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "application.get_project_files", {"project_path": project_path})
+            "application.get_project_files", {"project_path": project_path}
+        )
 
     @mcp.tool()
     async def app_get_version() -> dict[str, Any]:
@@ -1747,8 +1848,7 @@ def register_application_tools(mcp):
         """
         act = (action or "").strip().lower()
         if act not in ("cleanup", "fromstring", "tostring"):
-            return {"ok": False,
-                    "reason": "action is cleanup, fromstring or tostring"}
+            return {"ok": False, "reason": "action is cleanup, fromstring or tostring"}
         if decimal not in (None, "", ".", ","):
             return {"ok": False, "reason": "decimal is '.' or ','"}
         params: dict[str, Any] = {"action": act}
@@ -1770,28 +1870,35 @@ def register_application_tools(mcp):
             return await get_bridge().send_command_async("application.format_value", params)
 
         from ..preferences import value_format, value_unit
+
         style, unit = value_format(), value_unit()
         if style == "none" and act == "tostring":
-            return {"ok": False, "value_format": "none",
-                    "reason": "No value format is chosen: the Config tab of the "
-                              "bridge panel in Altium says None, so values are "
-                              "left as written. The user can choose one there."}
+            return {
+                "ok": False,
+                "value_format": "none",
+                "reason": "No value format is chosen: the Config tab of the "
+                "bridge panel in Altium says None, so values are "
+                "left as written. The user can choose one there.",
+            }
         reply = await get_bridge().send_command_async("application.format_value", params)
         if not isinstance(reply, dict) or reply.get("success") is False or "text" not in reply:
             return reply
         reply = dict(reply)
         if style == "none":
             reply["text"] = str(text)
-            reply["note"] = ("Left as written: the value format on the Config tab "
-                             "of the bridge panel is None.")
+            reply["note"] = (
+                "Left as written: the value format on the Config tab of the bridge panel is None."
+            )
         elif style == "si":
             exact = params.get("value") if act == "tostring" else reply.get("value")
             kind_of = kind if act == "tostring" else reply.get("kind")
             si = si_value_text(exact, kind_of or "", unit == "with")
             if si is None:
-                return {"ok": False, "value_format": "si",
-                        "reason": f"No SI form for kind {kind_of!r}; the value read "
-                                  f"{exact!r}."}
+                return {
+                    "ok": False,
+                    "value_format": "si",
+                    "reason": f"No SI form for kind {kind_of!r}; the value read {exact!r}.",
+                }
             reply["text"] = si
         reply["value_format"] = style + ("_unit" if style == "si" and unit == "with" else "")
         return reply
@@ -1843,7 +1950,7 @@ def register_application_tools(mcp):
             "dispatched": False,
             "menu_path": menu_path,
             "reason": "the bridge returned no usable reply for "
-                      f"{menu_path!r}, so nothing is known about it",
+            f"{menu_path!r}, so nothing is known about it",
         }
 
     @mcp.tool()
@@ -1865,6 +1972,7 @@ def register_application_tools(mcp):
             ``{"ok": true, "intent": "<truncated text>"}``.
         """
         from ..config import get_config
+
         text = (intent or "").strip()
         if len(text) > 240:
             text = text[:240]

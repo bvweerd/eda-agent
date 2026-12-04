@@ -18,6 +18,7 @@ footprint lists a new primitive until the next switch), objects on two
 layers, one selected. The reader's opt-in mask fields and the tool layer
 are checked as well.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -43,8 +44,8 @@ def _raw(path: Path, name: str) -> str:
     code = path.read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^(?:Function|Procedure) {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def _fpc() -> str:
@@ -311,21 +312,40 @@ end.
 """
 
 _LIFTED_UTILS = ("MilsToCoordF", "CoordToMilsF", "CoordToMM", "IsFloatStr")
-_LIFTED_LIB = ("FootprintOriginX", "FootprintOriginY", "PcbLibTarget",
-               "FillMaskOwner", "FillMaskIsPaste", "FillMaskModeOf", "FillMaskValueOf",
-               "FillMaskWriteMode", "FillMaskWriteValue", "FillMaskPasteOn",
-               "FillMaskSetPasteOn", "FillMaskModeOk",
-               "FillMaskValueOk", "FillMaskWrite", "FillMaskValueContradicted",
-               "FillMaskModeName", "FillMaskLenJson", "FillMaskFieldsJson",
-               "FillMaskRowJson", "Lib_SetFootprintMask")
+_LIFTED_LIB = (
+    "FootprintOriginX",
+    "FootprintOriginY",
+    "PcbLibTarget",
+    "FillMaskOwner",
+    "FillMaskIsPaste",
+    "FillMaskModeOf",
+    "FillMaskValueOf",
+    "FillMaskWriteMode",
+    "FillMaskWriteValue",
+    "FillMaskPasteOn",
+    "FillMaskSetPasteOn",
+    "FillMaskModeOk",
+    "FillMaskValueOk",
+    "FillMaskWrite",
+    "FillMaskValueContradicted",
+    "FillMaskModeName",
+    "FillMaskLenJson",
+    "FillMaskFieldsJson",
+    "FillMaskRowJson",
+    "Lib_SetFootprintMask",
+)
 
 
 @pytest.fixture(scope="module")
 def run(tmp_path_factory):
     fpc = _fpc()
     tmp = tmp_path_factory.mktemp("libmask")
-    source = "\n".join([_HEAD] + [_raw(_UTILS, n) for n in _LIFTED_UTILS]
-                       + [_raw(_LIB, n) for n in _LIFTED_LIB] + [_TAIL])
+    source = "\n".join(
+        [_HEAD]
+        + [_raw(_UTILS, n) for n in _LIFTED_UTILS]
+        + [_raw(_LIB, n) for n in _LIFTED_LIB]
+        + [_TAIL]
+    )
     path = tmp / "libmask.pas"
     path.write_text(source, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp, capture_output=True, text=True)
@@ -346,18 +366,27 @@ def _writes(log):
 
 
 def test_every_value_is_checked_before_the_library_is_touched(run):
-    for case, code in (("nothing", "MISSING_PARAMS"), ("bad_kind", "BAD_PARAM"),
-                       ("bad_mode", "BAD_PARAM"), ("bad_value", "BAD_PARAM"),
-                       ("far_value", "BAD_PARAM"), ("contradiction", "BAD_PARAM"),
-                       ("paste_contradiction", "BAD_PARAM")):
+    for case, code in (
+        ("nothing", "MISSING_PARAMS"),
+        ("bad_kind", "BAD_PARAM"),
+        ("bad_mode", "BAD_PARAM"),
+        ("bad_value", "BAD_PARAM"),
+        ("far_value", "BAD_PARAM"),
+        ("contradiction", "BAD_PARAM"),
+        ("paste_contradiction", "BAD_PARAM"),
+    ):
         reply, log = run[case]
         assert reply == "ERR:" + code, case
         assert log == [], (case, log)
 
 
 def test_a_library_footprint_or_layer_that_is_not_there_writes_nothing(run):
-    for case, code in (("bad_layer", "UNKNOWN_LAYER"), ("no_footprint", "NO_FOOTPRINT"),
-                       ("not_open", "NOT_OPEN"), ("wrong_library", "WRONG_LIBRARY")):
+    for case, code in (
+        ("bad_layer", "UNKNOWN_LAYER"),
+        ("no_footprint", "NO_FOOTPRINT"),
+        ("not_open", "NOT_OPEN"),
+        ("wrong_library", "WRONG_LIBRARY"),
+    ):
         reply, log = run[case]
         assert reply == "ERR:" + code, case
         assert _writes(log) == [] and "EDIT" not in log, (case, log)
@@ -422,6 +451,7 @@ def test_both_kinds_by_default(run):
 
 # ------------------------------------------------------------ in the source
 
+
 def _fn(name):
     return load(_LIB)[name]
 
@@ -431,8 +461,7 @@ def test_the_walk_is_filtered_and_brackets_every_object():
     assert "GrpIter.AddFilter_ObjectSet(MkSet(eFillObject, eRegionObject));" in body
     assert "AllObjects" not in body
     assert body.index("PcbBeginEdit(0);") < body.index("Footprint.GroupIterator_Create")
-    assert body.index("Footprint.GroupIterator_Destroy(GrpIter);") < body.index(
-        "PcbEndEdit(0);")
+    assert body.index("Footprint.GroupIterator_Destroy(GrpIter);") < body.index("PcbEndEdit(0);")
     assert body.count("PCBM_BeginModify") == body.count("PCBM_EndModify") == 1
     assert "PcbLibTarget(PcbLib, ExtractJsonValue(Params, 'footprint_name'), TargetProblem)" in body
     assert "ResolveLayerId(PcbLib.Board, LayerStr)" in body
@@ -458,11 +487,13 @@ def test_the_reader_adds_the_mask_only_when_asked():
 
 def test_the_dispatcher_reaches_the_action():
     code = _LIB.read_text(encoding="utf-8", errors="replace")
-    assert re.search(r"'set_footprint_mask':\s+Result := Lib_SetFootprintMask\(Params, RequestId\);",
-                     code)
+    assert re.search(
+        r"'set_footprint_mask':\s+Result := Lib_SetFootprintMask\(Params, RequestId\);", code
+    )
 
 
 # ------------------------------------------------------------ the tool
+
 
 def _tools(monkeypatch, reply=None):
     sent = []
@@ -473,6 +504,7 @@ def _tools(monkeypatch, reply=None):
             return reply if reply is not None else {"matched": 0}
 
     import eda_agent.tools.library as library
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
@@ -485,14 +517,30 @@ def _tools(monkeypatch, reply=None):
 def test_the_tool_sends_modes_as_numbers_and_values_in_mils(monkeypatch):
     tools, sent = _tools(monkeypatch)
     tool = tools["lib_set_footprint_mask"]
-    asyncio.run(tool(footprint_name="FP", kind="Fill", layer="TopLayer",
-                     selected=True, solder_mode="Manual", solder_expansion=3,
-                     paste_mode="none", paste_expansion=-1.5))
+    asyncio.run(
+        tool(
+            footprint_name="FP",
+            kind="Fill",
+            layer="TopLayer",
+            selected=True,
+            solder_mode="Manual",
+            solder_expansion=3,
+            paste_mode="none",
+            paste_expansion=-1.5,
+        )
+    )
     command, params = sent[-1]
     assert command == "library.set_footprint_mask"
-    assert params == {"footprint_name": "FP", "kind": "fill", "layer": "TopLayer",
-                      "selected": "true", "solder_mode": "2", "paste_mode": "0",
-                      "solder_expansion_mils": "3", "paste_expansion_mils": "-1.5"}
+    assert params == {
+        "footprint_name": "FP",
+        "kind": "fill",
+        "layer": "TopLayer",
+        "selected": "true",
+        "solder_mode": "2",
+        "paste_mode": "0",
+        "solder_expansion_mils": "3",
+        "paste_expansion_mils": "-1.5",
+    }
     asyncio.run(tool(paste_mode="rule"))
     assert sent[-1][1] == {"kind": "both", "paste_mode": "1"}
 
@@ -500,8 +548,12 @@ def test_the_tool_sends_modes_as_numbers_and_values_in_mils(monkeypatch):
 def test_the_tool_refuses_before_sending(monkeypatch):
     tools, sent = _tools(monkeypatch)
     tool = tools["lib_set_footprint_mask"]
-    for kw in ({}, {"solder_mode": "auto"}, {"paste_mode": "1"},
-               {"kind": "pad", "solder_mode": "rule"}):
+    for kw in (
+        {},
+        {"solder_mode": "auto"},
+        {"paste_mode": "1"},
+        {"kind": "pad", "solder_mode": "rule"},
+    ):
         out = asyncio.run(tool(**kw))
         assert out["success"] is False, kw
     assert sent == []
@@ -517,17 +569,26 @@ def test_the_reader_tool_asks_for_the_mask_only_when_told(monkeypatch):
 
 
 def test_the_expansions_and_the_box_follow_the_session_unit():
-    assert {"solder_expansion", "paste_expansion", "x1", "y2"} <= \
-        lengths.plain_lengths("lib_set_footprint_mask")
+    assert {"solder_expansion", "paste_expansion", "x1", "y2"} <= lengths.plain_lengths(
+        "lib_set_footprint_mask"
+    )
     assert lengths.native_unit("lib_set_footprint_mask") == "mil"
-    args = lengths.args_in("lib_set_footprint_mask",
-                           {"solder_expansion": 0.0254, "paste_expansion": -0.0254},
-                           "mm", ("solder_expansion", "paste_expansion"))
+    args = lengths.args_in(
+        "lib_set_footprint_mask",
+        {"solder_expansion": 0.0254, "paste_expansion": -0.0254},
+        "mm",
+        ("solder_expansion", "paste_expansion"),
+    )
     assert args == {"solder_expansion": 1, "paste_expansion": -1}
-    reply = lengths.reply_in("lib_set_footprint_mask",
-                             {"objects": [{"x1": 100, "solder_expansion": 1,
-                                           "paste_expansion": -2, "solder_mode": "manual"}]},
-                             "mm")
+    reply = lengths.reply_in(
+        "lib_set_footprint_mask",
+        {
+            "objects": [
+                {"x1": 100, "solder_expansion": 1, "paste_expansion": -2, "solder_mode": "manual"}
+            ]
+        },
+        "mm",
+    )
     row = reply["objects"][0]
     assert (row["x1"], row["solder_expansion"], row["paste_expansion"]) == (2.54, 0.0254, -0.0508)
     assert row["solder_mode"] == "manual"
@@ -535,8 +596,11 @@ def test_the_expansions_and_the_box_follow_the_session_unit():
 
 def test_the_guide_points_a_footprint_mask_question_at_the_library_tool():
     from eda_agent.tools.guidance import guidance_for
-    for question in ("set the paste mask expansion of the fills in a footprint",
-                     "solder mask of a region in a pcblib footprint"):
+
+    for question in (
+        "set the paste mask expansion of the fills in a footprint",
+        "solder mask of a region in a pcblib footprint",
+    ):
         out = guidance_for(question)
         first = out["recipes"][0]
         assert "lib_set_footprint_mask" in first["use"], (question, first["task"])

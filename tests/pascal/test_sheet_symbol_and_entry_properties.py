@@ -36,8 +36,8 @@ def _routine(name: str) -> str:
     code = _code()
     start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
     assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def _branch(body: str, head: str) -> str:
@@ -66,19 +66,26 @@ def test_entry_style_kind_and_harness_read_and_write_on_an_entry_only():
     head = "(PropName = 'TextStyle') Or (PropName = 'ArrowKind')"
     get = _branch(_routine("GetSchPropertyGated"), head)
     assert get.index("If Obj.ObjectId = eSheetEntry Then") < get.index("EntryObj := Obj;")
-    for call in ("BusTextStyleToStr(EntryObj.TextStyle)",
-                 "ArrowKindToStr(EntryObj.ArrowKind)",
-                 "Result := EntryObj.HarnessType;"):
+    for call in (
+        "BusTextStyleToStr(EntryObj.TextStyle)",
+        "ArrowKindToStr(EntryObj.ArrowKind)",
+        "Result := EntryObj.HarnessType;",
+    ):
         assert call in get, call
     put = _branch(_routine("SetSchProperty"), head)
     assert "(Obj.ObjectId = eSheetEntry) And (EnumVal >= 0)" in put
-    for call in ("EntryObj.TextStyle := EnumVal", "EntryObj.ArrowKind := EnumVal",
-                 "EntryObj.HarnessType := Value"):
+    for call in (
+        "EntryObj.TextStyle := EnumVal",
+        "EntryObj.ArrowKind := EnumVal",
+        "EntryObj.HarnessType := Value",
+    ):
         assert call in put, call
 
 
 def test_an_entry_side_or_distance_write_puts_it_on_the_edge():
-    put = _branch(_routine("SetSchProperty"), "(PropName = 'Side') Or (PropName = 'DistanceFromTop')")
+    put = _branch(
+        _routine("SetSchProperty"), "(PropName = 'Side') Or (PropName = 'DistanceFromTop')"
+    )
     assert "(Obj.ObjectId = eSheetEntry) And (EnumVal >= 0)" in put
     side = put.index("EntryObj.Side := EnumVal")
     dist = put.index("EntryObj.DistanceFromTop := MilsToCoordF(")
@@ -94,14 +101,15 @@ def test_an_entry_side_or_distance_write_puts_it_on_the_edge():
 def test_no_new_property_is_asked_of_the_base_interface():
     for name in ("GetSchPropertyGated", "SetSchProperty"):
         body = _routine(name)
-        for member in ("SymbolType", "TextStyle", "ArrowKind", "HarnessType",
-                       "OwnerSheetSymbol"):
+        for member in ("SymbolType", "TextStyle", "ArrowKind", "HarnessType", "OwnerSheetSymbol"):
             assert not re.search(rf"\bObj\.{member}\b", body), (name, member)
 
 
 def test_a_label_colour_reads_and_writes_and_refuses_a_bad_value():
     assert "(Field <> 'Color')" in _routine("SchLabelPropWhich")
-    assert "If Field = 'Color' Then Result := IntToStr(Lbl.Color);" in _routine("GetSchComponentLabelProp")
+    assert "If Field = 'Color' Then Result := IntToStr(Lbl.Color);" in _routine(
+        "GetSchComponentLabelProp"
+    )
     put = _routine("SetSchComponentLabelProp")
     refuse = put.index("If (Field = 'Color') And ((StrToIntDef(Value, -1) < 0)")
     write = put.index("If Field = 'Color' Then Lbl.Color := StrToIntDef(Value, 0);")
@@ -119,22 +127,32 @@ const
 """
 
 _CASES = [
-    ("SheetSymbolTypeOrdinal('Normal')", 0), ("SheetSymbolTypeOrdinal('local')", 0),
-    ("SheetSymbolTypeOrdinal('DeviceSheet')", 1), ("SheetSymbolTypeOrdinal('Device')", 1),
-    ("SheetSymbolTypeOrdinal('DesignItem')", -1), ("SheetSymbolTypeOrdinal('')", -1),
-    ("BusTextStyleOrdinal('Full')", 0), ("BusTextStyleOrdinal('prefix')", 1),
+    ("SheetSymbolTypeOrdinal('Normal')", 0),
+    ("SheetSymbolTypeOrdinal('local')", 0),
+    ("SheetSymbolTypeOrdinal('DeviceSheet')", 1),
+    ("SheetSymbolTypeOrdinal('Device')", 1),
+    ("SheetSymbolTypeOrdinal('DesignItem')", -1),
+    ("SheetSymbolTypeOrdinal('')", -1),
+    ("BusTextStyleOrdinal('Full')", 0),
+    ("BusTextStyleOrdinal('prefix')", 1),
     ("BusTextStyleOrdinal('half')", -1),
-    ("ArrowKindOrdinal('Block & Triangle')", 0), ("ArrowKindOrdinal('Triangle')", 1),
-    ("ArrowKindOrdinal('Arrow')", 2), ("ArrowKindOrdinal('Arrow Tail')", 3),
+    ("ArrowKindOrdinal('Block & Triangle')", 0),
+    ("ArrowKindOrdinal('Triangle')", 1),
+    ("ArrowKindOrdinal('Arrow')", 2),
+    ("ArrowKindOrdinal('Arrow Tail')", 3),
     ("ArrowKindOrdinal('dart')", -1),
-    ("SheetEntrySideOrdinal('left')", 0), ("SheetEntrySideOrdinal('Bottom')", 3),
-    ("SheetEntrySideOrdinal('2')", 2), ("SheetEntrySideOrdinal('9')", -1),
+    ("SheetEntrySideOrdinal('left')", 0),
+    ("SheetEntrySideOrdinal('Bottom')", 3),
+    ("SheetEntrySideOrdinal('2')", 2),
+    ("SheetEntrySideOrdinal('9')", -1),
     ("SheetEntrySideOrdinal('up')", -1),
 ]
 
 _NAMES = [
-    ("SheetSymbolTypeToStr(1)", "DeviceSheet"), ("SheetSymbolTypeToStr(2)", "DesignItem"),
-    ("BusTextStyleToStr(1)", "Prefix"), ("ArrowKindToStr(0)", "Block & Triangle"),
+    ("SheetSymbolTypeToStr(1)", "DeviceSheet"),
+    ("SheetSymbolTypeToStr(2)", "DesignItem"),
+    ("BusTextStyleToStr(1)", "Prefix"),
+    ("ArrowKindToStr(0)", "Block & Triangle"),
     ("ArrowKindToStr(3)", "Arrow Tail"),
 ]
 
@@ -144,6 +162,7 @@ def test_the_enum_names_map_both_ways():
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     import tempfile
+
     checks = []
     n = 0
     for expr, want in _CASES:
@@ -153,11 +172,30 @@ def test_the_enum_names_map_both_ways():
         n += 1
         checks.append(f"  if {expr} <> '{want}' then Halt({n});")
     # DelphiScript's StringReplace takes -1 for "all"; Free Pascal a flag set.
-    routines = [_routine(r).replace("'', -1)", "'', [rfReplaceAll])") for r in (
-        "SheetSymbolTypeToStr", "SheetSymbolTypeOrdinal", "BusTextStyleToStr",
-        "BusTextStyleOrdinal", "ArrowKindToStr", "ArrowKindOrdinal", "SheetEntrySideOrdinal")]
-    program = "\n".join(["program enums;", "{$mode delphi}", "uses SysUtils;", _CONSTS,
-                         *routines, "begin", *checks, "end."])
+    routines = [
+        _routine(r).replace("'', -1)", "'', [rfReplaceAll])")
+        for r in (
+            "SheetSymbolTypeToStr",
+            "SheetSymbolTypeOrdinal",
+            "BusTextStyleToStr",
+            "BusTextStyleOrdinal",
+            "ArrowKindToStr",
+            "ArrowKindOrdinal",
+            "SheetEntrySideOrdinal",
+        )
+    ]
+    program = "\n".join(
+        [
+            "program enums;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            _CONSTS,
+            *routines,
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "enums.pas"
         src.write_text(program, encoding="utf-8")

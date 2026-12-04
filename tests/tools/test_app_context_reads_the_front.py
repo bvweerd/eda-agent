@@ -9,6 +9,7 @@ call that only reads, and the reply named the session's document as the
 active one. It now asks for the front as it is and names the session's
 document beside it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -62,10 +63,10 @@ def test_the_front_is_read_as_it_is(monkeypatch):
 def test_the_sessions_document_is_named_beside_it(monkeypatch):
     out, _ = _run(monkeypatch)
     assert out["session_document"] == r"C:\p\A.SchDoc"
-    assert any(r"C:\p\A.SchDoc" in w and r"C:\p\B.SchDoc" in w
-               for w in out["warnings"])
+    assert any(r"C:\p\A.SchDoc" in w and r"C:\p\B.SchDoc" in w for w in out["warnings"])
 
 
 def test_the_bridge_names_its_session_document(tmp_path):
     from eda_agent.bridge import altium_bridge as ab
+
     assert isinstance(ab.AltiumBridge.session_document, property)

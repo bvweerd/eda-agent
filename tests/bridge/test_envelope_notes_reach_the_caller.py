@@ -38,39 +38,37 @@ def _run(bridge, reply: CommandResponse):
 
 
 def test_a_success_carries_the_next_step(bridge):
-    out = _run(bridge, _reply(success=True, data={"ok": 1},
-                              next_step="Save the library first."))
+    out = _run(bridge, _reply(success=True, data={"ok": 1}, next_step="Save the library first."))
     assert out["ok"] == 1
     assert out["next_step"] == "Save the library first."
 
 
 def test_a_success_carries_a_focus_change(bridge):
     moved = {"from": "a.SchLib", "to": "b.SchLib", "note": "moved"}
-    out = _run(bridge, _reply(success=True, data={"ok": 1},
-                              active_document_changed=moved))
+    out = _run(bridge, _reply(success=True, data={"ok": 1}, active_document_changed=moved))
     assert out["active_document_changed"] == moved
 
 
 def test_a_handlers_own_next_step_wins(bridge):
-    out = _run(bridge, _reply(success=True,
-                              data={"next_step": "specific"},
-                              next_step="general"))
+    out = _run(bridge, _reply(success=True, data={"next_step": "specific"}, next_step="general"))
     assert out["next_step"] == "specific"
 
 
 def test_a_list_reply_keeps_its_shape(bridge):
-    out = _run(bridge, _reply(success=True, data=[1, 2],
-                              next_step="anything"))
+    out = _run(bridge, _reply(success=True, data=[1, 2], next_step="anything"))
     assert out == [1, 2]
 
 
 def test_an_error_carries_the_reason_the_handler_recorded(bridge):
-    reason = ("Part 1 of GH11_QUAD cannot be reached: the saved library "
-              "holds no other component to reselect from.")
-    reply = _reply(success=False,
-                   error={"code": "NOT_FOUND",
-                          "message": "Library component not found"},
-                   next_step=reason)
+    reason = (
+        "Part 1 of GH11_QUAD cannot be reached: the saved library "
+        "holds no other component to reselect from."
+    )
+    reply = _reply(
+        success=False,
+        error={"code": "NOT_FOUND", "message": "Library component not found"},
+        next_step=reason,
+    )
     with pytest.raises(AltiumError) as err:
         _run(bridge, reply)
     assert reason in str(err.value)

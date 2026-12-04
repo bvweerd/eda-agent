@@ -7,6 +7,7 @@ yellow body and a black outline. A library whose own ICs use 300 mil pins
 and another fill then got one symbol that matches none of its neighbours,
 and putting that right took a write per primitive.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -65,15 +66,25 @@ def test_the_defaults_are_what_they_were(tool):
 
 def test_pin_length_and_colours_are_taken_from_the_call(tool):
     bridge, fn = tool
-    asyncio.run(fn(name="X", left_pins=LEFT, right_pins=RIGHT, body="rectangle",
-                   pin_length=300, fill_color=11599871, border_color=128))
+    asyncio.run(
+        fn(
+            name="X",
+            left_pins=LEFT,
+            right_pins=RIGHT,
+            body="rectangle",
+            pin_length=300,
+            fill_color=11599871,
+            border_color=128,
+        )
+    )
     rect = _sent(bridge, "library.add_symbol_rectangle")
     assert (rect["fill_color"], rect["border_color"]) == (11599871, 128)
     assert _pin_lengths(bridge) == {"300"}
 
 
-@pytest.mark.parametrize("bad", [{"pin_length": 250}, {"pin_length": 0},
-                                 {"fill_color": -1}, {"border_color": 16777216}])
+@pytest.mark.parametrize(
+    "bad", [{"pin_length": 250}, {"pin_length": 0}, {"fill_color": -1}, {"border_color": 16777216}]
+)
 def test_a_bad_value_is_refused_before_anything_is_written(tool, bad):
     bridge, fn = tool
     out = asyncio.run(fn(name="X", left_pins=LEFT, right_pins=RIGHT, body="rectangle", **bad))

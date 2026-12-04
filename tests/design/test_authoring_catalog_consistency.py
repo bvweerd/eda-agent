@@ -27,18 +27,46 @@ _ROOT = Path(__file__).resolve().parents[2]
 # Verbs that start a tool name (verb_noun shape). Used to tell a tool
 # reference (lib_add_pins) from a field / concept name (lib_ref, lib_path)
 # that happens to share the prefix.
-_TOOL_VERBS = frozenset({
-    "add", "create", "compose", "connect", "edit", "generate", "validate",
-    "list", "snapshot", "execute", "describe", "review", "audit", "get",
-    "set", "place", "move", "run", "delete", "modify", "batch", "apply",
-    "load", "synthesize", "learn", "preview", "suggest", "compute", "plan",
-})
+_TOOL_VERBS = frozenset(
+    {
+        "add",
+        "create",
+        "compose",
+        "connect",
+        "edit",
+        "generate",
+        "validate",
+        "list",
+        "snapshot",
+        "execute",
+        "describe",
+        "review",
+        "audit",
+        "get",
+        "set",
+        "place",
+        "move",
+        "run",
+        "delete",
+        "modify",
+        "batch",
+        "apply",
+        "load",
+        "synthesize",
+        "learn",
+        "preview",
+        "suggest",
+        "compute",
+        "plan",
+    }
+)
 
 
 def _tool_defs() -> dict[str, set[str]]:
     """Map every @mcp.tool name to its parameter names."""
     defs: dict[str, set[str]] = {}
     from tests.support import tool_module_texts
+
     for text in tool_module_texts().values():
         for node in ast.walk(ast.parse(text)):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
@@ -46,8 +74,7 @@ def _tool_defs() -> dict[str, set[str]]:
                 or (isinstance(d, ast.Call) and getattr(d.func, "attr", "") == "tool")
                 for d in node.decorator_list
             ):
-                defs[node.name] = {
-                    a.arg for a in node.args.args + node.args.kwonlyargs}
+                defs[node.name] = {a.arg for a in node.args.args + node.args.kwonlyargs}
     return defs
 
 
@@ -74,21 +101,21 @@ def test_every_block_in_readme_and_tool_docstring():
     rather than being dropped.
     """
     readme = _read("README.md")
-    row = next(l for l in readme.splitlines()
-               if "design_add_circuit_block" in l
-               and "Canonical circuit blocks" in l)
+    row = next(
+        l
+        for l in readme.splitlines()
+        if "design_add_circuit_block" in l and "Canonical circuit blocks" in l
+    )
     design_py = _read("src/eda_agent/tools/design.py")
     for block in _BLOCKS:
         assert f"`{block}`" in row, f"{block} missing from README block list"
-        assert f"``{block}``" in design_py, \
-            f"{block} missing from design.py docstrings"
+        assert f"``{block}``" in design_py, f"{block} missing from design.py docstrings"
 
 
 def test_every_edit_op_documented():
     design_py = _read("src/eda_agent/tools/design.py")
     documented = set(re.findall(r'\{"op": "([a-z_]+)"', design_py))
-    assert set(_EDIT_OPS) <= documented, \
-        f"undocumented edit ops: {set(_EDIT_OPS) - documented}"
+    assert set(_EDIT_OPS) <= documented, f"undocumented edit ops: {set(_EDIT_OPS) - documented}"
 
 
 def test_discipline_references_no_phantom_tools():
@@ -96,13 +123,14 @@ def test_discipline_references_no_phantom_tools():
     # @mcp.tool -- catches a stale reference like `lib_add_pin` (the tool is
     # `lib_add_pins`) that would send the planner to a non-existent tool.
     disc = _read("src/eda_agent/design/discipline.py")
-    referenced = set(re.findall(
-        r"\b((?:design|lib|pcb|proj|obj|sch|app|route|gen)_[a-z_]+)\b", disc))
+    referenced = set(
+        re.findall(r"\b((?:design|lib|pcb|proj|obj|sch|app|route|gen)_[a-z_]+)\b", disc)
+    )
     actual = _actual_tool_names()
     phantom = [
-        r for r in referenced
-        if r not in actual
-        and len(r.split("_")) > 1 and r.split("_")[1] in _TOOL_VERBS
+        r
+        for r in referenced
+        if r not in actual and len(r.split("_")) > 1 and r.split("_")[1] in _TOOL_VERBS
     ]
     assert not phantom, f"discipline references non-existent tools: {phantom}"
 
@@ -115,9 +143,7 @@ def test_discipline_tool_call_params_are_real():
     disc = _read("src/eda_agent/design/discipline.py")
     defs = _tool_defs()
     problems: list[str] = []
-    for m in re.finditer(
-        r"\b((?:design|lib|pcb|proj|obj|sch)_[a-z_]+)\(([^)]*)\)", disc
-    ):
+    for m in re.finditer(r"\b((?:design|lib|pcb|proj|obj|sch)_[a-z_]+)\(([^)]*)\)", disc):
         name, argstr = m.group(1), m.group(2)
         if name not in defs:
             continue

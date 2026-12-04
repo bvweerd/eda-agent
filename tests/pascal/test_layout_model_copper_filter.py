@@ -12,6 +12,7 @@ polygons out LAST, so 140 outlines cost about 45 seconds. ``kinds``,
 ``layer`` and ``selected`` narrow the iterator itself. Without them the
 read is the one it was: one pass, every kind, the same order and paging.
 """
+
 from __future__ import annotations
 
 import re
@@ -20,8 +21,14 @@ from tests.pascal_source import load
 from tests.support import REPO
 
 _ALTIUM = REPO / "scripts" / "altium"
-_KINDS = {"track": "eTrackObject", "arc": "eArcObject", "via": "eViaObject",
-          "region": "eRegionObject", "fill": "eFillObject", "polygon": "ePolyObject"}
+_KINDS = {
+    "track": "eTrackObject",
+    "arc": "eArcObject",
+    "via": "eViaObject",
+    "region": "eRegionObject",
+    "fill": "eFillObject",
+    "polygon": "ePolyObject",
+}
 #: Read from dimensions' and coordinate markers' own pieces, not a pass.
 _GROUPED = "grouped"
 
@@ -33,18 +40,22 @@ def _pcb(name):
 def test_each_kind_filters_the_iterator_to_its_own_object_type():
     body = _pcb("LmCopperSection")
     for kind, obj in _KINDS.items():
-        assert re.search(rf"If Kind = '{kind}' Then Iter\.AddFilter_ObjectSet\(MkSet\({obj}\)\)", body), kind
+        assert re.search(
+            rf"If Kind = '{kind}' Then Iter\.AddFilter_ObjectSet\(MkSet\({obj}\)\)", body
+        ), kind
 
 
 def test_no_kinds_is_one_pass_over_every_kind_as_before():
     section = _pcb("LmCopperSection")
-    chain = section[section.index("Kind := Trim(Passes[P]);"):
-                    section.index("Wide := (OnLayer <> eNoLayer)")]
-    fallback = chain[chain.rindex("Else"):]
+    chain = section[
+        section.index("Kind := Trim(Passes[P]);") : section.index("Wide := (OnLayer <> eNoLayer)")
+    ]
+    fallback = chain[chain.rindex("Else") :]
     for obj in _KINDS.values():
         assert obj in fallback
-    assert ("If Passes.Count = 0 Then\n"
-            "        If Not WantGrouped Then Passes.Add('all');") in section
+    assert (
+        "If Passes.Count = 0 Then\n        If Not WantGrouped Then Passes.Add('all');"
+    ) in section
 
 
 def test_the_kinds_accepted_are_the_kinds_filtered():
@@ -55,7 +66,7 @@ def test_the_kinds_accepted_are_the_kinds_filtered():
 def test_grouped_walks_only_dimensions_and_coordinate_markers():
     section = _pcb("LmCopperSection")
     assert "If Kind = 'grouped' Then WantGrouped := True" in section
-    walk = section[section.index("If WantGrouped And Not More Then"):]
+    walk = section[section.index("If WantGrouped And Not More Then") :]
     assert "Iter.AddFilter_ObjectSet(MkSet(eDimensionObject, eCoordinateObject));" in walk
     assert "GIter.AddFilter_ObjectSet(MkSet(eTrackObject, eArcObject));" in walk
 
@@ -83,11 +94,12 @@ def test_selected_only_skips_and_does_not_count_an_unselected_object():
 def test_a_bad_kind_or_layer_is_refused_before_anything_is_read():
     handler = _pcb("PCB_GetLayoutModel")
     read = handler.index("Body := LmCopperSection(")
-    for gate, code in (("If Bad <> '' Then", "'BAD_KINDS'"),
-                       ("If OnLayer = eNoLayer Then", "'UNKNOWN_LAYER'")):
+    for gate, code in (
+        ("If Bad <> '' Then", "'BAD_KINDS'"),
+        ("If OnLayer = eNoLayer Then", "'UNKNOWN_LAYER'"),
+    ):
         assert handler.index(gate) < handler.index(code) < read, code
     assert "Bad := Bad + ' ' + KindOne;" in handler
     assert "If LmCopperKindKnown(KindOne) Then" in handler
     assert "OnLayer := ResolveLayerId(Board, LayerStr);" in handler
-    assert ("LowerCase(ExtractJsonValue(Params, 'selected')) = 'true');"
-            in handler[read:])
+    assert "LowerCase(ExtractJsonValue(Params, 'selected')) = 'true');" in handler[read:]

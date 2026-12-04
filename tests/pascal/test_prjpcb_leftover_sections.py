@@ -14,6 +14,7 @@ removal was not saved, the original is deleted only after the copy lists the exp
 count, the copy is deleted only once the original is right again, and the
 result comes from Altium, never from the file.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -42,24 +43,30 @@ class _Bridge:
     async def send_command_async(self, command, params=None, timeout=None):
         self.calls.append((command, dict(params or {})))
         if command == "project.rewrite_file":
-            return {"rewritten": self.rewritten, "file_documents": self.after,
-                    **self.extra}
+            return {"rewritten": self.rewritten, "file_documents": self.after, **self.extra}
         return {"success": True}
 
 
 def _reply(tmp_path, members, listed, doc="Gone.SchDoc", in_file=True):
-    return {"success": not in_file, "removed": True, "in_project_file": in_file,
-            "project_path": PRJ, "document_path": str(tmp_path / doc),
-            "members": members, "file_documents": listed}
+    return {
+        "success": not in_file,
+        "removed": True,
+        "in_project_file": in_file,
+        "project_path": PRJ,
+        "document_path": str(tmp_path / doc),
+        "members": members,
+        "file_documents": listed,
+    }
 
 
 def test_the_file_lists_more_than_the_project():
-    assert prjpcb.leftovers(["A.SchDoc", "C.SchDoc", "C.SchDoc", "D.SchDoc"],
-                            [r"C:\p\A.SchDoc", r"C:\p\C.SchDoc"])
-    assert prjpcb.leftovers(["A.SchDoc", "C.SchDoc", "C.SchDoc"],
-                            [r"C:\p\A.SchDoc", r"C:\p\C.SchDoc"])
-    assert not prjpcb.leftovers(["A.SchDoc", "C.SchDoc"],
-                                [r"C:\p\a.schdoc", r"C:\p\C.SchDoc"])
+    assert prjpcb.leftovers(
+        ["A.SchDoc", "C.SchDoc", "C.SchDoc", "D.SchDoc"], [r"C:\p\A.SchDoc", r"C:\p\C.SchDoc"]
+    )
+    assert prjpcb.leftovers(
+        ["A.SchDoc", "C.SchDoc", "C.SchDoc"], [r"C:\p\A.SchDoc", r"C:\p\C.SchDoc"]
+    )
+    assert not prjpcb.leftovers(["A.SchDoc", "C.SchDoc"], [r"C:\p\a.schdoc", r"C:\p\C.SchDoc"])
 
 
 def test_a_copy_of_a_member_left_past_the_end_is_rewritten_too(tmp_path):
@@ -67,8 +74,9 @@ def test_a_copy_of_a_member_left_past_the_end_is_rewritten_too(tmp_path):
     # last one does not show, but it is in the file.
     members = _members(tmp_path, "A.SchDoc")
     bridge = _Bridge(after=[str(tmp_path / "A.SchDoc")])
-    out = asyncio.run(prjpcb.finish_removal(
-        bridge, _reply(tmp_path, members, ["A.SchDoc"], in_file=False)))
+    out = asyncio.run(
+        prjpcb.finish_removal(bridge, _reply(tmp_path, members, ["A.SchDoc"], in_file=False))
+    )
     assert [c[0] for c in bridge.calls] == ["project.rewrite_file"]
     assert out["success"] is True
     assert "members" not in out and "file_documents" not in out
@@ -77,8 +85,7 @@ def test_a_copy_of_a_member_left_past_the_end_is_rewritten_too(tmp_path):
 def test_a_removal_that_was_not_saved_runs_nothing(tmp_path):
     members = _members(tmp_path, "A.SchDoc")
     bridge = _Bridge()
-    reply = {**_reply(tmp_path, members, ["A.SchDoc"], in_file=False),
-             "project_saved": False}
+    reply = {**_reply(tmp_path, members, ["A.SchDoc"], in_file=False), "project_saved": False}
     asyncio.run(prjpcb.finish_removal(bridge, reply))
     assert bridge.calls == []
 
@@ -86,10 +93,12 @@ def test_a_removal_that_was_not_saved_runs_nothing(tmp_path):
 def test_leftovers_are_rewritten_by_altium(tmp_path):
     members = _members(tmp_path, "A.SchDoc", "C.SchDoc")
     bridge = _Bridge(after=["A.SchDoc", "C.SchDoc"])
-    out = asyncio.run(prjpcb.finish_removal(bridge, _reply(
-        tmp_path, members, ["A.SchDoc", "C.SchDoc", "C.SchDoc", "Gone.SchDoc"])))
-    assert bridge.calls == [("project.rewrite_file",
-                             {"project_path": PRJ, "expected_count": "2"})]
+    out = asyncio.run(
+        prjpcb.finish_removal(
+            bridge, _reply(tmp_path, members, ["A.SchDoc", "C.SchDoc", "C.SchDoc", "Gone.SchDoc"])
+        )
+    )
+    assert bridge.calls == [("project.rewrite_file", {"project_path": PRJ, "expected_count": "2"})]
     assert out["success"] is True and out["in_project_file"] is False
     assert out["stale_sections"]["rewritten"] is True
     assert out["stale_sections"]["after"] == ["A.SchDoc", "C.SchDoc"]
@@ -97,11 +106,16 @@ def test_leftovers_are_rewritten_by_altium(tmp_path):
 
 def test_a_rewrite_that_could_not_finish_says_so_and_names_the_copy(tmp_path):
     members = _members(tmp_path, "A.SchDoc")
-    bridge = _Bridge(after=["A.SchDoc", "Gone.SchDoc"], rewritten=False,
-                     copy_kept=True, copy_path=r"C:\p\P.eda-rewrite.PrjPcb",
-                     reason="the project file lists 2 documents, not 1")
-    out = asyncio.run(prjpcb.finish_removal(bridge, _reply(
-        tmp_path, members, ["A.SchDoc", "Gone.SchDoc"])))
+    bridge = _Bridge(
+        after=["A.SchDoc", "Gone.SchDoc"],
+        rewritten=False,
+        copy_kept=True,
+        copy_path=r"C:\p\P.eda-rewrite.PrjPcb",
+        reason="the project file lists 2 documents, not 1",
+    )
+    out = asyncio.run(
+        prjpcb.finish_removal(bridge, _reply(tmp_path, members, ["A.SchDoc", "Gone.SchDoc"]))
+    )
     assert out["success"] is False and out["in_project_file"] is True
     assert out["stale_sections"]["rewritten"] is False
     assert out["stale_sections"]["copy_kept"].endswith("P.eda-rewrite.PrjPcb")
@@ -113,9 +127,11 @@ def test_a_refused_rewrite_keeps_the_removal_failed(tmp_path):
         async def send_command_async(self, command, params=None, timeout=None):
             self.calls.append((command, dict(params or {})))
             raise RuntimeError("COPY_EXISTS")
+
     members = _members(tmp_path, "A.SchDoc")
-    out = asyncio.run(prjpcb.finish_removal(Refusing(), _reply(
-        tmp_path, members, ["A.SchDoc", "Gone.SchDoc"])))
+    out = asyncio.run(
+        prjpcb.finish_removal(Refusing(), _reply(tmp_path, members, ["A.SchDoc", "Gone.SchDoc"]))
+    )
     assert out["success"] is False
     assert out["stale_sections"]["after"] == ["A.SchDoc", "Gone.SchDoc"]
     assert "COPY_EXISTS" in out["stale_sections"]["reason"]
@@ -123,11 +139,13 @@ def test_a_refused_rewrite_keeps_the_removal_failed(tmp_path):
 
 def test_nothing_is_rewritten_while_saving_is_off(tmp_path, monkeypatch):
     from eda_agent import saving
+
     monkeypatch.setattr(saving, "saving_off", lambda workspace=None: True)
     members = _members(tmp_path, "A.SchDoc")
     bridge = _Bridge()
-    out = asyncio.run(prjpcb.finish_removal(bridge, _reply(
-        tmp_path, members, ["A.SchDoc", "Gone.SchDoc"])))
+    out = asyncio.run(
+        prjpcb.finish_removal(bridge, _reply(tmp_path, members, ["A.SchDoc", "Gone.SchDoc"]))
+    )
     assert bridge.calls == []
     assert "switched off" in out["stale_sections"]["reason"]
 
@@ -142,10 +160,13 @@ def test_a_reply_without_members_is_passed_through():
 def test_a_list_rewrites_each_project_once(tmp_path):
     members = _members(tmp_path, "A.SchDoc")
     bridge = _Bridge(after=["A.SchDoc"])
-    first = _reply(tmp_path, members + [str(tmp_path / "D.SchDoc")],
-                   ["A.SchDoc", "C.SchDoc", "D.SchDoc"], doc="C.SchDoc")
-    second = _reply(tmp_path, members, ["A.SchDoc", "D.SchDoc", "D.SchDoc"],
-                    doc="D.SchDoc")
+    first = _reply(
+        tmp_path,
+        members + [str(tmp_path / "D.SchDoc")],
+        ["A.SchDoc", "C.SchDoc", "D.SchDoc"],
+        doc="C.SchDoc",
+    )
+    second = _reply(tmp_path, members, ["A.SchDoc", "D.SchDoc", "D.SchDoc"], doc="D.SchDoc")
     out = asyncio.run(prjpcb.finish_removals(bridge, [first, second]))
     assert [c for c, _ in bridge.calls] == ["project.rewrite_file"]
     assert [o["success"] for o in out] == [True, True]
@@ -155,13 +176,25 @@ def test_a_list_rewrites_each_project_once(tmp_path):
 
 def test_the_module_never_opens_the_file_or_drives_the_interface():
     src = Path(prjpcb.__file__).read_text(encoding="utf-8")
-    for call in ("open(", "read_bytes", "read_text", "write_bytes", "write_text",
-                 "shutil", "replace_with_retry", "unlink", "os.remove",
-                 ".ui", "run_process", "uiauto"):
+    for call in (
+        "open(",
+        "read_bytes",
+        "read_text",
+        "write_bytes",
+        "write_text",
+        "shutil",
+        "replace_with_retry",
+        "unlink",
+        "os.remove",
+        ".ui",
+        "run_process",
+        "uiauto",
+    ):
         assert call not in src, call
 
 
 # The Altium side.
+
 
 def _rewrite() -> str:
     return functions(strip_comments(_PAS.read_text(encoding="utf-8")))["Proj_RewriteFile"]
@@ -176,8 +209,13 @@ def test_the_rewrite_is_routed():
 def test_refusals_come_before_any_write():
     body = _rewrite()
     write = body.index("DoSafeChangeFileNameAndSave")
-    for code in ("'PROJECT_NOT_FOUND'", "'SAVING_OFF'", "'PROJECT_NOT_OPEN'",
-                 "'BAD_COUNT'", "'COPY_EXISTS'"):
+    for code in (
+        "'PROJECT_NOT_FOUND'",
+        "'SAVING_OFF'",
+        "'PROJECT_NOT_OPEN'",
+        "'BAD_COUNT'",
+        "'COPY_EXISTS'",
+    ):
         assert body.index(code) < write, code
     assert body.index("DeleteFile(") > write
 
@@ -209,8 +247,13 @@ def test_altium_loads_the_project_file_and_nothing_opens_it():
     assert copied < loaded < closed < gone
     assert "If (Not HadSide) And FileExists(SidePath) Then DeleteFile(SidePath);" in body
     assert "If (DocPath <> '') And FileExists(DocPath) Then" in body
-    for name in ("ProjectFileDocumentList", "ProjectFileDocumentsJson", "Proj_FileDocuments",
-                 "Proj_RewriteFile", "Proj_RemoveDocument"):
+    for name in (
+        "ProjectFileDocumentList",
+        "ProjectFileDocumentsJson",
+        "Proj_FileDocuments",
+        "Proj_RewriteFile",
+        "Proj_RemoveDocument",
+    ):
         assert "LoadTextFile(" not in fns[name], name
     assert "ProjectFileEntryFor" not in fns
 
@@ -225,6 +268,6 @@ def test_a_file_altium_could_not_load_is_not_an_empty_one():
 
 def test_the_copy_stays_when_the_original_is_not_right():
     body = _rewrite()
-    guard = body[body.index("If FileExists(Via) Then"):]
+    guard = body[body.index("If FileExists(Via) Then") :]
     assert guard.index("(Count = Expected)") < guard.index("DeleteFile(Via)")
     assert "CopyKept := True;" in guard

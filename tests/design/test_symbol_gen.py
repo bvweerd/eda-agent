@@ -12,8 +12,7 @@ from eda_agent.design.symbol_gen import PIN_LENGTH, PIN_PITCH, SymbolGeometry, g
 def _pins(names, start=1):
     # designators are unique across the whole symbol (real IC pin numbers),
     # so the right side continues numbering after the left
-    return [{"designator": str(i + start), "name": n}
-            for i, n in enumerate(names)]
+    return [{"designator": str(i + start), "name": n} for i, n in enumerate(names)]
 
 
 def test_top_left_pin_wire_end_at_origin():
@@ -21,8 +20,8 @@ def test_top_left_pin_wire_end_at_origin():
     g = generate_ic_symbol(_pins(["IN1", "IN2"]), _pins(["OUT"], start=3))
     left0 = g.pins[0]
     assert left0["x"] == PIN_LENGTH and left0["y"] == 0
-    assert left0["rotation"] == 180             # points left (orientation 2)
-    wire_x = left0["x"] - left0["length"]       # 200 - 200
+    assert left0["rotation"] == 180  # points left (orientation 2)
+    wire_x = left0["x"] - left0["length"]  # 200 - 200
     assert wire_x == 0
 
 
@@ -37,7 +36,7 @@ def test_right_pins_point_right_on_far_edge():
     rights = [p for p in g.pins if p["rotation"] == 0]
     assert len(rights) == 2
     bx = g.body["x2"]
-    assert all(p["x"] == bx for p in rights)     # right pins on the body's right edge
+    assert all(p["x"] == bx for p in rights)  # right pins on the body's right edge
     assert rights[0]["y"] == 0 and rights[1]["y"] == -PIN_PITCH
 
 
@@ -45,7 +44,7 @@ def test_body_spans_between_pin_columns():
     g = generate_ic_symbol(_pins(["A"]), _pins(["B"], start=2))
     assert g.body["x1"] == PIN_LENGTH
     assert g.body["x2"] > g.body["x1"]
-    assert g.body["y1"] > g.body["y2"]           # top above bottom
+    assert g.body["y1"] > g.body["y2"]  # top above bottom
 
 
 def test_everything_on_grid():
@@ -58,15 +57,15 @@ def test_everything_on_grid():
 
 def test_wider_names_widen_body():
     narrow = generate_ic_symbol(_pins(["A"]), _pins(["B"], start=2))
-    wide = generate_ic_symbol(_pins(["VERYLONGPINNAME"]),
-                              _pins(["ANOTHERLONGNAME"], start=2))
+    wide = generate_ic_symbol(_pins(["VERYLONGPINNAME"]), _pins(["ANOTHERLONGNAME"], start=2))
     assert wide.body["x2"] > narrow.body["x2"]
 
 
 def test_electrical_type_passed_through():
     g = generate_ic_symbol(
         [{"designator": "1", "name": "VCC", "electrical_type": "power"}],
-        [{"designator": "2", "name": "OUT", "electrical_type": "output"}])
+        [{"designator": "2", "name": "OUT", "electrical_type": "output"}],
+    )
     types = {p["name"]: p["electrical_type"] for p in g.pins}
     assert types["VCC"] == "power" and types["OUT"] == "output"
 
@@ -79,8 +78,7 @@ def test_empty_rejected():
 def test_duplicate_designator_rejected():
     # left "1" and right "1" -> same pin number twice (invalid component)
     with pytest.raises(ValueError, match="duplicate pin designator"):
-        generate_ic_symbol([{"designator": "1", "name": "A"}],
-                           [{"designator": "1", "name": "B"}])
+        generate_ic_symbol([{"designator": "1", "name": "A"}], [{"designator": "1", "name": "B"}])
 
 
 def test_missing_designator_rejected():
@@ -111,8 +109,8 @@ def test_passive_two_pins_origin():
     assert len(p.pins) == 2
     # pin 1 wire-end at origin, pin 2 wire-end at +400
     p1, p2 = p.pins
-    assert p1["x"] - p1["length"] == 0          # left pin (rot 180)
-    assert p2["x"] + p2["length"] == 400        # right pin (rot 0)
+    assert p1["x"] - p1["length"] == 0  # left pin (rot 180)
+    assert p2["x"] + p2["length"] == 400  # right pin (rot 0)
 
 
 def test_resistor_is_rectangle():
@@ -130,7 +128,7 @@ def test_capacitor_two_plates():
 
 def test_diode_has_triangle_and_bar():
     p = generate_passive_symbol("diode")
-    assert len(p.polygons) == 1                 # triangle
+    assert len(p.polygons) == 1  # triangle
     assert len(p.polygons[0]["points"]) == 3
     # a vertical cathode bar line exists
     assert any(l["x1"] == l["x2"] for l in p.lines)
@@ -139,8 +137,7 @@ def test_diode_has_triangle_and_bar():
 def test_polarized_cap_has_plates_plus_marker():
     p = generate_passive_symbol("polarized_capacitor")
     # two full-height plates (vertical, 200 mils tall) like a plain cap
-    plates = [l for l in p.lines
-              if l["x1"] == l["x2"] and abs(l["y1"] - l["y2"]) == 200]
+    plates = [l for l in p.lines if l["x1"] == l["x2"] and abs(l["y1"] - l["y2"]) == 200]
     assert len(plates) == 2
     # ...plus a '+' marker = 2 extra short lines over a plain capacitor
     c = generate_passive_symbol("capacitor")
@@ -164,8 +161,8 @@ def test_led_is_diode_plus_emission_arrows():
 def test_crystal_has_two_plates_and_resonator():
     p = generate_passive_symbol("crystal")
     plates = [l for l in p.lines if l["x1"] == l["x2"]]
-    assert len(plates) == 2                        # two electrodes
-    assert len(p.rectangles) == 1                  # resonator body between
+    assert len(plates) == 2  # two electrodes
+    assert len(p.rectangles) == 1  # resonator body between
     # alias
     assert generate_passive_symbol("xtal").rectangles
 

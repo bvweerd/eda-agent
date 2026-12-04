@@ -48,15 +48,31 @@ from eda_agent.design.landpattern.spec import PackageSpec, SpecError
 __all__ = ["Builder", "build_footprint"]
 
 _FAMILY_TITLES = {
-    "chip": "Chip", "melf": "MELF", "molded": "Molded body", "sod": "SOD",
-    "sot23": "SOT-23", "sot89": "SOT-89", "sot223": "SOT-223",
-    "dpak": "DPAK/D2PAK", "soic": "Small outline (SOIC/SOP/TSSOP/MSOP)",
-    "son": "Small outline no-lead (SON/DFN)", "qfn": "Quad flat no-lead",
-    "qfp": "Quad flat package", "plcc": "PLCC (J-lead)", "bga": "BGA",
-    "lga": "LGA", "crystal2": "Crystal, 2 pad", "crystal4": "Crystal, 4 pad",
-    "dip": "DIP", "header": "Pin header", "radial": "Radial",
-    "axial": "Axial", "to220": "TO-220", "to92": "TO-92",
-    "connector": "Connector", "custom": "Custom",
+    "chip": "Chip",
+    "melf": "MELF",
+    "molded": "Molded body",
+    "sod": "SOD",
+    "sot23": "SOT-23",
+    "sot89": "SOT-89",
+    "sot223": "SOT-223",
+    "dpak": "DPAK/D2PAK",
+    "soic": "Small outline (SOIC/SOP/TSSOP/MSOP)",
+    "son": "Small outline no-lead (SON/DFN)",
+    "qfn": "Quad flat no-lead",
+    "qfp": "Quad flat package",
+    "plcc": "PLCC (J-lead)",
+    "bga": "BGA",
+    "lga": "LGA",
+    "crystal2": "Crystal, 2 pad",
+    "crystal4": "Crystal, 4 pad",
+    "dip": "DIP",
+    "header": "Pin header",
+    "radial": "Radial",
+    "axial": "Axial",
+    "to220": "TO-220",
+    "to92": "TO-92",
+    "connector": "Connector",
+    "custom": "Custom",
 }
 
 
@@ -71,7 +87,7 @@ def _one_land(a: Pad, b: Pad) -> bool:
         return False
     ax0, ay0, ax1, ay1 = a.bbox()
     bx0, by0, bx1, by1 = b.bbox()
-    dx = max(bx0 - ax1, ax0 - bx1)      # > 0 apart, < 0 sharing that much
+    dx = max(bx0 - ax1, ax0 - bx1)  # > 0 apart, < 0 sharing that much
     dy = max(by0 - ay1, ay0 - by1)
     return (abs(dx) <= _MEET and dy < -_MEET) or (abs(dy) <= _MEET and dx < -_MEET)
 
@@ -79,8 +95,9 @@ def _one_land(a: Pad, b: Pad) -> bool:
 class Builder:
     """Collects what a family function decides, then finishes the model."""
 
-    def __init__(self, spec: PackageSpec, density: str, rules: DraftingRules,
-                 warnings: Sequence[str] = ()):
+    def __init__(
+        self, spec: PackageSpec, density: str, rules: DraftingRules, warnings: Sequence[str] = ()
+    ):
         self.spec = spec
         self.d = density
         self.rules = rules
@@ -109,27 +126,50 @@ class Builder:
 
     # -- helpers for family functions ---------------------------------------
 
-    def pad(self, number: str, x: float, y: float, w: float, h: float, *,
-            shape: str = "roundrect", role: str = "signal", group: str = "",
-            kind: str = "smd", hole: float = 0.0, hole_length: float = 0.0,
-            plated: bool = True, rotation: float = 0.0,
-            paste_apertures: list[Rect] | None = None) -> Pad:
+    def pad(
+        self,
+        number: str,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        *,
+        shape: str = "roundrect",
+        role: str = "signal",
+        group: str = "",
+        kind: str = "smd",
+        hole: float = 0.0,
+        hole_length: float = 0.0,
+        plated: bool = True,
+        rotation: float = 0.0,
+        paste_apertures: list[Rect] | None = None,
+    ) -> Pad:
         if w <= 0 or h <= 0:
             raise SpecError(
-                f"land {number} came out {w:.3f} x {h:.3f} mm; check the "
-                "terminal dimensions")
-        p = Pad(number=str(number), x=round(x, 6), y=round(y, 6),
-                width=round(w, 6), height=round(h, 6), shape=shape,
-                rotation=rotation, kind=kind, hole=hole,
-                hole_length=hole_length, plated=plated, role=role,
-                group=group, paste_apertures=list(paste_apertures or []))
+                f"land {number} came out {w:.3f} x {h:.3f} mm; check the terminal dimensions"
+            )
+        p = Pad(
+            number=str(number),
+            x=round(x, 6),
+            y=round(y, 6),
+            width=round(w, 6),
+            height=round(h, 6),
+            shape=shape,
+            rotation=rotation,
+            kind=kind,
+            hole=hole,
+            hole_length=hole_length,
+            plated=plated,
+            role=role,
+            group=group,
+            paste_apertures=list(paste_apertures or []),
+        )
         if kind != "smd":
             p.paste = False
         self.pads.append(p)
         return p
 
-    def record(self, name: str, calc: Any, table_key: str | None = None,
-               **extra: Any) -> None:
+    def record(self, name: str, calc: Any, table_key: str | None = None, **extra: Any) -> None:
         d = calc.to_dict() if hasattr(calc, "to_dict") else dict(calc)
         if table_key:
             t = ipc.goal_table(table_key)
@@ -138,11 +178,16 @@ class Builder:
         d.update(extra)
         self.calcs[name] = d
 
-    def set_body(self, bx: float | None, by: float | None,
-                 cx: float = 0.0, cy: float = 0.0) -> None:
+    def set_body(
+        self, bx: float | None, by: float | None, cx: float = 0.0, cy: float = 0.0
+    ) -> None:
         if bx and by:
-            self.body = (round(cx - bx / 2, 6), round(cy - by / 2, 6),
-                         round(cx + bx / 2, 6), round(cy + by / 2, 6))
+            self.body = (
+                round(cx - bx / 2, 6),
+                round(cy - by / 2, 6),
+                round(cx + bx / 2, 6),
+                round(cy + by / 2, 6),
+            )
 
     def dot_radius(self) -> float:
         return self.rules.pin1_dot_diameter / 2.0
@@ -174,14 +219,19 @@ class Builder:
         h = s.ep_y.max if mode == "max" else s.ep_y.nom
         cx, cy = s.ep_offset
         from eda_agent.design.landpattern.drafting import ep_paste_windows
+
         windows, coverage = ep_paste_windows(cx, cy, w, h, self.rules)
         num = s.ep_number or default_number
-        p = self.pad(num, cx, cy, w, h, role="thermal", group="ep",
-                     paste_apertures=windows)
+        p = self.pad(num, cx, cy, w, h, role="thermal", group="ep", paste_apertures=windows)
         self.extra_ipc["exposed_pad"] = {
-            "number": num, "land": [w, h], "sized_from": mode,
-            "source": ("Hausherr CADlib p. 30, 1:1 with the maximum lead"
-                       if mode == "max" else "TB389 p. 1, 1:1 with the die pad"),
+            "number": num,
+            "land": [w, h],
+            "sized_from": mode,
+            "source": (
+                "Hausherr CADlib p. 30, 1:1 with the maximum lead"
+                if mode == "max"
+                else "TB389 p. 1, 1:1 with the die pad"
+            ),
             "paste_windows": len(windows),
             "paste_coverage_target": self.rules.ep_paste_coverage,
             "paste_coverage": coverage,
@@ -226,24 +276,29 @@ class Builder:
             path = [(x0, y1), (x1, y1), (x1, y0), (x0, y0)]
         copper = copper_boxes(self.land_outlines)
         if path:
-            outline = silk_outline(path, self.pads, r, closed=self.silk_closed,
-                                   copper=copper)
-            if (not outline and self.silk_path is None and self.body is not None
-                    and s.family in ("custom", "bga", "lga")):
+            outline = silk_outline(path, self.pads, r, closed=self.silk_closed, copper=copper)
+            if (
+                not outline
+                and self.silk_path is None
+                and self.body is not None
+                and s.family in ("custom", "bga", "lga")
+            ):
                 # Lands at the body edge all round cut the whole body outline
                 # away: draw it just clear of the lands instead. A chip's
                 # lands cover its ends and it carries no outline, by design.
                 outline = silk_outline(
                     silk_clear_of_lands(self.body, self.pads, r, copper),
-                    self.pads, r, copper=copper)
-                self.notes.append("silkscreen drawn outside the lands: they "
-                                  "reach the body edge all round")
+                    self.pads,
+                    r,
+                    copper=copper,
+                )
+                self.notes.append(
+                    "silkscreen drawn outside the lands: they reach the body edge all round"
+                )
             silk.extend(outline)
         for pts, closed in self.extra_silk_paths:
-            silk.extend(silk_outline(pts, self.pads, r, closed=closed,
-                                     copper=copper))
-        ipc_court, _ = courtyard_rect(self.pads, self.body, self.excess, r,
-                                     copper=copper)
+            silk.extend(silk_outline(pts, self.pads, r, closed=closed, copper=copper))
+        ipc_court, _ = courtyard_rect(self.pads, self.body, self.excess, r, copper=copper)
         dot = None
         if self.marker and self.pin1_candidates:
             dot = pick_pin1_dot(self.pin1_candidates, self.pads, r, inside=ipc_court)
@@ -259,8 +314,7 @@ class Builder:
                     if isinstance(g, Line):
                         # No length floor here: an arc is many short lines,
                         # and only the pieces under the dot should go.
-                        for seg in clip_segment(g.x1, g.y1, g.x2, g.y2, keep,
-                                                1e-6):
+                        for seg in clip_segment(g.x1, g.y1, g.x2, g.y2, keep, 1e-6):
                             clipped.append(Line("silk", *seg, width=g.width))
                     else:
                         clipped.append(g)
@@ -269,13 +323,20 @@ class Builder:
         for g in silk:
             if isinstance(g, Line):
                 hw = g.width / 2
-                extra_boxes.append((min(g.x1, g.x2) - hw, min(g.y1, g.y2) - hw,
-                                    max(g.x1, g.x2) + hw, max(g.y1, g.y2) + hw))
+                extra_boxes.append(
+                    (
+                        min(g.x1, g.x2) - hw,
+                        min(g.y1, g.y2) - hw,
+                        max(g.x1, g.x2) + hw,
+                        max(g.y1, g.y2) + hw,
+                    )
+                )
             elif isinstance(g, Circle):
                 rr = g.r + g.width / 2
                 extra_boxes.append((g.x - rr, g.y - rr, g.x + rr, g.y + rr))
-        court_box, court_info = courtyard_rect(self.pads, self.body, self.excess,
-                                               r, extra=extra_boxes, copper=copper)
+        court_box, court_info = courtyard_rect(
+            self.pads, self.body, self.excess, r, extra=extra_boxes, copper=copper
+        )
         courtyard = courtyard_polygon(court_box, r)
 
         # assembly
@@ -287,37 +348,49 @@ class Builder:
             px, py = self._pin1()
             bcx, bcy = (body[0] + body[2]) / 2, (body[1] + body[3]) / 2
             corner = (1 if px > bcx + 1e-6 else -1, -1 if py < bcy - 1e-6 else 1)
-            assembly.append(assembly_outline(body, r, chamfer=self.chamfer,
-                                             corner=corner))
+            assembly.append(assembly_outline(body, r, chamfer=self.chamfer, corner=corner))
         assembly.extend(self.extra_assembly)
         h = ref_height(body, r)
         cx = (body[0] + body[2]) / 2
         cyy = (body[1] + body[3]) / 2
-        ref = Text("assembly", "REF", round(cx, 4), round(cyy, 4), h,
-                   round(0.15 * h, 4))
+        ref = Text("assembly", "REF", round(cx, 4), round(cyy, 4), h, round(0.15 * h, 4))
 
         z0 = s.standoff.min if s.standoff is not None else 0.0
         z1 = s.height.max if s.height is not None else 0.0
         if not z1:
             self.warnings.append("no package height given; the 3D body is flat")
-        body3d = Body3D(round(body[0], 4), round(body[1], 4), round(body[2], 4),
-                        round(body[3], 4), round(z0, 4), round(z1, 4))
+        body3d = Body3D(
+            round(body[0], 4),
+            round(body[1], 4),
+            round(body[2], 4),
+            round(body[3], 4),
+            round(z0, 4),
+            round(z1, 4),
+        )
 
         pin1 = self._pin1()
         name = s.name or self._default_name()
         desc = self._description()
         model = FootprintModel(
-            name=name, description=desc, family=s.family, density=self.d,
-            pads=self.pads, graphics=silk + assembly + self.land_outlines,
+            name=name,
+            description=desc,
+            family=s.family,
+            density=self.d,
+            pads=self.pads,
+            graphics=silk + assembly + self.land_outlines,
             courtyard=courtyard,
-            ref=ref, body=body3d, pin1=pin1,
+            ref=ref,
+            body=body3d,
+            pin1=pin1,
             source=s.source.to_dict() if s.source else {},
-            ipc=self._ipc_record(court_info), warnings=self.warnings)
+            ipc=self._ipc_record(court_info),
+            warnings=self.warnings,
+        )
         return model
 
     def _check_overlaps(self) -> None:
         for i, a in enumerate(self.pads):
-            for b in self.pads[i + 1:]:
+            for b in self.pads[i + 1 :]:
                 if a.number == b.number:
                     continue
                 if _one_land(a, b):
@@ -328,16 +401,21 @@ class Builder:
                     self.warnings.append(
                         f"lands {a.number} and {b.number} touch along an "
                         "edge: one copper land carrying both numbers, so "
-                        "both pins must be on one net")
+                        "both pins must be on one net"
+                    )
                     continue
                 if box_gap(a.bbox(), b.bbox()) <= 0:
                     raise SpecError(
                         f"lands {a.number} and {b.number} overlap; the package "
                         "dimensions leave no room between them"
-                        + (". One land that serves two pins is given as two "
-                           "lands that meet along an edge, neither reaching "
-                           "into the other"
-                           if a.group == b.group == "custom" else ""))
+                        + (
+                            ". One land that serves two pins is given as two "
+                            "lands that meet along an edge, neither reaching "
+                            "into the other"
+                            if a.group == b.group == "custom"
+                            else ""
+                        )
+                    )
 
     def _pin1(self) -> tuple[float, float]:
         for p in self.pads:
@@ -364,8 +442,7 @@ class Builder:
         if s.pitch is not None:
             bits.append(f"{s.pitch.nom:g} mm pitch")
         head = ", ".join(bits)
-        if s.family in ("dip", "header", "radial", "axial", "to220", "to92",
-                        "connector"):
+        if s.family in ("dip", "header", "radial", "axial", "to220", "to92", "connector"):
             std = "IPC-2221/IPC-2222 padstacks"
         elif s.family == "custom":
             std = "custom lands"
@@ -393,8 +470,7 @@ class Builder:
             "density_level": ipc.DENSITY_LEVEL[self.d],
             "F": self.F,
             "P": self.P,
-            "tolerance_source": "IPC-7351:2005 Table 3-1 and p. 10 example; "
-                                "Hausherr CADlib p. 51",
+            "tolerance_source": "IPC-7351:2005 Table 3-1 and p. 10 example; Hausherr CADlib p. 51",
             "rounding": {
                 "land_size": ipc.LAND_SIZE_ROUND,
                 "land_span": ipc.LAND_SPAN_ROUND,
@@ -412,14 +488,22 @@ class Builder:
 
 def _pads_box(pads: Sequence[Pad]) -> Box:
     boxes = [p.bbox() for p in pads]
-    return (min(b[0] for b in boxes), min(b[1] for b in boxes),
-            max(b[2] for b in boxes), max(b[3] for b in boxes))
+    return (
+        min(b[0] for b in boxes),
+        min(b[1] for b in boxes),
+        max(b[2] for b in boxes),
+        max(b[3] for b in boxes),
+    )
 
 
-def build_footprint(spec: PackageSpec, density: str | None = None,
-                    rules: DraftingRules | None = None, *,
-                    fab_tol: float | None = None,
-                    place_tol: float | None = None) -> FootprintModel:
+def build_footprint(
+    spec: PackageSpec,
+    density: str | None = None,
+    rules: DraftingRules | None = None,
+    *,
+    fab_tol: float | None = None,
+    place_tol: float | None = None,
+) -> FootprintModel:
     """Validate ``spec`` and build its land pattern.
 
     ``density`` overrides ``spec.density`` (``L``, ``N`` or ``M``).

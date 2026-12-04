@@ -22,6 +22,7 @@ The check is narrow on purpose. It fires only for pins, only when the
 location was asked for, and only when the connection point was NOT, so
 a caller that already knows the distinction is never nagged.
 """
+
 from __future__ import annotations
 
 #: Only ISch_Pin has this root-versus-end split. PCB pads do not, and

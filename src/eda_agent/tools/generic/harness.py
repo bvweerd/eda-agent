@@ -53,7 +53,8 @@ def register(mcp):
         if not out["ok"]:
             return out
         out["recompile"] = await bridge.send_command_async(
-            "project.force_recompile", {}, timeout=120.0)
+            "project.force_recompile", {}, timeout=120.0
+        )
         return out
 
     @mcp.tool()
@@ -92,23 +93,32 @@ def register(mcp):
             return {"ok": False, "reason": error}
         params = dict(parameters or {})
         if parameter_list is not None and (params or param_name):
-            return {"ok": False, "reason": "give parameter_list or "
-                    "param_name / parameters, not both"}
+            return {
+                "ok": False,
+                "reason": "give parameter_list or param_name / parameters, not both",
+            }
         if not params and param_name:
             params = {param_name: param_value}
         if parameter_list is None and (
-                not params or any(not k or any(c in f"{k}{v}" for c in "|=")
-                                  for k, v in params.items())):
-            return {"ok": False, "reason": "give param_name, parameters or "
-                    "parameter_list; in param_name / parameters a name is "
-                    "non-empty and neither may contain '|' or '=' (use "
-                    "parameter_list for those, and for a Rule)"}
+            not params or any(not k or any(c in f"{k}{v}" for c in "|=") for k, v in params.items())
+        ):
+            return {
+                "ok": False,
+                "reason": "give param_name, parameters or "
+                "parameter_list; in param_name / parameters a name is "
+                "non-empty and neither may contain '|' or '=' (use "
+                "parameter_list for those, and for a Rule)",
+            }
         if orientation is not None and orientation not in (0, 1, 2, 3):
             return {"ok": False, "reason": "orientation is 0, 1, 2 or 3"}
-        args = {"x": str(x), "y": str(y), "param_name": param_name,
-                "param_value": param_value,
-                "parameters": "|".join(f"{k}={v}" for k, v in params.items()),
-                **fields}
+        args = {
+            "x": str(x),
+            "y": str(y),
+            "param_name": param_name,
+            "param_value": param_value,
+            "parameters": "|".join(f"{k}={v}" for k, v in params.items()),
+            **fields,
+        }
         if style is not None:
             args["style"] = str(int(style))
         if orientation is not None:
@@ -179,27 +189,36 @@ def register(mcp):
             ``line_style`` and the ``directive`` read back.
         """
         if not vertices or len(vertices) < 3 or any(len(v) != 2 for v in vertices):
-            return {"success": False, "error": {
-                "code": "INVALID_PARAMS",
-                "message": "vertices must be at least 3 [x, y] points in mils. "
-                           "Nothing was placed."}}
+            return {
+                "success": False,
+                "error": {
+                    "code": "INVALID_PARAMS",
+                    "message": "vertices must be at least 3 [x, y] points in mils. "
+                    "Nothing was placed.",
+                },
+            }
         fields, error = directive_parameter_fields(parameter_list, name)
         if not error and parameter_list is not None and parameters:
             error = "give parameter_list or parameters, not both"
         if not error and name is not None and not parameters and parameter_list is None:
             error = "name needs parameters or parameter_list"
         if error:
-            return {"success": False, "error": {
-                "code": "INVALID_PARAMS",
-                "message": f"{error}. Nothing was placed."}}
+            return {
+                "success": False,
+                "error": {"code": "INVALID_PARAMS", "message": f"{error}. Nothing was placed."},
+            }
         for pname, value in (parameters or {}).items():
             if not pname or any(c in f"{pname}{value}" for c in "|="):
-                return {"success": False, "error": {
-                    "code": "INVALID_PARAMS",
-                    "message": f"parameter {pname!r}={value!r}: a name must be "
-                               "non-empty, and neither may contain '|' or '=' "
-                               "(use parameter_list for those, and for a Rule). "
-                               "Nothing was placed."}}
+                return {
+                    "success": False,
+                    "error": {
+                        "code": "INVALID_PARAMS",
+                        "message": f"parameter {pname!r}={value!r}: a name must be "
+                        "non-empty, and neither may contain '|' or '=' "
+                        "(use parameter_list for those, and for a Rule). "
+                        "Nothing was placed.",
+                    },
+                }
         args: dict[str, Any] = {
             "vertices": ",".join(f"{float(x):g},{float(y):g}" for x, y in vertices),
             "parameters": "|".join(f"{k}={v}" for k, v in (parameters or {}).items()),
@@ -221,8 +240,9 @@ def register(mcp):
         return await bridge.send_command_async("generic.place_blanket", args)
 
     @mcp.tool()
-    async def sch_place_compile_mask(x1: float, y1: float, x2: float, y2: float,
-                                     collapsed: bool | None = None) -> dict[str, Any]:
+    async def sch_place_compile_mask(
+        x1: float, y1: float, x2: float, y2: float, collapsed: bool | None = None
+    ) -> dict[str, Any]:
         """Place a compile mask on the active schematic: what it encloses
         is left out of the compile, netlist and ERC.
 
@@ -230,15 +250,20 @@ def register(mcp):
             x1, y1, x2, y2: Corners in mils.
             collapsed: Draw it collapsed.
         """
-        args = {"x1": f"{float(x1):g}", "y1": f"{float(y1):g}",
-                "x2": f"{float(x2):g}", "y2": f"{float(y2):g}"}
+        args = {
+            "x1": f"{float(x1):g}",
+            "y1": f"{float(y1):g}",
+            "x2": f"{float(x2):g}",
+            "y2": f"{float(y2):g}",
+        }
         if collapsed is not None:
             args["collapsed"] = "true" if collapsed else "false"
         return await get_bridge().send_command_async("generic.place_compile_mask", args)
 
     @mcp.tool()
     async def sch_place_harness_connectors(
-        connectors: list[dict[str, Any]], document_path: str = "",
+        connectors: list[dict[str, Any]],
+        document_path: str = "",
     ) -> dict[str, Any]:
         """Put library parts on a harness wiring diagram as harness connectors.
 
@@ -265,15 +290,20 @@ def register(mcp):
             lib = str(c.get("library_path", "")).strip()
             rotation = int(c.get("rotation", 0) or 0)
             if not ref or not lib:
-                return {"ok": False, "reason": "each connector needs lib_reference and library_path"}
+                return {
+                    "ok": False,
+                    "reason": "each connector needs lib_reference and library_path",
+                }
             if rotation not in (0, 90, 180, 270):
                 return {"ok": False, "reason": "rotation is 0, 90, 180 or 270"}
             if any(";" in v or "~~" in v for v in (ref, lib, str(c.get("designator", "")))):
                 return {"ok": False, "reason": "names and paths cannot hold ';' or '~~'"}
-            ops.append(f"lib_reference={ref};library_path={lib};"
-                       f"designator={str(c.get('designator', '')).strip()};"
-                       f"x={float(c.get('x', 0)):g};y={float(c.get('y', 0)):g};"
-                       f"rotation={rotation}")
+            ops.append(
+                f"lib_reference={ref};library_path={lib};"
+                f"designator={str(c.get('designator', '')).strip()};"
+                f"x={float(c.get('x', 0)):g};y={float(c.get('y', 0)):g};"
+                f"rotation={rotation}"
+            )
         if not ops:
             return {"ok": False, "reason": "connectors is empty"}
         params = {"connectors": "~~".join(ops)}
@@ -341,17 +371,20 @@ def register(mcp):
         if not wire_ops and not splice_ops:
             return {"ok": False, "reason": "give wires or splices"}
         bridge = get_bridge()
-        out = await bridge.send_command_async("generic.place_harness_wires", {
-            "path": path, "wires": "~~".join(wire_ops), "splices": "~~".join(splice_ops)})
+        out = await bridge.send_command_async(
+            "generic.place_harness_wires",
+            {"path": path, "wires": "~~".join(wire_ops), "splices": "~~".join(splice_ops)},
+        )
         if not connect or not isinstance(out, dict) or not out.get("placed"):
             return out
         out["reload"] = await _reload_sheet(path, True)
         if not out["reload"].get("ok"):
             return out
         harness = await bridge.send_command_async("generic.get_harness", {"path": path})
-        out["connections"] = [{"wire": w.get("name", ""), "end1": w.get("end1", ""),
-                               "end2": w.get("end2", "")}
-                              for w in (harness or {}).get("wires", [])]
+        out["connections"] = [
+            {"wire": w.get("name", ""), "end1": w.get("end1", ""), "end2": w.get("end2", "")}
+            for w in (harness or {}).get("wires", [])
+        ]
         return out
 
     @mcp.tool()
@@ -413,9 +446,7 @@ def register(mcp):
             constraint_count, constraints[{kind, data}, ...]}) and count.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "generic.get_constraint_groups", {}
-        )
+        return await bridge.send_command_async("generic.get_constraint_groups", {})
 
     @mcp.tool()
     async def sch_place_harness_connector(
@@ -452,19 +483,22 @@ def register(mcp):
         """
         side = (entry_side or "left").strip().lower()
         if side not in ("left", "right", "top", "bottom"):
-            return {"ok": False, "success": False,
-                    "reason": "entry_side is left, right, top or bottom"}
+            return {
+                "ok": False,
+                "success": False,
+                "reason": "entry_side is left, right, top or bottom",
+            }
         names = [str(n).strip() for n in (entries or []) if str(n).strip()]
         if any(";" in n for n in names):
-            return {"ok": False, "success": False,
-                    "reason": "an entry name cannot hold ';'"}
+            return {"ok": False, "success": False, "reason": "an entry name cannot hold ';'"}
         if entry_pitch <= 0:
-            return {"ok": False, "success": False,
-                    "reason": "entry_pitch must be above 0"}
+            return {"ok": False, "success": False, "reason": "entry_pitch must be above 0"}
         bridge = get_bridge()
         params: dict[str, Any] = {
-            "x": str(x), "y": str(y),
-            "width": str(width), "height": str(height),
+            "x": str(x),
+            "y": str(y),
+            "width": str(width),
+            "height": str(height),
         }
         if harness_type:
             params["harness_type"] = harness_type
@@ -472,9 +506,7 @@ def register(mcp):
             params["entries"] = ";".join(names)
             params["entry_side"] = side
             params["entry_pitch"] = format_length(entry_pitch)
-        return await bridge.send_command_async(
-            "generic.place_harness_connector", params
-        )
+        return await bridge.send_command_async("generic.place_harness_connector", params)
 
     @mcp.tool()
     async def sch_place_signal_harness(
@@ -493,14 +525,17 @@ def register(mcp):
         points = []
         for v in vertices or []:
             if not isinstance(v, (list, tuple)) or len(v) != 2:
-                return {"ok": False, "success": False,
-                        "reason": "each vertex is [x, y] in mils"}
+                return {"ok": False, "success": False, "reason": "each vertex is [x, y] in mils"}
             points.append(f"{format_length(v[0])},{format_length(v[1])}")
         if len(points) < 2:
-            return {"ok": False, "success": False,
-                    "reason": "a signal harness needs two points or more"}
+            return {
+                "ok": False,
+                "success": False,
+                "reason": "a signal harness needs two points or more",
+            }
         return await get_bridge().send_command_async(
-            "generic.place_signal_harness", {"vertices": ",".join(points)})
+            "generic.place_signal_harness", {"vertices": ",".join(points)}
+        )
 
     @mcp.tool()
     async def sch_place_cross_sheet_connector(
@@ -527,9 +562,7 @@ def register(mcp):
             params["net"] = net
         if side:
             params["side"] = side
-        return await bridge.send_command_async(
-            "generic.place_cross_sheet_connector", params
-        )
+        return await bridge.send_command_async("generic.place_cross_sheet_connector", params)
 
     @mcp.tool()
     async def sch_set_net_tie(
@@ -583,7 +616,8 @@ def register(mcp):
         return await bridge.send_command_async(
             "generic.place_probe",
             {
-                "x": str(x), "y": str(y),
+                "x": str(x),
+                "y": str(y),
                 "net_name": net_name,
                 "probe_method": probe_method,
                 "name": name,

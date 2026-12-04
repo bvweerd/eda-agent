@@ -23,6 +23,7 @@ class _Mcp:
         def deco(fn):
             self.tools[fn.__name__] = fn
             return fn
+
         return deco
 
 
@@ -38,8 +39,7 @@ def _healthy_looking(reply: dict) -> bool:
     # Altium's aggregator carries no ok, so it is judged on whether it
     # says anywhere that nothing was read.
     if "ok" not in reply:
-        words = " ".join(str(v) for k, v in reply.items()
-                         if k.startswith("_")).lower()
+        words = " ".join(str(v) for k, v in reply.items() if k.startswith("_")).lower()
         return "nothing was read" not in words
     return False
 
@@ -68,6 +68,7 @@ def test_the_altium_review_says_so_when_it_fetched_nothing(monkeypatch):
         def __getattr__(self, name):
             def _boom(*a, **k):
                 raise RuntimeError("Altium is not reachable")
+
             return _boom
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _FailingBridge())
@@ -77,7 +78,9 @@ def test_the_altium_review_says_so_when_it_fetched_nothing(monkeypatch):
 
     assert reply.get("_sections_fetched") == [], (
         f"sections were fetched from a bridge that fails everything: "
-        f"{reply.get('_sections_fetched')}")
+        f"{reply.get('_sections_fetched')}"
+    )
     assert not _healthy_looking(reply), (
         f"a review that fetched nothing does not say so anywhere a "
-        f"reader would notice: {sorted(reply)}")
+        f"reader would notice: {sorted(reply)}"
+    )

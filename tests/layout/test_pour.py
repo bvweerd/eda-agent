@@ -14,17 +14,44 @@ from eda_agent.layout.route import Router
 
 def _board(w=600, h=400, gap=8.0, width=10.0) -> LayoutBoard:
     rules = [
-        Rule("Clearance", "0", "All", "All", 1, True, {"gap": gap},
-             f"Clearance Constraint (Gap={gap}mil) (All),(All)"),
-        Rule("Width", "1", "All", "All", 1, True, {},
-             f"Width Constraint (Min={width}mil) (Max={width}mil) (Preferred={width}mil) (All)"),
-        Rule("RoutingVias", "2", "All", "All", 1, True, {},
-             "Routing Via (MinHoleWidth=10mil) (MaxHoleWidth=10mil) (PreferredHoleWidth=10mil) "
-             "(MinWidth=20mil) (MaxWidth=20mil) (PreferedWidth=20mil) (All)"),
+        Rule(
+            "Clearance",
+            "0",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": gap},
+            f"Clearance Constraint (Gap={gap}mil) (All),(All)",
+        ),
+        Rule(
+            "Width",
+            "1",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            f"Width Constraint (Min={width}mil) (Max={width}mil) (Preferred={width}mil) (All)",
+        ),
+        Rule(
+            "RoutingVias",
+            "2",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            "Routing Via (MinHoleWidth=10mil) (MaxHoleWidth=10mil) (PreferredHoleWidth=10mil) "
+            "(MinWidth=20mil) (MaxWidth=20mil) (PreferedWidth=20mil) (All)",
+        ),
     ]
-    return LayoutBoard(name="t", outline=[(0, 0), (w, 0), (w, h), (0, h)],
-                       layers=[Layer(n, "signal", i) for i, n in enumerate(("TopLayer", "BottomLayer"))],
-                       rules=rules)
+    return LayoutBoard(
+        name="t",
+        outline=[(0, 0), (w, 0), (w, h), (0, h)],
+        layers=[Layer(n, "signal", i) for i, n in enumerate(("TopLayer", "BottomLayer"))],
+        rules=rules,
+    )
 
 
 def _pad(comp, name, x, y, net, size=20.0):
@@ -32,8 +59,9 @@ def _pad(comp, name, x, y, net, size=20.0):
 
 
 def _outline(net, layer="TopLayer", w=600, h=400):
-    return Region(layer, [(0, 0), (w, 0), (w, h), (0, h)], [], net, "pour_boundary",
-                  source=f"polygon:{net}")
+    return Region(
+        layer, [(0, 0), (w, 0), (w, h), (0, h)], [], net, "pour_boundary", source=f"polygon:{net}"
+    )
 
 
 def _route(board):
@@ -45,8 +73,12 @@ def _route(board):
 
 def test_a_poured_net_is_joined_by_its_pour_not_by_tracks():
     b = _board(w=600, h=400, gap=8.0, width=10.0)
-    b.pads = [_pad("R1", "2", 100, 100, "GND"), _pad("R2", "2", 500, 300, "GND"),
-              _pad("R3", "1", 100, 300, "S"), _pad("R4", "1", 500, 100, "S")]
+    b.pads = [
+        _pad("R1", "2", 100, 100, "GND"),
+        _pad("R2", "2", 500, 300, "GND"),
+        _pad("R3", "1", 100, 300, "S"),
+        _pad("R4", "1", 500, 100, "S"),
+    ]
     b.regions = [_outline("GND")]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
@@ -58,8 +90,12 @@ def test_a_pour_cut_in_two_by_a_route_is_stitched_through_the_other_layer():
     # S runs along the top from edge to edge, cutting the top pour in two
     # with a GND pad on each side; there is no pour on the bottom.
     b = _board(w=600, h=400, gap=8.0, width=10.0)
-    b.pads = [_pad("R1", "2", 300, 100, "GND"), _pad("R2", "2", 300, 300, "GND"),
-              _pad("J1", "1", 12, 200, "S", size=20.0), _pad("J2", "1", 588, 200, "S", size=20.0)]
+    b.pads = [
+        _pad("R1", "2", 300, 100, "GND"),
+        _pad("R2", "2", 300, 300, "GND"),
+        _pad("J1", "1", 12, 200, "S", size=20.0),
+        _pad("J2", "1", 588, 200, "S", size=20.0),
+    ]
     b.regions = [_outline("GND")]
     rep, out, drc = _route(b)
     assert all(t.layer == "TopLayer" for t in out.tracks if t.net == "S")
@@ -78,6 +114,7 @@ def test_routes_that_meet_join_the_pieces_they_each_touch():
     import numpy as np
 
     from eda_agent.layout.route.pour import _components
+
     gs = [{"cells": np.array([[0, 0, 0]])}, {"cells": np.array([[0, 0, 9]])}]
     owner = {(0, 0, 0): 0, (0, 0, 9): 1}
     a = [(0, 0, 0), (-1, 0, 1), (1, 0, 1), (1, 0, 2), (1, 0, 3)]

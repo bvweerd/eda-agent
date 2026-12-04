@@ -20,7 +20,9 @@ from eda_agent.layout.route import search
 from eda_agent.layout.route.search import BLOCKED, Window, build_graph, find_path
 
 lib = search.compiled()
-needs_wheel = pytest.mark.skipif(lib is None, reason=f"compiled search not installed ({search.KERNEL_HINT})")
+needs_wheel = pytest.mark.skipif(
+    lib is None, reason=f"compiled search not installed ({search.KERNEL_HINT})"
+)
 
 
 def _case(seed: int):
@@ -60,8 +62,15 @@ def _the_same_cost_as_scipy_case(seed, monkeypatch):
     if want is None:
         return
     assert got[0] in src and got[-1] in tgt
-    assert all(b in graph.indices[graph.indptr[a]:graph.indptr[a + 1]] for a, b in zip(got, got[1:]))
-    assert math.isclose(_cost(graph, got), _cost(graph, want), rel_tol=0, abs_tol=1e-9 * max(1.0, _cost(graph, want)))
+    assert all(
+        b in graph.indices[graph.indptr[a] : graph.indptr[a + 1]] for a, b in zip(got, got[1:])
+    )
+    assert math.isclose(
+        _cost(graph, got),
+        _cost(graph, want),
+        rel_tol=0,
+        abs_tol=1e-9 * max(1.0, _cost(graph, want)),
+    )
     best = dijkstra(graph, indices=np.unique(src), min_only=True)[tgt].min()
     assert math.isclose(_cost(graph, got), best, rel_tol=1e-12, abs_tol=1e-9)
 
@@ -73,7 +82,7 @@ def test_the_same_cost_as_scipy():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(range(120))):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         seed = _v0
         try:
@@ -88,8 +97,16 @@ def test_the_same_cost_as_scipy():
 def test_a_limit_too_small_finds_nothing():
     win = Window(0, 0, 6, 1, 1)
     cell = np.ones((1, 6))
-    args = (win, cell, np.full(6, np.inf), np.ones((1, 8)), 1.0, None,
-            np.array([0], dtype=np.int64), np.array([5], dtype=np.int64))
+    args = (
+        win,
+        cell,
+        np.full(6, np.inf),
+        np.ones((1, 8)),
+        1.0,
+        None,
+        np.array([0], dtype=np.int64),
+        np.array([5], dtype=np.int64),
+    )
     assert find_path(*args, (1e11,)) == [0, 1, 2, 3, 4, 5]
     assert find_path(*args, (4.5,)) is None
 
@@ -97,9 +114,20 @@ def test_a_limit_too_small_finds_nothing():
 @needs_wheel
 def test_a_bad_array_is_refused_not_read_past():
     with pytest.raises(ValueError, match="cell costs"):
-        lib.shortest_path(3, 1, 1, np.zeros(3, "<i4").tobytes(), np.arange(3, dtype="<i4").tobytes(),
-                          np.ones(2).tobytes(), np.ones(3).tobytes(), np.ones(8).tobytes(), 1.0,
-                          np.array([0], "<i8").tobytes(), np.array([2], "<i8").tobytes(), BLOCKED)
+        lib.shortest_path(
+            3,
+            1,
+            1,
+            np.zeros(3, "<i4").tobytes(),
+            np.arange(3, dtype="<i4").tobytes(),
+            np.ones(2).tobytes(),
+            np.ones(3).tobytes(),
+            np.ones(8).tobytes(),
+            1.0,
+            np.array([0], "<i8").tobytes(),
+            np.array([2], "<i8").tobytes(),
+            BLOCKED,
+        )
 
 
 def test_python_is_kept_on_request(monkeypatch):
@@ -123,8 +151,8 @@ def _turning_cost(graph, win, path, src):
     for b in path[1:]:
         nxt = {}
         for s, c in best.items():
-            row = graph.indices[graph.indptr[s]:graph.indptr[s + 1]]
-            w = graph.data[graph.indptr[s]:graph.indptr[s + 1]]
+            row = graph.indices[graph.indptr[s] : graph.indptr[s + 1]]
+            w = graph.data[graph.indptr[s] : graph.indptr[s + 1]]
             for t in states(b):
                 hit = np.nonzero(row == t)[0]
                 if len(hit):
@@ -158,7 +186,7 @@ def test_with_turns_the_same_cost_as_scipy():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(range(60))):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         seed = _v0
         try:
@@ -179,12 +207,23 @@ def test_with_turns_a_shallow_run_bends_once(monkeypatch):
             continue
         win = Window(0, 0, 31, 7, 1)
         cell = np.ones((1, win.M))
-        args = (win, cell, np.full(win.M, np.inf), np.ones((1, 8)), 1.0, None,
-                np.array([0], dtype=np.int64), np.array([6 * 31 + 30], dtype=np.int64),
-                (1e11,), TURNS)
+        args = (
+            win,
+            cell,
+            np.full(win.M, np.inf),
+            np.ones((1, 8)),
+            1.0,
+            None,
+            np.array([0], dtype=np.int64),
+            np.array([6 * 31 + 30], dtype=np.int64),
+            (1e11,),
+            TURNS,
+        )
         path = find_path(*args)
-        steps = [(path[i + 1] % 31 - path[i] % 31, path[i + 1] // 31 - path[i] // 31)
-                 for i in range(len(path) - 1)]
+        steps = [
+            (path[i + 1] % 31 - path[i] % 31, path[i + 1] // 31 - path[i] // 31)
+            for i in range(len(path) - 1)
+        ]
         bends = sum(1 for p, q in zip(steps, steps[1:]) if p != q)
         assert bends == 1, (kernel, steps)
 
@@ -194,11 +233,19 @@ def test_with_turns_no_diagonal_cuts_between_two_walls(monkeypatch):
     win = Window(0, 0, 3, 3, 1)
     cell = np.ones((1, 9))
     cell[0, 1] = cell[0, 3] = np.inf
-    args = (win, cell, np.full(9, np.inf), np.ones((1, 8)), 1.0, None,
-            np.array([0], dtype=np.int64), np.array([4], dtype=np.int64), (1e11,))
+    args = (
+        win,
+        cell,
+        np.full(9, np.inf),
+        np.ones((1, 8)),
+        1.0,
+        None,
+        np.array([0], dtype=np.int64),
+        np.array([4], dtype=np.int64),
+        (1e11,),
+    )
     assert find_path(*args) == [0, 4]
     assert find_path(*args, TURNS) is None
-
 
 
 def _best_cost(graph, starts, ends):
@@ -219,8 +266,8 @@ def _path_cost_between(graph, win, path, starts, ends):
     for b in path[1:]:
         nxt = {}
         for s, c in best.items():
-            row = graph.indices[graph.indptr[s]:graph.indptr[s + 1]]
-            w = graph.data[graph.indptr[s]:graph.indptr[s + 1]]
+            row = graph.indices[graph.indptr[s] : graph.indptr[s + 1]]
+            w = graph.data[graph.indptr[s] : graph.indptr[s + 1]]
             for t in states(b):
                 hit = np.nonzero(row == t)[0]
                 if len(hit) and c + float(w[hit[0]]) < nxt.get(t, math.inf):
@@ -257,12 +304,14 @@ def test_with_headings_and_arrivals_the_same_cost_as_scipy():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(range(40))):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         seed = _v0
         try:
             with pytest.MonkeyPatch.context() as monkeypatch:
-                _with_headings_and_arrivals_the_same_cost_as_scipy_case(seed=seed, monkeypatch=monkeypatch)
+                _with_headings_and_arrivals_the_same_cost_as_scipy_case(
+                    seed=seed, monkeypatch=monkeypatch
+                )
         except AssertionError as exc:
             failed.append(f"seed={seed!r}: {exc}")
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

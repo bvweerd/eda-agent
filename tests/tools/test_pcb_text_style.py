@@ -20,7 +20,7 @@ PCB_PAS = REPO / "scripts" / "altium" / "PCB.pas"
 
 
 def _Bridge():
-    return RecordingBridge(default={'success': True, 'matched': 1, 'changed': 1, 'failed': 0})
+    return RecordingBridge(default={"success": True, "matched": 1, "changed": 1, "failed": 0})
 
 
 def _tool(monkeypatch, bridge, name):
@@ -42,18 +42,25 @@ async def test_height_and_stroke_are_sent_as_decimal_mils(monkeypatch):
 
     command, params = bridge.calls[0]
     assert command == "pcb.set_text_style"
-    assert params == {"which": "designator", "height_mils": "31.5",
-                      "stroke_mils": "3.94", "designators": "U1|R5"}
+    assert params == {
+        "which": "designator",
+        "height_mils": "31.5",
+        "stroke_mils": "3.94",
+        "designators": "U1|R5",
+    }
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("kwargs", [
-    {},
-    {"height_mils": 0},
-    {"stroke_mils": -1},
-    {"height_mils": 30, "which": "label"},
-    {"height_mils": 30, "designators": ["U1|U2"]},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        {"height_mils": 0},
+        {"stroke_mils": -1},
+        {"height_mils": 30, "which": "label"},
+        {"height_mils": 30, "designators": ["U1|U2"]},
+    ],
+)
 async def test_a_call_that_cannot_mean_anything_is_refused_before_sending(monkeypatch, kwargs):
     bridge = _Bridge()
     tool = _tool(monkeypatch, bridge, "pcb_set_text_style")

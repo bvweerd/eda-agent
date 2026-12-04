@@ -58,24 +58,25 @@ def _serve(monkeypatch, payload, calls=None):
 
     def _open(request, *a, **k):
         if calls is not None:
-            calls.append(request.full_url if hasattr(request, "full_url")
-                         else str(request))
+            calls.append(request.full_url if hasattr(request, "full_url") else str(request))
         return _Response(body)
 
     monkeypatch.setattr(
-        "eda_agent.libimport.providers.public_libraries."
-        "urllib.request.urlopen", _open)
+        "eda_agent.libimport.providers.public_libraries.urllib.request.urlopen", _open
+    )
 
 
 def _raise(monkeypatch, exc):
     def _boom(*a, **k):
         raise exc
+
     monkeypatch.setattr(
-        "eda_agent.libimport.providers.public_libraries."
-        "urllib.request.urlopen", _boom)
+        "eda_agent.libimport.providers.public_libraries.urllib.request.urlopen", _boom
+    )
 
 
 # ---- the published restriction ---------------------------------------
+
 
 def test_this_provider_never_touches_the_gitlab_api():
     """gitlab.com/robots.txt says `Disallow: /api/v*`.
@@ -99,14 +100,17 @@ def test_this_provider_never_touches_the_gitlab_api():
             if doc:
                 docstrings.add(doc)
 
-    urls = [n.value for n in ast.walk(tree)
-            if isinstance(n, ast.Constant) and isinstance(n.value, str)
-            and n.value not in docstrings]
+    urls = [
+        n.value
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value not in docstrings
+    ]
 
     offenders = [u for u in urls if "gitlab.com/api" in u.replace(" ", "")]
     assert not offenders, (
         f"gitlab.com/robots.txt disallows /api/v*, but this module builds "
-        f"{offenders}; index GitHub instead")
+        f"{offenders}; index GitHub instead"
+    )
 
 
 def test_the_client_identifies_itself():
@@ -118,10 +122,12 @@ def test_the_client_identifies_itself():
     assert pl._UA and "eda-agent" in pl._UA
     assert "Mozilla" not in pl._UA, (
         "impersonating a browser is not how to be a good citizen of an "
-        "API that is being used by permission")
+        "API that is being used by permission"
+    )
 
 
 # ---- rate limiting ----------------------------------------------------
+
 
 @pytest.mark.parametrize("code", [403, 429])
 def test_a_rate_limit_is_unavailable_never_an_empty_result(monkeypatch, code):
@@ -130,8 +136,10 @@ def test_a_rate_limit_is_unavailable_never_an_empty_result(monkeypatch, code):
     Both must mean "back off", because an empty list would tell the
     caller the footprint does not exist and end the search.
     """
-    _raise(monkeypatch, urllib.error.HTTPError(
-        "https://api.github.com/x", code, "rate limited", {}, None))
+    _raise(
+        monkeypatch,
+        urllib.error.HTTPError("https://api.github.com/x", code, "rate limited", {}, None),
+    )
 
     with pytest.raises(ProviderUnavailable) as excinfo:
         pl.PublicLibrariesProvider().search("SOIC")
@@ -146,6 +154,7 @@ def test_a_network_failure_is_unavailable_not_empty(monkeypatch):
 
 # ---- the cache --------------------------------------------------------
 
+
 def test_a_whole_index_costs_one_request_per_repository(monkeypatch):
     """Walking directories would cost hundreds and exhaust the budget."""
     calls: list[str] = []
@@ -153,10 +162,10 @@ def test_a_whole_index_costs_one_request_per_repository(monkeypatch):
 
     pl._load_index(refresh=True)
 
-    assert len(calls) == len(pl._SOURCES), (
-        f"expected one request per repository, made {len(calls)}")
+    assert len(calls) == len(pl._SOURCES), f"expected one request per repository, made {len(calls)}"
     assert all("recursive=1" in c for c in calls), (
-        "a non-recursive listing would need one request per directory")
+        "a non-recursive listing would need one request per directory"
+    )
 
 
 def test_a_second_search_costs_nothing(monkeypatch):
@@ -176,7 +185,8 @@ def test_a_second_search_costs_nothing(monkeypatch):
 def test_a_corrupt_cache_rebuilds_instead_of_failing(monkeypatch, tmp_path):
     (tmp_path / "eda-agent" / "public-libraries").mkdir(parents=True)
     (tmp_path / "eda-agent" / "public-libraries" / "index.json").write_text(
-        "{not json", encoding="utf-8")
+        "{not json", encoding="utf-8"
+    )
     _serve(monkeypatch, _TREE)
 
     assert pl._load_index(), "a corrupt cache must not be fatal"
@@ -195,6 +205,7 @@ def test_a_stale_cache_beats_no_answer_when_github_is_down(monkeypatch):
 
 # ---- what the index contains -----------------------------------------
 
+
 def test_archived_parts_are_excluded(monkeypatch):
     """An archived part looks identical to a current one in a hit.
 
@@ -205,8 +216,7 @@ def test_archived_parts_are_excluded(monkeypatch):
     _serve(monkeypatch, _TREE)
     paths = [e["path"] for e in pl._load_index(refresh=True)]
 
-    assert not any("rchive" in p for p in paths), (
-        "archived directories must not reach a result")
+    assert not any("rchive" in p for p in paths), "archived directories must not reach a result"
     assert any("SOIC-8" in p for p in paths)
 
 
@@ -225,6 +235,7 @@ def test_a_truncated_tree_is_recorded_rather_than_looking_small(monkeypatch):
 
 # ---- hits -------------------------------------------------------------
 
+
 def test_a_hit_is_addressable_and_states_its_licence(monkeypatch):
     _serve(monkeypatch, _TREE)
     hits = pl.PublicLibrariesProvider().search("SOIC-8")
@@ -241,7 +252,8 @@ def test_two_repositories_can_hold_the_same_footprint_name(monkeypatch):
     _serve(monkeypatch, _TREE)
     hits = pl.PublicLibrariesProvider().search("SOIC-8", limit=50)
     assert len({h.part_id for h in hits}) == len(hits), (
-        "part_ids must be unique across repositories")
+        "part_ids must be unique across repositories"
+    )
 
 
 def test_fetch_returns_a_raw_url_and_names_the_converter(monkeypatch):

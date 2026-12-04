@@ -6,6 +6,7 @@ A contributor's own copyright line stays beside it (Apache-2.0 section 4(c)
 keeps existing notices), but no file may lack the project's. Two
 contributed tests had been merged without it.
 """
+
 from __future__ import annotations
 
 import subprocess
@@ -18,10 +19,10 @@ _SOURCE = (".py", ".pas", ".js", ".mjs", ".ts", ".ps1")
 
 
 def _tracked():
-    out = subprocess.run(["git", "ls-files"], cwd=_ROOT, capture_output=True,
-                         text=True, check=True).stdout.splitlines()
-    return [p for p in out if p.endswith(_SOURCE)
-            and not p.startswith("reference/")]
+    out = subprocess.run(
+        ["git", "ls-files"], cwd=_ROOT, capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+    return [p for p in out if p.endswith(_SOURCE) and not p.startswith("reference/")]
 
 
 def test_every_tracked_source_file_has_the_owner_and_licence():
@@ -38,4 +39,5 @@ def test_every_tracked_source_file_has_the_owner_and_licence():
     assert not missing, (
         f"{len(missing)} source files lack the licence or the project's "
         f"copyright line ({_OWNER!r}); add it above any contributor's "
-        f"own line: {missing[:20]}")
+        f"own line: {missing[:20]}"
+    )

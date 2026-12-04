@@ -21,7 +21,6 @@ class ScriptLauncher:
     def __init__(self):
         self.process_manager = AltiumProcessManager()
 
-
     def is_altium_running(self) -> bool:
         """Check if Altium is running."""
         return self.process_manager.is_altium_running()

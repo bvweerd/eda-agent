@@ -12,6 +12,7 @@ mils, the island area as square mils, the ordinals bounded, bad values
 refused before anything is written, the read-only two never written, and
 every name advertised to a caller.
 """
+
 from __future__ import annotations
 
 import re
@@ -35,7 +36,7 @@ def _branch(body: str, prop: str) -> str:
     """The getter's or setter's Else If branch whose condition names prop."""
     starts = [m.start() for m in re.finditer(r"Else If \(?PropName = '", body)]
     for a, b in zip(starts, starts[1:] + [len(body)]):
-        head = body[a:body.index("Then", a)]
+        head = body[a : body.index("Then", a)]
         if f"'{prop}'" in head:
             return body[a:b]
     raise AssertionError(f"no branch names {prop}")
@@ -52,8 +53,9 @@ def test_every_setting_is_read_from_a_polygon_only():
     # above GetPCBProperty would read as a position resolver.
     assert "ePolyObject" not in reader
     for prop in _ALL:
-        assert re.search(rf"PropName = '{prop}' Then\s*(?:Begin\s*)?.*Poly\.{prop}",
-                         reader, re.DOTALL), prop
+        assert re.search(
+            rf"PropName = '{prop}' Then\s*(?:Begin\s*)?.*Poly\.{prop}", reader, re.DOTALL
+        ), prop
 
 
 def test_lengths_read_and_write_as_decimal_mils():
@@ -114,7 +116,7 @@ def test_the_ordinals_are_whole_and_in_range():
 def test_use_octagons_takes_true_or_false_and_nothing_else():
     writer = _fns()["PCBSetPoly"]
     start = writer.index("If PropName = 'UseOctagons' Then")
-    arm = writer[start:writer.index("If Not IsFloatStr(Value)")]
+    arm = writer[start : writer.index("If Not IsFloatStr(Value)")]
     assert "If LowerCase(Value) = 'true' Then Poly.UseOctagons := True" in arm
     assert "Else If LowerCase(Value) = 'false' Then Poly.UseOctagons := False" in arm
     assert re.search(r"Else Exit;\s*Result := True;", arm)
@@ -135,14 +137,20 @@ def test_a_polygon_name_is_read_and_written_and_an_empty_one_refused():
     assert "If Oid = ePolyObject Then Begin Poly := Obj; Result := Poly.Name; End;" in getter
     setter = fns["SetPCBProperty"]
     start = setter.index("Else If (PropName = 'Name') And (Oid = ePolyObject) Then")
-    branch = setter[start:setter.index("Else If (PropName = 'Name') Or", start)]
+    branch = setter[start : setter.index("Else If (PropName = 'Name') Or", start)]
     assert "If Trim(Value) = '' Then Refused := True" in branch
     assert "Else If Not PCBSetPoly(Obj, PropName, Value) Then Matched := False;" in branch
     writer = fns["PCBSetPoly"]
-    arm = writer[writer.index("If PropName = 'Name' Then"):writer.index("If PropName = 'UseOctagons'")]
+    arm = writer[
+        writer.index("If PropName = 'Name' Then") : writer.index("If PropName = 'UseOctagons'")
+    ]
     # Auto Naming is turned off first and the name read back (issue #150).
-    assert re.search(r"If Trim\(Value\) = '' Then Exit;.*Poly\.AutoGenerateName := False;.*"
-                     r"Poly\.Name := Value;\s*Result := Poly\.Name = Value;", arm, re.DOTALL)
+    assert re.search(
+        r"If Trim\(Value\) = '' Then Exit;.*Poly\.AutoGenerateName := False;.*"
+        r"Poly\.Name := Value;\s*Result := Poly\.Name = Value;",
+        arm,
+        re.DOTALL,
+    )
 
 
 def test_every_setting_is_a_known_and_advertised_property():

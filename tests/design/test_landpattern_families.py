@@ -44,13 +44,16 @@ def _point_rect(px, py, b):
 def _seg_rect(x1, y1, x2, y2, b):
     """Distance from a segment to an axis-aligned box (0 if they meet)."""
     n = max(2, int(math.hypot(x2 - x1, y2 - y1) / 0.005))
-    return min(_point_rect(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n, b)
-               for i in range(n + 1))
+    return min(_point_rect(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n, b) for i in range(n + 1))
 
 
 def _inside(inner, outer, eps=1e-6):
-    return (inner[0] >= outer[0] - eps and inner[1] >= outer[1] - eps
-            and inner[2] <= outer[2] + eps and inner[3] <= outer[3] + eps)
+    return (
+        inner[0] >= outer[0] - eps
+        and inner[1] >= outer[1] - eps
+        and inner[2] <= outer[2] + eps
+        and inner[3] <= outer[3] + eps
+    )
 
 
 # --- invariants on every family -----------------------------------------------------
@@ -59,7 +62,7 @@ def _inside(inner, outer, eps=1e-6):
 def _lands_do_not_collide_case(name):
     m = _model(name)
     for i, a in enumerate(m.pads):
-        for b in m.pads[i + 1:]:
+        for b in m.pads[i + 1 :]:
             if a.number == b.number:
                 continue
             ab, bb = a.bbox(), b.bbox()
@@ -74,7 +77,7 @@ def test_lands_do_not_collide():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -104,7 +107,7 @@ def test_silk_keeps_clear_of_copper():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -124,8 +127,12 @@ def _courtyard_encloses_everything_case(name):
     for g in m.layer("silk"):
         if isinstance(g, Line):
             hw = g.width / 2
-            box = (min(g.x1, g.x2) - hw, min(g.y1, g.y2) - hw,
-                   max(g.x1, g.x2) + hw, max(g.y1, g.y2) + hw)
+            box = (
+                min(g.x1, g.x2) - hw,
+                min(g.y1, g.y2) - hw,
+                max(g.x1, g.x2) + hw,
+                max(g.y1, g.y2) + hw,
+            )
         elif isinstance(g, Circle):
             box = (g.x - g.r, g.y - g.r, g.x + g.r, g.y + g.r)
         else:
@@ -142,7 +149,7 @@ def test_courtyard_encloses_everything():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -173,7 +180,7 @@ def test_pin1_mark_is_next_to_pin1():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -203,7 +210,7 @@ def test_model_round_trips_and_names_its_source():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -231,7 +238,7 @@ def test_svg_is_well_formed_and_shows_every_land():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -241,8 +248,9 @@ def test_svg_is_well_formed_and_shows_every_land():
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
-@pytest.mark.parametrize("name", ["soic8", "sot23_5", "qfn16", "lqfp80", "bga80",
-                                  "sod123", "chip_0603", "son8", "dip8"])
+@pytest.mark.parametrize(
+    "name", ["soic8", "sot23_5", "qfn16", "lqfp80", "bga80", "sod123", "chip_0603", "son8", "dip8"]
+)
 def test_origin_is_the_package_centre(name):
     m = _model(name)
     assert (m.body.x0 + m.body.x1) / 2 == pytest.approx(0.0, abs=1e-6)
@@ -274,10 +282,10 @@ def test_sot23_3_and_6_numbering():
 
 def test_dual_rows_count_counter_clockwise():
     p = {q.number: q for q in _model("soic8").pads}
-    assert p["1"].x < 0 and p["1"].y > 0           # top left
-    assert p["4"].x < 0 and p["4"].y < 0           # bottom left
-    assert p["5"].x > 0 and p["5"].y < 0           # bottom right
-    assert p["8"].x > 0 and p["8"].y > 0           # top right
+    assert p["1"].x < 0 and p["1"].y > 0  # top left
+    assert p["4"].x < 0 and p["4"].y < 0  # bottom left
+    assert p["5"].x > 0 and p["5"].y < 0  # bottom right
+    assert p["8"].x > 0 and p["8"].y > 0  # top right
 
 
 def test_quad_numbering():
@@ -328,15 +336,14 @@ def test_lga_renamed_grid_and_pin1_corner():
     outline = next(g for g in m.layer("assembly") if isinstance(g, Polygon))
     x1 = max(x for x, _ in outline.points)
     y1 = max(y for _, y in outline.points)
-    assert (x1, y1) not in outline.points            # top right chamfered
+    assert (x1, y1) not in outline.points  # top right chamfered
     assert len(outline.points) == 5
 
 
 # --- exposed pads, tabs, origin ---------------------------------------------------------------
 
 
-@pytest.mark.parametrize("name", ["soic8_ep", "msop8_ep", "son8", "qfn16",
-                                  "qfn14_rect"])
+@pytest.mark.parametrize("name", ["soic8_ep", "msop8_ep", "son8", "qfn16", "qfn14_rect"])
 def test_exposed_pad_paste_and_clearance(name):
     m = _model(name)
     ep = next(p for p in m.pads if p.role == "thermal")
@@ -407,8 +414,9 @@ def test_connector_contacts_and_mounting_holes():
     assert {(p.hole, p.kind, p.role) for p in legs} == {(2.3, "tht", "mounting")}
     assert m.pad("1").shape == "rect" and m.pad("1").x > 0 and m.pad("1").y > 0
     spec = cases.usb_b()
-    spec.mounting_pads = (CustomPad("", -6.02, -3.71, 2.3, 2.3, shape="circle",
-                                    hole=2.3, plated=False),)
+    spec.mounting_pads = (
+        CustomPad("", -6.02, -3.71, 2.3, 2.3, shape="circle", hole=2.3, plated=False),
+    )
     m2 = build_footprint(spec)
     npth = [p for p in m2.pads if p.kind == "npth"]
     assert len(npth) == 1 and npth[0].plated is False

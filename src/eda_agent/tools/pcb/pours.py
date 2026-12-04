@@ -23,7 +23,8 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_grow_pour(
-        name: str = "", distance_mils: float = 0,
+        name: str = "",
+        distance_mils: float = 0,
         index: int | None = None,
     ) -> dict[str, Any]:
         """Move a pour's outline out by a distance all round, or in with a
@@ -55,7 +56,10 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_plane_connections(
-        designator: str = "", pad: str = "", kind: str = "", net: str = "",
+        designator: str = "",
+        pad: str = "",
+        kind: str = "",
+        net: str = "",
         limit: int = 500,
     ) -> dict[str, Any]:
         """How pads and vias meet the internal planes.
@@ -90,9 +94,10 @@ def register(mcp):
         """
         kind = kind.strip().lower()
         if not designator.strip() and kind not in ("via", "pad"):
-            return {"ok": False,
-                    "reason": 'designator is required, or kind="via" / "pad" '
-                              "for the free vias / pads"}
+            return {
+                "ok": False,
+                "reason": 'designator is required, or kind="via" / "pad" for the free vias / pads',
+            }
         params: dict[str, Any] = {}
         if designator.strip():
             params["designator"] = designator.strip()
@@ -112,9 +117,15 @@ def register(mcp):
                 item["connection"] = {0: "relief", 1: "direct", 2: "none"}.get(style, str(style))
         return reply
 
-    def _relief_target(designator: str, pad: str, x: float | None,
-                       y: float | None, kind: str = "pad",
-                       layer: str = "", footprint: str = "") -> dict[str, str]:
+    def _relief_target(
+        designator: str,
+        pad: str,
+        x: float | None,
+        y: float | None,
+        kind: str = "pad",
+        layer: str = "",
+        footprint: str = "",
+    ) -> dict[str, str]:
         params: dict[str, str] = {}
         if footprint.strip():
             params["footprint_name"] = footprint.strip()
@@ -133,11 +144,20 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_pad_relief(
-        designator: str = "", pad: str = "", x: float | None = None,
-        y: float | None = None, style: str = "", spokes: int = 0,
-        width: float | None = None, gap: float | None = None,
-        rotation: int = 0, custom: bool | None = None, read_spokes: bool = False,
-        kind: str = "pad", layer: str = "", footprint: str = "",
+        designator: str = "",
+        pad: str = "",
+        x: float | None = None,
+        y: float | None = None,
+        style: str = "",
+        spokes: int = 0,
+        width: float | None = None,
+        gap: float | None = None,
+        rotation: int = 0,
+        custom: bool | None = None,
+        read_spokes: bool = False,
+        kind: str = "pad",
+        layer: str = "",
+        footprint: str = "",
     ) -> dict[str, Any]:
         """Read or set ONE pad's or free via's own thermal relief.
 
@@ -213,10 +233,17 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_pad_relief_spokes(
-        spokes: list[str] | str, designator: str = "", pad: str = "",
-        x: float | None = None, y: float | None = None, frame: str = "pad",
-        width: float | None = None, gap: float | None = None,
-        dry_run: bool = False, kind: str = "pad", layer: str = "",
+        spokes: list[str] | str,
+        designator: str = "",
+        pad: str = "",
+        x: float | None = None,
+        y: float | None = None,
+        frame: str = "pad",
+        width: float | None = None,
+        gap: float | None = None,
+        dry_run: bool = False,
+        kind: str = "pad",
+        layer: str = "",
         footprint: str = "",
     ) -> dict[str, Any]:
         """Place ONE pad's or free via's custom relief spokes, by direction.
@@ -269,8 +296,7 @@ def register(mcp):
             return {"ok": False, "reason": "spokes is required"}
         frame = frame.strip().lower()
         params = _relief_target(designator, pad, x, y, kind, layer, footprint)
-        read = await get_bridge().send_command_async(
-            "pcb.pad_relief", dict(params, action="read"))
+        read = await get_bridge().send_command_async("pcb.pad_relief", dict(params, action="read"))
         if not isinstance(read, dict):
             return read
         try:
@@ -294,8 +320,12 @@ def register(mcp):
         return await get_bridge().send_command_async("pcb.board_regions", params)
 
     def _points(x1: float, y1: float, x2: float, y2: float) -> dict[str, str]:
-        return {"x1": repr(float(x1)), "y1": repr(float(y1)),
-                "x2": repr(float(x2)), "y2": repr(float(y2))}
+        return {
+            "x1": repr(float(x1)),
+            "y1": repr(float(y1)),
+            "x2": repr(float(x2)),
+            "y2": repr(float(y2)),
+        }
 
     @mcp.tool()
     async def pcb_get_board_regions() -> dict[str, Any]:
@@ -341,8 +371,13 @@ def register(mcp):
     @mcp.tool()
     async def pcb_add_bend_line(
         region: str,
-        x1: float, y1: float, x2: float, y2: float,
-        radius_mils: float, angle: float, fold_index: int = 0,
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        radius_mils: float,
+        angle: float,
+        fold_index: int = 0,
     ) -> dict[str, Any]:
         """Add a bend line across a flex board region, from (x1, y1) to
         (x2, y2) in mils from the board origin, with its bend radius, bend
@@ -363,10 +398,16 @@ def register(mcp):
             return {"ok": False, "reason": "fold_index is 0 or more"}
         if not region.strip():
             return {"ok": False, "reason": "region is required"}
-        return await _board_regions({
-            "action": "add_bend", "region": region.strip(), **_points(x1, y1, x2, y2),
-            "radius_mils": repr(float(radius_mils)), "angle": repr(float(angle)),
-            "fold_index": str(fold_index)})
+        return await _board_regions(
+            {
+                "action": "add_bend",
+                "region": region.strip(),
+                **_points(x1, y1, x2, y2),
+                "radius_mils": repr(float(radius_mils)),
+                "angle": repr(float(angle)),
+                "fold_index": str(fold_index),
+            }
+        )
 
     @mcp.tool()
     async def pcb_modify_bend_line(
@@ -384,8 +425,11 @@ def register(mcp):
             return {"ok": False, "reason": "index is 0 or more"}
         if not region.strip():
             return {"ok": False, "reason": "region is required"}
-        params: dict[str, Any] = {"action": "modify_bend", "region": region.strip(),
-                                  "index": str(index)}
+        params: dict[str, Any] = {
+            "action": "modify_bend",
+            "region": region.strip(),
+            "index": str(index),
+        }
         if radius_mils is not None:
             if radius_mils < 0:
                 return {"ok": False, "reason": "radius_mils is 0 or more"}
@@ -410,8 +454,9 @@ def register(mcp):
             return {"ok": False, "reason": "index is 0 or more"}
         if not region.strip():
             return {"ok": False, "reason": "region is required"}
-        return await _board_regions({"action": "delete_bend", "region": region.strip(),
-                                     "index": str(index)})
+        return await _board_regions(
+            {"action": "delete_bend", "region": region.strip(), "index": str(index)}
+        )
 
     @mcp.tool()
     async def pcb_set_board_region(
@@ -433,14 +478,20 @@ def register(mcp):
             return {"ok": False, "reason": "give name or locked_3d"}
         reply: dict[str, Any] = {}
         if name.strip():
-            reply = await _board_regions({"action": "rename", "region": region.strip(),
-                                          "name": name.strip()})
+            reply = await _board_regions(
+                {"action": "rename", "region": region.strip(), "name": name.strip()}
+            )
             if not (isinstance(reply, dict) and "regions" in reply):
                 return reply
             region = name.strip()
         if locked_3d is not None:
-            reply = await _board_regions({"action": "lock_3d", "region": region.strip(),
-                                          "locked": "true" if locked_3d else "false"})
+            reply = await _board_regions(
+                {
+                    "action": "lock_3d",
+                    "region": region.strip(),
+                    "locked": "true" if locked_3d else "false",
+                }
+            )
         return reply
 
     @mcp.tool()
@@ -463,7 +514,8 @@ def register(mcp):
             ``pours_examined``.
         """
         return await get_bridge().send_command_async(
-            "pcb.pours_at", {"x": repr(float(x)), "y": repr(float(y))})
+            "pcb.pours_at", {"x": repr(float(x)), "y": repr(float(y))}
+        )
 
     @mcp.tool()
     async def pcb_add_teardrops(
@@ -494,10 +546,18 @@ def register(mcp):
             ``teardrops_before``, ``teardrops_after``, ``view``, ``dialog``;
             ``ok`` false with a ``reason`` when the dialog did not come up.
         """
-        return await _teardrops("Add", scope, {
-            "Via/TH Pad": via_th_pads, "SMD Pad": smd_pads, "Tracks": tracks,
-            "T-Junction": t_junctions, "Force teardrops": force,
-            "Adjust teardrop size": adjust_size})
+        return await _teardrops(
+            "Add",
+            scope,
+            {
+                "Via/TH Pad": via_th_pads,
+                "SMD Pad": smd_pads,
+                "Tracks": tracks,
+                "T-Junction": t_junctions,
+                "Force teardrops": force,
+                "Adjust teardrop size": adjust_size,
+            },
+        )
 
     @mcp.tool()
     async def pcb_remove_teardrops(scope: str = "all") -> dict[str, Any]:
@@ -634,9 +694,10 @@ def register(mcp):
         """
         for name in (names or []) + (exclude or []):
             if "|" in str(name):
-                return {"repoured": False,
-                        "error": f"polygon name {name!r} holds '|', which the "
-                                 "request cannot carry"}
+                return {
+                    "repoured": False,
+                    "error": f"polygon name {name!r} holds '|', which the request cannot carry",
+                }
         params: dict[str, Any] = {}
         if names:
             params["names"] = "|".join(str(n) for n in names)
@@ -653,13 +714,13 @@ def register(mcp):
         if restore_shelved:
             params["restore_shelved"] = "true"
         bridge = get_bridge()
-        result = await bridge.send_command_async("pcb.repour_polygons", params,
-                                                 timeout=timeout)
+        result = await bridge.send_command_async("pcb.repour_polygons", params, timeout=timeout)
         if isinstance(result, dict) and names:
             found = {str(it.get("name", "")).upper() for it in result.get("items") or []}
             dropped = {str(n).upper() for n in exclude or []}
-            result["not_found"] = [n for n in names if str(n).upper() not in found
-                                   and str(n).upper() not in dropped]
+            result["not_found"] = [
+                n for n in names if str(n).upper() not in found and str(n).upper() not in dropped
+            ]
         return result
 
     @mcp.tool()
@@ -684,11 +745,14 @@ def register(mcp):
         names = {0: "never", 1: "threshold", 2: "always"}
         mode = (mode or "").strip().lower()
         if mode and mode not in names.values():
-            return {"success": False,
-                    "error": f"mode must be never, threshold or always; got {mode!r}"}
+            return {
+                "success": False,
+                "error": f"mode must be never, threshold or always; got {mode!r}",
+            }
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "pcb.polygon_repour_mode", {"mode": mode} if mode else {})
+            "pcb.polygon_repour_mode", {"mode": mode} if mode else {}
+        )
         if isinstance(result, dict) and "after" in result:
             result["mode_before"] = names.get(result.get("before"), "unknown")
             result["mode"] = names.get(result.get("after"), "unknown")
@@ -788,19 +852,26 @@ def register(mcp):
             ``net``, ``poured`` and ``repour_mode``.
         """
         try:
-            verts = [(float(p["x"]), float(p["y"])) if isinstance(p, dict)
-                     else (float(p[0]), float(p[1])) for p in points or []]
+            verts = [
+                (float(p["x"]), float(p["y"]))
+                if isinstance(p, dict)
+                else (float(p[0]), float(p[1]))
+                for p in points or []
+            ]
         except (KeyError, IndexError, TypeError, ValueError):
             return {"ok": False, "reason": "each point is [x, y] or {x, y} in mils"}
         while len(verts) > 1 and verts[0] == verts[-1]:
             verts.pop()
         if len(verts) < 3:
             return {"ok": False, "reason": "an outline needs three or more points"}
-        params = {"points": "/".join(f"{_mils(x)},{_mils(y)}" for x, y in verts),
-                  "net": net, "layer": layer,
-                  "pour_over": "true" if pour_over else "false",
-                  "remove_dead": "true" if remove_dead else "false",
-                  "pour": "true" if pour else "false"}
+        params = {
+            "points": "/".join(f"{_mils(x)},{_mils(y)}" for x, y in verts),
+            "net": net,
+            "layer": layer,
+            "pour_over": "true" if pour_over else "false",
+            "remove_dead": "true" if remove_dead else "false",
+            "pour": "true" if pour else "false",
+        }
         if name:
             params["name"] = name
         return await get_bridge().send_command_async("pcb.place_polygon_rect", params)
@@ -842,25 +913,31 @@ def register(mcp):
             ``repour_mode``) and ``keepout`` (what the keep-out outline
             added).
         """
-        if type(edge_clearance_mils) not in (int, float) \
-                or not 0 <= edge_clearance_mils < math.inf:
-            return {"success": False,
-                    "error": "edge_clearance_mils must be a number, 0 or more"}
+        if type(edge_clearance_mils) not in (int, float) or not 0 <= edge_clearance_mils < math.inf:
+            return {"success": False, "error": "edge_clearance_mils must be a number, 0 or more"}
         bridge = get_bridge()
         keepout: Any = None
         if edge_clearance_mils > 0:
             # The keep-out track is centred on the edge, so twice as wide.
             keepout = await bridge.send_command_async(
-                "pcb.keepout_board_outline", {"width": _mils(edge_clearance_mils * 2)})
+                "pcb.keepout_board_outline", {"width": _mils(edge_clearance_mils * 2)}
+            )
             if isinstance(keepout, dict) and keepout.get("success") is False:
-                return {"success": False, "error": "the keep-out outline failed",
-                        "keepout": keepout}
+                return {
+                    "success": False,
+                    "error": "the keep-out outline failed",
+                    "keepout": keepout,
+                }
         result = await bridge.send_command_async(
             "pcb.place_polygon_board",
-            {"net": net, "layer": layer,
-             "pour_over": "true" if pour_over else "false",
-             "remove_dead": "true" if remove_dead else "false",
-             "pour": "true" if pour else "false"})
+            {
+                "net": net,
+                "layer": layer,
+                "pour_over": "true" if pour_over else "false",
+                "remove_dead": "true" if remove_dead else "false",
+                "pour": "true" if pour else "false",
+            },
+        )
         if isinstance(result, dict):
             result["keepout"] = keepout
         return result
@@ -984,8 +1061,7 @@ def register(mcp):
         if net.strip():
             params["net"] = net.strip()
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "pcb.set_via_soldermask_relief", params)
+        return await bridge.send_command_async("pcb.set_via_soldermask_relief", params)
 
     @mcp.tool()
     async def pcb_get_polygons() -> dict[str, Any]:
@@ -1121,8 +1197,7 @@ def register(mcp):
         if remove_narrow_necks is not None:
             params["remove_narrow_necks"] = "true" if remove_narrow_necks else "false"
         if remove_islands_by_area is not None:
-            params["remove_islands_by_area"] = (
-                "true" if remove_islands_by_area else "false")
+            params["remove_islands_by_area"] = "true" if remove_islands_by_area else "false"
         result = await bridge.send_command_async("pcb.modify_polygon", params)
         return result
 
@@ -1174,18 +1249,19 @@ def register(mcp):
         }
         if points:
             try:
-                verts = [(float(p["x"]), float(p["y"]), float(p.get("sweep") or 0))
-                         if isinstance(p, dict)
-                         else (float(p[0]), float(p[1]),
-                               float(p[2]) if len(p) > 2 else 0.0)
-                         for p in points]
+                verts = [
+                    (float(p["x"]), float(p["y"]), float(p.get("sweep") or 0))
+                    if isinstance(p, dict)
+                    else (float(p[0]), float(p[1]), float(p[2]) if len(p) > 2 else 0.0)
+                    for p in points
+                ]
             except (KeyError, IndexError, TypeError, ValueError):
-                return {"ok": False,
-                        "reason": "each point is {x, y} or [x, y] in mils, "
-                                  "with an optional sweep"}
+                return {
+                    "ok": False,
+                    "reason": "each point is {x, y} or [x, y] in mils, with an optional sweep",
+                }
             if len(verts) < 3:
-                return {"ok": False,
-                        "reason": "an outline needs three or more points"}
+                return {"ok": False, "reason": "an outline needs three or more points"}
             params["points"] = "/".join(f"{x},{y}" for x, y, _ in verts)
             # The same arc form lib_add_footprint_regions sends (#119).
             arcs: list[str] = []
@@ -1197,8 +1273,10 @@ def register(mcp):
                 if isinstance(arc, str):
                     return {"ok": False, "reason": f"point {k}: {arc}"}
                 cx, cy, r, a1, a2 = arc
-                arcs.append(f"{k + 1},{format_length(cx)},{format_length(cy)},"
-                            f"{format_length(r)},{_angle_text(a1)},{_angle_text(a2)}")
+                arcs.append(
+                    f"{k + 1},{format_length(cx)},{format_length(cy)},"
+                    f"{format_length(r)},{_angle_text(a1)},{_angle_text(a2)}"
+                )
             if arcs:
                 params["arcs"] = "/".join(arcs)
         if name:

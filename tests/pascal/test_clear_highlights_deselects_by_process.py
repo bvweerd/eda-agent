@@ -10,6 +10,7 @@ modal Try/Except cannot catch, and Gen_HighlightNet's own note forbids
 "Selection=False inside the iterator". The schematic branch now uses
 SchDeselectAllObjects, as Gen_DeselectAll does.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -24,7 +25,7 @@ def _body():
 
 def _sch_branch():
     body = _body()
-    return body[body.index("If SchDoc <> Nil Then"):]
+    return body[body.index("If SchDoc <> Nil Then") :]
 
 
 def test_the_schematic_branch_uses_the_process():
@@ -49,4 +50,6 @@ def test_the_reply_does_not_claim_a_count_it_cannot_read():
 
 def test_the_helper_is_defined_before_the_handler():
     raw = _GEN.read_text(encoding="utf-8-sig")
-    assert raw.index("Procedure SchDeselectAllObjects(") < raw.index("Function Gen_ClearHighlights(")
+    assert raw.index("Procedure SchDeselectAllObjects(") < raw.index(
+        "Function Gen_ClearHighlights("
+    )

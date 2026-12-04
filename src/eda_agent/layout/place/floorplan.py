@@ -85,9 +85,9 @@ class Unit:
     identical channels as a grid of tiles."""
 
     blocks: list[Block]
-    tile: Layout                    # the first block's layout, unturned
+    tile: Layout  # the first block's layout, unturned
     sides: tuple[str, ...]
-    layouts: list[Layout] = field(default_factory=list)   # per block, unturned
+    layouts: list[Layout] = field(default_factory=list)  # per block, unturned
     turn: float = 0.0
     cols: int = 1
     origins: list[tuple[float, float]] = field(default_factory=list)
@@ -101,8 +101,9 @@ class Unit:
         return w * h * len(self.blocks)
 
 
-def place_blocks(placer, grid: float = GRID, gap: float = GAP, margin: float = MARGIN,
-                 flag_at: float = FLAG_AT) -> dict:
+def place_blocks(
+    placer, grid: float = GRID, gap: float = GAP, margin: float = MARGIN, flag_at: float = FLAG_AT
+) -> dict:
     """Place the placer's movable parts by blocks; the placer's parts end
     where they go. Returns what ``Placer.run`` returns, with the blocks,
     every legaliser move and the flagged ones."""
@@ -118,7 +119,9 @@ def place_blocks(placer, grid: float = GRID, gap: float = GAP, margin: float = M
     for name in fp.sequence:
         b, poses, groups = fp.records[name]
         rank = {m.ref: (m.rank, ROLE_ORDER[m.role], natural(m.ref)) for m in b.members}
-        refs = sorted((r for r in poses if r in movable), key=lambda r: rank.get(r, (9, 9, natural(r))))
+        refs = sorted(
+            (r for r in poses if r in movable), key=lambda r: rank.get(r, (9, 9, natural(r)))
+        )
         leg.put_block([(placer.by_ref[r], *poses[r]) for r in refs], groups)
         done.update(refs)
     ox, oy = placer.lattice
@@ -126,8 +129,10 @@ def place_blocks(placer, grid: float = GRID, gap: float = GAP, margin: float = M
         p = placer.by_ref[r]
         leg.put(p, _snap_abs(p.x, ox, grid), _snap_abs(p.y, oy, grid), p.rot % 360.0)
     return {
-        "failed": leg.failed, "body_overlaps": leg.body_overlaps,
-        "seconds": round(time.perf_counter() - t0, 1), "hpwl": round(placer.hpwl(), 1),
+        "failed": leg.failed,
+        "body_overlaps": leg.body_overlaps,
+        "seconds": round(time.perf_counter() - t0, 1),
+        "hpwl": round(placer.hpwl(), 1),
         "strategy": "blocks",
         "blocks": fp.report(),
         "legaliser_moves": leg.moves,
@@ -188,7 +193,7 @@ class Correlator:
     def valid(self, mask: np.ndarray) -> np.ndarray:
         h, w = mask.shape
         full = np.fft.irfft2(self.F * np.fft.rfft2(mask[::-1, ::-1], s=self.shape), s=self.shape)
-        return full[h - 1:self.H, w - 1:self.W]
+        return full[h - 1 : self.H, w - 1 : self.W]
 
 
 def keepouts(board) -> list[tuple[geom.Shape, tuple[str, ...]]]:
@@ -196,6 +201,7 @@ def keepouts(board) -> list[tuple[geom.Shape, tuple[str, ...]]]:
     board they close to parts: a top or bottom copper layer its own side,
     the keep-out layer (and multi-layer) both. Keepouts on inner layers
     close nothing to parts."""
+
     def sides(layer):
         if layer == "TopLayer":
             return ("top",)
@@ -236,16 +242,18 @@ def free_copper(board) -> list[tuple[geom.Shape, tuple[str, ...]]]:
         if not a.comp and not a.keepout and a.layer in outer:
             out += [(s, outer[a.layer]) for s in a.shapes()]
     for r in board.regions:
-        if (not r.comp and r.kind == "copper" and r.layer in outer
-                and len(r.outline) >= 3):
+        if not r.comp and r.kind == "copper" and r.layer in outer and len(r.outline) >= 3:
             out.append((geom.polygon(r.outline, r.holes), outer[r.layer]))
     copper = board.copper_layers()
     for v in board.vias:
         if v.comp:
             continue
         spanned = board.layers_between(v.low_layer, v.high_layer)
-        sides = tuple(s for layer, s in (("TopLayer", "top"), ("BottomLayer", "bottom"))
-                      if layer in spanned and layer in copper)
+        sides = tuple(
+            s
+            for layer, s in (("TopLayer", "top"), ("BottomLayer", "bottom"))
+            if layer in spanned and layer in copper
+        )
         if sides:
             out.append((geom.circle(v.x, v.y, v.diameter), sides))
     return out
@@ -255,9 +263,11 @@ def free_copper(board) -> list[tuple[geom.Shape, tuple[str, ...]]]:
 # Floorplan
 # ---------------------------------------------------------------------------
 
+
 class Floorplan:
-    def __init__(self, placer, blocks: list[Block], sh: Shapes, grid: float, gap: float,
-                 margin: float):
+    def __init__(
+        self, placer, blocks: list[Block], sh: Shapes, grid: float, gap: float, margin: float
+    ):
         self.pl = placer
         self.board = placer.board
         self.blocks = blocks
@@ -268,8 +278,10 @@ class Floorplan:
         xs = [q[0] for q in b.outline]
         ys = [q[1] for q in b.outline]
         self.bbox = (min(xs), min(ys), max(xs), max(ys))
-        self.fc = max(grid / 2, math.sqrt((self.bbox[2] - self.bbox[0]) * (self.bbox[3] - self.bbox[1])
-                                          / FLOOR_CELLS))
+        self.fc = max(
+            grid / 2,
+            math.sqrt((self.bbox[2] - self.bbox[0]) * (self.bbox[3] - self.bbox[1]) / FLOOR_CELLS),
+        )
         self.W = int(math.ceil((self.bbox[2] - self.bbox[0]) / self.fc)) + 1
         self.H = int(math.ceil((self.bbox[3] - self.bbox[1]) / self.fc)) + 1
         self.occ = self._skeleton()
@@ -280,8 +292,11 @@ class Floorplan:
         nl = Netlist(b)
         power = supply_nets(nl)
         # Ordinary nets: (component or "", pad index) of every pad on them.
-        self.nets = [[(b.pads[i].comp, i) for i in ps] for n, ps in nl.by_net.items()
-                     if n not in power and 2 <= len(ps) <= BIG_NET]
+        self.nets = [
+            [(b.pads[i].comp, i) for i in ps]
+            for n, ps in nl.by_net.items()
+            if n not in power and 2 <= len(ps) <= BIG_NET
+        ]
         self.unit_of: dict[str, int] = {}
         self.units: list[Unit] = []
         self.where: dict[str, tuple[float, float, float]] = {}
@@ -308,7 +323,9 @@ class Floorplan:
                 s = pad.shape_on(layer)
                 if s is None:
                     continue
-                sides = SIDES if not pad.is_smd else ("bottom",) if layer == "BottomLayer" else ("top",)
+                sides = (
+                    SIDES if not pad.is_smd else ("bottom",) if layer == "BottomLayer" else ("top",)
+                )
                 self._stamp_shape(occ, sides, s, self.pl.spacing / 2 + half)
                 break
         for p in self.pl.parts:
@@ -326,6 +343,7 @@ class Floorplan:
 
     def _world(self, p, q):
         from .transform import _Frame
+
         return _Frame(p.x, p.y, p.rot, p.side).to_world(*q)
 
     def _stamp_shape(self, occ, sides, s: geom.Shape, grow: float) -> None:
@@ -391,16 +409,22 @@ class Floorplan:
         # The open sides, each of them alone, then any side: the first
         # whose columns land on nothing already there (another connector's
         # parts, a fixed part beside it), else the one that lands on least.
-        trials = [found] + (list(found) if len(found) > 1 else []) + \
-            (["RTLB"] if found != "RTLB" else [])
+        trials = (
+            [found]
+            + (list(found) if len(found) > 1 else [])
+            + (["RTLB"] if found != "RTLB" else [])
+        )
         best = None
         for sides in trials:
             lay = compose(b, self.sh, self.grid, self.gap, head.rot, sides)
             poses = {}
             for r, (x, y, rot) in lay.poses.items():
                 if r != b.head:
-                    poses[r] = (_snap_abs(head.x + x, self.ox_l, self.grid),
-                                _snap_abs(head.y + y, self.oy_l, self.grid), rot)
+                    poses[r] = (
+                        _snap_abs(head.x + x, self.ox_l, self.grid),
+                        _snap_abs(head.y + y, self.oy_l, self.grid),
+                        rot,
+                    )
             hits = self._hits(poses)
             if best is None or hits < best[0]:
                 best = (hits, lay, poses)
@@ -418,7 +442,11 @@ class Floorplan:
             e = self.sh.extent(r, rot)
             j0, j1, i0, i1 = self._cells((x + e[0], y + e[1], x + e[2], y + e[3]))
             p = self.pl.by_ref[r]
-            if j0 >= j1 or i0 >= i1 or any(self.occ[s][j0:j1, i0:i1].any() for s in self.pl._sides(p)):
+            if (
+                j0 >= j1
+                or i0 >= i1
+                or any(self.occ[s][j0:j1, i0:i1].any() for s in self.pl._sides(p))
+            ):
                 n += 1
         return n
 
@@ -429,8 +457,12 @@ class Floorplan:
         bx0, by0, bx1, by1 = self.sh.body(head.ref, head.rot)
         x0, y0, x1, y1 = bx0 + head.x, by0 + head.y, bx1 + head.x, by1 + head.y
         d = max(min(x1 - x0, y1 - y0), 4 * self.fc, 60.0)
-        strips = {"R": (x1, y0, x1 + d, y1), "L": (x0 - d, y0, x0, y1),
-                  "T": (x0, y1, x1, y1 + d), "B": (x0, y0 - d, x1, y0)}
+        strips = {
+            "R": (x1, y0, x1 + d, y1),
+            "L": (x0 - d, y0, x0, y1),
+            "T": (x0, y1, x1, y1 + d),
+            "B": (x0, y0 - d, x1, y0),
+        }
         busy = self.occ[head.side]
         out = ""
         for s in "RTLB":
@@ -473,8 +505,13 @@ class Floorplan:
         for b in group[1:]:
             # Member j of each copy corresponds to member j of the first.
             pairs = list(zip(b.members, first.members, strict=True))
-            layouts.append(Layout({m.ref: tile.poses[f.ref] for m, f in pairs}, tile.box,
-                                  {m.ref: tile.groups[f.ref] for m, f in pairs}))
+            layouts.append(
+                Layout(
+                    {m.ref: tile.poses[f.ref] for m, f in pairs},
+                    tile.box,
+                    {m.ref: tile.groups[f.ref] for m, f in pairs},
+                )
+            )
         return layouts
 
     def _add_unit(self, group: list[Block]) -> None:
@@ -658,7 +695,7 @@ class Floorplan:
                         j0 = int(math.floor((ty + y + e[1]) / self.fc)) + 1
                         i1 = int(math.ceil((tx + x + e[2]) / self.fc)) + 1
                         j1 = int(math.ceil((ty + y + e[3]) / self.fc)) + 1
-                        mask[max(j0, 0):j1, max(i0, 0):i1] = 1.0
+                        mask[max(j0, 0) : j1, max(i0, 0) : i1] = 1.0
                 options.append((turn, cols, w, h, origins, mask))
         if not options:
             return None
@@ -676,8 +713,13 @@ class Floorplan:
             kk = int(np.argmin(d))
             # The mask was drawn with the bottom left of the unit's box at
             # the origin: the unit's origins move with the spot.
-            at = [(_snap_abs(tx + float(x0[kk]), self.ox_l, self.grid),
-                   _snap_abs(ty + float(y0[kk]), self.oy_l, self.grid)) for tx, ty in origins]
+            at = [
+                (
+                    _snap_abs(tx + float(x0[kk]), self.ox_l, self.grid),
+                    _snap_abs(ty + float(y0[kk]), self.oy_l, self.grid),
+                )
+                for tx, ty in origins
+            ]
             key = (self._wire(u, turn, at, centres), turn, cols)
             if best is None or key < best[0]:
                 best = (key, turn, cols, at)
@@ -694,14 +736,20 @@ class Floorplan:
             row, c = divmod(idx, cols)
             bx = left + c * pitch[0]
             by = top - row * pitch[1]
-            out.append((_snap_abs(bx - t.box[0], self.ox_l, self.grid),
-                        _snap_abs(by - t.box[3], self.oy_l, self.grid)))
+            out.append(
+                (
+                    _snap_abs(bx - t.box[0], self.ox_l, self.grid),
+                    _snap_abs(by - t.box[3], self.oy_l, self.grid),
+                )
+            )
         return out
 
     def _set_block(self, b: Block, lay: Layout, turn: float, tx: float, ty: float) -> dict:
         t = lay.turned(turn)
         poses = {r: (tx + x, ty + y, rot) for r, (x, y, rot) in t.poses.items()}
-        self._record(b, poses, t.groups, (tx + t.box[0], ty + t.box[1], tx + t.box[2], ty + t.box[3]))
+        self._record(
+            b, poses, t.groups, (tx + t.box[0], ty + t.box[1], tx + t.box[2], ty + t.box[3])
+        )
         return poses
 
     def _wire(self, u: Unit, turn: float, origins, centres) -> float:
@@ -808,9 +856,14 @@ class Floorplan:
             box = self.rects.get(b.name)
             if box is None:
                 continue
-            d = {"name": b.name, "rect": [round(v, 1) for v in box],
-                 "members": b.refs(), "head": b.head, "kind": b.kind,
-                 "anchored": b.anchored}
+            d = {
+                "name": b.name,
+                "rect": [round(v, 1) for v in box],
+                "members": b.refs(),
+                "head": b.head,
+                "kind": b.kind,
+                "anchored": b.anchored,
+            }
             if b.channel_set >= 0:
                 d["channel"] = [b.channel_set, b.channel_index]
             out.append(d)
@@ -820,6 +873,7 @@ class Floorplan:
 # ---------------------------------------------------------------------------
 # Legaliser
 # ---------------------------------------------------------------------------
+
 
 class Legaliser:
     """Parts to their block's spots, or the nearest legal ones, recorded."""
@@ -837,13 +891,20 @@ class Legaliser:
         self.body_overlaps: list[str] = placer.body_overlaps
         # Lattice offsets within reach, nearest first.
         k = int(math.ceil(flag_at / grid))
-        offs = [(dj, di) for dj in range(-k, k + 1) for di in range(-k, k + 1)
-                if (dj or di) and math.hypot(dj, di) * grid <= flag_at]
+        offs = [
+            (dj, di)
+            for dj in range(-k, k + 1)
+            for di in range(-k, k + 1)
+            if (dj or di) and math.hypot(dj, di) * grid <= flag_at
+        ]
         self.shifts = sorted(offs, key=lambda o: (math.hypot(*o), o))
 
     def _cell(self, x: float, y: float) -> tuple[int, int]:
         pl = self.pl
-        return (int(round((y - pl.box[1]) / pl.cell - 0.5)), int(round((x - pl.box[0]) / pl.cell - 0.5)))
+        return (
+            int(round((y - pl.box[1]) / pl.cell - 0.5)),
+            int(round((x - pl.box[0]) / pl.cell - 0.5)),
+        )
 
     def put_block(self, items, groups: dict) -> None:
         """A block's parts ([(part, x, y, turn)], inner first): where its
@@ -869,8 +930,10 @@ class Legaliser:
         lattice step that fits all of it within reach; record any shift."""
         cells = [(p, *self._cell(x, y), rot % 360.0, x, y) for p, x, y, rot in items]
         for dj, di in [(0, 0)] + self.shifts:
-            if not all(self._fits(p, J + dj * self.step, I + di * self.step, rot)
-                       for p, J, I, rot, _, _ in cells):
+            if not all(
+                self._fits(p, J + dj * self.step, I + di * self.step, rot)
+                for p, J, I, rot, _, _ in cells
+            ):
                 continue
             placed = []
             for p, J, I, rot, x, y in cells:
@@ -933,9 +996,16 @@ class Legaliser:
 
     def _record(self, p, x: float, y: float, rot: float) -> None:
         d = math.hypot(p.x - x, p.y - y)
-        self.moves.append({"designator": p.ref, "from": [round(x, 2), round(y, 2)],
-                           "to": [round(p.x, 2), round(p.y, 2)],
-                           "rotation_from": rot, "rotation_to": p.rot, "distance": round(d, 2)})
+        self.moves.append(
+            {
+                "designator": p.ref,
+                "from": [round(x, 2), round(y, 2)],
+                "to": [round(p.x, 2), round(p.y, 2)],
+                "rotation_from": rot,
+                "rotation_to": p.rot,
+                "distance": round(d, 2),
+            }
+        )
 
     def _search(self, p, J: int, I: int, rots, reach, occ=None, masks=None):
         """The free pose nearest cell (J, I) on the lattice, trying the

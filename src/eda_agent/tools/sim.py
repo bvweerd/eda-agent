@@ -118,8 +118,7 @@ def _suggest_vendor_search(entry: dict[str, Any]) -> dict[str, Any]:
         query_terms = [search_mfr, search_part] if search_mfr else [search_part]
         query = " ".join(query_terms).strip()
         hints["web_search_query"] = (
-            f"{query} SPICE model filetype:lib OR filetype:mdl "
-            f"OR filetype:cir OR filetype:sub"
+            f"{query} SPICE model filetype:lib OR filetype:mdl OR filetype:cir OR filetype:sub"
         )
         hints["datasheet_query"] = f"{query} datasheet filetype:pdf"
     return hints
@@ -141,9 +140,7 @@ def _guidance_block(
             "SPICE model from datasheet reasoning, if the vendor "
             "doesn't publish one, flag it to the user and stop."
         ),
-        "search_hints": [
-            _suggest_vendor_search(e) for e in needs_file
-        ],
+        "search_hints": [_suggest_vendor_search(e) for e in needs_file],
         "primitive_hints": [
             {
                 "designator": e.get("designator"),
@@ -156,8 +153,12 @@ def _guidance_block(
 
 
 #: Chart names in a results file, by the analysis key sim_run takes.
-_CHART_KEYS = {"operating point": "op", "dc sweep": "dc",
-               "transient analysis": "transient", "ac analysis": "ac"}
+_CHART_KEYS = {
+    "operating point": "op",
+    "dc sweep": "dc",
+    "transient analysis": "transient",
+    "ac analysis": "ac",
+}
 
 
 async def _chart_count(bridge) -> dict[str, int]:
@@ -184,20 +185,26 @@ async def _project_simcfg(bridge, project_path: str) -> dict[str, Any]:
     """The project (focused when not given), its documents and its .simcfg."""
     if not project_path:
         focused = await bridge.send_command_async("project.get_focused", {})
-        project_path = (focused or {}).get("project_path", "") \
-            if isinstance(focused, dict) else ""
+        project_path = (focused or {}).get("project_path", "") if isinstance(focused, dict) else ""
     if not project_path or not project_path.lower().endswith(".prjpcb"):
-        return {"success": False, "error": "NO_PROJECT",
-                "message": "no PCB project is focused; pass project_path"}
-    docs = await bridge.send_command_async(
-        "project.get_documents", {"project_path": project_path})
+        return {
+            "success": False,
+            "error": "NO_PROJECT",
+            "message": "no PCB project is focused; pass project_path",
+        }
+    docs = await bridge.send_command_async("project.get_documents", {"project_path": project_path})
     if isinstance(docs, dict):
         docs = docs.get("result") or docs.get("documents") or []
-    simcfg = next((d.get("file_path") for d in docs or []
-                   if str(d.get("document_kind", "")).lower() == "simcfg"
-                   or str(d.get("file_path", "")).lower().endswith(".simcfg")), "")
-    return {"success": True, "project_path": project_path, "docs": docs or [],
-            "simcfg": simcfg}
+    simcfg = next(
+        (
+            d.get("file_path")
+            for d in docs or []
+            if str(d.get("document_kind", "")).lower() == "simcfg"
+            or str(d.get("file_path", "")).lower().endswith(".simcfg")
+        ),
+        "",
+    )
+    return {"success": True, "project_path": project_path, "docs": docs or [], "simcfg": simcfg}
 
 
 async def _change_simcfg(bridge, project_path: str, changes: dict) -> dict[str, Any]:
@@ -210,12 +217,16 @@ async def _change_simcfg(bridge, project_path: str, changes: dict) -> dict[str, 
     created = False
     if simcfg:
         saved = await bridge.send_command_async(
-            "generic.simcfg_document", {"action": "save", "file_path": simcfg})
+            "generic.simcfg_document", {"action": "save", "file_path": simcfg}
+        )
         if isinstance(saved, dict) and saved.get("success") is False:
-            return {"success": False, "error": "SIMCFG_NOT_SAVED",
-                    "message": "Altium's settings could not be saved first, "
-                               "so changing the file would lose them",
-                    "detail": saved}
+            return {
+                "success": False,
+                "error": "SIMCFG_NOT_SAVED",
+                "message": "Altium's settings could not be saved first, "
+                "so changing the file would lose them",
+                "detail": saved,
+            }
         cfg = read_simcfg(simcfg)
     else:
         simcfg = str(Path(project_path).parent / DEFAULT_NAME)
@@ -223,33 +234,50 @@ async def _change_simcfg(bridge, project_path: str, changes: dict) -> dict[str, 
         created = not Path(simcfg).exists()
 
     from ..saving import refused, saving_off
+
     if saving_off():
         return refused(f"Changing the simulation settings writes {simcfg}.")
     try:
         write_simcfg(apply(cfg, changes), simcfg)
     except OSError as exc:
-        return {"success": False, "error": "NOT_WRITTEN",
-                "message": f"cannot write {simcfg}: {exc}"}
+        return {
+            "success": False,
+            "error": "NOT_WRITTEN",
+            "message": f"cannot write {simcfg}: {exc}",
+        }
 
-    if created or not any(same_file(str(d.get("file_path", "")), str(simcfg))
-                          for d in docs):
+    if created or not any(same_file(str(d.get("file_path", "")), str(simcfg)) for d in docs):
         added = await bridge.send_command_async(
-            "project.add_document",
-            {"document_path": simcfg, "project_path": project_path})
+            "project.add_document", {"document_path": simcfg, "project_path": project_path}
+        )
         if isinstance(added, dict) and added.get("success") is False:
-            return {"success": False, "error": "NOT_ADDED", "simcfg": simcfg,
-                    "message": "the settings file was written but could not "
-                               "be added to the project", "detail": added}
+            return {
+                "success": False,
+                "error": "NOT_ADDED",
+                "simcfg": simcfg,
+                "message": "the settings file was written but could not be added to the project",
+                "detail": added,
+            }
     reload = await bridge.send_command_async(
-        "generic.simcfg_document", {"action": "reload", "file_path": simcfg})
+        "generic.simcfg_document", {"action": "reload", "file_path": simcfg}
+    )
     reloaded = bool(isinstance(reload, dict) and reload.get("done"))
     if isinstance(reload, dict) and reload.get("success") is False:
-        return {"success": False, "error": "NOT_RELOADED", "simcfg": simcfg,
-                "message": "the file was changed but Altium did not reload "
-                           "it, so the next run would use its old settings",
-                "detail": reload}
-    return {"success": True, "simcfg": simcfg, "created": created,
-            "reloaded": reloaded, "set": changes}
+        return {
+            "success": False,
+            "error": "NOT_RELOADED",
+            "simcfg": simcfg,
+            "message": "the file was changed but Altium did not reload "
+            "it, so the next run would use its old settings",
+            "detail": reload,
+        }
+    return {
+        "success": True,
+        "simcfg": simcfg,
+        "created": created,
+        "reloaded": reloaded,
+        "set": changes,
+    }
 
 
 def register_sim_tools(mcp):
@@ -290,9 +318,7 @@ def register_sim_tools(mcp):
                 primitive_hints)
         """
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "generic.get_simulation_readiness", {}
-        )
+        result = await bridge.send_command_async("generic.get_simulation_readiness", {})
         if isinstance(result, dict):
             result["_spice_guidance"] = _guidance_block(
                 result.get("needs_file") or [],
@@ -334,32 +360,46 @@ def register_sim_tools(mcp):
             ``model_check`` (kind, nodes, publisher).
         """
         from ..preferences import check_on, check_skipped
+
         bridge = get_bridge()
         checked: dict[str, Any] | None = None
         if check_on("spice_model"):
             from ..bridge.exceptions import AltiumError
             from ..sim.model_file import check_model_file
+
             pin_count: int | None = None
             if (primitive or "X").strip().upper().startswith("X"):
                 try:
                     info = await bridge.send_command_async(
                         "project.get_component_info",
-                        {"designator": designator, "with_pin_nets": "false",
-                         "with_parameters": "false"})
+                        {
+                            "designator": designator,
+                            "with_pin_nets": "false",
+                            "with_parameters": "false",
+                        },
+                    )
                 except AltiumError as e:
-                    return {"success": False, "check": "spice_model",
-                    "if_the_user_insists": if_the_user_insists("spice_model"), "reason": (
-                        f"could not read {designator}'s pins to compare with "
-                        f"the model's nodes: {e}")}
+                    return {
+                        "success": False,
+                        "check": "spice_model",
+                        "if_the_user_insists": if_the_user_insists("spice_model"),
+                        "reason": (
+                            f"could not read {designator}'s pins to compare with "
+                            f"the model's nodes: {e}"
+                        ),
+                    }
                 pins = info.get("pins") if isinstance(info, dict) else None
                 if isinstance(pins, list):
-                    pin_count = len({str(p.get("pin", "")) for p in pins
-                                     if isinstance(p, dict)})
+                    pin_count = len({str(p.get("pin", "")) for p in pins if isinstance(p, dict)})
             checked = check_model_file(file_path, model_name, primitive, pin_count)
             if not checked["ok"]:
-                return {"success": False, "check": "spice_model",
+                return {
+                    "success": False,
+                    "check": "spice_model",
                     "if_the_user_insists": if_the_user_insists("spice_model"),
-                        "model_check": checked, "reason": checked["reason"]}
+                    "model_check": checked,
+                    "reason": checked["reason"],
+                }
         result = await bridge.send_command_async(
             "generic.attach_spice_model",
             {
@@ -438,13 +478,12 @@ def register_sim_tools(mcp):
             params["analysis"] = analysis
         if sheet:
             params["sheet"] = sheet
-        reply = await bridge.send_command_async(
-            "generic.run_simulation", params, timeout=600.0
-        )
+        reply = await bridge.send_command_async("generic.run_simulation", params, timeout=600.0)
         if isinstance(reply, dict) and switched is not None:
-            reply["switched"] = {"simcfg": switched.get("simcfg"),
-                                 "on": sorted(a for a in ANALYSES
-                                              if changes[ANALYSES[a]] == "True")}
+            reply["switched"] = {
+                "simcfg": switched.get("simcfg"),
+                "on": sorted(a for a in ANALYSES if changes[ANALYSES[a]] == "True"),
+            }
         if not (isinstance(reply, dict) and reply.get("ran")):
             return reply
         path = reply.get("results_document") or ""
@@ -453,7 +492,8 @@ def register_sim_tools(mcp):
         if not reply.get("results_saved"):
             reply["results_note"] = (
                 "the results document could not be saved, so its values "
-                "were not read; they are open in Altium")
+                "were not read; they are open in Altium"
+            )
             return reply
         try:
             every = read_sdf(path)
@@ -479,7 +519,8 @@ def register_sim_tools(mcp):
                     "Altium kept the analysis selection it loaded at this "
                     "project's first run since it was opened; the switches "
                     "are saved in the setup and apply after the project is "
-                    "reopened. sim_get_results(analysis=...) reads one.")
+                    "reopened. sim_get_results(analysis=...) reads one."
+                )
         reply["results"] = _results(charts, waves=None, max_points=0)
         return reply
 
@@ -514,20 +555,22 @@ def register_sim_tools(mcp):
         """
         import os
 
-        if not file_path or not os.path.isabs(file_path) \
-                or not file_path.lower().endswith(".nsx"):
+        if not file_path or not os.path.isabs(file_path) or not file_path.lower().endswith(".nsx"):
             return {"success": False, "error": "file_path must be a full path ending in .nsx"}
         text = (deck or "").replace("\r\n", "\n").strip()
         if not text:
             return {"success": False, "error": "the deck is empty"}
-        if not any(line.strip().upper().startswith((".TRAN", ".AC", ".DC", ".OP"))
-                   for line in text.splitlines()):
+        if not any(
+            line.strip().upper().startswith((".TRAN", ".AC", ".DC", ".OP"))
+            for line in text.splitlines()
+        ):
             return {"success": False, "error": "the deck has no analysis (.TRAN, .AC, .DC or .OP)"}
         if text.splitlines()[-1].strip().upper() != ".END":
             text += "\n.END"
         from pathlib import Path
 
         from ..sim.deck_runner import unsafe_control
+
         refused = unsafe_control(text, Path(file_path).parent)
         if refused:
             return {"success": False, "error": "the deck was not run", "problems": refused}
@@ -537,7 +580,8 @@ def register_sim_tools(mcp):
 
         bridge = get_bridge()
         reply = await bridge.send_command_async(
-            "generic.run_spice_deck", {"file_path": file_path}, timeout=600.0)
+            "generic.run_spice_deck", {"file_path": file_path}, timeout=600.0
+        )
         if not (isinstance(reply, dict) and reply.get("ran")):
             return reply
         path = reply.get("results_document") or ""
@@ -546,7 +590,8 @@ def register_sim_tools(mcp):
         if not reply.get("results_saved"):
             reply["results_note"] = (
                 "the results document could not be saved, so its values "
-                "were not read; the chart is open in Altium")
+                "were not read; the chart is open in Altium"
+            )
             return reply
         try:
             charts = latest_charts(read_sdf(path))
@@ -591,8 +636,7 @@ def register_sim_tools(mcp):
             and created when the file is new.
         """
         try:
-            changes = analysis_changes(transient=transient, ac=ac, dc=dc,
-                                       outputs=outputs)
+            changes = analysis_changes(transient=transient, ac=ac, dc=dc, outputs=outputs)
         except SimCfgError as exc:
             return {"success": False, "error": "BAD_SETTINGS", "message": str(exc)}
         return await _change_simcfg(get_bridge(), project_path, changes)
@@ -624,13 +668,17 @@ def register_sim_tools(mcp):
             return found
         simcfg = found["simcfg"]
         if not simcfg:
-            return {"success": False, "error": "NO_SETUP",
-                    "project_path": found["project_path"],
-                    "message": "the project has no simulation settings yet; "
-                               "a run uses Altium's default, an operating point "
-                               "(sim_setup_analysis creates them)"}
+            return {
+                "success": False,
+                "error": "NO_SETUP",
+                "project_path": found["project_path"],
+                "message": "the project has no simulation settings yet; "
+                "a run uses Altium's default, an operating point "
+                "(sim_setup_analysis creates them)",
+            }
         await bridge.send_command_async(
-            "generic.simcfg_document", {"action": "save", "file_path": simcfg})
+            "generic.simcfg_document", {"action": "save", "file_path": simcfg}
+        )
         if not sheet:
             active = await bridge.send_command_async("application.get_active_document", {})
             path = str((active or {}).get("file_path", "")) if isinstance(active, dict) else ""
@@ -639,8 +687,12 @@ def register_sim_tools(mcp):
         try:
             setup = describe(read_simcfg(simcfg), sheet)
         except (OSError, SimCfgError) as exc:
-            return {"success": False, "error": "NOT_READ", "simcfg": simcfg,
-                    "message": f"cannot read {simcfg}: {exc}"}
+            return {
+                "success": False,
+                "error": "NOT_READ",
+                "simcfg": simcfg,
+                "message": f"cannot read {simcfg}: {exc}",
+            }
         return {"success": True, "simcfg": simcfg, "sheet": sheet, **setup}
 
     @mcp.tool()
@@ -695,14 +747,16 @@ def register_sim_tools(mcp):
         """
         path = results_document or _last_results.get("path", "")
         if not path:
-            return {"success": False, "error": "NO_RESULTS",
-                    "message": "no results_document given and no sim_run "
-                               "has produced one in this session"}
+            return {
+                "success": False,
+                "error": "NO_RESULTS",
+                "message": "no results_document given and no sim_run "
+                "has produced one in this session",
+            }
         try:
             charts = read_sdf(path)
         except OSError as exc:
-            return {"success": False, "error": "NOT_FOUND",
-                    "message": f"cannot read {path}: {exc}"}
+            return {"success": False, "error": "NOT_FOUND", "message": f"cannot read {path}: {exc}"}
         except SdfError as exc:
             return {"success": False, "error": "NOT_RESULTS", "message": str(exc)}
         if not all_runs:
@@ -711,9 +765,14 @@ def register_sim_tools(mcp):
             want = analysis.strip().lower()
             charts = [c for c in charts if c.name.lower() == want]
             if not charts:
-                return {"success": False, "error": "NO_SUCH_ANALYSIS",
-                        "message": f"no {analysis!r} in {path}",
-                        "analyses": sorted({c.name for c in read_sdf(path)})}
-        return {"success": True, "results_document": path,
-                "analyses": _results(charts, waves=waves, max_points=max_points,
-                                     as_list=True)}
+                return {
+                    "success": False,
+                    "error": "NO_SUCH_ANALYSIS",
+                    "message": f"no {analysis!r} in {path}",
+                    "analyses": sorted({c.name for c in read_sdf(path)}),
+                }
+        return {
+            "success": True,
+            "results_document": path,
+            "analyses": _results(charts, waves=waves, max_points=max_points, as_list=True),
+        }

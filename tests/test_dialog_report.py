@@ -39,45 +39,68 @@ def _no_ocr_leak():
 
 
 def _control(class_name, text, enabled=True, style=0):
-    return w.Control(hwnd=abs(hash((class_name, text))) % 100000,
-                     class_name=class_name, text=text, enabled=enabled,
-                     style=style)
+    return w.Control(
+        hwnd=abs(hash((class_name, text))) % 100000,
+        class_name=class_name,
+        text=text,
+        enabled=enabled,
+        style=style,
+    )
 
 
 def _window(title, class_name, pairs):
-    return w.Window(hwnd=4242, class_name=class_name, title=title, pid=1,
-                    controls=[_control(c, t) for c, t in pairs])
+    return w.Window(
+        hwnd=4242,
+        class_name=class_name,
+        title=title,
+        pid=1,
+        controls=[_control(c, t) for c, t in pairs],
+    )
 
 
 #: Recorded from the live dialog. Two panels carrying no window text at
 #: all (the message is painted on them) and one real button.
 NO_DIFFERENCES = _window(
-    "Comparator Results (No Differences)", "TMessageForm",
-    [("TXPExtPanel", ""), ("TXPExtPanel", ""), ("TXPBitBtn", "OK")])
+    "Comparator Results (No Differences)",
+    "TMessageForm",
+    [("TXPExtPanel", ""), ("TXPExtPanel", ""), ("TXPBitBtn", "OK")],
+)
 
 #: Recorded from the live Engineering Change Order.
 ECO = _window(
-    "Engineering Change Order", "TChangeManagementForm",
-    [("TXPExtPanel", ""), ("TdxTreeList", ""), ("TThemedScrollBar", ""),
-     ("TXPExtPanel", ""), ("TXPCheckBox", "Only Show Errors"),
-     ("TXPBitBtn", "Validate Changes"), ("TXPBitBtn", "Execute Changes"),
-     ("TXPBitBtn", "&Report Changes..."), ("TXPBitBtn", "Close")])
+    "Engineering Change Order",
+    "TChangeManagementForm",
+    [
+        ("TXPExtPanel", ""),
+        ("TdxTreeList", ""),
+        ("TThemedScrollBar", ""),
+        ("TXPExtPanel", ""),
+        ("TXPCheckBox", "Only Show Errors"),
+        ("TXPBitBtn", "Validate Changes"),
+        ("TXPBitBtn", "Execute Changes"),
+        ("TXPBitBtn", "&Report Changes..."),
+        ("TXPBitBtn", "Close"),
+    ],
+)
 
 
 # --------------------------------------------------------------------
 # Classification.
 # --------------------------------------------------------------------
 
-@pytest.mark.parametrize("title,message,expected", [
-    ("Comparator Results (No Differences)", [], "nothing_to_do"),
-    ("Engineering Change Order", [], "engineering_change_order"),
-    ("Error", ["Cannot compare a source document against its owner "
-               "project SCH"], "error"),
-    ("Information", ["Nothing to update"], "nothing_to_do"),
-    ("Confirm", ["Are you sure?"], "confirm"),
-    ("Update From Libraries", [], "wizard"),
-    ("Something Altium Has Never Shown Us", [], "unknown"),
-])
+
+@pytest.mark.parametrize(
+    "title,message,expected",
+    [
+        ("Comparator Results (No Differences)", [], "nothing_to_do"),
+        ("Engineering Change Order", [], "engineering_change_order"),
+        ("Error", ["Cannot compare a source document against its owner project SCH"], "error"),
+        ("Information", ["Nothing to update"], "nothing_to_do"),
+        ("Confirm", ["Are you sure?"], "confirm"),
+        ("Update From Libraries", [], "wizard"),
+        ("Something Altium Has Never Shown Us", [], "unknown"),
+    ],
+)
 def test_dialogs_are_classified(title, message, expected):
     assert dr.classify(title, message) == expected
 
@@ -89,8 +112,7 @@ def test_the_message_is_classified_when_the_caption_is_generic():
     "Cannot compare a source document ..." in the painted body.
     """
     assert dr.classify("Error", []) == "error"
-    assert dr.classify("Altium Designer",
-                       ["Cannot compare a source document"]) == "error"
+    assert dr.classify("Altium Designer", ["Cannot compare a source document"]) == "error"
 
 
 def test_error_and_confirm_demand_a_human():
@@ -104,34 +126,38 @@ def test_nothing_to_do_does_not_demand_a_human():
     "No differences" is a SUCCESS. Treating it as needing attention
     would stall an automation on a design that is already correct.
     """
-    assert dr.classify("Comparator Results (No Differences)",
-                       []) not in dr.NEEDS_A_HUMAN
+    assert dr.classify("Comparator Results (No Differences)", []) not in dr.NEEDS_A_HUMAN
 
 
 # --------------------------------------------------------------------
 # Honesty about where the text came from.
 # --------------------------------------------------------------------
 
+
 def test_readable_text_is_marked_as_read_not_guessed(monkeypatch):
-    monkeypatch.setattr(dr.ocr, "read_window_text",
-                        lambda *a, **k: ["should not be called"])
-    window = _window("Some Dialog", "TMessageForm",
-                     [("TXPLabel", "Everything is fine"),
-                      ("TXPBitBtn", "OK")])
+    monkeypatch.setattr(dr.ocr, "read_window_text", lambda *a, **k: ["should not be called"])
+    window = _window(
+        "Some Dialog", "TMessageForm", [("TXPLabel", "Everything is fine"), ("TXPBitBtn", "OK")]
+    )
 
     out = dr.describe_dialog(window)
 
     assert out["message"] == ["Everything is fine"]
     assert out["message_source"] == "window_text"
-    assert "ocr_text" not in out, (
-        "OCR must not run when the text was read exactly")
+    assert "ocr_text" not in out, "OCR must not run when the text was read exactly"
 
 
 def test_painted_text_is_recovered_and_labelled_as_ocr(monkeypatch):
     """The whole point. This dialog's body is invisible to Win32."""
-    monkeypatch.setattr(dr.ocr, "read_window_text", lambda *a, **k: [
-        "Comparing Schematic Document [X.SchDoc] And PCB Document",
-        "No Differences Detected", "0K"])
+    monkeypatch.setattr(
+        dr.ocr,
+        "read_window_text",
+        lambda *a, **k: [
+            "Comparing Schematic Document [X.SchDoc] And PCB Document",
+            "No Differences Detected",
+            "0K",
+        ],
+    )
 
     out = dr.describe_dialog(NO_DIFFERENCES)
 
@@ -151,7 +177,8 @@ def test_an_empty_message_never_reads_as_an_empty_dialog(monkeypatch):
     assert "NOT evidence the dialog is empty" in out["message_note"]
     assert out["has_unreadable_content"] is True, (
         "panels with no window text mean painted content, which is the "
-        "difference between 'says nothing' and 'I cannot see it'")
+        "difference between 'says nothing' and 'I cannot see it'"
+    )
 
 
 def test_ocr_copies_of_known_strings_are_dropped(monkeypatch):
@@ -161,8 +188,11 @@ def test_ocr_copies_of_known_strings_are_dropped(monkeypatch):
     the close glyph. Anything it produces that duplicates a string
     already known exactly is noise.
     """
-    monkeypatch.setattr(dr.ocr, "read_window_text", lambda *a, **k: [
-        "Comparator Results (No Differences)", "OK", "Real message here"])
+    monkeypatch.setattr(
+        dr.ocr,
+        "read_window_text",
+        lambda *a, **k: ["Comparator Results (No Differences)", "OK", "Real message here"],
+    )
 
     out = dr.describe_dialog(NO_DIFFERENCES)
 
@@ -194,15 +224,13 @@ def test_recognising_happens_once_per_dialog_not_once_per_look(monkeypatch):
 def test_a_reused_handle_does_not_inherit_the_old_text(monkeypatch):
     """Windows reuses handles. A new dialog on an old handle must not
     be described with the previous dialog's message."""
-    monkeypatch.setattr(dr.ocr, "read_window_text",
-                        lambda *a, **k: ["first message"])
+    monkeypatch.setattr(dr.ocr, "read_window_text", lambda *a, **k: ["first message"])
     first = dr.describe_dialog(NO_DIFFERENCES)
 
-    monkeypatch.setattr(dr.ocr, "read_window_text",
-                        lambda *a, **k: ["second message"])
+    monkeypatch.setattr(dr.ocr, "read_window_text", lambda *a, **k: ["second message"])
     same_handle_new_dialog = _window(
-        "A Different Dialog", "TMessageForm",
-        [("TXPExtPanel", ""), ("TXPBitBtn", "OK")])
+        "A Different Dialog", "TMessageForm", [("TXPExtPanel", ""), ("TXPBitBtn", "OK")]
+    )
     same_handle_new_dialog.hwnd = NO_DIFFERENCES.hwnd
     second = dr.describe_dialog(same_handle_new_dialog)
 
@@ -226,19 +254,19 @@ def test_the_eco_buttons_survive_the_report():
 # The process-level answer.
 # --------------------------------------------------------------------
 
+
 def test_blocked_is_reported_and_leads_the_summary(monkeypatch):
     monkeypatch.setattr(w, "available", lambda: True)
     monkeypatch.setattr(w, "dialogs", lambda pid: [NO_DIFFERENCES])
     monkeypatch.setattr(w, "is_blocked", lambda pid: True)
-    monkeypatch.setattr(dr.ocr, "read_window_text",
-                        lambda *a, **k: ["No Differences Detected"])
+    monkeypatch.setattr(dr.ocr, "read_window_text", lambda *a, **k: ["No Differences Detected"])
 
     out = dr.report(1234)
 
     assert out["blocked"] is True
     assert out["summary"].startswith("Altium is BLOCKED by a modal."), (
-        "a blocked editor is the single fact that explains a silent "
-        "bridge, so it leads")
+        "a blocked editor is the single fact that explains a silent bridge, so it leads"
+    )
     assert out["kinds"] == ["nothing_to_do"]
     assert out["needs_a_human"] is False
 
@@ -290,19 +318,22 @@ def test_it_refuses_rather_than_guessing_without_pywin32(monkeypatch):
 # unknown always stop. These tests exist to prove that fix survived.
 # --------------------------------------------------------------------
 
+
 def test_an_information_box_is_recognised():
     from eda_agent.ui import dialog_report
 
-    assert dialog_report.classify(
-        "Information",
-        ["No Designator changes are required in Project"]) == "information"
+    assert (
+        dialog_report.classify("Information", ["No Designator changes are required in Project"])
+        == "information"
+    )
 
 
 def test_information_is_not_in_needs_a_human():
     from eda_agent.ui import dialog_report
 
     assert "information" not in dialog_report.NEEDS_A_HUMAN, (
-        "a report with nothing to decide does not need a human")
+        "a report with nothing to decide does not need a human"
+    )
 
 
 def test_an_unknown_dialog_offering_ok_still_stops():
@@ -312,12 +343,14 @@ def test_an_unknown_dialog_offering_ok_still_stops():
     """
     from eda_agent.ui import dialog_driver, dialog_report
 
-    dialog = {"title": "Some Box", "message": ["whatever"],
-              "kind": dialog_report.classify("Some Box", ["whatever"]),
-              "buttons": [{"caption": "OK", "enabled": 1}]}
+    dialog = {
+        "title": "Some Box",
+        "message": ["whatever"],
+        "kind": dialog_report.classify("Some Box", ["whatever"]),
+        "buttons": [{"caption": "OK", "enabled": 1}],
+    }
     assert dialog["kind"] == "unknown"
-    caption, why = dialog_driver.decide(dialog, "proceed", False, set(),
-                                        allow_confirm=True)
+    caption, why = dialog_driver.decide(dialog, "proceed", False, set(), allow_confirm=True)
     assert caption is None and "not recognised" in why
 
 
@@ -330,27 +363,33 @@ def test_a_failure_announced_in_an_information_box_still_stops():
     """
     from eda_agent.ui import dialog_driver, dialog_report
 
-    for text, expected in (("Cannot open the file", "error"),
-                           ("Warning: 3 nets unrouted", "warning"),
-                           ("Overwrite the existing file?", "confirm")):
+    for text, expected in (
+        ("Cannot open the file", "error"),
+        ("Warning: 3 nets unrouted", "warning"),
+        ("Overwrite the existing file?", "confirm"),
+    ):
         kind = dialog_report.classify("Information", [text])
         assert kind == expected, f"{text!r} classified {kind}"
 
-        dialog = {"title": "Information", "message": [text], "kind": kind,
-                  "buttons": [{"caption": "OK", "enabled": 1}]}
+        dialog = {
+            "title": "Information",
+            "message": [text],
+            "kind": kind,
+            "buttons": [{"caption": "OK", "enabled": 1}],
+        }
         caption, _ = dialog_driver.decide(dialog, "proceed", False, set())
-        assert caption is None, (
-            f"{text!r} reads as {kind} and must not be clicked past")
+        assert caption is None, f"{text!r} reads as {kind} and must not be clicked past"
 
 
 def test_an_information_box_is_acknowledged():
     from eda_agent.ui import dialog_driver, dialog_report
 
-    dialog = {"title": "Information",
-              "message": ["No Designator changes are required"],
-              "kind": dialog_report.classify(
-                  "Information", ["No Designator changes are required"]),
-              "buttons": [{"caption": "OK", "enabled": 1}]}
+    dialog = {
+        "title": "Information",
+        "message": ["No Designator changes are required"],
+        "kind": dialog_report.classify("Information", ["No Designator changes are required"]),
+        "buttons": [{"caption": "OK", "enabled": 1}],
+    }
     caption, why = dialog_driver.decide(dialog, "proceed", False, set())
     assert caption == "OK"
     assert "nothing to decide" in why
@@ -365,7 +404,8 @@ def test_the_title_only_tier_runs_after_every_message_pattern():
     source = inspect.getsource(dialog_report.classify)
     assert source.index("_KINDS") < source.index("_TITLE_ONLY_KINDS"), (
         "matching the caption before the message would let an error "
-        "captioned Information be clicked past")
+        "captioned Information be clicked past"
+    )
 
 
 def test_ocr_words_are_grouped_into_screen_rows():
@@ -373,7 +413,13 @@ def test_ocr_words_are_grouped_into_screen_rows():
     lost the row it belongs to. Words are placed by position instead."""
     from eda_agent.ui import ocr
 
-    words = ["40\t200\t20\tAdd", "700\t202\t20\tFootprint", "860\t201\t20\tNot",
-             "300\t199\t20\tD10", "40\t240\t20\tAdd", "300\t241\t20\tR50",
-             "bad line"]
+    words = [
+        "40\t200\t20\tAdd",
+        "700\t202\t20\tFootprint",
+        "860\t201\t20\tNot",
+        "300\t199\t20\tD10",
+        "40\t240\t20\tAdd",
+        "300\t241\t20\tR50",
+        "bad line",
+    ]
     assert ocr.rows_from_words(words) == ["Add D10 Footprint Not", "Add R50"]

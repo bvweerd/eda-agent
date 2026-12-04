@@ -20,6 +20,7 @@ them. That is why paste_mask_expansion is here at all: it is the
 control. If it fails live, the handler is wrong; if it works and the
 others do not, the enums are.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -37,13 +38,16 @@ _PCB_PAS = REPO / "scripts" / "altium" / "PCB.pas"
 #: rule_type -> (factory enum, constraint interface, property written)
 _KINDS = {
     "solder_mask_expansion": (
-        "eRule_SolderMaskExpansion", "IPCB_SolderMaskExpansionRule",
-        "Expansion"),
+        "eRule_SolderMaskExpansion",
+        "IPCB_SolderMaskExpansionRule",
+        "Expansion",
+    ),
     "paste_mask_expansion": (
-        "eRule_PasteMaskExpansion", "IPCB_PasteMaskExpansionRule",
-        "Expansion"),
-    "vias_under_smd": (
-        "eRule_ViasUnderSMD", "IPCB_ViasUnderSMDConstraint", "Allowed"),
+        "eRule_PasteMaskExpansion",
+        "IPCB_PasteMaskExpansionRule",
+        "Expansion",
+    ),
+    "vias_under_smd": ("eRule_ViasUnderSMD", "IPCB_ViasUnderSMDConstraint", "Allowed"),
 }
 
 
@@ -103,9 +107,9 @@ def _the_handler_builds_each_kind_case(handler: str, rule_type: str):
     enum, interface, prop = _KINDS[rule_type]
     branch = _branch(handler, rule_type)
     assert f"PCBRuleFactory({enum})" in branch, (
-        f"the {rule_type} arm does not call the factory with {enum}")
-    assert f".{prop} :=" in branch, (
-        f"the {rule_type} arm never writes {prop}")
+        f"the {rule_type} arm does not call the factory with {enum}"
+    )
+    assert f".{prop} :=" in branch, f"the {rule_type} arm never writes {prop}"
 
     # The local has to be declared as the constraint subtype: setters do
     # not resolve through the base IPCB_Rule, and DelphiScript has no
@@ -113,12 +117,12 @@ def _the_handler_builds_each_kind_case(handler: str, rule_type: str):
     target = branch.split(":= PCBServer.PCBRuleFactory", 1)[0]
     local = target.strip().split()[-1]
     decls = handler.split("Begin", 1)[0]
-    line = next((ln for ln in decls.splitlines()
-                 if local in ln.split(":")[0]), "")
+    line = next((ln for ln in decls.splitlines() if local in ln.split(":")[0]), "")
     assert interface in line, (
         f"the {rule_type} arm assigns the factory result to {local}, "
         f"declared as {line.strip() or 'nothing found'}; it needs to be "
-        f"{interface} for .{prop} to resolve")
+        f"{interface} for .{prop} to resolve"
+    )
 
 
 def test_the_handler_builds_each_kind(handler):
@@ -127,7 +131,7 @@ def test_the_handler_builds_each_kind(handler):
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(_KINDS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         rule_type = _v0
         try:
@@ -149,7 +153,7 @@ def test_each_arm_writes_its_own_scope(handler):
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(_KINDS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         rule_type = _v0
         try:
@@ -167,8 +171,7 @@ def test_the_refusal_list_names_every_kind_that_works(handler: str):
     """
     message = handler.split("'Unknown rule_type: '", 1)[1].split(";", 1)[0]
     for rule_type in _KINDS:
-        assert rule_type in message, (
-            f"{rule_type} works but the error message does not offer it")
+        assert rule_type in message, f"{rule_type} works but the error message does not offer it"
 
 
 def test_a_boolean_rule_does_not_report_a_measurement(handler: str):
@@ -185,7 +188,8 @@ def test_a_boolean_rule_does_not_report_a_measurement(handler: str):
     guard = "If RuleTypeStr = 'vias_under_smd' Then"
     assert guard in tail, (
         "the reply no longer branches on vias_under_smd, so the boolean "
-        "rule is answered with whatever the measurement arm reports")
+        "rule is answered with whatever the measurement arm reports"
+    )
 
     boolean_arm, _, measured_arm = tail.partition(chr(10) + "    Else")
     boolean_arm = boolean_arm.split(guard, 1)[1]
@@ -203,18 +207,15 @@ def test_omitting_allowed_creates_a_rule_that_forbids_nothing(handler: str):
 
 def test_the_flag_reaches_the_bridge_only_when_asked(call):
     assert "allowed" not in call(name="r", rule_type="vias_under_smd")
-    assert call(name="r", rule_type="vias_under_smd",
-                allowed=False)["allowed"] == "false"
-    assert call(name="r", rule_type="vias_under_smd",
-                allowed=True)["allowed"] == "true"
+    assert call(name="r", rule_type="vias_under_smd", allowed=False)["allowed"] == "false"
+    assert call(name="r", rule_type="vias_under_smd", allowed=True)["allowed"] == "true"
 
 
 def test_a_negative_expansion_survives_the_trip(call):
     """Tenting needs a negative value: it contracts the mask opening.
     A str() that dropped the sign, or a clamp at zero, would leave the
     via bare while reporting success."""
-    sent = call(name="tent", rule_type="solder_mask_expansion",
-                scope="IsVia", value=-4)
+    sent = call(name="tent", rule_type="solder_mask_expansion", scope="IsVia", value=-4)
     assert sent["value"] == "-4"
     assert sent["scope"] == "IsVia"
 
@@ -229,14 +230,14 @@ def test_the_advice_that_used_to_end_in_a_dialog_now_names_the_tool():
     src = Path(discipline.__file__).read_text(encoding="utf-8")
     assert "vias_under_smd" in src, (
         "the routing discipline no longer names the rule that enforces "
-        "the via-in-pad advice it gives")
+        "the via-in-pad advice it gives"
+    )
     assert "cannot create that kind" not in src
     assert "cannot create that kind" not in text
 
-
     relief = tool_module_text("pcb")
-    relief = relief[relief.index("async def pcb_set_via_soldermask_relief("):]
-    relief = relief[:relief.index("@mcp.tool()")]
+    relief = relief[relief.index("async def pcb_set_via_soldermask_relief(") :]
+    relief = relief[: relief.index("@mcp.tool()")]
     assert 'rule_type="solder_mask_expansion"' in relief, (
-        "the via relief no longer names the rule kind that also covers "
-        "vias placed later")
+        "the via relief no longer names the rule kind that also covers vias placed later"
+    )

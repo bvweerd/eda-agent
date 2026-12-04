@@ -10,6 +10,7 @@ sort now takes the centre of the pad's bounding rectangle (the mask in it
 is the same on every side), as library.get_pad_geometry does for
 copper_x_mm / copper_y_mm, and the origin only when the rectangle is empty.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -40,6 +41,5 @@ def test_an_empty_rectangle_keeps_the_origin():
     first = body.index("Pad := GrpIter.FirstPCBObject;")
     ox = body.index("CuX := Pad.X;", first)
     oy = body.index("CuY := Pad.Y;", ox)
-    guard = body.index(
-        "If (PadBR.Right > PadBR.Left) And (PadBR.Top > PadBR.Bottom) Then", oy)
+    guard = body.index("If (PadBR.Right > PadBR.Left) And (PadBR.Top > PadBR.Bottom) Then", oy)
     assert ox < oy < guard < body.index("CuX := (PadBR.Left")

@@ -13,32 +13,46 @@ from eda_agent.layout import read_altium_text as rt
 
 from .test_read_altium import FILE, _replies
 
-TEXT = "\r\n".join([
-    "|RECORD=Board|FILENAME=x",
-    "|RECORD=Net|ID=0|NAME=GND",
-    "|RECORD=Net|ID=1|NAME=CLK",
-    "|RECORD=Component|ID=0|X=100mil|Y=200mil",
-    "|RECORD=Text|COMPONENT=0|DESIGNATOR=True|TEXT=U1",
-    "|RECORD=Text|COMPONENT=0|COMMENT=True|TEXT=MCU",
-    "|RECORD=Polygon|ID=0|NET=0|NAME=71,78,68|LAYER=BOTTOM",
-    "|RECORD=Track|NET=1|LAYER=TOP|X1=61059.1696mil|Y1=-0.5mil|X2=10mil|Y2=0mil|WIDTH=3.937mil",
-    "|RECORD=Track|POLYGON=0|LAYER=BOTTOM|X1=1mil|Y1=2mil|X2=3mil|Y2=4mil|WIDTH=5mil",
-    "|RECORD=Track|COMPONENT=0|LAYER=TOPOVERLAY|X1=0mil|Y1=0mil|X2=1mil|Y2=0mil|WIDTH=7.874mil",
-    "|RECORD=Track|KEEPOUT=TRUE|LAYER=KEEPOUT|X1=0mil|Y1=0mil|X2=1mil|Y2=0mil|WIDTH=10mil",
-    "|RECORD=Arc|LAYER=MECHANICAL17|LOCATION.X=1mil|LOCATION.Y=2mil|RADIUS=3mil"
-    "|STARTANGLE= 0.00000000000000E+0000|ENDANGLE= 1.15482258462412E+0002|WIDTH=1mil",
-    "",
-])
+TEXT = "\r\n".join(
+    [
+        "|RECORD=Board|FILENAME=x",
+        "|RECORD=Net|ID=0|NAME=GND",
+        "|RECORD=Net|ID=1|NAME=CLK",
+        "|RECORD=Component|ID=0|X=100mil|Y=200mil",
+        "|RECORD=Text|COMPONENT=0|DESIGNATOR=True|TEXT=U1",
+        "|RECORD=Text|COMPONENT=0|COMMENT=True|TEXT=MCU",
+        "|RECORD=Polygon|ID=0|NET=0|NAME=71,78,68|LAYER=BOTTOM",
+        "|RECORD=Track|NET=1|LAYER=TOP|X1=61059.1696mil|Y1=-0.5mil|X2=10mil|Y2=0mil|WIDTH=3.937mil",
+        "|RECORD=Track|POLYGON=0|LAYER=BOTTOM|X1=1mil|Y1=2mil|X2=3mil|Y2=4mil|WIDTH=5mil",
+        "|RECORD=Track|COMPONENT=0|LAYER=TOPOVERLAY|X1=0mil|Y1=0mil|X2=1mil|Y2=0mil|WIDTH=7.874mil",
+        "|RECORD=Track|KEEPOUT=TRUE|LAYER=KEEPOUT|X1=0mil|Y1=0mil|X2=1mil|Y2=0mil|WIDTH=10mil",
+        "|RECORD=Arc|LAYER=MECHANICAL17|LOCATION.X=1mil|LOCATION.Y=2mil|RADIUS=3mil"
+        "|STARTANGLE= 0.00000000000000E+0000|ENDANGLE= 1.15482258462412E+0002|WIDTH=1mil",
+        "",
+    ]
+)
 
 
 def test_tracks_and_arcs_are_the_script_entries():
     got = rt.tracks_and_arcs(TEXT)
-    assert got[0] == {"k": "track", "v": [610591696, -5000, 100000, 0, 39370], "layer": "TopLayer",
-                      "net": "CLK", "comp": "", "keepout": False, "in_polygon": False,
-                      "pour": "", "pour_net": ""}
+    assert got[0] == {
+        "k": "track",
+        "v": [610591696, -5000, 100000, 0, 39370],
+        "layer": "TopLayer",
+        "net": "CLK",
+        "comp": "",
+        "keepout": False,
+        "in_polygon": False,
+        "pour": "",
+        "pour_net": "",
+    }
     poured = got[1]
     assert (poured["in_polygon"], poured["pour"], poured["pour_net"], poured["net"]) == (
-        True, "GND", "GND", "")
+        True,
+        "GND",
+        "GND",
+        "",
+    )
     assert got[2]["comp"] == "U1" and got[2]["layer"] == "TopOverlay"
     assert got[3]["keepout"] and got[3]["layer"] == "KeepOutLayer"
     arc = got[4]
@@ -53,12 +67,15 @@ def test_a_length_that_is_not_whole_internal_units_is_refused(value):
         rt.length(value)
 
 
-@pytest.mark.parametrize("broken", [
-    "|RECORD=Track|NET=9|LAYER=TOP|X1=0mil|Y1=0mil|X2=1mil|Y2=0mil|WIDTH=1mil",
-    "|RECORD=Track|LAYER=SOMENEWLAYER|X1=0mil|Y1=0mil|X2=1mil|Y2=0mil|WIDTH=1mil",
-    "|RECORD=Track|POLYGON=-2|LAYER=TOP|X1=0mil|Y1=0mil|X2=1mil|Y2=0mil|WIDTH=1mil",
-    "|RECORD=Net|ID=5|NAME=VCC\xb1",
-])
+@pytest.mark.parametrize(
+    "broken",
+    [
+        "|RECORD=Track|NET=9|LAYER=TOP|X1=0mil|Y1=0mil|X2=1mil|Y2=0mil|WIDTH=1mil",
+        "|RECORD=Track|LAYER=SOMENEWLAYER|X1=0mil|Y1=0mil|X2=1mil|Y2=0mil|WIDTH=1mil",
+        "|RECORD=Track|POLYGON=-2|LAYER=TOP|X1=0mil|Y1=0mil|X2=1mil|Y2=0mil|WIDTH=1mil",
+        "|RECORD=Net|ID=5|NAME=VCC\xb1",
+    ],
+)
 def test_what_the_text_cannot_give_exactly_is_refused(broken):
     with pytest.raises(rt.TextUnusable):
         rt.tracks_and_arcs(TEXT + broken + "\r\n")
@@ -76,6 +93,7 @@ def _bridge_with_text(tmp_path, text, monkeypatch):
             calls.append(params)
             return {"copper": [], "count": 0, "more": False}
         return send(cmd, params)
+
     return wrapped, calls, path
 
 
@@ -90,7 +108,9 @@ def test_a_board_reads_its_tracks_from_the_text_and_deletes_the_file(tmp_path, m
 
 
 def test_text_it_cannot_use_reads_all_copper_through_the_script(tmp_path, monkeypatch):
-    send, calls, path = _bridge_with_text(tmp_path, TEXT + "|RECORD=Track|LAYER=WHAT|\r\n", monkeypatch)
+    send, calls, path = _bridge_with_text(
+        tmp_path, TEXT + "|RECORD=Track|LAYER=WHAT|\r\n", monkeypatch
+    )
     board = ra.read_board(send, expect_file=FILE)
     assert board.meta["copper_read"] == "script"
     assert not path.exists()

@@ -14,6 +14,7 @@ removed; this keeps the count at zero.
 The ESCAPE direction (``'\\'`` to ``'\\\\'``, building JSON output) is
 legitimate and deliberately not matched.
 """
+
 from __future__ import annotations
 
 import re
@@ -31,8 +32,7 @@ _BS = "\\"
 # BEFORE the backslash arguments, which a paren-excluding class never
 # reaches.
 _UNESCAPE = re.compile(
-    r"StringReplace\s*\(.*,\s*'" + re.escape(_BS * 2) + r"'\s*,\s*'"
-    + re.escape(_BS) + r"'",
+    r"StringReplace\s*\(.*,\s*'" + re.escape(_BS * 2) + r"'\s*,\s*'" + re.escape(_BS) + r"'",
 )
 
 
@@ -57,20 +57,22 @@ def test_no_pascal_source_unescapes_backslashes_again():
     # corrupt UNC paths again. The count is the half that was missing.
     assert scanned >= 8, (
         f"only {scanned} Pascal units were scanned from {_SCRIPTS}; the "
-        f"sources moved and this guard is checking almost nothing")
+        f"sources moved and this guard is checking almost nothing"
+    )
 
     assert not offenders, (
         "handler re-unescapes a value ExtractJsonValue already unescaped, "
-        "which corrupts UNC paths (\\\\server\\share loses a backslash):\n"
-        + "\n".join(offenders))
+        "which corrupts UNC paths (\\\\server\\share loses a backslash):\n" + "\n".join(offenders)
+    )
 
 
 def test_the_guard_recognizes_the_defect_it_exists_to_catch():
     """The pattern must match the exact removed-site shapes, or a passing
     guard proves only that the regex is dead."""
     removed_site = "    LibPath := StringReplace(LibPath, '\\\\', '\\', -1);"
-    wrapped_site = ("    LibPath := StringReplace(ExtractJsonValue(Params, "
-                    "'library_path'), '\\\\', '\\', -1);")
+    wrapped_site = (
+        "    LibPath := StringReplace(ExtractJsonValue(Params, 'library_path'), '\\\\', '\\', -1);"
+    )
     escape_direction = "        Tmp := StringReplace(Tmp, '\\', '\\\\', -1);"
     assert _UNESCAPE.search(removed_site)
     assert _UNESCAPE.search(wrapped_site)

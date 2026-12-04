@@ -11,6 +11,7 @@ pcb_get_mech_layer_names reported 0 primitives on every layer past
 Mechanical16: the counter filtered by a legacy MkSet, which cannot hold
 those layers. Same cause as the layout model's read (#149).
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load

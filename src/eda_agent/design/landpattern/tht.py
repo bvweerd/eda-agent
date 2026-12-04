@@ -44,23 +44,24 @@ def _lead_max(b: Builder) -> float:
         return s.lead_width.max * math.sqrt(2.0)
     raise SpecError(
         f"{s.family} needs lead_diameter, or lead_width (square post), or "
-        "lead_width and lead_thickness (rectangular lead)")
+        "lead_width and lead_thickness (rectangular lead)"
+    )
 
 
 def _padstack(b: Builder) -> tuple[float, float]:
     lead = _lead_max(b)
     ps = ipc.pth_padstack(lead, b.d)
-    ps["source"] = ("hole: IPC-2222 Table 9-3; ring: IPC-2221 Table 9-2; "
-                    "allowance: IPC-2221 Table 9-1 (Hausherr CADlib pp. 55-56)")
+    ps["source"] = (
+        "hole: IPC-2222 Table 9-3; ring: IPC-2221 Table 9-2; "
+        "allowance: IPC-2221 Table 9-1 (Hausherr CADlib pp. 55-56)"
+    )
     b.calcs["padstack"] = ps
-    b.tables["pth"] = {"title": "Plated through-hole padstack",
-                       "source": ps["source"]}
+    b.tables["pth"] = {"title": "Plated through-hole padstack", "source": ps["source"]}
     b.excess = _THT_EXCESS[b.d]
     return ps["hole"], ps["pad"]
 
 
-def _pad_shape(b: Builder, pad: float, hole: float, pitch: float
-               ) -> tuple[float, float, str]:
+def _pad_shape(b: Builder, pad: float, hole: float, pitch: float) -> tuple[float, float, str]:
     """(width along the row, height across it, shape) for a round pad of
     diameter ``pad``, narrowed to an oval when the pitch is too tight."""
     limit = pitch - b.rules.min_pad_gap
@@ -72,16 +73,28 @@ def _pad_shape(b: Builder, pad: float, hole: float, pitch: float
         raise SpecError(
             f"pitch {pitch} mm leaves no room for a {hole} mm hole with the "
             f"{ipc.PTH_ANNULAR_RING} mm minimum annular ring and "
-            f"{b.rules.min_pad_gap} mm between pads")
+            f"{b.rules.min_pad_gap} mm between pads"
+        )
     b.notes.append(
         f"pads narrowed to {w:.2f} x {pad:.2f} mm ovals to keep "
         f"{b.rules.min_pad_gap} mm between them at {pitch} mm pitch "
-        f"(annular ring {ring:.3f} mm across the narrow side)")
+        f"(annular ring {ring:.3f} mm across the narrow side)"
+    )
     return round(w, 4), pad, "oval"
 
 
-def _tht(b: Builder, num: str, x: float, y: float, w: float, h: float,
-         hole: float, shape: str, first: bool, group: str = "") -> None:
+def _tht(
+    b: Builder,
+    num: str,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    hole: float,
+    shape: str,
+    first: bool,
+    group: str = "",
+) -> None:
     if first:
         shape = "rect"
     b.pad(num, x, y, w, h, shape=shape, kind="tht", hole=hole, group=group)
@@ -104,8 +117,7 @@ def _dip(b: Builder) -> None:
     for i in range(per):
         _tht(b, str(i + 1), -e / 2, top - i * p, h, w, hole, shape, i == 0, "left")
     for j in range(per):
-        _tht(b, str(per + j + 1), e / 2, -top + j * p, h, w, hole, shape, False,
-             "right")
+        _tht(b, str(per + j + 1), e / 2, -top + j * p, h, w, hole, shape, False, "right")
     b.set_body(s.body_x.max, s.body_y.max)
     b.pin1_candidates = b.cands_row_end_then_toe(b.pads[0], "left")
 
@@ -155,8 +167,7 @@ def _radial(b: Builder) -> None:
     b.set_body(d, d)
     b.silk_path = silk_arc_points(0.0, 0.0, d / 2.0, 0.0, 360.0, 72)
     b.silk_closed = False
-    b.assembly_shape = Circle("assembly", 0.0, 0.0, round(d / 2.0, 4),
-                              b.rules.assembly_width)
+    b.assembly_shape = Circle("assembly", 0.0, 0.0, round(d / 2.0, 4), b.rules.assembly_width)
     b.pin1_candidates = b.cands_row_end_then_toe(b.pads[0], "left")
 
 
@@ -170,20 +181,22 @@ def _axial(b: Builder) -> None:
     if lp <= s.body_x.max + pad:
         raise SpecError(
             f"lead pitch {lp} mm does not clear the {s.body_x.max} mm body and "
-            f"the {pad} mm pads; bend the leads wider")
+            f"the {pad} mm pads; bend the leads wider"
+        )
     _tht(b, "1", -lp / 2, 0.0, pad, pad, hole, "circle", True, "a")
     _tht(b, "2", lp / 2, 0.0, pad, pad, hole, "circle", False, "b")
     b.set_body(s.body_x.max, s.body_y.max)
     hx = s.body_x.max / 2.0
-    b.extra_silk_paths = [([(-lp / 2, 0.0), (-hx, 0.0)], False),
-                          ([(hx, 0.0), (lp / 2, 0.0)], False)]
+    b.extra_silk_paths = [
+        ([(-lp / 2, 0.0), (-hx, 0.0)], False),
+        ([(hx, 0.0), (lp / 2, 0.0)], False),
+    ]
     b.marker = True if s.polarized is None else bool(s.polarized)
     b.chamfer = b.marker
     b.pin1_candidates = b.cands_row_end_then_toe(b.pads[0], "left")
 
 
-def _inline_row(b: Builder, n: int, pitch: float, y: float, hole: float,
-                pad: float) -> None:
+def _inline_row(b: Builder, n: int, pitch: float, y: float, hole: float, pad: float) -> None:
     w, h, shape = _pad_shape(b, pad, hole, pitch)
     x0 = -(n - 1) * pitch / 2.0
     for i in range(n):
@@ -212,9 +225,16 @@ def _to220(b: Builder) -> None:
     tab = dim((s.options or {}).get("tab_thickness"))
     if tab is not None:
         x0, y0, x1, y1 = b.body
-        b.extra_assembly.append(Line("assembly", x0, round(y1 - tab.nom, 4), x1,
-                                     round(y1 - tab.nom, 4),
-                                     b.rules.assembly_width))
+        b.extra_assembly.append(
+            Line(
+                "assembly",
+                x0,
+                round(y1 - tab.nom, 4),
+                x1,
+                round(y1 - tab.nom, 4),
+                b.rules.assembly_width,
+            )
+        )
     b.pin1_candidates = b.cands_row_end_then_toe(b.pads[0], "left")[::-1]
 
 
@@ -229,7 +249,7 @@ def _to92(b: Builder) -> None:
     e_ = s.body_y.max
     r = d_ / 2.0
     y_flat = e_ / 2.0
-    yc = y_flat - e_ + r        # circle centre; the round back is at -E/2
+    yc = y_flat - e_ + r  # circle centre; the round back is at -E/2
     dy = y_flat - yc
     if abs(dy) >= r:
         raise SpecError("TO-92 depth must be less than its diameter")
@@ -241,8 +261,9 @@ def _to92(b: Builder) -> None:
     b.set_body(d_, e_)
     b.silk_path = pts
     b.silk_closed = True
-    b.assembly_shape = Polygon("assembly", [(round(x, 4), round(y, 4)) for x, y in pts],
-                               b.rules.assembly_width)
+    b.assembly_shape = Polygon(
+        "assembly", [(round(x, 4), round(y, 4)) for x, y in pts], b.rules.assembly_width
+    )
     b.pin1_candidates = b.cands_row_end_then_toe(b.pads[0], "left")[::-1]
 
 
@@ -262,9 +283,14 @@ def _connector(b: Builder) -> None:
         # padstack still comes from the lead size. Pads are narrowed only
         # if two contacts sit closer than a round pad allows.
         pts = [(cp.number, cp.x, cp.y) for cp in s.custom_pads]
-        closest = min((((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5
-                       for i, (_, ax, ay) in enumerate(pts)
-                       for (_, bx, by) in pts[i + 1:]), default=p)
+        closest = min(
+            (
+                ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5
+                for i, (_, ax, ay) in enumerate(pts)
+                for (_, bx, by) in pts[i + 1 :]
+            ),
+            default=p,
+        )
         w, h, shape = _pad_shape(b, pad, hole, closest)
         for k, (num, x, y) in enumerate(pts):
             _tht(b, num, x, y, w, h, hole, shape, num == "1", f"c{num}")
@@ -280,11 +306,21 @@ def _connector(b: Builder) -> None:
                 x, y = x0 + (k // 2) * p, (rp / 2 if k % 2 == 0 else -rp / 2)
             _tht(b, str(k + 1), x, y, w, h, hole, shape, k == 0, f"r{k % rows}")
     for mp in s.mounting_pads:
-        kind = "npth" if (mp.hole > 0 and not mp.plated) else (
-            "tht" if mp.hole > 0 else "smd")
-        b.pad(mp.number, mp.x, mp.y, mp.width, mp.height, shape=mp.shape,
-              kind=kind, hole=mp.hole, hole_length=mp.hole_length,
-              plated=mp.plated, role="mounting", group=f"m{mp.number}{mp.x}")
+        kind = "npth" if (mp.hole > 0 and not mp.plated) else ("tht" if mp.hole > 0 else "smd")
+        b.pad(
+            mp.number,
+            mp.x,
+            mp.y,
+            mp.width,
+            mp.height,
+            shape=mp.shape,
+            kind=kind,
+            hole=mp.hole,
+            hole_length=mp.hole_length,
+            plated=mp.plated,
+            role="mounting",
+            group=f"m{mp.number}{mp.x}",
+        )
     off = (s.options or {}).get("body_offset", (0.0, 0.0))
     if s.body_x is not None and s.body_y is not None:
         b.set_body(s.body_x.max, s.body_y.max, float(off[0]), float(off[1]))
@@ -302,8 +338,7 @@ def _connector(b: Builder) -> None:
     mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
     out_x = x1 + c + r if p1.x >= mx else x0 - c - r
     out_y = y1 + c + r if p1.y >= my else y0 - c - r
-    b.pin1_candidates = [((x0 + x1) / 2, out_y), (out_x, (y0 + y1) / 2),
-                         (out_x, out_y)]
+    b.pin1_candidates = [((x0 + x1) / 2, out_y), (out_x, (y0 + y1) / 2), (out_x, out_y)]
 
 
 FAMILY_BUILDERS: dict[str, Callable[[Builder], None]] = {

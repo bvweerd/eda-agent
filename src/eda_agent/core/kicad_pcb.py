@@ -42,21 +42,26 @@ _LAYERS = """\t(layers
 \t)"""
 
 
-def _pad(number: str, dx: float, dy: float, net_num: int, net_name: str,
-         uid: Callable[[], str]) -> str:
-    net = (f'\n\t\t\t(net {net_num} "{_esc(net_name)}")' if net_num else "")
+def _pad(
+    number: str, dx: float, dy: float, net_num: int, net_name: str, uid: Callable[[], str]
+) -> str:
+    net = f'\n\t\t\t(net {net_num} "{_esc(net_name)}")' if net_num else ""
     return (
         f'\t\t(pad "{_esc(number)}" smd rect\n'
-        f'\t\t\t(at {_num(dx)} {_num(dy)})\n\t\t\t(size 1 1)\n'
+        f"\t\t\t(at {_num(dx)} {_num(dy)})\n\t\t\t(size 1 1)\n"
         f'\t\t\t(layers "F.Cu" "F.Paste" "F.Mask"){net}\n'
-        f'\t\t\t(uuid "{uid()}")\n\t\t)')
+        f'\t\t\t(uuid "{uid()}")\n\t\t)'
+    )
 
 
-def build_pcb(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
-              uid: Callable[[], str] | None = None,
-              title: str = "",
-              mod_texts: dict[str, str] | None = None,
-              placeholders: list[str] | None = None) -> str:
+def build_pcb(
+    parts: list[dict[str, Any]],
+    nets: list[dict[str, Any]],
+    uid: Callable[[], str] | None = None,
+    title: str = "",
+    mod_texts: dict[str, str] | None = None,
+    placeholders: list[str] | None = None,
+) -> str:
     """Build a valid .kicad_pcb string with declared nets and placed footprints.
 
     ``parts``: ``[{refdes, value?}]``. ``nets``: ``[{name, nodes:[{refdes,pin}]}]``.
@@ -92,9 +97,13 @@ def build_pcb(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
             if pin not in part_pins[ref]:
                 part_pins[ref].append(pin)
 
-    lines = ["(kicad_pcb", "\t(version 20240101)",
-             '\t(generator "eda-agent")', "\t(general (thickness 1.6))",
-             '\t(paper "A4")']
+    lines = [
+        "(kicad_pcb",
+        "\t(version 20240101)",
+        '\t(generator "eda-agent")',
+        "\t(general (thickness 1.6))",
+        '\t(paper "A4")',
+    ]
     if title:
         lines.append(f'\t(title_block\n\t\t(title "{_esc(title)}")\n\t)')
     lines += [_LAYERS, "\t(setup)", '\t(net 0 "")']
@@ -118,8 +127,7 @@ def build_pcb(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
         mod = (mod_texts or {}).get(ref)
         if mod:
             pad_nets = {pin: pin_net.get((ref, pin), "") for pin in pins}
-            embedded = embed_footprint(mod, ref, value, x, y, pad_nets,
-                                       net_num, uid)
+            embedded = embed_footprint(mod, ref, value, x, y, pad_nets, net_num, uid)
             if embedded:
                 lines.append("\t" + embedded.strip())
                 continue
@@ -135,16 +143,18 @@ def build_pcb(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
         lines.append(
             f'\t(footprint "eda:BOX{len(pins)}"\n'
             f'\t\t(layer "F.Cu")\n\t\t(uuid "{uid()}")\n'
-            f'\t\t(at {_num(x)} {_num(y)})\n'
+            f"\t\t(at {_num(x)} {_num(y)})\n"
             f'\t\t(property "Reference" "{_esc(ref)}"\n'
             f'\t\t\t(at 0 -2.5 0)\n\t\t\t(layer "F.SilkS")\n'
             f'\t\t\t(uuid "{uid()}")\n'
-            '\t\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t\t)\n'
+            "\t\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t\t)\n"
             f'\t\t(property "Value" "{value}"\n'
             f'\t\t\t(at 0 2.5 0)\n\t\t\t(layer "F.Fab")\n'
             f'\t\t\t(uuid "{uid()}")\n'
-            '\t\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t\t)\n'
-            + "\n".join(pad_lines) + "\n\t)")
+            "\t\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t\t)\n"
+            + "\n".join(pad_lines)
+            + "\n\t)"
+        )
 
     # A board outline on Edge.Cuts, enclosing the placement with a margin, so
     # the generated board is fab-ready (a PCB needs an outline).
@@ -153,9 +163,10 @@ def build_pcb(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
         x1, y1 = _num(min(xs) - m), _num(min(ys) - m)
         x2, y2 = _num(max(xs) + m), _num(max(ys) + m)
         lines.append(
-            f'\t(gr_rect\n\t\t(start {x1} {y1})\n\t\t(end {x2} {y2})\n'
-            '\t\t(stroke (width 0.1) (type default))\n\t\t(fill no)\n'
-            f'\t\t(layer "Edge.Cuts")\n\t\t(uuid "{uid()}")\n\t)')
+            f"\t(gr_rect\n\t\t(start {x1} {y1})\n\t\t(end {x2} {y2})\n"
+            "\t\t(stroke (width 0.1) (type default))\n\t\t(fill no)\n"
+            f'\t\t(layer "Edge.Cuts")\n\t\t(uuid "{uid()}")\n\t)'
+        )
 
     lines.append(")")
     return "\n".join(lines) + "\n"

@@ -33,18 +33,24 @@ def geometry(board: LayoutBoard) -> dict[str, dict]:
     for k, (i, name) in enumerate(zip(copper, names, strict=True)):
         oz = stack[i]["thickness"] / OZ_TO_MILS if stack[i]["thickness"] > 0 else 1.0
         above = stack[i - 1] if i > 0 and stack[i - 1]["kind"] == "dielectric" else None
-        below = stack[i + 1] if i + 1 < len(stack) and stack[i + 1]["kind"] == "dielectric" else None
+        below = (
+            stack[i + 1] if i + 1 < len(stack) and stack[i + 1]["kind"] == "dielectric" else None
+        )
         outer = k == 0 or k == len(copper) - 1
         if outer:
             d = below if k == 0 else above
             if d and d["thickness"] > 0 and d["er"] > 0:
-                out[name] = {"geometry": "microstrip", "h": d["thickness"], "er": d["er"],
-                             "oz": oz}
-        elif above and below and min(above["thickness"], below["thickness"]) > 0 \
-                and min(above["er"], below["er"]) > 0:
+                out[name] = {"geometry": "microstrip", "h": d["thickness"], "er": d["er"], "oz": oz}
+        elif (
+            above
+            and below
+            and min(above["thickness"], below["thickness"]) > 0
+            and min(above["er"], below["er"]) > 0
+        ):
             b = above["thickness"] + below["thickness"] + stack[i]["thickness"]
-            er = ((above["er"] * above["thickness"] + below["er"] * below["thickness"])
-                  / (above["thickness"] + below["thickness"]))
+            er = (above["er"] * above["thickness"] + below["er"] * below["thickness"]) / (
+                above["thickness"] + below["thickness"]
+            )
             out[name] = {"geometry": "stripline", "h": b, "er": er, "oz": oz}
     return out
 
@@ -67,8 +73,14 @@ def z0(geo: dict, width: float, gap: float | None = None) -> float | None:
 def width_for(geo: dict, target: float, gap: float | None = None) -> float | None:
     """The width that gives ``target`` ohms on the layer, or None if none can."""
     g = geo["geometry"] + ("_diff" if gap else "")
-    r = zs.trace_width_for_impedance(target, g, geo["h"], dielectric_constant=geo["er"],
-                                     copper_oz=geo["oz"], spacing_mils=gap or 0.0)
+    r = zs.trace_width_for_impedance(
+        target,
+        g,
+        geo["h"],
+        dielectric_constant=geo["er"],
+        copper_oz=geo["oz"],
+        spacing_mils=gap or 0.0,
+    )
     return round(r.width_mils, 2) if r.feasible else None
 
 

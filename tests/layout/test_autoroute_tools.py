@@ -21,15 +21,38 @@ BOARD_FILE = r"C:\boards\demo\demo.PcbDoc"
 
 
 def _board() -> LayoutBoard:
-    rules = [Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                  "Clearance Constraint (Gap=6mil) (All),(All)"),
-             Rule("Width", "1", "All", "All", 1, True, {},
-                  "Width Constraint (Min=5.5mil) (Max=5.5mil) (Preferred=5.5mil) (All)")]
-    b = LayoutBoard(name="demo.PcbDoc", outline=[(0, 0), (600, 0), (600, 400), (0, 400)],
-                    layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                    rules=rules)
-    b.pads = [Pad("R1", "1", 100, 200, net="A", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
-              Pad("R2", "1", 500, 200, net="A", copper=[PadCopper("TopLayer", "rect", 20, 20)])]
+    rules = [
+        Rule(
+            "Clearance",
+            "0",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": 6.0},
+            "Clearance Constraint (Gap=6mil) (All),(All)",
+        ),
+        Rule(
+            "Width",
+            "1",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            "Width Constraint (Min=5.5mil) (Max=5.5mil) (Preferred=5.5mil) (All)",
+        ),
+    ]
+    b = LayoutBoard(
+        name="demo.PcbDoc",
+        outline=[(0, 0), (600, 0), (600, 400), (0, 400)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=rules,
+    )
+    b.pads = [
+        Pad("R1", "1", 100, 200, net="A", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
+        Pad("R2", "1", 500, 200, net="A", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
+    ]
     b.tracks = [Track("TopLayer", 300, -10, 300, 410, 20.0, keepout=True)]
     return b
 
@@ -48,8 +71,10 @@ def test_the_job_returns_placeable_copper_and_the_drc_verdict():
 
 def test_the_job_routes_only_the_nets_asked_for():
     b = _board()
-    b.pads += [Pad("R3", "1", 100, 100, net="B", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
-               Pad("R4", "1", 200, 100, net="B", copper=[PadCopper("TopLayer", "rect", 20, 20)])]
+    b.pads += [
+        Pad("R3", "1", 100, 100, net="B", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
+        Pad("R4", "1", 200, 100, net="B", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
+    ]
     res = route_job({"board": b, "nets": ["B"]})
     assert {t["net_name"] for t in res["tracks"]} == {"B"}
     assert set(res["unrouted"]) <= {"B"}
@@ -75,6 +100,7 @@ class _Bridge:
 def _apply_tool(monkeypatch, tmp_path, bridge):
     install_bridge_fake(monkeypatch, tmp_path, bridge)
     from eda_agent.tools import route as route_module
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
@@ -93,10 +119,20 @@ def _finished_job(board=None):
 
 def _poured_board() -> LayoutBoard:
     b = _board()
-    b.pads += [Pad("R3", "2", 100, 100, net="GND", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
-               Pad("R4", "2", 200, 100, net="GND", copper=[PadCopper("TopLayer", "rect", 20, 20)])]
-    b.regions = [Region("TopLayer", [(0, 0), (600, 0), (600, 400), (0, 400)], [], "GND",
-                        "pour_boundary", source="polygon:GND")]
+    b.pads += [
+        Pad("R3", "2", 100, 100, net="GND", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
+        Pad("R4", "2", 200, 100, net="GND", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
+    ]
+    b.regions = [
+        Region(
+            "TopLayer",
+            [(0, 0), (600, 0), (600, 400), (0, 400)],
+            [],
+            "GND",
+            "pour_boundary",
+            source="polygon:GND",
+        )
+    ]
     return b
 
 
@@ -129,8 +165,9 @@ def _old_pour_board(outline=True) -> LayoutBoard:
     whole = [(0, 0), (600, 0), (600, 400), (0, 400)]
     b.regions.append(Region("BottomLayer", whole, [], "GND", "pour", source="polygon:P1"))
     if outline:
-        b.regions.append(Region("BottomLayer", whole, [], "GND", "pour_boundary",
-                                source="polygon:P1"))
+        b.regions.append(
+            Region("BottomLayer", whole, [], "GND", "pour_boundary", source="polygon:P1")
+        )
     return b
 
 
@@ -188,6 +225,7 @@ async def test_apply_does_not_repour_a_board_with_no_pour_or_plane(monkeypatch, 
 
 def _autoroute(monkeypatch, tmp_path, board):
     from eda_agent.layout import read_altium
+
     workspace = install_bridge_fake(monkeypatch, tmp_path, object())
     # The options, not the brief: the user's Routing discipline off.
     (workspace / "preferences.json").write_text('{"routing": "off"}')
@@ -200,6 +238,7 @@ def _autoroute(monkeypatch, tmp_path, board):
             return "job-1"
 
     from eda_agent.tools import route as route_module
+
     monkeypatch.setattr("eda_agent.design.jobs.get_job_store", lambda: Store())
     captured = {}
 
@@ -212,8 +251,13 @@ def _autoroute(monkeypatch, tmp_path, board):
 @pytest.mark.asyncio
 async def test_autoroute_passes_the_entry_and_join_options_to_the_job(monkeypatch, tmp_path):
     tool, sent = _autoroute(monkeypatch, tmp_path, _board())
-    out = await tool(expect_file=BOARD_FILE, axis_entry=True, neck_pads=True,
-                     join_existing=True, exclude_layers=["BottomLayer"])
+    out = await tool(
+        expect_file=BOARD_FILE,
+        axis_entry=True,
+        neck_pads=True,
+        join_existing=True,
+        exclude_layers=["BottomLayer"],
+    )
     assert out["job_id"] == "job-1"
     st = sent["stages"]
     assert st["axis_entry"] and st["join_existing"]

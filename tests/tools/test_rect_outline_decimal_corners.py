@@ -11,6 +11,7 @@ tools also declared the corners as int. Both now carry decimals end to
 end. The other half of #124, the closing segment, is already guarded
 by test_geometry_map (ClosePolySegments).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -30,13 +31,12 @@ _ROUTINES = ("PCB_PlacePolygonRect", "PCB_SetBoardShape")
 def _corners_are_read_as_decimal_mils_case(name):
     body = load(_PCB)[name]
     for key in ("x1", "y1", "x2", "y2"):
-        assert (f"{key.upper()} := StrToFloatDef(ExtractJsonValue(Params, "
-                f"'{key}'), 0);") in body
+        assert (f"{key.upper()} := StrToFloatDef(ExtractJsonValue(Params, '{key}'), 0);") in body
     # No length in mils is read as a whole number. The board shape's
     # polygon vertices arrive as integer internal coordinates and stay so.
     assert not re.search(
-        r"StrToIntDef\(ExtractJsonValue\(Params, '(x1|y1|x2|y2|cx|cy|radius)'",
-        body)
+        r"StrToIntDef\(ExtractJsonValue\(Params, '(x1|y1|x2|y2|cx|cy|radius)'", body
+    )
     assert "X1, Y1, X2, Y2, TmpF : Double;" in body
 
 
@@ -46,7 +46,7 @@ def test_corners_are_read_as_decimal_mils():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_ROUTINES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -58,8 +58,12 @@ def test_corners_are_read_as_decimal_mils():
 
 def _corners_reach_the_board_unrounded_case(name):
     body = load(_PCB)[name]
-    for corner in ("Cx1 := MilsToCoordF(X1);", "Cy1 := MilsToCoordF(Y1);",
-                   "Cx2 := MilsToCoordF(X2);", "Cy2 := MilsToCoordF(Y2);"):
+    for corner in (
+        "Cx1 := MilsToCoordF(X1);",
+        "Cy1 := MilsToCoordF(Y1);",
+        "Cx2 := MilsToCoordF(X2);",
+        "Cy2 := MilsToCoordF(Y2);",
+    ):
         assert corner in body
     assert "MilsToCoord(" not in body
 
@@ -70,7 +74,7 @@ def test_corners_reach_the_board_unrounded():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_ROUTINES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -93,7 +97,7 @@ def test_the_reply_echoes_the_corners_used():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_ROUTINES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -118,26 +122,37 @@ def _call(monkeypatch, tool, **kw):
     return bridge.sent
 
 
-@pytest.mark.parametrize("tool, command", [
-    ("pcb_place_polygon_rect", "pcb.place_polygon_rect"),
-    ("pcb_set_board_shape", "pcb.set_board_shape"),
-])
+@pytest.mark.parametrize(
+    "tool, command",
+    [
+        ("pcb_place_polygon_rect", "pcb.place_polygon_rect"),
+        ("pcb_set_board_shape", "pcb.set_board_shape"),
+    ],
+)
 def test_decimal_corners_are_sent_as_given(monkeypatch, tool, command):
-    sent = _call(monkeypatch, tool, x1=960.6299, y1=960.6299,
-                 x2=7039.3701, y2=5000.0)
+    sent = _call(monkeypatch, tool, x1=960.6299, y1=960.6299, x2=7039.3701, y2=5000.0)
     assert len(sent) == 1 and sent[0][0] == command
     params = sent[0][1]
     assert (params["x1"], params["y1"], params["x2"], params["y2"]) == (
-        "960.6299", "960.6299", "7039.3701", "5000")
+        "960.6299",
+        "960.6299",
+        "7039.3701",
+        "5000",
+    )
 
 
 def test_a_round_board_keeps_its_decimal_centre_and_radius(monkeypatch):
     # A 25 mm round board: radius 492.126 mil, which a whole-mil read
     # rounded off.
-    sent = _call(monkeypatch, "pcb_set_board_shape", shape="circle",
-                 center_x=1000.5, center_y=1000.5, radius=492.126)
+    sent = _call(
+        monkeypatch,
+        "pcb_set_board_shape",
+        shape="circle",
+        center_x=1000.5,
+        center_y=1000.5,
+        radius=492.126,
+    )
     params = sent[0][1]
-    assert (params["cx"], params["cy"], params["radius"]) == (
-        "1000.5", "1000.5", "492.126")
+    assert (params["cx"], params["cy"], params["radius"]) == ("1000.5", "1000.5", "492.126")
     body = load(_PCB)["PCB_SetBoardShape"]
     assert "FloatToJsonStr(CoordToMilsF(Cr))" in body

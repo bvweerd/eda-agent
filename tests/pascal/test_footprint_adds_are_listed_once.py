@@ -30,7 +30,7 @@ def _text() -> str:
 
 def _body(text: str, name: str) -> str:
     start = re.search(rf"^(Function|Procedure) {name}\(", text, re.MULTILINE).start()
-    return text[start:text.index("\nEnd;\n", start)]
+    return text[start : text.index("\nEnd;\n", start)]
 
 
 def _dispatch(text: str) -> dict[str, str]:
@@ -60,13 +60,17 @@ def test_the_board_adders_do_add_to_the_board():
 
 def test_every_writer_that_adds_to_the_board_is_settled():
     text = _text()
-    missing = [action for action, handler in _dispatch(text).items()
-               if _adds_to_board(text, handler)
-               and action not in _settled(text)
-               and action not in SETTLE_THEMSELVES]
+    missing = [
+        action
+        for action, handler in _dispatch(text).items()
+        if _adds_to_board(text, handler)
+        and action not in _settled(text)
+        and action not in SETTLE_THEMSELVES
+    ]
     assert not missing, (
         "these add to the library board and leave the footprint on screen "
-        f"listing the new primitive twice: {missing}")
+        f"listing the new primitive twice: {missing}"
+    )
 
 
 def test_the_settled_actions_are_real_writers():
@@ -91,5 +95,5 @@ def test_settling_makes_the_same_footprint_current_again():
 
 def test_the_self_settling_writer_does_restore_the_footprint():
     body = _body(_text(), "Lib_RedrawAssembly")
-    tail = body[body.index("PcbEndEdit(0)"):]
+    tail = body[body.index("PcbEndEdit(0)") :]
     assert "PcbLib.SetState_CurrentComponent(SavedCurrent)" in tail

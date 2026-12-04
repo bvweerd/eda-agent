@@ -11,6 +11,7 @@ slot round again; hole_width still makes a slot, so it is refused beside a
 round or square hole_type. get_pad_geometry reports each pad's selected
 flag and stack mode, so a caller can see what a selection write will touch.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -88,8 +89,15 @@ def _call(monkeypatch, **kw):
 
 
 def test_selected_and_hole_type_reach_the_script(monkeypatch):
-    _, sent = _call(monkeypatch, footprint_name="F", selected=True,
-                    hole_type="slot", hole_size=0.7, hole_width=1.34, units="mm")
+    _, sent = _call(
+        monkeypatch,
+        footprint_name="F",
+        selected=True,
+        hole_type="slot",
+        hole_size=0.7,
+        hole_width=1.34,
+        units="mm",
+    )
     assert sent[0][0] == "library.set_pad_properties"
     params = sent[0][1]
     assert params["selected"] == "true"
@@ -110,8 +118,9 @@ def test_neither_a_name_nor_a_selection_is_refused_before_sending(monkeypatch):
 def test_a_bad_or_conflicting_hole_type_is_refused_before_sending(monkeypatch):
     out, sent = _call(monkeypatch, footprint_name="F", pad_name="1", hole_type="oval")
     assert out["success"] is False and not sent
-    out, sent = _call(monkeypatch, footprint_name="F", pad_name="1",
-                      hole_type="round", hole_width=1.2)
+    out, sent = _call(
+        monkeypatch, footprint_name="F", pad_name="1", hole_type="round", hole_width=1.2
+    )
     assert out["success"] is False and not sent
 
 

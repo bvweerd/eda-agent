@@ -63,38 +63,47 @@ PY_DIR = REPO / "src" / "eda_agent"
 INTENTIONALLY_UNREAD: dict[tuple[str, str], str] = {
     # Read before the handler, by the document-ownership check in
     # StatusForm.ProcessSingleRequest (OwnTarget), not by App_RunProcess.
-    ("application.run_process", "file_path"):
-        "names the document an open acts on, for the ownership check",
+    (
+        "application.run_process",
+        "file_path",
+    ): "names the document an open acts on, for the ownership check",
     # Read by PadArg(Src, IsOp, 'paste_top_enabled') in Lib_SetPadProperties,
     # a helper whose key is an argument the scan cannot follow.
-    ("library.set_pad_properties", "paste_top_enabled"):
-        "read through PadArg, which takes the key as an argument",
+    (
+        "library.set_pad_properties",
+        "paste_top_enabled",
+    ): "read through PadArg, which takes the key as an argument",
     # Read before the handler, by CommandLeavesDocuments in StatusForm.pas:
     # a grid read says so, and the bridge does not record the board edited.
-    ("pcb.set_grids", "action"):
-        "marks a call with nothing to set as a read, for the edited record",
+    (
+        "pcb.set_grids",
+        "action",
+    ): "marks a call with nothing to set as a read, for the edited record",
 }
 
 _CASE_FN = re.compile(r"'([a-z_0-9]+)'\s*:\s*Result\s*:=\s*(\w+)\(")
 _ROUTE = re.compile(r"'(\w+)':\s*Result\s*:=\s*(Handle\w+Command)")
-_READS_KEY = re.compile(
-    r"(?:ExtractJsonValue|GetBatchField)\s*\(\s*[\w.\[\]]+\s*,\s*'([\w.]+)'")
+_READS_KEY = re.compile(r"(?:ExtractJsonValue|GetBatchField)\s*\(\s*[\w.\[\]]+\s*,\s*'([\w.]+)'")
 _CALLS = re.compile(r"\b([A-Z]\w+)\s*\(")
 
 
 def _pascal_sources() -> dict[str, str]:
     # Altium_MCP.pas is the generated bundle; including it would make
     # every handler look like it lives in two places.
-    return {p.name: p.read_text(encoding="utf-8", errors="replace")
-            for p in sorted(PASCAL_DIR.glob("*.pas"))
-            if p.name != "Altium_MCP.pas"}
+    return {
+        p.name: p.read_text(encoding="utf-8", errors="replace")
+        for p in sorted(PASCAL_DIR.glob("*.pas"))
+        if p.name != "Altium_MCP.pas"
+    }
 
 
 def _function_bodies(text: str) -> dict[str, str]:
     """Each Function/Procedure body, from its header to the next one."""
     out: dict[str, str] = {}
-    starts = [(m.start(), m.group(1)) for m in
-              re.finditer(r"^(?:Function|Procedure)\s+(\w+)", text, re.MULTILINE)]
+    starts = [
+        (m.start(), m.group(1))
+        for m in re.finditer(r"^(?:Function|Procedure)\s+(\w+)", text, re.MULTILINE)
+    ]
     for i, (pos, name) in enumerate(starts):
         end = starts[i + 1][0] if i + 1 < len(starts) else len(text)
         out[name] = text[pos:end]
@@ -119,19 +128,22 @@ class _Pascal:
                 routes = found
                 break
         assert routes, "could not parse the dispatcher's category routing"
-        module_of = {fn: m for fn in set(routes.values())
-                     for m, t in self.sources.items()
-                     if re.search(r"^Function\s+" + fn + r"\b", t, re.MULTILINE)}
-        self.category_module = {c: module_of[f] for c, f in routes.items()
-                                if f in module_of}
+        module_of = {
+            fn: m
+            for fn in set(routes.values())
+            for m, t in self.sources.items()
+            if re.search(r"^Function\s+" + fn + r"\b", t, re.MULTILINE)
+        }
+        self.category_module = {c: module_of[f] for c, f in routes.items() if f in module_of}
 
         self.handler: dict[tuple[str, str], str] = {}
         for module, text in self.sources.items():
             for action, fn in _CASE_FN.findall(text):
                 self.handler[(module, action)] = fn
 
-    def keys_read(self, module: str, fn: str, depth: int = 2,
-                  seen: set[str] | None = None) -> set[str]:
+    def keys_read(
+        self, module: str, fn: str, depth: int = 2, seen: set[str] | None = None
+    ) -> set[str]:
         """Keys read by ``fn``, following helper calls ``depth`` deep."""
         seen = set() if seen is None else seen
         if fn in seen or depth < 0:
@@ -139,7 +151,7 @@ class _Pascal:
         seen.add(fn)
         body = self.bodies.get(module, {}).get(fn)
         if body is None:
-            for other, table in self.bodies.items():   # helper elsewhere
+            for other, table in self.bodies.items():  # helper elsewhere
                 if fn in table:
                     body, module = table[fn], other
                     break
@@ -179,8 +191,7 @@ def _send_calls(nodes):
         if not isinstance(node, ast.Call):
             continue
         fn = node.func
-        name = (fn.attr if isinstance(fn, ast.Attribute)
-                else getattr(fn, "id", ""))
+        name = fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, "id", "")
         if name not in ("send_command", "send_command_async"):
             continue
         if not node.args or not isinstance(node.args[0], ast.Constant):
@@ -220,15 +231,16 @@ def _keys_sent() -> tuple[dict[str, set[str]], dict[tuple[str, str], str]]:
 
     for path in PY_DIR.rglob("*.py"):
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8",
-                                            errors="replace"))
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except SyntaxError:
             continue
         # A params dict is matched to the send in its OWN function, so
         # keys never leak between the sibling tools of a module.
-        scopes = [n for n in ast.walk(tree)
-                  if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef,
-                                    ast.Module))]
+        scopes = [
+            n
+            for n in ast.walk(tree)
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Module))
+        ]
         for scope in scopes:
             own = _own_nodes(scope)
             sends = list(_send_calls(own))
@@ -242,37 +254,37 @@ def _keys_sent() -> tuple[dict[str, set[str]], dict[tuple[str, str], str]]:
                     target = node.targets[0]
                 elif isinstance(node, ast.AnnAssign):
                     target = node.target
-                if isinstance(target, ast.Subscript) and isinstance(
-                        target.value, ast.Name):
+                if isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name):
                     idx = target.slice
-                    if isinstance(idx, ast.Constant) and isinstance(
-                            idx.value, str):
+                    if isinstance(idx, ast.Constant) and isinstance(idx.value, str):
                         assigned[target.value.id].add(idx.value)
                 # dicts built as literals then passed by name
-                if (isinstance(node, ast.Assign) and len(node.targets) == 1
-                        and isinstance(node.targets[0], ast.Name)
-                        and isinstance(node.value, ast.Dict)):
+                if (
+                    isinstance(node, ast.Assign)
+                    and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)
+                    and isinstance(node.value, ast.Dict)
+                ):
                     for key in node.value.keys:
-                        if isinstance(key, ast.Constant) and isinstance(
-                                key.value, str):
+                        if isinstance(key, ast.Constant) and isinstance(key.value, str):
                             assigned[node.targets[0].id].add(key.value)
                 # params.update({...})
-                if (isinstance(node, ast.Call)
-                        and isinstance(node.func, ast.Attribute)
-                        and node.func.attr == "update"
-                        and isinstance(node.func.value, ast.Name)
-                        and node.args
-                        and isinstance(node.args[0], ast.Dict)):
+                if (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "update"
+                    and isinstance(node.func.value, ast.Name)
+                    and node.args
+                    and isinstance(node.args[0], ast.Dict)
+                ):
                     for key in node.args[0].keys:
-                        if isinstance(key, ast.Constant) and isinstance(
-                                key.value, str):
+                        if isinstance(key, ast.Constant) and isinstance(key.value, str):
                             assigned[node.func.value.id].add(key.value)
 
             for cmd, params, lineno in sends:
                 if isinstance(params, ast.Dict):
                     for key in params.keys:
-                        if isinstance(key, ast.Constant) and isinstance(
-                                key.value, str):
+                        if isinstance(key, ast.Constant) and isinstance(key.value, str):
                             record(cmd, key.value, path, lineno)
                 elif isinstance(params, ast.Name):
                     for key in assigned.get(params.id, ()):
@@ -324,10 +336,10 @@ def test_every_parameter_sent_is_read_by_its_handler(audit):
     assert not new, (
         "these parameters are sent but the handler never reads them, so "
         "the call reports success for work it did not do:\n  "
-        + "\n  ".join(f"{cmd} sends '{key}' ({site}), handler {h}"
-                      for cmd, key, site, h in new)
+        + "\n  ".join(f"{cmd} sends '{key}' ({site}), handler {h}" for cmd, key, site, h in new)
         + "\nFix the spelling on whichever side is wrong, or add an "
-          "entry to INTENTIONALLY_UNREAD with the reason.")
+        "entry to INTENTIONALLY_UNREAD with the reason."
+    )
 
 
 def test_the_audit_actually_inspected_the_bridge(audit):
@@ -337,7 +349,8 @@ def test_the_audit_actually_inspected_the_bridge(audit):
         f"only {checked} commands resolved to a handler with readable "
         f"keys (224 today); the dispatch scan, the body split, the key "
         f"regex or the params-dict tracking has stopped matching and "
-        f"this guard has gone blind")
+        f"this guard has gone blind"
+    )
 
 
 def test_the_intentional_list_does_not_go_stale(audit):
@@ -347,7 +360,8 @@ def test_the_intentional_list_does_not_go_stale(audit):
     stale = sorted(k for k in INTENTIONALLY_UNREAD if k not in live)
     assert not stale, (
         f"these are listed as intentionally unread but the handler now "
-        f"reads them (or no longer receives them): {stale}")
+        f"reads them (or no longer receives them): {stale}"
+    )
 
 
 def test_helper_calls_are_followed(audit):
@@ -364,7 +378,8 @@ def test_helper_calls_are_followed(audit):
     assert len(shallow_unread) > len(deep_unread), (
         f"following helper calls changed nothing ({len(shallow_unread)} "
         f"findings shallow vs {len(deep_unread)} deep), so either the "
-        f"call following is broken or no handler delegates any more")
+        f"call following is broken or no handler delegates any more"
+    )
     assert deep_checked > 190
 
 
@@ -379,5 +394,6 @@ def test_the_namespace_resolution_picks_the_right_module():
     # category must find its own.
     assert ("Library.pas", "get_components") in pas.handler
     assert ("PCB.pas", "get_components") in pas.handler
-    assert (pas.handler[("Library.pas", "get_components")]
-            != pas.handler[("PCB.pas", "get_components")])
+    assert (
+        pas.handler[("Library.pas", "get_components")] != pas.handler[("PCB.pas", "get_components")]
+    )

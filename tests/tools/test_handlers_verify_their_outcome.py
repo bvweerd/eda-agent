@@ -33,7 +33,7 @@ def _body(text: str, func: str) -> str:
     """The source of one Pascal function, up to the next one."""
     start = text.index(f"Function {func}(")
     nxt = text.find("\nFunction ", start + 1)
-    return text[start:nxt if nxt != -1 else len(text)]
+    return text[start : nxt if nxt != -1 else len(text)]
 
 
 def _decommented(text: str) -> str:
@@ -73,6 +73,7 @@ def _decommented(text: str) -> str:
 # The dangerous one: a close that aimed at somebody else's project.
 # ---------------------------------------------------------------
 
+
 def test_project_scoped_saves_are_not_workspace_wide():
     """proj_close and proj_save took a project_path and saved EVERYTHING.
 
@@ -85,21 +86,23 @@ def test_project_scoped_saves_are_not_workspace_wide():
         body = _body(text, func)
         assert "WorkspaceManager:SaveAll" not in body, (
             f"{func} saves the whole workspace despite taking a "
-            f"project_path; use SaveProjectMembers")
-        assert "SaveProjectMembers" in body, (
-            f"{func} must save only the project it was given")
+            f"project_path; use SaveProjectMembers"
+        )
+        assert "SaveProjectMembers" in body, f"{func} must save only the project it was given"
 
 
 def test_close_confirms_the_project_actually_went_away():
     body = _body(_decommented(_src("Project.pas")), "Proj_Close")
     assert "FindProjectByPath" in body, (
         "proj_close must look the project up again; a cancelled save "
-        "prompt aborts the close and the process layer cannot say so")
+        "prompt aborts the close and the process layer cannot say so"
+    )
 
 
 # ---------------------------------------------------------------
 # Handlers that did nothing and said otherwise.
 # ---------------------------------------------------------------
+
 
 def test_remove_document_removes_rather_than_closing_a_window():
     """CloseObject shuts the editor window and leaves membership alone.
@@ -109,9 +112,11 @@ def test_remove_document_removes_rather_than_closing_a_window():
     """
     body = _body(_decommented(_src("Project.pas")), "Proj_RemoveDocument")
     assert "DM_RemoveSourceDocument" in body, (
-        "proj_remove_document must call DM_RemoveSourceDocument")
+        "proj_remove_document must call DM_RemoveSourceDocument"
+    )
     assert "WorkspaceManager:CloseObject" not in body, (
-        "closing the document window is not removing it from the project")
+        "closing the document window is not removing it from the project"
+    )
 
 
 def test_set_parameter_uses_the_api_that_works():
@@ -135,23 +140,27 @@ def test_the_write_tools_read_back_before_claiming_success():
     setp = _body(proj, "Proj_SetParameter")
     assert setp.count("DM_ParameterCount") >= 2, (
         "proj_set_parameter must re-read the parameters after saving, "
-        "not echo the requested value back")
+        "not echo the requested value back"
+    )
 
     # lib_create_symbol must resolve the symbol it claims to have made.
     create = _body(lib, "Lib_CreateSymbol")
     assert "GetState_SchComponentByLibRef" in create, (
         "lib_create_symbol returned success for a part_count=3 call that "
-        "created no component at all; it must resolve the symbol")
+        "created no component at all; it must resolve the symbol"
+    )
 
 
 def test_file_producing_tools_check_the_file_exists():
     """proj_export_pdf named a PDF it never wrote; run_output likewise."""
     proj = _decommented(_src("Project.pas"))
     assert "FileExists" in _body(proj, "Proj_ExportPDF"), (
-        "proj_export_pdf must confirm the file before claiming it")
+        "proj_export_pdf must confirm the file before claiming it"
+    )
     out = _body(proj, "Proj_GenerateOutput")
     assert "DirectoryExists" in out and "FileExists" in out, (
-        "proj_run_output reported generated:true having written nothing")
+        "proj_run_output reported generated:true having written nothing"
+    )
 
 
 def test_run_process_reports_dispatch_not_success():
@@ -174,8 +183,8 @@ def test_a_zero_drc_cannot_masquerade_as_a_clean_board():
     """
     body = _body(_decommented(_src("PCB.pas")), "PCB_RunDRC")
     assert "drc_confirmed" in body, (
-        "a zero from pcb_run_drc must be qualified by whether the check "
-        "actually ran")
+        "a zero from pcb_run_drc must be qualified by whether the check actually ran"
+    )
 
 
 def test_drc_is_confirmed_by_a_fresh_report_not_an_old_one():
@@ -197,26 +206,30 @@ def test_drc_is_confirmed_by_a_fresh_report_not_an_old_one():
     batch_start = whole.index("If Not AllowModal Then")
     batch_end = whole.index("Exit;", batch_start)
     batch = whole[batch_start:batch_end]
-    assert batch.index("DeleteFile(ReportPath)") < batch.index(
-        "Board.RunBatchDesignRuleCheck(") < batch.index(
-        "ReportPresent := FileExists(ReportPath)")
+    assert (
+        batch.index("DeleteFile(ReportPath)")
+        < batch.index("Board.RunBatchDesignRuleCheck(")
+        < batch.index("ReportPresent := FileExists(ReportPath)")
+    )
     body = whole[batch_end:]
     run = body.index("RunProcess('PCB:DesignRuleCheck')")
     before = body.index("ReportBefore := DrcReportAge(")
     after = body.index("ReportAfter := DrcReportAge(")
-    assert before < run < after, (
-        "the report must be stamped before AND after the run")
+    assert before < run < after, "the report must be stamped before AND after the run"
     fresh = body.index("If Not ReportFresh Then")
     confirmed = body.index('"drc_confirmed":true')
     assert confirmed > body.index("Else", fresh), (
-        "drc_confirmed true may only be emitted when the report is fresh")
-    assert "\"drc_confirmed\":' + BoolToJsonStr(ReportPresent)" not in body, (
-        "drc_confirmed must not be derived from the report's existence")
+        "drc_confirmed true may only be emitted when the report is fresh"
+    )
+    assert '"drc_confirmed":\' + BoolToJsonStr(ReportPresent)' not in body, (
+        "drc_confirmed must not be derived from the report's existence"
+    )
 
 
 # ---------------------------------------------------------------
 # Geometry.
 # ---------------------------------------------------------------
+
 
 def test_footprint_primitives_are_placed_relative_to_the_footprint():
     """Pads landed 50000 mils from the footprint they belonged to.
@@ -227,20 +240,27 @@ def test_footprint_primitives_are_placed_relative_to_the_footprint():
     PcbLib footprint sits at Altium's library origin.
     """
     text = _src("Library.pas")
-    for func in ("Lib_AddFootprintPads", "Lib_AddFootprintTracks",
-                 "Lib_AddFootprintArc", "Lib_AddFootprintText"):
+    for func in (
+        "Lib_AddFootprintPads",
+        "Lib_AddFootprintTracks",
+        "Lib_AddFootprintArc",
+        "Lib_AddFootprintText",
+    ):
         body = _decommented(_body(text, func))
-        writes = re.findall(r"(?:Pad|Track|Arc|Text)\.\w*"
-                            r"(?:X|Y|X1|Y1|X2|Y2|XCenter|YCenter|"
-                            r"XLocation|YLocation)\s*:=\s*([^;]+);", body)
+        writes = re.findall(
+            r"(?:Pad|Track|Arc|Text)\.\w*"
+            r"(?:X|Y|X1|Y1|X2|Y2|XCenter|YCenter|"
+            r"XLocation|YLocation)\s*:=\s*([^;]+);",
+            body,
+        )
         # CoordFromUnits converts mils or millimetres; either way the
         # result is a length, and it still needs the footprint's origin.
-        placement = [w for w in writes
-                     if "MilsToCoord" in w or "CoordFromUnits" in w]
+        placement = [w for w in writes if "MilsToCoord" in w or "CoordFromUnits" in w]
         assert placement, f"{func}: no coordinate writes found to check"
         for w in placement:
             assert "FootprintOrigin" in w or "Footprint." in w, (
-                f"{func} writes an absolute board coordinate: {w.strip()!r}")
+                f"{func} writes an absolute board coordinate: {w.strip()!r}"
+            )
 
 
 def test_pad_shape_is_compared_against_a_pad_shape():
@@ -251,13 +271,15 @@ def test_pad_shape_is_compared_against_a_pad_shape():
     """
     text = _decommented(_src("Library.pas"))
     assert "Pad.TopShape = eRoundRectangle" not in text, (
-        "pad shape compared against a schematic object id")
+        "pad shape compared against a schematic object id"
+    )
     assert "Pad.TopShape = eRoundedRectangular" in text
 
 
 # ---------------------------------------------------------------
 # Python side.
 # ---------------------------------------------------------------
+
 
 def test_batch_files_are_not_written_with_translated_newlines():
     """CRLF left a carriage return glued to the LAST field on each line.
@@ -278,25 +300,31 @@ def test_the_pascal_trims_the_batch_fields_too():
     for func in ("Lib_BatchRename", "Lib_BatchSetParams"):
         body = _body(text, func)
         assert "Trim(Copy(" in body, (
-            f"{func} must trim parsed fields; a writer is easy to change "
-            f"back by accident")
+            f"{func} must trim parsed fields; a writer is easy to change back by accident"
+        )
 
 
 def test_batch_failures_say_which_item_and_why():
     """failed:1 with no reason is not something a caller can act on."""
     text = _decommented(_src("Library.pas"))
     for func in ("Lib_BatchRename", "Lib_BatchSetParams"):
-        assert "AddFailReason" in _body(text, func), (
-            f"{func} reports only a count")
+        assert "AddFailReason" in _body(text, func), f"{func} reports only a count"
 
 
 def test_the_measured_modal_tools_are_declared_modal():
     """Published as silent, each one blocks the bridge on a dialog."""
     from eda_agent.catalog.metadata import INTERACTION_OVERRIDES, MODAL
-    for name in ("proj_export_pdf", "proj_run_output",
-                 "lib_reload_library", "proj_remove_document", "proj_close"):
+
+    for name in (
+        "proj_export_pdf",
+        "proj_run_output",
+        "lib_reload_library",
+        "proj_remove_document",
+        "proj_close",
+    ):
         assert INTERACTION_OVERRIDES.get(name) == MODAL, (
-            f"{name} was measured raising a modal that blocks the bridge")
+            f"{name} was measured raising a modal that blocks the bridge"
+        )
 
 
 def test_drc_runs_without_its_dialog_unless_asked():
@@ -322,6 +350,7 @@ def test_drc_runs_without_its_dialog_unless_asked():
     _Mcp = FakeMcp
 
     import pytest
+
     mp = pytest.MonkeyPatch()
     try:
         mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
@@ -336,7 +365,8 @@ def test_drc_runs_without_its_dialog_unless_asked():
     batch = body.index("Board.RunBatchDesignRuleCheck(ReportPath, 0, False, False)")
     assert batch < body.index("RunProcess('PCB:DesignRuleCheck')")
     assert "WorkspaceDir + 'drc_batch_report.html'" in body, (
-        "the batch report belongs in the workspace, not the project folder")
+        "the batch report belongs in the workspace, not the project folder"
+    )
 
 
 def test_the_press_tool_can_answer_a_handleless_dialog():
@@ -349,24 +379,25 @@ def test_the_press_tool_can_answer_a_handleless_dialog():
     default, Save.
     """
     from eda_agent.ui import windows
+
     assert hasattr(windows, "press_key")
     src = (TOOLS / "uiauto.py").read_text(encoding="utf-8")
     assert "press_key" in src, (
         "app_press_dialog_button has no keyboard fallback, so a dialog "
-        "with no button handles cannot be answered at all")
+        "with no button handles cannot be answered at all"
+    )
 
 
 def test_listing_a_menu_that_exposes_nothing_is_not_a_success():
     """MEASURED: File returned ok true with items [] three times."""
-    src = (ROOT / "src" / "eda_agent" / "ui" / "menu.py").read_text(
-        encoding="utf-8")
-    assert "exposed no readable" in src, (
-        "an empty menu listing must not report ok true")
+    src = (ROOT / "src" / "eda_agent" / "ui" / "menu.py").read_text(encoding="utf-8")
+    assert "exposed no readable" in src, "an empty menu listing must not report ok true"
 
 
 # ---------------------------------------------------------------
 # Found while verifying the fixes above, on 2026-08-25.
 # ---------------------------------------------------------------
+
 
 def test_library_lookups_fall_back_to_walking_the_document():
     """The index only knows components the library was LOADED with.
@@ -385,8 +416,8 @@ def test_library_lookups_fall_back_to_walking_the_document():
     raw = list(re.finditer(r"\w+\.GetState_SchComponentByLibRef\(", text))
     inside_helper = _body(text, "FindLibComponentInMemory")
     assert len(raw) == inside_helper.count(".GetState_SchComponentByLibRef("), (
-        "a by-name lookup bypasses the wrappers, so it cannot see a "
-        "symbol created in this session")
+        "a by-name lookup bypasses the wrappers, so it cannot see a symbol created in this session"
+    )
     assert "ScanLibForComponent" in inside_helper
     assert "FindLibComponentInMemory(" in _body(text, "LookupLibComponent")
 
@@ -416,22 +447,25 @@ def test_save_all_reports_what_reached_disk():
         "app_save_all must verify by file timestamp, which is independent "
         "of every Altium-side signal in this path. Both ServerDoc.Modified "
         "and CountDirtyDocuments have been observed reporting clean while "
-        "changes were pending")
+        "changes were pending"
+    )
     assert "documents_written" in body, (
         "the reply must say how many documents actually got newer, or the "
-        "caller cannot tell a save from a no-op")
+        "caller cannot tell a save from a no-op"
+    )
 
     # Success must not be the only outcome the handler can produce.
     assert '"saved":false' in body, (
-        "app_save_all has no failure branch, so it cannot report a save "
-        "that did not happen")
+        "app_save_all has no failure branch, so it cannot report a save that did not happen"
+    )
 
     # And no claim of success may be made before the evidence is gathered.
     save_call = body.index("SaveAllDirty(0)")
     for pos in _positions(body, '"saved":true'):
         assert pos > save_call, (
             "app_save_all reports saved:true before the save pass has run, "
-            "so the claim cannot be based on anything")
+            "so the claim cannot be based on anything"
+        )
 
 
 def _positions(text, needle):
@@ -447,11 +481,13 @@ def test_a_pcb_query_refuses_a_scope_it_cannot_honour():
     from an unrelated client board, with nothing to reveal the swap."""
     body = _body(_decommented(_src("Generic.pas")), "Gen_QueryObjects")
     assert "SCOPE_NOT_SUPPORTED" in body, (
-        "a PCB object type silently ignores scope; it must refuse instead")
+        "a PCB object type silently ignores scope; it must refuse instead"
+    )
     # And the refusal must come before the SchLib side effect.
     assert body.index("SCOPE_NOT_SUPPORTED") < body.index("ApplyLibComponentScope"), (
         "ApplyLibComponentScope moves the SchLib's current component, so a "
-        "query about to be refused must not run it first")
+        "query about to be refused must not run it first"
+    )
 
 
 def test_pcb_transactions_survive_an_exception():
@@ -478,12 +514,13 @@ def test_pcb_transactions_survive_an_exception():
     assert body.count("PcbBeginEdit(0)") >= 1
     # Every edit opened must be followed by a Finally before the function ends.
     for m in re.finditer(r"PcbBeginEdit\(0\)", body):
-        rest = body[m.end():]
+        rest = body[m.end() :]
         fin, post = rest.find("Finally"), rest.find("PcbEndEdit(0)")
         assert fin != -1 and post != -1 and fin < post, (
             "a PcbBeginEdit is not unwound by a Finally; an "
             "exception in the loop would leave Altium unable to save any "
-            "PCB document until it is restarted")
+            "PCB document until it is restarted"
+        )
 
 
 def test_the_recovery_tool_unwinds_more_than_one_level():
@@ -495,7 +532,8 @@ def test_the_recovery_tool_unwinds_more_than_one_level():
     """
     body = _body(_decommented(_src("Application.pas")), "App_ExitActiveCommand")
     assert re.search(r"For\s+I\s*:=\s*1\s+To\s+\d+", body), (
-        "app_exit_active_command must call PostProcess repeatedly")
+        "app_exit_active_command must call PostProcess repeatedly"
+    )
 
 
 def test_every_bridge_call_watches_for_a_modal_while_it_waits():
@@ -511,8 +549,7 @@ def test_every_bridge_call_watches_for_a_modal_while_it_waits():
     path, and it must repeat: a handler can raise a dialog part-way
     through, which a single early check would miss.
     """
-    src = (ROOT / "src" / "eda_agent" / "bridge"
-           / "altium_bridge.py").read_text(encoding="utf-8")
+    src = (ROOT / "src" / "eda_agent" / "bridge" / "altium_bridge.py").read_text(encoding="utf-8")
 
     assert "_DIALOG_PROBE_AFTER" in src and "_DIALOG_PROBE_EVERY" in src
 
@@ -522,10 +559,12 @@ def test_every_bridge_call_watches_for_a_modal_while_it_waits():
 
     assert "_dialog_probe()" in loop, (
         "the poll loop never looks for a dialog, so a blocked call waits "
-        "out its whole timeout before anyone finds out why")
+        "out its whole timeout before anyone finds out why"
+    )
     assert "_DIALOG_PROBE_EVERY" in loop, (
         "the probe must repeat on an interval; a one-shot check misses a "
-        "dialog raised part-way through a long handler")
+        "dialog raised part-way through a long handler"
+    )
 
     # The first probe must be soon. A grace longer than a few seconds
     # re-creates the silence this removes.
@@ -552,12 +591,14 @@ def test_an_explicit_refresh_saves_then_rereads_the_document():
     refresh = _body(text, "RefreshSchLibFromDisk")
     assert "DoFileSave" in refresh, (
         "the reopen must save first; closing a dirty document loses the "
-        "edits or raises a prompt nothing here can answer")
+        "edits or raises a prompt nothing here can answer"
+    )
     assert "CloseObject" in refresh and "OpenObject" in refresh
 
     lookup = _body(text, "LookupLibComponent")
     assert "RefreshSchLibFromDisk" not in lookup, (
-        "a by-name lookup must not save and reopen the user's library")
+        "a by-name lookup must not save and reopen the user's library"
+    )
 
 
 def test_sim_run_runs_the_simulator_output_and_checks_for_results():
@@ -575,8 +616,7 @@ def test_sim_run_runs_the_simulator_output_and_checks_for_results():
     check = body.index("'.sdf'")
     fail = body.index("SIM_NOT_RUN")
     ok = body.index("BuildSuccessResponse")
-    assert check < fail < ok, (
-        "the success reply must come after a results check that can fail")
+    assert check < fail < ok, "the success reply must come after a results check that can fail"
 
 
 def test_a_footprint_stamp_counts_only_when_it_reads_back():
@@ -590,14 +630,12 @@ def test_a_footprint_stamp_counts_only_when_it_reads_back():
     assert "Target.ModelName := NewName" in helper
     assert "Result := (After = NewName)" in helper
     assert "CurrentFootprintModelName :=" not in helper
-    for func in ("Gen_SetSchComponentParameters",
-                 "Gen_SetSchComponentsParameters"):
+    for func in ("Gen_SetSchComponentParameters", "Gen_SetSchComponentsParameters"):
         body = _body(text, func)
-        branch = body[body.index("Key = 'Footprint'"):]
-        branch = branch[:branch.index("Else")]
-        assert "SetPlacedFootprintName(" in branch, (
-            f"{func} must write the footprint, not skip it")
-        counted = ("If SetPlacedFootprintName(" in branch
-                   or ("FpOk := SetPlacedFootprintName(" in branch
-                       and "If FpOk Then Inc(" in branch))
+        branch = body[body.index("Key = 'Footprint'") :]
+        branch = branch[: branch.index("Else")]
+        assert "SetPlacedFootprintName(" in branch, f"{func} must write the footprint, not skip it"
+        counted = "If SetPlacedFootprintName(" in branch or (
+            "FpOk := SetPlacedFootprintName(" in branch and "If FpOk Then Inc(" in branch
+        )
         assert counted, f"{func} must count the footprint only on read-back"

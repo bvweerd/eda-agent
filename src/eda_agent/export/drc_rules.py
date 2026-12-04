@@ -11,6 +11,7 @@ user approved (a file beside the board), and its verdict says "passed
 under changed rules" rather than "pass" when they differ. Rule changes
 made through the tools are logged beside it too.
 """
+
 from __future__ import annotations
 
 import datetime as _dt
@@ -25,8 +26,16 @@ from ..units import MILS_PER_MM
 
 #: Fields that decide what a rule checks. The comment is left out: it
 #: changes nothing about the check.
-_FIELDS = ("descriptor", "scope_1", "scope_2", "priority", "enabled",
-           "drc_enabled", "gap_mm", "from_schematic")
+_FIELDS = (
+    "descriptor",
+    "scope_1",
+    "scope_2",
+    "priority",
+    "enabled",
+    "drc_enabled",
+    "gap_mm",
+    "from_schematic",
+)
 
 BASELINE_SUFFIX = ".DrcRules.json"
 LOG_SUFFIX = ".DrcRules.log.jsonl"
@@ -75,8 +84,7 @@ def read_baseline(board_path: str) -> dict[str, Any] | None:
     return data if isinstance(data, dict) and isinstance(data.get("rules"), list) else None
 
 
-def write_baseline(board_path: str, rules: list[dict[str, Any]],
-                   note: str = "") -> dict[str, Any]:
+def write_baseline(board_path: str, rules: list[dict[str, Any]], note: str = "") -> dict[str, Any]:
     p = baseline_path(board_path)
     if p is None:
         raise ValueError("no board path to keep the approved rules beside")
@@ -88,12 +96,17 @@ def write_baseline(board_path: str, rules: list[dict[str, Any]],
         "rules": sheet(rules),
     }
     p.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    return {"baseline_path": str(p), "fingerprint": data["fingerprint"],
-            "rules": len(data["rules"]), "approved_at": data["approved_at"]}
+    return {
+        "baseline_path": str(p),
+        "fingerprint": data["fingerprint"],
+        "rules": len(data["rules"]),
+        "approved_at": data["approved_at"],
+    }
 
 
-_VALUE = re.compile(r"([A-Za-z][\w ]*?)\s*=\s*(-?\d+(?:\.\d+)?)\s*(mil|mm|um|°|deg)?",
-                    re.IGNORECASE)
+_VALUE = re.compile(
+    r"([A-Za-z][\w ]*?)\s*=\s*(-?\d+(?:\.\d+)?)\s*(mil|mm|um|°|deg)?", re.IGNORECASE
+)
 
 
 def _values(descriptor: str) -> dict[str, float]:
@@ -118,8 +131,10 @@ def _direction(key: str, before: float, after: float) -> str:
     k = key.lower()
     if "pref" in k:
         return "changed"
-    lower_is_looser = any(w in k for w in ("min", "gap", "clearance", "expansion",
-                                           "width", "ring", "spacing", "distance"))
+    lower_is_looser = any(
+        w in k
+        for w in ("min", "gap", "clearance", "expansion", "width", "ring", "spacing", "distance")
+    )
     higher_is_looser = "max" in k or "limit" in k or "tolerance" in k
     if "max" in k:
         lower_is_looser = False
@@ -144,12 +159,10 @@ def diff(approved: list[dict[str, Any]], current: list[dict[str, Any]]) -> list[
     for name in sorted(set(a) | set(c), key=str.lower):
         before, after = a.get(name), c.get(name)
         if before is None:
-            out.append({"rule": name, "change": "added", "after": after,
-                        "loosened": None})
+            out.append({"rule": name, "change": "added", "after": after, "loosened": None})
             continue
         if after is None:
-            out.append({"rule": name, "change": "removed", "before": before,
-                        "loosened": True})
+            out.append({"rule": name, "change": "removed", "before": before, "loosened": True})
             continue
         for f in _FIELDS:
             bv, av = before.get(f), after.get(f)
@@ -162,13 +175,19 @@ def diff(approved: list[dict[str, Any]], current: list[dict[str, Any]]) -> list[
                 entry["loosened"] = av < bv
             elif f == "descriptor":
                 bvals, avals = _values(str(bv)), _values(str(av))
-                moves = {k: _direction(k, bvals[k], avals[k])
-                         for k in bvals if k in avals and bvals[k] != avals[k]}
+                moves = {
+                    k: _direction(k, bvals[k], avals[k])
+                    for k in bvals
+                    if k in avals and bvals[k] != avals[k]
+                }
                 entry["values"] = moves
                 if any(m == "loosened" for m in moves.values()):
                     entry["loosened"] = True
-                elif moves and all(m == "tightened" for m in moves.values()) \
-                        and set(bvals) == set(avals):
+                elif (
+                    moves
+                    and all(m == "tightened" for m in moves.values())
+                    and set(bvals) == set(avals)
+                ):
                     entry["loosened"] = False
                 else:
                     entry["loosened"] = None
@@ -178,9 +197,11 @@ def diff(approved: list[dict[str, Any]], current: list[dict[str, Any]]) -> list[
     return out
 
 
-def not_checked(rules: list[dict[str, Any]],
-                report_rules: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+def not_checked(
+    rules: list[dict[str, Any]], report_rules: list[dict[str, Any]] | None
+) -> list[dict[str, Any]]:
     """Rules this DRC did not check, and why."""
+
     # Altium's report names each rule it checked by its descriptor
     # (MEASURED: "Hole Size Constraint (Min=1mil) (Max=130mil) (All)"),
     # with a row for every rule checked, violations or not.
@@ -201,15 +222,24 @@ def not_checked(rules: list[dict[str, Any]],
     return out
 
 
-def log_change(board_path: str, tool: str, args: dict[str, Any],
-               changes: list[dict[str, Any]], session: str = "") -> None:
+def log_change(
+    board_path: str,
+    tool: str,
+    args: dict[str, Any],
+    changes: list[dict[str, Any]],
+    session: str = "",
+) -> None:
     """Append one rule change made through a tool to the board's log."""
     p = log_path(board_path)
     if p is None or not changes:
         return
-    entry = {"at": _dt.datetime.now().isoformat(timespec="seconds"),
-             "session": session, "tool": tool, "args": args,
-             "changes": changes}
+    entry = {
+        "at": _dt.datetime.now().isoformat(timespec="seconds"),
+        "session": session,
+        "tool": tool,
+        "args": args,
+        "changes": changes,
+    }
     try:
         with p.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry, default=str) + "\n")
@@ -235,8 +265,9 @@ def read_log(board_path: str, since: str = "") -> list[dict[str, Any]]:
     return out
 
 
-def verdict(drc: dict[str, Any], baseline: dict[str, Any] | None,
-            changes: list[dict[str, Any]]) -> tuple[str, str]:
+def verdict(
+    drc: dict[str, Any], baseline: dict[str, Any] | None, changes: list[dict[str, Any]]
+) -> tuple[str, str]:
     """One word for the result and the sentence that explains it."""
     if drc.get("drc_confirmed") is not True:
         return "not_run", "the DRC did not confirm it ran; no result"
@@ -246,22 +277,28 @@ def verdict(drc: dict[str, Any], baseline: dict[str, Any] | None,
     if n:
         loose = sum(1 for c in changes if c.get("loosened") is True)
         if baseline is not None and changes:
-            return "fail", (f"{n} violation(s), under rules that differ from the approved "
-                            f"ones ({loose} change(s) let more through): the count is not "
-                            f"the count under the approved rules")
+            return "fail", (
+                f"{n} violation(s), under rules that differ from the approved "
+                f"ones ({loose} change(s) let more through): the count is not "
+                f"the count under the approved rules"
+            )
         return "fail", f"{n} violation(s)"
     waived = int((drc.get("report_counts") or {}).get("waived_violations") or 0)
     if baseline is None:
-        return ("pass_unapproved_rules",
-                "no violations, under rules nobody has approved yet: read rules.sheet, "
-                "and approve it with pcb_drc_rules(action='approve') once the user has")
+        return (
+            "pass_unapproved_rules",
+            "no violations, under rules nobody has approved yet: read rules.sheet, "
+            "and approve it with pcb_drc_rules(action='approve') once the user has",
+        )
     if changes:
         loose = sum(1 for c in changes if c.get("loosened") is True)
         review = sum(1 for c in changes if c.get("loosened") is None)
-        return ("pass_under_changed_rules",
-                f"no violations, but the rules differ from the approved ones: "
-                f"{loose} change(s) let more through, {review} need review "
-                f"(rules.changes_since_approval)")
+        return (
+            "pass_under_changed_rules",
+            f"no violations, but the rules differ from the approved ones: "
+            f"{loose} change(s) let more through, {review} need review "
+            f"(rules.changes_since_approval)",
+        )
     if waived:
         return "pass_with_waivers", f"no violations under the approved rules; {waived} waived"
     return "pass", "no violations under the approved rules"
@@ -282,8 +319,7 @@ def summarize(result: dict[str, Any]) -> None:
     rows = result.get("report_rules")
     if isinstance(rows, list):
         result["report_rules_checked"] = len(rows)
-        result["report_rules"] = [r for r in rows
-                                  if int(r.get("violations") or 0) > 0]
+        result["report_rules"] = [r for r in rows if int(r.get("violations") or 0) > 0]
     section = result.get("rules")
     if not isinstance(section, dict) or not section.get("read"):
         return
@@ -296,7 +332,8 @@ def summarize(result: dict[str, Any]) -> None:
     why = result.get("verdict_reason")
     if isinstance(why, str):
         result["verdict_reason"] = why.replace(
-            "read rules.sheet", "read the rules with pcb_drc_rules(action='show')")
+            "read rules.sheet", "read the rules with pcb_drc_rules(action='show')"
+        )
 
 
 async def enrich_drc(bridge, result: dict[str, Any], detail: str = "full") -> None:
@@ -349,21 +386,27 @@ async def _enrich(bridge, result: dict[str, Any]) -> None:
         section["approved_fingerprint"] = baseline.get("fingerprint")
         section["changes_since_approval"] = changes
         section["logged_changes_since_approval"] = read_log(
-            board, since=str(baseline.get("approved_at") or ""))
+            board, since=str(baseline.get("approved_at") or "")
+        )
     else:
         section["baseline_path"] = str(baseline_path(board) or "")
     try:
-        pours = await bridge.send_command_async("generic.query_objects", {
-            "object_type": "ePolyObject", "properties": "Name,Net,Layer",
-            "filter": "IgnoreViolations=true", "limit": "0"})
+        pours = await bridge.send_command_async(
+            "generic.query_objects",
+            {
+                "object_type": "ePolyObject",
+                "properties": "Name,Net,Layer",
+                "filter": "IgnoreViolations=true",
+                "limit": "0",
+            },
+        )
         section["pours_ignoring_violations"] = (pours or {}).get("objects", [])
     except Exception:  # noqa: BLE001 - unread is None, never an empty list that reads as none
         section["pours_ignoring_violations"] = None
     result["rules"] = section
     word, why = verdict(result, baseline, changes)
     if word.startswith("pass") and section["pours_ignoring_violations"]:
-        why += (f"; {len(section['pours_ignoring_violations'])} pour(s) are set "
-                "to ignore violations")
+        why += f"; {len(section['pours_ignoring_violations'])} pour(s) are set to ignore violations"
     result["verdict"] = word
     result["verdict_reason"] = why
 
@@ -411,8 +454,12 @@ def _remember_read(bridge, rules: Any) -> None:
     """Keep the rules just read, stamped with the bridge's last command."""
     _last_read.clear()
     if isinstance(rules, dict) and isinstance(rules.get("rules"), list):
-        _last_read.update(bridge=bridge, stamp=getattr(bridge, "_last_command", None),
-                          at=time.monotonic(), rules=rules)
+        _last_read.update(
+            bridge=bridge,
+            stamp=getattr(bridge, "_last_command", None),
+            at=time.monotonic(),
+            rules=rules,
+        )
 
 
 def _reusable_read(bridge) -> dict[str, Any] | None:

@@ -9,6 +9,7 @@ outputs, matching what the OutJob enables; a Reports and a PDF container
 then ran into the folders it reported. An import saved a copy Altium wrote,
 byte for byte the size of the source, and the source was left as it was.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import functions, strip_comments
@@ -32,8 +33,14 @@ def test_no_outjob_is_read_as_a_file():
 
 def test_the_container_list_comes_from_the_api():
     body = _fns()["Proj_GetOutJobContainers"]
-    for call in ("M.GetState_Name", "M.GetState_TypeString", "M.GetState_OutputPath",
-                 "OJ.GetState_MediumOutputer(M, J)", "O.DM_GeneratorName", "O.DM_ViewName"):
+    for call in (
+        "M.GetState_Name",
+        "M.GetState_TypeString",
+        "M.GetState_OutputPath",
+        "OJ.GetState_MediumOutputer(M, J)",
+        "O.DM_GeneratorName",
+        "O.DM_ViewName",
+    ):
         assert call in body, call
 
 
@@ -55,11 +62,14 @@ def test_an_import_is_written_by_altium_and_never_over_a_file():
 
 
 def test_a_board_backup_is_saved_by_altium_before_the_copy():
-    pas = functions(strip_comments(
-        (_PAS.parent / "PCB.pas").read_text(encoding="utf-8")))
+    pas = functions(strip_comments((_PAS.parent / "PCB.pas").read_text(encoding="utf-8")))
     helper = pas["SaveBoardFileAs"]
     assert "CopyFile(" not in helper
     point = helper.index("Doc.SetFileName(BackupPath);")
-    assert helper.index("Doc.DoFileSave('');", point) < helper.index("Doc.SetFileName(Path);", point)
+    assert helper.index("Doc.DoFileSave('');", point) < helper.index(
+        "Doc.SetFileName(Path);", point
+    )
     body = pas["PCB_SaveCopyAs"]
-    assert body.index("SaveBoardFileAs(TargetPath, BackupPath)") < body.index("ServerDoc.SetFileName(TargetPath);")
+    assert body.index("SaveBoardFileAs(TargetPath, BackupPath)") < body.index(
+        "ServerDoc.SetFileName(TargetPath);"
+    )

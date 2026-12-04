@@ -111,8 +111,7 @@ def _fetch_json(url: str) -> Any:
                 "capped at 60 per hour). The cached index is used when "
                 "present; this is not evidence the part does not exist."
             ) from exc
-        raise ProviderError(
-            f"GitHub returned HTTP {exc.code} for the library index") from exc
+        raise ProviderError(f"GitHub returned HTTP {exc.code} for the library index") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise ProviderUnavailable(
             f"cannot reach GitHub to index the public libraries: {exc}"
@@ -123,8 +122,7 @@ def _fetch_json(url: str) -> Any:
 
 def _index_one(source: dict[str, Any]) -> list[dict[str, str]]:
     """Every library file in one repository, from a single request."""
-    payload = _fetch_json(_TREE_URL.format(repo=source["repo"],
-                                           branch=source["branch"]))
+    payload = _fetch_json(_TREE_URL.format(repo=source["repo"], branch=source["branch"]))
     entries = []
     for node in payload.get("tree", []):
         if node.get("type") != "blob":
@@ -138,17 +136,25 @@ def _index_one(source: dict[str, Any]) -> list[dict[str, str]]:
         # exactly the failure this project audits for elsewhere.
         if "rchive" in path:
             continue
-        entries.append({
-            "repo": source["repo"],
-            "branch": source["branch"],
-            "path": path,
-            "licence": source["licence"],
-        })
+        entries.append(
+            {
+                "repo": source["repo"],
+                "branch": source["branch"],
+                "path": path,
+                "licence": source["licence"],
+            }
+        )
     if payload.get("truncated"):
         # Silence here would look like a small repository. Say it.
-        entries.append({"repo": source["repo"], "branch": source["branch"],
-                        "path": "", "licence": source["licence"],
-                        "truncated": "1"})
+        entries.append(
+            {
+                "repo": source["repo"],
+                "branch": source["branch"],
+                "path": "",
+                "licence": source["licence"],
+                "truncated": "1",
+            }
+        )
     return entries
 
 
@@ -188,7 +194,8 @@ def _load_index(refresh: bool = False) -> list[dict[str, str]]:
                 pass
         raise ProviderUnavailable(
             "could not index any public library repository"
-            + (": " + "; ".join(failures) if failures else ""))
+            + (": " + "; ".join(failures) if failures else "")
+        )
 
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -209,7 +216,8 @@ class PublicLibrariesProvider:
         "login and no key. Mostly LAND PATTERNS rather than symbols, "
         "which is what you want when the part is chosen but its geometry "
         "is not. Indexed through GitHub's documented API, one request "
-        "per repository, cached on disk for a week.")
+        "per repository, cached on disk for a week."
+    )
 
     kind = "library"
     formats = ("kicad_sym", "kicad_mod")
@@ -228,22 +236,27 @@ class PublicLibrariesProvider:
             if needle and needle not in name.lower():
                 continue
             is_symbol = path.endswith(".kicad_sym")
-            hits.append(PartHit(
-                provider=self.name,
-                # Repository-qualified so the same footprint name in two
-                # libraries stays addressable.
-                part_id=f"{entry['repo']}::{path}",
-                mpn="",
-                description=(
-                    f"{'symbol library' if is_symbol else 'footprint'} "
-                    f"from {entry['repo']}"),
-                package="" if is_symbol else name,
-                provenance=f"openly published library: {entry['repo']}",
-                license=entry.get("licence", ""),
-                extra={"repo": entry["repo"], "branch": entry["branch"],
-                       "path": path,
-                       "format": "kicad_sym" if is_symbol else "kicad_mod"},
-            ))
+            hits.append(
+                PartHit(
+                    provider=self.name,
+                    # Repository-qualified so the same footprint name in two
+                    # libraries stays addressable.
+                    part_id=f"{entry['repo']}::{path}",
+                    mpn="",
+                    description=(
+                        f"{'symbol library' if is_symbol else 'footprint'} from {entry['repo']}"
+                    ),
+                    package="" if is_symbol else name,
+                    provenance=f"openly published library: {entry['repo']}",
+                    license=entry.get("licence", ""),
+                    extra={
+                        "repo": entry["repo"],
+                        "branch": entry["branch"],
+                        "path": path,
+                        "format": "kicad_sym" if is_symbol else "kicad_mod",
+                    },
+                )
+            )
             if len(hits) >= limit:
                 break
         return hits
@@ -251,12 +264,10 @@ class PublicLibrariesProvider:
     def fetch(self, part_id: str) -> dict[str, Any]:
         repo, _, path = (part_id or "").partition("::")
         if not repo or not path:
-            raise ProviderError(
-                f"part_id must be '<owner/repo>::<path>', got {part_id!r}")
+            raise ProviderError(f"part_id must be '<owner/repo>::<path>', got {part_id!r}")
         for entry in self._entries():
             if entry["repo"] == repo and entry["path"] == path:
-                url = _RAW_URL.format(repo=repo, branch=entry["branch"],
-                                      path=path)
+                url = _RAW_URL.format(repo=repo, branch=entry["branch"], path=path)
                 return {
                     "provider": self.name,
                     "part_id": part_id,
@@ -264,13 +275,13 @@ class PublicLibrariesProvider:
                     "path": path,
                     "url": url,
                     "license": entry.get("licence", ""),
-                    "format": ("kicad_sym" if path.endswith(".kicad_sym")
-                               else "kicad_mod"),
+                    "format": ("kicad_sym" if path.endswith(".kicad_sym") else "kicad_mod"),
                     "files": {},
                     "note": (
                         "Convert with lib_kicad_import. The licence shown "
                         "is what the repository declares; NOASSERTION "
                         "means it carries terms that were not classified, "
-                        "not that it is unrestricted."),
+                        "not that it is unrestricted."
+                    ),
                 }
         raise ProviderError(f"no {path!r} in {repo!r}")

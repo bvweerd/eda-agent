@@ -42,12 +42,12 @@ from .rules import RuleSet
 
 @dataclass
 class Item:
-    kind: str           # pad | track | arc | via | region
-    idx: int            # index into the board's list of that kind
+    kind: str  # pad | track | arc | via | region
+    idx: int  # index into the board's list of that kind
     net: str
     layer: str
     shape: geom.Shape
-    comp: str = ""      # owning component, "" for free copper
+    comp: str = ""  # owning component, "" for free copper
 
     @property
     def label(self) -> str:
@@ -65,17 +65,22 @@ class Violation:
     at: tuple[float, float]
 
     def as_dict(self) -> dict:
-        return {"rule": self.rule, "layer": self.layer, "a": self.a,
-                "b": self.b, "gap": round(self.gap, 4),
-                "required": round(self.required, 4),
-                "at": [round(self.at[0], 2), round(self.at[1], 2)]}
+        return {
+            "rule": self.rule,
+            "layer": self.layer,
+            "a": self.a,
+            "b": self.b,
+            "gap": round(self.gap, 4),
+            "required": round(self.required, 4),
+            "at": [round(self.at[0], 2), round(self.at[1], 2)],
+        }
 
 
 @dataclass
 class DrcReport:
     nets: int = 0
     connected_nets: int = 0
-    unrouted: dict[str, int] = field(default_factory=dict)   # net -> missing links
+    unrouted: dict[str, int] = field(default_factory=dict)  # net -> missing links
     violations: list[Violation] = field(default_factory=list)
     checked_pairs: int = 0
     items: int = 0
@@ -96,19 +101,22 @@ class DrcReport:
 
     def summary(self) -> dict:
         return {
-            "nets": self.nets, "connected_nets": self.connected_nets,
+            "nets": self.nets,
+            "connected_nets": self.connected_nets,
             "unrouted_nets": len(self.unrouted),
             "missing_connections": self.missing_connections,
             "connections_needed": self.connections_needed,
             "completion": round(self.completion, 4),
             "violations": len(self.violations),
-            "items": self.items, "checked_pairs": self.checked_pairs,
+            "items": self.items,
+            "checked_pairs": self.checked_pairs,
         }
 
 
 # ---------------------------------------------------------------------------
 # Items
 # ---------------------------------------------------------------------------
+
 
 def conductive_items(board: LayoutBoard) -> list[Item]:
     """Everything that carries current, one Item per (object, layer)."""
@@ -190,8 +198,10 @@ class _Grid:
 def _cell_size(items: list[Item], margin: float) -> float:
     if not items:
         return 100.0
-    spans = sorted(max(it.shape.bbox[2] - it.shape.bbox[0],
-                       it.shape.bbox[3] - it.shape.bbox[1]) for it in items)
+    spans = sorted(
+        max(it.shape.bbox[2] - it.shape.bbox[0], it.shape.bbox[3] - it.shape.bbox[1])
+        for it in items
+    )
     typical = spans[len(spans) // 2]
     return max(20.0, typical + 2 * margin)
 
@@ -199,6 +209,7 @@ def _cell_size(items: list[Item], margin: float) -> float:
 # ---------------------------------------------------------------------------
 # Connectivity
 # ---------------------------------------------------------------------------
+
 
 class _UF:
     def __init__(self, n: int):
@@ -216,7 +227,7 @@ class _UF:
             self.p[ra] = rb
 
 
-TOUCH = 1e-3   # mils: copper closer than this is treated as touching
+TOUCH = 1e-3  # mils: copper closer than this is treated as touching
 
 
 def _tied(ia, ib, ties, board) -> bool:
@@ -224,6 +235,7 @@ def _tied(ia, ib, ties, board) -> bool:
         if x.kind == "pad" and x.comp in ties and y.net in ties[x.comp]:
             return True
     return False
+
 
 #: A polygon with more edges than this gets a PolyIndex.
 BIG_POLY = 48
@@ -239,8 +251,7 @@ class _Distances:
             if s.kind == "poly" and len(s.pts) + sum(len(h) for h in s.holes) > BIG_POLY:
                 self.index[n] = geom.PolyIndex(s)
 
-    def core(self, a: int, sa: geom.Shape, b: int, sb: geom.Shape,
-             cutoff: float) -> float:
+    def core(self, a: int, sa: geom.Shape, b: int, sb: geom.Shape, cutoff: float) -> float:
         ia, ib = self.index.get(a), self.index.get(b)
         if ia is None and ib is None:
             return geom.core_distance(sa, sb)
@@ -258,6 +269,7 @@ class _Distances:
         """Edge-to-edge gap, exact up to ``cutoff``."""
         return self.core(a, sa, b, sb, cutoff + sa.r + sb.r) - sa.r - sb.r
 
+
 #: A gap short of the required clearance by less than this is not reported.
 #: Arcs are judged on chords that stray at most 0.05 mil from the true arc
 #: (geom.arc_points), and float arithmetic adds its own crumbs. On the first
@@ -266,9 +278,12 @@ class _Distances:
 TOLERANCE = 0.06
 
 
-def connectivity(board: LayoutBoard, items: list[Item] | None = None,
-                 grid: _Grid | None = None,
-                 dist: _Distances | None = None) -> dict[str, list[set[int]]]:
+def connectivity(
+    board: LayoutBoard,
+    items: list[Item] | None = None,
+    grid: _Grid | None = None,
+    dist: _Distances | None = None,
+) -> dict[str, list[set[int]]]:
     """For each net, the groups of its pads (by index) that copper joins.
 
     By INDEX, not by name: a footprint can carry several pads of one name
@@ -326,8 +341,9 @@ def pad_barrels(board: LayoutBoard) -> dict[int, list[tuple[float, float]]]:
     return out
 
 
-def _joined(board: LayoutBoard, items: list[Item], grid: _Grid | None = None,
-            dist: _Distances | None = None) -> _UF:
+def _joined(
+    board: LayoutBoard, items: list[Item], grid: _Grid | None = None, dist: _Distances | None = None
+) -> _UF:
     """Union of every pair of items copper joins (see connectivity)."""
     grid = grid or _Grid(items, _cell_size(items, TOUCH), TOUCH)
     dist = dist or _Distances(items)
@@ -358,8 +374,11 @@ def _joined(board: LayoutBoard, items: list[Item], grid: _Grid | None = None,
                 continue
             for m in splits[it.net]:
                 idx = dist.index.get(m)
-                inside = (idx.contains(pad.x, pad.y) if idx is not None
-                          else geom.point_in_poly(pad.x, pad.y, items[m].shape))
+                inside = (
+                    idx.contains(pad.x, pad.y)
+                    if idx is not None
+                    else geom.point_in_poly(pad.x, pad.y, items[m].shape)
+                )
                 if inside:
                     uf.union(n, m)
 
@@ -396,6 +415,7 @@ def _joined(board: LayoutBoard, items: list[Item], grid: _Grid | None = None,
 # DRC
 # ---------------------------------------------------------------------------
 
+
 def net_ties(board: LayoutBoard) -> dict[str, set[str]]:
     """Parts whose pads of different nets touch each other: net ties.
 
@@ -424,8 +444,9 @@ def net_ties(board: LayoutBoard) -> dict[str, set[str]]:
     return out
 
 
-def run_drc(board: LayoutBoard, rules: RuleSet | None = None,
-            check_clearance: bool = True, limit: int = 500) -> DrcReport:
+def run_drc(
+    board: LayoutBoard, rules: RuleSet | None = None, check_clearance: bool = True, limit: int = 500
+) -> DrcReport:
     rules = rules or RuleSet.from_board(board)
     items = conductive_items(board)
     margin = max(rules.max_clearance(), TOUCH)
@@ -460,7 +481,7 @@ def run_drc(board: LayoutBoard, rules: RuleSet | None = None,
         if ia.kind == "plane" or ib.kind == "plane":
             continue
         if ia.kind == ib.kind and ia.idx == ib.idx:
-            continue    # one object: a pad's layers, an arc's chords
+            continue  # one object: a pad's layers, an arc's chords
         # Copper on no net against copper on no net is not a pair a
         # clearance rule is about: logos, coils and footprint artwork are
         # drawn that way and touch themselves, and finished boards carry
@@ -475,8 +496,7 @@ def run_drc(board: LayoutBoard, rules: RuleSet | None = None,
         # A footprint's own non-pad copper against its own pads is part of
         # the land pattern. Pad against pad within a footprint is NOT
         # exempt: that is exactly where fine-pitch violations live.
-        if (ia.comp and ia.comp == ib.comp
-                and (ia.kind == "pad") != (ib.kind == "pad")):
+        if ia.comp and ia.comp == ib.comp and (ia.kind == "pad") != (ib.kind == "pad"):
             continue
         required = rules.clearance(ia, ib, board)
         if required <= 0 or not geom.bboxes_near(ia.shape, ib.shape, required):
@@ -485,15 +505,24 @@ def run_drc(board: LayoutBoard, rules: RuleSet | None = None,
         gap = dist.gap(a, ia.shape, b, ib.shape, required)
         if gap < required - TOLERANCE and len(report.violations) < limit:
             bx = ia.shape.bbox
-            report.violations.append(Violation(
-                "clearance", ia.layer, ia.label, ib.label,
-                gap, required, ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)))
+            report.violations.append(
+                Violation(
+                    "clearance",
+                    ia.layer,
+                    ia.label,
+                    ib.label,
+                    gap,
+                    required,
+                    ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2),
+                )
+            )
     return report
 
 
 # ---------------------------------------------------------------------------
 # Solder mask slivers
 # ---------------------------------------------------------------------------
+
 
 def mask_openings(board: LayoutBoard, rules: RuleSet) -> list[tuple[Item, float]]:
     """Every opening in the top and bottom solder mask, with its expansion.
@@ -546,17 +575,19 @@ def usual_via_mask(board: LayoutBoard) -> tuple | None:
     if not board.meta.get("mask_read"):
         return None
     from collections import Counter
+
     old = [x for x in board.vias if not x.comp]
     if not old:
         return (False, False, False, None)
     tt, tb, fh, manual = Counter(
-        (x.tent_top, x.tent_bottom, x.mask_from_hole, tuple(x.mask_manual or ()))
-        for x in old).most_common(1)[0][0]
+        (x.tent_top, x.tent_bottom, x.mask_from_hole, tuple(x.mask_manual or ())) for x in old
+    ).most_common(1)[0][0]
     return (tt, tb, fh, list(manual) or None)
 
 
-def mask_slivers(board: LayoutBoard, rules: RuleSet | None = None,
-                 limit: int = 500) -> list[Violation] | None:
+def mask_slivers(
+    board: LayoutBoard, rules: RuleSet | None = None, limit: int = 500
+) -> list[Violation] | None:
     """Mask webs narrower than the board's Minimum Solder Mask Sliver rule.
 
     Two openings closer than the rule leave a strip of mask too thin to
@@ -572,8 +603,9 @@ def mask_slivers(board: LayoutBoard, rules: RuleSet | None = None,
     openings = mask_openings(board, rules)
     items = [it for it, _ in openings]
     grow = [e for _, e in openings]
-    reach = max((rr.values.get("gap", 0.0) for rr in rules.of_type("mask_sliver")),
-                default=0.0) + 2 * max(grow, default=0.0)
+    reach = max(
+        (rr.values.get("gap", 0.0) for rr in rules.of_type("mask_sliver")), default=0.0
+    ) + 2 * max(grow, default=0.0)
     grid = _Grid(items, _cell_size(items, reach), reach)
     out: list[Violation] = []
     for a, b in grid.candidate_pairs():
@@ -586,8 +618,17 @@ def mask_slivers(board: LayoutBoard, rules: RuleSet | None = None,
         gap = geom.clearance(ia.shape, ib.shape) - grow[a] - grow[b]
         if 0.0 < gap < required - TOLERANCE:
             bx = ia.shape.bbox
-            out.append(Violation("mask_sliver", ia.layer, ia.label, ib.label, gap, required,
-                                 ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)))
+            out.append(
+                Violation(
+                    "mask_sliver",
+                    ia.layer,
+                    ia.label,
+                    ib.label,
+                    gap,
+                    required,
+                    ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2),
+                )
+            )
             if len(out) >= limit:
                 break
     return out
@@ -614,8 +655,9 @@ def drill_holes(board: LayoutBoard) -> list[Item]:
     return out
 
 
-def hole_gaps(board: LayoutBoard, rules: RuleSet | None = None,
-              limit: int = 500) -> list[Violation]:
+def hole_gaps(
+    board: LayoutBoard, rules: RuleSet | None = None, limit: int = 500
+) -> list[Violation]:
     """Holes closer than the board's Hole To Hole Clearance rule, edge to
     edge, whatever their nets: a drill breaks through between two holes too
     close together, same net or not."""
@@ -635,8 +677,17 @@ def hole_gaps(board: LayoutBoard, rules: RuleSet | None = None,
         gap = geom.clearance(ia.shape, ib.shape)
         if gap < required - TOLERANCE:
             bx = ia.shape.bbox
-            out.append(Violation("hole_to_hole", "MultiLayer", ia.label, ib.label, gap,
-                                 required, ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)))
+            out.append(
+                Violation(
+                    "hole_to_hole",
+                    "MultiLayer",
+                    ia.label,
+                    ib.label,
+                    gap,
+                    required,
+                    ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2),
+                )
+            )
             if len(out) >= limit:
                 break
     return out
@@ -648,12 +699,23 @@ CHECKED_KINDS = ("clearance", "mask_sliver", "soldermask", "hole_to_hole")
 
 #: Board rules this DRC does not apply at all, named so a pass is not read
 #: as covering them. Altium's batch DRC is the referee for these.
-UNCHECKED_KINDS = ("silk_to_silk", "silk_to_mask", "board_outline",
-                   "annular_ring", "hole_size", "width", "component_clearance")
+UNCHECKED_KINDS = (
+    "silk_to_silk",
+    "silk_to_mask",
+    "board_outline",
+    "annular_ring",
+    "hole_size",
+    "width",
+    "component_clearance",
+)
 
 
-def verdict(board: LayoutBoard, rules: RuleSet | None = None, limit: int = 500,
-            report: DrcReport | None = None) -> dict:
+def verdict(
+    board: LayoutBoard,
+    rules: RuleSet | None = None,
+    limit: int = 500,
+    report: DrcReport | None = None,
+) -> dict:
     """The DRC's answer as pass, fail or incomplete, with what it examined.
 
     ``fail`` when any violation was found. ``incomplete`` when nothing was
@@ -670,12 +732,16 @@ def verdict(board: LayoutBoard, rules: RuleSet | None = None, limit: int = 500,
     notes = []
     if slivers is None and "mask_sliver" in present:
         not_checked.insert(0, "mask_sliver")
-        notes.append("the board was read without its solder mask data (tenting, hand set "
-                     "expansions), so mask slivers were not checked; deploy the current "
-                     "scripts and read it again")
+        notes.append(
+            "the board was read without its solder mask data (tenting, hand set "
+            "expansions), so mask slivers were not checked; deploy the current "
+            "scripts and read it again"
+        )
     if unknown:
-        notes.append(f"{len(unknown)} rule(s) this check applies use a scope it cannot "
-                     "evaluate and were not applied")
+        notes.append(
+            f"{len(unknown)} rule(s) this check applies use a scope it cannot "
+            "evaluate and were not applied"
+        )
     holes = hole_gaps(board, rules, limit=limit)
     violations = list(report.violations) + list(slivers or []) + holes
     if violations:
@@ -687,12 +753,14 @@ def verdict(board: LayoutBoard, rules: RuleSet | None = None, limit: int = 500,
     return {
         "status": status,
         "violations": violations,
-        "counts": {"violations": len(violations),
-                   "clearance": len(report.violations),
-                   "mask_sliver": len(slivers or []),
-                   "hole_to_hole": len(holes),
-                   "checked_pairs": report.checked_pairs,
-                   "unevaluated_rules": len(unknown)},
+        "counts": {
+            "violations": len(violations),
+            "clearance": len(report.violations),
+            "mask_sliver": len(slivers or []),
+            "hole_to_hole": len(holes),
+            "checked_pairs": report.checked_pairs,
+            "unevaluated_rules": len(unknown),
+        },
         "unevaluated_rules": unknown,
         "not_checked": not_checked,
         "notes": notes,

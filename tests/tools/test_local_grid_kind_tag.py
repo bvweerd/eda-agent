@@ -15,6 +15,7 @@ grid is listed with the members both kinds have and kind unknown. The
 three name helpers are run under Free Pascal; the handlers are checked for
 where they take the kind from.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -41,8 +42,8 @@ def _helper(name: str) -> str:
     code = _PCB.read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^Function {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def _fpc() -> str:
@@ -55,26 +56,41 @@ def _fpc() -> str:
 KIND = [
     ("BGA_cart", False, "cartesian"),
     ("Ring_pol", False, "polar"),
-    ("BGA", False, ""),                   # made in Altium: no tag
-    ("BGA_CART", False, ""),              # the tag is matched exactly
-    ("_cart", False, ""),                 # a tag alone is no name
+    ("BGA", False, ""),  # made in Altium: no tag
+    ("BGA_CART", False, ""),  # the tag is matched exactly
+    ("_cart", False, ""),  # a tag alone is no name
     ("_pol", False, ""),
     ("pol", False, ""),
     ("Global Board Snap Grid", True, "cartesian"),
-    ("Ring_pol", True, "cartesian"),      # the default grid is cartesian
+    ("Ring_pol", True, "cartesian"),  # the default grid is cartesian
 ]
-SHOWN = [("BGA_cart", "BGA"), ("Ring_pol", "Ring"), ("BGA", "BGA"),
-         ("_cart", "_cart"), ("A_pol_cart", "A_pol")]
-TAGGED = [("BGA", "cartesian", "BGA_cart"), ("BGA_cart", "cartesian", "BGA_cart"),
-          ("Ring", "polar", "Ring_pol"), ("Ring_pol", "polar", "Ring_pol"),
-          ("Grid", "polar", "Grid_pol")]
+SHOWN = [
+    ("BGA_cart", "BGA"),
+    ("Ring_pol", "Ring"),
+    ("BGA", "BGA"),
+    ("_cart", "_cart"),
+    ("A_pol_cart", "A_pol"),
+]
+TAGGED = [
+    ("BGA", "cartesian", "BGA_cart"),
+    ("BGA_cart", "cartesian", "BGA_cart"),
+    ("Ring", "polar", "Ring_pol"),
+    ("Ring_pol", "polar", "Ring_pol"),
+    ("Grid", "polar", "Grid_pol"),
+]
 
 
 def test_the_name_helpers_read_and_write_the_tag(tmp_path):
     fpc = _fpc()
-    lines = ["program gridtag;", "{$mode delphi}", "uses SysUtils;",
-             _helper("GridKindOfName"), _helper("GridShownName"),
-             _helper("GridTaggedName"), "begin"]
+    lines = [
+        "program gridtag;",
+        "{$mode delphi}",
+        "uses SysUtils;",
+        _helper("GridKindOfName"),
+        _helper("GridShownName"),
+        _helper("GridTaggedName"),
+        "begin",
+    ]
     for name, default, _ in KIND:
         lines.append(f"  WriteLn('[' + GridKindOfName('{name}', {default!s}) + ']');")
     for name, _ in SHOWN:
@@ -88,8 +104,11 @@ def test_the_name_helpers_read_and_write_the_tag(tmp_path):
     assert built.returncode == 0, built.stdout + built.stderr
     exe = tmp_path / ("gridtag.exe" if os.name == "nt" else "gridtag")
     got = subprocess.run([str(exe)], capture_output=True, text=True).stdout.splitlines()
-    want = ([f"[{k}]" for _, _, k in KIND] + [f"[{s}]" for _, s in SHOWN]
-            + [f"[{t}]" for _, _, t in TAGGED])
+    want = (
+        [f"[{k}]" for _, _, k in KIND]
+        + [f"[{s}]" for _, s in SHOWN]
+        + [f"[{t}]" for _, _, t in TAGGED]
+    )
     assert got == want
 
 
@@ -97,8 +116,16 @@ def test_list_takes_the_kind_from_the_name_and_reads_nothing_else():
     bodies = _bodies()
     any_grid = bodies["SdkAnyGridJson"]
     # No member of one kind is read to find the kind.
-    for member in ("GridStepX", "GridStepY", "QuadrantSize", "Rotation",
-                   "AngularStep", "RadialStep", "Radius", "Angle"):
+    for member in (
+        "GridStepX",
+        "GridStepY",
+        "QuadrantSize",
+        "Rotation",
+        "AngularStep",
+        "RadialStep",
+        "Radius",
+        "Angle",
+    ):
         assert member not in any_grid, member
     assert "GridKindOf(G)" in any_grid
     cart = any_grid.index("SdkCartesianJson(")
@@ -130,7 +157,9 @@ def test_a_new_grid_is_tagged_and_a_name_of_the_other_kind_refused_first():
         r"If \(\(Action = 'add_polar'\) And \(GridKindOfName\(Name, False\) = 'cartesian'\)\)"
         r"\s+Or \(\(Action = 'add_cartesian'\) And \(GridKindOfName\(Name, False\) = 'polar'\)\)"
         r" Then\s+Begin\s+Result := BuildErrorResponse\(RequestId, 'BAD_PARAM',\s+"
-        r"'the name ends in the tag of the other kind", body)
+        r"'the name ends in the tag of the other kind",
+        body,
+    )
     assert refusal, "a name of the other kind is not refused"
     refused = refusal.start()
     assert refused < body.index("Mgr.AddPolarGrid")
@@ -163,12 +192,12 @@ def test_the_tool_sends_the_name_as_given(monkeypatch):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(_Mcp())
     asyncio.run(captured["pcb_local_grid"]("add_polar", name="Ring"))
-    assert sent == [("pcb.local_grid", {"action": "add_polar", "x": "0", "y": "0",
-                                        "name": "Ring"})]
+    assert sent == [("pcb.local_grid", {"action": "add_polar", "x": "0", "y": "0", "name": "Ring"})]

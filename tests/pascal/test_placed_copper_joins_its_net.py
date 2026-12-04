@@ -14,6 +14,7 @@ connectivity" and "placed pads aren't registered". Sixteen handlers had
 it; the two that did not (PCB_TuneLength, PCB_ReplicateLayout) are the
 ones whose copper always connected.
 """
+
 from __future__ import annotations
 
 import re
@@ -49,7 +50,8 @@ def test_the_binder_exists_and_does_both_halves(functions):
     body = functions["BindPrimitiveToNet"]
     assert "Prim.Net := NetObj;" in body
     assert "NetObj.AddPCBObject(Prim);" in body, (
-        "the half that makes the copper visible to connectivity is gone")
+        "the half that makes the copper visible to connectivity is gone"
+    )
 
 
 def test_the_binder_cannot_end_the_call(functions):
@@ -67,8 +69,13 @@ def test_it_is_defined_before_anything_calls_it():
     text = strip_comments(_PAS.read_text(encoding="utf-8", errors="replace"))
     definition = text.index("Function BindPrimitiveToNet(")
     first_call = min(
-        (m.start() for m in re.finditer(r"BindPrimitiveToNet\(", text)
-         if m.start() != definition + len("Function ")), default=None)
+        (
+            m.start()
+            for m in re.finditer(r"BindPrimitiveToNet\(", text)
+            if m.start() != definition + len("Function ")
+        ),
+        default=None,
+    )
     assert first_call is not None
     assert definition < first_call
 
@@ -81,13 +88,17 @@ def test_no_handler_assigns_a_net_without_joining_it(functions):
         if "AddPCBObject" not in body:
             continue
         assigns = re.findall(r"\b\w+\.Net\s*:=", body)
-        binds = re.findall(r"\b\w*[Nn]et\w*\.AddPCBObject\(|"
-                           r"BindPrimitiveToNet\(", body)
+        binds = re.findall(
+            r"\b\w*[Nn]et\w*\.AddPCBObject\(|"
+            r"BindPrimitiveToNet\(",
+            body,
+        )
         if assigns and not binds:
             offenders.append(name)
     assert not offenders, (
         "these place copper that points at a net the net does not know "
-        "about, so it carries no connectivity: " + ", ".join(offenders))
+        "about, so it carries no connectivity: " + ", ".join(offenders)
+    )
 
 
 def test_the_handlers_that_were_reported_are_bound(functions):
@@ -95,7 +106,8 @@ def test_the_handlers_that_were_reported_are_bound(functions):
     rename cannot quietly drop it from the sweep above."""
     for name in ("PCB_PlaceComponent",):
         assert "BindPrimitiveToNet(" in functions[name], (
-            f"{name} is back to assigning the net without joining it")
+            f"{name} is back to assigning the net without joining it"
+        )
 
 
 def test_the_exemption_is_the_two_polygon_placers(functions):

@@ -33,13 +33,13 @@ from eda_agent.core.net_naming import is_ground_net, is_power_net
 from eda_agent.design.motifs import _kind_from_refdes
 from eda_agent.design.value_parser import try_parse_value
 
-PinKey = tuple[str, str]          # (refdes, pin number or name)
+PinKey = tuple[str, str]  # (refdes, pin number or name)
 
 
 @dataclass
 class PartInfo:
     refdes: str
-    kind: str                     # R, C, L, D, Q, U, Y ... from the refdes
+    kind: str  # R, C, L, D, Q, U, Y ... from the refdes
     value: str = ""
     role: str = ""
     description: str = ""
@@ -80,8 +80,7 @@ class CircuitGraph:
 
     def is_rail(self, net: str) -> bool:
         n = self.nets.get(net)
-        return bool(n and not self.is_ground(net)
-                    and (n.is_power or is_power_net(net)))
+        return bool(n and not self.is_ground(net) and (n.is_power or is_power_net(net)))
 
     def parts_on(self, net: str) -> list[str]:
         n = self.nets.get(net)
@@ -101,8 +100,7 @@ class CircuitGraph:
                 return k
         return None
 
-    def through(self, refdes: str | None, entry_net: str | None
-                ) -> list[PinKey]:
+    def through(self, refdes: str | None, entry_net: str | None) -> list[PinKey]:
         """A two-pin part's pins in the order a path crosses it: the pin on
         ``entry_net`` first. Loop geometry is drawn through members in
         order, so a part listed backwards folds the polygon over itself."""
@@ -127,30 +125,36 @@ class Loop:
     parts: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
-        return {"kind": self.kind,
-                "parts": self.parts or sorted({r for r, _ in self.members}),
-                "members": [f"{r}.{p}" for r, p in self.members],
-                "nets": self.nets, "source": self.source,
-                "judged_on": self.judged_on, "note": self.note}
+        return {
+            "kind": self.kind,
+            "parts": self.parts or sorted({r for r, _ in self.members}),
+            "members": [f"{r}.{p}" for r, p in self.members],
+            "nets": self.nets,
+            "source": self.source,
+            "judged_on": self.judged_on,
+            "note": self.note,
+        }
 
 
 # ---------------------------------------------------------------------------
 # Building the graph
 # ---------------------------------------------------------------------------
 
+
 def _is_number(pin: str) -> bool:
     return bool(re.fullmatch(r"[A-Za-z]?\d+", pin.strip()))
 
 
-def graph_from_plan(plan, pin_names: dict[str, dict[str, str]] | None = None
-                    ) -> CircuitGraph:
+def graph_from_plan(plan, pin_names: dict[str, dict[str, str]] | None = None) -> CircuitGraph:
     """CircuitGraph from a DesignPlan. A pin given by NAME in the plan is its
     own function; ``pin_names`` ({refdes: {pin_number: name}}) supplies the
     rest, e.g. from lib_get_pin_list."""
-    parts = {p.refdes: PartInfo(p.refdes, _kind_from_refdes(p.refdes),
-                                p.value or "", p.role or "",
-                                p.lib_ref or "")
-             for p in plan.parts}
+    parts = {
+        p.refdes: PartInfo(
+            p.refdes, _kind_from_refdes(p.refdes), p.value or "", p.role or "", p.lib_ref or ""
+        )
+        for p in plan.parts
+    }
     nets: dict[str, NetInfo] = {}
     pin_net: dict[PinKey, str] = {}
     pin_function: dict[PinKey, str] = {}
@@ -171,12 +175,12 @@ def graph_from_plan(plan, pin_names: dict[str, dict[str, str]] | None = None
     return CircuitGraph(parts, nets, pin_net, pin_function)
 
 
-def graph_from_board(board, pin_names: dict[str, dict[str, str]] | None = None
-                     ) -> CircuitGraph:
+def graph_from_board(board, pin_names: dict[str, dict[str, str]] | None = None) -> CircuitGraph:
     """CircuitGraph from a LayoutBoard (pads carry numbers, not functions)."""
-    parts = {c.ref: PartInfo(c.ref, _kind_from_refdes(c.ref), c.comment or "",
-                             "", c.footprint or "")
-             for c in board.components}
+    parts = {
+        c.ref: PartInfo(c.ref, _kind_from_refdes(c.ref), c.comment or "", "", c.footprint or "")
+        for c in board.components
+    }
     nets: dict[str, NetInfo] = {}
     pin_net: dict[PinKey, str] = {}
     for pad in board.pads:
@@ -210,14 +214,19 @@ _F = {
     "drain": re.compile(r"^(D|DRAIN)$"),
     "sense_p": re.compile(r"^(SENSE\+|SNS\+|CS\+|ISNS\+|IN\+|ISENP|CSP)$"),
     "sense_n": re.compile(r"^(SENSE-|SNS-|CS-|ISNS-|IN-|ISENN|CSN)$"),
-    "osc": re.compile(r"^(X(TAL)?(IN|OUT|1|2|I|O)|OSC(IN|OUT|1|2)?|XI|XO|"
-                      r"OSC_(IN|OUT)|XTAL\d?)$"),
+    "osc": re.compile(
+        r"^(X(TAL)?(IN|OUT|1|2|I|O)|OSC(IN|OUT|1|2)?|XI|XO|"
+        r"OSC_(IN|OUT)|XTAL\d?)$"
+    ),
 }
 
 
 def _fn(graph: CircuitGraph, key: PinKey, what: str) -> bool:
-    return bool(_F[what].match(graph.function(key).replace("_", "")
-                               if what != "osc" else graph.function(key)))
+    return bool(
+        _F[what].match(
+            graph.function(key).replace("_", "") if what != "osc" else graph.function(key)
+        )
+    )
 
 
 def _pin_with(graph: CircuitGraph, refdes: str, what: str) -> PinKey | None:
@@ -230,6 +239,7 @@ def _pin_with(graph: CircuitGraph, refdes: str, what: str) -> PinKey | None:
 # ---------------------------------------------------------------------------
 # Detectors
 # ---------------------------------------------------------------------------
+
 
 def _decoupling(graph: CircuitGraph) -> list[Loop]:
     """A two-pin cap across a rail and ground, with each IC it serves."""
@@ -262,17 +272,28 @@ def _decoupling(graph: CircuitGraph) -> list[Loop]:
         # so there every IC on the rail is a candidate.
         if graph.pin_xy and cap_rail in graph.pin_xy and served:
             cx, cy = graph.pin_xy[cap_rail]
-            served = [min(served, key=lambda s: (
-                (graph.pin_xy.get(s[1], (1e12, 1e12))[0] - cx) ** 2
-                + (graph.pin_xy.get(s[1], (1e12, 1e12))[1] - cy) ** 2))]
+            served = [
+                min(
+                    served,
+                    key=lambda s: (
+                        (graph.pin_xy.get(s[1], (1e12, 1e12))[0] - cx) ** 2
+                        + (graph.pin_xy.get(s[1], (1e12, 1e12))[1] - cy) ** 2
+                    ),
+                )
+            ]
         for ic, ic_rail, ic_gnd in served:
-            source = "role" if part.role in ("cin_hf", "decap", "cdec") \
-                else "structure"
-            loops.append(Loop(
-                "decoupling", [cap_rail, ic_rail, ic_gnd, cap_gnd],
-                [rail_net, gnd_net], source, "area, distance to the pins",
-                note=f"{ref} decouples {ic} on {rail_net}",
-                parts=sorted({ref, ic})))
+            source = "role" if part.role in ("cin_hf", "decap", "cdec") else "structure"
+            loops.append(
+                Loop(
+                    "decoupling",
+                    [cap_rail, ic_rail, ic_gnd, cap_gnd],
+                    [rail_net, gnd_net],
+                    source,
+                    "area, distance to the pins",
+                    note=f"{ref} decouples {ic} on {rail_net}",
+                    parts=sorted({ref, ic}),
+                )
+            )
     return loops
 
 
@@ -293,20 +314,27 @@ def _crystal(graph: CircuitGraph) -> list[Loop]:
                 if cp and any(graph.is_ground(graph.pin_net[k]) for k in cp):
                     caps.append(c)
                     break
-        ics = [u for u in set(graph.parts_on(a)) & set(graph.parts_on(b))
-               if u != ref and graph.is_ic(u)]
+        ics = [
+            u
+            for u in set(graph.parts_on(a)) & set(graph.parts_on(b))
+            if u != ref and graph.is_ic(u)
+        ]
         if not ics:
             continue
         ic = ics[0]
         members = [graph.pin_on(ic, a), pins[0], pins[1], graph.pin_on(ic, b)]
         named = any(_fn(graph, m, "osc") for m in members if m)
-        loops.append(Loop(
-            "crystal", [m for m in members if m], [a, b],
-            "pin_name" if named else "structure",
-            "area, symmetry, distance to the oscillator pins",
-            note=f"{ref} with load caps {', '.join(caps) or 'none found'} "
-                 f"on {ic}",
-            parts=sorted({ref, ic, *caps})))
+        loops.append(
+            Loop(
+                "crystal",
+                [m for m in members if m],
+                [a, b],
+                "pin_name" if named else "structure",
+                "area, symmetry, distance to the oscillator pins",
+                note=f"{ref} with load caps {', '.join(caps) or 'none found'} on {ic}",
+                parts=sorted({ref, ic, *caps}),
+            )
+        )
     return loops
 
 
@@ -328,8 +356,9 @@ def _switching(graph: CircuitGraph) -> list[Loop]:
         sw, other, source = None, None, "structure"
         for cand, rest in ((n1, n2), (n2, n1)):
             net = graph.nets.get(cand)
-            ic_sw = [k for k in (net.pins if net else [])
-                     if graph.is_ic(k[0]) and _fn(graph, k, "sw")]
+            ic_sw = [
+                k for k in (net.pins if net else []) if graph.is_ic(k[0]) and _fn(graph, k, "sw")
+            ]
             if (net and net.role == "switch") or ic_sw:
                 sw, other = cand, rest
                 source = "role" if net and net.role == "switch" else "pin_name"
@@ -339,15 +368,14 @@ def _switching(graph: CircuitGraph) -> list[Loop]:
             for cand, rest in ((n1, n2), (n2, n1)):
                 on = graph.parts_on(cand)
                 if any(graph.is_ic(p) for p in on if p != lref) and any(
-                        graph.parts[p].kind in ("D", "Q") for p in on):
+                    graph.parts[p].kind in ("D", "Q") for p in on
+                ):
                     sw, other = cand, rest
                     break
         if sw is None:
             continue
-        ic = next((p for p in graph.parts_on(sw)
-                   if p != lref and graph.is_ic(p)), None)
-        diode = next((p for p in graph.parts_on(sw)
-                      if graph.parts[p].kind == "D"), None)
+        ic = next((p for p in graph.parts_on(sw) if p != lref and graph.is_ic(p)), None)
+        diode = next((p for p in graph.parts_on(sw) if graph.parts[p].kind == "D"), None)
         fets = [p for p in graph.parts_on(sw) if graph.parts[p].kind == "Q"]
 
         ic_vin_net = None
@@ -374,44 +402,72 @@ def _switching(graph: CircuitGraph) -> list[Loop]:
         gnd = next((n for n in graph.nets if graph.is_ground(n)), "")
         if boost:
             cout = bypass(out_net)
-            members = [k for k in (
-                graph.pin_on(ic, sw) if ic else None,
-                *graph.through(diode, sw),
-                *graph.through(cout, out_net),
-                _pin_with(graph, ic, "pgnd") if ic else None) if k]
-            loops.append(Loop(
-                "hot_loop", members, [sw, out_net or "", gnd], source,
-                "area, inductance",
-                note=f"boost around {lref}: switch {ic or '/'.join(fets)}, "
-                     f"diode {diode or 'synchronous'}, output cap "
-                     f"{cout or 'not found'}",
-                parts=sorted({p for p in (ic, diode, cout, *fets) if p})))
+            members = [
+                k
+                for k in (
+                    graph.pin_on(ic, sw) if ic else None,
+                    *graph.through(diode, sw),
+                    *graph.through(cout, out_net),
+                    _pin_with(graph, ic, "pgnd") if ic else None,
+                )
+                if k
+            ]
+            loops.append(
+                Loop(
+                    "hot_loop",
+                    members,
+                    [sw, out_net or "", gnd],
+                    source,
+                    "area, inductance",
+                    note=f"boost around {lref}: switch {ic or '/'.join(fets)}, "
+                    f"diode {diode or 'synchronous'}, output cap "
+                    f"{cout or 'not found'}",
+                    parts=sorted({p for p in (ic, diode, cout, *fets) if p}),
+                )
+            )
         else:
-            cin_ref = next((p for p, i in graph.parts.items()
-                            if i.role == "cin_hf"), None) or bypass(ic_vin_net)
+            cin_ref = next(
+                (p for p, i in graph.parts.items() if i.role == "cin_hf"), None
+            ) or bypass(ic_vin_net)
             low = diode or (fets[1] if len(fets) > 1 else None)
             cin_pins = graph.through(cin_ref, ic_vin_net)
-            members = [k for k in (
-                cin_pins[0] if cin_pins else None,
-                _pin_with(graph, ic, "vin") if ic else None,
-                graph.pin_on(ic, sw) if ic else None,
-                *graph.through(low, sw),
-                _pin_with(graph, ic, "pgnd") if ic and not low else None,
-                cin_pins[1] if len(cin_pins) > 1 else None)
-                if k]
-            loops.append(Loop(
-                "hot_loop", members, [ic_vin_net or "", sw, gnd], source,
-                "area, inductance",
-                note=f"buck around {lref}: input cap {cin_ref or 'not found'},"
-                     f" low side {low or 'inside ' + str(ic)}",
-                parts=sorted({p for p in (cin_ref, ic, low, *fets) if p})))
+            members = [
+                k
+                for k in (
+                    cin_pins[0] if cin_pins else None,
+                    _pin_with(graph, ic, "vin") if ic else None,
+                    graph.pin_on(ic, sw) if ic else None,
+                    *graph.through(low, sw),
+                    _pin_with(graph, ic, "pgnd") if ic and not low else None,
+                    cin_pins[1] if len(cin_pins) > 1 else None,
+                )
+                if k
+            ]
+            loops.append(
+                Loop(
+                    "hot_loop",
+                    members,
+                    [ic_vin_net or "", sw, gnd],
+                    source,
+                    "area, inductance",
+                    note=f"buck around {lref}: input cap {cin_ref or 'not found'},"
+                    f" low side {low or 'inside ' + str(ic)}",
+                    parts=sorted({p for p in (cin_ref, ic, low, *fets) if p}),
+                )
+            )
             cout = bypass(out_net)
             if cout:
-                loops.append(Loop(
-                    "output_loop",
-                    [*graph.through(lref, sw), *graph.through(cout, out_net)],
-                    [sw, out_net or "", gnd], source, "area",
-                    note=f"{lref} into {cout}", parts=[lref, cout]))
+                loops.append(
+                    Loop(
+                        "output_loop",
+                        [*graph.through(lref, sw), *graph.through(cout, out_net)],
+                        [sw, out_net or "", gnd],
+                        source,
+                        "area",
+                        note=f"{lref} into {cout}",
+                        parts=[lref, cout],
+                    )
+                )
         # Bootstrap: a cap between a BOOT pin's net and the switch node.
         if ic:
             bk = _pin_with(graph, ic, "boot")
@@ -419,14 +475,22 @@ def _switching(graph: CircuitGraph) -> list[Loop]:
                 bnet = graph.pin_net[bk]
                 for c in graph.parts_on(bnet):
                     cp = graph.two_pin(c)
-                    if graph.parts[c].kind == "C" and cp and sw in (
-                            graph.pin_net[cp[0]], graph.pin_net[cp[1]]):
-                        loops.append(Loop(
-                            "bootstrap",
-                            [bk, *graph.through(c, bnet), graph.pin_on(ic, sw)],
-                            [bnet, sw], "pin_name", "length",
-                            note=f"{c} between {ic} BOOT and SW",
-                            parts=[c, ic]))
+                    if (
+                        graph.parts[c].kind == "C"
+                        and cp
+                        and sw in (graph.pin_net[cp[0]], graph.pin_net[cp[1]])
+                    ):
+                        loops.append(
+                            Loop(
+                                "bootstrap",
+                                [bk, *graph.through(c, bnet), graph.pin_on(ic, sw)],
+                                [bnet, sw],
+                                "pin_name",
+                                "length",
+                                note=f"{c} between {ic} BOOT and SW",
+                                parts=[c, ic],
+                            )
+                        )
     return loops
 
 
@@ -448,8 +512,7 @@ def _gate_drive(graph: CircuitGraph) -> list[Loop]:
             elif graph.parts[p].kind == "R":
                 rp = graph.two_pin(p)
                 if rp:
-                    far = graph.pin_net[rp[1] if graph.pin_net[rp[0]] == gnet
-                                        else rp[0]]
+                    far = graph.pin_net[rp[1] if graph.pin_net[rp[0]] == gnet else rp[0]]
                     for u in graph.parts_on(far):
                         if graph.is_ic(u):
                             rg, driver = p, graph.pin_on(u, far)
@@ -460,13 +523,19 @@ def _gate_drive(graph: CircuitGraph) -> list[Loop]:
         members = [driver, *(graph.pins_of(rg) if rg else []), g, s]
         if ret:
             members.append(ret)
-        loops.append(Loop(
-            "gate_drive", members, [gnet, snet], "pin_name", "area, length",
-            note=f"{driver[0]} drives {qref}"
-                 + (f" through {rg}" if rg else "")
-                 + ("" if ret else "; the driver's return pin is not on "
-                    "the source net"),
-            parts=sorted({qref, driver[0], *( [rg] if rg else [])})))
+        loops.append(
+            Loop(
+                "gate_drive",
+                members,
+                [gnet, snet],
+                "pin_name",
+                "area, length",
+                note=f"{driver[0]} drives {qref}"
+                + (f" through {rg}" if rg else "")
+                + ("" if ret else "; the driver's return pin is not on the source net"),
+                parts=sorted({qref, driver[0], *([rg] if rg else [])}),
+            )
+        )
     return loops
 
 
@@ -481,18 +550,27 @@ def _feedback(graph: CircuitGraph) -> list[Loop]:
         fb = _pin_with(graph, ic, "fb")
         if fb:
             fbnet = graph.pin_net[fb]
-            top = [r for r in graph.parts_on(fbnet)
-                   if graph.parts[r].kind == "R" and graph.two_pin(r)]
+            top = [
+                r for r in graph.parts_on(fbnet) if graph.parts[r].kind == "R" and graph.two_pin(r)
+            ]
             net = graph.nets.get(fbnet)
-            loops.append(Loop(
-                "feedback", [fb, *[k for r in top for k in graph.through(r, fbnet)]],
-                [fbnet], "role" if net and net.role == "feedback"
-                else "pin_name", "length, distance from switching nodes",
-                note=f"{ic} FB with divider {', '.join(top) or 'none found'}",
-                parts=sorted({ic, *top})))
+            loops.append(
+                Loop(
+                    "feedback",
+                    [fb, *[k for r in top for k in graph.through(r, fbnet)]],
+                    [fbnet],
+                    "role" if net and net.role == "feedback" else "pin_name",
+                    "length, distance from switching nodes",
+                    note=f"{ic} FB with divider {', '.join(top) or 'none found'}",
+                    parts=sorted({ic, *top}),
+                )
+            )
             continue
-        pins = [{"designator": k[1], "name": graph.function(k)}
-                for k in graph.pins_of(ic) if graph.function(k)]
+        pins = [
+            {"designator": k[1], "name": graph.function(k)}
+            for k in graph.pins_of(ic)
+            if graph.function(k)
+        ]
         groups = classify_amplifier_pins(pins) if pins else None
         if not groups:
             continue
@@ -503,24 +581,39 @@ def _feedback(graph: CircuitGraph) -> list[Loop]:
             if not onet or not nnet:
                 continue
             if onet == nnet:
-                loops.append(Loop("feedback", [out, neg], [onet], "pin_name",
-                                  "length", note=f"{ic} follower",
-                                  parts=[ic]))
+                loops.append(
+                    Loop(
+                        "feedback",
+                        [out, neg],
+                        [onet],
+                        "pin_name",
+                        "length",
+                        note=f"{ic} follower",
+                        parts=[ic],
+                    )
+                )
                 continue
             net_parts = []
             for p in graph.parts_on(nnet):
                 pp = graph.two_pin(p)
-                if pp and graph.parts[p].kind in ("R", "C") and onet in (
-                        graph.pin_net[pp[0]], graph.pin_net[pp[1]]):
+                if (
+                    pp
+                    and graph.parts[p].kind in ("R", "C")
+                    and onet in (graph.pin_net[pp[0]], graph.pin_net[pp[1]])
+                ):
                     net_parts.append(p)
             if net_parts:
-                loops.append(Loop(
-                    "feedback",
-                    [out, *[k for p in net_parts for k in graph.through(p, onet)],
-                     neg], [onet, nnet], "pin_name",
-                    "length, distance from noisy nodes",
-                    note=f"{ic} OUT to IN- through {', '.join(net_parts)}",
-                    parts=sorted({ic, *net_parts})))
+                loops.append(
+                    Loop(
+                        "feedback",
+                        [out, *[k for p in net_parts for k in graph.through(p, onet)], neg],
+                        [onet, nnet],
+                        "pin_name",
+                        "length, distance from noisy nodes",
+                        note=f"{ic} OUT to IN- through {', '.join(net_parts)}",
+                        parts=sorted({ic, *net_parts}),
+                    )
+                )
     return loops
 
 
@@ -538,19 +631,28 @@ def _kelvin(graph: CircuitGraph) -> list[Loop]:
             if not graph.is_ic(ic):
                 continue
             ka, kb = graph.pin_on(ic, a), graph.pin_on(ic, b)
-            named = (_fn(graph, ka, "sense_p") or _fn(graph, ka, "sense_n")
-                     or _fn(graph, kb, "sense_p") or _fn(graph, kb, "sense_n"))
-            loops.append(Loop(
-                "kelvin", [ka, sp[0], sp[1], kb], [a, b],
-                "pin_name" if named else "structure",
-                "sense taps at the shunt pads, routed as a pair",
-                note=f"{ref} ({part.value}) sensed by {ic}",
-                parts=[ref, ic]))
+            named = (
+                _fn(graph, ka, "sense_p")
+                or _fn(graph, ka, "sense_n")
+                or _fn(graph, kb, "sense_p")
+                or _fn(graph, kb, "sense_n")
+            )
+            loops.append(
+                Loop(
+                    "kelvin",
+                    [ka, sp[0], sp[1], kb],
+                    [a, b],
+                    "pin_name" if named else "structure",
+                    "sense taps at the shunt pads, routed as a pair",
+                    note=f"{ref} ({part.value}) sensed by {ic}",
+                    parts=[ref, ic],
+                )
+            )
     return loops
 
 
 DETECTORS = {
-    "hot_loop": _switching,          # also output_loop and bootstrap
+    "hot_loop": _switching,  # also output_loop and bootstrap
     "gate_drive": _gate_drive,
     "decoupling": _decoupling,
     "crystal": _crystal,
@@ -559,8 +661,7 @@ DETECTORS = {
 }
 
 
-def find_loops(graph: CircuitGraph,
-               kinds: Iterable[str] | None = None) -> list[Loop]:
+def find_loops(graph: CircuitGraph, kinds: Iterable[str] | None = None) -> list[Loop]:
     """Every loop the detectors recognise, hot loops first."""
     wanted = set(kinds) if kinds else None
     found: list[Loop] = []
@@ -568,8 +669,16 @@ def find_loops(graph: CircuitGraph,
         for loop in detect(graph):
             if wanted is None or loop.kind in wanted:
                 found.append(loop)
-    order = ["hot_loop", "gate_drive", "bootstrap", "output_loop", "kelvin",
-             "crystal", "feedback", "decoupling"]
+    order = [
+        "hot_loop",
+        "gate_drive",
+        "bootstrap",
+        "output_loop",
+        "kelvin",
+        "crystal",
+        "feedback",
+        "decoupling",
+    ]
     found.sort(key=lambda l: order.index(l.kind) if l.kind in order else 99)
     return found
 

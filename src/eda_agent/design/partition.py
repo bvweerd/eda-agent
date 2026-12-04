@@ -162,13 +162,12 @@ def partition_netlist(
     groups: list[list[str]] = [sorted(refdes)]
     while len(groups) < n_groups:
         # Pick the largest splittable group.
-        idx = max(range(len(groups)),
-                  key=lambda i: (len(groups[i]), -i))
+        idx = max(range(len(groups)), key=lambda i: (len(groups[i]), -i))
         target = groups[idx]
         if len(target) < 2:
             break
         a, b = _bisect(target, adj)
-        groups[idx:idx + 1] = [a, b]
+        groups[idx : idx + 1] = [a, b]
 
     group_of = {r: g for g, grp in enumerate(groups) for r in grp}
     return _result(group_of, nets, len(groups))

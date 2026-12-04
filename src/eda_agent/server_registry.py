@@ -15,6 +15,7 @@ next read, so a crash leaves nothing behind for long.
 ONLY EVER A WARNING. Nothing here refuses to start, and nothing here
 stops another process: running several sessions on purpose is allowed.
 """
+
 from __future__ import annotations
 
 import json
@@ -61,9 +62,10 @@ def register(workspace: Path) -> Path | None:
     tmp = path.with_suffix(".tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp.write_text(json.dumps({"pid": pid, "create_time": created,
-                                   "started": _started(created)}),
-                       encoding="utf-8")
+        tmp.write_text(
+            json.dumps({"pid": pid, "create_time": created, "started": _started(created)}),
+            encoding="utf-8",
+        )
         replace_with_retry(tmp, path)
         return path
     except OSError:
@@ -148,8 +150,7 @@ def others(workspace: Path) -> list[dict[str, Any]]:
         if not isinstance(pid, int) or pid == me:
             continue
         if _alive(pid, record.get("create_time")):
-            found.append({"pid": pid, "started": record.get("started"),
-                          "orphaned": orphaned(pid)})
+            found.append({"pid": pid, "started": record.get("started"), "orphaned": orphaned(pid)})
         else:
             try:
                 entry.unlink()
@@ -163,9 +164,10 @@ def duplicate_warning(servers: list[dict[str, Any]]) -> str | None:
     left = [s for s in servers if s.get("orphaned")]
     if not left:
         return None
-    listed = ", ".join(f"pid {s['pid']} (started {s.get('started') or 'unknown'})"
-                       for s in left)
-    return (f"{len(left)} of the {len(servers)} other eda-agent servers on "
-            f"this workspace outlived the session that started them: {listed}. "
-            f"They poll for nobody and can be ended. The rest belong to "
-            f"running sessions, which is normal. Nothing was stopped.")
+    listed = ", ".join(f"pid {s['pid']} (started {s.get('started') or 'unknown'})" for s in left)
+    return (
+        f"{len(left)} of the {len(servers)} other eda-agent servers on "
+        f"this workspace outlived the session that started them: {listed}. "
+        f"They poll for nobody and can be ended. The rest belong to "
+        f"running sessions, which is normal. Nothing was stopped."
+    )

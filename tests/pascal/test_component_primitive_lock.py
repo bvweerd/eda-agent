@@ -11,6 +11,7 @@ read and written as a boolean through the component interface. Measured
 on AD 25.8: one part unlocked and locked again by Name, then every part
 on a 331-part board in one call, each read back by the audit as well.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -31,8 +32,9 @@ def test_the_lock_belongs_to_a_part():
 
 
 def test_the_lock_is_read_as_a_boolean():
-    assert ("Else If PropName = 'PrimitiveLock' Then Result := "
-            "BoolToJsonStr(Comp.PrimitiveLock)") in _body("PCBGetExtra")
+    assert (
+        "Else If PropName = 'PrimitiveLock' Then Result := BoolToJsonStr(Comp.PrimitiveLock)"
+    ) in _body("PCBGetExtra")
 
 
 def test_the_lock_is_written_as_a_boolean():

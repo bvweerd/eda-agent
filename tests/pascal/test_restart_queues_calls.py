@@ -9,6 +9,7 @@ maintenance.json in the workspace while it stops and restarts the loop:
 calls not yet taken keep waiting, and the loop keeps their requests across
 the stop and the start. A server whose Python predates a deploy says so.
 """
+
 from __future__ import annotations
 
 import os
@@ -39,6 +40,7 @@ def test_a_fresh_marker_is_a_restart_and_an_old_one_is_not(tmp_path):
 @pytest.fixture
 def bridge(tmp_path):
     from eda_agent.config import configure
+
     configure(workspace_dir=tmp_path)
     b = ab.AltiumBridge()
     yield b
@@ -51,12 +53,13 @@ def test_a_call_waits_through_a_restart(bridge, tmp_path):
     (tmp_path / ab.MAINTENANCE_FILE).write_text("{}")
 
     def new_loop_comes_up():
-        time.sleep(1.5)                       # three windows of 0.5 s
+        time.sleep(1.5)  # three windows of 0.5 s
         # Response first: removing the request first left a moment with
         # neither file, and a window check landing in it gave up (CI).
         (tmp_path / f"response_{rid}.json").write_text(
             f'{{"protocol_version": 2, "id": "{rid}", "success": true, '
-            '"data": {"ok": 1}, "error": null}')
+            '"data": {"ok": 1}, "error": null}'
+        )
         (tmp_path / f"request_{rid}.json").unlink()
 
     t = threading.Thread(target=new_loop_comes_up)
@@ -81,22 +84,26 @@ def test_the_loop_keeps_waiting_requests_across_a_restart():
     body = load(_ALTIUM / "Main.pas")["CleanupOrphanRequests"]
     keep = body.index("If FileExists(WorkspaceDir + 'maintenance.json') Then")
     assert keep < body.index("FindFiles(WorkspaceDir, 'request_*.json'")
-    assert "Exit;" in body[keep:body.index("FindFiles")]
+    assert "Exit;" in body[keep : body.index("FindFiles")]
 
 
 # ---- the out-of-date note ---------------------------------------------------
+
 
 def test_a_deploy_after_the_server_started_is_named():
     note = ab.outdated_note("2026.10.23.3", "2026.10.23.4", "2026.10.23.4")
     assert "2026.10.23.3" in note and "2026.10.23.4" in note and "/mcp" in note
 
 
-@pytest.mark.parametrize("started,altium,disk", [
-    ("2026.10.23.4", "2026.10.23.4", "2026.10.23.4"),   # current
-    ("2026.10.23.4", "2026.10.23.3", "2026.10.23.4"),   # Altium behind: app_ping's job
-    ("", "2026.10.23.4", "2026.10.23.4"),               # unknown start
-    ("2026.10.23.3", "", "2026.10.23.4"),               # no ping yet
-])
+@pytest.mark.parametrize(
+    "started,altium,disk",
+    [
+        ("2026.10.23.4", "2026.10.23.4", "2026.10.23.4"),  # current
+        ("2026.10.23.4", "2026.10.23.3", "2026.10.23.4"),  # Altium behind: app_ping's job
+        ("", "2026.10.23.4", "2026.10.23.4"),  # unknown start
+        ("2026.10.23.3", "", "2026.10.23.4"),  # no ping yet
+    ],
+)
 def test_no_note_otherwise(started, altium, disk):
     assert ab.outdated_note(started, altium, disk) == ""
 
@@ -105,8 +112,7 @@ def test_the_note_rides_a_reply_now_and_then_never_a_ping(bridge, monkeypatch):
     monkeypatch.setattr(ab, "STARTED_WITH_VERSION", "2026.10.23.3")
     monkeypatch.setattr(ab, "bundled_script_version", lambda: "2026.10.23.4")
     bridge._loop_script_version = "2026.10.23.4"
-    assert "server_outdated" not in bridge._with_outdated_note(
-        "application.ping", {"pong": True})
+    assert "server_outdated" not in bridge._with_outdated_note("application.ping", {"pong": True})
     first = bridge._with_outdated_note("pcb.get_nets", {"nets": []})
     assert "server_outdated" in first
     again = bridge._with_outdated_note("pcb.get_nets", {"nets": []})
@@ -115,8 +121,9 @@ def test_the_note_rides_a_reply_now_and_then_never_a_ping(bridge, monkeypatch):
 
 # ---- relaunch --restart -------------------------------------------------------
 
-pytestmark_win = pytest.mark.skipif(sys.platform != "win32",
-                                    reason="relaunch drives Windows Altium")
+pytestmark_win = pytest.mark.skipif(
+    sys.platform != "win32", reason="relaunch drives Windows Altium"
+)
 
 
 @pytestmark_win
@@ -152,11 +159,11 @@ def test_restart_stops_the_loop_starts_it_and_clears_the_marker(tmp_path, monkey
         class _P:
             def wait(self, timeout=None):
                 return 0
+
         return _P()
 
     monkeypatch.setattr(subprocess, "Popen", launch)
-    monkeypatch.setattr(doctor, "_ping_altium",
-                        lambda: {"pong": True, "script_version": "v"})
+    monkeypatch.setattr(doctor, "_ping_altium", lambda: {"pong": True, "script_version": "v"})
     try:
         assert cli._restart(["X2.EXE", "-R..."], 4242) == 0
     finally:
@@ -174,8 +181,9 @@ def test_restart_refuses_while_a_dialog_is_open(tmp_path, monkeypatch, capsys):
 
     configure(workspace_dir=tmp_path)
     monkeypatch.setattr(windows, "available", lambda: True)
-    monkeypatch.setattr(dialog_report, "report",
-                        lambda pid: {"dialog_count": 1, "blocked": True, "summary": "DRC"})
+    monkeypatch.setattr(
+        dialog_report, "report", lambda pid: {"dialog_count": 1, "blocked": True, "summary": "DRC"}
+    )
     assert cli._restart(["X2.EXE"], 4242) == 1
     assert not (tmp_path / "stop").exists()
     assert not (tmp_path / ab.MAINTENANCE_FILE).exists()
@@ -189,6 +197,7 @@ def test_a_loop_that_is_not_running_does_not_leave_a_stop_file(tmp_path, monkeyp
 
 def test_every_call_is_traced_before_it_waits_for_the_worker():
     import inspect
+
     # send_command_async hands a lone call to send_command_direct, which
     # holds the wait; a bulk call gathers first (bridge/bulk.py).
     src = inspect.getsource(ab.AltiumBridge.send_command_direct)
@@ -198,7 +207,8 @@ def test_every_call_is_traced_before_it_waits_for_the_worker():
 
 @pytestmark_win
 def test_restart_stops_the_loop_that_is_running_not_the_configured_one(
-        tmp_path, monkeypatch, capsys):
+    tmp_path, monkeypatch, capsys
+):
     """After a demo take the config named the normal workspace while the
     loop still served the demo one: the stop file went where nobody read
     it. The ping says which workspace the running loop serves."""
@@ -215,8 +225,9 @@ def test_restart_stops_the_loop_that_is_running_not_the_configured_one(
     monkeypatch.setattr(windows, "available", lambda: True)
     monkeypatch.setattr(dialog_report, "report", lambda pid: {"dialog_count": 0})
     monkeypatch.setattr(windows, "visible_main_frames", lambda pid: [])
-    monkeypatch.setattr(doctor, "_ping_altium",
-                        lambda: {"pong": True, "workspace_dir": str(running)})
+    monkeypatch.setattr(
+        doctor, "_ping_altium", lambda: {"pong": True, "workspace_dir": str(running)}
+    )
     taken = {}
 
     def loop_takes_the_stop():
@@ -265,11 +276,15 @@ def test_a_plain_relaunch_refuses_behind_a_dialog(tmp_path, monkeypatch, capsys)
         process = _Proc()
         reason = ""
 
-    monkeypatch.setattr(process_manager.AltiumProcessManager,
-                        "select_altium_process", lambda self: _Sel())
+    monkeypatch.setattr(
+        process_manager.AltiumProcessManager, "select_altium_process", lambda self: _Sel()
+    )
     monkeypatch.setattr(windows, "available", lambda: True)
-    monkeypatch.setattr(dialog_report, "report", lambda pid: {
-        "dialog_count": 1, "blocked": True, "summary": "Unsaved Changes"})
+    monkeypatch.setattr(
+        dialog_report,
+        "report",
+        lambda pid: {"dialog_count": 1, "blocked": True, "summary": "Unsaved Changes"},
+    )
     launched = []
     monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: launched.append(a))
     assert cli.cmd_relaunch(str(project), force=True) == 1
@@ -278,7 +293,8 @@ def test_a_plain_relaunch_refuses_behind_a_dialog(tmp_path, monkeypatch, capsys)
 
 
 def test_a_crashed_handler_is_stopped_first_and_its_progress_file_ignored(
-        tmp_path, monkeypatch, capsys):
+    tmp_path, monkeypatch, capsys
+):
     """A handler that crashed leaves the script parked at a breakpoint and
     its progress file on disk. Read as a command still running, that file
     held the restart for the whole long wait before Run > Stop was sent."""
@@ -340,28 +356,36 @@ def _restart_rig(tmp_path, monkeypatch, screens, pings):
     return pressed
 
 
-_ERROR_BOX = {"title": "Error", "kind": "error", "hwnd": 77, "message": [],
-              "ocr_text": ["Another script executing now"],
-              "buttons": [{"caption": "OK", "enabled": True}]}
+_ERROR_BOX = {
+    "title": "Error",
+    "kind": "error",
+    "hwnd": 77,
+    "message": [],
+    "ocr_text": ["Another script executing now"],
+    "buttons": [{"caption": "OK", "enabled": True}],
+}
 
 
 @pytestmark_win
-def test_an_error_box_in_the_way_of_the_new_loop_is_pressed_at_once(
-        tmp_path, monkeypatch, capsys):
+def test_an_error_box_in_the_way_of_the_new_loop_is_pressed_at_once(tmp_path, monkeypatch, capsys):
     """MEASURED 2026-10-30: the restart sat 80 s behind a box until a
     person closed it."""
     state = {"box": False, "pings": 0}
 
     def screens():
         if state["box"]:
-            return {"blocked": True, "dialog_count": 1, "dialogs": [dict(_ERROR_BOX)],
-                    "summary": "Error"}
+            return {
+                "blocked": True,
+                "dialog_count": 1,
+                "dialogs": [dict(_ERROR_BOX)],
+                "summary": "Error",
+            }
         return {"dialog_count": 0}
 
     def pings():
         state["pings"] += 1
         if state["pings"] == 2:
-            state["box"] = True             # appears while the loop starts
+            state["box"] = True  # appears while the loop starts
         if pressed:
             state["box"] = False
             return {"pong": True, "script_version": "v"}
@@ -381,10 +405,19 @@ def test_another_dialog_in_the_way_is_named_within_seconds(tmp_path, monkeypatch
 
     def screens():
         if state["pings"] >= 2:
-            return {"blocked": True, "dialog_count": 1, "summary": "Unsaved Changes",
-                    "dialogs": [{"title": "Unsaved Changes", "kind": "confirm",
-                                 "hwnd": 5, "buttons": [{"caption": "Save"},
-                                                        {"caption": "Discard"}]}]}
+            return {
+                "blocked": True,
+                "dialog_count": 1,
+                "summary": "Unsaved Changes",
+                "dialogs": [
+                    {
+                        "title": "Unsaved Changes",
+                        "kind": "confirm",
+                        "hwnd": 5,
+                        "buttons": [{"caption": "Save"}, {"caption": "Discard"}],
+                    }
+                ],
+            }
         return {"dialog_count": 0}
 
     def pings():

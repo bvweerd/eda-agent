@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Calls stop before Altium runs out of window handles or memory."""
+
 import pytest
 
 from eda_agent.bridge import altium_resources as ar
@@ -36,9 +37,11 @@ def test_a_reading_is_reused_and_the_pid_asked_only_when_it_expires(monkeypatch)
     asked = []
     monkeypatch.setattr(ar, "_cache", [])
     monkeypatch.setattr(ar, "read", lambda pid: _r(user=9_500))
+
     def pid_of():
         asked.append(1)
         return 42
+
     assert ar.limit_problem(pid_of, now=100.0)
     assert ar.limit_problem(pid_of, now=105.0)
     assert len(asked) == 1
@@ -53,6 +56,7 @@ def test_no_altium_process_is_no_problem(monkeypatch):
 
 def test_the_bridge_refuses_near_the_limit_but_still_saves(monkeypatch):
     from eda_agent.bridge.altium_bridge import AltiumBridge
+
     monkeypatch.setattr(ar, "limit_problem", lambda pid_of: "near the limit")
     bridge = AltiumBridge.__new__(AltiumBridge)
     bridge.process_manager = FakeProcessManager()

@@ -12,30 +12,69 @@ from eda_agent.layout.route.stages import StageOptions
 
 
 def _rules(gap=4.0, width=4.0):
-    return [Rule("Clearance", "0", "All", "All", 1, True, {"gap": gap},
-                 f"Clearance Constraint (Gap={gap}mil) (All),(All)"),
-            Rule("Width", "1", "All", "All", 1, True, {},
-                 f"Width Constraint (Min={width}mil) (Max={width}mil) (Preferred={width}mil) (All)"),
-            Rule("Vias", "2", "All", "All", 1, True, {},
-                 "Routing Via (MinHoleWidth=6mil) (MaxHoleWidth=10mil) (PreferredHoleWidth=8mil) "
-                 "(MinWidth=12mil) (MaxWidth=18mil) (PreferedWidth=16mil) (All)")]
+    return [
+        Rule(
+            "Clearance",
+            "0",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": gap},
+            f"Clearance Constraint (Gap={gap}mil) (All),(All)",
+        ),
+        Rule(
+            "Width",
+            "1",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            f"Width Constraint (Min={width}mil) (Max={width}mil) (Preferred={width}mil) (All)",
+        ),
+        Rule(
+            "Vias",
+            "2",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            "Routing Via (MinHoleWidth=6mil) (MaxHoleWidth=10mil) (PreferredHoleWidth=8mil) "
+            "(MinWidth=12mil) (MaxWidth=18mil) (PreferedWidth=16mil) (All)",
+        ),
+    ]
 
 
-def _bga(pitch: float, ball: float, n: int = 6, x0: float = 200.0, y0: float = 200.0,
-         nets=None) -> list[Pad]:
+def _bga(
+    pitch: float, ball: float, n: int = 6, x0: float = 200.0, y0: float = 200.0, nets=None
+) -> list[Pad]:
     pads = []
     for i in range(n):
         for j in range(n):
             net = nets(i, j) if nets else f"N{i}_{j}"
-            pads.append(Pad("U1", f"{chr(65 + j)}{i + 1}", x0 + pitch * i, y0 + pitch * j,
-                            net=net, copper=[PadCopper("TopLayer", "round", ball, ball)]))
+            pads.append(
+                Pad(
+                    "U1",
+                    f"{chr(65 + j)}{i + 1}",
+                    x0 + pitch * i,
+                    y0 + pitch * j,
+                    net=net,
+                    copper=[PadCopper("TopLayer", "round", ball, ball)],
+                )
+            )
     return pads
 
 
 def _board(pads, layers=("TopLayer", "MidLayer1", "MidLayer2", "BottomLayer")):
-    return LayoutBoard(name="f", outline=[(0, 0), (700, 0), (700, 700), (0, 700)],
-                       layers=[Layer(n, "signal", i) for i, n in enumerate(layers)],
-                       pads=pads, rules=_rules())
+    return LayoutBoard(
+        name="f",
+        outline=[(0, 0), (700, 0), (700, 700), (0, 700)],
+        layers=[Layer(n, "signal", i) for i, n in enumerate(layers)],
+        pads=pads,
+        rules=_rules(),
+    )
 
 
 def test_a_lattice_of_round_pads_is_found_with_its_pitch_and_rings():
@@ -47,8 +86,17 @@ def test_a_lattice_of_round_pads_is_found_with_its_pitch_and_rings():
 
 
 def test_rectangular_pads_in_a_row_are_not_a_bga():
-    pads = [Pad("U2", str(k), 100 + 20 * (k % 8), 100 + 20 * (k // 8), net=f"M{k}",
-                copper=[PadCopper("TopLayer", "rect", 10, 30)]) for k in range(32)]
+    pads = [
+        Pad(
+            "U2",
+            str(k),
+            100 + 20 * (k % 8),
+            100 + 20 * (k // 8),
+            net=f"M{k}",
+            copper=[PadCopper("TopLayer", "rect", 10, 30)],
+        )
+        for k in range(32)
+    ]
     assert find_bgas(_board(pads)) == []
 
 
@@ -62,8 +110,7 @@ def _with_partners(pads):
         e, m = divmod(k, side)
         t = 30 + m * (640 / max(side - 1, 1))
         x, y = [(t, 15), (685, t), (t, 685), (15, t)][e]
-        out.append(Pad(f"R{k}", "1", x, y, net=p.net,
-                       copper=[PadCopper("TopLayer", "rect", 8, 8)]))
+        out.append(Pad(f"R{k}", "1", x, y, net=p.net, copper=[PadCopper("TopLayer", "rect", 8, 8)]))
     return out
 
 
@@ -71,11 +118,22 @@ def test_at_half_a_millimetre_every_ball_past_the_outer_ring_gets_a_via():
     balls = _bga(19.685, 12.0)
     r = Router(_board(_with_partners(balls)))
     by_pad = r.fanout.by_pad
-    outer = [i for i, p in enumerate(r.board.pads) if p.comp == "U1"
-             and min(int(round((p.x - 200) / 19.685)), int(round((p.y - 200) / 19.685)),
-                     5 - int(round((p.x - 200) / 19.685)), 5 - int(round((p.y - 200) / 19.685))) == 0]
+    outer = [
+        i
+        for i, p in enumerate(r.board.pads)
+        if p.comp == "U1"
+        and min(
+            int(round((p.x - 200) / 19.685)),
+            int(round((p.y - 200) / 19.685)),
+            5 - int(round((p.x - 200) / 19.685)),
+            5 - int(round((p.y - 200) / 19.685)),
+        )
+        == 0
+    ]
     inner = [i for i, p in enumerate(r.board.pads) if p.comp == "U1" and i not in outer]
-    assert all(i in by_pad for i in inner), "no room between 0.5 mm balls: every inner ball needs a via"
+    assert all(i in by_pad for i in inner), (
+        "no room between 0.5 mm balls: every inner ball needs a via"
+    )
     assert not any(i in by_pad for i in outer), "the outer ring leaves on its own layer"
     # No room for a dog-bone at this pitch: every via is in its ball, at the centre.
     for i in inner:
@@ -135,8 +193,11 @@ def test_a_ball_beside_a_fanout_via_takes_only_the_via_that_fits_there():
 def test_a_ball_of_a_plane_net_is_done_once_its_via_is_in_the_plane():
     balls = _bga(19.685, 12.0, nets=lambda i, j: "GND" if (i + j) % 2 else f"N{i}_{j}")
     b = _board(_with_partners(balls))
-    b.regions.append(Region("MidLayer1", [(-5, -5), (705, -5), (705, 705), (-5, 705)], [],
-                            "GND", "pour_boundary"))
+    b.regions.append(
+        Region(
+            "MidLayer1", [(-5, -5), (705, -5), (705, 705), (-5, 705)], [], "GND", "pour_boundary"
+        )
+    )
     r = Router(b)
     gnd = [j for j in r.jobs if j.name == "GND"]
     fanned = {i for i in r.fanout.by_pad if r.board.pads[i].net == "GND"}

@@ -161,7 +161,8 @@ def test_a_freshly_written_blob_is_never_collected(tmp_path):
     assert store._gc_blobs() == 0
     assert inflight.exists(), (
         "the collector deleted a blob that create had not yet referenced; "
-        "its manifest would point at nothing and the restore would fail")
+        "its manifest would point at nothing and the restore would fail"
+    )
 
 
 def test_restore_unknown_checkpoint_raises(tmp_path):
@@ -202,11 +203,15 @@ def test_manifest_without_skipped_large_field_loads(tmp_path):
     store = CheckpointStore(tmp_path / "ckpt")
     store._ensure_dirs()
     legacy = {
-        "id": "legacy", "created": "2026-07-01T10:00:00", "label": "",
-        "project_file": "", "file_count": 0, "total_bytes": 0, "files": {},
+        "id": "legacy",
+        "created": "2026-07-01T10:00:00",
+        "label": "",
+        "project_file": "",
+        "file_count": 0,
+        "total_bytes": 0,
+        "files": {},
     }
-    (store.manifests / "legacy.json").write_text(json.dumps(legacy),
-                                                 encoding="utf-8")
+    (store.manifests / "legacy.json").write_text(json.dumps(legacy), encoding="utf-8")
     info = store._load("legacy")
     assert info.skipped_large == []
 
@@ -240,11 +245,13 @@ class _Altium:
 
 def _run(coro):
     import asyncio
+
     return asyncio.run(coro)
 
 
 def test_altium_writes_every_design_document_into_a_checkpoint(tmp_path):
     from eda_agent.checkpoint import take
+
     proj = _project(tmp_path)
     store = _store(tmp_path)
     altium = _Altium()
@@ -253,12 +260,16 @@ def test_altium_writes_every_design_document_into_a_checkpoint(tmp_path):
     assert copied == ["board.PcbDoc", "main.SchDoc", "parts.SchLib"]
     assert info.file_count == 4
     assert {r for r, m in info.files.items() if m.get("written_by") == "altium"} == {
-        "board.PcbDoc", "main.SchDoc", "libs/parts.SchLib"}
+        "board.PcbDoc",
+        "main.SchDoc",
+        "libs/parts.SchLib",
+    }
     assert not list((store.root / "staging").iterdir())
 
 
 def test_an_unchanged_closed_document_is_not_opened_again(tmp_path):
     from eda_agent.checkpoint import take
+
     proj = _project(tmp_path)
     store = _store(tmp_path)
     _run(take(_Altium(), store, proj))
@@ -271,6 +282,7 @@ def test_an_unchanged_closed_document_is_not_opened_again(tmp_path):
 
 def test_a_document_altium_did_not_copy_is_named_not_read(tmp_path):
     from eda_agent.checkpoint import take
+
     proj = _project(tmp_path)
     store = _store(tmp_path)
     info = _run(take(_Altium(refuse=[proj / "main.SchDoc"]), store, proj))
@@ -281,14 +293,14 @@ def test_a_document_altium_did_not_copy_is_named_not_read(tmp_path):
 
 def test_a_restore_closes_the_project_and_altium_saves_what_changed(tmp_path):
     from eda_agent.checkpoint import put_back, take
+
     proj = _project(tmp_path)
     store = _store(tmp_path)
     info = _run(take(_Altium(), store, proj))
     (proj / "main.SchDoc").write_text("schematic v2", encoding="utf-8")
     (proj / "board.PrjPcb").write_text("project v2", encoding="utf-8")
     altium = _Altium()
-    out = _run(put_back(altium, store, info.id, proj,
-                        project_path=str(proj / "board.PrjPcb")))
+    out = _run(put_back(altium, store, info.id, proj, project_path=str(proj / "board.PrjPcb")))
     commands = [c for c, _ in altium.sent if c != "application.get_open_documents"]
     assert commands[0] == "project.close"
     assert dict(altium.sent)["project.close"]["save"] == "false"
@@ -302,13 +314,17 @@ def test_a_restore_closes_the_project_and_altium_saves_what_changed(tmp_path):
 
 def test_a_save_altium_refuses_leaves_the_file_as_it_was(tmp_path):
     from eda_agent.checkpoint import put_back, take
+
     proj = _project(tmp_path)
     store = _store(tmp_path)
     info = _run(take(_Altium(), store, proj))
     (proj / "main.SchDoc").write_text("schematic v2", encoding="utf-8")
     blob = store.blob_path(info.files["main.SchDoc"])
-    out = _run(put_back(_Altium(refuse=[blob]), store, info.id, proj,
-                        project_path=str(proj / "board.PrjPcb")))
+    out = _run(
+        put_back(
+            _Altium(refuse=[blob]), store, info.id, proj, project_path=str(proj / "board.PrjPcb")
+        )
+    )
     assert out["not_restored"] == {"main.SchDoc": "Altium could not open it"}
     assert (proj / "main.SchDoc").read_text(encoding="utf-8") == "schematic v2"
     assert not list(proj.glob("*.ckpt-old"))
@@ -316,6 +332,7 @@ def test_a_save_altium_refuses_leaves_the_file_as_it_was(tmp_path):
 
 def test_nothing_is_restored_when_the_project_will_not_close(tmp_path):
     from eda_agent.checkpoint import put_back, take
+
     proj = _project(tmp_path)
     store = _store(tmp_path)
     info = _run(take(_Altium(), store, proj))
@@ -327,7 +344,6 @@ def test_nothing_is_restored_when_the_project_will_not_close(tmp_path):
                 return {"closed": False, "reason": "a save prompt"}
             return await super().send_command_async(command, params, timeout)
 
-    out = _run(put_back(_Stuck(), store, info.id, proj,
-                        project_path=str(proj / "board.PrjPcb")))
+    out = _run(put_back(_Stuck(), store, info.id, proj, project_path=str(proj / "board.PrjPcb")))
     assert "nothing was restored" in out["error"]
     assert (proj / "main.SchDoc").read_text(encoding="utf-8") == "schematic v2"

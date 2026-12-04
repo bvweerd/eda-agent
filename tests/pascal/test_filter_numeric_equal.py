@@ -19,6 +19,7 @@ The matchers and the real helpers they call are lifted out of the scripts
 and run under Free Pascal with the decimal separator set to '.' and to
 ','; only the property getters are stand-ins.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -53,7 +54,7 @@ def test_only_number_properties_compare_as_numbers():
 #: Name 9000, Vertex2.X 100, Orientation 0.
 SCH_CASES = [
     ("Location.Y=9000", True),
-    ("Location.Y=9000.0", True),           # the reported case
+    ("Location.Y=9000.0", True),  # the reported case
     ("Location.Y=9000,0", True),
     ("Location.Y= 9000.00", True),
     ("Location.Y=9000.0001", False),
@@ -61,20 +62,20 @@ SCH_CASES = [
     ("Location.Y=abc", False),
     ("Location.Y!=9000.0", False),
     ("Location.Y!=9000.5", True),
-    ("Color=1|Location.Y=9000.0", True),   # the call that found it
+    ("Color=1|Location.Y=9000.0", True),  # the call that found it
     ("Color=1.0", True),
     ("Color=2", False),
     ("Location.X=-250.50", True),
     ("Location.X=250.5", False),
     ("Vertex2.X=100.0", True),
-    ("Text=1.5", False),                   # a text stays exact
+    ("Text=1.5", False),  # a text stays exact
     ("Text=1.50", True),
-    ("Designator=1", False),               # pin 01 is not pin 1
+    ("Designator=1", False),  # pin 01 is not pin 1
     ("Name=9000.0", False),
-    ("Location.Y~9000.0", False),          # a pattern is text, as before
+    ("Location.Y~9000.0", False),  # a pattern is text, as before
     ("Location.Y~9000", True),
     ("Orientation=0.0", True),
-    ("Orientation=abc", False),            # no number, not read as 0
+    ("Orientation=abc", False),  # no number, not read as 0
 ]
 
 #: (PCB filter, should match). Rotation 90, UnionIndex 3, X 100.5, Name 7.
@@ -91,62 +92,72 @@ PCB_CASES = [
 
 @pytest.mark.parametrize("separator", [".", ","])
 def test_numbers_match_as_numbers_under_either_separator(tmp_path, separator):
-    cases = [("MatchesFilter(S", f, w) for f, w in SCH_CASES] + \
-            [("MatchesFilterPCB(P", f, w) for f, w in PCB_CASES]
-    checks = [f"  if {'not ' if want else ''}{call}, '{filt}') then Halt({i});"
-              for i, (call, filt, want) in enumerate(cases, 1)]
-    program = "\n".join([
-        "program numeric;", "{$mode delphi}", "uses SysUtils;",
-        "type IPCB_Primitive = class end; ISch_GraphicalObject = class end;",
-        "function GetSchProperty(Obj: ISch_GraphicalObject; PropName: String): String;",
-        "begin",
-        "  if PropName = 'Location.X' then Result := '-250.5'",
-        "  else if PropName = 'Location.Y' then Result := '9000'",
-        "  else if PropName = 'Color' then Result := '1'",
-        "  else if PropName = 'Text' then Result := '1.50'",
-        "  else if PropName = 'Designator' then Result := '01'",
-        "  else if PropName = 'Name' then Result := '9000'",
-        "  else if PropName = 'Vertex2.X' then Result := '100'",
-        "  else if PropName = 'Orientation' then Result := '0'",
-        "  else Result := '';",
-        "end;",
-        "function GetPCBProperty(Obj: IPCB_Primitive; PropName: String): String;",
-        "begin",
-        "  if PropName = 'Rotation' then Result := '90'",
-        "  else if PropName = 'UnionIndex' then Result := '3'",
-        "  else if PropName = 'X' then Result := '100.5'",
-        "  else if PropName = 'Name' then Result := '7'",
-        "  else Result := '';",
-        "end;",
-        "function UnsupportedSchProperty(Obj: ISch_GraphicalObject; SetStr: String): String;",
-        "begin Result := ''; end;",
-        "procedure NotePropertyDiag(Kind: String; PropName: String);",
-        "begin end;",
-        _routine("Utils.pas", "IsFloatStr"),
-        _routine("Utils.pas", "StrToFloatDef"),
-        _routine("Utils.pas", "FilterOpPos"),
-        _routine("Utils.pas", "FilterOpText"),
-        _routine("Utils.pas", "FilterWildMatch"),
-        _routine("Utils.pas", "FilterNumbersEqual"),
-        _routine("Utils.pas", "FilterOpHolds"),
-        _routine("Generic.pas", "IsSchNumberProperty"),
-        _routine("Generic.pas", "FilterValueMatchesSch"),
-        _routine("Generic.pas", "MatchesFilter"),
-        _routine("PCBGeneric.pas", "IsLengthProperty"),
-        _routine("PCBGeneric.pas", "FilterValueMatchesPCB"),
-        _routine("PCBGeneric.pas", "MatchesFilterPCB"),
-        "var P: IPCB_Primitive; S: ISch_GraphicalObject;",
-        "begin",
-        f"  DecimalSeparator := '{separator}';",
-        "  P := IPCB_Primitive.Create;",
-        "  S := ISch_GraphicalObject.Create;",
-        *checks,
-        "end.",
-    ])
+    cases = [("MatchesFilter(S", f, w) for f, w in SCH_CASES] + [
+        ("MatchesFilterPCB(P", f, w) for f, w in PCB_CASES
+    ]
+    checks = [
+        f"  if {'not ' if want else ''}{call}, '{filt}') then Halt({i});"
+        for i, (call, filt, want) in enumerate(cases, 1)
+    ]
+    program = "\n".join(
+        [
+            "program numeric;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            "type IPCB_Primitive = class end; ISch_GraphicalObject = class end;",
+            "function GetSchProperty(Obj: ISch_GraphicalObject; PropName: String): String;",
+            "begin",
+            "  if PropName = 'Location.X' then Result := '-250.5'",
+            "  else if PropName = 'Location.Y' then Result := '9000'",
+            "  else if PropName = 'Color' then Result := '1'",
+            "  else if PropName = 'Text' then Result := '1.50'",
+            "  else if PropName = 'Designator' then Result := '01'",
+            "  else if PropName = 'Name' then Result := '9000'",
+            "  else if PropName = 'Vertex2.X' then Result := '100'",
+            "  else if PropName = 'Orientation' then Result := '0'",
+            "  else Result := '';",
+            "end;",
+            "function GetPCBProperty(Obj: IPCB_Primitive; PropName: String): String;",
+            "begin",
+            "  if PropName = 'Rotation' then Result := '90'",
+            "  else if PropName = 'UnionIndex' then Result := '3'",
+            "  else if PropName = 'X' then Result := '100.5'",
+            "  else if PropName = 'Name' then Result := '7'",
+            "  else Result := '';",
+            "end;",
+            "function UnsupportedSchProperty(Obj: ISch_GraphicalObject; SetStr: String): String;",
+            "begin Result := ''; end;",
+            "procedure NotePropertyDiag(Kind: String; PropName: String);",
+            "begin end;",
+            _routine("Utils.pas", "IsFloatStr"),
+            _routine("Utils.pas", "StrToFloatDef"),
+            _routine("Utils.pas", "FilterOpPos"),
+            _routine("Utils.pas", "FilterOpText"),
+            _routine("Utils.pas", "FilterWildMatch"),
+            _routine("Utils.pas", "FilterNumbersEqual"),
+            _routine("Utils.pas", "FilterOpHolds"),
+            _routine("Generic.pas", "IsSchNumberProperty"),
+            _routine("Generic.pas", "FilterValueMatchesSch"),
+            _routine("Generic.pas", "MatchesFilter"),
+            _routine("PCBGeneric.pas", "IsLengthProperty"),
+            _routine("PCBGeneric.pas", "FilterValueMatchesPCB"),
+            _routine("PCBGeneric.pas", "MatchesFilterPCB"),
+            "var P: IPCB_Primitive; S: ISch_GraphicalObject;",
+            "begin",
+            f"  DecimalSeparator := '{separator}';",
+            "  P := IPCB_Primitive.Create;",
+            "  S := ISch_GraphicalObject.Create;",
+            *checks,
+            "end.",
+        ]
+    )
     ran = run_program(tmp_path, program, "numeric")
     if ran.returncode:
-        call, filt, want = cases[ran.returncode - 1] if ran.returncode <= len(cases) \
-            else ("?", "?", "?")
-        pytest.fail(f"separator {separator!r}: {call}, {filt!r}) should "
-                    f"{'match' if want else 'not match'} (exit {ran.returncode}) "
-                    f"{ran.stdout}{ran.stderr}")
+        call, filt, want = (
+            cases[ran.returncode - 1] if ran.returncode <= len(cases) else ("?", "?", "?")
+        )
+        pytest.fail(
+            f"separator {separator!r}: {call}, {filt!r}) should "
+            f"{'match' if want else 'not match'} (exit {ran.returncode}) "
+            f"{ran.stdout}{ran.stderr}"
+        )

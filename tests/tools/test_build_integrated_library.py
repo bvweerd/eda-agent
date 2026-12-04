@@ -7,6 +7,7 @@ Measured on AD 26.11: a LibPkg created with proj_create, given a SchLib
 and a PcbLib and compiled, writes <stem>.IntLib to "Project Outputs for
 <stem>" next to the package.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -56,19 +57,31 @@ def _sources(tmp_path):
 def test_a_new_package_is_created_filled_and_compiled(monkeypatch, tmp_path):
     bridge = _Bridge()
     pkg = tmp_path / "pkg" / "Parts.LibPkg"
-    out = _call(monkeypatch, bridge, package_path=str(pkg),
-                source_libraries=_sources(tmp_path), install=True)
+    out = _call(
+        monkeypatch,
+        bridge,
+        package_path=str(pkg),
+        source_libraries=_sources(tmp_path),
+        install=True,
+    )
     assert out["built"] and out["created"]
     assert out["intlib"].endswith("Parts.IntLib") and out["intlib_bytes"] == 64
-    assert bridge.sent == ["project.create", "project.add_document",
-                           "project.add_document", "project.compile",
-                           "library.install_library"]
+    assert bridge.sent == [
+        "project.create",
+        "project.add_document",
+        "project.add_document",
+        "project.compile",
+        "library.install_library",
+    ]
 
 
 def test_a_compile_that_writes_nothing_is_not_built(monkeypatch, tmp_path):
-    out = _call(monkeypatch, _Bridge(writes=False),
-                package_path=str(tmp_path / "Parts.LibPkg"),
-                source_libraries=_sources(tmp_path))
+    out = _call(
+        monkeypatch,
+        _Bridge(writes=False),
+        package_path=str(tmp_path / "Parts.LibPkg"),
+        source_libraries=_sources(tmp_path),
+    )
     assert out["built"] is False and out["success"] is False
     assert "no new IntLib" in out["reason"]
 
@@ -79,16 +92,33 @@ def test_an_old_intlib_left_from_before_does_not_count(monkeypatch, tmp_path):
     old = tmp_path / "Project Outputs for Parts"
     old.mkdir()
     (old / "Parts.IntLib").write_bytes(b"old")
-    out = _call(monkeypatch, _Bridge(writes=False), package_path=str(pkg),
-                source_libraries=_sources(tmp_path))
+    out = _call(
+        monkeypatch,
+        _Bridge(writes=False),
+        package_path=str(pkg),
+        source_libraries=_sources(tmp_path),
+    )
     assert out["built"] is False, "a stale IntLib was taken for a new build"
 
 
 def test_bad_inputs_send_nothing(monkeypatch, tmp_path):
     bridge = _Bridge()
-    assert _call(monkeypatch, bridge, package_path=str(tmp_path / "x.PrjPcb"),
-                 source_libraries=_sources(tmp_path))["error"] == "BAD_PARAM"
-    assert _call(monkeypatch, bridge, package_path=str(tmp_path / "x.LibPkg"),
-                 source_libraries=[str(tmp_path / "nope.SchLib")])["error"] \
+    assert (
+        _call(
+            monkeypatch,
+            bridge,
+            package_path=str(tmp_path / "x.PrjPcb"),
+            source_libraries=_sources(tmp_path),
+        )["error"]
+        == "BAD_PARAM"
+    )
+    assert (
+        _call(
+            monkeypatch,
+            bridge,
+            package_path=str(tmp_path / "x.LibPkg"),
+            source_libraries=[str(tmp_path / "nope.SchLib")],
+        )["error"]
         == "MISSING_SOURCES"
+    )
     assert bridge.sent == []

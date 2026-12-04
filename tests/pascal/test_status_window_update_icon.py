@@ -22,8 +22,9 @@ def test_form_and_server_agree_on_the_flag_name():
 
 def test_flag_written_while_an_update_is_out(tmp_path, monkeypatch):
     monkeypatch.setattr(updates, "_cache_path", lambda: tmp_path / "update_check.json")
-    monkeypatch.setattr(updates, "notice",
-                        lambda: {"update_available": True, "next_step": "3 behind"})
+    monkeypatch.setattr(
+        updates, "notice", lambda: {"update_available": True, "next_step": "3 behind"}
+    )
     updates._sync_flag()
     assert (tmp_path / updates.UPDATE_FLAG).read_text(encoding="utf-8") == "3 behind"
 
@@ -39,6 +40,7 @@ def test_flag_removed_once_current(tmp_path, monkeypatch):
 def test_flag_failure_never_raises(tmp_path, monkeypatch):
     def boom():
         raise RuntimeError("git gone")
+
     monkeypatch.setattr(updates, "_cache_path", lambda: tmp_path / "update_check.json")
     monkeypatch.setattr(updates, "notice", boom)
     updates._sync_flag()

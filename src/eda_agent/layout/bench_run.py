@@ -76,12 +76,12 @@ class BenchOptions:
     planes: bool = True
     stages: Any = None
     # Placement.
-    strategy: str | None = None       # None: the placer's DEFAULT_STRATEGY
-    fallback: float | None = None     # None: floorplan.FALLBACK_SHARE
+    strategy: str | None = None  # None: the placer's DEFAULT_STRATEGY
+    fallback: float | None = None  # None: floorplan.FALLBACK_SHARE
     decap_pull: float = 0.0
     spread_density: float = 0.0
     grid_mm: float | None = None
-    seed: int = 0                     # the scramble
+    seed: int = 0  # the scramble
     # Score only boards the person finished: complete, no violations.
     finished_only: bool = False
 
@@ -105,11 +105,15 @@ def resolved_options(opts: BenchOptions) -> dict:
 # One board
 # ---------------------------------------------------------------------------
 
+
 def finished(human: dict) -> bool:
     """The person's board is one to measure against: every connection
     made, nothing violated, and something to connect."""
-    return (human["missing_connections"] == 0 and human["violations"] == 0
-            and human["connections_needed"] > 0)
+    return (
+        human["missing_connections"] == 0
+        and human["violations"] == 0
+        and human["connections_needed"] > 0
+    )
 
 
 def _ratio(a, b) -> float | None:
@@ -123,29 +127,35 @@ def _routed(board: LayoutBoard) -> dict:
 
     s = score(board)
     signal = set(board.signal_layers())
-    return {"completion": round(s.completion, 4),
-            "fully_routed": s.missing_connections == 0,
-            "missing_connections": s.missing_connections,
-            "connections_needed": s.connections_needed,
-            "violations": s.violations,
-            "vias": s.vias, "length": s.length,
-            "segments": routing_stats(board)["segments"],
-            "sharp_bends": len(sharp_bends([t for t in board.tracks if t.layer in signal],
-                                           board.pads, board.vias)),
-            "detour": detour_stats(board),
-            "via_clusters": via_clusters(board)}
+    return {
+        "completion": round(s.completion, 4),
+        "fully_routed": s.missing_connections == 0,
+        "missing_connections": s.missing_connections,
+        "connections_needed": s.connections_needed,
+        "violations": s.violations,
+        "vias": s.vias,
+        "length": s.length,
+        "segments": routing_stats(board)["segments"],
+        "sharp_bends": len(
+            sharp_bends([t for t in board.tracks if t.layer in signal], board.pads, board.vias)
+        ),
+        "detour": detour_stats(board),
+        "via_clusters": via_clusters(board),
+    }
 
 
 def run_board(board: LayoutBoard, opts: BenchOptions) -> dict:
     """One board through the benchmark; the record ``summarize`` reads."""
     t_start = time.perf_counter()
-    rec: dict[str, Any] = {"ok": True, "pads": len(board.pads),
-                           "components": len(board.components),
-                           "layers": len(board.copper_layers())}
+    rec: dict[str, Any] = {
+        "ok": True,
+        "pads": len(board.pads),
+        "components": len(board.components),
+        "layers": len(board.copper_layers()),
+    }
     rec["human"] = _routed(board)
     if opts.finished_only and not finished(rec["human"]):
-        return {"ok": False, "skipped": "the person's board is not finished",
-                "human": rec["human"]}
+        return {"ok": False, "skipped": "the person's board is not finished", "human": rec["human"]}
     work = strip_routing(board)
     if opts.mode != "route":
         work = _place(work, opts, rec)
@@ -164,11 +174,14 @@ def _place(stripped: LayoutBoard, opts: BenchOptions, rec: dict) -> LayoutBoard:
     rec["human"]["overlaps"] = len(overlaps(stripped))
     scrambled = scramble_placement(stripped, seed=opts.seed)
     t0 = time.perf_counter()
-    placer = Placer(copy_board(scrambled), decap_pull=opts.decap_pull,
-                    spread_density=opts.spread_density,
-                    strategy=opts.strategy or DEFAULT_STRATEGY,
-                    grid=opts.grid_mm * MILS_PER_MM if opts.grid_mm else None,
-                    fallback=opts.fallback)
+    placer = Placer(
+        copy_board(scrambled),
+        decap_pull=opts.decap_pull,
+        spread_density=opts.spread_density,
+        strategy=opts.strategy or DEFAULT_STRATEGY,
+        grid=opts.grid_mm * MILS_PER_MM if opts.grid_mm else None,
+        fallback=opts.fallback,
+    )
     rep = placer.run()
     placed = placer.apply()
     seconds = time.perf_counter() - t0
@@ -202,9 +215,11 @@ def _route(unrouted: LayoutBoard, opts: BenchOptions, rec: dict) -> None:
     routed = r.apply()
     seconds = time.perf_counter() - t0
     rec["engine"] = {**_routed(routed), "seconds": round(seconds, 2)}
-    rec["router"] = {"iterations": r.report.iterations,
-                     "released_planes": len(r.released),
-                     "stage_fallback": bool(r.stage_report.fallback)}
+    rec["router"] = {
+        "iterations": r.report.iterations,
+        "released_planes": len(r.released),
+        "stage_fallback": bool(r.stage_report.fallback),
+    }
     rec["vias_vs_human"] = _ratio(rec["engine"]["vias"], rec["human"]["vias"])
     rec["length_vs_human"] = _ratio(rec["engine"]["length"], rec["human"]["length"])
 
@@ -213,17 +228,23 @@ def _route(unrouted: LayoutBoard, opts: BenchOptions, rec: dict) -> None:
 # Many boards
 # ---------------------------------------------------------------------------
 
-def fixture_paths(fixtures: Path, boards: list[str] | None = None,
-                  limit: int | None = None) -> list[Path]:
+
+def fixture_paths(
+    fixtures: Path, boards: list[str] | None = None, limit: int | None = None
+) -> list[Path]:
     """The fixtures to run, by file name; ``boards`` narrows them to those
     names (a name that matches no file is an error, not a silent skip)."""
-    found = {p.name: p for p in sorted(fixtures.iterdir())
-             if p.is_file() and p.name.endswith(FIXTURE_SUFFIXES)}
+    found = {
+        p.name: p
+        for p in sorted(fixtures.iterdir())
+        if p.is_file() and p.name.endswith(FIXTURE_SUFFIXES)
+    }
     if boards is not None:
         missing = [b for b in boards if b not in found]
         if missing:
-            raise SystemExit(f"{len(missing)} listed boards are not in {fixtures}, "
-                             f"for example {missing[0]}")
+            raise SystemExit(
+                f"{len(missing)} listed boards are not in {fixtures}, for example {missing[0]}"
+            )
         names = sorted(set(boards))
     else:
         names = sorted(found)
@@ -240,8 +261,9 @@ def read_board_list(path: Path) -> list[str]:
     try:
         data = json.loads(text)
     except ValueError:
-        return [ln.split("#", 1)[0].strip() for ln in text.splitlines()
-                if ln.split("#", 1)[0].strip()]
+        return [
+            ln.split("#", 1)[0].strip() for ln in text.splitlines() if ln.split("#", 1)[0].strip()
+        ]
     if isinstance(data, dict) and isinstance(data.get("boards"), dict):
         data = data["boards"]
     if isinstance(data, dict):
@@ -272,9 +294,12 @@ def run_path(path: str | Path, opts: BenchOptions) -> dict:
         return rec
     except Exception as exc:  # noqa: BLE001 - recorded against the board
         import traceback
+
         where = traceback.extract_tb(exc.__traceback__)[-1]
-        return {"ok": False, "error": f"{type(exc).__name__}: {exc} "
-                                      f"({Path(where.filename).name}:{where.lineno})"}
+        return {
+            "ok": False,
+            "error": f"{type(exc).__name__}: {exc} ({Path(where.filename).name}:{where.lineno})",
+        }
 
 
 def _worker(path: str, opts: BenchOptions, conn) -> None:
@@ -282,9 +307,13 @@ def _worker(path: str, opts: BenchOptions, conn) -> None:
     conn.close()
 
 
-def run_many(paths: list[Path], opts: BenchOptions, jobs: int = 1,
-             timeout: float = 0.0,
-             done: Callable[[str, dict], None] | None = None) -> dict[str, dict]:
+def run_many(
+    paths: list[Path],
+    opts: BenchOptions,
+    jobs: int = 1,
+    timeout: float = 0.0,
+    done: Callable[[str, dict], None] | None = None,
+) -> dict[str, dict]:
     """Every board, ``jobs`` processes at a time, largest file first so the
     long boards do not start last. ``jobs`` 0 runs them one after another
     in this process, with no time cap."""
@@ -339,12 +368,17 @@ def run_many(paths: list[Path], opts: BenchOptions, jobs: int = 1,
 # Summary
 # ---------------------------------------------------------------------------
 
+
 def _stats(values: list[float]) -> dict:
     if not values:
         return {"n": 0}
-    return {"n": len(values), "mean": round(statistics.fmean(values), 4),
-            "median": round(statistics.median(values), 4),
-            "min": round(min(values), 4), "max": round(max(values), 4)}
+    return {
+        "n": len(values),
+        "mean": round(statistics.fmean(values), 4),
+        "median": round(statistics.median(values), 4),
+        "min": round(min(values), 4),
+        "max": round(max(values), 4),
+    }
 
 
 def _quality(routed: list[dict]) -> dict:
@@ -353,8 +387,7 @@ def _quality(routed: list[dict]) -> dict:
     measured do not)."""
     out: dict[str, Any] = {}
     for who in ("engine", "human"):
-        det = [r[who]["detour"] for r in routed
-               if r[who].get("detour", {}).get("connections")]
+        det = [r[who]["detour"] for r in routed if r[who].get("detour", {}).get("connections")]
         clu = [r[who]["via_clusters"] for r in routed if "via_clusters" in r[who]]
         tag = "" if who == "engine" else "human_"
         if det:
@@ -369,9 +402,11 @@ def _quality(routed: list[dict]) -> dict:
                 "pieces_median": _stats([d["pieces_median"] for d in det]).get("median"),
             }
         if clu:
-            out[tag + "via_clusters"] = {"clusters": sum(c["clusters"] for c in clu),
-                                         "vias": sum(c["vias"] for c in clu),
-                                         "largest": max(c["largest"] for c in clu)}
+            out[tag + "via_clusters"] = {
+                "clusters": sum(c["clusters"] for c in clu),
+                "vias": sum(c["vias"] for c in clu),
+                "largest": max(c["largest"] for c in clu),
+            }
     return out
 
 
@@ -381,11 +416,13 @@ def summarize(records: dict[str, dict]) -> dict:
     recs = list(records.values())
     ok = [r for r in recs if r.get("ok")]
     out: dict[str, Any] = {
-        "boards": len(recs), "scored": len(ok),
+        "boards": len(recs),
+        "scored": len(ok),
         "skipped": sum(1 for r in recs if r.get("skipped")),
         "timeouts": sum(1 for r in recs if r.get("timeout")),
-        "errors": sum(1 for r in recs if not r.get("ok") and not r.get("skipped")
-                      and not r.get("timeout")),
+        "errors": sum(
+            1 for r in recs if not r.get("ok") and not r.get("skipped") and not r.get("timeout")
+        ),
         "human_fully_routed": sum(1 for r in ok if r["human"]["fully_routed"]),
     }
     routed = [r for r in ok if "engine" in r]
@@ -400,10 +437,12 @@ def summarize(records: dict[str, dict]) -> dict:
             "human_vias": sum(r["human"]["vias"] for r in routed),
             "length": round(sum(e["length"] for e in eng), 1),
             "human_length": round(sum(r["human"]["length"] for r in routed), 1),
-            "vias_vs_human": _stats([r["vias_vs_human"] for r in routed
-                                     if r.get("vias_vs_human") is not None]),
-            "length_vs_human": _stats([r["length_vs_human"] for r in routed
-                                       if r.get("length_vs_human") is not None]),
+            "vias_vs_human": _stats(
+                [r["vias_vs_human"] for r in routed if r.get("vias_vs_human") is not None]
+            ),
+            "length_vs_human": _stats(
+                [r["length_vs_human"] for r in routed if r.get("length_vs_human") is not None]
+            ),
             "sharp_bends": sum(e["sharp_bends"] for e in eng),
             "segments": sum(e["segments"] for e in eng),
             "human_segments": sum(r["human"]["segments"] for r in routed),
@@ -422,10 +461,13 @@ def summarize(records: dict[str, dict]) -> dict:
             "parts_failed": sum(p["failed"] for p in pl),
             "body_overlaps": sum(p["body_overlaps"] for p in pl),
             "fallbacks": sum(1 for p in pl if p["fallback"]),
-            "strategies": {s: sum(1 for p in pl if p["strategy"] == s)
-                           for s in sorted({p["strategy"] for p in pl})},
-            "hpwl_vs_human": _stats([r["hpwl_vs_human"] for r in placed
-                                     if r.get("hpwl_vs_human") is not None]),
+            "strategies": {
+                s: sum(1 for p in pl if p["strategy"] == s)
+                for s in sorted({p["strategy"] for p in pl})
+            },
+            "hpwl_vs_human": _stats(
+                [r["hpwl_vs_human"] for r in placed if r.get("hpwl_vs_human") is not None]
+            ),
             "seconds": _stats([p["seconds"] for p in pl]),
         }
     walls = [r["wall"] for r in recs if "wall" in r]
@@ -434,39 +476,52 @@ def summarize(records: dict[str, dict]) -> dict:
 
 
 def format_summary(s: dict) -> str:
-    lines = [f"boards {s['boards']}: scored {s['scored']}, timeouts {s['timeouts']}, "
-             f"errors {s['errors']}, skipped {s['skipped']}"]
+    lines = [
+        f"boards {s['boards']}: scored {s['scored']}, timeouts {s['timeouts']}, "
+        f"errors {s['errors']}, skipped {s['skipped']}"
+    ]
     r = s.get("routing")
     if r:
         c = r["completion"]
         lines.append(
             f"routing: mean completion {c['mean']:.2%}, median {c['median']:.2%}; "
             f"fully routed {r['fully_routed']}/{c['n']} (person {s['human_fully_routed']}); "
-            f"DRC-clean {r['drc_clean']}/{c['n']}")
+            f"DRC-clean {r['drc_clean']}/{c['n']}"
+        )
         v, ln = r["vias_vs_human"], r["length_vs_human"]
         lines.append(
             f"         vias/person median {v.get('median', math.nan):.3f}, "
             f"length/person median {ln.get('median', math.nan):.3f}; "
             f"total vias {r['vias']} (person {r['human_vias']}), "
             f"length {r['length'] / 1000:.0f} in (person {r['human_length'] / 1000:.0f} in); "
-            f"sharp bends {r['sharp_bends']}")
-        segs = (f"track pieces {r['segments']} (person {r['human_segments']}"
-                + (f", {r['segments'] / r['human_segments']:.2f}x)" if r["human_segments"] else ")"))
+            f"sharp bends {r['sharp_bends']}"
+        )
+        segs = f"track pieces {r['segments']} (person {r['human_segments']}" + (
+            f", {r['segments'] / r['human_segments']:.2f}x)" if r["human_segments"] else ")"
+        )
         d, hd = r.get("detour"), r.get("human_detour")
         if d:
+
             def det(x):
-                return (f"median {x['median']:.3f}, p95 {x['p95']:.2f}, over 1.5x "
-                        f"{x['over_1_5']}/{x['connections']}, over 2x {x['over_2']}, "
-                        f"pieces {x['pieces_median']:g}")
+                return (
+                    f"median {x['median']:.3f}, p95 {x['p95']:.2f}, over 1.5x "
+                    f"{x['over_1_5']}/{x['connections']}, over 2x {x['over_2']}, "
+                    f"pieces {x['pieces_median']:g}"
+                )
+
             segs += f"; detour {det(d)}" + (f" (person {det(hd)})" if hd else "")
         lines.append("         " + segs)
         c, hc = r.get("via_clusters"), r.get("human_via_clusters")
         if c:
-            lines.append(f"         via clusters {c['clusters']} ({c['vias']} vias)"
-                         + (f", person {hc['clusters']} ({hc['vias']} vias)" if hc else ""))
+            lines.append(
+                f"         via clusters {c['clusters']} ({c['vias']} vias)"
+                + (f", person {hc['clusters']} ({hc['vias']} vias)" if hc else "")
+            )
         t = r["seconds"]
-        lines.append(f"         route time median {t['median']:.1f} s, max {t['max']:.0f} s, "
-                     f"stage fallbacks {r['stage_fallbacks']}")
+        lines.append(
+            f"         route time median {t['median']:.1f} s, max {t['max']:.0f} s, "
+            f"stage fallbacks {r['stage_fallbacks']}"
+        )
     p = s.get("placement")
     if p:
         h = p["hpwl_vs_human"]
@@ -474,7 +529,8 @@ def format_summary(s: dict) -> str:
             f"placement: overlap-free {p['overlap_free']} (person {p['human_overlap_free']}), "
             f"no overlap with a moved part {p['no_overlap_with_a_moved_part']}; "
             f"HPWL/person median {h.get('median', math.nan):.3f}; "
-            f"fallbacks {p['fallbacks']}; strategies {p['strategies']}")
+            f"fallbacks {p['fallbacks']}; strategies {p['strategies']}"
+        )
         t = p["seconds"]
         lines.append(f"           place time median {t['median']:.1f} s, max {t['max']:.0f} s")
     lines.append(f"board time {s['board_seconds']:.0f} s")
@@ -484,6 +540,7 @@ def format_summary(s: dict) -> str:
 # ---------------------------------------------------------------------------
 # Code version
 # ---------------------------------------------------------------------------
+
 
 def source_hash() -> str:
     """A hash of this package's Python sources: equal hashes, same engine."""
@@ -505,9 +562,15 @@ def code_version() -> dict:
 
     def git(*args) -> str | None:
         try:
-            return subprocess.run(["git", "--no-optional-locks", *args], cwd=root,
-                                  capture_output=True, text=True, timeout=60,
-                                  check=True, **no_window()).stdout
+            return subprocess.run(
+                ["git", "--no-optional-locks", *args],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=True,
+                **no_window(),
+            ).stdout
         except (OSError, subprocess.SubprocessError):
             return None
 
@@ -523,6 +586,7 @@ def code_version() -> dict:
 # ---------------------------------------------------------------------------
 # Command line
 # ---------------------------------------------------------------------------
+
 
 def _value(text: str):
     low = text.lower()
@@ -542,37 +606,75 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
         prog="python -m eda_agent.layout.bench_run",
         description="Benchmark the layout engine on a directory of finished boards "
-                    "saved as LayoutBoard JSON.")
-    ap.add_argument("--fixtures", type=Path, required=True,
-                    help="directory of board fixtures (*.json, *.json.gz)")
-    ap.add_argument("--boards", type=Path,
-                    help="run only these fixtures: a file with one name per line, a "
-                         "JSON list, or a JSON object keyed by name (an earlier result)")
+        "saved as LayoutBoard JSON.",
+    )
+    ap.add_argument(
+        "--fixtures",
+        type=Path,
+        required=True,
+        help="directory of board fixtures (*.json, *.json.gz)",
+    )
+    ap.add_argument(
+        "--boards",
+        type=Path,
+        help="run only these fixtures: a file with one name per line, a "
+        "JSON list, or a JSON object keyed by name (an earlier result)",
+    )
     ap.add_argument("--limit", type=int, help="only the first N fixtures by name")
-    ap.add_argument("--finished", action="store_true",
-                    help="score only boards the person finished (complete, no violations)")
+    ap.add_argument(
+        "--finished",
+        action="store_true",
+        help="score only boards the person finished (complete, no violations)",
+    )
     ap.add_argument("--mode", choices=MODES, default="route")
-    ap.add_argument("--legacy-router", action="store_true",
-                    help="route with the router before the planned stages")
-    ap.add_argument("--stage", action="append", default=[], metavar="NAME=VALUE",
-                    help="a routing stage option (StageOptions field), repeatable")
-    ap.add_argument("--no-planes", action="store_true",
-                    help="do not use inner layers covered by a pour as planes")
-    ap.add_argument("--strategy", choices=("blocks", "analytic"),
-                    help="placement strategy (default: the placer's default)")
-    ap.add_argument("--fallback", type=float,
-                    help="share of flagged parts past which blocks falls back to "
-                         "analytic (0: never)")
+    ap.add_argument(
+        "--legacy-router",
+        action="store_true",
+        help="route with the router before the planned stages",
+    )
+    ap.add_argument(
+        "--stage",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="a routing stage option (StageOptions field), repeatable",
+    )
+    ap.add_argument(
+        "--no-planes",
+        action="store_true",
+        help="do not use inner layers covered by a pour as planes",
+    )
+    ap.add_argument(
+        "--strategy",
+        choices=("blocks", "analytic"),
+        help="placement strategy (default: the placer's default)",
+    )
+    ap.add_argument(
+        "--fallback",
+        type=float,
+        help="share of flagged parts past which blocks falls back to analytic (0: never)",
+    )
     ap.add_argument("--decap-pull", type=float, default=0.0)
-    ap.add_argument("--spread-density", type=float, default=0.0,
-                    help="spread over this share of the area (0: the whole board)")
+    ap.add_argument(
+        "--spread-density",
+        type=float,
+        default=0.0,
+        help="spread over this share of the area (0: the whole board)",
+    )
     ap.add_argument("--grid-mm", type=float, help="blocks lattice, mm")
     ap.add_argument("--seed", type=int, default=0, help="scramble seed")
-    ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2),
-                    help="boards at a time, each in its own process (0: in this "
-                         "process, no time cap)")
-    ap.add_argument("--timeout", type=float, default=1800.0,
-                    help="seconds a board may take before it is stopped (0: no cap)")
+    ap.add_argument(
+        "--jobs",
+        type=int,
+        default=max(1, (os.cpu_count() or 2) // 2),
+        help="boards at a time, each in its own process (0: in this process, no time cap)",
+    )
+    ap.add_argument(
+        "--timeout",
+        type=float,
+        default=1800.0,
+        help="seconds a board may take before it is stopped (0: no cap)",
+    )
     ap.add_argument("--out", type=Path, help="write the results here (JSON)")
     ap.add_argument("--label", default="", help="a name for this run, kept in the output")
     ap.add_argument("--quiet", action="store_true", help="no line per board")
@@ -593,10 +695,18 @@ def options_from(args: argparse.Namespace) -> BenchOptions:
             if not sep:
                 raise SystemExit(f"--stage takes NAME=VALUE, got {item!r}")
             stages[name.strip()] = _value(text.strip())
-    return BenchOptions(mode=args.mode, planes=not args.no_planes, stages=stages,
-                        strategy=args.strategy, fallback=args.fallback,
-                        decap_pull=args.decap_pull, spread_density=args.spread_density,
-                        grid_mm=args.grid_mm, seed=args.seed, finished_only=args.finished)
+    return BenchOptions(
+        mode=args.mode,
+        planes=not args.no_planes,
+        stages=stages,
+        strategy=args.strategy,
+        fallback=args.fallback,
+        decap_pull=args.decap_pull,
+        spread_density=args.spread_density,
+        grid_mm=args.grid_mm,
+        seed=args.seed,
+        finished_only=args.finished,
+    )
 
 
 def _write(path: Path, data: dict, wait: float = 0.0) -> bool:
@@ -659,15 +769,24 @@ def main(argv: list[str] | None = None) -> int:
         "started": started.isoformat(timespec="seconds"),
         "code": code_version(),
         "options": resolved_options(opts),
-        "run": {"fixtures": len(paths), "jobs": args.jobs, "timeout": args.timeout,
-                "boards_file": args.boards.name if args.boards else None,
-                "limit": args.limit},
-        "environment": {"python": platform.python_version(), "numpy": numpy.__version__,
-                        "scipy": scipy.__version__, "platform": platform.platform(),
-                        "cpus": os.cpu_count(),
-                        "threads": {v: os.environ.get(v) for v in
-                                    ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
-                                     "MKL_NUM_THREADS")}},
+        "run": {
+            "fixtures": len(paths),
+            "jobs": args.jobs,
+            "timeout": args.timeout,
+            "boards_file": args.boards.name if args.boards else None,
+            "limit": args.limit,
+        },
+        "environment": {
+            "python": platform.python_version(),
+            "numpy": numpy.__version__,
+            "scipy": scipy.__version__,
+            "platform": platform.platform(),
+            "cpus": os.cpu_count(),
+            "threads": {
+                v: os.environ.get(v)
+                for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+            },
+        },
         "boards": {},
     }
     count = [0]
@@ -698,8 +817,10 @@ def main(argv: list[str] | None = None) -> int:
         if _write(other, run, FINAL_WAIT):
             print(f"written to {other} instead")
     print(format_summary(run["summary"]))
-    print(f"wall {run['wall_seconds']:.0f} s with {args.jobs} jobs"
-          + ("; THE SOURCES CHANGED DURING THE RUN" if run["code"]["changed_during_run"] else ""))
+    print(
+        f"wall {run['wall_seconds']:.0f} s with {args.jobs} jobs"
+        + ("; THE SOURCES CHANGED DURING THE RUN" if run["code"]["changed_during_run"] else "")
+    )
     return 0
 
 

@@ -30,15 +30,18 @@ def _routine(name: str) -> str:
     code = _code()
     start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
     assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def test_physical_names_come_from_the_physical_documents():
     body = _routine("HierPhysicalNets")
     assert "Project.DM_PhysicalDocuments(I)" in body
-    assert body.index("Project.DM_PhysicalDocuments(I)") < body.index(
-        "If Physical = Nil Then Continue;") < body.index("Physical.DM_FileName")
+    assert (
+        body.index("Project.DM_PhysicalDocuments(I)")
+        < body.index("If Physical = Nil Then Continue;")
+        < body.index("Physical.DM_FileName")
+    )
     assert "DM_LogicalDocuments" not in body
     assert "Try Net := Item.DM_FlattenedNetName; Except Inc(Misses); End;" in body
     assert "Physical.DM_PhysicalInstanceName" in body
@@ -69,7 +72,9 @@ def test_each_item_carries_both_names_and_its_place():
 
 def test_the_handler_maps_once_and_frees_the_lists():
     body = _routine("Proj_GetHierarchy")
-    assert body.index("SmartCompile(Project);") < body.index("HierPhysicalNets(Project, Keys, Vals, Misses);")
+    assert body.index("SmartCompile(Project);") < body.index(
+        "HierPhysicalNets(Project, Keys, Vals, Misses);"
+    )
     assert "HierItemJson(Item, FileName, 'port', Keys, Vals, Misses)" in body
     assert "HierItemJson(Item, FileName, 'entry', Keys, Vals, Misses)" in body
     assert body.index("Finally") < body.index("Keys.Free;") < body.rindex("End;")

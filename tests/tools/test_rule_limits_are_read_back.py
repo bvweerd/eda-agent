@@ -15,6 +15,7 @@ descriptors agreed ("Max=3000mil", "Maximum=750.0pS",
 "Minimum=90.00Ohms Maximum=110.0Ohms"). A flight time sent to the
 impedance rule was named in limits_note, not written.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -74,8 +75,7 @@ def tools(monkeypatch):
 def _each_limit_is_written_and_read_back_case(fns, interface):
     body = fns["RuleLimitsReport"]
     local, props = _WRITES[interface]
-    decl = next(ln for ln in body.split("Begin", 1)[0].splitlines()
-                if ln.strip().startswith(local))
+    decl = next(ln for ln in body.split("Begin", 1)[0].splitlines() if ln.strip().startswith(local))
     assert interface in decl, f"{local} must be declared {interface} to narrow"
     assert f"{local} := Iter.FirstPCBObject;" in body
     for prop in props:
@@ -89,7 +89,7 @@ def test_each_limit_is_written_and_read_back(fns):
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(_WRITES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         interface = _v0
         try:
@@ -116,25 +116,38 @@ def test_flight_time_goes_in_as_seconds(fns):
 
 def test_both_handlers_report_the_limits(fns):
     setter = fns["PCB_SetRuleProperties"]
-    assert "LimitsReport := RuleLimitsReport(Board, Kind, RuleName, Params, UpdatedCount);" in setter
+    assert (
+        "LimitsReport := RuleLimitsReport(Board, Kind, RuleName, Params, UpdatedCount);" in setter
+    )
     assert setter.index("LimitsReport := RuleLimitsReport") < setter.rindex('"properties_updated":')
     create = fns["PCB_CreateDesignRule"]
     assert "RuleLimitsReport(Board, Rule.RuleKind, RuleName, Params, LimitCount)" in create
-    for enum in ("eRule_MaxMinLength", "eRule_MaxMinImpedance",
-                 "eRule_FlightTime_RisingEdge", "eRule_FlightTime_FallingEdge"):
+    for enum in (
+        "eRule_MaxMinLength",
+        "eRule_MaxMinImpedance",
+        "eRule_FlightTime_RisingEdge",
+        "eRule_FlightTime_FallingEdge",
+    ):
         assert f"PCBRuleFactory({enum})" in create
     message = create.split("'Unknown rule_type: '", 1)[1].split(";", 1)[0]
     for rule_type in ("length", "signal_impedance", "flight_time_rising", "flight_time_falling"):
         assert rule_type in message
 
 
-@pytest.mark.parametrize("rule_type,value,max_value,sent", [
-    ("length", 100, 2500.5, {"min_length_mils": "100", "max_length_mils": "2500.5"}),
-    ("signal_impedance", 45, 55, {"min_signal_impedance_ohms": "45",
-                                  "max_signal_impedance_ohms": "55"}),
-    ("flight_time_rising", 1.5, None, {"max_flight_time_ns": "1.5"}),
-    ("flight_time_falling", 2, None, {"max_flight_time_ns": "2"}),
-])
+@pytest.mark.parametrize(
+    "rule_type,value,max_value,sent",
+    [
+        ("length", 100, 2500.5, {"min_length_mils": "100", "max_length_mils": "2500.5"}),
+        (
+            "signal_impedance",
+            45,
+            55,
+            {"min_signal_impedance_ohms": "45", "max_signal_impedance_ohms": "55"},
+        ),
+        ("flight_time_rising", 1.5, None, {"max_flight_time_ns": "1.5"}),
+        ("flight_time_falling", 2, None, {"max_flight_time_ns": "2"}),
+    ],
+)
 def test_create_sends_the_limits_by_name(tools, rule_type, value, max_value, sent):
     kwargs = {"name": "R", "rule_type": rule_type, "value": value}
     if max_value is not None:
@@ -146,26 +159,37 @@ def test_create_sends_the_limits_by_name(tools, rule_type, value, max_value, sen
 
 
 def test_a_flight_time_of_zero_is_refused_before_altium(tools):
-    out, sent = tools("pcb_create_design_rule", name="R",
-                      rule_type="flight_time_rising", value=0)
+    out, sent = tools("pcb_create_design_rule", name="R", rule_type="flight_time_rising", value=0)
     assert out["ok"] is False and sent is None
     out, sent = tools("pcb_set_rule_properties", name="R", max_flight_time_ns=0)
     assert out["ok"] is False and "ns" in out["reason"] and sent is None
 
 
 def test_set_rule_properties_passes_the_limits(tools):
-    _, (_, params) = tools("pcb_set_rule_properties", name="R", max_length_mils=3000,
-                           min_signal_impedance_ohms=90, max_flight_time_ns=0.75)
+    _, (_, params) = tools(
+        "pcb_set_rule_properties",
+        name="R",
+        max_length_mils=3000,
+        min_signal_impedance_ohms=90,
+        max_flight_time_ns=0.75,
+    )
     assert params["max_length_mils"] == "3000"
     assert params["min_signal_impedance_ohms"] == "90"
     assert params["max_flight_time_ns"] == "0.75"
 
 
 def test_the_copper_read_takes_its_filters(tools):
-    _, (command, params) = tools("pcb_get_copper", kinds="polygon", layer="Mechanical17",
-                                 selected=True, offset=10, limit=5)
+    _, (command, params) = tools(
+        "pcb_get_copper", kinds="polygon", layer="Mechanical17", selected=True, offset=10, limit=5
+    )
     assert command == "pcb.get_layout_model"
-    assert params == {"section": "copper", "offset": "10", "limit": "5",
-                      "kinds": "polygon", "layer": "Mechanical17", "selected": "true"}
+    assert params == {
+        "section": "copper",
+        "offset": "10",
+        "limit": "5",
+        "kinds": "polygon",
+        "layer": "Mechanical17",
+        "selected": "true",
+    }
     _, (_, params) = tools("pcb_get_copper")
     assert "kinds" not in params and "layer" not in params and "selected" not in params

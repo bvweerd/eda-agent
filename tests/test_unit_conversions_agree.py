@@ -40,8 +40,7 @@ def test_the_exporters_convert_mils_to_mm():
     from eda_agent.export.kicad_footprint import _mm as footprint_mm
     from eda_agent.libimport.easyeda.kicad import _mm as easyeda_mm
 
-    for mils, expected_mm in [(1000, 25.4), (100, 2.54), (0, 0.0),
-                              (39.37007874, 1.0)]:
+    for mils, expected_mm in [(1000, 25.4), (100, 2.54), (0, 0.0), (39.37007874, 1.0)]:
         assert footprint_mm(mils) == pytest.approx(expected_mm, abs=1e-6)
         assert easyeda_mm(mils) == pytest.approx(expected_mm, abs=1e-6)
 
@@ -81,13 +80,16 @@ def test_every_declared_factor_is_the_exact_one():
     from eda_agent.export.stackup_csv import MM_PER_MIL as b
     from eda_agent.libimport.easyeda.kicad import _MIL_TO_MM as c
 
-    for name, value in [("export.kicad_footprint.MM_PER_MIL", a),
-                        ("export.stackup_csv.MM_PER_MIL", b),
-                        ("libimport.easyeda.kicad._MIL_TO_MM", c)]:
+    for name, value in [
+        ("export.kicad_footprint.MM_PER_MIL", a),
+        ("export.stackup_csv.MM_PER_MIL", b),
+        ("libimport.easyeda.kicad._MIL_TO_MM", c),
+    ]:
         assert value == MM_PER_MIL_EXACT, (
             f"{name} is {value}, not {MM_PER_MIL_EXACT}. An inch is "
             "exactly 25.4 mm; this factor is a definition, not a "
-            "measurement.")
+            "measurement."
+        )
 
 
 def test_the_copper_thickness_factor_is_defined_only_in_units():
@@ -112,19 +114,21 @@ def test_the_copper_thickness_factor_is_defined_only_in_units():
         if path.name == "units.py":
             continue
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8",
-                                            errors="replace"))
-        except SyntaxError:                       # pragma: no cover
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:  # pragma: no cover
             continue
         for node in ast.walk(tree):
-            if (isinstance(node, ast.Constant)
-                    and isinstance(node.value, float)
-                    and node.value == 1.378):
+            if (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, float)
+                and node.value == 1.378
+            ):
                 sites.append(f"{path.relative_to(root)}:{node.lineno}")
 
     assert not sites, (
         f"the copper-thickness factor is restated outside units.py at "
-        f"{sites}; import OZ_TO_MILS from eda_agent.units instead.")
+        f"{sites}; import OZ_TO_MILS from eda_agent.units instead."
+    )
 
 
 def test_the_factor_is_defined_only_in_units():
@@ -144,8 +148,8 @@ def test_the_factor_is_defined_only_in_units():
         if path.name == "units.py":
             continue
         for lineno, line in enumerate(
-                path.read_text(encoding="utf-8",
-                               errors="replace").splitlines(), 1):
+            path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+        ):
             if line.strip().startswith("#"):
                 continue
             if re.search(r"(?<![\d.])0\.0254(?![\d])", line):
@@ -154,4 +158,5 @@ def test_the_factor_is_defined_only_in_units():
     assert not sites, (
         f"the mils-to-mm factor is restated outside units.py at {sites}; "
         "import MM_PER_MIL from eda_agent.units instead of duplicating "
-        "the literal.")
+        "the literal."
+    )

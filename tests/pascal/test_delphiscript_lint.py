@@ -50,7 +50,8 @@ def _live_pas_files() -> list[Path]:
     if not SCRIPTS_DIR.is_dir():
         return []
     return [
-        p for p in sorted(SCRIPTS_DIR.iterdir())
+        p
+        for p in sorted(SCRIPTS_DIR.iterdir())
         if p.suffix.lower() == ".pas" and p.name not in EXCLUDED
     ]
 
@@ -146,7 +147,7 @@ def _iter_lines_outside_comments(src: str):
             elif depth > 0 and line[i] == "}":
                 depth -= 1
                 i += 1
-            elif depth == 0 and line[i:i + 2] == "//":
+            elif depth == 0 and line[i : i + 2] == "//":
                 break
             elif depth == 0:
                 kept.append(line[i])
@@ -206,7 +207,7 @@ BAD_PATTERNS: list[tuple[re.Pattern, str, str]] = [
         # `Client.GetDocument(I)` are both undeclared. The working
         # path is to walk `Workspace.DM_Projects(i).DM_LogicalDocuments(j)`
         # and resolve each logical doc via `Client.GetDocumentByPath(path)`
-        #, see App_GetOpenDocuments in Application.pas or
+        # , see App_GetOpenDocuments in Application.pas or
         # Proj_GetCompileFreshness in Project.pas for the pattern.
         re.compile(r"\bClient\.GetDocumentCount\b|\bClient\.GetDocument\s*\("),
         "Client.GetDocumentCount / Client.GetDocument(I) are "
@@ -239,8 +240,7 @@ BAD_PATTERNS: list[tuple[re.Pattern, str, str]] = [
         re.compile(r"PCBServer\.GetCurrentPCBBoard\b"),
         "Direct PCBServer.GetCurrentPCBBoard, fails when user is on a "
         "sch tab. Use GetPCBBoardAnywhere (focus-independent wrapper)",
-        "Board := GetPCBBoardAnywhere;  "
-        "(only GetPCBBoardAnywhere itself may call the raw API)",
+        "Board := GetPCBBoardAnywhere;  (only GetPCBBoardAnywhere itself may call the raw API)",
         frozenset({"Main.pas"}),
     ),
     (
@@ -339,16 +339,12 @@ class TestDelphiScriptLint:
     @pytest.mark.parametrize("pas_file", _live_pas_files(), ids=lambda p: p.name)
     def test_no_forbidden_patterns(self, pas_file: Path) -> None:
         violations = _scan_file_for_bad_patterns(pas_file)
-        assert not violations, (
-            "DelphiScript anti-patterns detected:\n" + "\n".join(violations)
-        )
+        assert not violations, "DelphiScript anti-patterns detected:\n" + "\n".join(violations)
 
     @pytest.mark.parametrize("pas_file", _live_pas_files(), ids=lambda p: p.name)
     def test_comment_braces_balanced(self, pas_file: Path) -> None:
         violations = _check_comment_braces(pas_file)
-        assert not violations, (
-            "Pascal comment brace issues:\n" + "\n".join(violations)
-        )
+        assert not violations, "Pascal comment brace issues:\n" + "\n".join(violations)
 
     def test_lint_has_files_to_check(self) -> None:
         """Sanity: the fixture should have found at least the core .pas set."""
@@ -358,6 +354,5 @@ class TestDelphiScriptLint:
         # layout has drifted and the lint is silently scanning nothing.
         for required in ("Main.pas", "Dispatcher.pas", "PCB.pas", "Generic.pas"):
             assert required in names, (
-                f"{required} missing from scripts/altium/, the lint would "
-                f"silently pass"
+                f"{required} missing from scripts/altium/, the lint would silently pass"
             )

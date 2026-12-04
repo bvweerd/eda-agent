@@ -55,9 +55,11 @@ def _pour_settings(board, pours, pcbnew):
     neck and the same island removal. A zone meets its pour by net and
     layer (Altium's TopLayer is KiCad's "Top Layer" without the space),
     else by net when the net has one pour."""
-    modes = {"always": pcbnew.ISLAND_REMOVAL_MODE_ALWAYS,
-             "never": pcbnew.ISLAND_REMOVAL_MODE_NEVER,
-             "area": pcbnew.ISLAND_REMOVAL_MODE_AREA}
+    modes = {
+        "always": pcbnew.ISLAND_REMOVAL_MODE_ALWAYS,
+        "never": pcbnew.ISLAND_REMOVAL_MODE_NEVER,
+        "area": pcbnew.ISLAND_REMOVAL_MODE_AREA,
+    }
     by_net = {}
     for p in pours:
         by_net.setdefault(p["net"], []).append(p)
@@ -90,9 +92,16 @@ def run(job):
     pin_net, fields = _schematic(job["netlist"])
     escaped = job.get("escaped_names") or {}
     pin_net = {k: escaped.get(v, v) for k, v in pin_net.items()}
-    out = {"nets_renamed": 0, "net_conflicts": [], "zones": 0, "holes": [],
-           "fields_set": 0, "library_footprints": 0, "libraries": [],
-           "unconnected_pins_named": 0}
+    out = {
+        "nets_renamed": 0,
+        "net_conflicts": [],
+        "zones": 0,
+        "holes": [],
+        "fields_set": 0,
+        "library_footprints": 0,
+        "libraries": [],
+        "unconnected_pins_named": 0,
+    }
 
     # Board nets named as the schematic names them, and a pin the schematic
     # leaves unconnected on its own net, as KiCad's update from the
@@ -112,8 +121,9 @@ def run(job):
             if renames.setdefault(old, new) != new:
                 out["net_conflicts"].append([old, renames[old], new])
     if out["net_conflicts"]:
-        out["error"] = ("a board net reaches pins the schematic puts on two "
-                        "nets; nothing was renamed")
+        out["error"] = (
+            "a board net reaches pins the schematic puts on two nets; nothing was renamed"
+        )
         return out
     by_name = board.GetNetsByName()
     for old, new in renames.items():
@@ -230,8 +240,10 @@ def run(job):
         io.FootprintSave(folder, copy)
         done.add((lib, name))
     libs = sorted({lib for lib, _ in done})
-    rows = "".join(f'  (lib (name "{lib}")(type "KiCad")(uri "${{KIPRJMOD}}/{lib}.pretty")(options "")(descr ""))\n'
-                   for lib in libs)
+    rows = "".join(
+        f'  (lib (name "{lib}")(type "KiCad")(uri "${{KIPRJMOD}}/{lib}.pretty")(options "")(descr ""))\n'
+        for lib in libs
+    )
     with open(os.path.join(project_dir, "fp-lib-table"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"(fp_lib_table\n  (version 7)\n{rows})\n")
     out["library_footprints"] = len(done)
@@ -251,6 +263,7 @@ def _swap(board, old, new):
     """``new`` (a library copy) in ``old``'s place: position, side,
     orientation, fields, pad nets, attributes and its schematic link."""
     import pcbnew
+
     new.SetParent(board)
     new.SetPosition(old.GetPosition())
     if new.GetLayer() != old.GetLayer():
@@ -288,6 +301,7 @@ def sync(job):
     differently (a pin 1 mark off by 0.00001 mm at 180 degrees), and KiCad
     reports each such part as not matching its library."""
     import pcbnew
+
     board = pcbnew.LoadBoard(job["board"])
     project_dir = os.path.dirname(job["board"])
     swapped, missing = [], []

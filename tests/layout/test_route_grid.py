@@ -17,8 +17,11 @@ def _grid(board, pitch=1.0, reach=40.0):
 
 
 def _board(**kw):
-    b = LayoutBoard(name="g", outline=[(0, 0), (200, 0), (200, 100), (0, 100)],
-                    layers=[Layer("TopLayer", "signal", 0)])
+    b = LayoutBoard(
+        name="g",
+        outline=[(0, 0), (200, 0), (200, 100), (0, 100)],
+        layers=[Layer("TopLayer", "signal", 0)],
+    )
     for k, v in kw.items():
         setattr(b, k, v)
     return b
@@ -34,20 +37,25 @@ def _clear(table):
 
 
 def test_distances_are_to_the_exact_shape_edge():
-    b = _board(pads=[Pad("R1", "1", 100, 50, net="A",
-                         copper=[PadCopper("TopLayer", "rect", 20, 10)])])
+    b = _board(
+        pads=[Pad("R1", "1", 100, 50, net="A", copper=[PadCopper("TopLayer", "rect", 20, 10)])]
+    )
     g = _grid(b)
-    ws = _at(g, 100, 70)              # 15 above the pad's top edge
+    ws = _at(g, 100, 70)  # 15 above the pad's top edge
     assert g.d1[0][ws][0, 0] == pytest.approx(15.0)
     assert g.id1[0][ws][0, 0] == g.net_id["A"]
 
 
 def test_a_nets_own_copper_is_not_in_its_way_but_the_next_owner_is():
-    b = _board(pads=[Pad("R1", "1", 100, 50, net="A", copper=[PadCopper("TopLayer", "rect", 20, 10)]),
-                     Pad("R2", "1", 140, 50, net="B", copper=[PadCopper("TopLayer", "rect", 20, 10)])])
+    b = _board(
+        pads=[
+            Pad("R1", "1", 100, 50, net="A", copper=[PadCopper("TopLayer", "rect", 20, 10)]),
+            Pad("R2", "1", 140, 50, net="B", copper=[PadCopper("TopLayer", "rect", 20, 10)]),
+        ]
+    )
     g = _grid(b)
     a, bb = g.net_id["A"], g.net_id["B"]
-    ws = _at(g, 105, 50)              # inside A's pad, 25 from B's
+    ws = _at(g, 105, 50)  # inside A's pad, 25 from B's
     zero = _clear({})
     assert g.slack(a, 0, ws, zero, 0.0)[0, 0] == pytest.approx(25.0)
     assert g.slack(bb, 0, ws, zero, 0.0)[0, 0] == pytest.approx(0.0)
@@ -57,13 +65,14 @@ def test_a_keepout_nearer_than_a_pad_does_not_hide_the_pad():
     # The keep-out needs no clearance and lies a little nearer than a pad
     # that needs 5 mil. Mixed in one field, the keep-out took the nearest
     # place and the pad was never checked: a via went in 1.6 mil from it.
-    b = _board(pads=[Pad("J1", "1", 145, 50, net="",
-                         copper=[PadCopper("TopLayer", "rect", 10, 10)])],
-               tracks=[Track("TopLayer", 139.9, 0, 139.9, 100, 0.0, keepout=True)])
+    b = _board(
+        pads=[Pad("J1", "1", 145, 50, net="", copper=[PadCopper("TopLayer", "rect", 10, 10)])],
+        tracks=[Track("TopLayer", 139.9, 0, 139.9, 100, 0.0, keepout=True)],
+    )
     b.pads.append(Pad("R1", "1", 20, 50, net="A", copper=[PadCopper("TopLayer", "rect", 10, 10)]))
     g = _grid(b)
     a = g.net_id["A"]
-    ws = _at(g, 128, 50)              # 11.9 from the keep-out, 12 from the pad
+    ws = _at(g, 128, 50)  # 11.9 from the keep-out, 12 from the pad
     slack = g.slack(a, 0, ws, _clear({NETLESS: 5.0}), 0.0)[0, 0]
     assert slack == pytest.approx(12.0 - 5.0, abs=1e-3)
 
@@ -93,21 +102,26 @@ def test_inner_depth_is_the_distance_to_the_edge_from_inside():
 
 def test_when_both_nearest_owners_are_foreign_the_further_can_need_more_room():
     # B's pad is nearer but needs 2 mil; C's is 1 mil further and needs 8.
-    b = _board(pads=[Pad("R1", "1", 20, 50, net="A", copper=[PadCopper("TopLayer", "rect", 10, 10)]),
-                     Pad("R2", "1", 115, 50, net="B", copper=[PadCopper("TopLayer", "rect", 10, 10)]),
-                     Pad("R3", "1", 100, 66, net="C", copper=[PadCopper("TopLayer", "rect", 10, 10)])])
+    b = _board(
+        pads=[
+            Pad("R1", "1", 20, 50, net="A", copper=[PadCopper("TopLayer", "rect", 10, 10)]),
+            Pad("R2", "1", 115, 50, net="B", copper=[PadCopper("TopLayer", "rect", 10, 10)]),
+            Pad("R3", "1", 100, 66, net="C", copper=[PadCopper("TopLayer", "rect", 10, 10)]),
+        ]
+    )
     g = _grid(b)
     a, nb, nc = g.net_id["A"], g.net_id["B"], g.net_id["C"]
-    ws = _at(g, 100, 50)              # 10 from B's pad, 11 from C's
+    ws = _at(g, 100, 50)  # 10 from B's pad, 11 from C's
     slack = g.slack(a, 0, ws, _clear({nb: 2.0, nc: 8.0}), 0.0)[0, 0]
     assert slack == pytest.approx(11.0 - 8.0)
 
 
 def test_an_arc_is_an_obstacle_along_its_whole_sweep():
     from eda_agent.layout.model import Arc
+
     b = _board(arcs=[Arc("TopLayer", 100, 50, 30, 0, 180, 4.0, "B")])
     g = _grid(b)
-    top = _at(g, 100, 80)             # on the arc's apex
-    side = _at(g, 100, 20)            # on the missing half of the circle
+    top = _at(g, 100, 80)  # on the arc's apex
+    side = _at(g, 100, 20)  # on the missing half of the circle
     assert g.d1[0][top][0, 0] == pytest.approx(0.0)
     assert g.d1[0][side][0, 0] > 20.0

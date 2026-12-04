@@ -50,6 +50,7 @@ def register(mcp):
         """
         # The folder is made first so Altium's save has somewhere to go.
         import os
+
         parent = os.path.dirname(project_path)
         if parent:
             try:
@@ -74,9 +75,7 @@ def register(mcp):
             Dictionary with opened project information
         """
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "project.open", {"project_path": project_path}
-        )
+        result = await bridge.send_command_async("project.open", {"project_path": project_path})
         return result
 
     @mcp.tool()
@@ -97,9 +96,7 @@ def register(mcp):
         return result
 
     @mcp.tool()
-    async def proj_close(
-        project_path: str | None = None, save: bool = True
-    ) -> dict[str, Any]:
+    async def proj_close(project_path: str | None = None, save: bool = True) -> dict[str, Any]:
         """Close a project, saving its documents (default) or discarding
         their unsaved edits (save=False).
 
@@ -148,54 +145,72 @@ def register(mcp):
             # cancelled and the close reported as not done.
             loop = _asyncio.get_running_loop()
             foreign = await loop.run_in_executor(
-                None, _cancel_foreign_prompt, bridge, members, prompt)
+                None, _cancel_foreign_prompt, bridge, members, prompt
+            )
             if foreign is not None:
-                return {"success": False, "closed": False,
-                        "project_path": project_path,
-                        "prompt": prompt["title"],
-                        "cancelled": foreign["cancelled"],
-                        "foreign_documents": foreign["paths"],
-                        "reason": (
-                            "Altium's save prompt for this close listed "
-                            "documents of other projects, so nothing in it "
-                            "was saved or discarded. "
-                            + ("It was cancelled and the project left open."
-                               if foreign["cancelled"] else
-                               "Cancel could not be pressed and the prompt is "
-                               "still open, blocking the bridge: answer it "
-                               "with app_press_dialog_button(\"Cancel\")."))}
+                return {
+                    "success": False,
+                    "closed": False,
+                    "project_path": project_path,
+                    "prompt": prompt["title"],
+                    "cancelled": foreign["cancelled"],
+                    "foreign_documents": foreign["paths"],
+                    "reason": (
+                        "Altium's save prompt for this close listed "
+                        "documents of other projects, so nothing in it "
+                        "was saved or discarded. "
+                        + (
+                            "It was cancelled and the project left open."
+                            if foreign["cancelled"]
+                            else "Cancel could not be pressed and the prompt is "
+                            "still open, blocking the bridge: answer it "
+                            'with app_press_dialog_button("Cancel").'
+                        )
+                    ),
+                }
             if save:
                 raise
-            left = {"success": False, "closed": False,
-                    "project_path": project_path, "prompt": prompt["title"],
-                    "prompts_answered": 0, "discarded": []}
+            left = {
+                "success": False,
+                "closed": False,
+                "project_path": project_path,
+                "prompt": prompt["title"],
+                "prompts_answered": 0,
+                "discarded": [],
+            }
             if members is None:
                 left["reason"] = (
                     "Altium is asking whether to save, and this does not know "
                     "which documents belong to the project: either no "
                     "project_path was given, or the deployed script reports "
                     "member file names rather than paths. Nothing was pressed, "
-                    "and the bridge is blocked until the prompt is answered")
+                    "and the bridge is blocked until the prompt is answered"
+                )
                 return left
 
             answered, discarded, refusal = await loop.run_in_executor(
-                None, _answer_close_prompts, bridge, members, prompt)
+                None, _answer_close_prompts, bridge, members, prompt
+            )
 
             closed = False
             if refusal is None:
                 try:
-                    listing = await bridge.send_command_async(
-                        "project.get_open_projects", {})
+                    listing = await bridge.send_command_async("project.get_open_projects", {})
                     open_paths = {
                         str(p.get("project_path", "")).upper()
-                        for p in (listing or {}).get("projects", [])}
+                        for p in (listing or {}).get("projects", [])
+                    }
                     closed = str(project_path).upper() not in open_paths
                 except Exception:  # noqa: BLE001 - the close is checked, not assumed
                     closed = False
-            out = {"success": closed, "closed": closed,
-                   "project_path": project_path, "saved": False,
-                   "prompts_answered": answered,
-                   "discarded": sorted(set(discarded))}
+            out = {
+                "success": closed,
+                "closed": closed,
+                "project_path": project_path,
+                "saved": False,
+                "prompts_answered": answered,
+                "discarded": sorted(set(discarded)),
+            }
             if refusal is not None:
                 out["prompt"] = prompt["title"]
                 out["reason"] = refusal
@@ -203,7 +218,8 @@ def register(mcp):
                 out["reason"] = (
                     "the save prompt was answered and the project is still "
                     "open. Reported on a managed project, where calling "
-                    "proj_close again closed it")
+                    "proj_close again closed it"
+                )
             return out
         else:
             return _dedupe_discarded(result)
@@ -240,7 +256,8 @@ def register(mcp):
         """
         try:
             docs = await bridge.send_command_async(
-                "project.get_documents", {"project_path": project_path})
+                "project.get_documents", {"project_path": project_path}
+            )
         except Exception:  # noqa: BLE001 - None: the members are not known
             return None
         if isinstance(docs, dict):
@@ -269,12 +286,13 @@ def register(mcp):
     def _prompt_paths(hwnd):
         """Absolute paths a save prompt lists, or None when it cannot be read."""
         from ...ui import uia, windows
-        if not (windows.available() and uia.available()
-                and windows.automation_enabled()):
+
+        if not (windows.available() and uia.available() and windows.automation_enabled()):
             return None
         read = uia.describe_window(hwnd, depth=6, limit=400)
-        return sorted({e.get("name", "") for e in read.get("elements", [])
-                       if _is_absolute(e.get("name", ""))})
+        return sorted(
+            {e.get("name", "") for e in read.get("elements", []) if _is_absolute(e.get("name", ""))}
+        )
 
     def _cancel_foreign_prompt(bridge, members, prompt):
         """Cancel a close prompt that lists another project's documents.
@@ -284,6 +302,7 @@ def register(mcp):
         read, and the caller goes on as before).
         """
         from ...ui import uia, windows
+
         hwnd = prompt.get("hwnd")
         if members is None or not hwnd:
             return None
@@ -310,46 +329,79 @@ def register(mcp):
         from ...ui import uia, windows
 
         if not (windows.available() and uia.available()):
-            return 0, [], ("UI Automation is not available here, so the "
-                           "prompt was left open")
+            return 0, [], ("UI Automation is not available here, so the prompt was left open")
         if not windows.automation_enabled():
-            return 0, [], (f"UI automation is disabled by "
-                           f"{windows.UI_AUTOMATION_ENV}, so the prompt was "
-                           f"left open")
+            return (
+                0,
+                [],
+                (
+                    f"UI automation is disabled by "
+                    f"{windows.UI_AUTOMATION_ENV}, so the prompt was "
+                    f"left open"
+                ),
+            )
         status = bridge.get_altium_status()
         pid = status.get("pid")
         if not pid:
-            return 0, [], (status.get("reason") or "no Altium process to "
-                           "answer the prompt in, so it was left open")
+            return (
+                0,
+                [],
+                (
+                    status.get("reason")
+                    or "no Altium process to answer the prompt in, so it was left open"
+                ),
+            )
 
         answered, discarded = 0, []
         hwnd = prompt.get("hwnd")
         deadline = _time.monotonic() + budget
         while hwnd and _time.monotonic() < deadline:
             read = uia.describe_window(hwnd, depth=6, limit=400)
-            listed = sorted({e.get("name", "") for e in read.get("elements", [])
-                             if _is_absolute(e.get("name", ""))})
+            listed = sorted(
+                {
+                    e.get("name", "")
+                    for e in read.get("elements", [])
+                    if _is_absolute(e.get("name", ""))
+                }
+            )
             if not listed:
-                return answered, discarded, (
-                    "could not read which documents the prompt would discard, "
-                    "so nothing was pressed")
+                return (
+                    answered,
+                    discarded,
+                    (
+                        "could not read which documents the prompt would discard, "
+                        "so nothing was pressed"
+                    ),
+                )
             foreign = [p for p in listed if p.upper() not in members]
             if foreign:
-                return answered, discarded, (
-                    "the prompt would also discard documents outside this "
-                    "project, so nothing was pressed: " + "; ".join(foreign))
+                return (
+                    answered,
+                    discarded,
+                    (
+                        "the prompt would also discard documents outside this "
+                        "project, so nothing was pressed: " + "; ".join(foreign)
+                    ),
+                )
             if not uia.invoke(hwnd, "Save None").get("ok"):
-                return answered, discarded, (
-                    "Save None could not be pressed, so OK was not pressed "
-                    "either")
+                return (
+                    answered,
+                    discarded,
+                    ("Save None could not be pressed, so OK was not pressed either"),
+                )
             # OK with the decisions still on Save would SAVE. The retitle
             # is the only visible sign the decisions changed.
             if not windows.wait_until(
-                    lambda: windows.window_title(hwnd).startswith(
-                        "Confirm Not Saving"), 5.0):
-                return answered, discarded, (
-                    "Save None did not change the decisions within 5 s, so OK "
-                    "was not pressed: pressed now it would save")
+                lambda: windows.window_title(hwnd).startswith("Confirm Not Saving"), 5.0
+            ):
+                return (
+                    answered,
+                    discarded,
+                    (
+                        "Save None did not change the decisions within 5 s, so OK "
+                        "was not pressed: pressed now it would save"
+                    ),
+                )
             if not uia.invoke(hwnd, "OK").get("ok"):
                 return answered, discarded, "OK could not be pressed"
             windows.wait_for_close(hwnd, timeout=10.0)
@@ -360,8 +412,9 @@ def register(mcp):
 
             def another() -> bool:
                 for dialog in windows.dialogs(pid):
-                    if (dialog.hwnd != hwnd and (dialog.title or "")
-                            .startswith(_CLOSE_PROMPT_TITLES)):
+                    if dialog.hwnd != hwnd and (dialog.title or "").startswith(
+                        _CLOSE_PROMPT_TITLES
+                    ):
                         found["hwnd"] = dialog.hwnd
                         return True
                 return False
@@ -458,6 +511,7 @@ def register(mcp):
         result = await bridge.send_command_async("project.remove_document", params)
         if save_project:
             from ...prjpcb import finish_removal
+
             result = await finish_removal(bridge, result)
         return result
 
@@ -495,8 +549,7 @@ def register(mcp):
         params = {"document_path": document_path, "new_name": new_name}
         if project_path:
             params["project_path"] = project_path
-        return await get_bridge().send_command_async(
-            "project.rename_document", params)
+        return await get_bridge().send_command_async("project.rename_document", params)
 
     @mcp.tool()
     async def proj_get_focused() -> dict[str, Any]:
@@ -513,8 +566,9 @@ def register(mcp):
         return result
 
     @mcp.tool()
-    async def lib_library_manager(action: str, library: str = "", component: str = "",
-                                  destination: str = "", limit: int = 500) -> dict[str, Any]:
+    async def lib_library_manager(
+        action: str, library: str = "", component: str = "", destination: str = "", limit: int = 500
+    ) -> dict[str, Any]:
         """Ask Altium's own library manager about a library or a part.
 
         Args:
@@ -533,6 +587,7 @@ def register(mcp):
             limit: The most parts contents lists (default 500).
         """
         import os
+
         action = (action or "").strip().lower()
         if action not in ("locate", "contents", "extract"):
             return {"ok": False, "reason": "action is locate, contents or extract"}
@@ -544,10 +599,14 @@ def register(mcp):
                 return {"ok": False, "reason": "extract takes an .IntLib"}
             os.makedirs(destination, exist_ok=True)
             before = _dir_stamps(destination)
-        params = {"action": action, "library": library, "component": component,
-                  "destination": destination, "limit": str(limit)}
-        out = await get_bridge().send_command_async(
-            "project.library_lookup", params, timeout=300.0)
+        params = {
+            "action": action,
+            "library": library,
+            "component": component,
+            "destination": destination,
+            "limit": str(limit),
+        }
+        out = await get_bridge().send_command_async("project.library_lookup", params, timeout=300.0)
         if action == "extract" and isinstance(out, dict):
             after = _dir_stamps(destination)
             out["files"] = sorted(p for p, t in after.items() if before.get(p) != t)
@@ -629,8 +688,7 @@ def register(mcp):
         params: dict[str, Any] = {}
         if move_document.strip():
             if move_to_index is None or move_to_index < 0:
-                return {"ok": False,
-                        "reason": "move_to_index (0 or more) goes with move_document"}
+                return {"ok": False, "reason": "move_to_index (0 or more) goes with move_document"}
             params["move_document"] = move_document.strip()
             params["move_to_index"] = str(move_to_index)
         elif move_to_index is not None:
@@ -638,12 +696,13 @@ def register(mcp):
         if add_search_path.strip():
             params["add_search_path"] = add_search_path.strip()
             params["include_subfolders"] = "true" if include_subfolders else "false"
-        for key, value in (("allow_port_net_names", allow_port_net_names),
-                           ("allow_sheet_entry_net_names", allow_sheet_entry_net_names),
-                           ("append_sheet_number_to_local_nets",
-                            append_sheet_number_to_local_nets),
-                           ("pin_swap_by_net_label", pin_swap_by_net_label),
-                           ("pin_swap_by_pin", pin_swap_by_pin)):
+        for key, value in (
+            ("allow_port_net_names", allow_port_net_names),
+            ("allow_sheet_entry_net_names", allow_sheet_entry_net_names),
+            ("append_sheet_number_to_local_nets", append_sheet_number_to_local_nets),
+            ("pin_swap_by_net_label", pin_swap_by_net_label),
+            ("pin_swap_by_pin", pin_swap_by_pin),
+        ):
             if value is not None:
                 params[key] = "true" if value else "false"
         if hierarchy_mode is not None:
@@ -653,23 +712,32 @@ def register(mcp):
             elif text.isdigit() and int(text) < len(_HIERARCHY_MODES):
                 params["hierarchy_mode"] = text
             else:
-                return {"ok": False, "reason": "hierarchy_mode is one of "
-                        + ", ".join(_HIERARCHY_MODES) + " or 0 to 4"}
+                return {
+                    "ok": False,
+                    "reason": "hierarchy_mode is one of "
+                    + ", ".join(_HIERARCHY_MODES)
+                    + " or 0 to 4",
+                }
         if output_path.strip():
             params["output_path"] = output_path.strip()
-        for key, value in (("single_pin_nets", single_pin_nets),
-                           ("auto_sheet_numbering", auto_sheet_numbering)):
+        for key, value in (
+            ("single_pin_nets", single_pin_nets),
+            ("auto_sheet_numbering", auto_sheet_numbering),
+        ):
             if value is not None:
                 params[key] = "true" if value else "false"
         for key, value in (class_generation or {}).items():
             if key not in _CLASS_GEN_PROJECT or not isinstance(value, bool):
-                return {"ok": False, "reason": "class_generation takes "
-                        + ", ".join(_CLASS_GEN_PROJECT) + " as True / False"}
+                return {
+                    "ok": False,
+                    "reason": "class_generation takes "
+                    + ", ".join(_CLASS_GEN_PROJECT)
+                    + " as True / False",
+                }
             params[key] = "true" if value else "false"
         if sheet_class_generation:
             if not class_gen_document.strip():
-                return {"ok": False,
-                        "reason": "sheet_class_generation needs class_gen_document"}
+                return {"ok": False, "reason": "sheet_class_generation needs class_gen_document"}
             for key, value in sheet_class_generation.items():
                 if key == "net_class_auto_scope":
                     text = str(value).strip().lower()
@@ -678,22 +746,25 @@ def register(mcp):
                     elif text in ("0", "1", "2"):
                         params[key] = text
                     else:
-                        return {"ok": False, "reason": "net_class_auto_scope is "
-                                + ", ".join(_NET_CLASS_SCOPES)}
+                        return {
+                            "ok": False,
+                            "reason": "net_class_auto_scope is " + ", ".join(_NET_CLASS_SCOPES),
+                        }
                 elif key in _CLASS_GEN_SHEET and isinstance(value, bool):
                     params[key] = "true" if value else "false"
                 else:
-                    return {"ok": False, "reason": "sheet_class_generation takes "
-                            + ", ".join(_CLASS_GEN_SHEET)
-                            + " (True / False) and net_class_auto_scope"}
+                    return {
+                        "ok": False,
+                        "reason": "sheet_class_generation takes "
+                        + ", ".join(_CLASS_GEN_SHEET)
+                        + " (True / False) and net_class_auto_scope",
+                    }
             params["class_gen_document"] = class_gen_document.strip()
         elif class_gen_document.strip():
-            return {"ok": False,
-                    "reason": "class_gen_document goes with sheet_class_generation"}
+            return {"ok": False, "reason": "class_gen_document goes with sheet_class_generation"}
         if project_path:
             params["project_path"] = project_path
-        reply = await get_bridge().send_command_async(
-            "project.project_setup", params, timeout=60.0)
+        reply = await get_bridge().send_command_async("project.project_setup", params, timeout=60.0)
         if isinstance(reply, dict) and isinstance(reply.get("hierarchy_mode"), int):
             mode = reply["hierarchy_mode"]
             if 0 <= mode < len(_HIERARCHY_MODES):
@@ -713,9 +784,7 @@ def register(mcp):
             project_path, document_count) and "count"
         """
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "project.get_open_projects", {}
-        )
+        result = await bridge.send_command_async("project.get_open_projects", {})
         return result
 
     @mcp.tool()
@@ -772,7 +841,5 @@ def register(mcp):
         params: dict[str, Any] = {}
         if project_path:
             params["project_path"] = project_path
-        result = await bridge.send_command_async(
-            "project.get_project_options", params
-        )
+        result = await bridge.send_command_async("project.get_project_options", params)
         return result

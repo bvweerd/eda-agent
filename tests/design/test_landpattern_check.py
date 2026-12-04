@@ -26,8 +26,7 @@ def _with(make, **changes) -> dict:
 
 
 def _hits(report: dict, check: str, severity: str = "error") -> list[dict]:
-    found = [f for f in report["findings"]
-             if f["check"] == check and f["severity"] == severity]
+    found = [f for f in report["findings"] if f["check"] == check and f["severity"] == severity]
     assert found, (check, severity, report["findings"])
     return found
 
@@ -45,7 +44,7 @@ def test_every_datasheet_case_passes_clean():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(cases.ALL_CASES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -94,18 +93,17 @@ def test_mils_typed_as_mm_for_the_lead_width():
 
 def test_an_outline_in_mils_is_flagged_with_the_conversion():
     """D0008A E1, D and E entered in mils (150-157, 189-197, 228-244)."""
-    r = check_package(_with(cases.soic8, body_x=[150, 157], body_y=[189, 197],
-                            lead_span_x=[228, 244]))
+    r = check_package(
+        _with(cases.soic8, body_x=[150, 157], body_y=[189, 197], lead_span_x=[228, 244])
+    )
     f = _hits(r, "row_fits_body", "warning")[0]
     assert "the body in mils?" in f["hint"] and "4.9022 mm" in f["hint"]
     units = _hits(r, "units", "warning")
-    assert {u["dims"][0]["name"] for u in units} == {"body_x", "body_y",
-                                                      "lead_span_x"}
+    assert {u["dims"][0]["name"] for u in units} == {"body_x", "body_y", "lead_span_x"}
 
 
 def test_swapped_d_and_e():
-    r = check_package(_with(cases.soic8, body_x=[4.81, 5.00],
-                            body_y=[3.81, 3.98]))
+    r = check_package(_with(cases.soic8, body_x=[4.81, 5.00], body_y=[3.81, 3.98]))
     f = _hits(r, "row_fits_body")[0]
     assert "look swapped" in f["hint"]
     assert "body_y 3.81 to 3.98 mm" in f["message"]
@@ -113,8 +111,7 @@ def test_swapped_d_and_e():
 
 def test_swapped_e_and_e1():
     """Lead span (E) and body width (E1) exchanged."""
-    r = check_package(_with(cases.soic8, lead_span_x=[3.81, 3.98],
-                            body_x=[5.80, 6.19]))
+    r = check_package(_with(cases.soic8, lead_span_x=[3.81, 3.98], body_x=[5.80, 6.19]))
     f = _hits(r, "span_vs_body")[0]
     assert "JEDEC E" in f["hint"] and "E1" in f["hint"]
     assert "lead_span_x 3.81 to 3.98 mm" in f["message"]
@@ -136,8 +133,7 @@ def test_exposed_pad_larger_than_the_body():
     """TI RGT0016C body 2.9-3.1, exposed pad typed as 3.2-3.3."""
     r = check_package(_with(cases.qfn16, ep_x=[3.2, 3.3], ep_y=[3.2, 3.3]))
     msgs = [f["message"] for f in _hits(r, "exposed_pad")]
-    assert any("ep_x 3.2 to 3.3 mm" in m and "larger than body_x" in m
-               for m in msgs)
+    assert any("ep_x 3.2 to 3.3 mm" in m and "larger than body_x" in m for m in msgs)
 
 
 def test_exposed_pad_over_the_terminals():
@@ -150,8 +146,9 @@ def test_exposed_pad_over_the_terminals():
 def test_exposed_pad_turned_the_other_way_to_the_body():
     """TI BQA0014A: body 2.4-2.6 x 2.9-3.1, pad 0.9-1.1 x 1.4-1.6, swapped."""
     r = check_package(_with(cases.qfn14_rect, ep_x=[1.4, 1.6], ep_y=[0.9, 1.1]))
-    assert any("ep_x and ep_y swapped" in f.get("hint", "")
-               for f in _hits(r, "exposed_pad", "warning"))
+    assert any(
+        "ep_x and ep_y swapped" in f.get("hint", "") for f in _hits(r, "exposed_pad", "warning")
+    )
 
 
 def test_ball_as_big_as_the_pitch():
@@ -171,34 +168,34 @@ def test_foot_read_as_the_whole_lead():
 
 def test_two_terminals_that_meet_in_the_middle():
     """KEMET 0603 is 1.45-1.75 long; a band of 0.9 nominal leaves nothing."""
-    r = check_package(_with(lambda: cases.kemet_chip("0603"),
-                            lead_length=[0.8, 1.0]))
+    r = check_package(_with(lambda: cases.kemet_chip("0603"), lead_length=[0.8, 1.0]))
     assert "meet in the middle" in _hits(r, "terminal_length")[0]["message"]
 
 
 def test_limits_out_of_order_are_reported_once():
-    r = check_package(_with(cases.soic8, lead_span_x={"min": 6.19, "nom": 6.0,
-                                                      "max": 5.8}))
+    r = check_package(_with(cases.soic8, lead_span_x={"min": 6.19, "nom": 6.0, "max": 5.8}))
     assert [f["check"] for f in r["findings"]] == ["limits"]
     assert "out of order" in r["findings"][0]["message"]
 
 
-@pytest.mark.parametrize("make,changes,needle", [
-    (cases.soic8, {"pins": 7}, "odd pin count"),
-    (cases.sot23_3, {"pins": 4}, "3, 5 or 6"),
-    (cases.qfn16, {"pins": 18}, "four equal sides"),
-    (cases.qfn14_rect, {"pins_per_side": [5, 2, 5, 3]}, "adding up to"),
-    (cases.bga80, {"pins": 81}, "has 80"),
-    (cases.bga80, {"depopulated": ["Z9"]}, "not in a 9 x 9 grid"),
-    # A depopulated BGA described without its count came out full.
-    (cases.bga80, {"pins": 0, "depopulated": ()}, "pins is required for bga"),
-    (cases.bme280_lga, {"pins": 0}, "pins is required for lga"),
-    (cases.usb_b, {"pins": 5}, "4 numbered contacts"),
-])
+@pytest.mark.parametrize(
+    "make,changes,needle",
+    [
+        (cases.soic8, {"pins": 7}, "odd pin count"),
+        (cases.sot23_3, {"pins": 4}, "3, 5 or 6"),
+        (cases.qfn16, {"pins": 18}, "four equal sides"),
+        (cases.qfn14_rect, {"pins_per_side": [5, 2, 5, 3]}, "adding up to"),
+        (cases.bga80, {"pins": 81}, "has 80"),
+        (cases.bga80, {"depopulated": ["Z9"]}, "not in a 9 x 9 grid"),
+        # A depopulated BGA described without its count came out full.
+        (cases.bga80, {"pins": 0, "depopulated": ()}, "pins is required for bga"),
+        (cases.bme280_lga, {"pins": 0}, "pins is required for lga"),
+        (cases.usb_b, {"pins": 5}, "4 numbered contacts"),
+    ],
+)
 def test_pin_counts_the_family_cannot_have(make, changes, needle):
     r = check_package(_with(make, **changes))
-    assert any(needle in f["message"] for f in _hits(r, "pin_count")), \
-        r["findings"]
+    assert any(needle in f["message"] for f in _hits(r, "pin_count")), r["findings"]
 
 
 def test_tab_wider_than_the_body():

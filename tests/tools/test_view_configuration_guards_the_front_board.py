@@ -6,6 +6,7 @@ The toolbar combo belongs to whichever board is in front. Measured: a
 switch meant for a scratch board landed on another session's board,
 which that session had brought forward between the focus and the click.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,10 +29,11 @@ def _tool(monkeypatch, fronts, picked):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     answers = iter(fronts)
 
@@ -81,7 +83,8 @@ def test_it_lives_with_the_bridge_tools_not_the_app_tools():
     none may send a bridge command; this one focuses and checks the
     board through the bridge, so it is registered with the PCB tools."""
     import inspect
+
     assert "pcb_set_view_configuration" not in inspect.getsource(uiauto)
     reads = tool_module_text("pcb")
     start = reads.index("async def pcb_set_view_configuration(")
-    assert "reads_only=not name" in reads[start:start + 3000]
+    assert "reads_only=not name" in reads[start : start + 3000]

@@ -34,8 +34,9 @@ def test_a_user_value_is_kept_and_adopted(tmp_path):
 
 def test_an_invalid_value_falls_back_for_that_key_only(tmp_path):
     cfg = _cfg(tmp_path)
-    cfg.config_file_path.write_text(json.dumps(
-        {"auto_shutdown_ms": "never", "idle_threshold": 7}), encoding="utf-8")
+    cfg.config_file_path.write_text(
+        json.dumps({"auto_shutdown_ms": "never", "idle_threshold": 7}), encoding="utf-8"
+    )
     cfg.write_runtime_config()
     after = json.loads(cfg.config_file_path.read_text(encoding="utf-8"))
     assert after["auto_shutdown_ms"] == MCPRuntimeConfig().auto_shutdown_ms
@@ -44,8 +45,7 @@ def test_an_invalid_value_falls_back_for_that_key_only(tmp_path):
 
 def test_missing_keys_are_filled_and_unknown_keys_kept(tmp_path):
     cfg = _cfg(tmp_path)
-    cfg.config_file_path.write_text(json.dumps({"from_a_newer_version": 1}),
-                                    encoding="utf-8")
+    cfg.config_file_path.write_text(json.dumps({"from_a_newer_version": 1}), encoding="utf-8")
     cfg.write_runtime_config()
     after = json.loads(cfg.config_file_path.read_text(encoding="utf-8"))
     assert after["from_a_newer_version"] == 1

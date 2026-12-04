@@ -36,7 +36,8 @@ def test_ecustomshape_is_named_only_behind_its_gate():
         for name, body in load(ALTIUM / f"{unit}.pas", minimum=10).items():
             assert "eCustomShape" not in body, (
                 f"{unit}.pas {name} names eCustomShape; ask ShapeIsCustom, "
-                "or Altium before 22.8 stops the loop on it")
+                "or Altium before 22.8 stops the loop on it"
+            )
             readers += body.count("ShapeIsCustom(")
     assert readers >= 8, "fewer shape readers than there were; the scan has stopped working"
 

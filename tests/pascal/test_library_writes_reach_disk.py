@@ -50,10 +50,8 @@ REINDEX_ONLY = {
 
 def _functions() -> dict:
     """``{name: comment-free body}`` for every Function in Library.pas."""
-    src = strip_comments(LIBRARY_PAS.read_text(encoding="utf-8",
-                                               errors="replace"))
-    starts = [(m.group(1), m.start())
-              for m in re.finditer(r"^Function\s+(\w+)", src, re.MULTILINE)]
+    src = strip_comments(LIBRARY_PAS.read_text(encoding="utf-8", errors="replace"))
+    starts = [(m.group(1), m.start()) for m in re.finditer(r"^Function\s+(\w+)", src, re.MULTILINE)]
     out = {}
     for i, (name, start) in enumerate(starts):
         end = starts[i + 1][1] if i + 1 < len(starts) else len(src)
@@ -70,7 +68,8 @@ def test_the_scan_finds_the_adders():
     found = _adders()
     assert len(found) >= 4, (
         f"only {len(found)} functions found calling AddSchComponent; the "
-        f"scan has stopped working and this guard checks nothing")
+        f"scan has stopped working and this guard checks nothing"
+    )
 
 
 def _a_new_component_is_registered_case(handler: str) -> None:
@@ -82,7 +81,8 @@ def _a_new_component_is_registered_case(handler: str) -> None:
         f"correctly and never reach disk, because the document is never "
         f"told it changed. If this handler only re-adds an existing "
         f"registered component to refresh the index, add it to "
-        f"REINDEX_ONLY and say why.")
+        f"REINDEX_ONLY and say why."
+    )
 
 
 def test_a_new_component_is_registered():
@@ -91,7 +91,7 @@ def test_a_new_component_is_registered():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(set(_adders()) - REINDEX_ONLY)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         handler = _v0
         try:
@@ -110,26 +110,25 @@ def test_mark_lib_dirty_flags_the_library_it_was_given():
     """
     body = _functions().get("MarkLibDirty", "")
     if not body:
-        src = strip_comments(LIBRARY_PAS.read_text(encoding="utf-8",
-                                                   errors="replace"))
-        m = re.search(r"Procedure\s+MarkLibDirty.*?(?=\nProcedure |\nFunction )",
-                      src, re.DOTALL)
+        src = strip_comments(LIBRARY_PAS.read_text(encoding="utf-8", errors="replace"))
+        m = re.search(r"Procedure\s+MarkLibDirty.*?(?=\nProcedure |\nFunction )", src, re.DOTALL)
         assert m, "MarkLibDirty is gone; this guard must follow it"
         body = m.group(0)
 
     assert "SchLib.DocumentName" in body, (
         "MarkLibDirty must resolve the library from its own SchLib "
-        "parameter via SchLib.DocumentName")
+        "parameter via SchLib.DocumentName"
+    )
     assert "DM_FocusedDocument" not in body, (
         "MarkLibDirty must not consult the focused document. It is handed "
         "the library to flag; using the focused one instead flags the "
-        "wrong file and leaves the edit unsaved with no way to tell.")
+        "wrong file and leaves the edit unsaved with no way to tell."
+    )
 
 
 #: Handlers that ask "does this name already exist?" and then edit the
 #: library they are holding.
-_CHECK_THEN_EDIT = ("Lib_CopyComponent", "Lib_RenameComponent",
-                    "Lib_MoveComponents")
+_CHECK_THEN_EDIT = ("Lib_CopyComponent", "Lib_RenameComponent", "Lib_MoveComponents")
 
 
 def _an_existence_check_before_an_edit_never_reopens_case(handler: str) -> None:
@@ -150,11 +149,13 @@ def _an_existence_check_before_an_edit_never_reopens_case(handler: str) -> None:
     before = body[:add]
     assert "Existing := FindLibComponentInMemory(" in before, (
         f"{handler} no longer checks for an existing component with the "
-        f"in-memory lookup before its add")
+        f"in-memory lookup before its add"
+    )
     assert "Existing := LookupLibComponent(" not in before, (
         f"{handler} asks the reopening lookup whether a name exists before "
         f"editing. A miss closes the library it is holding, and the edit "
-        f"never reaches disk")
+        f"never reaches disk"
+    )
 
 
 def test_an_existence_check_before_an_edit_never_reopens():
@@ -163,7 +164,7 @@ def test_an_existence_check_before_an_edit_never_reopens():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_CHECK_THEN_EDIT)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         handler = _v0
         try:
@@ -175,18 +176,19 @@ def test_an_existence_check_before_an_edit_never_reopens():
 
 def test_the_in_memory_lookup_cannot_reopen():
     body = _functions()["FindLibComponentInMemory"]
-    for reopen in ("RefreshSchLibFromDisk", "CloseObject", "OpenObject",
-                   "LookupLibComponent"):
+    for reopen in ("RefreshSchLibFromDisk", "CloseObject", "OpenObject", "LookupLibComponent"):
         assert reopen not in body, (
             f"FindLibComponentInMemory reaches {reopen}, so it can close the "
-            f"library its caller is about to edit")
+            f"library its caller is about to edit"
+        )
 
 
 def test_a_reopen_hands_back_the_library_it_reopened():
     """Or nothing. Live: a lookup into a new, empty library searched the
     one focused before it and reported the part as already there."""
     body = _functions()["RefreshSchLibFromDisk"]
-    tail = body[body.rindex("OpenObject"):]
+    tail = body[body.rindex("OpenObject") :]
     assert "SchLibIsAtPath(Result, LibPath)" in tail, (
         "RefreshSchLibFromDisk returns whatever is current after the reopen "
-        "without checking it is the library it reopened")
+        "without checking it is the library it reopened"
+    )

@@ -74,6 +74,7 @@ def track_ohm(length_mils: float, width_mils: float, t_mils: float = 1.4) -> flo
 
 def _h_to_plane(board: LayoutBoard, layer: str) -> float:
     from .impedance import geometry
+
     g = geometry(board).get(layer)
     if g is None:
         return 4.0
@@ -86,6 +87,7 @@ def _copper_t(board: LayoutBoard, layer: str) -> float:
 
 def _folder(board: LayoutBoard, what: str, name: str) -> Path:
     from ...config import get_config
+
     safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{Path(board.name).stem}_{what}_{name}")[:80]
     out = Path(get_config().workspace_dir) / "route_sims" / safe
     out.mkdir(parents=True, exist_ok=True)
@@ -94,10 +96,12 @@ def _folder(board: LayoutBoard, what: str, name: str) -> Path:
 
 # --- ngspice: a current loop --------------------------------------------------------
 
+
 def loop_deck(board: LayoutBoard, brief, name: str, drive: dict) -> dict[str, Any]:
     """The loop ``name`` of the brief as R and L from its routed copper,
     driven by ``drive`` {i (A), rise_ns, source}: the deck and what went in."""
     from . import review
+
     lp = next((x for x in brief.loops if x.name == name), None)
     if lp is None:
         return {"error": f"no loop {name!r} in the brief"}
@@ -113,35 +117,57 @@ def loop_deck(board: LayoutBoard, brief, name: str, drive: dict) -> dict[str, An
     L = m.get("inductance_nh_est") or 0.0
     R = track_ohm(length, w, _copper_t(board, layer))
     i, rise = float(drive["i"]), float(drive["rise_ns"])
-    deck = "\n".join([
-        f"* loop {name}: {m.get('area', 0):.0f} sq mil, {length:.0f} mil of copper",
-        f"I1 0 n1 PULSE(0 {i:g} 0 {rise:g}n {rise:g}n {20 * rise:g}n {60 * rise:g}n)",
-        f"R1 n1 n2 {R:.6g}",
-        f"L1 n2 0 {L:.6g}n",
-        f".tran {rise / 100:g}n {40 * rise:g}n",
-        ".control", "run", "meas tran vpk MAX v(n1)", "meas tran vmin MIN v(n1)",
-        "echo \"$&vpk $&vmin\" > peak.txt", ".endc", ".end", ""])
-    return {"deck": deck, "inputs": {"area_sq_mils": m.get("area"), "length_mils": length,
-                                     "inductance_nh": L, "resistance_ohm": round(R, 6),
-                                     "width_mils": w, "drive": drive},
-            "outputs": ("peak.txt",)}
+    deck = "\n".join(
+        [
+            f"* loop {name}: {m.get('area', 0):.0f} sq mil, {length:.0f} mil of copper",
+            f"I1 0 n1 PULSE(0 {i:g} 0 {rise:g}n {rise:g}n {20 * rise:g}n {60 * rise:g}n)",
+            f"R1 n1 n2 {R:.6g}",
+            f"L1 n2 0 {L:.6g}n",
+            f".tran {rise / 100:g}n {40 * rise:g}n",
+            ".control",
+            "run",
+            "meas tran vpk MAX v(n1)",
+            "meas tran vmin MIN v(n1)",
+            'echo "$&vpk $&vmin" > peak.txt',
+            ".endc",
+            ".end",
+            "",
+        ]
+    )
+    return {
+        "deck": deck,
+        "inputs": {
+            "area_sq_mils": m.get("area"),
+            "length_mils": length,
+            "inductance_nh": L,
+            "resistance_ohm": round(R, 6),
+            "width_mils": w,
+            "drive": drive,
+        },
+        "outputs": ("peak.txt",),
+    }
 
 
 # --- ngspice: decoupling at a power pin -----------------------------------------------
+
 
 def pdn_deck(board: LayoutBoard, brief, name: str, models: dict, band: dict) -> dict[str, Any]:
     """The pdn rule ``name``: each rail at its IC as the capacitors that
     serve it (``models``: ref -> {c_uf, esr_ohm, esl_nh, source}) behind
     their mounting inductance, swept from ``band`` f_start to f_stop (Hz)."""
     from .integrity import copper_distance, decaps_of
+
     r = next((x for x in brief.pdn if x.name == name), None)
     if r is None:
         return {"error": f"no pdn rule {name!r} in the brief"}
     caps = decaps_of(board, r)
     missing = [c for c in caps if c not in models]
     if missing:
-        return {"error": f"give each capacitor's model (c_uf, esr_ohm, esl_nh, source from its "
-                         f"datasheet): {missing}", "decaps": sorted(caps)}
+        return {
+            "error": f"give each capacitor's model (c_uf, esr_ohm, esl_nh, source from its "
+            f"datasheet): {missing}",
+            "decaps": sorted(caps),
+        }
     thick = stack_thickness(board)
     pins = [p for p in board.pads if p.comp == r.part and p.net in r.rails]
     lines = [f"* pdn {name}: {r.part}"]
@@ -160,14 +186,23 @@ def pdn_deck(board: LayoutBoard, brief, name: str, models: dict, band: dict) -> 
             along = copper_distance(board, rail, near, pad)
             dist = along if along is not None else math.hypot(near.x - pad.x, near.y - pad.y)
             layer = pad.copper[0].layer if pad.copper else board.copper_layers()[0]
-            w = min((t.width for t in board.tracks if t.net == rail and t.layer == layer
-                     and not t.comp), default=max((c.w for c in pad.copper), default=10.0))
+            w = min(
+                (
+                    t.width
+                    for t in board.tracks
+                    if t.net == rail and t.layer == layer and not t.comp
+                ),
+                default=max((c.w for c in pad.copper), default=10.0),
+            )
             lt = track_nh(dist, w, _h_to_plane(board, layer), _copper_t(board, layer))
             reach = r.via_reach or 50.0
             nv = 0
             if ret is not None:
-                nv = sum(1 for v in board.vias if v.net == ret.net
-                         and math.hypot(v.x - ret.x, v.y - ret.y) <= reach)
+                nv = sum(
+                    1
+                    for v in board.vias
+                    if v.net == ret.net and math.hypot(v.x - ret.x, v.y - ret.y) <= reach
+                )
             drill = min((v.hole for v in board.vias if v.hole > 0), default=10.0)
             lv = via_nh(thick, drill) / max(nv, 1)
             mdl = models[c]
@@ -175,14 +210,22 @@ def pdn_deck(board: LayoutBoard, brief, name: str, models: dict, band: dict) -> 
             ltot = lt + lv + esl
             cf = float(mdl["c_uf"]) * 1e-6
             esr = max(float(mdl.get("esr_ohm", 0.001)), 1e-6)
-            lines += [f"R{c}_{k} {node} {c}_{k}a {esr:.6g}", f"L{c}_{k} {c}_{k}a {c}_{k}b {ltot:.6g}n",
-                      f"C{c}_{k} {c}_{k}b 0 {cf:.6g}"]
-            inputs[f"{c}:{rail}"] = {"mount_track_mils": round(dist, 1),
-                                     "along_copper": along is not None,
-                                     "track_nh": round(lt, 3), "return_vias": nv,
-                                     "via_nh": round(lv, 3), "esl_nh": esl,
-                                     "total_nh": round(ltot, 3), "c_uf": float(mdl["c_uf"]),
-                                     "esr_ohm": esr}
+            lines += [
+                f"R{c}_{k} {node} {c}_{k}a {esr:.6g}",
+                f"L{c}_{k} {c}_{k}a {c}_{k}b {ltot:.6g}n",
+                f"C{c}_{k} {c}_{k}b 0 {cf:.6g}",
+            ]
+            inputs[f"{c}:{rail}"] = {
+                "mount_track_mils": round(dist, 1),
+                "along_copper": along is not None,
+                "track_nh": round(lt, 3),
+                "return_vias": nv,
+                "via_nh": round(lv, 3),
+                "esl_nh": esl,
+                "total_nh": round(ltot, 3),
+                "c_uf": float(mdl["c_uf"]),
+                "esr_ohm": esr,
+            }
     if not probes:
         return {"error": f"{r.part} has no pin on {list(r.rails)}"}
     f1, f2 = float(band.get("f_start", 1e4)), float(band.get("f_stop", 1e9))
@@ -190,25 +233,38 @@ def pdn_deck(board: LayoutBoard, brief, name: str, models: dict, band: dict) -> 
     for k, (rail, node) in enumerate(probes):
         lines.append(f"wrdata z{k}.txt v({node})")
     lines += [".endc", ".end", ""]
-    return {"deck": "\n".join(lines), "inputs": inputs, "rails": [p[0] for p in probes],
-            "outputs": tuple(f"z{k}.txt" for k in range(len(probes)))}
+    return {
+        "deck": "\n".join(lines),
+        "inputs": inputs,
+        "rails": [p[0] for p in probes],
+        "outputs": tuple(f"z{k}.txt" for k in range(len(probes))),
+    }
 
 
-def run_ngspice(prep: dict, board: LayoutBoard, what: str, name: str,
-                target: float | None = None) -> dict[str, Any]:
+def run_ngspice(
+    prep: dict, board: LayoutBoard, what: str, name: str, target: float | None = None
+) -> dict[str, Any]:
     """Run a deck from loop_deck or pdn_deck and say what it gave."""
     from ...sim.ngspice import parse_wrdata_complex, run_deck
+
     if "error" in prep:
         return prep
     folder = _folder(board, what, name)
     (folder / "deck.cir").write_text(prep["deck"], encoding="utf-8")
     run = run_deck(prep["deck"], outputs=prep["outputs"])
-    res: dict[str, Any] = {"engine": "ngspice", "deck": str(folder / "deck.cir"),
-                           "inputs": prep["inputs"]}
+    res: dict[str, Any] = {
+        "engine": "ngspice",
+        "deck": str(folder / "deck.cir"),
+        "inputs": prep["inputs"],
+    }
     if not run.get("ok"):
-        res.update(ok=False, reason=run.get("reason") or "ngspice failed",
-                   errors=run.get("errors"), log_tail=run.get("log_tail"),
-                   **({"install_offer": run["install_offer"]} if "install_offer" in run else {}))
+        res.update(
+            ok=False,
+            reason=run.get("reason") or "ngspice failed",
+            errors=run.get("errors"),
+            log_tail=run.get("log_tail"),
+            **({"install_offer": run["install_offer"]} if "install_offer" in run else {}),
+        )
         return res
     if what == "loop":
         vals = run["files"]["peak.txt"].split()
@@ -219,12 +275,16 @@ def run_ngspice(prep: dict, board: LayoutBoard, what: str, name: str,
             f, z = parse_wrdata_complex(run["files"][fn])
             mag = [abs(x) for x in z]
             k = max(range(len(mag)), key=mag.__getitem__)
-            rails[rail] = {"max_ohm": round(mag[k], 5), "at_hz": f[k],
-                           "min_ohm": round(min(mag), 5)}
+            rails[rail] = {
+                "max_ohm": round(mag[k], 5),
+                "at_hz": f[k],
+                "min_ohm": round(min(mag), 5),
+            }
             if target is not None:
                 over = [fi for fi, m in zip(f, mag, strict=True) if m > target]
-                rails[rail]["over_target"] = ({"from_hz": over[0], "to_hz": over[-1]}
-                                              if over else None)
+                rails[rail]["over_target"] = (
+                    {"from_hz": over[0], "to_hz": over[-1]} if over else None
+                )
         res.update(ok=True, rails=rails, target_ohm=target)
     (folder / "result.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     res["result_file"] = str(folder / "result.json")
@@ -232,6 +292,7 @@ def run_ngspice(prep: dict, board: LayoutBoard, what: str, name: str,
 
 
 # --- openEMS: impedance and crosstalk ---------------------------------------------------
+
 
 def _z_of(board: LayoutBoard) -> dict[str, float]:
     """Copper layer -> its height above the board's bottom, mils, from the
@@ -259,15 +320,16 @@ def _ends(board: LayoutBoard, net: str, prefer: tuple = ()) -> list:
         return named[:2]
     best = None
     for i, a in enumerate(pads):
-        for b in pads[i + 1:]:
+        for b in pads[i + 1 :]:
             d = math.hypot(a.x - b.x, a.y - b.y)
             if best is None or d > best[0]:
                 best = (d, a, b)
     return [best[1], best[2]] if best else []
 
 
-def openems_model(board: LayoutBoard, brief, what: str, net: str,
-                  other: str = "", f_max: float = 10e9) -> dict[str, Any]:
+def openems_model(
+    board: LayoutBoard, brief, what: str, net: str, other: str = "", f_max: float = 10e9
+) -> dict[str, Any]:
     """The geometry of ``net`` (and ``other``, the aggressor, for
     crosstalk) on the board's stack, as the script openEMS runs."""
     nets = [net] + ([other] if other else [])
@@ -277,7 +339,7 @@ def openems_model(board: LayoutBoard, brief, what: str, net: str,
     if other and not any(t.net == other for t in tracks):
         return {"error": f"{other} has no routed track to simulate"}
     e = brief.of.get(net)
-    ref = (e.reference if e is not None and e.reference else "GND")
+    ref = e.reference if e is not None and e.reference else "GND"
     zs = _z_of(board)
     stack = board.meta.get("stack") or []
     xs = [x for t in tracks for x in (t.x1, t.x2)]
@@ -289,19 +351,39 @@ def openems_model(board: LayoutBoard, brief, what: str, net: str,
         if l.name in zs and l.kind == "plane" and (l.plane_net == ref or not l.plane_net):
             sheets.append(l.name)
     for rg in board.regions:
-        if rg.net == ref and rg.kind in ("pour", "copper") and rg.layer in zs \
-                and rg.layer not in sheets:
+        if (
+            rg.net == ref
+            and rg.kind in ("pour", "copper")
+            and rg.layer in zs
+            and rg.layer not in sheets
+        ):
             sheets.append(rg.layer)
     if not sheets:
         return {"error": f"no {ref} plane or pour to return on; give the entry a reference"}
     polys = []
     for t in tracks:
-        polys.append({"net": t.net, "z": zs.get(t.layer, 0.0),
-                      "pts": [list(map(float, p)) for p in geom.stroke_outline(
-                          t.x1, t.y1, t.x2, t.y2, t.width)]})
-    vias = [{"net": v.net, "x": v.x, "y": v.y, "d": v.hole or v.diameter / 2,
-             "z1": zs.get(v.low_layer, 0.0), "z2": zs.get(v.high_layer, stack_thickness(board))}
-            for v in board.vias if v.net in nets]
+        polys.append(
+            {
+                "net": t.net,
+                "z": zs.get(t.layer, 0.0),
+                "pts": [
+                    list(map(float, p))
+                    for p in geom.stroke_outline(t.x1, t.y1, t.x2, t.y2, t.width)
+                ],
+            }
+        )
+    vias = [
+        {
+            "net": v.net,
+            "x": v.x,
+            "y": v.y,
+            "d": v.hole or v.diameter / 2,
+            "z1": zs.get(v.low_layer, 0.0),
+            "z2": zs.get(v.high_layer, stack_thickness(board)),
+        }
+        for v in board.vias
+        if v.net in nets
+    ]
     dielectrics, z = [], stack_thickness(board)
     for l in stack:
         th = l.get("thickness", 0.0)
@@ -326,13 +408,23 @@ def openems_model(board: LayoutBoard, brief, what: str, net: str,
             pz = zs.get(p.copper[0].layer if p.copper else board.copper_layers()[0], 0.0)
             gz = min((zs[s] for s in sheets), key=lambda s: abs(s - pz))
             ports.append({"net": n, "pad": p.key, "x": p.x, "y": p.y, "z1": gz, "z2": pz})
-    return {"what": what, "net": net, "other": other, "reference": ref, "box": box,
-            "sheets": [zs[s] for s in sheets], "polygons": polys, "vias": vias,
-            "dielectrics": dielectrics, "ports": ports, "f_max": f_max,
-            "board_thickness": stack_thickness(board)}
+    return {
+        "what": what,
+        "net": net,
+        "other": other,
+        "reference": ref,
+        "box": box,
+        "sheets": [zs[s] for s in sheets],
+        "polygons": polys,
+        "vias": vias,
+        "dielectrics": dielectrics,
+        "ports": ports,
+        "f_max": f_max,
+        "board_thickness": stack_thickness(board),
+    }
 
 
-SCRIPT = r'''# openEMS model of {net} on {board}, written by eda-agent: run with the
+SCRIPT = r"""# openEMS model of {net} on {board}, written by eda-agent: run with the
 # Python that has openEMS and CSXCAD. Units: mils. Writes result.json here.
 import json, os, sys
 import numpy as np
@@ -410,7 +502,7 @@ else:
                fext_max_db=float(np.max(20 * np.log10(np.abs(fext) + 1e-15))))
 json.dump(out, open(os.path.join(HERE, "result.json"), "w"), indent=1)
 print("written", os.path.join(HERE, "result.json"))
-'''
+"""
 
 
 def openems_available() -> str | None:
@@ -418,6 +510,7 @@ def openems_available() -> str | None:
     EDA_AGENT_OPENEMS_PYTHON names."""
     import importlib.util
     import os
+
     named = os.environ.get("EDA_AGENT_OPENEMS_PYTHON", "")
     if named and Path(named).is_file():
         return named
@@ -432,6 +525,7 @@ def run_openems(board: LayoutBoard, model: dict, timeout: float = 3600.0) -> dic
 
     from ...noconsole import no_window
     from ...sim.ngspice import INSTALL_OFFERS
+
     if "error" in model:
         return model
     name = model["net"] + (f"_{model['other']}" if model["other"] else "")
@@ -439,29 +533,47 @@ def run_openems(board: LayoutBoard, model: dict, timeout: float = 3600.0) -> dic
     (folder / "model.json").write_text(json.dumps(model, indent=1), encoding="utf-8")
     script = folder / "run_openems.py"
     script.write_text(SCRIPT.format(net=model["net"], board=board.name), encoding="utf-8")
-    res: dict[str, Any] = {"engine": "openems", "script": str(script),
-                           "model": str(folder / "model.json"),
-                           "ports": [p["pad"] for p in model["ports"]],
-                           "reference": model["reference"]}
+    res: dict[str, Any] = {
+        "engine": "openems",
+        "script": str(script),
+        "model": str(folder / "model.json"),
+        "ports": [p["pad"] for p in model["ports"]],
+        "reference": model["reference"],
+    }
     py = openems_available()
     if py is None:
-        res.update(ok=False, reason="openEMS is not installed here; the script is written and "
-                   "runs where it is", install_offer=INSTALL_OFFERS["openems"])
+        res.update(
+            ok=False,
+            reason="openEMS is not installed here; the script is written and runs where it is",
+            install_offer=INSTALL_OFFERS["openems"],
+        )
         return res
     try:
-        proc = subprocess.run([py, str(script)], cwd=str(folder), capture_output=True,
-                              text=True, timeout=timeout, **no_window())
+        proc = subprocess.run(
+            [py, str(script)],
+            cwd=str(folder),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            **no_window(),
+        )
     except subprocess.TimeoutExpired:
         res.update(ok=False, reason=f"openEMS ran past {timeout:g} s")
         return res
     out = folder / "result.json"
     if proc.returncode != 0 or not out.exists():
-        res.update(ok=False, reason="openEMS failed",
-                   log_tail=(proc.stdout + proc.stderr).strip().splitlines()[-15:])
+        res.update(
+            ok=False,
+            reason="openEMS failed",
+            log_tail=(proc.stdout + proc.stderr).strip().splitlines()[-15:],
+        )
         return res
     data = json.loads(out.read_text(encoding="utf-8"))
-    res.update(ok=True, result_file=str(out),
-               **{k: v for k, v in data.items() if k.endswith(("_max_db", "_median_ohm"))})
+    res.update(
+        ok=True,
+        result_file=str(out),
+        **{k: v for k, v in data.items() if k.endswith(("_max_db", "_median_ohm"))},
+    )
     return res
 
 

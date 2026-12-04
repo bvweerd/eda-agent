@@ -5,6 +5,7 @@
 Altium never runs a script form's wheel events, so the panel holds no wheel
 handler and the server's panel_wheel thread scrolls the box instead.
 """
+
 from __future__ import annotations
 
 import sys
@@ -14,8 +15,10 @@ import pytest
 from tests.support import REPO
 
 if sys.platform != "win32":
-    pytest.skip("Windows only: panel_wheel builds its hooks with ctypes.WINFUNCTYPE",
-                allow_module_level=True)
+    pytest.skip(
+        "Windows only: panel_wheel builds its hooks with ctypes.WINFUNCTYPE",
+        allow_module_level=True,
+    )
 
 from eda_agent.ui import panel_wheel
 from eda_agent.ui.panel_wheel import PIXELS_PER_NOTCH, wheel_position
@@ -26,8 +29,8 @@ ROOT = REPO
 def test_a_notch_moves_the_box_and_stays_in_range():
     assert wheel_position(0, -120, 174) == PIXELS_PER_NOTCH
     assert wheel_position(PIXELS_PER_NOTCH, 120, 174) == 0
-    assert wheel_position(0, 120, 174) == 0            # already at the top
-    assert wheel_position(170, -120, 174) == 174       # stops at the bottom
+    assert wheel_position(0, 120, 174) == 0  # already at the top
+    assert wheel_position(170, -120, 174) == 174  # stops at the bottom
     assert wheel_position(0, -240, 174) == 2 * PIXELS_PER_NOTCH
     # a high-resolution wheel sends fractions of a notch
     assert wheel_position(0, -30, 174) == PIXELS_PER_NOTCH // 4
@@ -36,8 +39,11 @@ def test_a_notch_moves_the_box_and_stays_in_range():
 def test_the_server_starts_it_once_and_only_on_windows(monkeypatch):
     started = []
     monkeypatch.setattr(panel_wheel, "_started", False)
-    monkeypatch.setattr(panel_wheel.threading, "Thread",
-                        lambda **k: type("T", (), {"start": lambda s: started.append(k["name"])})())
+    monkeypatch.setattr(
+        panel_wheel.threading,
+        "Thread",
+        lambda **k: type("T", (), {"start": lambda s: started.append(k["name"])})(),
+    )
     monkeypatch.setattr(panel_wheel.sys, "platform", "linux")
     assert panel_wheel.start() is False and started == []
     monkeypatch.setattr(panel_wheel.sys, "platform", "win32")

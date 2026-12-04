@@ -89,7 +89,7 @@ def _bucket(report: ValidationReport, issue: Issue) -> None:
         report.warnings.append(issue)
     else:
         # Info-level messages still get attached so Claude sees compile noise
-        #, bucket as warnings so it shows up in the readable list.
+        # , bucket as warnings so it shows up in the readable list.
         report.warnings.append(issue)
 
 
@@ -163,10 +163,7 @@ def _check_atomic_parts(plan: Any) -> list[Issue]:
         # / datasheet_url" than three near-identical warnings.
         missing = [p.split(" has no ", 1)[1] for p in problems if " has no " in p]
         if missing:
-            text = (
-                f"{refdes} has no {' / '.join(missing)}, will produce an "
-                "incomplete BOM"
-            )
+            text = f"{refdes} has no {' / '.join(missing)}, will produce an incomplete BOM"
         else:
             text = "; ".join(problems)
         issues.append(
@@ -190,11 +187,7 @@ def _ingest_unconnected_pins(report: ValidationReport, raw: Any) -> None:
         refdes = str(pin.get("designator", "")).strip() or None
         pin_id = str(pin.get("pin_number", "") or pin.get("pin_name", "")).strip() or None
         sheet = str(pin.get("sheet", "")).strip() or None
-        text = (
-            f"Unconnected pin {refdes}.{pin_id}"
-            if refdes and pin_id
-            else "Unconnected pin"
-        )
+        text = f"Unconnected pin {refdes}.{pin_id}" if refdes and pin_id else "Unconnected pin"
         report.errors.append(
             Issue(
                 category="unconnected_pin",
@@ -236,6 +229,7 @@ def validate(
 
     if bridge is None:
         from eda_agent.bridge import get_bridge  # late import, needs Altium
+
         bridge = get_bridge()
 
     project_param: dict[str, Any] = {}

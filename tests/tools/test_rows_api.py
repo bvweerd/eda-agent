@@ -16,6 +16,7 @@ their shape is checked in the source: the writer finds and guards every row
 before it writes, writes inside one edit, and never adds or removes an
 object.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -40,9 +41,11 @@ def _code(unit: str) -> str:
 
 # --- routing --------------------------------------------------------------
 
+
 def test_the_rows_category_is_routed():
-    assert ("'rows':        Result := HandleRowsCommand(Action, Params, RequestId);"
-            in _code("StatusForm.pas"))
+    assert "'rows':        Result := HandleRowsCommand(Action, Params, RequestId);" in _code(
+        "StatusForm.pas"
+    )
     handler = _routine("Rows.pas", "HandleRowsCommand")
     assert "'pcblib/track': Result := RowsPcbLibTrackRead(Params, RequestId);" in handler
     assert "'pcblib/track': Result := RowsPcbLibTrackWrite(Params, RequestId);" in handler
@@ -52,8 +55,10 @@ def test_the_rows_category_is_routed():
 
 def test_the_units_are_built_and_stamped_in_order():
     build = _code("build.py")
-    order = [build.index(f"'{u}'") for u in
-             ("Generic.pas", "RowsCore.pas", "RowsPcbLib.pas", "Rows.pas", "StatusForm.pas")]
+    order = [
+        build.index(f'"{u}"')
+        for u in ("Generic.pas", "RowsCore.pas", "RowsPcbLib.pas", "Rows.pas", "StatusForm.pas")
+    ]
     assert order == sorted(order)
     stamps = _routine("StatusForm.pas", "UnitStampsResponse")
     for unit in ("RowsCore", "RowsPcbLib", "Rows"):
@@ -62,11 +67,18 @@ def test_the_units_are_built_and_stamped_in_order():
 
 # --- the writer's shape -----------------------------------------------------
 
+
 def test_no_rows_unit_adds_or_removes_objects():
     for unit in ("RowsCore.pas", "RowsPcbLib.pas", "Rows.pas"):
         code = _code(unit)
-        for call in ("AddPCBObject", "RemovePCBObject", "DestroyPCBObject",
-                     "PCBObjectFactory", "RemoveSchObject", "AddSchObject"):
+        for call in (
+            "AddPCBObject",
+            "RemovePCBObject",
+            "DestroyPCBObject",
+            "PCBObjectFactory",
+            "RemoveSchObject",
+            "AddSchObject",
+        ):
             assert call not in code, f"{unit} calls {call}"
 
 
@@ -108,28 +120,51 @@ def test_the_read_narrows_inside_altium():
 # --- the core under Free Pascal ----------------------------------------------
 
 _LIFTED = [
-    ("Utils.pas", "IsFloatStr"), ("Utils.pas", "StrToFloatDef"),
-    ("Utils.pas", "BoolToJsonStr"), ("Utils.pas", "FloatToJsonStr"),
-    ("Main.pas", "NextBatchOp"), ("Main.pas", "GetBatchField"),
-    ("Utils.pas", "FilterOpPos"), ("Utils.pas", "FilterOpText"),
-    ("Utils.pas", "FilterWildMatch"), ("Utils.pas", "FilterOpHolds"),
-    ("RowsCore.pas", "RowsIntStr"), ("RowsCore.pas", "RowsIntOf"),
+    ("Utils.pas", "IsFloatStr"),
+    ("Utils.pas", "StrToFloatDef"),
+    ("Utils.pas", "BoolToJsonStr"),
+    ("Utils.pas", "FloatToJsonStr"),
+    ("Main.pas", "NextBatchOp"),
+    ("Main.pas", "GetBatchField"),
+    ("Utils.pas", "FilterOpPos"),
+    ("Utils.pas", "FilterOpText"),
+    ("Utils.pas", "FilterWildMatch"),
+    ("Utils.pas", "FilterOpHolds"),
+    ("RowsCore.pas", "RowsIntStr"),
+    ("RowsCore.pas", "RowsIntOf"),
     ("RowsCore.pas", "RowsAngleDeg"),
-    ("RowsCore.pas", "RowsPointListOk"), ("RowsCore.pas", "RowsOutlineOk"), ("RowsCore.pas", "RowsTypeWord"), ("RowsCore.pas", "RowsLen"),
-    ("RowsCore.pas", "RowsCoord"), ("RowsCore.pas", "RowsFieldAt"),
-    ("RowsCore.pas", "RowsFieldType"), ("RowsCore.pas", "RowsFieldWritable"),
-    ("RowsCore.pas", "RowsSpecNames"), ("RowsCore.pas", "RowsSpecNameList"),
-    ("RowsCore.pas", "RowsParseFields"), ("RowsCore.pas", "RowsFieldTypes"),
-    ("RowsCore.pas", "RowsTypeProblem"), ("RowsCore.pas", "RowsValueProblem"),
-    ("RowsCore.pas", "RowsCompileWhere"), ("RowsCore.pas", "RowsPart"),
-    ("RowsCore.pas", "RowsColumn"), ("RowsCore.pas", "RowsCol"),
-    ("RowsCore.pas", "RowsCondHolds"), ("RowsCore.pas", "RowsCell"), ("RowsCore.pas", "RowsCellCache"),
+    ("RowsCore.pas", "RowsPointListOk"),
+    ("RowsCore.pas", "RowsOutlineOk"),
+    ("RowsCore.pas", "RowsTypeWord"),
+    ("RowsCore.pas", "RowsLen"),
+    ("RowsCore.pas", "RowsCoord"),
+    ("RowsCore.pas", "RowsFieldAt"),
+    ("RowsCore.pas", "RowsFieldType"),
+    ("RowsCore.pas", "RowsFieldWritable"),
+    ("RowsCore.pas", "RowsSpecNames"),
+    ("RowsCore.pas", "RowsSpecNameList"),
+    ("RowsCore.pas", "RowsParseFields"),
+    ("RowsCore.pas", "RowsFieldTypes"),
+    ("RowsCore.pas", "RowsTypeProblem"),
+    ("RowsCore.pas", "RowsValueProblem"),
+    ("RowsCore.pas", "RowsCompileWhere"),
+    ("RowsCore.pas", "RowsPart"),
+    ("RowsCore.pas", "RowsColumn"),
+    ("RowsCore.pas", "RowsCol"),
+    ("RowsCore.pas", "RowsCondHolds"),
+    ("RowsCore.pas", "RowsCell"),
+    ("RowsCore.pas", "RowsCellCache"),
     ("RowsCore.pas", "RowsCellCached"),
-    ("RowsCore.pas", "RowsSplit"), ("RowsCore.pas", "RowsPairs"), ("RowsCore.pas", "RowsRowField"),
+    ("RowsCore.pas", "RowsSplit"),
+    ("RowsCore.pas", "RowsPairs"),
+    ("RowsCore.pas", "RowsRowField"),
     ("RowsCore.pas", "RowsRowGuard"),
-    ("RowsCore.pas", "RowsFlatAdd"), ("RowsCore.pas", "RowsFlatValue"),
-    ("RowsCore.pas", "RowsFlatWrites"), ("RowsCore.pas", "RowsFlatKept"),
-    ("RowsCore.pas", "RowsParseFlat"), ("RowsCore.pas", "RowsParseRows"),
+    ("RowsCore.pas", "RowsFlatAdd"),
+    ("RowsCore.pas", "RowsFlatValue"),
+    ("RowsCore.pas", "RowsFlatWrites"),
+    ("RowsCore.pas", "RowsFlatKept"),
+    ("RowsCore.pas", "RowsParseFlat"),
+    ("RowsCore.pas", "RowsParseRows"),
 ]
 
 SPEC = "id:s:r|footprint:s:r|layer:s:w|x1:l:w|width:l:w|keepout:b:r"
@@ -140,7 +175,7 @@ CHECKS = [
     "RowsFieldType(SPEC, 'width') = 'l'",
     "RowsFieldType(SPEC, 'WIDTH') = 'l'",
     "RowsFieldType(SPEC, 'nope') = ''",
-    "RowsFieldType(SPEC, 'x') = ''",                 # x is not x1
+    "RowsFieldType(SPEC, 'x') = ''",  # x is not x1
     "RowsFieldWritable(SPEC, 'width')",
     "not RowsFieldWritable(SPEC, 'footprint')",
     "not RowsFieldWritable(SPEC, 'nope')",
@@ -148,14 +183,14 @@ CHECKS = [
     "FieldsOf('width,id,width') = 'id,width'",
     "FieldsOf('') = 'id,footprint,layer,x1,width,keepout'",
     "FieldsProblem('width,colour') <> ''",
-    "TypesOf('width,layer,keepout') = 's,l,s,b'",       # id first, types aligned
+    "TypesOf('width,layer,keepout') = 's,l,s,b'",  # id first, types aligned
     # where
     "WhereOf('width=59055`layer~Top*') = 'width/=/59055,layer/~/Top*'",
     "WhereOf('width>=1000') = 'width/>=/1000'",
-    "WhereTypeOf('width=59055`layer~Top*') = 'l,s'",      # type compiled in once
+    "WhereTypeOf('width=59055`layer~Top*') = 'l,s'",  # type compiled in once
     "ColumnOf('width=59055`layer~Top*', 2) = '59055|Top*'",  # split once per read
-    "WhereProblem('width=0.15') <> ''",                    # no decimals on the wire
-    "ColumnOf('description=', 2) = ''",                    # an empty value survives
+    "WhereProblem('width=0.15') <> ''",  # no decimals on the wire
+    "ColumnOf('description=', 2) = ''",  # an empty value survives
     "WhereProblem('colour=1') <> ''",
     "WhereProblem('width=abc') <> ''",
     "WhereProblem('keepout=maybe') <> ''",
@@ -166,7 +201,7 @@ CHECKS = [
     "RowsCondHolds('s', 'TopOverlay', '~', 'top*')",
     "not RowsCondHolds('s', 'TopOverlay', '!~', 'top*')",
     "RowsCondHolds('b', 'true', '=', 'TRUE')",
-    "not RowsCondHolds('i', '', '=', '0')",          # unreadable matches nothing
+    "not RowsCondHolds('i', '', '=', '0')",  # unreadable matches nothing
     "not RowsCondHolds('i', '', '!=', '0')",
     "not RowsCondHolds('s', '', '!=', 'x')",
     # cells
@@ -205,10 +240,10 @@ CHECKS = [
     "CachedPair('s', '', '') = '\"\"|\"\"'",
     "RowsCondHolds('l', '216535', '=', '216535')",
     "not RowsCondHolds('l', '216535', '=', '216536')",
-    "RowsCondHolds('l', '9000', '<', '10000')",          # number order, not text order
+    "RowsCondHolds('l', '9000', '<', '10000')",  # number order, not text order
     "not RowsCondHolds('l', '10000', '<=', '9000')",
     "RowsCondHolds('a', '-900000', '<', '0') and RowsCondHolds('i', '3', '!=', '4')",
-    "not RowsCondHolds('l', '', '=', '0')",               # unreadable matches nothing
+    "not RowsCondHolds('l', '', '=', '0')",  # unreadable matches nothing
     "RowsCondHolds('l', '216535', '~', '2165*')",
     "RowsValueProblem('id:s:r|w:l:w', 'w', '0.15') <> ''",
     "RowsValueProblem('id:s:r|w:l:w', 'w', '-1500') = ''",
@@ -232,8 +267,8 @@ CHECKS = [
     "RowsCode('id=1`?footprint=A`footprint=B') = 'READ_ONLY_FIELD'",
     "RowsCode('id=1`?footprint=A`width=wide') = 'BAD_VALUE'",
     "RowsCode('id=1`?footprint=A`?keepout=perhaps`width=1') = 'BAD_VALUE'",
-    "RowsCode('id=1`?footprint=A`?width=1000') = 'BAD_ROWS'",     # writes nothing
-    "RowsCode('id=1`width=1000') = 'BAD_ROWS'",                   # no container guard
+    "RowsCode('id=1`?footprint=A`?width=1000') = 'BAD_ROWS'",  # writes nothing
+    "RowsCode('id=1`width=1000') = 'BAD_ROWS'",  # no container guard
     "RowsCode('') = 'MISSING_PARAMS'",
     "RowsCode('id=1`?footprint=A`?keepout=true`width=1000') = ''",
     "RowsCode(#1'rows_file \"x\" could not be read') = 'BAD_ROWS'",
@@ -399,14 +434,20 @@ def test_the_core_under_free_pascal(tmp_path):
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     checks = [f"  if not ({c}) then Halt({i});" for i, c in enumerate(CHECKS, 1)]
-    program = "\n".join([
-        "program rowscore;", "{$mode delphi}", "uses SysUtils, Classes;",
-        _ESCAPE,
-        *[_routine(u, n) for u, n in _LIFTED],
-        _HARNESS.replace("%SPEC%", SPEC),
-        _HELPERS,
-        "begin", *checks, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program rowscore;",
+            "{$mode delphi}",
+            "uses SysUtils, Classes;",
+            _ESCAPE,
+            *[_routine(u, n) for u, n in _LIFTED],
+            _HARNESS.replace("%SPEC%", SPEC),
+            _HELPERS,
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     path = tmp_path / "rowscore.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
@@ -438,21 +479,29 @@ def test_no_rows_unit_hands_request_text_to_a_converter():
 
 # --- the Python side ---------------------------------------------------------
 
+
 def test_rows_encode_as_the_wire_format():
-    wire = rows_tools.encode_rows([
-        {"id": "12", "?footprint": "SOT23", "?width": 0.15, "width": 0.12},
-        {"id": "13", "?footprint": "SOT23", "?keepout": False, "layer": "TopOverlay"},
-    ])
-    assert wire == ("id=12`?footprint=SOT23`?width=0.15`width=0.12"
-                    "~~id=13`?footprint=SOT23`?keepout=false`layer=TopOverlay")
+    wire = rows_tools.encode_rows(
+        [
+            {"id": "12", "?footprint": "SOT23", "?width": 0.15, "width": 0.12},
+            {"id": "13", "?footprint": "SOT23", "?keepout": False, "layer": "TopOverlay"},
+        ]
+    )
+    assert wire == (
+        "id=12`?footprint=SOT23`?width=0.15`width=0.12"
+        "~~id=13`?footprint=SOT23`?keepout=false`layer=TopOverlay"
+    )
 
 
-@pytest.mark.parametrize("row", [
-    {"?footprint": "A", "width": 1},                 # no id
-    {"id": "1", "?footprint": "A`width=9"},          # a value that reshapes the row
-    {"id": "1", "?footprint": "A~~id=2"},
-    {"id": "1", "bad=name": 1},
-])
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"?footprint": "A", "width": 1},  # no id
+        {"id": "1", "?footprint": "A`width=9"},  # a value that reshapes the row
+        {"id": "1", "?footprint": "A~~id=2"},
+        {"id": "1", "bad=name": 1},
+    ],
+)
 def test_a_row_the_wire_cannot_carry_is_refused(row):
     with pytest.raises(ValueError):
         rows_tools.encode_rows([row])
@@ -461,7 +510,9 @@ def test_a_row_the_wire_cannot_carry_is_refused(row):
 def test_rows_as_dicts():
     reply = {"data": {"fields": ["id", "width"], "rows": [["1", 0.15], ["2", 0.1]]}}
     assert rows_tools.rows_as_dicts(reply) == [
-        {"id": "1", "width": 0.15}, {"id": "2", "width": 0.1}]
+        {"id": "1", "width": 0.15},
+        {"id": "2", "width": 0.1},
+    ]
 
 
 _Mcp = FakeMcp
@@ -477,18 +528,42 @@ class _Bridge:
             self.config = type("Config", (), {"workspace_dir": workspace})()
 
     #: What rows.list_kinds answers: the field types the client scales by.
-    KINDS = {"kinds": [
-        {"doc": "pcblib", "kind": "track", "container_guard": "footprint", "fields": [
-            {"name": "id", "type": "s"}, {"name": "footprint", "type": "s"},
-            {"name": "width", "type": "l", "writable": True},
-            {"name": "layer", "type": "s", "writable": True}]},
-        {"doc": "pcblib", "kind": "pad", "container_guard": "footprint", "fields": [
-            {"name": "id", "type": "s"}, {"name": "footprint", "type": "s"},
-            {"name": "name", "type": "s", "writable": True},
-            {"name": "x_size", "type": "l", "writable": True},
-            {"name": "rotation", "type": "a", "writable": True}]},
-        {"doc": "pcb", "kind": "track", "container_guard": "", "fields": [
-            {"name": "id", "type": "s"}, {"name": "width", "type": "l", "writable": True}]}]}
+    KINDS = {
+        "kinds": [
+            {
+                "doc": "pcblib",
+                "kind": "track",
+                "container_guard": "footprint",
+                "fields": [
+                    {"name": "id", "type": "s"},
+                    {"name": "footprint", "type": "s"},
+                    {"name": "width", "type": "l", "writable": True},
+                    {"name": "layer", "type": "s", "writable": True},
+                ],
+            },
+            {
+                "doc": "pcblib",
+                "kind": "pad",
+                "container_guard": "footprint",
+                "fields": [
+                    {"name": "id", "type": "s"},
+                    {"name": "footprint", "type": "s"},
+                    {"name": "name", "type": "s", "writable": True},
+                    {"name": "x_size", "type": "l", "writable": True},
+                    {"name": "rotation", "type": "a", "writable": True},
+                ],
+            },
+            {
+                "doc": "pcb",
+                "kind": "track",
+                "container_guard": "",
+                "fields": [
+                    {"name": "id", "type": "s"},
+                    {"name": "width", "type": "l", "writable": True},
+                ],
+            },
+        ]
+    }
 
     async def send_command_async(self, command, params, *a, **k):
         if command == "rows.list_kinds":
@@ -496,7 +571,7 @@ class _Bridge:
         params = dict(params)
         if "table_file" in params:
             raw = (self.config.workspace_dir / params["table_file"]).read_bytes()
-            assert raw.startswith(b"\xef\xbb\xbf")      # UTF-8 with a BOM, as requests
+            assert raw.startswith(b"\xef\xbb\xbf")  # UTF-8 with a BOM, as requests
             params["table_text"] = raw[3:].decode("utf-8")
         self.sent.append((command, params))
         if isinstance(params.get("profile"), str):
@@ -513,24 +588,35 @@ def _tools(monkeypatch, workspace=None):
 
 def test_rows_read_sends_the_scope_and_the_narrowing(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    asyncio.run(tools["rows_read"](doc="pcblib", kind="track",
-                                   scope={"footprint": "BGA*"}, layer="Top Overlay",
-                                   where="width=0.15", fields="width", units="mil"))
+    asyncio.run(
+        tools["rows_read"](
+            doc="pcblib",
+            kind="track",
+            scope={"footprint": "BGA*"},
+            layer="Top Overlay",
+            where="width=0.15",
+            fields="width",
+            units="mil",
+        )
+    )
     command, params = bridge.sent[0]
     assert command == "rows.read_rows"
     assert params["footprint"] == "BGA*"
     assert params["layer"] == "Top Overlay"
-    assert params["where"] == "width=1500"           # 0.15 mil in 1/10000 mil
-    assert "units" not in params                     # the wire is always integers
+    assert params["where"] == "width=1500"  # 0.15 mil in 1/10000 mil
+    assert "units" not in params  # the wire is always integers
 
 
 def test_rows_write_sends_encoded_rows(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    asyncio.run(tools["rows_write"](doc="pcblib", kind="track", rows=[
-        {"id": "7", "?footprint": "X", "width": 0.2}]))
+    asyncio.run(
+        tools["rows_write"](
+            doc="pcblib", kind="track", rows=[{"id": "7", "?footprint": "X", "width": 0.2}]
+        )
+    )
     command, params = bridge.sent[0]
     assert command == "rows.write_rows"
-    assert params["rows"] == "id=7`?footprint=X`width=78740"   # 0.2 mm, the default
+    assert params["rows"] == "id=7`?footprint=X`width=78740"  # 0.2 mm, the default
     assert "units" not in params
 
 
@@ -539,28 +625,47 @@ def test_rows_write_sends_the_rows_beside_the_request(monkeypatch, tmp_path):
     bridge loads it without parsing), never through main's JSON handling;
     the file is a bare name in the workspace, deleted after."""
     tools, bridge = _tools(monkeypatch, tmp_path)
-    asyncio.run(tools["rows_write"](doc="pcblib", kind="pad", rows=[
-        {"id": "7", "?footprint": "X", "name": "A;B|C"},
-        {"id": "8", "?footprint": "X", "x_size": 0.5}]))
+    asyncio.run(
+        tools["rows_write"](
+            doc="pcblib",
+            kind="pad",
+            rows=[
+                {"id": "7", "?footprint": "X", "name": "A;B|C"},
+                {"id": "8", "?footprint": "X", "x_size": 0.5},
+            ],
+        )
+    )
     command, params = bridge.sent[0]
     assert "rows" not in params
     assert params["table_file"].startswith("rows_") and "/" not in params["table_file"]
-    assert params["table_text"] == rows_tools.table_text([
-        {"id": "7", "?footprint": "X", "name": "A;B|C"},
-        {"id": "8", "?footprint": "X", "x_size": "196850"}])
-    assert list(tmp_path.iterdir()) == []      # deleted after the reply
+    assert params["table_text"] == rows_tools.table_text(
+        [
+            {"id": "7", "?footprint": "X", "name": "A;B|C"},
+            {"id": "8", "?footprint": "X", "x_size": "196850"},
+        ]
+    )
+    assert list(tmp_path.iterdir()) == []  # deleted after the reply
 
 
 def test_a_profile_is_asked_for_and_completed_here(monkeypatch, tmp_path):
     tools, bridge = _tools(monkeypatch, tmp_path)
-    out = asyncio.run(tools["rows_write"](doc="pcblib", kind="pad", profile=True, rows=[
-        {"id": "7", "?footprint": "X", "x_size": 0.5}]))
+    out = asyncio.run(
+        tools["rows_write"](
+            doc="pcblib",
+            kind="pad",
+            profile=True,
+            rows=[{"id": "7", "?footprint": "X", "x_size": 0.5}],
+        )
+    )
     assert bridge.sent[0][1]["profile"] == "1"
     prof = out["data"]["profile"]
     assert prof["total"] == 5 and prof["parse"] == 1
     assert {"client", "round_trip", "outside"} <= set(prof)
-    asyncio.run(tools["rows_write"](doc="pcblib", kind="pad", rows=[
-        {"id": "7", "?footprint": "X", "x_size": 0.5}]))
+    asyncio.run(
+        tools["rows_write"](
+            doc="pcblib", kind="pad", rows=[{"id": "7", "?footprint": "X", "x_size": 0.5}]
+        )
+    )
     assert "profile" not in bridge.sent[1][1]
 
 
@@ -573,16 +678,27 @@ def test_a_reply_without_a_data_wrapper_is_converted(monkeypatch):
     async def bare(command, params, *a, **k):
         if command == "rows.list_kinds":
             return _Bridge.KINDS
-        return {"fields": ["id", "x_size"], "rows": [["7", 196850]],
-                "results": [{"id": "7", "x_size": 196850}],
-                "profile": {"total": 5}}
+        return {
+            "fields": ["id", "x_size"],
+            "rows": [["7", 196850]],
+            "results": [{"id": "7", "x_size": 196850}],
+            "profile": {"total": 5},
+        }
+
     bridge.send_command_async = bare
-    out = asyncio.run(tools["rows_read"](doc="pcblib", kind="pad", units="mm",
-                                         fields="x_size", profile=True))
+    out = asyncio.run(
+        tools["rows_read"](doc="pcblib", kind="pad", units="mm", fields="x_size", profile=True)
+    )
     assert out["rows"] == [["7", 0.5]]
     assert "round_trip" in out["profile"]
-    out = asyncio.run(tools["rows_write"](doc="pcblib", kind="pad", units="mm", rows=[
-        {"id": "7", "?footprint": "X", "x_size": 0.5}]))
+    out = asyncio.run(
+        tools["rows_write"](
+            doc="pcblib",
+            kind="pad",
+            units="mm",
+            rows=[{"id": "7", "?footprint": "X", "x_size": 0.5}],
+        )
+    )
     assert out["results"][0]["x_size"] == 0.5
 
 
@@ -591,32 +707,62 @@ def test_undo_false_and_verify_false_are_for_pcb_documents_only(monkeypatch):
     read-back (pcblib and pcb): sent as "false", never sent when left on,
     refused before anything is sent for a schematic document."""
     tools, bridge = _tools(monkeypatch)
-    asyncio.run(tools["rows_write"](doc="pcblib", kind="pad", undo=False, rows=[
-        {"id": "7", "?footprint": "X", "x_size": 0.5}]))
+    asyncio.run(
+        tools["rows_write"](
+            doc="pcblib",
+            kind="pad",
+            undo=False,
+            rows=[{"id": "7", "?footprint": "X", "x_size": 0.5}],
+        )
+    )
     assert bridge.sent[0][1]["undo"] == "false"
-    asyncio.run(tools["rows_write"](doc="pcblib", kind="pad", rows=[
-        {"id": "7", "?footprint": "X", "x_size": 0.5}]))
+    asyncio.run(
+        tools["rows_write"](
+            doc="pcblib", kind="pad", rows=[{"id": "7", "?footprint": "X", "x_size": 0.5}]
+        )
+    )
     assert "undo" not in bridge.sent[1][1]
-    asyncio.run(tools["rows_write"](doc="pcblib", kind="track", undo=False, verify=False, rows=[
-        {"id": "7", "?footprint": "X", "width": 0.2}]))
+    asyncio.run(
+        tools["rows_write"](
+            doc="pcblib",
+            kind="track",
+            undo=False,
+            verify=False,
+            rows=[{"id": "7", "?footprint": "X", "width": 0.2}],
+        )
+    )
     assert bridge.sent[2][1]["undo"] == "false" and bridge.sent[2][1]["verify"] == "false"
-    asyncio.run(tools["rows_write"](doc="pcb", kind="track", verify=False, rows=[
-        {"id": "7", "width": 0.2}]))
+    asyncio.run(
+        tools["rows_write"](doc="pcb", kind="track", verify=False, rows=[{"id": "7", "width": 0.2}])
+    )
     assert bridge.sent[3][1]["verify"] == "false" and "undo" not in bridge.sent[3][1]
     for name in ("undo", "verify"):
-        out = asyncio.run(tools["rows_write"](doc="schlib", kind="pin", rows=[
-            {"id": "7", "?symbol": "X", "name": "A"}], **{name: False}))
+        out = asyncio.run(
+            tools["rows_write"](
+                doc="schlib",
+                kind="pin",
+                rows=[{"id": "7", "?symbol": "X", "name": "A"}],
+                **{name: False},
+            )
+        )
         assert out["success"] is False and f"{name}=false" in out["error"]
     assert len(bridge.sent) == 4
 
 
 def test_rows_write_carries_a_board_scope(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    asyncio.run(tools["rows_write"](doc="pcb", kind="track", scope={"net": "VCC"},
-                                    units="mil", rows=[{"id": "7", "width": 10}]))
+    asyncio.run(
+        tools["rows_write"](
+            doc="pcb",
+            kind="track",
+            scope={"net": "VCC"},
+            units="mil",
+            rows=[{"id": "7", "width": 10}],
+        )
+    )
     command, params = bridge.sent[0]
     assert params["net"] == "VCC"
-    assert params["rows"] == "id=7`width=100000"            # 10 mil
+    assert params["rows"] == "id=7`width=100000"  # 10 mil
 
 
 def test_numbers_scale_to_the_wire_and_back():
@@ -628,8 +774,13 @@ def test_numbers_scale_to_the_wire_and_back():
     assert rows_tools.to_wire("r", "a", 90, "mm") == "900000"
     assert rows_tools.to_wire("n", "i", 3.0, "mm") == "3"
     assert rows_tools.to_wire("b", "b", True, "mm") == "true"
-    for bad in (("i", 2.5, "mm"), ("l", 1.5, "coord"), ("l", "wide", "mm"),
-                ("l", 1e6, "mm"), ("l", True, "mm")):
+    for bad in (
+        ("i", 2.5, "mm"),
+        ("l", 1.5, "coord"),
+        ("l", "wide", "mm"),
+        ("l", 1e6, "mm"),
+        ("l", True, "mm"),
+    ):
         with pytest.raises(ValueError):
             rows_tools.to_wire("x", *bad)
     assert rows_tools.from_wire("l", 59055, "mm") == 0.15
@@ -646,8 +797,10 @@ def test_numbers_scale_to_the_wire_and_back():
 
 def test_a_where_scales_only_numbers_of_number_fields():
     types = {"width": "l", "rotation": "a", "layer": "s"}
-    assert rows_tools.encode_where(["width>=0.15", "layer=Top", "rotation=90"],
-                                   types, "mm") == "width>=59055`layer=Top`rotation=900000"
+    assert (
+        rows_tools.encode_where(["width>=0.15", "layer=Top", "rotation=90"], types, "mm")
+        == "width>=59055`layer=Top`rotation=900000"
+    )
     assert rows_tools.encode_where("width~59*", types, "mm") == "width~59*"
 
 
@@ -657,8 +810,15 @@ def test_a_read_reply_comes_back_in_the_callers_unit(monkeypatch):
     async def reply(command, params, *a, **k):
         if command == "rows.list_kinds":
             return {"success": True, "data": _Bridge.KINDS}
-        return {"success": True, "data": {"units": "coord", "fields": ["id", "x_size", "rotation"],
-                                          "rows": [["1", 196850, 900000]]}}
+        return {
+            "success": True,
+            "data": {
+                "units": "coord",
+                "fields": ["id", "x_size", "rotation"],
+                "rows": [["1", 196850, 900000]],
+            },
+        }
+
     bridge.send_command_async = reply
     out = asyncio.run(tools["rows_read"](doc="pcblib", kind="pad"))
     assert out["data"]["rows"] == [["1", 0.5, 90]]
@@ -667,11 +827,11 @@ def test_a_read_reply_comes_back_in_the_callers_unit(monkeypatch):
 
 def test_rows_write_refuses_before_sending(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    out = asyncio.run(tools["rows_write"](doc="pcblib", kind="track",
-                                          rows=[{"width": 0.2}]))
+    out = asyncio.run(tools["rows_write"](doc="pcblib", kind="track", rows=[{"width": 0.2}]))
     assert out["success"] is False
-    out = asyncio.run(tools["rows_write"](doc="board", kind="track",
-                                          rows=[{"id": "1", "width": 0.2}]))
+    out = asyncio.run(
+        tools["rows_write"](doc="board", kind="track", rows=[{"id": "1", "width": 0.2}])
+    )
     assert out["success"] is False
     assert bridge.sent == []
 
@@ -679,8 +839,7 @@ def test_rows_write_refuses_before_sending(monkeypatch):
 # One parse error anywhere stops Altium compiling the whole script project,
 # and lint.py's comment blanker is fooled by a '{' inside a string. These two
 # read the rows units the way the compiler does: strings first, then comments.
-ROWS_UNITS = sorted((REPO / "scripts" / "altium")
-                    .glob("Rows*.pas"))
+ROWS_UNITS = sorted((REPO / "scripts" / "altium").glob("Rows*.pas"))
 
 
 def _code_only(path: Path) -> tuple[str, list[int]]:
@@ -735,9 +894,23 @@ def test_every_rows_string_closes_on_its_line():
 # Words DelphiScript reads as keywords even where Delphi allows them as
 # names: a parameter called Stored stopped the whole project compiling
 # ("Expression expected but Stored found").
-DIRECTIVE_WORDS = ("stored", "default", "nodefault", "index", "implements",
-                   "readonly", "writeonly", "dispid", "message", "absolute",
-                   "external", "forward", "override", "virtual", "resident")
+DIRECTIVE_WORDS = (
+    "stored",
+    "default",
+    "nodefault",
+    "index",
+    "implements",
+    "readonly",
+    "writeonly",
+    "dispid",
+    "message",
+    "absolute",
+    "external",
+    "forward",
+    "override",
+    "virtual",
+    "resident",
+)
 
 
 def test_no_rows_unit_names_a_variable_after_a_directive():

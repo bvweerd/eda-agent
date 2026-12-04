@@ -2,6 +2,7 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """A new via leaves no solder mask web narrower than the board's sliver
 rule, and its opening does not run into a passive's pad."""
+
 from __future__ import annotations
 
 from eda_agent.layout.drc import usual_via_mask, verdict
@@ -9,26 +10,58 @@ from eda_agent.layout.model import Layer, LayoutBoard, Pad, PadCopper, Rule, Tra
 from eda_agent.layout.route import Router
 
 RULES = [
-    Rule("Clearance", "clearance", "All", "All", 1, True, {"gap": 6.0},
-         "Clearance Constraint (Gap=6mil) (All),(All)"),
-    Rule("Sliver", "mask_sliver", "All", "All", 1, True, {},
-         "Minimum Solder Mask Sliver (Gap=10mil) (All),(All)"),
-    Rule("Mask", "soldermask", "All", "", 1, True, {},
-         "Solder Mask Expansion (Expansion =4mil) (All)"),
+    Rule(
+        "Clearance",
+        "clearance",
+        "All",
+        "All",
+        1,
+        True,
+        {"gap": 6.0},
+        "Clearance Constraint (Gap=6mil) (All),(All)",
+    ),
+    Rule(
+        "Sliver",
+        "mask_sliver",
+        "All",
+        "All",
+        1,
+        True,
+        {},
+        "Minimum Solder Mask Sliver (Gap=10mil) (All),(All)",
+    ),
+    Rule(
+        "Mask",
+        "soldermask",
+        "All",
+        "",
+        1,
+        True,
+        {},
+        "Solder Mask Expansion (Expansion =4mil) (All)",
+    ),
 ]
 
 
 def _board(mask_read: bool = True) -> LayoutBoard:
-    b = LayoutBoard(name="t", outline=[(0, 0), (600, 0), (600, 500), (0, 500)],
-                    layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                    rules=list(RULES))
+    b = LayoutBoard(
+        name="t",
+        outline=[(0, 0), (600, 0), (600, 500), (0, 500)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=list(RULES),
+    )
+
     def pad(comp, num, x, y, net):
-        return Pad(comp, num, x, y, net=net,
-                                               copper=[PadCopper("TopLayer", "rect", 30.0, 30.0)])
+        return Pad(comp, num, x, y, net=net, copper=[PadCopper("TopLayer", "rect", 30.0, 30.0)])
+
     # A on two resistors either side of a wall of X on the top layer,
     # each pad close to it: A must drop through a via beside each pad.
-    b.pads = [pad("R1", "1", 300, 200, "A"), pad("R1", "2", 300, 120, "N1"),
-              pad("R2", "1", 300, 300, "A"), pad("R2", "2", 300, 380, "N2")]
+    b.pads = [
+        pad("R1", "1", 300, 200, "A"),
+        pad("R1", "2", 300, 120, "N1"),
+        pad("R2", "1", 300, 300, "A"),
+        pad("R2", "2", 300, 380, "N2"),
+    ]
     b.tracks = [Track("TopLayer", 0, 250, 600, 250, 10.0, "X")]
     b.meta["mask_read"] = mask_read
     return b
@@ -50,6 +83,7 @@ def test_no_via_leaves_a_mask_sliver():
 
 def test_a_via_opening_keeps_off_a_passives_pad():
     from eda_agent.layout import geom
+
     out = _routed(_board())
     for x in out.vias:
         for p in out.pads:

@@ -11,6 +11,7 @@ entry followed in place. A sheet symbol's file name written without the
 modify announcement stayed old in the compiled hierarchy even after a
 forced recompile; with it, the hierarchy followed at once.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -82,13 +83,14 @@ def test_the_tool_sends_what_it_is_given(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     project.register_project_tools(Mcp())
-    asyncio.run(tools["proj_rename_document"](
-        document_path=r"C:\p\Child.SchDoc", new_name="Power"))
-    assert sent == [("project.rename_document",
-                     {"document_path": r"C:\p\Child.SchDoc", "new_name": "Power"})]
+    asyncio.run(tools["proj_rename_document"](document_path=r"C:\p\Child.SchDoc", new_name="Power"))
+    assert sent == [
+        ("project.rename_document", {"document_path": r"C:\p\Child.SchDoc", "new_name": "Power"})
+    ]

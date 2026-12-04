@@ -22,6 +22,7 @@ _Mcp = FakeMcp
 @pytest.fixture
 def setup(monkeypatch, tmp_path):
     from eda_agent.tools import sim as sim_mod
+
     project = tmp_path / "Amp.PrjPcb"
     calls = []
     state = {"docs": [], "file_at_reload": None}

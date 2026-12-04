@@ -18,8 +18,9 @@ def test_guide_covers_all_stages_without_drift():
         # Guide content mirrors the state machine's playbooks (no drift).
         assert s["goal"] == STAGE_PLAYBOOKS[s["stage"]]["goal"]
         # Each named by the advertised tool that runs it.
-        assert s["tools"] == list(dict.fromkeys(
-            call_form(t) for t in STAGE_PLAYBOOKS[s["stage"]]["tools"]))
+        assert s["tools"] == list(
+            dict.fromkeys(call_form(t) for t in STAGE_PLAYBOOKS[s["stage"]]["tools"])
+        )
 
 
 def test_guide_has_loop_and_constraints():

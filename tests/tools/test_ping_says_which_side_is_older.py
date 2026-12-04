@@ -11,6 +11,7 @@ have changed nothing. The stale side was the server. When the running
 script is the newer one the message now says so and names the cure for
 that side; Altium older than the bundle keeps the stale-cache message.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -31,8 +32,7 @@ def _ping(monkeypatch, running, bundled):
             return True
 
         def ping_with_version(self):
-            return {"pong": True, "script_version": running,
-                    "altium_version": "23.3.1.30"}
+            return {"pong": True, "script_version": running, "altium_version": "23.3.1.30"}
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     monkeypatch.setattr(script_paths, "get_bundled_scripts_path", lambda: BUNDLED)
@@ -70,15 +70,18 @@ def test_equal_versions_match(monkeypatch):
     assert "OLDER" not in out["message"] and "STALE" not in out["message"]
 
 
-@pytest.mark.parametrize("running, bundled, newer", [
-    ("2026.11.26.1", "2026.11.25.3", True),
-    ("2026.11.26.10", "2026.11.26.9", True),     # numbers, not text
-    ("2026.11.26.2", "2026.11.26.10", False),
-    ("2026.11.26.1", "2026.11.26.1", False),
-    ("2026.11.26.1.1", "2026.11.26.1", True),
-    ("dev", "2026.11.26.1", False),              # unreadable: not newer
-    ("2026.11.26.1", "local-build", False),
-])
+@pytest.mark.parametrize(
+    "running, bundled, newer",
+    [
+        ("2026.11.26.1", "2026.11.25.3", True),
+        ("2026.11.26.10", "2026.11.26.9", True),  # numbers, not text
+        ("2026.11.26.2", "2026.11.26.10", False),
+        ("2026.11.26.1", "2026.11.26.1", False),
+        ("2026.11.26.1.1", "2026.11.26.1", True),
+        ("dev", "2026.11.26.1", False),  # unreadable: not newer
+        ("2026.11.26.1", "local-build", False),
+    ],
+)
 def test_versions_compare_as_numbers(running, bundled, newer):
     assert app_mod._newer(running, bundled) is newer
 

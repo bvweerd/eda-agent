@@ -15,6 +15,7 @@ the only one with a visible window, and otherwise nobody. A guess reads
 the wrong process's dialogs, and an empty read from the wrong process
 looks exactly like a correct one.
 """
+
 from __future__ import annotations
 
 from tests.support import REPO
@@ -29,27 +30,23 @@ import pytest
 from eda_agent.bridge import process_manager as pm
 from eda_agent.bridge.process_manager import AltiumProcessManager
 
-_DFM = (REPO / "scripts" / "altium"
-        / "StatusForm.dfm")
+_DFM = REPO / "scripts" / "altium" / "StatusForm.dfm"
 
 ORPHAN, SCRIPTED, OTHER = 1111, 2222, 3333
 
 
 class _Proc:
     def __init__(self, pid, name="X2.exe"):
-        self.info = {"pid": pid, "name": name,
-                     "exe": rf"C:\Altium\{name}", "cmdline": [name]}
+        self.info = {"pid": pid, "name": name, "exe": rf"C:\Altium\{name}", "cmdline": [name]}
 
 
 @pytest.fixture()
 def world(monkeypatch):
     """Set the processes and the window owners the manager will see."""
-    state = {"pids": [], "form": set(), "visible": set(), "lookups": 0,
-             "windows_readable": True}
+    state = {"pids": [], "form": set(), "visible": set(), "lookups": 0, "windows_readable": True}
 
     def process_iter(_attrs):
-        return iter([_Proc(p) for p in state["pids"]]
-                    + [_Proc(9999, "notepad.exe")])
+        return iter([_Proc(p) for p in state["pids"]] + [_Proc(9999, "notepad.exe")])
 
     def window_owner_pids(title_prefix=None):
         state["lookups"] += 1
@@ -76,8 +73,7 @@ def world(monkeypatch):
     monkeypatch.setattr(pm.psutil, "process_iter", process_iter)
     monkeypatch.setattr(pm, "_native_process_pids", native_pids)
     monkeypatch.setattr(pm.psutil, "Process", _Live)
-    monkeypatch.setattr(AltiumProcessManager, "_window_owner_pids",
-                        staticmethod(window_owner_pids))
+    monkeypatch.setattr(AltiumProcessManager, "_window_owner_pids", staticmethod(window_owner_pids))
     return state
 
 
@@ -199,9 +195,13 @@ def test_ui_tools_refuse_an_ambiguous_status(monkeypatch):
 
     class _Bridge:
         def get_altium_status(self):
-            return {"running": True, "pid": None, "ambiguous": True,
-                    "reason": "2 Altium processes are running",
-                    "candidate_pids": [OTHER, SCRIPTED]}
+            return {
+                "running": True,
+                "pid": None,
+                "ambiguous": True,
+                "reason": "2 Altium processes are running",
+                "candidate_pids": [OTHER, SCRIPTED],
+            }
 
     monkeypatch.setattr(windows, "automation_enabled", lambda: True)
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
@@ -211,7 +211,8 @@ def test_ui_tools_refuse_an_ambiguous_status(monkeypatch):
     assert problem["ok"] is False
     assert problem["candidate_pids"] == [OTHER, SCRIPTED]
     assert "not running" not in problem["reason"], (
-        "an ambiguous status was reported as Altium not running")
+        "an ambiguous status was reported as Altium not running"
+    )
 
 
 def test_the_title_matches_the_form_the_script_opens():

@@ -34,8 +34,9 @@ def _place(monkeypatch, **kw):
 
 
 def test_a_full_ring_is_spaced_evenly_clockwise_from_the_top(monkeypatch):
-    out, sent = _place(monkeypatch, designators=["L1", "L2", "L3", "L4"],
-                       center_x=5000, center_y=5000, radius=1000)
+    out, sent = _place(
+        monkeypatch, designators=["L1", "L2", "L3", "L4"], center_x=5000, center_y=5000, radius=1000
+    )
     xy = [(p["x"], p["y"]) for p in out["positions"]]
     assert xy == [(5000, 6000), (6000, 5000), (5000, 4000), (4000, 5000)]
     assert [p["rotation"] for p in out["positions"]] == [90, 0, 270, 180]
@@ -44,9 +45,18 @@ def test_a_full_ring_is_spaced_evenly_clockwise_from_the_top(monkeypatch):
 
 
 def test_an_arc_uses_both_ends_and_a_fixed_rotation_holds(monkeypatch):
-    out, sent = _place(monkeypatch, designators=["A", "B", "C"], center_x=0,
-                       center_y=0, radius=100, start_angle=0, span=90,
-                       clockwise=False, rotation=45, side="bottom")
+    out, sent = _place(
+        monkeypatch,
+        designators=["A", "B", "C"],
+        center_x=0,
+        center_y=0,
+        radius=100,
+        start_angle=0,
+        span=90,
+        clockwise=False,
+        rotation=45,
+        side="bottom",
+    )
     angles = [math.degrees(math.atan2(p["y"], p["x"])) for p in out["positions"]]
     assert [round(a) for a in angles] == [0, 45, 90]
     assert all(p["rotation"] == 45 for p in out["positions"])

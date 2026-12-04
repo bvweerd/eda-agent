@@ -23,8 +23,7 @@ from eda_agent.design.landpattern.emit import (
 )
 from tests.design import _landpattern_cases as cases
 
-LAYERS = resolve_altium_layers([], assembly_layer="Mechanical13",
-                               courtyard_layer="Mechanical15")
+LAYERS = resolve_altium_layers([], assembly_layer="Mechanical13", courtyard_layer="Mechanical15")
 
 
 def _model(case: str, **kw):
@@ -37,6 +36,7 @@ def _model(case: str, **kw):
 def test_a_package_dict_and_its_json_build_the_same_model():
     spec = cases.soic8().to_dict()
     import json
+
     a = model_from_package(spec)
     b = model_from_package(json.dumps(spec))
     assert a.to_dict() == b.to_dict()
@@ -57,8 +57,9 @@ def test_a_bad_package_is_refused_with_the_specs_own_words():
 
 
 def test_density_name_description_and_drafting_overrides():
-    m = _model("soic8", density="M", name="MY_SOIC", description="test part",
-               drafting={"silk_width": 0.15})
+    m = _model(
+        "soic8", density="M", name="MY_SOIC", description="test part", drafting={"silk_width": 0.15}
+    )
     assert m.density == "M" and m.name == "MY_SOIC"
     assert m.description.endswith("; test part")
     assert {g.width for g in m.layer("silk") if g.kind == "line"} == {0.15}
@@ -72,16 +73,17 @@ def test_density_name_description_and_drafting_overrides():
 
 
 def _mech(num, name, kind="Not Set"):
-    return {"layer": f"Mechanical{num}", "number": num, "name": name,
-            "kind": kind}
+    return {"layer": f"Mechanical{num}", "number": num, "name": name, "kind": kind}
 
 
 def test_layers_are_found_by_kind_before_name():
-    out = resolve_altium_layers([
-        _mech(1, "Assembly"),                       # a name hint, but...
-        _mech(13, "Mechanical 13", "Assembly Top"),  # ...the kind wins
-        _mech(15, "Mechanical 15", "Courtyard Top"),
-    ])
+    out = resolve_altium_layers(
+        [
+            _mech(1, "Assembly"),  # a name hint, but...
+            _mech(13, "Mechanical 13", "Assembly Top"),  # ...the kind wins
+            _mech(15, "Mechanical 15", "Courtyard Top"),
+        ]
+    )
     assert out["assembly"]["layer"] == "Mechanical13"
     assert out["courtyard"]["layer"] == "Mechanical15"
     assert "kind" in out["assembly"]["rule"]
@@ -90,10 +92,14 @@ def test_layers_are_found_by_kind_before_name():
 
 
 def test_layers_are_found_by_name_with_the_audits_hints():
-    out = resolve_altium_layers([
-        _mech(2, "Assembly Bottom"), _mech(3, "Assy"),
-        _mech(4, "Courtyard"), _mech(5, "Dimensions", "Dimensions"),
-    ])
+    out = resolve_altium_layers(
+        [
+            _mech(2, "Assembly Bottom"),
+            _mech(3, "Assy"),
+            _mech(4, "Courtyard"),
+            _mech(5, "Dimensions", "Dimensions"),
+        ]
+    )
     # The bottom-side layer is skipped, not merely outranked by "top".
     assert out["assembly"]["layer"] == "Mechanical3"
     assert out["courtyard"]["layer"] == "Mechanical4"
@@ -109,22 +115,20 @@ def test_no_role_layer_is_refused_and_lists_what_is_there():
 
 def test_two_candidates_with_no_top_are_refused():
     with pytest.raises(LayerRoleError, match="several layers"):
-        resolve_altium_layers([_mech(6, "Assy A"), _mech(7, "Assy B"),
-                               _mech(15, "Courtyard")])
+        resolve_altium_layers([_mech(6, "Assy A"), _mech(7, "Assy B"), _mech(15, "Courtyard")])
 
 
 def test_a_named_layer_wins_and_one_layer_cannot_take_both_roles():
-    out = resolve_altium_layers([], assembly_layer="Mechanical21",
-                                courtyard_layer="Mechanical25")
+    out = resolve_altium_layers([], assembly_layer="Mechanical21", courtyard_layer="Mechanical25")
     assert out["assembly"]["rule"] == "named by the caller"
     with pytest.raises(LayerRoleError, match="separate layers"):
-        resolve_altium_layers([], assembly_layer="Mechanical5",
-                              courtyard_layer="mechanical5")
+        resolve_altium_layers([], assembly_layer="Mechanical5", courtyard_layer="mechanical5")
 
 
 def test_the_hints_are_the_policy_audits_own():
     from eda_agent.design import footprint_policy as fp
     from eda_agent.design.landpattern import emit
+
     hints = emit._role_hints()
     assert hints["assembly"] is fp._ASSEMBLY_HINTS
     assert hints["courtyard"] is fp._COURTYARD_HINTS
@@ -148,7 +152,7 @@ def test_soic8_plan_carries_the_model_in_mm():
     layers = {t["layer"] for t in plan["tracks"]}
     assert layers == {"TopOverlay", "Mechanical13", "Mechanical15"}
     silk = [t for t in plan["tracks"] if t["layer"] == "TopOverlay"]
-    assert len(silk) == len(m.layer("silk")) - 1   # the dot is an arc
+    assert len(silk) == len(m.layer("silk")) - 1  # the dot is an arc
     court = [t for t in plan["tracks"] if t["layer"] == "Mechanical15"]
     assert len(court) == 4
     assert plan["regions"] == []
@@ -186,12 +190,35 @@ def test_qfn_exposed_pad_paste_is_closed_and_windowed():
 
 
 def test_holes_slots_and_non_plated_holes():
-    m = model_from_package({
-        "family": "custom", "body_x": 6, "body_y": 4, "custom_pads": [
-            {"number": "1", "x": -1.5, "y": 0, "width": 2.4, "height": 1.4,
-             "shape": "oval", "hole": 0.8, "hole_length": 1.6},
-            {"number": "MH", "x": 1.5, "y": 0, "width": 1.0, "height": 1.0,
-             "shape": "circle", "hole": 1.0, "plated": False}]})
+    m = model_from_package(
+        {
+            "family": "custom",
+            "body_x": 6,
+            "body_y": 4,
+            "custom_pads": [
+                {
+                    "number": "1",
+                    "x": -1.5,
+                    "y": 0,
+                    "width": 2.4,
+                    "height": 1.4,
+                    "shape": "oval",
+                    "hole": 0.8,
+                    "hole_length": 1.6,
+                },
+                {
+                    "number": "MH",
+                    "x": 1.5,
+                    "y": 0,
+                    "width": 1.0,
+                    "height": 1.0,
+                    "shape": "circle",
+                    "hole": 1.0,
+                    "plated": False,
+                },
+            ],
+        }
+    )
     plan = altium_plan(m, LAYERS)
     slot, mh = plan["pads"]
     assert slot["shape"] == "round" and slot["layer"] == "MultiLayer"
@@ -201,8 +228,7 @@ def test_holes_slots_and_non_plated_holes():
 
 
 def test_a_mask_expansion_is_written_only_when_asked():
-    plan = altium_plan(_model("soic8", drafting={"mask_expansion": 0.05}),
-                       LAYERS)
+    plan = altium_plan(_model("soic8", drafting={"mask_expansion": 0.05}), LAYERS)
     assert {p["mask_expansion"] for p in plan["pads"]} == {0.05}
     assert not any("1:1" in n for n in plan["notes"])
 
@@ -221,6 +247,7 @@ def test_the_designator_is_centred_on_the_body_and_fits_it():
     """Anchored at its lower left at the body centre, the eleven-character
     placeholder ran far off a 6.4 mm sensor in the 2D view of the demo."""
     from eda_agent.design.landpattern.emit import _STROKE_ADVANCE
+
     m = _model("soic8")
     plan = altium_plan(m, LAYERS)
     ref = next(t for t in plan["texts"] if t["text"] == ".Designator")
@@ -243,25 +270,35 @@ def test_a_shape_altium_cannot_draw_is_refused():
 
 def _readback(plan, **change):
     """What lib_get_pad_geometry would read for exactly what was sent."""
-    shapes = {"roundrect": "roundrectangle", "rectangular": "rectangular",
-              "round": "round", "octagonal": "octagonal"}
+    shapes = {
+        "roundrect": "roundrectangle",
+        "rectangular": "rectangular",
+        "round": "round",
+        "octagonal": "octagonal",
+    }
     pads = []
     for s in plan["pads"]:
-        pads.append({
-            "name": s["designator"], "x_mm": s["x"], "y_mm": s["y"],
-            "w_mm": s["x_size"], "h_mm": s["y_size"],
-            "shape": shapes[s["shape"]],
-            "corner_pct": s["corner_radius"] if s["shape"] == "roundrect" else 0,
-            "rotation": s["rotation"], "hole_mm": s["hole_size"],
-            "hole_w_mm": s.get("hole_length", 0),
-            "hole_type": "slot" if "hole_length" in s else "round",
-            "plated": s.get("plated") != "false",
-            "layer": "top" if s["layer"] == "TopLayer" else "multi",
-            "paste_expansion_mm": s.get("paste_expansion", 0),
-            "paste_expansion_source": "manual" if "paste_expansion" in s else "rule",
-            "mask_expansion_mm": s.get("mask_expansion", 0),
-            "mask_expansion_source": "manual" if "mask_expansion" in s else "rule",
-        })
+        pads.append(
+            {
+                "name": s["designator"],
+                "x_mm": s["x"],
+                "y_mm": s["y"],
+                "w_mm": s["x_size"],
+                "h_mm": s["y_size"],
+                "shape": shapes[s["shape"]],
+                "corner_pct": s["corner_radius"] if s["shape"] == "roundrect" else 0,
+                "rotation": s["rotation"],
+                "hole_mm": s["hole_size"],
+                "hole_w_mm": s.get("hole_length", 0),
+                "hole_type": "slot" if "hole_length" in s else "round",
+                "plated": s.get("plated") != "false",
+                "layer": "top" if s["layer"] == "TopLayer" else "multi",
+                "paste_expansion_mm": s.get("paste_expansion", 0),
+                "paste_expansion_source": "manual" if "paste_expansion" in s else "rule",
+                "mask_expansion_mm": s.get("mask_expansion", 0),
+                "mask_expansion_source": "manual" if "mask_expansion" in s else "rule",
+            }
+        )
     for key, value in change.items():
         pads[0][key] = value
     return {"name": "X", "pad_count": len(pads), "pads": pads}
@@ -281,20 +318,22 @@ def test_half_a_unit_passes_and_two_units_fail():
     assert pytest.approx(unit, rel=1e-12) == ALTIUM_UNIT_MM
     plan = altium_plan(_model("soic8"), LAYERS)
     x0 = plan["pads"][0]["x"]
-    assert verify_altium_readback(
-        plan, _readback(plan, x_mm=x0 + 0.5 * unit))["ok"]
+    assert verify_altium_readback(plan, _readback(plan, x_mm=x0 + 0.5 * unit))["ok"]
     out = verify_altium_readback(plan, _readback(plan, x_mm=x0 + 2 * unit))
     assert not out["ok"] and out["mismatches"][0]["check"] == "x"
 
 
-@pytest.mark.parametrize("change,check", [
-    ({"w_mm": 1.0}, "width"),
-    ({"rotation": 90.0}, "rotation"),
-    ({"shape": "rectangular"}, "shape"),
-    ({"corner_pct": 25}, "corner_pct"),
-    ({"layer": "bottom"}, "layer"),
-    ({"name": "99"}, "pad_missing"),
-])
+@pytest.mark.parametrize(
+    "change,check",
+    [
+        ({"w_mm": 1.0}, "width"),
+        ({"rotation": 90.0}, "rotation"),
+        ({"shape": "rectangular"}, "shape"),
+        ({"corner_pct": 25}, "corner_pct"),
+        ({"layer": "bottom"}, "layer"),
+        ({"name": "99"}, "pad_missing"),
+    ],
+)
 def test_each_difference_is_a_failure(change, check):
     plan = altium_plan(_model("soic8"), LAYERS)
     out = verify_altium_readback(plan, _readback(plan, **change))
@@ -309,8 +348,7 @@ def test_a_paste_expansion_that_did_not_take_fails():
     ep["paste_expansion_source"] = "rule"
     ep["paste_expansion_mm"] = 0
     out = verify_altium_readback(plan, rb)
-    assert {"paste_expansion_source", "paste_expansion"} <= {
-        m["check"] for m in out["mismatches"]}
+    assert {"paste_expansion_source", "paste_expansion"} <= {m["check"] for m in out["mismatches"]}
 
 
 def test_a_missing_or_extra_pad_and_no_list_fail():
@@ -321,17 +359,30 @@ def test_a_missing_or_extra_pad_and_no_list_fail():
     assert {"pad_count", "pad_missing"} <= {m["check"] for m in out["mismatches"]}
     rb = _readback(plan)
     rb["pads"].append(dict(rb["pads"][0], name="9"))
-    assert "pad_extra" in {m["check"] for m in
-                           verify_altium_readback(plan, rb)["mismatches"]}
+    assert "pad_extra" in {m["check"] for m in verify_altium_readback(plan, rb)["mismatches"]}
     assert not verify_altium_readback(plan, {"error": "x"})["ok"]
 
 
 def test_a_slot_that_came_back_round_fails():
-    m = model_from_package({
-        "family": "custom", "body_x": 6, "body_y": 4, "custom_pads": [
-            {"number": "1", "x": 0, "y": 0, "width": 2.4, "height": 1.4,
-             "shape": "oval", "hole": 0.8, "hole_length": 1.6}]})
+    m = model_from_package(
+        {
+            "family": "custom",
+            "body_x": 6,
+            "body_y": 4,
+            "custom_pads": [
+                {
+                    "number": "1",
+                    "x": 0,
+                    "y": 0,
+                    "width": 2.4,
+                    "height": 1.4,
+                    "shape": "oval",
+                    "hole": 0.8,
+                    "hole_length": 1.6,
+                }
+            ],
+        }
+    )
     plan = altium_plan(m, LAYERS)
-    out = verify_altium_readback(plan, _readback(plan, hole_type="round",
-                                                 hole_w_mm=0))
+    out = verify_altium_readback(plan, _readback(plan, hole_type="round", hole_w_mm=0))
     assert {"hole_type", "slot_length"} <= {m["check"] for m in out["mismatches"]}

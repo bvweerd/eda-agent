@@ -13,25 +13,63 @@ from eda_agent.layout.place.placer import SPREAD_DENSITY, Placer
 
 
 def _part(ref, x, y, net_a, net_b, w=40.0, h=20.0, locked=False, th=False):
-    comp = Component(ref, x=x, y=y, locked=locked,
-                     courtyard=[(x - w / 2, y - h / 2), (x + w / 2, y - h / 2),
-                                (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)],
-                     courtyard_source="courtyard")
+    comp = Component(
+        ref,
+        x=x,
+        y=y,
+        locked=locked,
+        courtyard=[
+            (x - w / 2, y - h / 2),
+            (x + w / 2, y - h / 2),
+            (x + w / 2, y + h / 2),
+            (x - w / 2, y + h / 2),
+        ],
+        courtyard_source="courtyard",
+    )
     layers = ["TopLayer", "BottomLayer"] if th else ["TopLayer"]
-    pads = [Pad(ref, "1", x - w / 4, y, net=net_a, hole=10.0 if th else 0.0,
-                copper=[PadCopper(l, "rect", 10, 12) for l in layers]),
-            Pad(ref, "2", x + w / 4, y, net=net_b, hole=10.0 if th else 0.0,
-                copper=[PadCopper(l, "rect", 10, 12) for l in layers])]
+    pads = [
+        Pad(
+            ref,
+            "1",
+            x - w / 4,
+            y,
+            net=net_a,
+            hole=10.0 if th else 0.0,
+            copper=[PadCopper(l, "rect", 10, 12) for l in layers],
+        ),
+        Pad(
+            ref,
+            "2",
+            x + w / 4,
+            y,
+            net=net_b,
+            hole=10.0 if th else 0.0,
+            copper=[PadCopper(l, "rect", 10, 12) for l in layers],
+        ),
+    ]
     return comp, pads
 
 
 def _chain_board(n=12, seed=3) -> LayoutBoard:
     """A chain of two-pin parts between two fixed connectors."""
     rng = random.Random(seed)
-    b = LayoutBoard(name="p", outline=[(0, 0), (800, 0), (800, 500), (0, 500)],
-                    layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                    rules=[Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                                "Clearance Constraint (Gap=6mil) (All),(All)")])
+    b = LayoutBoard(
+        name="p",
+        outline=[(0, 0), (800, 0), (800, 500), (0, 500)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=[
+            Rule(
+                "Clearance",
+                "0",
+                "All",
+                "All",
+                1,
+                True,
+                {"gap": 6.0},
+                "Clearance Constraint (Gap=6mil) (All),(All)",
+            )
+        ],
+    )
     j1, p1 = _part("J1", 60, 250, "N0", "X0", locked=True)
     j2, p2 = _part("J2", 740, 250, f"N{n}", "X1", locked=True)
     b.components += [j1, j2]
@@ -56,6 +94,7 @@ def test_placement_is_legal_inside_and_leaves_fixed_parts_alone():
     assert overlaps(out) == []
     assert not run_drc(out).violations, "no two pads closer than the clearance"
     from eda_agent.layout import geom
+
     edge = out.outline_shape()
     for c in out.components:
         assert all(geom.point_in_poly(x, y, edge) for x, y in c.courtyard), c.ref
@@ -91,11 +130,21 @@ def test_a_through_hole_part_keeps_room_on_both_sides():
 
 def test_a_pad_of_no_part_keeps_its_room():
     b = _chain_board(n=4)
-    b.pads.append(Pad("", "MH", 400, 250, net="", hole=60.0,
-                      copper=[PadCopper(l, "round", 90, 90) for l in ("TopLayer", "BottomLayer")]))
+    b.pads.append(
+        Pad(
+            "",
+            "MH",
+            400,
+            250,
+            net="",
+            hole=60.0,
+            copper=[PadCopper(l, "round", 90, 90) for l in ("TopLayer", "BottomLayer")],
+        )
+    )
     for k, c in enumerate(b.components):
         if c.ref.startswith("R"):
             from eda_agent.layout.place import set_pose
+
             set_pose(b, c.ref, x=400 + 5 * k, y=250)
     pl, rep, out = _placed(b)
     assert not run_drc(out).violations
@@ -109,8 +158,9 @@ def test_a_body_that_misses_its_pads_does_not_hide_them():
     j.courtyard_source = "body"
     for q in b.pads:
         if q.comp == "J1":
-            q.copper[0].h = 80.0          # tall pads, far past the body
+            q.copper[0].h = 80.0  # tall pads, far past the body
     from eda_agent.layout.place import set_pose
+
     # R1 tied to both of J1's pads, so its wire wants it on top of them.
     for q in b.pads:
         if q.comp == "R1":
@@ -122,22 +172,47 @@ def test_a_body_that_misses_its_pads_does_not_hide_them():
 
 def test_parts_keep_the_board_outline_rule_from_the_edge():
     b = _chain_board()
-    b.rules.append(Rule("Edge", "63", "All", "All", 1, True, {"gap": 30.0},
-                        "Board Outline Clearance (Gap=30mil) (All)"))
+    b.rules.append(
+        Rule(
+            "Edge",
+            "63",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": 30.0},
+            "Board Outline Clearance (Gap=30mil) (All)",
+        )
+    )
     b = scramble_placement(b, seed=5)
     pl, rep, out = _placed(b)
     from eda_agent.layout.bench import is_fixed
+
     for c in out.components:
         if is_fixed(c):
             continue
         for x, y in c.courtyard:
-            assert 30.0 - 1e-6 <= x <= 770.0 + 1e-6 and 30.0 - 1e-6 <= y <= 470.0 + 1e-6, (c.ref, x, y)
+            assert 30.0 - 1e-6 <= x <= 770.0 + 1e-6 and 30.0 - 1e-6 <= y <= 470.0 + 1e-6, (
+                c.ref,
+                x,
+                y,
+            )
 
 
 def test_the_band_inside_the_outline_rule_is_closed_to_parts():
     b = _chain_board()
-    b.rules.append(Rule("Edge", "63", "All", "All", 1, True, {"gap": 30.0},
-                        "Board Outline Clearance (Gap=30mil) (All)"))
+    b.rules.append(
+        Rule(
+            "Edge",
+            "63",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": 30.0},
+            "Board Outline Clearance (Gap=30mil) (All)",
+        )
+    )
     pl = Placer(b)
     pl.legalize()
     c = pl.cell
@@ -160,14 +235,37 @@ def test_what_a_part_keeps_out_is_its_body_and_its_pads():
 
 
 def _plain_board(w, h, edge_gap=None):
-    rules = [Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                  "Clearance Constraint (Gap=6mil) (All),(All)")]
+    rules = [
+        Rule(
+            "Clearance",
+            "0",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": 6.0},
+            "Clearance Constraint (Gap=6mil) (All),(All)",
+        )
+    ]
     if edge_gap is not None:
-        rules.append(Rule("BoardOutline", "1", "All", "All", 1, True, {"gap": edge_gap},
-                          f"Board Outline Clearance (Gap={edge_gap}mil) (All)"))
-    return LayoutBoard(name="p", outline=[(0, 0), (w, 0), (w, h), (0, h)],
-                       layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                       rules=rules)
+        rules.append(
+            Rule(
+                "BoardOutline",
+                "1",
+                "All",
+                "All",
+                1,
+                True,
+                {"gap": edge_gap},
+                f"Board Outline Clearance (Gap={edge_gap}mil) (All)",
+            )
+        )
+    return LayoutBoard(
+        name="p",
+        outline=[(0, 0), (w, 0), (w, h), (0, h)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=rules,
+    )
 
 
 def test_a_part_that_fits_one_slot_only_is_found_there():
@@ -211,6 +309,7 @@ def test_a_footprints_own_copper_keeps_other_parts_off():
     # right onto it. Placed by its body and pads alone, J1 let R1's pads
     # sit on the bar.
     from eda_agent.layout.model import Track
+
     b = _plain_board(400, 200)
     j1, p1 = _part("J1", 50, 100, "A", "C", locked=True)
     j2, p2 = _part("J2", 350, 100, "D", "E", locked=True)
@@ -232,8 +331,20 @@ def test_a_part_with_no_designator_and_the_free_pads_stay_put():
     anon, pads = _part("", 400, 400, "N1", "Y", w=30, h=16)
     b.components.append(anon)
     b.pads += pads
-    b.pads.append(Pad("", "MH", 700, 80, net="", hole=40.0,
-                      copper=[PadCopper("TopLayer", "round", 60, 60), PadCopper("BottomLayer", "round", 60, 60)]))
+    b.pads.append(
+        Pad(
+            "",
+            "MH",
+            700,
+            80,
+            net="",
+            hole=40.0,
+            copper=[
+                PadCopper("TopLayer", "round", 60, 60),
+                PadCopper("BottomLayer", "round", 60, 60),
+            ],
+        )
+    )
     before = [(q.x, q.y) for q in b.pads if not q.comp]
     s = scramble_placement(b, seed=2)
     assert [(q.x, q.y) for q in s.pads if not q.comp] == before
@@ -248,30 +359,69 @@ def test_decoupling_parts_sit_at_their_ics_supply_pins():
     # nothing pulled the four decoupling parts anywhere: they ended 190
     # to 470 mil from the IC.
     from eda_agent.layout.bench import decoupling_distances
-    b = LayoutBoard(name="p", outline=[(0, 0), (1600, 0), (1600, 1200), (0, 1200)],
-                    layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                    rules=[Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                                "Clearance Constraint (Gap=6mil) (All),(All)")])
-    b.components.append(Component("U1", x=1300, y=900, locked=True,
-                                  courtyard=[(1200, 800), (1400, 800), (1400, 1000), (1200, 1000)],
-                                  courtyard_source="courtyard"))
+
+    b = LayoutBoard(
+        name="p",
+        outline=[(0, 0), (1600, 0), (1600, 1200), (0, 1200)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=[
+            Rule(
+                "Clearance",
+                "0",
+                "All",
+                "All",
+                1,
+                True,
+                {"gap": 6.0},
+                "Clearance Constraint (Gap=6mil) (All),(All)",
+            )
+        ],
+    )
+    b.components.append(
+        Component(
+            "U1",
+            x=1300,
+            y=900,
+            locked=True,
+            courtyard=[(1200, 800), (1400, 800), (1400, 1000), (1200, 1000)],
+            courtyard_source="courtyard",
+        )
+    )
     for n in range(16):
         side, k = divmod(n, 4)
         off = -60 + 40 * k
         x, y = [(1300 + off, 790), (1410, 900 + off), (1300 - off, 1010), (1190, 900 - off)][side]
         net = "VCC" if k == 0 else ("GND" if k == 3 else f"S{n}")
-        b.pads.append(Pad("U1", str(n + 1), x, y, net=net, copper=[PadCopper("TopLayer", "rect", 16, 16)]))
-    b.components.append(Component("J1", x=100, y=500, locked=True,
-                                  courtyard=[(60, 100), (140, 100), (140, 900), (60, 900)],
-                                  courtyard_source="courtyard"))
+        b.pads.append(
+            Pad("U1", str(n + 1), x, y, net=net, copper=[PadCopper("TopLayer", "rect", 16, 16)])
+        )
+    b.components.append(
+        Component(
+            "J1",
+            x=100,
+            y=500,
+            locked=True,
+            courtyard=[(60, 100), (140, 100), (140, 900), (60, 900)],
+            courtyard_source="courtyard",
+        )
+    )
     for n in range(60):
-        b.pads.append(Pad("J1", str(n + 1), 80 + 40 * (n % 2), 120 + 13 * (n // 2),
-                          net="VCC" if n % 2 else "GND", copper=[PadCopper("TopLayer", "rect", 10, 8)]))
+        b.pads.append(
+            Pad(
+                "J1",
+                str(n + 1),
+                80 + 40 * (n % 2),
+                120 + 13 * (n // 2),
+                net="VCC" if n % 2 else "GND",
+                copper=[PadCopper("TopLayer", "rect", 10, 8)],
+            )
+        )
     for k in range(4):
         c, p = _part(f"C{k + 1}", 300 + 150 * k, 150, "VCC", "GND", w=30, h=16)
         b.components.append(c)
         b.pads += p
     from eda_agent.layout.place.placer import DECAP_PULL
+
     pl = Placer(scramble_placement(b, seed=4), decap_pull=DECAP_PULL)
     rep = pl.run()
     out = pl.apply()
@@ -286,11 +436,20 @@ def test_a_part_that_fits_nowhere_whole_is_placed_by_its_copper():
     # from J1's. People place parts so on dense boards. Left where
     # spreading put it, such a part lay on other parts' copper.
     b = _plain_board(300, 120, edge_gap=0.0)
-    b.components.append(Component("J1", x=150, y=60, locked=True,
-                                  courtyard=[(10, 10), (290, 10), (290, 110), (10, 110)],
-                                  courtyard_source="body"))
-    b.pads += [Pad("J1", "1", 25, 60, net="A", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
-               Pad("J1", "2", 275, 60, net="B", copper=[PadCopper("TopLayer", "rect", 20, 20)])]
+    b.components.append(
+        Component(
+            "J1",
+            x=150,
+            y=60,
+            locked=True,
+            courtyard=[(10, 10), (290, 10), (290, 110), (10, 110)],
+            courtyard_source="body",
+        )
+    )
+    b.pads += [
+        Pad("J1", "1", 25, 60, net="A", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
+        Pad("J1", "2", 275, 60, net="B", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
+    ]
     c, p = _part("U1", 150, 60, "A", "B", w=60, h=40)
     b.components.append(c)
     b.pads += p
@@ -305,19 +464,38 @@ def test_a_footprints_silkscreen_is_not_copper():
     # edge crosses that row. Taken as copper, it left R1 nowhere to go;
     # drawings are not copper.
     from eda_agent.layout.model import Track
+
     b = _plain_board(400, 200, edge_gap=0.0)
-    b.components.append(Component("J1", x=200, y=180, locked=True,
-                                  courtyard=[(5, 172), (395, 172), (395, 188), (5, 188)],
-                                  courtyard_source="courtyard"))
-    b.pads += [Pad("J1", str(k + 1), 15 + 20 * k, 180, net=f"N{k}",
-                   copper=[PadCopper("TopLayer", "rect", 10, 12)]) for k in range(19)]
+    b.components.append(
+        Component(
+            "J1",
+            x=200,
+            y=180,
+            locked=True,
+            courtyard=[(5, 172), (395, 172), (395, 188), (5, 188)],
+            courtyard_source="courtyard",
+        )
+    )
+    b.pads += [
+        Pad(
+            "J1",
+            str(k + 1),
+            15 + 20 * k,
+            180,
+            net=f"N{k}",
+            copper=[PadCopper("TopLayer", "rect", 10, 12)],
+        )
+        for k in range(19)
+    ]
     r1, pr = _part("R1", 200, 100, "N1", "N2")
     b.components.append(r1)
     b.pads += pr
-    b.tracks += [Track("TopOverlay", 50, 20, 350, 20, 8.0, comp="R1"),
-                 Track("TopOverlay", 350, 20, 350, 180, 8.0, comp="R1"),
-                 Track("TopOverlay", 350, 180, 50, 180, 8.0, comp="R1"),
-                 Track("TopOverlay", 50, 180, 50, 20, 8.0, comp="R1")]
+    b.tracks += [
+        Track("TopOverlay", 50, 20, 350, 20, 8.0, comp="R1"),
+        Track("TopOverlay", 350, 20, 350, 180, 8.0, comp="R1"),
+        Track("TopOverlay", 350, 180, 50, 180, 8.0, comp="R1"),
+        Track("TopOverlay", 50, 180, 50, 20, 8.0, comp="R1"),
+    ]
     pl = Placer(b)
     assert pl.legalize() == []
 
@@ -328,19 +506,38 @@ def test_a_small_circuit_on_a_large_board_stays_by_its_connectors():
     # 3400 mil from the connectors; spread compactly, over room they
     # would fill 40% of, they stay by them, as the person would have them.
     import math
+
     rng = random.Random(3)
-    b = LayoutBoard(name="p", outline=[(0, 0), (4000, 0), (4000, 4000), (0, 4000)],
-                    layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                    rules=[Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                                "Clearance Constraint (Gap=6mil) (All),(All)")])
+    b = LayoutBoard(
+        name="p",
+        outline=[(0, 0), (4000, 0), (4000, 4000), (0, 4000)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=[
+            Rule(
+                "Clearance",
+                "0",
+                "All",
+                "All",
+                1,
+                True,
+                {"gap": 6.0},
+                "Clearance Constraint (Gap=6mil) (All),(All)",
+            )
+        ],
+    )
     j1, p1 = _part("J1", 200, 200, "N0", "X0", locked=True)
     j2, p2 = _part("J2", 600, 200, "N12", "X1", locked=True)
     b.components += [j1, j2]
     b.pads += p1 + p2
     for k in range(12):
-        c, p = _part(f"R{k + 1}", rng.uniform(100, 3900), rng.uniform(100, 3900), f"N{k}", f"N{k + 1}")
+        c, p = _part(
+            f"R{k + 1}", rng.uniform(100, 3900), rng.uniform(100, 3900), f"N{k}", f"N{k + 1}"
+        )
         b.components.append(c)
         b.pads += p
     pl, rep, out = _placed(scramble_placement(b, seed=5), spread_density=SPREAD_DENSITY)
     assert rep["failed"] == [] and overlaps(out) == []
-    assert max(math.hypot(c.x - 400, c.y - 200) for c in out.components if c.ref.startswith("R")) <= 600
+    assert (
+        max(math.hypot(c.x - 400, c.y - 200) for c in out.components if c.ref.startswith("R"))
+        <= 600
+    )

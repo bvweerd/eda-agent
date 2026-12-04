@@ -74,7 +74,8 @@ async def test_a_comma_in_a_net_name_is_refused(monkeypatch):
     assert "VCC,GND" in out["reason"]
     assert bridge.commands() == [], (
         "the refusal must precede the command; the split happens on the "
-        "Pascal side, so sending it is already the mistake")
+        "Pascal side, so sending it is already the mistake"
+    )
 
 
 @pytest.mark.asyncio

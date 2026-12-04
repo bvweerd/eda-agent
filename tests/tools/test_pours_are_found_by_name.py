@@ -11,6 +11,7 @@ net-less pour of a layer alike), so a name held by several pours is refused
 with the candidates, never resolved to the first; pcb_grow_pour did exactly
 that and now shares the same lookup.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -26,7 +27,7 @@ def _routine(name: str) -> str:
     text = (ALTIUM / "PCB.pas").read_text(encoding="utf-8-sig")
     head = f"Function {name}("
     at = text.index(head)
-    return text[at:text.index("\nEnd;", at)]
+    return text[at : text.index("\nEnd;", at)]
 
 
 _Bridge = RecordingBridge
@@ -40,10 +41,11 @@ class _Mcp:
         def keep(fn):
             self.tools[fn.__name__] = fn
             return fn
+
         return keep
 
     def __getattr__(self, name):
-        return lambda *a, **k: (lambda fn: fn)
+        return lambda *a, **k: lambda fn: fn
 
 
 def _tools(monkeypatch):
@@ -58,32 +60,31 @@ def test_modify_sends_the_name_alone_or_with_the_index(monkeypatch):
     tools, bridge = _tools(monkeypatch)
     modify = tools["pcb_modify_polygon"]
     asyncio.run(modify(name=" GND Top ", net="GND"))
-    assert bridge.sent[-1] == ("pcb.modify_polygon",
-                               {"name": "GND Top", "net": "GND"})
+    assert bridge.sent[-1] == ("pcb.modify_polygon", {"name": "GND Top", "net": "GND"})
     asyncio.run(modify(index=4, name="GND Top", hatch_style="Solid"))
-    assert bridge.sent[-1] == ("pcb.modify_polygon",
-                               {"index": "4", "name": "GND Top",
-                                "hatch_style": "Solid"})
+    assert bridge.sent[-1] == (
+        "pcb.modify_polygon",
+        {"index": "4", "name": "GND Top", "hatch_style": "Solid"},
+    )
     asyncio.run(modify(0, remove_dead=False))
-    assert bridge.sent[-1] == ("pcb.modify_polygon",
-                               {"index": "0", "remove_dead": "false"})
+    assert bridge.sent[-1] == ("pcb.modify_polygon", {"index": "0", "remove_dead": "false"})
 
 
 def test_grow_sends_the_name_alone_or_with_the_index(monkeypatch):
     tools, bridge = _tools(monkeypatch)
     grow = tools["pcb_grow_pour"]
     asyncio.run(grow(name="GND Top", distance_mils=5))
-    assert bridge.sent[-1] == ("pcb.grow_pour",
-                               {"name": "GND Top", "distance_mils": "5.0"})
+    assert bridge.sent[-1] == ("pcb.grow_pour", {"name": "GND Top", "distance_mils": "5.0"})
     asyncio.run(grow(distance_mils=-2, index=7))
-    assert bridge.sent[-1] == ("pcb.grow_pour",
-                               {"index": "7", "distance_mils": "-2.0"})
+    assert bridge.sent[-1] == ("pcb.grow_pour", {"index": "7", "distance_mils": "-2.0"})
 
 
 def test_no_pour_named_is_refused_before_altium_is_asked(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    calls = ((tools["pcb_modify_polygon"], {"net": "GND"}),
-             (tools["pcb_grow_pour"], {"distance_mils": 1}))
+    calls = (
+        (tools["pcb_modify_polygon"], {"net": "GND"}),
+        (tools["pcb_grow_pour"], {"distance_mils": 1}),
+    )
     for tool, rest in calls:
         assert asyncio.run(tool(name="  ", **rest))["ok"] is False
         for bad in (-1, True, 1.5):
@@ -108,17 +109,21 @@ def test_a_repeated_name_is_counted_not_resolved_to_the_first():
 def test_the_selector_refuses_what_does_not_pick_one_pour():
     choose = _routine("PourFromParams")
     assert "'MISSING_PARAM'" in choose
-    assert re.search(r"If Hits = 0 Then\s+Begin\s+Refusal := BuildErrorResponse"
-                     r"\(RequestId, 'NOT_FOUND'", choose)
-    assert re.search(r"If Hits > 1 Then\s+Begin\s+Refusal := "
-                     r"BuildErrorResponseDetailed\(RequestId, 'AMBIGUOUS_NAME'",
-                     choose)
+    assert re.search(
+        r"If Hits = 0 Then\s+Begin\s+Refusal := BuildErrorResponse"
+        r"\(RequestId, 'NOT_FOUND'",
+        choose,
+    )
+    assert re.search(
+        r"If Hits > 1 Then\s+Begin\s+Refusal := "
+        r"BuildErrorResponseDetailed\(RequestId, 'AMBIGUOUS_NAME'",
+        choose,
+    )
     assert "JsonRaw('candidates', '[' + Listing + ']')" in choose
     # With an index, the pour there must still carry the name asked for.
-    assert ("(NameStr <> '') And (UpperCase(NameStr) <> UpperCase(Result.Name))"
-            in choose)
-    changed = choose[choose.index("'POUR_CHANGED'"):]
-    assert "Result := Nil;" in changed[:changed.index("Exit;")]
+    assert "(NameStr <> '') And (UpperCase(NameStr) <> UpperCase(Result.Name))" in choose
+    changed = choose[choose.index("'POUR_CHANGED'") :]
+    assert "Result := Nil;" in changed[: changed.index("Exit;")]
 
 
 def test_both_writers_use_the_selector_and_walk_no_pours_themselves():

@@ -31,13 +31,15 @@ def _list_field(value: Any, what: str) -> str:
     separator would shift every field after it, so it is refused."""
     text = str(value or "")
     if "," in text or "|" in text:
-        raise ValueError(f"{what} {text!r} holds ',' or '|', which separate "
-                         f"the list's fields and rows")
+        raise ValueError(
+            f"{what} {text!r} holds ',' or '|', which separate the list's fields and rows"
+        )
     return text
 
 
-def items_from_file(inline: list | None, file: str, key: str
-                    ) -> tuple[list | None, dict[str, Any] | None]:
+def items_from_file(
+    inline: list | None, file: str, key: str
+) -> tuple[list | None, dict[str, Any] | None]:
     """The list a place tool works on: given inline or read from a JSON
     file, so hundreds of objects need not ride in the call.
 
@@ -46,13 +48,13 @@ def items_from_file(inline: list | None, file: str, key: str
     or an unreadable file was given.
     """
     if file and inline:
-        return None, {"success": False,
-                      "error": f"give {key} or file, not both"}
+        return None, {"success": False, "error": f"give {key} or file, not both"}
     if not file:
         if inline is None:
             return None, {"success": False, "error": f"give {key} or file"}
         return list(inline), None
     from pathlib import Path
+
     try:
         data = json.loads(Path(file).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
@@ -60,9 +62,10 @@ def items_from_file(inline: list | None, file: str, key: str
     if isinstance(data, dict):
         data = data.get(key)
     if not isinstance(data, list) or not all(isinstance(d, dict) for d in data):
-        return None, {"success": False,
-                      "error": f"{file} must hold a list of {key}, or an "
-                               f"object with that list under {key!r}"}
+        return None, {
+            "success": False,
+            "error": f"{file} must hold a list of {key}, or an object with that list under {key!r}",
+        }
     return data, None
 
 
@@ -72,14 +75,16 @@ def _map_summary(reply: Any) -> Any:
     not), and the apply pass without its per-kind table."""
     if not isinstance(reply, dict) or "match" not in reply:
         return reply
-    out = {k: reply[k] for k in ("board", "dry_run", "success", "error", "out_of_range")
-           if k in reply}
+    out = {
+        k: reply[k] for k in ("board", "dry_run", "success", "error", "out_of_range") if k in reply
+    }
     match = {}
     for kind, rep in reply["match"].items():
         if not isinstance(rep, dict) or not rep.get("entries"):
             continue
-        row = {k: rep.get(k, 0) for k in ("entries", "matched", "unmatched",
-                                          "ambiguous", "refused")}
+        row = {
+            k: rep.get(k, 0) for k in ("entries", "matched", "unmatched", "ambiguous", "refused")
+        }
         if rep.get("samples") and row["matched"] != row["entries"]:
             row["samples"] = rep["samples"][:5]
         match[kind] = row
@@ -94,8 +99,9 @@ def _map_summary(reply: Any) -> Any:
 _DIELECTRIC_KIND = {1: "core", 2: "prepreg", 3: "solder_mask"}
 
 
-def stack_manager_out_of_step(manager: dict[str, Any],
-                              physical: dict[str, Any]) -> list[dict[str, Any]]:
+def stack_manager_out_of_step(
+    manager: dict[str, Any], physical: dict[str, Any]
+) -> list[dict[str, Any]]:
     """Where the Layer Stack Manager's own model disagrees with the board.
 
     ``manager`` is a pcb.layer_stack_manager reply, ``physical`` a
@@ -107,22 +113,24 @@ def stack_manager_out_of_step(manager: dict[str, Any],
     """
     out: list[dict[str, Any]] = []
     lsm = {l.get("name"): l for l in manager.get("layers") or []}
-    board = {l.get("name"): l for l in physical.get("layers") or []
-             if l.get("kind") != "paste"}
+    board = {l.get("name"): l for l in physical.get("layers") or [] if l.get("kind") != "paste"}
     for name, b in board.items():
         m = lsm.get(name)
         if m is None:
-            out.append({"layer": name, "field": "layer",
-                        "board": b.get("kind"), "stack_manager": None})
+            out.append(
+                {"layer": name, "field": "layer", "board": b.get("kind"), "stack_manager": None}
+            )
             continue
         # The manager gives an overlay no thickness (the board 0.25 mil):
         # only layers with a real thickness are compared.
         bt, mt = b.get("thickness_mils"), m.get("thickness_mils")
-        if (b.get("kind") in ("copper", "dielectric", "solder_mask")
-                and isinstance(bt, (int, float)) and isinstance(mt, (int, float))
-                and abs(bt - mt) > 0.01):
-            out.append({"layer": name, "field": "thickness_mils",
-                        "board": bt, "stack_manager": mt})
+        if (
+            b.get("kind") in ("copper", "dielectric", "solder_mask")
+            and isinstance(bt, (int, float))
+            and isinstance(mt, (int, float))
+            and abs(bt - mt) > 0.01
+        ):
+            out.append({"layer": name, "field": "thickness_mils", "board": bt, "stack_manager": mt})
         if b.get("kind") in ("dielectric", "solder_mask"):
             try:
                 mdk = float(m.get("dielectric_constant") or "nan")
@@ -130,19 +138,37 @@ def stack_manager_out_of_step(manager: dict[str, Any],
                 mdk = math.nan
             bdk = b.get("constant")
             if isinstance(bdk, (int, float)) and not abs(bdk - mdk) <= 1e-6:
-                out.append({"layer": name, "field": "dielectric_constant",
-                            "board": bdk, "stack_manager": m.get("dielectric_constant")})
+                out.append(
+                    {
+                        "layer": name,
+                        "field": "dielectric_constant",
+                        "board": bdk,
+                        "stack_manager": m.get("dielectric_constant"),
+                    }
+                )
             if (b.get("material") or "") != (m.get("material") or ""):
-                out.append({"layer": name, "field": "material",
-                            "board": b.get("material"), "stack_manager": m.get("material")})
+                out.append(
+                    {
+                        "layer": name,
+                        "field": "material",
+                        "board": b.get("material"),
+                        "stack_manager": m.get("material"),
+                    }
+                )
             kind = _DIELECTRIC_KIND.get(b.get("dielectric_type"))
-            if kind in ("core", "prepreg") and m.get("type") in ("core", "prepreg") and kind != m.get("type"):
-                out.append({"layer": name, "field": "type",
-                            "board": kind, "stack_manager": m.get("type")})
+            if (
+                kind in ("core", "prepreg")
+                and m.get("type") in ("core", "prepreg")
+                and kind != m.get("type")
+            ):
+                out.append(
+                    {"layer": name, "field": "type", "board": kind, "stack_manager": m.get("type")}
+                )
     for name, m in lsm.items():
         if name not in board:
-            out.append({"layer": name, "field": "layer",
-                        "board": None, "stack_manager": m.get("type")})
+            out.append(
+                {"layer": name, "field": "layer", "board": None, "stack_manager": m.get("type")}
+            )
     return out
 
 
@@ -154,8 +180,7 @@ async def _stack_model(bridge: Any) -> tuple[dict[str, Any] | None, str]:
     readable below AD 22, or the reply carried no model).
     """
     try:
-        reply = await bridge.send_command_async("pcb.layer_stack_manager",
-                                                {"include_model": "xml"})
+        reply = await bridge.send_command_async("pcb.layer_stack_manager", {"include_model": "xml"})
     except AltiumCommandError as exc:  # refused below AD 22
         return None, str(exc)
     xml = reply.get("model") if isinstance(reply, dict) else None
@@ -170,8 +195,10 @@ async def _stack_model(bridge: Any) -> tuple[dict[str, Any] | None, str]:
 
 #: The Layer Stack Manager's type ids for a core and a prepreg, and the
 #: DIELTYPE number its records give each (pcb_physical_stack's numbers).
-_LSM_DIELECTRIC_TYPE = {"core": ("{136C62EF-1FA6-4897-AE71-7E797B632B92}", "1"),
-                        "prepreg": ("{1A79611A-039D-4D40-A204-53C26C50F8B5}", "2")}
+_LSM_DIELECTRIC_TYPE = {
+    "core": ("{136C62EF-1FA6-4897-AE71-7E797B632B92}", "1"),
+    "prepreg": ("{1A79611A-039D-4D40-A204-53C26C50F8B5}", "2"),
+}
 
 
 async def sync_stack_manager(bridge: Any, dry_run: bool = False) -> dict[str, Any]:
@@ -185,7 +212,8 @@ async def sync_stack_manager(bridge: Any, dry_run: bool = False) -> dict[str, An
     """
     try:
         lsm = await bridge.send_command_async(
-            "pcb.layer_stack_manager", {"include_model": "records"})
+            "pcb.layer_stack_manager", {"include_model": "records"}
+        )
     except AltiumCommandError as exc:
         if getattr(exc, "code", "") != "UNSUPPORTED_VERSION":
             raise
@@ -198,36 +226,48 @@ async def sync_stack_manager(bridge: Any, dry_run: bool = False) -> dict[str, An
         return {"in_step": True, "changes": [], "dry_run": dry_run}
     differ = [d for d in diff if d.get("field") == "layer"]
     if differ:
-        return {"ok": False, "in_step": False, "layers_differ": differ,
-                "reason": ("the board and the Layer Stack Manager do not have "
-                           "the same layers; add or remove them in the Layer "
-                           "Stack Manager")}
+        return {
+            "ok": False,
+            "in_step": False,
+            "layers_differ": differ,
+            "reason": (
+                "the board and the Layer Stack Manager do not have "
+                "the same layers; add or remove them in the Layer "
+                "Stack Manager"
+            ),
+        }
     kinds = {l.get("name"): l.get("kind") for l in physical.get("layers") or []}
     model, changes = stack_model_edits(lsm.get("model") or "", diff, kinds)
     if dry_run or not changes:
         return {"in_step": False, "changes": changes, "dry_run": dry_run}
-    applied = await bridge.send_command_async(
-        "pcb.load_stack_manager_model", {"model": model})
+    applied = await bridge.send_command_async("pcb.load_stack_manager_model", {"model": model})
     if not isinstance(applied, dict) or applied.get("success") is False:
         return applied
     after = await bridge.send_command_async("pcb.layer_stack_manager", {})
     physical_after = await bridge.send_command_async("pcb.physical_stack", {})
-    left = (stack_manager_out_of_step(after, physical_after)
-            if isinstance(after, dict) and "layers" in after else None)
+    left = (
+        stack_manager_out_of_step(after, physical_after)
+        if isinstance(after, dict) and "layers" in after
+        else None
+    )
     # The apply writes the model into the board: the board's own stack
     # must read as it did before, or the resync changed the design.
     changed = board_stack_changes(physical, physical_after)
-    return {"in_step": False, "changes": changes, "dry_run": False,
-            "in_step_after": left == [] and not changed,
-            "out_of_step_after": left, "board_changed": changed,
-            "symmetric": applied.get("symmetric"),
-            "symmetric_after": applied.get("symmetric_after"),
-            "rules_relinked": applied.get("rules_relinked"),
-            "profile_rules": applied.get("profile_rules")}
+    return {
+        "in_step": False,
+        "changes": changes,
+        "dry_run": False,
+        "in_step_after": left == [] and not changed,
+        "out_of_step_after": left,
+        "board_changed": changed,
+        "symmetric": applied.get("symmetric"),
+        "symmetric_after": applied.get("symmetric_after"),
+        "rules_relinked": applied.get("rules_relinked"),
+        "profile_rules": applied.get("profile_rules"),
+    }
 
 
-def board_stack_changes(before: dict[str, Any],
-                        after: dict[str, Any]) -> list[dict[str, Any]]:
+def board_stack_changes(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
     """Each layer value of the board's stack that differs between two
     pcb.physical_stack replies (layer, field, before, after)."""
     fields = ("kind", "thickness_mils", "constant", "material", "dielectric_type")
@@ -237,8 +277,14 @@ def board_stack_changes(before: dict[str, Any],
     for name in list(old) + [n for n in new if n not in old]:
         a, b = old.get(name), new.get(name)
         if a is None or b is None:
-            out.append({"layer": name, "field": "layer",
-                        "before": a and a.get("kind"), "after": b and b.get("kind")})
+            out.append(
+                {
+                    "layer": name,
+                    "field": "layer",
+                    "before": a and a.get("kind"),
+                    "after": b and b.get("kind"),
+                }
+            )
             continue
         for field in fields:
             x, y = a.get(field), b.get(field)
@@ -259,8 +305,9 @@ def _record_number(value: Any) -> str:
     return f"{float(value):g}"
 
 
-def stack_model_edits(model: str, out_of_step: list[dict[str, Any]],
-                      kinds: dict[str, str]) -> tuple[str, list[dict[str, Any]]]:
+def stack_model_edits(
+    model: str, out_of_step: list[dict[str, Any]], kinds: dict[str, str]
+) -> tuple[str, list[dict[str, Any]]]:
     """Write the board's values into the Layer Stack Manager's model.
 
     ``model`` is the manager's model as |KEY=VALUE| records (its format 0),
@@ -277,7 +324,7 @@ def stack_model_edits(model: str, out_of_step: list[dict[str, Any]],
     for rec in recs:
         key, _, value = rec.partition("=")
         if key.startswith("LAYER_V8_") and key.endswith("NAME") and "_{" not in key:
-            index.setdefault(value, key[len("LAYER_V8_"):-len("NAME")])
+            index.setdefault(value, key[len("LAYER_V8_") : -len("NAME")])
 
     def put(n: str, key: str, value: str) -> None:
         full = f"LAYER_V8_{n}{key}"
@@ -286,8 +333,9 @@ def stack_model_edits(model: str, out_of_step: list[dict[str, Any]],
                 recs[i] = f"{full}={value}"
                 return
         # Not there yet: before the layer's per-stack records.
-        at = next((i for i, rec in enumerate(recs)
-                   if rec.startswith(f"LAYER_V8_{n}_{{")), len(recs))
+        at = next(
+            (i for i, rec in enumerate(recs) if rec.startswith(f"LAYER_V8_{n}_{{")), len(recs)
+        )
         recs.insert(at, f"{full}={value}")
 
     changes: list[dict[str, Any]] = []
@@ -328,8 +376,11 @@ def stack_model_edits(model: str, out_of_step: list[dict[str, Any]],
         # Altium keeps it only when the stack is.
         for i, rec in enumerate(recs):
             key, _, value = rec.partition("=")
-            if (key.startswith("LAYERSUBSTACK_V8_") and key.endswith("SYMMETRIC")
-                    and value == "True"):
+            if (
+                key.startswith("LAYERSUBSTACK_V8_")
+                and key.endswith("SYMMETRIC")
+                and value == "True"
+            ):
                 recs[i] = f"{key}=False"
     return "|".join(recs), changes
 
@@ -362,8 +413,14 @@ def _build_objective_report(
     rot = {c.ref: float(rotations.get(c.ref, c.rotation)) for c in place_comps}
     sides = {c.ref: 1 for c in place_comps}
     report = _construct.score(
-        place_comps, pos, rot, sides, place_nets, region_obj,
-        rules, _construct.ObjectiveWeights(),
+        place_comps,
+        pos,
+        rot,
+        sides,
+        place_nets,
+        region_obj,
+        rules,
+        _construct.ObjectiveWeights(),
     )
     out = report.as_dict()
     out["weighted_total"] = round(report.weighted_total, 3)
@@ -398,9 +455,7 @@ def _build_net_length_report(
     spans = _construct.net_spans(place_comps, pos, rot, sides, place_nets)
     ordered = sorted(spans.items(), key=lambda kv: (-kv[1], kv[0]))
     report: dict[str, Any] = {
-        "longest_nets": [
-            {"net": n, "span_mils": round(v, 1)} for n, v in ordered[:top]
-        ],
+        "longest_nets": [{"net": n, "span_mils": round(v, 1)} for n, v in ordered[:top]],
     }
     if critical:
         report["critical_net_spans"] = {
@@ -455,10 +510,9 @@ def _build_ratsnest_report(
     sides = {c.ref: 1 for c in place_comps}
     return {
         "signal_crossings": _construct.ratsnest_crossings(
-            place_comps, pos, rot, sides, place_nets,
-            max_fanout=_RATSNEST_SIGNAL_FANOUT),
-        "total_crossings": _construct.ratsnest_crossings(
-            place_comps, pos, rot, sides, place_nets),
+            place_comps, pos, rot, sides, place_nets, max_fanout=_RATSNEST_SIGNAL_FANOUT
+        ),
+        "total_crossings": _construct.ratsnest_crossings(place_comps, pos, rot, sides, place_nets),
         "signal_fanout_cap": _RATSNEST_SIGNAL_FANOUT,
     }
 
@@ -472,8 +526,7 @@ def _build_placement_summary(
     """One-line, human/LLM-readable assessment of the placement, synthesising
     the detailed reports so a caller can judge quality at a glance."""
     parts: list[str] = []
-    parts.append("legal" if objective_report.get("legal")
-                 else "ILLEGAL (courtyard overlap)")
+    parts.append("legal" if objective_report.get("legal") else "ILLEGAL (courtyard overlap)")
     util = objective_report.get("utilization")
     if util is not None:
         parts.append(f"{round(float(util) * 100)}% board utilization")
@@ -483,11 +536,13 @@ def _build_placement_summary(
         parts.append(f"{sx} signal-net ratsnest crossing(s) ({tag})")
     if decoupling:
         worst = max(d["distance_mils"] for d in decoupling)
-        parts.append(f"{len(decoupling)} decap(s) detected, worst "
-                     f"{worst:.0f} mils from its IC power pin")
+        parts.append(
+            f"{len(decoupling)} decap(s) detected, worst {worst:.0f} mils from its IC power pin"
+        )
     if suggested_board:
-        parts.append(f"suggested board {suggested_board['width']:.0f}x"
-                     f"{suggested_board['height']:.0f} mils")
+        parts.append(
+            f"suggested board {suggested_board['width']:.0f}x{suggested_board['height']:.0f} mils"
+        )
     return "; ".join(parts) + "."
 
 
@@ -503,8 +558,7 @@ NETLIST_CSV_HEADER = ("component", "pin", "pin_name", "net")
 # A typo of "alternate" therefore selects the opposite class and says it
 # did what was asked. Anything acting on that selection, a delete, a
 # component class, a variant review, acts on the wrong components.
-FILTER_VARIANT_SELECT = (
-    "not_fitted", "fitted_original", "alternate", "all_fitted")
+FILTER_VARIANT_SELECT = ("not_fitted", "fitted_original", "alternate", "all_fitted")
 
 
 def parse_tabular_netlist(text: str) -> dict[str, Any]:
@@ -577,9 +631,7 @@ def derive_netlist_build(
         if (comp, pin) in seen_pads:
             continue
         seen_pads.add((comp, pin))
-        by_comp.setdefault(comp, []).append(
-            {"designator": comp, "pin": pin, "net": net}
-        )
+        by_comp.setdefault(comp, []).append({"designator": comp, "pin": pin, "net": net})
     bindings = [b for comp in sorted(by_comp) for b in by_comp[comp]]
     return {
         "nets": sorted(nets),
@@ -631,8 +683,7 @@ _TERMINATION_DEFAULTS = {
 # incorrect definitions. && and || bind after the comparisons.
 # ---------------------------------------------------------------------------
 
-_SCOPE_TOKEN = re.compile(
-    r"'(?:''|[^'])*'|&&|\|\||<>|<=|>=|[=<>()]|[A-Za-z_][A-Za-z0-9_.]*|\S")
+_SCOPE_TOKEN = re.compile(r"'(?:''|[^'])*'|&&|\|\||<>|<=|>=|[=<>()]|[A-Za-z_][A-Za-z0-9_.]*|\S")
 _SCOPE_LOGIC = {"and", "or", "xor", "not"}
 _SCOPE_COMPARE = {"=", "<>", "<", ">", "<=", ">=", "like"}
 
@@ -645,9 +696,13 @@ def _scope_wraps(expr: str) -> list[tuple[int, int]]:
     is read as a logical And too, which changes nothing: neither side of
     it holds a comparison.
     """
+
     def level():
-        return {"logic": False, "segments": [],
-                "current": {"compare": False, "start": None, "end": None}}
+        return {
+            "logic": False,
+            "segments": [],
+            "current": {"compare": False, "start": None, "end": None},
+        }
 
     def extend(lev, start, end):
         seg = lev["current"]
@@ -660,8 +715,9 @@ def _scope_wraps(expr: str) -> list[tuple[int, int]]:
     def close(lev):
         segments = lev["segments"] + [lev["current"]]
         if lev["logic"] and any(s["compare"] for s in segments):
-            wraps.extend((s["start"], s["end"]) for s in segments
-                         if s["compare"] and s["start"] is not None)
+            wraps.extend(
+                (s["start"], s["end"]) for s in segments if s["compare"] and s["start"] is not None
+            )
 
     stack = [level()]
     for m in _SCOPE_TOKEN.finditer(expr):
@@ -694,8 +750,11 @@ def scope_problem(expr: str) -> tuple[str, str]:
     wraps = _scope_wraps(text)
     if not wraps:
         return "", ""
-    inserts = sorted([(s, "(") for s, _ in wraps] + [(e, ")") for _, e in wraps],
-                     key=lambda p: p[0], reverse=True)
+    inserts = sorted(
+        [(s, "(") for s, _ in wraps] + [(e, ")") for _, e in wraps],
+        key=lambda p: p[0],
+        reverse=True,
+    )
     fixed = text
     for pos, ch in inserts:
         fixed = fixed[:pos] + ch + fixed[pos:]
@@ -706,7 +765,8 @@ def scope_problem(expr: str) -> tuple[str, str]:
         f"the comparison against the result of the And rather than as "
         f"written, and the engine raises a script error dialog that stops "
         f"the bridge. Write it as {fixed!r}, or join the terms with && or "
-        f"||, which bind after comparisons. Nothing was sent."), fixed
+        f"||, which bind after comparisons. Nothing was sent."
+    ), fixed
 
 
 def _scope_refusal(expr: str, **extra: Any) -> dict[str, Any] | None:
@@ -714,8 +774,13 @@ def _scope_refusal(expr: str, **extra: Any) -> dict[str, Any] | None:
     reason, fixed = scope_problem(expr)
     if not reason:
         return None
-    return {"success": False, "error": "BAD_SCOPE", "reason": reason,
-            "suggested_scope": fixed, **extra}
+    return {
+        "success": False,
+        "error": "BAD_SCOPE",
+        "reason": reason,
+        "suggested_scope": fixed,
+        **extra,
+    }
 
 
 #: A Matched Lengths rule's two modes. MEASURED (AD 25.8): the rule's four
@@ -731,15 +796,14 @@ RELIEF_ANGLES = (45, 90)
 #: The object kinds of a Clearance rule's table, by the names the table
 #: takes ("Track-SMDPad"). A bare hole has no primitive a script can hand
 #: to Altium's GetClearance, so the Hole row is not reachable.
-CLEARANCE_KINDS = ("Track", "Arc", "SMDPad", "THPad", "Via", "Fill", "Poly",
-                   "Region", "Text")
+CLEARANCE_KINDS = ("Track", "Arc", "SMDPad", "THPad", "Via", "Fill", "Poly", "Region", "Text")
 
 
 def clearance_table_spec(cells: dict[str, Any]) -> tuple[str, str]:
     """``{"Track-SMDPad": 4, "Text-*": 3.5}`` as the bridge's
     ``"Track-SMDPad=4;Text-*=3.5"``, and the reason when a cell is wrong."""
     if not isinstance(cells, dict) or not cells:
-        return "", "object_clearances_mils is a dict such as {\"Track-SMDPad\": 4}"
+        return "", 'object_clearances_mils is a dict such as {"Track-SMDPad": 4}'
     by_name = {k.lower(): k for k in CLEARANCE_KINDS}
     parts = []
     for pair, value in cells.items():
@@ -750,8 +814,11 @@ def clearance_table_spec(cells: dict[str, Any]) -> tuple[str, str]:
         for kind in kinds:
             kind = kind.strip()
             if kind != "*" and kind.lower() not in by_name:
-                return "", (f"object_clearances_mils kind {kind!r} is one of "
-                            + ", ".join(CLEARANCE_KINDS) + " or '*'")
+                return "", (
+                    f"object_clearances_mils kind {kind!r} is one of "
+                    + ", ".join(CLEARANCE_KINDS)
+                    + " or '*'"
+                )
             names.append("*" if kind == "*" else by_name[kind.lower()])
         if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
             return "", f"object_clearances_mils {pair!r} is a length in mils, 0 or more"
@@ -759,13 +826,19 @@ def clearance_table_spec(cells: dict[str, Any]) -> tuple[str, str]:
     return ";".join(parts), ""
 
 
-def create_rule_params(name: str, rule_type: str = "clearance", value: float = 10,
-                       max_value: float | None = None,
-                       favored_value: float | None = None,
-                       max_uncoupled_length: float | None = None, scope: str = "",
-                       net_scope: str = "different_nets", allowed: bool | None = None,
-                       connect_style: str = "direct",
-                       match_mode: str | None = None) -> dict[str, Any]:
+def create_rule_params(
+    name: str,
+    rule_type: str = "clearance",
+    value: float = 10,
+    max_value: float | None = None,
+    favored_value: float | None = None,
+    max_uncoupled_length: float | None = None,
+    scope: str = "",
+    net_scope: str = "different_nets",
+    allowed: bool | None = None,
+    connect_style: str = "direct",
+    match_mode: str | None = None,
+) -> dict[str, Any]:
     """pcb.create_design_rule's request, or a refusal (which has no name).
 
     ``match_mode`` is a Matched Lengths rule's mode, "group" or
@@ -774,8 +847,12 @@ def create_rule_params(name: str, rule_type: str = "clearance", value: float = 1
         refusal = _scope_refusal(scope, created=False)
         if refusal:
             return refusal
-    params: dict[str, Any] = {"name": name, "rule_type": rule_type,
-                              "value": str(value), "net_scope": net_scope}
+    params: dict[str, Any] = {
+        "name": name,
+        "rule_type": rule_type,
+        "value": str(value),
+        "net_scope": net_scope,
+    }
     if max_value is not None:
         params["max_value"] = str(max_value)
     if favored_value is not None:
@@ -802,8 +879,10 @@ def create_rule_params(name: str, rule_type: str = "clearance", value: float = 1
         params["matched_tolerance_mils"] = str(value)
         if match_mode is not None:
             if match_mode not in MATCH_MODES:
-                return {"ok": False, "reason": "match_mode is "
-                        + " or ".join(repr(m) for m in MATCH_MODES)}
+                return {
+                    "ok": False,
+                    "reason": "match_mode is " + " or ".join(repr(m) for m in MATCH_MODES),
+                }
             params["matched_mode"] = match_mode
     if limit_keys:
         if value <= 0 and rule_type != "length":
@@ -821,6 +900,7 @@ def source_pcblib(library: str) -> str | None:
     for <name>"); None when there is none. Anything else is returned as
     given."""
     import os
+
     if not library.lower().endswith(".intlib"):
         return library
     stem = os.path.splitext(os.path.basename(library))[0].lower()
@@ -872,31 +952,32 @@ def _answer_free_nets_prompt(pid, done, state, poll: float = 0.1) -> None:
             title = dialog.title or ""
             read = uia.describe_window(hwnd, depth=4, limit=100)
             names = [str(e.get("name", "")) for e in read.get("elements", [])]
-            names += [str(getattr(c, "text", "") or "")
-                      for c in getattr(dialog, "controls", []) or []]
+            names += [
+                str(getattr(c, "text", "") or "") for c in getattr(dialog, "controls", []) or []
+            ]
             text = " ".join(names)
-            if (title.strip() == _FREE_NETS_TITLE
-                    and _FREE_NETS_TEXT not in text):
+            if title.strip() == _FREE_NETS_TITLE and _FREE_NETS_TEXT not in text:
                 # Altium draws this box's message in owner-drawn panels:
                 # neither the controls nor UI Automation expose it, so it
                 # is read the way the bridge reads a blocking dialog, by OCR.
                 from ...ui import dialog_report
+
                 try:
                     seen = dialog_report.describe_dialog(dialog)
                 except Exception:  # noqa: BLE001 - unreadable: not known to be ours
                     seen = {}
                 text += " " + " ".join(
-                    str(t) for t in (seen.get("message") or [])
-                    + (seen.get("ocr_text") or []))
+                    str(t) for t in (seen.get("message") or []) + (seen.get("ocr_text") or [])
+                )
             if not _is_free_nets_prompt(title, text):
                 passed.add(hwnd)
                 state["left"].append(title)
                 continue
             pressed = uia.invoke(hwnd, "Yes")
             if not pressed.get("ok"):
-                state["reason"] = ("the Confirm box was found but Yes could "
-                                   "not be pressed: "
-                                   + str(pressed.get("reason", "")))
+                state["reason"] = "the Confirm box was found but Yes could not be pressed: " + str(
+                    pressed.get("reason", "")
+                )
                 return
             state["answered"] = True
             windows.wait_for_close(hwnd, timeout=5.0)
@@ -924,8 +1005,9 @@ def _outline_vertices(points: list) -> tuple[str, str]:
             if isinstance(p, dict):
                 c = p.get("arc_center")
                 centre = (float(c[0]), float(c[1])) if c is not None else None
-                verts.append((float(p["x"]), float(p["y"]), centre,
-                              bool(p.get("clockwise", False))))
+                verts.append(
+                    (float(p["x"]), float(p["y"]), centre, bool(p.get("clockwise", False)))
+                )
             else:
                 verts.append((float(p[0]), float(p[1]), None, False))
         except (KeyError, IndexError, TypeError, ValueError):
@@ -948,9 +1030,11 @@ def _outline_vertices(points: list) -> tuple[str, str]:
         r = math.hypot(x - cx, y - cy)
         r_next = math.hypot(nx - cx, ny - cy)
         if r <= 0 or abs(r - r_next) > 1.0:
-            return "", (f"vertex {i}: the arc's ends are {r:.1f} and "
-                        f"{r_next:.1f} mil from its centre; both must lie "
-                        f"on one circle")
+            return "", (
+                f"vertex {i}: the arc's ends are {r:.1f} and "
+                f"{r_next:.1f} mil from its centre; both must lie "
+                f"on one circle"
+            )
         a_start = math.degrees(math.atan2(y - cy, x - cx)) % 360
         a_end = math.degrees(math.atan2(ny - cy, nx - cx)) % 360
         # Altium draws an arc counter-clockwise from Angle1 to Angle2, both
@@ -959,8 +1043,7 @@ def _outline_vertices(points: list) -> tuple[str, str]:
         a1, a2 = (a_end, a_start) if cw else (a_start, a_end)
         if abs(a2) < 1e-9:
             a2 = 360.0
-        out.append(f"{coord(x)},{coord(y)},{coord(cx)},{coord(cy)},"
-                   f"{coord(r)},{a1:.6f},{a2:.6f}")
+        out.append(f"{coord(x)},{coord(y)},{coord(cx)},{coord(cy)},{coord(r)},{a1:.6f},{a2:.6f}")
     return ";".join(out), ""
 
 
@@ -998,8 +1081,7 @@ def _outline_ring(outline: Any, step_deg: float = 5.0) -> list[tuple[float, floa
         def near(a: float, b: float) -> bool:
             return abs((a - b + 180) % 360 - 180) < 1.0
 
-        a_next = math.degrees(math.atan2(float(nxt["y"]) - cy,
-                                         float(nxt["x"]) - cx)) % 360
+        a_next = math.degrees(math.atan2(float(nxt["y"]) - cy, float(nxt["x"]) - cx)) % 360
         sweep = (a2 - a1) % 360 or 360.0
         ccw = near(a_here, a1) or not near(a_here, a2)
         if not ccw:
@@ -1014,8 +1096,9 @@ def _outline_ring(outline: Any, step_deg: float = 5.0) -> list[tuple[float, floa
     return ring
 
 
-def _grid_points(x1: float, y1: float, x2: float, y2: float,
-                 spacing: float) -> list[tuple[int, int]]:
+def _grid_points(
+    x1: float, y1: float, x2: float, y2: float, spacing: float
+) -> list[tuple[int, int]]:
     """A ``spacing`` grid over the rectangle, corners in any order."""
     lo_x, hi_x = sorted((x1, x2))
     lo_y, hi_y = sorted((y1, y2))
@@ -1031,8 +1114,7 @@ def _grid_points(x1: float, y1: float, x2: float, y2: float,
     return pts
 
 
-def _inside_ring(p: tuple[float, float], ring: list[tuple[float, float]],
-                 margin: float) -> bool:
+def _inside_ring(p: tuple[float, float], ring: list[tuple[float, float]], margin: float) -> bool:
     """True when ``p`` lies inside the ring and ``margin`` or more from its edge."""
     import math
 
@@ -1062,8 +1144,11 @@ def _layer_names(layer: str, layers: Any) -> list[str]:
     if isinstance(layers, str):
         text = layers.strip()
         try:
-            layers = json.loads(text) if text.startswith("[") else [
-                p for p in (q.strip() for q in text.split(",")) if p]
+            layers = (
+                json.loads(text)
+                if text.startswith("[")
+                else [p for p in (q.strip() for q in text.split(",")) if p]
+            )
         except ValueError:
             layers = [text]
     names = [str(n).strip() for n in (layers or []) if str(n).strip()]
@@ -1074,8 +1159,16 @@ def _layer_names(layer: str, layers: Any) -> list[str]:
 
 #: Altium's text anchors, in its own order (TTextAutoposition).
 _TEXT_ANCHORS = (
-    "manual", "top_left", "center_left", "bottom_left", "top_center",
-    "center", "bottom_center", "top_right", "center_right", "bottom_right",
+    "manual",
+    "top_left",
+    "center_left",
+    "bottom_left",
+    "top_center",
+    "center",
+    "bottom_center",
+    "top_right",
+    "center_right",
+    "bottom_right",
 )
 
 
@@ -1125,8 +1218,19 @@ _PCB_VIEW_OPTIONS = {
 #: Object kinds pcb_view_options draws full, draft or hidden: the script
 #: takes each as the option ``DrawMode.<kind>``. Altium keeps one draw
 #: mode per kind for the whole editor, not per board.
-_PCB_DRAW_MODE_KINDS = ("arc", "fill", "pad", "polygon", "dimension", "text",
-                        "track", "via", "coordinate", "region", "body")
+_PCB_DRAW_MODE_KINDS = (
+    "arc",
+    "fill",
+    "pad",
+    "polygon",
+    "dimension",
+    "text",
+    "track",
+    "via",
+    "coordinate",
+    "region",
+    "body",
+)
 _PCB_DRAW_MODES = ("full", "draft", "hidden")
 _DRAW_MODE_ARG = "draw_mode_"
 
@@ -1143,13 +1247,19 @@ def _draw_mode_values(draw_modes: Any) -> tuple[dict[str, str], dict[str, Any] |
     for kind, mode in draw_modes.items():
         key = kind.strip().lower() if isinstance(kind, str) else kind
         if key not in _PCB_DRAW_MODE_KINDS:
-            return {}, {"ok": False, "reason": (
-                f"draw_modes: {kind!r} is not a kind offered; the kinds are "
-                + ", ".join(_PCB_DRAW_MODE_KINDS))}
+            return {}, {
+                "ok": False,
+                "reason": (
+                    f"draw_modes: {kind!r} is not a kind offered; the kinds are "
+                    + ", ".join(_PCB_DRAW_MODE_KINDS)
+                ),
+            }
         word = mode.strip().lower() if isinstance(mode, str) else mode
         if word not in _PCB_DRAW_MODES:
-            return {}, {"ok": False, "reason": (
-                f"draw_modes: {kind} is full, draft or hidden, not {mode!r}")}
+            return {}, {
+                "ok": False,
+                "reason": (f"draw_modes: {kind} is full, draft or hidden, not {mode!r}"),
+            }
         values[_DRAW_MODE_ARG + key] = word
     return values, None
 
@@ -1162,13 +1272,17 @@ def _draw_modes_out(reply: Any) -> Any:
         return reply
     options = reply.get("options")
     if isinstance(options, dict):
-        reply["draw_modes"] = {kind: options.pop(_DRAW_MODE_ARG + kind, None)
-                               for kind in _PCB_DRAW_MODE_KINDS}
+        reply["draw_modes"] = {
+            kind: options.pop(_DRAW_MODE_ARG + kind, None) for kind in _PCB_DRAW_MODE_KINDS
+        }
     for key in ("not_applied", "refused"):
         if isinstance(reply.get(key), list):
-            reply[key] = ["draw_modes." + k[len(_DRAW_MODE_ARG):]
-                          if isinstance(k, str) and k.startswith(_DRAW_MODE_ARG) else k
-                          for k in reply[key]]
+            reply[key] = [
+                "draw_modes." + k[len(_DRAW_MODE_ARG) :]
+                if isinstance(k, str) and k.startswith(_DRAW_MODE_ARG)
+                else k
+                for k in reply[key]
+            ]
     return reply
 
 
@@ -1209,8 +1323,8 @@ _PCB_EDIT_OPTIONS = {
     "online_drc": "DoOnlineDRC",
 }
 
-def _option_number_refusal(counts: dict[str, Any],
-                           colors: dict[str, Any]) -> dict[str, Any] | None:
+
+def _option_number_refusal(counts: dict[str, Any], colors: dict[str, Any]) -> dict[str, Any] | None:
     """A refusal for a whole number below 0 or a colour outside 0 to
     16777215 (Altium's colour number), else None."""
     for key, value in counts.items():
@@ -1288,11 +1402,19 @@ _PRINT_OPTIONS = {
 #: The Testpoint Style rule settings pcb_set_rule_properties takes, and
 #: whether each is a switch (else a length in mils).
 _TESTPOINT_SETTINGS = {
-    "min_size_mils": False, "max_size_mils": False, "preferred_size_mils": False,
-    "min_hole_mils": False, "max_hole_mils": False, "preferred_hole_mils": False,
-    "grid_mils": False, "grid_tolerance_mils": False, "min_spacing_mils": False,
-    "body_clearance_mils": False, "edge_clearance_mils": False,
-    "under_component": True, "use_grid": True,
+    "min_size_mils": False,
+    "max_size_mils": False,
+    "preferred_size_mils": False,
+    "min_hole_mils": False,
+    "max_hole_mils": False,
+    "preferred_hole_mils": False,
+    "grid_mils": False,
+    "grid_tolerance_mils": False,
+    "min_spacing_mils": False,
+    "body_clearance_mils": False,
+    "edge_clearance_mils": False,
+    "under_component": True,
+    "use_grid": True,
 }
 
 
@@ -1302,18 +1424,19 @@ async def _teardrop_count(bridge) -> int | None:
     for kind in ("eRegionObject", "eTrackObject", "eArcObject"):
         reply = await bridge.send_command_async(
             "generic.get_object_count",
-            {"object_type": kind, "scope": "active_doc", "filter": "TearDrop=true"})
+            {"object_type": kind, "scope": "active_doc", "filter": "TearDrop=true"},
+        )
         if not isinstance(reply, dict) or not isinstance(reply.get("count"), int):
             return None
         total += reply["count"]
     return total
 
 
-async def _teardrops(action: str, scope: str,
-                     options: dict[str, bool | None]) -> dict[str, Any]:
+async def _teardrops(action: str, scope: str, options: dict[str, bool | None]) -> dict[str, Any]:
     """Run the Teardrops dialog for ``action`` (Add or Remove)."""
     from ...ui.dialog_answer import Check, Press
     from ..answering import send_answering
+
     where = {"all": "All", "selected": "Selected only"}.get(scope.strip().lower())
     if where is None:
         return {"ok": False, "reason": "scope is 'all' or 'selected'"}
@@ -1327,8 +1450,7 @@ async def _teardrops(action: str, scope: str,
     view = await bridge.send_command_async("generic.switch_view", {"mode": "2d"})
     if isinstance(view, dict) and view.get("success") is False:
         return view
-    result, driven = await send_answering(
-        bridge, "pcb.teardrops", {}, "Teardrops", steps)
+    result, driven = await send_answering(bridge, "pcb.teardrops", {}, "Teardrops", steps)
     if not isinstance(result, dict):
         return result
     result["teardrops_before"] = before
@@ -1339,31 +1461,31 @@ async def _teardrops(action: str, scope: str,
         result.pop("note", None)
         if not driven.get("appeared", True):
             result["ok"] = False
-            result["reason"] = ("the Teardrops dialog did not come up, so nothing "
-                                "was " + ("added" if action == "Add" else "removed"))
+            result["reason"] = "the Teardrops dialog did not come up, so nothing was " + (
+                "added" if action == "Add" else "removed"
+            )
     return result
 
 
-async def _rule_edit(tool: str, args: dict[str, Any], command: str,
-                     params: dict[str, Any]) -> Any:
+async def _rule_edit(tool: str, args: dict[str, Any], command: str, params: dict[str, Any]) -> Any:
     """Run a command that edits design rules and log what it changed."""
     from ...export.drc_rules import logged_rule_edit
 
     bridge = get_bridge()
     return await logged_rule_edit(
-        bridge, tool, args, lambda: bridge.send_command_async(command, params))
-
+        bridge, tool, args, lambda: bridge.send_command_async(command, params)
+    )
 
 
 def _pour_choice(index: Any, name: str) -> dict[str, Any] | None:
     """A refusal when neither a valid index nor a name picks a pour."""
-    if index is not None and (
-            isinstance(index, bool) or not isinstance(index, int) or index < 0):
+    if index is not None and (isinstance(index, bool) or not isinstance(index, int) or index < 0):
         return {"ok": False, "reason": "index counts from 0"}
     if index is None and not name.strip():
-        return {"ok": False,
-                "reason": "give the pour's name or its index "
-                          "(pcb_get_polygons lists both)"}
+        return {
+            "ok": False,
+            "reason": "give the pour's name or its index (pcb_get_polygons lists both)",
+        }
     return None
 
 
@@ -1375,6 +1497,7 @@ def _pour_params(index: int | None, name: str) -> dict[str, Any]:
     if name.strip():
         ask["name"] = name.strip()
     return ask
+
 
 async def apply_geometry_map(
     map_path: str,
@@ -1406,14 +1529,25 @@ async def apply_geometry_map(
     if not isinstance(geometry_map, dict):
         return {"success": False, "error": "the map must be a JSON object"}
     from ...layout import staircase
+
     new_tracks = [
-        {"x1": c["geom"][0], "y1": c["geom"][1], "x2": c["geom"][2], "y2": c["geom"][3],
-         "width": c.get("width", 10), "layer": c.get("layer", ""), "net": c.get("net", ""),
-         "stub": c.get("stub", False)}
+        {
+            "x1": c["geom"][0],
+            "y1": c["geom"][1],
+            "x2": c["geom"][2],
+            "y2": c["geom"][3],
+            "width": c.get("width", 10),
+            "layer": c.get("layer", ""),
+            "net": c.get("net", ""),
+            "stub": c.get("stub", False),
+        }
         for c in geometry_map.get("create") or []
-        if isinstance(c, dict) and c.get("kind") == "track"
-        and isinstance(c.get("geom"), list) and len(c["geom"]) == 4
-        and str(c.get("net") or "").strip()]
+        if isinstance(c, dict)
+        and c.get("kind") == "track"
+        and isinstance(c.get("geom"), list)
+        and len(c["geom"]) == 4
+        and str(c.get("net") or "").strip()
+    ]
     stairs = staircase.find(new_tracks)
     if stairs["staircase_count"]:
         return staircase.refusal(stairs, "The map's create list")
@@ -1438,33 +1572,40 @@ async def apply_geometry_map(
     if bounds.strip():
         dump_params["bounds"] = bounds.strip()
     dumped = await bridge.send_command_async(
-        "pcb.dump_free_primitives", dump_params,
-        timeout=_GEOMETRY_MAP_TIMEOUT)
+        "pcb.dump_free_primitives", dump_params, timeout=_GEOMETRY_MAP_TIMEOUT
+    )
     if not isinstance(dumped, dict) or "tracks" not in dumped:
         return dumped
     # TStringList.SaveToFile writes the ANSI code page.
-    dump = parse_dump(dump_path.read_text(
-        encoding=locale.getpreferredencoding(False), errors="replace"))
+    dump = parse_dump(
+        dump_path.read_text(encoding=locale.getpreferredencoding(False), errors="replace")
+    )
 
-    lines, match = build_edits(geometry_map, dump, tolerance_mil,
-                               angle_tolerance_deg)
-    result: dict[str, Any] = {"board": dumped.get("board", ""),
-                              "dry_run": dry_run, "dumped": dumped,
-                              "match": match}
+    lines, match = build_edits(geometry_map, dump, tolerance_mil, angle_tolerance_deg)
+    result: dict[str, Any] = {
+        "board": dumped.get("board", ""),
+        "dry_run": dry_run,
+        "dumped": dumped,
+        "match": match,
+    }
     if dry_run or not lines:
         return result
     # One value Altium cannot hold means the map is wrong somewhere, and
     # applying the rest can leave a board half changed: the deletes of
     # an outline whose replacement was refused.
-    out_of_range = {kind: rep["out_of_range"] for kind, rep in match.items()
-                    if isinstance(rep, dict) and rep.get("out_of_range")}
+    out_of_range = {
+        kind: rep["out_of_range"]
+        for kind, rep in match.items()
+        if isinstance(rep, dict) and rep.get("out_of_range")
+    }
     if out_of_range:
         result["success"] = False
         result["error"] = (
             "nothing applied: the map holds values outside Altium's "
             "coordinate range (+/-214,748 mil), listed in match[kind]."
             "samples. Fix them (draw a near-straight arc as a line) and "
-            "run again.")
+            "run again."
+        )
         result["out_of_range"] = out_of_range
         return result
 
@@ -1473,13 +1614,16 @@ async def apply_geometry_map(
     # The mark is what makes LoadFromStream read UTF-8, for a new text.
     tmp.write_bytes(codecs.BOM_UTF8 + ("\n".join(lines) + "\n").encode("utf-8"))
     replace_with_retry(str(tmp), edits_path)
-    apply_params = {"in_path": str(edits_path), "board_path": board_path,
-                    "region_shape": region_shape}
+    apply_params = {
+        "in_path": str(edits_path),
+        "board_path": board_path,
+        "region_shape": region_shape,
+    }
     if not repour:
         apply_params["repour"] = "false"
     result["apply"] = await bridge.send_command_async(
-        "pcb.apply_free_primitives", apply_params,
-        timeout=_GEOMETRY_MAP_TIMEOUT)
+        "pcb.apply_free_primitives", apply_params, timeout=_GEOMETRY_MAP_TIMEOUT
+    )
     # Each refused create named by its entry in the map, not its line.
     order = (match.get("create") or {}).get("line_entries") or []
     applied = result["apply"]
@@ -1512,12 +1656,25 @@ def register_pcb_tools(mcp):
     # The calculators live in their own module; registered here so they
     # keep their place in the listing.
     from ..pcb_calc import _register_calculators
+
     _register_calculators(mcp)
 
 
-def _dimension_values(*, angle=None, label=None, shape=None, sector=None, size=None,
-                      radius=None, text_height=None, line_width=None, unit="",
-                      precision=None, prefix=None, suffix=None) -> dict[str, str]:
+def _dimension_values(
+    *,
+    angle=None,
+    label=None,
+    shape=None,
+    sector=None,
+    size=None,
+    radius=None,
+    text_height=None,
+    line_width=None,
+    unit="",
+    precision=None,
+    prefix=None,
+    suffix=None,
+) -> dict[str, str]:
     """The style and kind values of pcb_create_dimension / pcb_edit_dimension."""
     out: dict[str, str] = {}
     if angle is not None:
@@ -1530,8 +1687,12 @@ def _dimension_values(*, angle=None, label=None, shape=None, sector=None, size=N
         if int(sector) not in (1, 2, 3, 4):
             raise ValueError("sector is 1, 2, 3 or 4")
         out["sector"] = str(int(sector))
-    for key, value in (("size", size), ("radius", radius), ("text_height", text_height),
-                       ("line_width", line_width)):
+    for key, value in (
+        ("size", size),
+        ("radius", radius),
+        ("text_height", text_height),
+        ("line_width", line_width),
+    ):
         if value is not None:
             if float(value) <= 0:
                 raise ValueError(f"{key} must be above 0")

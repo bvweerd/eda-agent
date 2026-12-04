@@ -50,8 +50,10 @@ class Canvas:
         if span * self.dpi / 1000.0 > MAX_PIXELS:
             self.dpi = MAX_PIXELS * 1000.0 / span
         self.k = self.dpi / 1000.0  # pixels per mil
-        self.size = (max(1, round((self.x1 - self.x0) * self.k)),
-                     max(1, round((self.y1 - self.y0) * self.k)))
+        self.size = (
+            max(1, round((self.x1 - self.x0) * self.k)),
+            max(1, round((self.y1 - self.y0) * self.k)),
+        )
         self.image = Image.new("RGB", self.size, background)
 
     def p(self, x: float, y: float) -> Point:
@@ -84,37 +86,49 @@ def _int(r: dict, key: str, default: int = 0) -> int:
     return int(r.get(key, default) or default)
 
 
-def render_sheet(records: list[dict], bbox: Any = None,
-                 dpi: float = 150) -> tuple[Image.Image, dict[str, Any]]:
+def render_sheet(
+    records: list[dict], bbox: Any = None, dpi: float = 150
+) -> tuple[Image.Image, dict[str, Any]]:
     """Draw a sheet's records (``reader.read_schdoc``) inside ``bbox``
     [x1, y1, x2, y2] in mils, or the whole drawing."""
     hdr = next((r for r in records if r and r.get("RECORD") == "31"), {})
-    fonts = {i: (hdr.get(f"FONTNAME{i}", "Times New Roman"),
-                 float(hdr.get(f"SIZE{i}", 10) or 10))
-             for i in range(1, _int(hdr, "FONTIDCOUNT") + 1)}
+    fonts = {
+        i: (hdr.get(f"FONTNAME{i}", "Times New Roman"), float(hdr.get(f"SIZE{i}", 10) or 10))
+        for i in range(1, _int(hdr, "FONTIDCOUNT") + 1)
+    }
     # The sheet template (record 39) and everything it owns
     skip = {i for i, r in enumerate(records) if r and r.get("RECORD") == "39"}
     for i, r in enumerate(records):
         if r and "OWNERINDEX" in r and int(r["OWNERINDEX"]) + 1 in skip:
             skip.add(i)
-    comps = {i: (_int(r, "CURRENTPARTID", 1), _int(r, "DISPLAYMODE"))
-             for i, r in enumerate(records) if r and r.get("RECORD") == "1"}
+    comps = {
+        i: (_int(r, "CURRENTPARTID", 1), _int(r, "DISPLAYMODE"))
+        for i, r in enumerate(records)
+        if r and r.get("RECORD") == "1"
+    }
 
     def visible(r: dict) -> bool:
         o = int(r["OWNERINDEX"]) + 1 if "OWNERINDEX" in r else None
         if o not in comps:
             return True
         part, mode = comps[o]
-        return (_int(r, "OWNERPARTID", -1) in (-1, 0, part)
-                and _int(r, "OWNERPARTDISPLAYMODE") == mode)
+        return (
+            _int(r, "OWNERPARTID", -1) in (-1, 0, part) and _int(r, "OWNERPARTDISPLAYMODE") == mode
+        )
 
     def pts(r: dict) -> list[Point]:
         n = _int(r, "LOCATIONCOUNT")
         return [(coord(r, f"X{k}"), coord(r, f"Y{k}")) for k in range(1, n + 1)]
 
-    items = [r for i, r in enumerate(records)
-             if r and i not in skip and visible(r)
-             and r.get("RECORD") not in ("31", "39", "1") and r.get("ISHIDDEN") != "T"]
+    items = [
+        r
+        for i, r in enumerate(records)
+        if r
+        and i not in skip
+        and visible(r)
+        and r.get("RECORD") not in ("31", "39", "1")
+        and r.get("ISHIDDEN") != "T"
+    ]
     auto = bbox is None
     if auto:
         bbox = _extent(items, pts)
@@ -122,8 +136,15 @@ def render_sheet(records: list[dict], bbox: Any = None,
     draw = ImageDraw.Draw(cv.image)
     lw = max(1, round(cv.d(10)))
 
-    def text(x: float, y: float, s: str, font_id: Any = 1, orientation: int = 0,
-             justification: int = 0, colour: Colour = TEXT) -> None:
+    def text(
+        x: float,
+        y: float,
+        s: str,
+        font_id: Any = 1,
+        orientation: int = 0,
+        justification: int = 0,
+        colour: Colour = TEXT,
+    ) -> None:
         name, size = fonts.get(int(font_id or 1), ("Times New Roman", 10))
         h = size * EM_PER_POINT
         font = _font(cv.d(h), "times.ttf" if "times" in name.lower() else "arial.ttf")
@@ -132,8 +153,9 @@ def render_sheet(records: list[dict], bbox: Any = None,
         if orientation % 2 == 0:
             draw.text(cv.p(box.l, box.t), s, fill=colour, font=font)
         else:
-            tile = Image.new("RGBA", (max(1, int(cv.d(w)) + 2), max(1, int(cv.d(h)) + 4)),
-                             (0, 0, 0, 0))
+            tile = Image.new(
+                "RGBA", (max(1, int(cv.d(w)) + 2), max(1, int(cv.d(h)) + 4)), (0, 0, 0, 0)
+            )
             ImageDraw.Draw(tile).text((1, 0), s, fill=colour, font=font)
             tile = tile.rotate(90 * (orientation % 4), expand=True)
             ax, ay = cv.p(box.l, box.t)
@@ -160,11 +182,16 @@ def render_sheet(records: list[dict], bbox: Any = None,
             if len(poly) >= 3:
                 draw.polygon(poly, fill=solid, outline=line, width=lw)
         elif k in ("14", "10"):  # rectangle, rounded rectangle
-            draw.rectangle(rect(cv.p(x, coord(r, "CORNER.Y")), cv.p(coord(r, "CORNER.X"), y)),
-                           fill=solid, outline=line, width=lw)
+            draw.rectangle(
+                rect(cv.p(x, coord(r, "CORNER.Y")), cv.p(coord(r, "CORNER.X"), y)),
+                fill=solid,
+                outline=line,
+                width=lw,
+            )
         elif k == "13":  # line
-            draw.line([cv.p(x, y), cv.p(coord(r, "CORNER.X"), coord(r, "CORNER.Y"))],
-                      fill=line, width=lw)
+            draw.line(
+                [cv.p(x, y), cv.p(coord(r, "CORNER.X"), coord(r, "CORNER.Y"))], fill=line, width=lw
+            )
         elif k in ("8", "12", "11"):  # ellipse, arc, elliptical arc
             rx = coord(r, "RADIUS")
             ry = coord(r, "SECONDARYRADIUS") or rx
@@ -179,8 +206,7 @@ def render_sheet(records: list[dict], bbox: Any = None,
             cong = _int(r, "PINCONGLOMERATE")
             d = PIN_DIR[cong & 3]
             length = coord(r, "PINLENGTH")
-            draw.line([cv.p(x, y), cv.p(x + d[0] * length, y + d[1] * length)],
-                      fill=TEXT, width=lw)
+            draw.line([cv.p(x, y), cv.p(x + d[0] * length, y + d[1] * length)], fill=TEXT, width=lw)
             name, number = r.get("NAME", ""), r.get("DESIGNATOR", "")
             vertical = (cong & 3) in (1, 3)
             # PINCONGLOMERATE: 0x08 shows the name, 0x10 the number
@@ -189,25 +215,54 @@ def render_sheet(records: list[dict], bbox: Any = None,
                 just = (3 if d[1] > 0 else 5) if vertical else (5 if d[0] > 0 else 3)
                 text(x - d[0] * 20, y - d[1] * 20, name, 1, 1 if vertical else 0, just)
             if number and cong & 0x10:
-                text(x + d[0] * length / 2, y + d[1] * length / 2 + (0 if vertical else 5),
-                     number, 1, 1 if vertical else 0, 1)
+                text(
+                    x + d[0] * length / 2,
+                    y + d[1] * length / 2 + (0 if vertical else 5),
+                    number,
+                    1,
+                    1 if vertical else 0,
+                    1,
+                )
         elif k == "29":  # junction
             draw.ellipse(rect(cv.p(x - 15, y + 15), cv.p(x + 15, y - 15)), fill=JUNCTION)
         elif k == "25":  # net label
-            text(x, y, r.get("TEXT", ""), r.get("FONTID", 1), _int(r, "ORIENTATION"),
-                 _int(r, "JUSTIFICATION"), LABEL)
+            text(
+                x,
+                y,
+                r.get("TEXT", ""),
+                r.get("FONTID", 1),
+                _int(r, "ORIENTATION"),
+                _int(r, "JUSTIFICATION"),
+                LABEL,
+            )
         elif k in ("4", "34", "41") and r.get("TEXT") and not r["TEXT"].startswith("="):
-            text(x, y, r["TEXT"], r.get("FONTID", 1), _int(r, "ORIENTATION"),
-                 _int(r, "JUSTIFICATION"), _colour(r.get("COLOR"), TEXT))
+            text(
+                x,
+                y,
+                r["TEXT"],
+                r.get("FONTID", 1),
+                _int(r, "ORIENTATION"),
+                _int(r, "JUSTIFICATION"),
+                _colour(r.get("COLOR"), TEXT),
+            )
         elif k == "17":  # power port
             o = _int(r, "ORIENTATION") % 4
             d = PIN_DIR[o]
             bx, by = x + d[0] * 50, y + d[1] * 50
             draw.line([cv.p(x, y), cv.p(bx, by)], fill=POWER, width=lw)
-            draw.line([cv.p(bx - d[1] * 50, by - d[0] * 50), cv.p(bx + d[1] * 50, by + d[0] * 50)],
-                      fill=POWER, width=lw * 2)
-            text(bx + d[0] * 20, by + d[1] * 20, r.get("TEXT", ""), r.get("FONTID", 1), 0,
-                 {0: 3, 1: 1, 2: 5, 3: 7}[o])
+            draw.line(
+                [cv.p(bx - d[1] * 50, by - d[0] * 50), cv.p(bx + d[1] * 50, by + d[0] * 50)],
+                fill=POWER,
+                width=lw * 2,
+            )
+            text(
+                bx + d[0] * 20,
+                by + d[1] * 20,
+                r.get("TEXT", ""),
+                r.get("FONTID", 1),
+                0,
+                {0: 3, 1: 1, 2: 5, 3: 7}[o],
+            )
         elif k == "18":  # port
             w = coord(r, "WIDTH") or 300
             h = coord(r, "HEIGHT") or 100
@@ -218,16 +273,22 @@ def render_sheet(records: list[dict], bbox: Any = None,
             draw.rectangle(box, fill=_colour(r.get("AREACOLOR"), PORT_FILL), outline=TEXT, width=lw)
             text(x + 20, y, r.get("NAME", ""), r.get("FONTID", 1), 0, 3)
         elif k == "15":  # sheet symbol
-            draw.rectangle(rect(cv.p(x, y), cv.p(x + coord(r, "XSIZE"), y - coord(r, "YSIZE"))),
-                           fill=_colour(r.get("AREACOLOR"), BODY_FILL), outline=line, width=lw)
+            draw.rectangle(
+                rect(cv.p(x, y), cv.p(x + coord(r, "XSIZE"), y - coord(r, "YSIZE"))),
+                fill=_colour(r.get("AREACOLOR"), BODY_FILL),
+                outline=line,
+                width=lw,
+            )
         elif k in ("32", "33") and r.get("TEXT"):  # sheet name, file name
             text(x, y, r["TEXT"], r.get("FONTID", 1), _int(r, "ORIENTATION"), 0)
         elif k == "22":  # no-ERC
             draw.line([*cv.p(x - 25, y - 25), *cv.p(x + 25, y + 25)], fill=NO_ERC, width=lw)
             draw.line([*cv.p(x - 25, y + 25), *cv.p(x + 25, y - 25)], fill=NO_ERC, width=lw)
-    return cv.image, {"dpi": round(cv.dpi, 1), "size_px": list(cv.size),
-                      "bbox": [round(cv.x0, 1), round(cv.y0, 1),
-                               round(cv.x1, 1), round(cv.y1, 1)]}
+    return cv.image, {
+        "dpi": round(cv.dpi, 1),
+        "size_px": list(cv.size),
+        "bbox": [round(cv.x0, 1), round(cv.y0, 1), round(cv.x1, 1), round(cv.y1, 1)],
+    }
 
 
 def _extent(items: list[dict], pts: Any) -> tuple[float, float, float, float]:

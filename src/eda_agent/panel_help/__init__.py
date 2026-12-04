@@ -36,7 +36,7 @@ def link_target(text: str, workspace_dir: Path) -> str | None:
         return text
     if not text.startswith(PREFIX):
         return None
-    setting = text[len(PREFIX):].strip().lower()
+    setting = text[len(PREFIX) :].strip().lower()
     if setting and not _SETTING.fullmatch(setting):
         return None
     return page_for(setting, workspace_dir)
@@ -63,8 +63,7 @@ def page_for(setting: str, workspace_dir: Path) -> str | None:
     except OSError:
         return None
     if setting and f'id="{setting}"' in html:
-        html = html.replace("<html lang=\"en\">",
-                            f"<html lang=\"en\" data-jump=\"{setting}\">", 1)
+        html = html.replace('<html lang="en">', f'<html lang="en" data-jump="{setting}">', 1)
     out = Path(workspace_dir) / "help" / "config.html"
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -103,6 +102,7 @@ def open_link_file(workspace_dir: Path) -> str | None:
         return None
     try:
         import webbrowser
+
         webbrowser.open(url)
         log.info("opened %s from the link file", url)
     except Exception as e:  # noqa: BLE001 - no browser is not an error here

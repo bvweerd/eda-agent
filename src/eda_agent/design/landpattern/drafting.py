@@ -114,8 +114,12 @@ def _grow(b: Box, m: float) -> Box:
 
 def _union(boxes: Iterable[Box]) -> Box:
     bl = list(boxes)
-    return (min(b[0] for b in bl), min(b[1] for b in bl),
-            max(b[2] for b in bl), max(b[3] for b in bl))
+    return (
+        min(b[0] for b in bl),
+        min(b[1] for b in bl),
+        max(b[2] for b in bl),
+        max(b[3] for b in bl),
+    )
 
 
 def box_gap(a: Box, b: Box) -> float:
@@ -131,8 +135,7 @@ def _segment_inside_t(x1, y1, x2, y2, b: Box) -> tuple[float, float] | None:
     """Liang-Barsky: the parameter range of the segment inside box ``b``."""
     dx, dy = x2 - x1, y2 - y1
     t0, t1 = 0.0, 1.0
-    for p, q in ((-dx, x1 - b[0]), (dx, b[2] - x1),
-                 (-dy, y1 - b[1]), (dy, b[3] - y1)):
+    for p, q in ((-dx, x1 - b[0]), (dx, b[2] - x1), (-dy, y1 - b[1]), (dy, b[3] - y1)):
         if abs(p) < 1e-12:
             if q < 0:
                 return None
@@ -149,8 +152,9 @@ def _segment_inside_t(x1, y1, x2, y2, b: Box) -> tuple[float, float] | None:
     return (t0, t1)
 
 
-def clip_segment(x1, y1, x2, y2, keepouts: Sequence[Box],
-                 min_len: float) -> list[tuple[float, float, float, float]]:
+def clip_segment(
+    x1, y1, x2, y2, keepouts: Sequence[Box], min_len: float
+) -> list[tuple[float, float, float, float]]:
     """The parts of a segment outside every keepout, longer than min_len."""
     cuts = []
     for b in keepouts:
@@ -170,8 +174,14 @@ def clip_segment(x1, y1, x2, y2, keepouts: Sequence[Box],
     out = []
     for a, c in keep:
         if (c - a) * length + 1e-9 >= min_len:
-            out.append((round(x1 + (x2 - x1) * a, 4), round(y1 + (y2 - y1) * a, 4),
-                        round(x1 + (x2 - x1) * c, 4), round(y1 + (y2 - y1) * c, 4)))
+            out.append(
+                (
+                    round(x1 + (x2 - x1) * a, 4),
+                    round(y1 + (y2 - y1) * a, 4),
+                    round(x1 + (x2 - x1) * c, 4),
+                    round(y1 + (y2 - y1) * c, 4),
+                )
+            )
     return out
 
 
@@ -198,8 +208,9 @@ def copper_boxes(polygons: Sequence[Any]) -> list[Box]:
     return out
 
 
-def silk_clear_of_lands(body: Box, pads: Sequence[Pad], rules: DraftingRules,
-                        copper: Sequence[Box] = ()) -> list[tuple[float, float]]:
+def silk_clear_of_lands(
+    body: Box, pads: Sequence[Pad], rules: DraftingRules, copper: Sequence[Box] = ()
+) -> list[tuple[float, float]]:
     """A rectangle around the body, each side moved out only as far as it
     must go to clear every land: the outline when lands sit at the body
     edge all round and the body outline itself would be cut away."""
@@ -214,9 +225,14 @@ def silk_clear_of_lands(body: Box, pads: Sequence[Pad], rules: DraftingRules,
     return [(x0, y1), (x1, y1), (x1, y0), (x0, y0)]
 
 
-def silk_outline(outline: Sequence[tuple[float, float]], pads: Sequence[Pad],
-                 rules: DraftingRules, *, closed: bool = True,
-                 copper: Sequence[Box] = ()) -> list[Line]:
+def silk_outline(
+    outline: Sequence[tuple[float, float]],
+    pads: Sequence[Pad],
+    rules: DraftingRules,
+    *,
+    closed: bool = True,
+    copper: Sequence[Box] = (),
+) -> list[Line]:
     """Silk lines along ``outline`` with everything near copper cut away.
 
     The keepout around each land is the clearance plus half the line
@@ -236,8 +252,7 @@ def silk_outline(outline: Sequence[tuple[float, float]], pads: Sequence[Pad],
         pieces.extend(clip_segment(ax, ay, bx, by, keep, 1e-6))
     chains: list[list[tuple[float, float, float, float]]] = []
     for s in pieces:
-        if chains and abs(chains[-1][-1][2] - s[0]) < 1e-6 and abs(
-                chains[-1][-1][3] - s[1]) < 1e-6:
+        if chains and abs(chains[-1][-1][2] - s[0]) < 1e-6 and abs(chains[-1][-1][3] - s[1]) < 1e-6:
             chains[-1].append(s)
         else:
             chains.append([s])
@@ -257,8 +272,9 @@ def silk_outline(outline: Sequence[tuple[float, float]], pads: Sequence[Pad],
     return lines
 
 
-def silk_arc_points(cx: float, cy: float, r: float, a0: float, a1: float,
-                    n: int = 48) -> list[tuple[float, float]]:
+def silk_arc_points(
+    cx: float, cy: float, r: float, a0: float, a1: float, n: int = 48
+) -> list[tuple[float, float]]:
     """Points along an arc (degrees, CCW), for clipping round outlines."""
     pts = []
     for i in range(n + 1):
@@ -267,9 +283,12 @@ def silk_arc_points(cx: float, cy: float, r: float, a0: float, a1: float,
     return pts
 
 
-def pick_pin1_dot(candidates: Sequence[tuple[float, float]], pads: Sequence[Pad],
-                  rules: DraftingRules, inside: Box | None = None
-                  ) -> Circle | None:
+def pick_pin1_dot(
+    candidates: Sequence[tuple[float, float]],
+    pads: Sequence[Pad],
+    rules: DraftingRules,
+    inside: Box | None = None,
+) -> Circle | None:
     """The first candidate centre whose dot clears every land.
 
     A candidate that also fits inside ``inside`` (the courtyard before any
@@ -279,16 +298,20 @@ def pick_pin1_dot(candidates: Sequence[tuple[float, float]], pads: Sequence[Pad]
     r = rules.pin1_dot_diameter / 2.0
     keep = pad_keepouts(pads, rules.silk_clearance + r)
     clear = []
-    for (x, y) in candidates:
+    for x, y in candidates:
         if any(b[0] < x < b[2] and b[1] < y < b[3] for b in keep):
             continue
         clear.append((x, y))
     if not clear:
         return None
     if inside is not None:
-        for (x, y) in clear:
-            if (inside[0] <= x - r and x + r <= inside[2]
-                    and inside[1] <= y - r and y + r <= inside[3]):
+        for x, y in clear:
+            if (
+                inside[0] <= x - r
+                and x + r <= inside[2]
+                and inside[1] <= y - r
+                and y + r <= inside[3]
+            ):
                 return Circle("silk", round(x, 4), round(y, 4), r, 0.0, True)
     x, y = clear[0]
     return Circle("silk", round(x, 4), round(y, 4), r, 0.0, True)
@@ -297,8 +320,9 @@ def pick_pin1_dot(candidates: Sequence[tuple[float, float]], pads: Sequence[Pad]
 # --- assembly -------------------------------------------------------------
 
 
-def assembly_outline(box: Box, rules: DraftingRules, *, chamfer: bool = True,
-                     corner: tuple[int, int] = (-1, 1)) -> Polygon:
+def assembly_outline(
+    box: Box, rules: DraftingRules, *, chamfer: bool = True, corner: tuple[int, int] = (-1, 1)
+) -> Polygon:
     """The body outline with a chamfer at the pin 1 corner.
 
     ``corner`` is (sign of x, sign of y) of that corner; (-1, 1), the top
@@ -311,20 +335,21 @@ def assembly_outline(box: Box, rules: DraftingRules, *, chamfer: bool = True,
         cx = x0 if corner[0] < 0 else x1
         cy = y1 if corner[1] > 0 else y0
         out: list[tuple[float, float]] = []
-        for (px, py) in pts:
+        for px, py in pts:
             if abs(px - cx) < 1e-9 and abs(py - cy) < 1e-9:
                 # Replace the corner by its two chamfer points, in path order
                 # (the path runs clockwise from the top left).
-                nxt = {(x0, y1): ((x0, y1 - c), (x0 + c, y1)),
-                       (x1, y1): ((x1 - c, y1), (x1, y1 - c)),
-                       (x1, y0): ((x1, y0 + c), (x1 - c, y0)),
-                       (x0, y0): ((x0 + c, y0), (x0, y0 + c))}[(px, py)]
+                nxt = {
+                    (x0, y1): ((x0, y1 - c), (x0 + c, y1)),
+                    (x1, y1): ((x1 - c, y1), (x1, y1 - c)),
+                    (x1, y0): ((x1, y0 + c), (x1 - c, y0)),
+                    (x0, y0): ((x0 + c, y0), (x0, y0 + c)),
+                }[(px, py)]
                 out.extend(nxt)
             else:
                 out.append((px, py))
         pts = out
-    return Polygon("assembly", [(round(a, 4), round(b, 4)) for a, b in pts],
-                   rules.assembly_width)
+    return Polygon("assembly", [(round(a, 4), round(b, 4)) for a, b in pts], rules.assembly_width)
 
 
 def ref_height(box: Box, rules: DraftingRules) -> float:
@@ -336,9 +361,14 @@ def ref_height(box: Box, rules: DraftingRules) -> float:
 # --- courtyard ------------------------------------------------------------
 
 
-def courtyard_rect(pads: Sequence[Pad], body: Box | None, excess: float,
-                   rules: DraftingRules, extra: Sequence[Box] = (),
-                   copper: Sequence[Box] = ()) -> tuple[Box, dict]:
+def courtyard_rect(
+    pads: Sequence[Pad],
+    body: Box | None,
+    excess: float,
+    rules: DraftingRules,
+    extra: Sequence[Box] = (),
+    copper: Sequence[Box] = (),
+) -> tuple[Box, dict]:
     """IPC courtyard: the larger of land pattern and body, plus the excess,
     each edge rounded outward. Silk that would fall outside it (``extra``)
     pushes it out, because "all silkscreen outline data [must] be located
@@ -351,12 +381,15 @@ def courtyard_rect(pads: Sequence[Pad], body: Box | None, excess: float,
     step = rules.courtyard_round
 
     def rounded(b: Box) -> Box:
-        return (round_out(b[0], step), round_out(b[1], step),
-                round_out(b[2], step), round_out(b[3], step))
+        return (
+            round_out(b[0], step),
+            round_out(b[1], step),
+            round_out(b[2], step),
+            round_out(b[3], step),
+        )
 
     cy = rounded(base)
-    info = {"excess": excess, "round": step, "ipc": list(cy),
-            "grown_for_silk": False}
+    info = {"excess": excess, "round": step, "ipc": list(cy), "grown_for_silk": False}
     if extra:
         ex = _union(extra)
         if ex[0] < cy[0] or ex[1] < cy[1] or ex[2] > cy[2] or ex[3] > cy[3]:
@@ -368,15 +401,15 @@ def courtyard_rect(pads: Sequence[Pad], body: Box | None, excess: float,
 
 def courtyard_polygon(b: Box, rules: DraftingRules) -> Polygon:
     x0, y0, x1, y1 = b
-    return Polygon("courtyard", [(x0, y1), (x1, y1), (x1, y0), (x0, y0)],
-                   rules.courtyard_width)
+    return Polygon("courtyard", [(x0, y1), (x1, y1), (x1, y0), (x0, y0)], rules.courtyard_width)
 
 
 # --- exposed pad paste ------------------------------------------------------
 
 
-def ep_paste_windows(cx: float, cy: float, w: float, h: float,
-                     rules: DraftingRules) -> tuple[list[Rect], float]:
+def ep_paste_windows(
+    cx: float, cy: float, w: float, h: float, rules: DraftingRules
+) -> tuple[list[Rect], float]:
     """A grid of paste windows over a thermal land and the coverage reached.
 
     The land is cut into equal cells no larger than ``ep_paste_cell``; each
@@ -394,8 +427,14 @@ def ep_paste_windows(cx: float, cy: float, w: float, h: float,
     out = []
     for i in range(nx):
         for j in range(ny):
-            out.append(Rect(round(cx - w / 2 + (i + 0.5) * cw, 4),
-                            round(cy - h / 2 + (j + 0.5) * ch, 4), ww, wh))
+            out.append(
+                Rect(
+                    round(cx - w / 2 + (i + 0.5) * cw, 4),
+                    round(cy - h / 2 + (j + 0.5) * ch, 4),
+                    ww,
+                    wh,
+                )
+            )
     actual = (nx * ny * ww * wh) / (w * h) if w * h > 0 else 0.0
     return out, round(actual, 4)
 
@@ -427,8 +466,7 @@ def _trim_inner(p: Pad, amount: float) -> None:
         p.height = round(new, 6)
 
 
-def enforce_pad_gaps(pads: list[Pad], min_gap: float,
-                     min_length: float = 0.2) -> list[str]:
+def enforce_pad_gaps(pads: list[Pad], min_gap: float, min_length: float = 0.2) -> list[str]:
     """Trim lands that crowd a land of another number in another group.
 
     Lands in the same row (same ``group``) are sized by the side goal and
@@ -450,7 +488,7 @@ def enforce_pad_gaps(pads: list[Pad], min_gap: float,
         for i, a in enumerate(pads):
             if a.kind != "smd" or fixed(a):
                 continue
-            for b in pads[i + 1:]:
+            for b in pads[i + 1 :]:
                 if b.kind != "smd" or a.number == b.number or fixed(b):
                     continue
                 if a.group and a.group == b.group:
@@ -478,7 +516,8 @@ def enforce_pad_gaps(pads: list[Pad], min_gap: float,
         if not trimmed:
             notes.append(
                 f"lands {a.number} and {b.number} are {gap:.3f} mm apart, under "
-                f"the {min_gap} mm clearance, and cannot be trimmed further")
+                f"the {min_gap} mm clearance, and cannot be trimmed further"
+            )
             break
     for p in pads:
         w0, h0 = before[id(p)]
@@ -486,5 +525,6 @@ def enforce_pad_gaps(pads: list[Pad], min_gap: float,
             notes.append(
                 f"land {p.number} trimmed at its heel from {w0:.3f} x {h0:.3f} "
                 f"to {p.width:.3f} x {p.height:.3f} mm to keep {min_gap} mm "
-                "to a neighbouring land")
+                "to a neighbouring land"
+            )
     return notes

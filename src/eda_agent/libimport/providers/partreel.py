@@ -66,8 +66,7 @@ def _base() -> str:
     hardcoded at each call site: the API shape is the contract, not the
     host. Unset, it queries the registry it was written against.
     """
-    return (os.environ.get("PARTS_REGISTRY_URL", "").strip().rstrip("/")
-            or _DEFAULT_BASE)
+    return os.environ.get("PARTS_REGISTRY_URL", "").strip().rstrip("/") or _DEFAULT_BASE
 
 
 def _hosts() -> set[str]:
@@ -78,7 +77,6 @@ def _hosts() -> set[str]:
     extra = os.environ.get("PARTS_REGISTRY_ASSET_HOSTS", "")
     allowed |= {h.strip().lower() for h in extra.split(",") if h.strip()}
     return allowed
-
 
 
 def _declared_version(data: bytes) -> int:
@@ -118,7 +116,8 @@ class PartReelProvider:
         "party (proposed in issue #12 by its operator). Point "
         "PARTS_REGISTRY_URL at any API-compatible registry to substitute "
         "another. Yields KiCad files, usable in Altium via "
-        "lib_kicad_import.")
+        "lib_kicad_import."
+    )
 
     formats = ("kicad_mod", "kicad_sym", "glb")
     usable_in = ("kicad", "altium")
@@ -166,13 +165,16 @@ class PartReelProvider:
             manufacturer = str(row.get("manufacturer", ""))
             family = str(row.get("family", ""))
             keywords = row.get("keywords")
-            hay = " ".join([
-                name, manufacturer, family, str(row.get("category", "")),
-                " ".join(str(k) for k in keywords)
-                if isinstance(keywords, list) else "",
-            ]).lower()
-            compact.append((str(row.get("id", "")), name, manufacturer,
-                            family, hay))
+            hay = " ".join(
+                [
+                    name,
+                    manufacturer,
+                    family,
+                    str(row.get("category", "")),
+                    " ".join(str(k) for k in keywords) if isinstance(keywords, list) else "",
+                ]
+            ).lower()
+            compact.append((str(row.get("id", "")), name, manufacturer, family, hay))
         _MEMO, _MEMO_AT = compact, now
         return compact
 
@@ -184,13 +186,15 @@ class PartReelProvider:
         for part_id, name, manufacturer, family, hay in self._index():
             if needle not in hay:
                 continue
-            hits.append(PartHit(
-                provider=self.name,
-                part_id=part_id,
-                mpn=name,
-                manufacturer=manufacturer,
-                description=family,
-            ))
+            hits.append(
+                PartHit(
+                    provider=self.name,
+                    part_id=part_id,
+                    mpn=name,
+                    manufacturer=manufacturer,
+                    description=family,
+                )
+            )
             if len(hits) >= max(1, int(limit)):
                 break
         return hits
@@ -211,7 +215,6 @@ class PartReelProvider:
         if not isinstance(data, dict):
             raise ProviderError(f"partreel returned no detail for {pid}")
         return data
-
 
     #: Artefacts worth downloading, and the extension each must have.
     #: An allowlist rather than "whatever the payload names": the file
@@ -272,7 +275,8 @@ class PartReelProvider:
                     f"file declares KiCad format {declared} but the "
                     f"installed KiCad writes {local}; it may refuse to "
                     f"open this file. Upgrade KiCad, or use the part's "
-                    f"other formats.")
+                    f"other formats."
+                )
         return written
 
     def describe(self, part_id: str) -> PartHit:
@@ -288,6 +292,5 @@ class PartReelProvider:
             datasheet=str(d.get("datasheet", "")),
             provenance=str(d.get("dimensions_source", "")),
             license=str(d.get("license", "")),
-            extra={"files": files, "tier": d.get("tier"),
-                   "verified": d.get("verified")},
+            extra={"files": files, "tier": d.get("tier"), "verified": d.get("verified")},
         )

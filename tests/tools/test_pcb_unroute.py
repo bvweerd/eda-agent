@@ -27,14 +27,22 @@ class _Bridge:
         if command == "pcb.get_layout_model":
             return {"file": self.focused}
         if command == "pcb.unroute":
-            return {"file": params["expect_file"], "tracks": 12, "arcs": 2, "vias": 3,
-                    "nets": 4, "kept_locked": 1, "failed": 0}
+            return {
+                "file": params["expect_file"],
+                "tracks": 12,
+                "arcs": 2,
+                "vias": 3,
+                "nets": 4,
+                "kept_locked": 1,
+                "failed": 0,
+            }
         raise AssertionError(command)
 
 
 def _tool(monkeypatch, tmp_path, bridge):
     install_bridge_fake(monkeypatch, tmp_path, bridge)
     from eda_agent.tools import pcb as pcb_module
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 

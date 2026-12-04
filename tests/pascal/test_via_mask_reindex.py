@@ -12,6 +12,7 @@ obj_modify no longer guesses which properties need that: every changed
 object is looked up in the index by its own box after the write, and
 re-indexed where the index lags.
 """
+
 from __future__ import annotations
 
 import re
@@ -25,8 +26,8 @@ def _routine(unit: str, kind: str, name: str) -> str:
     code = (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^{kind} {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def test_the_helper_takes_the_object_off_the_board_and_back():
@@ -59,7 +60,7 @@ def test_a_write_is_judged_against_the_index_before_it():
 
 def test_every_modified_object_is_checked_after_its_bracket():
     body = _routine("PCBGeneric.pas", "Function", "ProcessPCBBoardObjects")
-    modify = body[body.index("If Mode = 'modify' Then"):]
+    modify = body[body.index("If Mode = 'modify' Then") :]
     before = modify.index("IndexBefore := BoardIndexState(Board, FoundObj);")
     begin = modify.index("FoundObj.BeginModify;")
     end_bracket = modify.index("FoundObj.EndModify;")

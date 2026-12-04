@@ -49,17 +49,26 @@ def _angle(old: _Frame, new: _Frame, a: float) -> float:
     return (local + math.degrees(new.a)) % 360.0
 
 
-def set_pose(board: LayoutBoard, ref: str, x: float | None = None,
-                   y: float | None = None, rotation: float | None = None,
-                   side: str | None = None) -> None:
+def set_pose(
+    board: LayoutBoard,
+    ref: str,
+    x: float | None = None,
+    y: float | None = None,
+    rotation: float | None = None,
+    side: str | None = None,
+) -> None:
     """Move ``ref`` in place; arguments left None keep their value."""
     comp = board.component(ref)
     if comp is None:
         raise KeyError(ref)
     old = _Frame(comp.x, comp.y, comp.rotation, comp.side)
     new_side = side or comp.side
-    new = _Frame(comp.x if x is None else x, comp.y if y is None else y,
-                 comp.rotation if rotation is None else rotation, new_side)
+    new = _Frame(
+        comp.x if x is None else x,
+        comp.y if y is None else y,
+        comp.rotation if rotation is None else rotation,
+        new_side,
+    )
     flip = old.mirror != new.mirror
 
     def pt(px, py):

@@ -9,6 +9,7 @@ catches, and the polling loop stopped. A line has no IsSolid. Both the
 getter and the setter now ask an allowlist first, like IsHidden beside
 them; any other type answers unreadable / not written.
 """
+
 from __future__ import annotations
 
 import re
@@ -17,8 +18,16 @@ from tests.pascal_source import load
 from tests.support import REPO
 
 _GENERIC = REPO / "scripts" / "altium" / "Generic.pas"
-_FILLED = ("eRectangle", "eRoundRectangle", "ePolygon", "ePolyline", "eEllipse",
-           "eTextFrame", "eNote", "eBlanket")
+_FILLED = (
+    "eRectangle",
+    "eRoundRectangle",
+    "ePolygon",
+    "ePolyline",
+    "eEllipse",
+    "eTextFrame",
+    "eNote",
+    "eBlanket",
+)
 
 
 def _units():
@@ -55,7 +64,7 @@ def test_no_unguarded_issolid_read_is_left_in_the_generic_property_code():
     for name in ("GetSchPropertyGated", "SetSchProperty"):
         body = _units()[name]
         for m in re.finditer(r"Obj\.IsSolid", body):
-            before = body[max(0, m.start() - 160):m.start()]
+            before = body[max(0, m.start() - 160) : m.start()]
             assert "SchObjectHasIsSolid(Obj)" in before, name
 
 

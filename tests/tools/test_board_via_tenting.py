@@ -9,6 +9,7 @@ flag is kept only while the via's mask expansion is manual, so the tool
 switches a rule-driven via to manual first, through the pad cache, and
 reads the flags back.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -57,8 +58,9 @@ def test_footprint_vias_are_left_to_the_library_tool():
 
 
 def test_the_command_is_routed():
-    assert "'set_via_tenting': Result := PCB_SetViaTenting(Params, RequestId);" in \
-        _PCB.read_text(encoding="utf-8")
+    assert "'set_via_tenting': Result := PCB_SetViaTenting(Params, RequestId);" in _PCB.read_text(
+        encoding="utf-8"
+    )
 
 
 _Mcp = FakeMcp
@@ -77,10 +79,10 @@ def _call(monkeypatch, **kw):
 
 
 def test_points_and_sides_reach_the_script(monkeypatch):
-    _, sent = _call(monkeypatch, points=[{"x": 14710, "y": 5783.2256}],
-                    top=True, bottom=True)
-    assert sent == [("pcb.set_via_tenting", {
-        "points": "14710.0,5783.2256", "top": "true", "bottom": "true"})]
+    _, sent = _call(monkeypatch, points=[{"x": 14710, "y": 5783.2256}], top=True, bottom=True)
+    assert sent == [
+        ("pcb.set_via_tenting", {"points": "14710.0,5783.2256", "top": "true", "bottom": "true"})
+    ]
 
 
 def test_a_side_left_out_is_not_sent(monkeypatch):

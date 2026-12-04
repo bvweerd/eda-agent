@@ -38,7 +38,8 @@ def _raw_calls():
             continue
         routine = ""
         for number, line in enumerate(
-                path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+        ):
             found = ROUTINE.match(line)
             if found:
                 routine = found.group(0)
@@ -48,12 +49,15 @@ def _raw_calls():
 
 
 def test_no_handler_calls_pre_or_post_process_directly():
-    stray = [f"{name}:{number} in {routine}"
-             for name, routine, number in _raw_calls()
-             if (name, routine) not in ALLOWED]
+    stray = [
+        f"{name}:{number} in {routine}"
+        for name, routine, number in _raw_calls()
+        if (name, routine) not in ALLOWED
+    ]
     assert not stray, (
         "use PcbBeginEdit(0) / PcbEndEdit(0); a raw call splits a bulk "
-        "call into separate undo steps:\n  " + "\n  ".join(stray))
+        "call into separate undo steps:\n  " + "\n  ".join(stray)
+    )
 
 
 def test_the_allowed_places_still_exist():
@@ -81,7 +85,8 @@ def _sch_raw_calls():
             continue
         routine = ""
         for number, line in enumerate(
-                path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+        ):
             found = ROUTINE.match(line)
             if found:
                 routine = found.group(0)
@@ -91,29 +96,32 @@ def _sch_raw_calls():
 
 
 def test_no_handler_opens_a_schematic_edit_directly():
-    stray = [f"{name}:{number} in {routine}"
-             for name, routine, number in _sch_raw_calls()
-             if (name, routine) not in SCH_ALLOWED]
+    stray = [
+        f"{name}:{number} in {routine}"
+        for name, routine, number in _sch_raw_calls()
+        if (name, routine) not in SCH_ALLOWED
+    ]
     assert not stray, (
         "use SchBeginEdit(Doc, '') / SchEndEdit(Doc, 'Edit'); a raw call "
-        "splits a bulk call into separate undo steps:\n  " + "\n  ".join(stray))
+        "splits a bulk call into separate undo steps:\n  " + "\n  ".join(stray)
+    )
     seen = {(name, routine) for name, routine, _ in _sch_raw_calls()}
     assert seen >= SCH_ALLOWED, sorted(SCH_ALLOWED - seen)
 
 
 def test_the_bulk_loop_holds_schematic_edits_and_lets_go_after():
     code = (SCRIPTS / "StatusForm.pas").read_text(encoding="utf-8", errors="replace")
-    body = code[code.index("Function ProcessBulk("):code.index("Function ProcessCommand(")]
+    body = code[code.index("Function ProcessBulk(") : code.index("Function ProcessCommand(")]
     hold = body.index("SchBulkHold := True")
     loop = body.index("ProcessOne(Command, ItemParams")
     release = body.index("SchReleaseHeld(0)")
     assert hold < loop < release
     assert body.index("Finally") < release, "the held edit must close on every path"
-    command = code[code.index("Function ProcessCommand("):]
-    command = command[:command.index("End;")]
+    command = code[code.index("Function ProcessCommand(") :]
+    command = command[: command.index("End;")]
     assert "SchReleaseHeld(0)" in command and "ResetRequestState(0)" in command
-    reset = code[code.index("Procedure ResetRequestState("):]
-    reset = reset[:reset.index("End;")]
+    reset = code[code.index("Procedure ResetRequestState(") :]
+    reset = reset[: reset.index("End;")]
     assert "SchEditOpen := '|'" in reset and "SchBulkHold := False" in reset
 
 
@@ -143,10 +151,19 @@ def test_the_open_edit_list_pops_the_last_edit_on_a_document(tmp_path):
     checks = [
         f"  SchEditOpen := '{before}'; K := SchPopEdit('{path}');\n"
         f"  if (K <> '{kind}') or (SchEditOpen <> '{after}') then Halt({i});"
-        for i, (before, path, kind, after) in enumerate(cases, 1)]
-    program = "\n".join([
-        "program popedit;", "{$mode delphi}", "var SchEditOpen: String; K: String;",
-        code[start:end], "begin", *checks, "end."])
+        for i, (before, path, kind, after) in enumerate(cases, 1)
+    ]
+    program = "\n".join(
+        [
+            "program popedit;",
+            "{$mode delphi}",
+            "var SchEditOpen: String; K: String;",
+            code[start:end],
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     src = tmp_path / "popedit.pas"
     src.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(src)], cwd=tmp_path, capture_output=True, text=True)

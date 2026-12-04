@@ -12,6 +12,7 @@ the same board edge.
 
 The board talks in mils; the plans here are in millimetres.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from ..units import MILS_PER_MM
 @dataclass(frozen=True)
 class DesignatorLimits:
     """Bounds a resize keeps to, and where the texts go."""
+
     smallest_mm: float = 0.1
     largest_mm: float = 1.0
     stroke_share: float = 0.25
@@ -55,12 +57,15 @@ def size_designator(part: dict[str, Any], limits: DesignatorLimits) -> dict[str,
     bottom = bool(part.get("bottom"))
     angle = (270 if bottom else 90) if up > across else 0
     plan: dict[str, Any] = {
-        "designator": name, "bottom": bottom,
+        "designator": name,
+        "bottom": bottom,
         "move_to": limits.bottom_layer if bottom else limits.top_layer,
         "part_mm": [round(across, 4), round(up, 4)],
         "height_mm": round(height, 4),
         "stroke_mm": round(min(height * limits.stroke_share, limits.stroke_cap_mm), 4),
-        "angle": angle, "mirrored": bottom}
+        "angle": angle,
+        "mirrored": bottom,
+    }
     if per_char > room:
         plan["limited_by_width"] = True
     if round(height, 4) != round(natural, 4):
@@ -70,18 +75,21 @@ def size_designator(part: dict[str, Any], limits: DesignatorLimits) -> dict[str,
 
 def batch_op(plan: dict[str, Any]) -> str:
     """The plan as one op for the board's batch format, sizes in mils."""
-    fields = [("designator", plan["designator"]),
-              ("height", f"{plan['height_mm'] * MILS_PER_MM:.4f}"),
-              ("stroke", f"{plan['stroke_mm'] * MILS_PER_MM:.4f}"),
-              ("angle", str(plan["angle"])),
-              ("mirror", "true" if plan["mirrored"] else "false")]
+    fields = [
+        ("designator", plan["designator"]),
+        ("height", f"{plan['height_mm'] * MILS_PER_MM:.4f}"),
+        ("stroke", f"{plan['stroke_mm'] * MILS_PER_MM:.4f}"),
+        ("angle", str(plan["angle"])),
+        ("mirror", "true" if plan["mirrored"] else "false"),
+    ]
     if plan["move_to"]:
         fields.append(("layer", plan["move_to"]))
     return ";".join(f"{k}={v}" for k, v in fields)
 
 
-def shortfalls(plan: dict[str, Any], part: dict[str, Any], label: dict[str, Any],
-               off_centre_mm: float = 0.25) -> list[str]:
+def shortfalls(
+    plan: dict[str, Any], part: dict[str, Any], label: dict[str, Any], off_centre_mm: float = 0.25
+) -> list[str]:
     """How the text read back after the write differs from the plan."""
     found = []
 

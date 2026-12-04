@@ -15,6 +15,7 @@ unknown word is refused before any pad is made (a batch as a whole).
 The shape function and the refusal text are lifted out of Library.pas and
 run under Free Pascal; the order of the checks is read from the source.
 """
+
 from __future__ import annotations
 
 import json
@@ -30,11 +31,18 @@ from tests.support import REPO
 
 LIBRARY = REPO / "scripts" / "altium" / "Library.pas"
 
-_KNOWN = {"": "", "round": "round", "rectangular": "rectangular",
-          "octagonal": "octagonal", "roundrect": "roundrect",
-          "Rectangular": "rectangular", " ROUND ": "round",
-          "roundrectangle": "roundrect", "roundedrect": "roundrect",
-          "rounded_rectangular": "roundrect"}
+_KNOWN = {
+    "": "",
+    "round": "round",
+    "rectangular": "rectangular",
+    "octagonal": "octagonal",
+    "roundrect": "roundrect",
+    "Rectangular": "rectangular",
+    " ROUND ": "round",
+    "roundrectangle": "roundrect",
+    "roundedrect": "roundrect",
+    "rounded_rectangular": "roundrect",
+}
 _UNKNOWN = ["rectangle", "rect", "oval", "square", "circle", "obround"]
 
 
@@ -50,16 +58,21 @@ def _words(tmp_path, words):
     code = _code()
     lines = [f"  Writeln('[{w}]|' + CanonicalPadShape('{w}'));" for w in words]
     lines.append("  Writeln('REFUSAL|' + PadShapeRefusal('rect, oval'));")
-    program = "\n".join([
-        "program padshape;", "{$mode delphi}", "uses SysUtils;",
-        _routine(code, "CanonicalPadShape"),
-        _routine(code, "PadShapeRefusal"),
-        "begin", *lines, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program padshape;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            _routine(code, "CanonicalPadShape"),
+            _routine(code, "PadShapeRefusal"),
+            "begin",
+            *lines,
+            "end.",
+        ]
+    )
     path = tmp_path / "padshape.pas"
     path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True,
-                           text=True)
+    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
     exe = tmp_path / ("padshape.exe" if os.name == "nt" else "padshape")
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
@@ -81,8 +94,9 @@ def test_any_other_word_is_marked_unknown_as_given(tmp_path):
     out = _words(tmp_path, _UNKNOWN)
     for word in _UNKNOWN:
         assert out[f"[{word}]"] == "?" + word, word
-    assert out["REFUSAL"] == ("shape must be round, rectangular, octagonal or "
-                              "roundrect (got: rect, oval)")
+    assert out["REFUSAL"] == (
+        "shape must be round, rectangular, octagonal or roundrect (got: rect, oval)"
+    )
 
 
 def _body(name: str) -> str:
@@ -127,9 +141,11 @@ def _sim(tmp_path, action, params):
 
 
 def test_the_simulator_refuses_a_batch_with_an_unknown_shape(tmp_path):
-    pads = ("designator=1;x=0;y=0;shape=rectangular~~"
-            "designator=2;x=50;y=0;shape=rectangle~~"
-            "designator=3;x=100;y=0;shape=Rectangle")
+    pads = (
+        "designator=1;x=0;y=0;shape=rectangular~~"
+        "designator=2;x=50;y=0;shape=rectangle~~"
+        "designator=3;x=100;y=0;shape=Rectangle"
+    )
     sim, reply = _sim(tmp_path, "add_footprint_pads", {"pads": pads})
     assert reply["success"] is False
     assert reply["error"]["code"] == "INVALID_SHAPE"
@@ -138,8 +154,10 @@ def test_the_simulator_refuses_a_batch_with_an_unknown_shape(tmp_path):
 
 
 def test_the_simulator_takes_a_batch_of_known_words(tmp_path):
-    pads = ("designator=1;x=0;y=0;shape=Rectangular~~"
-            "designator=2;x=50;y=0;shape=roundrect~~designator=3;x=100;y=0")
+    pads = (
+        "designator=1;x=0;y=0;shape=Rectangular~~"
+        "designator=2;x=50;y=0;shape=roundrect~~designator=3;x=100;y=0"
+    )
     sim, reply = _sim(tmp_path, "add_footprint_pads", {"pads": pads})
     assert reply["success"] is True
     assert len(sim.lib_pads) == 3

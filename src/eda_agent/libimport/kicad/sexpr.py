@@ -90,8 +90,7 @@ def loads(text: str) -> list:
             else:
                 atom = read_atom()
                 if not atom:
-                    raise ValueError(
-                        f"unexpected character {text[pos]!r} at {pos}")
+                    raise ValueError(f"unexpected character {text[pos]!r} at {pos}")
                 out.append(atom)
 
     skip_ws()
@@ -118,8 +117,7 @@ def dumps(node: SExpr) -> str:
 
 def find_all(node: list, tag: str) -> list:
     """Every direct child list whose head is ``tag``."""
-    return [n for n in node
-            if isinstance(n, list) and n and n[0] == tag]
+    return [n for n in node if isinstance(n, list) and n and n[0] == tag]
 
 
 def find(node: list, tag: str):

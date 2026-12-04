@@ -7,6 +7,7 @@ Asked for on 2026-10-23: a multichannel design reports "Nets with multiple
 names" by construction, and No-ERC markers placed through the bridge left
 their violations reported, with no way to read what they suppressed.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -42,10 +43,19 @@ def test_types_are_named_by_altium_not_by_a_table_here():
     assert "Workspace.DM_ViolationTypeDescription(I)" in body
 
 
-@pytest.mark.parametrize("text,level", [
-    ("no_report", 0), ("No Report", 0), ("warning", 1), ("error", 2),
-    ("fatal", 3), ("Fatal Error", 3), ("2", 2), ("loud", -1),
-])
+@pytest.mark.parametrize(
+    "text,level",
+    [
+        ("no_report", 0),
+        ("No Report", 0),
+        ("warning", 1),
+        ("error", 2),
+        ("fatal", 3),
+        ("Fatal Error", 3),
+        ("2", 2),
+        ("loud", -1),
+    ],
+)
 def test_level_names(text, level):
     """ErcLevelFromText, read as Python."""
     body = _code(load(_ALTIUM / "Project.pas")["ErcLevelFromText"])
@@ -76,11 +86,12 @@ def test_the_mode_is_readable_and_writable_only_on_a_no_erc():
     for func in ("GetSchPropertyGated", "SetSchProperty"):
         body = gen[func]
         i = body.index("(PropName = 'SuppressAll')")
-        assert "Obj.ObjectId = eNoERC" in body[i - 80:i], func
+        assert "Obj.ObjectId = eNoERC" in body[i - 80 : i], func
 
 
 def test_the_tool_sends_levels_and_saves(monkeypatch):
     from eda_agent.tools import project as mod
+
     calls = []
 
     class _Bridge:
@@ -97,17 +108,23 @@ def test_the_tool_sends_levels_and_saves(monkeypatch):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mod.register_project_tools(_Mcp())
-    out = asyncio.run(tools["proj_set_erc_levels"](
-        {"Nets with multiple names": "no_report", "Nets with no driving source": "warning"}))
-    assert calls[0] == ("project.set_erc_levels", {
-        "levels": "Nets with multiple names=no_report~~Nets with no driving source=warning"})
+    out = asyncio.run(
+        tools["proj_set_erc_levels"](
+            {"Nets with multiple names": "no_report", "Nets with no driving source": "warning"}
+        )
+    )
+    assert calls[0] == (
+        "project.set_erc_levels",
+        {"levels": "Nets with multiple names=no_report~~Nets with no driving source=warning"},
+    )
     assert calls[1] == ("application.save_document", {"file_path": "P.PrjPcb"})
     assert out["saved"] is True
     assert "error" in asyncio.run(tools["proj_set_erc_levels"]({"a=b": "warning"}))
@@ -130,7 +147,7 @@ def test_an_object_left_by_a_remove_is_tried_again_before_a_fault():
     or a component holding it, needs another try, not an immediate fault."""
     body = load(_ALTIUM / "Generic.pas")["ProcessSchDocObjects"]
     same = body.index("If (ThisAddr <> 0) And (ThisAddr = LastAddr) Then")
-    branch = body[same:body.index("LastAddr := ThisAddr;", same)]
+    branch = body[same : body.index("LastAddr := ThisAddr;", same)]
     assert "If SameTries > 2 Then" in branch
     assert "RemoveFromComponents(SchDoc, FoundObj);" in branch
     assert branch.index("If SameTries > 2 Then") < branch.index("NoteDeleteFault(")

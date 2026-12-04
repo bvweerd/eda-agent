@@ -83,8 +83,7 @@ class PartHit:
         Explicitly NOT a relevance or quality ranking. Merged results
         must not imply one source is better than another.
         """
-        return (self.provider.lower(), (self.mpn or "").lower(),
-                self.part_id.lower())
+        return (self.provider.lower(), (self.mpn or "").lower(), self.part_id.lower())
 
     @property
     def ref(self) -> str:

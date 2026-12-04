@@ -52,7 +52,10 @@ def skew_for_length(length_mils: float, er_eff: float) -> float:
 
 
 def match_tolerance_for_rise_time(
-    rise_time_ns: float, er_eff: float, *, fraction: float = 0.1,
+    rise_time_ns: float,
+    er_eff: float,
+    *,
+    fraction: float = 0.1,
 ) -> float:
     """Length-match window (mils) that keeps skew under ``fraction`` of the edge.
 
@@ -71,20 +74,20 @@ def match_tolerance_for_rise_time(
 class MatchMember:
     name: str
     length_mils: float
-    mismatch_mils: float        # how far short of the longest member
-    skew_ps: float              # delay error that mismatch represents
-    compensation_mils: float    # serpentine copper to add to reach the target
-    within_tolerance: bool      # True when no tolerance set, or mismatch <= it
+    mismatch_mils: float  # how far short of the longest member
+    skew_ps: float  # delay error that mismatch represents
+    compensation_mils: float  # serpentine copper to add to reach the target
+    within_tolerance: bool  # True when no tolerance set, or mismatch <= it
 
 
 @dataclass(frozen=True)
 class MatchReport:
     er_eff: float
     t_pd_ps_per_mil: float
-    target_length_mils: float       # the longest member (everyone matches up)
-    tolerance_mils: float | None    # match window, if a budget was given
-    worst_skew_ps: float            # longest-vs-shortest delay skew
-    all_matched: bool               # all within tolerance (False if no budget)
+    target_length_mils: float  # the longest member (everyone matches up)
+    tolerance_mils: float | None  # match window, if a budget was given
+    worst_skew_ps: float  # longest-vs-shortest delay skew
+    all_matched: bool  # all within tolerance (False if no budget)
     members: tuple[MatchMember, ...]
 
 
@@ -119,17 +122,28 @@ def match_group_report(
     for name in sorted(lengths):
         L = lengths[name]
         mismatch = target - L
-        members.append(MatchMember(
-            name=name, length_mils=L, mismatch_mils=mismatch,
-            skew_ps=mismatch * t_pd, compensation_mils=mismatch,
-            within_tolerance=(tol is None) or (mismatch <= tol + 1e-9)))
+        members.append(
+            MatchMember(
+                name=name,
+                length_mils=L,
+                mismatch_mils=mismatch,
+                skew_ps=mismatch * t_pd,
+                compensation_mils=mismatch,
+                within_tolerance=(tol is None) or (mismatch <= tol + 1e-9),
+            )
+        )
 
     worst_skew = (target - min(lengths.values())) * t_pd
     all_matched = tol is not None and all(m.within_tolerance for m in members)
     return MatchReport(
-        er_eff=er_eff, t_pd_ps_per_mil=t_pd, target_length_mils=target,
-        tolerance_mils=tol, worst_skew_ps=worst_skew,
-        all_matched=all_matched, members=tuple(members))
+        er_eff=er_eff,
+        t_pd_ps_per_mil=t_pd,
+        target_length_mils=target,
+        tolerance_mils=tol,
+        worst_skew_ps=worst_skew,
+        all_matched=all_matched,
+        members=tuple(members),
+    )
 
 
 @dataclass(frozen=True)
@@ -144,13 +158,13 @@ class IntraPairSkew:
     Graham). The budget is correspondingly far tighter than the bus skew budget.
     """
 
-    leg_lengths: tuple[float, float]   # (leg-0 total, leg-1 total) mils
-    mismatch_mils: float               # |leg0 - leg1|
-    skew_ps: float                     # delay error the mismatch represents
-    longer_leg: int                    # 0 or 1 -- the leg to leave alone
-    compensation_mils: float           # serpentine copper to add to the shorter leg
-    tolerance_mils: float | None       # intra-pair window, if a budget was given
-    within_tolerance: bool             # True when no budget, or mismatch <= it
+    leg_lengths: tuple[float, float]  # (leg-0 total, leg-1 total) mils
+    mismatch_mils: float  # |leg0 - leg1|
+    skew_ps: float  # delay error the mismatch represents
+    longer_leg: int  # 0 or 1 -- the leg to leave alone
+    compensation_mils: float  # serpentine copper to add to the shorter leg
+    tolerance_mils: float | None  # intra-pair window, if a budget was given
+    within_tolerance: bool  # True when no budget, or mismatch <= it
     t_pd_ps_per_mil: float
 
 
@@ -210,7 +224,8 @@ def intra_pair_skew(
         compensation_mils=mismatch,
         tolerance_mils=tol,
         within_tolerance=(tol is None) or (mismatch <= tol + 1e-9),
-        t_pd_ps_per_mil=t_pd)
+        t_pd_ps_per_mil=t_pd,
+    )
 
 
 def assess_length_match(
@@ -230,8 +245,8 @@ def assess_length_match(
     given, else from ``match_fraction * rise_time_ns``.
     """
     er_eff = effective_dielectric_constant(
-        dielectric_constant, geometry,
-        width_mils=width_mils, height_mils=dielectric_height_mils)
+        dielectric_constant, geometry, width_mils=width_mils, height_mils=dielectric_height_mils
+    )
     t_pd = propagation_delay_ns_per_inch(er_eff)
 
     budget_ps = skew_budget_ps
@@ -246,8 +261,7 @@ def assess_length_match(
         "tolerance_mils": tol,
     }
     if lengths:
-        out["report"] = match_group_report(
-            lengths, er_eff, skew_budget_ps=budget_ps)
+        out["report"] = match_group_report(lengths, er_eff, skew_budget_ps=budget_ps)
     return out
 
 

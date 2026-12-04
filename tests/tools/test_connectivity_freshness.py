@@ -52,9 +52,9 @@ class TestForceRecompileThreading:
     @pytest.mark.asyncio
     async def test_get_nets_threads_force_flag(self, monkeypatch):
         fake = _FakeBridge({"pins": [{"component": "U1", "net": "VCC"}]})
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
         from eda_agent.tools import project
+
         tools = _capture(project, "register_project_tools")
 
         await tools["proj_get_nets"](force_recompile=True)
@@ -67,30 +67,30 @@ class TestForceRecompileThreading:
 
     @pytest.mark.asyncio
     async def test_get_connectivity_many_threads_force_flag(self, monkeypatch):
-        fake = _FakeBridge({
-            "components": [], "matched": 0, "requested": 2, "not_found": []
-        })
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake
-        )
+        fake = _FakeBridge({"components": [], "matched": 0, "requested": 2, "not_found": []})
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
         from eda_agent.tools import project
+
         tools = _capture(project, "register_project_tools")
 
-        await tools["proj_get_connectivity_many"](
-            designators=["U1", "R1"], force_recompile=True
-        )
+        await tools["proj_get_connectivity_many"](designators=["U1", "R1"], force_recompile=True)
         assert fake.sent[0][1].get("force_recompile") == "true"
 
 
 class TestNewFreshnessTools:
     @pytest.mark.asyncio
     async def test_force_recompile_tool_dispatches(self, monkeypatch):
-        fake = _FakeBridge({
-            "recompiled": True, "prev_compile_tick": 0,
-            "new_compile_tick": 12345, "project": "C:\\p.PrjPcb",
-        })
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake
+        fake = _FakeBridge(
+            {
+                "recompiled": True,
+                "prev_compile_tick": 0,
+                "new_compile_tick": 12345,
+                "project": "C:\\p.PrjPcb",
+            }
         )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
         from eda_agent.tools import project
+
         tools = _capture(project, "register_project_tools")
 
         result = await tools["proj_force_recompile"]()
@@ -99,18 +99,20 @@ class TestNewFreshnessTools:
 
     @pytest.mark.asyncio
     async def test_get_compile_freshness_tool_dispatches(self, monkeypatch):
-        fake = _FakeBridge({
-            "compile_age_ms": 15000,
-            "compile_cached": True,
-            "ttl_ms": 2000,
-            "open_doc_count": 3,
-            "dirty_doc_count": 1,
-            "dirty_docs": ["C:\\proj\\PoE.SchDoc"],
-            "project": "C:\\proj.PrjPcb",
-        })
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake
+        fake = _FakeBridge(
+            {
+                "compile_age_ms": 15000,
+                "compile_cached": True,
+                "ttl_ms": 2000,
+                "open_doc_count": 3,
+                "dirty_doc_count": 1,
+                "dirty_docs": ["C:\\proj\\PoE.SchDoc"],
+                "project": "C:\\proj.PrjPcb",
+            }
         )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
         from eda_agent.tools import project
+
         tools = _capture(project, "register_project_tools")
 
         result = await tools["proj_get_compile_freshness"]()
@@ -133,9 +135,9 @@ class TestDesignReviewSnapshotForceRecompile:
                     return {"name": "proj"}
                 return {"ok": True}
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
         from eda_agent.tools import review
+
         tools = _capture(review, "register_review_tools")
 
         await tools["design_review_snapshot"](
@@ -147,9 +149,7 @@ class TestDesignReviewSnapshotForceRecompile:
         assert "project.get_focused" in calls
 
     @pytest.mark.asyncio
-    async def test_snapshot_without_force_does_not_call_recompile(
-        self, monkeypatch
-    ):
+    async def test_snapshot_without_force_does_not_call_recompile(self, monkeypatch):
         calls = []
 
         class FakeBridge:
@@ -157,12 +157,10 @@ class TestDesignReviewSnapshotForceRecompile:
                 calls.append(command)
                 return {"ok": True}
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
         from eda_agent.tools import review
+
         tools = _capture(review, "register_review_tools")
 
-        await tools["design_review_snapshot"](
-            sections=["project_info"], include_bom=False
-        )
+        await tools["design_review_snapshot"](sections=["project_info"], include_bom=False)
         assert "project.force_recompile" not in calls

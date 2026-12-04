@@ -54,49 +54,196 @@ OVERRIDE = "length_units"
 
 #: Plain names that are lengths wherever they appear, in arguments and in
 #: replies, at any depth.
-LENGTH_KEYS = frozenset({
-    # Positions and points.
-    "x", "y", "x1", "y1", "x2", "y2", "x3", "y3", "cx", "cy", "dx", "dy",
-    "x_center", "y_center", "center_x", "center_y", "centre_x", "centre_y",
-    "start_x", "start_y", "end_x", "end_y", "mid_x", "mid_y",
-    "from_x", "from_y", "to_x", "to_y", "source_x", "source_y",
-    "reference_x", "reference_y", "location_x", "location_y",
-    "directive_x", "directive_y", "origin_x", "origin_y",
-    "offset_x", "offset_y", "offset_z",
-    "xmin", "xmax", "ymin", "ymax", "min_x", "max_x", "min_y", "max_y",
-    "left_x", "right_x", "top_y", "bottom_y",
-    # Sizes.
-    "width", "height", "w", "h", "radius", "min_radius", "max_radius", "diameter",
-    "x_size", "y_size", "bottom_x_size", "bottom_y_size", "mid_x_size",
-    "mid_y_size", "top_x_size", "top_y_size",
-    "hole_size", "hole_width", "hole_length", "hole_diameter", "dia_bottom",
-    "dia_mid", "dia_top", "diameter_top", "diameter_mid", "diameter_bottom",
-    "pad_w", "pad_h", "pad_width", "pad_height", "body_w", "body_h",
-    "body_width", "body_height", "tab_w", "tab_h", "tab_width", "tab_height",
-    "row_span", "courtyard", "pitch", "pin_pitch", "pin_length", "entry_pitch",
-    "length", "add_length", "amplitude", "thickness",
-    "clearance", "gap", "spacing", "minimum_ring", "max_uncoupled_length",
-    "margin_width", "custom_margin_width", "custom_width", "custom_height",
-    "frame_width", "frame_height", "text_height", "stroke",
-    "standoff", "standoff_height", "overall_height", "distance_from_top",
-    "expansion", "mask_expansion", "paste_expansion", "mask_bottom_expansion",
-    "grid", "grid_size", "snap_grid", "hotspot_grid", "snap_x", "snap_y",
-    "step_x", "step_y", "radial_step", "symbol_size", "cutter_fixed_length",
-    "pin_name_margin", "pin_number_margin", "ignore_below",
-    # A package, as a datasheet draws it (design/landpattern/spec.py).
-    "pitch_y", "row_pitch", "body_x", "body_y", "lead_span_x", "lead_span_y",
-    "lead_length", "lead_width", "lead_diameter", "lead_thickness",
-    "ep_x", "ep_y", "ep_offset", "exposed_pad", "ball_diameter",
-    "pad_length", "span", "span_y", "land_diameter", "hole",
-})
+LENGTH_KEYS = frozenset(
+    {
+        # Positions and points.
+        "x",
+        "y",
+        "x1",
+        "y1",
+        "x2",
+        "y2",
+        "x3",
+        "y3",
+        "cx",
+        "cy",
+        "dx",
+        "dy",
+        "x_center",
+        "y_center",
+        "center_x",
+        "center_y",
+        "centre_x",
+        "centre_y",
+        "start_x",
+        "start_y",
+        "end_x",
+        "end_y",
+        "mid_x",
+        "mid_y",
+        "from_x",
+        "from_y",
+        "to_x",
+        "to_y",
+        "source_x",
+        "source_y",
+        "reference_x",
+        "reference_y",
+        "location_x",
+        "location_y",
+        "directive_x",
+        "directive_y",
+        "origin_x",
+        "origin_y",
+        "offset_x",
+        "offset_y",
+        "offset_z",
+        "xmin",
+        "xmax",
+        "ymin",
+        "ymax",
+        "min_x",
+        "max_x",
+        "min_y",
+        "max_y",
+        "left_x",
+        "right_x",
+        "top_y",
+        "bottom_y",
+        # Sizes.
+        "width",
+        "height",
+        "w",
+        "h",
+        "radius",
+        "min_radius",
+        "max_radius",
+        "diameter",
+        "x_size",
+        "y_size",
+        "bottom_x_size",
+        "bottom_y_size",
+        "mid_x_size",
+        "mid_y_size",
+        "top_x_size",
+        "top_y_size",
+        "hole_size",
+        "hole_width",
+        "hole_length",
+        "hole_diameter",
+        "dia_bottom",
+        "dia_mid",
+        "dia_top",
+        "diameter_top",
+        "diameter_mid",
+        "diameter_bottom",
+        "pad_w",
+        "pad_h",
+        "pad_width",
+        "pad_height",
+        "body_w",
+        "body_h",
+        "body_width",
+        "body_height",
+        "tab_w",
+        "tab_h",
+        "tab_width",
+        "tab_height",
+        "row_span",
+        "courtyard",
+        "pitch",
+        "pin_pitch",
+        "pin_length",
+        "entry_pitch",
+        "length",
+        "add_length",
+        "amplitude",
+        "thickness",
+        "clearance",
+        "gap",
+        "spacing",
+        "minimum_ring",
+        "max_uncoupled_length",
+        "margin_width",
+        "custom_margin_width",
+        "custom_width",
+        "custom_height",
+        "frame_width",
+        "frame_height",
+        "text_height",
+        "stroke",
+        "standoff",
+        "standoff_height",
+        "overall_height",
+        "distance_from_top",
+        "expansion",
+        "mask_expansion",
+        "paste_expansion",
+        "mask_bottom_expansion",
+        "grid",
+        "grid_size",
+        "snap_grid",
+        "hotspot_grid",
+        "snap_x",
+        "snap_y",
+        "step_x",
+        "step_y",
+        "radial_step",
+        "symbol_size",
+        "cutter_fixed_length",
+        "pin_name_margin",
+        "pin_number_margin",
+        "ignore_below",
+        # A package, as a datasheet draws it (design/landpattern/spec.py).
+        "pitch_y",
+        "row_pitch",
+        "body_x",
+        "body_y",
+        "lead_span_x",
+        "lead_span_y",
+        "lead_length",
+        "lead_width",
+        "lead_diameter",
+        "lead_thickness",
+        "ep_x",
+        "ep_y",
+        "ep_offset",
+        "exposed_pad",
+        "ball_diameter",
+        "pad_length",
+        "span",
+        "span_y",
+        "land_diameter",
+        "hole",
+    }
+)
 
 #: Names under which every number is a coordinate or a size: a list of
 #: points, a box as a list or a dict of its edges.
-POINT_KEYS = frozenset({
-    "points", "vertices", "path", "outline", "polygon", "corners",
-    "bounds", "bbox", "box", "rect", "extent", "board_bounds",
-    "location", "position", "center", "centre", "origin", "at", "pos", "xy",
-})
+POINT_KEYS = frozenset(
+    {
+        "points",
+        "vertices",
+        "path",
+        "outline",
+        "polygon",
+        "corners",
+        "bounds",
+        "bbox",
+        "box",
+        "rect",
+        "extent",
+        "board_bounds",
+        "location",
+        "position",
+        "center",
+        "centre",
+        "origin",
+        "at",
+        "pos",
+        "xy",
+    }
+)
 
 #: A unit in a name: what it says, and the stem before it.
 _SUFFIX = re.compile(r"^(?P<stem>.+)_(?P<unit>mils|mil|mm)$")
@@ -114,25 +261,37 @@ _PER_UNIT = re.compile(r"(^|_)per$")
 _NOT_IN_LENGTHS = re.compile(
     r"angle|rotat|deg|sweep|bulge|count|index|^n$|_n$|^id$|_id$|kind|type|"
     r"layer|net|ratio|coverage|^pins|^rows$|^cols$|page|number|density|"
-    r"percent|pct|factor|scale|weight|segments|sides")
+    r"percent|pct|factor|scale|weight|segments|sides"
+)
 
 #: Arguments that are documents of lengths in a unit of their own, mm on
 #: every tool: a package as a datasheet draws it, the drafting rules, the
 #: drawing's totals. Given as an object or as its JSON text.
 LENGTH_DOCUMENTS: dict[str, str] = {
-    "package": "mm", "drafting": "mm", "drawing": "mm",
+    "package": "mm",
+    "drafting": "mm",
+    "drawing": "mm",
     # A land pattern transcribed from a datasheet; a 3D body's solids.
-    "spec_json": "mm", "solids": "mm",
+    "spec_json": "mm",
+    "solids": "mm",
 }
 
 #: Tools that take or give no lengths: screen pixels, pictures, the tool
 #: surface itself. Their arguments and replies pass through as they are.
 NO_LENGTHS_PREFIXES = ("app_", "tool_", "server_", "datasheet_", "sim_")
-NO_LENGTHS = frozenset({
-    "length_units", "design_visual_review", "proj_export_image",
-    "pcb_render_3d", "pcb_render_png", "pcb_render_svg", "sch_render_svg",
-    "lib_render_footprint", "footprint_render_package",
-})
+NO_LENGTHS = frozenset(
+    {
+        "length_units",
+        "design_visual_review",
+        "proj_export_image",
+        "pcb_render_3d",
+        "pcb_render_png",
+        "pcb_render_svg",
+        "sch_render_svg",
+        "lib_render_footprint",
+        "footprint_render_package",
+    }
+)
 
 #: Plain names in LENGTH_KEYS that are not lengths in one tool, with what
 #: they are there.
@@ -160,8 +319,9 @@ ADDED: dict[str, frozenset[str]] = {
     "pcb_drag_copper": frozenset({"via_at", "track"}),
     "pcb_place_text": frozenset({"margin"}),
     "sch_place_text_frame": frozenset({"text_margin"}),
-    "pcb_set_grids": frozenset({"track", "via", "visible", "visible_big",
-                                "component_x", "component_y"}),
+    "pcb_set_grids": frozenset(
+        {"track", "via", "visible", "visible_big", "component_x", "component_y"}
+    ),
     "pcb_view": frozenset({"left", "bottom", "right", "top"}),
     # An arc's centre and radius, a text's height.
     "lib_get_footprint_primitives": frozenset({"xc", "yc", "r", "size"}),
@@ -169,8 +329,7 @@ ADDED: dict[str, frozenset[str]] = {
     # callout place and a baseline's line positions.
     "pcb_create_dimension": frozenset({"offset", "size", "line_width"}),
     "pcb_edit_dimension": frozenset({"offset", "size", "line_width"}),
-    "pcb_get_dimensions": frozenset({"text_x", "text_y", "size", "line_width",
-                                     "text_locations"}),
+    "pcb_get_dimensions": frozenset({"text_x", "text_y", "size", "line_width", "text_locations"}),
     # Containers of lengths keyed by name: pin, net, constraint.
     "pcb_calc_length_match": frozenset({"lengths"}),
 }
@@ -207,9 +366,14 @@ NESTED_NAMES: dict[str, frozenset[str]] = {
 
 #: Tools whose ``value`` arguments are a length for some kinds only.
 _RULE_VALUES = ("value", "max_value", "favored_value")
-_RULES_NOT_LENGTHS = ("signal_impedance", "flight_time_rising",
-                      "flight_time_falling", "vias_under_smd",
-                      "polygon_connect", "plane_connect")
+_RULES_NOT_LENGTHS = (
+    "signal_impedance",
+    "flight_time_rising",
+    "flight_time_falling",
+    "vias_under_smd",
+    "polygon_connect",
+    "plane_connect",
+)
 
 
 def _rule_value_lengths(args: dict) -> frozenset[str]:
@@ -225,40 +389,98 @@ CONDITIONAL: dict[str, Callable[[dict], frozenset[str]]] = {
 #: Tools that take a ``units`` argument of their own and convert their
 #: lengths themselves. They are handed the session's unit and their plain
 #: arguments are left alone.
-SELF_CONVERTING = frozenset({
-    "lib_add_footprint_arc", "lib_add_footprint_bodies", "lib_add_footprint_fills",
-    "lib_create_electrode",
-    "lib_add_footprint_pads", "lib_add_footprint_regions",
-    "lib_add_footprint_text", "lib_add_footprint_tracks",
-    "lib_add_footprint_vias", "lib_redraw_assembly",
-    "lib_set_3d_body", "lib_set_pad_properties",
-    "lib_set_via_properties", "pcb_place_pad", "pcb_place_pads",
-    "pcb_place_custom_pads",
-})
+SELF_CONVERTING = frozenset(
+    {
+        "lib_add_footprint_arc",
+        "lib_add_footprint_bodies",
+        "lib_add_footprint_fills",
+        "lib_create_electrode",
+        "lib_add_footprint_pads",
+        "lib_add_footprint_regions",
+        "lib_add_footprint_text",
+        "lib_add_footprint_tracks",
+        "lib_add_footprint_vias",
+        "lib_redraw_assembly",
+        "lib_set_3d_body",
+        "lib_set_pad_properties",
+        "lib_set_via_properties",
+        "pcb_place_pad",
+        "pcb_place_pads",
+        "pcb_place_custom_pads",
+    }
+)
 
 #: Altium's board properties whose value is a length in mils, as the
 #: generic layer reads and writes them (IsLengthProperty in the script).
 #: obj_query and obj_modify take Altium's own names, so a plain one is
 #: mils in any session; named with its unit (Y_mm, Width_mils) it is that
 #: unit (#444).
-BOARD_LENGTH_PROPERTIES = frozenset({
-    "X", "Y", "X1", "Y1", "X2", "Y2", "Width", "HoleSize", "XCenter",
-    "YCenter", "Radius", "TopXSize", "TopYSize", "StandoffHeight",
-    "OverallHeight", "Height", "StrokeWidth", "ModelHeight", "Size",
-    "BotXSize", "BotYSize", "HoleWidth", "SizeTop", "SizeMid", "SizeBottom",
-    "SolderMaskExpansion", "SolderMaskBottomExpansion", "PasteMaskExpansion",
-    "BoundsLeft",
-    "BoundsBottom", "BoundsRight", "BoundsTop", "Grid", "TrackSize",
-    "MinTrack", "ArcApproximation", "NeckWidthThreshold", "RowSpacing",
-    "ColSpacing",
-})
+BOARD_LENGTH_PROPERTIES = frozenset(
+    {
+        "X",
+        "Y",
+        "X1",
+        "Y1",
+        "X2",
+        "Y2",
+        "Width",
+        "HoleSize",
+        "XCenter",
+        "YCenter",
+        "Radius",
+        "TopXSize",
+        "TopYSize",
+        "StandoffHeight",
+        "OverallHeight",
+        "Height",
+        "StrokeWidth",
+        "ModelHeight",
+        "Size",
+        "BotXSize",
+        "BotYSize",
+        "HoleWidth",
+        "SizeTop",
+        "SizeMid",
+        "SizeBottom",
+        "SolderMaskExpansion",
+        "SolderMaskBottomExpansion",
+        "PasteMaskExpansion",
+        "BoundsLeft",
+        "BoundsBottom",
+        "BoundsRight",
+        "BoundsTop",
+        "Grid",
+        "TrackSize",
+        "MinTrack",
+        "ArcApproximation",
+        "NeckWidthThreshold",
+        "RowSpacing",
+        "ColSpacing",
+    }
+)
 
 #: The board object types (Utils.pas ObjectTypeFromStringPCB), by the
 #: word they share with their short spelling.
-BOARD_TYPES = frozenset({"track", "pad", "via", "component", "arc", "fill", "text",
-                         "poly", "polygon", "region", "rule", "dimension",
-                         "splitplane", "connection", "componentbody",
-                         "embeddedboard"})
+BOARD_TYPES = frozenset(
+    {
+        "track",
+        "pad",
+        "via",
+        "component",
+        "arc",
+        "fill",
+        "text",
+        "poly",
+        "polygon",
+        "region",
+        "rule",
+        "dimension",
+        "splitplane",
+        "connection",
+        "componentbody",
+        "embeddedboard",
+    }
+)
 
 
 def board_type(object_type: Any) -> bool:
@@ -303,8 +525,11 @@ def plain_board_lengths(tool: str, args: Any) -> list[str]:
     key = ALTIUM_NAMES.get(tool)
     if key is None or not isinstance(args, dict):
         return []
-    ops = [args] + [{"object_type": args.get("object_type"), **item}
-                    for item in args.get("items") or [] if isinstance(item, dict)]
+    ops = [args] + [
+        {"object_type": args.get("object_type"), **item}
+        for item in args.get("items") or []
+        if isinstance(item, dict)
+    ]
     sep = "," if key == "properties" else "|"
     names: list[str] = []
     for op in ops:
@@ -315,15 +540,22 @@ def plain_board_lengths(tool: str, args: Any) -> list[str]:
                 names.append(name)
     return names
 
+
 #: The tools whose own unit is the millimetre; every other tool's is the
 #: mil. The land-pattern tools work in the datasheet's.
 MM_NATIVE_PREFIXES = ("footprint_",)
-MM_NATIVE = frozenset({
-    "lib_create_footprint_from_package", "lib_audit_footprint_vs_datasheet",
-    "lib_audit_footprint_vs_package", "lib_create_3d_model",
-    "lib_export_kicad_symbol", "lib_export_kicad_footprint",
-    "lib_get_footprint_primitives", "lib_select_footprint_primitives",
-})
+MM_NATIVE = frozenset(
+    {
+        "lib_create_footprint_from_package",
+        "lib_audit_footprint_vs_datasheet",
+        "lib_audit_footprint_vs_package",
+        "lib_create_3d_model",
+        "lib_export_kicad_symbol",
+        "lib_export_kicad_footprint",
+        "lib_get_footprint_primitives",
+        "lib_select_footprint_primitives",
+    }
+)
 
 
 def native_unit(tool: str) -> str:
@@ -414,8 +646,11 @@ def _vertices(value: Any, k: float, walk: Callable[[dict], Any]) -> Any:
         return value
     out = []
     for v in value:
-        if isinstance(v, list) and v and all(
-                isinstance(n, (int, float)) and not isinstance(n, bool) for n in v):
+        if (
+            isinstance(v, list)
+            and v
+            and all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in v)
+        ):
             out.append(_scale(v[:2], k) + v[2:])
         elif isinstance(v, list):
             out.append(_vertices(v, k, walk))
@@ -426,8 +661,14 @@ def _vertices(value: Any, k: float, walk: Callable[[dict], Any]) -> Any:
     return out
 
 
-def _walk(obj: Any, keys: frozenset[str], k: float, name_for: Callable[[str, re.Match], str],
-          in_points: bool = False, arcs: frozenset[str] = frozenset()) -> Any:
+def _walk(
+    obj: Any,
+    keys: frozenset[str],
+    k: float,
+    name_for: Callable[[str, re.Match], str],
+    in_points: bool = False,
+    arcs: frozenset[str] = frozenset(),
+) -> Any:
     """``obj`` with its lengths scaled by ``k`` and its names with a unit
     renamed by ``name_for`` (converted to the unit the new name says).
     ``arcs`` names the lists of vertices that may carry a sweep."""
@@ -454,8 +695,9 @@ def _walk(obj: Any, keys: frozenset[str], k: float, name_for: Callable[[str, re.
                     # A count per unit length (coord_per_mil) scales the
                     # other way: 10000 per mil is 393700.787 per mm.
                     f = 1.0 / f
-                renamed[new] = _vertices(value, f, vertex) \
-                    if m.group("stem") in arcs else _scale(value, f)
+                renamed[new] = (
+                    _vertices(value, f, vertex) if m.group("stem") in arcs else _scale(value, f)
+                )
                 continue
             # The name says the unit of all it holds.
             out[key] = value
@@ -464,16 +706,18 @@ def _walk(obj: Any, keys: frozenset[str], k: float, name_for: Callable[[str, re.
         elif key in POINT_KEYS and isinstance(value, (list, dict)):
             # A list or a box; a bare number under such a name is not a
             # point (``points`` is a sample count on a simulation).
-            out[key] = _scale(value, k) if _numbers(value) \
-                else _walk(value, keys, k, name_for, True, arcs)
+            out[key] = (
+                _scale(value, k) if _numbers(value) else _walk(value, keys, k, name_for, True, arcs)
+            )
         elif key in here and _numbers(value):
             out[key] = _scale(value, k)
         elif key in here and isinstance(value, (list, dict)):
             # A range ({min, nom, max}), a pair, or lengths keyed by name.
             out[key] = _walk(value, keys, k, name_for, True, arcs)
         elif in_points and not (isinstance(key, str) and _NOT_IN_LENGTHS.search(key)):
-            out[key] = _scale(value, k) if _numbers(value) \
-                else _walk(value, keys, k, name_for, True, arcs)
+            out[key] = (
+                _scale(value, k) if _numbers(value) else _walk(value, keys, k, name_for, True, arcs)
+            )
         else:
             out[key] = _walk(value, keys, k, name_for, False, arcs)
     out.update(renamed)
@@ -486,8 +730,7 @@ def _length_text(text: str, k: float) -> str:
     if k == 1.0:
         return text
     try:
-        return ",".join(format_length(_tidy(float(part) * k))
-                        for part in text.split(","))
+        return ",".join(format_length(_tidy(float(part) * k)) for part in text.split(","))
     except ValueError:
         return text
 
@@ -505,10 +748,12 @@ def _whole_mils(converted: dict, given: dict, whole: frozenset[str]) -> dict:
 
 def _named(target: str) -> Callable[[str, re.Match], str]:
     """Rename a name with a unit to ``target``'s, in its own spelling."""
+
     def name_for(key: str, m: re.Match) -> str:
         if _unit_of(m.group("unit")) == target:
             return key
         return f"{m.group('stem')}_{_suffix_for(target, m.group('unit'))}"
+
     return name_for
 
 
@@ -524,11 +769,18 @@ def _taken(params: set, native: str) -> Callable[[str, re.Match], str]:
             if f"{m.group('stem')}_{spelled}" in params:
                 return f"{m.group('stem')}_{spelled}"
         return below(key, m)
+
     return name_for
 
 
-def args_in(tool: str, args: dict, unit: str, params: Iterable[str],
-            _item: bool = False, whole: Iterable[str] = ()) -> dict:
+def args_in(
+    tool: str,
+    args: dict,
+    unit: str,
+    params: Iterable[str],
+    _item: bool = False,
+    whole: Iterable[str] = (),
+) -> dict:
     """A call's arguments, given in ``unit``, as ``tool`` takes them.
     ``items`` are each converted as a call of their own. ``whole`` names
     the arguments the tool takes as whole numbers."""
@@ -542,8 +794,10 @@ def args_in(tool: str, args: dict, unit: str, params: Iterable[str],
     out = {}
     for key, value in args.items():
         if key == "items" and isinstance(value, list) and not _item:
-            out[key] = [args_in(tool, v, unit, names, _item=True, whole=whole)
-                        if isinstance(v, dict) else v for v in value]
+            out[key] = [
+                args_in(tool, v, unit, names, _item=True, whole=whole) if isinstance(v, dict) else v
+                for v in value
+            ]
         elif key not in given:
             out[key] = value
     if tool in SELF_CONVERTING:
@@ -552,11 +806,15 @@ def args_in(tool: str, args: dict, unit: str, params: Iterable[str],
             out["units"] = unit
         return {**_whole_mils(_walk(out, frozenset(), 1.0, taken), out, whole), **given}
     items = out.pop("items", None)
-    documents = {key: _document(out.pop(key), unit, LENGTH_DOCUMENTS[key])
-                 for key in list(out) if key in LENGTH_DOCUMENTS}
+    documents = {
+        key: _document(out.pop(key), unit, LENGTH_DOCUMENTS[key])
+        for key in list(out)
+        if key in LENGTH_DOCUMENTS
+    }
     k = _factor(unit, native)
-    converted = _walk(out, plain_lengths(tool, out), k, taken,
-                      arcs=ARC_VERTICES.get(tool, frozenset()))
+    converted = _walk(
+        out, plain_lengths(tool, out), k, taken, arcs=ARC_VERTICES.get(tool, frozenset())
+    )
     for key in LENGTH_STRINGS.get(tool, frozenset()):
         if isinstance(out.get(key), str):
             converted[key] = _length_text(out[key], k)
@@ -593,8 +851,13 @@ def reply_in(tool: str, reply: Any, unit: str, args: dict | None = None) -> Any:
     if tool in SELF_CONVERTING:
         # They work in the unit they were given, replies included.
         source = normalise_units((args or {}).get("units", "")) or source
-    out = _walk(reply, plain_lengths(tool, args), _factor(source, unit), _named(unit),
-                arcs=ARC_VERTICES.get(tool, frozenset()))
+    out = _walk(
+        reply,
+        plain_lengths(tool, args),
+        _factor(source, unit),
+        _named(unit),
+        arcs=ARC_VERTICES.get(tool, frozenset()),
+    )
     if isinstance(out, dict):
         out = {**out, OVERRIDE: unit}
         # Stamped mm, a plain Altium length read or written in mils looked
@@ -603,7 +866,8 @@ def reply_in(tool: str, reply: Any, unit: str, args: dict | None = None) -> Any:
         if plain and "length_note" not in out:
             out["length_note"] = (
                 f"{', '.join(plain)} in mils: Altium's own names are mils "
-                f"in any session; {plain[0]}_mm is mm")
+                f"in any session; {plain[0]}_mm is mm"
+            )
     return out
 
 
@@ -614,8 +878,11 @@ def unknown_unit_names(args: dict, params: Iterable[str]) -> list[str]:
     bad = []
     for key in args:
         m = _SUFFIX.match(key) if isinstance(key, str) else None
-        if m and key not in names and not any(
-                f"{m.group('stem')}_{s}" in names for s in ("mils", "mil", "mm")):
+        if (
+            m
+            and key not in names
+            and not any(f"{m.group('stem')}_{s}" in names for s in ("mils", "mil", "mm"))
+        ):
             bad.append(key)
     return bad
 
@@ -627,7 +894,7 @@ def unknown_unit_names(args: dict, params: Iterable[str]) -> list[str]:
 #: origin. MEASURED on AD 25.8.1: a track at 214,000 mil was kept as given,
 #: one at 220,000 came back at -209,497 (a No ERC marker given as
 #: 5,600 mm landed at -209,024 mil).
-WRAP_MILS = (2 ** 31 - 1) / 10000
+WRAP_MILS = (2**31 - 1) / 10000
 
 #: A board's editor shows 0 to 99,999 mil on each axis, absolute (the
 #: script engine's kMinCoord and kMaxCoord). MEASURED on AD 25.8.1: a track
@@ -641,23 +908,71 @@ BOARD_REACH_MILS = 99999
 
 #: Plain names whose numbers are places, or moves from one place to
 #: another. A size puts nothing anywhere and is not checked.
-POSITION_KEYS = frozenset({
-    "x", "y", "x1", "y1", "x2", "y2", "x3", "y3", "cx", "cy", "dx", "dy",
-    "x_center", "y_center", "center_x", "center_y", "centre_x", "centre_y",
-    "start_x", "start_y", "end_x", "end_y", "mid_x", "mid_y",
-    "from_x", "from_y", "to_x", "to_y", "source_x", "source_y",
-    "reference_x", "reference_y", "location_x", "location_y",
-    "directive_x", "directive_y", "origin_x", "origin_y",
-    "offset_x", "offset_y",
-})
+POSITION_KEYS = frozenset(
+    {
+        "x",
+        "y",
+        "x1",
+        "y1",
+        "x2",
+        "y2",
+        "x3",
+        "y3",
+        "cx",
+        "cy",
+        "dx",
+        "dy",
+        "x_center",
+        "y_center",
+        "center_x",
+        "center_y",
+        "centre_x",
+        "centre_y",
+        "start_x",
+        "start_y",
+        "end_x",
+        "end_y",
+        "mid_x",
+        "mid_y",
+        "from_x",
+        "from_y",
+        "to_x",
+        "to_y",
+        "source_x",
+        "source_y",
+        "reference_x",
+        "reference_y",
+        "location_x",
+        "location_y",
+        "directive_x",
+        "directive_y",
+        "origin_x",
+        "origin_y",
+        "offset_x",
+        "offset_y",
+    }
+)
 
 #: Names under which every number, or every vertex of a list, is a place.
 #: A box (bounds, bbox, box, rect, extent) is left out: it is mostly an
 #: area to search, and one larger than the board is a fair way to say all.
-PLACE_KEYS = frozenset({
-    "points", "vertices", "outline", "polygon", "corners",
-    "location", "position", "center", "centre", "origin", "at", "pos", "xy",
-})
+PLACE_KEYS = frozenset(
+    {
+        "points",
+        "vertices",
+        "outline",
+        "polygon",
+        "corners",
+        "location",
+        "position",
+        "center",
+        "centre",
+        "origin",
+        "at",
+        "pos",
+        "xy",
+    }
+)
 
 #: The tools that put or find something in an Altium document.
 _ALTIUM_PREFIXES = ("pcb_", "sch_", "lib_", "route_", "obj_")
@@ -667,11 +982,11 @@ def _on_board(tool: str) -> bool:
     """Whether ``tool`` acts on a board or a footprint (a symbol is drawn
     on a sheet's plane, which has no edge short of the wrap)."""
     return tool.startswith(("pcb_", "route_")) or (
-        tool.startswith("lib_") and re.search(r"footprint|pad|via", tool) is not None)
+        tool.startswith("lib_") and re.search(r"footprint|pad|via", tool) is not None
+    )
 
 
-def _places(obj: Any, path: str, unit: str, own_units: bool, in_place: bool,
-            found: list) -> None:
+def _places(obj: Any, path: str, unit: str, own_units: bool, in_place: bool, found: list) -> None:
     """Every place in ``obj`` as ``(path, number, unit)`` onto ``found``.
     ``own_units``: a dict's ``units`` says the unit of its plain lengths
     (the tools that convert their lengths themselves). A name that carries
@@ -702,7 +1017,7 @@ def _places(obj: Any, path: str, unit: str, own_units: bool, in_place: bool,
         elif name in PLACE_KEYS and isinstance(value, (list, dict)):
             _places(value, at, here, own_units, True, found)
         elif in_place and _numbers(value) and not _NOT_IN_LENGTHS.search(key):
-            for v in (value if isinstance(value, list) else [value]):
+            for v in value if isinstance(value, list) else [value]:
                 found.append((at, v, here))
         elif isinstance(value, (list, dict)):
             _places(value, at, here, own_units, in_place and isinstance(value, list), found)
@@ -714,8 +1029,7 @@ def out_of_reach(tool: str, args: dict, unit: str) -> str:
     of the origin, and on a board a place outside the editor's box can be
     neither seen nor picked; both are refused before anything is sent.
     ``unit`` is the call's, to give the value back as the caller wrote it."""
-    if not tool.startswith(_ALTIUM_PREFIXES) or not converts(tool) \
-            or not isinstance(args, dict):
+    if not tool.startswith(_ALTIUM_PREFIXES) or not converts(tool) or not isinstance(args, dict):
         return ""
     own = tool in SELF_CONVERTING
     found: list = []
@@ -736,15 +1050,21 @@ def out_of_reach(tool: str, args: dict, unit: str) -> str:
         return ""
     more = f" and {len(far) - 3} more" if len(far) > 3 else ""
     if board:
-        why = (f"outside the board area Altium can show, 0 to {BOARD_REACH_MILS:,} mil "
-               f"({BOARD_REACH_MILS * MM_PER_MIL:,.2f} mm) on each axis; there it "
-               "can be neither seen nor picked")
+        why = (
+            f"outside the board area Altium can show, 0 to {BOARD_REACH_MILS:,} mil "
+            f"({BOARD_REACH_MILS * MM_PER_MIL:,.2f} mm) on each axis; there it "
+            "can be neither seen nor picked"
+        )
     else:
-        why = (f"past Altium's coordinate range, +/-{WRAP_MILS:,.0f} mil "
-               f"({WRAP_MILS * MM_PER_MIL:,.1f} mm), where it wraps round to "
-               "the other side of the origin")
-    return (f"{tool}: {', '.join(far[:3])}{more} is {why}. Nothing was sent; "
-            f"check the unit (this call is in {unit}).")
+        why = (
+            f"past Altium's coordinate range, +/-{WRAP_MILS:,.0f} mil "
+            f"({WRAP_MILS * MM_PER_MIL:,.1f} mm), where it wraps round to "
+            "the other side of the origin"
+        )
+    return (
+        f"{tool}: {', '.join(far[:3])}{more} is {why}. Nothing was sent; "
+        f"check the unit (this call is in {unit})."
+    )
 
 
 # ---------------------------------------------------------------- the setting
@@ -758,11 +1078,13 @@ STALE_SECONDS = 14 * 24 * 3600
 
 def _workspace() -> Path:
     from .config import get_config
+
     return Path(get_config().workspace_dir)
 
 
 def _session_tag() -> str:
     from .bridge.altium_bridge import _SESSION_TAG
+
     return _SESSION_TAG
 
 
@@ -773,6 +1095,7 @@ def _session_file(workspace: Path | None = None) -> Path:
 def default_unit(workspace: Path | None = None) -> str:
     """The unit chosen on the Config tab for new sessions."""
     from .preferences import preferences
+
     return preferences(workspace)["length_units"]
 
 
@@ -795,6 +1118,7 @@ def set_session_unit(unit: str, workspace: Path | None = None) -> str:
     path = _session_file(workspace)
     path.parent.mkdir(parents=True, exist_ok=True)
     from .atomicfile import replace_with_retry
+
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps({"unit": u}), encoding="utf-8")
     replace_with_retry(tmp, path)
@@ -817,7 +1141,8 @@ def _clear_stale(folder: Path) -> None:
 #: Set while a call is being answered, so a tool called from inside
 #: another (tool_invoke, a family tool) is converted once, by the outer.
 _INSIDE: contextvars.ContextVar[bool] = contextvars.ContextVar(
-    "eda_agent_lengths_inside", default=False)
+    "eda_agent_lengths_inside", default=False
+)
 
 
 def inside() -> bool:

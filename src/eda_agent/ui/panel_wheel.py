@@ -13,6 +13,7 @@ goes through it.
 Several eda-agent servers can run at once; a named mutex lets only one of
 them hook at a time, or each notch would scroll several times.
 """
+
 from __future__ import annotations
 
 import ctypes
@@ -45,34 +46,49 @@ _started = False
 
 
 class _MSLLHOOKSTRUCT(ctypes.Structure):
-    _fields_ = [("pt", wintypes.POINT), ("mouseData", wintypes.DWORD),
-                ("flags", wintypes.DWORD), ("time", wintypes.DWORD),
-                ("dwExtraInfo", ctypes.c_size_t)]
+    _fields_ = [
+        ("pt", wintypes.POINT),
+        ("mouseData", wintypes.DWORD),
+        ("flags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
 
 
 class _SCROLLINFO(ctypes.Structure):
-    _fields_ = [("cbSize", wintypes.UINT), ("fMask", wintypes.UINT),
-                ("nMin", ctypes.c_int), ("nMax", ctypes.c_int),
-                ("nPage", wintypes.UINT), ("nPos", ctypes.c_int),
-                ("nTrackPos", ctypes.c_int)]
+    _fields_ = [
+        ("cbSize", wintypes.UINT),
+        ("fMask", wintypes.UINT),
+        ("nMin", ctypes.c_int),
+        ("nMax", ctypes.c_int),
+        ("nPage", wintypes.UINT),
+        ("nPos", ctypes.c_int),
+        ("nTrackPos", ctypes.c_int),
+    ]
 
 
-_HOOKPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int,
-                               wintypes.WPARAM, wintypes.LPARAM)
+_HOOKPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
 
 
 def _api():
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    user32.SetWindowsHookExW.argtypes = [ctypes.c_int, _HOOKPROC,
-                                         wintypes.HINSTANCE, wintypes.DWORD]
+    user32.SetWindowsHookExW.argtypes = [
+        ctypes.c_int,
+        _HOOKPROC,
+        wintypes.HINSTANCE,
+        wintypes.DWORD,
+    ]
     user32.SetWindowsHookExW.restype = wintypes.HHOOK
-    user32.CallNextHookEx.argtypes = [wintypes.HHOOK, ctypes.c_int,
-                                      wintypes.WPARAM, wintypes.LPARAM]
+    user32.CallNextHookEx.argtypes = [
+        wintypes.HHOOK,
+        ctypes.c_int,
+        wintypes.WPARAM,
+        wintypes.LPARAM,
+    ]
     user32.CallNextHookEx.restype = ctypes.c_ssize_t
     user32.UnhookWindowsHookEx.argtypes = [wintypes.HHOOK]
-    user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT,
-                                    wintypes.WPARAM, wintypes.LPARAM]
+    user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
     user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
     user32.FindWindowW.restype = wintypes.HWND
     user32.WindowFromPoint.argtypes = [wintypes.POINT]
@@ -81,16 +97,22 @@ def _api():
     user32.GetAncestor.restype = wintypes.HWND
     user32.GetParent.argtypes = [wintypes.HWND]
     user32.GetParent.restype = wintypes.HWND
-    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR,
-                                     ctypes.c_int]
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     user32.MsgWaitForMultipleObjects.argtypes = [
-        wintypes.DWORD, ctypes.c_void_p, wintypes.BOOL, wintypes.DWORD,
-        wintypes.DWORD]
-    user32.PeekMessageW.argtypes = [ctypes.c_void_p, wintypes.HWND,
-                                    wintypes.UINT, wintypes.UINT,
-                                    wintypes.UINT]
-    kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL,
-                                      wintypes.LPCWSTR]
+        wintypes.DWORD,
+        ctypes.c_void_p,
+        wintypes.BOOL,
+        wintypes.DWORD,
+        wintypes.DWORD,
+    ]
+    user32.PeekMessageW.argtypes = [
+        ctypes.c_void_p,
+        wintypes.HWND,
+        wintypes.UINT,
+        wintypes.UINT,
+        wintypes.UINT,
+    ]
+    kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
     kernel32.CreateMutexW.restype = wintypes.HANDLE
     kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
     kernel32.WaitForSingleObject.restype = wintypes.DWORD
@@ -146,8 +168,7 @@ def _run() -> None:
         try:
             box = state["box"]
             if code >= 0 and wparam == WM_MOUSEWHEEL and box:
-                info = ctypes.cast(lparam,
-                                   ctypes.POINTER(_MSLLHOOKSTRUCT)).contents
+                info = ctypes.cast(lparam, ctypes.POINTER(_MSLLHOOKSTRUCT)).contents
                 if scroll_box_at(user32, info.pt.x, info.pt.y) == box:
                     delta = ctypes.c_short(info.mouseData >> 16).value
                     pos, top = _scroll_range(user32, box)
@@ -155,14 +176,13 @@ def _run() -> None:
                     base = state["target"] if now - state["when"] < 0.5 else pos
                     target = wheel_position(base, delta, top)
                     state["target"], state["when"] = target, now
-                    user32.PostMessageW(box, WM_VSCROLL,
-                                        SB_THUMBPOSITION | (target << 16), 0)
+                    user32.PostMessageW(box, WM_VSCROLL, SB_THUMBPOSITION | (target << 16), 0)
                     return 1
         except Exception:  # noqa: BLE001 - a hook that raises stalls every mouse in Windows
             pass
         return user32.CallNextHookEx(None, code, wparam, lparam)
 
-    callback = _HOOKPROC(proc)   # held for the thread's lifetime
+    callback = _HOOKPROC(proc)  # held for the thread's lifetime
     hook = None
     msg = wintypes.MSG()
     point = wintypes.POINT()
@@ -171,10 +191,13 @@ def _run() -> None:
             box = None
             if user32.GetCursorPos(ctypes.byref(point)):
                 box = scroll_box_at(user32, point.x, point.y)
-            if box and not hook and mutex and kernel32.WaitForSingleObject(
-                    mutex, 0) in (WAIT_OBJECT_0, WAIT_ABANDONED):
-                hook = user32.SetWindowsHookExW(WH_MOUSE_LL, callback,
-                                                module, 0)
+            if (
+                box
+                and not hook
+                and mutex
+                and kernel32.WaitForSingleObject(mutex, 0) in (WAIT_OBJECT_0, WAIT_ABANDONED)
+            ):
+                hook = user32.SetWindowsHookExW(WH_MOUSE_LL, callback, module, 0)
                 if not hook:
                     kernel32.ReleaseMutex(mutex)
             elif not box and hook:
@@ -183,11 +206,8 @@ def _run() -> None:
                 kernel32.ReleaseMutex(mutex)
             state["box"] = box
             # The hook is called while this thread waits for messages.
-            user32.MsgWaitForMultipleObjects(0, None, False,
-                                             int(POLL_SECONDS * 1000),
-                                             QS_ALLINPUT)
-            while user32.PeekMessageW(ctypes.byref(msg), None, 0, 0,
-                                      PM_REMOVE):
+            user32.MsgWaitForMultipleObjects(0, None, False, int(POLL_SECONDS * 1000), QS_ALLINPUT)
+            while user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, PM_REMOVE):
                 pass
         except Exception as e:  # noqa: BLE001 - never take the server down
             logger.debug("panel wheel: %s", e)

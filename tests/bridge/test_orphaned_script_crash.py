@@ -37,8 +37,10 @@ def _new_loop_answers(ws, state):
         state["marker_during_restart"] = (ws / ab.MAINTENANCE_FILE).exists()
         (ws / f"request_{REQ}.json").unlink()
         (ws / f"response_{REQ}.json").write_text(
-            json.dumps({"id": REQ, "success": True, "data": {}}), encoding="utf-8")
+            json.dumps({"id": REQ, "success": True, "data": {}}), encoding="utf-8"
+        )
         return {"restarted": True, "output": "The bridge answers again"}
+
     return restart
 
 
@@ -79,8 +81,10 @@ def test_the_crashed_call_keeps_its_box_while_it_can_answer(rig):
             (ws / ab.MAINTENANCE_FILE).write_text("{}", encoding="utf-8")
             (ws / f"request_{REQ}.json").unlink()
             (ws / f"response_{REQ}.json").write_text(
-                json.dumps({"id": REQ, "success": True, "data": {}}), encoding="utf-8")
+                json.dumps({"id": REQ, "success": True, "data": {}}), encoding="utf-8"
+            )
         return _probe(_box())
+
     mp.setattr(bridge, "_dialog_probe", later)
 
     assert bridge._poll_response(REQ, timeout=5.0).success
@@ -121,7 +125,7 @@ def test_only_one_session_claims_the_box(tmp_path):
 
 def test_the_halted_request_is_the_marker_left_alone(tmp_path):
     (tmp_path / "progress_aaaa.json").write_text("{}", encoding="utf-8")
-    (tmp_path / "request_aaaa.json").write_text("{}", encoding="utf-8")   # queued
+    (tmp_path / "request_aaaa.json").write_text("{}", encoding="utf-8")  # queued
     (tmp_path / "progress_bbbb.json").write_text("{}", encoding="utf-8")
     (tmp_path / "response_bbbb.json").write_text("{}", encoding="utf-8")  # answered
     assert script_crash.halted_request(tmp_path) == ""

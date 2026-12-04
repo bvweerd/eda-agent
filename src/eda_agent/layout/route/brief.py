@@ -130,20 +130,30 @@ IMPEDANCE_TOL = 10.0
 
 #: Kinds a net is found to be, and what the AI should read before briefing it.
 CRITICAL: dict[str, str] = {
-    "differential": ("the interface's layout guide or the transceiver's datasheet: the "
-                     "differential impedance, the skew allowed, how many vias, which "
-                     "layer and its reference plane"),
-    "clock": ("the crystal's or oscillator's datasheet and the chip's clock section: the "
-              "longest trace, where the load capacitors go, a ground guard and what "
-              "must not run beside it"),
-    "switching": ("the regulator's datasheet, its layout section: the hot loop, how small "
-                  "the switch node's copper should be, which layer, and where the "
-                  "feedback must not run"),
-    "high_current": ("the current it carries and the temperature rise allowed: IPC-2152 "
-                     "for the width, and the parts' datasheets for the copper at their pads"),
-    "antenna": ("the antenna's or the radio module's datasheet: the feed line's impedance "
-                "and its reference plane, and the keep-out round the antenna on every layer "
-                "(give it as an area of kind antenna, the feed allowed in)"),
+    "differential": (
+        "the interface's layout guide or the transceiver's datasheet: the "
+        "differential impedance, the skew allowed, how many vias, which "
+        "layer and its reference plane"
+    ),
+    "clock": (
+        "the crystal's or oscillator's datasheet and the chip's clock section: the "
+        "longest trace, where the load capacitors go, a ground guard and what "
+        "must not run beside it"
+    ),
+    "switching": (
+        "the regulator's datasheet, its layout section: the hot loop, how small "
+        "the switch node's copper should be, which layer, and where the "
+        "feedback must not run"
+    ),
+    "high_current": (
+        "the current it carries and the temperature rise allowed: IPC-2152 "
+        "for the width, and the parts' datasheets for the copper at their pads"
+    ),
+    "antenna": (
+        "the antenna's or the radio module's datasheet: the feed line's impedance "
+        "and its reference plane, and the keep-out round the antenna on every layer "
+        "(give it as an area of kind antenna, the feed allowed in)"
+    ),
 }
 
 
@@ -156,14 +166,13 @@ _CONFIRMATION = ("verified", "verified_for", "confidence", "alternative")
 TEMP_RISE = 10.0
 
 
-def current_width(current: float, temp_rise: float, copper_mils: float,
-                  outer: bool) -> float:
+def current_width(current: float, temp_rise: float, copper_mils: float, outer: bool) -> float:
     """The track width, mils, IPC-2221's closed form needs to carry
     ``current`` amps at ``temp_rise`` degrees C over ambient in copper
     ``copper_mils`` thick: I = k dT^0.44 A^0.725, A in square mils, k 0.048
     on an outer layer and 0.024 on an inner one."""
     k = 0.048 if outer else 0.024
-    area = (current / (k * temp_rise ** 0.44)) ** (1 / 0.725)
+    area = (current / (k * temp_rise**0.44)) ** (1 / 0.725)
     return area / copper_mils
 
 
@@ -175,9 +184,13 @@ def current_widths(board: LayoutBoard, e: NetRules) -> dict[str, float]:
     layers = sorted(board.layers, key=lambda l: l.order)
     names = [l.name for l in layers]
     rise = e.temp_rise or TEMP_RISE
-    return {l.name: round(current_width(e.current, rise, l.copper_mils or 1.4,
-                                        l.name in (names[0], names[-1])), 1)
-            for l in layers if not e.layers or l.name in e.layers}
+    return {
+        l.name: round(
+            current_width(e.current, rise, l.copper_mils or 1.4, l.name in (names[0], names[-1])), 1
+        )
+        for l in layers
+        if not e.layers or l.name in e.layers
+    }
 
 
 def _num(d: dict[str, Any], key: str) -> float | None:
@@ -199,8 +212,8 @@ class AreaRule:
 
     name: str
     polygons: list[Polygon]
-    kind: str = "keep_out"         # antenna, creepage, mechanical, keep_out...
-    layers: tuple[str, ...] | None = None   # None: every copper layer
+    kind: str = "keep_out"  # antenna, creepage, mechanical, keep_out...
+    layers: tuple[str, ...] | None = None  # None: every copper layer
     allow: tuple[str, ...] = ()
     source: str = ""
     reason: str = ""
@@ -214,10 +227,12 @@ class AreaRule:
             polygons=_polys(d.get("polygons") or d.get("polygon")),
             kind=str(d.get("kind") or "keep_out").strip().lower(),
             layers=tuple(str(x) for x in ([layers] if isinstance(layers, str) else layers))
-            if layers else None,
+            if layers
+            else None,
             allow=tuple(str(n) for n in ([allow] if isinstance(allow, str) else allow)),
             source=str(d.get("source") or "").strip(),
-            reason=str(d.get("reason") or "").strip())
+            reason=str(d.get("reason") or "").strip(),
+        )
 
     def as_dict(self) -> dict[str, Any]:
         out = {k: v for k, v in asdict(self).items() if v not in (None, "", [], ())}
@@ -241,9 +256,9 @@ class LoopRule:
     round it, and the most it may enclose or run."""
 
     name: str
-    members: tuple[str, ...]           # pad keys, "C5.1"
-    kind: str = "loop"                 # hot_loop, gate_drive, kelvin...
-    max_area: float | None = None   # square mils
+    members: tuple[str, ...]  # pad keys, "C5.1"
+    kind: str = "loop"  # hot_loop, gate_drive, kelvin...
+    max_area: float | None = None  # square mils
     max_length: float | None = None
     source: str = ""
     reason: str = ""
@@ -255,12 +270,15 @@ class LoopRule:
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> LoopRule:
         members = d.get("members") or d.get("pads") or []
-        return cls(name=str(d.get("name") or "").strip(),
-                   members=tuple(str(m).strip() for m in members),
-                   kind=str(d.get("kind") or "loop").strip().lower(),
-                   max_area=_num(d, "max_area"), max_length=_num(d, "max_length"),
-                   source=str(d.get("source") or "").strip(),
-                   reason=str(d.get("reason") or "").strip())
+        return cls(
+            name=str(d.get("name") or "").strip(),
+            members=tuple(str(m).strip() for m in members),
+            kind=str(d.get("kind") or "loop").strip().lower(),
+            max_area=_num(d, "max_area"),
+            max_length=_num(d, "max_length"),
+            source=str(d.get("source") or "").strip(),
+            reason=str(d.get("reason") or "").strip(),
+        )
 
     def as_dict(self) -> dict[str, Any]:
         out = {k: v for k, v in asdict(self).items() if v not in (None, "", [], ())}
@@ -291,11 +309,16 @@ class BarrierRule:
     def from_dict(cls, d: dict[str, Any]) -> BarrierRule:
         def names(v):
             return tuple(str(n) for n in ([v] if isinstance(v, str) else (v or [])))
-        return cls(name=str(d.get("name") or "").strip(), nets=names(d.get("nets")),
-                   apart_from=names(d.get("apart_from")),
-                   creepage=_num(d, "creepage"), clearance=_num(d, "clearance"),
-                   source=str(d.get("source") or "").strip(),
-                   reason=str(d.get("reason") or "").strip())
+
+        return cls(
+            name=str(d.get("name") or "").strip(),
+            nets=names(d.get("nets")),
+            apart_from=names(d.get("apart_from")),
+            creepage=_num(d, "creepage"),
+            clearance=_num(d, "clearance"),
+            source=str(d.get("source") or "").strip(),
+            reason=str(d.get("reason") or "").strip(),
+        )
 
     def as_dict(self) -> dict[str, Any]:
         out = {k: v for k, v in asdict(self).items() if v not in (None, "", [], ())}
@@ -321,11 +344,13 @@ class AssemblyRule:
         if not d:
             return None
         under = d.get("vias_under_parts")
-        return cls(via_to_pad=_num(d, "via_to_pad"),
-                   vias_under_parts=None if under in (None, "") else bool(under),
-                   part_gap=_num(d, "part_gap"),
-                   source=str(d.get("source") or "").strip(),
-                   reason=str(d.get("reason") or "").strip())
+        return cls(
+            via_to_pad=_num(d, "via_to_pad"),
+            vias_under_parts=None if under in (None, "") else bool(under),
+            part_gap=_num(d, "part_gap"),
+            source=str(d.get("source") or "").strip(),
+            reason=str(d.get("reason") or "").strip(),
+        )
 
     def as_dict(self) -> dict[str, Any]:
         return {k: v for k, v in asdict(self).items() if v not in (None, "")}
@@ -354,12 +379,15 @@ class OrientRule:
             ref = key.rsplit(".", 1)[0]
             if ref and ref not in parts:
                 parts.append(ref)
-        return cls(name=str(d.get("name") or "").strip(),
-                   parts=tuple(str(p).strip() for p in parts),
-                   rotation=_num(d, "rotation"),
-                   side=str(d.get("side") or "").strip().lower(),
-                   pins=pins, source=str(d.get("source") or "").strip(),
-                   reason=str(d.get("reason") or "").strip())
+        return cls(
+            name=str(d.get("name") or "").strip(),
+            parts=tuple(str(p).strip() for p in parts),
+            rotation=_num(d, "rotation"),
+            side=str(d.get("side") or "").strip().lower(),
+            pins=pins,
+            source=str(d.get("source") or "").strip(),
+            reason=str(d.get("reason") or "").strip(),
+        )
 
     def as_dict(self) -> dict[str, Any]:
         out = {k: v for k, v in asdict(self).items() if v not in (None, "", [], (), {})}
@@ -386,13 +414,18 @@ class PdnRule:
     def from_dict(cls, d: dict[str, Any]) -> PdnRule:
         def names(v):
             return tuple(str(n).strip() for n in ([v] if isinstance(v, str) else (v or [])))
-        return cls(name=str(d.get("name") or d.get("part") or "").strip(),
-                   part=str(d.get("part") or "").strip(), rails=names(d.get("rails")),
-                   decaps=names(d.get("decaps")), max_distance=_num(d, "max_distance"),
-                   min_vias=int(d["min_vias"]) if d.get("min_vias") not in (None, "") else None,
-                   via_reach=_num(d, "via_reach"),
-                   source=str(d.get("source") or "").strip(),
-                   reason=str(d.get("reason") or "").strip())
+
+        return cls(
+            name=str(d.get("name") or d.get("part") or "").strip(),
+            part=str(d.get("part") or "").strip(),
+            rails=names(d.get("rails")),
+            decaps=names(d.get("decaps")),
+            max_distance=_num(d, "max_distance"),
+            min_vias=int(d["min_vias"]) if d.get("min_vias") not in (None, "") else None,
+            via_reach=_num(d, "via_reach"),
+            source=str(d.get("source") or "").strip(),
+            reason=str(d.get("reason") or "").strip(),
+        )
 
     def as_dict(self) -> dict[str, Any]:
         out = {k: v for k, v in asdict(self).items() if v not in (None, "", [], ())}
@@ -422,14 +455,20 @@ class ThermalRule:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> ThermalRule:
-        return cls(name=str(d.get("name") or d.get("part") or "").strip(),
-                   part=str(d.get("part") or "").strip(), pad=str(d.get("pad") or "").strip(),
-                   min_area=_num(d, "min_area"),
-                   min_vias=int(d["min_vias"]) if d.get("min_vias") not in (None, "") else None,
-                   via_reach=_num(d, "via_reach"), power=_num(d, "power"),
-                   theta_ja=_num(d, "theta_ja"), ambient=_num(d, "ambient"),
-                   tj_max=_num(d, "tj_max"), source=str(d.get("source") or "").strip(),
-                   reason=str(d.get("reason") or "").strip())
+        return cls(
+            name=str(d.get("name") or d.get("part") or "").strip(),
+            part=str(d.get("part") or "").strip(),
+            pad=str(d.get("pad") or "").strip(),
+            min_area=_num(d, "min_area"),
+            min_vias=int(d["min_vias"]) if d.get("min_vias") not in (None, "") else None,
+            via_reach=_num(d, "via_reach"),
+            power=_num(d, "power"),
+            theta_ja=_num(d, "theta_ja"),
+            ambient=_num(d, "ambient"),
+            tj_max=_num(d, "tj_max"),
+            source=str(d.get("source") or "").strip(),
+            reason=str(d.get("reason") or "").strip(),
+        )
 
     def as_dict(self) -> dict[str, Any]:
         return {k: v for k, v in asdict(self).items() if v not in (None, "", [], ())}
@@ -455,7 +494,15 @@ def thermal_pad(board: LayoutBoard, rule: ThermalRule):
 
 
 def _poly_area(ring) -> float:
-    return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1], strict=False))) / 2
+    return (
+        abs(
+            sum(
+                x1 * y2 - x2 * y1
+                for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1], strict=False)
+            )
+        )
+        / 2
+    )
 
 
 def thermal_measure(board: LayoutBoard, rule: ThermalRule) -> dict[str, Any]:
@@ -470,16 +517,34 @@ def thermal_measure(board: LayoutBoard, rule: ThermalRule) -> dict[str, Any]:
     own = max(c.w * c.h for c in p.copper)
     area = 0.0
     for r in board.regions:
-        if (r.net == p.net and p.net and r.layer == layer and len(r.outline) >= 3
-                and r.kind not in ("cutout", "keepout") and _inside([r.outline], p.x, p.y)):
-            area += _poly_area(list(r.outline)) - sum(_poly_area(list(h)) for h in r.holes
-                                                       if len(h) >= 3)
-    area = max(area, own)       # a pour the pad sits in holds the pad
+        if (
+            r.net == p.net
+            and p.net
+            and r.layer == layer
+            and len(r.outline) >= 3
+            and r.kind not in ("cutout", "keepout")
+            and _inside([r.outline], p.x, p.y)
+        ):
+            area += _poly_area(list(r.outline)) - sum(
+                _poly_area(list(h)) for h in r.holes if len(h) >= 3
+            )
+    area = max(area, own)  # a pour the pad sits in holds the pad
     reach = rule.via_reach or THERMAL_REACH
-    vias = sum(1 for v in board.vias if v.net == p.net and p.net
-               and math.hypot(v.x - p.x, v.y - p.y) <= reach)
-    return {"pad": p.key, "net": p.net, "layer": layer, "found": True,
-            "area": round(area), "vias": vias, "reach": reach, "tj": rule.tj}
+    vias = sum(
+        1
+        for v in board.vias
+        if v.net == p.net and p.net and math.hypot(v.x - p.x, v.y - p.y) <= reach
+    )
+    return {
+        "pad": p.key,
+        "net": p.net,
+        "layer": layer,
+        "found": True,
+        "area": round(area),
+        "vias": vias,
+        "reach": reach,
+        "tj": rule.tj,
+    }
 
 
 @dataclass
@@ -535,8 +600,11 @@ class NetRules:
 
     @property
     def confirmed(self) -> bool:
-        return (bool(self.verified) and self.verified_for == self.decision_key()
-                and (self.confidence or 0) >= MIN_CONFIDENCE)
+        return (
+            bool(self.verified)
+            and self.verified_for == self.decision_key()
+            and (self.confidence or 0) >= MIN_CONFIDENCE
+        )
 
     @property
     def target_ohms(self) -> float | None:
@@ -559,7 +627,8 @@ class NetRules:
             nets=tuple(str(n) for n in nets),
             kind=str(d.get("kind") or "").strip().lower(),
             layers=tuple(str(x) for x in ([layers] if isinstance(layers, str) else layers))
-            if layers else None,
+            if layers
+            else None,
             width=_num(d, "width"),
             region=_polys(d.get("region")) or None,
             keep_out=_polys(d.get("keep_out")),
@@ -593,7 +662,8 @@ class NetRules:
             verified=str(d.get("verified") or "").strip(),
             verified_for=str(d.get("verified_for") or "").strip(),
             confidence=_num(d, "confidence"),
-            alternative=str(d.get("alternative") or "").strip())
+            alternative=str(d.get("alternative") or "").strip(),
+        )
 
     def as_dict(self) -> dict[str, Any]:
         out = {k: v for k, v in asdict(self).items() if v not in (None, "", [], ())}
@@ -608,10 +678,17 @@ class NetRules:
 class Brief:
     """The entries, and each net's own."""
 
-    def __init__(self, entries: Iterable[NetRules] = (), areas: Iterable[AreaRule] = (),
-                 loops: Iterable[LoopRule] = (), barriers: Iterable[BarrierRule] = (),
-                 assembly: AssemblyRule | None = None, orient: Iterable[OrientRule] = (),
-                 pdn: Iterable[PdnRule] = (), thermal: Iterable[ThermalRule] = ()):
+    def __init__(
+        self,
+        entries: Iterable[NetRules] = (),
+        areas: Iterable[AreaRule] = (),
+        loops: Iterable[LoopRule] = (),
+        barriers: Iterable[BarrierRule] = (),
+        assembly: AssemblyRule | None = None,
+        orient: Iterable[OrientRule] = (),
+        pdn: Iterable[PdnRule] = (),
+        thermal: Iterable[ThermalRule] = (),
+    ):
         self.entries = list(entries)
         self.areas = list(areas)
         self.loops = list(loops)
@@ -626,27 +703,40 @@ class Brief:
                 self.of.setdefault(n, e)
 
     @classmethod
-    def from_list(cls, items: Iterable[dict[str, Any]],
-                  areas: Iterable[dict[str, Any]] = (),
-                  loops: Iterable[dict[str, Any]] = (),
-                  barriers: Iterable[dict[str, Any]] = (),
-                  assembly: dict[str, Any] | None = None,
-                  orient: Iterable[dict[str, Any]] = (),
-                  pdn: Iterable[dict[str, Any]] = (),
-                  thermal: Iterable[dict[str, Any]] = ()) -> Brief:
-        return cls((NetRules.from_dict(d) for d in items or []),
-                   (AreaRule.from_dict(d) for d in areas or []),
-                   (LoopRule.from_dict(d) for d in loops or []),
-                   (BarrierRule.from_dict(d) for d in barriers or []),
-                   AssemblyRule.from_dict(assembly),
-                   (OrientRule.from_dict(d) for d in orient or []),
-                   (PdnRule.from_dict(d) for d in pdn or []),
-                   (ThermalRule.from_dict(d) for d in thermal or []))
+    def from_list(
+        cls,
+        items: Iterable[dict[str, Any]],
+        areas: Iterable[dict[str, Any]] = (),
+        loops: Iterable[dict[str, Any]] = (),
+        barriers: Iterable[dict[str, Any]] = (),
+        assembly: dict[str, Any] | None = None,
+        orient: Iterable[dict[str, Any]] = (),
+        pdn: Iterable[dict[str, Any]] = (),
+        thermal: Iterable[dict[str, Any]] = (),
+    ) -> Brief:
+        return cls(
+            (NetRules.from_dict(d) for d in items or []),
+            (AreaRule.from_dict(d) for d in areas or []),
+            (LoopRule.from_dict(d) for d in loops or []),
+            (BarrierRule.from_dict(d) for d in barriers or []),
+            AssemblyRule.from_dict(assembly),
+            (OrientRule.from_dict(d) for d in orient or []),
+            (PdnRule.from_dict(d) for d in pdn or []),
+            (ThermalRule.from_dict(d) for d in thermal or []),
+        )
 
     def keeping(self, entries: Iterable[NetRules]) -> Brief:
         """This brief with other net entries, every other rule kept."""
-        return Brief(entries, self.areas, self.loops, self.barriers, self.assembly,
-                     self.orient, self.pdn, self.thermal)
+        return Brief(
+            entries,
+            self.areas,
+            self.loops,
+            self.barriers,
+            self.assembly,
+            self.orient,
+            self.pdn,
+            self.thermal,
+        )
 
     def as_list(self) -> list[dict[str, Any]]:
         return [e.as_dict() for e in self.entries]
@@ -676,15 +766,23 @@ class Brief:
         """Each barrier as (one side's nets, the other's or None for every
         other net, the larger of its creepage and clearance)."""
         from .creepage import side_nets
-        return [(frozenset(side_nets(board, b.nets)),
-                 frozenset(side_nets(board, b.apart_from)) if b.apart_from else None,
-                 b.distance) for b in self.barriers if b.distance > 0]
+
+        return [
+            (
+                frozenset(side_nets(board, b.nets)),
+                frozenset(side_nets(board, b.apart_from)) if b.apart_from else None,
+                b.distance,
+            )
+            for b in self.barriers
+            if b.distance > 0
+        ]
 
     def spacing_pairs(self, board: LayoutBoard | None = None) -> dict[tuple[str, str], float]:
         """(net, net) -> the spacing the brief asks between them, both ways
         round, the larger where two entries ask; a net class in apart_from
         stands for its nets on ``board``."""
         from .creepage import side_nets
+
         out: dict[tuple[str, str], float] = {}
         for e in self.entries:
             if not e.spacing:
@@ -697,8 +795,16 @@ class Brief:
         return out
 
     def __bool__(self) -> bool:
-        return bool(self.entries or self.areas or self.loops or self.barriers
-                    or self.assembly or self.orient or self.pdn or self.thermal)
+        return bool(
+            self.entries
+            or self.areas
+            or self.loops
+            or self.barriers
+            or self.assembly
+            or self.orient
+            or self.pdn
+            or self.thermal
+        )
 
 
 # --- what the router finds critical ---------------------------------------------
@@ -716,6 +822,7 @@ def _prefix(ref: str) -> str:
 def _rf_name(net: str) -> bool:
     """A net named for a radio feed: RF or ANT as a word of its name."""
     import re
+
     return any(w in ("RF", "ANT", "ANTENNA") for w in re.split(r"[^A-Z0-9]+", net.upper()))
 
 
@@ -747,8 +854,8 @@ def critical_nets(board: LayoutBoard, widths: dict[str, float] | None = None) ->
         # The capacitor's other end goes only to a pin of the same IC.
         other = nets_of.get(cap, set()) - {net}
         return len(other) == 1 and all(
-            len(on_net[o]) <= 3 and {p.comp for p in on_net[o]} - {cap} <= ics
-            for o in other)
+            len(on_net[o]) <= 3 and {p.comp for p in on_net[o]} - {cap} <= ics for o in other
+        )
 
     for net, pads in on_net.items():
         if net in out or len(pads) > SMALL_NET:
@@ -773,6 +880,7 @@ def critical_nets(board: LayoutBoard, widths: dict[str, float] | None = None) ->
 
 # --- checking a brief against the board ------------------------------------------
 
+
 def board_layers(board: LayoutBoard, brief: Brief) -> Brief:
     """The brief with every layer named as the router names it: a layer
     given by its own name on the board (L3-SIG) becomes its id
@@ -782,15 +890,14 @@ def board_layers(board: LayoutBoard, brief: Brief) -> Brief:
     def ids(layers):
         return None if layers is None else tuple(board.layer_id(x) for x in layers)
 
-    brief.entries = [replace(e, layers=ids(e.layers)) if e.layers else e
-                     for e in brief.entries]
-    brief.areas = [replace(a, layers=ids(a.layers)) if a.layers else a
-                   for a in brief.areas]
+    brief.entries = [replace(e, layers=ids(e.layers)) if e.layers else e for e in brief.entries]
+    brief.areas = [replace(a, layers=ids(a.layers)) if a.layers else a for a in brief.areas]
     return brief
 
 
-def check(board: LayoutBoard, brief: Brief, nets: Iterable[str] | None = None,
-          rules=None) -> dict[str, Any]:
+def check(
+    board: LayoutBoard, brief: Brief, nets: Iterable[str] | None = None, rules=None
+) -> dict[str, Any]:
     """Whether the brief can be routed as written, and what it still lacks.
 
     Returns ``errors`` (the brief cannot be obeyed as written: each names
@@ -824,25 +931,36 @@ def check(board: LayoutBoard, brief: Brief, nets: Iterable[str] | None = None,
         if e.layers:
             bad = [x for x in e.layers if x not in copper]
             if bad:
-                errors.append(f"{tag}: no copper layer {bad}; the board has {board.copper_layers()}")
+                errors.append(
+                    f"{tag}: no copper layer {bad}; the board has {board.copper_layers()}"
+                )
             for n in e.nets:
                 # A surface pad already joined by copper to a via or plated
                 # hole of its net (a hand fanout) is reached through that
                 # barrel, so its own layer need not be among layers.
                 if fanned is None:
                     from ..drc import pad_barrels
+
                     fanned = {id(board.pads[i]) for i in pad_barrels(board)}
-                need = {c.layer for p in pads_of.get(n, [])
-                        if p.is_smd and id(p) not in fanned for c in p.copper}
+                need = {
+                    c.layer
+                    for p in pads_of.get(n, [])
+                    if p.is_smd and id(p) not in fanned
+                    for c in p.copper
+                }
                 if need - set(e.layers):
-                    errors.append(f"{tag}: {n} has surface pads on {sorted(need - set(e.layers))}, "
-                                  f"which layers leaves out")
+                    errors.append(
+                        f"{tag}: {n} has surface pads on {sorted(need - set(e.layers))}, "
+                        f"which layers leaves out"
+                    )
         if e.width is not None:
             for n in e.nets:
                 if n in net_id and e.width + 1e-6 < rr.min_width(n):
-                    errors.append(f"{tag}: width {e.width:g} is under the board's width rule "
-                                  f"for {n} ({rr.min_width(n):g}); change the rule in Altium "
-                                  "first so DRC agrees")
+                    errors.append(
+                        f"{tag}: width {e.width:g} is under the board's width rule "
+                        f"for {n} ({rr.min_width(n):g}); change the rule in Altium "
+                        "first so DRC agrees"
+                    )
         if e.return_via is not None and (e.return_via <= 0 or not e.reference):
             errors.append(f"{tag}: return_via needs a reference net, and a distance over 0")
         if e.current is not None:
@@ -850,22 +968,25 @@ def check(board: LayoutBoard, brief: Brief, nets: Iterable[str] | None = None,
                 errors.append(f"{tag}: current and temp_rise must be over 0")
             else:
                 need = current_widths(board, e)
-                short = {l: w for l, w in need.items()
-                         if e.width is None or e.width + 1e-6 < w}
+                short = {l: w for l, w in need.items() if e.width is None or e.width + 1e-6 < w}
                 if short:
                     errors.append(
                         f"{tag}: {e.current:g} A at {e.temp_rise or TEMP_RISE:g} C rise needs "
                         + ", ".join(f"{w:g} mil on {l}" for l, w in short.items())
-                        + " (IPC-2221)" + ("; give that width" if e.width is None else
-                                           f", over its width {e.width:g}")
-                        + ", or leave those layers out")
+                        + " (IPC-2221)"
+                        + (
+                            "; give that width"
+                            if e.width is None
+                            else f", over its width {e.width:g}"
+                        )
+                        + ", or leave those layers out"
+                    )
         for ring in (e.region or []) + e.keep_out:
             if len(ring) < 3:
                 errors.append(f"{tag}: a polygon needs 3 points or more")
         if e.max_vias is not None and e.max_vias < 0:
             errors.append(f"{tag}: max_vias cannot be negative")
-        if (e.min_length is not None and e.max_length is not None
-                and e.min_length > e.max_length):
+        if e.min_length is not None and e.max_length is not None and e.min_length > e.max_length:
             errors.append(f"{tag}: min_length {e.min_length:g} is over max_length {e.max_length:g}")
         if e.skew is not None and not e.match:
             errors.append(f"{tag}: skew needs a match group to be measured against")
@@ -880,8 +1001,9 @@ def check(board: LayoutBoard, brief: Brief, nets: Iterable[str] | None = None,
             for n in e.nets:
                 for p in pads_of.get(n, []):
                     if not _inside(e.region, p.x, p.y):
-                        errors.append(f"{tag}: {n}'s pad {p.key} at ({p.x:g}, {p.y:g}) is "
-                                      "outside its region")
+                        errors.append(
+                            f"{tag}: {n}'s pad {p.key} at ({p.x:g}, {p.y:g}) is outside its region"
+                        )
                         break
     names_seen: set[str] = set()
     for k, a in enumerate(brief.areas):
@@ -900,10 +1022,16 @@ def check(board: LayoutBoard, brief: Brief, nets: Iterable[str] | None = None,
         names_seen.add(a.name)
         # A pad of a net the area bars, inside it, could never be reached.
         for p in board.pads:
-            if p.net and p.net in net_id and _inside(a.polygons, p.x, p.y) and any(
-                    a.bars(p.net, c.layer) for c in p.copper if p.is_smd):
-                errors.append(f"{tag}: {p.net}'s pad {p.key} is inside it; allow {p.net} "
-                              "or draw the area round the pad")
+            if (
+                p.net
+                and p.net in net_id
+                and _inside(a.polygons, p.x, p.y)
+                and any(a.bars(p.net, c.layer) for c in p.copper if p.is_smd)
+            ):
+                errors.append(
+                    f"{tag}: {p.net}'s pad {p.key} is inside it; allow {p.net} "
+                    "or draw the area round the pad"
+                )
                 break
     errors += _loop_errors(board, brief)
     errors += _barrier_errors(board, brief, net_id)
@@ -915,14 +1043,25 @@ def check(board: LayoutBoard, brief: Brief, nets: Iterable[str] | None = None,
     needed = []
     for n in sorted(wanted & set(found)):
         e = brief.of.get(n)
-        why = ("no entry" if e is None else "its entry gives no source" if not e.source
-               else "no area of kind antenna allows it" if found[n] == "antenna" and not any(
-                   a.kind == "antenna" and n in a.allow for a in brief.areas)
-               else "")
+        why = (
+            "no entry"
+            if e is None
+            else "its entry gives no source"
+            if not e.source
+            else "no area of kind antenna allows it"
+            if found[n] == "antenna"
+            and not any(a.kind == "antenna" and n in a.allow for a in brief.areas)
+            else ""
+        )
         if why:
             needed.append({"net": n, "kind": found[n], "why": why, "read": CRITICAL[found[n]]})
-    return {"ok": not errors, "errors": errors, "needed": needed,
-            "briefed": sorted(seen), "critical": found}
+    return {
+        "ok": not errors,
+        "errors": errors,
+        "needed": needed,
+        "briefed": sorted(seen),
+        "critical": found,
+    }
 
 
 #: How many undecided nets a reply lists by name; the count gives the rest.
@@ -939,10 +1078,17 @@ def undecided(brief: Brief, nets: Iterable[str], skip: Iterable[str] = ()) -> li
     out = []
     for n in sorted(set(nets) - set(skip)):
         e = brief.of.get(n)
-        why = ("no entry" if e is None else "its entry names no layers" if not e.layers
-               else "its entry gives no reason" if not (e.reason or e.source)
-               else "not confirmed: what was verified for it is not given, or the entry "
-                    "changed since" if not e.confirmed else "")
+        why = (
+            "no entry"
+            if e is None
+            else "its entry names no layers"
+            if not e.layers
+            else "its entry gives no reason"
+            if not (e.reason or e.source)
+            else "not confirmed: what was verified for it is not given, or the entry changed since"
+            if not e.confirmed
+            else ""
+        )
         if why:
             out.append({"net": n, "why": why})
     return out
@@ -963,16 +1109,28 @@ def facts(board: LayoutBoard, nets: Iterable[str]) -> list[dict[str, Any]]:
     for n in sorted(set(nets)):
         pads = pads_of.get(n, [])
         span = max((math.hypot(a.x - b.x, a.y - b.y) for a in pads for b in pads), default=0.0)
-        out.append({"net": n, "pads": [p.key for p in pads[:FACT_PADS]], "pad_count": len(pads),
-                    "smd_layers": sorted({c.layer for p in pads if p.is_smd for c in p.copper}),
-                    "span": round(span, 1), "critical": found.get(n, "")})
+        out.append(
+            {
+                "net": n,
+                "pads": [p.key for p in pads[:FACT_PADS]],
+                "pad_count": len(pads),
+                "smd_layers": sorted({c.layer for p in pads if p.is_smd for c in p.copper}),
+                "span": round(span, 1),
+                "critical": found.get(n, ""),
+            }
+        )
     return out
 
 
 def _named(text: str, word: str) -> bool:
     import re
-    return re.search(r"(?<![A-Za-z0-9_])" + re.escape(word.upper()) + r"(?![A-Za-z0-9_])",
-                     text.upper()) is not None
+
+    return (
+        re.search(
+            r"(?<![A-Za-z0-9_])" + re.escape(word.upper()) + r"(?![A-Za-z0-9_])", text.upper()
+        )
+        is not None
+    )
 
 
 #: An entry of more plain nets than this is confirmed by its hardest net.
@@ -989,8 +1147,13 @@ def hardest(board: LayoutBoard, nets: Iterable[str]) -> str:
     return best
 
 
-def confirm_errors(board: LayoutBoard, entry: NetRules, verified: str,
-                   confidence: Any = None, alternative: str = "") -> list[str]:
+def confirm_errors(
+    board: LayoutBoard,
+    entry: NetRules,
+    verified: str,
+    confidence: Any = None,
+    alternative: str = "",
+) -> list[str]:
     """Why a confirmation does not stand: ``verified`` must say more than
     the entry's reason and name each net with a part it joins (an entry of
     more than GROUP_CHECK nets, none critical, by its hardest net only,
@@ -1006,14 +1169,18 @@ def confirm_errors(board: LayoutBoard, entry: NetRules, verified: str,
     if not 0 <= sure <= 100:
         return [f"{tag}: confidence is 0 to 100"]
     if sure < MIN_CONFIDENCE:
-        return [f"{tag}: confidence {sure:g} is under {MIN_CONFIDENCE:g}, so the router will not "
-                "lay it. Weigh the other choices again, read what the decision rests on (the "
-                "datasheet, the standard, the board around the nets), or ask the user; then "
-                "change the decision or confirm it when you are sure"]
+        return [
+            f"{tag}: confidence {sure:g} is under {MIN_CONFIDENCE:g}, so the router will not "
+            "lay it. Weigh the other choices again, read what the decision rests on (the "
+            "datasheet, the standard, the board around the nets), or ask the user; then "
+            "change the decision or confirm it when you are sure"
+        ]
     alt = (alternative or "").strip()
     if not alt or alt.lower() in (text.lower(), (entry.reason or "").strip().lower()):
-        return [f"{tag}: name the other choice you weighed (another layer, path, via place or "
-                "width) and why it is worse"]
+        return [
+            f"{tag}: name the other choice you weighed (another layer, path, via place or "
+            "width) and why it is worse"
+        ]
     if not text:
         return [f"{tag}: say what you verified on the board for these nets"]
     if text.lower() == (entry.reason or "").strip().lower():
@@ -1029,8 +1196,9 @@ def confirm_errors(board: LayoutBoard, entry: NetRules, verified: str,
             continue
         parts = sorted({p.comp for p in pads_of.get(n, []) if p.comp})
         if parts and not any(_named(text, c) for c in parts):
-            errs.append(f"{tag}: for {n} name the parts you checked it joins "
-                        f"({', '.join(parts[:6])})")
+            errs.append(
+                f"{tag}: for {n} name the parts you checked it joins ({', '.join(parts[:6])})"
+            )
     return errs
 
 
@@ -1048,16 +1216,24 @@ def _thermal_errors(board: LayoutBoard, brief: Brief) -> list[str]:
             out.append(f"{tag}: no part {r.part!r} on the board")
             continue
         if thermal_pad(board, r) is None:
-            out.append(f"{tag}: {r.part} has no pad {r.pad!r}" if r.pad
-                       else f"{tag}: {r.part} has no copper pad")
+            out.append(
+                f"{tag}: {r.part} has no pad {r.pad!r}"
+                if r.pad
+                else f"{tag}: {r.part} has no copper pad"
+            )
         if not r.source:
-            out.append(f"{tag}: give its source (the part's datasheet: thermal pad, "
-                       "theta_ja, tj_max)")
+            out.append(
+                f"{tag}: give its source (the part's datasheet: thermal pad, theta_ja, tj_max)"
+            )
         figs = (r.power, r.theta_ja, r.ambient, r.tj_max)
         if any(f is not None for f in figs) and any(f is None for f in figs):
             out.append(f"{tag}: power, theta_ja, ambient and tj_max go together")
-        for nm, v in (("min_area", r.min_area), ("via_reach", r.via_reach),
-                      ("power", r.power), ("theta_ja", r.theta_ja)):
+        for nm, v in (
+            ("min_area", r.min_area),
+            ("via_reach", r.via_reach),
+            ("power", r.power),
+            ("theta_ja", r.theta_ja),
+        ):
             if v is not None and v <= 0:
                 out.append(f"{tag}: {nm} must be over 0")
         if r.min_vias is not None and r.min_vias < 0:
@@ -1094,8 +1270,10 @@ def _barrier_errors(board: LayoutBoard, brief: Brief, net_id: dict[str, int]) ->
             if v is not None and v < 0:
                 out.append(f"{tag}: {name} cannot be negative")
         if not b.source:
-            out.append(f"{tag}: give its source (the standard and clause, the working "
-                       "voltage, pollution degree and material group it assumes)")
+            out.append(
+                f"{tag}: give its source (the standard and clause, the working "
+                "voltage, pollution degree and material group it assumes)"
+            )
     return out
 
 
@@ -1111,8 +1289,10 @@ def _assembly_errors(board: LayoutBoard, brief: Brief, net_id: dict[str, int]) -
             if v is not None and v < 0:
                 out.append(f"assembly: {name} cannot be negative")
         if not a.source:
-            out.append("assembly: give its source (the assembler's design rules, "
-                       "IPC-7351, the part's datasheet)")
+            out.append(
+                "assembly: give its source (the assembler's design rules, "
+                "IPC-7351, the part's datasheet)"
+            )
     refs = {c.ref for c in board.components}
     pads = {p.key for p in board.pads if p.comp}
     seen: set[str] = set()
@@ -1138,8 +1318,10 @@ def _assembly_errors(board: LayoutBoard, brief: Brief, net_id: dict[str, int]) -
             elif net not in net_id:
                 out.append(f"{tag}: no net {net!r} on the board for {key}")
         if not r.source:
-            out.append(f"{tag}: give its source (the datasheet's polarity marking or "
-                       "package drawing, the assembly drawing)")
+            out.append(
+                f"{tag}: give its source (the datasheet's polarity marking or "
+                "package drawing, the assembly drawing)"
+            )
     return out
 
 
@@ -1180,51 +1362,67 @@ def _loop_errors(board: LayoutBoard, brief: Brief) -> list[str]:
         for a, b in hops:
             pa, pb = pads[a], pads[b]
             if pa.comp != pb.comp and not (pa.net and pa.net == pb.net):
-                out.append(f"{tag}: {a} ({pa.net or 'no net'}) to {b} ({pb.net or 'no net'}) "
-                           "is neither one part nor one net; put the stops between")
+                out.append(
+                    f"{tag}: {a} ({pa.net or 'no net'}) to {b} ({pb.net or 'no net'}) "
+                    "is neither one part nor one net; put the stops between"
+                )
                 break
     return out
 
 
-def _apart_errors(e: NetRules, tag: str, net_id: dict[str, int],
-                  classes: dict | None = None) -> list[str]:
+def _apart_errors(
+    e: NetRules, tag: str, net_id: dict[str, int], classes: dict | None = None
+) -> list[str]:
     """Why an entry's spacing from other nets cannot be obeyed as written."""
     out = []
     classes = classes or {}
-    if (e.spacing is not None or e.max_parallel is not None
-            or e.max_broadside is not None) and not e.apart_from:
-        out.append(f"{tag}: spacing, max_parallel and max_broadside need apart_from, the nets "
-                   "to keep away from")
+    if (
+        e.spacing is not None or e.max_parallel is not None or e.max_broadside is not None
+    ) and not e.apart_from:
+        out.append(
+            f"{tag}: spacing, max_parallel and max_broadside need apart_from, the nets "
+            "to keep away from"
+        )
     bad = [n for n in e.apart_from if n not in net_id and n not in classes]
     if bad:
         out.append(f"{tag}: apart_from names no net or net class {bad} on the board")
     own = [n for n in e.apart_from if n in e.nets]
     if own:
         out.append(f"{tag}: apart_from names its own nets {own}")
-    if e.apart_from and e.spacing is None and e.max_parallel is None             and e.max_broadside is None:
+    if e.apart_from and e.spacing is None and e.max_parallel is None and e.max_broadside is None:
         out.append(f"{tag}: apart_from needs spacing, max_parallel or max_broadside")
     if e.max_broadside is not None and e.parallel_gap is None:
-        out.append(f"{tag}: max_broadside needs parallel_gap: how far across, in plan, "
-                   "counts as running over or under")
+        out.append(
+            f"{tag}: max_broadside needs parallel_gap: how far across, in plan, "
+            "counts as running over or under"
+        )
     for name in ("spacing", "max_parallel", "parallel_gap", "max_broadside"):
         v = getattr(e, name)
         if v is not None and v <= 0:
             out.append(f"{tag}: {name} must be over 0")
     if (e.max_parallel is not None and e.parallel_gap is None) or (
-            e.parallel_gap is not None and e.max_parallel is None and e.max_broadside is None):
-        out.append(f"{tag}: max_parallel and parallel_gap go together: the length, and how "
-                   "close counts as running beside")
+        e.parallel_gap is not None and e.max_parallel is None and e.max_broadside is None
+    ):
+        out.append(
+            f"{tag}: max_parallel and parallel_gap go together: the length, and how "
+            "close counts as running beside"
+        )
     if e.parallel_gap is not None and e.spacing is not None and e.parallel_gap <= e.spacing:
-        out.append(f"{tag}: parallel_gap {e.parallel_gap:g} is not over spacing "
-                   f"{e.spacing:g}, so nothing could ever be that close")
+        out.append(
+            f"{tag}: parallel_gap {e.parallel_gap:g} is not over spacing "
+            f"{e.spacing:g}, so nothing could ever be that close"
+        )
     return out
 
 
 def _guard_errors(e: NetRules, tag: str, net_id: dict[str, int]) -> list[str]:
     """Why an entry's guard cannot be measured as written."""
     if not e.guard:
-        return ([f"{tag}: guard_gap and max_unguarded need guard, the net that guards it"]
-                if e.guard_gap is not None or e.max_unguarded is not None else [])
+        return (
+            [f"{tag}: guard_gap and max_unguarded need guard, the net that guards it"]
+            if e.guard_gap is not None or e.max_unguarded is not None
+            else []
+        )
     out = []
     if e.guard not in net_id:
         out.append(f"{tag}: no guard net {e.guard!r} on the board")
@@ -1252,8 +1450,10 @@ def _termination_errors(board: LayoutBoard, e: NetRules, tag: str) -> list[str]:
     elif e.driver not in pads:
         out.append(f"{tag}: no pad {e.driver} on the board")
     elif pads[e.driver].net not in e.nets:
-        out.append(f"{tag}: driver {e.driver} is on {pads[e.driver].net or 'no net'}, "
-                   "not one of the entry's nets")
+        out.append(
+            f"{tag}: driver {e.driver} is on {pads[e.driver].net or 'no net'}, "
+            "not one of the entry's nets"
+        )
     if e.terminate:
         on = [p for p in board.pads if p.comp == e.terminate and p.net in e.nets]
         if not any(p.comp == e.terminate for p in board.pads):
@@ -1261,8 +1461,10 @@ def _termination_errors(board: LayoutBoard, e: NetRules, tag: str) -> list[str]:
         elif not on:
             out.append(f"{tag}: {e.terminate} has no pad on {list(e.nets)}")
     if e.max_stub is None:
-        out.append(f"{tag}: give max_stub (mils): the most copper a load may hang off the "
-                   "trunk, or for a source termination the most from the driver to the part")
+        out.append(
+            f"{tag}: give max_stub (mils): the most copper a load may hang off the "
+            "trunk, or for a source termination the most from the driver to the part"
+        )
     elif e.max_stub < 0:
         out.append(f"{tag}: max_stub cannot be negative")
     if len(e.nets) > 1:
@@ -1306,11 +1508,15 @@ def _pdn_errors(board: LayoutBoard, brief: Brief, net_id: dict[str, int]) -> lis
             if r.min_vias < 1:
                 out.append(f"{tag}: min_vias must be 1 or more")
             if r.via_reach is None or r.via_reach <= 0:
-                out.append(f"{tag}: min_vias needs via_reach (mils over 0): how near a pad "
-                           "a via counts as its own")
+                out.append(
+                    f"{tag}: min_vias needs via_reach (mils over 0): how near a pad "
+                    "a via counts as its own"
+                )
         if not r.source:
-            out.append(f"{tag}: give its source (the IC's datasheet layout or decoupling "
-                       "section, an application note)")
+            out.append(
+                f"{tag}: give its source (the IC's datasheet layout or decoupling "
+                "section, an application note)"
+            )
     return out
 
 
@@ -1332,8 +1538,10 @@ def _impedance_errors(board: LayoutBoard, e: NetRules, tag: str) -> list[str]:
     layers = [l for l in (e.layers or board.signal_layers()) if l in copper]
     missing = [l for l in layers if l not in geo]
     if missing:
-        return [f"{tag}: the board's stack gives no dielectric next to {missing}; set it in "
-                "Altium's Layer Stack Manager, or leave those layers out of layers"]
+        return [
+            f"{tag}: the board's stack gives no dielectric next to {missing}; set it in "
+            "Altium's Layer Stack Manager, or leave those layers out of layers"
+        ]
     target, gap = e.target_ohms, (e.gap if e.diff_impedance else None)
     need = {l: zi.width_for(geo[l], target, gap) for l in layers}
     what = f"{target:g} ohm{' differential' if gap else ''}"
@@ -1342,15 +1550,19 @@ def _impedance_errors(board: LayoutBoard, e: NetRules, tag: str) -> list[str]:
         return out
     widths = ", ".join(f"{w:g} on {l}" for l, w in need.items())
     if e.width is None:
-        return [f"{tag}: {what} needs a width of {widths} (IPC-2141 closed form, about 10%; "
-                "a field solver has the last word). Give width, and layers whose widths agree"]
+        return [
+            f"{tag}: {what} needs a width of {widths} (IPC-2141 closed form, about 10%; "
+            "a field solver has the last word). Give width, and layers whose widths agree"
+        ]
     out = []
     for l in layers:
         z = zi.z0(geo[l], e.width, gap)
         if z is None or abs(z - target) > target * e.tolerance_pct / 100.0:
             got = "no physical impedance" if z is None else f"{z:.1f} ohm"
-            out.append(f"{tag}: width {e.width:g} gives {got} on {l}, not {what} "
-                       f"+/-{e.tolerance_pct:g}%; there it needs {need[l]:g}")
+            out.append(
+                f"{tag}: width {e.width:g} gives {got} on {l}, not {what} "
+                f"+/-{e.tolerance_pct:g}%; there it needs {need[l]:g}"
+            )
     return out
 
 
@@ -1366,6 +1578,7 @@ def _inside(rings: list[Polygon], x: float, y: float) -> bool:
 
 
 # --- what the router obeys ----------------------------------------------------------
+
 
 def masks(router, brief: Brief) -> dict[str, tuple[np.ndarray, np.ndarray | None]]:
     """Net -> (the routing layers it may use, (L,) bool; the cells it may
@@ -1413,11 +1626,17 @@ def reference_layers(board: LayoutBoard, net: str, layer: str, gap: float) -> li
         if not 0 <= k < len(order):
             continue
         near = order[k]
-        plane = any(l.name == near and l.kind == "plane" and l.plane_net == net
-                    for l in board.layers)
-        shapes = [geom.polygon(r.outline, r.holes) for r in board.regions
-                  if r.layer == near and r.net == net and len(r.outline) >= 3
-                  and r.kind in ("pour", "copper", "pour_boundary", "plane")]
+        plane = any(
+            l.name == near and l.kind == "plane" and l.plane_net == net for l in board.layers
+        )
+        shapes = [
+            geom.polygon(r.outline, r.holes)
+            for r in board.regions
+            if r.layer == near
+            and r.net == net
+            and len(r.outline) >= 3
+            and r.kind in ("pour", "copper", "pour_boundary", "plane")
+        ]
         if not plane and not shapes:
             continue
         holes = []
@@ -1429,10 +1648,16 @@ def reference_layers(board: LayoutBoard, net: str, layer: str, gap: float) -> li
                 sh = geom.circle(p.x, p.y, p.hole)
             if sh is not None:
                 holes.append(sh)
-        holes += [geom.capsule(t.x1, t.y1, t.x2, t.y2, t.width) for t in board.tracks
-                  if t.layer == near and t.net != net and not t.keepout]
-        holes += [geom.circle(v.x, v.y, v.diameter) for v in board.vias if v.net != net
-                  and near in board.layers_between(v.low_layer, v.high_layer)]
+        holes += [
+            geom.capsule(t.x1, t.y1, t.x2, t.y2, t.width)
+            for t in board.tracks
+            if t.layer == near and t.net != net and not t.keepout
+        ]
+        holes += [
+            geom.circle(v.x, v.y, v.diameter)
+            for v in board.vias
+            if v.net != net and near in board.layers_between(v.low_layer, v.high_layer)
+        ]
         index: dict[tuple[int, int], list] = {}
         for h in holes:
             x0, y0, x1, y1 = h.bbox
@@ -1481,8 +1706,11 @@ def loop_hulls(router, brief: Brief) -> dict[str, np.ndarray]:
                 reach = max(reach, max(c.w, c.h) / 2)
             pts.append((p.x, p.y))
         r = grow + reach
-        ring = [(x + r * math.cos(a * math.pi / 4), y + r * math.sin(a * math.pi / 4))
-                for x, y in pts for a in range(8)]
+        ring = [
+            (x + r * math.cos(a * math.pi / 4), y + r * math.sin(a * math.pi / 4))
+            for x, y in pts
+            for a in range(8)
+        ]
         hull = convex_hull(ring)
         if len(hull) < 3:
             continue
@@ -1521,7 +1749,8 @@ def broken(brief: Brief, tracks, vias) -> dict[str, list[str]]:
         for a in brief.areas:
             if v.net not in a.allow and _inside(a.polygons, v.x, v.y):
                 out.setdefault(v.net, []).append(
-                    f"area {a.name or a.kind}: a via at ({v.x:.0f}, {v.y:.0f}) inside it")
+                    f"area {a.name or a.kind}: a via at ({v.x:.0f}, {v.y:.0f}) inside it"
+                )
     for t in tracks:
         pts = [(t.x1 + (t.x2 - t.x1) * f, t.y1 + (t.y2 - t.y1) * f) for f in (0.0, 0.5, 1.0)]
         for a in brief.areas:
@@ -1539,23 +1768,33 @@ def broken(brief: Brief, tracks, vias) -> dict[str, list[str]]:
         if e.width is not None and abs(t.width - e.width) > 0.05 and "width" not in str(bad):
             bad.append(f"width: {t.width:g} where the brief asks {e.width:g}")
         pts = [(t.x1 + (t.x2 - t.x1) * f, t.y1 + (t.y2 - t.y1) * f) for f in (0.0, 0.5, 1.0)]
-        if e.region and not all(_inside(e.region, x, y) for x, y in pts) \
-                and "region" not in str(bad):
+        if (
+            e.region
+            and not all(_inside(e.region, x, y) for x, y in pts)
+            and "region" not in str(bad)
+        ):
             bad.append(f"region: a track near ({pts[1][0]:.0f}, {pts[1][1]:.0f}) leaves it")
-        if e.keep_out and any(_inside(e.keep_out, x, y) for x, y in pts) \
-                and "keep_out" not in str(bad):
+        if (
+            e.keep_out
+            and any(_inside(e.keep_out, x, y) for x, y in pts)
+            and "keep_out" not in str(bad)
+        ):
             bad.append(f"keep_out: a track near ({pts[1][0]:.0f}, {pts[1][1]:.0f}) enters it")
     for net, k in per_net_vias.items():
         e = brief.of.get(net)
         if e is not None and e.max_vias is not None and k > e.max_vias:
-            out.setdefault(net, []).append(f"max_vias: {k} vias where the brief allows {e.max_vias}")
+            out.setdefault(net, []).append(
+                f"max_vias: {k} vias where the brief allows {e.max_vias}"
+            )
     return {n: b for n, b in out.items() if b}
 
 
 # --- where a board's brief is kept --------------------------------------------------
 
+
 def _folder() -> Path:
     from ...config import get_config
+
     return Path(get_config().workspace_dir) / "route_briefs"
 
 
@@ -1569,27 +1808,43 @@ def load(board_path: str) -> Brief:
         data = json.loads(_file(board_path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return Brief()
-    return Brief.from_list(data.get("entries", []), data.get("areas", []), data.get("loops", []),
-                           data.get("barriers", []), data.get("assembly"),
-                           data.get("orient", []), data.get("pdn", []),
-                           data.get("thermal", []))
+    return Brief.from_list(
+        data.get("entries", []),
+        data.get("areas", []),
+        data.get("loops", []),
+        data.get("barriers", []),
+        data.get("assembly"),
+        data.get("orient", []),
+        data.get("pdn", []),
+        data.get("thermal", []),
+    )
 
 
 def save(board_path: str, brief: Brief) -> Path:
     import os
 
     from ...atomicfile import replace_with_retry
+
     path = _file(board_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps({"board": board_path, "entries": brief.as_list(),
-                               "areas": brief.areas_list(), "loops": brief.loops_list(),
-                               "barriers": brief.barriers_list(),
-                               "assembly": brief.assembly_dict(),
-                               "orient": brief.orient_list(),
-                               "pdn": brief.pdn_list(),
-                               "thermal": brief.thermal_list()},
-                              indent=1), encoding="utf-8")
+    tmp.write_text(
+        json.dumps(
+            {
+                "board": board_path,
+                "entries": brief.as_list(),
+                "areas": brief.areas_list(),
+                "loops": brief.loops_list(),
+                "barriers": brief.barriers_list(),
+                "assembly": brief.assembly_dict(),
+                "orient": brief.orient_list(),
+                "pdn": brief.pdn_list(),
+                "thermal": brief.thermal_list(),
+            },
+            indent=1,
+        ),
+        encoding="utf-8",
+    )
     replace_with_retry(tmp, path)
     return path
 
@@ -1614,6 +1869,7 @@ def record_decisions(board_path: str, decided: list[dict]) -> Path:
     import time
 
     from ...atomicfile import replace_with_retry
+
     kept = load_decisions(board_path)
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S")
     for d in decided:
@@ -1621,8 +1877,10 @@ def record_decisions(board_path: str, decided: list[dict]) -> Path:
     path = _decisions_file(board_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps({"board": board_path, "decisions": list(kept.values())},
-                              indent=1), encoding="utf-8")
+    tmp.write_text(
+        json.dumps({"board": board_path, "decisions": list(kept.values())}, indent=1),
+        encoding="utf-8",
+    )
     replace_with_retry(tmp, path)
     return path
 

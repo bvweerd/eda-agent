@@ -13,6 +13,7 @@ Nets: Altium names a net from the schematic, KiCad from its own rules, so
 the same net can have two names. Copper takes the Altium name of the net
 its pads are on (``net_map``); a net with no schematic pin keeps KiCad's.
 """
+
 from __future__ import annotations
 
 import fnmatch
@@ -79,10 +80,12 @@ def _centre(a, m, b) -> tuple[float, float] | None:
     d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
     if abs(d) < 1e-12:
         return None
-    ux = ((ax ** 2 + ay ** 2) * (by - cy) + (bx ** 2 + by ** 2) * (cy - ay)
-          + (cx ** 2 + cy ** 2) * (ay - by)) / d
-    uy = ((ax ** 2 + ay ** 2) * (cx - bx) + (bx ** 2 + by ** 2) * (ax - cx)
-          + (cx ** 2 + cy ** 2) * (bx - ax)) / d
+    ux = (
+        (ax**2 + ay**2) * (by - cy) + (bx**2 + by**2) * (cy - ay) + (cx**2 + cy**2) * (ay - by)
+    ) / d
+    uy = (
+        (ax**2 + ay**2) * (cx - bx) + (bx**2 + by**2) * (ax - cx) + (cx**2 + cy**2) * (bx - ax)
+    ) / d
     return ux, uy
 
 
@@ -104,16 +107,31 @@ def _edges(board: dict[str, Any], frame: Frame) -> tuple[list[dict], list[dict]]
             if c is None:
                 edges.append({"a": a, "b": b})
             else:
-                edges.append({"a": a, "b": b, "centre": [round(c[0], 4), round(c[1], 4)],
-                              "ccw": _ccw(a, m, b)})
+                edges.append(
+                    {
+                        "a": a,
+                        "b": b,
+                        "centre": [round(c[0], 4), round(c[1], 4)],
+                        "ccw": _ccw(a, m, b),
+                    }
+                )
         elif kind == "circle":
             c = frame(item["center"])
-            loops.append({"shape": "circle", "centre": c,
-                          "radius": _k(math.dist(item["center"], item["end"]))})
+            loops.append(
+                {
+                    "shape": "circle",
+                    "centre": c,
+                    "radius": _k(math.dist(item["center"], item["end"])),
+                }
+            )
         elif kind == "rect":
             a, b = frame(item["start"]), frame(item["end"])
-            loops.append({"shape": "polygon", "points": [
-                [a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]]})
+            loops.append(
+                {
+                    "shape": "polygon",
+                    "points": [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]],
+                }
+            )
         elif kind == "poly":
             loops.append({"shape": "polygon", "points": [frame(p) for p in item["points"]]})
     return edges, loops
@@ -151,8 +169,15 @@ def _chain(edges: list[dict]) -> list[list[dict]]:
 
 
 def _area(points: list[list[float]]) -> float:
-    return abs(sum(p[0] * q[1] - q[0] * p[1]
-                   for p, q in zip(points, points[1:] + points[:1], strict=False))) / 2
+    return (
+        abs(
+            sum(
+                p[0] * q[1] - q[0] * p[1]
+                for p, q in zip(points, points[1:] + points[:1], strict=False)
+            )
+        )
+        / 2
+    )
 
 
 def outline_step(board: dict[str, Any], frame: Frame) -> tuple[dict | None, list[str]]:
@@ -163,17 +188,31 @@ def outline_step(board: dict[str, Any], frame: Frame) -> tuple[dict | None, list
         pts = []
         for e in loop:
             if "centre" in e:
-                pts.append({"x": e["a"][0], "y": e["a"][1], "arc_center": e["centre"],
-                            "clockwise": not e["ccw"]})
+                pts.append(
+                    {
+                        "x": e["a"][0],
+                        "y": e["a"][1],
+                        "arc_center": e["centre"],
+                        "clockwise": not e["ccw"],
+                    }
+                )
             else:
                 pts.append([e["a"][0], e["a"][1]])
         flat = [[p["x"], p["y"]] if isinstance(p, dict) else p for p in pts]
         candidates.append((_area(flat), {"shape": "polygon", "points": pts}))
     for s in shapes:
         if s["shape"] == "circle":
-            candidates.append((math.pi * s["radius"] ** 2, {
-                "shape": "circle", "center_x": s["centre"][0], "center_y": s["centre"][1],
-                "radius": s["radius"]}))
+            candidates.append(
+                (
+                    math.pi * s["radius"] ** 2,
+                    {
+                        "shape": "circle",
+                        "center_x": s["centre"][0],
+                        "center_y": s["centre"][1],
+                        "radius": s["radius"],
+                    },
+                )
+            )
         else:
             candidates.append((_area(s["points"]), s))
     warnings = []
@@ -196,11 +235,19 @@ def stack_step(board: dict[str, Any], doc: str) -> dict | None:
     for layer in board.get("stackup") or []:
         t = layer["type"].lower()
         if layer["name"].endswith(".Cu"):
-            layers.append({"kind": "copper", "name": _altium_layer_title(names[layer["name"]]),
-                           "thickness_mils": _k(layer["thickness_mm"] or 0.035)})
+            layers.append(
+                {
+                    "kind": "copper",
+                    "name": _altium_layer_title(names[layer["name"]]),
+                    "thickness_mils": _k(layer["thickness_mm"] or 0.035),
+                }
+            )
         elif t in ("core", "prepreg"):
-            d = {"kind": "dielectric", "type": t,
-                 "thickness_mils": _k(layer["thickness_mm"] or 0.1)}
+            d = {
+                "kind": "dielectric",
+                "type": t,
+                "thickness_mils": _k(layer["thickness_mm"] or 0.1),
+            }
             if layer["epsilon_r"]:
                 d["constant"] = layer["epsilon_r"]
             if layer["loss_tangent"]:
@@ -215,16 +262,34 @@ def stack_step(board: dict[str, Any], doc: str) -> dict | None:
         # No stack-up written: KiCad's own default, the board's thickness
         # shared equally between the gaps.
         gap = _k(max(board.get("thickness_mm") or 1.6, 0.2) / (len(copper) - 1))
-        order = ["F.Cu"] + sorted((c for c in copper if c not in ("F.Cu", "B.Cu")),
-                                  key=lambda n: int(n[2:-3]) if n[2:-3].isdigit() else 0) + ["B.Cu"]
+        order = (
+            ["F.Cu"]
+            + sorted(
+                (c for c in copper if c not in ("F.Cu", "B.Cu")),
+                key=lambda n: int(n[2:-3]) if n[2:-3].isdigit() else 0,
+            )
+            + ["B.Cu"]
+        )
         for i, c in enumerate(order):
             if i:
-                layers.append({"kind": "dielectric", "type": "core" if i % 2 else "prepreg",
-                               "thickness_mils": gap})
-            layers.append({"kind": "copper", "name": _altium_layer_title(names[c]),
-                           "thickness_mils": _k(0.035)})
-    return {"tool": "pcb_make_layer_stack", "args": {"layers": layers, "dry_run": False,
-                                                     "board_path": doc}}
+                layers.append(
+                    {
+                        "kind": "dielectric",
+                        "type": "core" if i % 2 else "prepreg",
+                        "thickness_mils": gap,
+                    }
+                )
+            layers.append(
+                {
+                    "kind": "copper",
+                    "name": _altium_layer_title(names[c]),
+                    "thickness_mils": _k(0.035),
+                }
+            )
+    return {
+        "tool": "pcb_make_layer_stack",
+        "args": {"layers": layers, "dry_run": False, "board_path": doc},
+    }
 
 
 def _altium_layer_title(layer: str) -> str:
@@ -232,7 +297,7 @@ def _altium_layer_title(layer: str) -> str:
         return "Top Layer"
     if layer == "BottomLayer":
         return "Bottom Layer"
-    return "Mid-Layer " + layer[len("MidLayer"):]
+    return "Mid-Layer " + layer[len("MidLayer") :]
 
 
 # --- nets -------------------------------------------------------------------------
@@ -268,8 +333,13 @@ def _arc(a, m, b) -> dict[str, float] | None:
     e = math.degrees(math.atan2(b[1] - c[1], b[0] - c[0])) % 360
     if not _ccw(a, m, b):
         s, e = e, s
-    return {"x_center": round(c[0], 4), "y_center": round(c[1], 4), "radius": round(r, 4),
-            "start_angle": round(s, 4), "end_angle": round(e, 4)}
+    return {
+        "x_center": round(c[0], 4),
+        "y_center": round(c[1], 4),
+        "radius": round(r, 4),
+        "start_angle": round(s, 4),
+        "end_angle": round(e, 4),
+    }
 
 
 def label_fields(label: dict[str, Any] | None, key: str, frame: Frame) -> dict[str, Any]:
@@ -284,21 +354,33 @@ def label_fields(label: dict[str, Any] | None, key: str, frame: Frame) -> dict[s
     if layer:
         out[f"{key}_layer"] = layer
     x, y = frame(label["at"])
-    out.update({f"{key}_height": _k(label["height"]), f"{key}_stroke": _k(label["stroke"]),
-                f"{key}_angle": label["angle"], f"{key}_mirror": bool(label["mirror"]),
-                f"{key}_x": x, f"{key}_y": y})
+    out.update(
+        {
+            f"{key}_height": _k(label["height"]),
+            f"{key}_stroke": _k(label["stroke"]),
+            f"{key}_angle": label["angle"],
+            f"{key}_mirror": bool(label["mirror"]),
+            f"{key}_x": x,
+            f"{key}_y": y,
+        }
+    )
     return out
 
 
-def board_plan(board: dict[str, Any], doc: str, pcblib: str,
-               footprint_names: dict[str, str], nets: dict[str, str],
-               unique_ids: dict[str, str], net_classes: dict[str, Any]) -> dict[str, Any]:
+def board_plan(
+    board: dict[str, Any],
+    doc: str,
+    pcblib: str,
+    footprint_names: dict[str, str],
+    nets: dict[str, str],
+    unique_ids: dict[str, str],
+    net_classes: dict[str, Any],
+) -> dict[str, Any]:
     """Every step that draws the board, once the schematic is compiled."""
     frame = Frame(board)
     layers = copper_layer_names(board["copper_layers"])
     warnings: list[str] = []
-    steps: list[dict[str, Any]] = [
-        {"tool": "app_set_active_document", "args": {"file_path": doc}}]
+    steps: list[dict[str, Any]] = [{"tool": "app_set_active_document", "args": {"file_path": doc}}]
     shape, w = outline_step(board, frame)
     warnings += w
     if shape:
@@ -321,9 +403,14 @@ def board_plan(board: dict[str, Any], doc: str, pcblib: str,
             continue
         back = str(f["layer"]).startswith("B.")
         x, y = frame(f["at"])
-        p: dict[str, Any] = {"footprint": name, "library_path": pcblib, "x": x, "y": y,
-                             "rotation": round((f["angle"] or 0.0) % 360, 4),
-                             "layer": "BottomLayer" if back else "TopLayer"}
+        p: dict[str, Any] = {
+            "footprint": name,
+            "library_path": pcblib,
+            "x": x,
+            "y": y,
+            "rotation": round((f["angle"] or 0.0) % 360, 4),
+            "layer": "BottomLayer" if back else "TopLayer",
+        }
         if f["reference"]:
             p["designator"] = f["reference"]
         if f["value"]:
@@ -333,14 +420,21 @@ def board_plan(board: dict[str, Any], doc: str, pcblib: str,
         p.update(label_fields(labels.get("comment"), "comment", frame))
         if f["reference"] in unique_ids:
             p["unique_id"] = unique_ids[f["reference"]]
-        pad_nets = {pad["number"]: nets.get(pad["net"], pad["net"]) for pad in f["pads"]
-                    if pad["net"] and pad["number"]}
+        pad_nets = {
+            pad["number"]: nets.get(pad["net"], pad["net"])
+            for pad in f["pads"]
+            if pad["net"] and pad["number"]
+        }
         if pad_nets:
             p["pad_nets"] = pad_nets
         placements.append(p)
     for i in range(0, len(placements), 200):
-        steps.append({"tool": "pcb_place_components",
-                      "args": {"placements": placements[i:i + 200], "board_path": doc}})
+        steps.append(
+            {
+                "tool": "pcb_place_components",
+                "args": {"placements": placements[i : i + 200], "board_path": doc},
+            }
+        )
 
     unknown_layers: set[str] = set()
 
@@ -362,11 +456,24 @@ def board_plan(board: dict[str, Any], doc: str, pcblib: str,
             # copper it touches, and Altium refuses one.
             dots += 1
             continue
-        tracks.append({"x1": a[0], "y1": a[1], "x2": b[0], "y2": b[1], "width": _k(t["width"]),
-                       "layer": lay, "net_name": nets.get(t["net"], t["net"])})
+        tracks.append(
+            {
+                "x1": a[0],
+                "y1": a[1],
+                "x2": b[0],
+                "y2": b[1],
+                "width": _k(t["width"]),
+                "layer": lay,
+                "net_name": nets.get(t["net"], t["net"]),
+            }
+        )
     for i in range(0, len(tracks), 2000):
-        steps.append({"tool": "pcb_place_tracks", "args": {"tracks": tracks[i:i + 2000],
-                                                           "board_path": doc}})
+        steps.append(
+            {
+                "tool": "pcb_place_tracks",
+                "args": {"tracks": tracks[i : i + 2000], "board_path": doc},
+            }
+        )
     arcs = []
     for t in board["arcs"]:
         lay = layer_of(t["layer"])
@@ -375,22 +482,32 @@ def board_plan(board: dict[str, Any], doc: str, pcblib: str,
         a = _arc(frame(t["start"]), frame(t["mid"]), frame(t["end"]))
         if a is None:
             continue
-        arcs.append({**a, "width": _k(t["width"]), "layer": lay,
-                     "net": nets.get(t["net"], t["net"])})
+        arcs.append(
+            {**a, "width": _k(t["width"]), "layer": lay, "net": nets.get(t["net"], t["net"])}
+        )
     for i in range(0, len(arcs), 1000):
-        steps.append({"tool": "pcb_place_arcs", "args": {"arcs": arcs[i:i + 1000],
-                                                         "board_path": doc}})
+        steps.append(
+            {"tool": "pcb_place_arcs", "args": {"arcs": arcs[i : i + 1000], "board_path": doc}}
+        )
     vias = []
     for v in board["vias"]:
         pair = [layer_of(n) for n in v["layers"][:2]] if len(v["layers"]) >= 2 else []
         if v["kind"] != "through" or (pair and set(pair) != {"TopLayer", "BottomLayer"}):
             warnings.append(f"a {v['kind']} via at {v['at']} needs a drill pair; placed through")
         x, y = frame(v["at"])
-        vias.append({"x": x, "y": y, "size": _k(v["size"]), "hole_size": _k(v["drill"]),
-                     "net": nets.get(v["net"], v["net"])})
+        vias.append(
+            {
+                "x": x,
+                "y": y,
+                "size": _k(v["size"]),
+                "hole_size": _k(v["drill"]),
+                "net": nets.get(v["net"], v["net"]),
+            }
+        )
     for i in range(0, len(vias), 1000):
-        steps.append({"tool": "pcb_place_vias", "args": {"vias": vias[i:i + 1000],
-                                                         "board_path": doc}})
+        steps.append(
+            {"tool": "pcb_place_vias", "args": {"vias": vias[i : i + 1000], "board_path": doc}}
+        )
 
     pours = []
     keepouts = 0
@@ -402,8 +519,9 @@ def board_plan(board: dict[str, Any], doc: str, pcblib: str,
             continue
         for lname in z["layers"]:
             if "*" in lname:
-                targets = [l for l in board["copper_layers"]
-                           if fnmatch.fnmatch(l, lname.replace("*", "*"))]
+                targets = [
+                    l for l in board["copper_layers"] if fnmatch.fnmatch(l, lname.replace("*", "*"))
+                ]
             else:
                 targets = [lname]
             for t in targets:
@@ -411,10 +529,18 @@ def board_plan(board: dict[str, Any], doc: str, pcblib: str,
                 if lay is None:
                     continue
                 name = _clean(f"{z['name'] or z['net'] or 'Pour'}_{lay}_{len(pours) + 1}")
-                steps.append({"tool": "pcb_place_polygon", "args": {
-                    "points": [frame(p) for p in z["outline"]],
-                    "net": nets.get(z["net"], z["net"]), "layer": lay, "name": name,
-                    "pour": False}})
+                steps.append(
+                    {
+                        "tool": "pcb_place_polygon",
+                        "args": {
+                            "points": [frame(p) for p in z["outline"]],
+                            "net": nets.get(z["net"], z["net"]),
+                            "layer": lay,
+                            "name": name,
+                            "pour": False,
+                        },
+                    }
+                )
                 pours.append(name)
     if keepouts:
         warnings.append(f"{keepouts} keep-out zone(s) not imported")
@@ -425,12 +551,16 @@ def board_plan(board: dict[str, Any], doc: str, pcblib: str,
 
     steps += rule_steps(board, nets, net_classes)
     if pours:
-        steps.append({"tool": "pcb_repour_polygons", "args": {"names": pours,
-                                                             "board_path": doc}})
+        steps.append({"tool": "pcb_repour_polygons", "args": {"names": pours, "board_path": doc}})
     for tag, n in (board.get("unsupported") or {}).items():
         warnings.append(f"{n} board {tag} item(s) not imported")
-    return {"steps": steps, "warnings": warnings, "pours": pours,
-            "placements": placements, "frame": [frame.x0, frame.y0]}
+    return {
+        "steps": steps,
+        "warnings": warnings,
+        "pours": pours,
+        "placements": placements,
+        "frame": [frame.x0, frame.y0],
+    }
 
 
 def class_members(board: dict[str, Any], net_classes: dict[str, Any]) -> dict[str, list[str]]:
@@ -448,8 +578,9 @@ def class_members(board: dict[str, Any], net_classes: dict[str, Any]) -> dict[st
     return out
 
 
-def rule_steps(board: dict[str, Any], nets: dict[str, str],
-               net_classes: dict[str, Any]) -> list[dict[str, Any]]:
+def rule_steps(
+    board: dict[str, Any], nets: dict[str, str], net_classes: dict[str, Any]
+) -> list[dict[str, Any]]:
     """Net classes, a clearance and width rule for each, and the board's
     defaults on Altium's own Clearance and Width rules."""
     steps: list[dict[str, Any]] = []
@@ -459,13 +590,21 @@ def rule_steps(board: dict[str, Any], nets: dict[str, str],
     min_w = rules.get("min_track_width") or default.get("track_width")
     gap = default.get("clearance") or rules.get("min_clearance")
     if gap:
-        steps.append({"tool": "pcb_set_rule_properties",
-                      "args": {"name": "Clearance", "gap_mm": float(gap)}})
+        steps.append(
+            {"tool": "pcb_set_rule_properties", "args": {"name": "Clearance", "gap_mm": float(gap)}}
+        )
     if default.get("track_width"):
-        steps.append({"tool": "pcb_set_rule_properties", "args": {
-            "name": "Width", "min_width_mm": float(min_w),
-            "favored_width_mm": float(default["track_width"]),
-            "max_width_mm": max(float(default["track_width"]) * 10, 2.0)}})
+        steps.append(
+            {
+                "tool": "pcb_set_rule_properties",
+                "args": {
+                    "name": "Width",
+                    "min_width_mm": float(min_w),
+                    "favored_width_mm": float(default["track_width"]),
+                    "max_width_mm": max(float(default["track_width"]) * 10, 2.0),
+                },
+            }
+        )
     members = class_members(board, net_classes)
     for name, cls in classes.items():
         if name == "Default":
@@ -474,20 +613,38 @@ def rule_steps(board: dict[str, Any], nets: dict[str, str],
         if not nets_in:
             continue
         alt = _clean(name)
-        steps.append({"tool": "pcb_create_net_class",
-                      "args": {"name": alt, "nets": ",".join(nets_in)}})
+        steps.append(
+            {"tool": "pcb_create_net_class", "args": {"name": alt, "nets": ",".join(nets_in)}}
+        )
         if cls.get("clearance"):
-            steps.append({"tool": "pcb_create_design_rule", "args": {
-                "name": f"Clearance_{alt}", "rule_type": "clearance",
-                "value": _k(float(cls["clearance"])), "scope": f"InNetClass('{alt}')",
-                "net_scope": "different_nets"}})
+            steps.append(
+                {
+                    "tool": "pcb_create_design_rule",
+                    "args": {
+                        "name": f"Clearance_{alt}",
+                        "rule_type": "clearance",
+                        "value": _k(float(cls["clearance"])),
+                        "scope": f"InNetClass('{alt}')",
+                        "net_scope": "different_nets",
+                    },
+                }
+            )
         if cls.get("track_width"):
             tw = _k(float(cls["track_width"]))
             mw = _k(float(min_w)) if min_w else tw
-            steps.append({"tool": "pcb_create_design_rule", "args": {
-                "name": f"Width_{alt}", "rule_type": "width", "value": min(mw, tw),
-                "max_value": max(tw * 10, 80.0), "favored_value": round(tw, 4),
-                "scope": f"InNetClass('{alt}')"}})
+            steps.append(
+                {
+                    "tool": "pcb_create_design_rule",
+                    "args": {
+                        "name": f"Width_{alt}",
+                        "rule_type": "width",
+                        "value": min(mw, tw),
+                        "max_value": max(tw * 10, 80.0),
+                        "favored_value": round(tw, 4),
+                        "scope": f"InNetClass('{alt}')",
+                    },
+                }
+            )
     return steps
 
 

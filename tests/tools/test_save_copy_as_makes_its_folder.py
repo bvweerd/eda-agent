@@ -5,6 +5,7 @@
 Altium will not save into a missing folder, and the tool answered only
 written:false, with nothing to say why.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -29,10 +30,11 @@ def test_a_missing_folder_is_made_and_named(monkeypatch, tmp_path):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     pcb_tools.register_pcb_tools(_Mcp())
@@ -60,10 +62,11 @@ def test_the_backup_of_an_existing_target_is_altiums_save(monkeypatch, tmp_path)
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     pcb_tools.register_pcb_tools(_Mcp())

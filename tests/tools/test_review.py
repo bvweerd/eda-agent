@@ -28,9 +28,7 @@ class TestReviewConstants:
         for name, (cmd, params, timeout) in REVIEW_SECTIONS.items():
             assert "." in cmd, f"section {name} command {cmd!r} missing namespace"
             ns = cmd.split(".", 1)[0]
-            assert ns in allowed, (
-                f"section {name} command {cmd!r} uses unknown namespace {ns!r}"
-            )
+            assert ns in allowed, f"section {name} command {cmd!r} uses unknown namespace {ns!r}"
             assert isinstance(params, dict)
             assert timeout > 0
 
@@ -48,20 +46,18 @@ class TestExtractUniqueParts:
     def test_bom_with_manufacturer_part_numbers(self):
         bom = {
             "bom": [
-                {"Manufacturer": "TI", "ManufacturerPartNumber": "LM358",
-                 "Designator": "U1,U2"},
-                {"Manufacturer": "TI", "ManufacturerPartNumber": "LM358",
-                 "Designator": "U3"},
-                {"Manufacturer": "Murata", "ManufacturerPartNumber": "GRM188",
-                 "Designator": "C1..C10"},
+                {"Manufacturer": "TI", "ManufacturerPartNumber": "LM358", "Designator": "U1,U2"},
+                {"Manufacturer": "TI", "ManufacturerPartNumber": "LM358", "Designator": "U3"},
+                {
+                    "Manufacturer": "Murata",
+                    "ManufacturerPartNumber": "GRM188",
+                    "Designator": "C1..C10",
+                },
             ]
         }
         parts = _extract_unique_parts(None, bom)
         assert len(parts) == 2
-        assert any(
-            p["manufacturer"] == "TI" and p["part_number"] == "LM358"
-            for p in parts
-        )
+        assert any(p["manufacturer"] == "TI" and p["part_number"] == "LM358" for p in parts)
 
     def test_falls_back_to_components_when_no_bom(self):
         components = {
@@ -158,9 +154,7 @@ class TestDesignReviewSnapshotOrchestration:
     """
 
     @pytest.mark.asyncio
-    async def test_snapshot_collects_sections_and_records_failures(
-        self, monkeypatch
-    ):
+    async def test_snapshot_collects_sections_and_records_failures(self, monkeypatch):
         called: list[tuple[str, dict, float]] = []
 
         class FakeBridge:
@@ -188,8 +182,7 @@ class TestDesignReviewSnapshotOrchestration:
                     }
                 return {"ok": True, "command": command}
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
 
         from eda_agent.tools import review as review_mod
 
@@ -216,9 +209,7 @@ class TestDesignReviewSnapshotOrchestration:
         assert "components" in result
         # unrouted failed, must NOT be in result but MUST be in failed list.
         assert "unrouted" not in result
-        assert any(
-            f["section"] == "unrouted" for f in result["_sections_failed"]
-        )
+        assert any(f["section"] == "unrouted" for f in result["_sections_failed"])
 
         # BOM-derived unique parts.
         parts = result["_unique_parts"]
@@ -234,10 +225,9 @@ class TestDesignReviewSnapshotOrchestration:
     @pytest.mark.asyncio
     async def test_unknown_section_recorded_in_failures(self, monkeypatch):
         def FakeBridge():
-            return RecordingBridge(default={'ok': True})
+            return RecordingBridge(default={"ok": True})
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
 
         from eda_agent.tools import review as review_mod
 
@@ -256,8 +246,7 @@ class TestDesignReviewSnapshotOrchestration:
         assert "project_info" in result
         assert "_sections_failed" in result
         assert any(
-            f["section"] == "not_a_real_section"
-            and "Unknown section" in f["error"]
+            f["section"] == "not_a_real_section" and "Unknown section" in f["error"]
             for f in result["_sections_failed"]
         )
 

@@ -12,10 +12,16 @@ def _two_block_netlist():
     """Two tight 4-part chains joined by a single bridge net, plus a GND-like
     rail touching everything (high fan-out)."""
     refdes = [f"A{i}" for i in range(1, 5)] + [f"B{i}" for i in range(1, 5)]
-    nets = [["A1", "A2"], ["A2", "A3"], ["A3", "A4"],
-            ["B1", "B2"], ["B2", "B3"], ["B3", "B4"],
-            ["A4", "B1"],          # the single inter-block bridge
-            list(refdes)]          # rail (fan-out 8)
+    nets = [
+        ["A1", "A2"],
+        ["A2", "A3"],
+        ["A3", "A4"],
+        ["B1", "B2"],
+        ["B2", "B3"],
+        ["B3", "B4"],
+        ["A4", "B1"],  # the single inter-block bridge
+        list(refdes),
+    ]  # rail (fan-out 8)
     return refdes, nets
 
 
@@ -28,13 +34,12 @@ def test_two_clear_blocks_separate_cleanly():
     b_groups = {g[f"B{i}"] for i in range(1, 5)}
     assert len(a_groups) == 1 and len(b_groups) == 1
     assert a_groups != b_groups
-    assert r["group_sizes"] == [4, 4]           # balanced
+    assert r["group_sizes"] == [4, 4]  # balanced
 
 
 def test_partition_is_deterministic():
     refdes, nets = _two_block_netlist()
-    assert (partition_netlist(refdes, nets, 2, 6)
-            == partition_netlist(refdes, nets, 2, 6))
+    assert partition_netlist(refdes, nets, 2, 6) == partition_netlist(refdes, nets, 2, 6)
 
 
 def test_recursive_bisection_to_four_groups():
@@ -66,19 +71,27 @@ def test_kl_matches_brute_force_optimal_on_structured_nets():
     def _optimal_cut(refdes, nets):
         n = len(refdes)
         present = set(refdes)
-        best = 10 ** 9
+        best = 10**9
         for combo in itertools.combinations(refdes, n // 2):
             a = set(combo)
-            cut = sum(1 for net in nets
-                      if len({(r in a) for r in net if r in present}) > 1)
+            cut = sum(1 for net in nets if len({(r in a) for r in net if r in present}) > 1)
             best = min(best, cut)
         return best
 
     # Two 4-node rings joined by two bridges -- a classic KL escape case.
     refdes = ["L1", "L2", "L3", "L4", "R1", "R2", "R3", "R4"]
-    nets = [["L1", "L2"], ["L2", "L3"], ["L3", "L4"], ["L4", "L1"],
-            ["R1", "R2"], ["R2", "R3"], ["R3", "R4"], ["R4", "R1"],
-            ["L1", "R1"], ["L2", "R2"]]
+    nets = [
+        ["L1", "L2"],
+        ["L2", "L3"],
+        ["L3", "L4"],
+        ["L4", "L1"],
+        ["R1", "R2"],
+        ["R2", "R3"],
+        ["R3", "R4"],
+        ["R4", "R1"],
+        ["L1", "R1"],
+        ["L2", "R2"],
+    ]
     r = partition_netlist(refdes, nets, 2, max_fanout=0)
     assert r["cut_nets"] == _optimal_cut(refdes, nets)
 
@@ -103,16 +116,22 @@ def test_tool_suggests_partition(monkeypatch):
 
     refdes, nets = _two_block_netlist()
     plan = {
-        "spec": "x", "summary": "x",
+        "spec": "x",
+        "summary": "x",
         "sheets": [{"name": "main", "size": "A4"}],
         "zones": [{"name": "z", "sheet": "main"}],
-        "parts": [{"refdes": r, "lib_ref": "RES", "status": "existing",
-                   "sheet": "main", "zone": "z"} for r in refdes],
-        "nets": [{"name": f"N{i}",
-                  "pins": [{"refdes": m, "pin": "1"} for m in net]}
-                 for i, net in enumerate(nets) if len(net) >= 2],
+        "parts": [
+            {"refdes": r, "lib_ref": "RES", "status": "existing", "sheet": "main", "zone": "z"}
+            for r in refdes
+        ],
+        "nets": [
+            {"name": f"N{i}", "pins": [{"refdes": m, "pin": "1"} for m in net]}
+            for i, net in enumerate(nets)
+            if len(net) >= 2
+        ],
     }
     import asyncio
+
     out = asyncio.run(tool(plan, n_groups=2, max_fanout=6))
     assert out["ok"] is True
     assert out["n_groups"] == 2
@@ -127,7 +146,8 @@ def test_tool_suggests_partition(monkeypatch):
     assert len(out["boundary_nets"]) == out["cut_nets"]
     # The bridge net (A4<->B1) crosses; an internal net (A1<->A2) does not.
     bridge_name = next(
-        net_name for net_name, members in
-        ((f"N{i}", net) for i, net in enumerate(nets) if len(net) >= 2)
-        if set(members) == {"A4", "B1"})
+        net_name
+        for net_name, members in ((f"N{i}", net) for i, net in enumerate(nets) if len(net) >= 2)
+        if set(members) == {"A4", "B1"}
+    )
     assert bridge_name in out["boundary_nets"]

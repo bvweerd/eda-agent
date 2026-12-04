@@ -60,8 +60,7 @@ class Model3D:
     vertices: list[tuple[float, float, float]] = field(default_factory=list)
     materials: dict[str, Material] = field(default_factory=dict)
     #: (material name, [(i, j, k), ...]) with 0-based vertex indices.
-    groups: list[tuple[str, list[tuple[int, int, int]]]] = field(
-        default_factory=list)
+    groups: list[tuple[str, list[tuple[int, int, int]]]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -166,17 +165,19 @@ def parse_easyeda_obj(text: str) -> Model3D:
         # Vertices but no usable faces still writes a syntactically fine
         # VRML file with nothing in it, which looks like success.
         model.warnings.append(
-            f"{len(model.vertices)} vertices but no usable faces; the "
-            f"model would render as nothing")
+            f"{len(model.vertices)} vertices but no usable faces; the model would render as nothing"
+        )
     if dropped_faces[0]:
         model.warnings.append(
             f"{dropped_faces[0]} face(s) referenced vertices that do not "
-            f"exist and were dropped; the model is missing surface")
+            f"exist and were dropped; the model is missing surface"
+        )
     missing = [n for n, _ in model.groups if n and n not in model.materials]
     if missing:
         model.warnings.append(
             f"{len(missing)} face group(s) reference an undefined material "
-            f"({', '.join(sorted(set(missing)))}); a default grey is used")
+            f"({', '.join(sorted(set(missing)))}); a default grey is used"
+        )
     return model
 
 
@@ -191,14 +192,16 @@ def obj_to_wrl(model: Model3D, *, name: str = "model") -> str:
         raise ValueError("model has no vertices")
 
     k = 1.0 / _MM_PER_VRML_UNIT
-    out: list[str] = ["#VRML V2.0 utf8",
-                      f"# {name}",
-                      "# Converted from an EasyEDA 3D model by eda-agent.",
-                      ""]
+    out: list[str] = [
+        "#VRML V2.0 utf8",
+        f"# {name}",
+        "# Converted from an EasyEDA 3D model by eda-agent.",
+        "",
+    ]
 
     points = ",\n          ".join(
-        f"{_fmt(x * k)} {_fmt(y * k)} {_fmt(z * k)}"
-        for (x, y, z) in model.vertices)
+        f"{_fmt(x * k)} {_fmt(y * k)} {_fmt(z * k)}" for (x, y, z) in model.vertices
+    )
 
     first = True
     for mtl_name, tris in model.groups:
@@ -208,10 +211,14 @@ def obj_to_wrl(model: Model3D, *, name: str = "model") -> str:
         out.append("Shape {")
         out.append("  appearance Appearance {")
         out.append("    material Material {")
-        out.append(f"      diffuseColor {_fmt(mtl.diffuse[0])} "
-                   f"{_fmt(mtl.diffuse[1])} {_fmt(mtl.diffuse[2])}")
-        out.append(f"      specularColor {_fmt(mtl.specular[0])} "
-                   f"{_fmt(mtl.specular[1])} {_fmt(mtl.specular[2])}")
+        out.append(
+            f"      diffuseColor {_fmt(mtl.diffuse[0])} "
+            f"{_fmt(mtl.diffuse[1])} {_fmt(mtl.diffuse[2])}"
+        )
+        out.append(
+            f"      specularColor {_fmt(mtl.specular[0])} "
+            f"{_fmt(mtl.specular[1])} {_fmt(mtl.specular[2])}"
+        )
         out.append(f"      ambientIntensity {_fmt(_intensity(mtl.ambient))}")
         out.append(f"      transparency {_fmt(_clamp01(mtl.transparency))}")
         out.append("    }")

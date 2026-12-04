@@ -67,10 +67,7 @@ class OverlapViolation(BaseModel):
     refdes_b: str
     sheet: str
     overlap_mils: int = Field(
-        description=(
-            "Minimum of the two bbox-axis overlap distances; 0 means "
-            "they only touch."
-        )
+        description=("Minimum of the two bbox-axis overlap distances; 0 means they only touch.")
     )
     centre_a: tuple[int, int]
     centre_b: tuple[int, int]
@@ -192,8 +189,14 @@ def _bbox_intersect(a: _CompBox, b: _CompBox) -> int:
 
 
 def _segment_intersects_rect(
-    x1: int, y1: int, x2: int, y2: int,
-    rx1: int, ry1: int, rx2: int, ry2: int,
+    x1: int,
+    y1: int,
+    x2: int,
+    y2: int,
+    rx1: int,
+    ry1: int,
+    rx2: int,
+    ry2: int,
 ) -> bool:
     """Liang-Barsky segment vs axis-aligned rectangle test.
 
@@ -255,10 +258,7 @@ _COMPONENT_PROPS = (
     "Location.X,Location.Y"
 )
 
-_WIRE_PROPS = (
-    "Vertex.1.X,Vertex.1.Y,Vertex.2.X,Vertex.2.Y,VerticesCount,"
-    "Location.X,Location.Y"
-)
+_WIRE_PROPS = "Vertex.1.X,Vertex.1.Y,Vertex.2.X,Vertex.2.Y,VerticesCount,Location.X,Location.Y"
 
 _PORT_PROPS = "Text,Location.X,Location.Y"
 
@@ -301,8 +301,9 @@ def _query(
     return []
 
 
-def _list_sheets(bridge: Any, project_path: str | None,
-                 unread: list[str] | None = None) -> list[str]:
+def _list_sheets(
+    bridge: Any, project_path: str | None, unread: list[str] | None = None
+) -> list[str]:
     """Find every .SchDoc in the project (or focused project).
 
     Uses `project.get_project_documents` when available, falls back to
@@ -321,8 +322,7 @@ def _list_sheets(bridge: Any, project_path: str | None,
         result = bridge.send_command("project.get_documents", params)
     except Exception as e:  # noqa: BLE001 - any bridge failure: audit the active sheet only
         if unread is not None:
-            unread.append(f"the project's sheet list: {e}; "
-                          "only the active sheet was checked")
+            unread.append(f"the project's sheet list: {e}; only the active sheet was checked")
         return [""]
 
     # Proj_GetDocuments answers with a BARE JSON ARRAY as its data, and
@@ -347,20 +347,11 @@ def _list_sheets(bridge: Any, project_path: str | None,
     if isinstance(docs, list):
         for entry in docs:
             if isinstance(entry, dict):
-                path = (
-                    entry.get("file_path")
-                    or entry.get("path")
-                    or entry.get("FileName")
-                    or ""
-                )
-                kind = (
-                    entry.get("kind")
-                    or entry.get("document_kind")
-                    or entry.get("Kind")
-                    or ""
-                )
-                if path and (not kind or "SCH" in str(kind).upper()
-                             or str(path).lower().endswith(".schdoc")):
+                path = entry.get("file_path") or entry.get("path") or entry.get("FileName") or ""
+                kind = entry.get("kind") or entry.get("document_kind") or entry.get("Kind") or ""
+                if path and (
+                    not kind or "SCH" in str(kind).upper() or str(path).lower().endswith(".schdoc")
+                ):
                     sheets.append(str(path))
             elif isinstance(entry, str):
                 if entry.lower().endswith(".schdoc"):
@@ -397,8 +388,7 @@ def _row_to_box(row: dict[str, Any], sheet: str) -> _CompBox | None:
         # Normalise so x1<x2 / y1<y2.
         xmin, xmax = (x1, x2) if x1 <= x2 else (x2, x1)
         ymin, ymax = (y1, y2) if y1 <= y2 else (y2, y1)
-        return _CompBox(refdes=refdes, sheet=sheet,
-                        x1=xmin, y1=ymin, x2=xmax, y2=ymax)
+        return _CompBox(refdes=refdes, sheet=sheet, x1=xmin, y1=ymin, x2=xmax, y2=ymax)
 
     # Fallback path: pivot a square around Location.
     if row.get("Location.X") in (None, "") and row.get("Location.Y") in (None, ""):
@@ -407,8 +397,12 @@ def _row_to_box(row: dict[str, Any], sheet: str) -> _CompBox | None:
     ly = _coerce_int(row.get("Location.Y"))
     h = DEFAULT_BBOX_HALF_MILS
     return _CompBox(
-        refdes=refdes, sheet=sheet,
-        x1=lx - h, y1=ly - h, x2=lx + h, y2=ly + h,
+        refdes=refdes,
+        sheet=sheet,
+        x1=lx - h,
+        y1=ly - h,
+        x2=lx + h,
+        y2=ly + h,
     )
 
 
@@ -421,9 +415,12 @@ def _row_to_wire(row: dict[str, Any], sheet: str, idx: int) -> _WireSeg | None:
     v2y = row.get("Vertex.2.Y")
     if all(v not in (None, "") for v in (v1x, v1y, v2x, v2y)):
         return _WireSeg(
-            idx=idx, sheet=sheet,
-            x1=_coerce_int(v1x), y1=_coerce_int(v1y),
-            x2=_coerce_int(v2x), y2=_coerce_int(v2y),
+            idx=idx,
+            sheet=sheet,
+            x1=_coerce_int(v1x),
+            y1=_coerce_int(v1y),
+            x2=_coerce_int(v2x),
+            y2=_coerce_int(v2y),
         )
     return None
 
@@ -435,7 +432,8 @@ def _row_to_port(row: dict[str, Any], sheet: str) -> _Port | None:
     if row.get("Location.X") in (None, "") and row.get("Location.Y") in (None, ""):
         return None
     return _Port(
-        net=net, sheet=sheet,
+        net=net,
+        sheet=sheet,
         x=_coerce_int(row.get("Location.X")),
         y=_coerce_int(row.get("Location.Y")),
     )
@@ -472,7 +470,8 @@ def _detect_overlaps(boxes: list[_CompBox]) -> list[OverlapViolation]:
 
 
 def _wire_endpoint_on_pin(
-    x: int, y: int,
+    x: int,
+    y: int,
     boxes: list[_CompBox],
     tolerance: int = 25,
 ) -> bool:
@@ -506,21 +505,25 @@ def _detect_wire_crossings(
         # Skip wires whose BOTH endpoints sit on component pin
         # boundaries; that's a normal pin-to-pin connection, not a
         # cross-through.
-        if (
-            _wire_endpoint_on_pin(w.x1, w.y1, sheet_boxes)
-            and _wire_endpoint_on_pin(w.x2, w.y2, sheet_boxes)
+        if _wire_endpoint_on_pin(w.x1, w.y1, sheet_boxes) and _wire_endpoint_on_pin(
+            w.x2, w.y2, sheet_boxes
         ):
             continue
         for b in sheet_boxes:
             if not _segment_intersects_rect(
-                w.x1, w.y1, w.x2, w.y2,
-                b.x1, b.y1, b.x2, b.y2,
+                w.x1,
+                w.y1,
+                w.x2,
+                w.y2,
+                b.x1,
+                b.y1,
+                b.x2,
+                b.y2,
             ):
                 continue
             # If one endpoint is on this same component's boundary, the
             # wire is just attached, not crossing through.
-            if _wire_endpoint_on_pin(w.x1, w.y1, [b]) or \
-               _wire_endpoint_on_pin(w.x2, w.y2, [b]):
+            if _wire_endpoint_on_pin(w.x1, w.y1, [b]) or _wire_endpoint_on_pin(w.x2, w.y2, [b]):
                 continue
             out.append(
                 WireCrossing(
@@ -558,10 +561,7 @@ def _detect_stacked_ports(
             best_idx = -1
             best_cluster: list[_Port] = []
             for i, seed in enumerate(remaining):
-                cluster = [
-                    p for p in remaining
-                    if (p.x - seed.x) ** 2 + (p.y - seed.y) ** 2 <= r2
-                ]
+                cluster = [p for p in remaining if (p.x - seed.x) ** 2 + (p.y - seed.y) ** 2 <= r2]
                 if len(cluster) > len(best_cluster):
                     best_cluster = cluster
                     best_idx = i
@@ -609,6 +609,7 @@ def audit_schematic(
 
     if bridge is None:
         from eda_agent.bridge import get_bridge  # late import, needs Altium
+
         bridge = get_bridge()
 
     sheets = _list_sheets(bridge, project_path, report.unread)
@@ -624,8 +625,7 @@ def audit_schematic(
     for sheet in sheets:
         scope = _doc_scope(sheet) if sheet else "active_doc"
         # Components.
-        comp_rows = _query(bridge, "eSchComponent", _COMPONENT_PROPS, scope,
-                           report.unread)
+        comp_rows = _query(bridge, "eSchComponent", _COMPONENT_PROPS, scope, report.unread)
         had_bbox = False
         for row in comp_rows:
             box = _row_to_box(row, sheet)
@@ -667,8 +667,7 @@ def audit_schematic(
             )
 
         # Power / ground ports.
-        port_rows = _query(bridge, "ePowerObject", _PORT_PROPS, scope,
-                           report.unread)
+        port_rows = _query(bridge, "ePowerObject", _PORT_PROPS, scope, report.unread)
         for row in port_rows:
             port = _row_to_port(row, sheet)
             if port is None:

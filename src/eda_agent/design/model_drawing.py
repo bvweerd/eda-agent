@@ -9,6 +9,7 @@ was only seen in the 3D view, if at all. The drawing's body size, overall
 span and maximum height are given as printed, and the model's extents
 must match them.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -28,9 +29,23 @@ KEYS = {
 }
 
 #: Roles that are the package body rather than its terminals.
-BODY_ROLES = ("body", "ceramic", "lens", "white", "pin1", "ceramic_ivory",
-              "nickel", "seal_ring", "silicon", "backside_coat", "substrate",
-              "pcb_green", "lcp_white", "ink", "laser")
+BODY_ROLES = (
+    "body",
+    "ceramic",
+    "lens",
+    "white",
+    "pin1",
+    "ceramic_ivory",
+    "nickel",
+    "seal_ring",
+    "silicon",
+    "backside_coat",
+    "substrate",
+    "pcb_green",
+    "lcp_white",
+    "ink",
+    "laser",
+)
 
 
 def _extent(s: Any) -> tuple[float, float, float, float, float]:
@@ -47,9 +62,11 @@ def _bounds(solids: Iterable[Any]) -> tuple[float, float, float] | None:
     ext = [_extent(s) for s in solids if _drawn(s)]
     if not ext:
         return None
-    return (max(e[1] for e in ext) - min(e[0] for e in ext),
-            max(e[3] for e in ext) - min(e[2] for e in ext),
-            max(e[4] for e in ext))
+    return (
+        max(e[1] for e in ext) - min(e[0] for e in ext),
+        max(e[3] for e in ext) - min(e[2] for e in ext),
+        max(e[4] for e in ext),
+    )
 
 
 def _limits(value: Any) -> tuple[float, float, str]:
@@ -68,24 +85,39 @@ def check_model_dims(solids: list[Any], drawing: dict[str, Any]) -> dict[str, An
     """``{ok, rows, reason?}``: one row per drawing dimension given, with
     the model's measure and whether it is inside what the drawing prints."""
     if not isinstance(drawing, dict) or not drawing:
-        return {"ok": False, "rows": [], "reason": (
-            "give drawing: the package outline's body_x, body_y and height "
-            "(the seated height) in mm as printed, each a nominal number or "
-            "[min, max] (a height printed only as a maximum is [0, max]), "
-            "and span_x / span_y across the leads where the drawing gives "
-            "them")}
+        return {
+            "ok": False,
+            "rows": [],
+            "reason": (
+                "give drawing: the package outline's body_x, body_y and height "
+                "(the seated height) in mm as printed, each a nominal number or "
+                "[min, max] (a height printed only as a maximum is [0, max]), "
+                "and span_x / span_y across the leads where the drawing gives "
+                "them"
+            ),
+        }
     unknown = sorted(set(drawing) - set(KEYS))
     if unknown:
-        return {"ok": False, "rows": [], "reason": (
-            f"drawing keys {', '.join(unknown)} are not known; use "
-            + ", ".join(KEYS))}
+        return {
+            "ok": False,
+            "rows": [],
+            "reason": (f"drawing keys {', '.join(unknown)} are not known; use " + ", ".join(KEYS)),
+        }
     missing = [k for k in ("body_x", "body_y", "height") if k not in drawing]
     if missing:
-        return {"ok": False, "rows": [], "reason": (
-            f"drawing needs {', '.join(missing)} from the outline drawing")}
-    body = [s for s in solids if str((s.get("role") if isinstance(s, dict)
-                                      else getattr(s, "role", "body")) or "body"
-                                     ).lower() in BODY_ROLES]
+        return {
+            "ok": False,
+            "rows": [],
+            "reason": (f"drawing needs {', '.join(missing)} from the outline drawing"),
+        }
+    body = [
+        s
+        for s in solids
+        if str(
+            (s.get("role") if isinstance(s, dict) else getattr(s, "role", "body")) or "body"
+        ).lower()
+        in BODY_ROLES
+    ]
     whole = _bounds(solids)
     # A connector is its metal shell: with no body solid, every solid is it.
     inner = _bounds(body) if body else whole
@@ -102,16 +134,32 @@ def check_model_dims(solids: list[Any], drawing: dict[str, Any]) -> dict[str, An
             return {"ok": False, "rows": rows, "reason": f"drawing.{key}: {e}"}
         got = measure.get(key)
         if got is None:
-            rows.append({"dim": key, "drawing": shown, "model": None, "ok": False,
-                         "why": "no solid has a body role (body, ceramic, lens)"})
+            rows.append(
+                {
+                    "dim": key,
+                    "drawing": shown,
+                    "model": None,
+                    "ok": False,
+                    "why": "no solid has a body role (body, ceramic, lens)",
+                }
+            )
             continue
         ok = lo <= got <= hi
-        rows.append({"dim": key, "drawing": shown, "model": round(got, 3), "ok": ok,
-                     **({} if ok else {"why": f"{KEYS[key]} is {got:.3f} mm"})})
+        rows.append(
+            {
+                "dim": key,
+                "drawing": shown,
+                "model": round(got, 3),
+                "ok": ok,
+                **({} if ok else {"why": f"{KEYS[key]} is {got:.3f} mm"}),
+            }
+        )
     bad = [r for r in rows if not r["ok"]]
     out: dict[str, Any] = {"ok": not bad, "rows": rows}
     if bad:
-        out["reason"] = ("the model does not match the outline drawing: " + "; ".join(
-            f"{r['dim']} drawing {r['drawing']}, model {r['model']}" for r in bad)
-            + ". Correct the solids from the drawing")
+        out["reason"] = (
+            "the model does not match the outline drawing: "
+            + "; ".join(f"{r['dim']} drawing {r['drawing']}, model {r['model']}" for r in bad)
+            + ". Correct the solids from the drawing"
+        )
     return out

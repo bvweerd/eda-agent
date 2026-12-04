@@ -51,24 +51,30 @@ E_ACUTE = chr(0x00E9)
 CJK = chr(0x7535) + chr(0x963B)
 
 
-@pytest.mark.parametrize("text", [
-    "10" + MICRO + "F",
-    "85" + DEGREE + "C",
-    "R" + E_ACUTE + "f",
-    "plain ascii",
-    "",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "10" + MICRO + "F",
+        "85" + DEGREE + "C",
+        "R" + E_ACUTE + "f",
+        "plain ascii",
+        "",
+    ],
+)
 def test_latin1_text_survives_and_is_not_flagged(text):
     """Warning about text that arrives intact would train callers to
     ignore the warning."""
     assert unsendable_chars(text) == ""
 
 
-@pytest.mark.parametrize("text,expected", [
-    ("10" + OHM, OHM),
-    (CJK, CJK),
-    ("mix " + OHM + " and " + MICRO, OHM),
-])
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("10" + OHM, OHM),
+        (CJK, CJK),
+        ("mix " + OHM + " and " + MICRO, OHM),
+    ],
+)
 def test_text_above_latin1_is_reported(text, expected):
     assert unsendable_chars(text) == expected
 
@@ -87,27 +93,29 @@ def test_the_boundary_is_255_not_127():
 
 def test_a_plan_reports_the_tool_and_field(monkeypatch):
     steps = [
-        {"tool": "lib_create_symbol",
-         "args": {"name": "MODULE_A", "description": "chip " + CJK}},
+        {"tool": "lib_create_symbol", "args": {"name": "MODULE_A", "description": "chip " + CJK}},
         {"tool": "lib_add_pins", "args": {"pins": "1,VIN"}},
     ]
     found = unsendable_in_plan(steps)
 
     assert found == [("lib_create_symbol.description", CJK)], (
-        "the caller needs to know WHICH field, not just that something "
-        "is wrong")
+        "the caller needs to know WHICH field, not just that something is wrong"
+    )
 
 
 def test_a_clean_plan_reports_nothing(monkeypatch):
-    steps = [{"tool": "lib_create_symbol",
-              "args": {"name": "MODULE_A", "description": "10" + MICRO + "F"}}]
+    steps = [
+        {
+            "tool": "lib_create_symbol",
+            "args": {"name": "MODULE_A", "description": "10" + MICRO + "F"},
+        }
+    ]
     assert unsendable_in_plan(steps) == []
 
 
 def test_non_string_arguments_are_skipped():
     """Coordinates cannot be flattened, and str() on them would be noise."""
-    steps = [{"tool": "lib_add_pins",
-              "args": {"x": -300, "y": 0, "count": 4, "visible": True}}]
+    steps = [{"tool": "lib_add_pins", "args": {"x": -300, "y": 0, "count": 4, "visible": True}}]
     assert unsendable_in_plan(steps) == []
 
 
@@ -133,15 +141,18 @@ def _plan_with_description(description: str):
     from eda_agent.libimport.easyeda.document import EasyEdaComponent
     from eda_agent.libimport.kicad.reader import read_kicad_footprint
 
-    mod = ('(footprint "FP" (version 20251024) (layer "F.Cu")\n'
-           '  (pad "1" smd roundrect (at -1 0) (size 1.5 1)\n'
-           '    (roundrect_rratio 0.25)\n'
-           '    (layers "F.Cu" "F.Paste" "F.Mask")))')
+    mod = (
+        '(footprint "FP" (version 20251024) (layer "F.Cu")\n'
+        '  (pad "1" smd roundrect (at -1 0) (size 1.5 1)\n'
+        "    (roundrect_rratio 0.25)\n"
+        '    (layers "F.Cu" "F.Paste" "F.Mask")))'
+    )
     comp = read_kicad_footprint(mod)
     return build_altium_plan(
-        EasyEdaComponent(mpn="FP", description=description,
-                         footprint=comp.footprint),
-        "T.SchLib", "T.PcbLib")
+        EasyEdaComponent(mpn="FP", description=description, footprint=comp.footprint),
+        "T.SchLib",
+        "T.PcbLib",
+    )
 
 
 def test_the_shared_plan_builder_emits_the_warning():

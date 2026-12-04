@@ -7,6 +7,7 @@ document, project members and free documents alike, and taken only when
 exactly one file carries it; two files of that name, or none, are refused
 with a reason that says so, before anything is brought to the front.
 """
+
 from __future__ import annotations
 
 import pytest

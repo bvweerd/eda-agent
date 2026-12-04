@@ -33,8 +33,7 @@ def rail_voltage(name: str) -> float | None:
     """The voltage a rail's name states: +12V, 12V, 3V3, 5V0, V3P3, VCC_1V8,
     -15V. None when the name states none (VCC, VIN)."""
     n = name.upper()
-    sign = -1.0 if (n.startswith("-") or "NEG" in n
-                    or re.search(r"_-\d", n)) else 1.0
+    sign = -1.0 if (n.startswith("-") or "NEG" in n or re.search(r"_-\d", n)) else 1.0
     m = re.search(r"(\d+)V(\d+)", n)
     if m:
         return sign * float(f"{m.group(1)}.{m.group(2)}")
@@ -60,8 +59,7 @@ def subckt_nodes(model_file: str, name: str) -> list[str] | None:
             while j < len(lines) and lines[j].lstrip().startswith("+"):
                 nodes += lines[j].lstrip()[1:].split()
                 j += 1
-            return [n for n in nodes
-                    if "=" not in n and n.lower() != "params:"]
+            return [n for n in nodes if "=" not in n and n.lower() != "params:"]
     return None
 
 
@@ -69,11 +67,14 @@ def _node(net: str, ground: bool) -> str:
     return "0" if ground else re.sub(r"[^A-Za-z0-9_]", "_", net)
 
 
-def deck_from_plan(plan, models: dict[str, dict] | None = None,
-                   supplies: dict[str, float] | None = None,
-                   pin_names: dict[str, dict[str, str]] | None = None,
-                   break_at: tuple[str, str] | None = None,
-                   title: str = "") -> dict:
+def deck_from_plan(
+    plan,
+    models: dict[str, dict] | None = None,
+    supplies: dict[str, float] | None = None,
+    pin_names: dict[str, dict[str, str]] | None = None,
+    break_at: tuple[str, str] | None = None,
+    title: str = "",
+) -> dict:
     """Netlist text plus everything that stopped it being complete.
 
     ``break_at`` (refdes, pin) puts that one pin on its own node, the
@@ -96,8 +97,7 @@ def deck_from_plan(plan, models: dict[str, dict] | None = None,
     if break_at:
         key = (break_at[0], str(break_at[1]))
         if key not in pin_net:
-            return {"ok": False,
-                    "reason": f"{key[0]}.{key[1]} is not on any net"}
+            return {"ok": False, "reason": f"{key[0]}.{key[1]} is not on any net"}
         load_node = _node(pin_net[key], pin_net[key] in ground)
         driver_node = "lg_drv"
 
@@ -113,8 +113,9 @@ def deck_from_plan(plan, models: dict[str, dict] | None = None,
     lines = [f"* {title or plan.summary or 'design plan'}"]
     includes: list[str] = []
     missing, needs_pin_map, bad_values, problems = [], [], [], []
-    names = {r: {str(k): str(v).upper() for k, v in m.items()}
-             for r, m in (pin_names or {}).items()}
+    names = {
+        r: {str(k): str(v).upper() for k, v in m.items()} for r, m in (pin_names or {}).items()
+    }
 
     for part in plan.parts:
         ref = part.refdes
@@ -133,9 +134,14 @@ def deck_from_plan(plan, models: dict[str, dict] | None = None,
             lines.append(f"{PRIMITIVE_PREFIX[prefix]}{ref} {a} {b} {value:g}")
             continue
         if not model:
-            missing.append({"refdes": ref, "mpn": part.mpn or "",
-                            "manufacturer": part.manufacturer or "",
-                            "lib_ref": part.lib_ref})
+            missing.append(
+                {
+                    "refdes": ref,
+                    "mpn": part.mpn or "",
+                    "manufacturer": part.manufacturer or "",
+                    "lib_ref": part.lib_ref,
+                }
+            )
             continue
         f = model.get("file", "")
         if not f or not Path(f).exists():
@@ -156,8 +162,7 @@ def deck_from_plan(plan, models: dict[str, dict] | None = None,
                     by_name[names[ref][p]] = p
             order = [by_name.get(n.upper(), "") for n in nodes]
             if not all(order):
-                needs_pin_map.append({"refdes": ref, "subckt_nodes": nodes,
-                                      "plan_pins": pins})
+                needs_pin_map.append({"refdes": ref, "subckt_nodes": nodes, "plan_pins": pins})
                 continue
         if not order:
             needs_pin_map.append({"refdes": ref, "plan_pins": pins})
@@ -169,8 +174,7 @@ def deck_from_plan(plan, models: dict[str, dict] | None = None,
         if model.get("subckt"):
             lines.append(f"X{ref} {' '.join(nodes_out)} {model['subckt']}")
         elif model.get("model") and prefix in MODEL_ELEMENT:
-            lines.append(f"{MODEL_ELEMENT[prefix]}{ref} {' '.join(nodes_out)} "
-                         f"{model['model']}")
+            lines.append(f"{MODEL_ELEMENT[prefix]}{ref} {' '.join(nodes_out)} {model['model']}")
         else:
             problems.append(f"{ref}: give subckt, or model for a D/Q/M part")
 
@@ -179,19 +183,26 @@ def deck_from_plan(plan, models: dict[str, dict] | None = None,
         if v is not None:
             lines.append(f"Vsup_{_node(net, False)} {_node(net, False)} 0 DC {v:g}")
 
-    netlist = "\n".join([lines[0], *[f'.include "{Path(i).as_posix()}"'
-                                     for i in includes], *lines[1:], ".end"])
-    ok = not (missing or needs_pin_map or bad_values or problems
-              or unknown_supplies)
-    out = {"ok": ok, "netlist": netlist, "rails": rails,
-           "missing_models": missing, "needs_pin_map": needs_pin_map,
-           "bad_values": bad_values, "unknown_supplies": unknown_supplies,
-           "problems": problems}
+    netlist = "\n".join(
+        [lines[0], *[f'.include "{Path(i).as_posix()}"' for i in includes], *lines[1:], ".end"]
+    )
+    ok = not (missing or needs_pin_map or bad_values or problems or unknown_supplies)
+    out = {
+        "ok": ok,
+        "netlist": netlist,
+        "rails": rails,
+        "missing_models": missing,
+        "needs_pin_map": needs_pin_map,
+        "bad_values": bad_values,
+        "unknown_supplies": unknown_supplies,
+        "problems": problems,
+    }
     if break_at:
         out.update(driver_node=driver_node, load_node=load_node)
     if missing:
         out["model_policy"] = (
             "models come from the manufacturer (or SnapEDA, Ultra "
             "Librarian, Digi-Key); a part without one is reported, never "
-            "approximated")
+            "approximated"
+        )
     return out

@@ -64,13 +64,14 @@ def test_the_ac_magnitude_and_phase_are_a_first_order_low_pass():
     ac = _chart(read_sdf(FIX / "rc_ac_dc.sdf"), "AC Analysis")
     vout = ac.wave("v(out)")
     assert vout.y_complex and vout.x_complex
-    assert vout.points == 21          # 5 points a decade over 4 decades
+    assert vout.points == 21  # 5 points a decade over 4 decades
     for f, h in zip(vout.x, vout.y):
         f = f.real
         w = 2 * math.pi * f * R_TH * C1
         assert abs(h) == pytest.approx(0.5 / math.sqrt(1 + w * w), rel=1e-6)
         assert math.degrees(math.atan2(h.imag, h.real)) == pytest.approx(
-            -math.degrees(math.atan(w)), abs=1e-4)
+            -math.degrees(math.atan(w)), abs=1e-4
+        )
 
 
 def test_the_dc_sweep_halves_the_source():
@@ -106,8 +107,9 @@ def test_a_second_run_of_the_same_analysis_supersedes_the_first():
     start = data.index(b"Chart: Operating Point", data.index(b"#ChartSetupsEnd"))
     end = data.index(b"Chart: Transient Analysis", start)
     first = data[start:end]
-    second = first.replace(b"\x00\x00\x00\x00\x00\x00\x14\x40",
-                           b"\x00\x00\x00\x00\x00\x00\x18\x40", 1)  # 5.0 -> 6.0
+    second = first.replace(
+        b"\x00\x00\x00\x00\x00\x00\x14\x40", b"\x00\x00\x00\x00\x00\x00\x18\x40", 1
+    )  # 5.0 -> 6.0
     charts = parse_sdf(data + b"\n" + second)
     ops = [c for c in charts if c.name == "Operating Point"]
     assert len(ops) == 2

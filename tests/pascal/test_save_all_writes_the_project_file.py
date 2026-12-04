@@ -7,6 +7,7 @@ A sheet renamed in the Projects panel is renamed on disk and in the
 project, and app_save_all left the .PrjPcb naming the old file while it
 reported still_dirty 0 (#291).
 """
+
 from __future__ import annotations
 
 import pytest

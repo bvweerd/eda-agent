@@ -15,6 +15,7 @@ The sharpest case is obj_batch_delete, where a '~~' inside a filter
 value fabricates a NEW operation the confirm_delete_all guard never
 inspected, so an unfiltered delete could ride in unconfirmed.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,7 +29,7 @@ from tests.support import RecordingBridge, fake_mcp_into
 
 
 def _CapturingBridge():
-    return RecordingBridge(default={'ok': True, 'success': True})
+    return RecordingBridge(default={"ok": True, "success": True})
 
 
 def _tools() -> dict:
@@ -36,8 +37,7 @@ def _tools() -> dict:
 
     _Mcp = fake_mcp_into(captured)
 
-    for register in (register_generic_tools, register_library_tools,
-                     register_pcb_tools):
+    for register in (register_generic_tools, register_library_tools, register_pcb_tools):
         register(_Mcp())
     return captured
 
@@ -45,28 +45,36 @@ def _tools() -> dict:
 #: (tool, poisoned kwargs). Every value carries the tool's own
 #: separator inside one element.
 _CASES = [
-    ("obj_delete", {
-        "items": [{"scope": "active_doc", "object_type": "eWire",
-                        "filter": "A~~scope=project;object_type="
-                                  "eJunction;filter="}]}),
+    (
+        "obj_delete",
+        {
+            "items": [
+                {
+                    "scope": "active_doc",
+                    "object_type": "eWire",
+                    "filter": "A~~scope=project;object_type=eJunction;filter=",
+                }
+            ]
+        },
+    ),
     ("sch_clear_source_library", {"designators": ["R1,R2"]}),
     ("lib_clear_source_library", {"component_names": ["A,B"]}),
-    ("lib_move_components", {
-        "source_schlib": "a.SchLib", "dest_schlib": "b.SchLib",
-        "names": ["X~~Y"]}),
-    ("lib_move_footprints", {
-        "source_pcblib": "a.PcbLib", "dest_pcblib": "b.PcbLib",
-        "names": ["X~~Y"]}),
+    (
+        "lib_move_components",
+        {"source_schlib": "a.SchLib", "dest_schlib": "b.SchLib", "names": ["X~~Y"]},
+    ),
+    (
+        "lib_move_footprints",
+        {"source_pcblib": "a.PcbLib", "dest_pcblib": "b.PcbLib", "names": ["X~~Y"]},
+    ),
     ("pcb_set_rules_enabled", {"names": ["A|B"], "enabled": False}),
     ("pcb_move_components", {"moves": [{"designator": "R|1", "x": 100}]}),
     ("pcb_lock_net_routing", {"nets": ["VCC|GND"], "lock": True}),
-    ("pcb_clear_source_footprint_library",
-     {"designator_filter": ["R|1"]}),
+    ("pcb_clear_source_footprint_library", {"designator_filter": ["R|1"]}),
 ]
 
 
-def _a_separator_carrying_value_refuses_and_sends_nothing_case(
-        name, kwargs, monkeypatch, tmp_path):
+def _a_separator_carrying_value_refuses_and_sends_nothing_case(name, kwargs, monkeypatch, tmp_path):
     from tests.conftest import install_bridge_fake
 
     fake = _CapturingBridge()
@@ -76,13 +84,12 @@ def _a_separator_carrying_value_refuses_and_sends_nothing_case(
     result = asyncio.run(tools[name](**kwargs))
 
     assert isinstance(result, dict) and result.get("ok") is False, (
-        f"{name} did not refuse: {result}")
-    assert "separator" in result.get("reason", "") or "delimiter" in \
-        result.get("reason", ""), (
-        f"{name} refused without naming the separator hazard: "
-        f"{result.get('reason')!r}")
-    assert fake.sent == [], (
-        f"{name} reached the bridge despite the refusal: {fake.sent}")
+        f"{name} did not refuse: {result}"
+    )
+    assert "separator" in result.get("reason", "") or "delimiter" in result.get("reason", ""), (
+        f"{name} refused without naming the separator hazard: {result.get('reason')!r}"
+    )
+    assert fake.sent == [], f"{name} reached the bridge despite the refusal: {fake.sent}"
 
 
 def test_a_separator_carrying_value_refuses_and_sends_nothing(tmp_path):
@@ -92,14 +99,16 @@ def test_a_separator_carrying_value_refuses_and_sends_nothing(tmp_path):
     _base_tmp = tmp_path
     failed = []
     for _i, _v0 in enumerate(list(_CASES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         name, kwargs = _v0
         tmp_path = _base_tmp / f"case{_i}"
         tmp_path.mkdir()
         try:
             with pytest.MonkeyPatch.context() as monkeypatch:
-                _a_separator_carrying_value_refuses_and_sends_nothing_case(name=name, kwargs=kwargs, monkeypatch=monkeypatch, tmp_path=tmp_path)
+                _a_separator_carrying_value_refuses_and_sends_nothing_case(
+                    name=name, kwargs=kwargs, monkeypatch=monkeypatch, tmp_path=tmp_path
+                )
         except AssertionError as exc:
             failed.append(f"name={name!r} kwargs={kwargs!r}: {exc}")
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
@@ -114,8 +123,7 @@ def test_clean_values_still_pass_through(monkeypatch, tmp_path):
     install_bridge_fake(monkeypatch, tmp_path, fake)
     tools = _tools()
 
-    asyncio.run(tools["pcb_lock_net_routing"](
-        nets=["VCC", "GND"], lock=True))
+    asyncio.run(tools["pcb_lock_net_routing"](nets=["VCC", "GND"], lock=True))
     assert fake.sent, "the clean call never reached the bridge"
     command, params = fake.sent[-1]
     assert command == "pcb.lock_net_routing"

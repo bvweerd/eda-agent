@@ -51,8 +51,9 @@ def _under_wsl() -> bool:
     if sys.platform == "win32":
         return False
     try:
-        release = Path("/proc/sys/kernel/osrelease").read_text(
-            encoding="utf-8", errors="ignore").lower()
+        release = (
+            Path("/proc/sys/kernel/osrelease").read_text(encoding="utf-8", errors="ignore").lower()
+        )
     except OSError:
         return False
     return "microsoft" in release or "wsl" in release
@@ -131,14 +132,11 @@ if sys.platform == "win32":
 
         _th_kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         _th_kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
-        _th_kernel32.CreateToolhelp32Snapshot.argtypes = [
-            wintypes.DWORD, wintypes.DWORD]
+        _th_kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
         _th_kernel32.Process32FirstW.restype = wintypes.BOOL
-        _th_kernel32.Process32FirstW.argtypes = [
-            wintypes.HANDLE, ctypes.POINTER(_PROCESSENTRY32W)]
+        _th_kernel32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_PROCESSENTRY32W)]
         _th_kernel32.Process32NextW.restype = wintypes.BOOL
-        _th_kernel32.Process32NextW.argtypes = [
-            wintypes.HANDLE, ctypes.POINTER(_PROCESSENTRY32W)]
+        _th_kernel32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_PROCESSENTRY32W)]
         _th_kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         _th_invalid_handle = ctypes.c_void_p(-1).value
     except Exception as _e:  # pragma: no cover  # noqa: BLE001 - logged
@@ -258,12 +256,14 @@ class AltiumProcessManager:
         if rows is not None:
             for pid, name in rows:
                 if name.upper() in wanted:
-                    out.append(AltiumProcessInfo(
-                        pid=pid,
-                        name=name,
-                        exe_path="",
-                        cmdline=None,
-                    ))
+                    out.append(
+                        AltiumProcessInfo(
+                            pid=pid,
+                            name=name,
+                            exe_path="",
+                            cmdline=None,
+                        )
+                    )
             return out
         # Native: find the Altium pids by name in milliseconds, then read
         # exe and cmdline for those alone. Asking psutil for every
@@ -274,25 +274,29 @@ class AltiumProcessManager:
             for pid, name in native:
                 try:
                     proc = psutil.Process(pid)
-                    out.append(AltiumProcessInfo(
-                        pid=pid, name=name,
-                        exe_path=proc.exe() or "",
-                        cmdline=proc.cmdline(),
-                    ))
-                except (psutil.NoSuchProcess, psutil.AccessDenied,
-                        psutil.ZombieProcess):
+                    out.append(
+                        AltiumProcessInfo(
+                            pid=pid,
+                            name=name,
+                            exe_path=proc.exe() or "",
+                            cmdline=proc.cmdline(),
+                        )
+                    )
+                except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
                     continue
             return out
         for proc in psutil.process_iter(["pid", "name", "exe", "cmdline"]):
             try:
                 proc_name = proc.info["name"] or ""
                 if proc_name.upper() in wanted:
-                    out.append(AltiumProcessInfo(
-                        pid=proc.info["pid"],
-                        name=proc.info["name"],
-                        exe_path=proc.info["exe"] or "",
-                        cmdline=proc.info["cmdline"],
-                    ))
+                    out.append(
+                        AltiumProcessInfo(
+                            pid=proc.info["pid"],
+                            name=proc.info["name"],
+                            exe_path=proc.info["exe"] or "",
+                            cmdline=proc.info["cmdline"],
+                        )
+                    )
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
                 continue
         return out
@@ -313,14 +317,12 @@ class AltiumProcessManager:
         if not windows.available():
             return None
         try:
-            found = windows.enumerate_windows(
-                visible_only=title_prefix is None)
+            found = windows.enumerate_windows(visible_only=title_prefix is None)
         except Exception:  # noqa: BLE001 - None means unknown; the caller falls back
             return None
         if title_prefix is None:
             return {w.pid for w in found}
-        return {w.pid for w in found
-                if (w.title or "").startswith(title_prefix)}
+        return {w.pid for w in found if (w.title or "").startswith(title_prefix)}
 
     def select_altium_process(self) -> AltiumSelection:
         """Which Altium to act on, and how that was decided. Slow path.
@@ -358,30 +360,30 @@ class AltiumProcessManager:
         scripted = self._window_owner_pids(self.STATUS_FORM_TITLE)
         scripted_hits = [p for p in pids if scripted and p in scripted]
         if len(scripted_hits) == 1:
-            return AltiumSelection(by_pid[scripted_hits[0]], candidates,
-                                   "status_form")
+            return AltiumSelection(by_pid[scripted_hits[0]], candidates, "status_form")
 
         windowed = self._window_owner_pids()
         windowed_hits = [p for p in pids if windowed and p in windowed]
         if len(windowed_hits) == 1 and not scripted_hits:
-            return AltiumSelection(by_pid[windowed_hits[0]], candidates,
-                                   "only_windowed")
+            return AltiumSelection(by_pid[windowed_hits[0]], candidates, "only_windowed")
 
         if scripted is None or windowed is None:
             why = "their windows could not be read on this host"
         elif len(scripted_hits) > 1:
-            why = (f"{len(scripted_hits)} of them show the bridge's status "
-                   f"window")
+            why = f"{len(scripted_hits)} of them show the bridge's status window"
         else:
-            why = (f"{len(windowed_hits)} of them have visible windows and "
-                   f"none shows the bridge's status window")
+            why = (
+                f"{len(windowed_hits)} of them have visible windows and "
+                f"none shows the bridge's status window"
+            )
         reason = (
             f"{len(pids)} Altium processes are running (pids "
             f"{', '.join(str(p) for p in pids)}) and {why}, so there is no "
             f"telling which one to act on. Refusing rather than guessing: a "
             f"dialog read from the wrong process looks exactly like no "
             f"dialog. Close the instance you do not mean, or start the "
-            f"bridge in the one you do, so its status window identifies it.")
+            f"bridge in the one you do, so its status window identifies it."
+        )
         return AltiumSelection(None, candidates, "ambiguous", reason)
 
     def find_altium_process(self) -> AltiumProcessInfo | None:
@@ -418,7 +420,8 @@ class AltiumProcessManager:
             logger.debug(
                 "under WSL with no interop: cannot enumerate Windows "
                 "processes, so proceeding and letting the IPC timeout "
-                "diagnose instead of refusing up front")
+                "diagnose instead of refusing up front"
+            )
             return True
 
         # Fallback: psutil. Slower, but correct on non-Windows / if the

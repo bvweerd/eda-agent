@@ -61,6 +61,7 @@ def _ping_altium() -> dict | None:
     """Send a ping. Returns the response dict, or None on any failure."""
     try:
         from eda_agent.bridge import get_bridge
+
         bridge = get_bridge()
         return bridge.ping_with_version()
     except Exception:  # noqa: BLE001 - the check reports no reply; that is what was found
@@ -73,10 +74,7 @@ def _check_script_responsive(ping: dict | None) -> Check:
             name="DelphiScript polling loop responsive",
             status=Status.FAIL,
             message="ping_altium did not return",
-            fix=(
-                "Open Altium_API.PrjScr in Altium and run "
-                "Dispatcher.pas > StartMCPServer."
-            ),
+            fix=("Open Altium_API.PrjScr in Altium and run Dispatcher.pas > StartMCPServer."),
         )
     return Check(
         name="DelphiScript polling loop responsive",
@@ -98,6 +96,7 @@ def _check_script_version_match(ping: dict | None) -> Check:
     bundled_v = ""
     try:
         from eda_agent import script_paths
+
         main_pas = script_paths.get_bundled_scripts_path() / "Main.pas"
         if main_pas.exists():
             for line in main_pas.read_text(encoding="utf-8").splitlines():
@@ -143,6 +142,7 @@ def _check_command_canary() -> Check:
     """
     try:
         from eda_agent.bridge import get_bridge
+
         bridge = get_bridge()
         bridge.send_command("application.get_open_documents", {}, timeout=15.0)
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
@@ -193,6 +193,7 @@ def _check_lib_paths(library_paths: Sequence[str]) -> list[Check]:
             continue
         try:
             from eda_agent.bridge import get_bridge
+
             bridge = get_bridge()
             raw_resp = bridge.send_command(
                 "library.get_components",

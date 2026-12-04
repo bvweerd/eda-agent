@@ -16,6 +16,7 @@ The small routines that turn the words and numbers into Altium's values
 are lifted out of Generic.pas and run under Free Pascal; the order of
 the checks and writes is read from the source.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -52,11 +53,20 @@ def _options() -> str:
 # -- the conversions, compiled by Free Pascal --------------------------------
 
 _WHOLE = [  # (text, low, high) -> SheetWholeInRange
-    ("0", 0, 16777215), ("16777215", 0, 16777215), ("16317695", 0, 16777215),
-    ("16777216", 0, 16777215), ("-1", 0, 16777215), ("", 0, 16777215),
-    ("12a", 0, 16777215), ("$FF", 0, 16777215), ("+5", 0, 16777215),
-    ("000000001", 0, 16777215), ("99999999999", 0, 16777215),
-    ("1", 1, 99999999), ("0", 1, 99999999), ("99999999", 1, 99999999),
+    ("0", 0, 16777215),
+    ("16777215", 0, 16777215),
+    ("16317695", 0, 16777215),
+    ("16777216", 0, 16777215),
+    ("-1", 0, 16777215),
+    ("", 0, 16777215),
+    ("12a", 0, 16777215),
+    ("$FF", 0, 16777215),
+    ("+5", 0, 16777215),
+    ("000000001", 0, 16777215),
+    ("99999999999", 0, 16777215),
+    ("1", 1, 99999999),
+    ("0", 1, 99999999),
+    ("99999999", 1, 99999999),
 ]
 
 
@@ -71,18 +81,26 @@ def _run(tmp_path) -> dict[str, str]:
     for style in (0, 1, -1, 2, 7):
         lines.append(f"  Writeln('name[{style}]|' + SheetZoneOriginName({style}));")
     for text, low, high in _WHOLE:
-        lines.append(f"  Writeln('whole[{text},{low},{high}]|' + "
-                     f"BoolToStr(SheetWholeInRange('{text}', {low}, {high}), True));")
-    program = "\n".join([
-        "program sheetoptions;", "{$mode delphi}", "uses SysUtils;",
-        code["SheetZoneStyleOf"], code["SheetZoneOriginName"],
-        code["SheetWholeInRange"],
-        "begin", *lines, "end.",
-    ])
+        lines.append(
+            f"  Writeln('whole[{text},{low},{high}]|' + "
+            f"BoolToStr(SheetWholeInRange('{text}', {low}, {high}), True));"
+        )
+    program = "\n".join(
+        [
+            "program sheetoptions;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            code["SheetZoneStyleOf"],
+            code["SheetZoneOriginName"],
+            code["SheetWholeInRange"],
+            "begin",
+            *lines,
+            "end.",
+        ]
+    )
     path = tmp_path / "sheetoptions.pas"
     path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True,
-                           text=True)
+    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
     exe = tmp_path / ("sheetoptions.exe" if os.name == "nt" else "sheetoptions")
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
@@ -104,32 +122,38 @@ def test_the_two_zone_origins_map_to_altiums_styles_and_back(tmp_path):
         assert out[f"style[{word}]"] == "-1", word
     assert out["name[0]"] == "upper_left"
     assert out["name[1]"] == "bottom_right"
-    assert out["name[-1]"] == ""          # not read
-    assert out["name[2]"] == "2"          # a style this does not know
+    assert out["name[-1]"] == ""  # not read
+    assert out["name[2]"] == "2"  # a style this does not know
     assert out["name[7]"] == "7"
 
 
 def test_colours_and_font_ids_are_checked_by_their_characters_first(tmp_path):
     out = _run(tmp_path)
-    taken = {(t, lo, hi) for t, lo, hi in _WHOLE
-             if out[f"whole[{t},{lo},{hi}]"] == "True"}
-    assert taken == {("0", 0, 16777215), ("16777215", 0, 16777215),
-                     ("16317695", 0, 16777215), ("1", 1, 99999999),
-                     ("99999999", 1, 99999999)}
+    taken = {(t, lo, hi) for t, lo, hi in _WHOLE if out[f"whole[{t},{lo},{hi}]"] == "True"}
+    assert taken == {
+        ("0", 0, 16777215),
+        ("16777215", 0, 16777215),
+        ("16317695", 0, 16777215),
+        ("1", 1, 99999999),
+        ("99999999", 1, 99999999),
+    }
 
 
 # -- the handler, read from the source ----------------------------------------
 
+
 def test_the_four_values_are_taken_from_the_request():
     body = _handler()
     for line in (
-            "ZoneOrigin := LowerCase(Trim(ExtractJsonValue(Params, 'zone_origin')));",
-            "DocFont := Trim(ExtractJsonValue(Params, 'document_font_id'));",
-            "SheetColour := Trim(ExtractJsonValue(Params, 'sheet_color'));",
-            "BorderColour := Trim(ExtractJsonValue(Params, 'border_color'));"):
+        "ZoneOrigin := LowerCase(Trim(ExtractJsonValue(Params, 'zone_origin')));",
+        "DocFont := Trim(ExtractJsonValue(Params, 'document_font_id'));",
+        "SheetColour := Trim(ExtractJsonValue(Params, 'sheet_color'));",
+        "BorderColour := Trim(ExtractJsonValue(Params, 'border_color'));",
+    ):
         assert line in body, line
-    assert ("Or (ZoneOrigin <> '') Or (DocFont <> '') Or (SheetColour <> '') "
-            "Or (BorderColour <> '');") in body
+    assert (
+        "Or (ZoneOrigin <> '') Or (DocFont <> '') Or (SheetColour <> '') Or (BorderColour <> '');"
+    ) in body
 
 
 def test_a_bad_value_is_refused_before_anything_is_written():
@@ -145,8 +169,8 @@ def test_a_bad_value_is_refused_before_anything_is_written():
     for check in checks:
         at = body.index(check)
         assert at < begin, check
-        assert "BuildErrorResponse(RequestId, 'INVALID_VALUE'" in body[at:at + 260], check
-        assert "Exit;" in body[at:at + 400], check
+        assert "BuildErrorResponse(RequestId, 'INVALID_VALUE'" in body[at : at + 260], check
+        assert "Exit;" in body[at : at + 400], check
     # the range is checked before the font table is asked
     assert body.index(checks[3]) < body.index(checks[4])
 
@@ -156,10 +180,11 @@ def test_the_four_values_are_written_inside_the_edit():
     begin = body.index("SchBeginEdit(SchDoc, '');")
     end = body.index("SchEndEdit(SchDoc, 'Edit');")
     for write in (
-            "If ZoneOrigin <> '' Then SchDoc.SetState_ReferenceZoneStyle(SheetZoneStyleOf(ZoneOrigin));",
-            "If DocFont <> '' Then SchDoc.SetState_SystemFont(StrToIntDef(DocFont, 1));",
-            "If SheetColour <> '' Then SchDoc.AreaColor := StrToIntDef(SheetColour, 0);",
-            "If BorderColour <> '' Then SchDoc.Color := StrToIntDef(BorderColour, 0);"):
+        "If ZoneOrigin <> '' Then SchDoc.SetState_ReferenceZoneStyle(SheetZoneStyleOf(ZoneOrigin));",
+        "If DocFont <> '' Then SchDoc.SetState_SystemFont(StrToIntDef(DocFont, 1));",
+        "If SheetColour <> '' Then SchDoc.AreaColor := StrToIntDef(SheetColour, 0);",
+        "If BorderColour <> '' Then SchDoc.Color := StrToIntDef(BorderColour, 0);",
+    ):
         at = body.index(write)
         assert begin < at < end, write
     assert body.index("SchDoc.UpdateDocumentProperties;") > end
@@ -167,15 +192,17 @@ def test_the_four_values_are_written_inside_the_edit():
 
 def test_the_four_values_are_read_back_with_the_options():
     body = _options()
-    for line in ("Try ZoneStyle := SchDoc.GetState_ReferenceZoneStyle; Except End;",
-                 "Try DocFont := SchDoc.GetState_SystemFont; Except End;",
-                 "Try SheetColour := SchDoc.AreaColor; Except End;",
-                 "Try BorderColour := SchDoc.Color; Except End;",
-                 "JsonStr('zone_origin', SheetZoneOriginName(ZoneStyle))",
-                 "JsonInt('document_font_id', DocFont)",
-                 "JsonRaw('document_font', SheetFontJson(DocFont))",
-                 "JsonInt('sheet_color', SheetColour)",
-                 "JsonInt('border_color', BorderColour)"):
+    for line in (
+        "Try ZoneStyle := SchDoc.GetState_ReferenceZoneStyle; Except End;",
+        "Try DocFont := SchDoc.GetState_SystemFont; Except End;",
+        "Try SheetColour := SchDoc.AreaColor; Except End;",
+        "Try BorderColour := SchDoc.Color; Except End;",
+        "JsonStr('zone_origin', SheetZoneOriginName(ZoneStyle))",
+        "JsonInt('document_font_id', DocFont)",
+        "JsonRaw('document_font', SheetFontJson(DocFont))",
+        "JsonInt('sheet_color', SheetColour)",
+        "JsonInt('border_color', BorderColour)",
+    ):
         assert line in body, line
 
 
@@ -189,14 +216,27 @@ def test_a_library_takes_only_its_two_colours():
     assert "IsLib := SchDoc.ObjectId = eSchLib;" in body
     refusal = body.index("'LIBRARY_COLOURS_ONLY'")
     assert refusal < body.index("SchBeginEdit(SchDoc, '');")
-    guard = body[body.index("If IsLib And ("):refusal]
-    for name in ("ZX", "ZY", "CZX", "CZY", "Margin", "CMargin", "Border", "RefZones",
-                 "Graphics", "TitleBlock", "SheetBorder", "ZoneOrigin", "DocFont"):
+    guard = body[body.index("If IsLib And (") : refusal]
+    for name in (
+        "ZX",
+        "ZY",
+        "CZX",
+        "CZY",
+        "Margin",
+        "CMargin",
+        "Border",
+        "RefZones",
+        "Graphics",
+        "TitleBlock",
+        "SheetBorder",
+        "ZoneOrigin",
+        "DocFont",
+    ):
         assert f"({name} <> '')" in guard, name
     assert "SheetColour" not in guard and "BorderColour" not in guard
     assert "If Not IsLib Then SchDoc.UpdateDocumentProperties;" in body
-    lib = body[body.index("If IsLib Then Begin"):]
-    lib = lib[:lib.index("Exit;")]
+    lib = body[body.index("If IsLib Then Begin") :]
+    lib = lib[: lib.index("Exit;")]
     assert "Try LibColour := SchDoc.AreaColor; Except End;" in lib
     assert "Try LibBorder := SchDoc.Color; Except End;" in lib
     assert "SheetOptionsJson" not in lib
@@ -206,15 +246,16 @@ def test_a_library_takes_only_its_two_colours():
 def test_the_font_is_described_from_the_font_table_or_null():
     body = _flat(_routines()["SheetFontJson"])
     assert body.index("Result := 'null';") < body.index("GetFontSpec(")
-    assert ("FontMgr.GetFontSpec(FontId, Size, Rotation, Underline, Italic, Bold, "
-            "StrikeOut, FontName);") in body
+    assert (
+        "FontMgr.GetFontSpec(FontId, Size, Rotation, Underline, Italic, Bold, StrikeOut, FontName);"
+    ) in body
     assert body.index("If FontName = '' Then Exit;") < body.index("Result := JsonObj(")
-    for key in ("font_name", "size", "rotation", "bold", "italic", "underline",
-                "strikeout"):
+    for key in ("font_name", "size", "rotation", "bold", "italic", "underline", "strikeout"):
         assert f"'{key}'" in body, key
 
 
 # -- the tool, with a stand-in bridge ------------------------------------------
+
 
 class _Bridge:
     def __init__(self, options):
@@ -236,19 +277,24 @@ def _call(monkeypatch, options, **kwargs):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Mcp())
     reply = asyncio.run(captured["sch_set_sheet_options"](**kwargs))
     return reply, bridge.sent
 
 
-_READ = {"zone_origin": "upper_left", "document_font_id": 3,
-         "document_font": {"font_name": "Arial", "size": 10},
-         "sheet_color": 16317695, "border_color": 0}
+_READ = {
+    "zone_origin": "upper_left",
+    "document_font_id": 3,
+    "document_font": {"font_name": "Arial", "size": 10},
+    "sheet_color": 16317695,
+    "border_color": 0,
+}
 
 
 def test_the_tool_sends_each_value_only_when_given(monkeypatch):
@@ -257,23 +303,25 @@ def test_the_tool_sends_each_value_only_when_given(monkeypatch):
     _, sent = _call(monkeypatch, _READ, document_font_id=3)
     assert sent == [("generic.sheet_options", {"document_font_id": "3"})]
     _, sent = _call(monkeypatch, _READ, sheet_color="#FF0000", border_color="#0000ff")
-    assert sent == [("generic.sheet_options",
-                     {"sheet_color": "255", "border_color": "16711680"})]
+    assert sent == [("generic.sheet_options", {"sheet_color": "255", "border_color": "16711680"})]
     _, sent = _call(monkeypatch, _READ, sheet_color=" ", zone_origin="")
     assert sent == [("generic.sheet_options", {})]
     _, sent = _call(monkeypatch, _READ)
     assert sent == [("generic.sheet_options", {})]
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"zone_origin": "top_left"},
-    {"zone_origin": "centre"},
-    {"document_font_id": 0},
-    {"document_font_id": 100_000_000},
-    {"sheet_color": "FFFFF"},
-    {"sheet_color": "#GG0000"},
-    {"border_color": "16317695"},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"zone_origin": "top_left"},
+        {"zone_origin": "centre"},
+        {"document_font_id": 0},
+        {"document_font_id": 100_000_000},
+        {"sheet_color": "FFFFF"},
+        {"sheet_color": "#GG0000"},
+        {"border_color": "16317695"},
+    ],
+)
 def test_a_bad_value_is_refused_and_nothing_is_sent(monkeypatch, kwargs):
     reply, sent = _call(monkeypatch, _READ, **kwargs)
     assert sent == []
@@ -282,14 +330,24 @@ def test_a_bad_value_is_refused_and_nothing_is_sent(monkeypatch, kwargs):
 
 
 def test_a_value_that_did_not_take_is_named(monkeypatch):
-    reply, _ = _call(monkeypatch, _READ, zone_origin="bottom_right",
-                     document_font_id=3, sheet_color="#FFFFFF",
-                     border_color="#000000")
+    reply, _ = _call(
+        monkeypatch,
+        _READ,
+        zone_origin="bottom_right",
+        document_font_id=3,
+        sheet_color="#FFFFFF",
+        border_color="#000000",
+    )
     assert reply["not_applied"] == ["zone_origin", "sheet_color"]
     taken = dict(_READ, zone_origin="bottom_right", sheet_color=16777215)
-    reply, _ = _call(monkeypatch, taken, zone_origin="bottom_right",
-                     document_font_id=3, sheet_color="#FFFFFF",
-                     border_color="#000000")
+    reply, _ = _call(
+        monkeypatch,
+        taken,
+        zone_origin="bottom_right",
+        document_font_id=3,
+        sheet_color="#FFFFFF",
+        border_color="#000000",
+    )
     assert reply["not_applied"] == []
     reply, _ = _call(monkeypatch, _READ, document_font_id=4, border_color="#010000")
     assert reply["not_applied"] == ["document_font_id", "border_color"]

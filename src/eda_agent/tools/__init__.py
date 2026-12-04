@@ -56,6 +56,7 @@ from .update import register_update_tools
 TOOLSETS = ("core", "full", "minimal")
 DEFAULT_TOOLSET = "core"
 
+
 def register_all_tools(mcp):
     """Register all Altium tools with the MCP server."""
     # Dialog-driving tools (Windows only): they press buttons in the GUI
@@ -106,6 +107,7 @@ def register_tools(mcp, toolset: str = DEFAULT_TOOLSET) -> None:
         _register_full(mcp)
     else:
         from ..catalog.core import CORE_TOOLS
+
         _register_full(mcp, CORE_TOOLS)
     _drop_schema_titles(mcp)
     _drop_returns_sections(mcp)
@@ -182,8 +184,7 @@ def _register_minimal(mcp) -> None:
     if missing:
         # Advertising nothing usable would be worse than a full surface,
         # so fall back loudly rather than serve an unusable server.
-        raise RuntimeError(
-            f"minimal toolset needs {missing}, which were not registered")
+        raise RuntimeError(f"minimal toolset needs {missing}, which were not registered")
     for tool_name in MINIMAL_TOOLS:
         # These close over `registry`, so they discover and dispatch
         # across everything captured above even though the client sees
@@ -196,6 +197,7 @@ def _register_full(server, advertised: frozenset[str] | None = None) -> None:
     # see folds.py. The members, and whatever is not advertised, stay
     # reachable through tool_invoke.
     from .folds import FoldingServer
+
     mcp = FoldingServer(server, advertised)
     register_all_tools(mcp)
     mcp.finish()

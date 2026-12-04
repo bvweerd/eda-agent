@@ -84,8 +84,11 @@ def _outline(geometry: dict, pads: list[Pad]) -> list[tuple[float, float]]:
     return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
 
 
-def board_from_geometry(geometry: dict[str, Any], rules: dict[str, Any] | None = None,
-                        net_classes: dict[str, str] | None = None) -> LayoutBoard:
+def board_from_geometry(
+    geometry: dict[str, Any],
+    rules: dict[str, Any] | None = None,
+    net_classes: dict[str, str] | None = None,
+) -> LayoutBoard:
     """The geometry dict as a LayoutBoard, its rules as board rules.
 
     Raises ValueError on malformed input."""
@@ -94,8 +97,11 @@ def board_from_geometry(geometry: dict[str, Any], rules: dict[str, Any] | None =
     rules = dict(rules or {})
     names = _layers(rules)
     by_lower = {n.lower(): n for n in names}
-    board = LayoutBoard(name=str(geometry.get("name") or "geometry"), source="geometry",
-                        layers=[Layer(n, "signal", i) for i, n in enumerate(names)])
+    board = LayoutBoard(
+        name=str(geometry.get("name") or "geometry"),
+        source="geometry",
+        layers=[Layer(n, "signal", i) for i, n in enumerate(names)],
+    )
     for p in geometry.get("pads") or []:
         lay = str(p.get("layer") or "").lower()
         hole = _f(p, "hole_size", "hole")
@@ -110,34 +116,58 @@ def board_from_geometry(geometry: dict[str, Any], rules: dict[str, Any] | None =
         elif lay in by_lower:
             on = [by_lower[lay]]
         else:
-            continue          # mask, paste or mechanical: not routing copper
-        board.pads.append(Pad(
-            comp=str(p.get("comp") or p.get("component") or ""),
-            name=str(p.get("name") or p.get("designator") or ""),
-            x=_f(p, "x"), y=_f(p, "y"), rotation=_f(p, "rotation"), net=net,
-            copper=[PadCopper(l, _shape(p.get("shape")), w, h) for l in on],
-            hole=hole if len(on) > 1 else 0.0))
+            continue  # mask, paste or mechanical: not routing copper
+        board.pads.append(
+            Pad(
+                comp=str(p.get("comp") or p.get("component") or ""),
+                name=str(p.get("name") or p.get("designator") or ""),
+                x=_f(p, "x"),
+                y=_f(p, "y"),
+                rotation=_f(p, "rotation"),
+                net=net,
+                copper=[PadCopper(l, _shape(p.get("shape")), w, h) for l in on],
+                hole=hole if len(on) > 1 else 0.0,
+            )
+        )
     for t in geometry.get("tracks") or []:
         lay = str(t.get("layer") or "").lower()
         keep = lay in KEEPOUT
         if not keep and lay not in by_lower:
             continue
-        for layer in (names if keep else [by_lower[lay]]):
-            board.tracks.append(Track(layer, _f(t, "x1"), _f(t, "y1"), _f(t, "x2"), _f(t, "y2"),
-                                      _f(t, "width", default=10.0) or 10.0,
-                                      "" if keep else str(t.get("net") or t.get("net_name") or ""),
-                                      keepout=keep))
+        for layer in names if keep else [by_lower[lay]]:
+            board.tracks.append(
+                Track(
+                    layer,
+                    _f(t, "x1"),
+                    _f(t, "y1"),
+                    _f(t, "x2"),
+                    _f(t, "y2"),
+                    _f(t, "width", default=10.0) or 10.0,
+                    "" if keep else str(t.get("net") or t.get("net_name") or ""),
+                    keepout=keep,
+                )
+            )
     for v in geometry.get("vias") or []:
         d = _f(v, "size", "diameter")
         if d <= 0:
             continue
-        board.vias.append(Via(_f(v, "x"), _f(v, "y"), d, _f(v, "hole_size", "hole",
-                                                                default=d / 2),
-                              names[0], names[-1], str(v.get("net") or "")))
+        board.vias.append(
+            Via(
+                _f(v, "x"),
+                _f(v, "y"),
+                d,
+                _f(v, "hole_size", "hole", default=d / 2),
+                names[0],
+                names[-1],
+                str(v.get("net") or ""),
+            )
+        )
     for r in geometry.get("regions") or []:
         lay = str(r.get("layer") or "").lower()
-        pts = [(_f(q, "x"), _f(q, "y")) if isinstance(q, dict) else (float(q[0]), float(q[1]))
-               for q in r.get("points") or r.get("outline") or []]
+        pts = [
+            (_f(q, "x"), _f(q, "y")) if isinstance(q, dict) else (float(q[0]), float(q[1]))
+            for q in r.get("points") or r.get("outline") or []
+        ]
         if len(pts) < 3:
             continue
         if lay in KEEPOUT:
@@ -172,18 +202,46 @@ def _rules(board: LayoutBoard, rules: dict, net_classes: dict[str, str]) -> None
     for net, cls in net_classes.items():
         board.net_classes.setdefault(str(cls), []).append(str(net))
     # A rule's kind is read from its descriptor, in Altium's words.
-    board.rules.append(Rule("Clearance", "clearance", values={"gap": clearance},
-                            descriptor="Clearance Constraint"))
-    board.rules.append(Rule("Width", "width", priority=len(widths) + 1,
-                            values=_width(widths["default"]), descriptor="Width Constraint"))
+    board.rules.append(
+        Rule("Clearance", "clearance", values={"gap": clearance}, descriptor="Clearance Constraint")
+    )
+    board.rules.append(
+        Rule(
+            "Width",
+            "width",
+            priority=len(widths) + 1,
+            values=_width(widths["default"]),
+            descriptor="Width Constraint",
+        )
+    )
     for i, (cls, w) in enumerate(sorted(widths.items())):
         if cls == "default" or cls not in board.net_classes:
             continue
-        board.rules.append(Rule(f"Width_{cls}", "width", f"InNetClass('{cls}')", priority=i + 1,
-                                values=_width(w), descriptor="Width Constraint"))
-    board.rules.append(Rule("RoutingVias", "via", descriptor="Routing Via", values={
-        "preferedwidth": via, "minwidth": via, "maxwidth": via,
-        "preferredholewidth": drill, "minholewidth": drill, "maxholewidth": drill}))
+        board.rules.append(
+            Rule(
+                f"Width_{cls}",
+                "width",
+                f"InNetClass('{cls}')",
+                priority=i + 1,
+                values=_width(w),
+                descriptor="Width Constraint",
+            )
+        )
+    board.rules.append(
+        Rule(
+            "RoutingVias",
+            "via",
+            descriptor="Routing Via",
+            values={
+                "preferedwidth": via,
+                "minwidth": via,
+                "maxwidth": via,
+                "preferredholewidth": drill,
+                "minholewidth": drill,
+                "maxholewidth": drill,
+            },
+        )
+    )
 
 
 def _width(w: float) -> dict:
@@ -194,25 +252,40 @@ def placement_calls(board: LayoutBoard, routed: LayoutBoard) -> dict[str, list[d
     """The copper ``routed`` adds to ``board``, as pcb_place_tracks and
     pcb_place_vias items in mils to a thousandth. Rounded to whole mils,
     a short 45 degree piece came out up to a degree off its angle."""
+
     def m(v):
         return round(float(v), 3)
-    tracks = [{"x1": m(t.x1), "y1": m(t.y1), "x2": m(t.x2), "y2": m(t.y2),
-               "width": m(t.width), "layer": t.layer, "net_name": t.net}
-              for t in routed.tracks[len(board.tracks):]]
-    vias = [{"x": m(v.x), "y": m(v.y), "size": m(v.diameter),
-             "hole_size": m(v.hole), "net": v.net}
-            for v in routed.vias[len(board.vias):]]
-    return {"tracks": [t for t in tracks if (t["x1"], t["y1"]) != (t["x2"], t["y2"])],
-            "vias": vias}
+
+    tracks = [
+        {
+            "x1": m(t.x1),
+            "y1": m(t.y1),
+            "x2": m(t.x2),
+            "y2": m(t.y2),
+            "width": m(t.width),
+            "layer": t.layer,
+            "net_name": t.net,
+        }
+        for t in routed.tracks[len(board.tracks) :]
+    ]
+    vias = [
+        {"x": m(v.x), "y": m(v.y), "size": m(v.diameter), "hole_size": m(v.hole), "net": v.net}
+        for v in routed.vias[len(board.vias) :]
+    ]
+    return {"tracks": [t for t in tracks if (t["x1"], t["y1"]) != (t["x2"], t["y2"])], "vias": vias}
 
 
 def segment_length(t: dict) -> float:
     return math.hypot(t["x2"] - t["x1"], t["y2"] - t["y1"])
 
 
-def plan(geometry: dict[str, Any], rules: dict[str, Any] | None = None,
-         nets: list[str] | None = None, net_classes: dict[str, str] | None = None,
-         log=None) -> dict[str, Any]:
+def plan(
+    geometry: dict[str, Any],
+    rules: dict[str, Any] | None = None,
+    nets: list[str] | None = None,
+    net_classes: dict[str, str] | None = None,
+    log=None,
+) -> dict[str, Any]:
     """Route the geometry and return what to place, checked.
 
     ``nets``: route only these; every other net's copper stays as it is.
@@ -231,8 +304,11 @@ def plan(geometry: dict[str, Any], rules: dict[str, Any] | None = None,
     unknown = sorted(set(nets or ()) - known)
     wanted = [n for n in (nets or ()) if n in known]
     if nets is not None and not wanted:
-        return {"ok": False, "reason": "none of the nets asked for is on the board",
-                "unknown_nets": unknown}
+        return {
+            "ok": False,
+            "reason": "none of the nets asked for is on the board",
+            "unknown_nets": unknown,
+        }
     r = route_adaptive(board, nets=frozenset(wanted) if nets is not None else None, log=log)
     out = r.apply()
     calls = placement_calls(board, out)
@@ -241,21 +317,29 @@ def plan(geometry: dict[str, Any], rules: dict[str, Any] | None = None,
     per_net = {}
     for net in sorted(scope):
         left = rep.unrouted.get(net, 0)
-        per_net[net] = {"status": "failed" if left else "routed",
-                        **({"unmade": left} if left else {})}
+        per_net[net] = {
+            "status": "failed" if left else "routed",
+            **({"unmade": left} if left else {}),
+        }
     needed = sum(max(0, len(p) - 1) for n, p in board.pads_by_net().items() if n in scope)
     unmade = sum(rep.unrouted.get(n, 0) for n in scope)
     return {
         "ok": True,
-        "summary": {"connections": needed, "made": needed - unmade,
-                    "completion": round(1 - unmade / needed, 4) if needed else 1.0,
-                    "routed": sum(1 for v in per_net.values() if v["status"] == "routed"),
-                    "failed": sum(1 for v in per_net.values() if v["status"] == "failed"),
-                    "tracks": len(calls["tracks"]), "vias": len(calls["vias"]),
-                    "length": round(sum(segment_length(t) for t in calls["tracks"]))},
+        "summary": {
+            "connections": needed,
+            "made": needed - unmade,
+            "completion": round(1 - unmade / needed, 4) if needed else 1.0,
+            "routed": sum(1 for v in per_net.values() if v["status"] == "routed"),
+            "failed": sum(1 for v in per_net.values() if v["status"] == "failed"),
+            "tracks": len(calls["tracks"]),
+            "vias": len(calls["vias"]),
+            "length": round(sum(segment_length(t) for t in calls["tracks"])),
+        },
         "nets": per_net,
         **calls,
         **({"unknown_nets": unknown} if nets is not None else {}),
-        "validation": {"violations": [v.as_dict() for v in rep.violations[:50]],
-                       "violation_count": len(rep.violations)},
+        "validation": {
+            "violations": [v.as_dict() for v in rep.violations[:50]],
+            "violation_count": len(rep.violations),
+        },
     }

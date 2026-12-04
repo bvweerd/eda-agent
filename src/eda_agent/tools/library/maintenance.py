@@ -42,8 +42,8 @@ def register(mcp):
         """
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "library.reload_library", {"library_path": library_path},
-            timeout=_GEOMETRY_TIMEOUT)
+            "library.reload_library", {"library_path": library_path}, timeout=_GEOMETRY_TIMEOUT
+        )
 
     @mcp.tool()
     async def lib_audit_styles(
@@ -106,12 +106,15 @@ def register(mcp):
         if refresh:
             params["refresh"] = "true"
         result = await bridge.send_command_async(
-            "library.audit_styles", params, timeout=timeout,
+            "library.audit_styles",
+            params,
+            timeout=timeout,
         )
         result = result or {}
         if check_standard_symbols and isinstance(result, dict):
             result["standard_symbol_warnings"] = _standard_symbol_warnings(
-                result.get("components") or [])
+                result.get("components") or []
+            )
         return result
 
     @mcp.tool()
@@ -148,28 +151,28 @@ def register(mcp):
             missing_target, failed}].
         """
         if not ops:
-            return {"ok": False,
-                    "reason": "ops must be a non-empty list of style ops"}
+            return {"ok": False, "reason": "ops must be a non-empty list of style ops"}
         encoded_ops: list[str] = []
         for i, op in enumerate(ops):
             if not isinstance(op, dict):
-                return {"ok": False,
-                        "reason": f"ops[{i}] must be a dict of style keys"}
+                return {"ok": False, "reason": f"ops[{i}] must be a dict of style keys"}
             target = op.get("target", "designator")
-            if (not isinstance(target, str) or ";" in target
-                    or "~~" in target):
-                return {"ok": False, "reason":
-                        f"ops[{i}].target must be a string without "
-                        "';' or '~~'"}
+            if not isinstance(target, str) or ";" in target or "~~" in target:
+                return {
+                    "ok": False,
+                    "reason": f"ops[{i}].target must be a string without ';' or '~~'",
+                }
             unknown = sorted(set(op) - _LABEL_OP_KEYS)
             if unknown:
                 # A key this does not encode would be dropped on the way to
                 # Altium while the reply still said "modified". That is how
                 # designator x/y moves reported success and never moved.
-                return {"ok": False, "reason":
-                        f"ops[{i}] has keys this tool does not set: "
-                        f"{unknown}. Known keys: "
-                        f"{sorted(_LABEL_OP_KEYS)}"}
+                return {
+                    "ok": False,
+                    "reason": f"ops[{i}] has keys this tool does not set: "
+                    f"{unknown}. Known keys: "
+                    f"{sorted(_LABEL_OP_KEYS)}",
+                }
             parts = [f"target={target}"]
             style_set = False
             if op.get("font_id") is not None:
@@ -179,10 +182,7 @@ def register(mcp):
                 parts.append(f"color={int(op['color'])}")
                 style_set = True
             if op.get("is_hidden") is not None:
-                parts.append(
-                    "is_hidden="
-                    + ("true" if op["is_hidden"] else "false")
-                )
+                parts.append("is_hidden=" + ("true" if op["is_hidden"] else "false"))
                 style_set = True
             if op.get("orientation") is not None:
                 parts.append(f"orientation={int(op['orientation'])}")
@@ -197,16 +197,20 @@ def register(mcp):
             if op.get("text") is not None:
                 text = str(op["text"])
                 if not text or ";" in text or "~~" in text:
-                    return {"ok": False, "reason":
-                            f"ops[{i}].text must be non-empty and contain "
-                            "neither ';' nor '~~'"}
+                    return {
+                        "ok": False,
+                        "reason": f"ops[{i}].text must be non-empty and contain "
+                        "neither ';' nor '~~'",
+                    }
                 parts.append(f"text={text}")
                 style_set = True
             if not style_set:
-                return {"ok": False, "reason":
-                        f"ops[{i}] must set at least one of font_id / "
-                        "color / is_hidden / orientation / justification "
-                        "/ x / y / text"}
+                return {
+                    "ok": False,
+                    "reason": f"ops[{i}] must set at least one of font_id / "
+                    "color / is_hidden / orientation / justification "
+                    "/ x / y / text",
+                }
             encoded_ops.append(";".join(parts))
         bridge = get_bridge()
         params: dict[str, Any] = {
@@ -220,7 +224,9 @@ def register(mcp):
         if not only_mismatched:
             params["only_mismatched"] = "false"
         result = await bridge.send_command_async(
-            "library.set_label_formats", params, timeout=timeout,
+            "library.set_label_formats",
+            params,
+            timeout=timeout,
         )
         return result or {}
 
@@ -257,17 +263,25 @@ def register(mcp):
         """
         paths = [str(p).strip() for p in (libraries or []) if str(p).strip()]
         if not paths:
-            return {"success": False,
-                    "error": ("libraries is empty, so nothing would run. A "
-                              "sweep over no libraries would report a clean "
-                              "pass having done nothing")}
+            return {
+                "success": False,
+                "error": (
+                    "libraries is empty, so nothing would run. A "
+                    "sweep over no libraries would report a clean "
+                    "pass having done nothing"
+                ),
+            }
         if not str(action or "").strip():
             return {"success": False, "error": "action is required"}
         bad = [p for p in paths if "|" in p]
         if bad:
-            return {"success": False,
-                    "error": (f"a library path contains the '|' separator, "
-                              f"so the list cannot be split safely: {bad}")}
+            return {
+                "success": False,
+                "error": (
+                    f"a library path contains the '|' separator, "
+                    f"so the list cannot be split safely: {bad}"
+                ),
+            }
 
         merged: dict[str, Any] = dict(params or {})
         merged.pop("library_path", None)
@@ -290,19 +304,25 @@ def register(mcp):
         # flattened into something the handler cannot read.
         for key, value in merged.items():
             if isinstance(value, (list, tuple, dict)):
-                return {"success": False,
-                        "error": (f"params[{key!r}] is a "
-                                  f"{type(value).__name__}, which the "
-                                  f"handler receives as raw JSON and cannot "
-                                  f"parse. Pass it in the encoded form that "
-                                  f"action expects.")}
+                return {
+                    "success": False,
+                    "error": (
+                        f"params[{key!r}] is a "
+                        f"{type(value).__name__}, which the "
+                        f"handler receives as raw JSON and cannot "
+                        f"parse. Pass it in the encoded form that "
+                        f"action expects."
+                    ),
+                }
 
         merged["action"] = str(action).strip()
         merged["libraries"] = "|".join(paths)
 
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "library.run_across", merged, timeout=timeout,
+            "library.run_across",
+            merged,
+            timeout=timeout,
         )
         return result or {}
 
@@ -331,9 +351,11 @@ def register(mcp):
             Dictionary with counts of updated, created, and failed assignments
         """
         if not assignments:
-            return {"ok": False, "reason":
-                    "assignments must be a non-empty list of "
-                    "component_name/param_name/param_value dicts"}
+            return {
+                "ok": False,
+                "reason": "assignments must be a non-empty list of "
+                "component_name/param_name/param_value dicts",
+            }
         # Validate keys and values BEFORE touching the workspace, so a
         # bad call leaves no half-written batch file behind.
         required_keys = {"component_name", "param_name", "param_value"}
@@ -341,24 +363,30 @@ def register(mcp):
         for i, a in enumerate(assignments):
             missing = required_keys - set(a.keys())
             if missing:
-                return {"ok": False, "reason":
-                        f"assignment {i} is missing required keys: "
-                        f"{', '.join(sorted(missing))}"}
+                return {
+                    "ok": False,
+                    "reason": f"assignment {i} is missing required keys: "
+                    f"{', '.join(sorted(missing))}",
+                }
             for key in required_keys:
                 if "|" in str(a[key]):
-                    return {"ok": False, "reason":
-                            f"assignment {i}: '{key}' value contains the "
-                            "pipe character '|' which would corrupt the "
-                            "batch file"}
+                    return {
+                        "ok": False,
+                        "reason": f"assignment {i}: '{key}' value contains the "
+                        "pipe character '|' which would corrupt the "
+                        "batch file",
+                    }
                 try:
                     str(a[key]).encode(encoding)
                 except UnicodeEncodeError:
                     bad = _first_unencodable(str(a[key]), encoding)
-                    return {"ok": False, "reason":
-                            f"assignment {i}: '{key}' contains "
-                            f"{bad!r}, which the Altium-side batch "
-                            f"reader's codepage ({encoding}) cannot "
-                            "represent; use a plain-text equivalent"}
+                    return {
+                        "ok": False,
+                        "reason": f"assignment {i}: '{key}' contains "
+                        f"{bad!r}, which the Altium-side batch "
+                        f"reader's codepage ({encoding}) cannot "
+                        "represent; use a plain-text equivalent",
+                    }
 
         config = get_config()
         config.ensure_workspace()
@@ -378,9 +406,7 @@ def register(mcp):
         params = {"batch_file": str(batch_path)}
         if library_path:
             params["library_path"] = library_path
-        result = await bridge.send_command_async(
-            "library.batch_set_params", params, timeout=120.0
-        )
+        result = await bridge.send_command_async("library.batch_set_params", params, timeout=120.0)
         return result
 
     async def lib_batch_rename(
@@ -404,9 +430,10 @@ def register(mcp):
             Dictionary with counts of renamed and failed assignments
         """
         if not assignments:
-            return {"ok": False, "reason":
-                    "assignments must be a non-empty list of "
-                    "old_name/new_name dicts"}
+            return {
+                "ok": False,
+                "reason": "assignments must be a non-empty list of old_name/new_name dicts",
+            }
         # Validate keys and values BEFORE touching the workspace, so a
         # bad call leaves no half-written batch file behind.
         required_keys = {"old_name", "new_name"}
@@ -414,24 +441,30 @@ def register(mcp):
         for i, a in enumerate(assignments):
             missing = required_keys - set(a.keys())
             if missing:
-                return {"ok": False, "reason":
-                        f"assignment {i} is missing required keys: "
-                        f"{', '.join(sorted(missing))}"}
+                return {
+                    "ok": False,
+                    "reason": f"assignment {i} is missing required keys: "
+                    f"{', '.join(sorted(missing))}",
+                }
             for key in required_keys:
                 if "|" in str(a[key]):
-                    return {"ok": False, "reason":
-                            f"assignment {i}: '{key}' value contains the "
-                            "pipe character '|' which would corrupt the "
-                            "batch file"}
+                    return {
+                        "ok": False,
+                        "reason": f"assignment {i}: '{key}' value contains the "
+                        "pipe character '|' which would corrupt the "
+                        "batch file",
+                    }
                 try:
                     str(a[key]).encode(encoding)
                 except UnicodeEncodeError:
                     bad = _first_unencodable(str(a[key]), encoding)
-                    return {"ok": False, "reason":
-                            f"assignment {i}: '{key}' contains "
-                            f"{bad!r}, which the Altium-side batch "
-                            f"reader's codepage ({encoding}) cannot "
-                            "represent; use a plain-text equivalent"}
+                    return {
+                        "ok": False,
+                        "reason": f"assignment {i}: '{key}' contains "
+                        f"{bad!r}, which the Altium-side batch "
+                        f"reader's codepage ({encoding}) cannot "
+                        "represent; use a plain-text equivalent",
+                    }
 
         config = get_config()
         config.ensure_workspace()
@@ -451,9 +484,7 @@ def register(mcp):
         params = {"batch_file": str(batch_path)}
         if library_path:
             params["library_path"] = library_path
-        result = await bridge.send_command_async(
-            "library.batch_rename", params, timeout=120.0
-        )
+        result = await bridge.send_command_async("library.batch_rename", params, timeout=120.0)
         return result
 
     @mcp.tool()
@@ -526,7 +557,8 @@ def register(mcp):
         if overwrite:
             params["overwrite"] = "true"
         result = await bridge.send_command_async(
-            "library.copy_component", params,
+            "library.copy_component",
+            params,
         )
         return result
 
@@ -599,10 +631,12 @@ def register(mcp):
         # Refuse rather than strip.
         bad = [n for n in resolved if "~~" in n]
         if bad:
-            return {"ok": False, "reason":
-                    f"component names {bad} contain '~~', which is the "
-                    "wire-format separator; fragments could match other "
-                    "parts, so the call is refused"}
+            return {
+                "ok": False,
+                "reason": f"component names {bad} contain '~~', which is the "
+                "wire-format separator; fragments could match other "
+                "parts, so the call is refused",
+            }
         bridge = get_bridge()
         return await bridge.send_command_async(
             "library.move_components",
@@ -639,9 +673,10 @@ def register(mcp):
             {"success": true, "library_path": "...", "deleted": "..."}.
         """
         if not component_name and component_index is None:
-            return {"ok": False, "reason":
-                    "provide component_name or component_index to pick "
-                    "the part"}
+            return {
+                "ok": False,
+                "reason": "provide component_name or component_index to pick the part",
+            }
         bridge = get_bridge()
         params: dict[str, Any] = {"library_path": library_path}
         if component_name:
@@ -649,7 +684,8 @@ def register(mcp):
         if component_index is not None:
             params["component_index"] = component_index
         return await bridge.send_command_async(
-            "library.delete_component", params,
+            "library.delete_component",
+            params,
         )
 
     @mcp.tool()
@@ -688,33 +724,42 @@ def register(mcp):
             and failed; otherwise each item's own reply.
         """
         if items is not None:
-            if not isinstance(items, list) or not items or not all(
-                    isinstance(i, dict) for i in items):
-                return {"ok": False, "reason": "items must be a non-empty "
-                                               "list of argument dicts"}
-            shared = {k: v for k, v in (("new_name", new_name),
-                                        ("component_name", component_name),
-                                        ("library_path", library_path)) if v}
+            if (
+                not isinstance(items, list)
+                or not items
+                or not all(isinstance(i, dict) for i in items)
+            ):
+                return {"ok": False, "reason": "items must be a non-empty list of argument dicts"}
+            shared = {
+                k: v
+                for k, v in (
+                    ("new_name", new_name),
+                    ("component_name", component_name),
+                    ("library_path", library_path),
+                )
+                if v
+            }
             merged = [{**shared, **i} for i in items]
             libraries = {m.get("library_path", "") for m in merged}
-            by_name = all(m.get("component_name") and m.get("new_name")
-                          and m.get("component_index") is None
-                          for m in merged)
+            by_name = all(
+                m.get("component_name") and m.get("new_name") and m.get("component_index") is None
+                for m in merged
+            )
             if by_name and len(libraries) == 1:
                 return await lib_batch_rename(
-                    [{"old_name": m["component_name"],
-                      "new_name": m["new_name"]} for m in merged],
-                    library_path=libraries.pop() or None)
+                    [{"old_name": m["component_name"], "new_name": m["new_name"]} for m in merged],
+                    library_path=libraries.pop() or None,
+                )
             from ..bulk import run_bulk
-            return await run_bulk(lib_rename_component, "lib_rename_component",
-                                  merged, {}, {})
+
+            return await run_bulk(lib_rename_component, "lib_rename_component", merged, {}, {})
         if not new_name:
-            return {"ok": False, "reason":
-                    "lib_rename_component needs new_name, or items"}
+            return {"ok": False, "reason": "lib_rename_component needs new_name, or items"}
         if not component_name and component_index is None:
-            return {"ok": False, "reason":
-                    "provide component_name or component_index to pick "
-                    "the part"}
+            return {
+                "ok": False,
+                "reason": "provide component_name or component_index to pick the part",
+            }
         bridge = get_bridge()
         params: dict[str, Any] = {
             "new_name": new_name,
@@ -725,7 +770,8 @@ def register(mcp):
         if component_index is not None:
             params["component_index"] = component_index
         return await bridge.send_command_async(
-            "library.rename_component", params,
+            "library.rename_component",
+            params,
         )
 
     @mcp.tool()
@@ -755,6 +801,7 @@ def register(mcp):
             named, such as "No Footprint").
         """
         import time
+
         params: dict[str, Any] = {}
         if checks is not None:
             unknown = [c for c in checks if c not in _SCHLIB_CHECKS]
@@ -767,8 +814,7 @@ def register(mcp):
                 return {"ok": False, "reason": f"{path} is not a file"}
             params["library_path"] = path
         started = time.time() - 2
-        reply = await get_bridge().send_command_async(
-            "library.check_schlib", params, timeout=180.0)
+        reply = await get_bridge().send_command_async("library.check_schlib", params, timeout=180.0)
         if not isinstance(reply, dict) or not reply.get("library"):
             return reply
         report, problems = _schlib_check_report(Path(reply["library"]), started)
@@ -816,6 +862,7 @@ def register(mcp):
             basic_3d_models_report,
             is_basic_3d_model,
         )
+
         params: dict[str, Any] = {}
         if checks is not None:
             unknown = [c for c in checks if c not in _PCBLIB_CHECKS]
@@ -832,16 +879,23 @@ def register(mcp):
         if footprint_name.strip():
             params["footprint_name"] = footprint_name.strip()
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "library.check_pcblib", params, timeout=600.0)
+        result = await bridge.send_command_async("library.check_pcblib", params, timeout=600.0)
         if isinstance(result, dict) and not basic_3d_models_allowed():
             footprints, _ = await _read_library_geometry(bridge, path or None)
             only = footprint_name.strip()
-            result.update(basic_3d_models_report([
-                str(fp.get("name") or "") for fp in footprints
-                if (not only or fp.get("name") == only) and "step_bodies" in fp
-                and is_basic_3d_model(int(fp.get("bodies") or 0),
-                                      int(fp.get("step_bodies") or 0))]))
+            result.update(
+                basic_3d_models_report(
+                    [
+                        str(fp.get("name") or "")
+                        for fp in footprints
+                        if (not only or fp.get("name") == only)
+                        and "step_bodies" in fp
+                        and is_basic_3d_model(
+                            int(fp.get("bodies") or 0), int(fp.get("step_bodies") or 0)
+                        )
+                    ]
+                )
+            )
         return result
 
     @mcp.tool()
@@ -874,8 +928,11 @@ def register(mcp):
             return {"ok": False, "reason": "library_path is a .SchLib or .PcbLib"}
         if not lib.is_file():
             return {"ok": False, "reason": f"{lib} is not a file"}
-        out = Path(out_path.strip()) if out_path.strip() else \
-            lib.with_name(f"{lib.stem} Library Report.html")
+        out = (
+            Path(out_path.strip())
+            if out_path.strip()
+            else lib.with_name(f"{lib.stem} Library Report.html")
+        )
         if out.suffix.lower() not in (".html", ".htm"):
             return {"ok": False, "reason": "out_path is an .html file"}
         bridge = get_bridge()
@@ -883,48 +940,66 @@ def register(mcp):
         unread: list[str] = []
         if kind == "schlib":
             listing = await bridge.send_command_async(
-                "library.get_components", {"library_path": str(lib)}, timeout=120.0)
+                "library.get_components", {"library_path": str(lib)}, timeout=120.0
+            )
             if not isinstance(listing, dict) or "components" not in listing:
                 return listing
             for comp in listing["components"]:
                 name = comp.get("name") or ""
                 d = await bridge.send_command_async(
                     "library.get_component_details",
-                    {"component_name": name, "library_path": str(lib)}, timeout=120.0)
+                    {"component_name": name, "library_path": str(lib)},
+                    timeout=120.0,
+                )
                 if not isinstance(d, dict) or "pins" not in d:
                     unread.append(name)
                     continue
                 desig = d.get("designator")
-                entries.append({
-                    "name": name, "description": d.get("description"),
-                    "designator": desig.get("text") if isinstance(desig, dict) else desig,
-                    "part_count": d.get("part_count_live", d.get("part_count")),
-                    "pin_count": d.get("pin_count"),
-                    "models": d.get("models") or [],
-                    "parameters": d.get("parameters") or {}})
+                entries.append(
+                    {
+                        "name": name,
+                        "description": d.get("description"),
+                        "designator": desig.get("text") if isinstance(desig, dict) else desig,
+                        "part_count": d.get("part_count_live", d.get("part_count")),
+                        "pin_count": d.get("pin_count"),
+                        "models": d.get("models") or [],
+                        "parameters": d.get("parameters") or {},
+                    }
+                )
         else:
             listing = await bridge.send_command_async(
-                "library.get_footprints", {"library_path": str(lib)}, timeout=120.0)
+                "library.get_footprints", {"library_path": str(lib)}, timeout=120.0
+            )
             if not isinstance(listing, dict) or "footprints" not in listing:
                 return listing
             for fp in listing["footprints"]:
                 name = fp.get("name") or ""
                 d = await bridge.send_command_async(
                     "library.get_footprint_pads",
-                    {"footprint_name": name, "library_path": str(lib)}, timeout=120.0)
+                    {"footprint_name": name, "library_path": str(lib)},
+                    timeout=120.0,
+                )
                 if not isinstance(d, dict) or "pads" not in d:
                     unread.append(name)
                     continue
                 pads = d.get("pads") or []
-                entries.append({
-                    "name": name, "description": fp.get("description"),
-                    "pad_count": len(pads),
-                    "pad_names": [str(p.get("name", "")) for p in pads]})
+                entries.append(
+                    {
+                        "name": name,
+                        "description": fp.get("description"),
+                        "pad_count": len(pads),
+                        "pad_names": [str(p.get("name", "")) for p in pads],
+                    }
+                )
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(render_library_report(str(lib), kind, entries, unread),
-                       encoding="utf-8")
-        return {"success": True, "report": str(out), "kind": kind,
-                "entries": len(entries), "unread": unread}
+        out.write_text(render_library_report(str(lib), kind, entries, unread), encoding="utf-8")
+        return {
+            "success": True,
+            "report": str(out),
+            "kind": kind,
+            "entries": len(entries),
+            "unread": unread,
+        }
 
     @mcp.tool()
     async def lib_clear_source_library(
@@ -956,10 +1031,8 @@ def register(mcp):
         bridge = get_bridge()
         params: dict[str, Any] = {
             "library_path": library_path,
-            "clear_target_file_name":
-                "true" if clear_target_file_name else "false",
-            "sync_design_item_id":
-                "true" if sync_design_item_id else "false",
+            "clear_target_file_name": "true" if clear_target_file_name else "false",
+            "sync_design_item_id": "true" if sync_design_item_id else "false",
         }
         if component_names:
             # Comma-separated field; a LibReference containing a comma
@@ -968,13 +1041,16 @@ def register(mcp):
             # Refuse rather than strip.
             bad = [n for n in component_names if "," in str(n)]
             if bad:
-                return {"ok": False, "reason":
-                        f"component names {bad} contain a comma, which "
-                        "is the wire-format separator; fragments could "
-                        "match other components, so the call is refused"}
+                return {
+                    "ok": False,
+                    "reason": f"component names {bad} contain a comma, which "
+                    "is the wire-format separator; fragments could "
+                    "match other components, so the call is refused",
+                }
             params["component_names"] = ",".join(component_names)
         return await bridge.send_command_async(
-            "library.clear_source_library", params,
+            "library.clear_source_library",
+            params,
         )
 
     @mcp.tool()
@@ -1018,10 +1094,6 @@ def register(mcp):
             "source_library": source_library,
         }
         if use_component_library is not None:
-            params["use_component_library"] = (
-                "true" if use_component_library else "false"
-            )
+            params["use_component_library"] = "true" if use_component_library else "false"
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "library.normalize_implementations", params
-        )
+        return await bridge.send_command_async("library.normalize_implementations", params)

@@ -11,6 +11,7 @@ the current layer of a board the user was not looking at. A library's
 editing surface is its own board, PcbLib.Board; current layer and layer
 visibility were read and set on it live (AD 25.8.1).
 """
+
 from __future__ import annotations
 
 import re
@@ -44,7 +45,7 @@ def test_a_pcblib_in_front_never_falls_back_to_another_board():
     anywhere = body.index("Board := GetPCBBoardAnywhere(0);")
     assert lib < body.index("Board := PcbLib.Board;") < other < anywhere
     # nothing between the Else and the lookup: it is that branch's only statement
-    assert body[other + len("Else"):anywhere].strip() == ""
+    assert body[other + len("Else") : anywhere].strip() == ""
     # and the refusal follows straight on, for both branches
     assert body.index("If Board = Nil Then", anywhere) > anywhere
 

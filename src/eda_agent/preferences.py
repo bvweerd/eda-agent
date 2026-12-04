@@ -73,10 +73,10 @@ DEFAULTS: dict[str, str] = {key: allowed[0] for key, allowed in CHOICES.items()}
 def _read(workspace: Path | None) -> dict[str, Any]:
     if workspace is None:
         from .config import get_config
+
         workspace = Path(get_config().workspace_dir)
     try:
-        stored = json.loads((Path(workspace) / PREFERENCES_FILE)
-                            .read_text(encoding="utf-8-sig"))
+        stored = json.loads((Path(workspace) / PREFERENCES_FILE).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return {}
     return stored if isinstance(stored, dict) else {}
@@ -144,14 +144,20 @@ def dialogs_auto(workspace: Path | None = None) -> bool:
 #: What each routing discipline level asks of the AI. At every level the
 #: brief the AI gave is obeyed; the levels differ in what is asked for first.
 ROUTING: dict[str, str] = {
-    "enforced": ("the router lays only nets the AI has decided in the brief (their layers "
-                 "and why), a critical net also needs the entry's source, and a round is "
-                 "applied only once every finding is answered"),
-    "advisory": ("a net the AI has not decided, or a critical net without a sourced entry, "
-                 "is routed and named, and the findings are reported but nothing waits "
-                 "for an answer"),
-    "off": ("no brief entry is asked for and nothing waits on findings; the brief "
-            "the AI gives is still obeyed"),
+    "enforced": (
+        "the router lays only nets the AI has decided in the brief (their layers "
+        "and why), a critical net also needs the entry's source, and a round is "
+        "applied only once every finding is answered"
+    ),
+    "advisory": (
+        "a net the AI has not decided, or a critical net without a sourced entry, "
+        "is routed and named, and the findings are reported but nothing waits "
+        "for an answer"
+    ),
+    "off": (
+        "no brief entry is asked for and nothing waits on findings; the brief "
+        "the AI gives is still obeyed"
+    ),
 }
 
 
@@ -182,8 +188,7 @@ def is_basic_3d_model(bodies: int, step_bodies: int) -> bool:
     return bodies > 0 and step_bodies <= 0
 
 
-def basic_3d_models_report(names: list[str],
-                           workspace: Path | None = None) -> dict[str, Any]:
+def basic_3d_models_report(names: list[str], workspace: Path | None = None) -> dict[str, Any]:
     """What a reply carries about footprints whose 3D model is basic.
 
     Empty when there are none or the Config tab allows them. Otherwise the
@@ -193,25 +198,30 @@ def basic_3d_models_report(names: list[str],
     names = sorted({n for n in names if n})
     if not names or basic_3d_models_allowed(workspace):
         return {}
-    return {"basic_3d_models": {
-        "footprints": names,
-        "why": ("each has only basic 3D bodies (extruded boxes, cylinders or "
+    return {
+        "basic_3d_models": {
+            "footprints": names,
+            "why": (
+                "each has only basic 3D bodies (extruded boxes, cylinders or "
                 "spheres) and no STEP model, and the Config tab of the Altium "
-                "panel does not allow basic 3D models"),
-        "ask_the_user": (
-            "Tell the user which footprints have a basic 3D model and ask "
-            "whether to replace them. Replace only the ones they agree to, "
-            "each with a STEP model built from the part's datasheet "
-            "mechanical drawing: lib_create_3d_model (replace_existing "
-            "removes the old bodies), or lib_create_footprint_from_package "
-            "for a standard package family. For parts on a board, replace "
-            "the model in the footprint's library, then bring it onto the "
-            "board with pcb_update_footprints_from_library. Never replace "
-            "a model without "
-            "asking, and never build one from guessed dimensions. A user "
-            "who wants to keep basic models sets \"Basic 3D models\" to "
-            "Allowed on the Config tab."),
-    }}
+                "panel does not allow basic 3D models"
+            ),
+            "ask_the_user": (
+                "Tell the user which footprints have a basic 3D model and ask "
+                "whether to replace them. Replace only the ones they agree to, "
+                "each with a STEP model built from the part's datasheet "
+                "mechanical drawing: lib_create_3d_model (replace_existing "
+                "removes the old bodies), or lib_create_footprint_from_package "
+                "for a standard package family. For parts on a board, replace "
+                "the model in the footprint's library, then bring it onto the "
+                "board with pcb_update_footprints_from_library. Never replace "
+                "a model without "
+                "asking, and never build one from guessed dimensions. A user "
+                'who wants to keep basic models sets "Basic 3D models" to '
+                "Allowed on the Config tab."
+            ),
+        }
+    }
 
 
 #: The checks the Config tab can switch off, and what each one checks. Every
@@ -251,49 +261,59 @@ CHECK_LABELS: dict[str, str] = {
 
 #: When a user may rightly want a part that does not pass the check.
 CHECK_REASONS: dict[str, str] = {
-    "footprint_drawing": ("lands deliberately changed from the vendor's "
-                          "pattern (longer for hand soldering, a house rule)"),
-    "symbol_pins": ("a pin table that is a picture, or names deliberately "
-                    "written another way"),
-    "pins_pads": ("a footprint held in an installed library or vault, or "
-                  "named pads deliberately left off the symbol"),
-    "model_body": ("a deliberately simplified body, or a part with no "
-                   "outline drawing"),
-    "spice_model": ("the user's own model (measured, or written in-house) "
-                    "rather than a vendor's"),
-    "fab_export": ("a limit the fab agreed for this order (a fab with no "
-                   "data here takes fab \"custom\" with the user's own limits "
-                   "instead)"),
+    "footprint_drawing": (
+        "lands deliberately changed from the vendor's "
+        "pattern (longer for hand soldering, a house rule)"
+    ),
+    "symbol_pins": ("a pin table that is a picture, or names deliberately written another way"),
+    "pins_pads": (
+        "a footprint held in an installed library or vault, or "
+        "named pads deliberately left off the symbol"
+    ),
+    "model_body": ("a deliberately simplified body, or a part with no outline drawing"),
+    "spice_model": ("the user's own model (measured, or written in-house) rather than a vendor's"),
+    "fab_export": (
+        "a limit the fab agreed for this order (a fab with no "
+        'data here takes fab "custom" with the user\'s own limits '
+        "instead)"
+    ),
 }
 
 
 def check_skipped(name: str) -> dict[str, str]:
     """What a result carries when check ``name`` was switched off, so a part
     built without it is never taken for a checked one."""
-    return {"check": name, "skipped": (
-        f"not checked: {CHECKS[name]} is switched off on the Config tab")}
+    return {
+        "check": name,
+        "skipped": (f"not checked: {CHECKS[name]} is switched off on the Config tab"),
+    }
 
 
 def if_the_user_insists(name: str) -> str:
     """What a refusal by check ``name`` tells the agent to do when the
     user wants to go ahead anyway."""
-    return (f"Show the user what differs. If they still want it built as it "
-            f"is, ask them to switch \"{CHECK_LABELS[name]}\" off on the Config "
-            f"tab of the Altium panel, then build it again and switch it back "
-            f"on after. Never work around the check another way: not another "
-            f"tool, not an edit after the build. See docs/CONFIG.md.")
+    return (
+        f"Show the user what differs. If they still want it built as it "
+        f'is, ask them to switch "{CHECK_LABELS[name]}" off on the Config '
+        f"tab of the Altium panel, then build it again and switch it back "
+        f"on after. Never work around the check another way: not another "
+        f"tool, not an edit after the build. See docs/CONFIG.md."
+    )
 
 
 def checks_guide() -> str:
     """Every check, what it checks, when a user may want to go ahead, and
     the switch: the text tool_guide and docs/CONFIG.md give."""
     rows = "; ".join(
-        f"\"{CHECK_LABELS[n]}\" checks {CHECKS[n]} (a user may want past it "
-        f"for {CHECK_REASONS[n]})" for n in CHECKS)
-    return ("A refused build is the check working: report what differs and "
-            "let the user decide. Only the user switches a check off, on the "
-            "Config tab of the Altium panel; it takes effect on the next "
-            "command, and every result built with it off carries "
-            "\"unchecked\". Never pass a check by another route (a different "
-            "tool, pads or pins placed one by one, an edit after the build). "
-            f"The checks: {rows}.")
+        f'"{CHECK_LABELS[n]}" checks {CHECKS[n]} (a user may want past it for {CHECK_REASONS[n]})'
+        for n in CHECKS
+    )
+    return (
+        "A refused build is the check working: report what differs and "
+        "let the user decide. Only the user switches a check off, on the "
+        "Config tab of the Altium panel; it takes effect on the next "
+        "command, and every result built with it off carries "
+        '"unchecked". Never pass a check by another route (a different '
+        "tool, pads or pins placed one by one, an edit after the build). "
+        f"The checks: {rows}."
+    )

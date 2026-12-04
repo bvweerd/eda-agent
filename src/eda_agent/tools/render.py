@@ -111,7 +111,9 @@ def register_render_tools(mcp):
         """
         bridge = get_bridge()
         geometry = await bridge.send_command_async(
-            "generic.get_sch_geometry", {}, timeout=60.0,
+            "generic.get_sch_geometry",
+            {},
+            timeout=60.0,
         )
         if not isinstance(geometry, dict):
             return {"ok": False, "reason": "no geometry returned"}
@@ -123,10 +125,7 @@ def register_render_tools(mcp):
         # we write under the workspace by default.
         doc_name = Path(doc).name or "schematic"
         if not doc_name.lower().endswith(".svg"):
-            doc_name = (
-                Path(doc_name).with_suffix(".svg").name
-                if doc_name else "schematic.svg"
-            )
+            doc_name = Path(doc_name).with_suffix(".svg").name if doc_name else "schematic.svg"
 
         if output_path:
             target = Path(output_path)
@@ -184,15 +183,21 @@ def register_render_tools(mcp):
         """
         bridge = get_bridge()
         geometry = await bridge.send_command_async(
-            "generic.get_pcb_geometry", {}, timeout=120.0,
+            "generic.get_pcb_geometry",
+            {},
+            timeout=120.0,
         )
         if not isinstance(geometry, dict):
             return {"ok": False, "reason": "no geometry returned"}
 
         opts = PcbRenderOptions(
-            margin_mils=margin_mils, flip_y=flip_y, layers=layers,
-            background=background, show_drills=show_drills,
-            show_texts=show_texts, show_designators=show_designators,
+            margin_mils=margin_mils,
+            flip_y=flip_y,
+            layers=layers,
+            background=background,
+            show_drills=show_drills,
+            show_texts=show_texts,
+            show_designators=show_designators,
             interactive_legend=interactive_legend,
         )
         svg = render_pcb_svg(geometry, opts)
@@ -300,9 +305,13 @@ def register_render_tools(mcp):
         if not 0 <= depth_of_field <= 2:
             return {"ok": False, "reason": "depth_of_field is 0 to 2"}
         if not background.strip():
-            return {"ok": False, "needs_choice": "background", "choices": BACKDROP_CHOICES,
-                    "reason": "ask the user which backdrop they want, then call again "
-                              "with background set to their choice"}
+            return {
+                "ok": False,
+                "needs_choice": "background",
+                "choices": BACKDROP_CHOICES,
+                "reason": "ask the user which backdrop they want, then call again "
+                "with background set to their choice",
+            }
         try:
             render3d.engine.background_settings(background, backdrop_width_mm)
         except ValueError as e:
@@ -313,13 +322,17 @@ def register_render_tools(mcp):
         if not isinstance(geometry, dict) or not geometry.get("outline"):
             return {"ok": False, "reason": "the active board gave no outline"}
         from ..bridge.stackup import layer_stackup
+
         stackup = await layer_stackup(bridge, timeout=60.0)
         polygons = await bridge.send_command_async("pcb.get_polygons", {}, timeout=60.0)
         pours = []
         for p in (polygons or {}).get("polygons") or []:
             if p.get("layer") in ("TopLayer", "BottomLayer") and p.get("poured"):
-                pours.append(await bridge.send_command_async(
-                    "pcb.pour_copper", {"index": str(p["index"])}, timeout=120.0))
+                pours.append(
+                    await bridge.send_command_async(
+                        "pcb.pour_copper", {"index": str(p["index"])}, timeout=120.0
+                    )
+                )
         notes: list[str] = []
         step_path: Path | None = None
         if show_components:
@@ -332,12 +345,19 @@ def register_render_tools(mcp):
             if step_path is not None:
                 parts = render3d.parts.load(str(step_path))
                 _prune_part_caches(step_path)
-            scene = render3d.build(geometry, stackup, pours, look,
-                                   soldered=parts.designators if parts else ())
+            scene = render3d.build(
+                geometry, stackup, pours, look, soldered=parts.designators if parts else ()
+            )
             scene.parts = parts
             img, info = render3d.render(
-                scene, render3d.view_for(view, azimuth, elevation, zoom, depth_of_field),
-                width, height, quality, background, backdrop_width_mm=backdrop_width_mm)
+                scene,
+                render3d.view_for(view, azimuth, elevation, zoom, depth_of_field),
+                width,
+                height,
+                quality,
+                background,
+                backdrop_width_mm=backdrop_width_mm,
+            )
             return scene, img, info
 
         try:
@@ -348,7 +368,9 @@ def register_render_tools(mcp):
         target.parent.mkdir(parents=True, exist_ok=True)
         img.save(target)
         return {
-            "ok": True, "path": str(target), **info,
+            "ok": True,
+            "path": str(target),
+            **info,
             "seconds": round(time.monotonic() - started, 1),
             "board_mm": [round(v, 2) for v in scene.size_mm],
             "thickness_mm": round(scene.thickness_mm, 3),
@@ -359,17 +381,26 @@ def register_render_tools(mcp):
             # extra missing, or the export failed), not that every part
             # lacks a model: say the check did not run instead of listing
             # every designator as model-less.
-            "models": (render3d.parts.model_findings(
-                scene.parts, [c.get("des") for c in geometry.get("components") or []])
-                if scene.parts is not None else
-                {"checked": False, "parts_without_a_model": None,
-                 "placeholder_models": None,
-                 "reason": "; ".join(notes) or "the parts' STEP was not read"})
-            if show_components else {},
-            "next_step": (f"Read {target} and judge it against realism_checks as a photo "
-                          "of the assembled board. Propose what would make it more real: "
-                          "render options, and better 3D models for the parts in models. "
-                          "Ask the user before changing any 3D model."),
+            "models": (
+                render3d.parts.model_findings(
+                    scene.parts, [c.get("des") for c in geometry.get("components") or []]
+                )
+                if scene.parts is not None
+                else {
+                    "checked": False,
+                    "parts_without_a_model": None,
+                    "placeholder_models": None,
+                    "reason": "; ".join(notes) or "the parts' STEP was not read",
+                }
+            )
+            if show_components
+            else {},
+            "next_step": (
+                f"Read {target} and judge it against realism_checks as a photo "
+                "of the assembled board. Propose what would make it more real: "
+                "render options, and better 3D models for the parts in models. "
+                "Ask the user before changing any 3D model."
+            ),
         }
 
     async def _export_parts(bridge) -> tuple[Path | None, str]:
@@ -393,7 +424,8 @@ def register_render_tools(mcp):
         board_file = str((stamp or {}).get("file") or "")
         if stamp is None:
             front = await bridge.send_command_async(
-                "application.get_active_document", {"front": "true"})
+                "application.get_active_document", {"front": "true"}
+            )
             board_file = str((front or {}).get("file_path") or "")
         if not board_file.lower().endswith(".pcbdoc"):
             return None, "parts not drawn: the document in front is not a board"
@@ -405,15 +437,23 @@ def register_render_tools(mcp):
             except OSError as e:
                 return None, f"parts not drawn: the last export could not be replaced: {e}"
         try:
-            api = await bridge.send_command_async(
-                "project.export_step_api",
-                {"output_path": str(target), "board_path": board_file}, timeout=600.0) or {}
+            api = (
+                await bridge.send_command_async(
+                    "project.export_step_api",
+                    {"output_path": str(target), "board_path": board_file},
+                    timeout=600.0,
+                )
+                or {}
+            )
         except AltiumError as e:
             return None, f"parts not drawn: the STEP export failed: {e}"
         # The exporter can return before its file is on disk: it is waited
         # for, until its size has stopped growing.
         if not await _settled(target, 2.0 if api.get("generated") else STEP_WAIT_S):
-            return None, f"parts not drawn: the STEP export wrote nothing ({api.get('reason') or 'no file'})"
+            return (
+                None,
+                f"parts not drawn: the STEP export wrote nothing ({api.get('reason') or 'no file'})",
+            )
         return target, ""
 
     async def _settled(path: Path, wait_s: float) -> bool:
@@ -480,12 +520,10 @@ def register_render_tools(mcp):
         bridge = get_bridge()
         t = (target or "auto").strip().lower()
         if t in ("auto", ""):
-            info = await bridge.send_command_async(
-                "application.get_active_document")
+            info = await bridge.send_command_async("application.get_active_document")
             kind = ""
             if isinstance(info, dict):
-                kind = str(info.get("document_kind")
-                           or info.get("file_name") or "").lower()
+                kind = str(info.get("document_kind") or info.get("file_name") or "").lower()
             # Libraries FIRST. DM_DocumentKind spells them 'PCBLIB' and
             # 'SCHLIB', so a plain substring test reads "pcb" out of
             # "pcblib" and sends a PcbLib down the PcbDoc geometry path,
@@ -520,23 +558,20 @@ def register_render_tools(mcp):
         if t in ("pcbdoc", "board"):
             t = "pcb"
         if t not in ("schematic", "pcb"):
-            return {"ok": False,
-                    "reason": f"target must be schematic or pcb (got {target!r})"}
+            return {"ok": False, "reason": f"target must be schematic or pcb (got {target!r})"}
 
         if t == "schematic":
-            geometry = await bridge.send_command_async(
-                "generic.get_sch_geometry", {}, timeout=60.0)
+            geometry = await bridge.send_command_async("generic.get_sch_geometry", {}, timeout=60.0)
             if not isinstance(geometry, dict):
                 return {"ok": False, "reason": "no schematic geometry returned"}
-            opts = SchRenderOptions(
-                margin=margin_mils if margin_mils is not None else 200)
+            opts = SchRenderOptions(margin=margin_mils if margin_mils is not None else 200)
             svg = render_sch_svg(geometry, opts)
             doc = geometry.get("doc") or "schematic"
-            default_name = (Path(str(doc)).with_suffix(".review.svg").name
-                            or "schematic.review.svg")
+            default_name = Path(str(doc)).with_suffix(".review.svg").name or "schematic.review.svg"
         else:
             geometry = await bridge.send_command_async(
-                "generic.get_pcb_geometry", {}, timeout=120.0)
+                "generic.get_pcb_geometry", {}, timeout=120.0
+            )
             if not isinstance(geometry, dict):
                 return {"ok": False, "reason": "no PCB geometry returned"}
             # No interactive legend: its foreignObject HTML is not
@@ -544,7 +579,9 @@ def register_render_tools(mcp):
             # A static critique image does not need the checkboxes anyway.
             opts = PcbRenderOptions(
                 margin_mils=margin_mils if margin_mils is not None else 250,
-                layers=layers, interactive_legend=False)
+                layers=layers,
+                interactive_legend=False,
+            )
             svg = render_pcb_svg(geometry, opts)
             doc = geometry.get("doc") or "pcb"
             default_name = "pcb.review.svg"
@@ -591,8 +628,7 @@ def register_render_tools(mcp):
         result.update(visual_review_guidance(t))
         viewable = result["png_path"] or result["svg_path"]
         result["next_step"] = (
-            f"Read {viewable} and critique it against `rubric`, then work "
-            "through `loop_protocol`."
+            f"Read {viewable} and critique it against `rubric`, then work through `loop_protocol`."
         )
         return result
 
@@ -635,11 +671,9 @@ def register_render_tools(mcp):
         # focused-project lookup isn't critical for the export to work.
         project_name = ""
         try:
-            focused = await bridge.send_command_async(
-                "project.get_focused", {})
+            focused = await bridge.send_command_async("project.get_focused", {})
             if isinstance(focused, dict):
-                project_name = (focused.get("project_name")
-                                or focused.get("name") or "")
+                project_name = focused.get("project_name") or focused.get("name") or ""
         except Exception:  # noqa: BLE001 - the name only labels the export; it runs without it
             pass
 

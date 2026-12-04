@@ -41,18 +41,14 @@ NOT_ADDRESSABLE = {
 
 def _created_types() -> set:
     """Every ``SchObjectFactory(eXxx`` type this server can place."""
-    src = strip_comments(GENERIC_PAS.read_text(encoding="utf-8",
-                                               errors="replace"))
+    src = strip_comments(GENERIC_PAS.read_text(encoding="utf-8", errors="replace"))
     return set(re.findall(r"SchObjectFactory\(\s*(e[A-Za-z]+)", src))
 
 
 def _resolvable_types() -> set:
     """Every type ``ObjectTypeFromString`` can return."""
-    src = strip_comments(GENERIC_PAS.read_text(encoding="utf-8",
-                                               errors="replace"))
-    m = re.search(
-        r"Function ObjectTypeFromString\(.*?\).*?\n(.*?)\nEnd;", src,
-        re.DOTALL)
+    src = strip_comments(GENERIC_PAS.read_text(encoding="utf-8", errors="replace"))
+    m = re.search(r"Function ObjectTypeFromString\(.*?\).*?\n(.*?)\nEnd;", src, re.DOTALL)
     assert m, "ObjectTypeFromString is gone or unparseable"
     return set(re.findall(r"Result\s*:=\s*(e[A-Za-z]+)", m.group(1)))
 
@@ -62,10 +58,12 @@ def test_the_scan_sees_both_sides():
     created, resolvable = _created_types(), _resolvable_types()
     assert len(created) >= 15, (
         f"only {len(created)} placeable types found; the SchObjectFactory "
-        f"scan has stopped working and this guard checks nothing")
+        f"scan has stopped working and this guard checks nothing"
+    )
     assert len(resolvable) >= 15, (
         f"only {len(resolvable)} resolvable types found; the "
-        f"ObjectTypeFromString scan has stopped working")
+        f"ObjectTypeFromString scan has stopped working"
+    )
 
 
 def _every_placeable_type_can_be_addressed_case(type_name: str) -> None:
@@ -75,7 +73,8 @@ def _every_placeable_type_can_be_addressed_case(type_name: str) -> None:
         f"ObjectTypeFromString does not resolve it, so obj_query and "
         f"obj_delete cannot reach it. The server would be able to put "
         f"this object on a sheet and then neither find nor remove it. "
-        f"Add it to ObjectTypeFromString and to SchObjectTypeNames.")
+        f"Add it to ObjectTypeFromString and to SchObjectTypeNames."
+    )
 
 
 def test_every_placeable_type_can_be_addressed():
@@ -84,7 +83,7 @@ def test_every_placeable_type_can_be_addressed():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(_created_types() - NOT_ADDRESSABLE)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         type_name = _v0
         try:
@@ -100,30 +99,30 @@ def test_the_advertised_list_matches_what_resolves():
     If it disagrees with the resolver, the error message sends the caller
     to a type that does not work, or hides one that does.
     """
-    src = strip_comments(GENERIC_PAS.read_text(encoding="utf-8",
-                                               errors="replace"))
-    m = re.search(r"Function SchObjectTypeNames\(.*?\).*?\n(.*?)\nEnd;",
-                  src, re.DOTALL)
+    src = strip_comments(GENERIC_PAS.read_text(encoding="utf-8", errors="replace"))
+    m = re.search(r"Function SchObjectTypeNames\(.*?\).*?\n(.*?)\nEnd;", src, re.DOTALL)
     assert m, "SchObjectTypeNames is gone"
     advertised = set(re.findall(r"(e[A-Z][A-Za-z]+)", m.group(1)))
     # Symbol graphics are advertised by the name that reaches them
     # (sch_polygon), since ePolygon spells the board's pour; map each one
     # through the resolver to the constant it returns.
-    body = re.search(r"Function ObjectTypeFromString\(.*?\).*?\n(.*?)\nEnd;",
-                     src, re.DOTALL).group(1)
+    body = re.search(r"Function ObjectTypeFromString\(.*?\).*?\n(.*?)\nEnd;", src, re.DOTALL).group(
+        1
+    )
     by_name = dict(re.findall(r"N = '(\w+)'\s+Then Result := (e\w+)", body))
     for spelled in re.findall(r"\b(sch_\w+)", m.group(1)):
-        assert spelled.replace("_", "") in by_name, (
-            f"{spelled} is advertised but does not resolve")
+        assert spelled.replace("_", "") in by_name, f"{spelled} is advertised but does not resolve"
         advertised.add(by_name[spelled.replace("_", "")])
     resolvable = _resolvable_types()
 
     missing = sorted(resolvable - advertised)
     assert not missing, (
         f"these types resolve but are not advertised, so a caller told "
-        f"'unknown object type' never learns they exist: {missing}")
+        f"'unknown object type' never learns they exist: {missing}"
+    )
 
     phantom = sorted(advertised - resolvable)
     assert not phantom, (
         f"these types are advertised but do not resolve, so the error "
-        f"message recommends something that then fails: {phantom}")
+        f"message recommends something that then fails: {phantom}"
+    )

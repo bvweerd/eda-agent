@@ -55,7 +55,8 @@ def _read(paths) -> str:
                 f"{path.relative_to(ROOT)} is named in the documentation "
                 f"set and does not exist. Either restore it or remove it "
                 f"from tests/documentation_set.py, because a guard that "
-                f"silently skips a missing file protects nothing.")
+                f"silently skips a missing file protects nothing."
+            )
         parts.append(path.read_text(encoding="utf-8", errors="replace"))
     return "\n".join(parts)
 

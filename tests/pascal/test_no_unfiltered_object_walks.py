@@ -13,6 +13,7 @@ Two AllObjects walks were left after the fix: the footprint select and a
 component's union. Both now name the kinds they handle, and the sets must
 still cover what each routine acts on.
 """
+
 from __future__ import annotations
 
 import re
@@ -34,7 +35,8 @@ _UNFILTERED_ALLOWED = {
 
 _ITERATOR_MADE = re.compile(
     r"(\w+)\s*:=\s*[\w.]+\.(?:BoardIterator_Create|GroupIterator_Create|"
-    r"SpatialIterator_Create)\b")
+    r"SpatialIterator_Create)\b"
+)
 
 
 def _all_functions():
@@ -45,8 +47,7 @@ def _all_functions():
 
 
 def _object_set(body: str, var: str) -> set[str]:
-    m = re.search(re.escape(var) + r"\.AddFilter_ObjectSet\s*\(\s*MkSet\s*\(([^;]*?)\)\s*\)",
-                  body)
+    m = re.search(re.escape(var) + r"\.AddFilter_ObjectSet\s*\(\s*MkSet\s*\(([^;]*?)\)\s*\)", body)
     assert m, f"no MkSet object filter on {var}"
     return {k.strip() for k in m.group(1).split(",")}
 
@@ -55,8 +56,7 @@ def test_no_walk_over_all_objects():
     hits = []
     for path in sorted(_ALTIUM.glob("*.pas")):
         text = strip_comments(path.read_text(encoding="utf-8", errors="replace"))
-        for m in re.finditer(r"AddFilter_ObjectSet\s*\(\s*AllObjects\s*\)", text,
-                             re.IGNORECASE):
+        for m in re.finditer(r"AddFilter_ObjectSet\s*\(\s*AllObjects\s*\)", text, re.IGNORECASE):
             line = text.count("\n", 0, m.start()) + 1
             hits.append(f"{path.name}:{line}")
     assert not hits, f"AllObjects walks (#44): {hits}"
@@ -69,12 +69,12 @@ def test_every_iterator_is_filtered_before_it_is_walked():
         for m in _ITERATOR_MADE.finditer(body):
             seen_iterators += 1
             var = m.group(1)
-            rest = body[m.end():]
+            rest = body[m.end() :]
             first = re.search(re.escape(var) + r"\.FirstPCBObject", rest)
-            before = rest[:first.start()] if first else rest
-            filtered = (re.search(re.escape(var) + r"\.AddFilter_ObjectSet", before)
-                        or re.search(r"FilterFootprintWalk\s*\(\s*" + re.escape(var),
-                                     before))
+            before = rest[: first.start()] if first else rest
+            filtered = re.search(re.escape(var) + r"\.AddFilter_ObjectSet", before) or re.search(
+                r"FilterFootprintWalk\s*\(\s*" + re.escape(var), before
+            )
             if not filtered and name not in _UNFILTERED_ALLOWED:
                 unfiltered.append(f"{fname}:{name}:{var}")
     assert seen_iterators > 100, "the iterator pattern stopped matching"
@@ -87,8 +87,13 @@ def _footprint_kinds_the_resolver_names() -> set[str]:
     assert len(kinds) >= 10, "the type resolver stopped parsing"
     # Board-only kinds: a footprint holds no component, rule, ratsnest
     # line, split plane or embedded board array.
-    return kinds - {"eComponentObject", "eRuleObject", "eConnectionObject",
-                    "eSplitPlaneObject", "eEmbeddedBoardObject"}
+    return kinds - {
+        "eComponentObject",
+        "eRuleObject",
+        "eConnectionObject",
+        "eSplitPlaneObject",
+        "eEmbeddedBoardObject",
+    }
 
 
 def test_footprint_select_walks_every_kind_a_set_can_name():
@@ -106,8 +111,15 @@ def test_footprint_select_walks_every_kind_a_set_can_name():
 def test_component_union_reaches_every_part_with_a_union_index():
     body = load(_ALTIUM / "PCBGeneric.pas", minimum=20)["PCBSetComponentUnion"]
     walked = _object_set(body, "GIter")
-    needed = {"eTrackObject", "eArcObject", "ePadObject", "eViaObject",
-              "eFillObject", "eRegionObject", "eTextObject",
-              "eComponentBodyObject"}
+    needed = {
+        "eTrackObject",
+        "eArcObject",
+        "ePadObject",
+        "eViaObject",
+        "eFillObject",
+        "eRegionObject",
+        "eTextObject",
+        "eComponentBodyObject",
+    }
     assert needed <= walked, needed - walked
     assert "SetState_UnionIndex" in body.split("FirstPCBObject", 1)[1]

@@ -8,16 +8,38 @@ from eda_agent.export.kicad_footprint import format_kicad_footprint
 
 # Two SMD pads (an 0805-ish chip) at +/-X, plus one through-hole pad.
 _SMD_PADS = [
-    {"name": "1", "x_mils": -40, "y_mils": 0, "size_x_mils": 50,
-     "size_y_mils": 60, "shape": "Rectangular", "layer": "top", "hole_mils": 0,
-     "rotation": 0},
-    {"name": "2", "x_mils": 40, "y_mils": 0, "size_x_mils": 50,
-     "size_y_mils": 60, "shape": "Rectangular", "layer": "top", "hole_mils": 0,
-     "rotation": 0},
+    {
+        "name": "1",
+        "x_mils": -40,
+        "y_mils": 0,
+        "size_x_mils": 50,
+        "size_y_mils": 60,
+        "shape": "Rectangular",
+        "layer": "top",
+        "hole_mils": 0,
+        "rotation": 0,
+    },
+    {
+        "name": "2",
+        "x_mils": 40,
+        "y_mils": 0,
+        "size_x_mils": 50,
+        "size_y_mils": 60,
+        "shape": "Rectangular",
+        "layer": "top",
+        "hole_mils": 0,
+        "rotation": 0,
+    },
 ]
 _THT_PAD = {
-    "name": "3", "x_mils": 0, "y_mils": 100, "size_x_mils": 60,
-    "size_y_mils": 60, "shape": "Round", "layer": "multi", "hole_mils": 30,
+    "name": "3",
+    "x_mils": 0,
+    "y_mils": 100,
+    "size_x_mils": 60,
+    "size_y_mils": 60,
+    "shape": "Round",
+    "layer": "multi",
+    "hole_mils": 30,
     "rotation": 0,
 }
 
@@ -54,7 +76,7 @@ def test_through_hole_pad_gets_drill_and_attr() -> None:
     out = format_kicad_footprint("X", [_THT_PAD])
     assert "(attr through_hole)" in out
     assert '(pad "3" thru_hole circle' in out
-    assert "(drill 0.7620)" in out          # 30 mil
+    assert "(drill 0.7620)" in out  # 30 mil
     assert '(layers "*.Cu" "*.Mask")' in out
 
 

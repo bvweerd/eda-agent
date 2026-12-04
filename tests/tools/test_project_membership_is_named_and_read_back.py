@@ -9,6 +9,7 @@ project was back after a reopen, because only the project in memory had
 changed. Creation now takes the project by path and reports member_of;
 removal saves the project and checks the file.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -32,7 +33,7 @@ def test_a_named_project_is_found_before_anything_is_created():
 def test_the_document_goes_to_that_project_only():
     body = load(_ALT / "Application.pas", minimum=20)["App_CreateDocument"]
     start = body.index("Added := False;")
-    add = body[start:body.index("If Added Then ProjSaved", start)]
+    add = body[start : body.index("If Added Then ProjSaved", start)]
     assert "Project.DM_AddSourceDocument(FilePath);" in add
     assert "DM_FocusedProject" not in add
 
@@ -62,8 +63,10 @@ def test_every_membership_change_writes_the_project_file():
     project = load(_ALT / "Project.pas")
     assert "SaveProjectFile(Project)" in project["Proj_AddDocument"]
     assert "SaveProjectFile(Project)" in project["Proj_Save"]
-    assert "SaveProjectFile(Project)" in load(
-        _ALT / "Application.pas", minimum=20)["App_CreateDocument"]
+    assert (
+        "SaveProjectFile(Project)"
+        in load(_ALT / "Application.pas", minimum=20)["App_CreateDocument"]
+    )
     generic = load(_ALT / "Generic.pas")
     assert "SaveProjectFile(Project)" in generic["Gen_AddSheet"]
     delete = generic["Gen_DeleteSheet"]
@@ -101,18 +104,35 @@ def _run(module, register, tool, monkeypatch, *args, **kw):
 
 def test_the_create_tool_sends_the_project(monkeypatch, tmp_path):
     # A real folder: a missing one is refused before anything is sent.
-    sent = _run(app_tools, "register_application_tools", "app_create_document",
-                monkeypatch, "SCH", str(tmp_path / "x.SchDoc"),
-                project_path=r"C:\t\Scratch.PrjPcb")
+    sent = _run(
+        app_tools,
+        "register_application_tools",
+        "app_create_document",
+        monkeypatch,
+        "SCH",
+        str(tmp_path / "x.SchDoc"),
+        project_path=r"C:\t\Scratch.PrjPcb",
+    )
     assert sent["project_path"] == r"C:\t\Scratch.PrjPcb"
 
 
 def test_the_remove_tool_can_leave_the_save_for_later(monkeypatch):
-    sent = _run(project_tools, "register_project_tools", "proj_remove_document",
-                monkeypatch, r"C:\t\x.SchDoc", save_project=False)
+    sent = _run(
+        project_tools,
+        "register_project_tools",
+        "proj_remove_document",
+        monkeypatch,
+        r"C:\t\x.SchDoc",
+        save_project=False,
+    )
     assert sent["save_project"] == "false"
-    sent = _run(project_tools, "register_project_tools", "proj_remove_document",
-                monkeypatch, r"C:\t\x.SchDoc")
+    sent = _run(
+        project_tools,
+        "register_project_tools",
+        "proj_remove_document",
+        monkeypatch,
+        r"C:\t\x.SchDoc",
+    )
     assert "save_project" not in sent
 
 
@@ -121,8 +141,8 @@ def test_a_new_sheet_never_opens_a_file_left_on_disk():
     same name opened it, old drawing and all (retake 07b)."""
 
     from tests.pascal_source import load
-    body = load(REPO / "scripts" / "altium"
-                / "Generic.pas")["Gen_AddSheet"]
+
+    body = load(REPO / "scripts" / "altium" / "Generic.pas")["Gen_AddSheet"]
     check = body.index("FileExists(NewDocPath) Then")
     assert check < body.index("Client.OpenNewDocument(")
-    assert "'FILE_EXISTS'" in body[check:body.index("Client.OpenNewDocument(")]
+    assert "'FILE_EXISTS'" in body[check : body.index("Client.OpenNewDocument(")]

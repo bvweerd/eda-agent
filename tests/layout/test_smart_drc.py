@@ -11,29 +11,38 @@ PINS = {"U1": {"1": "VIN", "2": "SW", "3": "GND", "4": "FB", "5": "EN"}}
 
 
 def _pad(comp, name, x, y, net):
-    return Pad(comp, name, x, y, net=net,
-               copper=[PadCopper("Top", "rect", 20, 20)])
+    return Pad(comp, name, x, y, net=net, copper=[PadCopper("Top", "rect", 20, 20)])
 
 
 def _buck(fb_track_y: float) -> LayoutBoard:
     """A buck whose FB track runs parallel to the SW track at a given y."""
     comps = [Component(r) for r in ("U1", "L1", "C1", "C2", "R1", "R2")]
     pads = [
-        _pad("U1", "1", 0, 0, "VIN"), _pad("U1", "2", 0, -100, "SW"),
-        _pad("U1", "3", 0, -200, "GND"), _pad("U1", "4", 0, -300, "FBN"),
+        _pad("U1", "1", 0, 0, "VIN"),
+        _pad("U1", "2", 0, -100, "SW"),
+        _pad("U1", "3", 0, -200, "GND"),
+        _pad("U1", "4", 0, -300, "FBN"),
         _pad("U1", "5", 0, -400, "EN"),
-        _pad("L1", "1", 600, -100, "SW"), _pad("L1", "2", 800, -100, "VOUT"),
-        _pad("C1", "1", -200, 0, "VIN"), _pad("C1", "2", -200, -200, "GND"),
-        _pad("C2", "1", 900, -100, "VOUT"), _pad("C2", "2", 900, -200, "GND"),
-        _pad("R1", "1", 800, -300, "VOUT"), _pad("R1", "2", 600, -300, "FBN"),
-        _pad("R2", "1", 600, -400, "FBN"), _pad("R2", "2", 600, -500, "GND"),
+        _pad("L1", "1", 600, -100, "SW"),
+        _pad("L1", "2", 800, -100, "VOUT"),
+        _pad("C1", "1", -200, 0, "VIN"),
+        _pad("C1", "2", -200, -200, "GND"),
+        _pad("C2", "1", 900, -100, "VOUT"),
+        _pad("C2", "2", 900, -200, "GND"),
+        _pad("R1", "1", 800, -300, "VOUT"),
+        _pad("R1", "2", 600, -300, "FBN"),
+        _pad("R2", "1", 600, -400, "FBN"),
+        _pad("R2", "2", 600, -500, "GND"),
     ]
-    tracks = [Track("Top", 0, -100, 600, -100, 20, net="SW"),
-              Track("Top", 0, -300, 0, fb_track_y, 8, net="FBN"),
-              Track("Top", 0, fb_track_y, 600, fb_track_y, 8, net="FBN"),
-              Track("Top", 600, fb_track_y, 600, -300, 8, net="FBN")]
-    return LayoutBoard(name="t", layers=[Layer("Top", order=0)],
-                       components=comps, pads=pads, tracks=tracks)
+    tracks = [
+        Track("Top", 0, -100, 600, -100, 20, net="SW"),
+        Track("Top", 0, -300, 0, fb_track_y, 8, net="FBN"),
+        Track("Top", 0, fb_track_y, 600, fb_track_y, 8, net="FBN"),
+        Track("Top", 600, fb_track_y, 600, -300, 8, net="FBN"),
+    ]
+    return LayoutBoard(
+        name="t", layers=[Layer("Top", order=0)], components=comps, pads=pads, tracks=tracks
+    )
 
 
 def test_feedback_routed_beside_the_switch_node_is_caught():

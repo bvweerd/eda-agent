@@ -37,8 +37,9 @@ from ctypes import POINTER, byref, c_long, wintypes
 from . import windows as win
 from .captions import plain
 
-try:                                            # pragma: no cover - platform
+try:  # pragma: no cover - platform
     import warnings
+
     with warnings.catch_warnings():
         # comtypes emits a FutureWarning on Python 3.15 (enum/IntFlag
         # behaviour); it is noise here, other warnings stay visible.
@@ -53,6 +54,7 @@ try:                                            # pragma: no cover - platform
 
     import win32con
     import win32gui
+
     _AVAILABLE = True
 except Exception:  # pragma: no cover  # noqa: BLE001 - any import failure means no UI control here
     _AVAILABLE = False
@@ -61,11 +63,23 @@ _OBJID_CLIENT = 0xFFFFFFFC
 
 #: MSAA roles, the ones that matter for driving a dialog.
 ROLES = {
-    0x2B: "button", 0x2C: "checkbox", 0x2D: "radiobutton",
-    0x2E: "combobox", 0x2F: "droplist", 0x2A: "text",
-    0x29: "statictext", 0x21: "list", 0x22: "listitem",
-    0x23: "outline", 0x24: "outlineitem", 0x18: "table", 0x1D: "cell",
-    0x33: "spinbutton", 0x28: "slider", 0x10: "pane", 0x0A: "client",
+    0x2B: "button",
+    0x2C: "checkbox",
+    0x2D: "radiobutton",
+    0x2E: "combobox",
+    0x2F: "droplist",
+    0x2A: "text",
+    0x29: "statictext",
+    0x21: "list",
+    0x22: "listitem",
+    0x23: "outline",
+    0x24: "outlineitem",
+    0x18: "table",
+    0x1D: "cell",
+    0x33: "spinbutton",
+    0x28: "slider",
+    0x10: "pane",
+    0x0A: "client",
 }
 
 _STATE_UNAVAILABLE = 0x00000001
@@ -83,8 +97,8 @@ def available() -> bool:
 def _acc(hwnd):
     ptr = POINTER(IAccessible)()
     ctypes.oledll.oleacc.AccessibleObjectFromWindow(
-        ctypes.c_void_p(hwnd), ctypes.c_ulong(_OBJID_CLIENT),
-        byref(IAccessible._iid_), byref(ptr))
+        ctypes.c_void_p(hwnd), ctypes.c_ulong(_OBJID_CLIENT), byref(IAccessible._iid_), byref(ptr)
+    )
     return ptr.QueryInterface(IAccessible)
 
 
@@ -186,6 +200,7 @@ def find(window, label: str, role: str | None = None):
     dialog holding both 'Next' and '&Next >' still resolves the one that
     was asked for rather than whichever came first in the tree.
     """
+
     def flat(text):
         return plain(text).replace("&", "").strip().lower()
 
@@ -219,8 +234,7 @@ def _click(hwnd: int) -> None:
     is what TXPBitBtn was measured to answer. Nothing is synthesised
     globally and the cursor does not move.
     """
-    win32gui.PostMessage(hwnd, win32con.WM_LBUTTONDOWN,
-                         win32con.MK_LBUTTON, 0)
+    win32gui.PostMessage(hwnd, win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON, 0)
     win32gui.PostMessage(hwnd, win32con.WM_LBUTTONUP, 0, 0)
 
 
@@ -236,21 +250,30 @@ def set_checked(hwnd: int, want: bool, settle: float = 0.35) -> dict:
     if not before.get("ok"):
         return before
     if before["role"] not in SETTABLE:
-        return {"ok": False, "reason": (
-            f"{before['name']!r} is a {before['role']}, which is not set "
-            f"by checking it")}
+        return {
+            "ok": False,
+            "reason": (
+                f"{before['name']!r} is a {before['role']}, which is not set by checking it"
+            ),
+        }
     if not before["enabled"]:
-        return {"ok": False, "reason": (
-            f"{before['name']!r} is disabled, so Altium does not accept "
-            f"this setting in the current state. Refusing to click it")}
+        return {
+            "ok": False,
+            "reason": (
+                f"{before['name']!r} is disabled, so Altium does not accept "
+                f"this setting in the current state. Refusing to click it"
+            ),
+        }
     if before["role"] == "radiobutton" and not want:
-        return {"ok": False, "reason": (
-            "a radio button cannot be switched off, only another one in "
-            "its group switched on")}
+        return {
+            "ok": False,
+            "reason": (
+                "a radio button cannot be switched off, only another one in its group switched on"
+            ),
+        }
 
     if before["checked"] == want:
-        return {"ok": True, "changed": False, "checked": want,
-                "note": "already in that state"}
+        return {"ok": True, "changed": False, "checked": want, "note": "already in that state"}
 
     _click(hwnd)
     # EVERY ONE OF THESE WAITS ENDS IN A CHECK, so the check is what to
@@ -259,13 +282,17 @@ def set_checked(hwnd: int, want: bool, settle: float = 0.35) -> dict:
     win.wait_until(lambda: read(hwnd).get("checked") == want, settle)
     after = read(hwnd)
     if after.get("checked") != want:
-        return {"ok": False, "changed": False,
-                "checked": after.get("checked"),
-                "reason": (f"clicked {before['name']!r} but it is still "
-                           f"{'checked' if after.get('checked') else 'unchecked'}"
-                           f". The control did not accept the press")}
-    return {"ok": True, "changed": True, "checked": want,
-            "name": before["name"]}
+        return {
+            "ok": False,
+            "changed": False,
+            "checked": after.get("checked"),
+            "reason": (
+                f"clicked {before['name']!r} but it is still "
+                f"{'checked' if after.get('checked') else 'unchecked'}"
+                f". The control did not accept the press"
+            ),
+        }
+    return {"ok": True, "changed": True, "checked": want, "name": before["name"]}
 
 
 def set_text(hwnd: int, text: str, settle: float = 0.2) -> dict:
@@ -286,9 +313,13 @@ def set_text(hwnd: int, text: str, settle: float = 0.2) -> dict:
     win.wait_until(lambda: win.read_text(hwnd) == str(text), settle)
     got = win.read_text(hwnd)
     if got != str(text):
-        return {"ok": False, "reason": (
-            f"set {text!r} but the field reads {got!r}. Some VCL fields "
-            f"ignore WM_SETTEXT and only accept typed input")}
+        return {
+            "ok": False,
+            "reason": (
+                f"set {text!r} but the field reads {got!r}. Some VCL fields "
+                f"ignore WM_SETTEXT and only accept typed input"
+            ),
+        }
     return {"ok": True, "text": got}
 
 
@@ -325,8 +356,7 @@ def _child_objects(node, limit: int = 0, offset: int = 0) -> list:
     arr = (VARIANT * want)()
     got = c_long()
     try:
-        ctypes.oledll.oleacc.AccessibleChildren(node, skip, want, arr,
-                                                byref(got))
+        ctypes.oledll.oleacc.AccessibleChildren(node, skip, want, arr, byref(got))
     except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone: no children
         return []
     # QueryInterface PER CHILD IS THE COST, not the enumeration.
@@ -404,13 +434,15 @@ def select_row(hwnd: int, name: str, settle: float = 0.6) -> dict:
 
     match = next((r for r in rows if flat(r["name"]) == flat(name)), None)
     if match is None:
-        return {"ok": False,
-                "reason": f"no row named {name!r}",
-                "offered": [r["name"] for r in rows][:60]}
+        return {
+            "ok": False,
+            "reason": f"no row named {name!r}",
+            "offered": [r["name"] for r in rows][:60],
+        }
 
     node = match["node"]
     try:
-        node.accSelect(3, _self())   # TAKEFOCUS | TAKESELECTION
+        node.accSelect(3, _self())  # TAKEFOCUS | TAKESELECTION
         win.wait_until(lambda: _row_selected(node), settle)
     except COMError:
         pass
@@ -420,13 +452,17 @@ def select_row(hwnd: int, name: str, settle: float = 0.6) -> dict:
     try:
         x, y, width, height = node.accLocation(_self())
     except COMError:
-        return {"ok": False, "reason": (
-            f"{name!r} could not be selected and reports no location to "
-            f"click")}
+        return {
+            "ok": False,
+            "reason": (f"{name!r} could not be selected and reports no location to click"),
+        }
     if width <= 0 or x < -10000:
-        return {"ok": False, "reason": (
-            f"{name!r} is not on screen; the list may need scrolling, "
-            f"which is not implemented")}
+        return {
+            "ok": False,
+            "reason": (
+                f"{name!r} is not on screen; the list may need scrolling, which is not implemented"
+            ),
+        }
     # A real click on the row's own rectangle, and ONLY that. An earlier
     # version also posted a button message to the tree with lParam 0,
     # which is client coordinate (0,0): that lands on the FIRST row and
@@ -435,14 +471,16 @@ def select_row(hwnd: int, name: str, settle: float = 0.6) -> dict:
     win.wait_until(lambda: _row_selected(node), settle)
     if _row_selected(node):
         return {"ok": True, "row": match["name"], "how": "click"}
-    return {"ok": False, "row": match["name"],
-            "reason": (f"clicked {match['name']!r} but it does not report "
-                       f"as selected")}
+    return {
+        "ok": False,
+        "row": match["name"],
+        "reason": (f"clicked {match['name']!r} but it does not report as selected"),
+    }
 
 
 def _row_selected(node) -> bool:
     state = _ask(node, "accState") or 0
-    return bool(state & (_STATE_SELECTED | 0x00000004))   # selected|focused
+    return bool(state & (_STATE_SELECTED | 0x00000004))  # selected|focused
 
 
 def _real_click(hwnd: int, x: int, y: int) -> None:
@@ -576,21 +614,28 @@ def select_item(hwnd: int, name: str, settle: float = 0.6) -> dict:
     value is read back afterwards, so a route that runs and changes
     nothing is reported rather than believed.
     """
+
     def flat(text):
         return plain(text).replace("&", "").strip().lower()
 
     choices = list_choices(hwnd)
     if not choices:
-        return {"ok": False, "reason": (
-            "that control exposes no options. A DevExpress combo often "
-            "populates only once it is dropped down; try pressing it "
-            "first with app_set_dialog_control")}
+        return {
+            "ok": False,
+            "reason": (
+                "that control exposes no options. A DevExpress combo often "
+                "populates only once it is dropped down; try pressing it "
+                "first with app_set_dialog_control"
+            ),
+        }
 
     match = next((c for c in choices if flat(c["name"]) == flat(name)), None)
     if match is None:
-        return {"ok": False,
-                "reason": f"no option named {name!r}",
-                "offered": [c["name"] for c in choices][:60]}
+        return {
+            "ok": False,
+            "reason": f"no option named {name!r}",
+            "offered": [c["name"] for c in choices][:60],
+        }
 
     before = read(hwnd).get("value")
     node = match["node"]
@@ -600,7 +645,7 @@ def select_item(hwnd: int, name: str, settle: float = 0.6) -> dict:
             acted = _default_action(node)
         elif how == "accSelect":
             try:
-                node.accSelect(3, _self())       # TAKEFOCUS | TAKESELECTION
+                node.accSelect(3, _self())  # TAKEFOCUS | TAKESELECTION
                 acted = True
             except COMError:
                 acted = False
@@ -609,20 +654,24 @@ def select_item(hwnd: int, name: str, settle: float = 0.6) -> dict:
         if not acted:
             continue
 
-        win.wait_until(
-            lambda: flat(read(hwnd).get("value")) == flat(match["name"]), settle)
+        win.wait_until(lambda: flat(read(hwnd).get("value")) == flat(match["name"]), settle)
         now = read(hwnd).get("value")
         if flat(now) == flat(match["name"]):
             return {"ok": True, "value": now, "how": how, "was": before}
 
-    return {"ok": False, "value": read(hwnd).get("value"), "was": before,
-            "reason": (f"tried the default action, accSelect and a click on "
-                       f"{match['name']!r}; the control still reads "
-                       f"{read(hwnd).get('value')!r}")}
+    return {
+        "ok": False,
+        "value": read(hwnd).get("value"),
+        "was": before,
+        "reason": (
+            f"tried the default action, accSelect and a click on "
+            f"{match['name']!r}; the control still reads "
+            f"{read(hwnd).get('value')!r}"
+        ),
+    }
 
 
-def expand(hwnd: int, name: str, want: bool = True,
-           settle: float = 0.6) -> dict:
+def expand(hwnd: int, name: str, want: bool = True, settle: float = 0.6) -> dict:
     """Open or close a tree node, and verify the state changed.
 
     outline and outlineitem have been in ROLES since the beginning and
@@ -630,6 +679,7 @@ def expand(hwnd: int, name: str, want: bool = True,
     human expanded it by hand. A tree that cannot be expanded is a tree
     whose contents do not exist as far as a caller is concerned.
     """
+
     def flat(text):
         return plain(text).strip().lower()
 
@@ -639,8 +689,11 @@ def expand(hwnd: int, name: str, want: bool = True,
 
     match = next((r for r in rows if flat(r["name"]) == flat(name)), None)
     if match is None:
-        return {"ok": False, "reason": f"no node named {name!r}",
-                "offered": [r["name"] for r in rows][:60]}
+        return {
+            "ok": False,
+            "reason": f"no node named {name!r}",
+            "offered": [r["name"] for r in rows][:60],
+        }
 
     node = match["node"]
 
@@ -651,26 +704,45 @@ def expand(hwnd: int, name: str, want: bool = True,
         return _state_has(node, _STATE_COLLAPSED)
 
     if not expanded() and not collapsed():
-        return {"ok": False, "node": match["name"], "reason": (
-            "that node reports neither expanded nor collapsed, so it has "
-            "no children to show and there is nothing to open")}
+        return {
+            "ok": False,
+            "node": match["name"],
+            "reason": (
+                "that node reports neither expanded nor collapsed, so it has "
+                "no children to show and there is nothing to open"
+            ),
+        }
 
     if expanded() == want:
-        return {"ok": True, "node": match["name"], "expanded": want,
-                "changed": False, "note": "already in that state"}
+        return {
+            "ok": True,
+            "node": match["name"],
+            "expanded": want,
+            "changed": False,
+            "note": "already in that state",
+        }
 
     for how in ("default_action", "click"):
-        acted = _default_action(node) if how == "default_action"             else _click_node(node, hwnd)
+        acted = _default_action(node) if how == "default_action" else _click_node(node, hwnd)
         if not acted:
             continue
         win.wait_until(lambda: expanded() == want, settle)
         if expanded() == want:
-            return {"ok": True, "node": match["name"], "expanded": want,
-                    "changed": True, "how": how}
+            return {
+                "ok": True,
+                "node": match["name"],
+                "expanded": want,
+                "changed": True,
+                "how": how,
+            }
 
-    return {"ok": False, "node": match["name"], "expanded": expanded(),
-            "reason": f"tried to {'expand' if want else 'collapse'} it and "
-                      f"the node did not change state"}
+    return {
+        "ok": False,
+        "node": match["name"],
+        "expanded": expanded(),
+        "reason": f"tried to {'expand' if want else 'collapse'} it and "
+        f"the node did not change state",
+    }
 
 
 def list_cells(hwnd: int, row_name: str) -> dict:
@@ -681,14 +753,18 @@ def list_cells(hwnd: int, row_name: str) -> dict:
     Altium's rule editors leave many cells unnamed, and an unnamed cell
     is still addressable by where it sits.
     """
+
     def flat(text):
         return plain(text).strip().lower()
 
     rows = list_rows(hwnd)
     match = next((r for r in rows if flat(r["name"]) == flat(row_name)), None)
     if match is None:
-        return {"ok": False, "reason": f"no row named {row_name!r}",
-                "offered": [r["name"] for r in rows][:60]}
+        return {
+            "ok": False,
+            "reason": f"no row named {row_name!r}",
+            "offered": [r["name"] for r in rows][:60],
+        }
 
     cells = []
     for index, child in enumerate(_child_objects(match["node"])):
@@ -700,13 +776,17 @@ def list_cells(hwnd: int, row_name: str) -> dict:
             value = child.accValue(_self())
         except COMError:
             value = None
-        cells.append({"index": index, "name": str(name or ""),
-                      "value": None if value is None else str(value)})
+        cells.append(
+            {
+                "index": index,
+                "name": str(name or ""),
+                "value": None if value is None else str(value),
+            }
+        )
     return {"ok": True, "row": match["name"], "cells": cells}
 
 
-def set_cell(hwnd: int, row_name: str, column: str, text: str,
-             settle: float = 0.6) -> dict:
+def set_cell(hwnd: int, row_name: str, column: str, text: str, settle: float = 0.6) -> dict:
     """Type into one grid cell, and read it back.
 
     ALTIUM'S RULE AND PROPERTY EDITORS TAKE THEIR INPUT THIS WAY, and
@@ -730,21 +810,25 @@ def set_cell(hwnd: int, row_name: str, column: str, text: str,
         index = int(str(column).strip())
         target = next((c for c in cells if c["index"] == index), None)
         if target is None:
-            return {"ok": False, "reason": (
-                f"column {index} is out of range; the row has "
-                f"{len(cells)} cells")}
+            return {
+                "ok": False,
+                "reason": (f"column {index} is out of range; the row has {len(cells)} cells"),
+            }
     else:
         wanted = str(column).strip().lower()
-        target = next((c for c in cells
-                       if c["name"].strip().lower() == wanted), None)
+        target = next((c for c in cells if c["name"].strip().lower() == wanted), None)
         if target is None:
-            return {"ok": False, "reason": f"no column named {column!r}",
-                    "offered": [c["name"] or f"#{c['index']}" for c in cells]}
+            return {
+                "ok": False,
+                "reason": f"no column named {column!r}",
+                "offered": [c["name"] or f"#{c['index']}" for c in cells],
+            }
 
     rows = list_rows(hwnd)
-    row = next((r for r in rows
-                if str(r["name"]).strip().lower()
-                == str(listing["row"]).strip().lower()), None)
+    row = next(
+        (r for r in rows if str(r["name"]).strip().lower() == str(listing["row"]).strip().lower()),
+        None,
+    )
     if row is None:
         return {"ok": False, "reason": "the row disappeared while reading it"}
 
@@ -756,15 +840,23 @@ def set_cell(hwnd: int, row_name: str, column: str, text: str,
     # Put the cell into edit mode. A grid that answers the default action
     # opens its editor without the pointer moving; otherwise click it.
     if not _default_action(cell) and not _click_node(cell, hwnd):
-        return {"ok": False, "reason": (
-            "that cell has no screen rectangle and refused its default "
-            "action, so there is no way to start editing it")}
+        return {
+            "ok": False,
+            "reason": (
+                "that cell has no screen rectangle and refused its default "
+                "action, so there is no way to start editing it"
+            ),
+        }
 
     focused = win32gui.GetFocus()
     if not focused:
-        return {"ok": False, "reason": (
-            "the cell was activated but no edit control took focus, so the "
-            "grid is not accepting typed input there")}
+        return {
+            "ok": False,
+            "reason": (
+                "the cell was activated but no edit control took focus, so the "
+                "grid is not accepting typed input there"
+            ),
+        }
 
     try:
         win32gui.SendMessage(focused, win32con.WM_SETTEXT, 0, str(text))
@@ -786,14 +878,22 @@ def set_cell(hwnd: int, row_name: str, column: str, text: str,
 
     win.wait_until(reads_back, settle)
     again = list_cells(hwnd, listing["row"])
-    got = next((c["value"] for c in again.get("cells", [])
-                if c["index"] == target["index"]), None)
+    got = next((c["value"] for c in again.get("cells", []) if c["index"] == target["index"]), None)
     if str(got or "") != str(text):
-        return {"ok": False, "value": got, "reason": (
-            f"set {text!r} but the cell reads {got!r}. Some grid columns "
-            f"are read-only, and some validate on commit and revert")}
-    return {"ok": True, "row": listing["row"],
-            "column": target["name"] or target["index"], "value": got}
+        return {
+            "ok": False,
+            "value": got,
+            "reason": (
+                f"set {text!r} but the cell reads {got!r}. Some grid columns "
+                f"are read-only, and some validate on commit and revert"
+            ),
+        }
+    return {
+        "ok": True,
+        "row": listing["row"],
+        "column": target["name"] or target["index"],
+        "value": got,
+    }
 
 
 def _tap_enter(hwnd: int) -> None:
@@ -842,13 +942,19 @@ def list_tabs(window) -> list:
             except COMError:
                 name = None
             if name:
-                out.append({"name": str(name), "node": child,
-                            "selected": _state_has(child, _STATE_SELECTED)})
+                out.append(
+                    {
+                        "name": str(name),
+                        "node": child,
+                        "selected": _state_has(child, _STATE_SELECTED),
+                    }
+                )
     return out
 
 
 def select_tab(window, name: str, settle: float = 0.6) -> dict:
     """Switch to a tab page by name, and verify it is the selected one."""
+
     def flat(text):
         return plain(text).replace("&", "").strip().lower()
 
@@ -858,11 +964,18 @@ def select_tab(window, name: str, settle: float = 0.6) -> dict:
 
     match = next((t for t in tabs if flat(t["name"]) == flat(name)), None)
     if match is None:
-        return {"ok": False, "reason": f"no tab named {name!r}",
-                "offered": [t["name"] for t in tabs]}
+        return {
+            "ok": False,
+            "reason": f"no tab named {name!r}",
+            "offered": [t["name"] for t in tabs],
+        }
     if match["selected"]:
-        return {"ok": True, "tab": match["name"], "changed": False,
-                "note": "already the front page"}
+        return {
+            "ok": True,
+            "tab": match["name"],
+            "changed": False,
+            "note": "already the front page",
+        }
 
     node = match["node"]
     for how in ("default_action", "accSelect", "click"):
@@ -880,11 +993,13 @@ def select_tab(window, name: str, settle: float = 0.6) -> dict:
             continue
         win.wait_until(lambda: _state_has(node, _STATE_SELECTED), settle)
         if _state_has(node, _STATE_SELECTED):
-            return {"ok": True, "tab": match["name"], "changed": True,
-                    "how": how}
+            return {"ok": True, "tab": match["name"], "changed": True, "how": how}
 
-    return {"ok": False, "tab": match["name"],
-            "reason": "clicked the tab and it does not report as selected"}
+    return {
+        "ok": False,
+        "tab": match["name"],
+        "reason": "clicked the tab and it does not report as selected",
+    }
 
 
 def scroll(hwnd: int, lines: int = 3, settle: float = 0.2) -> dict:
@@ -924,32 +1039,39 @@ def scroll(hwnd: int, lines: int = 3, settle: float = 0.2) -> dict:
     user32.mouse_event(0x0800, 0, 0, -120 * int(lines), 0)
     user32.SetCursorPos(*origin)
 
-    win.wait_until(lambda: [r["name"] for r in list_rows(hwnd)] != before,
-                   settle)
+    win.wait_until(lambda: [r["name"] for r in list_rows(hwnd)] != before, settle)
     after = [r["name"] for r in list_rows(hwnd)]
-    return {"ok": True, "moved": after != before,
-            "rows_before": len(before), "rows_after": len(after),
-            "rows": after[:60],
-            "note": ("moved is false at the end of a list, which is a "
-                     "real answer rather than a failure")}
+    return {
+        "ok": True,
+        "moved": after != before,
+        "rows_before": len(before),
+        "rows_after": len(after),
+        "rows": after[:60],
+        "note": (
+            "moved is false at the end of a list, which is a real answer rather than a failure"
+        ),
+    }
 
 
-def activate_row(hwnd: int, name: str, double: bool = False,
-                 settle: float = 0.6) -> dict:
+def activate_row(hwnd: int, name: str, double: bool = False, settle: float = 0.6) -> dict:
     """Invoke a row, rather than merely selecting it.
 
     select_row highlights; this ACTS. In a panel that is the difference
     between pointing at a document and opening it, and there was no way
     to do the second.
     """
+
     def flat(text):
         return plain(text).strip().lower()
 
     rows = list_rows(hwnd)
     match = next((r for r in rows if flat(r["name"]) == flat(name)), None)
     if match is None:
-        return {"ok": False, "reason": f"no row named {name!r}",
-                "offered": [r["name"] for r in rows][:60]}
+        return {
+            "ok": False,
+            "reason": f"no row named {name!r}",
+            "offered": [r["name"] for r in rows][:60],
+        }
 
     node = match["node"]
     if not double and _default_action(node):
@@ -957,14 +1079,15 @@ def activate_row(hwnd: int, name: str, double: bool = False,
 
     rect = _node_rect(node)
     if rect is None:
-        return {"ok": False, "row": match["name"],
-                "reason": "that row has no screen rectangle"}
+        return {"ok": False, "row": match["name"], "reason": "that row has no screen rectangle"}
     left, top, width, height = rect
     x, y = left + width // 2, top + height // 2
     _real_click(hwnd, x, y)
     if double:
         _real_click(hwnd, x, y)
-    return {"ok": True, "row": match["name"],
-            "how": "double click" if double else "click",
-            "note": ("a click has no read-back here; the effect is "
-                     "whatever the panel does with it")}
+    return {
+        "ok": True,
+        "row": match["name"],
+        "how": "double click" if double else "click",
+        "note": ("a click has no read-back here; the effect is whatever the panel does with it"),
+    }

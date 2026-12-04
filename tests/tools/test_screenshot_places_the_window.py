@@ -7,6 +7,7 @@ pixels, while the click tools take screen points. With Altium on a
 second monitor (origin 2552, -8) a right click at a Projects-panel row
 read off the picture landed on another application (#292).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -23,15 +24,15 @@ def _tools(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     monkeypatch.setattr(uiauto, "_altium_pid", lambda reads_only=False: (7, None))
     monkeypatch.setattr(uiauto.menu, "frame", lambda pid: SimpleNamespace(hwnd=99))
-    monkeypatch.setattr(uiauto.windows, "window_rect",
-                        lambda hwnd: (2552, -8, 5128, 1400))
+    monkeypatch.setattr(uiauto.windows, "window_rect", lambda hwnd: (2552, -8, 5128, 1400))
     uiauto.register_uiauto_tools(Mcp())
     return tools
 
@@ -39,8 +40,9 @@ def _tools(monkeypatch):
 def test_window_pixels_are_moved_to_the_screen(monkeypatch):
     tools = _tools(monkeypatch)
     seen = []
-    monkeypatch.setattr(uiauto.menu, "context_menu",
-                        lambda pid, x, y: seen.append((x, y)) or {"ok": True})
+    monkeypatch.setattr(
+        uiauto.menu, "context_menu", lambda pid, x, y: seen.append((x, y)) or {"ok": True}
+    )
     asyncio.run(tools["app_context_menu"](x=160, y=570, relative_to="window"))
     asyncio.run(tools["app_context_menu"](x=2712, y=562))
     assert seen == [(2712, 562), (2712, 562)]
@@ -57,8 +59,6 @@ def test_a_drag_moves_both_ends(monkeypatch):
     seen = []
     monkeypatch.setattr(uiauto.windows, "available", lambda: True)
     monkeypatch.setattr(uiauto.menu, "bring_to_front", lambda pid: True)
-    monkeypatch.setattr(uiauto.windows, "drag",
-                        lambda *a, **k: seen.append(a) or {"ok": True})
-    asyncio.run(tools["app_canvas"](x=10, y=20, to_x=30, to_y=40,
-                                    relative_to="window"))
+    monkeypatch.setattr(uiauto.windows, "drag", lambda *a, **k: seen.append(a) or {"ok": True})
+    asyncio.run(tools["app_canvas"](x=10, y=20, to_x=30, to_y=40, relative_to="window"))
     assert seen == [(2562, 12, 2582, 32)]

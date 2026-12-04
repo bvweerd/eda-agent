@@ -69,6 +69,7 @@ _COUNT_RE2 = re.compile(rb"/Count\s+(\d+)(?:(?!>>).)*?/Type\s*/Pages\b", re.DOTA
 def datasheet_dir() -> Path:
     """``<workspace>/datasheets``, the workspace the bridge already uses."""
     from eda_agent.config import get_config
+
     return get_config().workspace_dir / "datasheets"
 
 
@@ -93,8 +94,9 @@ def _refuse(reason: str, **extra: Any) -> dict:
 def _check_url(url: str) -> str:
     parts = urllib.parse.urlparse(url)
     if parts.scheme.lower() not in ("http", "https"):
-        return (f"only http and https URLs are fetched, not "
-                f"{parts.scheme or 'a URL with no scheme'!r}")
+        return (
+            f"only http and https URLs are fetched, not {parts.scheme or 'a URL with no scheme'!r}"
+        )
     if not parts.hostname:
         return "the URL names no host"
     return ""
@@ -110,24 +112,36 @@ def _sha256(path: Path) -> str:
 
 def _reply(meta: dict, path: Path, side: Path, cache: str) -> dict:
     return {
-        "ok": True, "path": str(path), "sidecar": str(side), "cache": cache,
-        "url": meta.get("url"), "final_url": meta.get("final_url"),
+        "ok": True,
+        "path": str(path),
+        "sidecar": str(side),
+        "cache": cache,
+        "url": meta.get("url"),
+        "final_url": meta.get("final_url"),
         "part_number": meta.get("part_number", ""),
-        "sha256": meta.get("sha256"), "size": meta.get("size"),
+        "sha256": meta.get("sha256"),
+        "size": meta.get("size"),
         "fetched_at": meta.get("fetched_at"),
         "content_type": meta.get("content_type", ""),
-        "pages": meta.get("pages"), "pages_approximate": True,
+        "pages": meta.get("pages"),
+        "pages_approximate": True,
         "pages_method": meta.get("pages_method", ""),
-        "next_step": (f"Read {path} (the pages that hold the package drawing "
-                      "and the recommended land pattern), and cite this file's "
-                      "URL, revision and page numbers in the package spec"),
+        "next_step": (
+            f"Read {path} (the pages that hold the package drawing "
+            "and the recommended land pattern), and cite this file's "
+            "URL, revision and page numbers in the package spec"
+        ),
     }
 
 
-def fetch_datasheet(url: str, part_number: str = "", *,
-                    directory: Path | None = None,
-                    max_bytes: int = MAX_BYTES,
-                    timeout: float = TIMEOUT_S) -> dict:
+def fetch_datasheet(
+    url: str,
+    part_number: str = "",
+    *,
+    directory: Path | None = None,
+    max_bytes: int = MAX_BYTES,
+    timeout: float = TIMEOUT_S,
+) -> dict:
     """Fetch ``url`` into the datasheet cache, or answer from the cache.
 
     Returns ``{ok, path, sidecar, cache ('hit' or 'miss'), url, sha256,
@@ -163,10 +177,13 @@ def fetch_datasheet(url: str, part_number: str = "", *,
             f"{host} did not answer {int(time.monotonic() - seen[0])} s ago "
             f"({seen[1]}), so it was not tried again. Download the datasheet "
             "in a browser and read the local file, or try another source",
-            url=url, host_unreachable=True)
+            url=url,
+            host_unreachable=True,
+        )
 
-    request = urllib.request.Request(url, headers={
-        "User-Agent": _UA, "Accept": "application/pdf,*/*;q=0.8"})
+    request = urllib.request.Request(
+        url, headers={"User-Agent": _UA, "Accept": "application/pdf,*/*;q=0.8"}
+    )
     chunks: list[bytes] = []
     total = 0
     final_url = url
@@ -189,8 +206,8 @@ def fetch_datasheet(url: str, part_number: str = "", *,
                 total += len(block)
                 if total > max_bytes:
                     return _refuse(
-                        f"the file is larger than {max_bytes} bytes; refusing "
-                        "to store it", url=url)
+                        f"the file is larger than {max_bytes} bytes; refusing to store it", url=url
+                    )
     except urllib.error.HTTPError as exc:
         return _refuse(f"HTTP {exc.code} from {url}", url=url)
     except urllib.error.URLError as exc:
@@ -203,28 +220,36 @@ def fetch_datasheet(url: str, part_number: str = "", *,
 
     problem = _check_url(final_url)
     if problem:
-        return _refuse(f"the server redirected to {final_url!r}: {problem}",
-                       url=url)
+        return _refuse(f"the server redirected to {final_url!r}: {problem}", url=url)
     data = b"".join(chunks)
     if not data:
         return _refuse(f"{url} answered with no content", url=url)
     if b"%PDF" not in data[:_HEADER_WINDOW]:
         head = data[:200].lstrip().lower()
-        kind = "an HTML page" if head.startswith((b"<!doctype", b"<html")) \
+        kind = (
+            "an HTML page"
+            if head.startswith((b"<!doctype", b"<html"))
             else "something that is not a PDF"
+        )
         return _refuse(
             f"{url} returned {kind} (Content-Type {content_type or 'not given'}"
             "), not a PDF; the site may want a login, a cookie or a click "
             "through. Download it in a browser and read the local file instead",
-            url=url, content_type=content_type)
+            url=url,
+            content_type=content_type,
+        )
 
     pages, method = count_pages(data)
     meta = {
-        "url": url, "final_url": final_url, "part_number": str(part_number or ""),
-        "sha256": hashlib.sha256(data).hexdigest(), "size": len(data),
-        "fetched_at": _dt.datetime.now(_dt.UTC).isoformat(
-            timespec="seconds"),
-        "content_type": content_type, "pages": pages, "pages_method": method,
+        "url": url,
+        "final_url": final_url,
+        "part_number": str(part_number or ""),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "size": len(data),
+        "fetched_at": _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds"),
+        "content_type": content_type,
+        "pages": pages,
+        "pages_method": method,
     }
     try:
         folder.mkdir(parents=True, exist_ok=True)
@@ -233,8 +258,7 @@ def fetch_datasheet(url: str, part_number: str = "", *,
         replace_with_retry(tmp, path)
         _write_json(side, meta)
     except OSError as exc:
-        return _refuse(f"could not store the datasheet under {folder}: {exc}",
-                       url=url)
+        return _refuse(f"could not store the datasheet under {folder}: {exc}", url=url)
     out = _reply(meta, path, side, "miss")
     if stale:
         out["note"] = f"fetched again: {stale}"

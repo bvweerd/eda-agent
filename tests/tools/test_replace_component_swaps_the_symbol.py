@@ -9,6 +9,7 @@ one is, compares every pin's connection point, and only then removes the
 old part. Without one it relinks as before and says symbol_replaced
 false.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -42,8 +43,10 @@ def test_the_swap_compares_pins_before_removing_the_old_part():
     body = fns["SwapLoadedSymbol"]
     # Each loader loads before it hands the part to the swap, whose edit
     # opens there: the load never nests inside the sheet's transaction.
-    for loader, call in (("SwapSchSymbol", "SchServer.LoadComponentFromLibrary("),
-                         ("SwapVaultSymbol", "SchServer.LoadComponent(")):
+    for loader, call in (
+        ("SwapSchSymbol", "SchServer.LoadComponentFromLibrary("),
+        ("SwapVaultSymbol", "SchServer.LoadComponent("),
+    ):
         assert fns[loader].index(call) < fns[loader].index("Result := SwapLoadedSymbol(")
         assert "SchBeginEdit" not in fns[loader]
     pre = body.index("SchBeginEdit(SchDoc")
@@ -65,14 +68,14 @@ def test_the_id_is_checked_again_after_the_commit():
     # Committed even inside a bulk call, which holds a plain SchEndEdit.
     post = body.index("SchCommitEdit(SchDoc, 'Edit');")
     again = body.index("If (OldId <> '') And (NewId <> OldId) Then", post)
-    assert body.index("NewComp.UniqueId := OldId;", again) < body.index(
-        "unique_id_kept", again)
+    assert body.index("NewComp.UniqueId := OldId;", again) < body.index("unique_id_kept", again)
 
 
 def test_a_refused_swap_takes_the_new_symbol_back_off():
     body = _fns()["SwapLoadedSymbol"]
-    refuse_block = body[body.index("If ((Missing <> ';') Or (Moved <> ';'))"):
-                        body.index("'PIN_MISMATCH'")]
+    refuse_block = body[
+        body.index("If ((Missing <> ';') Or (Moved <> ';'))") : body.index("'PIN_MISMATCH'")
+    ]
     assert "SchDoc.RemoveSchObject(NewComp);" in refuse_block
     assert "AllowPinChanges" in refuse_block
 
@@ -86,17 +89,20 @@ def test_pins_are_compared_at_their_connection_point():
 
 def test_the_swap_is_defined_before_its_caller():
     text = _GENERIC.read_text(encoding="utf-8")
-    assert (text.index("Function SwapLoadedSymbol(")
-            < text.index("Function SwapSchSymbol(")
-            < text.index("Function SwapVaultSymbol(")
-            < text.index("Function Gen_ReplaceComponent("))
+    assert (
+        text.index("Function SwapLoadedSymbol(")
+        < text.index("Function SwapSchSymbol(")
+        < text.index("Function SwapVaultSymbol(")
+        < text.index("Function Gen_ReplaceComponent(")
+    )
 
 
 def test_a_design_item_id_goes_to_the_workspace_swap():
     body = _fns()["Gen_ReplaceComponent"]
     assert "ExtractJsonValue(Params, 'design_item_id')" in body
     assert body.index("SchDoc.SchIterator_Destroy(Iterator);") < body.index(
-        "Result := SwapVaultSymbol(")
+        "Result := SwapVaultSymbol("
+    )
 
 
 def test_replicate_reports_success_when_the_id_was_kept():
@@ -129,8 +135,13 @@ def _replace(monkeypatch, **kw):
 
 
 def test_the_tool_sends_the_library_and_the_pin_choice(monkeypatch):
-    sent = _replace(monkeypatch, designator="U1", new_lib_ref="LM358",
-                    library_path=r"C:\libs\op.SchLib", allow_pin_changes=True)
+    sent = _replace(
+        monkeypatch,
+        designator="U1",
+        new_lib_ref="LM358",
+        library_path=r"C:\libs\op.SchLib",
+        allow_pin_changes=True,
+    )
     assert sent["library_path"] == r"C:\libs\op.SchLib"
     assert sent["allow_pin_changes"] == "true"
 

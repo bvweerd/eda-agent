@@ -14,8 +14,12 @@ def _net(name, pins, **kw):
 
 def _plan(parts, nets):
     return DesignPlan(
-        spec="c", summary="constraints plan", sheets=[Sheet(name="main")],
-        zones=[], parts=parts, nets=nets,
+        spec="c",
+        summary="constraints plan",
+        sheets=[Sheet(name="main")],
+        zones=[],
+        parts=parts,
+        nets=nets,
     )
 
 
@@ -23,9 +27,12 @@ def _mixed_plan():
     """A USB diff pair (series R1/R2) plus an analog sensor and a digital MCU,
     so both a match_group (the pair) and keepout_groups (domains) arise."""
     parts = [
-        Part(refdes="J1", lib_ref="USB"), Part(refdes="U1", lib_ref="PHY"),
-        Part(refdes="R1", lib_ref="RES"), Part(refdes="R2", lib_ref="RES"),
-        Part(refdes="A1", lib_ref="AMP"), Part(refdes="U3", lib_ref="MCU"),
+        Part(refdes="J1", lib_ref="USB"),
+        Part(refdes="U1", lib_ref="PHY"),
+        Part(refdes="R1", lib_ref="RES"),
+        Part(refdes="R2", lib_ref="RES"),
+        Part(refdes="A1", lib_ref="AMP"),
+        Part(refdes="U3", lib_ref="MCU"),
     ]
     nets = [
         # Differential pair with series resistors (role differential).
@@ -38,8 +45,7 @@ def _mixed_plan():
         _net("CTRL", [("U3", "3"), ("U1", "6")], role="control"),
         # Rails to give the ICs >=3 pins for the diff-pair endpoint test.
         _net("VBUS", [("J1", "8"), ("U1", "9")], is_power=True),
-        _net("GND", [("J1", "7"), ("U1", "6b"), ("A1", "2"), ("U3", "2")],
-             is_ground=True),
+        _net("GND", [("J1", "7"), ("U1", "6b"), ("A1", "2"), ("U3", "2")], is_ground=True),
     ]
     return _plan(parts, nets)
 
@@ -58,8 +64,10 @@ def test_aggregator_returns_both_constraint_sets():
 def test_aggregator_empty_on_plain_design():
     plan = _plan(
         parts=[Part(refdes="U1", lib_ref="IC"), Part(refdes="R1", lib_ref="RES")],
-        nets=[_net("N", [("U1", "1"), ("R1", "1")]),
-              _net("GND", [("U1", "2"), ("R1", "2")], is_ground=True)],
+        nets=[
+            _net("N", [("U1", "1"), ("R1", "1")]),
+            _net("GND", [("U1", "2"), ("R1", "2")], is_ground=True),
+        ],
     )
     c = infer_placement_constraints(plan)
     assert c.is_empty()
@@ -80,10 +88,10 @@ def test_match_and_keepout_independent_on_same_part():
 
 def test_merge_explicit_wins():
     inferred = {"R1": "analog", "R2": "analog"}
-    explicit = {"R1": "digital"}                 # planner override
+    explicit = {"R1": "digital"}  # planner override
     merged = merge_groups(inferred, explicit)
-    assert merged["R1"] == "digital"             # explicit wins
-    assert merged["R2"] == "analog"              # inferred retained
+    assert merged["R1"] == "digital"  # explicit wins
+    assert merged["R2"] == "analog"  # inferred retained
 
 
 def test_merge_handles_none_explicit():

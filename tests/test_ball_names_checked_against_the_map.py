@@ -7,6 +7,7 @@ compared and passed with every name transposed (A2 where B1 belongs).
 The ball map prints the names, and a footprint may be the map turned a
 quarter turn but never mirrored.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -27,8 +28,7 @@ class _Land:
 
 
 #: A 3 x 3 grid seen from above: row A at the top, columns 1 to 3 left to right.
-_GRID = [(f"{r}{c}", (c - 2) * 1.0, (1 - i) * 1.0)
-         for i, r in enumerate("ABC") for c in (1, 2, 3)]
+_GRID = [(f"{r}{c}", (c - 2) * 1.0, (1 - i) * 1.0) for i, r in enumerate("ABC") for c in (1, 2, 3)]
 
 
 def _transposed(name):
@@ -37,8 +37,7 @@ def _transposed(name):
 
 def _map(names):
     """Names printed where the balls are, as fractions of the image."""
-    return [{"value": n, "at": [0.2 + 0.3 * (x + 1), 0.2 + 0.3 * (1 - y)]}
-            for n, x, y in names]
+    return [{"value": n, "at": [0.2 + 0.3 * (x + 1), 0.2 + 0.3 * (1 - y)]} for n, x, y in names]
 
 
 def test_the_right_names_pass_and_transposed_names_fail():
@@ -61,9 +60,11 @@ def test_a_footprint_turned_against_the_map_passes_but_a_mirror_fails():
 
 
 def test_a_map_with_only_row_letters_and_column_numbers_is_placed():
-    labels = ([{"value": r, "at": [0.05, 0.2 + 0.3 * i]} for i, r in enumerate("ABC")]
-              + [{"value": str(c), "at": [0.2 + 0.3 * (c - 1), 0.95]} for c in (1, 2, 3)]
-              + [{"value": "VDD", "at": [0.5, 0.5]}])
+    labels = (
+        [{"value": r, "at": [0.05, 0.2 + 0.3 * i]} for i, r in enumerate("ABC")]
+        + [{"value": str(c), "at": [0.2 + 0.3 * (c - 1), 0.95]} for c in (1, 2, 3)]
+        + [{"value": "VDD", "at": [0.5, 0.5]}]
+    )
     lands = [_Land(*g) for g in _GRID]
     marks = axis_names(labels, lands)
     assert len(marks) == 9
@@ -79,15 +80,20 @@ def test_too_few_printed_names_check_nothing():
 
 def _pdf(pages):
     """A PDF whose pages hold text at given points: [[(text, x, y), ...], ...]."""
-    objs = ["<< /Type /Catalog /Pages 2 0 R >>", None,
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        None,
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
     kids = []
     for items in pages:
         stream = " ".join(f"BT /F1 10 Tf {x} {y} Td ({t}) Tj ET" for t, x, y in items).encode()
         objs.append(f"<< /Length {len(stream)} >>\nstream\n{stream.decode()}\nendstream")
         content = len(objs)
-        objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
-                    f"/Contents {content} 0 R /Resources << /Font << /F1 3 0 R >> >> >>")
+        objs.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Contents {content} 0 R /Resources << /Font << /F1 3 0 R >> >> >>"
+        )
         kids.append(f"{len(objs)} 0 R")
     objs[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>"
     out, offsets = b"%PDF-1.4\n", []
@@ -102,10 +108,17 @@ def _pdf(pages):
 
 
 def _package(pdf, names):
-    return {"family": "custom", "name": "GRID", "body_x": 3.5, "body_y": 3.5,
-            "source": {"document": "ds", "page": "1", "path": str(pdf)},
-            "custom_pads": [{"number": n, "x": x, "y": y, "width": 0.3, "height": 0.3,
-                             "shape": "circle"} for n, x, y in names]}
+    return {
+        "family": "custom",
+        "name": "GRID",
+        "body_x": 3.5,
+        "body_y": 3.5,
+        "source": {"document": "ds", "page": "1", "path": str(pdf)},
+        "custom_pads": [
+            {"number": n, "x": x, "y": y, "width": 0.3, "height": 0.3, "shape": "circle"}
+            for n, x, y in names
+        ],
+    }
 
 
 @pytest.fixture
@@ -129,13 +142,15 @@ def test_the_tool_withholds_the_id_until_the_names_are_checked(monkeypatch, tmp_
     assert "compared" not in unchecked and compare_figure.ISSUED == {}
 
     wrong = [(_transposed(n), x, y) for n, x, y in _GRID]
-    bad = asyncio.run(run(_package(pdf, wrong), region, "top", 100,
-                          names_page=2, names_region=names_region))
+    bad = asyncio.run(
+        run(_package(pdf, wrong), region, "top", 100, names_page=2, names_region=names_region)
+    )
     assert not bad["ok"] and "differ from the map" in bad["reason"]
     assert "compared" not in bad and compare_figure.ISSUED == {}
 
-    good = asyncio.run(run(_package(pdf, _GRID), region, "top", 100,
-                           names_page=2, names_region=names_region))
+    good = asyncio.run(
+        run(_package(pdf, _GRID), region, "top", 100, names_page=2, names_region=names_region)
+    )
     assert good["ok"], good
     assert good["ball_names"]["checked"] == 9 and good["ball_names"]["mismatched"] == []
     assert compare_figure.ISSUED[good["compared"]] == 9
@@ -145,6 +160,7 @@ def test_lands_not_named_like_balls_need_no_map(monkeypatch, tmp_path, pdf):
     monkeypatch.setattr(compare_figure, "ISSUED", {})
     tools = _tools(monkeypatch, tmp_path)
     numbered = [(str(i + 1), x, y) for i, (_, x, y) in enumerate(_GRID)]
-    out = asyncio.run(tools["footprint_compare_drawing"](
-        _package(pdf, numbered), [0, 0, 1, 0.2], "top", 100))
+    out = asyncio.run(
+        tools["footprint_compare_drawing"](_package(pdf, numbered), [0, 0, 1, 0.2], "top", 100)
+    )
     assert out["ok"] and "ball_names" not in out and out["compared"]

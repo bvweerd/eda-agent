@@ -13,6 +13,7 @@ from the rule's descriptor.
 The degrees-to-value helper is lifted out of PCB.pas and run under Free
 Pascal; the handler is checked for where it uses it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -61,8 +62,8 @@ def _helper() -> str:
     code = _PCB.read_text(encoding="utf-8", errors="replace")
     start = re.search(r"(?m)^Function PolygonReliefAngleNo\b", code)
     assert start, "missing PolygonReliefAngleNo"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def _fpc() -> str:
@@ -74,23 +75,28 @@ def _fpc() -> str:
 
 #: (text sent, value written). -1 is refused, nothing written.
 CASES = [
-    ("45", 0), ("90", 1), (" 90 ", 1),
-    ("0", -1), ("135", -1), ("180", -1), ("45.0", -1), ("", -1),
-    ("x", -1), ("99999999999", -1),
+    ("45", 0),
+    ("90", 1),
+    (" 90 ", 1),
+    ("0", -1),
+    ("135", -1),
+    ("180", -1),
+    ("45.0", -1),
+    ("", -1),
+    ("x", -1),
+    ("99999999999", -1),
 ]
 
 
 def test_only_45_and_90_have_a_value(tmp_path):
     fpc = _fpc()
-    lines = ["program reliefangle;", "{$mode delphi}", "uses SysUtils;",
-             _helper(), "begin"]
+    lines = ["program reliefangle;", "{$mode delphi}", "uses SysUtils;", _helper(), "begin"]
     for text, _ in CASES:
         lines.append(f"  WriteLn(PolygonReliefAngleNo('{text}'));")
     lines.append("end.")
     path = tmp_path / "reliefangle.pas"
     path.write_text("\n".join(lines), encoding="utf-8")
-    built = subprocess.run([fpc, str(path)], cwd=tmp_path,
-                           capture_output=True, text=True)
+    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
     exe = tmp_path / ("reliefangle.exe" if os.name == "nt" else "reliefangle")
     got = subprocess.run([str(exe)], capture_output=True, text=True).stdout.split()
@@ -99,6 +105,7 @@ def test_only_45_and_90_have_a_value(tmp_path):
 
 def _tool(monkeypatch, reply):
     from eda_agent.tools import pcb as pcb_tools
+
     sent = []
 
     class _Bridge:
@@ -115,10 +122,11 @@ def _tool(monkeypatch, reply):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     pcb_tools.register_pcb_tools(_Mcp())
@@ -142,8 +150,7 @@ def test_the_tool_sends_whole_degrees(monkeypatch, angle, text):
 
 
 def test_an_angle_the_rule_does_not_read_back_fails_the_call(monkeypatch):
-    tool, _ = _tool(monkeypatch, {"relief_angle_confirmed": False,
-                                  "connect_descriptor": ""})
+    tool, _ = _tool(monkeypatch, {"relief_angle_confirmed": False, "connect_descriptor": ""})
     out = asyncio.run(tool("PolygonConnect", relief_angle=45))
     assert out["ok"] is False
     assert "relief_angle 45" in out["reason"]

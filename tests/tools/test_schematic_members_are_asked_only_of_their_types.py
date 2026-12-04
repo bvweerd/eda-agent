@@ -11,6 +11,7 @@ eda_agent.sch_members says which types carry each such member;
 scripts/altium/gen_sch_members.py writes SchMemberGate from it, and
 GetSchProperty / SetSchProperty ask that gate before touching the object.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -44,14 +45,15 @@ def _decommented(text: str) -> str:
 
 # --- the generated gate --------------------------------------------------------
 
+
 def test_the_gate_in_generic_pas_is_the_table():
-    run = subprocess.run([sys.executable, str(_GEN), "--check"],
-                         capture_output=True, text=True)
+    run = subprocess.run([sys.executable, str(_GEN), "--check"], capture_output=True, text=True)
     assert run.returncode == 0, run.stdout + run.stderr
 
 
 def test_the_generated_gate_matches_each_row():
     from importlib import util
+
     spec = util.spec_from_file_location("gen_sch_members", _GEN)
     gen = util.module_from_spec(spec)
     spec.loader.exec_module(gen)
@@ -73,10 +75,9 @@ def test_the_gate_is_asked_before_the_object_is_touched(routine):
     """The reader is handed the gate's answer as Gate; the writer asks it."""
     body = _decommented(_units()[routine])
     reads = routine == "GetSchPropertyGated"
-    gate = body.index("If Gate = 0 Then" if reads
-                      else "If SchMemberGate(Obj, PropName) = 0 Then")
+    gate = body.index("If Gate = 0 Then" if reads else "If SchMemberGate(Obj, PropName) = 0 Then")
     assert gate < body.index("Try")
-    refusal = body[gate:body.index("Try")]
+    refusal = body[gate : body.index("Try")]
     word = "unreadable" if reads else "unknown"
     assert f"NotePropertyDiag('{word}', PropName);" in refusal
     assert "Exit;" in refusal
@@ -93,7 +94,7 @@ def test_every_caller_hands_the_reader_the_gates_own_answer():
         assert "Gates.Add(IntToStr(Gate));" in code, walk
         assert "StrToInt(Gates[I])" in code, walk
     raw = _decommented(_GENERIC.read_text(encoding="utf-8-sig"))
-    assert raw.count("GetSchPropertyGated(") == 4      # its definition and the three callers
+    assert raw.count("GetSchPropertyGated(") == 4  # its definition and the three callers
 
 
 def test_the_gate_is_defined_before_its_callers():
@@ -105,9 +106,15 @@ def test_the_gate_is_defined_before_its_callers():
 
 def test_no_hand_written_gate_is_left():
     raw = _GENERIC.read_text(encoding="utf-8-sig")
-    for old in ("SchObjectIsPart", "SchObjectIsPinLike", "SchObjectHasIOType",
-                "SchObjectHasAlignment", "SchObjectHasStyle", "SchObjectHasWidth",
-                "SchObjectHasLineWidth"):
+    for old in (
+        "SchObjectIsPart",
+        "SchObjectIsPinLike",
+        "SchObjectHasIOType",
+        "SchObjectHasAlignment",
+        "SchObjectHasStyle",
+        "SchObjectHasWidth",
+        "SchObjectHasLineWidth",
+    ):
         assert old not in raw, old
 
 
@@ -117,7 +124,7 @@ def _a_member_is_reached_only_under_its_own_name_case(routine, member):
     branch, or behind a type check of its own."""
     code = _decommented(_units()[routine])
     for hit in re.finditer(rf"\bObj\.{member}\b", code):
-        before = code[:hit.start()]
+        before = code[: hit.start()]
         names = re.findall(r"PropName = '([A-Za-z.]+)'", before[-700:])
         own = names and names[-1] == member
         own = own or (member == "ComponentDescription" and names and names[-1] == "Description")
@@ -130,10 +137,12 @@ def test_a_member_is_reached_only_under_its_own_name():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, (_v0, _v1) in enumerate(itertools.product(['GetSchPropertyGated', 'SetSchProperty'], sorted(sm.TYPES_BY_MEMBER))):
-        if hasattr(_v0, 'marks'):
+    for _i, (_v0, _v1) in enumerate(
+        itertools.product(["GetSchPropertyGated", "SetSchProperty"], sorted(sm.TYPES_BY_MEMBER))
+    ):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
-        if hasattr(_v1, 'marks'):
+        if hasattr(_v1, "marks"):
             _v1 = _v1.values[0]
         routine = _v0
         member = _v1
@@ -182,7 +191,7 @@ def test_every_interface_in_a_row_declares_its_members():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(sm.ROWS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         row = _v0
         try:
@@ -194,7 +203,7 @@ def test_every_interface_in_a_row_declares_its_members():
 
 def test_a_type_without_its_interface_in_the_row_says_why():
     for row in sm.ROWS:
-        named = {"e" + i[len("ISch_"):] for i in row.sdk} | {"eSchComponent"}
+        named = {"e" + i[len("ISch_") :] for i in row.sdk} | {"eSchComponent"}
         for t in row.types:
             if t not in named:
                 assert t[1:] in row.note, (row.members[0], t)
@@ -206,6 +215,7 @@ def test_each_row_was_measured():
 
 
 # --- what a caller is told -----------------------------------------------------
+
 
 def test_refusals_name_the_types_that_have_the_member():
     why = sm.member_refusal("eWire", "IOType")
@@ -224,7 +234,7 @@ _Mcp = FakeMcp
 
 
 def _Bridge():
-    return RecordingBridge(default={'objects': [], 'count': 0, 'matched': 0})
+    return RecordingBridge(default={"objects": [], "count": 0, "matched": 0})
 
 
 def _tool(monkeypatch, name, **kw):
@@ -235,14 +245,12 @@ def _tool(monkeypatch, name, **kw):
 
 
 def test_a_query_says_which_properties_the_type_lacks(monkeypatch):
-    out = _tool(monkeypatch, "obj_query", object_type="eWire",
-                properties="LineWidth,IOType")
+    out = _tool(monkeypatch, "obj_query", object_type="eWire", properties="LineWidth,IOType")
     assert list(out["not_on_this_type"]) == ["IOType"]
     out = _tool(monkeypatch, "obj_query", object_type="ePort", properties="IOType")
     assert "not_on_this_type" not in out
 
 
 def test_a_modify_says_which_settings_the_type_lacks(monkeypatch):
-    out = _tool(monkeypatch, "obj_modify", object_type="eNetLabel",
-                set="Text=A|Width=10")
+    out = _tool(monkeypatch, "obj_modify", object_type="eNetLabel", set="Text=A|Width=10")
     assert list(out.get("not_on_this_type", {})) == ["Width"]

@@ -18,6 +18,7 @@ a slot that runs across its pad from one that runs along it.
 The pad replies are in the shape lib_get_pad_geometry and
 generic.get_pcb_geometry return.
 """
+
 from __future__ import annotations
 
 import re
@@ -31,23 +32,45 @@ from eda_agent.render.pcb_svg import PcbRenderOptions, render_pcb_svg
 DRILL, LENGTH = 0.6, 1.4
 
 #: pad rotation, hole rotation, the way the slot really runs.
-CASES = [(0, 0, 0), (0, 90, 90), (90, 0, 90), (90, 90, 0),
-         (180, 90, 90), (270, 270, 0), (45, 0, 45), (30, 60, 90)]
+CASES = [
+    (0, 0, 0),
+    (0, 90, 90),
+    (90, 0, 90),
+    (90, 90, 0),
+    (180, 90, 90),
+    (270, 270, 0),
+    (45, 0, 45),
+    (30, 60, 90),
+]
 
 
 def _lib_pad(rotation, hole_rotation, name="1"):
-    return {"name": name, "x_mm": 0, "y_mm": 0, "copper_x_mm": 0,
-            "copper_y_mm": 0, "w_mm": 2.0, "h_mm": 1.2,
-            "shape": "roundrectangle", "corner_pct": 50,
-            "rotation": rotation, "hole_rotation": hole_rotation,
-            "hole_mm": DRILL, "hole_w_mm": LENGTH, "hole_type": "slot",
-            "plated": True, "paste_top_enabled": False,
-            "paste_expansion_mm": 0, "mask_expansion_mm": 0}
+    return {
+        "name": name,
+        "x_mm": 0,
+        "y_mm": 0,
+        "copper_x_mm": 0,
+        "copper_y_mm": 0,
+        "w_mm": 2.0,
+        "h_mm": 1.2,
+        "shape": "roundrectangle",
+        "corner_pct": 50,
+        "rotation": rotation,
+        "hole_rotation": hole_rotation,
+        "hole_mm": DRILL,
+        "hole_w_mm": LENGTH,
+        "hole_type": "slot",
+        "plated": True,
+        "paste_top_enabled": False,
+        "paste_expansion_mm": 0,
+        "mask_expansion_mm": 0,
+    }
 
 
 def _model(rotation, hole_rotation):
-    return model_from_live({"name": "SLOT", "pads": [
-        _lib_pad(rotation, hole_rotation)]}, {"name": "SLOT"}, [])
+    return model_from_live(
+        {"name": "SLOT", "pads": [_lib_pad(rotation, hole_rotation)]}, {"name": "SLOT"}, []
+    )
 
 
 def _attr(element, name):
@@ -56,7 +79,7 @@ def _attr(element, name):
 
 
 def _turn(element):
-    m = re.search(r'rotate\(([-\d.e]+)', element)
+    m = re.search(r"rotate\(([-\d.e]+)", element)
     return float(m.group(1)) if m else 0.0
 
 
@@ -86,12 +109,23 @@ def _footprint_slot(svg):
 def _board_slot(rotation, hole_rotation):
     geometry = {
         "bbox": {"x1": -200, "y1": -200, "x2": 200, "y2": 200},
-        "pads": [{"x": 0, "y": 0, "x_size": 80, "y_size": 48,
-                  "shape": "RoundedRect", "hole_size": DRILL / 0.0254,
-                  "hole_type": "Slot", "hole_width": LENGTH / 0.0254,
-                  "hole_rotation": hole_rotation, "plated": True,
-                  "rotation": rotation, "layer": "MultiLayer",
-                  "name": "1"}],
+        "pads": [
+            {
+                "x": 0,
+                "y": 0,
+                "x_size": 80,
+                "y_size": 48,
+                "shape": "RoundedRect",
+                "hole_size": DRILL / 0.0254,
+                "hole_type": "Slot",
+                "hole_width": LENGTH / 0.0254,
+                "hole_rotation": hole_rotation,
+                "plated": True,
+                "rotation": rotation,
+                "layer": "MultiLayer",
+                "name": "1",
+            }
+        ],
     }
     svg = render_pcb_svg(geometry, PcbRenderOptions(show_drills=True))
     found = re.findall(r'<rect class="drill"[^>]*/>', svg)
@@ -105,8 +139,7 @@ def test_the_live_model_keeps_the_hole_rotation():
     assert (pad.hole, pad.hole_length) == (DRILL, LENGTH)
 
 
-def _the_footprint_render_turns_the_slot_by_both_rotations_case(
-        rotation, hole_rotation, runs):
+def _the_footprint_render_turns_the_slot_by_both_rotations_case(rotation, hole_rotation, runs):
     slot = _footprint_slot(render_svg(_model(rotation, hole_rotation)))
     assert _same_way(_runs(slot, turn_sign=-1.0), runs), slot
 
@@ -117,13 +150,17 @@ def test_the_footprint_render_turns_the_slot_by_both_rotations():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(CASES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         rotation, hole_rotation, runs = _v0
         try:
-            _the_footprint_render_turns_the_slot_by_both_rotations_case(rotation=rotation, hole_rotation=hole_rotation, runs=runs)
+            _the_footprint_render_turns_the_slot_by_both_rotations_case(
+                rotation=rotation, hole_rotation=hole_rotation, runs=runs
+            )
         except AssertionError as exc:
-            failed.append(f"rotation={rotation!r} hole_rotation={hole_rotation!r} runs={runs!r}: {exc}")
+            failed.append(
+                f"rotation={rotation!r} hole_rotation={hole_rotation!r} runs={runs!r}: {exc}"
+            )
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
@@ -133,8 +170,7 @@ def test_the_reported_case_is_drawn_upright():
     assert _same_way(_runs(slot, turn_sign=-1.0), 90), slot
 
 
-def _the_board_render_turns_the_slot_by_both_rotations_case(
-        rotation, hole_rotation, runs):
+def _the_board_render_turns_the_slot_by_both_rotations_case(rotation, hole_rotation, runs):
     slot = _board_slot(rotation, hole_rotation)
     assert _same_way(_runs(slot), runs), slot
 
@@ -145,13 +181,17 @@ def test_the_board_render_turns_the_slot_by_both_rotations():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(CASES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         rotation, hole_rotation, runs = _v0
         try:
-            _the_board_render_turns_the_slot_by_both_rotations_case(rotation=rotation, hole_rotation=hole_rotation, runs=runs)
+            _the_board_render_turns_the_slot_by_both_rotations_case(
+                rotation=rotation, hole_rotation=hole_rotation, runs=runs
+            )
         except AssertionError as exc:
-            failed.append(f"rotation={rotation!r} hole_rotation={hole_rotation!r} runs={runs!r}: {exc}")
+            failed.append(
+                f"rotation={rotation!r} hole_rotation={hole_rotation!r} runs={runs!r}: {exc}"
+            )
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
@@ -170,12 +210,25 @@ def test_the_board_slot_has_round_ends_not_an_elliptical_outline():
 
 
 def test_a_round_hole_is_still_a_circle():
-    geometry = {"bbox": {"x1": -100, "y1": -100, "x2": 100, "y2": 100},
-                "pads": [{"x": 0, "y": 0, "x_size": 60, "y_size": 60,
-                          "shape": "Round", "hole_size": 30,
-                          "hole_type": "Round", "hole_width": 0,
-                          "hole_rotation": 90, "rotation": 45,
-                          "layer": "MultiLayer", "name": "1"}]}
+    geometry = {
+        "bbox": {"x1": -100, "y1": -100, "x2": 100, "y2": 100},
+        "pads": [
+            {
+                "x": 0,
+                "y": 0,
+                "x_size": 60,
+                "y_size": 60,
+                "shape": "Round",
+                "hole_size": 30,
+                "hole_type": "Round",
+                "hole_width": 0,
+                "hole_rotation": 90,
+                "rotation": 45,
+                "layer": "MultiLayer",
+                "name": "1",
+            }
+        ],
+    }
     svg = render_pcb_svg(geometry, PcbRenderOptions(show_drills=True))
     assert re.search(r'<circle class="drill"[^>]*r="15', svg)
 

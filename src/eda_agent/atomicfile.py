@@ -75,7 +75,10 @@ def replace_with_retry(tmp: _PathLike, target: _PathLike) -> None:
         last = exc
     logger.warning(
         "could not rename %s onto %s after %d attempts: %s",
-        tmp, target, len(_BACKOFF) + 1, last,
+        tmp,
+        target,
+        len(_BACKOFF) + 1,
+        last,
     )
     raise last
 

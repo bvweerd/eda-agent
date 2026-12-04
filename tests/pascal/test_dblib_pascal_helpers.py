@@ -36,21 +36,34 @@ SCRIPTS = REPO / "scripts" / "altium"
 #:  fragments that MUST survive it). Shared with the Python redactor's
 #: test in test_dblib_tools.py, so both layers face the same strings.
 REDACTION_CASES = [
-    ("Provider=SQLOLEDB;Data Source=srv;User ID=sa;Password=s3cr3t;Initial Catalog=Parts",
-     ["s3cr3t"], ["Data Source=srv", "Initial Catalog=Parts", "User ID=sa"]),
-    ('Provider=MSDASQL;Extended Properties="DSN=parts;UID=u;PWD=s3cr3t"',
-     ["s3cr3t"], ["DSN=parts", "Provider=MSDASQL"]),
-    ("Driver={SQL Server};Server=srv;Pwd={s3c;r3t}",
-     ["s3c", "r3t"], ["Server=srv", "Driver={SQL Server}"]),
-    ("Provider=Microsoft.ACE.OLEDB.12.0;Data Source=C:\\db\\parts.accdb;"
-     "Jet OLEDB:Database Password='s3cr3t'",
-     ["s3cr3t"], ["parts.accdb"]),
-    ('Password="a;b""c";Provider=x',
-     ['b""c', "a;b"], ["Provider=x"]),
-    ("PASSWORD = s3cr3t ; Provider=x",
-     ["s3cr3t"], ["Provider=x"]),
-    ("Provider=Microsoft.Jet.OLEDB.4.0;Data Source=C:\\a.mdb;Persist Security Info=False",
-     [], ["Data Source=C:\\a.mdb", "Persist Security Info=False"]),
+    (
+        "Provider=SQLOLEDB;Data Source=srv;User ID=sa;Password=s3cr3t;Initial Catalog=Parts",
+        ["s3cr3t"],
+        ["Data Source=srv", "Initial Catalog=Parts", "User ID=sa"],
+    ),
+    (
+        'Provider=MSDASQL;Extended Properties="DSN=parts;UID=u;PWD=s3cr3t"',
+        ["s3cr3t"],
+        ["DSN=parts", "Provider=MSDASQL"],
+    ),
+    (
+        "Driver={SQL Server};Server=srv;Pwd={s3c;r3t}",
+        ["s3c", "r3t"],
+        ["Server=srv", "Driver={SQL Server}"],
+    ),
+    (
+        "Provider=Microsoft.ACE.OLEDB.12.0;Data Source=C:\\db\\parts.accdb;"
+        "Jet OLEDB:Database Password='s3cr3t'",
+        ["s3cr3t"],
+        ["parts.accdb"],
+    ),
+    ('Password="a;b""c";Provider=x', ['b""c', "a;b"], ["Provider=x"]),
+    ("PASSWORD = s3cr3t ; Provider=x", ["s3cr3t"], ["Provider=x"]),
+    (
+        "Provider=Microsoft.Jet.OLEDB.4.0;Data Source=C:\\a.mdb;Persist Security Info=False",
+        [],
+        ["Data Source=C:\\a.mdb", "Persist Security Info=False"],
+    ),
 ]
 
 _DBLIB_FILE = [
@@ -102,14 +115,39 @@ _DBLIB_FILE = [
 #: Library.pas routines under test, in definition order (callees first).
 _ROUTINES = [
     "SplitNextTab",
-    "DbLibLineValue", "DbLibLineHasKey", "DbLibSectionName", "DbLibIsTableSection",
-    "DbLibGlobalValue", "DbLibTableNames", "DbLibTableAttr", "DbLibOptionValue",
-    "DbLibMappedField", "DbLibKeyFromWhere", "DbLibIndexOfName", "DbLibFindTab",
-    "DbLibHasDbLibExt", "DbLibPathProblem", "DbLibConnNextPair", "DbLibUnquote",
-    "DbLibDoubled", "DbLibIsSecretKey", "DbLibRedactConnStr", "DbLibConnHasSecret",
-    "DbLibConnValue", "DbLibSetConnValue", "DbLibIsJetOrAce", "DbLibIsAbsolutePath",
-    "DbLibConnectionForRead", "DbLibConnKind", "DbLibIsPlainIdentChar",
-    "DbLibTableQuote", "DbLibColumnQuote", "DbLibCommandQuote", "DbLibQuoteIdent", "DbLibQualifiedTable", "DbLibResolveField",
+    "DbLibLineValue",
+    "DbLibLineHasKey",
+    "DbLibSectionName",
+    "DbLibIsTableSection",
+    "DbLibGlobalValue",
+    "DbLibTableNames",
+    "DbLibTableAttr",
+    "DbLibOptionValue",
+    "DbLibMappedField",
+    "DbLibKeyFromWhere",
+    "DbLibIndexOfName",
+    "DbLibFindTab",
+    "DbLibHasDbLibExt",
+    "DbLibPathProblem",
+    "DbLibConnNextPair",
+    "DbLibUnquote",
+    "DbLibDoubled",
+    "DbLibIsSecretKey",
+    "DbLibRedactConnStr",
+    "DbLibConnHasSecret",
+    "DbLibConnValue",
+    "DbLibSetConnValue",
+    "DbLibIsJetOrAce",
+    "DbLibIsAbsolutePath",
+    "DbLibConnectionForRead",
+    "DbLibConnKind",
+    "DbLibIsPlainIdentChar",
+    "DbLibTableQuote",
+    "DbLibColumnQuote",
+    "DbLibCommandQuote",
+    "DbLibQuoteIdent",
+    "DbLibQualifiedTable",
+    "DbLibResolveField",
     "DbLibKeyField",
     "DbLibFootprintFields",
 ]
@@ -134,22 +172,25 @@ def _run(tmp_path: Path, body: list[str]) -> list[str]:
     code = (SCRIPTS / "Library.pas").read_text(encoding="utf-8", errors="replace")
     source = "\n\n".join(_routine(code, n) for n in _ROUTINES)
     source = re.sub(r"\b(\w+)\.Get\(([^()]*)\)", r"\1[\2]", source)
-    program = "\n".join([
-        "program dblib;", "{$mode delphi}{$H+}", "uses SysUtils, Classes;",
-        source,
-        "function B(X : Boolean) : String;",
-        "begin if X then Result := 'true' else Result := 'false'; end;",
-        "var L, Cols : TStringList; S1, S2 : String;",
-        "begin",
-        "  L := TStringList.Create; Cols := TStringList.Create;",
-        *[f"  L.Add({_pas(line)});" for line in _DBLIB_FILE],
-        *body,
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program dblib;",
+            "{$mode delphi}{$H+}",
+            "uses SysUtils, Classes;",
+            source,
+            "function B(X : Boolean) : String;",
+            "begin if X then Result := 'true' else Result := 'false'; end;",
+            "var L, Cols : TStringList; S1, S2 : String;",
+            "begin",
+            "  L := TStringList.Create; Cols := TStringList.Create;",
+            *[f"  L.Add({_pas(line)});" for line in _DBLIB_FILE],
+            *body,
+            "end.",
+        ]
+    )
     path = tmp_path / "dblib.pas"
     path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path,
-                           capture_output=True, text=True)
+    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout[-3000:] + built.stderr[-2000:]
     exe = tmp_path / ("dblib.exe" if os.name == "nt" else "dblib")
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
@@ -166,30 +207,35 @@ def _check(tmp_path, cases):
 
 
 def test_the_definition_reader_finds_tables_settings_and_mappings(tmp_path):
-    _check(tmp_path, [
-        ("DbLibGlobalValue(L, 'ConnectionString')", _DBLIB_FILE[3].split("=", 1)[1]),
-        ("DbLibGlobalValue(L, 'LeftQuote')", "["),
-        ("DbLibGlobalValue(L, 'librarysearchpath')", "C:\\Libs"),
-        # A key that only appears inside a table section is not global.
-        ("'<' + DbLibGlobalValue(L, 'TableName') + '>'", "<>"),
-        ("StringReplace(DbLibTableNames(L), #9, '|', [rfReplaceAll])",
-         "Resistors|Caps_Query|ICs|Both|Quoted"),
-        # TableName after the other keys of its section still owns them.
-        ("DbLibTableAttr(L, 'ICs', 'SchemaName')", "dbo"),
-        ("DbLibTableAttr(L, 'icS', 'Enabled')", "True"),
-        ("DbLibTableAttr(L, 'Resistors', 'Key')", "Part Number"),
-        ("DbLibTableAttr(L, 'Caps_Query', 'UserWhereText')", "[Corp PN] = '{Corp PN}'"),
-        ("'<' + DbLibTableAttr(L, 'Nope', 'Key') + '>'", "<>"),
-        ("'<' + DbLibTableAttr(L, 'Resistors', 'Nope') + '>'", "<>"),
-        ("DbLibMappedField(L, 'Resistors', '[Library Ref]')", "Sym"),
-        ("DbLibMappedField(L, 'resistors', '[footprint ref]')", "Fp1"),
-        ("DbLibMappedField(L, 'Resistors', '[Footprint Ref 2]')", "Fp2"),
-        ("'<' + DbLibMappedField(L, 'Caps_Query', '[Library Ref]') + '>'", "<>"),
-        ("DbLibKeyFromWhere('[Corp PN] = ''{Corp PN}''', '[', ']')", "Corp PN"),
-        ("DbLibKeyFromWhere('(PN = ''{PN}'')', '', '')", "PN"),
-        ("DbLibFindTab('Resistors'#9'ICs', 'ics')", "ICs"),
-        ("'<' + DbLibFindTab('Resistors'#9'ICs', 'IC') + '>'", "<>"),
-    ])
+    _check(
+        tmp_path,
+        [
+            ("DbLibGlobalValue(L, 'ConnectionString')", _DBLIB_FILE[3].split("=", 1)[1]),
+            ("DbLibGlobalValue(L, 'LeftQuote')", "["),
+            ("DbLibGlobalValue(L, 'librarysearchpath')", "C:\\Libs"),
+            # A key that only appears inside a table section is not global.
+            ("'<' + DbLibGlobalValue(L, 'TableName') + '>'", "<>"),
+            (
+                "StringReplace(DbLibTableNames(L), #9, '|', [rfReplaceAll])",
+                "Resistors|Caps_Query|ICs|Both|Quoted",
+            ),
+            # TableName after the other keys of its section still owns them.
+            ("DbLibTableAttr(L, 'ICs', 'SchemaName')", "dbo"),
+            ("DbLibTableAttr(L, 'icS', 'Enabled')", "True"),
+            ("DbLibTableAttr(L, 'Resistors', 'Key')", "Part Number"),
+            ("DbLibTableAttr(L, 'Caps_Query', 'UserWhereText')", "[Corp PN] = '{Corp PN}'"),
+            ("'<' + DbLibTableAttr(L, 'Nope', 'Key') + '>'", "<>"),
+            ("'<' + DbLibTableAttr(L, 'Resistors', 'Nope') + '>'", "<>"),
+            ("DbLibMappedField(L, 'Resistors', '[Library Ref]')", "Sym"),
+            ("DbLibMappedField(L, 'resistors', '[footprint ref]')", "Fp1"),
+            ("DbLibMappedField(L, 'Resistors', '[Footprint Ref 2]')", "Fp2"),
+            ("'<' + DbLibMappedField(L, 'Caps_Query', '[Library Ref]') + '>'", "<>"),
+            ("DbLibKeyFromWhere('[Corp PN] = ''{Corp PN}''', '[', ']')", "Corp PN"),
+            ("DbLibKeyFromWhere('(PN = ''{PN}'')', '', '')", "PN"),
+            ("DbLibFindTab('Resistors'#9'ICs', 'ics')", "ICs"),
+            ("'<' + DbLibFindTab('Resistors'#9'ICs', 'IC') + '>'", "<>"),
+        ],
+    )
 
 
 def test_the_key_column_says_where_it_came_from(tmp_path):
@@ -211,54 +257,68 @@ def test_the_key_column_says_where_it_came_from(tmp_path):
         body.append("  WriteLn(S1 + '|' + S2);")
         body.append(f"  // expect {want_key}|{want_src}")
     out = _run(tmp_path, body)
-    assert out == ["corp pn|where_clause", "part number|key_setting",
-                   "Part Number|part_number_column", "A|first_column",
-                   "Part Number|key_setting", "IPN|key_setting"]
+    assert out == [
+        "corp pn|where_clause",
+        "part number|key_setting",
+        "Part Number|part_number_column",
+        "A|first_column",
+        "Part Number|key_setting",
+        "IPN|key_setting",
+    ]
 
 
 def test_footprint_columns_pair_refs_with_libraries(tmp_path):
-    out = _run(tmp_path, [
-        "  Cols.Add('Fp1'); Cols.Add('Fp2'); Cols.Add('Footprint Path');",
-        "  DbLibFootprintFields(L, Cols, 'Resistors', S1, S2);",
-        "  WriteLn(StringReplace(S1, #9, '|', [rfReplaceAll]));",
-        "  WriteLn(StringReplace(S2, #9, '|', [rfReplaceAll]));",
-        "  WriteLn(DbLibResolveField(L, Cols, 'Resistors', '[Library Path]', 'footprint path'));",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  Cols.Add('Fp1'); Cols.Add('Fp2'); Cols.Add('Footprint Path');",
+            "  DbLibFootprintFields(L, Cols, 'Resistors', S1, S2);",
+            "  WriteLn(StringReplace(S1, #9, '|', [rfReplaceAll]));",
+            "  WriteLn(StringReplace(S2, #9, '|', [rfReplaceAll]));",
+            "  WriteLn(DbLibResolveField(L, Cols, 'Resistors', '[Library Path]', 'footprint path'));",
+        ],
+    )
     assert out == ["Fp1|Fp2", "Footprint Path|", "Footprint Path"]
 
 
 def test_only_a_name_that_cannot_close_its_quote_reaches_a_select(tmp_path):
-    _check(tmp_path, [
-        ("DbLibQuoteIdent('Part Number', '[', ']')", "[Part Number]"),
-        ("DbLibQuoteIdent('Parts', '\"', '\"')", '"Parts"'),
-        ("'<' + DbLibQuoteIdent('a]b', '[', ']') + '>'", "<>"),
-        ("'<' + DbLibQuoteIdent('a[b', '[', ']') + '>'", "<>"),
-        ("'<' + DbLibQuoteIdent('x];DROP TABLE y', '[', ']') + '>'", "<>"),
-        ("'<' + DbLibQuoteIdent('x;y', '[', ']') + '>'", "<>"),
-        ("'<' + DbLibQuoteIdent('a:b', '[', ']') + '>'", "<>"),
-        ("'<' + DbLibQuoteIdent('O''Brien', '[', ']') + '>'", "<>"),
-        ("'<' + DbLibQuoteIdent('a\"b', '[', ']') + '>'", "<>"),
-        ("'<' + DbLibQuoteIdent('tab'#9, '[', ']') + '>'", "<>"),
-        ("'<' + DbLibQuoteIdent(' lead', '[', ']') + '>'", "<>"),
-        ("'<' + DbLibQuoteIdent('', '[', ']') + '>'", "<>"),
-        # No usable quote pair: plain identifiers only.
-        ("DbLibQuoteIdent('Parts_2$', '', '')", "Parts_2$"),
-        ("'<' + DbLibQuoteIdent('Part Number', '', '') + '>'", "<>"),
-        ("DbLibQualifiedTable('dbo', 'ICs', '[', ']')", "[dbo].[ICs]"),
-        ("DbLibQualifiedTable('', 'ICs', '[', ']')", "[ICs]"),
-        ("'<' + DbLibQualifiedTable('d]bo', 'ICs', '[', ']') + '>'", "<>"),
-    ])
+    _check(
+        tmp_path,
+        [
+            ("DbLibQuoteIdent('Part Number', '[', ']')", "[Part Number]"),
+            ("DbLibQuoteIdent('Parts', '\"', '\"')", '"Parts"'),
+            ("'<' + DbLibQuoteIdent('a]b', '[', ']') + '>'", "<>"),
+            ("'<' + DbLibQuoteIdent('a[b', '[', ']') + '>'", "<>"),
+            ("'<' + DbLibQuoteIdent('x];DROP TABLE y', '[', ']') + '>'", "<>"),
+            ("'<' + DbLibQuoteIdent('x;y', '[', ']') + '>'", "<>"),
+            ("'<' + DbLibQuoteIdent('a:b', '[', ']') + '>'", "<>"),
+            ("'<' + DbLibQuoteIdent('O''Brien', '[', ']') + '>'", "<>"),
+            ("'<' + DbLibQuoteIdent('a\"b', '[', ']') + '>'", "<>"),
+            ("'<' + DbLibQuoteIdent('tab'#9, '[', ']') + '>'", "<>"),
+            ("'<' + DbLibQuoteIdent(' lead', '[', ']') + '>'", "<>"),
+            ("'<' + DbLibQuoteIdent('', '[', ']') + '>'", "<>"),
+            # No usable quote pair: plain identifiers only.
+            ("DbLibQuoteIdent('Parts_2$', '', '')", "Parts_2$"),
+            ("'<' + DbLibQuoteIdent('Part Number', '', '') + '>'", "<>"),
+            ("DbLibQualifiedTable('dbo', 'ICs', '[', ']')", "[dbo].[ICs]"),
+            ("DbLibQualifiedTable('', 'ICs', '[', ']')", "[ICs]"),
+            ("'<' + DbLibQualifiedTable('d]bo', 'ICs', '[', ']') + '>'", "<>"),
+        ],
+    )
 
 
 def test_quote_table_names_off_sends_the_table_name_bare(tmp_path):
-    out = _run(tmp_path, [
-        "  WriteLn(DbLibQualifiedTable('', 'ICs', DbLibTableQuote(L, '['), DbLibTableQuote(L, ']')));",
-        "  L.Insert(3, 'QuoteTableNames=0');",
-        "  WriteLn(DbLibQualifiedTable('', 'ic', DbLibTableQuote(L, '}'), DbLibTableQuote(L, '{')));",
-        "  WriteLn('<' + DbLibQualifiedTable('', 'Part List', DbLibTableQuote(L, '['), DbLibTableQuote(L, ']')) + '>');",
-        "  L.Delete(3); L.Insert(3, 'QuoteTableNames=1');",
-        "  WriteLn(DbLibQualifiedTable('', 'ICs', DbLibTableQuote(L, '['), DbLibTableQuote(L, ']')));",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  WriteLn(DbLibQualifiedTable('', 'ICs', DbLibTableQuote(L, '['), DbLibTableQuote(L, ']')));",
+            "  L.Insert(3, 'QuoteTableNames=0');",
+            "  WriteLn(DbLibQualifiedTable('', 'ic', DbLibTableQuote(L, '}'), DbLibTableQuote(L, '{')));",
+            "  WriteLn('<' + DbLibQualifiedTable('', 'Part List', DbLibTableQuote(L, '['), DbLibTableQuote(L, ']')) + '>');",
+            "  L.Delete(3); L.Insert(3, 'QuoteTableNames=1');",
+            "  WriteLn(DbLibQualifiedTable('', 'ICs', DbLibTableQuote(L, '['), DbLibTableQuote(L, ']')));",
+        ],
+    )
     # unset and 1 quote; 0 sends a plain name bare and refuses one that
     # would need quoting
     assert out == ["[ICs]", "ic", "<>", "[ICs]"]
@@ -268,17 +328,23 @@ def test_a_key_column_takes_only_a_real_sql_quote_pair(tmp_path):
     # YBI_DB.DbLib (MySQL over ODBC) carries LeftQuote=} RightQuote={; the
     # keyed lookup sent "}PN{ = ?" and MySQL raised a syntax error dialog.
     def key(name, lq, rq):
-        return (f"'<' + DbLibQuoteIdent({_pas(name)}, DbLibColumnQuote({_pas(lq)}, "
-                f"{_pas(rq)}, True), DbLibColumnQuote({_pas(lq)}, {_pas(rq)}, False)) + '>'")
-    _check(tmp_path, [
-        (key("PN", "}", "{"), "<PN>"),
-        (key("Part Number", "}", "{"), "<>"),       # no safe form: scan instead
-        (key("Part Number", "[", "]"), "<[Part Number]>"),
-        (key("Part Number", "`", "`"), "<`Part Number`>"),
-        (key("Part Number", '"', '"'), '<"Part Number">'),
-        (key("PN", "", ""), "<PN>"),
-        (key("PN", "[", "["), "<PN>"),
-    ])
+        return (
+            f"'<' + DbLibQuoteIdent({_pas(name)}, DbLibColumnQuote({_pas(lq)}, "
+            f"{_pas(rq)}, True), DbLibColumnQuote({_pas(lq)}, {_pas(rq)}, False)) + '>'"
+        )
+
+    _check(
+        tmp_path,
+        [
+            (key("PN", "}", "{"), "<PN>"),
+            (key("Part Number", "}", "{"), "<>"),  # no safe form: scan instead
+            (key("Part Number", "[", "]"), "<[Part Number]>"),
+            (key("Part Number", "`", "`"), "<`Part Number`>"),
+            (key("Part Number", '"', '"'), '<"Part Number">'),
+            (key("PN", "", ""), "<PN>"),
+            (key("PN", "[", "["), "<PN>"),
+        ],
+    )
 
 
 def test_the_quote_is_read_off_the_query_altium_builds(tmp_path):
@@ -286,18 +352,24 @@ def test_the_quote_is_read_off_the_query_altium_builds(tmp_path):
     # table in for its own query is the one the database takes: a DbLib on
     # PostgreSQL quotes with ", one on MySQL may quote nothing at all.
     def side(cmd, name):
-        return (f"'<' + DbLibCommandQuote({_pas(cmd)}, {_pas(name)}, True) + "
-                f"DbLibCommandQuote({_pas(cmd)}, {_pas(name)}, False) + '>'")
-    _check(tmp_path, [
-        (side("Select * From [ICs] ", "ICs"), "<[]>"),
-        (side('Select * From "Amplifiers-Audio" ', "Amplifiers-Audio"), '<"">'),
-        (side('Select * From public."Amplifiers-Audio" Where 1=0', "Amplifiers-Audio"), '<"">'),
-        (side("Select * From `parts` ", "parts"), "<``>"),
-        (side("Select * From Parts ", "Parts"), "<>"),
-        (side("Select * From }ic{ ", "ic"), "<>"),
-        (side("Select * From [Other] ", "ICs"), "<>"),
-        (side("", "ICs"), "<>"),
-    ])
+        return (
+            f"'<' + DbLibCommandQuote({_pas(cmd)}, {_pas(name)}, True) + "
+            f"DbLibCommandQuote({_pas(cmd)}, {_pas(name)}, False) + '>'"
+        )
+
+    _check(
+        tmp_path,
+        [
+            (side("Select * From [ICs] ", "ICs"), "<[]>"),
+            (side('Select * From "Amplifiers-Audio" ', "Amplifiers-Audio"), '<"">'),
+            (side('Select * From public."Amplifiers-Audio" Where 1=0', "Amplifiers-Audio"), '<"">'),
+            (side("Select * From `parts` ", "parts"), "<``>"),
+            (side("Select * From Parts ", "Parts"), "<>"),
+            (side("Select * From }ic{ ", "ic"), "<>"),
+            (side("Select * From [Other] ", "ICs"), "<>"),
+            (side("", "ICs"), "<>"),
+        ],
+    )
 
 
 def test_the_keyed_lookup_scans_when_the_key_cannot_be_quoted():
@@ -311,32 +383,46 @@ def test_the_keyed_lookup_scans_when_the_key_cannot_be_quoted():
 def test_access_is_opened_read_only_and_nothing_else_is_touched(tmp_path):
     ace = _DBLIB_FILE[3].split("=", 1)[1]
     sql = "Provider=SQLOLEDB;Data Source=srv;User ID=sa;Password=s3cr3t"
-    _check(tmp_path, [
-        (f"DbLibConnectionForRead({_pas(ace)}, 'C:\\Libs')",
-         "Provider=Microsoft.ACE.OLEDB.12.0;Data Source=C:\\Libs\\parts.accdb;"
-         "Mode=Read;Jet OLEDB:Database Password=s3cr3t"),
-        (f"DbLibConnectionForRead({_pas(sql)}, 'C:\\Libs')", sql),
-        ("DbLibConnectionForRead('Provider=Microsoft.Jet.OLEDB.4.0;Data Source=D:\\a.mdb', 'C:\\x\\')",
-         "Provider=Microsoft.Jet.OLEDB.4.0;Data Source=D:\\a.mdb;Mode=Read"),
-        ("DbLibSetConnValue('a=1;Mode=Share Deny Write;b=2;mode=x', 'Mode', 'Read')",
-         "a=1;Mode=Read;b=2"),
-        ("DbLibSetConnValue('a=1', 'Mode', 'Read')", "a=1;Mode=Read"),
-        ("DbLibConnValue('Provider=A;Extended Properties=\"DSN=x;PWD=y\"', 'extended properties')",
-         "DSN=x;PWD=y"),
-        (f"DbLibConnKind({_pas(ace)})", "access"),
-        ("DbLibConnKind('Provider=Microsoft.ACE.OLEDB.12.0;Data Source=a.xlsx;"
-         "Extended Properties=\"Excel 12.0\"')", "excel"),
-        (f"DbLibConnKind({_pas(sql)})", "sql_server"),
-        ("DbLibConnKind('Driver={SQL Server};Server=x')", "odbc"),
-        ("DbLibConnKind('Provider=MSDASQL;DSN=x')", "odbc"),
-        ("DbLibConnKind('Provider=Foo')", "other"),
-        ("B(DbLibHasDbLibExt('C:\\x\\Lib.DbLib'))", "true"),
-        ("B(DbLibHasDbLibExt('C:\\x\\Lib.SVNDbLib'))", "true"),
-        ("B(DbLibHasDbLibExt('C:\\x\\Lib.SchLib'))", "false"),
-        ("B(DbLibPathProblem('C:\\x\\Lib.DbLib') = '')", "true"),
-        ("B(DbLibPathProblem('C:\\x\\Lib.SchLib') = '')", "false"),
-        ("B(DbLibPathProblem('') = '')", "false"),
-    ])
+    _check(
+        tmp_path,
+        [
+            (
+                f"DbLibConnectionForRead({_pas(ace)}, 'C:\\Libs')",
+                "Provider=Microsoft.ACE.OLEDB.12.0;Data Source=C:\\Libs\\parts.accdb;"
+                "Mode=Read;Jet OLEDB:Database Password=s3cr3t",
+            ),
+            (f"DbLibConnectionForRead({_pas(sql)}, 'C:\\Libs')", sql),
+            (
+                "DbLibConnectionForRead('Provider=Microsoft.Jet.OLEDB.4.0;Data Source=D:\\a.mdb', 'C:\\x\\')",
+                "Provider=Microsoft.Jet.OLEDB.4.0;Data Source=D:\\a.mdb;Mode=Read",
+            ),
+            (
+                "DbLibSetConnValue('a=1;Mode=Share Deny Write;b=2;mode=x', 'Mode', 'Read')",
+                "a=1;Mode=Read;b=2",
+            ),
+            ("DbLibSetConnValue('a=1', 'Mode', 'Read')", "a=1;Mode=Read"),
+            (
+                "DbLibConnValue('Provider=A;Extended Properties=\"DSN=x;PWD=y\"', 'extended properties')",
+                "DSN=x;PWD=y",
+            ),
+            (f"DbLibConnKind({_pas(ace)})", "access"),
+            (
+                "DbLibConnKind('Provider=Microsoft.ACE.OLEDB.12.0;Data Source=a.xlsx;"
+                'Extended Properties="Excel 12.0"\')',
+                "excel",
+            ),
+            (f"DbLibConnKind({_pas(sql)})", "sql_server"),
+            ("DbLibConnKind('Driver={SQL Server};Server=x')", "odbc"),
+            ("DbLibConnKind('Provider=MSDASQL;DSN=x')", "odbc"),
+            ("DbLibConnKind('Provider=Foo')", "other"),
+            ("B(DbLibHasDbLibExt('C:\\x\\Lib.DbLib'))", "true"),
+            ("B(DbLibHasDbLibExt('C:\\x\\Lib.SVNDbLib'))", "true"),
+            ("B(DbLibHasDbLibExt('C:\\x\\Lib.SchLib'))", "false"),
+            ("B(DbLibPathProblem('C:\\x\\Lib.DbLib') = '')", "true"),
+            ("B(DbLibPathProblem('C:\\x\\Lib.SchLib') = '')", "false"),
+            ("B(DbLibPathProblem('') = '')", "false"),
+        ],
+    )
 
 
 def test_no_password_survives_redaction(tmp_path):
@@ -357,8 +443,9 @@ def test_no_password_survives_redaction(tmp_path):
             assert "***" in redacted
     assert out[-1] == "false"
     # Exact shape for the common case.
-    assert out[0] == ("Provider=SQLOLEDB;Data Source=srv;User ID=sa;Password=***;"
-                      "Initial Catalog=Parts")
+    assert out[0] == (
+        "Provider=SQLOLEDB;Data Source=srv;User ID=sa;Password=***;Initial Catalog=Parts"
+    )
 
 
 #: A DbLib laid out the way Altium writes one, as verified live on AD26: the
@@ -405,7 +492,7 @@ def test_altiums_own_layout_is_read_whole(tmp_path):
     out = _run(tmp_path, body)
     assert out == [
         _ALTIUM_LAYOUT[3].split("=", 1)[1],
-        "Resistors",          # [FieldMapN] sections are not tables
+        "Resistors",  # [FieldMapN] sections are not tables
         "Library Ref",
         "Footprint Ref",
         "Part Number|where_clause",

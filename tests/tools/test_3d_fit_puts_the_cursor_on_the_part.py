@@ -8,6 +8,7 @@ came out a few pixels wide and the LTM8060 was fitted off screen. The fit
 now goes into 3D from above, posts a mouse move to the middle of the view
 (the user's pointer is not moved), fits, then turns the camera.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -27,8 +28,9 @@ class _Bridge:
 
 def _tool(monkeypatch, log):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(log))
-    patch_tool_name(monkeypatch, generic, "_cursor_to_view_centre",
-                        lambda: log.append(("cursor", {})) or True)
+    patch_tool_name(
+        monkeypatch, generic, "_cursor_to_view_centre", lambda: log.append(("cursor", {})) or True
+    )
 
     async def no_wait(_):
         return None
@@ -41,10 +43,11 @@ def _tool(monkeypatch, log):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Mcp())
     return tools["obj_switch_view"]

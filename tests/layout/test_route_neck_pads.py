@@ -2,6 +2,7 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """With neck_pads a net is routed at its rule's width and necks down only
 on the stub into a pad narrower than its track."""
+
 from __future__ import annotations
 
 from eda_agent.layout import geom
@@ -13,26 +14,70 @@ from eda_agent.layout.route.stages import StageOptions
 
 def _board() -> LayoutBoard:
     rules = [
-        Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-             "Clearance Constraint (Gap=6mil) (All),(All)"),
-        Rule("Width", "1", "InNet('VIN')", "All", 0, True, {},
-             "Width Constraint (Min=6mil) (Max=30mil) (Preferred=20mil) (InNet('VIN'))"),
-        Rule("Width", "3", "All", "All", 1, True, {},
-             "Width Constraint (Min=6mil) (Max=30mil) (Preferred=8mil) (All)"),
-        Rule("RoutingVias", "2", "All", "All", 1, True, {},
-             "Routing Via (MinHoleWidth=10mil) (MaxHoleWidth=10mil) (PreferredHoleWidth=10mil) "
-             "(MinWidth=20mil) (MaxWidth=20mil) (PreferedWidth=20mil) (All)"),
+        Rule(
+            "Clearance",
+            "0",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": 6.0},
+            "Clearance Constraint (Gap=6mil) (All),(All)",
+        ),
+        Rule(
+            "Width",
+            "1",
+            "InNet('VIN')",
+            "All",
+            0,
+            True,
+            {},
+            "Width Constraint (Min=6mil) (Max=30mil) (Preferred=20mil) (InNet('VIN'))",
+        ),
+        Rule(
+            "Width",
+            "3",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            "Width Constraint (Min=6mil) (Max=30mil) (Preferred=8mil) (All)",
+        ),
+        Rule(
+            "RoutingVias",
+            "2",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            "Routing Via (MinHoleWidth=10mil) (MaxHoleWidth=10mil) (PreferredHoleWidth=10mil) "
+            "(MinWidth=20mil) (MaxWidth=20mil) (PreferedWidth=20mil) (All)",
+        ),
     ]
-    b = LayoutBoard(name="t", outline=[(0, 0), (800, 0), (800, 500), (0, 500)],
-                    layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                    rules=rules)
+    b = LayoutBoard(
+        name="t",
+        outline=[(0, 0), (800, 0), (800, 500), (0, 500)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=rules,
+    )
     # A supply pin of an IC, 12 mil wide, and a big pad far off; the supply
     # has a width rule of its own, the signals the board's narrow one.
     for k, x in enumerate((200, 250, 300, 350), 1):
-        b.pads.append(Pad("U1", str(k), x, 250, net="VIN" if k == 2 else f"N{k}",
-                          copper=[PadCopper("TopLayer", "rect", 12.0, 60.0)]))
-    b.pads.append(Pad("J1", "1", 650, 400, net="VIN",
-                      copper=[PadCopper("TopLayer", "rect", 80.0, 80.0)]))
+        b.pads.append(
+            Pad(
+                "U1",
+                str(k),
+                x,
+                250,
+                net="VIN" if k == 2 else f"N{k}",
+                copper=[PadCopper("TopLayer", "rect", 12.0, 60.0)],
+            )
+        )
+    b.pads.append(
+        Pad("J1", "1", 650, 400, net="VIN", copper=[PadCopper("TopLayer", "rect", 80.0, 80.0)])
+    )
     return b
 
 
@@ -52,11 +97,12 @@ def test_the_net_keeps_its_width_and_necks_only_into_the_narrow_pin():
     s = pin.shape_on("TopLayer")
     for t in vin:
         if t.width == 20.0:
-            assert geom.clearance(t.shape(), s) >= 0     # full width never on the pin
+            assert geom.clearance(t.shape(), s) >= 0  # full width never on the pin
         else:
-            near = min(geom.clearance(geom.circle(x, y, 0.0), s) for x, y in
-                       ((t.x1, t.y1), (t.x2, t.y2)))
-            assert near <= 30.0                          # the neck is the stub at the pin
+            near = min(
+                geom.clearance(geom.circle(x, y, 0.0), s) for x, y in ((t.x1, t.y1), (t.x2, t.y2))
+            )
+            assert near <= 30.0  # the neck is the stub at the pin
 
 
 def test_without_it_the_narrowest_pad_sets_the_width_all_the_way():
@@ -90,7 +136,9 @@ def test_by_default_a_supply_net_is_not_thinned_by_one_narrow_pin():
 
 def test_a_net_is_held_to_its_widest_pad_when_the_rule_prefers_far_more():
     b = _board()
-    b.rules[1].descriptor = "Width Constraint (Min=6mil) (Max=200mil) (Preferred=200mil) (InNet('VIN'))"
+    b.rules[
+        1
+    ].descriptor = "Width Constraint (Min=6mil) (Max=200mil) (Preferred=200mil) (InNet('VIN'))"
     r = Router(b)
     r.run()
     out = r.apply()
@@ -109,8 +157,12 @@ def test_a_signal_is_not_widened_to_its_rule_only_a_supply_is():
     b = _board()
     # A signal from a 7 mil pin to the far pad: the board's width rule (8
     # mil) is not its own, so it keeps what its narrowest pad takes.
-    b.pads.append(Pad("U1", "5", 400, 250, net="S", copper=[PadCopper("TopLayer", "rect", 7.0, 60.0)]))
-    b.pads.append(Pad("J1", "2", 650, 100, net="S", copper=[PadCopper("TopLayer", "rect", 80.0, 80.0)]))
+    b.pads.append(
+        Pad("U1", "5", 400, 250, net="S", copper=[PadCopper("TopLayer", "rect", 7.0, 60.0)])
+    )
+    b.pads.append(
+        Pad("J1", "2", 650, 100, net="S", copper=[PadCopper("TopLayer", "rect", 80.0, 80.0)])
+    )
     r = Router(b)
     assert r.options.neck_pads and "VIN" in r.neck_nets and "S" not in r.neck_nets
     r.run()

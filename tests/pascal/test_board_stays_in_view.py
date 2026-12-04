@@ -5,6 +5,7 @@
 A demo video of a round LED board had the board half out of view for
 most of its layout: the agent placed and routed without ever zooming.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -36,9 +37,16 @@ def test_an_edit_is_followed_by_a_fit(monkeypatch):
 
 def test_reads_and_other_documents_are_not(monkeypatch):
     _fresh(monkeypatch)
-    for cmd in ("pcb.get_components", "generic.query_objects", "generic.zoom",
-                "pcb.run_drc", "library.add_footprint_pads",
-                "project.get_nets", "application.ping", "generic.switch_view"):
+    for cmd in (
+        "pcb.get_components",
+        "generic.query_objects",
+        "generic.zoom",
+        "pcb.run_drc",
+        "library.add_footprint_pads",
+        "project.get_nets",
+        "application.ping",
+        "generic.switch_view",
+    ):
         assert not ab._wants_board_in_view(cmd, now=100.0), cmd
 
 
@@ -51,8 +59,8 @@ def test_at_most_once_every_two_seconds(monkeypatch):
 
 def test_zoom_board_is_fit_board_on_a_pcb():
     pas = _GENERIC.read_text(encoding="utf-8")
-    body = pas[pas.index("Function Gen_Zoom("):]
-    body = body[:body.index("\nFunction ", 10)]
+    body = pas[pas.index("Function Gen_Zoom(") :]
+    body = body[: body.index("\nFunction ", 10)]
     assert "(Action = 'board') And (FocusedKind = 'PCB')" in body
     assert "AddStringParameter('Target', 'Board')" in body
 
@@ -65,11 +73,11 @@ def test_the_fit_after_an_edit_asks_for_the_board():
 
 def test_zoom_board_fits_the_outline_with_a_margin():
     pas = _GENERIC.read_text(encoding="utf-8")
-    helper = pas[pas.index("Function ZoomOnBoardOutline("):]
-    helper = helper[:helper.index("\nFunction ", 10)]
+    helper = pas[pas.index("Function ZoomOnBoardOutline(") :]
+    helper = helper[: helper.index("\nFunction ", 10)]
     assert "Board.BoardOutline.BoundingRectangle" in helper
     assert "M := (R - L) Div 20;" in helper
     assert "Board.GraphicalView_ZoomOnRect(L - M, B - M, R + M, T + M);" in helper
-    body = pas[pas.index("Function Gen_Zoom("):]
-    body = body[:body.index("\nFunction ", 10)]
+    body = pas[pas.index("Function Gen_Zoom(") :]
+    body = body[: body.index("\nFunction ", 10)]
     assert body.index("ZoomOnBoardOutline(Board)") < body.index("RunProcess(ZoomProcess)")

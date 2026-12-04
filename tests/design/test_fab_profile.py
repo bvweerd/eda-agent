@@ -36,12 +36,9 @@ def _profile_dict(**overrides) -> dict:
             {
                 "name": "test-2L",
                 "layers": [
-                    {"name": "Top", "kind": "copper",
-                     "thickness_mils": 1.4, "copper_oz": 1.0},
-                    {"name": "Core", "kind": "core",
-                     "thickness_mils": 6.0, "er": 4.0},
-                    {"name": "Bottom", "kind": "copper",
-                     "thickness_mils": 1.4, "copper_oz": 1.0},
+                    {"name": "Top", "kind": "copper", "thickness_mils": 1.4, "copper_oz": 1.0},
+                    {"name": "Core", "kind": "core", "thickness_mils": 6.0, "er": 4.0},
+                    {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4, "copper_oz": 1.0},
                 ],
             },
         ],
@@ -54,27 +51,20 @@ def _four_layer_stackup() -> dict:
     return {
         "name": "test-4L",
         "layers": [
-            {"name": "Top", "kind": "copper",
-             "thickness_mils": 1.4, "copper_oz": 1.0},
-            {"name": "PP1", "kind": "prepreg", "thickness_mils": 2.0,
-             "er": 3.8},
-            {"name": "Core1", "kind": "core", "thickness_mils": 4.0,
-             "er": 4.4},
-            {"name": "Mid1", "kind": "copper", "thickness_mils": 0.7,
-             "copper_oz": 0.5},
-            {"name": "Core2", "kind": "core", "thickness_mils": 20.0,
-             "er": 4.4},
-            {"name": "Mid2", "kind": "copper", "thickness_mils": 0.7,
-             "copper_oz": 0.5},
-            {"name": "PP2", "kind": "prepreg", "thickness_mils": 6.0,
-             "er": 3.8},
-            {"name": "Bottom", "kind": "copper",
-             "thickness_mils": 1.4, "copper_oz": 1.0},
+            {"name": "Top", "kind": "copper", "thickness_mils": 1.4, "copper_oz": 1.0},
+            {"name": "PP1", "kind": "prepreg", "thickness_mils": 2.0, "er": 3.8},
+            {"name": "Core1", "kind": "core", "thickness_mils": 4.0, "er": 4.4},
+            {"name": "Mid1", "kind": "copper", "thickness_mils": 0.7, "copper_oz": 0.5},
+            {"name": "Core2", "kind": "core", "thickness_mils": 20.0, "er": 4.4},
+            {"name": "Mid2", "kind": "copper", "thickness_mils": 0.7, "copper_oz": 0.5},
+            {"name": "PP2", "kind": "prepreg", "thickness_mils": 6.0, "er": 3.8},
+            {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4, "copper_oz": 1.0},
         ],
     }
 
 
 # --- loading -----------------------------------------------------------------
+
 
 def test_load_from_dict_ok():
     res = load_fab_profile(_profile_dict())
@@ -125,11 +115,19 @@ def test_load_non_object_json(tmp_path):
 
 # --- profile validation --------------------------------------------------------
 
-@pytest.mark.parametrize("field", [
-    "min_track_mils", "min_gap_mils", "min_drill_mils",
-    "min_annular_ring_mils", "min_hole_to_hole_mils",
-    "min_mask_sliver_mils", "min_silk_width_mils",
-])
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "min_track_mils",
+        "min_gap_mils",
+        "min_drill_mils",
+        "min_annular_ring_mils",
+        "min_hole_to_hole_mils",
+        "min_mask_sliver_mils",
+        "min_silk_width_mils",
+    ],
+)
 def test_rejects_nonpositive_minimums(field):
     assert load_fab_profile(_profile_dict(**{field: -1.0}))["ok"] is False
     assert load_fab_profile(_profile_dict(**{field: 0.0}))["ok"] is False
@@ -140,13 +138,11 @@ def test_rejects_empty_name():
 
 
 def test_rejects_empty_copper_layer_counts():
-    assert load_fab_profile(
-        _profile_dict(copper_layer_counts=[]))["ok"] is False
+    assert load_fab_profile(_profile_dict(copper_layer_counts=[]))["ok"] is False
 
 
 def test_rejects_zero_copper_layer_count():
-    assert load_fab_profile(
-        _profile_dict(copper_layer_counts=[0, 2]))["ok"] is False
+    assert load_fab_profile(_profile_dict(copper_layer_counts=[0, 2]))["ok"] is False
 
 
 def test_rejects_extra_field():
@@ -167,6 +163,7 @@ def test_empty_stackup_list_is_allowed():
 
 # --- stackup validation --------------------------------------------------------
 
+
 def _with_layers(layers):
     return _profile_dict(stackups=[{"name": "bad", "layers": layers}])
 
@@ -176,75 +173,101 @@ def test_rejects_empty_stackup_layers():
 
 
 def test_rejects_single_copper_stackup():
-    res = load_fab_profile(_with_layers([
-        {"name": "Top", "kind": "copper", "thickness_mils": 1.4},
-        {"name": "Core", "kind": "core", "thickness_mils": 6.0},
-    ]))
+    res = load_fab_profile(
+        _with_layers(
+            [
+                {"name": "Top", "kind": "copper", "thickness_mils": 1.4},
+                {"name": "Core", "kind": "core", "thickness_mils": 6.0},
+            ]
+        )
+    )
     assert res["ok"] is False
 
 
 def test_rejects_dielectric_outer_layer():
-    res = load_fab_profile(_with_layers([
-        {"name": "Core", "kind": "core", "thickness_mils": 6.0},
-        {"name": "Top", "kind": "copper", "thickness_mils": 1.4},
-        {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
-    ]))
+    res = load_fab_profile(
+        _with_layers(
+            [
+                {"name": "Core", "kind": "core", "thickness_mils": 6.0},
+                {"name": "Top", "kind": "copper", "thickness_mils": 1.4},
+                {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
+            ]
+        )
+    )
     assert res["ok"] is False
 
 
 def test_rejects_adjacent_copper_layers():
-    res = load_fab_profile(_with_layers([
-        {"name": "Top", "kind": "copper", "thickness_mils": 1.4},
-        {"name": "Mid", "kind": "copper", "thickness_mils": 1.4},
-        {"name": "Core", "kind": "core", "thickness_mils": 6.0},
-        {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
-    ]))
+    res = load_fab_profile(
+        _with_layers(
+            [
+                {"name": "Top", "kind": "copper", "thickness_mils": 1.4},
+                {"name": "Mid", "kind": "copper", "thickness_mils": 1.4},
+                {"name": "Core", "kind": "core", "thickness_mils": 6.0},
+                {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
+            ]
+        )
+    )
     assert res["ok"] is False
     # the validator names the offence
     assert "adjacent copper" in res["reason"]
 
 
 def test_rejects_er_on_copper():
-    res = load_fab_profile(_with_layers([
-        {"name": "Top", "kind": "copper", "thickness_mils": 1.4, "er": 4.0},
-        {"name": "Core", "kind": "core", "thickness_mils": 6.0},
-        {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
-    ]))
+    res = load_fab_profile(
+        _with_layers(
+            [
+                {"name": "Top", "kind": "copper", "thickness_mils": 1.4, "er": 4.0},
+                {"name": "Core", "kind": "core", "thickness_mils": 6.0},
+                {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
+            ]
+        )
+    )
     assert res["ok"] is False
 
 
 def test_rejects_copper_oz_on_dielectric():
-    res = load_fab_profile(_with_layers([
-        {"name": "Top", "kind": "copper", "thickness_mils": 1.4},
-        {"name": "Core", "kind": "core", "thickness_mils": 6.0,
-         "copper_oz": 1.0},
-        {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
-    ]))
+    res = load_fab_profile(
+        _with_layers(
+            [
+                {"name": "Top", "kind": "copper", "thickness_mils": 1.4},
+                {"name": "Core", "kind": "core", "thickness_mils": 6.0, "copper_oz": 1.0},
+                {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
+            ]
+        )
+    )
     assert res["ok"] is False
 
 
 def test_rejects_nonpositive_layer_thickness():
-    res = load_fab_profile(_with_layers([
-        {"name": "Top", "kind": "copper", "thickness_mils": 0.0},
-        {"name": "Core", "kind": "core", "thickness_mils": 6.0},
-        {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
-    ]))
+    res = load_fab_profile(
+        _with_layers(
+            [
+                {"name": "Top", "kind": "copper", "thickness_mils": 0.0},
+                {"name": "Core", "kind": "core", "thickness_mils": 6.0},
+                {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
+            ]
+        )
+    )
     assert res["ok"] is False
 
 
 def test_rejects_unknown_layer_kind():
-    res = load_fab_profile(_with_layers([
-        {"name": "Top", "kind": "copper", "thickness_mils": 1.4},
-        {"name": "Core", "kind": "foam", "thickness_mils": 6.0},
-        {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
-    ]))
+    res = load_fab_profile(
+        _with_layers(
+            [
+                {"name": "Top", "kind": "copper", "thickness_mils": 1.4},
+                {"name": "Core", "kind": "foam", "thickness_mils": 6.0},
+                {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4},
+            ]
+        )
+    )
     assert res["ok"] is False
 
 
 def test_rejects_stackup_copper_count_not_offered():
     # a 4-copper stackup when the fab only offers 2-layer boards
-    d = _profile_dict(copper_layer_counts=[2],
-                      stackups=[_four_layer_stackup()])
+    d = _profile_dict(copper_layer_counts=[2], stackups=[_four_layer_stackup()])
     res = load_fab_profile(d)
     assert res["ok"] is False
     assert "4 copper layers" in res["reason"]
@@ -252,9 +275,9 @@ def test_rejects_stackup_copper_count_not_offered():
 
 # --- helpers -----------------------------------------------------------------
 
+
 def test_copper_layers_top_to_bottom():
-    d = _profile_dict(stackups=[_profile_dict()["stackups"][0],
-                                _four_layer_stackup()])
+    d = _profile_dict(stackups=[_profile_dict()["stackups"][0], _four_layer_stackup()])
     prof = load_fab_profile(d)["profile"]
     names = [c.name for c in copper_layers(prof.stackups[1])]
     assert names == ["Top", "Mid1", "Mid2", "Bottom"]
@@ -271,8 +294,7 @@ def test_dielectric_spans_simple():
 
 
 def test_dielectric_spans_combined_plies():
-    prof = load_fab_profile(
-        _profile_dict(stackups=[_four_layer_stackup()]))["profile"]
+    prof = load_fab_profile(_profile_dict(stackups=[_four_layer_stackup()]))["profile"]
     spans = dielectric_spans(prof.stackups[0])
     assert len(spans) == 3
     # Top..Mid1: 2 mil er 3.8 prepreg + 4 mil er 4.4 core

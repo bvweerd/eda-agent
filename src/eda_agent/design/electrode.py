@@ -25,6 +25,7 @@ k = sin(pi/2 * w / (w + g)) (the metallisation ratio of the period), summed
 over the gaps between neighbouring fingers. It neglects the fingers' ends,
 the buses and copper thickness, and is a first estimate, not a field solve.
 """
+
 from __future__ import annotations
 
 import math
@@ -46,8 +47,9 @@ def _ellipk(k: float) -> float:
     return math.pi / (2.0 * a)
 
 
-def idc_capacitance(fingers_total: int, overlap_m: float, width_m: float,
-                    gap_m: float, er: float) -> float:
+def idc_capacitance(
+    fingers_total: int, overlap_m: float, width_m: float, gap_m: float, er: float
+) -> float:
     """Capacitance in farads of an interdigitated pair, as the module text
     describes: ``fingers_total - 1`` gaps, each ``overlap_m`` long."""
     eta = width_m / (width_m + gap_m)
@@ -57,8 +59,9 @@ def idc_capacitance(fingers_total: int, overlap_m: float, width_m: float,
     return max(0, fingers_total - 1) * overlap_m * per_len
 
 
-def _comb(fingers: int, width: float, gap: float, length: float, bus: float,
-          round_tips: bool) -> list[list[float]]:
+def _comb(
+    fingers: int, width: float, gap: float, length: float, bus: float, round_tips: bool
+) -> list[list[float]]:
     """One comb: a bus along y = 0..bus from x = 0, fingers rising from it at
     a pitch of 2 * (width + gap), each ``length`` long above the bus."""
     pitch = 2.0 * (width + gap)
@@ -91,9 +94,15 @@ def _box(pts: list[list[float]]) -> tuple[float, float, float, float]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def interdigitated(fingers: int = 5, finger_width: float = 0.2, gap: float = 0.2,
-                   finger_length: float = 4.0, bus_width: float = 0.5,
-                   round_tips: bool = True, **_: Any) -> dict[str, Any]:
+def interdigitated(
+    fingers: int = 5,
+    finger_width: float = 0.2,
+    gap: float = 0.2,
+    finger_length: float = 4.0,
+    bus_width: float = 0.5,
+    round_tips: bool = True,
+    **_: Any,
+) -> dict[str, Any]:
     """Two combs, ``fingers`` each, interleaved with ``gap`` between every
     finger and the other comb, centred on the origin. Comb 1's bus runs
     along the bottom, comb 2's along the top."""
@@ -123,9 +132,15 @@ def interdigitated(fingers: int = 5, finger_width: float = 0.2, gap: float = 0.2
     }
 
 
-def slider(segments: int = 5, segment_width: float = 8.0, height: float = 8.0,
-           gap: float = 0.5, teeth: int = 2, tooth_depth: float = 0.0,
-           **_: Any) -> dict[str, Any]:
+def slider(
+    segments: int = 5,
+    segment_width: float = 8.0,
+    height: float = 8.0,
+    gap: float = 0.5,
+    teeth: int = 2,
+    tooth_depth: float = 0.0,
+    **_: Any,
+) -> dict[str, Any]:
     """A row of touch segments, ``segment_width`` apart centre to centre,
     whose shared boundaries zig-zag with ``teeth`` teeth (``tooth_depth``
     deep, default 40 % of a segment), so a finger between two segments
@@ -164,14 +179,25 @@ def slider(segments: int = 5, segment_width: float = 8.0, height: float = 8.0,
         else:
             left_edge = [[xa, y1], [xa, y0]]
         pts = _dedupe(right + left_edge)
-        electrodes.append({"designator": str(s + 1), "outline": pts,
-                           "anchor": [(xa + xb) / 2.0, 0.0]})
-    return {"pattern": "slider", "electrodes": electrodes, "tracks": [],
-            "min_gap": gap, "size": [total, height]}
+        electrodes.append(
+            {"designator": str(s + 1), "outline": pts, "anchor": [(xa + xb) / 2.0, 0.0]}
+        )
+    return {
+        "pattern": "slider",
+        "electrodes": electrodes,
+        "tracks": [],
+        "min_gap": gap,
+        "size": [total, height],
+    }
 
 
-def wheel(segments: int = 3, outer_diameter: float = 20.0, inner_diameter: float = 8.0,
-          gap: float = 0.5, **_: Any) -> dict[str, Any]:
+def wheel(
+    segments: int = 3,
+    outer_diameter: float = 20.0,
+    inner_diameter: float = 8.0,
+    gap: float = 0.5,
+    **_: Any,
+) -> dict[str, Any]:
     """A ring cut into ``segments`` equal sectors with a straight gap of
     ``gap`` between neighbours, the first centred on 90 degrees."""
     ro, ri = outer_diameter / 2.0, inner_diameter / 2.0
@@ -191,15 +217,30 @@ def wheel(segments: int = 3, outer_diameter: float = 20.0, inner_diameter: float
             [ri * math.cos(a1i), ri * math.sin(a1i), -2.0 * half_i],
         ]
         rm = (ro + ri) / 2.0
-        electrodes.append({"designator": str(s + 1), "outline": pts,
-                           "anchor": [rm * math.cos(math.radians(mid)),
-                                      rm * math.sin(math.radians(mid))]})
-    return {"pattern": "wheel", "electrodes": electrodes, "tracks": [],
-            "min_gap": gap, "size": [outer_diameter, outer_diameter]}
+        electrodes.append(
+            {
+                "designator": str(s + 1),
+                "outline": pts,
+                "anchor": [rm * math.cos(math.radians(mid)), rm * math.sin(math.radians(mid))],
+            }
+        )
+    return {
+        "pattern": "wheel",
+        "electrodes": electrodes,
+        "tracks": [],
+        "min_gap": gap,
+        "size": [outer_diameter, outer_diameter],
+    }
 
 
-def meander(turns: int = 6, trace_width: float = 0.3, gap: float = 0.3,
-            run_length: float = 10.0, pad_size: float = 1.5, **_: Any) -> dict[str, Any]:
+def meander(
+    turns: int = 6,
+    trace_width: float = 0.3,
+    gap: float = 0.3,
+    run_length: float = 10.0,
+    pad_size: float = 1.5,
+    **_: Any,
+) -> dict[str, Any]:
     """A serpentine of ``turns`` runs, ``run_length`` long, ``gap`` apart,
     between two square pads at its ends."""
     pitch = trace_width + gap
@@ -214,18 +255,30 @@ def meander(turns: int = 6, trace_width: float = 0.3, gap: float = 0.3,
             y += pitch
             path.append([x_end, y])
     start, end = path[0], path[-1]
-    tracks = [{"x1": a[0], "y1": a[1], "x2": b[0], "y2": b[1], "width": trace_width}
-              for a, b in zip(path, path[1:], strict=False)]
+    tracks = [
+        {"x1": a[0], "y1": a[1], "x2": b[0], "y2": b[1], "width": trace_width}
+        for a, b in zip(path, path[1:], strict=False)
+    ]
     electrodes = []
     for name, (px, py), side in (("1", start, -1.0), ("2", end, -1.0 if turns % 2 == 0 else 1.0)):
         cx = px + side * pad_size / 2.0
         h = pad_size / 2.0
-        electrodes.append({"designator": name, "anchor": [cx, py], "outline": [
-            [cx - h, py - h], [cx + h, py - h], [cx + h, py + h], [cx - h, py + h]]})
+        electrodes.append(
+            {
+                "designator": name,
+                "anchor": [cx, py],
+                "outline": [[cx - h, py - h], [cx + h, py - h], [cx + h, py + h], [cx - h, py + h]],
+            }
+        )
     resistance_squares = (turns * run_length + (turns - 1) * pitch) / trace_width
-    return {"pattern": "meander", "electrodes": electrodes, "tracks": tracks,
-            "min_gap": gap, "size": [run_length + 2 * pad_size, height + pad_size],
-            "squares": resistance_squares}
+    return {
+        "pattern": "meander",
+        "electrodes": electrodes,
+        "tracks": tracks,
+        "min_gap": gap,
+        "size": [run_length + 2 * pad_size, height + pad_size],
+        "squares": resistance_squares,
+    }
 
 
 def _dedupe(pts: list[list[float]]) -> list[list[float]]:
@@ -275,6 +328,7 @@ def _seg_dist(a, b, c, d) -> float:
         L = vx * vx + vy * vy
         t = 0.0 if L == 0 else max(0.0, min(1.0, ((p[0] - s0[0]) * vx + (p[1] - s0[1]) * vy) / L))
         return math.hypot(p[0] - s0[0] - t * vx, p[1] - s0[1] - t * vy)
+
     if _crosses(a, b, c, d):
         return 0.0
     return min(pt_seg(a, c, d), pt_seg(b, c, d), pt_seg(c, a, b), pt_seg(d, a, b))
@@ -284,6 +338,7 @@ def _crosses(a, b, c, d) -> bool:
     def orient(p, q, r):
         v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
         return 0 if abs(v) < 1e-12 else (1 if v > 0 else -1)
+
     return (orient(a, b, c) * orient(a, b, d) < 0) and (orient(c, d, a) * orient(c, d, b) < 0)
 
 
@@ -294,9 +349,12 @@ def check(result: dict[str, Any]) -> dict[str, Any]:
     crossing = []
     for i, pts in enumerate(flat):
         segs = _segments(pts)
-        bad = any(_crosses(*segs[a], *segs[b])
-                  for a in range(len(segs)) for b in range(a + 2, len(segs))
-                  if not (a == 0 and b == len(segs) - 1))
+        bad = any(
+            _crosses(*segs[a], *segs[b])
+            for a in range(len(segs))
+            for b in range(a + 2, len(segs))
+            if not (a == 0 and b == len(segs) - 1)
+        )
         if bad:
             crossing.append(result["electrodes"][i]["designator"])
     gap = math.inf
@@ -305,14 +363,20 @@ def check(result: dict[str, Any]) -> dict[str, Any]:
             for s1 in _segments(flat[i]):
                 for s2 in _segments(flat[j]):
                     gap = min(gap, _seg_dist(*s1, *s2))
-    return {"measured_min_gap": None if gap == math.inf else round(gap, 6),
-            "self_crossing": crossing}
+    return {
+        "measured_min_gap": None if gap == math.inf else round(gap, 6),
+        "self_crossing": crossing,
+    }
 
 
 def build(pattern: str, **params: Any) -> dict[str, Any]:
     """The pattern's electrodes, or ``{"error": ...}``."""
-    makers = {"interdigitated": interdigitated, "slider": slider, "wheel": wheel,
-              "meander": meander}
+    makers = {
+        "interdigitated": interdigitated,
+        "slider": slider,
+        "wheel": wheel,
+        "meander": meander,
+    }
     maker = makers.get(str(pattern).strip().lower())
     if maker is None:
         return {"error": "pattern is one of " + ", ".join(PATTERNS)}

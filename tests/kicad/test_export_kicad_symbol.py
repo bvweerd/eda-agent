@@ -37,10 +37,22 @@ def _capture_tool(monkeypatch, bridge):
 _PINS = {
     "component": "MODULE_A",
     "pins": [
-        {"designator": "1", "name": "VIN", "x": -300, "y": 0,
-         "orientation": 0, "electrical_type": "power"},
-        {"designator": "2", "name": "OUT", "x": 300, "y": 0,
-         "orientation": 2, "electrical_type": "output"},
+        {
+            "designator": "1",
+            "name": "VIN",
+            "x": -300,
+            "y": 0,
+            "orientation": 0,
+            "electrical_type": "power",
+        },
+        {
+            "designator": "2",
+            "name": "OUT",
+            "x": 300,
+            "y": 0,
+            "orientation": 2,
+            "electrical_type": "output",
+        },
     ],
 }
 
@@ -61,24 +73,21 @@ class _Bridge:
 
 
 @pytest.mark.asyncio
-async def test_naming_a_component_reports_the_selection_it_leaves(
-        monkeypatch, tmp_path):
+async def test_naming_a_component_reports_the_selection_it_leaves(monkeypatch, tmp_path):
     bridge = _Bridge()
     tool = _capture_tool(monkeypatch, bridge)
 
-    out = await tool(component_name="MODULE_A",
-                     output_path=str(tmp_path / "a.kicad_sym"))
+    out = await tool(component_name="MODULE_A", output_path=str(tmp_path / "a.kicad_sym"))
 
     assert out["success"] is True
     assert out["current_component"] == "MODULE_A"
     assert "act on it" in out["note"], (
-        "a side effect the caller cannot see is the same as a bug the "
-        "next call inherits")
+        "a side effect the caller cannot see is the same as a bug the next call inherits"
+    )
 
 
 @pytest.mark.asyncio
-async def test_exporting_the_current_component_changes_nothing(
-        monkeypatch, tmp_path):
+async def test_exporting_the_current_component_changes_nothing(monkeypatch, tmp_path):
     """With no name, nothing is selected, so nothing is reported."""
     bridge = _Bridge()
     tool = _capture_tool(monkeypatch, bridge)
@@ -86,14 +95,14 @@ async def test_exporting_the_current_component_changes_nothing(
     out = await tool(output_path=str(tmp_path / "b.kicad_sym"))
 
     assert "library.set_current_component" not in bridge.commands(), (
-        "an export with no component name must not change the selection")
+        "an export with no component name must not change the selection"
+    )
     assert "current_component" not in out
     assert out["symbol"] == "MODULE_A"
 
 
 @pytest.mark.asyncio
-async def test_the_component_is_selected_before_the_pins_are_read(
-        monkeypatch, tmp_path):
+async def test_the_component_is_selected_before_the_pins_are_read(monkeypatch, tmp_path):
     """Order is the whole correctness argument.
 
     get_pin_list has no component parameter: it reads whatever
@@ -104,12 +113,10 @@ async def test_the_component_is_selected_before_the_pins_are_read(
     bridge = _Bridge()
     tool = _capture_tool(monkeypatch, bridge)
 
-    await tool(component_name="MODULE_A",
-               output_path=str(tmp_path / "c.kicad_sym"))
+    await tool(component_name="MODULE_A", output_path=str(tmp_path / "c.kicad_sym"))
 
     cmds = bridge.commands()
-    assert cmds.index("library.set_current_component") < \
-        cmds.index("library.get_pin_list")
+    assert cmds.index("library.set_current_component") < cmds.index("library.get_pin_list")
 
 
 @pytest.mark.asyncio
@@ -129,8 +136,7 @@ async def test_the_written_file_carries_every_pin(monkeypatch, tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_a_symbol_with_no_pins_still_produces_a_valid_file(
-        monkeypatch, tmp_path):
+async def test_a_symbol_with_no_pins_still_produces_a_valid_file(monkeypatch, tmp_path):
     """The body falls back to a fixed rectangle rather than an empty one.
 
     A zero-size rectangle is what a naive min/max over no pins gives,
@@ -147,5 +153,6 @@ async def test_a_symbol_with_no_pins_still_produces_a_valid_file(
     assert "(rectangle (start -2.5400 2.5400) (end 2.5400 -2.5400)" in text, (
         "with no pins the body must fall back to a fixed 5.08mm square; "
         "a min/max over an empty list would give a zero-size rectangle "
-        "that KiCad draws as nothing")
+        "that KiCad draws as nothing"
+    )
     assert "(pin " not in text

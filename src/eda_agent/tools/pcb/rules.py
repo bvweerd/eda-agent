@@ -45,14 +45,13 @@ def register(mcp):
         """
         bridge = get_bridge()
         params = {} if members else {"members": False}
-        reply = await bridge.send_command_async(
-            "pcb.get_net_classes", params, timeout=90.0)
+        reply = await bridge.send_command_async("pcb.get_net_classes", params, timeout=90.0)
         # Altium's built-in superclasses (All Nets) count in ``count``;
         # the classes someone made are counted apart.
         if isinstance(reply, dict) and isinstance(reply.get("net_classes"), list):
             reply["user_class_count"] = sum(
-                1 for c in reply["net_classes"]
-                if isinstance(c, dict) and not c.get("super_class"))
+                1 for c in reply["net_classes"] if isinstance(c, dict) and not c.get("super_class")
+            )
         return reply
 
     @mcp.tool()
@@ -152,8 +151,7 @@ def register(mcp):
         """
         if not object1.strip() or not object2.strip():
             return {"ok": False, "reason": "object1 and object2 are required"}
-        params: dict[str, Any] = {"object1": object1.strip(),
-                                  "object2": object2.strip()}
+        params: dict[str, Any] = {"object1": object1.strip(), "object2": object2.strip()}
         return await get_bridge().send_command_async("pcb.measure_clearance", params)
 
     @mcp.tool()
@@ -180,8 +178,7 @@ def register(mcp):
         """
         if not rule_name.strip() or not object1.strip():
             return {"ok": False, "reason": "rule_name and object1 are required"}
-        params: dict[str, Any] = {"rule_name": rule_name.strip(),
-                                  "object1": object1.strip()}
+        params: dict[str, Any] = {"rule_name": rule_name.strip(), "object1": object1.strip()}
         if object2.strip():
             params["object2"] = object2.strip()
         return await get_bridge().send_command_async("pcb.rule_scope_check", params)
@@ -232,8 +229,7 @@ def register(mcp):
         params: dict[str, Any] = {"pins": "\t".join(items)}
         if class_name.strip():
             params["class_name"] = class_name.strip()
-        return await get_bridge().send_command_async(
-            "pcb.create_xsignals", params, timeout=120.0)
+        return await get_bridge().send_command_async("pcb.create_xsignals", params, timeout=120.0)
 
     @mcp.tool()
     async def pcb_delete_xsignals(
@@ -257,8 +253,7 @@ def register(mcp):
         if any("\t" in n for n in items):
             return {"ok": False, "reason": "a name cannot hold a tab"}
         params: dict[str, Any] = {"all": "true"} if all else {"names": "\t".join(items)}
-        return await get_bridge().send_command_async(
-            "pcb.delete_xsignals", params, timeout=120.0)
+        return await get_bridge().send_command_async("pcb.delete_xsignals", params, timeout=120.0)
 
     @mcp.tool()
     async def pcb_get_design_rules() -> dict[str, Any]:
@@ -327,7 +322,9 @@ def register(mcp):
             return {"ok": True, "approved": True, "board_path": board, **done}
         baseline = drc_rules.read_baseline(board)
         out: dict[str, Any] = {
-            "ok": True, "board_path": board, "count": len(rules),
+            "ok": True,
+            "board_path": board,
+            "count": len(rules),
             "fingerprint": drc_rules.fingerprint(rules),
             "approved": baseline is not None,
         }
@@ -336,11 +333,14 @@ def register(mcp):
             out["approved_note"] = baseline.get("note", "")
             out["changes_since_approval"] = drc_rules.diff(baseline["rules"], rules)
             out["logged_changes"] = drc_rules.read_log(
-                board, since=str(baseline.get("approved_at") or ""))
+                board, since=str(baseline.get("approved_at") or "")
+            )
         else:
             out["logged_changes"] = drc_rules.read_log(board)
-            out["note"] = ("no approved rule set yet: show the sheet to the user, "
-                           "and approve it once they have")
+            out["note"] = (
+                "no approved rule set yet: show the sheet to the user, "
+                "and approve it once they have"
+            )
         if action == "show":
             out["sheet"] = drc_rules.sheet(rules)
         return out
@@ -384,17 +384,18 @@ def register(mcp):
         # valid pattern.
         bad = [n for n in names if "|" in str(n)]
         if bad:
-            return {"ok": False, "reason":
-                    f"rule names {bad} contain '|', which is the "
-                    "wire-format separator; fragments could match other "
-                    "rules, so the call is refused"}
+            return {
+                "ok": False,
+                "reason": f"rule names {bad} contain '|', which is the "
+                "wire-format separator; fragments could match other "
+                "rules, so the call is refused",
+            }
         params = {
             "names": "|".join(str(n) for n in names),
             "enabled": "true" if enabled else "false",
             "match": match,
         }
-        return await _rule_edit("pcb_set_rules_enabled", params,
-                                "pcb.set_rules_enabled", params)
+        return await _rule_edit("pcb_set_rules_enabled", params, "pcb.set_rules_enabled", params)
 
     @mcp.tool()
     async def pcb_get_clearance_violations(
@@ -431,12 +432,10 @@ def register(mcp):
             params["offset"] = max(0, int(offset))
         if limit != 200:
             params["limit"] = max(1, int(limit))
-        return await bridge.send_command_async(
-            "pcb.get_clearance_violations", params, timeout=90.0)
+        return await bridge.send_command_async("pcb.get_clearance_violations", params, timeout=90.0)
 
     @mcp.tool()
-    async def pcb_run_drc(allow_modal: bool = False,
-                          detail: str = "full") -> dict[str, Any]:
+    async def pcb_run_drc(allow_modal: bool = False, detail: str = "full") -> dict[str, Any]:
         """Run Design Rule Check on the active PCB, with no dialog.
 
         Altium's batch check of the rules ticked for batch checking, and
@@ -485,8 +484,7 @@ def register(mcp):
             return {"ok": False, "reason": "detail is full or summary"}
         bridge = get_bridge()
         if allow_modal:
-            return await bridge.send_command_async(
-                "pcb.run_drc", {"allow_modal": "true"})
+            return await bridge.send_command_async("pcb.run_drc", {"allow_modal": "true"})
         result = await bridge.send_command_async("pcb.run_drc", {}, timeout=120.0)
         if isinstance(result, dict):
             await enrich_drc(bridge, result, detail=detail)
@@ -614,12 +612,21 @@ def register(mcp):
         pcb_set_rule_properties.
         """
         params = create_rule_params(
-            name, rule_type, value, max_value, favored_value, max_uncoupled_length,
-            scope, net_scope, allowed, connect_style, match_mode)
+            name,
+            rule_type,
+            value,
+            max_value,
+            favored_value,
+            max_uncoupled_length,
+            scope,
+            net_scope,
+            allowed,
+            connect_style,
+            match_mode,
+        )
         if "name" not in params:
             return params
-        return await _rule_edit("pcb_create_design_rule", params,
-                                "pcb.create_design_rule", params)
+        return await _rule_edit("pcb_create_design_rule", params, "pcb.create_design_rule", params)
 
     @mcp.tool()
     async def pcb_delete_design_rule(
@@ -633,8 +640,9 @@ def register(mcp):
         Returns:
             Dictionary confirming deletion
         """
-        return await _rule_edit("pcb_delete_design_rule", {"name": name},
-                                "pcb.delete_design_rule", {"name": name})
+        return await _rule_edit(
+            "pcb_delete_design_rule", {"name": name}, "pcb.delete_design_rule", {"name": name}
+        )
 
     @mcp.tool()
     async def pcb_get_diff_pair_rules() -> dict[str, Any]:
@@ -735,10 +743,14 @@ def register(mcp):
             },
         )
         if isinstance(result, dict) and result.get("success", True) is not False:
-            result.setdefault("note", (
-                "board-only: the next schematic sync removes this pair unless "
-                "the schematic defines it too (DifferentialPair directive on "
-                "_P/_N nets)"))
+            result.setdefault(
+                "note",
+                (
+                    "board-only: the next schematic sync removes this pair unless "
+                    "the schematic defines it too (DifferentialPair directive on "
+                    "_P/_N nets)"
+                ),
+            )
         return result
 
     @mcp.tool()
@@ -768,9 +780,7 @@ def register(mcp):
             Clearance rule.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "pcb.get_rule_properties", {"name": name}
-        )
+        return await bridge.send_command_async("pcb.get_rule_properties", {"name": name})
 
     @mcp.tool()
     async def pcb_set_rule_properties(
@@ -929,8 +939,11 @@ def register(mcp):
         params: dict[str, Any] = {"name": name}
         if priority is not None:
             if isinstance(priority, bool) or not isinstance(priority, int) or priority < 1:
-                return {"ok": False, "reason": "priority counts from 1 (1 = first of its kind)",
-                        "properties_updated": 0}
+                return {
+                    "ok": False,
+                    "reason": "priority counts from 1 (1 = first of its kind)",
+                    "properties_updated": 0,
+                }
             params["priority"] = str(priority)
         for key, value in [
             ("scope1", scope1),
@@ -995,22 +1008,40 @@ def register(mcp):
         ]:
             if value is not None:
                 params[key] = str(value)
-        for key in ("dp_min_impedance", "dp_max_impedance", "dp_preferred_impedance",
-                    "width_min_impedance", "width_max_impedance",
-                    "width_preferred_impedance", "min_signal_impedance_ohms",
-                    "max_signal_impedance_ohms", "max_flight_time_ns"):
+        for key in (
+            "dp_min_impedance",
+            "dp_max_impedance",
+            "dp_preferred_impedance",
+            "width_min_impedance",
+            "width_max_impedance",
+            "width_preferred_impedance",
+            "min_signal_impedance_ohms",
+            "max_signal_impedance_ohms",
+            "max_flight_time_ns",
+        ):
             if key in params and float(params[key]) <= 0:
                 unit = "ns" if key == "max_flight_time_ns" else "ohms"
                 return {"ok": False, "reason": f"{key} is more than 0 {unit}"}
         if enabled is not None:
             params["enabled"] = "true" if enabled else "false"
-        for key in ("height_min_mils", "height_max_mils", "height_preferred_mils",
-                    "vertical_gap_mils", "corner_min_setback_mils",
-                    "corner_max_setback_mils", "antenna_tolerance_mils",
-                    "fanout_via_grid_mils", "collision_check_mode", "fanout_style",
-                    "fanout_direction", "bga_fanout_direction", "bga_via_mode",
-                    "min_length_mils", "max_length_mils",
-                    "dp_max_uncoupled_length_mils"):
+        for key in (
+            "height_min_mils",
+            "height_max_mils",
+            "height_preferred_mils",
+            "vertical_gap_mils",
+            "corner_min_setback_mils",
+            "corner_max_setback_mils",
+            "antenna_tolerance_mils",
+            "fanout_via_grid_mils",
+            "collision_check_mode",
+            "fanout_style",
+            "fanout_direction",
+            "bga_fanout_direction",
+            "bga_via_mode",
+            "min_length_mils",
+            "max_length_mils",
+            "dp_max_uncoupled_length_mils",
+        ):
             if key in params and float(params[key]) < 0:
                 return {"ok": False, "reason": f"{key} is 0 or more"}
         if "matched_tolerance_mils" in params and float(params["matched_tolerance_mils"]) <= 0:
@@ -1028,12 +1059,16 @@ def register(mcp):
             params["object_clearances"] = spec
         if matched_mode is not None:
             if matched_mode not in MATCH_MODES:
-                return {"ok": False, "reason": "matched_mode is "
-                        + " or ".join(repr(m) for m in MATCH_MODES)}
+                return {
+                    "ok": False,
+                    "reason": "matched_mode is " + " or ".join(repr(m) for m in MATCH_MODES),
+                }
             params["matched_mode"] = matched_mode
-        for key, value in (("width_impedance_driven", width_impedance_driven),
-                           ("check_connected_copper", check_connected_copper),
-                           ("clearance_to_exposed_copper", clearance_to_exposed_copper)):
+        for key, value in (
+            ("width_impedance_driven", width_impedance_driven),
+            ("check_connected_copper", check_connected_copper),
+            ("clearance_to_exposed_copper", clearance_to_exposed_copper),
+        ):
             if value is not None:
                 params[key] = "true" if value else "false"
         if show_distances is not None:
@@ -1042,8 +1077,11 @@ def register(mcp):
             params["dp_impedance_driven"] = "true" if dp_impedance_driven else "false"
         for key, value in (testpoint or {}).items():
             if key not in _TESTPOINT_SETTINGS:
-                return {"ok": False, "reason": f"testpoint has no setting {key}; it takes "
-                        + ", ".join(_TESTPOINT_SETTINGS)}
+                return {
+                    "ok": False,
+                    "reason": f"testpoint has no setting {key}; it takes "
+                    + ", ".join(_TESTPOINT_SETTINGS),
+                }
             if _TESTPOINT_SETTINGS[key]:
                 if not isinstance(value, bool):
                     return {"ok": False, "reason": f"testpoint {key} is True or False"}
@@ -1055,26 +1093,39 @@ def register(mcp):
         # Nothing to change: answered here, so the board is not marked
         # edited by a call that wrote nothing.
         if set(params) <= {"name"}:
-            return {"ok": False, "reason": "give at least one rule property to change",
-                    "properties_updated": 0}
+            return {
+                "ok": False,
+                "reason": "give at least one rule property to change",
+                "properties_updated": 0,
+            }
 
-        result = await _rule_edit("pcb_set_rule_properties", params,
-                                  "pcb.set_rule_properties", params)
-        if (relief_angle is not None and isinstance(result, dict)
-                and result.get("relief_angle_confirmed") is False):
+        result = await _rule_edit(
+            "pcb_set_rule_properties", params, "pcb.set_rule_properties", params
+        )
+        if (
+            relief_angle is not None
+            and isinstance(result, dict)
+            and result.get("relief_angle_confirmed") is False
+        ):
             result["ok"] = False
             result["reason"] = (
                 f"relief_angle {int(relief_angle)} was written but the rule does not "
-                "read it back; its descriptor is in connect_descriptor")
+                "read it back; its descriptor is in connect_descriptor"
+            )
         if isinstance(result, dict) and priority is None:
             # An edit that reorders rules changes which one applies.
-            moved = [c for c in result.get("rule_changes") or []
-                     if isinstance(c, dict) and c.get("change") == "priority"]
+            moved = [
+                c
+                for c in result.get("rule_changes") or []
+                if isinstance(c, dict) and c.get("change") == "priority"
+            ]
             if moved:
                 result["priority_warning"] = (
-                    "the edit changed the order of rules: " + ", ".join(
-                        f"{c.get('rule')} {c.get('before')} -> {c.get('after')}"
-                        for c in moved)
+                    "the edit changed the order of rules: "
+                    + ", ".join(
+                        f"{c.get('rule')} {c.get('before')} -> {c.get('after')}" for c in moved
+                    )
                     + ". The rule that applies may have changed; check it "
-                    "with pcb_find_dominant_rule.")
+                    "with pcb_find_dominant_rule."
+                )
         return result

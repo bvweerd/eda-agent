@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Fresh-library export guards; native save/reopen checks remain separate."""
+
 from __future__ import annotations
 
 import asyncio
@@ -26,17 +27,20 @@ def test_source_resolution_keeps_the_current_upstream_focus_helper():
     assert body.index("If Footprint = Nil Then") < body.index("Client.OpenNewDocument(")
 
 
-@pytest.mark.parametrize("guard", [
-    "UpperCase(OutPath) = UpperCase(LibPath)",
-    "UpperCase(ExtractFileExt(OutPath)) <> '.PCBLIB'",
-    "Client.GetDocumentByPath(OutPath) <> Nil",
-    "FileExists(OutPath)",
-    "Not DirectoryExists(ExtractFilePath(OutPath))",
-    "SaveHeldBack(OutPath)",
-])
+@pytest.mark.parametrize(
+    "guard",
+    [
+        "UpperCase(OutPath) = UpperCase(LibPath)",
+        "UpperCase(ExtractFileExt(OutPath)) <> '.PCBLIB'",
+        "Client.GetDocumentByPath(OutPath) <> Nil",
+        "FileExists(OutPath)",
+        "Not DirectoryExists(ExtractFilePath(OutPath))",
+        "SaveHeldBack(OutPath)",
+    ],
+)
 def test_destination_rejections_exit_before_creation(guard):
     body = routine()
-    preflight = body[:body.index("Client.OpenNewDocument(")]
+    preflight = body[: body.index("Client.OpenNewDocument(")]
     start = preflight.index("If " + guard + " Then")
     block = preflight[start:].split("End;", 1)[0]
     assert "BuildErrorResponse(" in block
@@ -55,7 +59,7 @@ def test_the_one_call_export_runs_only_where_it_does_not_stop_the_script():
 
 def test_export_never_calls_one_call_export_or_mutates_source():
     body = routine()
-    fresh = body[body.index("Client.OpenNewDocument("):]
+    fresh = body[body.index("Client.OpenNewDocument(") :]
     assert ".SaveComponentWithLibrary(" not in fresh
     assert not re.search(r"\bPcbLib\.(?:RemoveComponent|DeRegisterComponent)", body)
     assert not re.search(r"\bPcbLib\.Save(?!ComponentWithLibrary)", body)
@@ -71,14 +75,16 @@ def test_destination_identity_is_checked_before_any_edit():
     check = body.index("Problem := PcbLibPathProblem(DestLib, OutPath);")
     assert body.index("Client.ShowDocument(OutDoc);") < check
     assert check < body.index("PcbBeginEdit(0);")
-    assert "'WRONG_LIBRARY'" in body[check:body.index("PcbBeginEdit(0);")]
+    assert "'WRONG_LIBRARY'" in body[check : body.index("PcbBeginEdit(0);")]
     assert re.search(r"Finally\s+PcbEndEdit\(0\);", body)
 
 
 def test_only_the_named_footprint_is_saved_and_edit_mark_cleared_after_save():
     body = routine()
     assert body.index("DestLib.ComponentCount <> 1") < body.index("OutDoc.DoFileSave('')")
-    assert body.index("FootprintByName(DestLib, FpWanted) = Nil") < body.index("OutDoc.DoFileSave('')")
+    assert body.index("FootprintByName(DestLib, FpWanted) = Nil") < body.index(
+        "OutDoc.DoFileSave('')"
+    )
     saved = body.index("OutDoc.DoFileSave('')")
     assert saved < body.index("Said := FileExists(OutPath);")
     assert body.index("If Not Said Then") < body.index("ForgetDocEdited(OutPath)")

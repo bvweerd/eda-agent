@@ -16,6 +16,7 @@ now one copper land, built with a warning that both pins must be on one
 net. Reaching into each other is still refused, as is touching between
 lands the builder sized itself.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -26,16 +27,31 @@ from eda_agent.design.landpattern.spec import SpecError
 
 
 def _pad(number, x, y, w, h, **more):
-    return {"number": number, "x": x, "y": y, "width": w, "height": h,
-            "shape": "rect", **more}
+    return {"number": number, "x": x, "y": y, "width": w, "height": h, "shape": "rect", **more}
 
 
 def _package(*centre):
-    rows = [_pad(n, x, s * 0.4375, 0.2, 0.675) for n, x, s in (
-        ("1", -1.0, -1), ("2", -0.5, -1), ("4", 0.5, -1), ("5", 1.0, -1),
-        ("6", 1.0, 1), ("7", 0.5, 1), ("9", -0.5, 1), ("10", -1.0, 1))]
-    return {"family": "custom", "name": "DFN10", "body_x": 2.5, "body_y": 1.0,
-            "height": 0.58, "custom_pads": [*centre, *rows]}
+    rows = [
+        _pad(n, x, s * 0.4375, 0.2, 0.675)
+        for n, x, s in (
+            ("1", -1.0, -1),
+            ("2", -0.5, -1),
+            ("4", 0.5, -1),
+            ("5", 1.0, -1),
+            ("6", 1.0, 1),
+            ("7", 0.5, 1),
+            ("9", -0.5, 1),
+            ("10", -1.0, 1),
+        )
+    ]
+    return {
+        "family": "custom",
+        "name": "DFN10",
+        "body_x": 2.5,
+        "body_y": 1.0,
+        "height": 0.58,
+        "custom_pads": [*centre, *rows],
+    }
 
 
 def _build(*centre):
@@ -51,13 +67,12 @@ def test_two_halves_that_meet_are_built_as_given():
     lower, upper = model.pads[0], model.pads[1]
     assert (lower.number, lower.y, lower.height) == ("3", -0.3875, 0.775)
     assert (upper.number, upper.y, upper.height) == ("8", 0.3875, 0.775)
-    assert lower.bbox()[3] == pytest.approx(upper.bbox()[1])       # they meet
+    assert lower.bbox()[3] == pytest.approx(upper.bbox()[1])  # they meet
     assert lower.bbox()[1] == pytest.approx(-0.775) and upper.bbox()[3] == pytest.approx(0.775)
 
 
 def test_the_build_says_they_are_one_land_on_one_net():
-    said = _touching(_build(_pad("3", 0, -0.3875, 0.4, 0.775),
-                            _pad("8", 0, 0.3875, 0.4, 0.775)))
+    said = _touching(_build(_pad("3", 0, -0.3875, 0.4, 0.775), _pad("8", 0, 0.3875, 0.4, 0.775)))
     assert len(said) == 1
     assert "lands 3 and 8" in said[0] and "one net" in said[0]
 
@@ -69,8 +84,9 @@ def test_side_by_side_halves_meet_too():
 
 def test_a_turned_land_meets_by_its_turned_box():
     # 0.775 x 0.4 turned a quarter is 0.4 x 0.775.
-    said = _touching(_build(_pad("3", 0, -0.3875, 0.775, 0.4, rotation=90),
-                            _pad("8", 0, 0.3875, 0.4, 0.775)))
+    said = _touching(
+        _build(_pad("3", 0, -0.3875, 0.775, 0.4, rotation=90), _pad("8", 0, 0.3875, 0.4, 0.775))
+    )
     assert len(said) == 1
 
 
@@ -78,7 +94,7 @@ def test_a_turned_land_meets_by_its_turned_box():
 def test_lands_that_reach_into_each_other_are_still_refused(upper_y):
     with pytest.raises(SpecError, match="lands 3 and 8 overlap") as exc:
         _build(_pad("3", 0, -0.3875, 0.4, 0.775), _pad("8", 0, upper_y, 0.4, 0.775))
-    assert "meet along an edge" in str(exc.value)      # how it is given instead
+    assert "meet along an edge" in str(exc.value)  # how it is given instead
 
 
 def test_lands_that_meet_at_a_corner_only_are_refused():

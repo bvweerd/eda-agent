@@ -32,10 +32,8 @@ import pytest
 from eda_agent.tools import application as application_module
 from tests.support import REPO, fake_mcp_into
 
-PROJECT_PAS = (REPO
-               / "scripts" / "altium" / "Project.pas")
-APPLICATION_PAS = (REPO
-                   / "scripts" / "altium" / "Application.pas")
+PROJECT_PAS = REPO / "scripts" / "altium" / "Project.pas"
+APPLICATION_PAS = REPO / "scripts" / "altium" / "Application.pas"
 
 
 def _capture(module, register_name, tool_name, monkeypatch, bridge):
@@ -61,8 +59,14 @@ class _Bridge:
 @pytest.fixture
 def run_menu(monkeypatch):
     def build(reply):
-        return _capture(application_module, "register_application_tools",
-                        "app_run_menu", monkeypatch, _Bridge(reply))
+        return _capture(
+            application_module,
+            "register_application_tools",
+            "app_run_menu",
+            monkeypatch,
+            _Bridge(reply),
+        )
+
     return build
 
 
@@ -70,9 +74,9 @@ def run_menu(monkeypatch):
 # app_run_menu: the reply belongs to the handler, not to the wrapper.
 # --------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
-async def test_a_reply_with_no_verdict_does_not_gain_a_fabricated_one(
-        run_menu):
+async def test_a_reply_with_no_verdict_does_not_gain_a_fabricated_one(run_menu):
     """The regression.
 
     ``{"success": True, **result}`` DID preserve an explicit
@@ -85,21 +89,22 @@ async def test_a_reply_with_no_verdict_does_not_gain_a_fabricated_one(
     and the empty-reply one, and leaves the explicit-error case passing,
     which is how the narrower shape of the defect was established.
     """
-    tool = run_menu({"menu_path": "Tools|Nonexistent",
-                     "process": "Client:RunMenu"})
+    tool = run_menu({"menu_path": "Tools|Nonexistent", "process": "Client:RunMenu"})
 
     out = await tool("Tools|Nonexistent")
 
     assert out.get("success") is not True, (
         "the handler reported no verdict, so the wrapper must not "
-        "supply one; unknown is the honest answer")
+        "supply one; unknown is the honest answer"
+    )
 
 
 @pytest.mark.asyncio
 async def test_an_explicit_failure_still_survives(run_menu):
     """The half that already worked, pinned so a rewrite cannot lose it."""
-    tool = run_menu({"success": False, "error": "UNKNOWN_PROCESS",
-                     "menu_path": "Tools|Nonexistent"})
+    tool = run_menu(
+        {"success": False, "error": "UNKNOWN_PROCESS", "menu_path": "Tools|Nonexistent"}
+    )
 
     out = await tool("Tools|Nonexistent")
 
@@ -117,23 +122,28 @@ async def test_an_empty_reply_is_a_failure_not_a_success(run_menu):
     for reply in (None, "", []):
         tool = run_menu(reply)
         out = await tool("File|Save All")
-        assert out["success"] is False, (
-            f"a {reply!r} reply means the outcome is unknown, not good")
+        assert out["success"] is False, f"a {reply!r} reply means the outcome is unknown, not good"
         assert "no usable reply" in out["reason"]
 
 
 @pytest.mark.asyncio
 async def test_a_dispatch_never_claims_the_command_executed(run_menu):
     """Dispatch is all this tool can honestly report."""
-    tool = run_menu({"success": True, "dispatched": True,
-                     "outcome_verified": False,
-                     "menu_path": "Tools|Preferences"})
+    tool = run_menu(
+        {
+            "success": True,
+            "dispatched": True,
+            "outcome_verified": False,
+            "menu_path": "Tools|Preferences",
+        }
+    )
 
     out = await tool("Tools|Preferences")
 
     assert out["outcome_verified"] is False, (
         "RunProcess ignores an unknown process id in silence, so no "
-        "reply from it can verify an outcome")
+        "reply from it can verify an outcome"
+    )
 
 
 def test_app_run_menu_points_at_the_tool_that_does_verify():
@@ -158,8 +168,8 @@ def test_app_run_menu_points_at_the_tool_that_does_verify():
 
     uiauto.register_uiauto_tools(_Mcp2())
     assert "app_click_menu" in uiauto_names, (
-        "a docstring that recommends a tool which does not exist sends "
-        "the caller nowhere")
+        "a docstring that recommends a tool which does not exist sends the caller nowhere"
+    )
 
 
 def test_the_docstring_names_only_tools_that_exist():
@@ -174,15 +184,19 @@ def test_the_docstring_names_only_tools_that_exist():
     from eda_agent.tools import uiauto
 
     real = set()
-    for module, register in ((uiauto, "register_uiauto_tools"),
-                             (application_module,
-                              "register_application_tools")):
+    for module, register in (
+        (uiauto, "register_uiauto_tools"),
+        (application_module, "register_application_tools"),
+    ):
+
         class _Mcp:
             def tool(self, *a, **k):
                 def deco(fn):
                     real.add(fn.__name__)
                     return fn
+
                 return deco
+
         getattr(module, register)(_Mcp())
 
     captured = {}
@@ -202,6 +216,7 @@ def test_the_docstring_names_only_tools_that_exist():
 # The Pascal halves.
 # --------------------------------------------------------------------
 
+
 def _function_body(source: str, name: str) -> str:
     """The text from one Function header to the next one."""
     start = source.index(f"Function {name}(")
@@ -219,23 +234,22 @@ def test_update_pcb_focuses_the_pcb_and_imports_into_it():
     affected document and reverted a footprint. The handler now focuses
     the project's PCB, refuses unless that took, and asks it to import.
     """
-    body = _function_body(PROJECT_PAS.read_text(encoding="utf-8"),
-                          "Proj_UpdatePCB")
+    body = _function_body(PROJECT_PAS.read_text(encoding="utf-8"), "Proj_UpdatePCB")
     code = re.sub(r"\{[^}]*\}|//[^\n]*", " ", body)
     compare = code.index("RunProcess('WorkspaceManager:Compare')")
 
     assert "ResolvePCBBoard(PcbPath)" in code
     assert code.index("ResolvePCBBoard(PcbPath)") < code.index("WRONG_FOCUS") < compare, (
         "the focus has to be set and checked BEFORE the compare, or "
-        "Altium acts on whatever was focused and the check is decoration")
+        "Altium acts on whatever was focused and the check is decoration"
+    )
     assert "FocusedKind <> 'PCB'" in code
     assert "AddStringParameter('Action', 'UpdateMe')" in code
     assert "'UpdateOther'" not in code, "UpdateOther from the PCB back-annotates"
 
 
 def test_update_pcb_does_not_claim_a_verified_dialog_outcome():
-    body = _function_body(PROJECT_PAS.read_text(encoding="utf-8"),
-                          "Proj_UpdatePCB")
+    body = _function_body(PROJECT_PAS.read_text(encoding="utf-8"), "Proj_UpdatePCB")
 
     assert '"dialog_outcome_verified":false' in body.replace(" ", "")
     # The emitted KEY, not the bare word: the comment above the fix
@@ -244,13 +258,13 @@ def test_update_pcb_does_not_claim_a_verified_dialog_outcome():
     assert '"dialog_may_have_opened"' not in body, (
         "that field guessed at the dialog from unchanged counts, which "
         "cannot distinguish 'dismissed' from 'applied something counts "
-        "do not measure'")
+        "do not measure'"
+    )
 
 
 def test_the_in_sync_field_says_what_it_actually_measured():
     """``in_sync`` claimed more than a component recount can support."""
-    body = _function_body(PROJECT_PAS.read_text(encoding="utf-8"),
-                          "Proj_UpdatePCB")
+    body = _function_body(PROJECT_PAS.read_text(encoding="utf-8"), "Proj_UpdatePCB")
 
     assert '"components_in_sync"' in body
     assert '"in_sync_note"' in body
@@ -264,26 +278,24 @@ def test_the_focus_check_was_not_copied_into_the_untested_twin():
     twin rule cuts both ways: find the twin, then decide, rather than
     mirroring the edit by reflex.
     """
-    body = _function_body(PROJECT_PAS.read_text(encoding="utf-8"),
-                          "Proj_UpdateSchematic")
+    body = _function_body(PROJECT_PAS.read_text(encoding="utf-8"), "Proj_UpdateSchematic")
 
     assert "WRONG_FOCUS" not in body, (
         "if this direction has since been measured, replace this test "
-        "with one asserting the measured behaviour")
+        "with one asserting the measured behaviour"
+    )
 
 
 def test_execute_menu_reports_dispatch_not_execution():
     """The mapped branch may dispatch, but never claims more."""
-    body = _function_body(APPLICATION_PAS.read_text(encoding="utf-8"),
-                          "App_ExecuteMenu")
+    body = _function_body(APPLICATION_PAS.read_text(encoding="utf-8"), "App_ExecuteMenu")
     flat = body.replace(" ", "")
 
     assert '"dispatched":true' in flat
     # Every success this function can return must be marked unverified.
-    assert flat.count('"success":true') == flat.count(
-        '"outcome_verified":false'), (
-        "a success path without outcome_verified:false is the original "
-        "defect growing back")
+    assert flat.count('"success":true') == flat.count('"outcome_verified":false'), (
+        "a success path without outcome_verified:false is the original defect growing back"
+    )
 
 
 def test_an_unmapped_menu_path_is_refused_not_guessed():
@@ -298,15 +310,15 @@ def test_an_unmapped_menu_path_is_refused_not_guessed():
     Refusing is only the right answer because app_click_menu exists and
     reaches arbitrary paths. Before it did, guessing was all there was.
     """
-    body = _function_body(APPLICATION_PAS.read_text(encoding="utf-8"),
-                          "App_ExecuteMenu")
+    body = _function_body(APPLICATION_PAS.read_text(encoding="utf-8"), "App_ExecuteMenu")
 
     assert "UNMAPPED_MENU_PATH" in body
     # The CALL, not the name: the comment above the refusal explains
     # what was removed and names Client:RunMenu while doing so.
     assert "Client.SendMessage('Client:RunMenu'" not in body, (
         "passing a pipe-separated path as a MenuID was the guess; "
-        "keeping it alive keeps the false success reachable")
+        "keeping it alive keeps the false success reachable"
+    )
     # The refusal has to say where to go instead.
-    refusal = body[body.index("UNMAPPED_MENU_PATH"):]
+    refusal = body[body.index("UNMAPPED_MENU_PATH") :]
     assert "app_click_menu" in refusal[:900]

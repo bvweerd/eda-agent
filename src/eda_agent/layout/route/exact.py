@@ -31,9 +31,9 @@ class CopperIndex:
     def __init__(self, n_layers: int, bucket: float = 50.0):
         self.L = n_layers
         self.bucket = bucket
-        self.items: list = []            # (layer, owner, shape, tag) or None once removed
-        self.cells: dict = {}            # (layer, bx, by) -> [item ids]
-        self.tags: dict = {}             # tag -> [item ids]
+        self.items: list = []  # (layer, owner, shape, tag) or None once removed
+        self.cells: dict = {}  # (layer, bx, by) -> [item ids]
+        self.tags: dict = {}  # tag -> [item ids]
 
     @classmethod
     def from_grid(cls, grid, bucket: float = 50.0) -> CopperIndex:
@@ -92,8 +92,16 @@ class CopperIndex:
                     continue
                 yield it[1], it[2], it[3]
 
-    def clears(self, shape: geom.Shape, li: int, mine, clearance, edge: float = 0.0,
-               reach: float = 0.0, ignore_tags=()) -> bool:
+    def clears(
+        self,
+        shape: geom.Shape,
+        li: int,
+        mine,
+        clearance,
+        edge: float = 0.0,
+        reach: float = 0.0,
+        ignore_tags=(),
+    ) -> bool:
         """Whether ``shape`` on layer ``li`` keeps ``clearance(owner)``
         from every shape whose owner is not in ``mine``, overlaps no
         keep-out and keeps ``edge`` from the board edge. ``reach`` is the
@@ -112,8 +120,9 @@ class CopperIndex:
                 return False
         return True
 
-    def blockers(self, shape: geom.Shape, li: int, mine, clearance, edge: float = 0.0,
-                 reach: float = 0.0) -> list:
+    def blockers(
+        self, shape: geom.Shape, li: int, mine, clearance, edge: float = 0.0, reach: float = 0.0
+    ) -> list:
         """The (owner, tag) of every shape ``shape`` would come too close
         to; empty when it clears."""
         out = []

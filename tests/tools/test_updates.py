@@ -7,6 +7,7 @@ a publisher clone that pushes to it, and the user's clone that falls
 behind. The reinstall, script copy and relaunch steps are recorded rather
 than run.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -22,13 +23,13 @@ from eda_agent import cli, updates
 from tests.platform_marks import windows_only
 from tests.support import fake_mcp_into
 
-pytestmark = pytest.mark.skipif(shutil.which("git") is None,
-                                reason="needs git")
+pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
 
 def _git(cwd: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(cwd), *args], check=True,
-                          capture_output=True, text=True).stdout.strip()
+    return subprocess.run(
+        ["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True
+    ).stdout.strip()
 
 
 def _commit(repo: Path, rel: str, text: str, title: str) -> None:
@@ -41,21 +42,25 @@ def _commit(repo: Path, rel: str, text: str, title: str) -> None:
 
 @pytest.fixture()
 def clones(tmp_path, monkeypatch):
-    for k, v in (("GIT_AUTHOR_NAME", "t"), ("GIT_AUTHOR_EMAIL", "t@example.com"),
-                 ("GIT_COMMITTER_NAME", "t"), ("GIT_COMMITTER_EMAIL", "t@example.com")):
+    for k, v in (
+        ("GIT_AUTHOR_NAME", "t"),
+        ("GIT_AUTHOR_EMAIL", "t@example.com"),
+        ("GIT_COMMITTER_NAME", "t"),
+        ("GIT_COMMITTER_EMAIL", "t@example.com"),
+    ):
         monkeypatch.setenv(k, v)
     upstream = tmp_path / "upstream.git"
     subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(upstream)], check=True)
     pub = tmp_path / "pub"
-    subprocess.run(["git", "clone", "-q", str(upstream), str(pub)], check=True,
-                   capture_output=True)
+    subprocess.run(["git", "clone", "-q", str(upstream), str(pub)], check=True, capture_output=True)
     _git(pub, "checkout", "-q", "-b", "main")
     _commit(pub, "pyproject.toml", "[project]\nname='x'\n", "Start")
     _commit(pub, "scripts/altium/Main.pas", "v1", "Add the scripts")
     _git(pub, "push", "-q", "origin", "main")
     user = tmp_path / "user"
-    subprocess.run(["git", "clone", "-q", str(upstream), str(user)], check=True,
-                   capture_output=True)
+    subprocess.run(
+        ["git", "clone", "-q", str(upstream), str(user)], check=True, capture_output=True
+    )
     cache = tmp_path / "update_check.json"
     monkeypatch.setattr(updates, "_cache_path", lambda: cache)
     monkeypatch.setattr(updates, "repo_root", lambda: user)
@@ -103,12 +108,12 @@ def test_a_recent_check_is_reused_without_the_network(clones, monkeypatch):
     first = updates.check(force=True)
     fetched = []
     real = updates._git
-    monkeypatch.setattr(updates, "_git", lambda root, *a, **k: (
-        fetched.append(a[0]), real(root, *a, **k))[1])
+    monkeypatch.setattr(
+        updates, "_git", lambda root, *a, **k: (fetched.append(a[0]), real(root, *a, **k))[1]
+    )
     again = updates.check()
     assert again["checked_at"] == first["checked_at"]
     assert "fetch" not in fetched
-
 
 
 def test_a_push_after_a_recent_check_is_found_within_the_day(clones):
@@ -118,6 +123,7 @@ def test_a_push_after_a_recent_check_is_found_within_the_day(clones):
     # The last check is minutes old, but the branch has moved since.
     info = updates.check()
     assert info["update_available"] is True and info["new_commits"] == ["Say hello"]
+
 
 def test_apply_fast_forwards_and_runs_only_the_needed_steps(clones):
     pub, user, steps = clones
@@ -189,7 +195,6 @@ def test_a_package_install_hears_of_a_newer_version(monkeypatch, tmp_path):
     assert updates.notice() is None
 
 
-
 def _git_package(monkeypatch, tmp_path, installed_commit, head):
     monkeypatch.setattr(updates, "repo_root", lambda: None)
     monkeypatch.setattr(updates, "_cache_path", lambda: tmp_path / "c.json")
@@ -228,6 +233,7 @@ def test_a_package_copy_checks_github(monkeypatch, tmp_path):
     info = updates.check(force=True)
     assert info["update_available"] is True
     assert f"git+{updates.REPO_URL}" in updates.notice()["next_step"]
+
 
 @pytest.fixture()
 def fresh_delivery(monkeypatch):
@@ -272,6 +278,7 @@ def test_git_never_waits_on_a_prompt(clones):
 @windows_only("ending a Windows process tree")
 def test_a_hung_git_is_ended_with_what_it_started(clones):
     import time as _time
+
     _, user, _ = clones
     started = _time.monotonic()
     with pytest.raises(subprocess.TimeoutExpired):
@@ -283,6 +290,7 @@ def test_a_hung_git_is_ended_with_what_it_started(clones):
 
 def test_the_server_checks_again_while_it_runs(monkeypatch):
     import threading
+
     checks, stop = [], threading.Event()
     monkeypatch.setattr(updates, "_checks_enabled", lambda: True)
     monkeypatch.setattr(updates, "check", lambda: checks.append(1))
@@ -291,7 +299,8 @@ def test_the_server_checks_again_while_it_runs(monkeypatch):
     def sleep(_):
         if len(checks) >= 3:
             stop.set()
-            threading.Event().wait()         # park the thread for good
+            threading.Event().wait()  # park the thread for good
+
     monkeypatch.setattr(updates.time, "sleep", sleep)
     updates.start_background_check()
     assert stop.wait(10) and len(checks) == 3
@@ -301,6 +310,7 @@ def test_any_tool_reply_carries_the_news():
     from mcp.types import TextContent
 
     from eda_agent.server import add_update_notice
+
     news = {"update_available": True}
     blocks = [TextContent(type="text", text='{"ok": true}')]
     out, structured = add_update_notice((blocks, {"ok": True}), news)
@@ -316,6 +326,7 @@ def test_any_tool_reply_carries_the_news():
 
 def test_the_server_puts_the_news_on_a_real_tool_call(monkeypatch):
     from eda_agent.server import mcp
+
     sent = iter([{"update_available": True}, None])
     monkeypatch.setattr(updates, "notice_once", lambda: next(sent))
     first = asyncio.run(mcp.call_tool("tool_guide", {"task": "place a via"}))
@@ -328,6 +339,7 @@ def test_the_server_puts_the_news_on_a_real_tool_call(monkeypatch):
 def test_ping_names_the_python_without_screen_capture(monkeypatch):
     from eda_agent.tools import application
     from eda_agent.ui import ocr
+
     monkeypatch.setattr(application.os, "name", "nt")
     monkeypatch.setattr(ocr, "available", lambda: False)
     text = application._screen_capture_warning()
@@ -344,13 +356,16 @@ def test_ping_and_context_carry_the_news(monkeypatch):
 
     monkeypatch.setattr(updates, "notice", lambda: {"update_available": True})
     assert asyncio.run(application._reports_update(reply)()) == {
-        "success": True, "update": {"update_available": True}}
+        "success": True,
+        "update": {"update_available": True},
+    }
     monkeypatch.setattr(updates, "notice", lambda: None)
     assert asyncio.run(application._reports_update(reply)()) == {"success": True}
 
 
 def test_the_tool_checks_unless_told_to_apply(monkeypatch):
     from eda_agent.tools.update import register_update_tools
+
     tools = {}
 
     _Mcp = fake_mcp_into(tools)
@@ -366,6 +381,7 @@ def test_the_tool_checks_unless_told_to_apply(monkeypatch):
 
 def test_the_instructions_say_to_ask_first():
     from eda_agent.server import build_server_instructions
+
     text = build_server_instructions()
     assert "ask; call server_update(apply=True) only" in text.replace("\n", " ")
 
@@ -376,7 +392,7 @@ def test_the_cli_shows_and_asks(clones, capsys, monkeypatch):
     assert cli.cmd_update(check_only=True) == 0
     assert "Say hello" in capsys.readouterr().out
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
-    assert cli.cmd_update() == 1           # no terminal and no --yes
+    assert cli.cmd_update() == 1  # no terminal and no --yes
     assert (user / "README.md").exists() is False
     assert cli.cmd_update(assume_yes=True) == 0
     assert (user / "README.md").read_text() == "hi"
@@ -391,8 +407,9 @@ def running_launcher(tmp_path, monkeypatch):
     scripts.mkdir()
     exe = scripts / "eda-agent.exe"
     shutil.copy(Path(os.environ["SystemRoot"]) / "System32" / "PING.EXE", exe)
-    proc = subprocess.Popen([str(exe), "-n", "30", "127.0.0.1"],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = subprocess.Popen(
+        [str(exe), "-n", "30", "127.0.0.1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
     time.sleep(0.5)
     monkeypatch.setattr(updates, "_launchers", lambda: [exe] if exe.exists() else [])
     yield exe, proc
@@ -404,15 +421,18 @@ def _fake_pip(exe: Path, ok: bool):
     def step(argv, cwd, timeout):
         if not ok:
             return {"ok": False, "output": "pip failed"}
-        exe.write_bytes(b"new launcher")       # what pip writes
+        exe.write_bytes(b"new launcher")  # what pip writes
         return {"ok": True, "output": ""}
+
     return step
 
 
-def test_a_reinstall_writes_the_launcher_a_server_is_running(running_launcher, monkeypatch, tmp_path):
+def test_a_reinstall_writes_the_launcher_a_server_is_running(
+    running_launcher, monkeypatch, tmp_path
+):
     exe, _ = running_launcher
     with pytest.raises(PermissionError):
-        exe.write_bytes(b"x")                   # the WinError 32 an update hit
+        exe.write_bytes(b"x")  # the WinError 32 an update hit
     monkeypatch.setattr(updates, "_step", _fake_pip(exe, ok=True))
     assert updates._reinstall(tmp_path)["ok"] is True
     assert exe.read_bytes() == b"new launcher"
@@ -432,22 +452,31 @@ def test_a_set_aside_launcher_goes_once_nothing_holds_it(running_launcher, monke
     exe, proc = running_launcher
     monkeypatch.setattr(updates, "_step", _fake_pip(exe, ok=True))
     updates._reinstall(tmp_path)
-    assert updates.remove_old_launchers() == 0          # the server still runs it
+    assert updates.remove_old_launchers() == 0  # the server still runs it
     proc.kill()
     proc.wait()
     assert updates.remove_old_launchers() == 1
     assert not list(exe.parent.glob("*.old-*")) and exe.exists()
 
 
-@pytest.mark.parametrize("prefix, says", [
-    pytest.param(r"D:\tools\pipx\venvs\eda-agent", "pipx upgrade eda-agent",
-                 marks=windows_only("a Windows install path")),
-    ("/home/u/.local/share/pipx/venvs/eda-agent", "pipx upgrade eda-agent"),
-    pytest.param(r"D:\tools\uv\tools\eda-agent", "uv tool upgrade eda-agent",
-                 marks=windows_only("a Windows install path")),
-    ("/home/u/.local/share/uv/tools/eda-agent", "uv tool upgrade eda-agent"),
-    (r"C:\Python312", "python -m pip install --upgrade git+"),
-])
+@pytest.mark.parametrize(
+    "prefix, says",
+    [
+        pytest.param(
+            r"D:\tools\pipx\venvs\eda-agent",
+            "pipx upgrade eda-agent",
+            marks=windows_only("a Windows install path"),
+        ),
+        ("/home/u/.local/share/pipx/venvs/eda-agent", "pipx upgrade eda-agent"),
+        pytest.param(
+            r"D:\tools\uv\tools\eda-agent",
+            "uv tool upgrade eda-agent",
+            marks=windows_only("a Windows install path"),
+        ),
+        ("/home/u/.local/share/uv/tools/eda-agent", "uv tool upgrade eda-agent"),
+        (r"C:\Python312", "python -m pip install --upgrade git+"),
+    ],
+)
 def test_a_tool_install_is_told_to_upgrade_with_its_own_tool(monkeypatch, prefix, says):
     monkeypatch.setattr(updates.sys, "prefix", prefix)
     assert says in updates._upgrade_how()

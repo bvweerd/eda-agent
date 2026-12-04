@@ -7,6 +7,7 @@ matches, so every via fell through to "buried": a board of ordinary
 through vias reported all of them buried. Via.LowLayer / HighLayer are
 the TLayer values, the ones the via writers set.
 """
+
 from __future__ import annotations
 
 import re
@@ -28,9 +29,13 @@ def test_no_script_compares_a_layer_object_with_a_constant():
     for pas in _SCRIPTS.glob("*.pas"):
         if pas.name == "Altium_MCP.pas":
             continue
-        hits = [n for n, line in enumerate(pas.read_text(encoding="utf-8")
-                                           .splitlines(), 1)
-                if pattern.search(line) and not line.lstrip().startswith("{")]
-        assert not hits, (f"{pas.name} lines {hits} compare StartLayer or "
-                          f"StopLayer with a layer constant; read .LayerId "
-                          f"or use LowLayer / HighLayer")
+        hits = [
+            n
+            for n, line in enumerate(pas.read_text(encoding="utf-8").splitlines(), 1)
+            if pattern.search(line) and not line.lstrip().startswith("{")
+        ]
+        assert not hits, (
+            f"{pas.name} lines {hits} compare StartLayer or "
+            f"StopLayer with a layer constant; read .LayerId "
+            f"or use LowLayer / HighLayer"
+        )

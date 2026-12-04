@@ -50,10 +50,15 @@ def _timeout(bridge):
 
 def test_a_modal_is_named_instead_of_blaming_the_loop(bridge, monkeypatch):
     """The regression. The advice was wrong in exactly this case."""
-    monkeypatch.setattr(bridge, "_dialog_probe", lambda: {
-        "dialog_count": 1,
-        "summary": "Altium is BLOCKED by a modal. nothing_to_do: "
-                   "'Comparator Results (No Differences)'"})
+    monkeypatch.setattr(
+        bridge,
+        "_dialog_probe",
+        lambda: {
+            "dialog_count": 1,
+            "summary": "Altium is BLOCKED by a modal. nothing_to_do: "
+            "'Comparator Results (No Differences)'",
+        },
+    )
 
     error = _timeout(bridge)
 
@@ -61,11 +66,11 @@ def test_a_modal_is_named_instead_of_blaming_the_loop(bridge, monkeypatch):
     assert "Comparator Results" in str(error)
     assert "probably not running" not in str(error), (
         "with a modal on screen the loop is blocked, not absent, and "
-        "saying otherwise sends the reader to restart it")
+        "saying otherwise sends the reader to restart it"
+    )
 
 
-def test_the_dialog_is_carried_in_the_details_not_only_the_text(
-        bridge, monkeypatch):
+def test_the_dialog_is_carried_in_the_details_not_only_the_text(bridge, monkeypatch):
     """A caller should not have to parse prose to react."""
     probe = {"dialog_count": 1, "summary": "a modal is open"}
     monkeypatch.setattr(bridge, "_dialog_probe", lambda: probe)
@@ -77,8 +82,9 @@ def test_the_dialog_is_carried_in_the_details_not_only_the_text(
 
 def test_the_message_names_the_tools_that_still_work(bridge, monkeypatch):
     """Both of them read Win32, so they answer while the bridge cannot."""
-    monkeypatch.setattr(bridge, "_dialog_probe", lambda: {
-        "dialog_count": 1, "summary": "a modal is open"})
+    monkeypatch.setattr(
+        bridge, "_dialog_probe", lambda: {"dialog_count": 1, "summary": "a modal is open"}
+    )
 
     text = str(_timeout(bridge))
 
@@ -101,8 +107,7 @@ def test_with_no_dialog_the_original_diagnosis_stands(bridge, monkeypatch):
     assert "DIALOG IS ON SCREEN" not in text
 
 
-def test_a_probe_that_explodes_does_not_replace_the_timeout(
-        bridge, monkeypatch):
+def test_a_probe_that_explodes_does_not_replace_the_timeout(bridge, monkeypatch):
     """The caller needs the timeout far more than the diagnosis.
 
     The probe reaches into Win32 and the accessible layer, neither of
@@ -116,13 +121,13 @@ def test_a_probe_that_explodes_does_not_replace_the_timeout(
         raise OSError("the accessible layer fell over")
 
     monkeypatch.setattr(report, "report", boom)
-    monkeypatch.setattr(bridge.process_manager, "get_altium_info",
-                        lambda: _Process())
+    monkeypatch.setattr(bridge.process_manager, "get_altium_info", lambda: _Process())
 
     error = _timeout(bridge)
 
     assert "No response within" in str(error), (
-        "a failed probe must not turn a timeout into something else")
+        "a failed probe must not turn a timeout into something else"
+    )
     assert error.details.get("dialogs") is None
 
 

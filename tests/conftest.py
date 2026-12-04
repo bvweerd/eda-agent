@@ -59,9 +59,27 @@ from tests.altium_simulator import SIM_PROTOCOL_VERSION, AltiumSimulator
 #: no live-Altium test sends one. They must agree on what "changes
 #: something" means or the two claims stop lining up.
 MUTATING_COMMAND_VERBS = (
-    "place_", "set_", "add_", "delete_", "remove_", "create_", "modify_",
-    "move_", "clear_", "apply_", "rename_", "batch_", "update_", "install_",
-    "link_", "import_", "save_", "fix_", "repair_", "convert_", "split_",
+    "place_",
+    "set_",
+    "add_",
+    "delete_",
+    "remove_",
+    "create_",
+    "modify_",
+    "move_",
+    "clear_",
+    "apply_",
+    "rename_",
+    "batch_",
+    "update_",
+    "install_",
+    "link_",
+    "import_",
+    "save_",
+    "fix_",
+    "repair_",
+    "convert_",
+    "split_",
 )
 
 
@@ -104,8 +122,7 @@ def install_bridge_fake(monkeypatch, tmp_path, fake):
     monkeypatch.setattr(config_module, "get_config", sandboxed_config)
 
     def tripwire(*_args, **_kwargs):
-        raise AssertionError(
-            "a REAL AltiumBridge was constructed or used; isolation leaked")
+        raise AssertionError("a REAL AltiumBridge was constructed or used; isolation leaked")
 
     monkeypatch.setattr(ab.AltiumBridge, "__init__", tripwire)
     monkeypatch.setattr(ab.AltiumBridge, "send_command", tripwire)
@@ -113,8 +130,8 @@ def install_bridge_fake(monkeypatch, tmp_path, fake):
     monkeypatch.setattr(ab, "_bridge", fake, raising=False)
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
 
-
     import eda_agent.tools as tools_pkg
+
     # walk_packages: a split tool module's parts each hold their own name.
     for mod_info in pkgutil.walk_packages(tools_pkg.__path__, "eda_agent.tools."):
         mod = importlib.import_module(mod_info.name)
@@ -124,8 +141,7 @@ def install_bridge_fake(monkeypatch, tmp_path, fake):
     return workspace
 
 
-def wait_until(predicate, timeout: float = 5.0, interval: float = 0.005,
-               message: str = "") -> None:
+def wait_until(predicate, timeout: float = 5.0, interval: float = 0.005, message: str = "") -> None:
     """Block until ``predicate()`` is true, or fail after ``timeout``.
 
     Replaces ``time.sleep(0.1); assert condition``. That pattern races
@@ -147,8 +163,7 @@ def wait_until(predicate, timeout: float = 5.0, interval: float = 0.005,
         if predicate():
             return
         _time.sleep(interval)
-    raise AssertionError(
-        message or f"condition not met within {timeout}s")
+    raise AssertionError(message or f"condition not met within {timeout}s")
 
 
 # Binary Altium fixtures that stay local-only: they are large binaries that
@@ -157,8 +172,12 @@ def wait_until(predicate, timeout: float = 5.0, interval: float = 0.005,
 # and skip where it is absent (CI, a fresh clone). The skip is applied
 # automatically below so individual tests do not each need a guard.
 _FIXTURE_DIR = Path(__file__).resolve().parent / "integration" / "fixtures"
-_LOCAL_ONLY_FIXTURES = ("main.SchDoc", "EDAAgentTest.PcbDoc",
-                        "EDAAgentTest_ICs.SchLib", "EDAAgentTest_Export.OutJob")
+_LOCAL_ONLY_FIXTURES = (
+    "main.SchDoc",
+    "EDAAgentTest.PcbDoc",
+    "EDAAgentTest_ICs.SchLib",
+    "EDAAgentTest_Export.OutJob",
+)
 # Committed fixtures that are only useful together with a local-only one: the
 # project files aggregate main.SchDoc, so a project test needs it too.
 _AGGREGATOR_FIXTURES = ("EDAAgentTest.PrjPcb", "EDAAgentTest.PrjPcbStructure")
@@ -166,12 +185,17 @@ _AGGREGATOR_FIXTURES = ("EDAAgentTest.PrjPcb", "EDAAgentTest.PrjPcbStructure")
 
 def pytest_addoption(parser):
     parser.addoption(
-        "--bare-machine", action="store_true", default=False,
-        help=("Simulate a machine with no EDA tool installed, which is "
-              "what CI is. Disables the auto-detection of local KiCad "
-              "and Altium libraries so a test that silently depends on "
-              "a developer's install fails HERE rather than after a "
-              "push."))
+        "--bare-machine",
+        action="store_true",
+        default=False,
+        help=(
+            "Simulate a machine with no EDA tool installed, which is "
+            "what CI is. Disables the auto-detection of local KiCad "
+            "and Altium libraries so a test that silently depends on "
+            "a developer's install fails HERE rather than after a "
+            "push."
+        ),
+    )
 
 
 def pytest_collection_modifyitems(config, items):
@@ -182,7 +206,8 @@ def pytest_collection_modifyitems(config, items):
     aggregators_broken = "main.SchDoc" in missing
     skip = pytest.mark.skip(
         reason="needs a local-only binary Altium fixture not committed to the "
-               "repo (" + ", ".join(missing) + ")")
+        "repo (" + ", ".join(missing) + ")"
+    )
     for item in items:
         func = getattr(item, "function", None)
         mod = getattr(item, "module", None)
@@ -201,8 +226,7 @@ def pytest_collection_modifyitems(config, items):
                 continue
             if "fixtures" not in str(val).replace("\\", "/"):
                 continue
-            broken = (not val.exists()) or (
-                aggregators_broken and val.name in _AGGREGATOR_FIXTURES)
+            broken = (not val.exists()) or (aggregators_broken and val.name in _AGGREGATOR_FIXTURES)
             if broken and re.search(r"\b" + re.escape(var) + r"\b", src):
                 needs = True
                 break
@@ -223,8 +247,11 @@ def pytest_collection_modifyitems(config, items):
 # process, and a launch of X2.EXE or of a relaunch is refused. A module
 # that fakes the process list itself sets FAKES_THE_PROCESS_LIST = True;
 # opted-in integration runs are left alone.
-_ALTIUM_LAUNCH = re.compile(r"x2\.exe|eda_agent\.server\W+relaunch|-REditScript|"
-                            r"-RScriptingSystem", re.IGNORECASE)
+_ALTIUM_LAUNCH = re.compile(
+    r"x2\.exe|eda_agent\.server\W+relaunch|-REditScript|"
+    r"-RScriptingSystem",
+    re.IGNORECASE,
+)
 
 
 class LaunchRefused(RuntimeError):
@@ -237,6 +264,7 @@ def _no_live_altium(request, monkeypatch):
         yield
         return
     import subprocess
+
     real_popen = subprocess.Popen
 
     class _GuardedPopen(real_popen):
@@ -249,6 +277,7 @@ def _no_live_altium(request, monkeypatch):
     monkeypatch.setattr(subprocess, "Popen", _GuardedPopen)
     if not getattr(request.module, "FAKES_THE_PROCESS_LIST", False):
         from eda_agent.bridge import process_manager as pm
+
         monkeypatch.setattr(pm.AltiumProcessManager, "_candidates", lambda self: [])
         monkeypatch.setattr(pm.AltiumProcessManager, "_scan_running", lambda self: False)
     yield
@@ -264,6 +293,7 @@ def _fresh_bulk_hint_counts():
     cause.
     """
     from eda_agent.tools.bulk_hints import BulkHintTracker
+
     BulkHintTracker.reset()
     yield
 
@@ -316,7 +346,8 @@ def altium_sim(tmp_path):
         raise AssertionError(
             f"the simulator's poll loop swallowed {len(sim.errors)} "
             f"exception(s); any timeout in this test is a consequence, "
-            f"not a slow machine:\n\n" + "\n\n".join(sim.errors[:3]))
+            f"not a slow machine:\n\n" + "\n\n".join(sim.errors[:3])
+        )
 
 
 @pytest.fixture
@@ -368,8 +399,7 @@ def write_request(workspace: Path, request_id: str, command: str, params: dict) 
     return path
 
 
-def write_response(workspace: Path, request_id: str, success: bool,
-                   data=None, error=None) -> Path:
+def write_response(workspace: Path, request_id: str, success: bool, data=None, error=None) -> Path:
     """Write a response_<id>.json file in the exact format Altium produces."""
     resp = {
         "protocol_version": SIM_PROTOCOL_VERSION,
@@ -396,8 +426,7 @@ def validate_success_response(resp: dict, request_id: str) -> None:
     assert resp.get("protocol_version") == SIM_PROTOCOL_VERSION
 
 
-def validate_error_response(resp: dict, request_id: str,
-                            expected_code: str | None = None) -> None:
+def validate_error_response(resp: dict, request_id: str, expected_code: str | None = None) -> None:
     """Assert that a response dict is a valid error response."""
     assert resp["id"] == request_id
     assert resp["success"] is False
@@ -434,8 +463,9 @@ KEEPALIVE_THREAD_NAME = "altium-keepalive"
 
 
 def _keepalive_threads() -> set[int]:
-    return {t.ident for t in threading.enumerate()
-            if t.name == KEEPALIVE_THREAD_NAME and t.is_alive()}
+    return {
+        t.ident for t in threading.enumerate() if t.name == KEEPALIVE_THREAD_NAME and t.is_alive()
+    }
 
 
 @pytest.fixture(autouse=True)
@@ -456,7 +486,8 @@ def _no_bridge_left_pinging():
     assert not leaked, (
         f"this test left {len(leaked)} bridge keep-alive thread(s) running. "
         f"Call bridge.detach() in teardown, or pass the code under test a "
-        f"fake instead of letting it resolve the global bridge")
+        f"fake instead of letting it resolve the global bridge"
+    )
 
 
 def pytest_configure(config):
@@ -470,19 +501,22 @@ def pytest_configure(config):
         raise pytest.UsageError(
             "pytest-asyncio is not installed, and the async tests cannot "
             "run without it. Install the dev dependencies: "
-            'python -m pip install -e ".[dev]"')
+            'python -m pip install -e ".[dev]"'
+        )
 
     config.addinivalue_line(
         "markers",
         "network: test genuinely needs the internet; exempt from the "
         "session-wide block. Use sparingly, it makes CI depend on a "
-        "third party being reachable.")
+        "third party being reachable.",
+    )
     config.addinivalue_line(
         "markers",
         "kicad_libs: test reads the KiCad symbol/footprint libraries "
         "installed on this machine. Skipped when KiCad is absent, so CI "
         "stays green without it; the value is checking a converter "
-        "against a real corpus instead of only hand-written fixtures.")
+        "against a real corpus instead of only hand-written fixtures.",
+    )
 
     # Simulate a machine with no EDA tool installed, which is what CI
     # is. ONLY the auto-detection roots are emptied: environment
@@ -532,7 +566,8 @@ def _no_network(request):
         target = str(args[0])[:120] if args else "?"
         raise AssertionError(
             f"network access attempted ({target}); stub the fetch helper "
-            f"instead, or mark the test @pytest.mark.network")
+            f"instead, or mark the test @pytest.mark.network"
+        )
 
     urllib.request.urlopen = deny
     urllib.request.OpenerDirector.open = deny
@@ -615,6 +650,7 @@ def altium_tool_harness(monkeypatch):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def prompt(self, *a, **k):
@@ -667,6 +703,7 @@ def _library_session_marks_start_clear():
     yield
     from eda_agent.design import pin_table
     from eda_agent.tools import library
+
     library._NEW_SYMBOL.clear()
     library._NEW_FOOTPRINTS.clear()
     pin_table.IMPORTED.clear()

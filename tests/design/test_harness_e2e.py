@@ -56,15 +56,22 @@ def test_full_autonomous_walk_completes(mcp):
         seen_stages.append(stage)
         # The action carries actionable guidance for the client.
         assert action["suggested_tools"] and action["exit_gate"]
-        _call(mcp, "design_session_log", {
-            "event": "stage_result", "session_id": sid,
-            "stage": stage, "status": "ok",
-        })
+        _call(
+            mcp,
+            "design_session_log",
+            {
+                "event": "stage_result",
+                "session_id": sid,
+                "stage": stage,
+                "status": "ok",
+            },
+        )
     else:
         pytest.fail("pipeline did not complete within the bound")
 
     # Walked all 13 stages in order and finished.
     from eda_agent.design.session import STAGES
+
     assert seen_stages == list(STAGES)
     final = _call(mcp, "design_next_action", {"session_id": sid})
     assert final["status"] == "complete"
@@ -75,18 +82,30 @@ def test_blocked_then_resume_through_tools(mcp):
     sid = started["session_id"]
 
     # Client hits a question at the requirement stage.
-    _call(mcp, "design_session_log", {
-        "event": "blocked", "session_id": sid,
-        "stage": "requirement", "question": "What input voltage?",
-    })
+    _call(
+        mcp,
+        "design_session_log",
+        {
+            "event": "blocked",
+            "session_id": sid,
+            "stage": "requirement",
+            "question": "What input voltage?",
+        },
+    )
     action = _call(mcp, "design_next_action", {"session_id": sid})
     assert action["status"] == "blocked"
     assert action["open_question"] == "What input voltage?"
 
     # User answers; the run proceeds.
-    _call(mcp, "design_session_log", {
-        "event": "resolved", "session_id": sid, "text": "5V USB",
-    })
+    _call(
+        mcp,
+        "design_session_log",
+        {
+            "event": "resolved",
+            "session_id": sid,
+            "text": "5V USB",
+        },
+    )
     action = _call(mcp, "design_next_action", {"session_id": sid})
     assert action["status"] in ("proceed", "retry")
     assert action["stage"] == "requirement"
@@ -95,10 +114,16 @@ def test_blocked_then_resume_through_tools(mcp):
 def test_resume_reports_next_action(mcp):
     started = _call(mcp, "design_session_start", {"requirement": "x"})
     sid = started["session_id"]
-    _call(mcp, "design_session_log", {
-        "event": "stage_result", "session_id": sid,
-        "stage": "requirement", "status": "ok",
-    })
+    _call(
+        mcp,
+        "design_session_log",
+        {
+            "event": "stage_result",
+            "session_id": sid,
+            "stage": "requirement",
+            "status": "ok",
+        },
+    )
     resume = _call(mcp, "design_session_resume", {"session_id": sid})
     assert "architecture" in resume["guidance"]
     assert resume["state"]["next_stage"] == "architecture"

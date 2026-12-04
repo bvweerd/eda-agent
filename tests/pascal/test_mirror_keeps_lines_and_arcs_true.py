@@ -56,8 +56,8 @@ def test_the_designator_moves_with_the_parameters():
 
 def test_mirrored_angle_matches_the_pascal():
     text = _src("Generic.pas")
-    fn = text[text.index("Function MirroredAngle("):]
-    fn = fn[:fn.index("End;") + 4]
+    fn = text[text.index("Function MirroredAngle(") :]
+    fn = fn[: fn.index("End;") + 4]
     assert "Result := 180 - A;" in fn
     # A bubble swept 300..60 through 0 on the right ends up 120..240 on
     # the left, still counter-clockwise.

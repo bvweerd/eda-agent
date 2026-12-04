@@ -16,6 +16,7 @@ offered. The placer now creates the blanket with eCreate_GlobalCopy (the
 user's Preferences defaults, as the editor's own Place > Blanket), always
 writes Transparent, takes color / area_color, and reads the style back.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -31,8 +32,8 @@ def _placer() -> str:
     code = (SCRIPTS / "Generic.pas").read_text(encoding="utf-8", errors="replace")
     start = re.search(r"(?m)^Function Gen_PlaceBlanket\b", code)
     assert start, "missing Gen_PlaceBlanket"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def test_the_blanket_is_made_from_the_users_defaults():
@@ -46,9 +47,9 @@ def test_style_is_written_only_when_asked_and_validated_first():
     for var, member in (("ColorStr", "Color"), ("AreaStr", "AreaColor")):
         write = f"Blanket.{member} :="
         assert write in body, member
-        guard = body[:body.index(write)].rsplit("If ", 1)[1]
+        guard = body[: body.index(write)].rsplit("If ", 1)[1]
         assert guard.startswith(f"{var} <> ''"), member
-    refusals = body[:body.index("SchObjectFactory(eBlanket")]
+    refusals = body[: body.index("SchObjectFactory(eBlanket")]
     assert "Not IsIntStr(ColorStr)" in refusals
     assert "Not IsIntStr(AreaStr)" in refusals
 
@@ -56,18 +57,21 @@ def test_style_is_written_only_when_asked_and_validated_first():
 def test_the_fill_is_always_written_transparent():
     body = _placer()
     write = body.index("Blanket.Transparent := True")
-    assert "If " not in body[body.rindex(";", 0, write):write]
-    assert "transparent" not in body[:body.index("SchObjectFactory(eBlanket")].lower().replace(
-        "transparent.", "")
+    assert "If " not in body[body.rindex(";", 0, write) : write]
+    assert "transparent" not in body[: body.index("SchObjectFactory(eBlanket")].lower().replace(
+        "transparent.", ""
+    )
 
 
 def test_the_reply_reads_the_style_back():
     body = _placer()
-    reply = body[body.index("BuildSuccessResponse"):]
-    for key, read in (('"color":', "Blanket.Color"),
-                      ('"area_color":', "Blanket.AreaColor"),
-                      ('"transparent":', "Blanket.Transparent"),
-                      ('"line_style":', "Blanket.LineStyle")):
+    reply = body[body.index("BuildSuccessResponse") :]
+    for key, read in (
+        ('"color":', "Blanket.Color"),
+        ('"area_color":', "Blanket.AreaColor"),
+        ('"transparent":', "Blanket.Transparent"),
+        ('"line_style":', "Blanket.LineStyle"),
+    ):
         assert key in reply and read in reply, key
 
 
@@ -89,10 +93,11 @@ def _tool(monkeypatch, log):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Mcp())
     return tools["sch_place_blanket"]

@@ -9,16 +9,18 @@ from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet
 
 
 def _net(name, **kw):
-    return Net(name=name, pins=[PinRef(refdes="U1", pin="1"),
-                                PinRef(refdes="U2", pin="1")], **kw)
+    return Net(name=name, pins=[PinRef(refdes="U1", pin="1"), PinRef(refdes="U2", pin="1")], **kw)
 
 
 def _plan(nets):
     return DesignPlan(
-        spec="nc", summary="net class plan", sheets=[Sheet(name="main")],
-        zones=[], parts=[Part(refdes="U1", lib_ref="IC"),
-                         Part(refdes="U2", lib_ref="IC")],
-        nets=nets)
+        spec="nc",
+        summary="net class plan",
+        sheets=[Sheet(name="main")],
+        zones=[],
+        parts=[Part(refdes="U1", lib_ref="IC"), Part(refdes="U2", lib_ref="IC")],
+        nets=nets,
+    )
 
 
 def test_flags_win_over_role():
@@ -42,17 +44,19 @@ def test_unknown_role_is_signal():
 
 
 def test_classify_groups_and_per_net():
-    plan = _plan([
-        _net("VCC", is_power=True),
-        _net("GND", is_ground=True),
-        _net("DP", role="differential"),
-        _net("DM", role="differential"),
-        _net("SIG"),
-    ])
+    plan = _plan(
+        [
+            _net("VCC", is_power=True),
+            _net("GND", is_ground=True),
+            _net("DP", role="differential"),
+            _net("DM", role="differential"),
+            _net("SIG"),
+        ]
+    )
     rep = classify_nets(plan)
     assert rep.by_net["VCC"] == "power"
     assert rep.by_net["GND"] == "ground"
-    assert rep.groups["differential"] == ("DM", "DP")   # sorted
+    assert rep.groups["differential"] == ("DM", "DP")  # sorted
     assert rep.groups["signal"] == ("SIG",)
     # deterministic
     assert classify_nets(plan) == rep

@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   # The same hooks a contributor's commit runs (.pre-commit-config.yaml):
-  # file hygiene, ruff, mypy and the DelphiScript lint. Linux, because none
+  # file hygiene, ruff lint and format, mypy and the DelphiScript lint. Linux, because none
   # of it needs Windows (mypy checks the win32 branch from its config) and
   # a Linux runner starts in a fraction of the time.
   lint:

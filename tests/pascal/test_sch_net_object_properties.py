@@ -32,8 +32,15 @@ def _source() -> str:
 def test_shapes_without_text_refuse_it():
     body = _routine(_source(), "SchObjectHasText")
     denied = set(re.findall(r"Obj\.ObjectId = (e\w+)", body))
-    assert {"eRoundRectangle", "eEllipse", "ePolyline", "ePolygon", "eArc",
-            "eEllipticalArc", "eBezier"} <= denied
+    assert {
+        "eRoundRectangle",
+        "eEllipse",
+        "ePolyline",
+        "ePolygon",
+        "eArc",
+        "eEllipticalArc",
+        "eBezier",
+    } <= denied
     # Notes, text frames and labels do have Text.
     assert not denied & {"eNote", "eTextFrame", "eLabel", "eNetLabel", "ePowerObject"}
 
@@ -55,7 +62,10 @@ def test_new_extras_belong_to_the_types_that_carry_them():
     fits = _routine(code, "SchExtraFits")
     eight = fits.split("(Owner = 8)", 1)[1].split("(Owner = 9)", 1)[0]
     assert set(re.findall(r"Obj\.ObjectId = (e\w+)", eight)) == {
-        "ePowerObject", "eCrossSheetConnector", "ePort"}
+        "ePowerObject",
+        "eCrossSheetConnector",
+        "ePort",
+    }
     assert "((Owner = 9) And (Obj.ObjectId = eCrossSheetConnector))" in fits
     assert "((Owner = 10) And (Obj.ObjectId = ePort))" in fits
     assert "(PropName = 'ShowNetName')" in _routine(code, "SchExtraIsBool")
@@ -73,7 +83,11 @@ def test_new_extras_go_through_typed_interfaces():
         power = power.split("Else If Obj.ObjectId = eCrossSheetConnector Then", 1)[0]
         assert power.index("PowerObj := Obj") < power.index("PowerObj.ShowNetName")
         conn = body.split("Else If Obj.ObjectId = eCrossSheetConnector Then", 1)[1]
-        assert conn.index("CSC := Obj") < conn.index("CSC.ShowNetName") < conn.index("CSC.CrossSheetStyle")
+        assert (
+            conn.index("CSC := Obj")
+            < conn.index("CSC.ShowNetName")
+            < conn.index("CSC.CrossSheetStyle")
+        )
         assert "Port.ShowNetName" in body and "Port.Height" in body
         assert not re.search(r"\bObj\.(ShowNetName|CrossSheetStyle|Height)\b", body)
         # IsCustomStyle is listed on ISch_Port, but writing it stopped the
@@ -83,4 +97,6 @@ def test_new_extras_go_through_typed_interfaces():
     setter = _routine(code, "SchSetExtra")
     assert "Port.Height := MilsToCoordF(Mils)" in setter
     # Left (0) or right (1) only, refused before anything is written.
-    assert setter.index("If (PropName = 'CrossSheetStyle') And (N > 1) Then Exit;") < setter.index("CSC := Obj")
+    assert setter.index("If (PropName = 'CrossSheetStyle') And (N > 1) Then Exit;") < setter.index(
+        "CSC := Obj"
+    )

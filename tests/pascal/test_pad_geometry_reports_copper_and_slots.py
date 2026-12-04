@@ -32,25 +32,34 @@ def test_the_audit_uses_the_copper_centre_when_the_read_has_one():
 
 def test_the_read_reports_copper_centre_hole_rotation_and_slot_alignment():
     body = _body("Lib_GetPadGeometry")
-    for key in ("copper_x_mm", "copper_y_mm", "hole_rotation", "slot_aligned",
-                "mask_expansion_state", "paste_expansion_state"):
+    for key in (
+        "copper_x_mm",
+        "copper_y_mm",
+        "hole_rotation",
+        "slot_aligned",
+        "mask_expansion_state",
+        "paste_expansion_state",
+    ):
         assert f'"{key}"' in body, key
     assert '"x_mm":' in body and "Pad.X - XOrg" in body, (
-        "x_mm stays the origin; existing readers depend on it")
+        "x_mm stays the origin; existing readers depend on it"
+    )
 
 
 def test_slot_alignment_compares_long_axes_not_angles():
     body = _body("Lib_GetPadGeometry")
     lines = re.findall(r"HoleAligned := (.+);", body)
-    assert any("TopXSize >= Pad.TopYSize" in ln and "HoleTurn" in ln
-               for ln in lines), lines
+    assert any("TopXSize >= Pad.TopYSize" in ln and "HoleTurn" in ln for ln in lines), lines
     assert "Rotation = Pad.HoleRotation" not in body
 
 
 def test_all_three_cache_states_are_named():
     body = _body("CacheStateName")
-    for state, name in (("eCacheManual", "manual"), ("eCacheValid", "valid"),
-                        ("eCacheInvalid", "invalid")):
+    for state, name in (
+        ("eCacheManual", "manual"),
+        ("eCacheValid", "valid"),
+        ("eCacheInvalid", "invalid"),
+    ):
         assert re.search(rf"State = {state} Then Result := '{name}'", body)
 
 

@@ -56,13 +56,13 @@ def _code(text: str) -> str:
 def _build_files() -> list[Path]:
     build = (PASCAL / "build.py").read_text(encoding="utf-8")
     listed = re.search(r"FILES = \[(.*?)\]", build, re.DOTALL).group(1)
-    return [PASCAL / name for name in re.findall(r"'([^']+\.pas)'", listed)]
+    return [PASCAL / name for name in re.findall(r"[\"']([^\"']+\.pas)[\"']", listed)]
 
 
 def test_every_upper_case_constant_used_is_declared():
-    sources = {p.name: _code(p.read_text(encoding="utf-8-sig",
-                                         errors="replace"))
-               for p in _build_files()}
+    sources = {
+        p.name: _code(p.read_text(encoding="utf-8-sig", errors="replace")) for p in _build_files()
+    }
     declared = set()
     for code in sources.values():
         declared.update(_DECLARED.findall(code))
@@ -73,5 +73,5 @@ def test_every_upper_case_constant_used_is_declared():
         for used in set(_CONSTANT.findall(code)) - declared:
             undeclared.setdefault(used, name)
     assert not undeclared, (
-        f"used but never declared, each stops the script when reached: "
-        f"{sorted(undeclared.items())}")
+        f"used but never declared, each stops the script when reached: {sorted(undeclared.items())}"
+    )

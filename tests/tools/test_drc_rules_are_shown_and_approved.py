@@ -10,6 +10,7 @@ approved set kept beside the board, and a verdict that never reads a plain
 pass under changed or unapproved rules. Rule edits made through any tool
 are logged with what they changed.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -19,14 +20,31 @@ import pytest
 
 from eda_agent.export import drc_rules
 
-CLEAR = {"name": "Clearance", "rule_kind": 0, "enabled": True, "drc_enabled": True,
-         "priority": 1, "scope_1": "All", "scope_2": "All", "comment": "",
-         "descriptor": "Clearance Constraint (Gap=6mil) (All),(All)", "gap_mm": 0.1524,
-         "from_schematic": False}
-WIDTH = {"name": "Width", "rule_kind": 1, "enabled": True, "drc_enabled": True,
-         "priority": 1, "scope_1": "All", "scope_2": "", "comment": "",
-         "descriptor": "Width Constraint (Min=6mil) (Max=20mil) (Preferred=10mil) (All)",
-         "from_schematic": False}
+CLEAR = {
+    "name": "Clearance",
+    "rule_kind": 0,
+    "enabled": True,
+    "drc_enabled": True,
+    "priority": 1,
+    "scope_1": "All",
+    "scope_2": "All",
+    "comment": "",
+    "descriptor": "Clearance Constraint (Gap=6mil) (All),(All)",
+    "gap_mm": 0.1524,
+    "from_schematic": False,
+}
+WIDTH = {
+    "name": "Width",
+    "rule_kind": 1,
+    "enabled": True,
+    "drc_enabled": True,
+    "priority": 1,
+    "scope_1": "All",
+    "scope_2": "",
+    "comment": "",
+    "descriptor": "Width Constraint (Min=6mil) (Max=20mil) (Preferred=10mil) (All)",
+    "from_schematic": False,
+}
 
 
 def _with(rule, **kw):
@@ -58,8 +76,14 @@ class _Bridge:
 
 
 def _drc(**kw):
-    base = {"drc_confirmed": True, "violation_count": 0, "violations": [],
-            "mode": "batch", "report_path": "", "board_path": ""}
+    base = {
+        "drc_confirmed": True,
+        "violation_count": 0,
+        "violations": [],
+        "mode": "batch",
+        "report_path": "",
+        "board_path": "",
+    }
     base.update(kw)
     return base
 
@@ -80,8 +104,7 @@ def test_a_pass_under_rules_nobody_approved_says_so(tmp_path):
 def test_a_loosened_clearance_turns_the_pass_into_a_changed_rules_pass(tmp_path):
     board = tmp_path / "B.PcbDoc"
     drc_rules.write_baseline(str(board), [CLEAR, WIDTH], note="approved by George")
-    loose = _with(CLEAR, gap_mm=0.0508,
-                  descriptor="Clearance Constraint (Gap=2mil) (All),(All)")
+    loose = _with(CLEAR, gap_mm=0.0508, descriptor="Clearance Constraint (Gap=2mil) (All),(All)")
     out = _enrich(_Bridge(board, [loose, WIDTH]), _drc(board_path=str(board)))
     assert out["verdict"] == "pass_under_changed_rules"
     changed = {(c["rule"], c["change"]): c for c in out["rules"]["changes_since_approval"]}
@@ -89,12 +112,15 @@ def test_a_loosened_clearance_turns_the_pass_into_a_changed_rules_pass(tmp_path)
     assert changed[("Clearance", "descriptor")]["values"]["gap"] == "loosened"
 
 
-@pytest.mark.parametrize("edit, why", [
-    (lambda rules: [_with(CLEAR, drc_enabled=False), WIDTH], "switched out of DRC"),
-    (lambda rules: [_with(CLEAR, enabled=False), WIDTH], "disabled"),
-    (lambda rules: [WIDTH], None),
-    (lambda rules: [_with(CLEAR, scope_1="InNet('GND')"), WIDTH], None),
-])
+@pytest.mark.parametrize(
+    "edit, why",
+    [
+        (lambda rules: [_with(CLEAR, drc_enabled=False), WIDTH], "switched out of DRC"),
+        (lambda rules: [_with(CLEAR, enabled=False), WIDTH], "disabled"),
+        (lambda rules: [WIDTH], None),
+        (lambda rules: [_with(CLEAR, scope_1="InNet('GND')"), WIDTH], None),
+    ],
+)
 def test_every_way_round_a_rule_is_named(tmp_path, edit, why):
     board = tmp_path / "B.PcbDoc"
     drc_rules.write_baseline(str(board), [CLEAR, WIDTH])
@@ -122,8 +148,7 @@ def test_a_tighter_rule_is_not_called_loosened(tmp_path):
 def test_violations_and_pours_that_ignore_them_are_said(tmp_path):
     board = tmp_path / "B.PcbDoc"
     drc_rules.write_baseline(str(board), [CLEAR])
-    out = _enrich(_Bridge(board, [CLEAR], pours=[{"Name": "GND_TOP"}]),
-                  _drc(board_path=str(board)))
+    out = _enrich(_Bridge(board, [CLEAR], pours=[{"Name": "GND_TOP"}]), _drc(board_path=str(board)))
     assert out["verdict"] == "pass" and "ignore violations" in out["verdict_reason"]
     out = _enrich(_Bridge(board, [CLEAR]), _drc(board_path=str(board), violation_count=3))
     assert out["verdict"] == "fail"
@@ -136,11 +161,23 @@ def test_a_rule_edit_through_a_tool_is_logged_and_listed_by_the_next_drc(tmp_pat
     drc_rules.write_baseline(str(board), [CLEAR, WIDTH])
     bridge = _Bridge(board, [CLEAR, WIDTH])
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
-    reply = asyncio.run(pcb_tools._rule_edit(
-        "pcb_set_rules_enabled", {"names": "Clearance"}, "pcb.set_rules_enabled",
-        {"names": "Clearance", "enabled": "false", "match": "name"}))
-    assert reply["rule_changes"] == [{"rule": "Clearance", "change": "drc_enabled",
-                                      "before": True, "after": False, "loosened": True}]
+    reply = asyncio.run(
+        pcb_tools._rule_edit(
+            "pcb_set_rules_enabled",
+            {"names": "Clearance"},
+            "pcb.set_rules_enabled",
+            {"names": "Clearance", "enabled": "false", "match": "name"},
+        )
+    )
+    assert reply["rule_changes"] == [
+        {
+            "rule": "Clearance",
+            "change": "drc_enabled",
+            "before": True,
+            "after": False,
+            "loosened": True,
+        }
+    ]
     log = drc_rules.read_log(str(board))
     assert log[-1]["tool"] == "pcb_set_rules_enabled" and log[-1]["session"]
     out = _enrich(bridge, _drc(board_path=str(board)))
@@ -161,11 +198,19 @@ def test_the_baseline_is_readable_beside_the_board(tmp_path):
 
 
 def test_altiums_report_is_matched_by_descriptor_with_every_rule_it_checked():
-    report = [{"rule": "Clearance Constraint (Gap=6mil) (All),(All)", "violations": 3},
-              {"rule": "Width  Constraint (Min=6mil) (Max=20mil) (Preferred=10mil) (All)",
-               "violations": 0}]
-    fanout = {"name": "Fanout", "enabled": True, "drc_enabled": True,
-              "descriptor": "Fanout Control Rule ( (All) )"}
+    report = [
+        {"rule": "Clearance Constraint (Gap=6mil) (All),(All)", "violations": 3},
+        {
+            "rule": "Width  Constraint (Min=6mil) (Max=20mil) (Preferred=10mil) (All)",
+            "violations": 0,
+        },
+    ]
+    fanout = {
+        "name": "Fanout",
+        "enabled": True,
+        "drc_enabled": True,
+        "descriptor": "Fanout Control Rule ( (All) )",
+    }
     missing = drc_rules.not_checked([CLEAR, WIDTH, fanout], report)
     assert missing == [{"rule": "Fanout", "why": "not in Altium's report"}]
 
@@ -173,6 +218,8 @@ def test_altiums_report_is_matched_by_descriptor_with_every_rule_it_checked():
 def test_a_failing_drc_under_loosened_rules_says_the_count_is_not_comparable(tmp_path):
     board = tmp_path / "B.PcbDoc"
     drc_rules.write_baseline(str(board), [CLEAR])
-    out = _enrich(_Bridge(board, [_with(CLEAR, drc_enabled=False)]),
-                  _drc(board_path=str(board), violation_count=134))
+    out = _enrich(
+        _Bridge(board, [_with(CLEAR, drc_enabled=False)]),
+        _drc(board_path=str(board), violation_count=134),
+    )
     assert out["verdict"] == "fail" and "differ from the approved" in out["verdict_reason"]

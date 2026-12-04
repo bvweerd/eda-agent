@@ -42,6 +42,7 @@ def pad_position_mm(row: dict) -> tuple[float, float]:
     need not be centred on; ``copper_x_mm``/``copper_y_mm`` are the copper
     centre, used when the read carries them. A datasheet gives copper.
     """
+
     def num(key: str) -> float | None:
         try:
             value = row.get(key)
@@ -53,6 +54,7 @@ def pad_position_mm(row: dict) -> tuple[float, float]:
     if cx is not None and cy is not None:
         return cx, cy
     return num("x_mm") or 0.0, num("y_mm") or 0.0
+
 
 #: Copper closer than this between two different pads is reported, mm.
 MIN_PAD_GAP_MM = 0.1
@@ -120,16 +122,18 @@ def _gap(p: list, q: list) -> float:
     return best
 
 
-def copper_clearance_findings(pads: list[dict],
-                              min_gap: float = MIN_PAD_GAP_MM) -> list[dict]:
+def copper_clearance_findings(pads: list[dict], min_gap: float = MIN_PAD_GAP_MM) -> list[dict]:
     """Pads of different names whose copper overlaps (error) or nearly does.
 
     Independent of any spec: a footprint built faithfully to a wrongly
     transcribed land pattern still shorts, and matching that spec proves
     nothing. Pads sharing a name (a split exposed pad) may touch.
     """
-    rows = [p for p in pads if isinstance(p, dict)
-            and float(p.get("w_mm") or 0) > 0 and float(p.get("h_mm") or 0) > 0]
+    rows = [
+        p
+        for p in pads
+        if isinstance(p, dict) and float(p.get("w_mm") or 0) > 0 and float(p.get("h_mm") or 0) > 0
+    ]
     outlines = [_pad_outline(p) for p in rows]
     out: list[dict] = []
     for i in range(len(rows)):
@@ -138,24 +142,31 @@ def copper_clearance_findings(pads: list[dict],
             if a == b:
                 continue
             if _overlap(outlines[i], outlines[j]):
-                out.append({
-                    "check": "pad_clearance", "severity": "error",
-                    "pad": a,
-                    "message": f"pad {a} and pad {b} overlap: their copper "
-                               "is shorted together",
-                    "expected": f">= {min_gap:.2f} mm between pads",
-                    "actual": "overlapping"})
+                out.append(
+                    {
+                        "check": "pad_clearance",
+                        "severity": "error",
+                        "pad": a,
+                        "message": f"pad {a} and pad {b} overlap: their copper is shorted together",
+                        "expected": f">= {min_gap:.2f} mm between pads",
+                        "actual": "overlapping",
+                    }
+                )
                 continue
             g = _gap(outlines[i], outlines[j])
             if g < min_gap:
-                out.append({
-                    "check": "pad_clearance", "severity": "warning",
-                    "pad": a,
-                    "message": f"pad {a} and pad {b} are only {g:.3f} mm "
-                               "apart, too close for a reliable solder-mask "
-                               "web or copper clearance",
-                    "expected": f">= {min_gap:.2f} mm",
-                    "actual": f"{g:.3f} mm"})
+                out.append(
+                    {
+                        "check": "pad_clearance",
+                        "severity": "warning",
+                        "pad": a,
+                        "message": f"pad {a} and pad {b} are only {g:.3f} mm "
+                        "apart, too close for a reliable solder-mask "
+                        "web or copper clearance",
+                        "expected": f">= {min_gap:.2f} mm",
+                        "actual": f"{g:.3f} mm",
+                    }
+                )
     return out
 
 
@@ -280,13 +291,22 @@ def expand_spec_pads(spec: LandPatternSpec) -> list[SpecPad]:
         # Left column: pin 1 at the top, descending. Right column
         # ascends so the numbering runs counter-clockwise.
         for i in range(per_side):
-            pads.append(SpecPad(
-                name=str(i + 1), x=-span / 2.0, y=top - i * pitch,
-                w=pad_w, h=pad_h, shape=shape))
+            pads.append(
+                SpecPad(
+                    name=str(i + 1), x=-span / 2.0, y=top - i * pitch, w=pad_w, h=pad_h, shape=shape
+                )
+            )
         for i in range(per_side):
-            pads.append(SpecPad(
-                name=str(per_side + i + 1), x=span / 2.0,
-                y=-top + i * pitch, w=pad_w, h=pad_h, shape=shape))
+            pads.append(
+                SpecPad(
+                    name=str(per_side + i + 1),
+                    x=span / 2.0,
+                    y=-top + i * pitch,
+                    w=pad_w,
+                    h=pad_h,
+                    shape=shape,
+                )
+            )
 
     if spec.quad:
         q = spec.quad
@@ -305,35 +325,42 @@ def expand_spec_pads(spec: LandPatternSpec) -> list[SpecPad]:
         # Left side, top to bottom. Pads on left/right sides are wide
         # along X (pad_h x pad_w swapped relative to top/bottom rows).
         for i in range(per_side):
-            pads.append(SpecPad(
-                name=str(n), x=-span_x / 2.0, y=top - i * pitch,
-                w=pad_h, h=pad_w, shape=shape))
+            pads.append(
+                SpecPad(
+                    name=str(n), x=-span_x / 2.0, y=top - i * pitch, w=pad_h, h=pad_w, shape=shape
+                )
+            )
             n += 1
         # Bottom side, left to right.
         for i in range(per_side):
-            pads.append(SpecPad(
-                name=str(n), x=-top + i * pitch, y=-span_y / 2.0,
-                w=pad_w, h=pad_h, shape=shape))
+            pads.append(
+                SpecPad(
+                    name=str(n), x=-top + i * pitch, y=-span_y / 2.0, w=pad_w, h=pad_h, shape=shape
+                )
+            )
             n += 1
         # Right side, bottom to top.
         for i in range(per_side):
-            pads.append(SpecPad(
-                name=str(n), x=span_x / 2.0, y=-top + i * pitch,
-                w=pad_h, h=pad_w, shape=shape))
+            pads.append(
+                SpecPad(
+                    name=str(n), x=span_x / 2.0, y=-top + i * pitch, w=pad_h, h=pad_w, shape=shape
+                )
+            )
             n += 1
         # Top side, right to left.
         for i in range(per_side):
-            pads.append(SpecPad(
-                name=str(n), x=top - i * pitch, y=span_y / 2.0,
-                w=pad_w, h=pad_h, shape=shape))
+            pads.append(
+                SpecPad(
+                    name=str(n), x=top - i * pitch, y=span_y / 2.0, w=pad_w, h=pad_h, shape=shape
+                )
+            )
             n += 1
 
     if spec.thermal_pad is not None:
         pads.append(spec.thermal_pad)
 
     if not pads:
-        raise ValueError(
-            "spec has no pads: give `pads`, `dual_row`, or `quad`")
+        raise ValueError("spec has no pads: give `pads`, `dual_row`, or `quad`")
     return pads
 
 
@@ -408,11 +435,15 @@ def audit_footprint_against_spec(
     fp_pads = list(footprint.get("pads") or [])
 
     if len(fp_pads) != len(spec_pads):
-        findings.append(AuditFinding(
-            check="pad_count", severity="error",
-            message="pad count differs from the datasheet land pattern",
-            expected=str(len(spec_pads)), actual=str(len(fp_pads)),
-        ))
+        findings.append(
+            AuditFinding(
+                check="pad_count",
+                severity="error",
+                message="pad count differs from the datasheet land pattern",
+                expected=str(len(spec_pads)),
+                actual=str(len(fp_pads)),
+            )
+        )
 
     if not fp_pads:
         return {
@@ -443,8 +474,7 @@ def audit_footprint_against_spec(
         # numbering lines up. Names are ONLY a tie-break, so a genuinely
         # mis-numbered footprint still reports sequence errors.
         name_hits = sum(
-            1 for (si, fi, _) in pairs
-            if spec_pads[si].name == str(fp_pads[fi].get("name"))
+            1 for (si, fi, _) in pairs if spec_pads[si].name == str(fp_pads[fi].get("name"))
         )
         key = (round(cost, 9), -name_hits)
         if best_key is None or key < best_key:
@@ -459,22 +489,22 @@ def audit_footprint_against_spec(
 
     # --- per-pad checks ------------------------------------------------
     matched_fp: set[int] = set()
-    for (si, fi, dist) in best_pairs:
+    for si, fi, dist in best_pairs:
         sp = spec_pads[si]
         fp = fp_pads[fi]
         matched_fp.add(fi)
 
         if dist > spec.position_tol:
-            findings.append(AuditFinding(
-                check="pad_position", severity="error", pad=sp.name,
-                message="pad centre is off the datasheet position",
-                expected=(
-                    f"({spec_pts[si][0] + scx:.3f}, "
-                    f"{spec_pts[si][1] + scy:.3f}) mm"),
-                actual=(
-                    f"off by {dist:.3f} mm "
-                    f"(tolerance {spec.position_tol} mm)"),
-            ))
+            findings.append(
+                AuditFinding(
+                    check="pad_position",
+                    severity="error",
+                    pad=sp.name,
+                    message="pad centre is off the datasheet position",
+                    expected=(f"({spec_pts[si][0] + scx:.3f}, {spec_pts[si][1] + scy:.3f}) mm"),
+                    actual=(f"off by {dist:.3f} mm (tolerance {spec.position_tol} mm)"),
+                )
+            )
 
         fw = float(fp["w_mm"])
         fh = float(fp["h_mm"])
@@ -485,66 +515,90 @@ def audit_footprint_against_spec(
         if swap_wh:
             fw, fh = fh, fw
         if abs(fw - sp.w) > spec.size_tol or abs(fh - sp.h) > spec.size_tol:
-            findings.append(AuditFinding(
-                check="pad_size", severity="error", pad=sp.name,
-                message="pad size differs from the datasheet",
-                expected=f"{sp.w:.3f} x {sp.h:.3f} mm",
-                actual=f"{fw:.3f} x {fh:.3f} mm",
-            ))
+            findings.append(
+                AuditFinding(
+                    check="pad_size",
+                    severity="error",
+                    pad=sp.name,
+                    message="pad size differs from the datasheet",
+                    expected=f"{sp.w:.3f} x {sp.h:.3f} mm",
+                    actual=f"{fw:.3f} x {fh:.3f} mm",
+                )
+            )
 
         if sp.shape and str(fp.get("shape")) != sp.shape:
-            findings.append(AuditFinding(
-                check="pad_shape", severity="warning", pad=sp.name,
-                message="pad shape differs from the datasheet",
-                expected=sp.shape, actual=str(fp.get("shape")),
-            ))
+            findings.append(
+                AuditFinding(
+                    check="pad_shape",
+                    severity="warning",
+                    pad=sp.name,
+                    message="pad shape differs from the datasheet",
+                    expected=sp.shape,
+                    actual=str(fp.get("shape")),
+                )
+            )
 
         if sp.hole is not None and sp.hole > 0:
             fhole = float(fp.get("hole_mm") or 0.0)
             if abs(fhole - sp.hole) > spec.size_tol:
-                findings.append(AuditFinding(
-                    check="pad_hole", severity="error", pad=sp.name,
-                    message="drill differs from the datasheet",
-                    expected=f"{sp.hole:.3f} mm",
-                    actual=f"{fhole:.3f} mm",
-                ))
+                findings.append(
+                    AuditFinding(
+                        check="pad_hole",
+                        severity="error",
+                        pad=sp.name,
+                        message="drill differs from the datasheet",
+                        expected=f"{sp.hole:.3f} mm",
+                        actual=f"{fhole:.3f} mm",
+                    )
+                )
         elif float(fp.get("hole_mm") or 0.0) > 0:
-            findings.append(AuditFinding(
-                check="pad_hole", severity="error", pad=sp.name,
-                message="footprint pad has a drill where the datasheet "
-                        "pad is SMD",
-                expected="no hole",
-                actual=f"{float(fp['hole_mm']):.3f} mm",
-            ))
+            findings.append(
+                AuditFinding(
+                    check="pad_hole",
+                    severity="error",
+                    pad=sp.name,
+                    message="footprint pad has a drill where the datasheet pad is SMD",
+                    expected="no hole",
+                    actual=f"{float(fp['hole_mm']):.3f} mm",
+                )
+            )
 
         # Sequence: geometry matched this footprint pad to this spec
         # position; the designator on it must agree.
         if str(fp.get("name")) != sp.name:
-            findings.append(AuditFinding(
-                check="pad_sequence", severity="error", pad=sp.name,
-                message=(
-                    "pad at this position carries the wrong designator "
-                    "(numbering sequence differs from the datasheet)"),
-                expected=sp.name, actual=str(fp.get("name")),
-            ))
+            findings.append(
+                AuditFinding(
+                    check="pad_sequence",
+                    severity="error",
+                    pad=sp.name,
+                    message=(
+                        "pad at this position carries the wrong designator "
+                        "(numbering sequence differs from the datasheet)"
+                    ),
+                    expected=sp.name,
+                    actual=str(fp.get("name")),
+                )
+            )
 
     for fi, fp in enumerate(fp_pads):
         if fi not in matched_fp:
-            findings.append(AuditFinding(
-                check="pad_extra", severity="error",
-                pad=str(fp.get("name")),
-                message="footprint pad has no counterpart in the "
-                        "datasheet land pattern",
-                actual="({:.3f}, {:.3f}) mm".format(*pad_position_mm(fp)),
-            ))
+            findings.append(
+                AuditFinding(
+                    check="pad_extra",
+                    severity="error",
+                    pad=str(fp.get("name")),
+                    message="footprint pad has no counterpart in the datasheet land pattern",
+                    actual="({:.3f}, {:.3f}) mm".format(*pad_position_mm(fp)),
+                )
+            )
 
     # --- thermal-pad paste policy ---------------------------------------
     if spec.thermal_pad is not None and spec.thermal_paste:
         tp = None
-        for (si, fi, _) in best_pairs:
+        for si, fi, _ in best_pairs:
             if spec_pads[si] is spec.thermal_pad or (
-                    spec_pads[si].name == spec.thermal_pad.name
-                    and si == len(spec_pads) - 1):
+                spec_pads[si].name == spec.thermal_pad.name and si == len(spec_pads) - 1
+            ):
                 tp = fp_pads[fi]
                 break
         if tp is not None:
@@ -556,17 +610,21 @@ def audit_footprint_against_spec(
                 # delivered by separate stencil apertures. Full
                 # rule-driven paste over a large EP voids the joint.
                 if not (src == "manual" and exp < 0):
-                    findings.append(AuditFinding(
-                        check="thermal_paste", severity="warning",
-                        pad=spec.thermal_pad.name,
-                        message=(
-                            "datasheet asks for windowed paste on the "
-                            "exposed pad, but the pad carries full-face "
-                            "paste (no manual negative expansion found); "
-                            "verify the stencil design"),
-                        expected="windowed apertures",
-                        actual=f"paste source={src}, expansion={exp} mm",
-                    ))
+                    findings.append(
+                        AuditFinding(
+                            check="thermal_paste",
+                            severity="warning",
+                            pad=spec.thermal_pad.name,
+                            message=(
+                                "datasheet asks for windowed paste on the "
+                                "exposed pad, but the pad carries full-face "
+                                "paste (no manual negative expansion found); "
+                                "verify the stencil design"
+                            ),
+                            expected="windowed apertures",
+                            actual=f"paste source={src}, expansion={exp} mm",
+                        )
+                    )
 
     # --- copper clearance, whatever the spec says -----------------------
     findings += [AuditFinding(**f) for f in copper_clearance_findings(fp_pads)]

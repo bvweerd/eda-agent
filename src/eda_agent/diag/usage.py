@@ -40,11 +40,13 @@ def enabled() -> bool:
     if os.environ.get(OFF_ENV, "").strip().lower() in ("1", "true", "yes", "on"):
         return False
     from ..preferences import usage_on
+
     return usage_on()
 
 
 def folder() -> Path:
     from ..config import get_config
+
     return Path(get_config().workspace_dir) / "usage"
 
 
@@ -65,9 +67,9 @@ def image_size(data: str) -> tuple[int, int] | None:
         while i + 9 < len(head):
             if head[i] != 0xFF:
                 return None
-            marker, length = head[i + 1], struct.unpack(">H", head[i + 2:i + 4])[0]
+            marker, length = head[i + 1], struct.unpack(">H", head[i + 2 : i + 4])[0]
             if marker in (0xC0, 0xC1, 0xC2):
-                h, w = struct.unpack(">HH", head[i + 5:i + 9])
+                h, w = struct.unpack(">HH", head[i + 5 : i + 9])
                 return w, h
             i += 2 + length
     return None
@@ -107,25 +109,39 @@ def measure(arguments: Any, result: Any) -> dict[str, int]:
             text = len(json.dumps(structured, ensure_ascii=False, default=str))
         except (TypeError, ValueError):
             text = len(str(structured))
-    return {"in": text_tokens(wrote), "out": text_tokens(text) + pictures,
-            "images": pictures}
+    return {"in": text_tokens(wrote), "out": text_tokens(text) + pictures, "images": pictures}
 
 
-def record(tool: str, arguments: Any, result: Any, seconds: float,
-           session: str = "", member: str = "", ok: bool = True) -> dict | None:
+def record(
+    tool: str,
+    arguments: Any,
+    result: Any,
+    seconds: float,
+    session: str = "",
+    member: str = "",
+    ok: bool = True,
+) -> dict | None:
     """Measure one call and append it to today's file. Never raises."""
     if not enabled():
         return None
     try:
-        row = {"t": round(time.time(), 3), "tool": tool, "session": session,
-               "ms": int(seconds * 1000), "ok": ok, **measure(arguments, result)}
+        row = {
+            "t": round(time.time(), 3),
+            "tool": tool,
+            "session": session,
+            "ms": int(seconds * 1000),
+            "ok": ok,
+            **measure(arguments, result),
+        }
         if member:
             row["member"] = member
         target = folder()
         target.mkdir(parents=True, exist_ok=True)
         line = json.dumps(row, separators=(",", ":")) + "\n"
-        with _lock, open(target / f"{date.today().isoformat()}.jsonl", "a",
-                         encoding="utf-8") as handle:
+        with (
+            _lock,
+            open(target / f"{date.today().isoformat()}.jsonl", "a", encoding="utf-8") as handle,
+        ):
             handle.write(line)
         return row
     except Exception:  # noqa: BLE001 - a count never breaks a tool
@@ -150,8 +166,9 @@ def _rows(days: int, where: Path | None = None) -> Iterable[dict]:
 def summary(days: int = 7, where: Path | None = None, top: int = 0) -> dict[str, Any]:
     """Calls, tokens and time per tool, per day and per session over the
     last ``days`` days, heaviest tool first."""
-    tools: dict[str, dict] = defaultdict(lambda: {"calls": 0, "in": 0, "out": 0,
-                                                  "images": 0, "ms": 0, "failed": 0})
+    tools: dict[str, dict] = defaultdict(
+        lambda: {"calls": 0, "in": 0, "out": 0, "images": 0, "ms": 0, "failed": 0}
+    )
     per_day: dict[str, dict] = defaultdict(lambda: {"calls": 0, "tokens": 0})
     per_session: dict[str, dict] = defaultdict(lambda: {"calls": 0, "tokens": 0})
     total = {"calls": 0, "in": 0, "out": 0, "images": 0, "ms": 0}
@@ -173,21 +190,30 @@ def summary(days: int = 7, where: Path | None = None, top: int = 0) -> dict[str,
         per_session[s]["tokens"] += tokens
     rows = []
     for name, t in tools.items():
-        rows.append({"tool": name, **t, "tokens": t["in"] + t["out"],
-                     "avg_tokens": round((t["in"] + t["out"]) / t["calls"]),
-                     "avg_ms": round(t["ms"] / t["calls"])})
+        rows.append(
+            {
+                "tool": name,
+                **t,
+                "tokens": t["in"] + t["out"],
+                "avg_tokens": round((t["in"] + t["out"]) / t["calls"]),
+                "avg_ms": round(t["ms"] / t["calls"]),
+            }
+        )
     rows.sort(key=lambda r: (-r["tokens"], r["tool"]))
-    return {"days": days, "enabled": enabled(),
-            "total": {**total, "tokens": total["in"] + total["out"]},
-            "tools": rows[:top] if top else rows,
-            "per_day": dict(sorted(per_day.items())),
-            "per_session": dict(sorted(per_session.items(),
-                                       key=lambda kv: -kv[1]["tokens"])),
-            "estimate": "about 4 characters a token; images by size"}
+    return {
+        "days": days,
+        "enabled": enabled(),
+        "total": {**total, "tokens": total["in"] + total["out"]},
+        "tools": rows[:top] if top else rows,
+        "per_day": dict(sorted(per_day.items())),
+        "per_session": dict(sorted(per_session.items(), key=lambda kv: -kv[1]["tokens"])),
+        "estimate": "about 4 characters a token; images by size",
+    }
 
 
-def gaps(days: int = 1, where: Path | None = None, top: int = 15,
-         idle_s: float = 600.0) -> dict[str, Any]:
+def gaps(
+    days: int = 1, where: Path | None = None, top: int = 15, idle_s: float = 600.0
+) -> dict[str, Any]:
     """Where the wall clock goes: in the server, or between calls.
 
     Per session, each call's start is its end (``t``) less its ``ms``; the
@@ -208,26 +234,36 @@ def gaps(days: int = 1, where: Path | None = None, top: int = 15,
             start = float(row.get("t") or 0) - int(row.get("ms") or 0) / 1000.0
             gap = start - float(prev.get("t") or 0)
             if gap < 0:
-                continue        # overlapping calls: no gap to speak of
+                continue  # overlapping calls: no gap to speak of
             if gap > idle_s:
                 idle_ms += int(gap * 1000)
                 continue
             between_ms += int(gap * 1000)
-            longest.append({"gap_s": round(gap, 1), "session": session,
-                            "after": prev.get("tool"), "after_ms": prev.get("ms"),
-                            "after_reply_tokens": prev.get("out"),
-                            "before": row.get("tool"),
-                            "at": datetime.fromtimestamp(start).isoformat(timespec="seconds")})
+            longest.append(
+                {
+                    "gap_s": round(gap, 1),
+                    "session": session,
+                    "after": prev.get("tool"),
+                    "after_ms": prev.get("ms"),
+                    "after_reply_tokens": prev.get("out"),
+                    "before": row.get("tool"),
+                    "at": datetime.fromtimestamp(start).isoformat(timespec="seconds"),
+                }
+            )
         for row in rows:
             server_ms += int(row.get("ms") or 0)
             calls += 1
     longest.sort(key=lambda g: -g["gap_s"])
     busy = server_ms + between_ms
-    return {"days": days, "enabled": enabled(), "calls": calls,
-            "in_server_s": round(server_ms / 1000, 1),
-            "between_calls_s": round(between_ms / 1000, 1),
-            "idle_s": round(idle_ms / 1000, 1),
-            "share_between_calls": round(between_ms / busy, 3) if busy else None,
-            "longest_gaps": longest[:top],
-            "note": "between calls = the AI reading and deciding, and the client; "
-                    f"gaps over {idle_s:g} s are counted as idle"}
+    return {
+        "days": days,
+        "enabled": enabled(),
+        "calls": calls,
+        "in_server_s": round(server_ms / 1000, 1),
+        "between_calls_s": round(between_ms / 1000, 1),
+        "idle_s": round(idle_ms / 1000, 1),
+        "share_between_calls": round(between_ms / busy, 3) if busy else None,
+        "longest_gaps": longest[:top],
+        "note": "between calls = the AI reading and deciding, and the client; "
+        f"gaps over {idle_s:g} s are counted as idle",
+    }

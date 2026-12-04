@@ -25,14 +25,18 @@ def test_the_gate_reads_the_major_version():
 
 def test_every_use_of_the_flag_follows_the_gate():
     lines = LIBRARY.read_text(encoding="utf-8").splitlines()
-    uses = [i for i, line in enumerate(lines)
-            if "IsTopPasteEnabled" in line and not line.lstrip().startswith("{")]
+    uses = [
+        i
+        for i, line in enumerate(lines)
+        if "IsTopPasteEnabled" in line and not line.lstrip().startswith("{")
+    ]
     assert uses, "the flag is no longer used; drop this guard with it"
     for i in uses:
-        window = "\n".join(lines[max(0, i - 40):i])
+        window = "\n".join(lines[max(0, i - 40) : i])
         assert "PadPasteFlagSupported" in window, (
             f"Library.pas line {i + 1} touches IsTopPasteEnabled with no "
-            f"PadPasteFlagSupported check above it, so AD23 stops on it")
+            f"PadPasteFlagSupported check above it, so AD23 stops on it"
+        )
 
 
 def test_the_read_returns_null_before_the_call():

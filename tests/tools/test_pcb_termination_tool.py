@@ -32,8 +32,7 @@ async def test_short_net_needs_no_termination(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_long_point_to_point_recommends_series(monkeypatch):
-    out = await _tool(monkeypatch)(5000, 0.5, z0_ohms=50,
-                                   driver_impedance_ohms=10)
+    out = await _tool(monkeypatch)(5000, 0.5, z0_ohms=50, driver_impedance_ohms=10)
     assert out["ok"] is True
     assert out["needs_termination"] is True
     assert out["recommended"] == "series"
@@ -43,13 +42,12 @@ async def test_long_point_to_point_recommends_series(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_long_multiload_with_vcc_recommends_thevenin(monkeypatch):
-    out = await _tool(monkeypatch)(5000, 0.5, z0_ohms=50, vcc=3.3,
-                                   multi_load=True)
+    out = await _tool(monkeypatch)(5000, 0.5, z0_ohms=50, vcc=3.3, multi_load=True)
     assert out["recommended"] == "thevenin"
     thev = out["options"]["thevenin"]
     assert thev["r_pullup_ohms"] == pytest.approx(100)
     assert thev["r_pulldown_ohms"] == pytest.approx(100)
-    assert thev["static_power_w"] == pytest.approx(3.3 ** 2 / 200, abs=1e-4)
+    assert thev["static_power_w"] == pytest.approx(3.3**2 / 200, abs=1e-4)
 
 
 @pytest.mark.asyncio

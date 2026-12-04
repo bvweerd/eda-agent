@@ -15,12 +15,22 @@ import re
 
 from tests.support import REPO, registered_tool_names
 
-_SKILLS = sorted((REPO / "skills")
-                 .rglob("*.md"))
+_SKILLS = sorted((REPO / "skills").rglob("*.md"))
 
 #: Prefixes that denote a tool rather than an ordinary underscored word.
-_PREFIXES = ("design_", "app_", "proj_", "sch_", "pcb_", "lib_", "obj_",
-             "audit_", "route_", "sim_", "part_")
+_PREFIXES = (
+    "design_",
+    "app_",
+    "proj_",
+    "sch_",
+    "pcb_",
+    "lib_",
+    "obj_",
+    "audit_",
+    "route_",
+    "sim_",
+    "part_",
+)
 
 
 def _named(text: str) -> set:
@@ -35,8 +45,11 @@ def _named(text: str) -> set:
     """
     from eda_agent.design.session import STAGES
 
-    return {n for n in re.findall(r"`([a-z][a-z0-9_]+)`", text)
-            if n.startswith(_PREFIXES) and n not in set(STAGES)}
+    return {
+        n
+        for n in re.findall(r"`([a-z][a-z0-9_]+)`", text)
+        if n.startswith(_PREFIXES) and n not in set(STAGES)
+    }
 
 
 def test_there_are_skills_to_check():
@@ -46,10 +59,11 @@ def test_there_are_skills_to_check():
 def test_every_tool_a_skill_names_exists():
     everywhere = registered_tool_names()
     assert len(everywhere) > 400, (
-        "the registration walk is broken and this guard would pass by "
-        "checking nothing")
-    unknown = {path.name: sorted(_named(path.read_text(encoding="utf-8")) - everywhere)
-               for path in _SKILLS}
+        "the registration walk is broken and this guard would pass by checking nothing"
+    )
+    unknown = {
+        path.name: sorted(_named(path.read_text(encoding="utf-8")) - everywhere) for path in _SKILLS
+    }
     unknown = {k: v for k, v in unknown.items() if v}
     assert not unknown, f"skills name tools that are not registered: {unknown}"
 
@@ -62,14 +76,12 @@ def test_the_liveness_check_is_a_ping_not_a_status_read():
     "the bridge works" sends the agent into a run against an editor
     that may never answer.
     """
-    autodesign = [p for p in _SKILLS if p.name == "SKILL.md"
-                  and p.parent.name == "autodesign"]
+    autodesign = [p for p in _SKILLS if p.name == "SKILL.md" and p.parent.name == "autodesign"]
     assert autodesign, "the autodesign skill moved; update this guard"
     text = autodesign[0].read_text(encoding="utf-8")
 
     assert "app_ping" in text, (
-        "the skill no longer tells the agent to ping; a status read is "
-        "not a liveness check")
+        "the skill no longer tells the agent to ping; a status read is not a liveness check"
+    )
     before = text.split("app_ping")[0]
-    assert "app_get_status" not in before, (
-        "app_get_status is presented as the liveness check again")
+    assert "app_get_status" not in before, "app_get_status is presented as the liveness check again"

@@ -27,15 +27,20 @@ from collections.abc import Iterable
 _PER_MIL = 10000
 
 _FIXED_LAYERS = {
-    "TOP": "TopLayer", "BOTTOM": "BottomLayer",
-    "TOPOVERLAY": "TopOverlay", "BOTTOMOVERLAY": "BottomOverlay",
-    "TOPPASTE": "TopPaste", "BOTTOMPASTE": "BottomPaste",
-    "TOPSOLDER": "TopSolder", "BOTTOMSOLDER": "BottomSolder",
-    "KEEPOUT": "KeepOutLayer", "MULTILAYER": "MultiLayer",
-    "DRILLGUIDE": "DrillGuide", "DRILLDRAWING": "DrillDrawing",
+    "TOP": "TopLayer",
+    "BOTTOM": "BottomLayer",
+    "TOPOVERLAY": "TopOverlay",
+    "BOTTOMOVERLAY": "BottomOverlay",
+    "TOPPASTE": "TopPaste",
+    "BOTTOMPASTE": "BottomPaste",
+    "TOPSOLDER": "TopSolder",
+    "BOTTOMSOLDER": "BottomSolder",
+    "KEEPOUT": "KeepOutLayer",
+    "MULTILAYER": "MultiLayer",
+    "DRILLGUIDE": "DrillGuide",
+    "DRILLDRAWING": "DrillDrawing",
 }
-_NUMBERED_LAYERS = (("MID", "MidLayer"), ("PLANE", "InternalPlane"),
-                    ("MECHANICAL", "Mechanical"))
+_NUMBERED_LAYERS = (("MID", "MidLayer"), ("PLANE", "InternalPlane"), ("MECHANICAL", "Mechanical"))
 
 
 class TextUnusable(ValueError):
@@ -60,8 +65,8 @@ def layer_name(token: str) -> str:
     if token in _FIXED_LAYERS:
         return _FIXED_LAYERS[token]
     for prefix, name in _NUMBERED_LAYERS:
-        if token.startswith(prefix) and token[len(prefix):].isdigit():
-            return name + token[len(prefix):]
+        if token.startswith(prefix) and token[len(prefix) :].isdigit():
+            return name + token[len(prefix) :]
     raise TextUnusable(f"layer {token!r}")
 
 
@@ -111,8 +116,9 @@ def _pour_name(value: str) -> str:
         raise TextUnusable(f"pour name {value!r}") from None
 
 
-def tracks_and_arcs(text: str, skip_layers: Iterable[str] = (),
-                    mechanical: bool = True) -> list[dict]:
+def tracks_and_arcs(
+    text: str, skip_layers: Iterable[str] = (), mechanical: bool = True
+) -> list[dict]:
     """The board's tracks and arcs, as the script's copper read sends them,
     except those on ``skip_layers`` (script layer names) and, unless
     ``mechanical``, those on a layer it cannot place them on reliably
@@ -167,15 +173,35 @@ def tracks_and_arcs(text: str, skip_layers: Iterable[str] = (),
             pour, pour_net_id = pours[rec["POLYGON"]]
             pour_net = nets.get(pour_net_id, "")
         if rec["RECORD"] == "Track":
-            v = [length(rec["X1"]), length(rec["Y1"]), length(rec["X2"]), length(rec["Y2"]),
-                 length(rec["WIDTH"])]
+            v = [
+                length(rec["X1"]),
+                length(rec["Y1"]),
+                length(rec["X2"]),
+                length(rec["Y2"]),
+                length(rec["WIDTH"]),
+            ]
             k = "track"
         else:
-            v = [length(rec["LOCATION.X"]), length(rec["LOCATION.Y"]), length(rec["RADIUS"]),
-                 _number(_angle(rec["STARTANGLE"])), _number(_angle(rec["ENDANGLE"])),
-                 length(rec["WIDTH"])]
+            v = [
+                length(rec["LOCATION.X"]),
+                length(rec["LOCATION.Y"]),
+                length(rec["RADIUS"]),
+                _number(_angle(rec["STARTANGLE"])),
+                _number(_angle(rec["ENDANGLE"])),
+                length(rec["WIDTH"]),
+            ]
             k = "arc"
-        out.append({"k": k, "v": v, "layer": layer, "net": net, "comp": comp,
-                    "keepout": rec.get("KEEPOUT") == "TRUE", "in_polygon": poured,
-                    "pour": pour, "pour_net": pour_net})
+        out.append(
+            {
+                "k": k,
+                "v": v,
+                "layer": layer,
+                "net": net,
+                "comp": comp,
+                "keepout": rec.get("KEEPOUT") == "TRUE",
+                "in_polygon": poured,
+                "pour": pour,
+                "pour_net": pour_net,
+            }
+        )
     return out

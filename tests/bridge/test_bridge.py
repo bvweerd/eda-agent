@@ -27,7 +27,7 @@ class TestAltiumProcessManager:
     def test_find_altium_process_returns_none_when_not_running(self):
         """Test that find_altium_process returns None when Altium isn't running."""
         manager = AltiumProcessManager()
-        with patch.object(manager, 'find_altium_process', return_value=None):
+        with patch.object(manager, "find_altium_process", return_value=None):
             result = manager.find_altium_process()
             assert result is None
 
@@ -45,6 +45,7 @@ class TestAltiumBridge:
     def bridge(self, temp_workspace):
         """Create a bridge with a temporary workspace."""
         from eda_agent.config import configure
+
         configure(workspace_dir=temp_workspace)
         bridge = AltiumBridge()
         yield bridge
@@ -54,23 +55,31 @@ class TestAltiumBridge:
     def test_get_altium_status_not_running(self, bridge):
         """Test get_altium_status when Altium is not running."""
         from eda_agent.bridge.process_manager import AltiumSelection
-        with patch.object(bridge.process_manager, 'select_altium_process',
-                          return_value=AltiumSelection(None, [], "none")):
+
+        with patch.object(
+            bridge.process_manager,
+            "select_altium_process",
+            return_value=AltiumSelection(None, [], "none"),
+        ):
             status = bridge.get_altium_status()
-            assert status['running'] is False
-            assert status['pid'] is None
-            assert status['attached'] is False
+            assert status["running"] is False
+            assert status["pid"] is None
+            assert status["attached"] is False
 
     def test_attach_raises_when_not_running(self, bridge):
         """Test that attach raises error when Altium is not running."""
-        with patch.object(bridge, 'is_altium_running', return_value=False), \
-                pytest.raises(AltiumNotRunningError):
+        with (
+            patch.object(bridge, "is_altium_running", return_value=False),
+            pytest.raises(AltiumNotRunningError),
+        ):
             bridge.attach()
 
     def test_attach_success(self, bridge):
         """Test successful attachment."""
-        with patch.object(bridge, 'is_altium_running', return_value=True), \
-                patch.object(bridge, 'ping', return_value=True):
+        with (
+            patch.object(bridge, "is_altium_running", return_value=True),
+            patch.object(bridge, "ping", return_value=True),
+        ):
             result = bridge.attach()
             assert result is True
             assert bridge._attached is True
@@ -94,10 +103,10 @@ class TestAltiumBridge:
 
         with open(request_path, encoding="utf-8-sig") as f:
             data = json.load(f)
-            assert data['command'] == "test.command"
-            assert data['params'] == {"key": "value"}
-            assert data['id'] == request.id
-            assert data['protocol_version'] == PROTOCOL_VERSION
+            assert data["command"] == "test.command"
+            assert data["params"] == {"key": "value"}
+            assert data["id"] == request.id
+            assert data["protocol_version"] == PROTOCOL_VERSION
 
     def test_poll_response(self, bridge, temp_workspace):
         """Test polling for a per-request response file."""
@@ -111,7 +120,7 @@ class TestAltiumBridge:
             "id": request_id,
             "success": True,
             "data": {"result": "success"},
-            "error": None
+            "error": None,
         }
 
         response_path = temp_workspace / f"response_{request_id}.json"
@@ -135,13 +144,14 @@ class TestAltiumBridge:
             "id": "differentid",
             "success": True,
             "data": None,
-            "error": None
+            "error": None,
         }
         other_path = temp_workspace / "response_differentid.json"
         with open(other_path, "w", encoding="utf-8") as f:
             json.dump(response_data, f)
 
         import pytest
+
         with pytest.raises(AltiumTimeoutError):
             bridge._poll_response("expectedid", timeout=1)
 
@@ -156,18 +166,14 @@ class TestCommandRequest:
         """Test conversion to dictionary."""
         from eda_agent.bridge.altium_bridge import PROTOCOL_VERSION, CommandRequest
 
-        request = CommandRequest(
-            command="test.command",
-            params={"x": 100, "y": 200},
-            id="testid"
-        )
+        request = CommandRequest(command="test.command", params={"x": 100, "y": 200}, id="testid")
 
         result = request.to_dict()
         assert result == {
             "protocol_version": PROTOCOL_VERSION,
             "id": "testid",
             "command": "test.command",
-            "params": {"x": 100, "y": 200}
+            "params": {"x": 100, "y": 200},
         }
 
     def test_auto_generates_id(self):
@@ -186,12 +192,7 @@ class TestCommandResponse:
         """Test creating from success dictionary."""
         from eda_agent.bridge.altium_bridge import CommandResponse
 
-        data = {
-            "id": "test-id",
-            "success": True,
-            "data": {"value": 42},
-            "error": None
-        }
+        data = {"id": "test-id", "success": True, "data": {"value": 42}, "error": None}
 
         response = CommandResponse.from_dict(data)
         assert response.id == "test-id"
@@ -207,7 +208,7 @@ class TestCommandResponse:
             "id": "test-id",
             "success": False,
             "data": None,
-            "error": {"code": "ERROR", "message": "Something failed"}
+            "error": {"code": "ERROR", "message": "Something failed"},
         }
 
         response = CommandResponse.from_dict(data)

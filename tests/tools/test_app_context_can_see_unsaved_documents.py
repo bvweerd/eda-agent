@@ -14,6 +14,7 @@ Both directions are guarded here, because either one alone passes while
 the pair disagrees: the Pascal has to emit the key, and the Python has
 to still be reading that name.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -71,10 +72,12 @@ def context(monkeypatch):
 
 
 def test_a_dirty_document_reaches_the_caller(context):
-    out = context([
-        {"file_path": "C:\\p\\a.SchDoc", "loaded": True, "modified": True},
-        {"file_path": "C:\\p\\b.SchDoc", "loaded": True, "modified": False},
-    ])
+    out = context(
+        [
+            {"file_path": "C:\\p\\a.SchDoc", "loaded": True, "modified": True},
+            {"file_path": "C:\\p\\b.SchDoc", "loaded": True, "modified": False},
+        ]
+    )
     assert out["unsaved"] == ["C:\\p\\a.SchDoc"]
     assert "unsaved changes" in (out["next_step"] or "")
 
@@ -82,9 +85,11 @@ def test_a_dirty_document_reaches_the_caller(context):
 def test_a_clean_workspace_says_nothing(context):
     """The opposite direction, so the check above cannot pass by way of
     something that reports every document."""
-    out = context([
-        {"file_path": "C:\\p\\a.SchDoc", "loaded": True, "modified": False},
-    ])
+    out = context(
+        [
+            {"file_path": "C:\\p\\a.SchDoc", "loaded": True, "modified": False},
+        ]
+    )
     assert out["unsaved"] == []
     assert "unsaved changes" not in (out["next_step"] or "")
 
@@ -93,9 +98,11 @@ def test_a_handler_that_omits_the_key_is_what_this_guards(context):
     """The shipped defect, reproduced: with the key absent the workspace
     reads clean whatever its real state. Nothing asserts a behaviour
     here beyond pinning what the Pascal check below is for."""
-    out = context([
-        {"file_path": "C:\\p\\a.SchDoc", "loaded": True},
-    ])
+    out = context(
+        [
+            {"file_path": "C:\\p\\a.SchDoc", "loaded": True},
+        ]
+    )
     assert out["unsaved"] == []
 
 
@@ -103,16 +110,17 @@ def test_the_handler_emits_the_key_the_filter_reads():
     """The half that was missing. The name is taken from the Python, so
     a rename on either side fails here rather than going quiet."""
     src = inspect.getsource(app_mod)
-    context_src = src.split("async def app_context", 1)[1].split(
-        "    async def ", 1)[0]
+    context_src = src.split("async def app_context", 1)[1].split("    async def ", 1)[0]
     assert 'd.get("modified")' in context_src, (
         "app_context no longer filters open documents on 'modified'; "
-        "this guard is checking for the wrong key")
+        "this guard is checking for the wrong key"
+    )
 
     body = load(_APPLICATION, minimum=12)["App_GetOpenDocuments"]
     assert '"modified":' in body, (
         "App_GetOpenDocuments does not emit 'modified', so app_context's "
-        "unsaved list can never be anything but empty")
+        "unsaved list can never be anything but empty"
+    )
 
 
 def test_the_active_document_emits_what_its_docstring_promises():
@@ -122,7 +130,8 @@ def test_the_active_document_emits_what_its_docstring_promises():
     # not have to know which one answered.
     assert body.count('"modified":') == 4, (
         "app_get_active_document documents a 'modified' field; every "
-        "branch that builds the reply has to write it")
+        "branch that builds the reply has to write it"
+    )
 
 
 def test_dirtiness_is_read_through_one_helper():
@@ -138,7 +147,8 @@ def test_dirtiness_is_read_through_one_helper():
     body = load(_APPLICATION, minimum=12)["App_GetOpenDocuments"]
     assert "DocIsModified" in body, (
         "App_GetOpenDocuments is reading the modified flag its own way "
-        "instead of through the shared helper")
+        "instead of through the shared helper"
+    )
 
 
 def test_the_helper_is_defined_before_it_is_called():
@@ -147,8 +157,8 @@ def test_the_helper_is_defined_before_it_is_called():
     build order is read out of build.py rather than imported: importing
     it runs the lint and rewrites the bundle."""
     text = (_ALTIUM / "build.py").read_text(encoding="utf-8")
-    files = re.findall(r"'([A-Za-z_]+\.pas)'", text)
+    files = re.findall(r"[\"']([A-Za-z_]+\.pas)[\"']", text)
     assert "Main.pas" in files and "Application.pas" in files, (
-        "build.py's FILES list no longer parses; the order below would "
-        "be checked against nothing")
+        "build.py's FILES list no longer parses; the order below would be checked against nothing"
+    )
     assert files.index("Main.pas") < files.index("Application.pas")

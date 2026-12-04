@@ -8,6 +8,7 @@ makers' datasheets on 2026-10-22. These tests hold the data to its rules
 (a quote for every figure, a reason for every gap, the number inside its
 own quote) and the code to the build it is asked about.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -36,6 +37,7 @@ def _vendor_files():
 
 
 # --- the data's own rules ------------------------------------------------
+
 
 def test_every_figure_is_quoted_or_says_why_it_is_missing():
     for data in _vendor_files():
@@ -75,13 +77,14 @@ def test_a_derived_value_follows_from_its_published_parts():
 
 # --- profiles for one build ----------------------------------------------
 
+
 def test_the_minimum_track_follows_the_build():
     two = fl.fab_profile("JLCPCB", copper_layers=2)["profile"]
     four = fl.fab_profile("JLCPCB", copper_layers=4)["profile"]
     heavy = fl.fab_profile("JLCPCB", copper_layers=4, outer_oz=2)["profile"]
-    assert two.min_track_mils == pytest.approx(3.937, abs=1e-3)      # 0.10 mm
-    assert four.min_track_mils == pytest.approx(3.543, abs=1e-3)     # 0.09 mm
-    assert heavy.min_track_mils == pytest.approx(5.906, abs=1e-3)    # 0.15 mm
+    assert two.min_track_mils == pytest.approx(3.937, abs=1e-3)  # 0.10 mm
+    assert four.min_track_mils == pytest.approx(3.543, abs=1e-3)  # 0.09 mm
+    assert heavy.min_track_mils == pytest.approx(5.906, abs=1e-3)  # 0.15 mm
     assert heavy.min_mask_sliver_mils > four.min_mask_sliver_mils
 
 
@@ -98,14 +101,14 @@ def test_every_value_in_a_profile_has_its_source():
 def test_an_unpublished_figure_refuses_the_profile_and_names_it():
     got = fl.fab_profile("PCBWay", copper_layers=4)
     assert got["ok"] is False
-    assert {m["field"] for m in got["missing"]} == {
-        "min_hole_to_hole_mils", "min_mask_sliver_mils"}
+    assert {m["field"] for m in got["missing"]} == {"min_hole_to_hole_mils", "min_mask_sliver_mils"}
     assert all(m["reason"] for m in got["missing"])
 
 
 def test_a_filled_figure_is_recorded_as_the_callers():
-    got = fl.fab_profile("PCBWay", copper_layers=4, fill={
-        "min_hole_to_hole_mils": 10, "min_mask_sliver_mils": 4})
+    got = fl.fab_profile(
+        "PCBWay", copper_layers=4, fill={"min_hole_to_hole_mils": 10, "min_mask_sliver_mils": 4}
+    )
     assert got["ok"]
     assert got["provenance"]["min_hole_to_hole_mils"] == {"supplied_by": "caller", "mils": 10.0}
     assert "caller supplied" in got["profile"].source
@@ -113,20 +116,23 @@ def test_a_filled_figure_is_recorded_as_the_callers():
 
 def test_a_layer_count_the_fab_does_not_list_is_refused():
     assert fl.fab_profile("PCBWay", copper_layers=16)["ok"] is False
-    assert fl.fab_profile("PCBWay", copper_layers=16, tier="advanced_normal").get(
-        "missing"), "advanced_normal lists 16 but has no ink silk figure"
+    assert fl.fab_profile("PCBWay", copper_layers=16, tier="advanced_normal").get("missing"), (
+        "advanced_normal lists 16 but has no ink silk figure"
+    )
 
 
 def test_old_data_says_so_in_the_result():
     retrieved = dt.date.fromisoformat(fl.vendor("JLCPCB")["source"]["retrieved"])
     fresh = fl.fab_profile("JLCPCB", copper_layers=4, today=retrieved)
-    old = fl.fab_profile("JLCPCB", copper_layers=4,
-                         today=retrieved + dt.timedelta(days=fl.STALE_AFTER_DAYS + 1))
+    old = fl.fab_profile(
+        "JLCPCB", copper_layers=4, today=retrieved + dt.timedelta(days=fl.STALE_AFTER_DAYS + 1)
+    )
     assert fresh["age"]["stale"] is False
     assert old["age"]["stale"] is True and old["age"]["stale_note"]
 
 
 # --- stack-ups -------------------------------------------------------------
+
 
 def test_every_shipped_stackup_is_a_valid_board():
     names = [t["name"] for t in fl.stackup_templates("JLCPCB")]
@@ -152,7 +158,8 @@ def test_a_dk_the_page_does_not_give_stays_missing():
 
 def _parser():
     spec = importlib.util.spec_from_file_location(
-        "fab_data_jlcpcb_stackups", _ROOT / "scripts" / "fab_data_jlcpcb_stackups.py")
+        "fab_data_jlcpcb_stackups", _ROOT / "scripts" / "fab_data_jlcpcb_stackups.py"
+    )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -169,7 +176,8 @@ _PAGE = (
     "Inner Layer L2 Core Inner Layer L3 Copper Core Copper 0.0152mm 0.4mm 0.0152mm "
     "0.4mm H/HOZ without copper Prepreg 2116*1 0.11640mm Core Core 0.3mm 0.3 H/HOZ "
     "without copper Prepreg 2116*1 0.11640mm Bottom Layer Copper 0.035mm "
-    "<footer>Online Chat</footer>")
+    "<footer>Online Chat</footer>"
+)
 
 
 def test_the_parser_keeps_a_core_with_no_copper_of_its_own():
@@ -177,20 +185,29 @@ def test_the_parser_keeps_a_core_with_no_copper_of_its_own():
     still produced a board, 0.7 mm thinner."""
     plies = _parser().parse(_PAGE)["stackups"][0]["plies"]
     assert [(p["kind"], p["thickness_mm"]) for p in plies] == [
-        ("copper", 0.035), ("prepreg", 0.2104), ("copper", 0.0152), ("core", 0.4),
-        ("copper", 0.0152), ("prepreg", 0.1164), ("core", 0.3),
-        ("prepreg", 0.1164), ("copper", 0.035)]
+        ("copper", 0.035),
+        ("prepreg", 0.2104),
+        ("copper", 0.0152),
+        ("core", 0.4),
+        ("copper", 0.0152),
+        ("prepreg", 0.1164),
+        ("core", 0.3),
+        ("prepreg", 0.1164),
+        ("copper", 0.035),
+    ]
     assert [p["er"] for p in plies if p["kind"] != "copper"] == [4.4, 4.6, 4.16, 4.6, 4.16]
 
 
 def test_the_parser_refuses_a_row_it_does_not_know():
-    page = _PAGE.replace("Prepreg 2116*1 0.11640mm Bottom",
-                         "Resin Fill 0.05mm Prepreg 2116*1 0.11640mm Bottom")
+    page = _PAGE.replace(
+        "Prepreg 2116*1 0.11640mm Bottom", "Resin Fill 0.05mm Prepreg 2116*1 0.11640mm Bottom"
+    )
     with pytest.raises(SystemExit, match="unparsed"):
         _parser().parse(page)
 
 
 # --- laminates -------------------------------------------------------------
+
 
 def test_design_dk_is_the_design_value_never_the_process_value():
     assert fl.design_dk("RO4350B")["dk"] == 3.66
@@ -209,15 +226,21 @@ def test_a_typical_dk_is_taken_at_the_frequency_asked():
 
 # --- comparing and applying ------------------------------------------------
 
+
 def _board_from(name, *, tweak=None):
     calls = fl.plan_apply([{"name": f"L{i}", "order": i} for i in range(1, 5)], name)["calls"]
     layers = []
     for i, c in enumerate(calls, 1):
-        layers.append({"name": c["layer"], "order": i,
-                       "copper_thickness_mils": c["copper_thickness_mils"],
-                       "dielectric_type": c.get("dielectric_type", "none"),
-                       "dielectric_height_mils": c.get("dielectric_height_mils", 0),
-                       "dielectric_constant": c.get("dielectric_constant", 0)})
+        layers.append(
+            {
+                "name": c["layer"],
+                "order": i,
+                "copper_thickness_mils": c["copper_thickness_mils"],
+                "dielectric_type": c.get("dielectric_type", "none"),
+                "dielectric_height_mils": c.get("dielectric_height_mils", 0),
+                "dielectric_constant": c.get("dielectric_constant", 0),
+            }
+        )
     if tweak:
         tweak(layers)
     return {"layers": layers, "layer_count": len(layers)}
@@ -229,8 +252,9 @@ def test_a_board_built_from_the_template_matches_it():
 
 
 def test_a_multi_ply_gap_is_summed_before_it_is_compared():
-    calls = fl.plan_apply([{"name": f"L{i}", "order": i} for i in range(1, 5)],
-                          "JLC04161H-7628A")["calls"]
+    calls = fl.plan_apply([{"name": f"L{i}", "order": i} for i in range(1, 5)], "JLC04161H-7628A")[
+        "calls"
+    ]
     # 7628 0.218 mm + 1080 0.0764 mm under the top copper.
     assert calls[0]["dielectric_height_mils"] == pytest.approx((0.218 + 0.0764) / 0.0254, abs=1e-3)
     er = (0.218 * 4.4 + 0.0764 * 3.91) / (0.218 + 0.0764)
@@ -240,6 +264,7 @@ def test_a_multi_ply_gap_is_summed_before_it_is_compared():
 def test_a_wrong_height_is_found_and_a_count_mismatch_is_one_finding():
     def thin(layers):
         layers[0]["dielectric_height_mils"] *= 0.8
+
     got = fl.compare_stackup(_board_from("JLC04161H-7628", tweak=thin), "JLC04161H-7628")
     assert [f["what"] for f in got["findings"]] == ["dielectric height below"]
     six = fl.compare_stackup(_board_from("JLC04161H-7628"), "JLC06161H-7628")
@@ -247,19 +272,23 @@ def test_a_wrong_height_is_found_and_a_count_mismatch_is_one_finding():
 
 
 def test_apply_refuses_a_different_copper_count():
-    got = fl.plan_apply([{"name": "Top", "order": 1}, {"name": "Bottom", "order": 2}],
-                        "JLC04161H-7628")
+    got = fl.plan_apply(
+        [{"name": "Top", "order": 1}, {"name": "Bottom", "order": 2}], "JLC04161H-7628"
+    )
     assert got["ok"] is False and "Layer Stack Manager" in got["reason"]
 
 
 # --- impedance from a stack-up ---------------------------------------------
+
 
 def test_outer_widths_round_trip_to_the_target():
     got = fl.impedance_widths("JLC04161H-7628", [{"ohms": 50}])
     top = got["layers"][0]
     w = top["results"][0]["width_mils"]
     oz = 0.035 / 0.0254 / 1.378
-    assert z0_microstrip(w, top["height_mils"], top["er"], copper_oz=oz) == pytest.approx(50, abs=0.2)
+    assert z0_microstrip(w, top["height_mils"], top["er"], copper_oz=oz) == pytest.approx(
+        50, abs=0.2
+    )
 
 
 def test_an_off_centre_inner_layer_is_reported_not_sized():
@@ -268,12 +297,16 @@ def test_an_off_centre_inner_layer_is_reported_not_sized():
 
 
 def test_a_centred_inner_layer_is_sized_as_stripline():
-    stk = Stackup(name="sym", layers=[
-        StackupLayer(name="T", kind="copper", thickness_mils=1.378, copper_oz=1),
-        StackupLayer(name="p1", kind="prepreg", thickness_mils=8, er=4.0),
-        StackupLayer(name="S", kind="copper", thickness_mils=0.689, copper_oz=0.5),
-        StackupLayer(name="p2", kind="prepreg", thickness_mils=8, er=4.0),
-        StackupLayer(name="B", kind="copper", thickness_mils=1.378, copper_oz=1)])
+    stk = Stackup(
+        name="sym",
+        layers=[
+            StackupLayer(name="T", kind="copper", thickness_mils=1.378, copper_oz=1),
+            StackupLayer(name="p1", kind="prepreg", thickness_mils=8, er=4.0),
+            StackupLayer(name="S", kind="copper", thickness_mils=0.689, copper_oz=0.5),
+            StackupLayer(name="p2", kind="prepreg", thickness_mils=8, er=4.0),
+            StackupLayer(name="B", kind="copper", thickness_mils=1.378, copper_oz=1),
+        ],
+    )
     row = fl.impedance_widths(stk, [{"ohms": 50}])["layers"][1]
     assert row["geometry"] == "stripline"
     w = row["results"][0]["width_mils"]
@@ -307,16 +340,20 @@ def _tools(monkeypatch, bridge):
 
 def test_apply_is_a_dry_run_unless_asked(monkeypatch):
     bridge = _Bridge(_board_from("JLC04161H-7628"))
-    out = asyncio.run(_tools(monkeypatch, bridge)["pcb_apply_stackup_template"](
-        template="JLC04161H-3313"))
+    out = asyncio.run(
+        _tools(monkeypatch, bridge)["pcb_apply_stackup_template"](template="JLC04161H-3313")
+    )
     assert out["dry_run"] and len(out["calls"]) == 4
     assert [c for c, _ in bridge.sent] == ["pcb.get_layer_stackup"]
 
 
 def test_a_partial_apply_says_which_layers_changed(monkeypatch):
     bridge = _Bridge(_board_from("JLC04161H-7628"), reject_layer="L3")
-    out = asyncio.run(_tools(monkeypatch, bridge)["pcb_apply_stackup_template"](
-        template="JLC04161H-3313", dry_run=False))
+    out = asyncio.run(
+        _tools(monkeypatch, bridge)["pcb_apply_stackup_template"](
+            template="JLC04161H-3313", dry_run=False
+        )
+    )
     assert out["ok"] is False
     assert out["changed"] == ["L1", "L2", "L4"] and out["not_changed"] == ["L3"]
     sent = [p for c, p in bridge.sent if c == "pcb.modify_layer"]
@@ -325,6 +362,5 @@ def test_a_partial_apply_says_which_layers_changed(monkeypatch):
 
 def test_check_reads_the_board_and_compares(monkeypatch):
     bridge = _Bridge(_board_from("JLC04161H-7628"))
-    out = asyncio.run(_tools(monkeypatch, bridge)["pcb_check_stackup"](
-        template="JLC04161H-7628"))
+    out = asyncio.run(_tools(monkeypatch, bridge)["pcb_check_stackup"](template="JLC04161H-7628"))
     assert out["matches"] and [c for c, _ in bridge.sent] == ["pcb.get_layer_stackup"]

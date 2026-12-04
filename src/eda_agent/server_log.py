@@ -19,6 +19,7 @@ a secret keeps its shape and loses the secret.
 Installed best-effort: a full disk or a read-only workspace never stops a
 server from starting.
 """
+
 from __future__ import annotations
 
 import logging
@@ -41,12 +42,16 @@ LOG_DIR = "logs"
 _PATTERNS = (
     (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+"), "Bearer ***"),
     # A JSON Web Token: three base64url parts, the first starting eyJ.
-    (re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+"),
-     "***jwt***"),
+    (re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+"), "***jwt***"),
     # JSON or query style: "api_key": "abc", access_token=abc, client_secret
-    (re.compile(r'(?i)("?(?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?'
-                r'token|id[_-]?token|client[_-]?secret|secret|password|passwd|'
-                r'pwd)"?\s*[:=]\s*"?)([^"&\s,;}]+)'), r"\1***"),
+    (
+        re.compile(
+            r'(?i)("?(?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?'
+            r"token|id[_-]?token|client[_-]?secret|secret|password|passwd|"
+            r'pwd)"?\s*[:=]\s*"?)([^"&\s,;}]+)'
+        ),
+        r"\1***",
+    ),
 )
 
 
@@ -86,10 +91,9 @@ def install(root: logging.Logger, workspace: Path) -> Path | None:
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"server-{os.getpid()}.log"
         handler = logging.handlers.RotatingFileHandler(
-            path, maxBytes=MAX_BYTES, backupCount=BACKUPS, encoding="utf-8",
-            delay=True)
-        handler.setFormatter(logging.Formatter(
-            "%(asctime)s [%(name)s] %(levelname)s: %(message)s"))
+            path, maxBytes=MAX_BYTES, backupCount=BACKUPS, encoding="utf-8", delay=True
+        )
+        handler.setFormatter(logging.Formatter("%(asctime)s [%(name)s] %(levelname)s: %(message)s"))
         handler.addFilter(redactor)
         root.addHandler(handler)
         return path

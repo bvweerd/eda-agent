@@ -11,6 +11,7 @@ undeclared member halts the script past any Try, and the reply is built
 after the edit is made, so a property read there would leave the edit made
 and the call reported as a crash.
 """
+
 from __future__ import annotations
 
 import re
@@ -46,7 +47,7 @@ def test_no_unit_uses_the_member_as_a_property():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(STATE_ONLY)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         member = _v0
         try:
@@ -58,8 +59,7 @@ def test_no_unit_uses_the_member_as_a_property():
 
 def test_the_reply_reads_the_max_width_through_its_getter(fns):
     body = fns["ImpTraceJson"]
-    assert ("'max_width_mils', FloatToJsonStr(CoordToMilsF("
-            "T.GetState_TraceMaxWidth))") in body
+    assert ("'max_width_mils', FloatToJsonStr(CoordToMilsF(T.GetState_TraceMaxWidth))") in body
 
 
 def test_the_max_width_is_written_and_read_back_through_state_methods(fns):

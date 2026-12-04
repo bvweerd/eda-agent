@@ -45,26 +45,26 @@ class PadCopper:
     """One pad's copper on one copper layer."""
 
     layer: str
-    shape: str = "round"          # round | rect | roundrect | octagon
+    shape: str = "round"  # round | rect | roundrect | octagon
     w: float = 0.0
     h: float = 0.0
-    corner_pct: float = 0.0       # roundrect: % of half the shorter side
-    offset_x: float = 0.0         # from the hole, pad frame
+    corner_pct: float = 0.0  # roundrect: % of half the shorter side
+    offset_x: float = 0.0  # from the hole, pad frame
     offset_y: float = 0.0
 
 
 @dataclass
 class Pad:
-    comp: str                     # owning designator, "" for a free pad
+    comp: str  # owning designator, "" for a free pad
     name: str
     x: float
     y: float
     rotation: float = 0.0
     net: str = ""
     copper: list[PadCopper] = field(default_factory=list)
-    hole: float = 0.0             # drill diameter; 0 for a surface pad
-    hole_type: str = "round"      # round | square | slot
-    hole_width: float = 0.0       # slot length
+    hole: float = 0.0  # drill diameter; 0 for a surface pad
+    hole_type: str = "round"  # round | square | slot
+    hole_width: float = 0.0  # slot length
     hole_rotation: float = 0.0
     plated: bool = True
     #: Solder mask, as on the object: tented per side, the expansion taken
@@ -77,7 +77,9 @@ class Pad:
 
     @property
     def key(self) -> str:
-        return f"{self.comp}.{self.name}" if self.comp else f"~{self.name}@{self.x:.2f},{self.y:.2f}"
+        return (
+            f"{self.comp}.{self.name}" if self.comp else f"~{self.name}@{self.x:.2f},{self.y:.2f}"
+        )
 
     @property
     def is_smd(self) -> bool:
@@ -86,9 +88,16 @@ class Pad:
     def shape_on(self, layer: str) -> geom.Shape | None:
         for c in self.copper:
             if c.layer == layer:
-                return geom.pad_shape(self.x, self.y, c.w, c.h, c.shape,
-                                      self.rotation, c.corner_pct,
-                                      (c.offset_x, c.offset_y))
+                return geom.pad_shape(
+                    self.x,
+                    self.y,
+                    c.w,
+                    c.h,
+                    c.shape,
+                    self.rotation,
+                    c.corner_pct,
+                    (c.offset_x, c.offset_y),
+                )
         return None
 
     def layers(self) -> list[str]:
@@ -110,15 +119,15 @@ class Component:
     # courtyard when the footprint has one, else the 3D body, else the
     # extent of its copper and body primitives.
     courtyard: list[tuple[float, float]] = field(default_factory=list)
-    courtyard_source: str = ""    # courtyard | body | primitives | pads
+    courtyard_source: str = ""  # courtyard | body | primitives | pads
     bodies: list[dict] = field(default_factory=list)  # {outline, height, standoff}
 
 
 @dataclass
 class Layer:
     name: str
-    kind: str = "signal"          # signal | plane
-    order: int = 0                # 0 = top, increasing downwards
+    kind: str = "signal"  # signal | plane
+    order: int = 0  # 0 = top, increasing downwards
     plane_net: str = ""
     copper_mils: float = 1.4
     #: The layer's own name on the board (L3-SIG), when it has one.
@@ -134,7 +143,7 @@ class Track:
     y2: float
     width: float
     net: str = ""
-    comp: str = ""                # part of a footprint when set
+    comp: str = ""  # part of a footprint when set
     keepout: bool = False
 
     def shape(self) -> geom.Shape:
@@ -155,8 +164,7 @@ class Arc:
     keepout: bool = False
 
     def shapes(self) -> list[geom.Shape]:
-        return geom.arc_track(self.cx, self.cy, self.radius, self.a1,
-                              self.a2, self.width)
+        return geom.arc_track(self.cx, self.cy, self.radius, self.a1, self.a2, self.width)
 
 
 @dataclass
@@ -171,7 +179,7 @@ class Via:
     # Per-layer copper diameter when the via stack is not uniform; empty
     # means ``diameter`` on every layer it spans.
     layer_diameters: dict[str, float] = field(default_factory=dict)
-    comp: str = ""                # part of a footprint (thermal vias) when set
+    comp: str = ""  # part of a footprint (thermal vias) when set
     #: Solder mask, as on Pad.
     tent_top: bool = False
     tent_bottom: bool = False
@@ -179,8 +187,7 @@ class Via:
     mask_manual: list[float] | None = None
 
     def shape_on(self, layer: str) -> geom.Shape:
-        return geom.circle(self.x, self.y,
-                           self.layer_diameters.get(layer, self.diameter))
+        return geom.circle(self.x, self.y, self.layer_diameters.get(layer, self.diameter))
 
 
 @dataclass
@@ -191,10 +198,10 @@ class Region:
     outline: list[tuple[float, float]]
     holes: list[list[tuple[float, float]]] = field(default_factory=list)
     net: str = ""
-    kind: str = "copper"          # copper | pour | cutout | keepout
+    kind: str = "copper"  # copper | pour | cutout | keepout
     keepout: bool = False
     comp: str = ""
-    source: str = ""              # region | fill | polygon:<name>
+    source: str = ""  # region | fill | polygon:<name>
 
     def shape(self) -> geom.Shape:
         return geom.polygon(self.outline, self.holes)
@@ -205,13 +212,13 @@ class Rule:
     """One design rule, typed where we understand it, raw always."""
 
     name: str
-    kind: str                     # clearance | width | via | diffpair | ...
+    kind: str  # clearance | width | via | diffpair | ...
     scope1: str = "All"
     scope2: str = "All"
     priority: int = 1
     enabled: bool = True
     values: dict[str, Any] = field(default_factory=dict)
-    descriptor: str = ""          # Altium's own text, kept for audit
+    descriptor: str = ""  # Altium's own text, kept for audit
 
 
 @dataclass
@@ -232,7 +239,7 @@ class DiffPair:
 @dataclass
 class LayoutBoard:
     name: str = ""
-    source: str = ""                         # where it was read from
+    source: str = ""  # where it was read from
     outline: list[tuple[float, float]] = field(default_factory=list)
     cutouts: list[list[tuple[float, float]]] = field(default_factory=list)
     layers: list[Layer] = field(default_factory=list)
@@ -265,8 +272,7 @@ class LayoutBoard:
         return name
 
     def signal_layers(self) -> list[str]:
-        return [l.name for l in sorted(self.layers, key=lambda l: l.order)
-                if l.kind == "signal"]
+        return [l.name for l in sorted(self.layers, key=lambda l: l.order) if l.kind == "signal"]
 
     def nets(self) -> list[str]:
         names = {p.net for p in self.pads if p.net}
@@ -296,7 +302,7 @@ class LayoutBoard:
         if low not in order or high not in order:
             return order
         i, j = sorted((order.index(low), order.index(high)))
-        return order[i:j + 1]
+        return order[i : j + 1]
 
     # -- serialisation ------------------------------------------------------
 
@@ -328,9 +334,17 @@ class LayoutBoard:
 # JSON has no tuples, so points come back as two-element lists. Nested
 # dataclasses are rebuilt from their field annotations.
 _NESTED = {
-    "components": Component, "pads": Pad, "tracks": Track, "arcs": Arc,
-    "vias": Via, "regions": Region, "rules": Rule, "rooms": Room,
-    "diff_pairs": DiffPair, "layers": Layer, "copper": PadCopper,
+    "components": Component,
+    "pads": Pad,
+    "tracks": Track,
+    "arcs": Arc,
+    "vias": Via,
+    "regions": Region,
+    "rules": Rule,
+    "rooms": Room,
+    "diff_pairs": DiffPair,
+    "layers": Layer,
+    "copper": PadCopper,
 }
 _POINT_LISTS = {"outline", "courtyard"}
 _RING_LISTS = {"cutouts", "holes"}
@@ -343,8 +357,7 @@ def _build(cls, data: dict):
         if key not in names:
             continue
         if key in _NESTED and isinstance(value, list):
-            kwargs[key] = [_build(_NESTED[key], v) if isinstance(v, dict) else v
-                           for v in value]
+            kwargs[key] = [_build(_NESTED[key], v) if isinstance(v, dict) else v for v in value]
         elif key in _POINT_LISTS and isinstance(value, list):
             kwargs[key] = [tuple(p) for p in value]
         elif key in _RING_LISTS and isinstance(value, list):

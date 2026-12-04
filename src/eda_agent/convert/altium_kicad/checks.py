@@ -39,8 +39,9 @@ def netlist_pins(xml_path: str) -> dict[Pin, str]:
 
 def altium_pins(rows: list[dict[str, Any]]) -> dict[Pin, str]:
     """From ``proj_get_nets`` rows (component, pin, net)."""
-    return from_pairs(((str(r.get("component")), str(r.get("pin"))), str(r.get("net") or ""))
-                      for r in rows or [])
+    return from_pairs(
+        ((str(r.get("component")), str(r.get("pin"))), str(r.get("net") or "")) for r in rows or []
+    )
 
 
 def _groups(pins: dict[Pin, str]) -> dict[Pin, frozenset]:
@@ -66,8 +67,17 @@ def compare(a: dict[Pin, str], b: dict[Pin, str], limit: int = 25) -> dict[str, 
             differ.append(pin)
     sample = []
     for pin in differ[:limit]:
-        sample.append({"pin": f"{pin[0]}.{pin[1]}", "net_a": a.get(pin), "net_b": b.get(pin),
-                       "only_with_a": sorted(f"{p[0]}.{p[1]}" for p in ga.get(pin, set()) - gb.get(pin, set())),
-                       "only_with_b": sorted(f"{p[0]}.{p[1]}" for p in gb.get(pin, set()) - ga.get(pin, set()))})
-    return {"pins_compared": len(set(ga) | set(gb)), "mismatches": len(differ),
-            "examples": sample}
+        sample.append(
+            {
+                "pin": f"{pin[0]}.{pin[1]}",
+                "net_a": a.get(pin),
+                "net_b": b.get(pin),
+                "only_with_a": sorted(
+                    f"{p[0]}.{p[1]}" for p in ga.get(pin, set()) - gb.get(pin, set())
+                ),
+                "only_with_b": sorted(
+                    f"{p[0]}.{p[1]}" for p in gb.get(pin, set()) - ga.get(pin, set())
+                ),
+            }
+        )
+    return {"pins_compared": len(set(ga) | set(gb)), "mismatches": len(differ), "examples": sample}

@@ -53,18 +53,23 @@ def check_matched_values(plan: DesignPlan) -> list[ErcIssue]:
     def _flag(a: str, b: str, context: str) -> None:
         eq = _values_equal(value_of.get(a, ""), value_of.get(b, ""))
         if eq is False:
-            issues.append(ErcIssue(
-                code="matched_value_mismatch", severity="warning",
-                message=(f"{context} {a} ({value_of[a]}) and {b} "
-                         f"({value_of[b]}) differ; they should be equal"),
-                refs=(a, b)))
+            issues.append(
+                ErcIssue(
+                    code="matched_value_mismatch",
+                    severity="warning",
+                    message=(
+                        f"{context} {a} ({value_of[a]}) and {b} "
+                        f"({value_of[b]}) differ; they should be equal"
+                    ),
+                    refs=(a, b),
+                )
+            )
 
     # Crystal load caps: the two C-kind parts of each crystal-load motif.
     for match in recognize_motifs(plan):
         if match.motif_name != "crystal_load":
             continue
-        caps = sorted(r for r in match.components
-                      if _kind_from_refdes(r) == "C")
+        caps = sorted(r for r in match.components if _kind_from_refdes(r) == "C")
         if len(caps) == 2:
             _flag(caps[0], caps[1], "crystal load caps")
 

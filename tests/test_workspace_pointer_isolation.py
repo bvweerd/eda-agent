@@ -28,7 +28,8 @@ from tests.platform_marks import windows_only
 
 
 def test_pointer_write_is_refused_for_the_global_path_under_pytest(
-    tmp_path, monkeypatch,
+    tmp_path,
+    monkeypatch,
 ):
     """With no override, a write under pytest must be a no-op.
 
@@ -38,9 +39,7 @@ def test_pointer_write_is_refused_for_the_global_path_under_pytest(
     """
     monkeypatch.delenv(WORKSPACE_POINTER_ENV, raising=False)
     existed = WORKSPACE_POINTER_FILE.exists()
-    before = (
-        WORKSPACE_POINTER_FILE.read_bytes() if existed else None
-    )
+    before = WORKSPACE_POINTER_FILE.read_bytes() if existed else None
 
     write_workspace_pointer(tmp_path / "some" / "tmp" / "workspace")
 
@@ -86,7 +85,6 @@ def test_conftest_isolates_the_pointer_for_the_session(monkeypatch):
 
     value = os.environ.get(WORKSPACE_POINTER_ENV)
     assert value, (
-        "the session-scoped conftest fixture should set "
-        f"{WORKSPACE_POINTER_ENV} for every test"
+        f"the session-scoped conftest fixture should set {WORKSPACE_POINTER_ENV} for every test"
     )
     assert Path(value) != WORKSPACE_POINTER_FILE

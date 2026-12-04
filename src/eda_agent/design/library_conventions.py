@@ -18,6 +18,7 @@ A pin table is a CSV, ``number,name,type`` plus optional ``side`` and
 into the left and right pin lists lib_create_ic_symbol takes. It speaks
 for the datasheet only once someone has compared it with the cited page.
 """
+
 from __future__ import annotations
 
 import csv
@@ -34,16 +35,28 @@ from typing import Any
 
 #: Most specific first; every number is in hundredths of a mm unless noted.
 _IPC_FORMS = (
-    ("four-sided", re.compile(
-        r"(?P<prefix>[A-Z]+?)(?P<pitch>\d{2,3})P(?P<span>\d{3,4})X(?P<span2>\d{3,4})"
-        r"X(?P<height>\d{2,3})-(?P<pins>\d{1,3})(?P<density>[LNM])")),
-    ("two-sided", re.compile(
-        r"(?P<prefix>[A-Z]+?)(?P<pitch>\d{2,3})P(?P<span>\d{3,4})X(?P<height>\d{2,3})"
-        r"-(?P<pins>\d{1,3})(?P<density>[LNM])")),
+    (
+        "four-sided",
+        re.compile(
+            r"(?P<prefix>[A-Z]+?)(?P<pitch>\d{2,3})P(?P<span>\d{3,4})X(?P<span2>\d{3,4})"
+            r"X(?P<height>\d{2,3})-(?P<pins>\d{1,3})(?P<density>[LNM])"
+        ),
+    ),
+    (
+        "two-sided",
+        re.compile(
+            r"(?P<prefix>[A-Z]+?)(?P<pitch>\d{2,3})P(?P<span>\d{3,4})X(?P<height>\d{2,3})"
+            r"-(?P<pins>\d{1,3})(?P<density>[LNM])"
+        ),
+    ),
     # Chip length and width are in tenths of a mm.
-    ("chip", re.compile(
-        r"(?P<prefix>[A-Z]+C[A-Z]*?)(?P<length>\d{2})(?P<width>\d{2})X(?P<height>\d{2,3})"
-        r"(?P<density>[LNM])")),
+    (
+        "chip",
+        re.compile(
+            r"(?P<prefix>[A-Z]+C[A-Z]*?)(?P<length>\d{2})(?P<width>\d{2})X(?P<height>\d{2,3})"
+            r"(?P<density>[LNM])"
+        ),
+    ),
 )
 _TENTHS = {"length", "width"}
 
@@ -75,8 +88,7 @@ def smallest_pitch(pads: list[dict], snap_mm: float = 0.01) -> float | None:
         lines: dict[int, list[float]] = {}
         for pad in pads:
             try:
-                lines.setdefault(round(float(pad[across]) / snap_mm), []).append(
-                    float(pad[along]))
+                lines.setdefault(round(float(pad[across]) / snap_mm), []).append(float(pad[along]))
             except (KeyError, TypeError, ValueError):
                 pass
         for spots in lines.values():
@@ -92,17 +104,27 @@ def compare_ipc_name(name: str, pads: list[dict]) -> dict[str, Any]:
         return {"footprint": name, "ipc_name": False}
     issues = []
     # A through-hole mounting pad is not a pin; count without them too.
-    pins_only = [p for p in pads if not (str(p.get("layer", "")).lower() == "multilayer"
-                                         and float(p.get("hole_mm") or 0) > 0)] or pads
+    pins_only = [
+        p
+        for p in pads
+        if not (
+            str(p.get("layer", "")).lower() == "multilayer" and float(p.get("hole_mm") or 0) > 0
+        )
+    ] or pads
     if claim["pins"] not in (len(pads), len(pins_only)):
         issues.append(f"{claim['pins']} pins by name, {len(pads)} pads drawn")
     if claim.get("pitch") and len(pads) > 2:
         measured = smallest_pitch(pads)
         if measured is not None and abs(measured - claim["pitch"]) > 0.011:
-            issues.append(f"{claim['pitch']:.2f} mm pitch by name, pads "
-                          f"{measured:.3f} mm apart")
-    return {"footprint": name, "ipc_name": True, "decoded": claim, "pads": len(pads),
-            "matches": not issues, "issues": issues}
+            issues.append(f"{claim['pitch']:.2f} mm pitch by name, pads {measured:.3f} mm apart")
+    return {
+        "footprint": name,
+        "ipc_name": True,
+        "decoded": claim,
+        "pads": len(pads),
+        "matches": not issues,
+        "issues": issues,
+    }
 
 
 # --- naming policy --------------------------------------------------------------
@@ -158,14 +180,16 @@ class NamingPolicy:
         given = {k: str(v) for k, v in values.items() if v not in (None, "")}
         maker = given.get("manufacturer")
         if maker and "mfr_short" not in given:
-            given["mfr_short"] = self.abbreviations.get(maker) or \
-                re.sub(r"[^A-Za-z0-9]", "", maker).upper()[:8]
+            given["mfr_short"] = (
+                self.abbreviations.get(maker) or re.sub(r"[^A-Za-z0-9]", "", maker).upper()[:8]
+            )
         wanted = {f for _, f, _, _ in string.Formatter().parse(template) if f}
         lacking = sorted(wanted - set(given))
         if lacking:
             raise ValueError(f"the {kind} template {template} needs {', '.join(lacking)}")
-        name = template.format(**{k: re.sub(r"[^A-Za-z0-9_.+\-]", "_", v).upper()
-                                  for k, v in given.items()})
+        name = template.format(
+            **{k: re.sub(r"[^A-Za-z0-9_.+\-]", "_", v).upper() for k, v in given.items()}
+        )
         problem = self.breach(kind, name)
         if problem:
             raise ValueError(problem)
@@ -187,12 +211,14 @@ _TYPE_SPELLINGS = {
     "open_emitter": ("open_emitter",),
     "hiz": ("hiz", "tristate"),
 }
-PIN_TYPE_OF = {spelling: kind for kind, spellings in _TYPE_SPELLINGS.items()
-               for spelling in spellings}
+PIN_TYPE_OF = {
+    spelling: kind for kind, spellings in _TYPE_SPELLINGS.items() for spelling in spellings
+}
 _RIGHT_SIDE_TYPES = {"output", "io", "bidirectional", "open_collector", "open_emitter", "hiz"}
 _PIN_NUMBER = re.compile(r"(?:[A-Z]{0,2}\d{1,4}|EP|TAB|PAD)")
 _SUPPLY_NAME = re.compile(
-    r"(?:V(?:CC|DD|IN|OUT|BAT|REF|S|IO)\w*|GND\w*|VSS\w*|[ADP]GND|AVDD|DVDD)", re.IGNORECASE)
+    r"(?:V(?:CC|DD|IN|OUT|BAT|REF|S|IO)\w*|GND\w*|VSS\w*|[ADP]GND|AVDD|DVDD)", re.IGNORECASE
+)
 
 
 @dataclass
@@ -213,18 +239,27 @@ def read_pin_table(text: str) -> list[PinRow]:
     table = csv.DictReader(io.StringIO((text or "").strip()))
     columns = {c.strip().lower() for c in table.fieldnames or []}
     if not {"number", "name", "type"} <= columns:
-        raise ValueError("a pin table has the columns number, name and type (side and "
-                         "description are optional)")
+        raise ValueError(
+            "a pin table has the columns number, name and type (side and description are optional)"
+        )
     rows = []
     for raw in table:
         cell = {k.strip().lower(): (v or "").strip() for k, v in raw.items() if k}
-        rows.append(PinRow(cell["number"].upper(), cell["name"], cell["type"].lower(),
-                           (cell.get("side") or "auto").lower(), cell.get("description", "")))
+        rows.append(
+            PinRow(
+                cell["number"].upper(),
+                cell["name"],
+                cell["type"].lower(),
+                (cell.get("side") or "auto").lower(),
+                cell.get("description", ""),
+            )
+        )
     return rows
 
 
-def review_pin_table(rows: list[PinRow], package_pins: int | None = None
-                     ) -> tuple[list[str], list[str]]:
+def review_pin_table(
+    rows: list[PinRow], package_pins: int | None = None
+) -> tuple[list[str], list[str]]:
     """(errors that make the table unusable, warnings someone should check)."""
     errors: list[str] = [] if rows else ["the table has no rows"]
     warnings: list[str] = []
@@ -239,10 +274,10 @@ def review_pin_table(rows: list[PinRow], package_pins: int | None = None
         if not row.name:
             errors.append(f"{label} has no name")
         if row.kind is None:
-            errors.append(f"{label}: {row.type!r} is not a pin type ("
-                          + ", ".join(_TYPE_SPELLINGS) + ")")
-        elif _SUPPLY_NAME.fullmatch(row.name) and row.kind not in ("power", "passive",
-                                                                     "output"):
+            errors.append(
+                f"{label}: {row.type!r} is not a pin type (" + ", ".join(_TYPE_SPELLINGS) + ")"
+            )
+        elif _SUPPLY_NAME.fullmatch(row.name) and row.kind not in ("power", "passive", "output"):
             warnings.append(f"{label} {row.name} reads as a supply but is typed {row.type}")
         if row.side not in ("left", "right", "auto"):
             errors.append(f"{label}: side {row.side!r} is not left, right or auto")
@@ -272,6 +307,5 @@ def split_sides(rows: list[PinRow]) -> dict[str, list[dict]]:
                 side = "right"
             else:
                 side = "left" if len(sides["left"]) <= len(sides["right"]) else "right"
-        sides[side].append({"designator": row.number, "name": row.name,
-                            "electrical_type": kind})
+        sides[side].append({"designator": row.number, "name": row.name, "electrical_type": kind})
     return {"left_pins": sides["left"], "right_pins": sides["right"]}

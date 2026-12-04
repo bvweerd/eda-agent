@@ -66,8 +66,9 @@ def checkpoint() -> None:
     hard = c.hard_limit()
     if hard and c.elapsed() > hard:
         c.timed_out = True
-        raise Cancelled(f"stopped at {hard:.0f} s, half as long again as its "
-                        f"{c.time_limit_s:.0f} s time limit")
+        raise Cancelled(
+            f"stopped at {hard:.0f} s, half as long again as its {c.time_limit_s:.0f} s time limit"
+        )
 
 
 def over_time() -> bool:

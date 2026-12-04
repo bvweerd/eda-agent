@@ -7,6 +7,7 @@ A project's document named through a short spelling of its path loaded a
 second time beside the project's copy, and the compiler then reported two
 documents of one name.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -19,8 +20,7 @@ from eda_agent.bridge import path_spelling
 from eda_agent.bridge.path_spelling import backslashed, long_spelling, one_spelling
 from eda_agent.tools import library
 
-windows_only = pytest.mark.skipif(sys.platform != "win32",
-                                  reason="8.3 names exist on Windows only")
+windows_only = pytest.mark.skipif(sys.platform != "win32", reason="8.3 names exist on Windows only")
 
 
 def _short(path: str) -> str:
@@ -62,17 +62,19 @@ def test_a_file_not_made_yet_keeps_its_tail(short_dir):
 def test_every_place_a_path_travels_is_expanded(short_dir):
     long_dir, short = short_dir
     doc = short + "\\Sheet One.SchDoc"
-    out = one_spelling({
-        "file_path": doc,
-        "file_paths": [doc],
-        "project_file": doc,
-        "dest_library": doc,
-        "destination": doc,
-        "parts": [{"library_path": doc}],
-        "params": "ObjectKind=Document|FileName=" + doc,
-        "library": "PlainName",
-        "note": doc,
-    })
+    out = one_spelling(
+        {
+            "file_path": doc,
+            "file_paths": [doc],
+            "project_file": doc,
+            "dest_library": doc,
+            "destination": doc,
+            "parts": [{"library_path": doc}],
+            "params": "ObjectKind=Document|FileName=" + doc,
+            "library": "PlainName",
+            "note": doc,
+        }
+    )
     want = long_dir + "\\Sheet One.SchDoc"
     for key in ("file_path", "project_file", "dest_library", "destination"):
         assert out[key] == want, key
@@ -85,10 +87,14 @@ def test_every_place_a_path_travels_is_expanded(short_dir):
 
 def test_the_keys_main_pas_turns_round_get_backslashes():
     # The same keys CanonicalPathValue in Main.pas covers.
-    out = one_spelling({"project_file": "C:/a/b.PrjPcb",
-                        "dest_library": "C:/a/b.SchLib",
-                        "destination": "C:/a/c.SchLib",
-                        "move_document": "C:/a/d.SchDoc"})
+    out = one_spelling(
+        {
+            "project_file": "C:/a/b.PrjPcb",
+            "dest_library": "C:/a/b.SchLib",
+            "destination": "C:/a/c.SchLib",
+            "move_document": "C:/a/d.SchDoc",
+        }
+    )
     assert out["project_file"] == "C:\\a\\b.PrjPcb"
     assert out["dest_library"] == "C:\\a\\b.SchLib"
     assert out["destination"] == "C:\\a\\c.SchLib"
@@ -99,9 +105,9 @@ def test_the_keys_main_pas_turns_round_get_backslashes():
 def test_a_path_under_any_key_is_expanded(short_dir):
     long_dir, short = short_dir
     doc = short + "\\Sheet One.SchDoc"
-    out = one_spelling({"move_document": doc,
-                        "rows": [{"document": doc}],
-                        "title": "C~1 is not a path"})
+    out = one_spelling(
+        {"move_document": doc, "rows": [{"document": doc}], "title": "C~1 is not a path"}
+    )
     assert out["move_document"] == long_dir + "\\Sheet One.SchDoc"
     assert out["rows"][0]["document"] == long_dir + "\\Sheet One.SchDoc"
     assert out["title"] == "C~1 is not a path"
@@ -109,8 +115,7 @@ def test_a_path_under_any_key_is_expanded(short_dir):
 
 def test_a_path_without_a_tilde_is_never_looked_up(monkeypatch):
     called = []
-    monkeypatch.setattr(path_spelling, "_long_name",
-                        lambda p: called.append(p) or p)
+    monkeypatch.setattr(path_spelling, "_long_name", lambda p: called.append(p) or p)
     assert long_spelling("C:\\a\\b.SchDoc") == "C:\\a\\b.SchDoc"
     assert backslashed("relative~1/b.SchDoc") == "relative~1/b.SchDoc"
     assert called == []

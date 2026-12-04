@@ -6,6 +6,7 @@ Altium adds a second rule of the same name without complaint, and its
 priority order then decides which of the two applies, so a create run
 twice left two rules where one was asked for.
 """
+
 from __future__ import annotations
 
 import re
@@ -36,5 +37,6 @@ def test_each_rule_factory_call_checks_the_name_first():
             checked = code.find("PCB_FindRuleByName")
             assert 0 <= checked < made, (
                 f"{path.name}:{name} makes a rule without first refusing a "
-                "name already on the board (PCB_FindRuleByName)")
+                "name already on the board (PCB_FindRuleByName)"
+            )
     assert {"PCB_CreateDesignRule", "PCB_CreateRoom"} <= set(makers)

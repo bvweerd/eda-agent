@@ -21,10 +21,12 @@ from tests.support import fake_mcp_into
 def _capture_tool(monkeypatch, fake_bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake_bridge)
     # Keep the renderer + rasterizer out of the way; they have their own tests.
-    monkeypatch.setattr(render_module, "render_sch_svg",
-                        lambda geom, opts: '<svg viewBox="0 0 800 400">sch</svg>')
-    monkeypatch.setattr(render_module, "render_pcb_svg",
-                        lambda geom, opts: '<svg viewBox="0 0 1000 500">pcb</svg>')
+    monkeypatch.setattr(
+        render_module, "render_sch_svg", lambda geom, opts: '<svg viewBox="0 0 800 400">sch</svg>'
+    )
+    monkeypatch.setattr(
+        render_module, "render_pcb_svg", lambda geom, opts: '<svg viewBox="0 0 1000 500">pcb</svg>'
+    )
     captured = {}
 
     DummyMcp = fake_mcp_into(captured)
@@ -36,10 +38,16 @@ def _capture_tool(monkeypatch, fake_bridge):
 class _Bridge:
     def __init__(self, kind, sch=None, pcb=None):
         self._kind = kind
-        self._sch = sch or {"doc": "main.SchDoc", "counts": {"components": 3},
-                            "bbox": {"width": 800, "height": 400}}
-        self._pcb = pcb or {"doc": "board.PcbDoc", "counts": {"tracks": 9},
-                            "bbox": {"width": 1000, "height": 500}}
+        self._sch = sch or {
+            "doc": "main.SchDoc",
+            "counts": {"components": 3},
+            "bbox": {"width": 800, "height": 400},
+        }
+        self._pcb = pcb or {
+            "doc": "board.PcbDoc",
+            "counts": {"tracks": 9},
+            "bbox": {"width": 1000, "height": 500},
+        }
         self.calls = []
 
     async def send_command_async(self, command, params=None, timeout=None):
@@ -55,6 +63,7 @@ class _Bridge:
 
 def _patch_workspace(monkeypatch, tmp_path):
     """Point the render tools' workspace at a tmp dir."""
+
     class _Cfg:
         workspace_dir = tmp_path
 
@@ -69,7 +78,8 @@ async def test_default_output_goes_to_renders_subdir(tmp_path, monkeypatch):
     tool = _capture_tool(monkeypatch, bridge)
     _patch_workspace(monkeypatch, tmp_path)
     monkeypatch.setattr(
-        render_module, "rasterize_svg",
+        render_module,
+        "rasterize_svg",
         lambda svg, png, width=0, height=0: {"ok": True, "png_path": png},
     )
     out = await tool(rasterize=True)  # no output_path -> default
@@ -85,7 +95,8 @@ async def test_raster_intermediate_is_cleaned_up(tmp_path, monkeypatch):
     tool = _capture_tool(monkeypatch, bridge)
     _patch_workspace(monkeypatch, tmp_path)
     monkeypatch.setattr(
-        render_module, "rasterize_svg",
+        render_module,
+        "rasterize_svg",
         lambda svg, png, width=0, height=0: {"ok": True, "png_path": png},
     )
     await tool(rasterize=True)
@@ -132,8 +143,7 @@ async def test_unknown_active_document_errors(tmp_path, monkeypatch):
 async def test_explicit_target_skips_active_document_lookup(tmp_path, monkeypatch):
     bridge = _Bridge("SchDoc")
     tool = _capture_tool(monkeypatch, bridge)
-    out = await tool(target="pcb", output_path=str(tmp_path / "r.svg"),
-                     rasterize=False)
+    out = await tool(target="pcb", output_path=str(tmp_path / "r.svg"), rasterize=False)
     assert out["target"] == "pcb"
     assert "application.get_active_document" not in bridge.calls
 
@@ -143,7 +153,8 @@ async def test_rasterize_path_sets_png(tmp_path, monkeypatch):
     bridge = _Bridge("PcbDoc")
     tool = _capture_tool(monkeypatch, bridge)
     monkeypatch.setattr(
-        render_module, "rasterize_svg",
+        render_module,
+        "rasterize_svg",
         lambda svg, png, width=0, height=0: {"ok": True, "png_path": png},
     )
     out = await tool(output_path=str(tmp_path / "r.svg"), rasterize=True)
@@ -157,9 +168,9 @@ async def test_rasterize_failure_falls_back_to_svg(tmp_path, monkeypatch):
     bridge = _Bridge("SchDoc")
     tool = _capture_tool(monkeypatch, bridge)
     monkeypatch.setattr(
-        render_module, "rasterize_svg",
-        lambda svg, png, width=0, height=0: {"ok": False, "reason": "no browser",
-                                             "png_path": None},
+        render_module,
+        "rasterize_svg",
+        lambda svg, png, width=0, height=0: {"ok": False, "reason": "no browser", "png_path": None},
     )
     out = await tool(output_path=str(tmp_path / "r.svg"), rasterize=True)
     assert out["png_path"] is None
@@ -177,17 +188,15 @@ async def test_rasterize_failure_falls_back_to_svg(tmp_path, monkeypatch):
 # call leaves a SchLib or PcbLib active, which is precisely when someone
 # renders to check their work.
 
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("kind", ["PCBLIB", "PcbLib", "SCHLIB", "SchLib"])
-async def test_a_library_is_not_auto_detected_as_a_document(
-    kind, tmp_path, monkeypatch
-):
+async def test_a_library_is_not_auto_detected_as_a_document(kind, tmp_path, monkeypatch):
     bridge = _Bridge(kind)
     tool = _capture_tool(monkeypatch, bridge)
     out = await tool(output_path=str(tmp_path / "r.svg"), rasterize=False)
 
-    assert out["ok"] is False, (
-        f"{kind} was auto-detected as a renderable document")
+    assert out["ok"] is False, f"{kind} was auto-detected as a renderable document"
     assert "librar" in out["reason"].lower(), out["reason"]
     # And it must not have gone off to fetch geometry for a document
     # that is not open.
@@ -207,9 +216,13 @@ async def test_the_reason_says_how_to_proceed(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("target,expected", [
-    ("pcb", "pcb"), ("schematic", "schematic"),
-])
+@pytest.mark.parametrize(
+    "target,expected",
+    [
+        ("pcb", "pcb"),
+        ("schematic", "schematic"),
+    ],
+)
 async def test_an_explicit_target_still_overrides_a_library(
     target, expected, tmp_path, monkeypatch
 ):
@@ -217,7 +230,6 @@ async def test_an_explicit_target_still_overrides_a_library(
     has said what they want and keeps it."""
     bridge = _Bridge("PCBLIB")
     tool = _capture_tool(monkeypatch, bridge)
-    out = await tool(target=target, output_path=str(tmp_path / "r.svg"),
-                     rasterize=False)
+    out = await tool(target=target, output_path=str(tmp_path / "r.svg"), rasterize=False)
     assert out["ok"] is True
     assert out["target"] == expected

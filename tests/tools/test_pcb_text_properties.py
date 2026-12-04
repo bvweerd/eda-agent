@@ -13,6 +13,7 @@ closed, so the text is placed again from the frame it really got. On an
 inverted (label) text the filled box is the frame; a size written to the
 inverted rectangle itself is ignored, so that size is read only.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -36,11 +37,12 @@ def _generic(name):
 
 # ---------------------------------------------------------------- generic
 
+
 def test_new_text_properties_belong_to_a_text():
     body = _generic("ExtraPCBPropertyOwner")
     for name in ("TextKind", "FontID", "Bold", "Italic", "InvRectWidth", "InvRectHeight"):
         assert f"(PropName = '{name}')" in body
-    owner = body[body.index("(PropName = 'FontName')"):]
+    owner = body[body.index("(PropName = 'FontName')") :]
     assert owner.index("Then Result := 3") < owner.index("Then Result := 4")
 
 
@@ -50,21 +52,27 @@ def test_new_text_properties_are_read():
     assert "PropName = 'FontID' Then Result := IntToStr(Txt.FontID)" in body
     assert "PropName = 'Bold' Then Result := BoolToJsonStr(Txt.Bold)" in body
     assert "PropName = 'Italic' Then Result := BoolToJsonStr(Txt.Italic)" in body
-    assert "PropName = 'InvRectWidth' Then Result := FloatToJsonStr(CoordToMilsF(Txt.InvRectWidth))" in body
-    assert "PropName = 'InvRectHeight' Then Result := FloatToJsonStr(CoordToMilsF(Txt.InvRectHeight))" in body
+    assert (
+        "PropName = 'InvRectWidth' Then Result := FloatToJsonStr(CoordToMilsF(Txt.InvRectWidth))"
+        in body
+    )
+    assert (
+        "PropName = 'InvRectHeight' Then Result := FloatToJsonStr(CoordToMilsF(Txt.InvRectHeight))"
+        in body
+    )
 
 
 def test_kind_font_and_style_are_written_and_checked():
     body = _generic("PCBSetExtra")
-    kind = body[body.index("Else If PropName = 'TextKind' Then"):]
-    kind = kind[:kind.index("End")]
+    kind = body[body.index("Else If PropName = 'TextKind' Then") :]
+    kind = kind[: kind.index("End")]
     assert "If N > 2 Then Exit;" in kind
     assert "Txt.TextKind := N;" in kind and "Txt.UseTTFonts := N = 1;" in kind
-    font = body[body.index("Else If PropName = 'FontID' Then"):]
-    font = font[:font.index("End")]
+    font = body[body.index("Else If PropName = 'FontID' Then") :]
+    font = font[: font.index("End")]
     assert "If (N < 1) Or (N > 3) Then Exit;" in font and "Txt.FontID := N;" in font
-    name = body[body.index("Else If PropName = 'FontName' Then"):]
-    name = name[:name.index("End")]
+    name = body[body.index("Else If PropName = 'FontName' Then") :]
+    name = name[: name.index("End")]
     assert "If Trim(Value) = '' Then Exit;" in name and "Txt.FontName := Value;" in name
     assert "Else If PropName = 'Bold' Then Txt.Bold := B" in body
     assert "Else If PropName = 'Italic' Then Txt.Italic := B" in body
@@ -72,17 +80,17 @@ def test_kind_font_and_style_are_written_and_checked():
 
 def test_value_types_are_parsed_as_their_kind():
     body = _generic("PCBSetExtra")
-    is_bool = body[body.index("IsBool :="):body.index("IsText :=")]
+    is_bool = body[body.index("IsBool :=") : body.index("IsText :=")]
     assert "(PropName = 'Bold') Or (PropName = 'Italic')" in is_bool
-    is_text = body[body.index("IsText :="):body.index("IsInt :=")]
+    is_text = body[body.index("IsText :=") : body.index("IsInt :=")]
     assert "(PropName = 'FontName')" in is_text
-    is_int = body[body.index("IsInt :="):body.index("B := False;")]
+    is_int = body[body.index("IsInt :=") : body.index("B := False;")]
     assert "(PropName = 'TextKind') Or" in is_int and "(PropName = 'FontID')" in is_int
 
 
 def test_the_inverted_box_size_is_read_only():
     body = _generic("PCBSetExtra")
-    read_only = body[:body.index("Owner := ExtraPCBPropertyOwner(PropName);")]
+    read_only = body[: body.index("Owner := ExtraPCBPropertyOwner(PropName);")]
     assert "(PropName = 'InvRectWidth') Or (PropName = 'InvRectHeight') Then Exit;" in read_only
     assert "Txt.InvRectWidth :=" not in body and "Txt.InvRectHeight :=" not in body
 
@@ -94,10 +102,20 @@ def test_new_properties_are_advertised():
 
 # ---------------------------------------------------------------- create
 
+
 def test_justification_names_map_to_altiums_order():
     body = load(_PCB)["TextJustifyCode"]
-    order = ["top_left", "center_left", "bottom_left", "top_center", "center",
-             "bottom_center", "top_right", "center_right", "bottom_right"]
+    order = [
+        "top_left",
+        "center_left",
+        "bottom_left",
+        "top_center",
+        "center",
+        "bottom_center",
+        "top_right",
+        "center_right",
+        "bottom_right",
+    ]
     for code, name in enumerate(order, start=1):
         assert "Name = '%s' Then Result := %d" % (name, code) in body
     assert "Else Result := -1;" in body
@@ -137,7 +155,7 @@ def test_a_justified_text_is_framed_and_placed_from_the_frame_it_got():
     assert body.index("TextObj.MultilineTextAutoPosition := Just;") > frame
     end = body.index("TextObj.EndModify;", frame)
     regrow = body.index("If (TextObj.MultilineTextWidth <> MilsToCoordF(FrameW)) Or", end)
-    again = body[regrow:body.index("TextObj.GraphicallyInvalidate;", regrow)]
+    again = body[regrow : body.index("TextObj.GraphicallyInvalidate;", regrow)]
     assert "FrameW := CoordToMilsF(TextObj.MultilineTextWidth);" in again
     assert "TextObj.XLocation := MilsToCoordF(TX - (FX * Cos(Ang) - FY * Sin(Ang)));" in again
     assert "TextObj.YLocation := MilsToCoordF(TY - (FX * Sin(Ang) + FY * Cos(Ang)));" in again
@@ -154,8 +172,10 @@ def test_stroke_font_and_kind_map_and_refuse():
 
 def test_truetype_only_settings_are_refused_on_a_stroke_text():
     body = _place()
-    assert ("If (Kind = 0) And ((BoldF = 1) Or (ItalicF = 1) Or (InvF = 1) Or\n"
-            "       (FontNameStr <> '')) Then") in body
+    assert (
+        "If (Kind = 0) And ((BoldF = 1) Or (ItalicF = 1) Or (InvF = 1) Or\n"
+        "       (FontNameStr <> '')) Then"
+    ) in body
     assert "If (Kind = 1) And (StrokeFontNo > 0) Then" in body
     assert "If ((FrameWStr <> '') Or (FrameHStr <> '')) And (Just = 0) Then" in body
 
@@ -163,20 +183,24 @@ def test_truetype_only_settings_are_refused_on_a_stroke_text():
 def test_refusals_come_before_anything_is_made():
     body = _place()
     make = body.index("PCBServer.PCBObjectFactory(eTextObject")
-    for err in ("'stroke_font is for a stroke text, not kind truetype'",
-                "'a frame needs a justification: it is where the text sits in it'",
-                "'frame_width, frame_height and margin are mils, not below zero'"):
+    for err in (
+        "'stroke_font is for a stroke text, not kind truetype'",
+        "'a frame needs a justification: it is where the text sits in it'",
+        "'frame_width, frame_height and margin are mils, not below zero'",
+    ):
         assert body.index(err) < make
 
 
 def test_the_reply_is_read_off_the_text():
     body = _place()
-    for field in ('"kind":\' + IntToStr(TextObj.TextKind)',
-                  '"font_id":\' + IntToStr(TextObj.FontID)',
-                  '"multiline":\' + BoolToJsonStr(TextObj.Multiline)',
-                  '"justification":\' + IntToStr(TextObj.MultilineTextAutoPosition)',
-                  '"frame_width":\' + FloatToJsonStr(CoordToMilsF(TextObj.MultilineTextWidth))',
-                  '"margin":\' + FloatToJsonStr(CoordToMilsF(TextObj.InvertedTTTextBorder))'):
+    for field in (
+        '"kind":\' + IntToStr(TextObj.TextKind)',
+        '"font_id":\' + IntToStr(TextObj.FontID)',
+        '"multiline":\' + BoolToJsonStr(TextObj.Multiline)',
+        '"justification":\' + IntToStr(TextObj.MultilineTextAutoPosition)',
+        '"frame_width":\' + FloatToJsonStr(CoordToMilsF(TextObj.MultilineTextWidth))',
+        '"margin":\' + FloatToJsonStr(CoordToMilsF(TextObj.InvertedTTTextBorder))',
+    ):
         assert field in body
 
 
@@ -186,7 +210,7 @@ _Mcp = FakeMcp
 
 
 def _Bridge():
-    return RecordingBridge(default={'placed': True})
+    return RecordingBridge(default={"placed": True})
 
 
 def _call(monkeypatch, **kw):
@@ -200,14 +224,37 @@ def _call(monkeypatch, **kw):
 
 def test_a_plain_text_sends_what_it_always_sent(monkeypatch):
     sent = _call(monkeypatch, text="A", x=1, y=2)
-    assert sent == [("pcb.place_text", {"text": "A", "x": "1", "y": "2", "layer": "TopOverlay",
-                                        "height": "60", "rotation": "0"})]
+    assert sent == [
+        (
+            "pcb.place_text",
+            {
+                "text": "A",
+                "x": "1",
+                "y": "2",
+                "layer": "TopOverlay",
+                "height": "60",
+                "rotation": "0",
+            },
+        )
+    ]
 
 
 def test_style_and_justification_reach_the_script(monkeypatch):
-    sent = _call(monkeypatch, text="L", x=0, y=0, kind="truetype", font_name="Arial",
-                 bold=True, italic=False, justification="center", frame_width=600,
-                 frame_height=150, inverted=True, margin=10)
+    sent = _call(
+        monkeypatch,
+        text="L",
+        x=0,
+        y=0,
+        kind="truetype",
+        font_name="Arial",
+        bold=True,
+        italic=False,
+        justification="center",
+        frame_width=600,
+        frame_height=150,
+        inverted=True,
+        margin=10,
+    )
     p = sent[0][1]
     assert p["kind"] == "truetype" and p["font_name"] == "Arial"
     assert p["bold"] == "true" and p["italic"] == "false" and p["inverted"] == "true"

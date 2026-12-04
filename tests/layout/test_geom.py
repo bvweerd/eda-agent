@@ -32,8 +32,8 @@ def test_overlap_is_negative():
 
 
 def test_track_to_via_perpendicular():
-    track = geom.capsule(-50, 0, 50, 0, 10)       # 5 mil half width
-    via = geom.circle(0, 20, 12)                  # 6 mil radius
+    track = geom.capsule(-50, 0, 50, 0, 10)  # 5 mil half width
+    via = geom.circle(0, 20, 12)  # 6 mil radius
     assert geom.clearance(track, via) == pytest.approx(20 - 5 - 6)
 
 
@@ -53,8 +53,7 @@ def test_rounded_rectangle_corner():
     # 50% of half the shorter side: corner radius 2.5, inner square 5 x 5.
     pad = geom.pad_shape(0, 0, 10, 10, "roundrect", corner_pct=50)
     dot = geom.circle(8, 8, 2)
-    assert geom.clearance(pad, dot) == pytest.approx(
-        math.hypot(8 - 2.5, 8 - 2.5) - 2.5 - 1)
+    assert geom.clearance(pad, dot) == pytest.approx(math.hypot(8 - 2.5, 8 - 2.5) - 2.5 - 1)
 
 
 def test_rounded_rectangle_flat_side_matches_the_rectangle():
@@ -92,8 +91,9 @@ def test_segment_through_a_polygon_touches_it():
 
 
 def test_a_hole_in_a_pour_is_outside_it():
-    pour = geom.polygon([(0, 0), (100, 0), (100, 100), (0, 100)],
-                        holes=[[(40, 40), (60, 40), (60, 60), (40, 60)]])
+    pour = geom.polygon(
+        [(0, 0), (100, 0), (100, 100), (0, 100)], holes=[[(40, 40), (60, 40), (60, 60), (40, 60)]]
+    )
     in_hole = geom.circle(50, 50, 0)
     in_copper = geom.circle(20, 50, 0)
     assert geom.clearance(pour, in_hole) == pytest.approx(10.0)

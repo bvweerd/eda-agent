@@ -10,6 +10,7 @@ then showed a meaningless countdown (0 minus the elapsed time). Now a
 double-click on the card switches auto-off off ("always on") or back to the
 countdown from the full configured period, for the session only.
 """
+
 from __future__ import annotations
 
 import re
@@ -49,5 +50,6 @@ def test_always_on_is_shown_instead_of_a_countdown():
 def test_the_period_to_return_to_comes_from_the_config():
     main = load(_ALTIUM / "Main.pas")
     assert "ConfiguredShutdownMs := 600000;" in main["InitDefaultConfig"]
-    assert re.search(r"If AutoShutdownMs > 0 Then ConfiguredShutdownMs := AutoShutdownMs;",
-                     main["LoadMCPConfig"])
+    assert re.search(
+        r"If AutoShutdownMs > 0 Then ConfiguredShutdownMs := AutoShutdownMs;", main["LoadMCPConfig"]
+    )

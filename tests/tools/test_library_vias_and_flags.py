@@ -29,6 +29,7 @@ def _tools(monkeypatch):
             return {"ok": True}
 
     import eda_agent.tools.library as library
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
@@ -60,9 +61,11 @@ def test_the_via_is_found_within_one_mil_whatever_the_units():
 
 def test_size_and_mask_writes_are_compared_with_what_was_asked():
     body = _lib("Lib_SetViaProperties")
-    for read in ("Abs(Found.HoleSize - WantC) > Tol",
-                 "Abs(Found.SizeOnLayer(eTopLayer) - WantC) > Tol",
-                 "Abs(PadCache.SolderMaskExpansion"):
+    for read in (
+        "Abs(Found.HoleSize - WantC) > Tol",
+        "Abs(Found.SizeOnLayer(eTopLayer) - WantC) > Tol",
+        "Abs(PadCache.SolderMaskExpansion",
+    ):
         assert read in body, read
 
 
@@ -75,8 +78,7 @@ def test_the_paste_flag_makes_the_paste_manual_before_writing():
 
 
 def test_tools_that_take_a_library_path_refuse_another_focused_library():
-    for func in ("Lib_SetViaProperties", "Lib_CountLayerObjects",
-                 "Lib_GetLibraryOrigin"):
+    for func in ("Lib_SetViaProperties", "Lib_CountLayerObjects", "Lib_GetLibraryOrigin"):
         body = _lib(func)
         assert "PcbLibPathProblem(PcbLib, LibPath)" in body, func
         assert "'WRONG_LIBRARY'" in body, func
@@ -95,20 +97,24 @@ def test_a_via_add_settles_the_footprint_like_every_other_add():
 
 def test_set_via_properties_sends_only_what_was_given(monkeypatch):
     tools, sent = _tools(monkeypatch)
-    asyncio.run(tools["lib_set_via_properties"](
-        0, 0, library_path="C:/lib.PcbLib", units="mm", tenting_top=True,
-        mask_expansion=0.1))
+    asyncio.run(
+        tools["lib_set_via_properties"](
+            0, 0, library_path="C:/lib.PcbLib", units="mm", tenting_top=True, mask_expansion=0.1
+        )
+    )
     command, params, _ = sent[-1]
     assert command == "library.set_via_properties"
-    assert set(params) == {"library_path", "x", "y", "units", "tenting_top",
-                           "mask_expansion"}
+    assert set(params) == {"library_path", "x", "y", "units", "tenting_top", "mask_expansion"}
     assert params["tenting_top"] == "true"
 
 
 def test_set_via_properties_defaults_to_the_focused_library(monkeypatch):
     tools, sent = _tools(monkeypatch)
-    asyncio.run(tools["lib_set_via_properties"](
-        0, 0, stack_mode="simple", mask_manual=False, mask_from_hole_edge=True))
+    asyncio.run(
+        tools["lib_set_via_properties"](
+            0, 0, stack_mode="simple", mask_manual=False, mask_from_hole_edge=True
+        )
+    )
     params = sent[-1][1]
     assert "library_path" not in params
     assert params["stack_mode"] == "simple"
@@ -119,9 +125,11 @@ def test_set_via_properties_defaults_to_the_focused_library(monkeypatch):
 def test_set_via_properties_refuses_contradictions_before_sending(monkeypatch):
     tools, sent = _tools(monkeypatch)
     before = len(sent)
-    for kwargs in ({"stack_mode": "full-stack"},
-                   {"stack_mode": "simple", "dia_mid": 20},
-                   {"mask_manual": False, "mask_expansion": 2}):
+    for kwargs in (
+        {"stack_mode": "full-stack"},
+        {"stack_mode": "simple", "dia_mid": 20},
+        {"mask_manual": False, "mask_expansion": 2},
+    ):
         got = asyncio.run(tools["lib_set_via_properties"](0, 0, **kwargs))
         assert got["success"] is False, kwargs
     assert len(sent) == before
@@ -137,6 +145,7 @@ def test_paste_flag_and_keep_layers_reach_the_bridge(monkeypatch):
     tools, sent = _tools(monkeypatch)
     asyncio.run(tools["lib_set_pad_properties"]("FP", "1", paste_top_enabled=False))
     assert sent[-1][1]["paste_top_enabled"] == "false"
-    asyncio.run(tools["lib_move_bodies_to_layer"]("Mechanical13",
-                                                  keep_layers=["Mechanical15", " "]))
+    asyncio.run(
+        tools["lib_move_bodies_to_layer"]("Mechanical13", keep_layers=["Mechanical15", " "])
+    )
     assert sent[-1][1]["keep_layers"] == "Mechanical15"

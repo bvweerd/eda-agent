@@ -22,7 +22,7 @@ import pytest
 
 from eda_agent import script_paths
 
-FAKE_SERVER = textwrap.dedent('''
+FAKE_SERVER = textwrap.dedent("""
     import json, os, sys, time
     if os.path.exists(os.path.join(sys.argv[1], "broken")):
         sys.stderr.write("SyntaxError: half-written edit\\n")
@@ -46,9 +46,9 @@ FAKE_SERVER = textwrap.dedent('''
             result = {}
         sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": result}) + "\\n")
         sys.stdout.flush()
-''')
+""")
 
-DRIVER = textwrap.dedent('''
+DRIVER = textwrap.dedent("""
     import sys
     from pathlib import Path
     import eda_agent.devproxy as d
@@ -58,7 +58,7 @@ DRIVER = textwrap.dedent('''
     d.Proxy([], sys.stdin.buffer, sys.stdout.buffer,
             child_command=[sys.executable, sys.argv[2], str(watched)],
             root=watched).run()
-''')
+""")
 
 
 class Client:
@@ -72,8 +72,10 @@ class Client:
         driver.write_text(DRIVER)
         self.proc = subprocess.Popen(
             [sys.executable, str(driver), str(self.watched), str(fake), str(max_wait)],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL)
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
         self.next_id = 0
 
     def send(self, method, notify=False):
@@ -135,7 +137,8 @@ def test_a_call_in_flight_finishes_on_the_old_server(client):
     reply = next(m for m in messages if m.get("id") == request_id)
     assert str(reply["result"]["pid"]) == first_pid
     assert messages[-1].get("method") == "notifications/tools/list_changed", (
-        "the restart comes after the call it waited for")
+        "the restart comes after the call it waited for"
+    )
 
 
 def test_a_call_sent_during_the_restart_goes_to_the_new_server(client):
@@ -179,8 +182,16 @@ def test_a_cancelled_call_does_not_hold_up_the_restart(tmp_path):
     c = _started(tmp_path, 600.0)
     try:
         stuck = c.send("hang")
-        c.proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/cancelled",
-                                       "params": {"requestId": stuck}}).encode() + b"\n")
+        c.proc.stdin.write(
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "method": "notifications/cancelled",
+                    "params": {"requestId": stuck},
+                }
+            ).encode()
+            + b"\n"
+        )
         c.proc.stdin.flush()
         started = time.monotonic()
         c.change_source()
@@ -210,6 +221,7 @@ def test_a_script_version_bump_is_watched_too(tmp_path, monkeypatch):
     # The server records Main.pas's SCRIPT_VERSION at start; a bump that
     # did not restart it made it warn, wrongly, that its Python was stale.
     from eda_agent import devproxy
+
     main = tmp_path / "Main.pas"
     main.write_text("SCRIPT_VERSION = '1';\n")
     monkeypatch.setattr(script_paths, "get_bundled_scripts_path", lambda: tmp_path)

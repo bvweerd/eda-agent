@@ -22,6 +22,7 @@ These tests are deliberately about the two mechanisms rather than about
 one tool's output, because the defect was structural: no single tool was
 wrong, the shared cache under all of them was.
 """
+
 from __future__ import annotations
 
 import re
@@ -47,14 +48,15 @@ def _dispatch_unit() -> Path:
     noticing.
     """
     for path in sorted(SCRIPTS.glob("*.pas")):
-        if path.name == "Altium_MCP.pas":        # generated, would double count
+        if path.name == "Altium_MCP.pas":  # generated, would double count
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         if re.search(r"^Function\s+ProcessSingleRequest\b", text, re.MULTILINE):
             return path
     raise AssertionError(
         "no .pas file defines ProcessSingleRequest, so the search for the "
-        "dispatch unit has gone blind and these tests check nothing")
+        "dispatch unit has gone blind and these tests check nothing"
+    )
 
 
 DISPATCHER = _dispatch_unit()
@@ -71,6 +73,7 @@ def _function_source(text: str, name: str) -> str:
 # Hole 1: the invalidator was never called.
 # ---------------------------------------------------------------------------
 
+
 def test_the_invalidator_is_actually_called():
     """The original defect was dead code, not wrong code.
 
@@ -80,7 +83,7 @@ def test_the_invalidator_is_actually_called():
     """
     hits = []
     for path in SCRIPTS.glob("*.pas"):
-        if path.name == "Altium_MCP.pas":        # generated, would double count
+        if path.name == "Altium_MCP.pas":  # generated, would double count
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         # COMMENTS ARE NOT CALL SITES. Without this the guard counted the
@@ -95,7 +98,8 @@ def test_the_invalidator_is_actually_called():
     assert hits, (
         "InvalidateCompileCache has no call sites, so nothing invalidates "
         "the compiled-netlist cache and a read after a write can answer "
-        "from before it")
+        "from before it"
+    )
 
 
 def test_the_invalidation_runs_for_writes_and_not_for_reads():
@@ -120,7 +124,8 @@ def test_the_invalidation_also_covers_the_exception_path():
     invalidate = text.index("If Not CommandIsReadOnly(Command) Then")
     assert invalidate > exception_branch, (
         "the invalidation sits before the exception branch, so a handler "
-        "that threw part way through a write leaves the cache in place")
+        "that threw part way through a write leaves the cache in place"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -132,16 +137,19 @@ def test_the_invalidation_also_covers_the_exception_path():
 from eda_agent.safety import command_is_read_only
 
 
-@pytest.mark.parametrize("command", [
-    "generic.set_component_part_id",
-    "generic.create_object",
-    "pcb.place_vias",
-    "project.compile",
-    "library.rename_component",
-    "generic.some_tool_added_next_year",
-    "",
-    "no_namespace_at_all",
-])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "generic.set_component_part_id",
+        "generic.create_object",
+        "pcb.place_vias",
+        "project.compile",
+        "library.rename_component",
+        "generic.some_tool_added_next_year",
+        "",
+        "no_namespace_at_all",
+    ],
+)
 def test_anything_not_known_to_be_a_read_counts_as_a_write(command):
     """The bias must be towards invalidating.
 
@@ -151,11 +159,19 @@ def test_anything_not_known_to_be_a_read_counts_as_a_write(command):
     assert command_is_read_only(command) is False
 
 
-@pytest.mark.parametrize("command", [
-    "project.get_nets", "generic.query_objects", "application.ping",
-    "pcb.list_layers", "audit.audit_find_single_pin_nets",
-    "project.export_bom", "pcb.render_svg", "library.compare_libraries",
-])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "project.get_nets",
+        "generic.query_objects",
+        "application.ping",
+        "pcb.list_layers",
+        "audit.audit_find_single_pin_nets",
+        "project.export_bom",
+        "pcb.render_svg",
+        "library.compare_libraries",
+    ],
+)
 def test_reads_keep_the_cache(command):
     assert command_is_read_only(command) is True
 
@@ -167,18 +183,20 @@ def test_the_classifier_has_no_catch_all_true():
     since any fallback to True is a fallback to reusing a stale netlist.
     """
     source = _function_source(
-        DISPATCHER.read_text(encoding="utf-8", errors="replace"),
-        "CommandIsReadOnly")
-    body = source[source.index("Begin"):]
+        DISPATCHER.read_text(encoding="utf-8", errors="replace"), "CommandIsReadOnly"
+    )
+    body = source[source.index("Begin") :]
     assignments = re.findall(r"Result\s*:=\s*(\w+)", body)
     assert "True" not in assignments, (
         "CommandIsReadOnly assigns Result := True outside the prefix "
-        "expression, which would treat some unknown command as a read")
+        "expression, which would treat some unknown command as a read"
+    )
 
 
 # ---------------------------------------------------------------------------
 # Hole 2: the dirty check failed clean.
 # ---------------------------------------------------------------------------
+
 
 def test_an_unreadable_document_counts_as_dirty():
     """Swallowing the exception was the bug.
@@ -188,11 +206,12 @@ def test_an_unreadable_document_counts_as_dirty():
     cache was reused.
     """
     source = _function_source(
-        MAIN.read_text(encoding="utf-8", errors="replace"),
-        "ProjectHasDirtyDocs")
+        MAIN.read_text(encoding="utf-8", errors="replace"), "ProjectHasDirtyDocs"
+    )
     assert "Except End;" not in source, (
         "ProjectHasDirtyDocs swallows an exception, which makes an "
-        "unreadable project read as a clean one")
+        "unreadable project read as a clean one"
+    )
 
     # EACH FAILURE BRANCH INDIVIDUALLY. Counting `Result := True` across
     # the whole function was not enough: changing the unreadable branch
@@ -200,14 +219,14 @@ def test_an_unreadable_document_counts_as_dirty():
     # Found by mutating that branch back, not by reading the test.
     lines = source.splitlines()
     for condition in ("If Doc = Nil Then", "If Not Readable Then"):
-        where = next((i for i, line in enumerate(lines)
-                      if condition in line), None)
+        where = next((i for i, line in enumerate(lines) if condition in line), None)
         assert where is not None, f"{condition!r} is gone from the function"
-        following = " ".join(lines[where:where + 5])
+        following = " ".join(lines[where : where + 5])
         assert "Result := True" in following, (
             f"{condition!r} does not set Result := True, so a document "
             f"this cannot read is treated as evidence that the project is "
-            f"clean and the cached netlist is reused")
+            f"clean and the cached netlist is reused"
+        )
 
 
 def test_a_closed_document_still_counts_as_clean():
@@ -219,8 +238,9 @@ def test_a_closed_document_still_counts_as_clean():
     sheet, which is most of them, and the TTL would never apply.
     """
     source = _function_source(
-        MAIN.read_text(encoding="utf-8", errors="replace"),
-        "ProjectHasDirtyDocs")
+        MAIN.read_text(encoding="utf-8", errors="replace"), "ProjectHasDirtyDocs"
+    )
     assert "If ServerDoc <> Nil Then" in source, (
         "a Nil server document must be skipped rather than treated as "
-        "dirty, or the compile cache is effectively disabled")
+        "dirty, or the compile cache is effectively disabled"
+    )

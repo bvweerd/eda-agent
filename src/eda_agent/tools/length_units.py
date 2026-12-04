@@ -31,10 +31,14 @@ def register_length_units_tools(mcp) -> None:
             tab's, for new sessions).
         """
         from .. import lengths
+
         if to is not None:
             try:
                 lengths.set_session_unit(to)
             except ValueError as e:
                 return {"ok": False, "reason": str(e)}
-        return {"ok": True, "length_units": lengths.session_unit(),
-                "default": lengths.default_unit()}
+        return {
+            "ok": True,
+            "length_units": lengths.session_unit(),
+            "default": lengths.default_unit(),
+        }

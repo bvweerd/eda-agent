@@ -11,6 +11,7 @@ then routes straight through tracks that exist.
 The tool cannot date a dict it was handed, so it reports where the
 geometry came from and what was in it, and the caller can compare.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,15 +29,32 @@ def _tools():
 def _geom(bbox=(0, 0, 1000, 600), pads=None, counts=None):
     out = {
         "bbox": {"x1": bbox[0], "y1": bbox[1], "x2": bbox[2], "y2": bbox[3]},
-        "pads": pads if pads is not None else [
-            {"x": 100, "y": 300, "x_size": 40, "y_size": 40,
-             "shape": "Rectangular", "layer": "TopLayer", "net": "N",
-             "rotation": 0},
-            {"x": 900, "y": 300, "x_size": 40, "y_size": 40,
-             "shape": "Rectangular", "layer": "TopLayer", "net": "N",
-             "rotation": 0},
+        "pads": pads
+        if pads is not None
+        else [
+            {
+                "x": 100,
+                "y": 300,
+                "x_size": 40,
+                "y_size": 40,
+                "shape": "Rectangular",
+                "layer": "TopLayer",
+                "net": "N",
+                "rotation": 0,
+            },
+            {
+                "x": 900,
+                "y": 300,
+                "x_size": 40,
+                "y_size": 40,
+                "shape": "Rectangular",
+                "layer": "TopLayer",
+                "net": "N",
+                "rotation": 0,
+            },
         ],
-        "tracks": [], "vias": [],
+        "tracks": [],
+        "vias": [],
     }
     if counts is not None:
         out["counts"] = counts
@@ -61,17 +79,16 @@ def test_a_fetched_plan_says_it_read_the_board(monkeypatch):
     assert out["ok"]
     assert out["geometry"]["source"] == "live"
     assert "note" not in out["geometry"], (
-        "a plan built on a fresh read needs no warning about staleness")
+        "a plan built on a fresh read needs no warning about staleness"
+    )
 
 
 def test_the_reply_carries_the_board_state_it_planned_against():
     """Counts and bbox, so the caller can diff them against a fresh read
     rather than trusting its own memory of what it passed."""
-    geom = _geom(bbox=(0, 0, 1811, 945),
-                 counts={"pads": 113, "tracks": 466, "vias": 46})
+    geom = _geom(bbox=(0, 0, 1811, 945), counts={"pads": 113, "tracks": 466, "vias": 46})
     out = asyncio.run(_tools()["route_plan"](geometry=geom))
-    assert out["geometry"]["bbox"] == {"x1": 0, "y1": 0,
-                                       "x2": 1811, "y2": 945}
+    assert out["geometry"]["bbox"] == {"x1": 0, "y1": 0, "x2": 1811, "y2": 945}
     assert out["geometry"]["counts"]["tracks"] == 466
 
 

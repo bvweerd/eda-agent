@@ -23,10 +23,10 @@ from typing import Any
 
 #: The collector of the bulk call this task belongs to, if any.
 _COLLECTOR: contextvars.ContextVar = contextvars.ContextVar(
-    "eda_agent_bulk_collector", default=None)
+    "eda_agent_bulk_collector", default=None
+)
 #: This task's item number, so replies keep the items' order.
-_ITEM: contextvars.ContextVar = contextvars.ContextVar(
-    "eda_agent_bulk_item", default=0)
+_ITEM: contextvars.ContextVar = contextvars.ContextVar("eda_agent_bulk_item", default=0)
 
 #: Most items in one request. The script engine serves one request at a
 #: time, so a very long one holds every other session up.
@@ -57,11 +57,9 @@ class Collector:
     requests_sent: int = 0
     _flushing: bool = False
 
-    async def submit(self, command: str, params: dict,
-                     timeout: float | None) -> Any:
+    async def submit(self, command: str, params: dict, timeout: float | None) -> Any:
         future = asyncio.get_running_loop().create_future()
-        self.pending.append(_Pending(_ITEM.get(), command, params, timeout,
-                                     future))
+        self.pending.append(_Pending(_ITEM.get(), command, params, timeout, future))
         self._maybe_flush()
         return await future
 
@@ -70,8 +68,7 @@ class Collector:
         self._maybe_flush()
 
     def _maybe_flush(self) -> None:
-        if self.pending and not self._flushing \
-                and len(self.pending) >= self.active:
+        if self.pending and not self._flushing and len(self.pending) >= self.active:
             self._flushing = True
             asyncio.get_running_loop().create_task(self._flush())
 
@@ -83,8 +80,7 @@ class Collector:
                 groups.setdefault(entry.command, []).append(entry)
             for command, entries in groups.items():
                 for start in range(0, len(entries), MAX_ITEMS_PER_REQUEST):
-                    await self._send(command,
-                                     entries[start:start + MAX_ITEMS_PER_REQUEST])
+                    await self._send(command, entries[start : start + MAX_ITEMS_PER_REQUEST])
         finally:
             self._flushing = False
             self._maybe_flush()
@@ -100,7 +96,8 @@ class Collector:
             for entry in entries:
                 try:
                     result = await self.bridge.send_command_direct(
-                        command, entry.params, entry.timeout or timeout)
+                        command, entry.params, entry.timeout or timeout
+                    )
                 except Exception as exc:  # noqa: BLE001 - per item
                     _settle(entry.future, exc=exc)
                 else:
@@ -108,8 +105,8 @@ class Collector:
             return
         try:
             outcomes = await self.bridge.send_bulk_async(
-                command, [e.params for e in entries], timeout,
-                keep_going=self.keep_going)
+                command, [e.params for e in entries], timeout, keep_going=self.keep_going
+            )
         except Exception as exc:  # noqa: BLE001 - whole request
             for entry in entries:
                 _settle(entry.future, exc=exc)
@@ -121,8 +118,7 @@ class Collector:
                 _settle(entry.future, exc=value)
 
 
-def _settle(future: asyncio.Future, result: Any = None,
-            exc: BaseException | None = None) -> None:
+def _settle(future: asyncio.Future, result: Any = None, exc: BaseException | None = None) -> None:
     if future.done():
         return
     if exc is not None:
@@ -136,13 +132,11 @@ def current() -> Collector | None:
     return _COLLECTOR.get()
 
 
-async def run_items(bridge: Any, calls: list,
-                    keep_going: bool = False) -> tuple:
+async def run_items(bridge: Any, calls: list, keep_going: bool = False) -> tuple:
     """Run ``calls`` (no-argument coroutine factories), one per item, with
     their bridge requests collected. Returns (each item's result or the
     exception it raised, in order; the number of requests sent)."""
-    collector = Collector(bridge=bridge, active=len(calls),
-                          keep_going=keep_going)
+    collector = Collector(bridge=bridge, active=len(calls), keep_going=keep_going)
 
     async def one(index: int, call):
         _COLLECTOR.set(collector)
@@ -153,6 +147,6 @@ async def run_items(bridge: Any, calls: list,
             collector.item_done()
 
     results = await asyncio.gather(
-        *(asyncio.create_task(one(i, c)) for i, c in enumerate(calls)),
-        return_exceptions=True)
+        *(asyncio.create_task(one(i, c)) for i, c in enumerate(calls)), return_exceptions=True
+    )
     return list(results), collector.requests_sent

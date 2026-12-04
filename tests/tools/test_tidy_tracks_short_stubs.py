@@ -9,6 +9,7 @@ were rejected with SHORT_TRACKS. Marking landed stubs via
 staircase.landed_stubs lets pad/via stubs pass while floating blobs are still
 refused.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -27,7 +28,8 @@ def test_tidy_tracks_marks_landed_short_stubs_and_still_refuses_floating_blobs(
     monkeypatch, tmp_path
 ):
     pad = SimpleNamespace(
-        x=100.0, y=200.0,
+        x=100.0,
+        y=200.0,
         copper=[SimpleNamespace(layer="TopLayer", offset_x=0.0, offset_y=0.0, w=20.0, h=20.0)],
     )
     via = SimpleNamespace(x=500.0, y=500.0, diameter=30.0)
@@ -44,9 +46,10 @@ def test_tidy_tracks_marks_landed_short_stubs_and_still_refuses_floating_blobs(
         x1=112.0, y1=200.0, x2=250.0, y2=200.0, width=30.0, layer="TopLayer", net="VIN_FUSED"
     )
 
-    assert staircase.landed_stubs(
-        [t_pad_stub, t_via_stub, t_floating, t_long], [pad], [via]
-    ) == {0, 1}
+    assert staircase.landed_stubs([t_pad_stub, t_via_stub, t_floating, t_long], [pad], [via]) == {
+        0,
+        1,
+    }
 
     class _Board:
         def __init__(self, tracks):
@@ -91,8 +94,11 @@ def test_tidy_tracks_marks_landed_short_stubs_and_still_refuses_floating_blobs(
     monkeypatch.setattr(cfg_mod, "get_config", lambda: SimpleNamespace(workspace_dir=tmp_path))
     monkeypatch.setattr(read_altium, "read_live_board", lambda bp: _Board([old_t]))
     monkeypatch.setattr(
-        brief_mod, "load",
-        lambda bp: SimpleNamespace(of={}, spacing_pairs=lambda b: {}, barrier_sides=lambda b: {}, areas=[]),
+        brief_mod,
+        "load",
+        lambda bp: SimpleNamespace(
+            of={}, spacing_pairs=lambda b: {}, barrier_sides=lambda b: {}, areas=[]
+        ),
     )
 
     mcp = _Mcp()

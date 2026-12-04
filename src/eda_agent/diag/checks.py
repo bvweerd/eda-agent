@@ -25,6 +25,7 @@ class Severity(StrEnum):
     A 'critical' fail makes the whole run exit non-zero.
     A 'minor' fail still exits zero, useful for nice-to-have signals.
     """
+
     CRITICAL = "critical"
     MINOR = "minor"
 

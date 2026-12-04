@@ -7,6 +7,7 @@ pair compiles, passes ERC and gives a board that does not work. Each pin
 the symbol is to have is looked for in the table's own text: a row (or a
 row wrapped onto the next line) that prints both its number and its name.
 """
+
 from __future__ import annotations
 
 import os
@@ -18,10 +19,21 @@ from .landpattern.land_source import cited_pages
 
 #: Headings a pin table is published under.
 PIN_TABLE_TERMS = (
-    "pin configuration", "pin functions", "pin function", "pin description",
-    "pin descriptions", "pin assignment", "pin assignments", "pinout",
-    "pin out", "terminal functions", "terminal configuration", "pin definitions",
-    "pin list", "ball assignment", "signal description",
+    "pin configuration",
+    "pin functions",
+    "pin function",
+    "pin description",
+    "pin descriptions",
+    "pin assignment",
+    "pin assignments",
+    "pinout",
+    "pin out",
+    "terminal functions",
+    "terminal configuration",
+    "pin definitions",
+    "pin list",
+    "ball assignment",
+    "signal description",
 )
 
 #: Characters that differ between how a datasheet and a symbol write a name.
@@ -51,8 +63,10 @@ def norm(name: str) -> str:
 
 
 def _number_in(number: str, line: str) -> bool:
-    return re.search(rf"(?<![A-Za-z0-9.]){re.escape(number)}{_AFTER_NUMBER}",
-                     line, re.IGNORECASE) is not None
+    return (
+        re.search(rf"(?<![A-Za-z0-9.]){re.escape(number)}{_AFTER_NUMBER}", line, re.IGNORECASE)
+        is not None
+    )
 
 
 def _name_in(name: str, line: str) -> bool:
@@ -64,7 +78,7 @@ def _name_in(name: str, line: str) -> bool:
         # A subscript comes out of the PDF as its own word ("V CC" for
         # V_CC), so up to three neighbouring words are read as one name.
         got = ""
-        for token in tokens[start:start + _SUBSCRIPT_WORDS]:
+        for token in tokens[start : start + _SUBSCRIPT_WORDS]:
             got += token
             if got == want or got == "N" + want or want == "N" + got:
                 return True
@@ -97,8 +111,9 @@ _RANGE_SPAN = 256
 def _is_number_list(line: str) -> bool:
     """More than one pin number: a comma, or a span. A number alone on its
     line is a drawing's label or a wrapped row, read elsewhere."""
-    return bool(_LIST_ONLY.fullmatch(line)) and ("," in line or ";" in line
-                                                 or _RANGE.search(line) is not None)
+    return bool(_LIST_ONLY.fullmatch(line)) and (
+        "," in line or ";" in line or _RANGE.search(line) is not None
+    )
 
 
 def _span(match: re.Match[str]) -> list[str]:
@@ -137,7 +152,7 @@ def _listed_rows(lines: list[str]) -> dict[str, list[str]]:
             while end < len(lines) and _is_number_list(lines[end]):
                 end += 1
             # The row's first line holds the name; its numbers follow.
-            row = " ".join(lines[i - 1:end])
+            row = " ".join(lines[i - 1 : end])
             for line in lines[i:end]:
                 for m in _RANGE.finditer(line):
                     for n in _span(m):
@@ -149,8 +164,9 @@ def _listed_rows(lines: list[str]) -> dict[str, list[str]]:
         line = lines[i]
         for m in _RANGE.finditer(line):
             # Part of a list of numbers: a number, then a comma, on one side.
-            if (_NUMBER_THEN_COMMA.search(line[:m.start()])
-                    or _COMMA_THEN_NUMBER.match(line[m.end():])):
+            if _NUMBER_THEN_COMMA.search(line[: m.start()]) or _COMMA_THEN_NUMBER.match(
+                line[m.end() :]
+            ):
                 for n in _span(m):
                     add(n, line)
         i += 1
@@ -168,8 +184,9 @@ def _tokens(lines: list[str]) -> list[tuple[str, str, int]]:
     return out
 
 
-def _wrapped_hit(number: str, name: str, tokens: list[tuple[str, str, int]],
-                 lines: list[str]) -> str | None:
+def _wrapped_hit(
+    number: str, name: str, tokens: list[tuple[str, str, int]], lines: list[str]
+) -> str | None:
     """The rows of a name wrapped over lines of its cell, when its number
     is the word just before or just after it.
 
@@ -195,8 +212,12 @@ def _wrapped_hit(number: str, name: str, tokens: list[tuple[str, str, int]],
         got, end, matched, straddled = "", start, False, False
         while end < len(tokens) and tokens[end][2] - line0 < _WRAP_LINES + 1:
             raw, piece, line = tokens[end]
-            if raw.rstrip(".").upper() == num and not straddled and got \
-                    and (end == 0 or tokens[end - 1][2] != line):
+            if (
+                raw.rstrip(".").upper() == num
+                and not straddled
+                and got
+                and (end == 0 or tokens[end - 1][2] != line)
+            ):
                 # The row's own line, between two pieces of its name.
                 straddled = True
                 while end < len(tokens) and tokens[end][2] == line:
@@ -210,11 +231,11 @@ def _wrapped_hit(number: str, name: str, tokens: list[tuple[str, str, int]],
                 break
             end += 1
         if not matched or tokens[end][2] == line0:
-            continue                       # none, or on one line: the plain check's
+            continue  # none, or on one line: the plain check's
         before = tokens[start - 1][0] if start else ""
         after = tokens[end + 1][0] if end + 1 < len(tokens) else ""
         if straddled or num in (before.rstrip(".").upper(), after.rstrip(".").upper()):
-            return " / ".join(lines[line0:tokens[end][2] + 1])[:120]
+            return " / ".join(lines[line0 : tokens[end][2] + 1])[:120]
     return None
 
 
@@ -239,13 +260,17 @@ def _without_page_breaks(pages: dict[int, list[str]]) -> list[str]:
     for number in sorted(pages):
         lines = pages[number]
         edge = set(range(3)) | set(range(len(lines) - 3, len(lines)))
-        out.extend(ln for i, ln in enumerate(lines)
-                   if not (i in edge and (ln in heads or ln == str(number))))
+        out.extend(
+            ln
+            for i, ln in enumerate(lines)
+            if not (i in edge and (ln in heads or ln == str(number)))
+        )
     return out
 
 
-def _as_exposed_pad(number: str, name: str, pad_rows: list[str], lines: list[str],
-                    found: list[dict[str, Any]]) -> str | None:
+def _as_exposed_pad(
+    number: str, name: str, pad_rows: list[str], lines: list[str], found: list[dict[str, Any]]
+) -> str | None:
     """The exposed pad's row, when this pin is it: the table prints the pad
     without a number, the pin's number is nowhere in the table, its name
     is the pad's (as the row prints it, or EP, EPAD, PAD...), and no other
@@ -281,8 +306,7 @@ def pins_from(groups: Iterable[Any]) -> list[dict[str, Any]]:
 
 def numbered_only(pins: list[dict[str, Any]]) -> bool:
     """A connector or header: every pin named by its number or not at all."""
-    return all(norm(p.get("name", "")) in ("", norm(p.get("designator", "")))
-               for p in pins)
+    return all(norm(p.get("name", "")) in ("", norm(p.get("designator", ""))) for p in pins)
 
 
 def _page_lines(path: str, pages: set[int] | None) -> tuple[dict[int, list[str]], str]:
@@ -310,7 +334,8 @@ def _page_lines(path: str, pages: set[int] | None) -> tuple[dict[int, list[str]]
 #: WLCSP49, TSSOP20, SO8. A family's name in it keeps pin names (PE2,
 #: WKUP3) out.
 _PACKAGE_HEAD = re.compile(
-    r"[A-Z]*(QFP|QFN|BGA|CSP|SOIC|SOP|SON|SOT|DFN|DIP|LGA|LCC|SO)[A-Z]*\d{1,4}[A-Z]?")
+    r"[A-Z]*(QFP|QFN|BGA|CSP|SOIC|SOP|SON|SOT|DFN|DIP|LGA|LCC|SO)[A-Z]*\d{1,4}[A-Z]?"
+)
 
 
 def _package_key(text: str) -> str:
@@ -336,16 +361,16 @@ def _char_boxes(page: Any) -> list[tuple[str, int, float, float, float, float]]:
     return out
 
 
-def _reading_frame(turns: int, l: float, b: float, r: float, t: float
-                   ) -> tuple[float, float, float, float]:
+def _reading_frame(
+    turns: int, l: float, b: float, r: float, t: float
+) -> tuple[float, float, float, float]:
     """A box turned so the page's body text reads left to right."""
     for _ in range(turns):
         l, b, r, t = b, -r, t, -l
     return l, b, r, t
 
 
-def _words(chars: list[tuple[str, int, float, float, float, float]]
-           ) -> list[dict[str, Any]]:
+def _words(chars: list[tuple[str, int, float, float, float, float]]) -> list[dict[str, Any]]:
     """The page's words, in the frame its body text reads in: letters
     printed letter-spaced are one word, and a heading turned on its side
     is a word at its column's place. ``across`` marks text turned from the
@@ -365,9 +390,10 @@ def _words(chars: list[tuple[str, int, float, float, float, float]]
         across = turns != body
         size = (r - l) if across else (t - b)
         if cur is not None and cur["across"] == across:
-            if across:   # letters stacked up or down one column
+            if across:  # letters stacked up or down one column
                 joins = abs(l - cur["l"]) < size * 0.3 and (
-                    abs(b - cur["t"]) < size * 0.4 or abs(cur["b"] - t) < size * 0.4)
+                    abs(b - cur["t"]) < size * 0.4 or abs(cur["b"] - t) < size * 0.4
+                )
             else:
                 joins = abs(b - cur["b"]) < size * 0.3 and -size * 0.3 < l - cur["r"] < size * 0.35
             if joins:
@@ -392,8 +418,9 @@ def _package_columns(words: list[dict[str, Any]], want: str) -> dict[str, float]
     return out
 
 
-def _lines_of_column(words: list[dict[str, Any]], columns: dict[str, float],
-                     package: str) -> list[str]:
+def _lines_of_column(
+    words: list[dict[str, Any]], columns: dict[str, float], package: str
+) -> list[str]:
     """The page's lines with the pin numbers of every other package's
     column left out, so each row prints this package's number and the
     pin's name together."""
@@ -405,7 +432,7 @@ def _lines_of_column(words: list[dict[str, Any]], columns: dict[str, float],
     for w in sorted((w for w in words if not w["across"]), key=lambda w: -w["b"]):
         mid = (w["l"] + w["r"]) / 2
         if lo <= mid <= hi and abs(mid - keep) > half:
-            continue                       # another package's pin number
+            continue  # another package's pin number
         height = w["t"] - w["b"]
         if rows and abs(rows[-1][0]["b"] - w["b"]) < height * 0.4:
             rows[-1].append(w)
@@ -413,16 +440,19 @@ def _lines_of_column(words: list[dict[str, Any]], columns: dict[str, float],
             rows.append([w])
     # A footnote mark, "(2)", read as a word would break a name wrapped
     # round its row's line.
-    lines = (_FOOTNOTE.sub(" ", " ".join(w["text"] for w in sorted(row, key=lambda w: w["l"])))
-             .strip() for row in rows)
+    lines = (
+        _FOOTNOTE.sub(" ", " ".join(w["text"] for w in sorted(row, key=lambda w: w["l"]))).strip()
+        for row in rows
+    )
     return [ln for ln in lines if ln]
 
 
 _FOOTNOTE = re.compile(r"\(\d{1,2}\)")
 
 
-def _package_page_lines(path: str, pages: set[int] | None, package: str
-                        ) -> tuple[dict[int, list[str]], str]:
+def _package_page_lines(
+    path: str, pages: set[int] | None, package: str
+) -> tuple[dict[int, list[str]], str]:
     """The pin table's lines as the column headed ``package`` gives them.
 
     A table with a pin-number column per package prints one row's numbers
@@ -464,7 +494,8 @@ def _package_page_lines(path: str, pages: set[int] | None, package: str
             f"no column of the pin table is headed {package}"
             + (f": the headings read are {', '.join(sorted(heads))}" if heads else "")
             + ". Give package_column as the table heads it, or leave it out "
-              "for a table with one pin-number column")
+            "for a table with one pin-number column"
+        )
     return out, ""
 
 
@@ -484,22 +515,31 @@ def check_pin_table(datasheet: Any, pins: list[dict[str, Any]]) -> dict[str, Any
     number (``exposed_pad`` in its entry of ``found``).
     """
     if not isinstance(datasheet, dict) or not datasheet.get("path"):
-        return {"ok": False, "reason": (
-            "give datasheet: {path, page}, the datasheet PDF and the page of "
-            "its pin table, so the pins can be checked against it before the "
-            "symbol is built")}
+        return {
+            "ok": False,
+            "reason": (
+                "give datasheet: {path, page}, the datasheet PDF and the page of "
+                "its pin table, so the pins can be checked against it before the "
+                "symbol is built"
+            ),
+        }
     path = str(datasheet["path"])
     if not os.path.isfile(path):
         return {"ok": False, "reason": f"datasheet.path names no file: {path}"}
     pages = cited_pages(str(datasheet.get("page", "") or "")) or None
     if pages is None:
         from .datasheet_search import find_pages
+
         hit = find_pages(path, PIN_TABLE_TERMS)
         pages = {p["page"] for p in hit.get("pages") or []} or None
         if pages is None:
-            return {"ok": False, "reason": (
-                "no page of the datasheet carries a pin-table heading: give "
-                "datasheet.page, the page the pin table is on")}
+            return {
+                "ok": False,
+                "reason": (
+                    "no page of the datasheet carries a pin-table heading: give "
+                    "datasheet.page, the page the pin table is on"
+                ),
+            }
     package = str(datasheet.get("package_column", "") or "").strip()
     if package:
         lines_by_page, problem = _package_page_lines(path, pages, package)
@@ -509,13 +549,20 @@ def check_pin_table(datasheet: Any, pins: list[dict[str, Any]]) -> dict[str, Any
         return {"ok": False, "reason": problem}
     lines = _without_page_breaks(lines_by_page)
     if not lines:
-        return {"ok": False, "pages": sorted(pages), "reason": (
-            "the pin table pages have no text to read (the table is a "
-            "picture): the pins cannot be checked. Stop and report it; do "
-            "not build the symbol another way")}
+        return {
+            "ok": False,
+            "pages": sorted(pages),
+            "reason": (
+                "the pin table pages have no text to read (the table is a "
+                "picture): the pins cannot be checked. Stop and report it; do "
+                "not build the symbol another way"
+            ),
+        }
     # A row wrapped onto the next line: only a line that prints no number of
     # its own joins the next, so one row's number never meets the next name.
-    wrapped = [f"{a} {b}" for a, b in zip(lines, lines[1:], strict=False) if not _ANY_NUMBER.search(a)]
+    wrapped = [
+        f"{a} {b}" for a, b in zip(lines, lines[1:], strict=False) if not _ANY_NUMBER.search(a)
+    ]
     # A package drawing labels a pin as its number alone, the name on the
     # line after. A number labelled so is read with its label and never
     # with the wrapped rows: joined the other way, each name in such a
@@ -534,12 +581,17 @@ def check_pin_table(datasheet: Any, pins: list[dict[str, Any]]) -> dict[str, Any
     for i in range(1, len(lines) - 1):
         above, row, below = lines[i - 1], lines[i], lines[i + 1]
         after = lines[i + 2] if i + 2 < len(lines) else ""
-        if (_ONLY_NUMBER.fullmatch(above) and _ONLY_NUMBER.fullmatch(below)
-                and not _ANY_NUMBER.search(row) and len(row.split()) > 2
-                and (not after or _ANY_NUMBER.search(after))):
+        if (
+            _ONLY_NUMBER.fullmatch(above)
+            and _ONLY_NUMBER.fullmatch(below)
+            and not _ANY_NUMBER.search(row)
+            and len(row.split()) > 2
+            and (not after or _ANY_NUMBER.search(after))
+        ):
             for n in (above, below):
                 merged.setdefault(n.strip().rstrip(".").strip().upper(), []).append(
-                    f"{n.strip()} {row}")
+                    f"{n.strip()} {row}"
+                )
     tokens = _tokens(lines)
     listed = _listed_rows(lines)
     pad_rows = _exposed_pad_rows([*lines, *wrapped])
@@ -550,27 +602,30 @@ def check_pin_table(datasheet: Any, pins: list[dict[str, Any]]) -> dict[str, Any
         label = labels.get(number.upper())
         rows = [*lines, *label] if label else [*lines, *wrapped]
         rows += merged.get(number.upper(), [])
-        hit = next((ln for ln in rows
-                    if number and _number_in(number, ln) and _name_in(name, ln)), None)
+        hit = next(
+            (ln for ln in rows if number and _number_in(number, ln) and _name_in(name, ln)), None
+        )
         if hit is None:
             hit = _wrapped_hit(number, name, tokens, lines)
         if hit is None:
             # One of many pins its row lists: inside a span, or on a
             # wrapped line of the list.
-            hit = next((row for row in listed.get(number, [])
-                        if _name_in(name, row)), None)
+            hit = next((row for row in listed.get(number, []) if _name_in(name, row)), None)
         if hit:
             found.append({"pin": number, "name": name, "row": hit[:120]})
             continue
         pad = _as_exposed_pad(number, name, pad_rows, lines, found)
         if pad:
-            found.append({"pin": number, "name": name, "row": pad[:120],
-                          "exposed_pad": True})
+            found.append({"pin": number, "name": name, "row": pad[:120], "exposed_pad": True})
             continue
         rows = [ln[:120] for ln in lines if number and _number_in(number, ln)][:3]
         missing.append({"pin": number, "name": name, "rows_with_number": rows})
-    out: dict[str, Any] = {"ok": not missing, "pages": sorted(lines_by_page),
-                           "found": len(found), "missing": missing}
+    out: dict[str, Any] = {
+        "ok": not missing,
+        "pages": sorted(lines_by_page),
+        "found": len(found),
+        "missing": missing,
+    }
     if package:
         out["package_column"] = package
     if missing:
@@ -578,8 +633,12 @@ def check_pin_table(datasheet: Any, pins: list[dict[str, Any]]) -> dict[str, Any
             f"{len(missing)} pin(s) are not in the pin table as given: "
             + "; ".join(f"{m['pin']} {m['name']}" for m in missing[:15])
             + ". Read the table again and correct the number or the name "
-              "(rows_with_number shows what it prints for that number)"
-            + ("" if package else
-               "; a table with a pin-number column per package needs "
-               "datasheet.package_column, the package as it heads its column"))
+            "(rows_with_number shows what it prints for that number)"
+            + (
+                ""
+                if package
+                else "; a table with a pin-number column per package needs "
+                "datasheet.package_column, the package as it heads its column"
+            )
+        )
     return out

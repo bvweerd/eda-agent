@@ -30,8 +30,11 @@ def _routine(unit: str, head: str) -> str:
 def test_a_modify_counts_only_the_writes_that_landed():
     apply = _routine("Generic.pas", "ApplySetProperties")
     assert "If SetSchProperty(Obj, PropName, PropValue) = 1 Then NoteSchWriteLanded(0);" in apply
-    assert apply.index("Obj.Location := Loc;") < apply.index("NoteSchWriteLanded(0);") \
+    assert (
+        apply.index("Obj.Location := Loc;")
+        < apply.index("NoteSchWriteLanded(0);")
         < apply.index("NotePropertyDiag('failed', 'Location')")
+    )
     said = _routine("Generic.pas", "SchCallModified")
     assert "(Mode = 'modify') And (SchWritesLanded(0) = 0)" in said
     reset = _routine("Utils.pas", "ResetPropertyDiag")
@@ -47,10 +50,12 @@ def test_every_schematic_write_reply_uses_the_count():
 def test_a_harness_wire_answers_name_from_its_description():
     code = (SCRIPTS / "Generic.pas").read_text(encoding="utf-8", errors="replace")
     reader = _routine("Generic.pas", "GetSchPropertyGated")
-    name = reader[reader.index("PropName = 'Name'"):]
-    name = name[:name.index("PropName = 'LibReference'")]
+    name = reader[reader.index("PropName = 'Name'") :]
+    name = name[: name.index("PropName = 'LibReference'")]
     assert "HarnessNameFromDescription(Obj.GetState_DescriptionString)" in name
-    assert code.index("Function HarnessNameFromDescription") < code.index("Function GetSchPropertyGated")
+    assert code.index("Function HarnessNameFromDescription") < code.index(
+        "Function GetSchPropertyGated"
+    )
 
 
 def test_project_writes_refuse_a_project_without_a_file():
@@ -58,34 +63,48 @@ def test_project_writes_refuse_a_project_without_a_file():
         body = _routine("Project.pas", head)
         guard = body.index("If Not FileExists(")
         assert guard < body.index("Nothing was written")
-        first_write = min(i for i in (body.find("DM_SetErrorLevels"),
-                                      body.find("DM_BeginUpdate")) if i > 0)
+        first_write = min(
+            i for i in (body.find("DM_SetErrorLevels"), body.find("DM_BeginUpdate")) if i > 0
+        )
         assert guard < first_write, head
 
 
 def _frame(monkeypatch, main, floating=()):
     windows = {1: main, **{10 + i: c for i, c in enumerate(floating)}}
     monkeypatch.setattr(panels.menu, "frame", lambda pid: SimpleNamespace(hwnd=1))
-    monkeypatch.setattr(panels.win, "capture",
-                        lambda h: SimpleNamespace(controls=windows[h]))
-    monkeypatch.setattr(panels.win, "enumerate_windows", lambda pid=None: [
-        SimpleNamespace(hwnd=10 + i, class_name="TClientBarControl")
-        for i in range(len(floating))])
+    monkeypatch.setattr(panels.win, "capture", lambda h: SimpleNamespace(controls=windows[h]))
+    monkeypatch.setattr(
+        panels.win,
+        "enumerate_windows",
+        lambda pid=None: [
+            SimpleNamespace(hwnd=10 + i, class_name="TClientBarControl")
+            for i in range(len(floating))
+        ],
+    )
 
 
 def test_a_docked_panel_with_a_caption_and_no_button_is_listed(monkeypatch):
-    _frame(monkeypatch, [
-        Control(2, "TXPPanel", "Projects", (30, 100, 330, 120)),
-        Control(3, "TViewComponent", "Projects", (30, 120, 330, 900)),
-        Control(4, "TViewComponent", "Board.PcbDoc", (340, 100, 1800, 900)),
-        Control(5, "TXPPanel", "", (0, 0, 10, 10)),
-    ])
+    _frame(
+        monkeypatch,
+        [
+            Control(2, "TXPPanel", "Projects", (30, 100, 330, 120)),
+            Control(3, "TViewComponent", "Projects", (30, 120, 330, 900)),
+            Control(4, "TViewComponent", "Board.PcbDoc", (340, 100, 1800, 900)),
+            Control(5, "TXPPanel", "", (0, 0, 10, 10)),
+        ],
+    )
     assert [p["name"] for p in panels.list_open(1)] == ["Projects"]
 
 
 def test_a_floating_panel_window_is_listed_once(monkeypatch):
-    _frame(monkeypatch,
-           [Control(2, "TPopupPanelButton", "Messages", (100, 1100, 160, 1120))],
-           floating=[[Control(7, "TPopupPanelButton", "Properties", (2000, 50, 2020, 120)),
-                      Control(8, "TPopupPanelButton", "Messages", (2000, 130, 2020, 200))]])
+    _frame(
+        monkeypatch,
+        [Control(2, "TPopupPanelButton", "Messages", (100, 1100, 160, 1120))],
+        floating=[
+            [
+                Control(7, "TPopupPanelButton", "Properties", (2000, 50, 2020, 120)),
+                Control(8, "TPopupPanelButton", "Messages", (2000, 130, 2020, 200)),
+            ]
+        ],
+    )
     assert [p["name"] for p in panels.list_open(1)] == ["Messages", "Properties"]

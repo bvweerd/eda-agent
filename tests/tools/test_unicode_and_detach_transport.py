@@ -37,8 +37,10 @@ def test_every_unit_is_plain_ascii_without_a_mark():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(sorted(p.name for p in SCRIPTS.glob('*.pas') if p.name != 'Altium_MCP.pas')):
-        if hasattr(_v0, 'marks'):
+    for _i, _v0 in enumerate(
+        sorted(p.name for p in SCRIPTS.glob("*.pas") if p.name != "Altium_MCP.pas")
+    ):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         unit = _v0
         try:
@@ -52,8 +54,14 @@ def test_every_unit_is_plain_ascii_without_a_mark():
 def test_the_installer_writes_no_mark(tmp_path, stamped):
     from eda_agent.cli import _stamp_deployed_unit
 
-    body = ("Function UnitStamp_X(Dummy : Integer) : String;\r\n"
-            "Begin\r\n    Result := 'dev';\r\nEnd;\r\n") if stamped else "Begin End.\r\n"
+    body = (
+        (
+            "Function UnitStamp_X(Dummy : Integer) : String;\r\n"
+            "Begin\r\n    Result := 'dev';\r\nEnd;\r\n"
+        )
+        if stamped
+        else "Begin End.\r\n"
+    )
     unit = tmp_path / "X.pas"
     unit.write_bytes(BOM + body.encode("ascii"))
     _stamp_deployed_unit(unit)
@@ -68,9 +76,10 @@ def test_a_request_carries_unicode_as_literal_utf8(tmp_path):
     bridge = AltiumBridge()
     try:
         path = r"C:\Projects\中文目录\Demo.SchDoc"
-        req = CommandRequest(command="generic.query_objects",
-                             params={"scope": f"doc:{path}",
-                                     "text": "中文测量 Ω μ ° 😀"})
+        req = CommandRequest(
+            command="generic.query_objects",
+            params={"scope": f"doc:{path}", "text": "中文测量 Ω μ ° 😀"},
+        )
         bridge._publish_request(req)
         raw = (tmp_path / f"request_{req.id}.json").read_bytes()
     finally:
@@ -122,10 +131,11 @@ def _tools(monkeypatch, module_name, register, reply=None, raises=None):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     getattr(module, register)(DummyMcp())
     return captured, sent
@@ -133,13 +143,25 @@ def _tools(monkeypatch, module_name, register, reply=None, raises=None):
 
 @pytest.mark.asyncio
 async def test_a_set_string_keeps_its_semicolon(monkeypatch):
-    tools, sent = _tools(monkeypatch, "eda_agent.tools.generic",
-                         "register_generic_tools", reply={"ok": True})
-    await tools["obj_modify"](items=[
-        {"scope": "active_doc", "object_type": "eLabel",
-         "filter": "Location.X=100", "set": "Text=first;second"},
-        {"scope": "active_doc", "object_type": "eLabel",
-         "filter": "Location.X=200", "set": "Text=unchanged"}])
+    tools, sent = _tools(
+        monkeypatch, "eda_agent.tools.generic", "register_generic_tools", reply={"ok": True}
+    )
+    await tools["obj_modify"](
+        items=[
+            {
+                "scope": "active_doc",
+                "object_type": "eLabel",
+                "filter": "Location.X=100",
+                "set": "Text=first;second",
+            },
+            {
+                "scope": "active_doc",
+                "object_type": "eLabel",
+                "filter": "Location.X=200",
+                "set": "Text=unchanged",
+            },
+        ]
+    )
     first, second = sent.params["operations"].split("~~")
     assert first.endswith(";set=Text=first;second")
     assert second.endswith(";set=Text=unchanged")
@@ -149,15 +171,25 @@ async def test_a_set_string_keeps_its_semicolon(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("field,value", [("filter", "Text=a;set=b"),
-                                         ("filter", "Text=a~~b"),
-                                         ("scope", "doc:a;b.SchDoc"),
-                                         ("set", "Text=a~~b")])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("filter", "Text=a;set=b"),
+        ("filter", "Text=a~~b"),
+        ("scope", "doc:a;b.SchDoc"),
+        ("set", "Text=a~~b"),
+    ],
+)
 async def test_a_delimiter_the_wire_cannot_carry_is_refused(monkeypatch, field, value):
-    tools, sent = _tools(monkeypatch, "eda_agent.tools.generic",
-                         "register_generic_tools", reply={"ok": True})
-    op = {"scope": "active_doc", "object_type": "eLabel",
-          "filter": "Location.X=100", "set": "Text=x"}
+    tools, sent = _tools(
+        monkeypatch, "eda_agent.tools.generic", "register_generic_tools", reply={"ok": True}
+    )
+    op = {
+        "scope": "active_doc",
+        "object_type": "eLabel",
+        "filter": "Location.X=100",
+        "set": "Text=x",
+    }
     op[field] = value
     out = await tools["obj_modify"](items=[op])
     assert out["ok"] is False and field in out["reason"]
@@ -166,9 +198,12 @@ async def test_a_delimiter_the_wire_cannot_carry_is_refused(monkeypatch, field, 
 
 @pytest.mark.asyncio
 async def test_a_failed_stop_is_not_reported_as_stopped(monkeypatch):
-    tools, _ = _tools(monkeypatch, "eda_agent.tools.application",
-                      "register_application_tools",
-                      raises=TimeoutError("no reply in 60 s"))
+    tools, _ = _tools(
+        monkeypatch,
+        "eda_agent.tools.application",
+        "register_application_tools",
+        raises=TimeoutError("no reply in 60 s"),
+    )
     out = await tools["app_detach"]()
     assert out["attached"] is False and out["stopped"] is False
     assert "no reply in 60 s" in out["reason"]
@@ -176,10 +211,12 @@ async def test_a_failed_stop_is_not_reported_as_stopped(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_a_confirmed_stop_reports_what_it_saved(monkeypatch):
-    tools, _ = _tools(monkeypatch, "eda_agent.tools.application",
-                      "register_application_tools",
-                      reply={"stopped": True, "edited_saved": 1,
-                             "clean_left_alone": 5})
+    tools, _ = _tools(
+        monkeypatch,
+        "eda_agent.tools.application",
+        "register_application_tools",
+        reply={"stopped": True, "edited_saved": 1, "clean_left_alone": 5},
+    )
     out = await tools["app_detach"]()
     assert out["stopped"] is True
     assert (out["edited_saved"], out["clean_left_alone"]) == (1, 5)
@@ -187,18 +224,26 @@ async def test_a_confirmed_stop_reports_what_it_saved(monkeypatch):
 
 def test_stopping_writes_only_edited_documents():
     stop = _decommented(_body(_src("Application.pas"), "App_StopServer"))
-    assert stop.index("SaveScope := 'edited'") < stop.index("SaveAllDirty(0)") \
+    assert (
+        stop.index("SaveScope := 'edited'")
+        < stop.index("SaveAllDirty(0)")
         < stop.index("SaveScope := ''")
+    )
     assert "Running := False" in stop
     main = _src("Main.pas")
-    save = _decommented(main[main.index("Procedure SaveOneDocByDocRef("):
-                             main.index("Procedure SaveProjectMembers(")])
+    save = _decommented(
+        main[
+            main.index("Procedure SaveOneDocByDocRef(") : main.index(
+                "Procedure SaveProjectMembers("
+            )
+        ]
+    )
     gate = save.index("If SaveScope = 'edited' Then")
     assert "(Not ServerDoc.Modified) And (Not DocWasEdited(Path))" in save[gate:]
     assert gate < save.index("ServerDoc.SetModified(True)")
     # A written document comes off the edited list whatever its kind, or a
     # sheet edited once is rewritten by every later stop.
-    forget = save[save.index("ServerDoc.DoFileSave('')"):]
+    forget = save[save.index("ServerDoc.DoFileSave('')") :]
     assert "ForgetDocEdited(Path)" in forget
     assert "IsLibraryDocPath" not in forget
     one = _decommented(_body(_src("Application.pas"), "App_SaveDocument"))

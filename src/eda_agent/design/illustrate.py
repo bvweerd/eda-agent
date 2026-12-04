@@ -31,6 +31,7 @@ def placement_png(
     ``region`` is a BoardRegion; ``nets`` are PlaceNet. Returns the path.
     """
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
@@ -44,8 +45,11 @@ def placement_png(
     # Board outline.
     bx = min(region.x1, region.x2)
     by = min(region.y1, region.y2)
-    ax.add_patch(Rectangle((bx, by), region.width, region.height,
-                           fill=False, edgecolor="#1b5e20", linewidth=1.6))
+    ax.add_patch(
+        Rectangle(
+            (bx, by), region.width, region.height, fill=False, edgecolor="#1b5e20", linewidth=1.6
+        )
+    )
 
     # Net stars: connect each net's member centroids to the net centroid.
     for net in nets:
@@ -54,9 +58,8 @@ def placement_png(
             continue
         ncx = sum(p[0] for p in pts) / len(pts)
         ncy = sum(p[1] for p in pts) / len(pts)
-        for (x, y) in pts:
-            ax.plot([ncx, x], [ncy, y], color="#90a4ae", linewidth=0.5,
-                    zorder=1)
+        for x, y in pts:
+            ax.plot([ncx, x], [ncy, y], color="#90a4ae", linewidth=0.5, zorder=1)
 
     # Component courtyards (effective w/h at the chosen rotation).
     for ref in sorted(positions):
@@ -68,17 +71,37 @@ def placement_png(
         w, h = (c.h, c.w) if int(round(rot)) % 180 == 90 else (c.w, c.h)
         side = int(sides.get(ref, 1))
         face = "#e3f2fd" if side >= 0 else "#fff3e0"
-        ax.add_patch(Rectangle((x - w / 2.0, y - h / 2.0), w, h, fill=True,
-                               facecolor=face, edgecolor="#0d47a1",
-                               linewidth=1.1, zorder=2))
-        ax.text(x, y, ref, ha="center", va="center", fontsize=8,
-                color="#0d47a1", weight="bold", zorder=3)
+        ax.add_patch(
+            Rectangle(
+                (x - w / 2.0, y - h / 2.0),
+                w,
+                h,
+                fill=True,
+                facecolor=face,
+                edgecolor="#0d47a1",
+                linewidth=1.1,
+                zorder=2,
+            )
+        )
+        ax.text(
+            x,
+            y,
+            ref,
+            ha="center",
+            va="center",
+            fontsize=8,
+            color="#0d47a1",
+            weight="bold",
+            zorder=3,
+        )
 
     sub = ""
     if report is not None:
-        sub = (f"HPWL={report.hpwl:.0f}  via={report.via:.2f}  "
-               f"cong={report.cong:.1f}  legal={report.legal}  "
-               f"util={report.utilization:.2f}")
+        sub = (
+            f"HPWL={report.hpwl:.0f}  via={report.via:.2f}  "
+            f"cong={report.cong:.1f}  legal={report.legal}  "
+            f"util={report.utilization:.2f}"
+        )
     ax.set_title((title + "\n" if title else "") + sub, fontsize=9)
     ax.set_aspect("equal")
     ax.margins(0.08)

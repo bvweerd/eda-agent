@@ -14,8 +14,12 @@ def _net(name, pins, **kw):
 
 def _plan(parts, nets):
     return DesignPlan(
-        spec="vc", summary="value-check plan", sheets=[Sheet(name="main")],
-        zones=[], parts=parts, nets=nets,
+        spec="vc",
+        summary="value-check plan",
+        sheets=[Sheet(name="main")],
+        zones=[],
+        parts=parts,
+        nets=nets,
     )
 
 
@@ -62,7 +66,8 @@ def test_crystal_unparseable_value_skipped():
 
 def _diff_plan(r1_val, r2_val):
     parts = [
-        Part(refdes="J1", lib_ref="USB"), Part(refdes="U1", lib_ref="PHY"),
+        Part(refdes="J1", lib_ref="USB"),
+        Part(refdes="U1", lib_ref="PHY"),
         Part(refdes="R1", lib_ref="RES", value=r1_val),
         Part(refdes="R2", lib_ref="RES", value=r2_val),
     ]
@@ -92,9 +97,10 @@ def test_diffpair_equal_series_resistors_clean():
 
 def test_plain_design_has_no_matched_value_issues():
     plan = _plan(
-        parts=[Part(refdes="U1", lib_ref="IC"),
-               Part(refdes="R1", lib_ref="RES", value="10k")],
-        nets=[_net("N", [("U1", "1"), ("R1", "1")]),
-              _net("GND", [("U1", "2"), ("R1", "2")], is_ground=True)],
+        parts=[Part(refdes="U1", lib_ref="IC"), Part(refdes="R1", lib_ref="RES", value="10k")],
+        nets=[
+            _net("N", [("U1", "1"), ("R1", "1")]),
+            _net("GND", [("U1", "2"), ("R1", "2")], is_ground=True),
+        ],
     )
     assert check_matched_values(plan) == []

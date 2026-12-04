@@ -44,8 +44,7 @@ def _v(value_of: dict[str, str], match, pattern_name: str) -> float | None:
 
 
 def _refs(match, *pattern_names: str) -> tuple[str, ...]:
-    return tuple(r for r in (match.host_refdes(n) for n in pattern_names)
-                if r is not None)
+    return tuple(r for r in (match.host_refdes(n) for n in pattern_names) if r is not None)
 
 
 def _describe_voltage_divider(match, value_of):
@@ -54,8 +53,11 @@ def _describe_voltage_divider(match, value_of):
         return None
     ratio = rb / (rt + rb)
     return MotifDescription(
-        "voltage_divider", _refs(match, "Rtop", "Rbot"),
-        f"voltage divider: output = {ratio:.3f} x input", {"ratio": ratio})
+        "voltage_divider",
+        _refs(match, "Rtop", "Rbot"),
+        f"voltage divider: output = {ratio:.3f} x input",
+        {"ratio": ratio},
+    )
 
 
 def _describe_fb_divider(match, value_of):
@@ -64,8 +66,11 @@ def _describe_fb_divider(match, value_of):
         return None
     gain = 1.0 + rt / rb
     return MotifDescription(
-        "fb_divider", _refs(match, "Rtop", "Rbot"),
-        f"feedback divider: Vout = Vref x {gain:.3f}", {"gain": gain})
+        "fb_divider",
+        _refs(match, "Rtop", "Rbot"),
+        f"feedback divider: Vout = Vref x {gain:.3f}",
+        {"gain": gain},
+    )
 
 
 def _describe_rc_filter(name: str):
@@ -76,8 +81,12 @@ def _describe_rc_filter(name: str):
         fc = 1.0 / (2.0 * math.pi * r * c)
         kind = "low-pass" if name == "rc_lowpass" else "high-pass"
         return MotifDescription(
-            name, _refs(match, "R", "C"),
-            f"RC {kind}: fc = {format_value(fc, 'Hz')}", {"f_cutoff_hz": fc})
+            name,
+            _refs(match, "R", "C"),
+            f"RC {kind}: fc = {format_value(fc, 'Hz')}",
+            {"f_cutoff_hz": fc},
+        )
+
     return describe
 
 
@@ -91,11 +100,13 @@ def _describe_crystal_load(match, value_of):
     c = caps[0]
     c_load = c / 2.0 + _CRYSTAL_STRAY_F
     return MotifDescription(
-        "crystal_load", _refs(match, "Y", "Cx", "Cy"),
+        "crystal_load",
+        _refs(match, "Y", "Cx", "Cy"),
         f"crystal load: CL = {format_value(c_load, 'F')} "
         f"(per-cap {format_value(c, 'F')}, stray "
         f"{format_value(_CRYSTAL_STRAY_F, 'F')})",
-        {"c_load_f": c_load})
+        {"c_load_f": c_load},
+    )
 
 
 _DESCRIBERS = {

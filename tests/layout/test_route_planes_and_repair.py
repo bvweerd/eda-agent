@@ -22,25 +22,37 @@ from tests.layout.test_route import _board, _pad
 def _four_layer(pours):
     b = _board(layers=("TopLayer", "MidLayer1", "MidLayer2", "BottomLayer"))
     for layer, net, (x0, y0, x1, y1) in pours:
-        b.regions.append(Region(layer, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], [],
-                                net, "pour_boundary"))
+        b.regions.append(
+            Region(layer, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], [], net, "pour_boundary")
+        )
     return b
 
 
 def _th(comp, x, y, net):
-    return Pad(comp, "1", x, y, net=net, hole=20.0,
-               copper=[PadCopper("TopLayer", "round", 40, 40),
-                       PadCopper("BottomLayer", "round", 40, 40)])
+    return Pad(
+        comp,
+        "1",
+        x,
+        y,
+        net=net,
+        hole=20.0,
+        copper=[PadCopper("TopLayer", "round", 40, 40), PadCopper("BottomLayer", "round", 40, 40)],
+    )
 
 
 def test_a_plane_is_its_outline_less_its_holes_even_where_a_hole_reaches_past_it():
     # GND pours most of MidLayer1; a +V pour drawn across its top edge is a
     # hole in it. Filled even-odd, the part of the hole past GND's edge
     # came back as GND plane, and plane vias stood in no copper.
-    b = _four_layer([("MidLayer1", "GND", (0, 0, 600, 360)),
-                     ("MidLayer1", "+V", (400, 300, 600, 400))])
-    b.pads = [_pad("C1", "1", 100, 100, "GND"), _pad("C2", "1", 200, 100, "GND"),
-              _pad("C3", "1", 450, 320, "+V"), _pad("C4", "1", 550, 330, "+V")]
+    b = _four_layer(
+        [("MidLayer1", "GND", (0, 0, 600, 360)), ("MidLayer1", "+V", (400, 300, 600, 400))]
+    )
+    b.pads = [
+        _pad("C1", "1", 100, 100, "GND"),
+        _pad("C2", "1", 200, 100, "GND"),
+        _pad("C3", "1", 450, 320, "+V"),
+        _pad("C4", "1", 550, 330, "+V"),
+    ]
     r = Router(b)
     gnd = r._plane_masks()["GND"]
     spec = r.grid.spec
@@ -59,9 +71,13 @@ def test_a_through_hole_pad_the_plane_does_not_reach_is_routed_to_it():
     # beyond it. Taken as joined, like every through-hole pad in a plane,
     # it was left apart.
     b = _four_layer([("MidLayer1", "GND", (0, 0, 600, 340))])
-    b.pads = [_pad("C1", "1", 100, 100, "GND"), _pad("C2", "1", 500, 100, "GND"),
-              _th("J1", 300, 375, "GND"),
-              _pad("R1", "1", 100, 250, "A"), _pad("R2", "1", 500, 250, "A")]
+    b.pads = [
+        _pad("C1", "1", 100, 100, "GND"),
+        _pad("C2", "1", 500, 100, "GND"),
+        _th("J1", 300, 375, "GND"),
+        _pad("R1", "1", 100, 250, "A"),
+        _pad("R2", "1", 500, 250, "A"),
+    ]
     r = Router(b)
     job = next(j for j in r.jobs if j.name == "GND")
     assert job.plane_mask is not None
@@ -77,9 +93,13 @@ def test_a_plane_route_kept_from_another_attempt_must_still_end_in_the_plane():
     # was and the pad counted joined, its via in no GND copper.
     pours = [("MidLayer1", "GND", (0, 0, 600, 340)), ("MidLayer2", "GND", (-10, -10, 610, 410))]
     b = _four_layer(pours)
-    b.pads = [_pad("C1", "1", 100, 100, "GND"), _pad("C2", "1", 500, 100, "GND"),
-              _pad("C3", "1", 300, 380, "GND"),
-              _pad("R1", "1", 100, 250, "A"), _pad("R2", "1", 500, 250, "A")]
+    b.pads = [
+        _pad("C1", "1", 100, 100, "GND"),
+        _pad("C2", "1", 500, 100, "GND"),
+        _pad("C3", "1", 300, 380, "GND"),
+        _pad("R1", "1", 100, 250, "A"),
+        _pad("R2", "1", 500, 250, "A"),
+    ]
     first = Router(b)
     assert {p.layer for p in first.pour_planes} == {"MidLayer1", "MidLayer2"}
     first.report = first.run()
@@ -93,8 +113,12 @@ def test_a_plane_route_kept_from_another_attempt_must_still_end_in_the_plane():
 
 def _two_nets():
     b = _board()
-    b.pads = [_pad("R1", "1", 100, 100, "A"), _pad("R2", "1", 500, 100, "A"),
-              _pad("R3", "1", 100, 300, "B"), _pad("R4", "1", 500, 300, "B")]
+    b.pads = [
+        _pad("R1", "1", 100, 100, "A"),
+        _pad("R2", "1", 500, 100, "A"),
+        _pad("R3", "1", 100, 300, "B"),
+        _pad("R4", "1", 500, 300, "B"),
+    ]
     return b
 
 
@@ -143,8 +167,12 @@ def test_an_unsettled_attempt_is_never_the_one_kept(monkeypatch):
 
     pours = [("MidLayer1", "GND", (-10, -10, 610, 410)), ("MidLayer2", "GND", (-10, -10, 610, 410))]
     b = _four_layer(pours)
-    b.pads = [_pad("C1", "1", 100, 100, "GND"), _pad("C2", "1", 500, 100, "GND"),
-              _pad("R1", "1", 100, 250, "A"), _pad("R2", "1", 500, 250, "A")]
+    b.pads = [
+        _pad("C1", "1", 100, 100, "GND"),
+        _pad("C2", "1", 500, 100, "GND"),
+        _pad("R1", "1", 100, 250, "A"),
+        _pad("R2", "1", 500, 250, "A"),
+    ]
     real = Router.run
     seen = []
 
@@ -167,6 +195,7 @@ def test_an_unsettled_attempt_is_never_the_one_kept(monkeypatch):
 # ---------------------------------------------------------------------------
 # The search graph
 # ---------------------------------------------------------------------------
+
 
 def _all_arcs(win, cell_cost, via_cost, move_factor, pitch, potential):
     """The graph with every arc, nine per layer cell and one per layer per
@@ -213,10 +242,10 @@ def test_the_search_graph_without_unusable_arcs_finds_the_same_paths():
 
     rng = np.random.default_rng(3)
     h, w, L = 30, 40, 2
-    mask = rng.random((h, w)) > 0.1                  # a region with holes in it
+    mask = rng.random((h, w)) > 0.1  # a region with holes in it
     win = Window(5, 7, w, h, L, mask)
     cell = rng.uniform(1.0, 4.0, (L, win.M))
-    cell[rng.random((L, win.M)) < 0.3] = np.inf      # barred cells
+    cell[rng.random((L, win.M)) < 0.3] = np.inf  # barred cells
     via = rng.uniform(20.0, 60.0, win.M)
     via[rng.random(win.M) < 0.5] = np.inf
     mf = rng.uniform(1.0, 1.6, (L, 8))
@@ -226,10 +255,12 @@ def test_the_search_graph_without_unusable_arcs_finds_the_same_paths():
     assert lean.nnz < full.nnz
     src = np.unique(rng.integers(0, win.n_layer, 6))
     for limit in (40.0, 1e11):
-        d1, p1, s1 = dijkstra(full, directed=True, indices=src, return_predecessors=True,
-                              min_only=True, limit=limit)
-        d2, p2, s2 = dijkstra(lean, directed=True, indices=src, return_predecessors=True,
-                              min_only=True, limit=limit)
+        d1, p1, s1 = dijkstra(
+            full, directed=True, indices=src, return_predecessors=True, min_only=True, limit=limit
+        )
+        d2, p2, s2 = dijkstra(
+            lean, directed=True, indices=src, return_predecessors=True, min_only=True, limit=limit
+        )
         assert np.array_equal(d1, d2) and np.array_equal(p1, p2) and np.array_equal(s1, s2)
 
 
@@ -239,14 +270,26 @@ def _two_gaps():
     b = _board(w=600, h=300, layers=("TopLayer",))
 
     def keepout(x0, y0, x1, y1):
-        b.regions.append(Region("TopLayer", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], [], "",
-                                "keepout", keepout=True))
+        b.regions.append(
+            Region(
+                "TopLayer",
+                [(x0, y0), (x1, y0), (x1, y1), (x0, y1)],
+                [],
+                "",
+                "keepout",
+                keepout=True,
+            )
+        )
 
     keepout(295, -5, 305, 88)
     keepout(295, 112, 305, 238)
     keepout(295, 262, 305, 305)
-    b.pads = [_pad("A1", "1", 230, 100, "A", size=10), _pad("A2", "1", 370, 100, "A", size=10),
-              _pad("J1", "1", 100, 100, "J", size=10), _pad("J2", "1", 500, 100, "J", size=10)]
+    b.pads = [
+        _pad("A1", "1", 230, 100, "A", size=10),
+        _pad("A2", "1", 370, 100, "A", size=10),
+        _pad("J1", "1", 100, 100, "J", size=10),
+        _pad("J2", "1", 500, 100, "J", size=10),
+    ]
     return b
 
 
@@ -300,9 +343,18 @@ def test_the_room_for_a_via_in_a_ball_is_judged_from_the_shapes_round_it(exact):
     # the room came out short, and a 16 mil via the ball takes was barred.
     pitch = 19.685
     b = _board(w=400, h=400, gap=5.0, via=(16.0, 8.0))
-    b.pads = [Pad("U1", f"{i}{j}", 150.3 + i * pitch, 150.7 + j * pitch, net=f"N{i}{j}",
-                  copper=[PadCopper("TopLayer", "round", 12, 12)])
-              for i in range(4) for j in range(4)]
+    b.pads = [
+        Pad(
+            "U1",
+            f"{i}{j}",
+            150.3 + i * pitch,
+            150.7 + j * pitch,
+            net=f"N{i}{j}",
+            copper=[PadCopper("TopLayer", "round", 12, 12)],
+        )
+        for i in range(4)
+        for j in range(4)
+    ]
     b.pads.append(_pad("R1", "1", 300, 300, "N11"))
     r = Router(b, stages={"exact_pad_via": exact})
     job = next(j for j in r.jobs if j.name == "N11")

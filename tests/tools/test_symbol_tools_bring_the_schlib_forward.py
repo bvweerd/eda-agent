@@ -5,6 +5,7 @@
 Focusing the SchLib by hand first showed its last symbol on screen while the
 next one was being prepared; in the footprint demo it read as the wrong part.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -48,16 +49,18 @@ def test_two_open_schlibs_leave_the_choice_to_the_caller():
 
 
 def _Sent():
-    return RecordingBridge(default={'dispatched': True})
+    return RecordingBridge(default={"dispatched": True})
 
 
 def test_a_new_symbol_is_fitted_clear_of_the_toolbar():
     from eda_agent.tools.library import _show_new_symbol
+
     b = _Sent()
     assert asyncio.run(_show_new_symbol(b)) == "fitted"
-    assert b.calls == [("generic.zoom", {"action": "fit"}),
-                       ("generic.run_process",
-                        {"process": "Sch:Zoom", "params": "Action=ZoomOut"})]
+    assert b.calls == [
+        ("generic.zoom", {"action": "fit"}),
+        ("generic.run_process", {"process": "Sch:Zoom", "params": "Action=ZoomOut"}),
+    ]
 
 
 def test_the_part_tools_need_no_library_focused_by_hand():
@@ -67,21 +70,24 @@ def test_the_part_tools_need_no_library_focused_by_hand():
     import inspect
 
     from eda_agent.tools import library
+
     src = tool_module_text("library")
-    for tool, helper in (("lib_create_ic_symbol", "_create_symbol"),
-                         ("lib_create_symbol_in_parts", "_create_symbol"),
-                         ("lib_create_passive_symbol", "_create_symbol"),
-                         ("lib_link_footprint", "_bring_schlib_forward"),
-                         ("lib_create_3d_model", "_focus_document"),
-                         ("lib_create_footprint_from_package", "_unfocused_pcblib")):
+    for tool, helper in (
+        ("lib_create_ic_symbol", "_create_symbol"),
+        ("lib_create_symbol_in_parts", "_create_symbol"),
+        ("lib_create_passive_symbol", "_create_symbol"),
+        ("lib_link_footprint", "_bring_schlib_forward"),
+        ("lib_create_3d_model", "_focus_document"),
+        ("lib_create_footprint_from_package", "_unfocused_pcblib"),
+    ):
         start = src.index(f"async def {tool}(")
-        body = src[start:src.index("@mcp.tool()", start)]
+        body = src[start : src.index("@mcp.tool()", start)]
         assert "ACTIVE" not in body.split('"""')[1], tool
         if tool == "lib_link_footprint":
             # The tool is one call to the link shared with its list form.
             assert "await _link_footprint(" in body
             body = inspect.getsource(library._link_footprint)
-        assert helper + "(bridge" in body, tool
+        assert helper + "(bridge" in "".join(body.split()), tool
 
 
 class _Lib(_Docs):
@@ -96,6 +102,7 @@ def test_a_symbol_is_made_in_the_library_behind_before_it_comes_forward():
     """Focused first, the SchLib showed its last symbol until the new one
     existed; the symbol is now made there by path, then shown."""
     from eda_agent.tools.library import _create_symbol
+
     b = _Lib(r"C:\lib\Parts.PcbLib", [r"C:\lib\Parts.PcbLib", r"C:\lib\Parts.SchLib"])
     asyncio.run(_create_symbol(b, {"name": "U1"}))
     names = [c for c, _ in b.calls]
@@ -107,6 +114,7 @@ def test_a_symbol_is_made_in_the_library_behind_before_it_comes_forward():
 
 def test_a_focused_schlib_gets_the_plain_create():
     from eda_agent.tools.library import _create_symbol
+
     b = _Lib(r"C:\lib\Parts.SchLib", [r"C:\lib\Parts.SchLib"])
     asyncio.run(_create_symbol(b, {"name": "U1"}))
     assert ("library.create_symbol", {"name": "U1"}) in b.calls
@@ -138,12 +146,12 @@ def test_switch_view_brings_the_pcblib_forward_for_a_footprint(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Mcp())
     asyncio.run(tools["obj_switch_view"](mode="2d", footprint_name="U1", fit=True))
-    assert sent == [(r"C:\lib\Parts.PcbLib", {"mode": "2d", "fit": "true",
-                                              "footprint_name": "U1"})]
+    assert sent == [(r"C:\lib\Parts.PcbLib", {"mode": "2d", "fit": "true", "footprint_name": "U1"})]

@@ -10,6 +10,7 @@ differ from its library footprint, live on AD 25.8.1. A primitive with an
 owner is now never a candidate, and one whose owner cannot be read is
 skipped as well.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -27,8 +28,8 @@ def test_the_owner_is_read_for_every_object_before_it_is_judged():
     first = body.index("Obj := Iter.FirstPCBObject;")
     default = body.index("Owned := True;", first)
     read = body.index(
-        "Try Owned := Obj.InComponent Or Obj.InPolygon Or Obj.InDimension; Except End;",
-        default)
+        "Try Owned := Obj.InComponent Or Obj.InPolygon Or Obj.InDimension; Except End;", default
+    )
     track = body.index("eTrackObject) Then", read)
     assert first < default < read < track
 

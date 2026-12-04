@@ -19,6 +19,7 @@ def _reg(e2e_bridge, monkeypatch):
     from mcp.server.fastmcp import FastMCP
 
     from eda_agent.tools import register_all_tools
+
     # design_lint_report + audit tools resolve the bridge via their module's
     # get_bridge at call time.
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: e2e_bridge)
@@ -55,7 +56,8 @@ def test_lint_report_orchestration_runs_all_sections(e2e_bridge, monkeypatch):
 
 def test_lint_report_surfaces_seeded_violation(e2e_bridge, altium_sim, monkeypatch):
     altium_sim.audit_results["find_via_antennas"] = {
-        "checked": 10, "violations": 2,
+        "checked": 10,
+        "violations": 2,
         "items": [{"via": "V1"}, {"via": "V2"}],
     }
     mcp = _reg(e2e_bridge, monkeypatch)

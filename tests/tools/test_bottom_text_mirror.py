@@ -15,6 +15,7 @@ box stays where the caller put it and x / y mean the same either way.
 The decision is lifted out of the scripts and run under Free Pascal; the
 handler is checked for the order of the calls.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -43,8 +44,8 @@ def _routine(path: Path, name: str) -> str:
     code = path.read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^Function {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def _fpc() -> str:
@@ -64,7 +65,7 @@ CASES = [
     ("", "eTopLayer", False),
     ("", "eTopSolder", False),
     ("", "eTopPaste", False),
-    ("", "eMechanical1", False),      # a mechanical layer is never guessed
+    ("", "eMechanical1", False),  # a mechanical layer is never guessed
     ("true", "eTopOverlay", True),
     ("TRUE", "eMechanical1", True),
     ("false", "eBottomOverlay", False),
@@ -75,7 +76,9 @@ CASES = [
 def test_a_text_is_mirrored_on_a_bottom_layer_unless_told(tmp_path):
     fpc = _fpc()
     lines = [
-        "program bottommirror;", "{$mode delphi}", "uses SysUtils;",
+        "program bottommirror;",
+        "{$mode delphi}",
+        "uses SysUtils;",
         "type TLayer = Integer;",
         "const eTopLayer = 1; eBottomLayer = 32; eTopOverlay = 33;",
         "  eBottomOverlay = 34; eTopPaste = 35; eBottomPaste = 36;",
@@ -90,8 +93,7 @@ def test_a_text_is_mirrored_on_a_bottom_layer_unless_told(tmp_path):
     lines.append("end.")
     path = tmp_path / "bottommirror.pas"
     path.write_text("\n".join(lines), encoding="utf-8")
-    built = subprocess.run([fpc, str(path)], cwd=tmp_path,
-                           capture_output=True, text=True)
+    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
     exe = tmp_path / ("bottommirror.exe" if os.name == "nt" else "bottommirror")
     got = subprocess.run([str(exe)], capture_output=True, text=True).stdout.split()
@@ -108,8 +110,10 @@ def test_mirror_is_read_and_a_bad_value_refused_before_anything_is_made():
 
 def test_the_text_is_mirrored_last_in_place_inside_the_edit():
     body = _place()
-    mirror = body.index("If TextMirrorWanted(MirrorF, TargetLayer) Then\n"
-                        "            SetTextMirrorInPlace(TextObj, True);")
+    mirror = body.index(
+        "If TextMirrorWanted(MirrorF, TargetLayer) Then\n"
+        "            SetTextMirrorInPlace(TextObj, True);"
+    )
     # after it is added, framed, placed and turned; before the edit closes
     assert body.index("Board.AddPCBObject(TextObj);") < mirror
     assert body.rindex("TextObj.Rotation := TRot;") < mirror
@@ -129,7 +133,7 @@ _Mcp = FakeMcp
 
 
 def _Bridge():
-    return RecordingBridge(default={'placed': True})
+    return RecordingBridge(default={"placed": True})
 
 
 def _sent(monkeypatch, **kw):

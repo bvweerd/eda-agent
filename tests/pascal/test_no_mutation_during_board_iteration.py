@@ -19,6 +19,7 @@ the other collectors.
 A note in one handler does not stop the next one being written the same
 way, which is what the rest of this checks.
 """
+
 from __future__ import annotations
 
 import re
@@ -39,7 +40,8 @@ _PAS = REPO / "scripts" / "altium" / "PCB.pas"
 #: would make this guard cry wolf on the idiom everybody uses.
 _MUTATIONS = re.compile(
     r"\b\w+\.(Width|SolderMaskExpansion|SolderMaskExpansionFromHoleEdge|"
-    r"HoleSize|Size|Rotation|Layer|Net|X|Y)\s*:=")
+    r"HoleSize|Size|Rotation|Layer|Net|X|Y)\s*:="
+)
 
 
 @pytest.fixture(scope="module")
@@ -76,11 +78,11 @@ def _walk_bodies(text: str) -> list[tuple[str, str]]:
             continue
         for match in re.finditer(r"While\s+(\w+)\s*<>\s*Nil\s+Do", func):
             cursor = match.group(1)
-            body = func[match.end():]
+            body = func[match.end() :]
             end = body.find("NextPCBObject")
             if end < 0:
                 continue
-            if f"{cursor} := " not in body[:end + 40]:
+            if f"{cursor} := " not in body[: end + 40]:
                 continue
             bodies.append((cursor, body[:end]))
     return bodies
@@ -101,10 +103,9 @@ def _aliases(cursor: str, body: str) -> set[str]:
     first hits were writes to a new primitive about to be added.
     """
     found = {cursor}
-    for _ in range(3):                      # aliases of aliases
-        for name in list(found):         # found grows inside the loop
-            for hit in re.finditer(rf"\b(\w+)\s*:=\s*{re.escape(name)}\s*;",
-                                   body):
+    for _ in range(3):  # aliases of aliases
+        for name in list(found):  # found grows inside the loop
+            for hit in re.finditer(rf"\b(\w+)\s*:=\s*{re.escape(name)}\s*;", body):
                 found.add(hit.group(1))
     return found
 
@@ -120,14 +121,14 @@ def test_no_primitive_is_written_inside_a_board_walk(source: str):
     assert not offenders, (
         "these writes happen while a BoardIterator is still walking, which "
         "corrupts the iterator and has taken the engine down with an access "
-        "violation: " + "; ".join(offenders))
+        "violation: " + "; ".join(offenders)
+    )
 
 
 #: The handlers that walk the board and then write to what they found.
 #: PCB_SetTrackWidth is where the pattern was worked out; the other one
 #: had the defect and nobody had reported it.
-_COLLECTORS = ("PCB_SetTrackWidth", "PCB_MoveTracksToLayer",
-               "PCB_SetViaSoldermaskRelief")
+_COLLECTORS = ("PCB_SetTrackWidth", "PCB_MoveTracksToLayer", "PCB_SetViaSoldermaskRelief")
 
 
 def _body(source: str, name: str) -> str:
@@ -141,8 +142,7 @@ def _list_name(body: str) -> str:
     return m.group(1)
 
 
-def _a_collecting_handler_fills_its_list_before_it_reads_it_back_case(
-        source: str, name: str):
+def _a_collecting_handler_fills_its_list_before_it_reads_it_back_case(source: str, name: str):
     """Collect during the walk, modify after it.
 
     Not "before PreProcess": one of these two opens the transaction
@@ -166,11 +166,13 @@ def _a_collecting_handler_fills_its_list_before_it_reads_it_back_case(
     walk_ends = body.find("NextPCBObject", added)
     assert walk_ends >= 0, (
         f"{name} adds to {listname} outside any iterator walk; this guard "
-        f"has lost track of what it is measuring")
+        f"has lost track of what it is measuring"
+    )
     assert read_back > walk_ends, (
         f"{name} reads {listname} back while the BoardIterator that filled "
         f"it is still walking; the whole point of the list is to defer the "
-        f"writes until after it finishes")
+        f"writes until after it finishes"
+    )
 
 
 def test_a_collecting_handler_fills_its_list_before_it_reads_it_back(source):
@@ -179,11 +181,13 @@ def test_a_collecting_handler_fills_its_list_before_it_reads_it_back(source):
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_COLLECTORS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
-            _a_collecting_handler_fills_its_list_before_it_reads_it_back_case(source=source, name=name)
+            _a_collecting_handler_fills_its_list_before_it_reads_it_back_case(
+                source=source, name=name
+            )
         except AssertionError as exc:
             failed.append(f"name={name!r}: {exc}")
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
@@ -199,19 +203,20 @@ def _the_collected_item_is_narrowed_after_retrieval_case(source: str, name: str)
     """
     body = _body(source, name)
     listname = _list_name(body)
-    targets = re.findall(rf"(\w+)\s*:=\s*{re.escape(listname)}\.Items\[",
-                         body)
+    targets = re.findall(rf"(\w+)\s*:=\s*{re.escape(listname)}\.Items\[", body)
     assert targets, f"{name} never retrieves from {listname}"
 
     decls = body.split("Begin", 1)[0]
     for target in set(targets):
-        line = next((ln for ln in decls.splitlines()
-                     if re.search(rf"\b{re.escape(target)}\b\s*[,:]", ln)),
-                    "")
+        line = next(
+            (ln for ln in decls.splitlines() if re.search(rf"\b{re.escape(target)}\b\s*[,:]", ln)),
+            "",
+        )
         assert "IPCB_Primitive" in line, (
             f"{name} assigns {listname}.Items straight to {target}, declared "
             f"as {line.strip() or 'nothing found'}; a derived interface here "
-            f"skips QueryInterface and faults in oleaut32")
+            f"skips QueryInterface and faults in oleaut32"
+        )
 
 
 def test_the_collected_item_is_narrowed_after_retrieval(source):
@@ -220,7 +225,7 @@ def test_the_collected_item_is_narrowed_after_retrieval(source):
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_COLLECTORS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -242,7 +247,7 @@ def test_the_list_of_primitives_is_not_freed(source):
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_COLLECTORS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:

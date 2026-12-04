@@ -30,7 +30,7 @@ from tests.platform_marks import windows_only
 
 
 def test_no_libraries_is_unavailable_not_empty(tmp_path, monkeypatch):
-    """"I found nothing" and "I could not look" are different answers.
+    """ "I found nothing" and "I could not look" are different answers.
 
     An empty result would tell the caller the part does not exist
     anywhere, when in fact this source never ran.
@@ -41,10 +41,11 @@ def test_no_libraries_is_unavailable_not_empty(tmp_path, monkeypatch):
         AltiumLocalProvider().search("anything")
 
     assert "EDA_AGENT_ALTIUM_LIBRARIES" in str(excinfo.value), (
-        "the message must say how to point it somewhere useful")
+        "the message must say how to point it somewhere useful"
+    )
     assert str(tmp_path) in str(excinfo.value), (
-        "it must name where it looked, or the user cannot tell whether "
-        "the setting took effect")
+        "it must name where it looked, or the user cannot tell whether the setting took effect"
+    )
 
 
 class _Altium:
@@ -71,12 +72,13 @@ def _libraries(tmp_path, monkeypatch, altium, *names):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: altium)
 
 
-_ICS = [{"name": "TPS54331D", "description": "Buck DC-DC converter"},
-        {"name": "SS14", "description": "Schottky diode 1 A 40 V"}]
+_ICS = [
+    {"name": "TPS54331D", "description": "Buck DC-DC converter"},
+    {"name": "SS14", "description": "Schottky diode 1 A 40 V"},
+]
 
 
-def test_an_unreadable_library_does_not_hide_the_others(tmp_path,
-                                                        monkeypatch):
+def test_an_unreadable_library_does_not_hide_the_others(tmp_path, monkeypatch):
     """A corrupt or locked file is normal on a shared library drive."""
     altium = _Altium({"ICs.SchLib": _ICS})
     _libraries(tmp_path, monkeypatch, altium, "Broken.SchLib", "ICs.SchLib")
@@ -94,6 +96,7 @@ def test_without_altium_it_is_unavailable(tmp_path, monkeypatch):
 
 def test_the_libraries_are_never_opened_here():
     from eda_agent.libimport.providers import altium_local
+
     src = pathlib.Path(altium_local.__file__).read_text(encoding="utf-8")
     for call in ("olefile", "read_bytes", "open(", "fileio"):
         assert call not in src, call
@@ -104,8 +107,7 @@ def test_the_roots_are_configurable_and_not_a_whole_drive_scan(monkeypatch):
     """Searching every drive behind the user's back is not acceptable."""
     from eda_agent.libimport.providers import altium_local
 
-    monkeypatch.setenv("EDA_AGENT_ALTIUM_LIBRARIES",
-                       os.pathsep.join(["A:/one", "B:/two"]))
+    monkeypatch.setenv("EDA_AGENT_ALTIUM_LIBRARIES", os.pathsep.join(["A:/one", "B:/two"]))
     roots = [str(r) for r in altium_local._roots()]
 
     assert len(roots) == 2
@@ -117,8 +119,7 @@ def test_a_malformed_part_id_is_refused_clearly():
     provider = AltiumLocalProvider()
     with pytest.raises(ProviderError) as excinfo:
         provider.fetch("no-separator-here")
-    assert "::" in str(excinfo.value), (
-        "the error must show the expected shape, not just reject")
+    assert "::" in str(excinfo.value), "the error must show the expected shape, not just reject"
 
 
 def test_it_offers_no_download_format():
@@ -133,8 +134,9 @@ def test_it_offers_no_download_format():
 
 
 def test_it_lists_what_altium_reads(tmp_path, monkeypatch):
-    _libraries(tmp_path, monkeypatch, _Altium({"EDAAgentTest_ICs.SchLib": _ICS}),
-               "EDAAgentTest_ICs.SchLib")
+    _libraries(
+        tmp_path, monkeypatch, _Altium({"EDAAgentTest_ICs.SchLib": _ICS}), "EDAAgentTest_ICs.SchLib"
+    )
     provider = AltiumLocalProvider()
 
     hits = provider.search("", limit=20)
@@ -150,8 +152,9 @@ def test_it_lists_what_altium_reads(tmp_path, monkeypatch):
 
 
 def test_search_filters_on_name_and_description(tmp_path, monkeypatch):
-    _libraries(tmp_path, monkeypatch, _Altium({"EDAAgentTest_ICs.SchLib": _ICS}),
-               "EDAAgentTest_ICs.SchLib")
+    _libraries(
+        tmp_path, monkeypatch, _Altium({"EDAAgentTest_ICs.SchLib": _ICS}), "EDAAgentTest_ICs.SchLib"
+    )
     provider = AltiumLocalProvider()
 
     by_name = provider.search("TPS54331", limit=20)
@@ -161,4 +164,5 @@ def test_search_filters_on_name_and_description(tmp_path, monkeypatch):
     by_description = provider.search("schottky", limit=20)
     assert any(h.extra["component"] == "SS14" for h in by_description), (
         "description text must be searchable; a part is often known by "
-        "what it is rather than by its symbol name")
+        "what it is rather than by its symbol name"
+    )

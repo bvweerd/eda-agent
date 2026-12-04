@@ -19,6 +19,7 @@ saved only modified documents, so the project file was skipped while every
 other modified document of the project was written. SaveProjectFile saves
 that file alone.
 """
+
 from __future__ import annotations
 
 import re
@@ -49,16 +50,18 @@ def test_no_dm_member_is_assigned_anywhere():
         for line in text.splitlines():
             if re.search(r"\.DM_\w+\s*:=", line):
                 found.append(f"{path.name}: {line.strip()}")
-    assert not found, ("a DM_ member is assigned; the DM_ interfaces have no "
-                       "writable properties, use its DM_Set... method: "
-                       + "; ".join(found))
+    assert not found, (
+        "a DM_ member is assigned; the DM_ interfaces have no "
+        "writable properties, use its DM_Set... method: " + "; ".join(found)
+    )
 
 
 def test_the_project_file_itself_is_saved():
     body = _set_parameter()
     assert "FileSaved := SaveProjectFile(Project);" in body
     assert "SaveProjectMembers" not in body, (
-        "setting a project parameter must not save the project's other documents")
+        "setting a project parameter must not save the project's other documents"
+    )
 
 
 def test_the_reply_says_whether_the_file_was_written():

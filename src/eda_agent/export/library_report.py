@@ -7,6 +7,7 @@ here from what the bridge reads: each symbol of a schematic library with
 its designator, parts, pins, parameters and models, or each footprint of
 a PCB library with its pads. The page is self-contained.
 """
+
 from __future__ import annotations
 
 from html import escape
@@ -21,11 +22,11 @@ def _symbol_rows(entries: list[dict[str, Any]]) -> list[str]:
     rows = []
     for e in entries:
         params = e.get("parameters") or {}
-        param_text = "<br>".join(
-            f"{_cell(k)} = {_cell(v)}" for k, v in sorted(params.items()))
+        param_text = "<br>".join(f"{_cell(k)} = {_cell(v)}" for k, v in sorted(params.items()))
         models = "<br>".join(
             f"{_cell(m.get('model_type'))}: {_cell(m.get('model_name'))}"
-            for m in (e.get("models") or []))
+            for m in (e.get("models") or [])
+        )
         rows.append(
             "<tr>"
             f"<td>{_cell(e.get('name'))}</td>"
@@ -35,7 +36,8 @@ def _symbol_rows(entries: list[dict[str, Any]]) -> list[str]:
             f"<td class=n>{_cell(e.get('pin_count'))}</td>"
             f"<td>{models}</td>"
             f"<td>{param_text}</td>"
-            "</tr>")
+            "</tr>"
+        )
     return rows
 
 
@@ -48,13 +50,14 @@ def _footprint_rows(entries: list[dict[str, Any]]) -> list[str]:
             f"<td>{_cell(e.get('description'))}</td>"
             f"<td class=n>{_cell(e.get('pad_count'))}</td>"
             f"<td>{_cell(', '.join(e.get('pad_names') or []))}</td>"
-            "</tr>")
+            "</tr>"
+        )
     return rows
 
 
-def render_library_report(library_path: str, kind: str,
-                          entries: list[dict[str, Any]],
-                          unread: list[str] | None = None) -> str:
+def render_library_report(
+    library_path: str, kind: str, entries: list[dict[str, Any]], unread: list[str] | None = None
+) -> str:
     """The report page for one library.
 
     Args:
@@ -67,22 +70,22 @@ def render_library_report(library_path: str, kind: str,
             not pass for complete.
     """
     if kind == "schlib":
-        head = ("<tr><th>Symbol</th><th>Description</th><th>Designator</th>"
-                "<th>Parts</th><th>Pins</th><th>Models</th>"
-                "<th>Parameters</th></tr>")
+        head = (
+            "<tr><th>Symbol</th><th>Description</th><th>Designator</th>"
+            "<th>Parts</th><th>Pins</th><th>Models</th>"
+            "<th>Parameters</th></tr>"
+        )
         rows = _symbol_rows(entries)
         noun = "symbols"
     elif kind == "pcblib":
-        head = ("<tr><th>Footprint</th><th>Description</th><th>Pads</th>"
-                "<th>Pad names</th></tr>")
+        head = "<tr><th>Footprint</th><th>Description</th><th>Pads</th><th>Pad names</th></tr>"
         rows = _footprint_rows(entries)
         noun = "footprints"
     else:
         raise ValueError(f"kind is schlib or pcblib, not {kind!r}")
     missing = ""
     if unread:
-        missing = ("<p class=warn>Not read: "
-                   + escape(", ".join(unread)) + "</p>")
+        missing = "<p class=warn>Not read: " + escape(", ".join(unread)) + "</p>"
     return (
         "<!doctype html><html><head><meta charset=utf-8>"
         f"<title>{escape(library_path)}</title><style>"
@@ -93,4 +96,5 @@ def render_library_report(library_path: str, kind: str,
         ".warn{color:#a00}</style></head><body>"
         f"<h1>{escape(library_path)}</h1>"
         f"<p>{len(entries)} {noun}</p>{missing}"
-        f"<table>{head}{''.join(rows)}</table></body></html>")
+        f"<table>{head}{''.join(rows)}</table></body></html>"
+    )

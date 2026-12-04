@@ -15,6 +15,7 @@ carry the pad's own number. The fit also says which way the figure is
 seen: a figure drawn from above cannot fit a footprint mirrored left to
 right.
 """
+
 from __future__ import annotations
 
 import statistics
@@ -37,8 +38,9 @@ def _line(us: list[float], xs: list[float]) -> tuple[float, float] | None:
     return a, mx - a * mu
 
 
-def _fit(pairs: list[tuple[tuple[float, float], tuple[float, float]]]
-         ) -> tuple[tuple[float, float], tuple[float, float], list[int]] | None:
+def _fit(
+    pairs: list[tuple[tuple[float, float], tuple[float, float]]],
+) -> tuple[tuple[float, float], tuple[float, float], list[int]] | None:
     """Scale and shift per axis from (figure point, pad point) pairs, the
     pairs that do not follow the rest left out. Returns the two lines and
     the indices of the pairs kept."""
@@ -48,8 +50,11 @@ def _fit(pairs: list[tuple[tuple[float, float], tuple[float, float]]]
         fy = _line([pairs[i][0][1] for i in keep], [pairs[i][1][1] for i in keep])
         if fx is None or fy is None:
             return None
-        miss = [abs(fx[0] * pairs[i][0][0] + fx[1] - pairs[i][1][0])
-                + abs(fy[0] * pairs[i][0][1] + fy[1] - pairs[i][1][1]) for i in keep]
+        miss = [
+            abs(fx[0] * pairs[i][0][0] + fx[1] - pairs[i][1][0])
+            + abs(fy[0] * pairs[i][0][1] + fy[1] - pairs[i][1][1])
+            for i in keep
+        ]
         worst = max(range(len(keep)), key=lambda k: miss[k])
         typical = statistics.median(miss)
         if len(keep) <= _MIN_SHARED or miss[worst] <= max(_OUTLIER * typical, 1e-6):
@@ -62,15 +67,18 @@ def _spacing(points: list[tuple[float, float]]) -> float:
     """The usual distance from a pad to its nearest neighbour."""
     near = []
     for i, (x, y) in enumerate(points):
-        d = min((((x - a) ** 2 + (y - b) ** 2) ** 0.5
-                 for j, (a, b) in enumerate(points) if j != i), default=0.0)
+        d = min(
+            (((x - a) ** 2 + (y - b) ** 2) ** 0.5 for j, (a, b) in enumerate(points) if j != i),
+            default=0.0,
+        )
         if d > 0:
             near.append(d)
     return statistics.median(near) if near else 1.0
 
 
-def check_pinout(pads: list[dict[str, Any]], labels: list[dict[str, Any]],
-                 view: str = "top") -> dict[str, Any]:
+def check_pinout(
+    pads: list[dict[str, Any]], labels: list[dict[str, Any]], view: str = "top"
+) -> dict[str, Any]:
     """``{ok, view, checked, mismatches, unlabelled, fit, reason?}``.
 
     ``pads``: ``{designator, x, y}``, the footprint as built, seen from
@@ -84,7 +92,10 @@ def check_pinout(pads: list[dict[str, Any]], labels: list[dict[str, Any]],
     """
     view = (view or "top").strip().lower()
     if view not in ("top", "bottom"):
-        return {"ok": False, "reason": "view is 'top' or 'bottom': the side the figure is drawn from"}
+        return {
+            "ok": False,
+            "reason": "view is 'top' or 'bottom': the side the figure is drawn from",
+        }
     groups: dict[str, list[tuple[float, float]]] = {}
     for pad in pads or []:
         name = str(pad.get("designator", "")).strip()
@@ -92,30 +103,50 @@ def check_pinout(pads: list[dict[str, Any]], labels: list[dict[str, Any]],
             groups.setdefault(name, []).append((float(pad["x"]), float(pad["y"])))
     if not groups:
         return {"ok": False, "reason": "give the footprint's pads: designator, x, y"}
-    spots = {name: (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
-             for name, pts in groups.items()}
-    marks = [(str(lb.get("value", "")).strip(), (float(lb["at"][0]), float(lb["at"][1])))
-             for lb in labels or [] if lb.get("at")]
+    spots = {
+        name: (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+        for name, pts in groups.items()
+    }
+    marks = [
+        (str(lb.get("value", "")).strip(), (float(lb["at"][0]), float(lb["at"][1])))
+        for lb in labels or []
+        if lb.get("at")
+    ]
     marks = [m for m in marks if m[0] in spots]
     if not marks:
-        return {"ok": False, "view": view, "reason": (
-            "the figure prints none of the footprint's pad numbers as text (a "
-            "picture, or another figure): give the page and region of the "
-            "pin-layout figure, or compare the numbering by eye")}
+        return {
+            "ok": False,
+            "view": view,
+            "reason": (
+                "the figure prints none of the footprint's pad numbers as text (a "
+                "picture, or another figure): give the page and region of the "
+                "pin-layout figure, or compare the numbering by eye"
+            ),
+        }
     count: dict[str, int] = {}
     for value, _ in marks:
         count[value] = count.get(value, 0) + 1
     shared = [(at, spots[value]) for value, at in marks if count[value] == 1]
     if len(shared) < _MIN_SHARED:
-        return {"ok": False, "view": view, "reason": (
-            f"only {len(shared)} pad number(s) are printed exactly once in the "
-            f"figure; {_MIN_SHARED} are needed to place the figure on the "
-            "footprint. Narrow the region to the pin-layout figure alone")}
+        return {
+            "ok": False,
+            "view": view,
+            "reason": (
+                f"only {len(shared)} pad number(s) are printed exactly once in the "
+                f"figure; {_MIN_SHARED} are needed to place the figure on the "
+                "footprint. Narrow the region to the pin-layout figure alone"
+            ),
+        }
     fitted = _fit(shared)
     if fitted is None:
-        return {"ok": False, "view": view, "reason": (
-            "the figure's labels lie on one line: they cannot place the figure "
-            "on the footprint in both directions")}
+        return {
+            "ok": False,
+            "view": view,
+            "reason": (
+                "the figure's labels lie on one line: they cannot place the figure "
+                "on the footprint in both directions"
+            ),
+        }
     (ax, bx), (ay, by), kept = fitted
     # A picture's top is 0 and y grows down; the footprint's y grows up. So a
     # figure that fits has y turned over, and x too when it is seen from below.
@@ -142,27 +173,38 @@ def check_pinout(pads: list[dict[str, Any]], labels: list[dict[str, Any]],
             worst = max(worst, distance)
     out: dict[str, Any] = {
         "ok": not mismatches and not unlabelled and not turned,
-        "view": view, "pads": len(spots), "checked": checked,
-        "mismatches": mismatches[:40], "unlabelled": unlabelled[:40],
-        "fit": {"mm_per_width": round(ax, 4), "mm_per_height": round(ay, 4),
-                "labels_used": len(kept), "labels_left_out": len(shared) - len(kept),
-                "max_deviation_mm": round(worst, 3)},
+        "view": view,
+        "pads": len(spots),
+        "checked": checked,
+        "mismatches": mismatches[:40],
+        "unlabelled": unlabelled[:40],
+        "fit": {
+            "mm_per_width": round(ax, 4),
+            "mm_per_height": round(ay, 4),
+            "labels_used": len(kept),
+            "labels_left_out": len(shared) - len(kept),
+            "max_deviation_mm": round(worst, 3),
+        },
     }
     if turned:
         out["reason"] = (
             f"the figure fits the footprint only turned over {' and '.join(turned)}: "
             f"seen from the {view} the numbering runs the other way. Check the view "
             "the figure is drawn from; if it is right, the footprint's pads are "
-            "numbered mirrored")
+            "numbered mirrored"
+        )
     elif mismatches:
         out["reason"] = (
             f"{len(mismatches)} pad(s) sit where the figure prints another number: "
-            + "; ".join(f"pad {m['pad']} where the figure has {m['figure_has']}"
-                        for m in mismatches[:10])
-            + ". Renumber the pads or correct the positions; do not build on it")
+            + "; ".join(
+                f"pad {m['pad']} where the figure has {m['figure_has']}" for m in mismatches[:10]
+            )
+            + ". Renumber the pads or correct the positions; do not build on it"
+        )
     elif unlabelled:
         out["reason"] = (
             f"{len(unlabelled)} pad(s) have no number printed near them in the figure "
             f"({', '.join(unlabelled[:10])}): they are NOT checked. Widen the region, "
-            "or say plainly that these were not verified")
+            "or say plainly that these were not verified"
+        )
     return out

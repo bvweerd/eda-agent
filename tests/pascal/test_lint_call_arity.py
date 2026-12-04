@@ -8,6 +8,7 @@ actual parameters") and the loop never starts, without naming the call.
 The check counts each call's arguments against the routine's header over
 the files Altium compiles together.
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -40,28 +41,42 @@ def _scan(lint, tmp_path, **files):
 
 
 def test_a_call_with_too_few_or_too_many_arguments_is_named(lint, tmp_path):
-    got = _scan(lint, tmp_path, A=(
-        "Function Two(A : Integer; Var B, C : String) : Integer;\n"
-        "Begin\n    Result := 1;\nEnd;\n"), B=(
-        "Procedure Go;\nBegin\n"
-        "    Two(1, X);\n"
-        "    Two(1, X, Y);\n"
-        "    Two(F(1, 2), 'a, b', Z[1, 2]);\n"
-        "    Two(1, X, Y, W);\n"
-        "End;\n"))
-    assert got == [("B.pas", 3, "Two called with 2 argument(s); it takes 3"),
-                   ("B.pas", 6, "Two called with 4 argument(s); it takes 3")]
+    got = _scan(
+        lint,
+        tmp_path,
+        A=(
+            "Function Two(A : Integer; Var B, C : String) : Integer;\n"
+            "Begin\n    Result := 1;\nEnd;\n"
+        ),
+        B=(
+            "Procedure Go;\nBegin\n"
+            "    Two(1, X);\n"
+            "    Two(1, X, Y);\n"
+            "    Two(F(1, 2), 'a, b', Z[1, 2]);\n"
+            "    Two(1, X, Y, W);\n"
+            "End;\n"
+        ),
+    )
+    assert got == [
+        ("B.pas", 3, "Two called with 2 argument(s); it takes 3"),
+        ("B.pas", 6, "Two called with 4 argument(s); it takes 3"),
+    ]
 
 
 def test_defaults_a_bare_call_and_a_result_assignment_are_allowed(lint, tmp_path):
-    got = _scan(lint, tmp_path, A=(
-        "Function Opt(A : Integer; B : Integer = 0) : Integer;\n"
-        "Begin\n    Opt := A;\nEnd;\n"
-        "Function Now0 : Integer;\nBegin\n    Result := 0;\nEnd;\n"
-        "Procedure Go;\nBegin\n"
-        "    Opt(1); Opt(1, 2); X := Now0; X := Now0();\n"
-        "    { Opt() in a comment } S := 'Opt()';\n"
-        "End;\n"))
+    got = _scan(
+        lint,
+        tmp_path,
+        A=(
+            "Function Opt(A : Integer; B : Integer = 0) : Integer;\n"
+            "Begin\n    Opt := A;\nEnd;\n"
+            "Function Now0 : Integer;\nBegin\n    Result := 0;\nEnd;\n"
+            "Procedure Go;\nBegin\n"
+            "    Opt(1); Opt(1, 2); X := Now0; X := Now0();\n"
+            "    { Opt() in a comment } S := 'Opt()';\n"
+            "End;\n"
+        ),
+    )
     assert got == []
 
 

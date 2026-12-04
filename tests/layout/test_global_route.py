@@ -12,16 +12,38 @@ from eda_agent.layout.route.global_route import GlobalRouter, prim_pairs
 
 
 def _rules():
-    return [Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                 "Clearance Constraint (Gap=6mil) (All),(All)"),
-            Rule("Width", "1", "All", "All", 1, True, {},
-                 "Width Constraint (Min=6mil) (Max=6mil) (Preferred=6mil) (All)")]
+    return [
+        Rule(
+            "Clearance",
+            "0",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": 6.0},
+            "Clearance Constraint (Gap=6mil) (All),(All)",
+        ),
+        Rule(
+            "Width",
+            "1",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            "Width Constraint (Min=6mil) (Max=6mil) (Preferred=6mil) (All)",
+        ),
+    ]
 
 
 def _board(pads=()):
-    return LayoutBoard(name="g", outline=[(0, 0), (800, 0), (800, 400), (0, 400)],
-                       layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                       pads=list(pads), rules=_rules())
+    return LayoutBoard(
+        name="g",
+        outline=[(0, 0), (800, 0), (800, 400), (0, 400)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        pads=list(pads),
+        rules=_rules(),
+    )
 
 
 def _pad(comp, x, y, net):
@@ -55,8 +77,12 @@ def test_the_join_order_takes_the_nearest_pad_to_what_is_joined():
 
 
 def test_two_crossing_nets_settle_with_nothing_overfull():
-    pads = [_pad("R1", 100, 200, "A"), _pad("R2", 700, 200, "A"),
-            _pad("R3", 400, 50, "B"), _pad("R4", 400, 350, "B")]
+    pads = [
+        _pad("R1", 100, 200, "A"),
+        _pad("R2", 700, 200, "A"),
+        _pad("R3", 400, 50, "B"),
+        _pad("R4", 400, 350, "B"),
+    ]
     r = Router(_board(pads))
     gr = GlobalRouter(r, tile_mils=40.0)
     stats = gr.run(r.jobs)
@@ -69,10 +95,22 @@ def test_two_crossing_nets_settle_with_nothing_overfull():
 def _crowded_board():
     """Six nets that must all cross a wall of pads with one gap a track
     wide: the gap's side stays overfull whatever the negotiation does."""
-    wall = [Pad("W", str(k), 400, 10 + 20 * k, net="",
-                copper=[PadCopper("TopLayer", "rect", 20, 20),
-                        PadCopper("BottomLayer", "rect", 20, 20)], hole=10)
-            for k in range(20) if k != 10]
+    wall = [
+        Pad(
+            "W",
+            str(k),
+            400,
+            10 + 20 * k,
+            net="",
+            copper=[
+                PadCopper("TopLayer", "rect", 20, 20),
+                PadCopper("BottomLayer", "rect", 20, 20),
+            ],
+            hole=10,
+        )
+        for k in range(20)
+        if k != 10
+    ]
     pads = list(wall)
     for i in range(6):
         y = 40 + 60 * i

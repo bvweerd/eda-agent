@@ -6,6 +6,7 @@ When the drawing comparison could not run, the agent made an empty
 footprint with lib_create_footprint and placed its lands with
 lib_add_footprint_pads, which checks nothing: three parts went unchecked.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -71,19 +72,27 @@ def test_an_existing_footprint_takes_pads_as_before(tools):
 
 def test_a_failed_comparison_says_to_stop(monkeypatch, tmp_path):
     from tests.tools.test_compare_with_drawing import _tools as fp_tools
+
     t = fp_tools(monkeypatch, tmp_path)
-    pkg = {"family": "custom", "name": "X", "body_x": 1, "body_y": 1,
-           "source": {"document": "ds", "page": "1", "path": str(tmp_path / "none.pdf")},
-           "custom_pads": [{"number": "1", "x": 0, "y": 0, "width": 0.3, "height": 0.3}]}
+    pkg = {
+        "family": "custom",
+        "name": "X",
+        "body_x": 1,
+        "body_y": 1,
+        "source": {"document": "ds", "page": "1", "path": str(tmp_path / "none.pdf")},
+        "custom_pads": [{"number": "1", "x": 0, "y": 0, "width": 0.3, "height": 0.3}],
+    }
     out = asyncio.run(t["footprint_compare_drawing"](pkg, [0, 0, 1, 1]))
     assert not out["ok"] and "stop and report" in out["next"]
 
 
 def test_the_panel_can_let_unchecked_lands_in_and_says_so(tools, monkeypatch):
     from eda_agent import preferences
+
     t, bridge = tools
-    monkeypatch.setattr(preferences, "_read",
-                        lambda workspace=None: {"checks_off": "footprint_drawing"})
+    monkeypatch.setattr(
+        preferences, "_read", lambda workspace=None: {"checks_off": "footprint_drawing"}
+    )
     asyncio.run(t["lib_create_footprint"](name="LGA16"))
     out = asyncio.run(t["lib_add_footprint_pads"](pads=_PADS))
     assert out["success"] and "switched off" in out["unchecked"]["skipped"]

@@ -8,6 +8,7 @@ remove, so one raise ended the request as an error and the count went
 with it, and the batch read "matched" only from a reply that succeeded.
 A caller reading "nothing changed" repeats a delete that happened.
 """
+
 from __future__ import annotations
 
 import re
@@ -20,13 +21,16 @@ _ALT = REPO / "scripts" / "altium"
 
 def _delete_branch(body: str) -> str:
     start = body.index("If Mode = 'delete' Then")
-    return body[start:body.index("If Mode = 'modify' Then", start)]
+    return body[start : body.index("If Mode = 'modify' Then", start)]
 
 
 def test_the_schematic_loop_stops_and_says_why():
     loop = _delete_branch(load(_ALT / "Generic.pas")["ProcessSchDocObjects"])
-    m = re.search(r"Removed := True;\s+Try\s+SchDoc\.RemoveSchObject\(FoundObj\);"
-                  r"\s+Except\s+Removed := False;\s+End;", loop)
+    m = re.search(
+        r"Removed := True;\s+Try\s+SchDoc\.RemoveSchObject\(FoundObj\);"
+        r"\s+Except\s+Removed := False;\s+End;",
+        loop,
+    )
     assert m, "the plain remove is not inside a Try that records the failure"
     remove = m.end()
     assert loop.index("NoteDeleteFault('removing an object raised", remove) > remove
@@ -44,8 +48,7 @@ def test_a_remove_that_does_nothing_is_not_counted_again():
 
 
 def test_the_board_loop_stops_and_says_why():
-    loop = _delete_branch(
-        load(_ALT / "PCBGeneric.pas", minimum=20)["ProcessPCBBoardObjects"])
+    loop = _delete_branch(load(_ALT / "PCBGeneric.pas", minimum=20)["ProcessPCBBoardObjects"])
     remove = loop.index("Board.RemovePCBObject(FoundObj);")
     assert loop.index("Except", remove) < loop.index("NoteDeleteFault(", remove)
     assert loop.index("NoteDeleteFault(", remove) < loop.index("Inc(TotalMatched);", remove)
@@ -66,9 +69,10 @@ def test_the_batch_counts_a_failed_operation_too():
     body = load(_ALT / "Generic.pas")["Gen_BatchDelete"]
     read = body.index("OpMatched := StrToIntDef(JsonValueAnywhere(OpResult, 'matched'), 0);")
     assert read < body.index("Pos('\"success\":false', OpResult)"), (
-        "matched is read only on success, so a partial delete counts 0")
+        "matched is read only on success, so a partial delete counts 0"
+    )
     assert "'partial: '" in body
     assert '"operations_partial":' in body
     # Each operation starts with a clean fault.
-    loop = body[body.index("While True Do"):]
+    loop = body[body.index("While True Do") :]
     assert loop.index("ResetPropertyDiag(0);") < loop.index("ProcessActiveDoc(")

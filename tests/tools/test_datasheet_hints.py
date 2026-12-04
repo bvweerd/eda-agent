@@ -49,12 +49,16 @@ class TestDatasheetRules:
 
 class TestExtractUniqueParts:
     def test_bom_priority_over_components(self):
-        bom = {"bom": [
-            {"Manufacturer": "TI", "ManufacturerPartNumber": "LM358"},
-        ]}
-        comps = {"components": [
-            {"designator": "U1", "comment": "Generic op-amp"},
-        ]}
+        bom = {
+            "bom": [
+                {"Manufacturer": "TI", "ManufacturerPartNumber": "LM358"},
+            ]
+        }
+        comps = {
+            "components": [
+                {"designator": "U1", "comment": "Generic op-amp"},
+            ]
+        }
         parts = extract_unique_parts(components=comps, bom=bom)
         # BOM entry wins
         assert len(parts) >= 1
@@ -63,10 +67,12 @@ class TestExtractUniqueParts:
 
     def test_fallback_to_components_when_bom_empty(self):
         parts = extract_unique_parts(
-            components={"components": [
-                {"designator": "R1", "Comment": "10k"},
-                {"designator": "R2", "Comment": "10k"},
-            ]},
+            components={
+                "components": [
+                    {"designator": "R1", "Comment": "10k"},
+                    {"designator": "R2", "Comment": "10k"},
+                ]
+            },
             bom=None,
         )
         assert len(parts) == 1
@@ -96,11 +102,13 @@ class TestBuildGuidanceBlock:
         assert "webfetch" in text
 
     def test_search_hints_provide_filetype_pdf_query(self):
-        parts = [{
-            "manufacturer": "Texas Instruments",
-            "part_number": "LM358",
-            "designators": "U1,U2",
-        }]
+        parts = [
+            {
+                "manufacturer": "Texas Instruments",
+                "part_number": "LM358",
+                "designators": "U1,U2",
+            }
+        ]
         block = build_guidance_block(parts, context="test")
         hint = block["search_hints"][0]
         assert hint["part_number"] == "LM358"
@@ -110,12 +118,12 @@ class TestBuildGuidanceBlock:
 
 class TestTagResponse:
     def test_adds_guidance_and_parts_keys(self):
-        response = {"components": [
-            {"designator": "U1", "comment": "LM358"},
-        ]}
-        tagged = tag_response(
-            response, components=response, context="pcb_get_components"
-        )
+        response = {
+            "components": [
+                {"designator": "U1", "comment": "LM358"},
+            ]
+        }
+        tagged = tag_response(response, components=response, context="pcb_get_components")
         assert "_datasheet_guidance" in tagged
         assert "_datasheet_parts" in tagged
         assert tagged is response  # mutates in place
@@ -127,11 +135,8 @@ class TestTagResponse:
 
     def test_explicit_parts_override_extraction(self):
         response = {"components": [{"designator": "R1", "comment": "10k"}]}
-        parts = [{"manufacturer": "TI", "part_number": "TL072",
-                  "designators": "U3"}]
-        tagged = tag_response(
-            response, explicit_parts=parts, context="readiness"
-        )
+        parts = [{"manufacturer": "TI", "part_number": "TL072", "designators": "U3"}]
+        tagged = tag_response(response, explicit_parts=parts, context="readiness")
         assert tagged["_datasheet_parts"] == parts
 
 
@@ -147,14 +152,12 @@ class TestIntegrationWithRegisteredTools:
                 assert command == "pcb.get_components"
                 return {
                     "components": [
-                        {"designator": "U1", "comment": "STM32F411",
-                         "footprint": "LQFP64"},
+                        {"designator": "U1", "comment": "STM32F411", "footprint": "LQFP64"},
                     ],
                     "count": 1,
                 }
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
         from eda_agent.tools import pcb
 
         captured = {}
@@ -171,12 +174,16 @@ class TestIntegrationWithRegisteredTools:
     @pytest.mark.asyncio
     async def test_attach_to_altium_carries_system_reminder(self, monkeypatch):
         class FakeBridge:
-            def attach(self): pass
-            def ping(self): return True
-            def get_altium_status(self): return {}
+            def attach(self):
+                pass
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+            def ping(self):
+                return True
+
+            def get_altium_status(self):
+                return {}
+
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
         from eda_agent.tools import application
 
         captured = {}

@@ -25,6 +25,7 @@ What changes in the copy, and nothing else:
 Bytes outside those lines are kept as they were: encoding, byte-order
 mark and line endings included.
 """
+
 from __future__ import annotations
 
 import os
@@ -36,10 +37,19 @@ from typing import Any
 _HEADER = re.compile(r"^\[(?P<name>[^\]\r\n]+)\]\s*$")
 _KEY = re.compile(r"^(?P<key>[A-Za-z_]+?)(?P<n>\d+)=(?P<value>.*)$")
 _DOC_PATH = re.compile(r"^OutputDocumentPath(?P<n>\d+)=(?P<value>.*)$")
-_VAULT_KEYS = ("VaultGUID", "ItemGUID", "ItemHRID", "RevisionGUID",
-               "RevisionId", "VaultHRID", "AutoItemHRID", "NextRevId",
-               "FolderGUID", "LifeCycleDefinitionGUID",
-               "RevisionNamingSchemeGUID")
+_VAULT_KEYS = (
+    "VaultGUID",
+    "ItemGUID",
+    "ItemHRID",
+    "RevisionGUID",
+    "RevisionId",
+    "VaultHRID",
+    "AutoItemHRID",
+    "NextRevId",
+    "FolderGUID",
+    "LifeCycleDefinitionGUID",
+    "RevisionNamingSchemeGUID",
+)
 _CONTAINER_SECTIONS = ("publishsettings", "generatedfilessettings")
 #: Keys that hold where a container writes. A value naming a file keeps
 #: its file name; one naming a folder becomes output_dir.
@@ -48,7 +58,7 @@ _WHERE_KEYS = ("OutputFilePath", "RelativeOutputPath")
 
 def _split(data: bytes) -> tuple[bytes, list[str], str]:
     bom = b"\xef\xbb\xbf" if data.startswith(b"\xef\xbb\xbf") else b""
-    body = data[len(bom):]
+    body = data[len(bom) :]
     try:
         text, encoding = body.decode("utf-8"), "utf-8"
     except UnicodeDecodeError:
@@ -58,7 +68,7 @@ def _split(data: bytes) -> tuple[bytes, list[str], str]:
 
 def _eol(line: str) -> tuple[str, str]:
     stripped = line.rstrip("\r\n")
-    return stripped, line[len(stripped):]
+    return stripped, line[len(stripped) :]
 
 
 def _is_folder(value: str) -> bool:
@@ -68,8 +78,10 @@ def _is_folder(value: str) -> bool:
 #: OutJob layer codes of the copper layers: top, mid 1..30, bottom, and
 #: internal planes 1..16 (Altium's V7 layer ids).
 _V7_TOP, _V7_BOTTOM, _V7_PLANE0 = 16777217, 16842751, 16842752
-_PLOT_SET = re.compile(r"(Plot\.Set=SerializeLayerHash\.Version~2,ClassName~TLayerToBoolean)"
-                       r"((?:,\d+~\d+)*)")
+_PLOT_SET = re.compile(
+    r"(Plot\.Set=SerializeLayerHash\.Version~2,ClassName~TLayerToBoolean)"
+    r"((?:,\d+~\d+)*)"
+)
 
 
 def copper_layer_codes(layer_ids: Iterable[int]) -> list[int]:
@@ -97,6 +109,7 @@ def _plot_copper(text: str, codes: list[int]) -> str:
     """``text`` with the copper entries of each layer set it holds replaced
     by ``codes``, in the place of the first copper entry; a set with no
     copper entry is left as it was."""
+
     def fix(m: re.Match) -> str:
         entries = [e for e in m.group(2).split(",") if e]
         if not any(_is_copper_code(int(e.split("~")[0])) for e in entries):
@@ -110,11 +123,17 @@ def _plot_copper(text: str, codes: list[int]) -> str:
                 continue
             kept.append(e)
         return m.group(1) + "".join("," + e for e in kept)
+
     return _PLOT_SET.sub(fix, text)
 
 
-def clone(data: bytes, project_path: str, documents: Iterable[str],
-          output_dir: str, copper_codes: Iterable[int] = ()) -> tuple[bytes, dict[str, Any]]:
+def clone(
+    data: bytes,
+    project_path: str,
+    documents: Iterable[str],
+    output_dir: str,
+    copper_codes: Iterable[int] = (),
+) -> tuple[bytes, dict[str, Any]]:
     """The OutJob ``data`` pointed at another project.
 
     Args:
@@ -146,7 +165,7 @@ def clone(data: bytes, project_path: str, documents: Iterable[str],
         rel = os.path.relpath(output_dir, project_dir)
         if not rel.startswith("..") and not os.path.isabs(rel):
             where = rel
-    except ValueError:                      # another drive
+    except ValueError:  # another drive
         pass
     by_ext: dict[str, list[str]] = {}
     for doc in documents:
@@ -176,15 +195,20 @@ def clone(data: bytes, project_path: str, documents: Iterable[str],
                 matches = by_ext.get(PureWindowsPath(old).suffix.lower(), [])
                 if len(matches) == 1:
                     new = os.path.relpath(matches[0], project_dir)
-                    retargeted.append({"output": int(doc.group("n")),
-                                       "was": old, "now": new})
+                    retargeted.append({"output": int(doc.group("n")), "was": old, "now": new})
                     out.append(f"OutputDocumentPath{doc.group('n')}={new}{eol}")
                     continue
-                unmapped.append({"output": int(doc.group("n")), "was": old,
-                                 "why": ("the project has no document of that "
-                                         "kind" if not matches else
-                                         f"the project has {len(matches)} of "
-                                         "that kind; pick one in Altium")})
+                unmapped.append(
+                    {
+                        "output": int(doc.group("n")),
+                        "was": old,
+                        "why": (
+                            "the project has no document of that kind"
+                            if not matches
+                            else f"the project has {len(matches)} of that kind; pick one in Altium"
+                        ),
+                    }
+                )
             out.append(line)
             continue
 
@@ -214,8 +238,12 @@ def clone(data: bytes, project_path: str, documents: Iterable[str],
                 continue
         out.append(line)
 
-    report = {"retargeted": retargeted, "unmapped": unmapped,
-              "containers": sorted(containers), "copper_layer_sets": copper_sets}
+    report = {
+        "retargeted": retargeted,
+        "unmapped": unmapped,
+        "containers": sorted(containers),
+        "copper_layer_sets": copper_sets,
+    }
     return bom + "".join(out).encode(encoding), report
 
 
@@ -229,10 +257,16 @@ def outputs(data: bytes) -> list[dict[str, Any]]:
         if not keyed:
             continue
         key, n = keyed.group("key"), int(keyed.group("n"))
-        if key in ("OutputType", "OutputName", "OutputEnabled") \
-                and not text.startswith(f"{key}{n}_"):
+        if key in ("OutputType", "OutputName", "OutputEnabled") and not text.startswith(
+            f"{key}{n}_"
+        ):
             found.setdefault(n, {"output": n})[key] = keyed.group("value")
-    return [{"output": n, "type": o.get("OutputType", ""),
-             "name": o.get("OutputName", ""),
-             "enabled": o.get("OutputEnabled") == "1"}
-            for n, o in sorted(found.items())]
+    return [
+        {
+            "output": n,
+            "type": o.get("OutputType", ""),
+            "name": o.get("OutputName", ""),
+            "enabled": o.get("OutputEnabled") == "1",
+        }
+        for n, o in sorted(found.items())
+    ]

@@ -25,8 +25,7 @@ def _g_balanced(svg: str) -> bool:
 _SCH_GEOMETRY = {
     "doc": "t.SchDoc",
     "components": [
-        {"des": "R1", "x": 1000, "y": 1000,
-         "x1": 900, "y1": 850, "x2": 1100, "y2": 1150},
+        {"des": "R1", "x": 1000, "y": 1000, "x1": 900, "y1": 850, "x2": 1100, "y2": 1150},
     ],
     "pins": [{"des": "R1", "x": 900, "y": 1000, "ex": 800, "ey": 1000}],
     "wires": [{"x1": 800, "y1": 1000, "x2": 500, "y2": 1000}],
@@ -36,14 +35,23 @@ _SCH_GEOMETRY = {
 
 _PCB_GEOMETRY = {
     "doc": "t.PcbDoc",
-    "outline": [{"x": 0, "y": 0}, {"x": 2000, "y": 0},
-                {"x": 2000, "y": 1000}, {"x": 0, "y": 1000}],
-    "bbox": {"x1": 0, "y1": 0, "x2": 2000, "y2": 1000,
-             "width": 2000, "height": 1000},
-    "tracks": [{"layer": "TopLayer", "x1": 100, "y1": 100,
-                "x2": 900, "y2": 100, "width": 8, "net": "N"}],
-    "pads": [{"layer": "TopLayer", "x": 100, "y": 100, "width": 60,
-              "height": 60, "shape": "Round", "net": "N", "name": "1"}],
+    "outline": [{"x": 0, "y": 0}, {"x": 2000, "y": 0}, {"x": 2000, "y": 1000}, {"x": 0, "y": 1000}],
+    "bbox": {"x1": 0, "y1": 0, "x2": 2000, "y2": 1000, "width": 2000, "height": 1000},
+    "tracks": [
+        {"layer": "TopLayer", "x1": 100, "y1": 100, "x2": 900, "y2": 100, "width": 8, "net": "N"}
+    ],
+    "pads": [
+        {
+            "layer": "TopLayer",
+            "x": 100,
+            "y": 100,
+            "width": 60,
+            "height": 60,
+            "shape": "Round",
+            "net": "N",
+            "name": "1",
+        }
+    ],
 }
 
 

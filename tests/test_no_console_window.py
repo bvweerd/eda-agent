@@ -20,8 +20,15 @@ from tests.support import REPO
 ROOT = REPO
 SOURCES = [ROOT / "src" / "eda_agent", ROOT / "extensions"]
 
-_STARTERS = {"run", "Popen", "call", "check_call", "check_output",
-             "create_subprocess_exec", "create_subprocess_shell"}
+_STARTERS = {
+    "run",
+    "Popen",
+    "call",
+    "check_call",
+    "check_output",
+    "create_subprocess_exec",
+    "create_subprocess_shell",
+}
 
 #: Starts that need no flag, each with the reason.
 _EXEMPT = {
@@ -42,13 +49,18 @@ def _starts(path: Path):
             continue
         name = node.func.attr
         owner = node.func.value
-        owner_name = owner.id if isinstance(owner, ast.Name) else \
-            owner.attr if isinstance(owner, ast.Attribute) else ""
+        owner_name = (
+            owner.id
+            if isinstance(owner, ast.Name)
+            else owner.attr
+            if isinstance(owner, ast.Attribute)
+            else ""
+        )
         if name not in _STARTERS:
             continue
         if owner_name == "asyncio":
             if not name.startswith("create_subprocess"):
-                continue          # asyncio.run runs a coroutine, not a program
+                continue  # asyncio.run runs a coroutine, not a program
         elif owner_name not in ("subprocess", "_sp"):
             continue
         yield node, name
@@ -58,8 +70,11 @@ def _windowless(node: ast.Call) -> bool:
     for kw in node.keywords:
         if kw.arg == "creationflags":
             return True
-        if kw.arg is None and isinstance(kw.value, ast.Call) \
-                and getattr(kw.value.func, "id", "") == "no_window":
+        if (
+            kw.arg is None
+            and isinstance(kw.value, ast.Call)
+            and getattr(kw.value.func, "id", "") == "no_window"
+        ):
             return True
     return False
 

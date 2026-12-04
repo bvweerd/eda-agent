@@ -9,6 +9,7 @@ value nobody chose, means nothing is reformatted.
 The Pascal routines are copied out of Main.pas by name and run under Free
 Pascal, so what is tested is what Altium runs.
 """
+
 from __future__ import annotations
 
 import json
@@ -72,19 +73,24 @@ def _run(tmp_path: Path, body: list[str], extra: tuple[str, ...] = ()) -> list[s
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     main = _code("Main.pas")
-    program = "\n".join([
-        "program prefs;", "{$mode delphi}{$H+}", "uses SysUtils, Classes;",
-        _STUBS, _routine(main, "LoadPreferences"), _routine(main, "StorePreferences"),
-        *(_routine(_code("StatusForm.pas"), n) for n in extra),
-        "begin",
-        f"  WorkspaceDir := '{tmp_path}' + PathDelim;",
-        *body,
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program prefs;",
+            "{$mode delphi}{$H+}",
+            "uses SysUtils, Classes;",
+            _STUBS,
+            _routine(main, "LoadPreferences"),
+            _routine(main, "StorePreferences"),
+            *(_routine(_code("StatusForm.pas"), n) for n in extra),
+            "begin",
+            f"  WorkspaceDir := '{tmp_path}' + PathDelim;",
+            *body,
+            "end.",
+        ]
+    )
     path = tmp_path / "prefs.pas"
     path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path,
-                           capture_output=True, text=True)
+    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout[-3000:] + built.stderr[-2000:]
     exe = tmp_path / ("prefs.exe" if os.name == "nt" else "prefs")
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
@@ -93,16 +99,19 @@ def _run(tmp_path: Path, body: list[str], extra: tuple[str, ...] = ()) -> list[s
 
 
 def test_the_choice_is_kept_across_a_restart_and_defaults_to_none(tmp_path):
-    out = _run(tmp_path, [
-        "  ValueFormat := 'rkm'; ValueUnit := 'with'; LoadPreferences(0);"
-        " WriteLn(ValueFormat, ' ', ValueUnit);",
-        "  ValueFormat := 'rkm'; ValueUnit := 'with'; StorePreferences(0);",
-        "  ValueFormat := ''; ValueUnit := ''; LoadPreferences(0);"
-        " WriteLn(ValueFormat, ' ', ValueUnit);",
-        "  ValueFormat := 'si'; ValueUnit := 'with'; StorePreferences(0);",
-        "  ValueFormat := ''; ValueUnit := ''; LoadPreferences(0);"
-        " WriteLn(ValueFormat, ' ', ValueUnit);",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  ValueFormat := 'rkm'; ValueUnit := 'with'; LoadPreferences(0);"
+            " WriteLn(ValueFormat, ' ', ValueUnit);",
+            "  ValueFormat := 'rkm'; ValueUnit := 'with'; StorePreferences(0);",
+            "  ValueFormat := ''; ValueUnit := ''; LoadPreferences(0);"
+            " WriteLn(ValueFormat, ' ', ValueUnit);",
+            "  ValueFormat := 'si'; ValueUnit := 'with'; StorePreferences(0);",
+            "  ValueFormat := ''; ValueUnit := ''; LoadPreferences(0);"
+            " WriteLn(ValueFormat, ' ', ValueUnit);",
+        ],
+    )
     assert out == ["none without", "rkm without", "si with"]
     # The file the panel writes is the one the Python side reads.
     assert preferences.preferences(tmp_path)["value_format"] == "si"
@@ -110,35 +119,48 @@ def test_the_choice_is_kept_across_a_restart_and_defaults_to_none(tmp_path):
 
 
 def test_an_unknown_value_in_the_file_means_none(tmp_path):
-    (tmp_path / "preferences.json").write_text(
-        '{"value_format":"RKM2","value_unit":"yes"}')
-    assert _run(tmp_path, ["  LoadPreferences(0); WriteLn(ValueFormat, ' ', ValueUnit);"]
-                ) == ["none without"]
+    (tmp_path / "preferences.json").write_text('{"value_format":"RKM2","value_unit":"yes"}')
+    assert _run(tmp_path, ["  LoadPreferences(0); WriteLn(ValueFormat, ' ', ValueUnit);"]) == [
+        "none without"
+    ]
 
 
 def test_python_reads_the_same_file(tmp_path):
-    assert preferences.value_format(tmp_path) == "none"           # no file
-    for stored, seen in (('{"value_format":"rkm"}', "rkm"),
-                         ('{"value_format":"SI"}', "si"),
-                         ('{"value_format":"eng"}', "none"),
-                         ('{"other":"x"}', "none"),
-                         ("[1, 2]", "none"),
-                         ("not json", "none")):
+    assert preferences.value_format(tmp_path) == "none"  # no file
+    for stored, seen in (
+        ('{"value_format":"rkm"}', "rkm"),
+        ('{"value_format":"SI"}', "si"),
+        ('{"value_format":"eng"}', "none"),
+        ('{"other":"x"}', "none"),
+        ("[1, 2]", "none"),
+        ("not json", "none"),
+    ):
         (tmp_path / "preferences.json").write_text(stored)
         assert preferences.value_format(tmp_path) == seen, stored
     assert preferences.preferences(tmp_path) == {
-        "value_format": "none", "value_unit": "without", "edits": "allowed",
-        "deleting": "allowed", "closing": "allowed",
-        "ui_automation": "on", "keep_in_view": "off", "dialogs": "auto",
-        "length_units": "mil", "usage": "off", "routing": "enforced",
-        "basic_3d_models": "not_allowed", "altium_autorouter": "not_allowed"}
-    for stored, seen in (('{"value_format":"si","value_unit":"with"}', "with"),
-                         ('{"value_format":"si","value_unit":"WITH"}', "with"),
-                         ('{"value_format":"si","value_unit":"yes"}', "without"),
-                         # The RKM code has no unit, whatever the file says.
-                         ('{"value_format":"rkm","value_unit":"with"}', "without"),
-                         ('{"value_unit":"with"}', "without"),
-                         ("{}", "without")):
+        "value_format": "none",
+        "value_unit": "without",
+        "edits": "allowed",
+        "deleting": "allowed",
+        "closing": "allowed",
+        "ui_automation": "on",
+        "keep_in_view": "off",
+        "dialogs": "auto",
+        "length_units": "mil",
+        "usage": "off",
+        "routing": "enforced",
+        "basic_3d_models": "not_allowed",
+        "altium_autorouter": "not_allowed",
+    }
+    for stored, seen in (
+        ('{"value_format":"si","value_unit":"with"}', "with"),
+        ('{"value_format":"si","value_unit":"WITH"}', "with"),
+        ('{"value_format":"si","value_unit":"yes"}', "without"),
+        # The RKM code has no unit, whatever the file says.
+        ('{"value_format":"rkm","value_unit":"with"}', "without"),
+        ('{"value_unit":"with"}', "without"),
+        ("{}", "without"),
+    ):
         (tmp_path / "preferences.json").write_text(stored)
         assert preferences.value_unit(tmp_path) == seen, stored
 
@@ -146,51 +168,75 @@ def test_python_reads_the_same_file(tmp_path):
 def test_the_config_tab_is_wired_and_painted_at_start():
     dfm = (SCRIPTS / "StatusForm.dfm").read_text(encoding="ascii")
     form = functions(strip_comments(_code("StatusForm.pas")))
-    for handler in ("tab_ConfigClick", "tab_ConfigEnter", "tab_ConfigLeave",
-                    "opt_FmtNoneClick", "opt_FmtRkmClick", "opt_FmtSiClick",
-                    "opt_FmtSiUnitClick", "opt_EditsAllowedClick",
-                    "opt_EditsReadOnlyClick", "opt_AutoOnClick", "opt_AutoOffClick",
-                    "opt_ViewOffClick", "opt_ViewOnClick",
-                    "opt_UnitsMilClick", "opt_UnitsMmClick",
-                    "opt_DeleteAllowedClick", "opt_DeleteRefusedClick",
-                    "opt_CloseAllowedClick", "opt_CloseRefusedClick",
-                    "opt_EcoAutoClick", "opt_EcoManualClick",
-                    "opt_UsageOffClick", "opt_UsageOnClick",
-                    "opt_RouteEnforcedClick", "opt_RouteAdvisoryClick",
-                    "opt_RouteOffClick", "opt_Basic3dNotAllowedClick",
-                    "opt_Basic3dAllowedClick", "opt_AutorouterNotAllowedClick",
-                    "opt_AutorouterAllowedClick"):
+    for handler in (
+        "tab_ConfigClick",
+        "tab_ConfigEnter",
+        "tab_ConfigLeave",
+        "opt_FmtNoneClick",
+        "opt_FmtRkmClick",
+        "opt_FmtSiClick",
+        "opt_FmtSiUnitClick",
+        "opt_EditsAllowedClick",
+        "opt_EditsReadOnlyClick",
+        "opt_AutoOnClick",
+        "opt_AutoOffClick",
+        "opt_ViewOffClick",
+        "opt_ViewOnClick",
+        "opt_UnitsMilClick",
+        "opt_UnitsMmClick",
+        "opt_DeleteAllowedClick",
+        "opt_DeleteRefusedClick",
+        "opt_CloseAllowedClick",
+        "opt_CloseRefusedClick",
+        "opt_EcoAutoClick",
+        "opt_EcoManualClick",
+        "opt_UsageOffClick",
+        "opt_UsageOnClick",
+        "opt_RouteEnforcedClick",
+        "opt_RouteAdvisoryClick",
+        "opt_RouteOffClick",
+        "opt_Basic3dNotAllowedClick",
+        "opt_Basic3dAllowedClick",
+        "opt_AutorouterNotAllowedClick",
+        "opt_AutorouterAllowedClick",
+    ):
         assert f"= {handler}" in dfm, handler
         assert handler in form, handler
-    for option, call in (("None", "'none', 'without'"), ("Rkm", "'rkm', 'without'"),
-                         ("Si", "'si', 'without'"), ("SiUnit", "'si', 'with'")):
+    for option, call in (
+        ("None", "'none', 'without'"),
+        ("Rkm", "'rkm', 'without'"),
+        ("Si", "'si', 'without'"),
+        ("SiUnit", "'si', 'with'"),
+    ):
         assert f"ChooseValueFormat({call})" in form[f"opt_Fmt{option}Click"]
     assert "StorePreferences(0)" in form["ChooseValueFormat"]
     assert "PaintValueFormat(0)" in form["ShowStatusForm"]
     assert "PaintAgentSettings(0)" in form["ShowStatusForm"]
-    for option, call in (("EditsAllowed", "'edits', 'allowed'"),
-                         ("EditsReadOnly", "'edits', 'readonly'"),
-                         ("AutoOn", "'ui_automation', 'on'"),
-                         ("AutoOff", "'ui_automation', 'off'"),
-                         ("ViewOff", "'keep_in_view', 'off'"),
-                         ("ViewOn", "'keep_in_view', 'on'"),
-                         ("UnitsMil", "'length_units', 'mil'"),
-                         ("UnitsMm", "'length_units', 'mm'"),
-                         ("DeleteAllowed", "'deleting', 'allowed'"),
-                         ("DeleteRefused", "'deleting', 'refused'"),
-                         ("CloseAllowed", "'closing', 'allowed'"),
-                         ("CloseRefused", "'closing', 'refused'"),
-                         ("EcoAuto", "'dialogs', 'auto'"),
-                         ("EcoManual", "'dialogs', 'manual'"),
-                         ("UsageOff", "'usage', 'off'"),
-                         ("UsageOn", "'usage', 'on'"),
-                         ("RouteEnforced", "'routing', 'enforced'"),
-                         ("RouteAdvisory", "'routing', 'advisory'"),
-                         ("RouteOff", "'routing', 'off'"),
-                         ("Basic3dNotAllowed", "'basic_3d_models', 'not_allowed'"),
-                         ("Basic3dAllowed", "'basic_3d_models', 'allowed'"),
-                         ("AutorouterNotAllowed", "'altium_autorouter', 'not_allowed'"),
-                         ("AutorouterAllowed", "'altium_autorouter', 'allowed'")):
+    for option, call in (
+        ("EditsAllowed", "'edits', 'allowed'"),
+        ("EditsReadOnly", "'edits', 'readonly'"),
+        ("AutoOn", "'ui_automation', 'on'"),
+        ("AutoOff", "'ui_automation', 'off'"),
+        ("ViewOff", "'keep_in_view', 'off'"),
+        ("ViewOn", "'keep_in_view', 'on'"),
+        ("UnitsMil", "'length_units', 'mil'"),
+        ("UnitsMm", "'length_units', 'mm'"),
+        ("DeleteAllowed", "'deleting', 'allowed'"),
+        ("DeleteRefused", "'deleting', 'refused'"),
+        ("CloseAllowed", "'closing', 'allowed'"),
+        ("CloseRefused", "'closing', 'refused'"),
+        ("EcoAuto", "'dialogs', 'auto'"),
+        ("EcoManual", "'dialogs', 'manual'"),
+        ("UsageOff", "'usage', 'off'"),
+        ("UsageOn", "'usage', 'on'"),
+        ("RouteEnforced", "'routing', 'enforced'"),
+        ("RouteAdvisory", "'routing', 'advisory'"),
+        ("RouteOff", "'routing', 'off'"),
+        ("Basic3dNotAllowed", "'basic_3d_models', 'not_allowed'"),
+        ("Basic3dAllowed", "'basic_3d_models', 'allowed'"),
+        ("AutorouterNotAllowed", "'altium_autorouter', 'not_allowed'"),
+        ("AutorouterAllowed", "'altium_autorouter', 'allowed'"),
+    ):
         assert f"ChooseAgentSetting({call})" in form[f"opt_{option}Click"]
     assert "StorePreferences(0)" in form["ChooseAgentSetting"]
     # Loaded before the form is shown, so the first paint is the stored choice.
@@ -200,19 +246,25 @@ def test_the_config_tab_is_wired_and_painted_at_start():
 
 def test_one_tab_shows_at_a_time():
     show = functions(strip_comments(_code("StatusForm.pas")))["ShowTab"]
-    for line in ("mmo_Log.Visible := Which = 0;", "mmo_Perf.Visible := Which = 1;",
-                 "pnl_Config.Visible := Which = 2;"):
+    for line in (
+        "mmo_Log.Visible := Which = 0;",
+        "mmo_Perf.Visible := Which = 1;",
+        "pnl_Config.Visible := Which = 2;",
+    ):
         assert line in show
 
 
 def test_the_agent_settings_are_kept_and_default_to_permissive(tmp_path):
-    out = _run(tmp_path, [
-        "  LoadPreferences(0); WriteLn(EditsMode, ' ', UiAutomationMode, ' ', KeepInViewMode, ' ', DialogMode);",
-        "  EditsMode := 'readonly'; UiAutomationMode := 'off'; KeepInViewMode := 'on'; DialogMode := 'manual';",
-        "  StorePreferences(0);",
-        "  EditsMode := ''; UiAutomationMode := ''; KeepInViewMode := ''; DialogMode := '';",
-        "  LoadPreferences(0); WriteLn(EditsMode, ' ', UiAutomationMode, ' ', KeepInViewMode, ' ', DialogMode);",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  LoadPreferences(0); WriteLn(EditsMode, ' ', UiAutomationMode, ' ', KeepInViewMode, ' ', DialogMode);",
+            "  EditsMode := 'readonly'; UiAutomationMode := 'off'; KeepInViewMode := 'on'; DialogMode := 'manual';",
+            "  StorePreferences(0);",
+            "  EditsMode := ''; UiAutomationMode := ''; KeepInViewMode := ''; DialogMode := '';",
+            "  LoadPreferences(0); WriteLn(EditsMode, ' ', UiAutomationMode, ' ', KeepInViewMode, ' ', DialogMode);",
+        ],
+    )
     assert out == ["allowed on off auto", "readonly off on manual"]
     assert preferences.edits_read_only(tmp_path)
     assert preferences.ui_automation_off(tmp_path)
@@ -233,34 +285,55 @@ def test_the_permissions_are_refused_where_every_request_passes():
     assert asked < request.index("ResponseContent := ProcessCommand(Command, Params, RequestId);")
     assert "If ResponseContent = '' Then" in request[asked:]
     refusal = form["SettingRefusal"]
-    for guard, code in (("(EditsMode = 'readonly') And Not CommandIsReadOnly(Command)", "'READ_ONLY'"),
-                        ("(DeletingMode = 'refused') And CommandDeletes(Command, Params)", "'DELETE_REFUSED'"),
-                        ("(ClosingMode = 'refused') And CommandCloses(Command)", "'CLOSE_REFUSED'")):
+    for guard, code in (
+        ("(EditsMode = 'readonly') And Not CommandIsReadOnly(Command)", "'READ_ONLY'"),
+        ("(DeletingMode = 'refused') And CommandDeletes(Command, Params)", "'DELETE_REFUSED'"),
+        ("(ClosingMode = 'refused') And CommandCloses(Command)", "'CLOSE_REFUSED'"),
+    ):
         at = refusal.index(guard)
-        assert code in refusal[at:at + 300], code
+        assert code in refusal[at : at + 300], code
 
 
 _CLASSIFIED = [
-    ("pcb.delete_object", {}), ("generic.delete_objects", {}), ("generic.batch_delete", {}),
-    ("library.remove_model", {}), ("pcb.remove_layer", {}), ("project.remove_document", {}),
-    ("pcb.unroute", {}), ("library.clear_source_library", {}),
-    ("generic.clear_sch_source_library", {}), ("pcb.clear_source_footprint_library", {}),
-    ("pcb.embedded_data", {"action": "delete"}), ("pcb.component_parameters", {"action": "remove"}),
-    ("pcb.embedded_data", {"action": "write"}), ("generic.clear_highlights", {}),
-    ("pcb.place_tracks", {}), ("generic.modify_objects", {}), ("pcb.get_components", {}),
-    ("application.close_document", {}), ("project.close", {}), ("project.compile", {}),
+    ("pcb.delete_object", {}),
+    ("generic.delete_objects", {}),
+    ("generic.batch_delete", {}),
+    ("library.remove_model", {}),
+    ("pcb.remove_layer", {}),
+    ("project.remove_document", {}),
+    ("pcb.unroute", {}),
+    ("library.clear_source_library", {}),
+    ("generic.clear_sch_source_library", {}),
+    ("pcb.clear_source_footprint_library", {}),
+    ("pcb.embedded_data", {"action": "delete"}),
+    ("pcb.component_parameters", {"action": "remove"}),
+    ("pcb.embedded_data", {"action": "write"}),
+    ("generic.clear_highlights", {}),
+    ("pcb.place_tracks", {}),
+    ("generic.modify_objects", {}),
+    ("pcb.get_components", {}),
+    ("application.close_document", {}),
+    ("project.close", {}),
+    ("project.compile", {}),
 ]
 
 
-_DISPATCH_UNITS = {"Application": "application", "Project": "project",
-                   "Library": "library", "Generic": "generic", "PCB": "pcb",
-                   "Audit": "audit"}
+_DISPATCH_UNITS = {
+    "Application": "application",
+    "Project": "project",
+    "Library": "library",
+    "Generic": "generic",
+    "PCB": "pcb",
+    "Audit": "audit",
+}
 
 
 def _every_dispatched_command() -> list[tuple[str, dict]]:
     commands = []
     for unit, category in _DISPATCH_UNITS.items():
-        for verb in sorted(set(re.findall(r"^\s+'(\w+)':", _code(f"{unit}.pas"), flags=re.MULTILINE))):
+        for verb in sorted(
+            set(re.findall(r"^\s+'(\w+)':", _code(f"{unit}.pas"), flags=re.MULTILINE))
+        ):
             commands.append((f"{category}.{verb}", {}))
     assert len(commands) > 300, "the dispatch scan found almost nothing"
     return commands
@@ -270,20 +343,47 @@ def test_python_and_pascal_agree_on_every_command(tmp_path):
     """The Pascal rules are generated from safety.py; run both on every
     dispatched command, the hand-picked cases and odd spellings."""
     from eda_agent import safety
-    cases = _CLASSIFIED + _every_dispatched_command() + [
-        ("PCB.Delete_Object", {}), (" project.close ", {}), ("nodot", {}),
-        ("Application.Ping", {}), ("generic.x", {"action": " Remove "})]
+
+    cases = (
+        _CLASSIFIED
+        + _every_dispatched_command()
+        + [
+            ("PCB.Delete_Object", {}),
+            (" project.close ", {}),
+            ("nodot", {}),
+            ("Application.Ping", {}),
+            ("generic.x", {"action": " Remove "}),
+        ]
+    )
     lines = []
     for command, params in cases:
         js = json.dumps(params).replace("'", "''").replace(": ", ":")
-        lines.append(f"  WriteLn(CommandDeletes('{command}', '{js}'), ' ', "
-                     f"CommandCloses('{command}'), ' ', CommandIsReadOnly('{command}'));")
-    out = _run(tmp_path, lines, extra=("ActionHasPrefix", "CommandVerb", "CommandIsReadOnly",
-                                       "CommandDeletes", "CommandCloses"))
-    expected = [" ".join(str(v).upper() for v in (
-                    safety.command_deletes(c, p), safety.command_closes(c),
-                    safety.command_is_read_only(c)))
-                for c, p in cases]
+        lines.append(
+            f"  WriteLn(CommandDeletes('{command}', '{js}'), ' ', "
+            f"CommandCloses('{command}'), ' ', CommandIsReadOnly('{command}'));"
+        )
+    out = _run(
+        tmp_path,
+        lines,
+        extra=(
+            "ActionHasPrefix",
+            "CommandVerb",
+            "CommandIsReadOnly",
+            "CommandDeletes",
+            "CommandCloses",
+        ),
+    )
+    expected = [
+        " ".join(
+            str(v).upper()
+            for v in (
+                safety.command_deletes(c, p),
+                safety.command_closes(c),
+                safety.command_is_read_only(c),
+            )
+        )
+        for c, p in cases
+    ]
     wrong = [(c, got, want) for (c, _), got, want in zip(cases, out, expected) if got != want]
     assert not wrong, wrong[:10]
     deletes = [c for (c, p), line in zip(_CLASSIFIED, out) if line.startswith("TRUE")]
@@ -293,31 +393,41 @@ def test_python_and_pascal_agree_on_every_command(tmp_path):
 
 def test_the_pascal_rules_are_generated_from_safety_py():
     from eda_agent import safety
+
     code = _code("StatusForm.pas").replace("\r\n", "\n")
     start = code.index(safety.PASCAL_RULES_BEGIN)
     end = code.index(safety.PASCAL_RULES_END) + len(safety.PASCAL_RULES_END)
     assert code[start:end] == safety.pascal_command_rules(), (
-        "StatusForm.pas command rules are stale; run python scripts/altium/sync_rules.py")
+        "StatusForm.pas command rules are stale; run python scripts/altium/sync_rules.py"
+    )
 
 
 def test_every_deleting_verb_in_the_dispatch_tables_is_caught():
     verbs = set()
     for unit in ("Application", "Project", "Library", "Generic", "PCB", "Audit"):
-        verbs |= set(re.findall(r"^\s+'((?:delete|remove)_\w+|batch_delete)':",
-                                _code(f"{unit}.pas"), flags=re.MULTILINE))
+        verbs |= set(
+            re.findall(
+                r"^\s+'((?:delete|remove)_\w+|batch_delete)':",
+                _code(f"{unit}.pas"),
+                flags=re.MULTILINE,
+            )
+        )
     from eda_agent import safety
+
     assert len(verbs) >= 15, verbs
     assert all(safety.command_deletes(f"x.{v}") for v in verbs)
 
 
 def _workspace(monkeypatch, tmp_path, **prefs):
     from eda_agent.config import get_config
+
     monkeypatch.setattr(get_config(), "workspace_dir", tmp_path, raising=False)
     (tmp_path / "preferences.json").write_text(json.dumps(prefs))
 
 
 def test_python_refuses_an_edit_when_the_panel_says_read_only(monkeypatch, tmp_path):
     from eda_agent import safety
+
     monkeypatch.delenv(safety.READONLY_ENV, raising=False)
     _workspace(monkeypatch, tmp_path, edits="allowed")
     assert safety.refuse_command("pcb.place_tracks") is None
@@ -329,6 +439,7 @@ def test_python_refuses_an_edit_when_the_panel_says_read_only(monkeypatch, tmp_p
 
 def test_the_environment_variable_still_makes_it_read_only(monkeypatch, tmp_path):
     from eda_agent import safety
+
     _workspace(monkeypatch, tmp_path, edits="allowed")
     monkeypatch.setenv(safety.READONLY_ENV, "1")
     assert safety.READONLY_ENV in safety.refuse_command("pcb.place_tracks")
@@ -336,6 +447,7 @@ def test_the_environment_variable_still_makes_it_read_only(monkeypatch, tmp_path
 
 def test_ui_automation_stops_on_either_switch(monkeypatch, tmp_path):
     from eda_agent.ui import windows
+
     monkeypatch.delenv(windows.UI_AUTOMATION_ENV, raising=False)
     _workspace(monkeypatch, tmp_path, ui_automation="on")
     assert windows.automation_enabled()
@@ -350,6 +462,7 @@ def test_ui_automation_stops_on_either_switch(monkeypatch, tmp_path):
 
 def test_keep_in_view_follows_the_panel(monkeypatch, tmp_path):
     from eda_agent.bridge import altium_bridge as ab
+
     monkeypatch.delenv(ab.KEEP_IN_VIEW_ENV, raising=False)
     _workspace(monkeypatch, tmp_path, keep_in_view="off")
     assert not ab._wants_board_in_view("pcb.place_tracks", now=1e9)
@@ -360,6 +473,7 @@ def test_keep_in_view_follows_the_panel(monkeypatch, tmp_path):
 
 def test_python_refuses_deletes_and_closes_when_the_panel_says_so(monkeypatch, tmp_path):
     from eda_agent import safety
+
     monkeypatch.delenv(safety.READONLY_ENV, raising=False)
     _workspace(monkeypatch, tmp_path, deleting="allowed", closing="allowed")
     assert safety.refuse_command("pcb.delete_object") is None
@@ -367,7 +481,8 @@ def test_python_refuses_deletes_and_closes_when_the_panel_says_so(monkeypatch, t
     _workspace(monkeypatch, tmp_path, deleting="refused", closing="refused")
     assert "deleting is switched off" in safety.refuse_command("pcb.delete_object")
     assert "deleting is switched off" in safety.refuse_command(
-        "pcb.embedded_data", {"action": "delete"})
+        "pcb.embedded_data", {"action": "delete"}
+    )
     assert safety.refuse_command("pcb.embedded_data", {"action": "write"}) is None
     assert "closing documents" in safety.refuse_command("application.close_document")
     assert safety.refuse_command("pcb.place_tracks") is None
@@ -386,7 +501,8 @@ def test_every_check_is_on_until_the_panel_turns_it_off(tmp_path):
     with pytest.raises(KeyError):
         preferences.check_on("no_such_check", tmp_path)
     (tmp_path / "preferences.json").write_text(
-        '{"checks_off":"spice_model, footprint_drawing,bogus"}')
+        '{"checks_off":"spice_model, footprint_drawing,bogus"}'
+    )
     assert preferences.checks_off(tmp_path) == {"spice_model", "footprint_drawing"}
     assert not preferences.check_on("footprint_drawing", tmp_path)
     assert preferences.check_on("pins_pads", tmp_path)
@@ -402,28 +518,43 @@ def test_the_panel_turns_checks_off_and_on_and_keeps_them(tmp_path):
     saved = _STUBS
     _STUBS = saved + _CHECK_STUBS
     try:
-        out = _run(tmp_path, [
-            "  mmo_Log.Lines := TStringList.Create;",
-            "  LoadPreferences(0); WriteLn('[', ChecksOff, ']');",
-            "  ChooseCheck('spice_model', False); ChooseCheck('fab_export', False);",
-            "  ChooseCheck('spice_model', False);",
-            "  WriteLn(ChecksOff, ' ', CheckIsOff('spice_model'), ' ', CheckIsOff('model_body'));",
-            "  ChecksOff := ''; LoadPreferences(0); WriteLn(ChecksOff);",
-            "  ChooseCheck('spice_model', True); WriteLn(ChecksOff);",
-            "  ChooseCheck('fab_export', True); WriteLn('[', ChecksOff, ']');",
-        ], extra=("CheckIsOff", "ChooseCheck"))
+        out = _run(
+            tmp_path,
+            [
+                "  mmo_Log.Lines := TStringList.Create;",
+                "  LoadPreferences(0); WriteLn('[', ChecksOff, ']');",
+                "  ChooseCheck('spice_model', False); ChooseCheck('fab_export', False);",
+                "  ChooseCheck('spice_model', False);",
+                "  WriteLn(ChecksOff, ' ', CheckIsOff('spice_model'), ' ', CheckIsOff('model_body'));",
+                "  ChecksOff := ''; LoadPreferences(0); WriteLn(ChecksOff);",
+                "  ChooseCheck('spice_model', True); WriteLn(ChecksOff);",
+                "  ChooseCheck('fab_export', True); WriteLn('[', ChecksOff, ']');",
+            ],
+            extra=("CheckIsOff", "ChooseCheck"),
+        )
     finally:
         _STUBS = saved
-    assert out == ["[]", "fab_export,spice_model TRUE FALSE",
-                   "fab_export,spice_model", "fab_export", "[]"]
+    assert out == [
+        "[]",
+        "fab_export,spice_model TRUE FALSE",
+        "fab_export,spice_model",
+        "fab_export",
+        "[]",
+    ]
 
 
 def test_the_check_switches_are_wired_on_the_config_tab():
     dfm = (SCRIPTS / "StatusForm.dfm").read_text(encoding="ascii")
     form = functions(strip_comments(_code("StatusForm.pas")))
     painted = form["PaintChecks"]
-    names = {"Fp": "footprint_drawing", "Sym": "symbol_pins", "Pad": "pins_pads",
-             "Body": "model_body", "Spice": "spice_model", "Fab": "fab_export"}
+    names = {
+        "Fp": "footprint_drawing",
+        "Sym": "symbol_pins",
+        "Pad": "pins_pads",
+        "Body": "model_body",
+        "Spice": "spice_model",
+        "Fab": "fab_export",
+    }
     assert set(names.values()) == set(preferences.CHECKS)
     for suffix, name in names.items():
         for state, turn_on in (("On", "True"), ("Off", "False")):
@@ -437,11 +568,11 @@ def test_the_check_switches_are_wired_on_the_config_tab():
 
 
 def test_config_md_the_panel_and_the_server_name_the_same_checks():
-    doc = (REPO / "docs" / "CONFIG.md").read_text(
-        encoding="utf-8")
+    doc = (REPO / "docs" / "CONFIG.md").read_text(encoding="utf-8")
     dfm = (SCRIPTS / "StatusForm.dfm").read_text(encoding="ascii")
-    assert set(preferences.CHECK_LABELS) == set(preferences.CHECKS) == set(
-        preferences.CHECK_REASONS)
+    assert (
+        set(preferences.CHECK_LABELS) == set(preferences.CHECKS) == set(preferences.CHECK_REASONS)
+    )
     for name, label in preferences.CHECK_LABELS.items():
         row = f"| {label} | {preferences.CHECKS[name]} | {preferences.CHECK_REASONS[name]} |"
         assert row in doc, name
@@ -453,28 +584,35 @@ def test_config_md_the_panel_and_the_server_name_the_same_checks():
 
 def test_tool_guide_answers_a_user_who_insists():
     from eda_agent.tools import guidance
+
     recipe = next(r for r in guidance._RECIPES if "go ahead anyway" in r["task"])
     assert recipe["note"] == preferences.checks_guide()
     assert "lib_set_pad_properties" in [name for name, _ in recipe["avoid"]]
 
 
 def test_the_length_unit_is_kept_and_defaults_to_mils(tmp_path):
-    out = _run(tmp_path, [
-        "  LoadPreferences(0); WriteLn(LengthUnits);",
-        "  LengthUnits := 'mm'; StorePreferences(0);",
-        "  LengthUnits := ''; LoadPreferences(0); WriteLn(LengthUnits);",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  LoadPreferences(0); WriteLn(LengthUnits);",
+            "  LengthUnits := 'mm'; StorePreferences(0);",
+            "  LengthUnits := ''; LoadPreferences(0); WriteLn(LengthUnits);",
+        ],
+    )
     assert out == ["mil", "mm"]
     # The file the panel writes is the one the Python side reads.
     assert preferences.preferences(tmp_path)["length_units"] == "mm"
 
 
 def test_the_token_count_is_kept_and_defaults_to_off(tmp_path):
-    out = _run(tmp_path, [
-        "  LoadPreferences(0); WriteLn(UsageMode);",
-        "  UsageMode := 'on'; StorePreferences(0);",
-        "  UsageMode := ''; LoadPreferences(0); WriteLn(UsageMode);",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  LoadPreferences(0); WriteLn(UsageMode);",
+            "  UsageMode := 'on'; StorePreferences(0);",
+            "  UsageMode := ''; LoadPreferences(0); WriteLn(UsageMode);",
+        ],
+    )
     assert out == ["off", "on"]
     assert preferences.usage_on(tmp_path)
     painted = functions(strip_comments(_code("StatusForm.pas")))["PaintAgentSettings"]
@@ -482,36 +620,40 @@ def test_the_token_count_is_kept_and_defaults_to_off(tmp_path):
 
 
 def test_the_routing_discipline_is_kept_and_defaults_to_enforced(tmp_path):
-    out = _run(tmp_path, [
-        "  LoadPreferences(0); WriteLn(RoutingMode);",
-        "  RoutingMode := 'advisory'; StorePreferences(0);",
-        "  RoutingMode := ''; LoadPreferences(0); WriteLn(RoutingMode);",
-        "  RoutingMode := 'off'; StorePreferences(0);",
-        "  RoutingMode := ''; LoadPreferences(0); WriteLn(RoutingMode);",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  LoadPreferences(0); WriteLn(RoutingMode);",
+            "  RoutingMode := 'advisory'; StorePreferences(0);",
+            "  RoutingMode := ''; LoadPreferences(0); WriteLn(RoutingMode);",
+            "  RoutingMode := 'off'; StorePreferences(0);",
+            "  RoutingMode := ''; LoadPreferences(0); WriteLn(RoutingMode);",
+        ],
+    )
     assert out == ["enforced", "advisory", "off"]
     assert preferences.routing_discipline(tmp_path) == "off"
     (tmp_path / "preferences.json").write_text('{"routing":"lax"}')
     assert preferences.routing_discipline(tmp_path) == "enforced"
     assert _run(tmp_path, ["  LoadPreferences(0); WriteLn(RoutingMode);"]) == ["enforced"]
     painted = functions(strip_comments(_code("StatusForm.pas")))["PaintAgentSettings"]
-    for name in ("opt_RouteEnforced", "opt_RouteAdvisory", "opt_RouteOff",
-                 "lbl_CfgRoutingHint"):
+    for name in ("opt_RouteEnforced", "opt_RouteAdvisory", "opt_RouteOff", "lbl_CfgRoutingHint"):
         assert name in painted, name
-    doc = (REPO / "docs" / "CONFIG.md").read_text(
-        encoding="utf-8")
+    doc = (REPO / "docs" / "CONFIG.md").read_text(encoding="utf-8")
     assert "| Routing discipline | Enforced / Advisory / Off |" in doc
     assert set(preferences.ROUTING) == set(preferences.CHOICES["routing"])
 
 
 def test_basic_3d_models_are_kept_and_default_to_not_allowed(tmp_path):
-    out = _run(tmp_path, [
-        "  LoadPreferences(0); WriteLn(Basic3dMode);",
-        "  Basic3dMode := 'allowed'; StorePreferences(0);",
-        "  Basic3dMode := ''; LoadPreferences(0); WriteLn(Basic3dMode);",
-        "  Basic3dMode := 'not_allowed'; StorePreferences(0);",
-        "  Basic3dMode := ''; LoadPreferences(0); WriteLn(Basic3dMode);",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  LoadPreferences(0); WriteLn(Basic3dMode);",
+            "  Basic3dMode := 'allowed'; StorePreferences(0);",
+            "  Basic3dMode := ''; LoadPreferences(0); WriteLn(Basic3dMode);",
+            "  Basic3dMode := 'not_allowed'; StorePreferences(0);",
+            "  Basic3dMode := ''; LoadPreferences(0); WriteLn(Basic3dMode);",
+        ],
+    )
     assert out == ["not_allowed", "allowed", "not_allowed"]
     assert not preferences.basic_3d_models_allowed(tmp_path)
     (tmp_path / "preferences.json").write_text('{"basic_3d_models":"allowed"}')
@@ -521,27 +663,27 @@ def test_basic_3d_models_are_kept_and_default_to_not_allowed(tmp_path):
     painted = functions(strip_comments(_code("StatusForm.pas")))["PaintAgentSettings"]
     for name in ("opt_Basic3dNotAllowed", "opt_Basic3dAllowed", "lbl_CfgBasic3dHint"):
         assert name in painted, name
-    doc = (REPO / "docs" / "CONFIG.md").read_text(
-        encoding="utf-8")
+    doc = (REPO / "docs" / "CONFIG.md").read_text(encoding="utf-8")
     assert "| Basic 3D models | Not allowed / Allowed |" in doc
 
 
 def test_altiums_autorouter_is_kept_and_defaults_to_not_allowed(tmp_path):
-    out = _run(tmp_path, [
-        "  LoadPreferences(0); WriteLn(AutorouterMode);",
-        "  AutorouterMode := 'allowed'; StorePreferences(0);",
-        "  AutorouterMode := ''; LoadPreferences(0); WriteLn(AutorouterMode);",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  LoadPreferences(0); WriteLn(AutorouterMode);",
+            "  AutorouterMode := 'allowed'; StorePreferences(0);",
+            "  AutorouterMode := ''; LoadPreferences(0); WriteLn(AutorouterMode);",
+        ],
+    )
     assert out == ["not_allowed", "allowed"]
     assert preferences.altium_autorouter_allowed(tmp_path)
     (tmp_path / "preferences.json").write_text('{"altium_autorouter":"maybe"}')
     assert not preferences.altium_autorouter_allowed(tmp_path)
     painted = functions(strip_comments(_code("StatusForm.pas")))["PaintAgentSettings"]
-    for name in ("opt_AutorouterNotAllowed", "opt_AutorouterAllowed",
-                 "lbl_CfgAutorouterHint"):
+    for name in ("opt_AutorouterNotAllowed", "opt_AutorouterAllowed", "lbl_CfgAutorouterHint"):
         assert name in painted, name
-    doc = (REPO / "docs" / "CONFIG.md").read_text(
-        encoding="utf-8")
+    doc = (REPO / "docs" / "CONFIG.md").read_text(encoding="utf-8")
     assert "| Altium autorouter | Not allowed / Allowed |" in doc
 
 
@@ -564,8 +706,7 @@ def test_a_footprint_is_basic_only_without_a_step_body():
 
 
 def test_basic_models_are_reported_with_what_to_ask(tmp_path):
-    report = preferences.basic_3d_models_report(["SOT23", "", "QFN16", "SOT23"],
-                                                tmp_path)
+    report = preferences.basic_3d_models_report(["SOT23", "", "QFN16", "SOT23"], tmp_path)
     flag = report["basic_3d_models"]
     assert flag["footprints"] == ["QFN16", "SOT23"]
     assert "ask" in flag["ask_the_user"] and "lib_create_3d_model" in flag["ask_the_user"]

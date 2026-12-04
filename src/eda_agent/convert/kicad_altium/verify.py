@@ -12,6 +12,7 @@ every part's rectangles, line segments, arcs and texts. Footprints: every
 pad's number, centre, size, angle, shape, drill and plating, and that
 each KiCad drawing layer the importer carries has drawing in Altium.
 """
+
 from __future__ import annotations
 
 import math
@@ -36,14 +37,22 @@ _DIRS = {0: (1, 0), 1: (0, 1), 2: (-1, 0), 3: (0, -1)}
 #: KiCad footprint drawing layers the importer carries, and the Altium
 #: layer each lands on (the library emitter's map).
 FOOTPRINT_LAYERS = {
-    "F.SilkS": "TopOverlay", "B.SilkS": "BottomOverlay",
-    "F.Fab": "Mechanical13", "B.Fab": "Mechanical14",
-    "F.Cu": "TopLayer", "B.Cu": "BottomLayer", "Cmts.User": "Mechanical1",
+    "F.SilkS": "TopOverlay",
+    "B.SilkS": "BottomOverlay",
+    "F.Fab": "Mechanical13",
+    "B.Fab": "Mechanical14",
+    "F.Cu": "TopLayer",
+    "B.Cu": "BottomLayer",
+    "Cmts.User": "Mechanical1",
 }
 
 #: Where a pad with no copper (a paste or mask opening) lands: a region.
-APERTURE_LAYERS = {"F.Paste": "TopPaste", "B.Paste": "BottomPaste",
-                   "F.Mask": "TopSolder", "B.Mask": "BottomSolder"}
+APERTURE_LAYERS = {
+    "F.Paste": "TopPaste",
+    "B.Paste": "BottomPaste",
+    "F.Mask": "TopSolder",
+    "B.Mask": "BottomSolder",
+}
 
 
 def _mil(v: float) -> float:
@@ -85,21 +94,29 @@ def expected_symbol(text: str) -> dict[str, Any]:
     styles = sorted({_unit_style(str(s[1]))[1] for s in subs} - {0}) or [1]
     style = styles[0]
     parts = len(units)
-    out: dict[str, Any] = {"parts": parts, "pins": {},
-                           "art": {u: {"rects": [], "segments": [], "arcs": [], "texts": []}
-                                   for u in range(1, parts + 1)}}
-    bodies = [(0, node)] + [(_unit_style(str(s[1]))[0], s) for s in subs
-                            if _unit_style(str(s[1]))[1] in (0, style)]
+    out: dict[str, Any] = {
+        "parts": parts,
+        "pins": {},
+        "art": {
+            u: {"rects": [], "segments": [], "arcs": [], "texts": []} for u in range(1, parts + 1)
+        },
+    }
+    bodies = [(0, node)] + [
+        (_unit_style(str(s[1]))[0], s) for s in subs if _unit_style(str(s[1]))[1] in (0, style)
+    ]
     for unit, body in bodies:
         owners = [units.index(unit) + 1] if unit in units else list(range(1, parts + 1))
         for pin in all_of(body, "pin"):
             at = first(pin, "at") or []
             number = first(pin, "number")
             num = str(number[1]) if number and len(number) > 1 else ""
-            out["pins"][num] = {"x": _mil(_num(at, 1)), "y": _mil(_num(at, 2)),
-                                "length": _mil(_num(first(pin, "length"))),
-                                "part": owners[0] if len(owners) == 1 else 0,
-                                "hidden": _hidden(pin)}
+            out["pins"][num] = {
+                "x": _mil(_num(at, 1)),
+                "y": _mil(_num(at, 2)),
+                "length": _mil(_num(first(pin, "length"))),
+                "part": owners[0] if len(owners) == 1 else 0,
+                "hidden": _hidden(pin),
+            }
         art = _symbol_art(body)
         for u in owners:
             for key, items in art.items():
@@ -122,15 +139,17 @@ def _symbol_art(body: list) -> dict[str, list]:
         rects.append((xs[0], ys[0], xs[1], ys[1]))
     for tag in ("polyline", "bezier"):
         for p in all_of(body, tag):
-            pts = [(_mil(_num(xy, 1)), _mil(_num(xy, 2)))
-                   for xy in all_of(first(p, "pts") or [], "xy")]
+            pts = [
+                (_mil(_num(xy, 1)), _mil(_num(xy, 2))) for xy in all_of(first(p, "pts") or [], "xy")
+            ]
             for a, b in zip(pts, pts[1:], strict=False):
                 if math.dist(a, b) > SYMBOL_TOLERANCE:
                     segments.append((a, b))
     for c in all_of(body, "circle"):
         ctr = first(c, "center") or []
-        arcs.append((_mil(_num(ctr, 1)), _mil(_num(ctr, 2)), _mil(_num(first(c, "radius"))),
-                     0.0, 360.0))
+        arcs.append(
+            (_mil(_num(ctr, 1)), _mil(_num(ctr, 2)), _mil(_num(first(c, "radius"))), 0.0, 360.0)
+        )
     for a in all_of(body, "arc"):
         pts = [first(a, k) or [] for k in ("start", "mid", "end")]
         p = [(_mil(_num(q, 1)), _mil(_num(q, 2))) for q in pts]
@@ -152,8 +171,12 @@ def _arc_through(a, m, b) -> tuple | None:
     d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
     if abs(d) < 1e-9:
         return None
-    ux = ((ax**2 + ay**2) * (by - cy) + (bx**2 + by**2) * (cy - ay) + (cx**2 + cy**2) * (ay - by)) / d
-    uy = ((ax**2 + ay**2) * (cx - bx) + (bx**2 + by**2) * (ax - cx) + (cx**2 + cy**2) * (bx - ax)) / d
+    ux = (
+        (ax**2 + ay**2) * (by - cy) + (bx**2 + by**2) * (cy - ay) + (cx**2 + cy**2) * (ay - by)
+    ) / d
+    uy = (
+        (ax**2 + ay**2) * (cx - bx) + (bx**2 + by**2) * (ax - cx) + (cx**2 + cy**2) * (bx - ax)
+    ) / d
     r = math.dist((ux, uy), a)
 
     def ang(p):
@@ -196,13 +219,17 @@ def _same_rect(w, g) -> bool:
 
 def _same_segment(w, g) -> bool:
     (a, b), (c, d) = w, g
-    return ((math.dist(a, c) <= SYMBOL_TOLERANCE and math.dist(b, d) <= SYMBOL_TOLERANCE)
-            or (math.dist(a, d) <= SYMBOL_TOLERANCE and math.dist(b, c) <= SYMBOL_TOLERANCE))
+    return (math.dist(a, c) <= SYMBOL_TOLERANCE and math.dist(b, d) <= SYMBOL_TOLERANCE) or (
+        math.dist(a, d) <= SYMBOL_TOLERANCE and math.dist(b, c) <= SYMBOL_TOLERANCE
+    )
 
 
 def _same_arc(w, g) -> bool:
-    if not (_close(w[0], g[0], SYMBOL_TOLERANCE) and _close(w[1], g[1], SYMBOL_TOLERANCE)
-            and _close(w[2], g[2], SYMBOL_TOLERANCE)):
+    if not (
+        _close(w[0], g[0], SYMBOL_TOLERANCE)
+        and _close(w[1], g[1], SYMBOL_TOLERANCE)
+        and _close(w[2], g[2], SYMBOL_TOLERANCE)
+    ):
         return False
     full_w = abs((w[4] - w[3]) % 360.0) < ANGLE_TOLERANCE and abs(w[4] - w[3]) > 1
     full_g = abs((g[4] - g[3]) % 360.0) < ANGLE_TOLERANCE and abs(g[4] - g[3]) > 1
@@ -232,29 +259,37 @@ def compare_symbol(want: dict[str, Any], pins: list[dict], art: dict[int, dict])
         dx, dy = _DIRS[int(p.get("orientation", 0)) % 4]
         ln = float(p.get("length", 0))
         got[str(p.get("designator", ""))] = {
-            "x": float(p.get("x", 0)) + dx * ln, "y": float(p.get("y", 0)) + dy * ln,
-            "length": ln, "hidden": bool(p.get("hidden"))}
+            "x": float(p.get("x", 0)) + dx * ln,
+            "y": float(p.get("y", 0)) + dy * ln,
+            "length": ln,
+            "hidden": bool(p.get("hidden")),
+        }
     for num, w in want["pins"].items():
         g = got.pop(num, None)
         if g is None:
             out.append(f"pin {num} is missing")
             continue
         if math.dist((w["x"], w["y"]), (g["x"], g["y"])) > SYMBOL_TOLERANCE:
-            out.append(f"pin {num} connects at {_fmt((g['x'], g['y']))}, "
-                       f"KiCad at {_fmt((w['x'], w['y']))}")
+            out.append(
+                f"pin {num} connects at {_fmt((g['x'], g['y']))}, KiCad at {_fmt((w['x'], w['y']))}"
+            )
         if not _close(w["length"], g["length"], SYMBOL_TOLERANCE):
             out.append(f"pin {num} is {_fmt(g['length'])} mil long, KiCad {_fmt(w['length'])}")
         if w["hidden"] != g["hidden"]:
-            out.append(f"pin {num} is {'hidden' if g['hidden'] else 'shown'}, "
-                       f"KiCad {'hidden' if w['hidden'] else 'shown'}")
+            out.append(
+                f"pin {num} is {'hidden' if g['hidden'] else 'shown'}, "
+                f"KiCad {'hidden' if w['hidden'] else 'shown'}"
+            )
     for num in sorted(got):
         out.append(f"pin {num} is not in KiCad's symbol")
     for part, w in want["art"].items():
         g = art.get(part, {})
         where = f"part {part}: " if want["parts"] > 1 else ""
-        for key, same, noun in (("rects", _same_rect, "rectangle"),
-                                ("segments", _same_segment, "line"),
-                                ("arcs", _same_arc, "arc")):
+        for key, same, noun in (
+            ("rects", _same_rect, "rectangle"),
+            ("segments", _same_segment, "line"),
+            ("arcs", _same_arc, "arc"),
+        ):
             missing, extra = _match(w[key], g.get(key, []), same)
             out += [f"{where}{noun} {_fmt(m)} is missing" for m in missing]
             out += [f"{where}{noun} {_fmt(e)} is not in KiCad's symbol" for e in extra]
@@ -263,9 +298,11 @@ def compare_symbol(want: dict[str, Any], pins: list[dict], art: dict[int, dict])
     return out
 
 
-def symbol_art_from_rows(rects: Iterable[dict], lines: Iterable[dict],
-                         arcs: Iterable[dict], labels: Iterable[dict]) -> dict[str, list]:
+def symbol_art_from_rows(
+    rects: Iterable[dict], lines: Iterable[dict], arcs: Iterable[dict], labels: Iterable[dict]
+) -> dict[str, list]:
     """One part's primitives from obj_query rows into compare_symbol's form."""
+
     def f(row, key):
         return float(row.get(key, 0) or 0)
 
@@ -280,8 +317,15 @@ def symbol_art_from_rows(rects: Iterable[dict], lines: Iterable[dict],
         if math.dist(a, b) > SYMBOL_TOLERANCE:
             out["segments"].append((a, b))
     for a in arcs:
-        out["arcs"].append((f(a, "Location.X"), f(a, "Location.Y"), f(a, "Radius"),
-                            f(a, "StartAngle"), f(a, "EndAngle")))
+        out["arcs"].append(
+            (
+                f(a, "Location.X"),
+                f(a, "Location.Y"),
+                f(a, "Radius"),
+                f(a, "StartAngle"),
+                f(a, "EndAngle"),
+            )
+        )
     for t in labels:
         if str(t.get("Text", "")).strip():
             out["texts"].append(str(t["Text"]))
@@ -311,8 +355,15 @@ def expected_footprint(text: str) -> dict[str, Any]:
             w, h = _box(_num(size, 1), _num(size, 2), _num(at, 3))
             for lay in layers:
                 if lay in APERTURE_LAYERS:
-                    openings.append({"x": _num(at, 1), "y": -_num(at, 2), "w": w, "h": h,
-                                     "layer": APERTURE_LAYERS[lay]})
+                    openings.append(
+                        {
+                            "x": _num(at, 1),
+                            "y": -_num(at, 2),
+                            "w": w,
+                            "h": h,
+                            "layer": APERTURE_LAYERS[lay],
+                        }
+                    )
             continue
         hole = None
         if drill and kind != "smd":
@@ -323,22 +374,44 @@ def expected_footprint(text: str) -> dict[str, Any]:
             # Its copper beyond the anchor, and the openings over it, are
             # regions in the exact outline.
             from ...libimport.kicad.reader import _custom_pad_outlines
-            copper = ["TopLayer", "BottomLayer"] if kind != "smd" else \
-                ["BottomLayer" if "B.Cu" in layers else "TopLayer"]
+
+            copper = (
+                ["TopLayer", "BottomLayer"]
+                if kind != "smd"
+                else ["BottomLayer" if "B.Cu" in layers else "TopLayer"]
+            )
             targets = [(c, "copper") for c in copper] + [
-                (APERTURE_LAYERS[lay], "opening") for lay in layers if lay in APERTURE_LAYERS]
+                (APERTURE_LAYERS[lay], "opening") for lay in layers if lay in APERTURE_LAYERS
+            ]
             for outline in _custom_pad_outlines(pad, _num(at, 1), _num(at, 2), _num(at, 3)):
                 xs = [p[0] for p in outline]
                 ys = [-p[1] for p in outline]
                 for lay, what in targets:
-                    openings.append({"x": (min(xs) + max(xs)) / 2, "y": (min(ys) + max(ys)) / 2,
-                                     "w": max(xs) - min(xs), "h": max(ys) - min(ys),
-                                     "layer": lay, "what": f"pad {pad[1]} {what}"})
-        pads.append({"name": str(pad[1]) if len(pad) > 1 else "",
-                     "x": _num(at, 1), "y": -_num(at, 2), "angle": _num(at, 3),
-                     "w": _num(size, 1), "h": _num(size, 2),
-                     "round": shape in ("circle", "oval"), "custom": shape == "custom",
-                     "drill": hole, "plated": kind != "np_thru_hole", "smd": kind == "smd"})
+                    openings.append(
+                        {
+                            "x": (min(xs) + max(xs)) / 2,
+                            "y": (min(ys) + max(ys)) / 2,
+                            "w": max(xs) - min(xs),
+                            "h": max(ys) - min(ys),
+                            "layer": lay,
+                            "what": f"pad {pad[1]} {what}",
+                        }
+                    )
+        pads.append(
+            {
+                "name": str(pad[1]) if len(pad) > 1 else "",
+                "x": _num(at, 1),
+                "y": -_num(at, 2),
+                "angle": _num(at, 3),
+                "w": _num(size, 1),
+                "h": _num(size, 2),
+                "round": shape in ("circle", "oval"),
+                "custom": shape == "custom",
+                "drill": hole,
+                "plated": kind != "np_thru_hole",
+                "smd": kind == "smd",
+            }
+        )
     layers: Counter = Counter()
     for tag in ("fp_line", "fp_rect", "fp_circle", "fp_arc", "fp_poly", "fp_text"):
         for item in all_of(node, tag):
@@ -351,8 +424,10 @@ def expected_footprint(text: str) -> dict[str, Any]:
 def _box(width: float, height: float, angle: float) -> tuple[float, float]:
     """The width and height a rectangle covers once turned by angle."""
     a = math.radians(angle)
-    return (abs(width * math.cos(a)) + abs(height * math.sin(a)),
-            abs(width * math.sin(a)) + abs(height * math.cos(a)))
+    return (
+        abs(width * math.cos(a)) + abs(height * math.sin(a)),
+        abs(width * math.sin(a)) + abs(height * math.cos(a)),
+    )
 
 
 def _is_num(v) -> bool:
@@ -367,8 +442,7 @@ def _norm_layer(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", str(name).lower())
 
 
-def compare_footprint(want: dict[str, Any], pads: list[dict],
-                      prims: dict[str, Any]) -> list[str]:
+def compare_footprint(want: dict[str, Any], pads: list[dict], prims: dict[str, Any]) -> list[str]:
     """Differences between KiCad's footprint and Altium's.
 
     ``pads`` as lib_get_pad_geometry reads them (mm); ``prims`` as
@@ -379,10 +453,16 @@ def compare_footprint(want: dict[str, Any], pads: list[dict],
     for w in want["pads"]:
         cands = [g for g in left if str(g.get("name", "")) == w["name"]]
         if not cands:
-            out.append(f"pad {w['name'] or '(no number)'} at {_fmt((w['x'], w['y']))} mm is missing")
+            out.append(
+                f"pad {w['name'] or '(no number)'} at {_fmt((w['x'], w['y']))} mm is missing"
+            )
             continue
-        g = min(cands, key=lambda g: math.dist((w["x"], w["y"]),
-                                               (float(g.get("x_mm", 0)), float(g.get("y_mm", 0)))))
+        g = min(
+            cands,
+            key=lambda g: math.dist(
+                (w["x"], w["y"]), (float(g.get("x_mm", 0)), float(g.get("y_mm", 0)))
+            ),
+        )
         left.remove(g)
         label = f"pad {w['name'] or '(no number)'}"
         gx, gy = float(g.get("x_mm", 0)), float(g.get("y_mm", 0))
@@ -396,28 +476,44 @@ def compare_footprint(want: dict[str, Any], pads: list[dict],
             hm = float(g.get("hole_mm", 0))
             hole = tuple(sorted((hm, hw if hw > 0 else hm)))
         if (w["drill"] is None) != (hole is None) or (
-                hole and not all(_close(a, b, PAD_TOLERANCE_MM) for a, b in zip(hole, w["drill"], strict=True))):
-            out.append(f"{label} drill is {_fmt(hole) if hole else 'none'} mm, "
-                       f"KiCad {_fmt(w['drill']) if w['drill'] else 'none'}")
+            hole
+            and not all(
+                _close(a, b, PAD_TOLERANCE_MM) for a, b in zip(hole, w["drill"], strict=True)
+            )
+        ):
+            out.append(
+                f"{label} drill is {_fmt(hole) if hole else 'none'} mm, "
+                f"KiCad {_fmt(w['drill']) if w['drill'] else 'none'}"
+            )
         if w["drill"] is not None and bool(g.get("plated", True)) != w["plated"]:
-            out.append(f"{label} is {'plated' if g.get('plated', True) else 'unplated'}, "
-                       f"KiCad {'plated' if w['plated'] else 'unplated'}")
+            out.append(
+                f"{label} is {'plated' if g.get('plated', True) else 'unplated'}, "
+                f"KiCad {'plated' if w['plated'] else 'unplated'}"
+            )
     for g in left:
         out.append(f"pad {g.get('name') or '(no number)'} is not in KiCad's footprint")
 
     regions = list(prims.get("regions") or [])
     for o in want.get("openings", []):
+
         def fits(r):
             x1, x2 = sorted((float(r.get("x1", 0)), float(r.get("x2", 0))))
             y1, y2 = sorted((float(r.get("y1", 0)), float(r.get("y2", 0))))
             tol = PAD_TOLERANCE_MM * 4
-            return (_norm_layer(r.get("layer", "")) == _norm_layer(o["layer"])
-                    and _close((x1 + x2) / 2, o["x"], tol) and _close((y1 + y2) / 2, o["y"], tol)
-                    and _close(x2 - x1, o["w"], tol) and _close(y2 - y1, o["h"], tol))
+            return (
+                _norm_layer(r.get("layer", "")) == _norm_layer(o["layer"])
+                and _close((x1 + x2) / 2, o["x"], tol)
+                and _close((y1 + y2) / 2, o["y"], tol)
+                and _close(x2 - x1, o["w"], tol)
+                and _close(y2 - y1, o["h"], tol)
+            )
+
         hit = next((r for r in regions if fits(r)), None)
         if hit is None:
-            out.append(f"{o['layer']} {o.get('what', 'opening')} {_fmt((o['w'], o['h']))} mm at "
-                       f"{_fmt((o['x'], o['y']))} is missing")
+            out.append(
+                f"{o['layer']} {o.get('what', 'opening')} {_fmt((o['w'], o['h']))} mm at "
+                f"{_fmt((o['x'], o['y']))} is missing"
+            )
         else:
             regions.remove(hit)
 
@@ -444,16 +540,21 @@ def _pad_shape(label: str, w: dict, g: dict) -> list[str]:
 
     def box(width, height, angle):
         a = math.radians(angle)
-        return (abs(width * math.cos(a)) + abs(height * math.sin(a)),
-                abs(width * math.sin(a)) + abs(height * math.cos(a)))
+        return (
+            abs(width * math.cos(a)) + abs(height * math.sin(a)),
+            abs(width * math.sin(a)) + abs(height * math.cos(a)),
+        )
 
     # Compared as the box each pad covers on the board, which does not
     # depend on whether a size is stored turned or a turn stored.
     wb, gb = box(w["w"], w["h"], w["angle"]), box(gw, gh, rot)
-    if not (_close(wb[0], gb[0], PAD_TOLERANCE_MM * 4) and _close(wb[1], gb[1], PAD_TOLERANCE_MM * 4)):
+    if not (
+        _close(wb[0], gb[0], PAD_TOLERANCE_MM * 4) and _close(wb[1], gb[1], PAD_TOLERANCE_MM * 4)
+    ):
         out.append(f"{label} covers {_fmt(gb)} mm, KiCad {_fmt(wb)}")
     is_round = shape == "round"
-    if w["round"] != is_round and not (w["round"] and shape == "roundrectangle"
-                                       and int(g.get("corner_pct", 0) or 0) >= 100):
+    if w["round"] != is_round and not (
+        w["round"] and shape == "roundrectangle" and int(g.get("corner_pct", 0) or 0) >= 100
+    ):
         out.append(f"{label} is {shape}, KiCad {'round or oval' if w['round'] else 'rectangular'}")
     return out

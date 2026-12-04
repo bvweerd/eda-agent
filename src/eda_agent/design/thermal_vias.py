@@ -36,7 +36,10 @@ K_COPPER = 385.0
 
 
 def via_barrel_area_mm2(
-    drill_mm: float, plating_um: float, *, filled_copper: bool = False,
+    drill_mm: float,
+    plating_um: float,
+    *,
+    filled_copper: bool = False,
 ) -> float:
     """Conducting copper cross-section of one via, mm^2.
 
@@ -95,8 +98,7 @@ def single_via_thermal_resistance(
         raise ValueError("conduction length must be positive")
     if k_cu <= 0:
         raise ValueError("thermal conductivity must be positive")
-    area_m2 = via_barrel_area_mm2(
-        drill_mm, plating_um, filled_copper=filled_copper) * 1e-6
+    area_m2 = via_barrel_area_mm2(drill_mm, plating_um, filled_copper=filled_copper) * 1e-6
     length_m = length_mm * 1e-3
     return length_m / (k_cu * area_m2)
 
@@ -113,9 +115,12 @@ def via_array_thermal_resistance(
     """Thermal resistance of ``n`` identical vias in parallel, K/W."""
     if n <= 0:
         raise ValueError("via count must be positive")
-    return single_via_thermal_resistance(
-        drill_mm, plating_um, length_mm,
-        filled_copper=filled_copper, k_cu=k_cu) / n
+    return (
+        single_via_thermal_resistance(
+            drill_mm, plating_um, length_mm, filled_copper=filled_copper, k_cu=k_cu
+        )
+        / n
+    )
 
 
 def vias_for_thermal_resistance(
@@ -131,8 +136,8 @@ def vias_for_thermal_resistance(
     if target_k_per_w <= 0:
         raise ValueError("target resistance must be positive")
     r1 = single_via_thermal_resistance(
-        drill_mm, plating_um, length_mm,
-        filled_copper=filled_copper, k_cu=k_cu)
+        drill_mm, plating_um, length_mm, filled_copper=filled_copper, k_cu=k_cu
+    )
     return max(1, math.ceil(r1 / target_k_per_w))
 
 
@@ -142,7 +147,7 @@ class ThermalViaReport:
     via_count: int
     array_k_per_w: float
     target_k_per_w: float | None
-    temp_rise_c: float | None       # across the via field, if a power was given
+    temp_rise_c: float | None  # across the via field, if a power was given
     barrel_area_mm2: float
 
 
@@ -166,8 +171,8 @@ def assess_thermal_vias(
     temperature rise across the field is reported when a power is given.
     """
     r1 = single_via_thermal_resistance(
-        drill_mm, plating_um, length_mm,
-        filled_copper=filled_copper, k_cu=k_cu)
+        drill_mm, plating_um, length_mm, filled_copper=filled_copper, k_cu=k_cu
+    )
     area = via_barrel_area_mm2(drill_mm, plating_um, filled_copper=filled_copper)
 
     target = target_k_per_w
@@ -183,14 +188,18 @@ def assess_thermal_vias(
     elif target is not None:
         n = max(1, math.ceil(r1 / target))
     else:
-        raise ValueError(
-            "give a target (target_k_per_w, or power_w + delta_t_c) or a via_count")
+        raise ValueError("give a target (target_k_per_w, or power_w + delta_t_c) or a via_count")
 
     r_array = r1 / n
     rise = (power_w * r_array) if power_w else None
     return ThermalViaReport(
-        single_via_k_per_w=r1, via_count=n, array_k_per_w=r_array,
-        target_k_per_w=target, temp_rise_c=rise, barrel_area_mm2=area)
+        single_via_k_per_w=r1,
+        via_count=n,
+        array_k_per_w=r_array,
+        target_k_per_w=target,
+        temp_rise_c=rise,
+        barrel_area_mm2=area,
+    )
 
 
 __all__ = [

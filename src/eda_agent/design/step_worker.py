@@ -30,9 +30,14 @@ def _plan(data: dict):
     from eda_agent.design.models3d import ModelPlan, Solid
 
     solids = [Solid(**s) for s in data.get("solids", [])]
-    return ModelPlan(data.get("family", ""), solids, list(data.get("assumed", [])),
-                     float(data.get("height", 0.0)), dict(data.get("sources", {})),
-                     list(data.get("uncited", [])))
+    return ModelPlan(
+        data.get("family", ""),
+        solids,
+        list(data.get("assumed", [])),
+        float(data.get("height", 0.0)),
+        dict(data.get("sources", {})),
+        list(data.get("uncited", [])),
+    )
 
 
 def main() -> int:
@@ -63,9 +68,12 @@ def main() -> int:
         last[0] = time.monotonic()
         try:
             req = json.loads(line)
-            _write_cadquery_here(_plan(req["plan"]), Path(req["path"]),
-                                 str(req.get("name") or "part"),
-                                 Path(req["review"]) if req.get("review") else None)
+            _write_cadquery_here(
+                _plan(req["plan"]),
+                Path(req["path"]),
+                str(req.get("name") or "part"),
+                Path(req["review"]) if req.get("review") else None,
+            )
             reply = {"ok": True}
         except Exception as exc:  # noqa: BLE001 - reported
             reply = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:500]}

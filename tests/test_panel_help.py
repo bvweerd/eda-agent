@@ -26,8 +26,11 @@ def _path(uri: str) -> Path:
 
 def test_the_help_button_opens_the_page():
     assert "OnClick = btn_HelpClick" in DFM
-    assert re.search(r"Procedure btn_HelpClick\(Sender : TObject\);\s*"
-                     r"Begin OpenConfigHelp\(''\); End;", PAS)
+    assert re.search(
+        r"Procedure btn_HelpClick\(Sender : TObject\);\s*"
+        r"Begin OpenConfigHelp\(''\); End;",
+        PAS,
+    )
     assert "'help:' + Setting" in PAS
 
 
@@ -65,7 +68,7 @@ def test_help_link_opens_a_copy_that_jumps_to_the_setting(tmp_path):
     assert '<html lang="en" data-jump="routing">' in copy.read_text(encoding="utf-8")
     # An unknown setting opens the page at the top.
     top = _path(H.link_target("help:nope", tmp_path)).read_text(encoding="utf-8")
-    assert "<html lang=\"en\">" in top
+    assert '<html lang="en">' in top
 
 
 def test_other_link_text_is_left_alone(tmp_path):

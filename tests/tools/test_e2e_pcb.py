@@ -22,8 +22,17 @@ def test_pcb_get_components(e2e_bridge):
     assert designators == {"R1", "R2", "U1"}
     u1 = next(c for c in res["components"] if c["designator"] == "U1")
     # Shape parity with PCB_GetComponents.
-    for key in ("comment", "x", "y", "rotation", "layer", "footprint",
-                "source_designator", "height_mils", "bbox"):
+    for key in (
+        "comment",
+        "x",
+        "y",
+        "rotation",
+        "layer",
+        "footprint",
+        "source_designator",
+        "height_mils",
+        "bbox",
+    ):
         assert key in u1
     assert set(u1["bbox"]) == {"x1", "y1", "x2", "y2", "width", "height"}
     assert u1["footprint"] == "LQFP-64"
@@ -49,8 +58,13 @@ def test_pcb_get_board_statistics(e2e_bridge):
     assert res["component_count"] == 3
     assert res["track_count"] == 12
     assert res["board_area_sq_mils"] == res["board_width_mils"] * res["board_height_mils"]
-    for key in ("via_count", "pad_count", "layer_count",
-                "total_trace_length_mils", "unrouted_connections"):
+    for key in (
+        "via_count",
+        "pad_count",
+        "layer_count",
+        "total_trace_length_mils",
+        "unrouted_connections",
+    ):
         assert key in res
 
 
@@ -70,10 +84,9 @@ def test_pcb_move_component_roundtrip(e2e_bridge):
 
 def test_pcb_move_component_not_found(e2e_bridge):
     from eda_agent.bridge.altium_bridge import AltiumCommandError
+
     with pytest.raises(AltiumCommandError):
-        e2e_bridge.send_command(
-            "pcb.move_component", {"designator": "ZZ99", "x": "0"}, timeout=5.0
-        )
+        e2e_bridge.send_command("pcb.move_component", {"designator": "ZZ99", "x": "0"}, timeout=5.0)
 
 
 def test_pcb_batch_move_components(e2e_bridge):
@@ -85,8 +98,10 @@ def test_pcb_batch_move_components(e2e_bridge):
     assert res["moves_applied"] == 2
     assert res["failed"] == 1
 
-    comps = {c["designator"]: c
-             for c in e2e_bridge.send_command("pcb.get_components", timeout=5.0)["components"]}
+    comps = {
+        c["designator"]: c
+        for c in e2e_bridge.send_command("pcb.get_components", timeout=5.0)["components"]
+    }
     assert comps["R1"]["x"] == 100 and comps["R1"]["y"] == 200
     assert comps["R2"]["rotation"] == 90
 
@@ -118,8 +133,8 @@ def test_pcb_run_drc_reports_violations(e2e_bridge, altium_sim):
 def test_pcb_create_nets_from_list(e2e_bridge):
     # NET1/VCC/GND already exist; SPI_CS is new.
     res = e2e_bridge.send_command(
-        "pcb.create_nets_from_list",
-        {"nets": "GND|VCC|SPI_CS"}, timeout=5.0)
+        "pcb.create_nets_from_list", {"nets": "GND|VCC|SPI_CS"}, timeout=5.0
+    )
     assert res["created"] == 1 and res["existing"] == 2
     nets = e2e_bridge.send_command("pcb.get_nets", timeout=5.0)["nets"]
     assert "SPI_CS" in nets
@@ -127,18 +142,26 @@ def test_pcb_create_nets_from_list(e2e_bridge):
 
 def test_pcb_bind_pad_nets_roundtrip(e2e_bridge):
     # designator=U1 exists, GND exists -> bound; ZZ99 missing -> failed.
-    res = e2e_bridge.send_command("pcb.bind_pad_nets", {
-        "bindings": "designator=U1;pin=4;net=GND~~designator=ZZ99;pin=1;net=GND",
-    }, timeout=5.0)
+    res = e2e_bridge.send_command(
+        "pcb.bind_pad_nets",
+        {
+            "bindings": "designator=U1;pin=4;net=GND~~designator=ZZ99;pin=1;net=GND",
+        },
+        timeout=5.0,
+    )
     assert res["bound"] == 1
     assert res["failed"] == 1
     assert "ZZ99" in res["missing_components"]
 
 
 def test_pcb_bind_pad_nets_missing_net(e2e_bridge):
-    res = e2e_bridge.send_command("pcb.bind_pad_nets", {
-        "bindings": "designator=U1;pin=1;net=NONEXISTENT",
-    }, timeout=5.0)
+    res = e2e_bridge.send_command(
+        "pcb.bind_pad_nets",
+        {
+            "bindings": "designator=U1;pin=1;net=NONEXISTENT",
+        },
+        timeout=5.0,
+    )
     assert res["bound"] == 0 and res["failed"] == 1
     assert "NONEXISTENT" in res["missing_nets"]
 
@@ -158,24 +181,34 @@ def test_pcb_bridge_legs_via_tools(e2e_bridge, monkeypatch):
 
     def _run(name, args):
         import json as _j
+
         r = asyncio.run(m.call_tool(name, args))
         c = r[0] if isinstance(r, tuple) else r
         return _j.loads(c[0].text)
 
     created = _run("pcb_create_nets_from_list", {"nets": ["A_BUS", "B_BUS"]})
     assert created["created"] == 2
-    bound = _run("pcb_bind_pad_nets", {"bindings": [
-        {"designator": "U1", "pin": "2", "net": "A_BUS"},
-    ]})
+    bound = _run(
+        "pcb_bind_pad_nets",
+        {
+            "bindings": [
+                {"designator": "U1", "pin": "2", "net": "A_BUS"},
+            ]
+        },
+    )
     assert bound["bound"] == 1
 
 
 def test_pcb_place_components_geometry_only(e2e_bridge):
     before = e2e_bridge.send_command("pcb.get_components", timeout=5.0)["count"]
-    res = e2e_bridge.send_command("pcb.place_components", {
-        "placements": "footprint==0402;;designator==R9;;x==1200;;y==1300",
-        "board_path": "",
-    }, timeout=5.0)
+    res = e2e_bridge.send_command(
+        "pcb.place_components",
+        {
+            "placements": "footprint==0402;;designator==R9;;x==1200;;y==1300",
+            "board_path": "",
+        },
+        timeout=5.0,
+    )
     assert res["placed"] == 1 and res["total"] == 1
     after = e2e_bridge.send_command("pcb.get_components", timeout=5.0)
     assert after["count"] == before + 1
@@ -185,11 +218,17 @@ def test_pcb_place_components_geometry_only(e2e_bridge):
 
 def test_pcb_place_components_synced_creates_nets(e2e_bridge):
     # Synced mode: pad_nets creates the net and binds pads (ECO-free).
-    res = e2e_bridge.send_command("pcb.place_components", {
-        "placements": ("footprint==SOT-23;;designator==Q1;;x==900;;y==900;;"
-                       "pad_nets==1=GATE_DRV|2=GND|3=SW_NODE"),
-        "board_path": "",
-    }, timeout=5.0)
+    res = e2e_bridge.send_command(
+        "pcb.place_components",
+        {
+            "placements": (
+                "footprint==SOT-23;;designator==Q1;;x==900;;y==900;;"
+                "pad_nets==1=GATE_DRV|2=GND|3=SW_NODE"
+            ),
+            "board_path": "",
+        },
+        timeout=5.0,
+    )
     assert res["placed"] == 1
     nets = e2e_bridge.send_command("pcb.get_nets", timeout=5.0)["nets"]
     assert "GATE_DRV" in nets and "SW_NODE" in nets
@@ -208,25 +247,39 @@ def test_pcb_place_components_full_bridge_via_tool(e2e_bridge, monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: e2e_bridge)
     m = FastMCP("t")
     register_all_tools(m)
-    r = asyncio.run(m.call_tool("pcb_place_components", {"placements": [
-        {"footprint": "0603", "library_path": "Std.PcbLib",
-         "designator": "C9", "x": 400, "y": 500,
-         "pad_nets": {"1": "VCC", "2": "GND"}},
-    ]}))
+    r = asyncio.run(
+        m.call_tool(
+            "pcb_place_components",
+            {
+                "placements": [
+                    {
+                        "footprint": "0603",
+                        "library_path": "Std.PcbLib",
+                        "designator": "C9",
+                        "x": 400,
+                        "y": 500,
+                        "pad_nets": {"1": "VCC", "2": "GND"},
+                    },
+                ]
+            },
+        )
+    )
     c = r[0] if isinstance(r, tuple) else r
     out = _j.loads(c[0].text)
     assert out["placed"] == 1
 
 
 def test_pcb_place_tracks_bumps_track_count(e2e_bridge):
-    before = e2e_bridge.send_command(
-        "pcb.get_board_statistics", timeout=5.0)["track_count"]
-    res = e2e_bridge.send_command("pcb.place_tracks", {
-        "tracks": "500,500,600,500,10,TopLayer,GND|600,500,600,700,10,TopLayer,GND",
-    }, timeout=5.0)
+    before = e2e_bridge.send_command("pcb.get_board_statistics", timeout=5.0)["track_count"]
+    res = e2e_bridge.send_command(
+        "pcb.place_tracks",
+        {
+            "tracks": "500,500,600,500,10,TopLayer,GND|600,500,600,700,10,TopLayer,GND",
+        },
+        timeout=5.0,
+    )
     assert res["placed"] == 2 and res["failed"] == 0
-    after = e2e_bridge.send_command(
-        "pcb.get_board_statistics", timeout=5.0)["track_count"]
+    after = e2e_bridge.send_command("pcb.get_board_statistics", timeout=5.0)["track_count"]
     assert after == before + 2
 
 
@@ -239,17 +292,26 @@ def test_pcb_place_tracks_via_tool(e2e_bridge, monkeypatch):
     from mcp.server.fastmcp import FastMCP
 
     from eda_agent.tools import register_all_tools
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: e2e_bridge)
     m = FastMCP("t")
     register_all_tools(m)
-    r = asyncio.run(m.call_tool("pcb_place_tracks", {"tracks": [
-        {"x1": 100, "y1": 100, "x2": 200, "y2": 100, "width": 8, "net_name": "VCC"},
-    ]}))
+    r = asyncio.run(
+        m.call_tool(
+            "pcb_place_tracks",
+            {
+                "tracks": [
+                    {"x1": 100, "y1": 100, "x2": 200, "y2": 100, "width": 8, "net_name": "VCC"},
+                ]
+            },
+        )
+    )
     c = r[0] if isinstance(r, tuple) else r
     assert _j.loads(c[0].text)["placed"] == 1
 
 
 def test_pcb_unknown_action_raises(e2e_bridge):
     from eda_agent.bridge.altium_bridge import AltiumCommandError
+
     with pytest.raises(AltiumCommandError):
         e2e_bridge.send_command("pcb.no_such_action", timeout=5.0)

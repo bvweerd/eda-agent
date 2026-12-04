@@ -50,10 +50,10 @@ DEFAULT_IC_PIN_THRESHOLD = 4
 
 @dataclass(frozen=True)
 class ErcIssue:
-    code: str                 # floating_net | unconnected_part | missing_decoupling
-    severity: str             # "error" | "warning"
+    code: str  # floating_net | unconnected_part | missing_decoupling
+    severity: str  # "error" | "warning"
     message: str
-    refs: tuple[str, ...]     # affected refdes / net names
+    refs: tuple[str, ...]  # affected refdes / net names
 
 
 @dataclass(frozen=True)
@@ -93,8 +93,8 @@ def check_plan_erc(
     issues: list[ErcIssue] = []
 
     # --- pin / part indexes -------------------------------------------------
-    pins_of: dict[str, set[str]] = {}        # refdes -> distinct pin ids
-    nets_of: dict[str, set[str]] = {}        # refdes -> net names it touches
+    pins_of: dict[str, set[str]] = {}  # refdes -> distinct pin ids
+    nets_of: dict[str, set[str]] = {}  # refdes -> net names it touches
     for net in plan.nets:
         for pr in net.pins:
             pins_of.setdefault(pr.refdes, set()).add(str(pr.pin))
@@ -114,12 +114,18 @@ def check_plan_erc(
     for (refdes, pin), nets in sorted(pin_nets.items()):
         if len(set(nets)) > 1:
             shorted = ", ".join(sorted(set(nets)))
-            issues.append(ErcIssue(
-                code="shorted_pin", severity="error",
-                message=(f"pin {refdes}.{pin} is on {len(set(nets))} nets "
-                         f"({shorted}); a pin connects to exactly one net -- "
-                         f"these would short"),
-                refs=(refdes, *sorted(set(nets)))))
+            issues.append(
+                ErcIssue(
+                    code="shorted_pin",
+                    severity="error",
+                    message=(
+                        f"pin {refdes}.{pin} is on {len(set(nets))} nets "
+                        f"({shorted}); a pin connects to exactly one net -- "
+                        f"these would short"
+                    ),
+                    refs=(refdes, *sorted(set(nets))),
+                )
+            )
 
     # --- contradictory net flags (power AND ground) -------------------------
     # A net is either a power rail or ground, never both; the flags drive the
@@ -127,22 +133,34 @@ def check_plan_erc(
     # is genuinely ambiguous. The schema does not forbid it.
     for net in sorted(plan.nets, key=lambda n: n.name):
         if net.is_power and net.is_ground:
-            issues.append(ErcIssue(
-                code="contradictory_net_flags", severity="error",
-                message=(f"net {net.name!r} is flagged BOTH is_power and "
-                         f"is_ground; a net is one or the other"),
-                refs=(net.name,)))
+            issues.append(
+                ErcIssue(
+                    code="contradictory_net_flags",
+                    severity="error",
+                    message=(
+                        f"net {net.name!r} is flagged BOTH is_power and "
+                        f"is_ground; a net is one or the other"
+                    ),
+                    refs=(net.name,),
+                )
+            )
 
     # --- floating nets (reach fewer than two distinct parts) ----------------
     for net in sorted(plan.nets, key=lambda n: n.name):
         parts_on = {pr.refdes for pr in net.pins}
         if len(parts_on) < 2:
             only = next(iter(parts_on), "?")
-            issues.append(ErcIssue(
-                code="floating_net", severity="error",
-                message=(f"net {net.name!r} connects only to part {only}; it "
-                         f"reaches nothing else in the design"),
-                refs=(net.name,)))
+            issues.append(
+                ErcIssue(
+                    code="floating_net",
+                    severity="error",
+                    message=(
+                        f"net {net.name!r} connects only to part {only}; it "
+                        f"reaches nothing else in the design"
+                    ),
+                    refs=(net.name,),
+                )
+            )
 
     # --- shorted passives (a 2-pin R/C/L with both pins on one net) ---------
     # A two-terminal passive whose both pins land on the same net is inert: a
@@ -156,19 +174,29 @@ def check_plan_erc(
         nets = nets_of.get(part.refdes, set())
         if len(pins_of.get(part.refdes, set())) >= 2 and len(nets) == 1:
             net = next(iter(nets))
-            issues.append(ErcIssue(
-                code="shorted_component", severity="error",
-                message=(f"part {part.refdes} has both pins on net {net!r}; a "
-                         f"2-terminal passive across a single net is inert"),
-                refs=(part.refdes, net)))
+            issues.append(
+                ErcIssue(
+                    code="shorted_component",
+                    severity="error",
+                    message=(
+                        f"part {part.refdes} has both pins on net {net!r}; a "
+                        f"2-terminal passive across a single net is inert"
+                    ),
+                    refs=(part.refdes, net),
+                )
+            )
 
     # --- unconnected parts --------------------------------------------------
     for part in sorted(plan.parts, key=lambda p: p.refdes):
         if part.refdes not in nets_of:
-            issues.append(ErcIssue(
-                code="unconnected_part", severity="warning",
-                message=f"part {part.refdes} is not connected to any net",
-                refs=(part.refdes,)))
+            issues.append(
+                ErcIssue(
+                    code="unconnected_part",
+                    severity="warning",
+                    message=f"part {part.refdes} is not connected to any net",
+                    refs=(part.refdes,),
+                )
+            )
 
     # --- missing decoupling -------------------------------------------------
     # A decoupling cap for power net P = a 2-pin cap whose two nets are {P, G}
@@ -192,28 +220,40 @@ def check_plan_erc(
         rails = nets_of.get(part.refdes, set()) & power_net_names
         for rail in sorted(rails):
             if rail not in decoupled_power:
-                issues.append(ErcIssue(
-                    code="missing_decoupling", severity="warning",
-                    message=(f"IC {part.refdes} power rail {rail!r} has no "
-                             f"decoupling capacitor"),
-                    refs=(part.refdes, rail)))
+                issues.append(
+                    ErcIssue(
+                        code="missing_decoupling",
+                        severity="warning",
+                        message=(
+                            f"IC {part.refdes} power rail {rail!r} has no decoupling capacitor"
+                        ),
+                        refs=(part.refdes, rail),
+                    )
+                )
 
     # --- malformed passive values ------------------------------------------
     from eda_agent.design.value_parser import try_parse_value
+
     for part in sorted(plan.parts, key=lambda p: p.refdes):
         value = (getattr(part, "value", None) or "").strip()
         if not value or _kind_from_refdes(part.refdes) not in ("R", "C", "L"):
             continue
         if try_parse_value(value) is None:
-            issues.append(ErcIssue(
-                code="malformed_value", severity="warning",
-                message=(f"part {part.refdes} value {value!r} is not a "
-                         f"readable engineering value"),
-                refs=(part.refdes,)))
+            issues.append(
+                ErcIssue(
+                    code="malformed_value",
+                    severity="warning",
+                    message=(
+                        f"part {part.refdes} value {value!r} is not a readable engineering value"
+                    ),
+                    refs=(part.refdes,),
+                )
+            )
 
     # --- matched-value mismatches (crystal load caps, diff-pair series) -----
     # Lazy import: value_checks imports ErcIssue from this module.
     from eda_agent.design.value_checks import check_matched_values
+
     issues.extend(check_matched_values(plan))
 
     return PlanErcReport(issues=tuple(issues))

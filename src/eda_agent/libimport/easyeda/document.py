@@ -125,16 +125,18 @@ class EasyEdaComponent:
                 "name": self.symbol.name,
                 "prefix": self.symbol.prefix,
                 "shape_count": len(self.symbol.shapes),
-                "pin_count": sum(
-                    1 for s in self.symbol.shapes if s.kind == "pin"),
-            } if self.symbol else None,
+                "pin_count": sum(1 for s in self.symbol.shapes if s.kind == "pin"),
+            }
+            if self.symbol
+            else None,
             "footprint": {
                 "name": self.footprint.name,
                 "shape_count": len(self.footprint.shapes),
-                "pad_count": sum(
-                    1 for s in self.footprint.shapes if s.kind == "pad"),
+                "pad_count": sum(1 for s in self.footprint.shapes if s.kind == "pad"),
                 "model_3d_uuid": self.footprint.model_3d_uuid,
-            } if self.footprint else None,
+            }
+            if self.footprint
+            else None,
             "warnings": list(self.warnings),
         }
 
@@ -248,8 +250,13 @@ def parse_component(payload: dict[str, Any]) -> EasyEdaComponent:
     lcsc = result.get("lcsc") or {}
     szlcsc = result.get("szlcsc") or {}
     comp.lcsc_id = str(
-        lcsc.get("number") or szlcsc.get("number") or szlcsc.get("code")
-        or result.get("code") or _attr(attrs, "Supplier Part") or "").strip()
+        lcsc.get("number")
+        or szlcsc.get("number")
+        or szlcsc.get("code")
+        or result.get("code")
+        or _attr(attrs, "Supplier Part")
+        or ""
+    ).strip()
     comp.jlc_part_class = _attr(attrs, "JLCPCB Part Class")
     stock = lcsc.get("stock")
     comp.lcsc_stock = stock if isinstance(stock, int) else None
@@ -258,8 +265,8 @@ def parse_component(payload: dict[str, Any]) -> EasyEdaComponent:
     comp.manufacturer = _attr(attrs, "Manufacturer")
     comp.package = _attr(attrs, "package", "Package")
     comp.datasheet = str(
-        result.get("lcsc", {}).get("url")
-        or result.get("szlcsc", {}).get("url") or "").strip()
+        result.get("lcsc", {}).get("url") or result.get("szlcsc", {}).get("url") or ""
+    ).strip()
     comp.description = str(result.get("description") or "").strip()
 
     # ---- symbol -------------------------------------------------------
@@ -271,8 +278,7 @@ def parse_component(payload: dict[str, Any]) -> EasyEdaComponent:
     if blob.strip():
         sym = EasyEdaSymbol(
             name=comp.mpn or comp.lcsc_id or "SYMBOL",
-            prefix=(_attr(attrs, "pre", "Prefix", default="U?")
-                    .replace("?", "") or "U"),
+            prefix=(_attr(attrs, "pre", "Prefix", default="U?").replace("?", "") or "U"),
             shapes=parse_symbol_shapes(blob),
         )
         ox, oy = _origin(head)
@@ -332,18 +338,18 @@ def _warn_unsupported(comp: EasyEdaComponent) -> None:
     approximated by a rectangle changes the land pattern.
     """
     if comp.footprint:
-        polys = [s for s in comp.footprint.shapes
-                 if s.kind == "pad" and s.shape == "POLYGON"]
+        polys = [s for s in comp.footprint.shapes if s.kind == "pad" and s.shape == "POLYGON"]
         if polys:
             nums = ", ".join(sorted(p.number for p in polys if p.number))
             comp.warnings.append(
                 f"{len(polys)} polygon pad(s) ({nums}) have no native "
                 f"equivalent in KiCad or Altium; they are emitted as their "
                 f"bounding rectangle. Verify against the datasheet land "
-                f"pattern before use.")
-        slots = [s for s in comp.footprint.shapes
-                 if s.kind == "pad" and s.is_slot]
+                f"pattern before use."
+            )
+        slots = [s for s in comp.footprint.shapes if s.kind == "pad" and s.is_slot]
         if slots:
             comp.warnings.append(
                 f"{len(slots)} slotted hole(s) emitted with approximate "
-                f"slot geometry; verify drill sizes.")
+                f"slot geometry; verify drill sizes."
+            )

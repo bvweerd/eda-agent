@@ -71,13 +71,22 @@ def register(mcp):
         result = await bridge.send_command_async("project.get_nets", params)
         if pattern and isinstance(result, dict) and isinstance(result.get("pins"), list):
             from fnmatch import fnmatchcase
+
             want = pattern.upper()
-            pins = [p for p in result["pins"] if isinstance(p, dict)
-                    and fnmatchcase(str(p.get("net") or p.get("net_name") or "").upper(), want)]
+            pins = [
+                p
+                for p in result["pins"]
+                if isinstance(p, dict)
+                and fnmatchcase(str(p.get("net") or p.get("net_name") or "").upper(), want)
+            ]
             hit = bool(limit) and len(pins) > limit
-            result.update(pins=pins[:limit] if limit else pins,
-                          count=min(len(pins), limit) if limit else len(pins),
-                          limit=limit, limit_hit=hit, net_pattern=pattern)
+            result.update(
+                pins=pins[:limit] if limit else pins,
+                count=min(len(pins), limit) if limit else len(pins),
+                limit=limit,
+                limit_hit=hit,
+                net_pattern=pattern,
+            )
         hint = BulkHintTracker.record_and_hint("proj_get_nets")
         if hint and isinstance(result, dict):
             result["_hint_bulk"] = hint
@@ -128,7 +137,9 @@ def register(mcp):
         if not with_parameters:
             params["with_parameters"] = "false"
         result = await bridge.send_command_async(
-            "project.get_component_info_batch", params, timeout=timeout,
+            "project.get_component_info_batch",
+            params,
+            timeout=timeout,
         )
         if isinstance(result, dict):
             comps = result.get("components") or []
@@ -143,9 +154,7 @@ def register(mcp):
                 pn = ""
                 if isinstance(params_dict, dict):
                     mfr = str(
-                        params_dict.get("Manufacturer")
-                        or params_dict.get("manufacturer")
-                        or ""
+                        params_dict.get("Manufacturer") or params_dict.get("manufacturer") or ""
                     )
                     pn = str(
                         params_dict.get("Manufacturer Part Number")
@@ -161,11 +170,13 @@ def register(mcp):
                 if key in seen_keys:
                     continue
                 seen_keys.add(key)
-                explicit.append({
-                    "manufacturer": mfr,
-                    "part_number": pn,
-                    "designators": desig,
-                })
+                explicit.append(
+                    {
+                        "manufacturer": mfr,
+                        "part_number": pn,
+                        "designators": desig,
+                    }
+                )
             return tag_response(
                 result,
                 explicit_parts=explicit,
@@ -276,19 +287,23 @@ def register(mcp):
         """
         kind = kind.strip().lower()
         if kind not in ("fitted", "not_fitted", "alternate", "remove"):
-            return {"ok": False, "reason": (
-                "kind is fitted, not_fitted, alternate or remove")}
+            return {"ok": False, "reason": ("kind is fitted, not_fitted, alternate or remove")}
         if not variant.strip() or not designator.strip():
             return {"ok": False, "reason": "variant and designator are required"}
         if kind == "alternate" and not alternate_part.strip():
             return {"ok": False, "reason": "kind alternate needs alternate_part"}
-        params: dict[str, Any] = {"variant": variant.strip(),
-                                  "designator": designator.strip(), "kind": kind}
+        params: dict[str, Any] = {
+            "variant": variant.strip(),
+            "designator": designator.strip(),
+            "kind": kind,
+        }
         if alternate_part.strip():
             params["alternate_part"] = alternate_part.strip()
-        for key, value in (("alternate_library", alternate_library),
-                           ("alternate_lib_ref", alternate_lib_ref),
-                           ("alternate_footprint", alternate_footprint)):
+        for key, value in (
+            ("alternate_library", alternate_library),
+            ("alternate_lib_ref", alternate_lib_ref),
+            ("alternate_footprint", alternate_footprint),
+        ):
             if value.strip():
                 if kind != "alternate":
                     return {"ok": False, "reason": f"{key} is for kind alternate"}
@@ -296,7 +311,8 @@ def register(mcp):
         if project_path:
             params["project_path"] = project_path
         return await get_bridge().send_command_async(
-            "project.set_component_variation", params, timeout=120.0)
+            "project.set_component_variation", params, timeout=120.0
+        )
 
     @mcp.tool()
     async def proj_net_color(
@@ -326,7 +342,7 @@ def register(mcp):
             hexpart = color.strip().lstrip("#")
             if len(hexpart) != 6 or any(c not in "0123456789abcdefABCDEF" for c in hexpart):
                 return {"ok": False, "reason": "color is #RRGGBB"}
-            r_, g_, b_ = (int(hexpart[i:i + 2], 16) for i in (0, 2, 4))
+            r_, g_, b_ = (int(hexpart[i : i + 2], 16) for i in (0, 2, 4))
             params["color"] = str(r_ | (g_ << 8) | (b_ << 16))
         if project_path:
             params["project_path"] = project_path
@@ -404,23 +420,31 @@ def register(mcp):
         if project_path:
             params["project_path"] = project_path
         from ...scope import to_wire
+
         bridge = get_bridge()
-        out = await bridge.send_command_async(
-            "project.get_net_items", params, timeout=120.0)
+        out = await bridge.send_command_async("project.get_net_items", params, timeout=120.0)
         nets = _rows(out, "nets")
         scope = to_wire(f"project:{project_path}" if project_path else "project")
         for key, (kind, field) in OWN_TEXT.items():
             if not any(isinstance(n, dict) and n.get(key) for n in nets):
                 continue
-            placed = await bridge.send_command_async("generic.query_objects", {
-                "scope": scope, "object_type": kind, "filter": "",
-                "properties": f"{field},Location.X,Location.Y"}, timeout=120.0)
+            placed = await bridge.send_command_async(
+                "generic.query_objects",
+                {
+                    "scope": scope,
+                    "object_type": kind,
+                    "filter": "",
+                    "properties": f"{field},Location.X,Location.Y",
+                },
+                timeout=120.0,
+            )
             rows = placed.get("objects") if isinstance(placed, dict) else None
             if isinstance(rows, list):
                 own_texts(nets, key, rows)
             else:
                 out.setdefault("notes", []).append(
-                    f"{key}: their own text could not be read, so text is the net's name")
+                    f"{key}: their own text could not be read, so text is the net's name"
+                )
         return out
 
     @mcp.tool()
@@ -437,8 +461,7 @@ def register(mcp):
             project_path: The .PrjPcb. Defaults to the focused project.
         """
         params = {"project_path": project_path} if project_path else {}
-        return await get_bridge().send_command_async(
-            "project.get_channels", params, timeout=120.0)
+        return await get_bridge().send_command_async("project.get_channels", params, timeout=120.0)
 
     @mcp.tool()
     async def proj_get_hierarchy(project_path: str = "") -> dict[str, Any]:
@@ -458,25 +481,33 @@ def register(mcp):
             project_path: The .PrjPcb. Default: the focused project.
         """
         from ...scope import to_wire
+
         params = {"project_path": project_path} if project_path else {}
         bridge = get_bridge()
-        out = await bridge.send_command_async(
-            "project.get_hierarchy", params, timeout=180.0)
+        out = await bridge.send_command_async("project.get_hierarchy", params, timeout=180.0)
         sheets = _rows(out, "sheets")
         if sheets:
             for s in sheets:
                 if isinstance(s, dict) and isinstance(s.get("parents"), list):
                     s["parents"] = list(dict.fromkeys(s["parents"]))
-            placed = await bridge.send_command_async("generic.query_objects", {
-                "scope": to_wire(f"project:{project_path}" if project_path else "project"),
-                "object_type": "eSheetEntry", "filter": "",
-                "properties": "Name,Location.X,Location.Y"}, timeout=180.0)
+            placed = await bridge.send_command_async(
+                "generic.query_objects",
+                {
+                    "scope": to_wire(f"project:{project_path}" if project_path else "project"),
+                    "object_type": "eSheetEntry",
+                    "filter": "",
+                    "properties": "Name,Location.X,Location.Y",
+                },
+                timeout=180.0,
+            )
             rows = placed.get("objects") if isinstance(placed, dict) else None
             if isinstance(rows, list):
                 name_entries(sheets, rows)
             else:
-                out["note"] = ("the sheet entries' own names could not be read, so "
-                               "entries carry the name of the net at them")
+                out["note"] = (
+                    "the sheet entries' own names could not be read, so "
+                    "entries carry the name of the net at them"
+                )
             body = out.get("result", out) if isinstance(out.get("result"), dict) else out
             out["problems"] = hierarchy_problems(sheets, str(body.get("top") or ""))
         return out
@@ -527,11 +558,13 @@ def register(mcp):
         if pins:
             params["pins"] = "true"
         return await get_bridge().send_command_async(
-            "project.get_physical_designators", params, timeout=180.0)
+            "project.get_physical_designators", params, timeout=180.0
+        )
 
     @mcp.tool()
-    async def proj_component_models(project_path: str = "", designator: str = "",
-                                    limit: int = 300) -> dict[str, Any]:
+    async def proj_component_models(
+        project_path: str = "", designator: str = "", limit: int = 300
+    ) -> dict[str, Any]:
         """Show where each part's models resolve, as Altium finds them.
 
         For each compiled part, each model (footprint, simulation, 3D...)
@@ -554,7 +587,8 @@ def register(mcp):
         if designator:
             params["designator"] = designator
         return await get_bridge().send_command_async(
-            "project.component_models", params, timeout=180.0)
+            "project.component_models", params, timeout=180.0
+        )
 
     @mcp.tool()
     async def proj_get_declared_design_objects(
@@ -577,7 +611,8 @@ def register(mcp):
         if project_path:
             params["project_path"] = project_path
         return await get_bridge().send_command_async(
-            "project.get_declared_design_objects", params, timeout=120.0)
+            "project.get_declared_design_objects", params, timeout=120.0
+        )
 
     # ------------------------------------------------------------------
     # Messages, search, connectivity, import, path, document parameters
@@ -655,8 +690,11 @@ def register(mcp):
         want = {str(p).strip().lower() for p in (pins or []) if str(p).strip()}
         kept = []
         for p in entry["pins"]:
-            if want and str(p.get("pin_number", "")).lower() not in want \
-                    and str(p.get("pin_name", "")).lower() not in want:
+            if (
+                want
+                and str(p.get("pin_number", "")).lower() not in want
+                and str(p.get("pin_name", "")).lower() not in want
+            ):
                 continue
             if connected_only and str(p.get("net") or "") in ("", "?"):
                 continue
@@ -706,9 +744,7 @@ def register(mcp):
             # matched nothing, so the flag was dead and a caller who
             # asked for fresh data got the cached compile instead.
             params["force_recompile"] = "true"
-        result = await bridge.send_command_async(
-            "project.get_connectivity_batch", params
-        )
+        result = await bridge.send_command_async("project.get_connectivity_batch", params)
         if isinstance(result, dict):
             comps = result.get("components") or []
             for c in comps:
@@ -724,11 +760,13 @@ def register(mcp):
                 if key in seen_keys:
                     continue
                 seen_keys.add(key)
-                explicit.append({
-                    "manufacturer": "",
-                    "part_number": pn,
-                    "designators": desig,
-                })
+                explicit.append(
+                    {
+                        "manufacturer": "",
+                        "part_number": pn,
+                        "designators": desig,
+                    }
+                )
             return tag_response(
                 result,
                 explicit_parts=explicit,

@@ -28,6 +28,7 @@ from eda_agent.server import SERVER_INSTRUCTIONS, build_server_instructions
 #: fit goes to a document kind's briefing.
 PREAMBLE_BUDGET = 3200
 
+
 def _registry(toolset: str = "full"):
     from eda_agent.tools import register_tools
     from eda_agent.tools.registry import ToolRegistry
@@ -52,7 +53,8 @@ SURFACE = _surface()
 # so a renamed app_ tool would have gone on being named to every client.
 _TOOL_NAME = re.compile(
     r"\b(?:tool|design|sch|obj|pcb|lib|proj|audit|part|app)"
-    r"_[a-z][a-z_]+\b")
+    r"_[a-z][a-z_]+\b"
+)
 
 
 def _tools_named(text: str) -> set[str]:
@@ -76,20 +78,21 @@ def test_it_actually_reaches_the_client():
     from eda_agent.server import mcp
 
     assert mcp.instructions, (
-        "FastMCP was constructed without instructions, so nothing the "
-        "preamble says is ever seen")
+        "FastMCP was constructed without instructions, so nothing the preamble says is ever seen"
+    )
     assert "tool_guide" in mcp.instructions
 
 
 def test_every_tool_the_preamble_names_exists():
     for name in _tools_named(build_server_instructions("full")):
         assert name in SURFACE, (
-            f"the preamble tells the client to use {name!r}, which does "
-            f"not exist")
+            f"the preamble tells the client to use {name!r}, which does not exist"
+        )
 
 
 def test_the_schematic_briefing_names_the_template_route():
     from eda_agent.briefings import briefing
+
     text = briefing("schematic")
     assert "A SCHEMATIC IS DRAWN FROM A HAND TEMPLATE" in text
     assert "DO NOT DRAW A SCHEMATIC BY HAND" not in text
@@ -105,17 +108,17 @@ def test_every_namespace_it_teaches_is_real(namespace):
     """The document-to-namespace split is the preamble's central claim."""
     assert namespace in SERVER_INSTRUCTIONS
     assert any(t.startswith(namespace) for t in SURFACE), (
-        f"the preamble teaches the {namespace} namespace, which no tool "
-        f"uses any more")
+        f"the preamble teaches the {namespace} namespace, which no tool uses any more"
+    )
 
 
 def test_it_names_the_tools_that_draw_a_schematic():
     """The schematic briefing sends a schematic down the template route,
     checked before it is drawn."""
     from eda_agent.briefings import briefing
+
     named = _tools_named(briefing("schematic"))
-    assert {"sch_preview_template", "sch_draw_template",
-            "lib_get_pin_list"} <= named
+    assert {"sch_preview_template", "sch_draw_template", "lib_get_pin_list"} <= named
 
 
 def test_the_minimal_wording_does_not_name_an_unadvertised_tool():
@@ -125,7 +128,8 @@ def test_the_minimal_wording_does_not_name_an_unadvertised_tool():
     assert "tool_guide" not in advertised, (
         "this test encodes the minimal toolset as two tools; if tool_guide "
         "is now advertised there, the full wording applies and this guard "
-        "should be retired")
+        "should be retired"
+    )
 
     text = build_server_instructions("minimal")
     assert "through tool_invoke" in text
@@ -135,8 +139,8 @@ def test_the_minimal_wording_does_not_name_an_unadvertised_tool():
     # surface. A name that is on neither list is a dead end.
     for name in _tools_named(text):
         assert name in advertised or name in SURFACE, (
-            f"the minimal preamble names {name!r}, which a minimal client "
-            f"can neither see nor reach")
+            f"the minimal preamble names {name!r}, which a minimal client can neither see nor reach"
+        )
 
 
 def test_the_full_wording_says_call_it_directly():
@@ -154,12 +158,14 @@ def test_an_unknown_toolset_falls_back_rather_than_crashing():
 def test_the_mils_claim_matches_the_rest_of_the_surface():
     assert "mils" in SERVER_INSTRUCTIONS
     assert any("mils" in (t.description or "") for t in _registry()), (
-        "the preamble promises mils but no tool documents them")
+        "the preamble promises mils but no tool documents them"
+    )
 
 
 # --------------------------------------------------------------------------
 # UI automation is a last resort
 # --------------------------------------------------------------------------
+
 
 def test_altium_is_told_api_first_then_the_interface_without_asking():
     """Three sessions in one week fell back to driving dialogs.
@@ -176,8 +182,7 @@ def test_altium_is_told_api_first_then_the_interface_without_asking():
     assert "drive the interface yourself" in text
     assert "never ask the user to click" in " ".join(text.split())
     assert "ask the user before driving" not in text
-    assert "app_menu" in text, (
-        "name the tools, or an agent does not recognise the ones meant")
+    assert "app_menu" in text, "name the tools, or an agent does not recognise the ones meant"
 
 
 def test_the_ui_paragraph_reaches_tool_guide_the_same_way_minimal_can():
@@ -190,6 +195,7 @@ def test_the_ui_paragraph_reaches_tool_guide_the_same_way_minimal_can():
 # --------------------------------------------------------------------------
 # The whole preamble arrives, and its length rule says what the code does
 # --------------------------------------------------------------------------
+
 
 @pytest.mark.parametrize("toolset", ["full", "minimal"])
 def test_every_wording_arrives_whole(toolset):
@@ -204,12 +210,14 @@ def test_every_wording_arrives_whole(toolset):
     from eda_agent.server import CLIENT_INSTRUCTIONS_LIMIT
 
     assert CLIENT_INSTRUCTIONS_LIMIT == 4096, (
-        "the limit is the client's, measured, not ours to raise")
+        "the limit is the client's, measured, not ours to raise"
+    )
     text = build_server_instructions(toolset)
     assert len(text) <= PREAMBLE_BUDGET < CLIENT_INSTRUCTIONS_LIMIT, (
         f"the {toolset} preamble is {len(text)} characters; a "
         f"client keeps {CLIENT_INSTRUCTIONS_LIMIT} and drops the rest: "
-        f"{text[CLIENT_INSTRUCTIONS_LIMIT:][:60]!r}...")
+        f"{text[CLIENT_INSTRUCTIONS_LIMIT:][:60]!r}..."
+    )
 
 
 def test_the_length_rule_outranks_descriptions_that_say_mils():
@@ -234,13 +242,13 @@ def test_filter_and_set_text_is_said_to_stay_in_mil():
         assert "mil in any session" in text
 
     for tool, args in (
-            ("obj_query", {"object_type": "eTrackObject", "filter": "Y1=472.4409",
-                           "properties": "X1"}),
-            ("obj_modify", {"object_type": "eTextObject", "filter": "Text=H",
-                            "set": "Y=37.6"}),
-            ("obj_delete", {"object_type": "eTrackObject", "filter": "X1=968.5"})):
+        ("obj_query", {"object_type": "eTrackObject", "filter": "Y1=472.4409", "properties": "X1"}),
+        ("obj_modify", {"object_type": "eTextObject", "filter": "Text=H", "set": "Y=37.6"}),
+        ("obj_delete", {"object_type": "eTrackObject", "filter": "X1=968.5"}),
+    ):
         assert lengths.args_in(tool, dict(args), "mm", list(args)) == args, (
-            f"{tool} now converts its filter or set text; the preamble "
-            f"says it does not")
+            f"{tool} now converts its filter or set text; the preamble says it does not"
+        )
     assert _mm_properties("X_mm", "eTrackObject")[0] == "X", (
-        "obj_query no longer reads X_mm on a board; the preamble says it does")
+        "obj_query no longer reads X_mm on a board; the preamble says it does"
+    )

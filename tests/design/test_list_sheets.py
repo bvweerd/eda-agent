@@ -40,12 +40,9 @@ class _Bridge:
 #: What Proj_GetDocuments really returns: a bare array, one object per
 #: document, keys file_path / file_name / document_kind.
 _REAL_SHAPE = [
-    {"file_path": r"C:\p\main.SchDoc", "file_name": "main.SchDoc",
-     "document_kind": "SCH"},
-    {"file_path": r"C:\p\power.SchDoc", "file_name": "power.SchDoc",
-     "document_kind": "SCH"},
-    {"file_path": r"C:\p\board.PcbDoc", "file_name": "board.PcbDoc",
-     "document_kind": "PCB"},
+    {"file_path": r"C:\p\main.SchDoc", "file_name": "main.SchDoc", "document_kind": "SCH"},
+    {"file_path": r"C:\p\power.SchDoc", "file_name": "power.SchDoc", "document_kind": "SCH"},
+    {"file_path": r"C:\p\board.PcbDoc", "file_name": "board.PcbDoc", "document_kind": "PCB"},
 ]
 
 
@@ -57,7 +54,8 @@ def test_the_bare_array_the_pascal_sends_is_parsed():
     assert sheets == [r"C:\p\main.SchDoc", r"C:\p\power.SchDoc"]
     assert sheets != [""], (
         "fell through to the single-sheet sentinel, so the audit would "
-        "silently examine only the active document")
+        "silently examine only the active document"
+    )
 
 
 def test_non_schematic_documents_are_excluded():
@@ -69,8 +67,7 @@ def test_non_schematic_documents_are_excluded():
 def test_a_wrapped_array_still_works():
     """Other handlers do wrap their arrays; both shapes are accepted."""
     payload = {"documents": _REAL_SHAPE}
-    assert _list_sheets(_Bridge(payload), None) == [
-        r"C:\p\main.SchDoc", r"C:\p\power.SchDoc"]
+    assert _list_sheets(_Bridge(payload), None) == [r"C:\p\main.SchDoc", r"C:\p\power.SchDoc"]
 
 
 @pytest.mark.parametrize("payload", [[], {}, None, "unexpected"])

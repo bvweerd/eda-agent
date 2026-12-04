@@ -28,11 +28,14 @@ def place_job(params: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("layout_place job requires a 'board' (LayoutBoard or its dict)")
     parts = params.get("parts")
     t0 = time.perf_counter()
-    placer = Placer(copy_board(board), movable=set(parts) if parts else None,
-                    decap_pull=float(params.get("decap_pull") or 0.0),
-                    spread_density=float(params.get("spread_density") or 0.0),
-                    strategy=params.get("strategy") or DEFAULT_STRATEGY,
-                    grid=float(params["grid_mm"]) * MILS_PER_MM if params.get("grid_mm") else None)
+    placer = Placer(
+        copy_board(board),
+        movable=set(parts) if parts else None,
+        decap_pull=float(params.get("decap_pull") or 0.0),
+        spread_density=float(params.get("spread_density") or 0.0),
+        strategy=params.get("strategy") or DEFAULT_STRATEGY,
+        grid=float(params["grid_mm"]) * MILS_PER_MM if params.get("grid_mm") else None,
+    )
     rep = placer.run()
     out = copy_board(board)
     before = {c.ref: c for c in board.components}
@@ -42,8 +45,12 @@ def place_job(params: dict[str, Any]) -> dict[str, Any]:
             continue
         x, y, rot = round(part.x), round(part.y), part.rot % 360.0
         old = before.get(part.ref)
-        if old is not None and abs(old.x - x) < 1e-6 and abs(old.y - y) < 1e-6 \
-                and abs((old.rotation - rot) % 360.0) < 1e-6:
+        if (
+            old is not None
+            and abs(old.x - x) < 1e-6
+            and abs(old.y - y) < 1e-6
+            and abs((old.rotation - rot) % 360.0) < 1e-6
+        ):
             continue
         set_pose(out, part.ref, x=x, y=y, rotation=rot)
         moves.append({"designator": part.ref, "x": x, "y": y, "rotation": rot})
@@ -55,8 +62,18 @@ def place_job(params: dict[str, Any]) -> dict[str, Any]:
     placed = strip_routing(out)
     v = verdict(out)
     moved = {m["designator"] for m in moves}
-    blocks = {k: rep[k] for k in ("blocks", "legaliser_moves", "flagged_moves",
-                                  "floorplan_packed", "floorplan_overflow", "fallback") if k in rep}
+    blocks = {
+        k: rep[k]
+        for k in (
+            "blocks",
+            "legaliser_moves",
+            "flagged_moves",
+            "floorplan_packed",
+            "floorplan_overflow",
+            "fallback",
+        )
+        if k in rep
+    }
     strategy = rep.get("strategy", placer.strategy)
     return {
         "board": board.name,
@@ -85,38 +102,52 @@ def place_job(params: dict[str, Any]) -> dict[str, Any]:
 
 
 def _notes(board: LayoutBoard, moves, rep) -> list[str]:
-    notes = ["Parts keep their side. Parts whose designator starts like a "
-             "connector, mounting hole, fiducial, test point, switch or "
-             "battery (J, P, CN, USB, H, MH, FID, TP, T, BTN, SW, K, BT, ANT), "
-             "and locked parts, stay where they are unless listed in parts."]
+    notes = [
+        "Parts keep their side. Parts whose designator starts like a "
+        "connector, mounting hole, fiducial, test point, switch or "
+        "battery (J, P, CN, USB, H, MH, FID, TP, T, BTN, SW, K, BT, ANT), "
+        "and locked parts, stay where they are unless listed in parts."
+    ]
     # Routing is copper with a net: an outline drawn on a mechanical layer
     # was counted here as the board's routing.
     copper = set(board.copper_layers())
-    routed = [t for t in board.tracks
-              if not t.comp and not t.keepout and t.net and t.layer in copper]
+    routed = [
+        t for t in board.tracks if not t.comp and not t.keepout and t.net and t.layer in copper
+    ]
     vias = [v for v in board.vias if not v.comp]
     if (routed or vias) and moves:
-        notes.append(f"The board has {len(routed)} tracks and {len(vias)} vias of "
-                     "its own; moving parts leaves them where they are. Parts were kept "
-                     "clear of them on the outer layers, and the violations count is "
-                     "the board with them, as applying the moves leaves it. The moved "
-                     "parts' old tracks now end in the air: take them up with pcb_unroute "
-                     "(the moved parts' nets) and route again.")
+        notes.append(
+            f"The board has {len(routed)} tracks and {len(vias)} vias of "
+            "its own; moving parts leaves them where they are. Parts were kept "
+            "clear of them on the outer layers, and the violations count is "
+            "the board with them, as applying the moves leaves it. The moved "
+            "parts' old tracks now end in the air: take them up with pcb_unroute "
+            "(the moved parts' nets) and route again."
+        )
     if rep["failed"]:
-        notes.append("These parts found no free spot and were left where spreading put "
-                     "them, overlapping others: " + ", ".join(rep["failed"]))
+        notes.append(
+            "These parts found no free spot and were left where spreading put "
+            "them, overlapping others: " + ", ".join(rep["failed"])
+        )
     if rep["body_overlaps"]:
-        notes.append("These parts fit only with their bodies over another part's body, "
-                     "their copper clear: " + ", ".join(rep["body_overlaps"])
-                     + ". Check the heights.")
+        notes.append(
+            "These parts fit only with their bodies over another part's body, "
+            "their copper clear: " + ", ".join(rep["body_overlaps"]) + ". Check the heights."
+        )
     if rep.get("fallback"):
         f = rep["fallback"]
-        notes.append(f"The blocks did not fit this board: {f['flagged_moves']} parts would have "
-                     f"stood far from their blocks ({f['flagged_share']:.0%}), so it was placed "
-                     "by the analytic strategy instead.")
+        notes.append(
+            f"The blocks did not fit this board: {f['flagged_moves']} parts would have "
+            f"stood far from their blocks ({f['flagged_share']:.0%}), so it was placed "
+            "by the analytic strategy instead."
+        )
     if rep.get("flagged_moves"):
         from .floorplan import FLAG_AT
-        notes.append("The floorplan left no room for these parts where their block put "
-                     f"them; each was moved further than {FLAG_AT:g} mil: "
-                     + ", ".join(m["designator"] for m in rep["flagged_moves"]) + ".")
+
+        notes.append(
+            "The floorplan left no room for these parts where their block put "
+            f"them; each was moved further than {FLAG_AT:g} mil: "
+            + ", ".join(m["designator"] for m in rep["flagged_moves"])
+            + "."
+        )
     return notes

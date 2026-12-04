@@ -22,6 +22,7 @@ Only tokens starting with a real tool-family prefix are considered, so
 ``save_to``, ``verified_live`` and ``violation_count`` are never
 candidates, and ``pcb.components`` is excluded by carrying a dot.
 """
+
 from __future__ import annotations
 
 import re
@@ -35,19 +36,36 @@ _README = _ROOT / "README.md"
 
 def _prose_files() -> list[Path]:
     files = [_README, _ROOT / "CONTRIBUTING.md"]
-    files += [p for p in sorted((_ROOT / "docs").glob("*.md"))
-              # TOOL_REFERENCE is generated from the tool surface and
-              # guarded by tests/tools/test_gen_tool_reference.py;
-              # RELEASE_VERIFICATION is a dated log of what was checked,
-              # and names tools as they were then.
-              if p.name not in ("TOOL_REFERENCE.md", "RELEASE_VERIFICATION.md")]
+    files += [
+        p
+        for p in sorted((_ROOT / "docs").glob("*.md"))
+        # TOOL_REFERENCE is generated from the tool surface and
+        # guarded by tests/tools/test_gen_tool_reference.py;
+        # RELEASE_VERIFICATION is a dated log of what was checked,
+        # and names tools as they were then.
+        if p.name not in ("TOOL_REFERENCE.md", "RELEASE_VERIFICATION.md")
+    ]
     return [p for p in files if p.exists()]
+
 
 #: A backticked token has to start with one of these to be treated as
 #: a claim about a tool. Anything else is a parameter, a field or a
 #: word.
-_FAMILIES = ("easyeda_", "lib_", "pcb_", "sch_", "proj_", "obj_", "app_",
-             "audit_", "design_", "kicad_", "route_", "sim_", "part_")
+_FAMILIES = (
+    "easyeda_",
+    "lib_",
+    "pcb_",
+    "sch_",
+    "proj_",
+    "obj_",
+    "app_",
+    "audit_",
+    "design_",
+    "kicad_",
+    "route_",
+    "sim_",
+    "part_",
+)
 
 #: Tool-SHAPED tokens that are deliberately not tools. Each is named
 #: with what it actually is, so the list cannot quietly absorb a real
@@ -91,9 +109,9 @@ def _registered() -> set[str]:
 
 
 def _candidates(path: Path) -> set[str]:
-    tokens = set(re.findall(r"`([a-z][a-z0-9_]+)`",
-                            path.read_text(encoding="utf-8",
-                                           errors="replace")))
+    tokens = set(
+        re.findall(r"`([a-z][a-z0-9_]+)`", path.read_text(encoding="utf-8", errors="replace"))
+    )
     return {t for t in tokens if t.startswith(_FAMILIES)}
 
 
@@ -120,16 +138,17 @@ def test_the_scan_finds_enough_to_be_worth_running():
     found = _all_candidates()
     assert len(found) > 80, (
         f"only {len(found)} tool-shaped tokens found across the prose; "
-        f"the scan broke and this file is guarding a remnant")
+        f"the scan broke and this file is guarding a remnant"
+    )
 
 
 def _every_tool_the_prose_names_exists_case(path):
-    unknown = sorted(_candidates(path) - _registered()
-                     - set(NOT_TOOLS) - _stage_names())
+    unknown = sorted(_candidates(path) - _registered() - set(NOT_TOOLS) - _stage_names())
     assert not unknown, (
         f"{path.name} names {unknown}, which the server does not register. A "
         f"reader following that finds out at the tool call. Fix the "
-        f"name, or add it to NOT_TOOLS saying what it really is.")
+        f"name, or add it to NOT_TOOLS saying what it really is."
+    )
 
 
 def test_every_tool_the_prose_names_exists():
@@ -138,7 +157,7 @@ def test_every_tool_the_prose_names_exists():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_prose_files())):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         path = _v0
         try:
@@ -156,7 +175,8 @@ def test_the_exception_list_does_not_go_stale():
     for name, reason in NOT_TOOLS.items():
         assert name not in real, (
             f"NOT_TOOLS excuses {name!r} as {reason!r}, but it is now a "
-            f"registered tool. Delete the entry.")
+            f"registered tool. Delete the entry."
+        )
         assert name in mentioned, (
-            f"NOT_TOOLS excuses {name!r}, which the prose no longer "
-            f"mentions. Delete the entry.")
+            f"NOT_TOOLS excuses {name!r}, which the prose no longer mentions. Delete the entry."
+        )

@@ -4,6 +4,7 @@
 Altium_MCP.pas. Lint errors abort the build so known-bad DelphiScript
 patterns (Cardinal() casts, .Add(''), malformed hex, etc.) can't slip
 through to a deploy cycle. Pass --skip-lint to override."""
+
 import os
 import sys
 
@@ -11,54 +12,55 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Files in correct declaration order
 FILES = [
-    'Main.pas',
-    'Utils.pas',
-    'Application.pas',
-    'Project.pas',
-    'Library.pas',
-    'PCBGeneric.pas',
-    'PCB.pas',
-    'Generic.pas',
-    'RowsCore.pas',
-    'RowsPcbLib.pas',
-    'RowsPcbLibMore.pas',
-    'RowsPcb.pas',
-    'RowsPadVia.pas',
-    'RowsSchLib.pas',
-    'RowsSchGraph.pas',
-    'RowsCreate.pas',
-    'AnnotationMatrix.pas',
-    'Rows.pas',
-    'Audit.pas',
-    'StatusForm.pas',
-    'Dispatcher.pas',
+    "Main.pas",
+    "Utils.pas",
+    "Application.pas",
+    "Project.pas",
+    "Library.pas",
+    "PCBGeneric.pas",
+    "PCB.pas",
+    "Generic.pas",
+    "RowsCore.pas",
+    "RowsPcbLib.pas",
+    "RowsPcbLibMore.pas",
+    "RowsPcb.pas",
+    "RowsPadVia.pas",
+    "RowsSchLib.pas",
+    "RowsSchGraph.pas",
+    "RowsCreate.pas",
+    "AnnotationMatrix.pas",
+    "Rows.pas",
+    "Audit.pas",
+    "StatusForm.pas",
+    "Dispatcher.pas",
 ]
 
-OUTPUT = os.path.join(SCRIPT_DIR, 'Altium_MCP.pas')
+OUTPUT = os.path.join(SCRIPT_DIR, "Altium_MCP.pas")
 
 
 # Lint gate. Walks the same FILES list before producing the merged unit.
 import sync_rules
 
-if sync_rules.main(['--check']):
-    print('\nbuild aborted: run python scripts/altium/sync_rules.py first.',
-          file=sys.stderr)
+if sync_rules.main(["--check"]):
+    print("\nbuild aborted: run python scripts/altium/sync_rules.py first.", file=sys.stderr)
     sys.exit(1)
 
 import gen_sch_members
 
-if gen_sch_members.main(['--check']):
-    print('\nbuild aborted: run python scripts/altium/gen_sch_members.py first.',
-          file=sys.stderr)
+if gen_sch_members.main(["--check"]):
+    print("\nbuild aborted: run python scripts/altium/gen_sch_members.py first.", file=sys.stderr)
     sys.exit(1)
 
-if '--skip-lint' not in sys.argv:
+if "--skip-lint" not in sys.argv:
     from lint import run_lint
+
     error_count = run_lint([os.path.join(SCRIPT_DIR, f) for f in FILES])
     if error_count:
-        print(f'\nbuild aborted: {error_count} lint error(s). '
-              'Fix them or re-run with --skip-lint to bypass.',
-              file=sys.stderr)
+        print(
+            f"\nbuild aborted: {error_count} lint error(s). "
+            "Fix them or re-run with --skip-lint to bypass.",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
 header = """{ SPDX-License-Identifier: Apache-2.0                                   }
@@ -71,19 +73,19 @@ header = """{ SPDX-License-Identifier: Apache-2.0                               
 
 """
 
-with open(OUTPUT, 'w', encoding='utf-8') as out:
+with open(OUTPUT, "w", encoding="utf-8") as out:
     out.write(header)
     for fname in FILES:
         path = os.path.join(SCRIPT_DIR, fname)
-        with open(path, encoding='utf-8') as f:
+        with open(path, encoding="utf-8") as f:
             content = f.read()
-        out.write(f'{{=== {fname} ===}}\n')
+        out.write(f"{{=== {fname} ===}}\n")
         out.write(content)
-        if not content.endswith('\n'):
-            out.write('\n')
-        out.write('\n')
+        if not content.endswith("\n"):
+            out.write("\n")
+        out.write("\n")
 
-print(f'Built {OUTPUT}')
-print(f'Total files: {len(FILES)}')
+print(f"Built {OUTPUT}")
+print(f"Total files: {len(FILES)}")
 size = os.path.getsize(OUTPUT)
-print(f'Output size: {size} bytes')
+print(f"Output size: {size} bytes")

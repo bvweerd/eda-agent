@@ -43,14 +43,14 @@ def main(dist: str) -> int:
         venv.create(tmp, with_pip=True)
         bindir = Path(tmp) / ("Scripts" if sys.platform == "win32" else "bin")
         python = bindir / ("python.exe" if sys.platform == "win32" else "python")
-        subprocess.run([str(python), "-m", "pip", "install", "-q", str(wheel)],
-                       check=True)
+        subprocess.run([str(python), "-m", "pip", "install", "-q", str(wheel)], check=True)
         exe = bindir / ("eda-agent.exe" if sys.platform == "win32" else "eda-agent")
         for args in (["--version"], ["scripts-path"]):
-            done = subprocess.run([str(exe), *args], capture_output=True,
-                                  text=True)
-            print(f"eda-agent {' '.join(args)} -> {done.returncode}: "
-                  f"{(done.stdout or done.stderr).strip()}")
+            done = subprocess.run([str(exe), *args], capture_output=True, text=True)
+            print(
+                f"eda-agent {' '.join(args)} -> {done.returncode}: "
+                f"{(done.stdout or done.stderr).strip()}"
+            )
             if done.returncode != 0:
                 return 1
     return 0

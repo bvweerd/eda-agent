@@ -36,8 +36,18 @@ DASH_RE = re.compile("[" + _EN + _EM + "]")
 # Text formats only. Binary fixtures (.SchDoc, .PcbDoc, images) are opaque
 # and third-party library files are not ours to restyle.
 CHECKED_SUFFIXES = {
-    ".py", ".pas", ".md", ".txt", ".toml", ".cfg", ".yml", ".yaml",
-    ".html", ".css", ".js", ".json",
+    ".py",
+    ".pas",
+    ".md",
+    ".txt",
+    ".toml",
+    ".cfg",
+    ".yml",
+    ".yaml",
+    ".html",
+    ".css",
+    ".js",
+    ".json",
 }
 
 # Vendored or externally-authored text that must stay byte-identical.
@@ -50,7 +60,11 @@ EXEMPT_PREFIXES = (
 def _tracked_text_files() -> list[Path]:
     out = subprocess.run(
         ["git", "ls-files"],
-        cwd=REPO, capture_output=True, text=True, encoding="utf-8", check=True,
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
     ).stdout.splitlines()
     files = []
     for rel in out:
@@ -72,15 +86,12 @@ def test_no_em_or_en_dashes_in_tracked_sources():
         for lineno, line in enumerate(text.splitlines(), 1):
             for match in DASH_RE.finditer(line):
                 rel = path.relative_to(REPO).as_posix()
-                offenders.append(
-                    f"{rel}:{lineno} ({DASHES[match.group()]}): {line.strip()[:90]}"
-                )
+                offenders.append(f"{rel}:{lineno} ({DASHES[match.group()]}): {line.strip()[:90]}")
 
     assert not offenders, (
         f"{len(offenders)} em/en dash(es) found. Use a comma for an aside, a "
         "colon when what follows explains what precedes, a semicolon between "
-        "two independent clauses, or a hyphen in a numeric range:\n  "
-        + "\n  ".join(offenders[:25])
+        "two independent clauses, or a hyphen in a numeric range:\n  " + "\n  ".join(offenders[:25])
     )
 
 

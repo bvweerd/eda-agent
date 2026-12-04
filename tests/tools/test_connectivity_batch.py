@@ -65,8 +65,7 @@ class TestGetConnectivityManyOrchestration:
                     "not_found": ["Q99"],
                 }
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
         from eda_agent.tools import project
 
         captured_tools = {}
@@ -88,8 +87,7 @@ class TestGetConnectivityManyOrchestration:
             async def send_command_async(self, command, params=None, timeout=None):
                 raise AssertionError("bridge should not be called")
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
         from eda_agent.tools import project
 
         captured_tools = {}
@@ -109,8 +107,7 @@ class TestGetConnectivityManyOrchestration:
                 captured["params"] = params
                 return {"matched": 1, "requested": 1, "not_found": []}
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
         from eda_agent.tools import project
 
         captured_tools = {}
@@ -118,9 +115,7 @@ class TestGetConnectivityManyOrchestration:
         DummyMcp = fake_mcp_into(captured_tools)
 
         project.register_project_tools(DummyMcp())
-        await captured_tools["proj_get_connectivity_many"](
-            designators=["U1", "", "  ", "R1 "]
-        )
+        await captured_tools["proj_get_connectivity_many"](designators=["U1", "", "  ", "R1 "])
         # Whitespace stripped, empties dropped.
         assert captured["params"]["designators"] == "U1~~R1"
 
@@ -145,8 +140,7 @@ class TestGetComponentInfoManyOrchestration:
                     "not_found": ["Q99"],
                 }
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
         from eda_agent.tools import project
 
         captured_tools = {}
@@ -171,8 +165,7 @@ class TestGetComponentInfoManyOrchestration:
             async def send_command_async(self, command, params=None, timeout=None):
                 raise AssertionError("bridge should not be called")
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
         from eda_agent.tools import project
 
         captured_tools = {}
@@ -193,8 +186,7 @@ class TestGetComponentInfoManyOrchestration:
                 captured["timeout"] = timeout
                 return {"matched": 1, "requested": 1, "not_found": []}
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
         from eda_agent.tools import project
 
         captured_tools = {}

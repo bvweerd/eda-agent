@@ -12,11 +12,22 @@ from eda_agent.layout.place import set_pose
 
 def _board():
     b = LayoutBoard(name="t")
-    b.components = [Component("U1", x=100, y=100, courtyard=[(90, 95), (120, 95), (120, 105), (90, 105)])]
-    b.pads = [Pad("U1", "1", 110, 100, rotation=0.0, net="A",
-                  copper=[PadCopper("TopLayer", "rect", 6, 2, offset_x=1.0, offset_y=0.5)]),
-              Pad("U1", "2", 100, 100, net="B", copper=[PadCopper("TopLayer", "round", 4, 4)]),
-              Pad("R9", "1", 500, 500, net="C", copper=[PadCopper("TopLayer", "rect", 4, 4)])]
+    b.components = [
+        Component("U1", x=100, y=100, courtyard=[(90, 95), (120, 95), (120, 105), (90, 105)])
+    ]
+    b.pads = [
+        Pad(
+            "U1",
+            "1",
+            110,
+            100,
+            rotation=0.0,
+            net="A",
+            copper=[PadCopper("TopLayer", "rect", 6, 2, offset_x=1.0, offset_y=0.5)],
+        ),
+        Pad("U1", "2", 100, 100, net="B", copper=[PadCopper("TopLayer", "round", 4, 4)]),
+        Pad("R9", "1", 500, 500, net="C", copper=[PadCopper("TopLayer", "rect", 4, 4)]),
+    ]
     b.tracks = [Track("TopLayer", 100, 100, 110, 100, 2.0, "", comp="U1")]
     b.arcs = [Arc("TopLayer", 100, 100, 5, 0, 90, 1.0, "", comp="U1")]
     return b

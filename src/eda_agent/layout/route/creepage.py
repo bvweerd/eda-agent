@@ -65,6 +65,7 @@ def _shapes(board: LayoutBoard, nets: set[str], layer: str, rest: bool = False):
     ``nets``, or with ``rest`` of every net not in them (unconnected copper
     too, but not the unused pins of a part that has a pin in ``nets``: an
     isolator's pin with no net is floating, not the far side)."""
+
     def mine(net: str) -> bool:
         return (net not in nets) if rest else (net in nets)
 
@@ -86,8 +87,13 @@ def _shapes(board: LayoutBoard, nets: set[str], layer: str, rest: bool = False):
             if s is not None:
                 out.append((s, p.comp))
     for r in board.regions:
-        if r.layer == layer and mine(r.net) and r.kind in ("pour", "copper") \
-                and not r.keepout and len(r.outline) >= 3:
+        if (
+            r.layer == layer
+            and mine(r.net)
+            and r.kind in ("pour", "copper")
+            and not r.keepout
+            and len(r.outline) >= 3
+        ):
             out.append((r.shape(), r.comp))
     return out
 
@@ -166,8 +172,13 @@ def _box(s: geom.Shape, grow: float):
     return (x0 - grow, y0 - grow, x1 + grow, y1 + grow)
 
 
-def measure(board: LayoutBoard, side_a: set[str], side_b: set[str] | None,
-            creepage: float | None, clearance: float | None) -> dict[str, dict]:
+def measure(
+    board: LayoutBoard,
+    side_a: set[str],
+    side_b: set[str] | None,
+    creepage: float | None,
+    clearance: float | None,
+) -> dict[str, dict]:
     """Layer -> the worst place each distance falls short: ``creepage``
     (outer layers, along the surface) and ``clearance`` (every layer,
     straight), each {gap, need, at}. ``side_b`` None is every other net."""
@@ -182,8 +193,11 @@ def measure(board: LayoutBoard, side_a: set[str], side_b: set[str] | None,
         if not need:
             continue
         a_side = _shapes(board, side_a, layer)
-        b_side = _shapes(board, side_a, layer, rest=True) if side_b is None \
+        b_side = (
+            _shapes(board, side_a, layer, rest=True)
+            if side_b is None
             else _shapes(board, side_b, layer)
+        )
         straight: list[tuple[float, tuple, tuple]] = []
         closest = None
         for sa, ca in a_side:
@@ -198,8 +212,11 @@ def measure(board: LayoutBoard, side_a: set[str], side_b: set[str] | None,
                 if clearance is not None and g < clearance - 1e-6:
                     w = out.setdefault(layer, {}).get("clearance")
                     if w is None or g < w["gap"]:
-                        out[layer]["clearance"] = {"gap": round(max(g, 0.0), 2),
-                                                   "need": clearance, "at": _centre(sa)}
+                        out[layer]["clearance"] = {
+                            "gap": round(max(g, 0.0), 2),
+                            "need": clearance,
+                            "at": _centre(sa),
+                        }
                 if need_c is not None and g < need_c - 1e-6:
                     if closest is None or g < closest[0]:
                         closest = (g, _centre(sa))
@@ -224,13 +241,20 @@ def measure(board: LayoutBoard, side_a: set[str], side_b: set[str] | None,
                         worst = (s, p, q)
             if worst is not None:
                 out.setdefault(layer, {})["creepage"] = {
-                    "gap": round(worst[0], 2), "need": need_c,
-                    "at": (round((worst[1][0] + worst[2][0]) / 2),
-                           round((worst[1][1] + worst[2][1]) / 2))}
+                    "gap": round(worst[0], 2),
+                    "need": need_c,
+                    "at": (
+                        round((worst[1][0] + worst[2][0]) / 2),
+                        round((worst[1][1] + worst[2][1]) / 2),
+                    ),
+                }
         elif closest is not None:
             # Closer than the outlines' samples show: straight, no slot seen.
-            out.setdefault(layer, {})["creepage"] = {"gap": round(max(closest[0], 0.0), 2),
-                                                     "need": need_c, "at": closest[1]}
+            out.setdefault(layer, {})["creepage"] = {
+                "gap": round(max(closest[0], 0.0), 2),
+                "need": need_c,
+                "at": closest[1],
+            }
     return {l: m for l, m in out.items() if m}
 
 

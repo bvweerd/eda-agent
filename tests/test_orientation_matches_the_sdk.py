@@ -31,9 +31,12 @@ def test_every_allowed_type_has_an_orientation_in_the_sdk():
         return out
 
     def has_orientation(name):
-        return any("Orientation" in str(member) for n in lineage(name)
-                   for member in interfaces.get(n, {}).get("props", [])
-                   + interfaces.get(n, {}).get("methods", []))
+        return any(
+            "Orientation" in str(member)
+            for n in lineage(name)
+            for member in interfaces.get(n, {}).get("props", [])
+            + interfaces.get(n, {}).get("methods", [])
+        )
 
     for constant, interface in _ORIENTATION_TYPES.items():
         assert has_orientation(interface), f"{constant}: {interface} has no Orientation"

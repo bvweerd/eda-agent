@@ -94,8 +94,11 @@ def register(mcp):
         """
         from ...design import models3d
 
-        plan, problems = models3d.plan_from_solids(
-            solids, source, groups) if solids or not terminals else (None, [])
+        plan, problems = (
+            models3d.plan_from_solids(solids, source, groups)
+            if solids or not terminals
+            else (None, [])
+        )
         if plan is None and (problems or not terminals):
             return {"ok": False, "problems": problems or ["no solids given"]}
         bridge = get_bridge()
@@ -105,15 +108,16 @@ def register(mcp):
         placed = 0
         if terminals:
             extra, problems = models3d.terminal_solids(
-                lands, str(terminals.get("kind", "")),
+                lands,
+                str(terminals.get("kind", "")),
                 float(terminals.get("height") or 0),
                 float(terminals.get("diameter") or 0),
-                terminals.get("chamfered"))
+                terminals.get("chamfered"),
+            )
             if problems:
                 return {"ok": False, "problems": problems}
             if plan is None:
-                plan, problems = models3d.plan_from_solids(
-                    [s.to_dict() for s in extra], source)
+                plan, problems = models3d.plan_from_solids([s.to_dict() for s in extra], source)
                 if plan is None:
                     return {"ok": False, "problems": problems}
             else:
@@ -124,45 +128,73 @@ def register(mcp):
         if strips:
             return {"ok": False, "problems": strips}
         from ...preferences import check_on, check_skipped
+
         dims: dict[str, Any] | None = None
         if check_on("model_body"):
             from ...design.model_drawing import check_model_dims
+
             dims = check_model_dims(plan.solids, drawing or {})
             if not dims["ok"]:
-                return {"ok": False, "check": "model_body",
+                return {
+                    "ok": False,
+                    "check": "model_body",
                     "if_the_user_insists": if_the_user_insists("model_body"),
-                        "drawing_dims": dims["rows"], "reason": dims["reason"]}
+                    "drawing_dims": dims["rows"],
+                    "reason": dims["reason"],
+                }
         folder = Path(output_dir) if output_dir else None
         if folder is None:
-            active = await bridge.send_command_async(
-                "application.get_active_document", {}) or {}
+            active = await bridge.send_command_async("application.get_active_document", {}) or {}
             doc = str(active.get("file_path") or "") if isinstance(active, dict) else ""
-            folder = (Path(doc).parent / "3D" if doc.lower().endswith(".pcblib")
-                      else get_config().workspace_dir / "models")
-        safe = "".join(ch if ch.isalnum() or ch in "-_." else "_"
-                       for ch in footprint_name) or "model"
+            folder = (
+                Path(doc).parent / "3D"
+                if doc.lower().endswith(".pcblib")
+                else get_config().workspace_dir / "models"
+            )
+        safe = (
+            "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in footprint_name) or "model"
+        )
         wrote = await asyncio.to_thread(
-            models3d.write_step, plan, folder / f"{safe}.step",
+            models3d.write_step,
+            plan,
+            folder / f"{safe}.step",
             name=footprint_name or safe,
-            review=folder / f"{safe}_review.png" if review else None)
+            review=folder / f"{safe}_review.png" if review else None,
+        )
         if not wrote["ok"]:
-            return {"ok": False, "reason": wrote.get("reason"),
-                    "tried": wrote.get("tried")}
-        replaced = (await _remove_old_bodies(bridge, footprint_name)
-                    if replace_existing else None)
+            return {"ok": False, "reason": wrote.get("reason"), "tried": wrote.get("tried")}
+        replaced = await _remove_old_bodies(bridge, footprint_name) if replace_existing else None
         linked = await bridge.send_command_async(
             "library.link_3d_model",
-            {"component_name": footprint_name, "model_path": wrote["path"],
-             "offset_x": 0, "offset_y": 0, "offset_z": 0,
-             "rotation_x": 0, "rotation_y": 0, "rotation_z": 0})
+            {
+                "component_name": footprint_name,
+                "model_path": wrote["path"],
+                "offset_x": 0,
+                "offset_y": 0,
+                "offset_z": 0,
+                "rotation_x": 0,
+                "rotation_y": 0,
+                "rotation_z": 0,
+            },
+        )
         ok = isinstance(linked, dict) and linked.get("success") is not False
-        return {"ok": ok, "path": wrote["path"], "writer": wrote["writer"],
-                "height_mm": plan.height, "solids": len(plan.solids),
-                "source": source, "linked": linked,
-                "replaced_bodies": replaced, "terminals": placed,
-                **({"review": wrote["review"]} if wrote.get("review") else {}),
-                **({"drawing_dims": dims["rows"]} if dims is not None
-                   else {"unchecked": check_skipped("model_body")})}
+        return {
+            "ok": ok,
+            "path": wrote["path"],
+            "writer": wrote["writer"],
+            "height_mm": plan.height,
+            "solids": len(plan.solids),
+            "source": source,
+            "linked": linked,
+            "replaced_bodies": replaced,
+            "terminals": placed,
+            **({"review": wrote["review"]} if wrote.get("review") else {}),
+            **(
+                {"drawing_dims": dims["rows"]}
+                if dims is not None
+                else {"unchecked": check_skipped("model_body")}
+            ),
+        }
 
     @mcp.tool()
     async def lib_add_footprint_bodies(
@@ -200,19 +232,25 @@ def register(mcp):
             these stand in for the part's model.
         """
         from ...preferences import basic_3d_models_allowed
+
         refusal = _units_refusal(units)
         if refusal:
             return refusal
         payload, problems = _bodies_payload(bodies)
         if not payload:
-            return {"error": "No valid bodies", "added": 0,
-                    "total": len(bodies or []), "refused": problems}
+            return {
+                "error": "No valid bodies",
+                "added": 0,
+                "total": len(bodies or []),
+                "refused": problems,
+            }
         params: dict[str, Any] = {"bodies": payload}
         if footprint_name:
             params["footprint_name"] = footprint_name
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "library.add_footprint_bodies", _with_units(params, units))
+            "library.add_footprint_bodies", _with_units(params, units)
+        )
         if isinstance(result, dict) and problems:
             result["refused"] = problems
         if isinstance(result, dict) and not basic_3d_models_allowed():
@@ -221,7 +259,8 @@ def register(mcp):
                 "does not allow as a part's model. A clearance or keep-in "
                 "volume is fine. If these bodies stand in for the part, tell "
                 "the user and ask whether to build its STEP model from the "
-                "datasheet drawing with lib_create_3d_model instead.")
+                "datasheet drawing with lib_create_3d_model instead."
+            )
         return result
 
     # =========================================================================
@@ -258,11 +297,13 @@ def register(mcp):
                 "ok": False,
                 "reason": (
                     f"mode must be 'raise' (only increase, the default) or "
-                    f"'match' (also lower to the model). Got {mode!r}."),
+                    f"'match' (also lower to the model). Got {mode!r}."
+                ),
             }
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "library.update_footprint_heights_from_3d", {"mode": mode},
+            "library.update_footprint_heights_from_3d",
+            {"mode": mode},
             timeout=60.0,
         )
 
@@ -291,12 +332,14 @@ def register(mcp):
         try:
             height = float(height_mm)
         except (TypeError, ValueError):
-            return {"ok": False,
-                    "reason": f"height_mm must be a number, got {height_mm!r}"}
-        if height < 0 or height != height:      # NaN fails both comparisons
-            return {"ok": False,
-                    "reason": (f"height_mm must be a non-negative number of "
-                               f"millimetres, got {height_mm!r}")}
+            return {"ok": False, "reason": f"height_mm must be a number, got {height_mm!r}"}
+        if height < 0 or height != height:  # NaN fails both comparisons
+            return {
+                "ok": False,
+                "reason": (
+                    f"height_mm must be a non-negative number of millimetres, got {height_mm!r}"
+                ),
+            }
 
         bridge = get_bridge()
         return await bridge.send_command_async(
@@ -344,8 +387,7 @@ def register(mcp):
             means not written, including a zero left at its default.
         """
         bridge = get_bridge()
-        replaced = (await _remove_old_bodies(bridge, component_name)
-                    if replace_existing else None)
+        replaced = await _remove_old_bodies(bridge, component_name) if replace_existing else None
         result = await bridge.send_command_async(
             "library.link_3d_model",
             {
@@ -413,8 +455,12 @@ def register(mcp):
                     {
                         "component_name": fname,
                         "model_path": models[key],
-                        "offset_x": 0, "offset_y": 0, "offset_z": 0,
-                        "rotation_x": 0, "rotation_y": 0, "rotation_z": 0,
+                        "offset_x": 0,
+                        "offset_y": 0,
+                        "offset_z": 0,
+                        "rotation_x": 0,
+                        "rotation_y": 0,
+                        "rotation_z": 0,
                     },
                 )
                 linked.append({"footprint": fname, "model": models[key]})
@@ -477,8 +523,7 @@ def register(mcp):
         if keep:
             params["keep_layers"] = ",".join(keep)
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "library.move_bodies_to_layer", params, timeout=60.0)
+        return await bridge.send_command_async("library.move_bodies_to_layer", params, timeout=60.0)
 
     @mcp.tool()
     async def lib_export_3d_model(
@@ -510,20 +555,25 @@ def register(mcp):
             return {"ok": False, "reason": "out_path must be a full path"}
         if body_index < 1:
             return {"ok": False, "reason": "body_index starts at 1"}
-        params: dict[str, Any] = {"footprint_name": footprint_name.strip(),
-                                  "out_path": out_path,
-                                  "body_index": str(body_index)}
+        params: dict[str, Any] = {
+            "footprint_name": footprint_name.strip(),
+            "out_path": out_path,
+            "body_index": str(body_index),
+        }
         path = library_path.strip()
         if path:
             if not Path(path).is_file():
-                return {"ok": False, "reason": (
-                    f"{path} is not a file. Altium would open a new, empty "
-                    "library under that name.")}
+                return {
+                    "ok": False,
+                    "reason": (
+                        f"{path} is not a file. Altium would open a new, empty "
+                        "library under that name."
+                    ),
+                }
             params["library_path"] = path
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "library.export_model_step", params, timeout=120.0)
+        return await bridge.send_command_async("library.export_model_step", params, timeout=120.0)
 
     @mcp.tool()
     async def lib_set_3d_body(
@@ -592,18 +642,21 @@ def register(mcp):
             return {"ok": False, "reason": f"units is 'mil' or 'mm', got {units!r}"}
         scale = MILS_PER_MM if unit == "mm" else 1.0
         params: dict[str, Any] = {"footprint_name": footprint_name.strip()}
-        for name, value in (("standoff_height", standoff_height),
-                            ("overall_height", overall_height)):
+        for name, value in (
+            ("standoff_height", standoff_height),
+            ("overall_height", overall_height),
+        ):
             if value is None:
                 continue
-            if value != value:                  # NaN
+            if value != value:  # NaN
                 return {"ok": False, "reason": f"{name} must be a number"}
             params[name] = str(round(value * scale, 4))
         if opacity is not None:
             if not 0 <= opacity <= 1:
-                return {"ok": False,
-                        "reason": "opacity is 0 (clear) to 1 (solid), "
-                                  "not a percentage"}
+                return {
+                    "ok": False,
+                    "reason": "opacity is 0 (clear) to 1 (solid), not a percentage",
+                }
             params["opacity"] = str(opacity)
         if body_index is not None:
             if body_index < 1:
@@ -614,19 +667,26 @@ def register(mcp):
         for name, value in (("center_x", center_x), ("center_y", center_y)):
             if value is None:
                 continue
-            if isinstance(value, bool) or not isinstance(value, (int, float)) \
-                    or not math.isfinite(value):
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+            ):
                 return {"ok": False, "reason": f"{name} must be a number"}
             if body_index is None:
-                return {"ok": False, "reason": "center_x and center_y move one body: "
-                        "give body_index"}
+                return {
+                    "ok": False,
+                    "reason": "center_x and center_y move one body: give body_index",
+                }
             params[name] = str(round(value * scale, 4))
         path = library_path.strip()
         if path:
             if not Path(path).is_file():
-                return {"ok": False,
-                        "reason": f"{path} is not a file. Altium would open a "
-                                  "new, empty library under that name."}
+                return {
+                    "ok": False,
+                    "reason": f"{path} is not a file. Altium would open a "
+                    "new, empty library under that name.",
+                }
             params["library_path"] = path
         bridge = get_bridge()
 
@@ -634,8 +694,9 @@ def register(mcp):
             if not lib:
                 return None
             try:
-                return footprint_export.body_models(await footprint_export.read_export(
-                    bridge, lib, params["footprint_name"]))
+                return footprint_export.body_models(
+                    await footprint_export.read_export(bridge, lib, params["footprint_name"])
+                )
             except footprint_export.ExportFailed:
                 return None
 
@@ -643,24 +704,28 @@ def register(mcp):
             if not path:
                 # The rotations come from Altium's export: find which is in front.
                 read = await bridge.send_command_async(
-                    "library.set_3d_body", {"footprint_name": params["footprint_name"]},
-                    timeout=60.0)
+                    "library.set_3d_body",
+                    {"footprint_name": params["footprint_name"]},
+                    timeout=60.0,
+                )
                 path = read.get("library", "") if isinstance(read, dict) else ""
             bodies = await exported_bodies(path)
             if bodies is not None:
                 params["saved_count"] = str(len(bodies))
                 params["saved_models"] = "|".join(
                     f"{b['model_file']}|{b['model_type']}|{b['rotation_deg'][0]}"
-                    f"|{b['rotation_deg'][1]}|{b['rotation_deg'][2]}" for b in bodies)
-        reply = await bridge.send_command_async(
-            "library.set_3d_body", params, timeout=60.0)
+                    f"|{b['rotation_deg'][1]}|{b['rotation_deg'][2]}"
+                    for b in bodies
+                )
+        reply = await bridge.send_command_async("library.set_3d_body", params, timeout=60.0)
         if isinstance(reply, dict) and ("center_x" in params or "center_y" in params):
             after = reply.get("after") or [{}]
             body = after[0] if isinstance(after[0], dict) else {}
             reply["moved_as_asked"] = all(
-                key not in params or abs(float(body.get(key + "_mils", 1e18))
-                                          - float(params[key])) < 0.01
-                for key in ("center_x", "center_y"))
+                key not in params
+                or abs(float(body.get(key + "_mils", 1e18)) - float(params[key])) < 0.01
+                for key in ("center_x", "center_y")
+            )
         if isinstance(reply, dict):
             now = await exported_bodies(path or reply.get("library", ""))
             if now is not None:
@@ -735,9 +800,7 @@ def register(mcp):
             "library_path": library_path,
         }
         if use_component_library is not None:
-            params["use_component_library"] = (
-                "true" if use_component_library else "false"
-            )
+            params["use_component_library"] = "true" if use_component_library else "false"
         bridge = get_bridge()
         return await bridge.send_command_async("library.set_model_source", params)
 
@@ -813,15 +876,29 @@ def register(mcp):
         if footprint_name:
             footprints = [footprint_name]
         else:
-            listed = await bridge.send_command_async(
-                "library.get_footprints", {"library_path": str(path)}) or {}
-            footprints = [f.get("name", "") for f in listed.get("footprints") or []
-                          if f.get("name")]
+            listed = (
+                await bridge.send_command_async(
+                    "library.get_footprints", {"library_path": str(path)}
+                )
+                or {}
+            )
+            footprints = [
+                f.get("name", "") for f in listed.get("footprints") or [] if f.get("name")
+            ]
             if not footprints:
-                return {"ok": False, "reason": "Altium listed no footprints in the library",
-                        "altium": listed}
-        target = Path(out_dir) if out_dir else (
-            Path(bridge.config.workspace_dir) / "models" / path.stem)
+                return {
+                    "ok": False,
+                    "reason": "Altium listed no footprints in the library",
+                    "altium": listed,
+                }
+        target = (
+            Path(out_dir) if out_dir else (Path(bridge.config.workspace_dir) / "models" / path.stem)
+        )
         return await footprint_export.extract_models(
-            bridge, str(path), target, footprints=footprints,
-            names=list(model_names or []) or None, overwrite=overwrite)
+            bridge,
+            str(path),
+            target,
+            footprints=footprints,
+            names=list(model_names or []) or None,
+            overwrite=overwrite,
+        )

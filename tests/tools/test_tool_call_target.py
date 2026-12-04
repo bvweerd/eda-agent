@@ -11,6 +11,7 @@ target before the tool's first command, makes it the session's document
 so every command of the call runs on it, and does not run the tool when
 Altium refuses.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -41,8 +42,9 @@ class _Bridge:
 
     async def send_command_direct(self, command, params=None, timeout=None):
         self.sent.append((command, dict(params or {})))
-        if self.refuse and ("target_document" in (params or {})
-                            or "target_project" in (params or {})):
+        if self.refuse and (
+            "target_document" in (params or {}) or "target_project" in (params or {})
+        ):
             raise AltiumError(self.refuse + " message. Nothing was run.", code=self.refuse)
         return {"file_path": self.front}
 
@@ -54,13 +56,13 @@ def _server(bridge):
     from eda_agent.server import _CompactFastMCP
     from eda_agent.tools import register_meta_tools
     from eda_agent.tools.folds import FoldingServer
+
     server = _CompactFastMCP("target-test")
     mcp = FoldingServer(server)
 
     @mcp.tool()
     async def pcb_count_vias(layer: str | None = None) -> dict:
-        await bridge.send_command_async("generic.get_object_count",
-                                        {"object_type": "via"})
+        await bridge.send_command_async("generic.get_object_count", {"object_type": "via"})
         return {"count": 3}
 
     register_meta_tools(mcp)
@@ -71,6 +73,7 @@ def _server(bridge):
 @pytest.fixture
 def bridge(monkeypatch, tmp_path):
     from eda_agent.config import get_config
+
     monkeypatch.setattr(get_config(), "workspace_dir", tmp_path, raising=False)
     fake = _Bridge(tmp_path)
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
@@ -78,9 +81,10 @@ def bridge(monkeypatch, tmp_path):
 
 
 def test_the_target_is_taken_off_the_arguments():
-    args, target = srv._take_target("pcb_count_vias", {
-        "layer": "Top", "target_document": " C:/work/A/Board.PcbDoc ",
-        "target_project": PRJ})
+    args, target = srv._take_target(
+        "pcb_count_vias",
+        {"layer": "Top", "target_document": " C:/work/A/Board.PcbDoc ", "target_project": PRJ},
+    )
     assert args == {"layer": "Top"}
     assert target == {"target_document": DOC, "target_project": PRJ}
     args, target = srv._take_target("pcb_count_vias", {"layer": "Top"})
@@ -95,23 +99,31 @@ def test_a_target_that_is_not_text_is_refused():
 
 
 def test_tool_invoke_takes_it_from_the_tool_s_arguments_too():
-    args, target = srv._take_target("tool_invoke", {
-        "name": "pcb_count_vias", "arguments": {"target_document": DOC, "layer": "x"}})
+    args, target = srv._take_target(
+        "tool_invoke",
+        {"name": "pcb_count_vias", "arguments": {"target_document": DOC, "layer": "x"}},
+    )
     assert args == {"name": "pcb_count_vias", "arguments": {"layer": "x"}}
     assert target == {"target_document": DOC}
     with pytest.raises(ValueError, match="named twice"):
-        srv._take_target("tool_invoke", {
-            "target_document": DOC,
-            "name": "pcb_count_vias", "arguments": {"target_document": "C:\\b.PcbDoc"}})
+        srv._take_target(
+            "tool_invoke",
+            {
+                "target_document": DOC,
+                "name": "pcb_count_vias",
+                "arguments": {"target_document": "C:\\b.PcbDoc"},
+            },
+        )
 
 
 def test_the_target_is_ensured_before_the_tool_s_first_command(bridge):
     server = _server(bridge)
-    asyncio.run(server.call_tool("pcb_count_vias",
-                                 {"target_document": DOC, "target_project": PRJ}))
+    asyncio.run(server.call_tool("pcb_count_vias", {"target_document": DOC, "target_project": PRJ}))
     first, then = bridge.sent
-    assert first == ("application.get_active_document",
-                     {"target_document": DOC, "target_project": PRJ})
+    assert first == (
+        "application.get_active_document",
+        {"target_document": DOC, "target_project": PRJ},
+    )
     # the tool's own commands carry no target: the session's document is it
     assert then[0] == "generic.get_object_count" and "target_document" not in then[1]
     assert bridge._session_doc == DOC
@@ -136,10 +148,15 @@ def test_a_project_alone_makes_its_front_document_the_session_s(bridge):
 
 def test_tool_invoke_ensures_once_for_the_tool_it_runs(bridge):
     server = _server(bridge)
-    asyncio.run(server.call_tool("tool_invoke", {
-        "name": "pcb_count_vias", "arguments": {"target_document": DOC}}))
-    assert [c for c, _ in bridge.sent] == ["application.get_active_document",
-                                           "generic.get_object_count"]
+    asyncio.run(
+        server.call_tool(
+            "tool_invoke", {"name": "pcb_count_vias", "arguments": {"target_document": DOC}}
+        )
+    )
+    assert [c for c, _ in bridge.sent] == [
+        "application.get_active_document",
+        "generic.get_object_count",
+    ]
 
 
 def test_a_call_without_a_target_is_untouched(bridge):
@@ -150,5 +167,6 @@ def test_a_call_without_a_target_is_untouched(bridge):
 
 def test_the_briefings_say_so():
     from eda_agent.briefings import briefing
+
     for kind in ("board", "schematic", "project"):
         assert "target_document" in briefing(kind)

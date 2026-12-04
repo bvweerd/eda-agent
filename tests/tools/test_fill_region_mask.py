@@ -25,6 +25,7 @@ The decision code (FillMaskWrite and the set-string ordering) is lifted
 out of the script and run under Free Pascal against a stand-in object
 that records every write in order; the rest is checked in the source.
 """
+
 from __future__ import annotations
 
 import os
@@ -44,8 +45,13 @@ _UNIT = SCRIPTS / "PCBGeneric.pas"
 #: so the generic layer and library.set_footprint_mask both reach them.
 _LIB = SCRIPTS / "Library.pas"
 _UTILS = SCRIPTS / "Utils.pas"
-_NAMES = ("SolderMaskExpansionMode", "PasteMaskExpansionMode",
-          "SolderMaskExpansion", "PasteMaskExpansion", "PasteMaskEnabled")
+_NAMES = (
+    "SolderMaskExpansionMode",
+    "PasteMaskExpansionMode",
+    "SolderMaskExpansion",
+    "PasteMaskExpansion",
+    "PasteMaskEnabled",
+)
 
 
 def _fn(name: str) -> str:
@@ -61,8 +67,8 @@ def _raw(path: Path, name: str) -> str:
     code = path.read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^(?:Function|Procedure) {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def _fpc() -> str:
@@ -242,11 +248,21 @@ begin
 end.
 """
 
-_LIFTED = ("FillMaskOwner", "FillMaskIsPaste", "FillMaskModeOf", "FillMaskValueOf",
-           "FillMaskWriteMode", "FillMaskWriteValue", "FillMaskPasteOn",
-           "FillMaskSetPasteOn", "FillMaskRead",
-           "FillMaskModeOk", "FillMaskValueOk", "FillMaskWrite",
-           "FillMaskValueContradicted")
+_LIFTED = (
+    "FillMaskOwner",
+    "FillMaskIsPaste",
+    "FillMaskModeOf",
+    "FillMaskValueOf",
+    "FillMaskWriteMode",
+    "FillMaskWriteValue",
+    "FillMaskPasteOn",
+    "FillMaskSetPasteOn",
+    "FillMaskRead",
+    "FillMaskModeOk",
+    "FillMaskValueOk",
+    "FillMaskWrite",
+    "FillMaskValueContradicted",
+)
 
 
 @pytest.fixture(scope="module")
@@ -254,10 +270,16 @@ def run(tmp_path_factory):
     fpc = _fpc()
     tmp = tmp_path_factory.mktemp("fillmask")
     source = "\n".join(
-        [_HARNESS_HEAD, _raw(_UTILS, "MilsToCoordF"), _raw(_UTILS, "CoordToMilsF"),
-         _raw(_UTILS, "IsFloatStr"), _raw(_UTILS, "BoolToJsonStr")]
-        + [_raw(_LIB, n) for n in _LIFTED] + [_raw(_UNIT, "ApplySetPropertiesPCB"),
-                                              _HARNESS_TAIL])
+        [
+            _HARNESS_HEAD,
+            _raw(_UTILS, "MilsToCoordF"),
+            _raw(_UTILS, "CoordToMilsF"),
+            _raw(_UTILS, "IsFloatStr"),
+            _raw(_UTILS, "BoolToJsonStr"),
+        ]
+        + [_raw(_LIB, n) for n in _LIFTED]
+        + [_raw(_UNIT, "ApplySetPropertiesPCB"), _HARNESS_TAIL]
+    )
     path = tmp / "fillmask.pas"
     path.write_text(source, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp, capture_output=True, text=True)
@@ -289,8 +311,14 @@ def test_a_mode_is_written_alone_and_read_back(run):
 
 
 def test_a_bad_mode_or_value_writes_nothing(run):
-    for case in ("mode_too_big", "mode_fraction", "mode_negative", "mode_text",
-                 "value_text", "value_far"):
+    for case in (
+        "mode_too_big",
+        "mode_fraction",
+        "mode_negative",
+        "mode_text",
+        "value_text",
+        "value_far",
+    ):
         assert run[case] == ("-1", []), case
 
 
@@ -338,46 +366,66 @@ def test_a_paste_tick_that_does_not_take_is_refused(run):
 
 
 def test_in_a_set_string_the_modes_go_in_first_on_a_fill_or_region(run):
-    assert run["fill_mode_first"][1] == ["set:SolderMaskExpansionMode=2",
-                                         "set:SolderMaskExpansion=3"]
-    assert run["region_mode_first"][1] == ["set:PasteMaskExpansionMode=2",
-                                           "set:PasteMaskExpansion=2"]
-    assert run["fill_both_manual"][1] == ["set:PasteMaskExpansionMode=2",
-                                          "set:PasteMaskExpansion=1"]
+    assert run["fill_mode_first"][1] == [
+        "set:SolderMaskExpansionMode=2",
+        "set:SolderMaskExpansion=3",
+    ]
+    assert run["region_mode_first"][1] == [
+        "set:PasteMaskExpansionMode=2",
+        "set:PasteMaskExpansion=2",
+    ]
+    assert run["fill_both_manual"][1] == [
+        "set:PasteMaskExpansionMode=2",
+        "set:PasteMaskExpansion=1",
+    ]
     # The rest keeps the caller's order.
-    assert run["fill_no_mode"][1] == ["set:Layer=TopLayer",
-                                      "set:SolderMaskExpansion=3"]
+    assert run["fill_no_mode"][1] == ["set:Layer=TopLayer", "set:SolderMaskExpansion=3"]
 
 
 def test_a_value_beside_another_mode_for_its_mask_is_refused(run):
-    assert run["fill_contradiction"][1] == ["set:PasteMaskExpansionMode=1",
-                                            "failed:PasteMaskExpansion",
-                                            "set:Layer=TopLayer"]
+    assert run["fill_contradiction"][1] == [
+        "set:PasteMaskExpansionMode=1",
+        "failed:PasteMaskExpansion",
+        "set:Layer=TopLayer",
+    ]
     # A mode for the other mask is no contradiction.
-    assert run["fill_other_mask"][1] == ["set:SolderMaskExpansionMode=0",
-                                         "set:PasteMaskExpansion=1"]
+    assert run["fill_other_mask"][1] == [
+        "set:SolderMaskExpansionMode=0",
+        "set:PasteMaskExpansion=1",
+    ]
 
 
 def test_every_other_object_keeps_the_callers_order(run):
-    assert run["track_order_kept"][1] == ["set:SolderMaskExpansion=3",
-                                          "set:SolderMaskExpansionMode=2"]
-    assert run["pad_order_kept"][1] == ["set:SolderMaskExpansion=3",
-                                        "set:SolderMaskExpansionMode=0"]
+    assert run["track_order_kept"][1] == [
+        "set:SolderMaskExpansion=3",
+        "set:SolderMaskExpansionMode=2",
+    ]
+    assert run["pad_order_kept"][1] == [
+        "set:SolderMaskExpansion=3",
+        "set:SolderMaskExpansionMode=0",
+    ]
 
 
 # ------------------------------------------------------------ in the source
 
+
 def _branch(body: str, kind: str) -> str:
     """The part of a FillMask routine that a fill or a region takes."""
     start = body.index(f"If Obj.ObjectId = {kind} Then")
-    rest = body[start + 10:]
+    rest = body[start + 10 :]
     nxt = rest.find("Else If Obj.ObjectId")
     return rest if nxt < 0 else rest[:nxt]
 
 
 def test_a_fill_and_a_region_each_go_through_their_own_interface():
-    for name in ("FillMaskModeOf", "FillMaskValueOf", "FillMaskWriteMode",
-                 "FillMaskWriteValue", "FillMaskPasteOn", "FillMaskSetPasteOn"):
+    for name in (
+        "FillMaskModeOf",
+        "FillMaskValueOf",
+        "FillMaskWriteMode",
+        "FillMaskWriteValue",
+        "FillMaskPasteOn",
+        "FillMaskSetPasteOn",
+    ):
         body = _helper(name)
         assert re.search(r"Fill\s*:\s*IPCB_Fill;", body), name
         assert re.search(r"Rgn\s*:\s*IPCB_Region;", body), name
@@ -398,8 +446,7 @@ def test_the_value_goes_in_through_its_setter_only():
         assert f"{who}.SetState_PasteMaskExpansionMode(M);" in modes
     # The assignment that stopped Altium: nowhere in either unit, on any
     # object; only a pad cache record (Cache, PadCache) takes one.
-    code = "\n".join(list(load(_UNIT, minimum=20).values())
-                     + list(load(_LIB).values()))
+    code = "\n".join(list(load(_UNIT, minimum=20).values()) + list(load(_LIB).values()))
     seen = 0
     for line in code.splitlines():
         if re.search(r"\.\s*(?:SolderMask|PasteMask)Expansion\s*:=", line):
@@ -411,7 +458,8 @@ def test_the_value_goes_in_through_its_setter_only():
     assert "SetState_" not in body
     assert "FillMaskWriteMode(Obj, Paste, 2);" in body
     assert body.index("FillMaskWriteMode(Obj, Paste, 2);") < body.index(
-        "FillMaskWriteValue(Obj, Paste, C);")
+        "FillMaskWriteValue(Obj, Paste, C);"
+    )
 
 
 def test_the_modes_are_read_by_their_getters():
@@ -426,13 +474,15 @@ def test_the_getter_and_setter_ask_by_object_first():
     route = getter.index("FillMaskOwner(Oid) And FillMaskProperty(PropName)")
     assert route < getter.index("Result := PCBGetMask(Obj, PropName)")
     assert route < getter.index("ExtraPCBPropertyOwner(PropName) > 0")
-    assert "Result := FillMaskRead(Obj, PropName)" in getter[route:route + 200]
+    assert "Result := FillMaskRead(Obj, PropName)" in getter[route : route + 200]
     setter = _fn("SetPCBProperty")
     route = setter.index("FillMaskOwner(Oid) And FillMaskProperty(PropName)")
     assert route < setter.index("PCBSetMask(Obj, PropName, Value)")
     assert route < setter.index("ExtraPCBPropertyOwner(PropName) > 0")
-    assert "If FillMaskWrite(Obj, PropName, Value) < 0 Then Refused := True;" in \
-        setter[route:route + 300]
+    assert (
+        "If FillMaskWrite(Obj, PropName, Value) < 0 Then Refused := True;"
+        in setter[route : route + 300]
+    )
     owner = _helper("FillMaskOwner")
     assert "(Oid = eFillObject) Or (Oid = eRegionObject)" in owner
     names = _helper("FillMaskProperty")
@@ -461,13 +511,13 @@ def test_the_new_names_are_known_listed_and_lengths():
 
 def test_is_free_primitive_is_read_on_any_object_and_never_written():
     getter = _fn("GetPCBProperty")
-    branch = getter[getter.index("PropName = 'IsFreePrimitive' Then"):]
-    branch = branch[:branch.index("Else If")]
+    branch = getter[getter.index("PropName = 'IsFreePrimitive' Then") :]
+    branch = branch[: branch.index("Else If")]
     assert "FreeFlag := Obj.IsFreePrimitive;" in branch
     assert "Oid" not in branch, "no object kind is needed to ask it"
     setter = _fn("SetPCBProperty")
-    branch = setter[setter.index("PropName = 'IsFreePrimitive' Then"):]
-    branch = branch[:branch.index("Else If")]
+    branch = setter[setter.index("PropName = 'IsFreePrimitive' Then") :]
+    branch = branch[: branch.index("Else If")]
     assert "NotePropertyDiag('failed', PropName);" in branch
     assert "Result := -1;" in branch
     assert "Obj.IsFreePrimitive" not in setter
@@ -475,8 +525,8 @@ def test_is_free_primitive_is_read_on_any_object_and_never_written():
 
 def test_the_guide_points_a_fill_or_region_mask_question_at_obj_modify():
     from eda_agent.tools.guidance import guidance_for
-    for question in ("set the solder mask expansion of a fill",
-                     "paste mask expansion on a region"):
+
+    for question in ("set the solder mask expansion of a fill", "paste mask expansion on a region"):
         out = guidance_for(question)
         tasks = [r.get("task", "") for r in out.get("recipes", [])]
         assert tasks and "fill or region" in tasks[0], (question, tasks)

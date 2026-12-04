@@ -42,8 +42,11 @@ def find_pairs(board) -> list[tuple[str, str, str, str]]:
     own definitions when it has any, else pairs read from net names, and
     then each pair followed through any pass-through part (see below)."""
     nets = set(board.nets())
-    defined = [(dp.name, dp.positive, dp.negative, "defined") for dp in board.diff_pairs
-               if dp.positive in nets and dp.negative in nets and dp.positive != dp.negative]
+    defined = [
+        (dp.name, dp.positive, dp.negative, "defined")
+        for dp in board.diff_pairs
+        if dp.positive in nets and dp.negative in nets and dp.positive != dp.negative
+    ]
     if defined:
         return defined + _through_parts(board, defined)
     upper = {n.upper(): n for n in nets}
@@ -53,7 +56,7 @@ def find_pairs(board) -> list[tuple[str, str, str, str]]:
         for pos, neg in SUFFIXES:
             if not n.upper().endswith(pos) or len(n) <= len(pos):
                 continue
-            stem = n[:-len(pos)]
+            stem = n[: -len(pos)]
             partner = upper.get((stem + neg).upper())
             if partner and partner != n and n not in seen and partner not in seen:
                 out.append((stem.rstrip("_") or stem, n, partner, "name"))
@@ -110,13 +113,11 @@ def _through_parts(board, pairs: list) -> list[tuple[str, str, str, str]]:
                 continue
             far_p = pins.get(count + 1 - on_p[0], "")
             far_n = pins.get(count + 1 - on_n[0], "")
-            if (not far_p or not far_n or far_p == far_n
-                    or far_p in taken or far_n in taken):
+            if not far_p or not far_n or far_p == far_n or far_p in taken or far_n in taken:
                 continue
             # Both lines go on to the same part (the connector), or this
             # is two unrelated pins that happen to mirror.
-            if not ((parts_on.get(far_p, set()) - {comp})
-                    & (parts_on.get(far_n, set()) - {comp})):
+            if not ((parts_on.get(far_p, set()) - {comp}) & (parts_on.get(far_n, set()) - {comp})):
                 continue
             found = (f"{name}_{comp}", far_p, far_n, f"through {comp}")
             out.append(found)
@@ -128,8 +129,9 @@ def _through_parts(board, pairs: list) -> list[tuple[str, str, str, str]]:
 def pair_rule(rules, name: str, pos: str) -> dict:
     """Width and gap from the board's differential pair rule for this pair:
     {"width", "gap"} as far as the rule gives them."""
-    facts = ObjectFacts("track", pos, rules.net_classes.get(pos, frozenset()), "", "",
-                        False, False, name)
+    facts = ObjectFacts(
+        "track", pos, rules.net_classes.get(pos, frozenset()), "", "", False, False, name
+    )
     for rr in rules.rules:
         text = (rr.rule.descriptor or "").strip()
         if not text.lower().startswith("differential pairs") or rr.unknown:
@@ -141,7 +143,7 @@ def pair_rule(rules, name: str, pos: str) -> dict:
         g = low.find("gap constraints")
         out = {}
         if g >= 0:
-            vals = descriptor_values(text[g:k if k > g else len(text)])
+            vals = descriptor_values(text[g : k if k > g else len(text)])
             out["gap"] = vals.get("prefered") or vals.get("preferred") or vals.get("min")
         if k >= 0:
             vals = descriptor_values(text[k:])
@@ -159,8 +161,14 @@ def route_pairs(ctx) -> None:
     rep = r.stage_report
     index = {id(p): i for i, p in enumerate(b.pads)}
     for name, pos, neg, source in find_pairs(b):
-        entry = {"name": name, "positive": pos, "negative": neg, "source": source,
-                 "routed": False, "reason": ""}
+        entry = {
+            "name": name,
+            "positive": pos,
+            "negative": neg,
+            "source": source,
+            "routed": False,
+            "reason": "",
+        }
         rep.pairs.append(entry)
         if not (ctx.routed(pos, pair=True) and ctx.routed(neg, pair=True)):
             entry["reason"] = "not routed here"
@@ -175,9 +183,18 @@ def route_pairs(ctx) -> None:
         rule = pair_rule(r.rules, name, pos)
         pid, nid = r.grid.net_id[pos], r.grid.net_id[neg]
         briefed = r.brief.of.get(pos) or r.brief.of.get(neg)
-        width = (briefed.width if briefed is not None and briefed.width is not None else None)             or rule.get("width") or r.options.pair_width or min(ctx.width(pos), ctx.width(neg))
-        gap = ((briefed.gap if briefed is not None and briefed.gap is not None else None)
-               or rule.get("gap") or r.options.pair_gap or r.rr.pair_clearance(pid, nid))
+        width = (
+            (briefed.width if briefed is not None and briefed.width is not None else None)
+            or rule.get("width")
+            or r.options.pair_width
+            or min(ctx.width(pos), ctx.width(neg))
+        )
+        gap = (
+            (briefed.gap if briefed is not None and briefed.gap is not None else None)
+            or rule.get("gap")
+            or r.options.pair_gap
+            or r.rr.pair_clearance(pid, nid)
+        )
         # The gap can be no less than the clearance between the two nets.
         gap = max(gap, r.rr.pair_clearance(pid, nid), r.rr.pair_clearance(nid, pid))
         entry.update(width=round(width, 4), gap=round(gap, 4))
@@ -186,9 +203,14 @@ def route_pairs(ctx) -> None:
                 "no differential pairs rule covers this pair, so its width and "
                 "gap are defaults, not an impedance: work them out with "
                 "pcb_calc_trace_width_for_impedance from the stack-up, set them "
-                "in a differential_pairs rule and route again")
-        options = _end_options(b, [index[id(p)] for p in pp], [index[id(p)] for p in nn],
-                               max(6.0 * (width + gap), 150.0))
+                "in a differential_pairs rule and route again"
+            )
+        options = _end_options(
+            b,
+            [index[id(p)] for p in pp],
+            [index[id(p)] for p in nn],
+            max(6.0 * (width + gap), 150.0),
+        )
         if not options:
             entry["reason"] = "its pins do not pair up at two ends"
             continue
@@ -207,14 +229,16 @@ def route_pairs(ctx) -> None:
                 if isinstance(got, str):
                     why = "polarity swap needed" if "cross" in got else got
                     if "too close" in got:
-                        apart = math.dist(((b.pads[pa].x + b.pads[na].x) / 2,
-                                           (b.pads[pa].y + b.pads[na].y) / 2),
-                                          ((b.pads[pb].x + b.pads[nb].x) / 2,
-                                           (b.pads[pb].y + b.pads[nb].y) / 2))
-                        why = (f"{got} ({apart:.0f} mil apart, {b.pads[pa].comp}."
-                               f"{b.pads[pa].name}/{b.pads[na].name} to {b.pads[pb].comp}."
-                               f"{b.pads[pb].name}/{b.pads[nb].name}); the router lays the two "
-                               f"nets on their own")
+                        apart = math.dist(
+                            ((b.pads[pa].x + b.pads[na].x) / 2, (b.pads[pa].y + b.pads[na].y) / 2),
+                            ((b.pads[pb].x + b.pads[nb].x) / 2, (b.pads[pb].y + b.pads[nb].y) / 2),
+                        )
+                        why = (
+                            f"{got} ({apart:.0f} mil apart, {b.pads[pa].comp}."
+                            f"{b.pads[pa].name}/{b.pads[na].name} to {b.pads[pb].comp}."
+                            f"{b.pads[pb].name}/{b.pads[nb].name}); the router lays the two "
+                            f"nets on their own"
+                        )
                     reasons.append(why)
                     continue
                 if not _brief_allows_lanes(r, (pos, neg), got):
@@ -239,18 +263,27 @@ def route_pairs(ctx) -> None:
                 # The pair joins its two end pads; the leg's other pads (an
                 # ESD part, a test point) join it anywhere along its copper.
                 r.laid_joined.add(end)
-                r.laid_cells[start] = lane_cells(r, plan.lines[plan.nets.index(net)],
-                                                 plan.li, plan.width)
-        entry.update(routed=True, layer=plan.layer, length_p=round(lp, 2), length_n=round(ln, 2),
-                     skew=round(abs(lp - ln), 3), bumps=bumps, layer_changes=0,
-                     branches=len(pp) + len(nn) - 4)
+                r.laid_cells[start] = lane_cells(
+                    r, plan.lines[plan.nets.index(net)], plan.li, plan.width
+                )
+        entry.update(
+            routed=True,
+            layer=plan.layer,
+            length_p=round(lp, 2),
+            length_n=round(ln, 2),
+            skew=round(abs(lp - ln), 3),
+            bumps=bumps,
+            layer_changes=0,
+            branches=len(pp) + len(nn) - 4,
+        )
         ref = reference_plane(b, plan.layer)
         entry["reference"] = ref
         if ref and not any("GND" in str(r.get("net", "")).upper() for r in ref):
             entry["reference_note"] = (
                 "no ground plane next to this layer: the impedance was worked out "
                 "over a reference, so check which net the plane beside the pair "
-                "carries (the 07b board's pair ran over +5 V)")
+                "carries (the 07b board's pair ran over +5 V)"
+            )
 
 
 def reference_plane(board, layer: str) -> list[dict]:
@@ -271,11 +304,16 @@ def reference_plane(board, layer: str) -> list[dict]:
         k = at + step
         while 0 <= k < len(ordered):
             if ordered[k].kind == "plane":
-                out.append({"layer": ordered[k].name, "net": ordered[k].plane_net,
-                            "layers_away": abs(k - at)})
+                out.append(
+                    {
+                        "layer": ordered[k].name,
+                        "net": ordered[k].plane_net,
+                        "layers_away": abs(k - at),
+                    }
+                )
                 break
             if ordered[k].kind == "signal":
-                break                       # a signal layer in between: not this pair's reference
+                break  # a signal layer in between: not this pair's reference
             k += step
     return sorted(out, key=lambda r: r["layers_away"])
 
@@ -295,22 +333,30 @@ def _end_options(b, ps: list[int], ns: list[int], limit: float) -> list:
     one way and both ends could otherwise land on the connector; the pads
     not chosen join the pair's copper as branches.
     """
+
     def d(i, j):
         return math.hypot(b.pads[i].x - b.pads[j].x, b.pads[i].y - b.pads[j].y)
-    couples = [(i, j) for i in ps for j in ns
-               if b.pads[i].comp == b.pads[j].comp and d(i, j) <= limit]
+
+    couples = [
+        (i, j) for i in ps for j in ns if b.pads[i].comp == b.pads[j].comp and d(i, j) <= limit
+    ]
     if not couples:
         return []
 
     def mid(cp):
         return ((b.pads[cp[0]].x + b.pads[cp[1]].x) / 2, (b.pads[cp[0]].y + b.pads[cp[1]].y) / 2)
 
-    options = [(x, y) for k, x in enumerate(couples) for y in couples[k + 1:]
-               if b.pads[x[0]].comp != b.pads[y[0]].comp or not b.pads[x[0]].comp]
+    options = [
+        (x, y)
+        for k, x in enumerate(couples)
+        for y in couples[k + 1 :]
+        if b.pads[x[0]].comp != b.pads[y[0]].comp or not b.pads[x[0]].comp
+    ]
     options = [(x, y) for x, y in options if not set(x) & set(y)]
     # Parts a whole pad apart rank by distance; within that, tight couples.
-    options.sort(key=lambda xy: (-round(math.dist(mid(xy[0]), mid(xy[1])) / 50.0),
-                                 d(*xy[0]) + d(*xy[1])))
+    options.sort(
+        key=lambda xy: (-round(math.dist(mid(xy[0]), mid(xy[1])) / 50.0), d(*xy[0]) + d(*xy[1]))
+    )
     return options[:_END_TRIES]
 
 
@@ -385,7 +431,7 @@ def even_skew(ctx, plan, budget: float) -> int:
     partner = plan.lines[1 - short]
     nid = r.grid.net_id[plan.nets[short]]
     w = plan.width
-    gain = 2.0 * (math.sqrt(2.0) - 1.0)          # length added per mil of height
+    gain = 2.0 * (math.sqrt(2.0) - 1.0)  # length added per mil of height
     h_max = 2.0 * plan.pitch
     top = 3.0 * w
     count = 0
@@ -416,13 +462,19 @@ def even_skew(ctx, plan, budget: float) -> int:
             p2 = (p1[0] + top * u[0], p1[1] + top * u[1])
             p3 = (p2[0] + h * (u[0] - o[0]), p2[1] + h * (u[1] - o[1]))
             new = [p0, p1, p2, p3]
-            segs = [geom.capsule(x[0], x[1], y[0], y[1], w) for x, y in zip(new, new[1:], strict=False)]
-            other = [geom.capsule(x[0], x[1], y[0], y[1], w) for x, y in zip(partner, partner[1:], strict=False)]
+            segs = [
+                geom.capsule(x[0], x[1], y[0], y[1], w) for x, y in zip(new, new[1:], strict=False)
+            ]
+            other = [
+                geom.capsule(x[0], x[1], y[0], y[1], w)
+                for x, y in zip(partner, partner[1:], strict=False)
+            ]
             need = r.rr.pair_clearance(nid, r.grid.net_id[plan.nets[1 - short]])
             ok = all(ctx.clears(nid, s_, plan.li) for s_ in segs) and all(
-                geom.clearance(s_, t_) >= need - 1e-3 for s_ in segs for t_ in other)
+                geom.clearance(s_, t_) >= need - 1e-3 for s_ in segs for t_ in other
+            )
             if ok:
-                pts[k + 1:k + 1] = new
+                pts[k + 1 : k + 1] = new
                 want -= gain * h
                 count += 1
                 placed = True
@@ -432,12 +484,15 @@ def even_skew(ctx, plan, budget: float) -> int:
             # Split the run so the next search looks at the others first.
             if len(pts) > 512 or length < 4 * w:
                 break
-            pts[k + 1:k + 1] = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)]
+            pts[k + 1 : k + 1] = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)]
     if not count:
         return 0
     before = plan.lines[short]
-    plan.lines[short] = [pts[0]] + [q for p, q, s in zip(pts, pts[1:], pts[2:], strict=False)
-                                    if turn(p, q, s) > 1e-6] + [pts[-1]]
+    plan.lines[short] = (
+        [pts[0]]
+        + [q for p, q, s in zip(pts, pts[1:], pts[2:], strict=False) if turn(p, q, s) > 1e-6]
+        + [pts[-1]]
+    )
     if check_lanes(ctx, plan):
         plan.lines[short] = before
         return 0

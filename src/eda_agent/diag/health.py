@@ -60,6 +60,7 @@ def _check_pointer_file() -> Check:
     # way. Read as ascii, a profile path with an accented letter raised
     # UnicodeDecodeError, which is not an OSError and escaped the check.
     from ..config import _pointer_encoding
+
     try:
         contents = pointer.read_text(encoding=_pointer_encoding()).strip()
     except (OSError, UnicodeDecodeError) as exc:
@@ -220,8 +221,7 @@ def _check_deployed_scripts_current() -> Check:
         return Check(
             name="deployed scripts current",
             status=Status.WARN,
-            message=(
-                f"both copies say {have} but the code differs: {listed}"),
+            message=(f"both copies say {have} but the code differs: {listed}"),
             fix=(
                 "SCRIPT_VERSION was not bumped for these edits, so the "
                 "version cannot tell the two builds apart and app_ping "
@@ -245,6 +245,7 @@ def _check_bridge_constructable() -> Check:
     """
     try:
         from eda_agent.bridge import get_bridge
+
         get_bridge()
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return Check(
@@ -262,8 +263,7 @@ _STAMPED_BUILD_ID = re.compile(r"^const BUILD_ID = '([^']*)';$", re.MULTILINE)
 def _stamped_build_id(built: Path) -> str | None:
     """The BUILD_ID a built extension carries, or None if unreadable."""
     try:
-        match = _STAMPED_BUILD_ID.search(
-            built.read_text(encoding="utf-8", errors="replace"))
+        match = _STAMPED_BUILD_ID.search(built.read_text(encoding="utf-8", errors="replace"))
     except OSError:
         return None
     return match.group(1) if match else None
@@ -282,30 +282,37 @@ def _check_script_registration() -> Check:
     from .. import script_paths
 
     if sys.platform != "win32":
-        return Check(name="script registration", status=Status.SKIP,
-                     message="Altium registrations are read on Windows")
+        return Check(
+            name="script registration",
+            status=Status.SKIP,
+            message="Altium registrations are read on Windows",
+        )
     entries = script_paths.registered_script_projects()
     if not entries:
         return Check(
-            name="script registration", status=Status.WARN,
-            message="no Altium install lists Altium_API.PrjScr in its "
-                    "Global Projects",
+            name="script registration",
+            status=Status.WARN,
+            message="no Altium install lists Altium_API.PrjScr in its Global Projects",
             fix="Run `eda-agent install-scripts`, then add the project it "
-                "prints under DXP > Preferences > Scripting System > "
-                "Global Projects.")
+            "prints under DXP > Preferences > Scripting System > "
+            "Global Projects.",
+        )
     gone = [e for e in entries if not e["exists"]]
     if gone:
         return Check(
-            name="script registration", status=Status.FAIL,
-            message="registered but missing: " + ", ".join(
-                f"{e['path']} ({e['install']})" for e in gone),
+            name="script registration",
+            status=Status.FAIL,
+            message="registered but missing: "
+            + ", ".join(f"{e['path']} ({e['install']})" for e in gone),
             fix="Run `eda-agent install-scripts --force`, which installs "
-                "into every registered folder, or re-register the project.")
+            "into every registered folder, or re-register the project.",
+        )
     folders = sorted({str(Path(e["path"]).parent) for e in entries})
     return Check(
-        name="script registration", status=Status.PASS,
-        message=(f"{len(entries)} registration(s), loaded from "
-                 f"{', '.join(folders)}"))
+        name="script registration",
+        status=Status.PASS,
+        message=(f"{len(entries)} registration(s), loaded from {', '.join(folders)}"),
+    )
 
 
 def run_health_checks() -> list[Check]:

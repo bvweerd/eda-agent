@@ -23,16 +23,20 @@ _FakeMcp = FakeMcp
 
 def _tools(monkeypatch):
     from eda_agent.tools import uiauto
-    monkeypatch.setattr(uiauto, "_altium_pid",
-                        lambda reads_only=False: (4242, None))
+
+    monkeypatch.setattr(uiauto, "_altium_pid", lambda reads_only=False: (4242, None))
     mcp = _FakeMcp()
     uiauto.register_uiauto_tools(mcp)
     return mcp.tools
 
 
 #: Exactly the keys panels.list_open builds.
-SCANNED = {"name": "Properties", "button_hwnd": 77, "rect": [10, 20, 30, 400],
-           "content": [{"hwnd": 5, "class": "TdxTreeList", "rect": [0, 0, 1, 1]}]}
+SCANNED = {
+    "name": "Properties",
+    "button_hwnd": 77,
+    "rect": [10, 20, 30, 400],
+    "content": [{"hwnd": 5, "class": "TdxTreeList", "rect": [0, 0, 1, 1]}],
+}
 
 
 def test_list_panels_reports_what_the_scan_returns(monkeypatch):
@@ -41,8 +45,9 @@ def test_list_panels_reports_what_the_scan_returns(monkeypatch):
     monkeypatch.setattr(panels, "list_open", lambda pid: [dict(SCANNED)])
     out = asyncio.run(tools["app_list_panels"]())
     assert out["ok"] is True and out["count"] == 1
-    assert out["panels"] == [{"name": "Properties", "rect": [10, 20, 30, 400],
-                              "button_hwnd": 77, "content_count": 1}]
+    assert out["panels"] == [
+        {"name": "Properties", "rect": [10, 20, 30, 400], "button_hwnd": 77, "content_count": 1}
+    ]
 
 
 def test_an_empty_scan_says_what_it_does_not_prove(monkeypatch):
@@ -65,8 +70,7 @@ class _Toggle:
 
     def install(self, monkeypatch):
         monkeypatch.setattr(panels, "available", lambda: True)
-        monkeypatch.setattr(panels.win, "wait_until",
-                            lambda check, timeout, poll=0.02: check())
+        monkeypatch.setattr(panels.win, "wait_until", lambda check, timeout, poll=0.02: check())
 
         def find(pid, name):
             if self.open and self.visible:

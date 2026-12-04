@@ -27,24 +27,30 @@ def parse_kicadxml_netlist(xml_path: str) -> dict[str, Any]:
     comps = root.find("components")
     if comps is not None:
         for c in comps.findall("comp"):
-            components.append({
-                "reference": c.get("ref", ""),
-                "value": c.findtext("value") or "",
-                "footprint": c.findtext("footprint") or "",
-            })
+            components.append(
+                {
+                    "reference": c.get("ref", ""),
+                    "value": c.findtext("value") or "",
+                    "footprint": c.findtext("footprint") or "",
+                }
+            )
 
     nets: list[dict[str, Any]] = []
     nsec = root.find("nets")
     if nsec is not None:
         for n in nsec.findall("net"):
-            nodes = [{"reference": nd.get("ref", ""), "pin": nd.get("pin", "")}
-                     for nd in n.findall("node")]
-            nets.append({
-                "name": n.get("name", ""),
-                "class": n.get("class", ""),
-                "code": n.get("code", ""),
-                "nodes": nodes,
-            })
+            nodes = [
+                {"reference": nd.get("ref", ""), "pin": nd.get("pin", "")}
+                for nd in n.findall("node")
+            ]
+            nets.append(
+                {
+                    "name": n.get("name", ""),
+                    "class": n.get("class", ""),
+                    "code": n.get("code", ""),
+                    "nodes": nodes,
+                }
+            )
     return {"components": components, "nets": nets}
 
 
@@ -52,17 +58,23 @@ def snapshot_from_netlist(sch_netlist: dict[str, Any], board_name: str = ""):
     """Build a DesignSnapshot from the schematic netlist so the shared review
     engine can run on the intended (schematic) connectivity."""
     from .snapshot import DesignSnapshot
-    parts = [{"refdes": c.get("reference", ""), "value": c.get("value", ""),
-              "footprint": c.get("footprint", "")}
-             for c in sch_netlist.get("components", [])]
+
+    parts = [
+        {
+            "refdes": c.get("reference", ""),
+            "value": c.get("value", ""),
+            "footprint": c.get("footprint", ""),
+        }
+        for c in sch_netlist.get("components", [])
+    ]
     pins: list[dict[str, Any]] = []
     for n in sch_netlist.get("nets", []):
         name = n.get("name", "")
         for node in n.get("nodes", []):
-            pins.append({"refdes": node.get("reference", ""),
-                         "pin": node.get("pin", ""), "net": name})
-    return DesignSnapshot.build("kicad-sch", parts, pins,
-                                board_name=board_name)
+            pins.append(
+                {"refdes": node.get("reference", ""), "pin": node.get("pin", ""), "net": name}
+            )
+    return DesignSnapshot.build("kicad-sch", parts, pins, board_name=board_name)
 
 
 def bom_from_netlist(sch_netlist: dict[str, Any]) -> list[dict[str, Any]]:
@@ -72,8 +84,7 @@ def bom_from_netlist(sch_netlist: dict[str, Any]) -> list[dict[str, Any]]:
         key = (c.get("value", ""), c.get("footprint", ""))
         g = groups.get(key)
         if g is None:
-            g = {"value": key[0], "footprint": key[1], "quantity": 0,
-                 "references": []}
+            g = {"value": key[0], "footprint": key[1], "quantity": 0, "references": []}
             groups[key] = g
         ref = c.get("reference", "")
         if ref:
@@ -87,18 +98,16 @@ def bom_from_netlist(sch_netlist: dict[str, Any]) -> list[dict[str, Any]]:
     return lines
 
 
-def compare_schematic_to_pcb(sch_netlist: dict[str, Any],
-                             pcb_refs: set[str],
-                             pcb_net_names: set[str]) -> dict[str, Any]:
+def compare_schematic_to_pcb(
+    sch_netlist: dict[str, Any], pcb_refs: set[str], pcb_net_names: set[str]
+) -> dict[str, Any]:
     """Compare the schematic netlist against the PCB's components and nets.
 
     Reports references and nets that appear in one but not the other -- the
     schematic/PCB sync mismatches an ECO would resolve.
     """
-    sch_refs = {c["reference"] for c in sch_netlist.get("components", [])
-                if c.get("reference")}
-    sch_nets = {n["name"] for n in sch_netlist.get("nets", [])
-                if n.get("name")}
+    sch_refs = {c["reference"] for c in sch_netlist.get("components", []) if c.get("reference")}
+    sch_nets = {n["name"] for n in sch_netlist.get("nets", []) if n.get("name")}
 
     comp_only_sch = sorted(sch_refs - pcb_refs)
     comp_only_pcb = sorted(pcb_refs - sch_refs)
@@ -107,21 +116,41 @@ def compare_schematic_to_pcb(sch_netlist: dict[str, Any],
 
     findings: list[dict[str, Any]] = []
     for r in comp_only_sch:
-        findings.append({"severity": "warning", "dimension": "components",
-                         "reference": r,
-                         "message": f"{r} is in the schematic but not on the PCB"})
+        findings.append(
+            {
+                "severity": "warning",
+                "dimension": "components",
+                "reference": r,
+                "message": f"{r} is in the schematic but not on the PCB",
+            }
+        )
     for r in comp_only_pcb:
-        findings.append({"severity": "warning", "dimension": "components",
-                         "reference": r,
-                         "message": f"{r} is on the PCB but not in the schematic"})
+        findings.append(
+            {
+                "severity": "warning",
+                "dimension": "components",
+                "reference": r,
+                "message": f"{r} is on the PCB but not in the schematic",
+            }
+        )
     for n in nets_only_sch:
-        findings.append({"severity": "info", "dimension": "nets", "net": n,
-                         "message": f"net '{n}' is in the schematic but not on "
-                                    f"the PCB"})
+        findings.append(
+            {
+                "severity": "info",
+                "dimension": "nets",
+                "net": n,
+                "message": f"net '{n}' is in the schematic but not on the PCB",
+            }
+        )
     for n in nets_only_pcb:
-        findings.append({"severity": "info", "dimension": "nets", "net": n,
-                         "message": f"net '{n}' is on the PCB but not in the "
-                                    f"schematic"})
+        findings.append(
+            {
+                "severity": "info",
+                "dimension": "nets",
+                "net": n,
+                "message": f"net '{n}' is on the PCB but not in the schematic",
+            }
+        )
 
     in_sync = not comp_only_sch and not comp_only_pcb
     return {
@@ -144,11 +173,12 @@ async def get_schematic_netlist(cli_path: str, sch_path: str) -> dict[str, Any]:
     try:
         result = await run_cli(
             cli_path,
-            ["sch", "export", "netlist", "--format", "kicadxml",
-             "--output", out, sch_path])
+            ["sch", "export", "netlist", "--format", "kicadxml", "--output", out, sch_path],
+        )
         if result["returncode"] != 0:
-            raise RuntimeError(result.get("stderr") or result.get("stdout")
-                               or "netlist export failed")
+            raise RuntimeError(
+                result.get("stderr") or result.get("stdout") or "netlist export failed"
+            )
         return parse_kicadxml_netlist(out)
     finally:
         try:

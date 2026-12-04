@@ -6,6 +6,7 @@ Measured in a demo run: after drawing a sheet, four pin reads in a row
 answered "No schematic library is active" because the new sheet was in
 front. With ``library_path`` the tool brings that library forward first.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -23,10 +24,11 @@ def _tool(monkeypatch, sent):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     class _Bridge:
         async def send_command_async(self, command, params=None, timeout=None):
@@ -45,8 +47,7 @@ def test_the_library_is_focused_before_the_read(monkeypatch):
     tool = _tool(monkeypatch, sent)
     out = asyncio.run(tool("U", library_path=_LIB))
     assert out["count"] == 1
-    assert [c for c, _ in sent] == ["application.set_active_document",
-                                    "library.get_pin_list"]
+    assert [c for c, _ in sent] == ["application.set_active_document", "library.get_pin_list"]
     assert sent[0][1]["file_path"] == _LIB
 
 

@@ -26,6 +26,7 @@ def picture_bytes(png: str | bytes, max_edge: int = MAX_EDGE) -> tuple[bytes, fl
     """The PNG (a path, or the file's bytes) scaled to fit ``max_edge``,
     and the scale used (1.0 when it already fits)."""
     from PIL import Image
+
     data = png if isinstance(png, bytes) else Path(png).read_bytes()
     with Image.open(io.BytesIO(data)) as picture:
         longest = max(picture.size)
@@ -49,9 +50,13 @@ def with_picture(reply: dict[str, Any], png: str | bytes, show: bool = True) -> 
     except Exception as exc:  # noqa: BLE001 - the file is still the answer
         return {**reply, "picture_error": f"{type(exc).__name__}: {exc}"}
     from mcp.server.fastmcp import Image
+
     if scale != 1.0:
-        reply = {**reply, "shown_scale": round(scale, 4),
-                 "shown_note": "the picture shown is scaled by shown_scale; "
-                               "pixel coordinates in the file are the shown "
-                               "ones divided by it"}
+        reply = {
+            **reply,
+            "shown_scale": round(scale, 4),
+            "shown_note": "the picture shown is scaled by shown_scale; "
+            "pixel coordinates in the file are the shown "
+            "ones divided by it",
+        }
     return [reply, Image(data=data, format="png")]

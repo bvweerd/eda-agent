@@ -54,9 +54,11 @@ def register(mcp):
             ``pair``, read back after the write.
         """
         params: dict[str, Any] = {"index": str(index)}
-        for key, value in (("backdrill", backdrill),
-                           ("plot_drill_drawing", plot_drill_drawing),
-                           ("plot_drill_guide", plot_drill_guide)):
+        for key, value in (
+            ("backdrill", backdrill),
+            ("plot_drill_drawing", plot_drill_drawing),
+            ("plot_drill_guide", plot_drill_guide),
+        ):
             if value is not None:
                 params[key] = "true" if value else "false"
         if len(params) == 1:
@@ -81,8 +83,8 @@ def register(mcp):
         if low_layer.strip().lower() == high_layer.strip().lower():
             return {"ok": False, "reason": "low_layer and high_layer are the same"}
         return await get_bridge().send_command_async(
-            "pcb.add_drill_pair",
-            {"low_layer": low_layer.strip(), "high_layer": high_layer.strip()})
+            "pcb.add_drill_pair", {"low_layer": low_layer.strip(), "high_layer": high_layer.strip()}
+        )
 
     @mcp.tool()
     async def pcb_layer_stacks(
@@ -112,16 +114,25 @@ def register(mcp):
             The rigid-flex setup afterwards (see pcb_get_board_regions).
         """
         action = action.strip().lower()
-        needs = {"list": (), "create": (), "rename": ("stack", "name"),
-                 "remove": ("stack",), "set_flex": ("stack", "flex"),
-                 "enable_layer": ("stack", "layer"),
-                 "disable_layer": ("stack", "layer"),
-                 "assign": ("stack", "region")}
+        needs = {
+            "list": (),
+            "create": (),
+            "rename": ("stack", "name"),
+            "remove": ("stack",),
+            "set_flex": ("stack", "flex"),
+            "enable_layer": ("stack", "layer"),
+            "disable_layer": ("stack", "layer"),
+            "assign": ("stack", "region"),
+        }
         if action not in needs:
             return {"ok": False, "reason": "action is one of " + ", ".join(needs)}
-        given = {"stack": stack.strip(), "name": name.strip(),
-                 "flex": "" if flex is None else ("true" if flex else "false"),
-                 "layer": layer.strip(), "region": region.strip()}
+        given = {
+            "stack": stack.strip(),
+            "name": name.strip(),
+            "flex": "" if flex is None else ("true" if flex else "false"),
+            "layer": layer.strip(),
+            "region": region.strip(),
+        }
         missing = [k for k in needs[action] if not given[k]]
         if missing:
             return {"ok": False, "reason": f"{action} needs " + ", ".join(missing)}
@@ -158,7 +169,8 @@ def register(mcp):
         if mode not in ("gloss", "retrace"):
             return {"ok": False, "reason": "mode is gloss or retrace"}
         return await get_bridge().send_command_async(
-            "pcb.gloss", {"nets": "\t".join(items), "mode": mode}, timeout=300.0)
+            "pcb.gloss", {"nets": "\t".join(items), "mode": mode}, timeout=300.0
+        )
 
     @mcp.tool()
     async def pcb_physical_stack(style: int | None = None) -> dict[str, Any]:
@@ -186,8 +198,9 @@ def register(mcp):
         return await get_bridge().send_command_async("pcb.physical_stack", params)
 
     @mcp.tool()
-    async def pcb_layer_stack_manager(include_model: str = "",
-                                      compare: bool = True) -> dict[str, Any]:
+    async def pcb_layer_stack_manager(
+        include_model: str = "", compare: bool = True
+    ) -> dict[str, Any]:
         """Read the Layer Stack Manager's own data for the open board.
 
         Nothing is written.
@@ -239,8 +252,7 @@ def register(mcp):
         """
         model = (include_model or "").strip().lower()
         if model not in ("", "xml", "records"):
-            return {"ok": False,
-                    "reason": 'include_model is "", "xml" or "records"'}
+            return {"ok": False, "reason": 'include_model is "", "xml" or "records"'}
         # The model holds every stack whole. A board with one stack needs
         # none of it, so it is read only when asked for or when the reply
         # counts more than one stack.
@@ -302,7 +314,8 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_compute_impedance(
-        apply: bool = True, force: bool = False,
+        apply: bool = True,
+        force: bool = False,
         modes: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Run Altium's impedance solver on the board's impedance profiles.
@@ -352,31 +365,42 @@ def register(mcp):
         """
         modes = list(modes or [])
         if modes and not apply:
-            return {"ok": False,
-                    "reason": ("modes are written into the board's stack, and the "
-                               "solve with them; they need apply")}
+            return {
+                "ok": False,
+                "reason": (
+                    "modes are written into the board's stack, and the "
+                    "solve with them; they need apply"
+                ),
+            }
         bridge = get_bridge()
         manager: Any = None
         if modes:
             manager = await bridge.send_command_async(
-                "pcb.layer_stack_manager", {"include_model": "records"})
+                "pcb.layer_stack_manager", {"include_model": "records"}
+            )
             if not isinstance(manager, dict) or not manager.get("model"):
-                return {"ok": False,
-                        "reason": "the Layer Stack Manager's model could not be read",
-                        "reply": manager}
+                return {
+                    "ok": False,
+                    "reason": "the Layer Stack Manager's model could not be read",
+                    "reply": manager,
+                }
         if apply and not force:
             if manager is None:
                 manager = await bridge.send_command_async("pcb.layer_stack_manager", {})
             physical = await bridge.send_command_async("pcb.physical_stack", {})
             diff = stack_manager_out_of_step(manager, physical)
             if diff:
-                return {"ok": False,
-                        "reason": ("the Layer Stack Manager disagrees with the board's "
-                                   "stack; an apply would write its values back over "
-                                   "the board's. pcb_sync_stack_manager brings it in "
-                                   "step (force=True applies anyway, apply=False only "
-                                   "solves)"),
-                        "out_of_step": diff}
+                return {
+                    "ok": False,
+                    "reason": (
+                        "the Layer Stack Manager disagrees with the board's "
+                        "stack; an apply would write its values back over "
+                        "the board's. pcb_sync_stack_manager brings it in "
+                        "step (force=True applies anyway, apply=False only "
+                        "solves)"
+                    ),
+                    "out_of_step": diff,
+                }
         modes_set: list[dict[str, Any]] = []
         loaded: Any = None
         if modes:
@@ -385,22 +409,31 @@ def register(mcp):
                 return {"ok": False, "reason": "; ".join(problems), "problems": problems}
             if modes_set:
                 loaded = await bridge.send_command_async(
-                    "pcb.load_stack_manager_model", {"model": model}, timeout=120.0)
+                    "pcb.load_stack_manager_model", {"model": model}, timeout=120.0
+                )
                 if not isinstance(loaded, dict) or loaded.get("success") is False:
                     return loaded
         result = await bridge.send_command_async(
-            "pcb.compute_impedance", {"apply": "true" if apply else "false"},
-            timeout=120.0)
+            "pcb.compute_impedance", {"apply": "true" if apply else "false"}, timeout=120.0
+        )
         if not isinstance(result, dict) or "model_after" not in result:
             return result
         try:
-            report = impedance_solve_report(result.get("model_before") or "",
-                                            result.get("model_after") or "")
+            report = impedance_solve_report(
+                result.get("model_before") or "", result.get("model_after") or ""
+            )
         except (ValueError, SyntaxError) as exc:  # ET.ParseError is a SyntaxError
-            return {"ok": False, "applied": result.get("applied"),
-                    "reason": f"the Layer Stack Manager's model did not parse: {exc}"}
-        out = {"applied": result.get("applied"), "solve_ms": result.get("solve_ms"),
-               "apply_ms": result.get("apply_ms"), **report}
+            return {
+                "ok": False,
+                "applied": result.get("applied"),
+                "reason": f"the Layer Stack Manager's model did not parse: {exc}",
+            }
+        out = {
+            "applied": result.get("applied"),
+            "solve_ms": result.get("solve_ms"),
+            "apply_ms": result.get("apply_ms"),
+            **report,
+        }
         if modes:
             out["modes_set"] = modes_set
             if isinstance(loaded, dict):
@@ -452,6 +485,7 @@ def register(mcp):
             mismatches,
             read_wanted,
         )
+
         try:
             wanted = read_wanted(layers)
         except StackError as exc:
@@ -459,10 +493,14 @@ def register(mcp):
         bridge = get_bridge()
         if board_path:
             front = await bridge.send_command_async(
-                "application.set_active_document", {"file_path": board_path})
+                "application.set_active_document", {"file_path": board_path}
+            )
             if isinstance(front, dict) and front.get("success") is False:
-                return {"ok": False, "reason": f"{board_path} could not be brought to the front",
-                        "reply": front}
+                return {
+                    "ok": False,
+                    "reason": f"{board_path} could not be brought to the front",
+                    "reply": front,
+                }
         doc = await bridge.send_command_async("application.get_active_document", {}) or {}
         board = str(doc.get("file_path", "")) if isinstance(doc, dict) else ""
         if not board.lower().endswith(".pcbdoc"):
@@ -481,22 +519,30 @@ def register(mcp):
             first = copper_round(await rows(), wanted, await copper())
         except StackError as exc:
             return {"ok": False, "reason": str(exc)}
-        result: dict[str, Any] = {"board": board, "dry_run": dry_run,
-                                  "wanted": [w.describe() for w in wanted],
-                                  "copper_edits": first}
+        result: dict[str, Any] = {
+            "board": board,
+            "dry_run": dry_run,
+            "wanted": [w.describe() for w in wanted],
+            "copper_edits": first,
+        }
         if dry_run:
             return result
         if doc.get("modified"):
-            return {**result, "ok": False,
-                    "reason": "save the board first; a failed run is undone by reopening it"}
+            return {
+                **result,
+                "ok": False,
+                "reason": "save the board first; a failed run is undone by reopening it",
+            }
 
         async def apply(edit: dict[str, Any]) -> Any | None:
             """None when the edit held, else what Altium answered."""
             if edit["do"] == "drop":
                 reply = await bridge.send_command_async(
-                    "pcb.drop_stack_layer", {**on_board, "layer": edit["layer"]})
-                return None if isinstance(reply, dict) and reply.get("still_there") is False \
-                    else reply
+                    "pcb.drop_stack_layer", {**on_board, "layer": edit["layer"]}
+                )
+                return (
+                    None if isinstance(reply, dict) and reply.get("still_there") is False else reply
+                )
             if edit["do"] == "rename":
                 ask = {**on_board, "layer": edit["layer"], "rename_to": edit["to"]}
                 if "thickness_mils" in edit:
@@ -506,13 +552,21 @@ def register(mcp):
             if edit["do"] == "add":
                 names_before = {c["name"] for c in await copper()}
                 await bridge.send_command_async(
-                    "pcb.add_layer", {"layer": edit["slot"], "below": edit["under"]})
+                    "pcb.add_layer", {"layer": edit["slot"], "below": edit["under"]}
+                )
                 added = [c["name"] for c in await copper() if c["name"] not in names_before]
                 if len(added) != 1:
                     return {"added": added}
-                reply = await bridge.send_command_async("pcb.tune_copper_layer", {
-                    **on_board, "layer": added[0], "rename_to": edit["name"],
-                    "thickness_mils": repr(float(edit["thickness_mils"])), "plain": "true"})
+                reply = await bridge.send_command_async(
+                    "pcb.tune_copper_layer",
+                    {
+                        **on_board,
+                        "layer": added[0],
+                        "rename_to": edit["name"],
+                        "thickness_mils": repr(float(edit["thickness_mils"])),
+                        "plain": "true",
+                    },
+                )
                 return None if isinstance(reply, dict) and reply.get("missed") == [] else reply
             ask = {"layer": edit["layer"], "rename_to": edit["to"]}
             for key in ("type", "material"):
@@ -549,10 +603,15 @@ def register(mcp):
             result["stack_manager"] = await sync_stack_manager(bridge)
         if not result["done"]:
             await bridge.send_command_async(
-                "application.close_document", {"file_path": board, "discard": "true"})
-            await bridge.send_command_async("generic.run_process", {
-                "process": "WorkspaceManager:OpenObject",
-                "params": f"ObjectKind=Document|FileName={board}"})
+                "application.close_document", {"file_path": board, "discard": "true"}
+            )
+            await bridge.send_command_async(
+                "generic.run_process",
+                {
+                    "process": "WorkspaceManager:OpenObject",
+                    "params": f"ObjectKind=Document|FileName={board}",
+                },
+            )
             result["restored"] = True
         return result
 
@@ -587,9 +646,11 @@ def register(mcp):
             params["type"] = str(dielectric_type)
         if material is not None:
             params["material"] = material
-        for key, value, low in (("constant", constant, 1.0),
-                                ("loss_tangent", loss_tangent, 0.0),
-                                ("thickness_mils", thickness_mils, 0.0)):
+        for key, value, low in (
+            ("constant", constant, 1.0),
+            ("loss_tangent", loss_tangent, 0.0),
+            ("thickness_mils", thickness_mils, 0.0),
+        ):
             if value is not None:
                 if value < low:
                     return {"ok": False, "reason": f"{key} is {low} or more"}
@@ -698,20 +759,31 @@ def register(mcp):
         if not profile.strip() or not layer.strip():
             return {"ok": False, "reason": "profile and layer are required"}
         params: dict[str, Any] = {"profile": profile.strip(), "layer": layer.strip()}
-        for key, value in (("top_reference", top_reference),
-                           ("bottom_reference", bottom_reference)):
+        for key, value in (
+            ("top_reference", top_reference),
+            ("bottom_reference", bottom_reference),
+        ):
             if value.strip():
                 params[key] = value.strip()
-        for key, value in (("enabled", enabled), ("width_locked", width_locked),
-                           ("gap_locked", gap_locked), ("use_solder_mask", use_solder_mask)):
+        for key, value in (
+            ("enabled", enabled),
+            ("width_locked", width_locked),
+            ("gap_locked", gap_locked),
+            ("use_solder_mask", use_solder_mask),
+        ):
             if value is not None:
                 params[key] = "true" if value else "false"
-        for key, value in (("width_mils", width_mils), ("min_width_mils", min_width_mils),
-                           ("max_width_mils", max_width_mils), ("gap_mils", gap_mils),
-                           ("min_gap_mils", min_gap_mils), ("max_gap_mils", max_gap_mils),
-                           ("clearance_to_plane_mils", clearance_to_plane_mils),
-                           ("mask_between_mils", mask_between_mils),
-                           ("mask_on_top_mils", mask_on_top_mils)):
+        for key, value in (
+            ("width_mils", width_mils),
+            ("min_width_mils", min_width_mils),
+            ("max_width_mils", max_width_mils),
+            ("gap_mils", gap_mils),
+            ("min_gap_mils", min_gap_mils),
+            ("max_gap_mils", max_gap_mils),
+            ("clearance_to_plane_mils", clearance_to_plane_mils),
+            ("mask_between_mils", mask_between_mils),
+            ("mask_on_top_mils", mask_on_top_mils),
+        ):
             if value is not None:
                 if value < 0:
                     return {"ok": False, "reason": f"{key} is 0 or more"}
@@ -796,6 +868,7 @@ def register(mcp):
             dielectric_constant), "layer_count", and "board_name"
         """
         from ...bridge.stackup import layer_stackup
+
         return await layer_stackup(get_bridge())
 
     @mcp.tool()
@@ -836,8 +909,9 @@ def register(mcp):
         return await get_bridge().send_command_async("pcb.plane_state", {})
 
     @mcp.tool()
-    async def pcb_add_layer(layer: str, above: str = "", below: str = "",
-                            reopen: bool = True) -> dict[str, Any]:
+    async def pcb_add_layer(
+        layer: str, above: str = "", below: str = "", reopen: bool = True
+    ) -> dict[str, Any]:
         """Insert a copper layer into the PCB layer stack, then save and
         reopen the board so every via counts on the new layer.
 
@@ -887,19 +961,30 @@ def register(mcp):
             return result
         path = str(result.get("file_path") or "")
         if not os.path.isfile(path):
-            return {**result, "reopened": False, "reopen_stage": "save",
-                    "reopen_reason": "the board is not saved to a file yet"}
+            return {
+                **result,
+                "reopened": False,
+                "reopen_stage": "save",
+                "reopen_reason": "the board is not saved to a file yet",
+            }
         done = await save_close_reopen(bridge, path)
         if not done["ok"]:
-            return {**result, "reopened": False, "saved": done["saved"],
-                    "reopen_stage": done.get("stage"),
-                    "reopen_reason": done.get("reason") or done.get("close")}
+            return {
+                **result,
+                "reopened": False,
+                "saved": done["saved"],
+                "reopen_stage": done.get("stage"),
+                "reopen_reason": done.get("reason") or done.get("close"),
+            }
         out = {k: v for k, v in result.items() if k != "note"}
         return {**out, "saved": True, "reopened": True}
 
     @mcp.tool()
     async def pcb_move_layer(
-        layer: str, direction: str, steps: int = 1, alone: bool = False,
+        layer: str,
+        direction: str,
+        steps: int = 1,
+        alone: bool = False,
         force: bool = False,
     ) -> dict[str, Any]:
         """Move a layer up or down the board's layer stack.
@@ -957,17 +1042,23 @@ def register(mcp):
             physical = await bridge.send_command_async("pcb.physical_stack", {})
             diff = stack_manager_out_of_step(manager, physical)
             if diff:
-                return {"ok": False,
-                        "reason": ("the Layer Stack Manager disagrees with the board's "
-                                   "stack; a move would write its values back over the "
-                                   "board's. pcb_sync_stack_manager brings it in step "
-                                   "(force=True moves anyway)"),
-                        "out_of_step": diff}
-        params: dict[str, Any] = {"layer": layer.strip(), "direction": direction,
-                                  "steps": str(steps),
-                                  "alone": "true" if alone else "false"}
-        return await bridge.send_command_async(
-            "pcb.move_layer", params, timeout=120.0)
+                return {
+                    "ok": False,
+                    "reason": (
+                        "the Layer Stack Manager disagrees with the board's "
+                        "stack; a move would write its values back over the "
+                        "board's. pcb_sync_stack_manager brings it in step "
+                        "(force=True moves anyway)"
+                    ),
+                    "out_of_step": diff,
+                }
+        params: dict[str, Any] = {
+            "layer": layer.strip(),
+            "direction": direction,
+            "steps": str(steps),
+            "alone": "true" if alone else "false",
+        }
+        return await bridge.send_command_async("pcb.move_layer", params, timeout=120.0)
 
     @mcp.tool()
     async def pcb_remove_layer(layer: str) -> dict[str, Any]:
@@ -982,9 +1073,7 @@ def register(mcp):
             Dictionary confirming the layer was removed.
         """
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "pcb.remove_layer", {"layer": layer}
-        )
+        result = await bridge.send_command_async("pcb.remove_layer", {"layer": layer})
         return result
 
     @mcp.tool()
@@ -1063,19 +1152,20 @@ def register(mcp):
             {...}}`` or the bridge's error.
         """
         from ...bridge.stackup import layer_stackup
+
         board = await layer_stackup(get_bridge())
         if not isinstance(board, dict) or "layers" not in board:
-            return {"ok": False, "reason": "could not read the board stack-up",
-                    "board": board}
-        got = fab_library.compare_stackup(board, template,
-                                          thickness_tol_pct=thickness_tol_pct,
-                                          er_tol=er_tol)
+            return {"ok": False, "reason": "could not read the board stack-up", "board": board}
+        got = fab_library.compare_stackup(
+            board, template, thickness_tol_pct=thickness_tol_pct, er_tol=er_tol
+        )
         got["board"] = board.get("board_name")
         return got
 
     @mcp.tool()
     async def pcb_apply_stackup_template(
-        template: str, dry_run: bool = True,
+        template: str,
+        dry_run: bool = True,
     ) -> dict[str, Any]:
         """Give the active board a fab stack-up's thicknesses and Dk.
 
@@ -1094,29 +1184,38 @@ def register(mcp):
             ``results`` and ``changed`` / ``not_changed`` when applied.
         """
         from ...bridge.stackup import layer_stackup
+
         bridge = get_bridge()
         board = await layer_stackup(bridge)
         if not isinstance(board, dict) or "layers" not in board:
-            return {"ok": False, "reason": "could not read the board stack-up",
-                    "board": board}
+            return {"ok": False, "reason": "could not read the board stack-up", "board": board}
         plan = fab_library.plan_apply(board, template)
         if not plan["ok"] or dry_run:
             return {**plan, "dry_run": dry_run}
         results, changed, not_changed = [], [], []
         for call in plan["calls"]:
-            params = {k: (f"{v:g}" if isinstance(v, float) else str(v))
-                      for k, v in call.items()}
+            params = {k: (f"{v:g}" if isinstance(v, float) else str(v)) for k, v in call.items()}
             try:
                 res = await bridge.send_command_async("pcb.modify_layer", params)
             except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 res = {"success": False, "error": str(exc)}
             results.append({"layer": call["layer"], "result": res})
-            ok = isinstance(res, dict) and res.get("success") is not False \
-                and not res.get("rejected") and "error" not in res
+            ok = (
+                isinstance(res, dict)
+                and res.get("success") is not False
+                and not res.get("rejected")
+                and "error" not in res
+            )
             (changed if ok else not_changed).append(call["layer"])
-        return {"ok": not not_changed, "template": plan["template"],
-                "dry_run": False, "calls": plan["calls"], "results": results,
-                "changed": changed, "not_changed": not_changed}
+        return {
+            "ok": not not_changed,
+            "template": plan["template"],
+            "dry_run": False,
+            "calls": plan["calls"],
+            "results": results,
+            "changed": changed,
+            "not_changed": not_changed,
+        }
 
     @mcp.tool()
     async def pcb_set_plane_net(layer: str, net: str) -> dict[str, Any]:
@@ -1142,9 +1241,7 @@ def register(mcp):
             write took) and "note".
         """
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "pcb.set_plane_net", {"layer": layer, "net": net}
-        )
+        result = await bridge.send_command_async("pcb.set_plane_net", {"layer": layer, "net": net})
         return result
 
     @mcp.tool()
@@ -1178,16 +1275,28 @@ def register(mcp):
         if len(names) == 1:
             return await bridge.send_command_async(
                 "pcb.set_layer_visibility",
-                {"layer": names[0], "visible": "true" if visible else "false"})
+                {"layer": names[0], "visible": "true" if visible else "false"},
+            )
         results = []
         for name in names:
-            results.append(await bridge.send_command_async(
-                "pcb.set_layer_visibility",
-                {"layer": name, "visible": "true" if visible else "false"}))
-        failed = [n for n, r in zip(names, results, strict=False)
-                  if isinstance(r, dict) and r.get("success") is False]
-        return {"success": not failed, "visible": visible, "layers": names,
-                "failed": failed, "results": results}
+            results.append(
+                await bridge.send_command_async(
+                    "pcb.set_layer_visibility",
+                    {"layer": name, "visible": "true" if visible else "false"},
+                )
+            )
+        failed = [
+            n
+            for n, r in zip(names, results, strict=False)
+            if isinstance(r, dict) and r.get("success") is False
+        ]
+        return {
+            "success": not failed,
+            "visible": visible,
+            "layers": names,
+            "failed": failed,
+            "results": results,
+        }
 
     @mcp.tool()
     async def pcb_get_mech_layer_names(
@@ -1217,7 +1326,8 @@ def register(mcp):
         bridge = get_bridge()
         return await bridge.send_command_async(
             "pcb.get_mech_layer_names",
-            {"count_primitives": "true" if count_primitives else "false"})
+            {"count_primitives": "true" if count_primitives else "false"},
+        )
 
     @mcp.tool()
     async def pcb_set_mech_layers(
@@ -1267,7 +1377,9 @@ def register(mcp):
 
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "pcb.set_mech_layers", params, timeout=timeout,
+            "pcb.set_mech_layers",
+            params,
+            timeout=timeout,
         )
         return result or {}
 
@@ -1325,8 +1437,7 @@ def register(mcp):
         marked modified.
         """
         params: dict[str, str] = {}
-        for key, value in (("show", show), ("hide", hide), ("lock", lock),
-                           ("unlock", unlock)):
+        for key, value in (("show", show), ("hide", hide), ("lock", lock), ("unlock", unlock)):
             names = _layer_names("", value)
             if names:
                 params[key] = ",".join(names)
@@ -1422,6 +1533,4 @@ def register(mcp):
         params: dict[str, Any] = {"layer": layer, "kind": kind}
         if partner_layer:
             params["partner_layer"] = partner_layer
-        return await bridge.send_command_async(
-            "pcb.set_mech_layer_kind", params
-        )
+        return await bridge.send_command_async("pcb.set_mech_layer_kind", params)

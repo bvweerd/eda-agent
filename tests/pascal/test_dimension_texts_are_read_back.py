@@ -10,6 +10,7 @@ obj_modify answered matched 1 for a write that never happened. The three
 text members are now read back, and a value Altium did not keep is
 refused (-1), which the modify reports as failed.
 """
+
 from __future__ import annotations
 
 import re
@@ -24,7 +25,7 @@ _TEXTS = ("TextFormat", "TextPrefix", "TextSuffix")
 def _dimension_branch():
     body = load(_GEN, minimum=20)["PCBSetExtra"]
     start = body.index("Owner = 4 Then")
-    return body[start:body.index("Owner = 5 Then", start)]
+    return body[start : body.index("Owner = 5 Then", start)]
 
 
 def _member(member):
@@ -45,7 +46,7 @@ def test_each_text_is_written_then_read_back():
 def test_a_value_altium_did_not_keep_is_refused():
     for member in _TEXTS:
         block = _member(member)
-        after = block[block.index(f"If Dim.{member} <> Value Then"):]
+        after = block[block.index(f"If Dim.{member} <> Value Then") :]
         assert re.search(r"Result := -1;\s*Exit;", after), member
 
 

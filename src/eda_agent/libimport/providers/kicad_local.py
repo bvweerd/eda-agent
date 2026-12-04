@@ -49,6 +49,7 @@ __all__ = ["KicadLocalProvider"]
 #: and named ``NAME_0_1`` / ``NAME_1_1``, which are not parts.
 _SYMBOL_RE = re.compile(r'^\s{0,2}\(symbol\s+"([^"]+)"', re.MULTILINE)
 
+
 def _windows_kicad_roots() -> tuple[str, ...]:
     """Where KiCad's Windows installer puts a tree.
 
@@ -58,11 +59,8 @@ def _windows_kicad_roots() -> tuple[str, ...]:
     ``--bare-machine`` blanks it.
     """
     roots = [
-        os.path.join(
-            os.environ.get("ProgramFiles", r"C:\Program Files"), "KiCad"),
-        os.path.join(
-            os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
-            "KiCad"),
+        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "KiCad"),
+        os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), "KiCad"),
     ]
     local = os.environ.get("LOCALAPPDATA")
     if local:
@@ -110,9 +108,7 @@ def _library_dir(kind: str, env_vars: tuple[str, ...]) -> Path | None:
         base = Path(root)
         if base.is_dir():
             for version in base.iterdir():
-                found.append(
-                    (_version_key(version),
-                     version / "share" / "kicad" / kind))
+                found.append((_version_key(version), version / "share" / "kicad" / kind))
     found.sort(key=lambda item: item[0], reverse=True)
 
     candidates: list[Path] = [path for _, path in found]
@@ -135,8 +131,7 @@ def _wildcard_match(symbol: str, needle: str) -> bool:
 
 
 def _symbol_dir() -> Path | None:
-    return _library_dir(
-        "symbols", ("EDA_AGENT_KICAD_SYMBOL_DIR", "KICAD_SYMBOL_DIR"))
+    return _library_dir("symbols", ("EDA_AGENT_KICAD_SYMBOL_DIR", "KICAD_SYMBOL_DIR"))
 
 
 def _footprint_dir() -> Path | None:
@@ -145,16 +140,12 @@ def _footprint_dir() -> Path | None:
     Searched independently of the symbols rather than derived from them,
     because either can be overridden on its own.
     """
-    return _library_dir(
-        "footprints",
-        ("EDA_AGENT_KICAD_FOOTPRINT_DIR", "KICAD_FOOTPRINT_DIR"))
+    return _library_dir("footprints", ("EDA_AGENT_KICAD_FOOTPRINT_DIR", "KICAD_FOOTPRINT_DIR"))
 
 
 def _model_dir() -> Path | None:
     """Where the shipped STEP/WRL 3D models live."""
-    return _library_dir(
-        "3dmodels",
-        ("EDA_AGENT_KICAD_3DMODEL_DIR", "KICAD_3DMODEL_DIR"))
+    return _library_dir("3dmodels", ("EDA_AGENT_KICAD_3DMODEL_DIR", "KICAD_3DMODEL_DIR"))
 
 
 def resolve_model_3d(ref: str) -> Path | None:
@@ -182,7 +173,7 @@ def resolve_model_3d(ref: str) -> Path | None:
     if tail == text:
         marker = "3dmodels/"
         idx = text.lower().find(marker)
-        tail = text[idx + len(marker):] if idx >= 0 else text
+        tail = text[idx + len(marker) :] if idx >= 0 else text
     tail = tail.lstrip("/")
     if not tail:
         return None
@@ -243,7 +234,8 @@ class KicadLocalProvider:
         "are a whole part; a generic symbol that records no footprint "
         "says so. Most entries carry no MPN or datasheet, and those are "
         "reported blank rather than guessed. KiCad format, usable in "
-        "Altium via lib_kicad_import.")
+        "Altium via lib_kicad_import."
+    )
 
     formats = ("kicad_sym",)
     usable_in = ("kicad", "altium")
@@ -261,7 +253,8 @@ class KicadLocalProvider:
             raise ProviderUnavailable(
                 "no KiCad symbol library directory found; set "
                 "EDA_AGENT_KICAD_SYMBOL_DIR if KiCad is installed "
-                "somewhere non-standard")
+                "somewhere non-standard"
+            )
         out: list[tuple[str, str]] = []
         for path in sorted(root.glob("*.kicad_sym")):
             try:
@@ -326,8 +319,7 @@ class KicadLocalProvider:
         if cached is not None:
             return cached
         if ":" not in pid:
-            raise ProviderError(
-                f"expected 'library:symbol', got {part_id!r}")
+            raise ProviderError(f"expected 'library:symbol', got {part_id!r}")
         lib, symbol = pid.split(":", 1)
         root = _symbol_dir()
         if root is None:
@@ -348,8 +340,8 @@ class KicadLocalProvider:
             from eda_agent.libimport.kicad.reader import read_kicad_symbol
 
             comp = read_kicad_symbol(
-                path.read_text(encoding="utf-8", errors="replace"),
-                name=symbol)
+                path.read_text(encoding="utf-8", errors="replace"), name=symbol
+            )
             ref = comp.footprint_ref
             datasheet, description = comp.datasheet, comp.description
             units = comp.unit_count
@@ -365,17 +357,24 @@ class KicadLocalProvider:
                 from eda_agent.libimport.kicad.reader import read_kicad_footprint
 
                 fp_comp = read_kicad_footprint(
-                    fp_path.read_text(encoding="utf-8", errors="replace"))
-                resolved = resolve_model_3d(
-                    fp_comp.footprint.model_3d_ref)
+                    fp_path.read_text(encoding="utf-8", errors="replace")
+                )
+                resolved = resolve_model_3d(fp_comp.footprint.model_3d_ref)
                 model_3d = str(resolved) if resolved else ""
             except (OSError, ValueError):
                 model_3d = ""
 
-        found = {"lib": lib, "symbol": symbol, "path": path, "ref": ref,
-                 "fp_path": fp_path, "datasheet": datasheet,
-                 "description": description, "units": units,
-                 "model_3d": model_3d}
+        found = {
+            "lib": lib,
+            "symbol": symbol,
+            "path": path,
+            "ref": ref,
+            "fp_path": fp_path,
+            "datasheet": datasheet,
+            "description": description,
+            "units": units,
+            "model_3d": model_3d,
+        }
         self._resolved[pid] = found
         return found
 
@@ -398,8 +397,11 @@ class KicadLocalProvider:
             package=found["ref"].partition(":")[2],
             provenance=f"KiCad standard library {found['lib']}",
             license="CC-BY-SA-4.0 with exception",
-            extra={"library": found["lib"], "symbol": found["symbol"],
-                   "footprint_ref": found["ref"]},
+            extra={
+                "library": found["lib"],
+                "symbol": found["symbol"],
+                "footprint_ref": found["ref"],
+            },
         )
 
     def fetch(self, part_id: str) -> dict[str, Any]:
@@ -429,13 +431,15 @@ class KicadLocalProvider:
                 f"This part has {found['units']} units; lib_kicad_import "
                 f"builds all of them as one Altium multi-part component "
                 f"in a single call. Pass unit=1..{found['units']} only "
-                f"if you deliberately want just one sub-part.")
+                f"if you deliberately want just one sub-part."
+            )
         if fp_path is not None:
             out["note"] = (
                 "Whole part: pass symbol_path, footprint_path and "
                 "symbol_name to lib_kicad_import for Altium, or use both "
                 "files as-is on KiCad. symbol_name is required because "
-                "this library holds many symbols.")
+                "this library holds many symbols."
+            )
         elif ref:
             # A reference that does not resolve is a different problem
             # from no reference at all, and only one of them is worth
@@ -444,11 +448,13 @@ class KicadLocalProvider:
                 f"Symbol only. It names footprint {ref!r}, which is not "
                 f"installed here, so no land pattern was found. Supply "
                 f"footprint_path yourself, or convert the symbol alone "
-                f"with lib_kicad_import(symbol_path=..., symbol_name=...).")
+                f"with lib_kicad_import(symbol_path=..., symbol_name=...)."
+            )
         else:
             out["note"] = (
                 "Symbol only: this entry records no footprint, which is "
                 "normal for the generic symbols in the standard "
                 "libraries. Pick a land pattern from the manufacturer "
-                "datasheet rather than assuming one.")
+                "datasheet rather than assuming one."
+            )
         return out

@@ -24,6 +24,7 @@ from the top; ``new_rotation`` is given for a top-side part only.
 
 Advisory: it never fails a board.
 """
+
 from __future__ import annotations
 
 import math
@@ -42,8 +43,7 @@ _TURNS = (90.0, 180.0, 270.0)
 def _turn(x: float, y: float, ox: float, oy: float, deg: float):
     a = math.radians(deg)
     dx, dy = x - ox, y - oy
-    return (ox + dx * math.cos(a) - dy * math.sin(a),
-            oy + dx * math.sin(a) + dy * math.cos(a))
+    return (ox + dx * math.cos(a) - dy * math.sin(a), oy + dx * math.sin(a) + dy * math.cos(a))
 
 
 def _mst(points: list[tuple[float, float]]) -> float:
@@ -55,8 +55,7 @@ def _mst(points: list[tuple[float, float]]) -> float:
     best[0] = 0.0
     total = 0.0
     for _ in range(len(points)):
-        i = min((k for k in range(len(points)) if not inside[k]),
-                key=lambda k: best[k])
+        i = min((k for k in range(len(points)) if not inside[k]), key=lambda k: best[k])
         inside[i] = True
         total += best[i]
         xi, yi = points[i]
@@ -70,12 +69,10 @@ def _mst(points: list[tuple[float, float]]) -> float:
 
 def _plane_like(board: LayoutBoard, net: str, count: int) -> bool:
     planes = {lay.plane_net for lay in board.layers if lay.plane_net}
-    return (net in planes or is_ground_net(net) or is_power_net(net)
-            or count >= _LARGE_NET)
+    return net in planes or is_ground_net(net) or is_power_net(net) or count >= _LARGE_NET
 
 
-def rotation_audit(board: LayoutBoard, limit: int = LIMIT,
-                   min_gain_mils: float = 25.0) -> dict:
+def rotation_audit(board: LayoutBoard, limit: int = LIMIT, min_gain_mils: float = 25.0) -> dict:
     """Quarter turns that shorten a part's connections by ``min_gain_mils``
     or more, with the turns a neighbour's courtyard rules out."""
     net_pads: dict[str, list[int]] = {}
@@ -96,18 +93,17 @@ def rotation_audit(board: LayoutBoard, limit: int = LIMIT,
         checked += 1
 
         def cost(deg: float) -> tuple[float, dict]:
-            where = {i: _turn(board.pads[i].x, board.pads[i].y,
-                              comp.x, comp.y, deg) for i in mine}
+            where = {i: _turn(board.pads[i].x, board.pads[i].y, comp.x, comp.y, deg) for i in mine}
             per_net: dict[str, float] = {}
             for net in nets:
                 members = net_pads[net]
-                others = [(board.pads[j].x, board.pads[j].y)
-                          for j in members if j not in where]
+                others = [(board.pads[j].x, board.pads[j].y) for j in members if j not in where]
                 own = [where[j] for j in members if j in where]
                 if _plane_like(board, net, len(members)):
                     per_net[net] = sum(
-                        min((math.hypot(x - ox, y - oy) for ox, oy in others),
-                            default=0.0) for x, y in own)
+                        min((math.hypot(x - ox, y - oy) for ox, oy in others), default=0.0)
+                        for x, y in own
+                    )
                 else:
                     per_net[net] = _mst(own + others)
             return sum(per_net.values()), per_net
@@ -121,8 +117,7 @@ def rotation_audit(board: LayoutBoard, limit: int = LIMIT,
             outline = outlines.get(comp.ref) or []
             hit = None
             if outline:
-                turned = geom.polygon([_turn(x, y, comp.x, comp.y, deg)
-                                       for x, y in outline])
+                turned = geom.polygon([_turn(x, y, comp.x, comp.y, deg) for x, y in outline])
                 for other in board.components:
                     if other.ref == comp.ref or not outlines.get(other.ref):
                         continue
@@ -130,11 +125,18 @@ def rotation_audit(board: LayoutBoard, limit: int = LIMIT,
                         hit = other.ref
                         break
             entry: dict[str, Any] = {
-                "ref": comp.ref, "side": comp.side, "turn_by": deg,
+                "ref": comp.ref,
+                "side": comp.side,
+                "turn_by": deg,
                 "mils_saved": round(gain, 1),
-                "length_now": round(now, 1), "length_after": round(total, 1),
-                "nets": {n: [round(now_nets[n], 1), round(per_net[n], 1)]
-                         for n in nets if abs(now_nets[n] - per_net[n]) > 0.05}}
+                "length_now": round(now, 1),
+                "length_after": round(total, 1),
+                "nets": {
+                    n: [round(now_nets[n], 1), round(per_net[n], 1)]
+                    for n in nets
+                    if abs(now_nets[n] - per_net[n]) > 0.05
+                },
+            }
             if comp.side == TOP:
                 entry["new_rotation"] = (comp.rotation + deg) % 360.0
             if not outline:
@@ -148,10 +150,12 @@ def rotation_audit(board: LayoutBoard, limit: int = LIMIT,
     suggestions.sort(key=lambda e: -e["mils_saved"])
     return {
         "pass": True,
-        "counts": {"parts_checked": checked, "suggested": len(suggestions),
-                   "blocked_by_courtyard": len(blocked),
-                   "mils_to_save": round(sum(e["mils_saved"]
-                                             for e in suggestions), 1)},
+        "counts": {
+            "parts_checked": checked,
+            "suggested": len(suggestions),
+            "blocked_by_courtyard": len(blocked),
+            "mils_to_save": round(sum(e["mils_saved"] for e in suggestions), 1),
+        },
         "suggestions": suggestions[:limit],
         "blocked": blocked[:limit],
         "truncated": len(suggestions) > limit,

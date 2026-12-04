@@ -39,15 +39,15 @@ SAMPLE_LIMIT = 10
 class Dump:
     """The free primitives of one board, as PCB_DumpFreePrimitives wrote them."""
 
-    tracks: list = field(default_factory=list)    # (ord, layer, w, x1, y1, x2, y2)
-    arcs: list = field(default_factory=list)      # (ord, layer, w, cx, cy, r, sa_text, ea_text)
-    vias: list = field(default_factory=list)      # (ord, x, y)
-    texts: list = field(default_factory=list)     # (ord, layer, x, y, text)
-    fills: list = field(default_factory=list)     # (ord, layer, x1, y1, x2, y2)
-    regions: list = field(default_factory=list)   # (ord, layer, n, x0, y0, x1, y1, holes)
+    tracks: list = field(default_factory=list)  # (ord, layer, w, x1, y1, x2, y2)
+    arcs: list = field(default_factory=list)  # (ord, layer, w, cx, cy, r, sa_text, ea_text)
+    vias: list = field(default_factory=list)  # (ord, x, y)
+    texts: list = field(default_factory=list)  # (ord, layer, x, y, text)
+    fills: list = field(default_factory=list)  # (ord, layer, x1, y1, x2, y2)
+    regions: list = field(default_factory=list)  # (ord, layer, n, x0, y0, x1, y1, holes)
     polygons: list = field(default_factory=list)  # (ord, layer, n, vx0, vy0)
     outline_segments: int = 0
-    layers: dict = field(default_factory=dict)    # id -> name
+    layers: dict = field(default_factory=dict)  # id -> name
     # The walk a narrowed dump used: (kinds, layer); None for the whole board.
     # The apply pass must walk the same set, so its ordinals count the same.
     walk: tuple | None = None
@@ -72,24 +72,38 @@ def parse_dump(text: str) -> Dump:
             elif kind == "A" and len(parts) >= 9:
                 # Angles stay as the text Altium printed, so the apply pass
                 # can check them back exactly.
-                dump.arcs.append(tuple(int(p) for p in parts[1:7])
-                                 + (parts[7], parts[8]))
+                dump.arcs.append(tuple(int(p) for p in parts[1:7]) + (parts[7], parts[8]))
             elif kind == "V" and len(parts) >= 4:
                 dump.vias.append(tuple(int(p) for p in parts[1:4]))
             elif kind == "X" and len(parts) >= 5:
-                dump.texts.append((int(parts[1]), int(parts[2]), int(parts[3]),
-                                   int(parts[4]),
-                                   "\t".join(parts[5:]) if len(parts) > 5 else ""))
+                dump.texts.append(
+                    (
+                        int(parts[1]),
+                        int(parts[2]),
+                        int(parts[3]),
+                        int(parts[4]),
+                        "\t".join(parts[5:]) if len(parts) > 5 else "",
+                    )
+                )
             elif kind == "F" and len(parts) >= 7:
                 dump.fills.append(tuple(int(p) for p in parts[1:7]))
             elif kind == "R" and len(parts) >= 9:
-                dump.regions.append((int(parts[1]), int(parts[2]), int(parts[3]),
-                                     _int(parts[4]), _int(parts[5]),
-                                     _int(parts[6]), _int(parts[7]),
-                                     int(parts[8])))
+                dump.regions.append(
+                    (
+                        int(parts[1]),
+                        int(parts[2]),
+                        int(parts[3]),
+                        _int(parts[4]),
+                        _int(parts[5]),
+                        _int(parts[6]),
+                        _int(parts[7]),
+                        int(parts[8]),
+                    )
+                )
             elif kind == "P" and len(parts) >= 6:
-                dump.polygons.append((int(parts[1]), int(parts[2]), int(parts[3]),
-                                      _int(parts[4]), _int(parts[5])))
+                dump.polygons.append(
+                    (int(parts[1]), int(parts[2]), int(parts[3]), _int(parts[4]), _int(parts[5]))
+                )
             elif kind == "O" and len(parts) >= 2:
                 dump.outline_segments = int(parts[1])
             elif kind == "L" and len(parts) >= 3:
@@ -103,8 +117,7 @@ def parse_dump(text: str) -> Dump:
 
 #: Short names a PcbDoc's own records use, to the names Altium reports.
 #: Polygons6 stores a pour's layer as TOP or BOTTOM.
-_LAYER_ALIASES = {"top": "toplayer", "bottom": "bottomlayer",
-                  "keepout": "keepoutlayer"}
+_LAYER_ALIASES = {"top": "toplayer", "bottom": "bottomlayer", "keepout": "keepoutlayer"}
 
 
 def _norm_layer(name: str) -> str:
@@ -131,7 +144,7 @@ class LayerResolver:
 #: Altium's coordinates are 32-bit integers, so about 214,748 mil is the
 #: furthest a value can reach. MEASURED: an arc radius of 662,000 mil raised
 #: an EConvertError dialog in the middle of an apply and stopped the script.
-_COORD_MAX = 2 ** 31 - 1
+_COORD_MAX = 2**31 - 1
 
 
 class OutOfRange(ValueError):
@@ -141,8 +154,10 @@ class OutOfRange(ValueError):
 def _mil(value: Any) -> int:
     mils = float(value)
     if not math.isfinite(mils) or abs(mils) * COORD_PER_MIL > _COORD_MAX:
-        raise OutOfRange(f"{value!r} mil is outside Altium's coordinate range "
-                         f"(+/-{_COORD_MAX // COORD_PER_MIL:,} mil)")
+        raise OutOfRange(
+            f"{value!r} mil is outside Altium's coordinate range "
+            f"(+/-{_COORD_MAX // COORD_PER_MIL:,} mil)"
+        )
     return int(round(mils * COORD_PER_MIL))
 
 
@@ -207,9 +222,13 @@ class KindReport:
             self.samples.append({"entry": index, what: detail})
 
     def as_dict(self) -> dict:
-        out = {"entries": self.entries, "matched": self.matched,
-               "unmatched": self.unmatched, "ambiguous": self.ambiguous,
-               "refused": self.refused}
+        out = {
+            "entries": self.entries,
+            "matched": self.matched,
+            "unmatched": self.unmatched,
+            "ambiguous": self.ambiguous,
+            "refused": self.refused,
+        }
         if self.out_of_range:
             out["out_of_range"] = self.out_of_range
         if self.samples:
@@ -217,8 +236,9 @@ class KindReport:
         return out
 
 
-def _claim(report: KindReport, picks: dict, pending: dict, entry_index: int,
-           candidates: list, what: str) -> None:
+def _claim(
+    report: KindReport, picks: dict, pending: dict, entry_index: int, candidates: list, what: str
+) -> None:
     """Record an entry's candidates. None is unmatched; several wait in
     ``pending`` for _settle, keyed by the set of objects that fit."""
     if not candidates:
@@ -251,16 +271,16 @@ def _settle(report: KindReport, picks: dict, pending: dict, entries: list) -> di
                 picks.setdefault(obj, []).append(i)
         else:
             report.ambiguous += len(items)
-            report.note("ambiguous", items[0][0],
-                        f"{items[0][1]}: {len(objs)} board objects fit")
+            report.note("ambiguous", items[0][0], f"{items[0][1]}: {len(objs)} board objects fit")
     chosen = {}
     for obj, entries in picks.items():
         if len(entries) == 1:
             chosen[obj] = entries[0]
         else:
             report.ambiguous += len(entries)
-            report.note("ambiguous", entries[0],
-                        f"{len(entries)} entries name the same board object")
+            report.note(
+                "ambiguous", entries[0], f"{len(entries)} entries name the same board object"
+            )
     report.matched = len(chosen)
     return chosen
 
@@ -273,14 +293,20 @@ def _segments_lines(segments: Iterable, report: KindReport, index: int) -> list 
             vx, vy = _mil(seg["vx"]), _mil(seg["vy"])
             if kind == 1:
                 _arc_fits(seg["cx"], seg["cy"], seg["r"])
-                lines.append(f"s\t1\t{vx}\t{vy}\t{_mil(seg['cx'])}\t{_mil(seg['cy'])}\t"
-                             f"{_mil(seg['r'])}\t{_angle_text(seg['sa'])}\t"
-                             f"{_angle_text(seg['ea'])}")
+                lines.append(
+                    f"s\t1\t{vx}\t{vy}\t{_mil(seg['cx'])}\t{_mil(seg['cy'])}\t"
+                    f"{_mil(seg['r'])}\t{_angle_text(seg['sa'])}\t"
+                    f"{_angle_text(seg['ea'])}"
+                )
             else:
                 lines.append(f"s\t0\t{vx}\t{vy}")
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
-            _refuse(report, index, exc, "a segment needs kind, vx, vy (and cx, "
-                    "cy, r, sa, ea for an arc)")
+            _refuse(
+                report,
+                index,
+                exc,
+                "a segment needs kind, vx, vy (and cx, cy, r, sa, ea for an arc)",
+            )
             return None
     if len(lines) < 3:
         report.refused += 1
@@ -303,8 +329,9 @@ def _deletes_of(geometry_map: dict, kind: str) -> list:
     return out
 
 
-def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
-                angle_tolerance_deg: float = 1e-4) -> tuple[list, dict]:
+def build_edits(
+    geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01, angle_tolerance_deg: float = 1e-4
+) -> tuple[list, dict]:
     """Match every map entry to one board object and write the edit lines.
 
     Returns ``(lines, report)``. Lines are grouped by kind in the order the
@@ -320,8 +347,11 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
 
     def bad_layer(rep: KindReport, i: int, layer: Any) -> None:
         rep.refused += 1
-        rep.note("refused", i, f"layer {layer!r} is not on this board "
-                 f"(known: {', '.join(layer_of.names)})")
+        rep.note(
+            "refused",
+            i,
+            f"layer {layer!r} is not on this board (known: {', '.join(layer_of.names)})",
+        )
 
     # Tracks: layer and width exact-ish, endpoints in either order.
     rep = KindReport()
@@ -333,8 +363,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
     pending: dict = {}
     # Deletes join the moves in one pass, so an object a move and a delete
     # both name comes out ambiguous instead of being moved and then lost.
-    entries = (list(geometry_map.get("tracks") or [])
-               + _deletes_of(geometry_map, "track"))
+    entries = list(geometry_map.get("tracks") or []) + _deletes_of(geometry_map, "track")
     rep.entries = len(entries)
     # (object, entry) pairs that fit only with the key's ends swapped; the
     # new ends are swapped with them.
@@ -386,8 +415,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
         _, lyr, w, cx, cy, r, _sa, _ea = obj
         idx.add((lyr,), (w, cx, cy, r), obj)
     picks, pending = {}, {}
-    entries = (list(geometry_map.get("arcs") or [])
-               + _deletes_of(geometry_map, "arc"))
+    entries = list(geometry_map.get("arcs") or []) + _deletes_of(geometry_map, "arc")
     rep.entries = len(entries)
     for i, e in enumerate(entries):
         try:
@@ -408,10 +436,13 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
         if lyr is None:
             bad_layer(rep, i, e.get("layer"))
             continue
-        cands = [obj for obj in idx.near((lyr,), (w, cx, cy, r))
-                 if all(abs(a - b) <= tol for a, b in zip(obj[2:6], (w, cx, cy, r), strict=False))
-                 and _angle_close(float(obj[6]), sa, angle_tolerance_deg)
-                 and _angle_close(float(obj[7]), ea, angle_tolerance_deg)]
+        cands = [
+            obj
+            for obj in idx.near((lyr,), (w, cx, cy, r))
+            if all(abs(a - b) <= tol for a, b in zip(obj[2:6], (w, cx, cy, r), strict=False))
+            and _angle_close(float(obj[6]), sa, angle_tolerance_deg)
+            and _angle_close(float(obj[7]), ea, angle_tolerance_deg)
+        ]
         _claim(rep, picks, pending, i, cands, f"arc on {e['layer']} at {e['key']}")
     for obj, i in _settle(rep, picks, pending, entries).items():
         e = entries[i]
@@ -423,8 +454,13 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
             continue
         n = e["new"]
         nw = _mil(e["new_width"]) if e.get("new_width") is not None else obj[2]
-        out["A"].append((o, old + f"\t{_mil(n[0])}\t{_mil(n[1])}\t{_mil(n[2])}\t"
-                                  f"{_angle_text(n[3])}\t{_angle_text(n[4])}\t{nw}"))
+        out["A"].append(
+            (
+                o,
+                old + f"\t{_mil(n[0])}\t{_mil(n[1])}\t{_mil(n[2])}\t"
+                f"{_angle_text(n[3])}\t{_angle_text(n[4])}\t{nw}",
+            )
+        )
     report["arcs"] = rep
 
     # Vias: position only.
@@ -433,8 +469,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
     for obj in dump.vias:
         idx.add((), obj[1:3], obj)
     picks, pending = {}, {}
-    entries = (list(geometry_map.get("vias") or [])
-               + _deletes_of(geometry_map, "via"))
+    entries = list(geometry_map.get("vias") or []) + _deletes_of(geometry_map, "via")
     rep.entries = len(entries)
     for i, e in enumerate(entries):
         try:
@@ -445,8 +480,9 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
         except (KeyError, TypeError, ValueError, IndexError, AssertionError) as exc:
             _refuse(rep, i, exc, "needs key [x,y], new [x,y]")
             continue
-        cands = [obj for obj in idx.near((), (x, y))
-                 if abs(obj[1] - x) <= tol and abs(obj[2] - y) <= tol]
+        cands = [
+            obj for obj in idx.near((), (x, y)) if abs(obj[1] - x) <= tol and abs(obj[2] - y) <= tol
+        ]
         _claim(rep, picks, pending, i, cands, f"via at {e['key']}")
     for obj, i in _settle(rep, picks, pending, entries).items():
         o, x, y = obj
@@ -485,9 +521,13 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
             rep.refused += 1
             rep.note("refused", i, "the new text holds a tab or line break")
             continue
-        cands = [obj for obj in idx.near((lyr,), (x, y))
-                 if abs(obj[2] - x) <= tol and abs(obj[3] - y) <= tol
-                 and (text is None or obj[4] == text)]
+        cands = [
+            obj
+            for obj in idx.near((lyr,), (x, y))
+            if abs(obj[2] - x) <= tol
+            and abs(obj[3] - y) <= tol
+            and (text is None or obj[4] == text)
+        ]
         _claim(rep, picks, pending, i, cands, f"text {text!r} on {e['layer']} at {e['key'][:2]}")
     for obj, i in _settle(rep, picks, pending, entries).items():
         n = entries[i]["new"]
@@ -517,14 +557,18 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
         if lyr is None:
             bad_layer(rep, i, e.get("layer"))
             continue
-        cands = [obj for obj in idx.near((lyr,), tuple(k))
-                 if all(abs(a - b) <= tol for a, b in zip(obj[2:6], k, strict=False))]
+        cands = [
+            obj
+            for obj in idx.near((lyr,), tuple(k))
+            if all(abs(a - b) <= tol for a, b in zip(obj[2:6], k, strict=False))
+        ]
         _claim(rep, picks, pending, i, cands, f"fill on {e['layer']} at {e['key']}")
     for obj, i in _settle(rep, picks, pending, entries).items():
         n = [_mil(v) for v in entries[i]["new"]]
         o, lyr, x1, y1, x2, y2 = obj
-        out["F"].append((o, f"F\t{o}\t{x1}\t{y1}\t{x2}\t{y2}\t{lyr}\t"
-                            f"{n[0]}\t{n[1]}\t{n[2]}\t{n[3]}"))
+        out["F"].append(
+            (o, f"F\t{o}\t{x1}\t{y1}\t{x2}\t{y2}\t{lyr}\t{n[0]}\t{n[1]}\t{n[2]}\t{n[3]}")
+        )
     report["fills"] = rep
 
     # Regions: layer, vertex count, hole count and the first vertex, which
@@ -541,8 +585,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
                 idx.add((lyr, n, holes), (fx, fy), (obj, fx, fy, base))
     picks, pending = {}, {}
     first_of: dict = {}
-    entries = (list(geometry_map.get("regions") or [])
-               + _deletes_of(geometry_map, "region"))
+    entries = list(geometry_map.get("regions") or []) + _deletes_of(geometry_map, "region")
     rep.entries = len(entries)
     for i, e in enumerate(entries):
         try:
@@ -557,8 +600,12 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
                 assert all(len(h) >= 3 for h in e.get("holes") or [])
         except (KeyError, TypeError, ValueError, IndexError, AssertionError):
             rep.refused += 1
-            rep.note("refused", i, "needs layer, key {n, first, holes}, contour "
-                     "(3+ points) and holes of 3+ points each")
+            rep.note(
+                "refused",
+                i,
+                "needs layer, key {n, first, holes}, contour "
+                "(3+ points) and holes of 3+ points each",
+            )
             continue
         if lyr is None:
             bad_layer(rep, i, e.get("layer"))
@@ -568,8 +615,14 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
             if abs(ox - fx) <= tol and abs(oy - fy) <= tol and obj not in cands:
                 cands.append(obj)
                 first_of[(obj, i)] = (ox, oy, base)
-        _claim(rep, picks, pending, i, cands, f"region on {e['layer']} with {n} vertices "
-               f"starting {key['first']}")
+        _claim(
+            rep,
+            picks,
+            pending,
+            i,
+            cands,
+            f"region on {e['layer']} with {n} vertices starting {key['first']}",
+        )
     for obj, i in _settle(rep, picks, pending, entries).items():
         e = entries[i]
         o, lyr, n, *_rest, holes = obj
@@ -585,8 +638,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
             rep.matched -= 1
             _refuse(rep, i, exc, "contour and holes must be [x, y] points")
             continue
-        block = [f"R\t{o}\t{lyr}\t{n}\t{ox}\t{oy}\t{holes}\t{len(main)}\t{len(hole_pts)}"
-                 f"\t{base}"]
+        block = [f"R\t{o}\t{lyr}\t{n}\t{ox}\t{oy}\t{holes}\t{len(main)}\t{len(hole_pts)}\t{base}"]
         block += [f"p\t{x}\t{y}" for x, y in main]
         for h in hole_pts:
             block.append(f"h\t{len(h)}")
@@ -603,8 +655,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
         if vx is not None and vy is not None:
             idx.add((lyr,), (vx, vy), obj)
     picks, pending = {}, {}
-    entries = (list(geometry_map.get("polygons") or [])
-               + _deletes_of(geometry_map, "polygon"))
+    entries = list(geometry_map.get("polygons") or []) + _deletes_of(geometry_map, "polygon")
     rep.entries = len(entries)
     for i, e in enumerate(entries):
         try:
@@ -618,8 +669,11 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
         if lyr is None:
             bad_layer(rep, i, e.get("layer"))
             continue
-        cands = [obj for obj in idx.near((lyr,), (fx, fy))
-                 if abs(obj[3] - fx) <= tol and abs(obj[4] - fy) <= tol]
+        cands = [
+            obj
+            for obj in idx.near((lyr,), (fx, fy))
+            if abs(obj[3] - fx) <= tol and abs(obj[4] - fy) <= tol
+        ]
         _claim(rep, picks, pending, i, cands, f"polygon on {e['layer']} starting {e['key_first']}")
     for obj, i in _settle(rep, picks, pending, entries).items():
         o, lyr, n, vx, vy = obj
@@ -631,8 +685,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
         if segs is None:
             rep.matched -= 1
             continue
-        out["P"].append((o, "\n".join([f"P\t{o}\t{lyr}\t{n}\t{vx}\t{vy}\t{len(segs)}"]
-                                      + segs)))
+        out["P"].append((o, "\n".join([f"P\t{o}\t{lyr}\t{n}\t{vx}\t{vy}\t{len(segs)}"] + segs)))
     report["polygons"] = rep
 
     # The board outline, whole.
@@ -644,8 +697,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
         lines = _segments_lines(segs or [], rep, 0)
         if lines is not None:
             rep.matched = 1
-            out["O"].append((0, "\n".join(
-                [f"O\t{dump.outline_segments}\t{len(lines)}"] + lines)))
+            out["O"].append((0, "\n".join([f"O\t{dump.outline_segments}\t{len(lines)}"] + lines)))
     report["board_outline"] = rep
 
     # New free tracks, arcs, regions, through vias and polygon pours, each
@@ -665,7 +717,9 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
                 size, hole = _mil(e["size"]), _mil(e["hole"])
                 assert 0 < hole < size
                 x, y = _mil(e["x"]), _mil(e["y"])
-                out.setdefault("C", []).append((i, f"C\tV\tMultiLayer\t{size}\t{x}\t{y}\t{hole}\t{net}"))
+                out.setdefault("C", []).append(
+                    (i, f"C\tV\tMultiLayer\t{size}\t{x}\t{y}\t{hole}\t{net}")
+                )
                 rep.matched += 1
                 continue
             layer = str(e["layer"]).strip()
@@ -681,8 +735,13 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
                 order = int(e.get("order", -1))
                 over = "1" if e.get("pour_over", True) else "0"
                 pts = "\t".join(f"{x}\t{y}" for x, y in xy)
-                out.setdefault("C", []).append((i, "C\tP\t" + "\t".join(
-                    [layer, str(len(xy)), pts, str(order), over, name, net])))
+                out.setdefault("C", []).append(
+                    (
+                        i,
+                        "C\tP\t"
+                        + "\t".join([layer, str(len(xy)), pts, str(order), over, name, net]),
+                    )
+                )
                 if layer_of(layer) is None:
                     rep.note("layer_not_in_dump", i, layer)
                 rep.matched += 1
@@ -702,8 +761,8 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
                 assert len(xy) >= 3
                 tear = "1" if e.get("teardrop") else "0"
                 line = "C\tR\t{}\t{}\t{}\t{}\t{}\t{}".format(
-                    layer, len(xy), tear, flag,
-                    "\t".join(f"{x}\t{y}" for x, y in xy), net)
+                    layer, len(xy), tear, flag, "\t".join(f"{x}\t{y}" for x, y in xy), net
+                )
                 if layer_of(layer) is None:
                     rep.note("layer_not_in_dump", i, layer)
                 out.setdefault("C", []).append((i, line))
@@ -715,17 +774,25 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
             if kind == "track":
                 assert len(g) == 4
                 line = "C\tT\t{}\t{}\t{}\t{}\t{}".format(
-                    layer, w, "\t".join(str(_mil(v)) for v in g), flag, net)
+                    layer, w, "\t".join(str(_mil(v)) for v in g), flag, net
+                )
             else:
                 assert len(g) == 5 and float(g[2]) > 0
                 _arc_fits(g[0], g[1], g[2])
-                line = (f"C\tA\t{layer}\t{w}\t{_mil(g[0])}\t{_mil(g[1])}\t"
-                        f"{_mil(g[2])}\t{_angle_text(g[3])}\t{_angle_text(g[4])}\t{flag}\t{net}")
+                line = (
+                    f"C\tA\t{layer}\t{w}\t{_mil(g[0])}\t{_mil(g[1])}\t"
+                    f"{_mil(g[2])}\t{_angle_text(g[3])}\t{_angle_text(g[4])}\t{flag}\t{net}"
+                )
         except (KeyError, TypeError, ValueError, IndexError, AssertionError) as exc:
-            _refuse(rep, i, exc, "needs kind track|arc, layer, width > 0 and "
-                    "geom [x1,y1,x2,y2] or [cx,cy,r,start,end]; or kind "
-                    "region|polygon, layer and contour [[x,y],...] of 3+ "
-                    "points; or kind via, x, y, size and hole < size")
+            _refuse(
+                rep,
+                i,
+                exc,
+                "needs kind track|arc, layer, width > 0 and "
+                "geom [x1,y1,x2,y2] or [cx,cy,r,start,end]; or kind "
+                "region|polygon, layer and contour [[x,y],...] of 3+ "
+                "points; or kind via, x, y, size and hole < size",
+            )
             continue
         if layer_of(layer) is None:
             # Created by name in Altium, which knows every layer the board
@@ -747,18 +814,25 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
     if "create" in summary:
         # Altium names a refused create by its ordinal among the C lines;
         # this turns that back into the entry of the map.
-        summary["create"]["line_entries"] = [i for i, _ in sorted(
-            out.get("C", []), key=lambda t: t[0])]
+        summary["create"]["line_entries"] = [
+            i for i, _ in sorted(out.get("C", []), key=lambda t: t[0])
+        ]
     dels = geometry_map.get("delete") or []
     if dels:
-        summary["delete"] = {"entries": len(dels), "matched": sum(deleted.values()),
-                             "tracks": deleted["track"], "arcs": deleted["arc"],
-                             "regions": deleted["region"], "vias": deleted["via"],
-                             "polygons": deleted["polygon"]}
+        summary["delete"] = {
+            "entries": len(dels),
+            "matched": sum(deleted.values()),
+            "tracks": deleted["track"],
+            "arcs": deleted["arc"],
+            "regions": deleted["region"],
+            "vias": deleted["via"],
+            "polygons": deleted["polygon"],
+        }
     comps = geometry_map.get("components") or []
     if comps:
         summary["components"] = {
-            "entries": len(comps), "applied": 0,
-            "note": "components are not moved here; send them to "
-                    "pcb_move_components"}
+            "entries": len(comps),
+            "applied": 0,
+            "note": "components are not moved here; send them to pcb_move_components",
+        }
     return ordered, summary

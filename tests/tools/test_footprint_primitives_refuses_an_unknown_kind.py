@@ -7,6 +7,7 @@ error, on a footprint whose unfiltered read showed a region and a text:
 the script matches whole singular words between ``|`` and anything else
 matches nothing. An empty list read as "this footprint has none".
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -18,28 +19,34 @@ from eda_agent.tools.library import _primitive_kinds
 from tests.support import RecordingBridge
 
 
-@pytest.mark.parametrize("given, sent", [
-    ("via|body", "via|body"),
-    ("regions,texts", "region|text"),
-    (" Track | ARC ", "track|arc"),
-    ("bodies; vias", "body|via"),
-    ("text|text|texts", "text"),
-])
+@pytest.mark.parametrize(
+    "given, sent",
+    [
+        ("via|body", "via|body"),
+        ("regions,texts", "region|text"),
+        (" Track | ARC ", "track|arc"),
+        ("bodies; vias", "body|via"),
+        ("text|text|texts", "text"),
+    ],
+)
 def test_a_comma_and_a_plural_are_read_as_meant(given, sent):
     assert _primitive_kinds(given) == (sent, [])
 
 
-@pytest.mark.parametrize("given, unknown", [
-    ("pads", ["pads"]),
-    ("region|polygon", ["polygon"]),
-    ("silk", ["silk"]),
-])
+@pytest.mark.parametrize(
+    "given, unknown",
+    [
+        ("pads", ["pads"]),
+        ("region|polygon", ["polygon"]),
+        ("silk", ["silk"]),
+    ],
+)
 def test_an_unknown_word_is_named(given, unknown):
     assert _primitive_kinds(given)[1] == unknown
 
 
 def _Bridge():
-    return RecordingBridge(default={'name': 'FP', 'regions': [], 'texts': [], 'body_models': []})
+    return RecordingBridge(default={"name": "FP", "regions": [], "texts": [], "body_models": []})
 
 
 def _tool(monkeypatch):
@@ -50,10 +57,11 @@ def _tool(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     bridge = _Bridge()
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)

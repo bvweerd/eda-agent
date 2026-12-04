@@ -24,6 +24,7 @@ EDA_AGENT_SPICE_MODEL_DIRS; those files are screened the same way. A
 are refused), and its files and redirects stay in the run folder. Every
 run has its own folder and a time limit.
 """
+
 from __future__ import annotations
 
 import math
@@ -51,16 +52,28 @@ def pick_simulator(wanted: str = "auto") -> dict:
         if found[wanted]:
             return {"engine": wanted, "path": found[wanted], "why": "asked for"}
         label = "LTspice" if wanted == "ltspice" else "ngspice"
-        return {"engine": "", "reason": f"{label} is not installed",
-                "install_offers": {wanted: INSTALL_OFFERS[wanted]}}
+        return {
+            "engine": "",
+            "reason": f"{label} is not installed",
+            "install_offers": {wanted: INSTALL_OFFERS[wanted]},
+        }
     if found["ngspice"]:
-        return {"engine": "ngspice", "path": found["ngspice"],
-                "why": "ngspice is installed and comes first"}
+        return {
+            "engine": "ngspice",
+            "path": found["ngspice"],
+            "why": "ngspice is installed and comes first",
+        }
     if found["ltspice"]:
-        return {"engine": "ltspice", "path": found["ltspice"],
-                "why": "LTspice is installed and ngspice is not"}
-    return {"engine": "", "reason": "neither ngspice nor LTspice is installed",
-            "install_offers": {k: INSTALL_OFFERS[k] for k in ("ngspice", "ltspice")}}
+        return {
+            "engine": "ltspice",
+            "path": found["ltspice"],
+            "why": "LTspice is installed and ngspice is not",
+        }
+    return {
+        "engine": "",
+        "reason": "neither ngspice nor LTspice is installed",
+        "install_offers": {k: INSTALL_OFFERS[k] for k in ("ngspice", "ltspice")},
+    }
 
 
 # --- screening the deck ----------------------------------------------------------
@@ -80,15 +93,18 @@ _WORD = re.compile(r"\"[^\"]*\"?|'[^']*'?|\S+")
 def _words(line: str) -> list[str]:
     """The line's words, quotes taken off; every backslash kept (Windows and
     UNC paths)."""
-    return [w[1:-1] if len(w) > 1 and w[0] == w[-1] and w[0] in "\"'" else w
-            for w in _WORD.findall(line)]
+    return [
+        w[1:-1] if len(w) > 1 and w[0] == w[-1] and w[0] in "\"'" else w
+        for w in _WORD.findall(line)
+    ]
 
 
 def _leaves_folder(name: str) -> bool:
     """From a root or a drive, or climbing with '..'."""
     win = PureWindowsPath(name)
-    return bool(Path(name).anchor) or bool(win.anchor) \
-        or ".." in Path(name).parts or ".." in win.parts
+    return (
+        bool(Path(name).anchor) or bool(win.anchor) or ".." in Path(name).parts or ".." in win.parts
+    )
 
 
 def _within(path: Path, folders: list[Path]) -> bool:
@@ -103,7 +119,91 @@ def _within(path: Path, folders: list[Path]) -> bool:
 #: vectors, variables, measurements, printing and flow. Anything else (shell,
 #: source, exec, codemodel, cd, edit, load, gnuplot, alias, circbyline ...)
 #: is refused, so a new or unknown command is refused too.
-_CONTROL_COMMANDS = frozenset(["ac", "dc", "op", "tran", "noise", "pz", "sens", "tf", "disto", "pss", "sp", "run", "reset", "resume", "stop", "step", "alter", "altermod", "remcirc", "save", "iplot", "delete", "trace", "status", "where", "let", "unlet", "compose", "linearize", "setplot", "setscale", "settype", "deftype", "destroy", "cutout", "fft", "fourier", "spec", "psd", "meas", "measure", "transpose", "interpolate", "set", "unset", "option", "options", "setcs", "strcmp", "print", "echo", "display", "show", "showmod", "listing", "rusage", "version", "inventory", "sysinfo", "devhelp", "plot", "asciiplot", "write", "wrdata", "wrs2p", "hardcopy", "eprint", "eprvcd", "if", "else", "end", "while", "repeat", "dowhile", "foreach", "break", "continue", "label", "goto", "quit", "exit"])
+_CONTROL_COMMANDS = frozenset(
+    [
+        "ac",
+        "dc",
+        "op",
+        "tran",
+        "noise",
+        "pz",
+        "sens",
+        "tf",
+        "disto",
+        "pss",
+        "sp",
+        "run",
+        "reset",
+        "resume",
+        "stop",
+        "step",
+        "alter",
+        "altermod",
+        "remcirc",
+        "save",
+        "iplot",
+        "delete",
+        "trace",
+        "status",
+        "where",
+        "let",
+        "unlet",
+        "compose",
+        "linearize",
+        "setplot",
+        "setscale",
+        "settype",
+        "deftype",
+        "destroy",
+        "cutout",
+        "fft",
+        "fourier",
+        "spec",
+        "psd",
+        "meas",
+        "measure",
+        "transpose",
+        "interpolate",
+        "set",
+        "unset",
+        "option",
+        "options",
+        "setcs",
+        "strcmp",
+        "print",
+        "echo",
+        "display",
+        "show",
+        "showmod",
+        "listing",
+        "rusage",
+        "version",
+        "inventory",
+        "sysinfo",
+        "devhelp",
+        "plot",
+        "asciiplot",
+        "write",
+        "wrdata",
+        "wrs2p",
+        "hardcopy",
+        "eprint",
+        "eprvcd",
+        "if",
+        "else",
+        "end",
+        "while",
+        "repeat",
+        "dowhile",
+        "foreach",
+        "break",
+        "continue",
+        "label",
+        "goto",
+        "quit",
+        "exit",
+    ]
+)
 
 #: Control commands whose first argument is a file they write.
 _CONTROL_WRITES = frozenset({"write", "wrdata", "wrs2p", "hardcopy"})
@@ -152,8 +252,9 @@ def _on_share(name: str) -> bool:
     return name.startswith(("\\\\", "//"))
 
 
-def _screen(deck: str, base: Path, allowed: list[Path] | None, label: str,
-            seen: set, depth: int) -> list[str]:
+def _screen(
+    deck: str, base: Path, allowed: list[Path] | None, label: str, seen: set, depth: int
+) -> list[str]:
     """``allowed`` None: any local include, screened all the same."""
     found = [f"{label}contains a NUL byte"] if "\x00" in deck else []
     in_control = False
@@ -182,8 +283,10 @@ def _screen(deck: str, base: Path, allowed: list[Path] | None, label: str,
                 continue
             path = Path(target) if Path(target).is_absolute() else base / target
             if allowed is not None and _leaves_folder(target) and not _within(path, allowed):
-                found.append(f"{where_line}: {directive} {target} is outside the workspace "
-                             "and EDA_AGENT_SPICE_MODEL_DIRS")
+                found.append(
+                    f"{where_line}: {directive} {target} is outside the workspace "
+                    "and EDA_AGENT_SPICE_MODEL_DIRS"
+                )
                 continue
             # A plain name that is not there is the simulator's own library.
             found += _screen_file(path, allowed, seen, depth)
@@ -193,8 +296,7 @@ def _screen(deck: str, base: Path, allowed: list[Path] | None, label: str,
     return found
 
 
-def _screen_file(path: Path, allowed: list[Path] | None, seen: set,
-                 depth: int) -> list[str]:
+def _screen_file(path: Path, allowed: list[Path] | None, seen: set, depth: int) -> list[str]:
     """An included file, screened like the deck."""
     try:
         if not path.is_file() or (allowed is not None and not _within(path, allowed)):
@@ -249,6 +351,7 @@ def with_ngspice_control(deck: str, raw_name: str) -> str:
 
 # --- reading the results -----------------------------------------------------------
 
+
 def decode_output(path: Path) -> str:
     """A simulator's text file, UTF-16 (marked or not) or UTF-8."""
     blob = path.read_bytes()
@@ -261,13 +364,16 @@ def decode_output(path: Path) -> str:
 _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 #: Ways the two simulators print a measurement, most specific first.
 _MEASURE_FORMS = (
-    re.compile(rf"([A-Za-z_]\w*)\s*=\s*({_NUMBER})\s+(?:FROM|AT)\b", re.IGNORECASE),   # LTspice
-    re.compile(rf"([A-Za-z_]\w*)\s*:\s*.*?=\s*\(?({_NUMBER})"),               # LTspice
-    re.compile(rf"([A-Za-z_]\w*)\s*=\s*({_NUMBER})(?:\s|$)"),                 # ngspice
+    re.compile(rf"([A-Za-z_]\w*)\s*=\s*({_NUMBER})\s+(?:FROM|AT)\b", re.IGNORECASE),  # LTspice
+    re.compile(rf"([A-Za-z_]\w*)\s*:\s*.*?=\s*\(?({_NUMBER})"),  # LTspice
+    re.compile(rf"([A-Za-z_]\w*)\s*=\s*({_NUMBER})(?:\s|$)"),  # ngspice
 )
 _NOT_MEASURES = {"tnom", "temp", "method", "solver", "asciirawfile"}
-_FAILURE = re.compile(r"\b(?:error|fatal|singular matrix|time ?step too small|"
-                      r"unknown subc|can't find|could not find|interrupted)\b", re.IGNORECASE)
+_FAILURE = re.compile(
+    r"\b(?:error|fatal|singular matrix|time ?step too small|"
+    r"unknown subc|can't find|could not find|interrupted)\b",
+    re.IGNORECASE,
+)
 
 
 def parse_log(text: str) -> dict:
@@ -298,9 +404,10 @@ def parse_log(text: str) -> dict:
 @dataclass
 class Waveset:
     """One analysis from a raw file: its variables and their samples."""
+
     title: str
     is_complex: bool
-    names: list[tuple[str, str]]                       # (name, kind)
+    names: list[tuple[str, str]]  # (name, kind)
     samples: list[list] = field(default_factory=list)  # one list per variable
 
 
@@ -319,7 +426,7 @@ def _sections(lines: list[str]):
         if at >= len(lines):
             return
         count = int(header.get("No. Variables", "0"))
-        variables = lines[at + 1: at + 1 + count]
+        variables = lines[at + 1 : at + 1 + count]
         at += 1 + count
         if at < len(lines) and lines[at].startswith("Values:"):
             at += 1
@@ -335,14 +442,14 @@ def parse_ascii_raw(text: str) -> list[Waveset]:
     """Every analysis in an ASCII SPICE3 raw file."""
     found = []
     for header, variables, tokens in _sections(text.splitlines()):
-        names = [(cols[1], cols[2] if len(cols) > 2 else "")
-                 for cols in (v.split() for v in variables)]
+        names = [
+            (cols[1], cols[2] if len(cols) > 2 else "") for cols in (v.split() for v in variables)
+        ]
         complex_values = "complex" in header.get("Flags", "").lower()
-        wave = Waveset(header.get("Plotname", ""), complex_values, names,
-                       [[] for _ in names])
-        width = len(names) + 1                 # each point starts with its index
+        wave = Waveset(header.get("Plotname", ""), complex_values, names, [[] for _ in names])
+        width = len(names) + 1  # each point starts with its index
         for start in range(0, int(header.get("No. Points", "0")) * width, width):
-            for slot, token in enumerate(tokens[start + 1:start + width]):
+            for slot, token in enumerate(tokens[start + 1 : start + width]):
                 if complex_values:
                     real, imag = token.split(",")
                     wave.samples[slot].append(complex(float(real), float(imag)))
@@ -361,8 +468,13 @@ def describe(wave: Waveset, wanted: list[str] | None = None, samples: int = 0) -
         if not values or (asked and name.lower() not in asked):
             continue
         size = [abs(v) for v in values] if wave.is_complex else values
-        trace = {"kind": kind, "min": min(size), "max": max(size),
-                 "first": size[0], "last": size[-1]}
+        trace = {
+            "kind": kind,
+            "min": min(size),
+            "max": max(size),
+            "first": size[0],
+            "last": size[-1],
+        }
         if samples and name.lower() in asked:
             stride = max(1, math.ceil(len(values) / samples))
             trace["x"] = [abs(x) if isinstance(x, complex) else x for x in axis[::stride]]
@@ -373,12 +485,22 @@ def describe(wave: Waveset, wanted: list[str] | None = None, samples: int = 0) -
             else:
                 trace["y"] = picked
         traces[name] = trace
-    return {"plot": wave.title, "x": wave.names[0][0] if wave.names else "",
-            "points": len(axis), "waves": traces}
+    return {
+        "plot": wave.title,
+        "x": wave.names[0][0] if wave.names else "",
+        "points": len(axis),
+        "waves": traces,
+    }
 
 
-def simulate(deck: str, workspace: Path, engine: str = "auto", timeout_s: float = 120,
-             wanted: list[str] | None = None, samples: int = 0) -> dict:
+def simulate(
+    deck: str,
+    workspace: Path,
+    engine: str = "auto",
+    timeout_s: float = 120,
+    wanted: list[str] | None = None,
+    samples: int = 0,
+) -> dict:
     """Screen a deck, run it in a fresh folder under the workspace, read it back."""
     choice = pick_simulator(engine)
     if not choice.get("engine"):
@@ -390,26 +512,33 @@ def simulate(deck: str, workspace: Path, engine: str = "auto", timeout_s: float 
     if text.splitlines()[-1].strip().lower() != ".end":
         text += "\n.end"
     if sim == "ltspice" and _brings_control(text):
-        return {"ok": False, "reason": "LTspice does not run a .control block (it is "
-                "ngspice's); remove it or use engine='ngspice'"}
+        return {
+            "ok": False,
+            "reason": "LTspice does not run a .control block (it is "
+            "ngspice's); remove it or use engine='ngspice'",
+        }
     folder = workspace / "sim" / "runs" / f"run_{secrets.token_hex(6)}"
     folder.mkdir(parents=True, exist_ok=True)
     refused = unsafe_lines(text, folder, model_folders(workspace))
     if refused:
         return {"ok": False, "reason": "the deck was not run", "problems": refused}
     if sim == "ngspice":
-        (folder / "deck.cir").write_text(with_ngspice_control(text, "deck.raw"),
-                                         encoding="utf-8")
+        (folder / "deck.cir").write_text(with_ngspice_control(text, "deck.raw"), encoding="utf-8")
         command = [choice["path"], "-b", "deck.cir"]
     else:
         (folder / "deck.net").write_text(text + "\n", encoding="utf-8")
         command = [choice["path"], "-b", "-ascii", str(folder / "deck.net")]
     try:
-        done = subprocess.run(command, cwd=folder, capture_output=True, timeout=timeout_s,
-                              **no_window())
+        done = subprocess.run(
+            command, cwd=folder, capture_output=True, timeout=timeout_s, **no_window()
+        )
     except subprocess.TimeoutExpired:
-        return {"ok": False, "engine": sim, "reason": f"{sim} was stopped after "
-                f"{timeout_s:g} s", "run_folder": str(folder)}
+        return {
+            "ok": False,
+            "engine": sim,
+            "reason": f"{sim} was stopped after {timeout_s:g} s",
+            "run_folder": str(folder),
+        }
     log_file = folder / "deck.log"
     if sim == "ngspice":
         log = (done.stdout + done.stderr).decode("utf-8", errors="replace")
@@ -423,9 +552,16 @@ def simulate(deck: str, workspace: Path, engine: str = "auto", timeout_s: float 
             waves += parse_ascii_raw(decode_output(raw))
         except (ValueError, IndexError) as exc:
             reading["errors"].append(f"{raw.name} could not be read: {exc}")
-    return {"ok": done.returncode == 0 and not reading["errors"], "engine": sim,
-            "engine_path": choice["path"], "why": choice["why"],
-            "returncode": done.returncode, **reading,
-            "plots": [describe(w, wanted, samples) for w in waves
-                      if w.title and w.samples and w.samples[0]],
-            "run_folder": str(folder), "log_tail": log.strip().splitlines()[-12:]}
+    return {
+        "ok": done.returncode == 0 and not reading["errors"],
+        "engine": sim,
+        "engine_path": choice["path"],
+        "why": choice["why"],
+        "returncode": done.returncode,
+        **reading,
+        "plots": [
+            describe(w, wanted, samples) for w in waves if w.title and w.samples and w.samples[0]
+        ],
+        "run_folder": str(folder),
+        "log_tail": log.strip().splitlines()[-12:],
+    }

@@ -7,6 +7,7 @@ import and passed the client's two-minute wait. The warm-up imports it
 in a child process that exits, so no server holds the kernel for
 nothing, and it does nothing where CadQuery is not installed.
 """
+
 from __future__ import annotations
 
 import inspect
@@ -33,6 +34,7 @@ def test_nothing_starts_without_cadquery(monkeypatch):
 
 def test_the_server_starts_it():
     from eda_agent import server
+
     assert "warm_cadquery()" in inspect.getsource(server)
 
 
@@ -56,8 +58,8 @@ def test_a_model_is_written_without_importing_cadquery_here(tmp_path):
         " {'x': 'drawing'}, [])\n"
         f"r = write_step(p, r'{tmp_path / 'a.step'}', writers=['cadquery'])\n"
         "assert r['ok'], r\n"
-        "assert 'cadquery' not in sys.modules, 'imported in the calling process'\n")
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                          timeout=120)
+        "assert 'cadquery' not in sys.modules, 'imported in the calling process'\n"
+    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stderr[-800:]
     assert (tmp_path / "a.step").read_bytes().startswith(b"ISO-10303-21")

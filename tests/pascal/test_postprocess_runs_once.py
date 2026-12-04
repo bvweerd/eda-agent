@@ -16,6 +16,7 @@ then the Finally closing every sheet again, and a later PreProcess in the
 same section hid it from a rule that allowed "closed and reopened". A
 pair that has to nest inside such a block belongs in its own function.
 """
+
 from __future__ import annotations
 
 import re
@@ -96,18 +97,17 @@ def _units():
 def test_no_postprocess_runs_twice():
     offenders, examined = [], 0
     for path in _units():
-        text = _blank_strings(strip_comments(
-            path.read_text(encoding="utf-8", errors="replace")))
+        text = _blank_strings(strip_comments(path.read_text(encoding="utf-8", errors="replace")))
         for name, body in functions(text).items():
             lines, seen = double_postprocess(body)
             examined += seen
-            offenders += [f"{path.name}:{name} (line {n} of the function)"
-                          for n in lines]
+            offenders += [f"{path.name}:{name} (line {n} of the function)" for n in lines]
     # A tokenizer that stops matching would pass over nothing.
     assert examined >= 100, f"only {examined} Try/Finally blocks examined"
     assert not offenders, (
         "PostProcess inside a Try whose Finally already calls it (an Exit "
-        "inside the Try still runs the Finally): " + "; ".join(offenders))
+        "inside the Try still runs the Finally): " + "; ".join(offenders)
+    )
 
 
 _BAD = """
@@ -154,21 +154,31 @@ def test_the_detector_finds_both_shapes():
 def test_the_detector_reads_the_edit_helpers():
     """Board handlers end their edits with PcbEndEdit now; a scan that
     only knew PCBServer.PostProcess would examine none of them."""
-    helpers = (_BAD.replace("PCBServer.PreProcess;", "PcbBeginEdit(0);")
-               .replace("PCBServer.PostProcess;", "PcbEndEdit(0);"))
+    helpers = _BAD.replace("PCBServer.PreProcess;", "PcbBeginEdit(0);").replace(
+        "PCBServer.PostProcess;", "PcbEndEdit(0);"
+    )
     assert double_postprocess(helpers)[0] == [8]
 
 
 def test_the_detector_passes_the_fixed_shape_and_other_servers():
-    fixed = _BAD.replace("            PCBServer.PostProcess;\n            Result", "            Result")
+    fixed = _BAD.replace(
+        "            PCBServer.PostProcess;\n            Result", "            Result"
+    )
     assert double_postprocess(fixed) == ([], 1)
     # A PostProcess for a different server is not the one the Finally makes.
-    other = _BAD.replace("            PCBServer.PostProcess;\n",
-                         "            SchServer.ProcessControl.PostProcess(D, '');\n")
+    other = _BAD.replace(
+        "            PCBServer.PostProcess;\n",
+        "            SchServer.ProcessControl.PostProcess(D, '');\n",
+    )
     assert double_postprocess(other)[0] == []
     # Comment and string mentions are not calls.
-    quoted = _blank_strings(strip_comments(
-        _BAD.replace("            PCBServer.PostProcess;\n            Result",
-                     "            { PCBServer.PostProcess; }\n"
-                     "            Result := 'PCBServer.PostProcess;';\n            Result")))
+    quoted = _blank_strings(
+        strip_comments(
+            _BAD.replace(
+                "            PCBServer.PostProcess;\n            Result",
+                "            { PCBServer.PostProcess; }\n"
+                "            Result := 'PCBServer.PostProcess;';\n            Result",
+            )
+        )
+    )
     assert double_postprocess(quoted)[0] == []

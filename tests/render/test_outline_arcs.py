@@ -24,8 +24,16 @@ R = 1000.0
 
 
 def _seg(x, y, a1, a2, cx=0.0, cy=0.0, r=R):
-    return {"kind": "arc", "x": x, "y": y, "cx": cx, "cy": cy,
-            "radius": r, "angle1": a1, "angle2": a2}
+    return {
+        "kind": "arc",
+        "x": x,
+        "y": y,
+        "cx": cx,
+        "cy": cy,
+        "radius": r,
+        "angle1": a1,
+        "angle2": a2,
+    }
 
 
 def _path(outline):
@@ -57,15 +65,21 @@ def _arcs(d):
         if cmd in "ML":
             cur = (nums[0], nums[1])
         elif cmd == "A":
-            r, _rot, large, sweep, ex, ey = nums[0], nums[2], int(nums[3]), int(nums[4]), nums[5], nums[6]
+            r, _rot, large, sweep, ex, ey = (
+                nums[0],
+                nums[2],
+                int(nums[3]),
+                int(nums[4]),
+                nums[5],
+                nums[6],
+            )
             out.append((cur, _arc_centre(cur[0], cur[1], r, large, sweep, ex, ey), (ex, ey)))
             cur = (ex, ey)
     return out
 
 
 def test_four_quadrants_counter_clockwise_are_all_arcs_around_the_centre():
-    outline = [_seg(R, 0, 0, 90), _seg(0, R, 90, 180),
-               _seg(-R, 0, 180, 270), _seg(0, -R, 270, 360)]
+    outline = [_seg(R, 0, 0, 90), _seg(0, R, 90, 180), _seg(-R, 0, 180, 270), _seg(0, -R, 270, 360)]
     d = _path(outline)
     assert "L" not in d, d
     arcs = _arcs(d)
@@ -78,13 +92,12 @@ def test_four_quadrants_counter_clockwise_are_all_arcs_around_the_centre():
 def test_a_clockwise_outline_sweeps_the_other_way_around_the_same_centre():
     # The same circle traced clockwise: segment 0 runs from (R, 0) down to
     # (0, -R), which is Altium's arc 270..360 entered at its angle2 end.
-    outline = [_seg(R, 0, 270, 360), _seg(0, -R, 180, 270),
-               _seg(-R, 0, 90, 180), _seg(0, R, 0, 90)]
+    outline = [_seg(R, 0, 270, 360), _seg(0, -R, 180, 270), _seg(-R, 0, 90, 180), _seg(0, R, 0, 90)]
     arcs = _arcs(_path(outline))
     assert len(arcs) == 4
     for start, centre, end in arcs:
         assert math.dist(centre, (0, 0)) < 1e-6, (start, centre, end)
-    flags =[args.split()[4] for cmd, args in _commands(_path(outline)) if cmd == "A"]
+    flags = [args.split()[4] for cmd, args in _commands(_path(outline)) if cmd == "A"]
     assert flags == ["0", "0", "0", "0"]
 
 
@@ -123,6 +136,5 @@ def test_a_rounded_rectangle_closes_through_its_last_corner_arc():
 
 
 def test_a_plain_polygon_still_closes_with_z():
-    d = _path([{"x": 0, "y": 0}, {"x": 2000, "y": 0},
-               {"x": 2000, "y": 1000}, {"x": 0, "y": 1000}])
+    d = _path([{"x": 0, "y": 0}, {"x": 2000, "y": 0}, {"x": 2000, "y": 1000}, {"x": 0, "y": 1000}])
     assert d == "M 0.0 0.0 L 2000.0 0.0 L 2000.0 1000.0 L 0.0 1000.0 Z"

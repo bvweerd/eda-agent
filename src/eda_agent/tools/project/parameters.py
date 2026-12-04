@@ -67,9 +67,7 @@ def register(mcp):
         return result
 
     @mcp.tool()
-    async def proj_remove_parameter(
-        name: str, project_path: str | None = None
-    ) -> dict[str, Any]:
+    async def proj_remove_parameter(name: str, project_path: str | None = None) -> dict[str, Any]:
         """Remove a project-level parameter and write the project file
         (only that file).
 
@@ -87,8 +85,7 @@ def register(mcp):
         params: dict[str, Any] = {"name": name}
         if project_path:
             params["project_path"] = project_path
-        return await get_bridge().send_command_async(
-            "project.remove_parameter", params)
+        return await get_bridge().send_command_async("project.remove_parameter", params)
 
     @mcp.tool()
     async def proj_push_parameters() -> dict[str, Any]:
@@ -104,9 +101,7 @@ def register(mcp):
             and params_pushed.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "project.push_params_to_sheets", {}
-        )
+        return await bridge.send_command_async("project.push_params_to_sheets", {})
 
     @mcp.tool()
     async def proj_set_parameter_variation(
@@ -156,8 +151,7 @@ def register(mcp):
                 return {"ok": False, "reason": f"the value of {name} contains '~~'"}
             else:
                 sets.append(f"{name}={value}")
-        params: dict[str, Any] = {"variant": variant.strip(),
-                                  "designator": designator.strip()}
+        params: dict[str, Any] = {"variant": variant.strip(), "designator": designator.strip()}
         if sets:
             params["set"] = "~~".join(sets)
         if clears:
@@ -165,7 +159,8 @@ def register(mcp):
         if project_path:
             params["project_path"] = project_path
         return await get_bridge().send_command_async(
-            "project.set_parameter_variation", params, timeout=120.0)
+            "project.set_parameter_variation", params, timeout=120.0
+        )
 
     @mcp.tool()
     async def proj_set_document_parameter(

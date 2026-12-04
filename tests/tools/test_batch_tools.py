@@ -72,9 +72,7 @@ class TestBulkHintEquivalents:
         # unfiltered once instead of looping").
         for singular, (bulk, _) in BulkHintTracker.BULK_EQUIVALENTS.items():
             stem = singular.split("_")
-            assert any(tok in bulk for tok in stem), (
-                f"{singular} -> {bulk} doesn't share a stem"
-            )
+            assert any(tok in bulk for tok in stem), f"{singular} -> {bulk} doesn't share a stem"
 
 
 class TestBatchCreate:
@@ -82,13 +80,20 @@ class TestBatchCreate:
     async def test_format_uses_double_tilde_separator(self, monkeypatch):
         sent = _install_fake_bridge(monkeypatch, "eda_agent.tools.generic")
         from eda_agent.tools import generic as g
+
         tools = _capture(g, "register_generic_tools")
-        await tools["obj_create"](items=[
-            {"object_type": "eNetLabel",
-             "properties": "Text=VCC|Location.X=100|Location.Y=200"},
-            {"object_type": "eNetLabel",
-             "properties": "Text=GND|Location.X=100|Location.Y=400"},
-        ])
+        await tools["obj_create"](
+            items=[
+                {
+                    "object_type": "eNetLabel",
+                    "properties": "Text=VCC|Location.X=100|Location.Y=200",
+                },
+                {
+                    "object_type": "eNetLabel",
+                    "properties": "Text=GND|Location.X=100|Location.Y=400",
+                },
+            ]
+        )
         assert sent.command == "generic.batch_create"
         ops = sent.params["operations"]
         assert "~~" in ops
@@ -100,6 +105,7 @@ class TestBatchCreate:
     async def test_empty_operations_returns_error(self, monkeypatch):
         _install_fake_bridge(monkeypatch, "eda_agent.tools.generic")
         from eda_agent.tools import generic as g
+
         tools = _capture(g, "register_generic_tools")
         result = await tools["obj_create"](items=[])
         assert "error" in result or result.get("ok") is False
@@ -109,11 +115,14 @@ class TestBatchCreate:
         """It was dropped, and the reply counted only the ops that ran."""
         sent = _install_fake_bridge(monkeypatch, "eda_agent.tools.generic")
         from eda_agent.tools import generic as g
+
         tools = _capture(g, "register_generic_tools")
-        out = await tools["obj_create"](items=[
-            {"object_type": "eJunction", "properties": "Location.X=1"},
-            {"properties": "Text=orphan"},
-        ])
+        out = await tools["obj_create"](
+            items=[
+                {"object_type": "eJunction", "properties": "Location.X=1"},
+                {"properties": "Text=orphan"},
+            ]
+        )
         assert out["ok"] is False and "operations[1]" in out["reason"]
         assert sent.command is None
 
@@ -123,13 +132,17 @@ class TestBatchDelete:
     async def test_each_op_carries_scope_type_filter(self, monkeypatch):
         sent = _install_fake_bridge(monkeypatch, "eda_agent.tools.generic")
         from eda_agent.tools import generic as g
+
         tools = _capture(g, "register_generic_tools")
         # Both filters are empty, so this really is a delete-all sweep
         # and needs the same confirmation obj_delete demands.
-        await tools["obj_delete"](confirm_delete_all=True, items=[
-            {"scope": "active_doc", "object_type": "eNoERC", "filter": ""},
-            {"scope": "project", "object_type": "eJunction", "filter": ""},
-        ])
+        await tools["obj_delete"](
+            confirm_delete_all=True,
+            items=[
+                {"scope": "active_doc", "object_type": "eNoERC", "filter": ""},
+                {"scope": "project", "object_type": "eJunction", "filter": ""},
+            ],
+        )
         ops = sent.params["operations"].split("~~")
         assert len(ops) == 2
         assert "scope=active_doc" in ops[0]
@@ -142,12 +155,15 @@ class TestPlaceWires:
     async def test_wires_get_coordinate_fields(self, monkeypatch):
         sent = _install_fake_bridge(monkeypatch, "eda_agent.tools.generic")
         from eda_agent.tools import generic as g
+
         tools = _capture(g, "register_generic_tools")
-        await tools["sch_place_wires"](wires=[
-            {"x1": 100, "y1": 200, "x2": 300, "y2": 200},
-            {"x1": 300, "y1": 200, "x2": 300, "y2": 400},
-            {"x1": 300, "y1": 400, "x2": 600, "y2": 400},
-        ])
+        await tools["sch_place_wires"](
+            wires=[
+                {"x1": 100, "y1": 200, "x2": 300, "y2": 200},
+                {"x1": 300, "y1": 200, "x2": 300, "y2": 400},
+                {"x1": 300, "y1": 400, "x2": 600, "y2": 400},
+            ]
+        )
         assert sent.command == "generic.place_wires"
         ops = sent.params["wires"].split("~~")
         assert len(ops) == 3
@@ -159,15 +175,22 @@ class TestPlaceSchComponentsFromLibrary:
     async def test_placements_skip_entries_missing_lib_ref(self, monkeypatch):
         sent = _install_fake_bridge(monkeypatch, "eda_agent.tools.generic")
         from eda_agent.tools import generic as g
+
         tools = _capture(g, "register_generic_tools")
-        await tools["sch_place_components"](placements=[
-            {"lib_reference": "Res1", "x": 1000, "y": 2000,
-             "designator": "R1"},
-            {"x": 0, "y": 0},  # no lib_reference → drop
-            {"lib_reference": "Cap", "x": 1500, "y": 2000,
-             "designator": "C1", "rotation": 90,
-             "library_path": "C:\\Lib\\Cap.SchLib"},
-        ])
+        await tools["sch_place_components"](
+            placements=[
+                {"lib_reference": "Res1", "x": 1000, "y": 2000, "designator": "R1"},
+                {"x": 0, "y": 0},  # no lib_reference → drop
+                {
+                    "lib_reference": "Cap",
+                    "x": 1500,
+                    "y": 2000,
+                    "designator": "C1",
+                    "rotation": 90,
+                    "library_path": "C:\\Lib\\Cap.SchLib",
+                },
+            ]
+        )
         ops = sent.params["placements"].split("~~")
         assert len(ops) == 2
         assert "lib_reference=Res1" in ops[0]
@@ -180,13 +203,16 @@ class TestSchAttachSpicePrimitivesBulk:
     async def test_bulk_attach_skips_missing_fields(self, monkeypatch):
         sent = _install_fake_bridge(monkeypatch, "eda_agent.tools.generic")
         from eda_agent.tools import generic as g
+
         tools = _capture(g, "register_generic_tools")
-        await tools["sim_attach_primitives"](attachments=[
-            {"designator": "R1", "primitive": "R", "value": "10k"},
-            {"designator": "C1", "primitive": "C"},
-            {"designator": "", "primitive": "R"},  # no designator → drop
-            {"designator": "D1"},                   # no primitive → drop
-        ])
+        await tools["sim_attach_primitives"](
+            attachments=[
+                {"designator": "R1", "primitive": "R", "value": "10k"},
+                {"designator": "C1", "primitive": "C"},
+                {"designator": "", "primitive": "R"},  # no designator → drop
+                {"designator": "D1"},  # no primitive → drop
+            ]
+        )
         assert sent.command == "generic.attach_spice_primitives"
         ops = sent.params["attachments"].split("~~")
         assert len(ops) == 2
@@ -201,17 +227,44 @@ class TestLibAddPins:
     async def test_bulk_pin_packing(self, monkeypatch):
         sent = _install_fake_bridge(monkeypatch, "eda_agent.tools.library")
         from eda_agent.tools import library as lib
+
         tools = _capture(lib, "register_library_tools")
-        await tools["lib_add_pins"](pins=[
-            {"designator": "1", "name": "OUT1", "x": 0, "y": 0,
-             "rotation": 180, "electrical_type": "output"},
-            {"designator": "2", "name": "IN1-", "x": 0, "y": 100,
-             "rotation": 180, "electrical_type": "input"},
-            {"designator": "3", "name": "IN1+", "x": 0, "y": 200,
-             "rotation": 180, "electrical_type": "input"},
-            {"designator": "4", "name": "GND",  "x": 0, "y": 300,
-             "electrical_type": "power", "hidden": True},
-        ])
+        await tools["lib_add_pins"](
+            pins=[
+                {
+                    "designator": "1",
+                    "name": "OUT1",
+                    "x": 0,
+                    "y": 0,
+                    "rotation": 180,
+                    "electrical_type": "output",
+                },
+                {
+                    "designator": "2",
+                    "name": "IN1-",
+                    "x": 0,
+                    "y": 100,
+                    "rotation": 180,
+                    "electrical_type": "input",
+                },
+                {
+                    "designator": "3",
+                    "name": "IN1+",
+                    "x": 0,
+                    "y": 200,
+                    "rotation": 180,
+                    "electrical_type": "input",
+                },
+                {
+                    "designator": "4",
+                    "name": "GND",
+                    "x": 0,
+                    "y": 300,
+                    "electrical_type": "power",
+                    "hidden": True,
+                },
+            ]
+        )
         assert sent.command == "library.add_pins"
         ops = sent.params["pins"].split("~~")
         assert len(ops) == 4

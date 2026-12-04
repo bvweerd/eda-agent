@@ -5,6 +5,7 @@
 serve_mcp leaves through os._exit, which skips the traceback. An error in
 the MCP loop used to end the process with exit code 0 and no message.
 """
+
 from __future__ import annotations
 
 import inspect

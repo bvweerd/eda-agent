@@ -11,6 +11,7 @@ lands, drawn alike: every land numbered, the gap between each pair of
 neighbouring rows and columns written on, the land sizes listed. A bottom
 view is matched by mirroring the lands.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -29,19 +30,29 @@ ISSUED: dict[str, int] = {}
 
 def land_outlines(model: Any) -> list[list[tuple[float, float]]]:
     """The copper outlines of the lands that are not rectangles."""
-    return [list(g.points) for g in getattr(model, "graphics", [])
-            if getattr(g, "layer", "") == "copper"]
+    return [
+        list(g.points)
+        for g in getattr(model, "graphics", [])
+        if getattr(g, "layer", "") == "copper"
+    ]
 
 
 def compared_id(pads: Iterable[Any], view: str, outlines: Iterable[Any] = ()) -> str:
     """Identifies one set of lands as compared: any later change to a land
     changes it, so a footprint can be held to the lands that were looked at."""
-    rows = sorted((str(p.number), round(float(p.x), 4), round(float(p.y), 4),
-                   round(float(p.width), 4), round(float(p.height), 4),
-                   round(float(getattr(p, "rotation", 0) or 0), 2),
-                   str(getattr(p, "shape", ""))) for p in pads)
-    shapes = sorted(tuple((round(float(x), 4), round(float(y), 4)) for x, y in o)
-                    for o in outlines)
+    rows = sorted(
+        (
+            str(p.number),
+            round(float(p.x), 4),
+            round(float(p.y), 4),
+            round(float(p.width), 4),
+            round(float(p.height), 4),
+            round(float(getattr(p, "rotation", 0) or 0), 2),
+            str(getattr(p, "shape", "")),
+        )
+        for p in pads
+    )
+    shapes = sorted(tuple((round(float(x), 4), round(float(y), 4)) for x, y in o) for o in outlines)
     return hashlib.sha1(repr((rows, shapes, view)).encode()).hexdigest()[:12]
 
 
@@ -73,23 +84,30 @@ def built_values(pads: list[Any]) -> list[float]:
     for line in (xs, ys):
         for i, a in enumerate(line):
             vals.add(round(abs(a), 3))
-            for b in line[i + 1:]:
+            for b in line[i + 1 :]:
                 vals.add(round(b - a, 3))
     for p in pads:
         vals.update((round(float(p.width), 3), round(float(p.height), 3)))
     for axis in ("x", "y"):
-        lo = min(float(getattr(p, axis)) - float(p.width if axis == "x" else p.height) / 2
-                 for p in pads)
-        hi = max(float(getattr(p, axis)) + float(p.width if axis == "x" else p.height) / 2
-                 for p in pads)
+        lo = min(
+            float(getattr(p, axis)) - float(p.width if axis == "x" else p.height) / 2 for p in pads
+        )
+        hi = max(
+            float(getattr(p, axis)) + float(p.width if axis == "x" else p.height) / 2 for p in pads
+        )
         vals.add(round(hi - lo, 3))
     return sorted(vals)
 
 
-def draw_lands(pads: list[Any], height_px: int, view: str = "top",
-               title: str = "", width_px: int = 0,
-               outlines: Iterable[Any] = (),
-               body: Any = None) -> Any:
+def draw_lands(
+    pads: list[Any],
+    height_px: int,
+    view: str = "top",
+    title: str = "",
+    width_px: int = 0,
+    outlines: Iterable[Any] = (),
+    body: Any = None,
+) -> Any:
     """A PIL image of the lands, as large as fits ``width_px`` by
     ``height_px``, annotated. ``body`` (x0, y0, x1, y1) is drawn dashed,
     so lands meant to straddle the body edge show where they sit."""
@@ -116,21 +134,28 @@ def draw_lands(pads: list[Any], height_px: int, view: str = "top",
     # The legend under the lands: its lines, and room kept for all of them.
     sizes: dict[tuple[float, float], list[str]] = {}
     for p in pads:
-        sizes.setdefault((round(float(p.width), 3), round(float(p.height), 3)),
-                         []).append(str(p.number))
-    lines = [title or "built lands", "seen from below (mirrored)" if mirror
-             else "seen from above", "red: gaps between centres of the most common land, mm"]
+        sizes.setdefault((round(float(p.width), 3), round(float(p.height), 3)), []).append(
+            str(p.number)
+        )
+    lines = [
+        title or "built lands",
+        "seen from below (mirrored)" if mirror else "seen from above",
+        "red: gaps between centres of the most common land, mm",
+    ]
     if body is not None:
         lines.append(f"blue dashed: package body {bx1 - bx0:g} x {by1 - by0:g} mm")
     for (w, h), names in sorted(sizes.items(), key=lambda kv: -len(kv[1])):
-        lines.append(f"{w:g} x {h:g} mm: {len(names)} ({', '.join(names[:6])}"
-                     f"{', ...' if len(names) > 6 else ''})")
+        lines.append(
+            f"{w:g} x {h:g} mm: {len(names)} ({', '.join(names[:6])}"
+            f"{', ...' if len(names) > 6 else ''})"
+        )
     lines = lines[:9]
     line_h = getattr(small, "size", 11) * 1.25
     legend_h = len(lines) * line_h + 12
-    scale = min((width_px - 2 * margin) / max(x_hi - x_lo, 0.2),
-                max(height_px - 1.6 * margin - legend_h, 0.3 * height_px)
-                / max(y_hi - y_lo, 0.2))
+    scale = min(
+        (width_px - 2 * margin) / max(x_hi - x_lo, 0.2),
+        max(height_px - 1.6 * margin - legend_h, 0.3 * height_px) / max(y_hi - y_lo, 0.2),
+    )
     width_px = int((x_hi - x_lo) * scale) + 2 * margin
     img = Image.new("RGB", (max(width_px, 420), height_px), "white")
     draw = ImageDraw.Draw(img)
@@ -143,36 +168,45 @@ def draw_lands(pads: list[Any], height_px: int, view: str = "top",
         if str(getattr(p, "shape", "")).lower() in ("circle", "round"):
             (cx, cy) = px(-float(p.x) if mirror else float(p.x), float(p.y))
             r = float(p.width) * scale / 2
-            draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(232, 176, 96),
-                         outline=(140, 80, 20))
+            draw.ellipse(
+                [cx - r, cy - r, cx + r, cy + r], fill=(232, 176, 96), outline=(140, 80, 20)
+            )
         else:
             draw.polygon(corners, fill=(232, 176, 96), outline=(140, 80, 20))
     for o in outlines:
-        draw.polygon([px(-x if mirror else x, y) for x, y in o],
-                     fill=(232, 176, 96), outline=(140, 80, 20))
+        draw.polygon(
+            [px(-x if mirror else x, y) for x, y in o], fill=(232, 176, 96), outline=(140, 80, 20)
+        )
     if body is not None:  # dashed, over the lands so it shows where they cross it
         (ax, ay), (cx2, cy2) = px(bx0, by1), px(bx1, by0)
         dash = max(6, int(scale * 0.25))
-        for (x1, y1, x2, y2) in ((ax, ay, cx2, ay), (cx2, ay, cx2, cy2),
-                                 (cx2, cy2, ax, cy2), (ax, cy2, ax, ay)):
+        for x1, y1, x2, y2 in (
+            (ax, ay, cx2, ay),
+            (cx2, ay, cx2, cy2),
+            (cx2, cy2, ax, cy2),
+            (ax, cy2, ax, ay),
+        ):
             n = max(1, int(math.hypot(x2 - x1, y2 - y1) / dash))
             for i in range(0, n, 2):
                 t0, t1 = i / n, min(i + 1, n) / n
-                draw.line([(x1 + (x2 - x1) * t0, y1 + (y2 - y1) * t0),
-                           (x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1)],
-                          fill=(30, 90, 200), width=2)
+                draw.line(
+                    [
+                        (x1 + (x2 - x1) * t0, y1 + (y2 - y1) * t0),
+                        (x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1),
+                    ],
+                    fill=(30, 90, 200),
+                    width=2,
+                )
     for p in pads:  # numbers over every land, drawn last so none is covered
         cx, cy = px(-float(p.x) if mirror else float(p.x), float(p.y))
-        draw.text((cx, cy), str(p.number), fill=(20, 20, 120), font=small,
-                  anchor="mm")
+        draw.text((cx, cy), str(p.number), fill=(20, 20, 120), font=small, anchor="mm")
 
     # Gaps between neighbouring land lines, written along the top and left.
     # Gaps of the most common land size: lines of every kind of land
     # together made gaps no drawing prints.
     groups: dict[tuple[float, float], list[Any]] = {}
     for p in pads:
-        groups.setdefault((round(float(p.width), 3), round(float(p.height), 3)),
-                          []).append(p)
+        groups.setdefault((round(float(p.width), 3), round(float(p.height), 3)), []).append(p)
     common = max(groups.values(), key=len)
     xs = _lines((-float(p.x) if mirror else float(p.x)) for p in common)
     ys = _lines(float(p.y) for p in common)
@@ -183,8 +217,13 @@ def draw_lands(pads: list[Any], height_px: int, view: str = "top",
         draw.line([(xb, y - 6), (xb, y + 6)], fill=(180, 0, 0))
         draw.line([(xa, y), (xb, y)], fill=(180, 0, 0))
         if xb - xa >= readable:
-            draw.text(((xa + xb) / 2, y - 6), f"{b - a:.3f}".rstrip("0").rstrip("."),
-                      fill=(180, 0, 0), font=small, anchor="mb")
+            draw.text(
+                ((xa + xb) / 2, y - 6),
+                f"{b - a:.3f}".rstrip("0").rstrip("."),
+                fill=(180, 0, 0),
+                font=small,
+                anchor="mb",
+            )
     for a, b in zip(ys, ys[1:], strict=False):
         (_, ya), (_, yb) = px(x_lo, a), px(x_lo, b)
         x = margin * 0.55
@@ -192,10 +231,20 @@ def draw_lands(pads: list[Any], height_px: int, view: str = "top",
         draw.line([(x - 6, yb), (x + 6, yb)], fill=(180, 0, 0))
         draw.line([(x, ya), (x, yb)], fill=(180, 0, 0))
         if ya - yb >= readable * 0.5:
-            draw.text((x - 8, (ya + yb) / 2), f"{b - a:.3f}".rstrip("0").rstrip("."),
-                      fill=(180, 0, 0), font=small, anchor="rm")
-    draw.multiline_text((8, height_px - legend_h + 4), "\n".join(lines),
-                        fill="black", font=small, spacing=int(line_h - getattr(small, "size", 11)))
+            draw.text(
+                (x - 8, (ya + yb) / 2),
+                f"{b - a:.3f}".rstrip("0").rstrip("."),
+                fill=(180, 0, 0),
+                font=small,
+                anchor="rm",
+            )
+    draw.multiline_text(
+        (8, height_px - legend_h + 4),
+        "\n".join(lines),
+        fill="black",
+        font=small,
+        spacing=int(line_h - getattr(small, "size", 11)),
+    )
     return img
 
 
@@ -281,11 +330,16 @@ def check_ball_names(pads: list[Any], printed: list[dict], view: str) -> dict:
 
     tx = unit([t["at"][0] for t in tokens])
     ty = unit([-t["at"][1] for t in tokens])  # the image's y runs down
-    marks = [(t["value"], ((t["at"][0] - tx[0]) / tx[1], (-t["at"][1] - ty[0]) / ty[1]))
-             for t in tokens]
+    marks = [
+        (t["value"], ((t["at"][0] - tx[0]) / tx[1], (-t["at"][1] - ty[0]) / ty[1])) for t in tokens
+    ]
     best: dict[str, Any] = {}
-    for turn, f in ((0, lambda x, y: (x, y)), (90, lambda x, y: (-y, x)),
-                    (180, lambda x, y: (-x, -y)), (270, lambda x, y: (y, -x))):
+    for turn, f in (
+        (0, lambda x, y: (x, y)),
+        (90, lambda x, y: (-y, x)),
+        (180, lambda x, y: (-x, -y)),
+        (270, lambda x, y: (y, -x)),
+    ):
         pts = {n: f(x, y) for n, (x, y) in base.items()}
         bx = unit([x for x, _ in pts.values()])
         by = unit([y for _, y in pts.values()])

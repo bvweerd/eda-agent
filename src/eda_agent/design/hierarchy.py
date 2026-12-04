@@ -90,8 +90,7 @@ def plan_hierarchy(
         return {
             "ok": True,
             "split": False,
-            "reason": f"{n_parts} parts fit one sheet "
-                      f"(threshold {max_parts_per_sheet})",
+            "reason": f"{n_parts} parts fit one sheet (threshold {max_parts_per_sheet})",
             "top_sheet": plan_obj.sheets[0].name,
             "sheets": _current_sheet_summary(plan_obj),
             "ports": [],
@@ -101,12 +100,10 @@ def plan_hierarchy(
 
     cluster_of, cluster_parts, cluster_zone = _cluster_units(plan_obj)
     cluster_nets = _nets_as_clusters(plan_obj, cluster_of)
-    groups = _partition_clusters(
-        cluster_parts, cluster_nets, n_parts, max_parts_per_sheet)
+    groups = _partition_clusters(cluster_parts, cluster_nets, n_parts, max_parts_per_sheet)
 
     top_name = _DEFAULT_TOP_NAME
-    names = _name_groups(groups, cluster_parts, cluster_zone, plan_obj,
-                         reserved={top_name})
+    names = _name_groups(groups, cluster_parts, cluster_zone, plan_obj, reserved={top_name})
 
     sheets: list[dict[str, Any]] = []
     sheet_of_refdes: dict[str, str] = {}
@@ -121,12 +118,14 @@ def plan_hierarchy(
         zones.sort()
         for r in refdes:
             sheet_of_refdes[r] = name
-        sheets.append({
-            "name": name,
-            "refdes": refdes,
-            "zones": zones,
-            "part_count": len(refdes),
-        })
+        sheets.append(
+            {
+                "name": name,
+                "refdes": refdes,
+                "zones": zones,
+                "part_count": len(refdes),
+            }
+        )
 
     ports = _infer_ports(plan_obj, sheet_of_refdes)
     cut_nets = _count_cut_nets(plan_obj, sheet_of_refdes)
@@ -237,14 +236,14 @@ def _cluster_units(
 
 
 def _nets_as_clusters(
-    plan: DesignPlan, cluster_of: dict[str, str],
+    plan: DesignPlan,
+    cluster_of: dict[str, str],
 ) -> list[list[str]]:
     """Each net as the list of cluster ids it touches (duplicates kept --
     partition's adjacency dedupes; rails are dropped there by fan-out)."""
     nets: list[list[str]] = []
     for net in plan.nets:
-        members = [cluster_of[p.refdes] for p in net.pins
-                   if p.refdes in cluster_of]
+        members = [cluster_of[p.refdes] for p in net.pins if p.refdes in cluster_of]
         nets.append(members)
     return nets
 
@@ -276,8 +275,7 @@ def _partition_clusters(
         groups = [sorted(g) for g in groups if g]
         best = groups
         oversize = any(
-            sum(len(cluster_parts[c]) for c in g) > max_parts_per_sheet
-            and len(g) > 1
+            sum(len(cluster_parts[c]) for c in g) > max_parts_per_sheet and len(g) > 1
             for g in groups
         )
         if not oversize:
@@ -311,7 +309,7 @@ def _name_groups(
     taken = set(reserved)
     names: list[str] = []
     for i, group in enumerate(groups):
-        weight: dict[str, int] = {}        # candidate label -> part count
+        weight: dict[str, int] = {}  # candidate label -> part count
         fallback_weight: dict[str, int] = {}
         for cid in group:
             zone = cluster_zone.get(cid)
@@ -341,8 +339,7 @@ def _name_groups(
 def _current_sheet_summary(plan: DesignPlan) -> list[dict[str, Any]]:
     """The plan's existing sheet assignment in the hierarchy 'sheets' shape."""
     by_sheet: dict[str, dict[str, Any]] = {
-        s.name: {"name": s.name, "refdes": [], "zones": [], "part_count": 0}
-        for s in plan.sheets
+        s.name: {"name": s.name, "refdes": [], "zones": [], "part_count": 0} for s in plan.sheets
     }
     for part in plan.parts:
         entry = by_sheet.get(part.sheet)
@@ -365,7 +362,8 @@ def _current_sheet_summary(plan: DesignPlan) -> list[dict[str, Any]]:
 
 
 def _infer_ports(
-    plan: DesignPlan, sheet_of_refdes: dict[str, str],
+    plan: DesignPlan,
+    sheet_of_refdes: dict[str, str],
 ) -> list[dict[str, str]]:
     """Inter-sheet ports from signal nets that span sheets.
 
@@ -400,29 +398,34 @@ def _infer_ports(
         if len(drivers) == 1:
             driver = drivers[0]
             for other in sorted(s for s in sheet_max if s != driver):
-                ports.append({
-                    "net": net.name,
-                    "from_sheet": driver,
-                    "to_sheet": other,
-                    "io_type": "output",
-                })
+                ports.append(
+                    {
+                        "net": net.name,
+                        "from_sheet": driver,
+                        "to_sheet": other,
+                        "io_type": "output",
+                    }
+                )
         else:
             # Ambiguous driver: pairwise bidirectional in sorted order.
             sheets = sorted(sheet_max)
             for i in range(len(sheets)):
                 for j in range(i + 1, len(sheets)):
-                    ports.append({
-                        "net": net.name,
-                        "from_sheet": sheets[i],
-                        "to_sheet": sheets[j],
-                        "io_type": "bidirectional",
-                    })
+                    ports.append(
+                        {
+                            "net": net.name,
+                            "from_sheet": sheets[i],
+                            "to_sheet": sheets[j],
+                            "io_type": "bidirectional",
+                        }
+                    )
     ports.sort(key=lambda p: (p["net"], p["from_sheet"], p["to_sheet"]))
     return ports
 
 
 def _count_cut_nets(
-    plan: DesignPlan, sheet_of_refdes: dict[str, str],
+    plan: DesignPlan,
+    sheet_of_refdes: dict[str, str],
 ) -> int:
     """Nets (rails included) whose pins land on more than one sheet."""
     cut = 0
@@ -440,7 +443,8 @@ def _count_cut_nets(
 
 
 def _top_sheet_ops(
-    sheet_names: list[str], ports: list[dict[str, str]],
+    sheet_names: list[str],
+    ports: list[dict[str, str]],
 ) -> list[dict[str, Any]]:
     """Op list for the top sheet: TOC frame, then one sheet symbol per child
     with its sheet entries. All coordinates MILS. Op shape is
@@ -465,14 +469,18 @@ def _top_sheet_ops(
             _add(p["from_sheet"], p["net"], "output", "right")
             _add(p["to_sheet"], p["net"], "input", "left")
 
-    ops: list[dict[str, Any]] = [{
-        "tool": "sch_generate_toc",
-        "params": {
-            "x1": _TOC_BOX[0], "y1": _TOC_BOX[1],
-            "x2": _TOC_BOX[2], "y2": _TOC_BOX[3],
-            "title": "Table of Contents",
-        },
-    }]
+    ops: list[dict[str, Any]] = [
+        {
+            "tool": "sch_generate_toc",
+            "params": {
+                "x1": _TOC_BOX[0],
+                "y1": _TOC_BOX[1],
+                "x2": _TOC_BOX[2],
+                "y2": _TOC_BOX[3],
+                "title": "Table of Contents",
+            },
+        }
+    ]
 
     x1 = _SYMBOL_X1
     y_top = _COLUMN_TOP
@@ -482,35 +490,38 @@ def _top_sheet_ops(
             sum(1 for e in sheet_entries if e[2] == "left"),
             sum(1 for e in sheet_entries if e[2] == "right"),
         )
-        height = max(_SYMBOL_MIN_HEIGHT,
-                     _ENTRY_FIRST * 2 + _ENTRY_PITCH * per_side)
+        height = max(_SYMBOL_MIN_HEIGHT, _ENTRY_FIRST * 2 + _ENTRY_PITCH * per_side)
         if y_top - height < _COLUMN_BOTTOM and y_top != _COLUMN_TOP:
             # Column full: start the next one to the right.
             x1 += _COLUMN_PITCH
             y_top = _COLUMN_TOP
-        ops.append({
-            "tool": "sch_place_sheet_symbol",
-            "params": {
-                "x1": x1,
-                "y1": y_top - height,
-                "x2": x1 + _SYMBOL_WIDTH,
-                "y2": y_top,
-                "sheet_file_name": f"{name}.SchDoc",
-                "sheet_name": name,
-            },
-        })
+        ops.append(
+            {
+                "tool": "sch_place_sheet_symbol",
+                "params": {
+                    "x1": x1,
+                    "y1": y_top - height,
+                    "x2": x1 + _SYMBOL_WIDTH,
+                    "y2": y_top,
+                    "sheet_file_name": f"{name}.SchDoc",
+                    "sheet_name": name,
+                },
+            }
+        )
         offsets = {"left": _ENTRY_FIRST, "right": _ENTRY_FIRST}
         for net, io_type, side in sheet_entries:
-            ops.append({
-                "tool": "sch_place_sheet_entry",
-                "params": {
-                    "sheet_name": name,
-                    "entry_name": net,
-                    "io_type": io_type,
-                    "side": side,
-                    "distance_from_top": offsets[side],
-                },
-            })
+            ops.append(
+                {
+                    "tool": "sch_place_sheet_entry",
+                    "params": {
+                        "sheet_name": name,
+                        "entry_name": net,
+                        "io_type": io_type,
+                        "side": side,
+                        "distance_from_top": offsets[side],
+                    },
+                }
+            )
             offsets[side] += _ENTRY_PITCH
         y_top -= height + _SYMBOL_GAP
     return ops

@@ -49,14 +49,16 @@ def test_package_version_matches_pyproject():
     assert __version__ == declared, (
         f"eda_agent.__version__ is {__version__!r} but pyproject.toml "
         f"declares {declared!r}. Bump both, or the installed package "
-        f"reports a version it is not.")
+        f"reports a version it is not."
+    )
 
 
 def test_the_version_looks_like_a_version():
     """Guards against an empty or placeholder string passing the match."""
     declared = _pyproject_version()
     assert re.fullmatch(r"\d+\.\d+\.\d+([.-]\w+)?", declared), (
-        f"{declared!r} is not a recognisable version")
+        f"{declared!r} is not a recognisable version"
+    )
 
 
 def test_the_cli_reports_the_version():
@@ -70,19 +72,23 @@ def test_the_cli_reports_the_version():
 
     result = subprocess.run(
         [sys.executable, "-m", "eda_agent.server", "--version"],
-        capture_output=True, text=True, encoding="utf-8", cwd=REPO,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        cwd=REPO,
     )
     assert result.returncode == 0, (
         f"`--version` exited {result.returncode}. The bug-report template "
-        f"tells reporters to run it.\nstderr: {result.stderr[:400]}")
+        f"tells reporters to run it.\nstderr: {result.stderr[:400]}"
+    )
     assert __version__ in result.stdout, (
         f"`--version` printed {result.stdout.strip()!r}, which does not "
-        f"contain the package version {__version__!r}")
+        f"contain the package version {__version__!r}"
+    )
 
 
 def _script_version() -> str:
-    text = (REPO / "scripts" / "altium" / "Main.pas").read_text(
-        encoding="utf-8", errors="replace")
+    text = (REPO / "scripts" / "altium" / "Main.pas").read_text(encoding="utf-8", errors="replace")
     match = re.search(r"SCRIPT_VERSION\s*=\s*'([^']+)'", text)
     assert match, "SCRIPT_VERSION not found in Main.pas"
     return match.group(1)
@@ -112,15 +118,16 @@ def test_the_release_procedure_names_the_current_script_version():
         f"docs/RELEASE_VERIFICATION.md does not mention SCRIPT_VERSION "
         f"{version!r}. Step 0 tells the reader which version app_ping "
         f"should report, so a stale number there reads as a failed "
-        f"deploy of a correct build.")
+        f"deploy of a correct build."
+    )
 
     # And it must not still name an older one alongside it.
-    others = {v for v in re.findall(r"\b20\d\d\.\d\d\.\d\d\.\d+\b", text)
-              if v != version}
+    others = {v for v in re.findall(r"\b20\d\d\.\d\d\.\d\d\.\d+\b", text) if v != version}
     assert not others, (
         f"the release procedure names other script versions {sorted(others)} "
         f"as well as the current {version!r}; the reader cannot tell which "
-        f"app_ping should report.")
+        f"app_ping should report."
+    )
 
 
 def test_the_release_procedure_names_the_current_package_version():
@@ -148,7 +155,8 @@ def test_the_release_procedure_names_the_current_package_version():
         f"docs/RELEASE_VERIFICATION.md pins mcp_server_version but does "
         f"not name the current package version {version!r}. A reader "
         f"comparing app_ping against a stale number would read a correct "
-        f"install as a failed one.")
+        f"install as a failed one."
+    )
 
 
 def test_the_docs_that_reference_the_flag_still_do():
@@ -159,11 +167,10 @@ def test_the_docs_that_reference_the_flag_still_do():
     this test are still earning their place.
     """
     referenced_in = [
-        p for p in (REPO / ".github" / "ISSUE_TEMPLATE" / "bug_report.md",
-                    REPO / "CONTRIBUTING.md")
-        if p.is_file() and "eda-agent --version" in p.read_text(
-            encoding="utf-8", errors="replace")
+        p
+        for p in (REPO / ".github" / "ISSUE_TEMPLATE" / "bug_report.md", REPO / "CONTRIBUTING.md")
+        if p.is_file() and "eda-agent --version" in p.read_text(encoding="utf-8", errors="replace")
     ]
     assert referenced_in, (
-        "neither the bug-report template nor CONTRIBUTING mentions "
-        "`eda-agent --version` any more")
+        "neither the bug-report template nor CONTRIBUTING mentions `eda-agent --version` any more"
+    )

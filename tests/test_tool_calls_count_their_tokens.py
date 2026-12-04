@@ -25,6 +25,7 @@ def where(tmp_path, monkeypatch):
     monkeypatch.setattr(usage, "folder", lambda: tmp_path)
     monkeypatch.delenv(usage.OFF_ENV, raising=False)
     from eda_agent import preferences
+
     monkeypatch.setattr(preferences, "usage_on", lambda workspace=None: True)
     return tmp_path
 
@@ -33,7 +34,7 @@ def test_text_and_images_are_estimated():
     text = SimpleNamespace(type="text", text="x" * 400)
     pic = SimpleNamespace(type="image", data=_png(3136, 1568))
     out = usage.measure({"a": "y" * 38}, [text, pic])
-    assert out["in"] == 12                          # '{"a": "yyy..."}' is 47 characters
+    assert out["in"] == 12  # '{"a": "yyy..."}' is 47 characters
     assert out["images"] == round(1568 * 784 / 750)  # scaled to 1568 on the long side
     assert out["out"] == 100 + out["images"]
 
@@ -50,7 +51,12 @@ def test_calls_are_recorded_and_summed(where):
     usage.record("tool_invoke", {"name": "lib_search"}, [], 0.1, member="lib_search", ok=False)
     report = usage.summary(1, where=where)
     top = report["tools"][0]
-    assert (top["tool"], top["calls"], top["out"], top["avg_ms"]) == ("pcb_get_components", 2, 300, 1000)
+    assert (top["tool"], top["calls"], top["out"], top["avg_ms"]) == (
+        "pcb_get_components",
+        2,
+        300,
+        1000,
+    )
     assert report["tools"][1]["tool"] == "tool_invoke > lib_search"
     assert report["tools"][1]["failed"] == 1
     assert report["total"]["calls"] == 3
@@ -77,11 +83,12 @@ def test_the_server_counts_the_outermost_call_only(where, monkeypatch):
 def test_counting_is_off_until_the_panel_turns_it_on(tmp_path, monkeypatch):
     from eda_agent import preferences
     from eda_agent.config import get_config
+
     monkeypatch.delenv(usage.OFF_ENV, raising=False)
     monkeypatch.setattr(get_config(), "workspace_dir", tmp_path, raising=False)
-    assert not usage.enabled()                      # no preferences file
+    assert not usage.enabled()  # no preferences file
     (tmp_path / "preferences.json").write_text('{"usage":"on"}')
     assert usage.enabled()
-    monkeypatch.setenv(usage.OFF_ENV, "1")          # the environment still wins
+    monkeypatch.setenv(usage.OFF_ENV, "1")  # the environment still wins
     assert not usage.enabled()
     assert preferences.DEFAULTS["usage"] == "off"

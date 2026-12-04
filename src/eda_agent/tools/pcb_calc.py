@@ -43,22 +43,18 @@ def _register_calculators(mcp):
             (pairs) and ``propagation_delay_ps_per_inch``.
         """
         import math
+
         geometry = geometry.strip().lower()
-        valid = ("microstrip", "microstrip_diff",
-                 "stripline", "stripline_diff")
+        valid = ("microstrip", "microstrip_diff", "stripline", "stripline_diff")
         if geometry not in valid:
-            return {"ok": False,
-                    "reason": "geometry must be one of " + ", ".join(valid)}
+            return {"ok": False, "reason": "geometry must be one of " + ", ".join(valid)}
         if width_mils <= 0 or dielectric_height_mils <= 0:
-            return {"ok": False,
-                    "reason": "width_mils and dielectric_height_mils must be > 0"}
+            return {"ok": False, "reason": "width_mils and dielectric_height_mils must be > 0"}
         if dielectric_constant <= 0:
-            return {"ok": False,
-                    "reason": "dielectric_constant must be > 0"}
+            return {"ok": False, "reason": "dielectric_constant must be > 0"}
         is_diff = geometry.endswith("_diff")
         if is_diff and spacing_mils <= 0:
-            return {"ok": False,
-                    "reason": "spacing_mils must be > 0 for differential geometries"}
+            return {"ok": False, "reason": "spacing_mils must be > 0 for differential geometries"}
 
         # The two forward formulas live in design/impedance_sizing.py,
         # where trace_width_for_impedance already inverts them. They
@@ -73,7 +69,7 @@ def _register_calculators(mcp):
         w = float(width_mils)
         h = float(dielectric_height_mils)
         er = float(dielectric_constant)
-        t = copper_oz * OZ_TO_MILS          # copper thickness, mils
+        t = copper_oz * OZ_TO_MILS  # copper thickness, mils
 
         if geometry.startswith("microstrip"):
             z0 = z0_microstrip(w, h, er, copper_oz=copper_oz)
@@ -132,8 +128,7 @@ def _register_calculators(mcp):
 
             s = float(spacing_mils)
             out["spacing_mils"] = s
-            out["zdiff_ohms"] = round(
-                2.0 * z0 * diff_coupling_factor(geometry, s, h), 1)
+            out["zdiff_ohms"] = round(2.0 * z0 * diff_coupling_factor(geometry, s, h), 1)
         return out
 
     @mcp.tool()
@@ -170,11 +165,16 @@ def _register_calculators(mcp):
             dielectric height or lower the target), or ``{"ok": False, ...}``.
         """
         from ..design.impedance_sizing import trace_width_for_impedance
+
         try:
             r = trace_width_for_impedance(
-                target_ohms, geometry, dielectric_height_mils,
-                dielectric_constant=dielectric_constant, copper_oz=copper_oz,
-                spacing_mils=spacing_mils)
+                target_ohms,
+                geometry,
+                dielectric_height_mils,
+                dielectric_constant=dielectric_constant,
+                copper_oz=copper_oz,
+                spacing_mils=spacing_mils,
+            )
         except ValueError as exc:
             return {"ok": False, "reason": str(exc)}
         out: dict[str, Any] = {
@@ -189,10 +189,11 @@ def _register_calculators(mcp):
         }
         if r.geometry.endswith("_diff"):
             out["spacing_mils"] = spacing_mils
-        out["summary"] = (
-            f"{target_ohms:g} ohm {r.geometry}: "
-            + (f"width {r.width_mils:.2f} mil" if r.feasible else
-               "infeasible (target too high for this stackup)"))
+        out["summary"] = f"{target_ohms:g} ohm {r.geometry}: " + (
+            f"width {r.width_mils:.2f} mil"
+            if r.feasible
+            else "infeasible (target too high for this stackup)"
+        )
         return out
 
     @mcp.tool()
@@ -245,6 +246,7 @@ def _register_calculators(mcp):
             and nearest-E24 values per scheme), ``summary``.
         """
         from ..design.signal_integrity import recommend_termination
+
         try:
             # The terse spellings are what the EasyEDA and KiCad builds
             # take, so accepting both here means one call works on any
@@ -269,45 +271,59 @@ def _register_calculators(mcp):
             # the docstring.
             resolved = {}
             for terse, terse_name, verbose, verbose_name in (
-                    (z0, "z0", z0_ohms, "z0_ohms"),
-                    (er, "er", dielectric_constant, "dielectric_constant"),
-                    (driver_impedance, "driver_impedance",
-                     driver_impedance_ohms, "driver_impedance_ohms"),
-                    (height_mils, "height_mils",
-                     dielectric_height_mils, "dielectric_height_mils")):
-                if (terse is not None and verbose is not None
-                        and terse != verbose):
-                    return {"ok": False, "reason": (
-                        f"{verbose_name}={verbose} and {terse_name}="
-                        f"{terse} were both given and disagree; they are "
-                        f"the same quantity, so pass one")}
+                (z0, "z0", z0_ohms, "z0_ohms"),
+                (er, "er", dielectric_constant, "dielectric_constant"),
+                (
+                    driver_impedance,
+                    "driver_impedance",
+                    driver_impedance_ohms,
+                    "driver_impedance_ohms",
+                ),
+                (height_mils, "height_mils", dielectric_height_mils, "dielectric_height_mils"),
+            ):
+                if terse is not None and verbose is not None and terse != verbose:
+                    return {
+                        "ok": False,
+                        "reason": (
+                            f"{verbose_name}={verbose} and {terse_name}="
+                            f"{terse} were both given and disagree; they are "
+                            f"the same quantity, so pass one"
+                        ),
+                    }
                 given = verbose if verbose is not None else terse
                 resolved[verbose_name] = (
-                    given if given is not None
-                    else _TERMINATION_DEFAULTS[verbose_name])
+                    given if given is not None else _TERMINATION_DEFAULTS[verbose_name]
+                )
             z0_ohms = resolved["z0_ohms"]
             dielectric_constant = resolved["dielectric_constant"]
             driver_impedance_ohms = resolved["driver_impedance_ohms"]
             dielectric_height_mils = resolved["dielectric_height_mils"]
             adv = recommend_termination(
-                length_mils, rise_time_ns, z0_ohms, dielectric_constant,
+                length_mils,
+                rise_time_ns,
+                z0_ohms,
+                dielectric_constant,
                 geometry=geometry,
                 driver_impedance=driver_impedance_ohms or None,
                 vcc=vcc or None,
                 width_mils=width_mils or None,
                 height_mils=dielectric_height_mils or None,
-                fraction=length_fraction, multi_load=multi_load)
+                fraction=length_fraction,
+                multi_load=multi_load,
+            )
         except ValueError as exc:
             return {"ok": False, "reason": str(exc)}
         options: dict[str, Any] = {}
         if adv.series is not None:
             options["series"] = {
                 "r_ohms": round(adv.series.r_series, 2),
-                "r_e24": adv.series.r_series_e24}
+                "r_e24": adv.series.r_series_e24,
+            }
         if adv.parallel is not None:
             options["parallel"] = {
                 "r_ohms": round(adv.parallel.r_parallel, 2),
-                "r_e24": adv.parallel.r_parallel_e24}
+                "r_e24": adv.parallel.r_parallel_e24,
+            }
         if adv.thevenin is not None:
             options["thevenin"] = {
                 "r_pullup_ohms": round(adv.thevenin.r_pullup, 2),
@@ -315,12 +331,14 @@ def _register_calculators(mcp):
                 "r_pullup_e24": adv.thevenin.r_pullup_e24,
                 "r_pulldown_e24": adv.thevenin.r_pulldown_e24,
                 "v_bias": round(adv.thevenin.v_bias, 3),
-                "static_power_w": round(adv.thevenin.static_power_w, 4)}
+                "static_power_w": round(adv.thevenin.static_power_w, 4),
+            }
         if adv.ac is not None:
             options["ac"] = {
                 "r_ohms": round(adv.ac.r_parallel, 2),
                 "r_e24": adv.ac.r_parallel_e24,
-                "capacitance_pf": round(adv.ac.capacitance_f * 1e12, 1)}
+                "capacitance_pf": round(adv.ac.capacitance_f * 1e12, 1),
+            }
         return {
             "ok": True,
             "needs_termination": adv.needs_termination,
@@ -373,15 +391,18 @@ def _register_calculators(mcp):
             "worst_skew_ps"?, "all_matched"?, "summary"}``.
         """
         from ..design.length_matching import assess_length_match
+
         try:
             res = assess_length_match(
-                dielectric_constant=dielectric_constant, geometry=geometry,
+                dielectric_constant=dielectric_constant,
+                geometry=geometry,
                 width_mils=width_mils or None,
                 dielectric_height_mils=dielectric_height_mils or None,
                 skew_budget_ps=skew_budget_ps or None,
                 rise_time_ns=rise_time_ns or None,
                 match_fraction=match_fraction,
-                lengths=lengths or None)
+                lengths=lengths or None,
+            )
         except ValueError as exc:
             return {"ok": False, "reason": str(exc)}
         tol = res["tolerance_mils"]
@@ -404,7 +425,8 @@ def _register_calculators(mcp):
                 f"directly and a microstrip uses an effective er near "
                 f"half of it, so the two differ by roughly a quarter. "
                 f"Pass geometry explicitly if this board is not "
-                f"{geometry}."),
+                f"{geometry}."
+            ),
         }
         rep = res.get("report")
         if rep is not None:
@@ -412,24 +434,33 @@ def _register_calculators(mcp):
             out["worst_skew_ps"] = round(rep.worst_skew_ps, 3)
             out["all_matched"] = rep.all_matched
             out["members"] = [
-                {"net": m.name, "length_mils": m.length_mils,
-                 "mismatch_mils": round(m.mismatch_mils, 2),
-                 "skew_ps": round(m.skew_ps, 3),
-                 "compensation_mils": round(m.compensation_mils, 2),
-                 "within_tolerance": m.within_tolerance}
-                for m in rep.members]
+                {
+                    "net": m.name,
+                    "length_mils": m.length_mils,
+                    "mismatch_mils": round(m.mismatch_mils, 2),
+                    "skew_ps": round(m.skew_ps, 3),
+                    "compensation_mils": round(m.compensation_mils, 2),
+                    "within_tolerance": m.within_tolerance,
+                }
+                for m in rep.members
+            ]
             n_bad = sum(1 for m in rep.members if not m.within_tolerance)
             out["summary"] = (
                 f"target {rep.target_length_mils:.0f} mils, worst skew "
                 f"{rep.worst_skew_ps:.1f} ps"
-                + (f", {n_bad} net(s) over the {tol:.0f}-mil window"
-                   if tol is not None and n_bad else
-                   (", all matched" if tol is not None else "")))
+                + (
+                    f", {n_bad} net(s) over the {tol:.0f}-mil window"
+                    if tol is not None and n_bad
+                    else (", all matched" if tol is not None else "")
+                )
+            )
         else:
             out["summary"] = (
                 f"match window {tol:.1f} mils for a {res['skew_budget_ps']:.1f} ps "
-                f"budget on {geometry}" if tol is not None else
-                f"no budget given ({geometry}, {res['t_pd_ps_per_mil']:.3f} ps/mil)")
+                f"budget on {geometry}"
+                if tol is not None
+                else f"no budget given ({geometry}, {res['t_pd_ps_per_mil']:.3f} ps/mil)"
+            )
         return out
 
     @mcp.tool()
@@ -474,33 +505,39 @@ def _register_calculators(mcp):
         """
         from ..design.thermal_vias import assess_thermal_vias
         from .calc import _either
+
         try:
             board_thickness_mm = _either(
-                "board_thickness_mm", board_thickness_mm,
-                "length_mm", length_mm)
+                "board_thickness_mm", board_thickness_mm, "length_mm", length_mm
+            )
             rep = assess_thermal_vias(
-                drill_mm, plating_um, board_thickness_mm,
-                filled_copper=filled_copper, k_cu=k_cu,
-                power_w=power_w or None, delta_t_c=delta_t_c or None,
+                drill_mm,
+                plating_um,
+                board_thickness_mm,
+                filled_copper=filled_copper,
+                k_cu=k_cu,
+                power_w=power_w or None,
+                delta_t_c=delta_t_c or None,
                 target_k_per_w=target_k_per_w or None,
-                via_count=via_count or None)
+                via_count=via_count or None,
+            )
         except ValueError as exc:
             return {"ok": False, "reason": str(exc)}
-        rise = (f", {rep.temp_rise_c:.1f} C rise"
-                if rep.temp_rise_c is not None else "")
+        rise = f", {rep.temp_rise_c:.1f} C rise" if rep.temp_rise_c is not None else ""
         return {
             "ok": True,
             "via_count": rep.via_count,
             "single_via_k_per_w": round(rep.single_via_k_per_w, 1),
             "array_k_per_w": round(rep.array_k_per_w, 2),
-            "target_k_per_w": (round(rep.target_k_per_w, 2)
-                               if rep.target_k_per_w is not None else None),
-            "temp_rise_c": (round(rep.temp_rise_c, 2)
-                            if rep.temp_rise_c is not None else None),
+            "target_k_per_w": (
+                round(rep.target_k_per_w, 2) if rep.target_k_per_w is not None else None
+            ),
+            "temp_rise_c": (round(rep.temp_rise_c, 2) if rep.temp_rise_c is not None else None),
             "barrel_area_mm2": round(rep.barrel_area_mm2, 4),
             "summary": (
                 f"{rep.via_count} via(s) -> {rep.array_k_per_w:.1f} K/W"
-                f" ({rep.single_via_k_per_w:.0f} K/W each){rise}"),
+                f" ({rep.single_via_k_per_w:.0f} K/W each){rise}"
+            ),
         }
 
     @mcp.tool()
@@ -540,8 +577,7 @@ def _register_calculators(mcp):
             return {"ok": False, "reason": "delta_t_c must be a positive number"}
         layer_norm = layer.strip().lower()
         if layer_norm not in ("external", "internal"):
-            return {"ok": False,
-                    "reason": "layer must be 'external' or 'internal'"}
+            return {"ok": False, "reason": "layer must be 'external' or 'internal'"}
 
         from ..units import OZ_TO_MILS
 
@@ -552,7 +588,7 @@ def _register_calculators(mcp):
         hw_c = (thickness_mils * width_mils) ** c
 
         rises = (1, 5, 10, 20, 30)
-        current = {f"{t}c": round(k * (t ** b) * hw_c, 3) for t in rises}
+        current = {f"{t}c": round(k * (t**b) * hw_c, 3) for t in rises}
         out: dict[str, Any] = {
             "ok": True,
             "width_mils": width_mils,
@@ -560,17 +596,15 @@ def _register_calculators(mcp):
             "thickness_mils": round(thickness_mils, 3),
             "layer": layer_norm,
             "delta_t_c": delta_t_c,
-            "current_a": round(k * hw_c * delta_t_c ** b, 3),
+            "current_a": round(k * hw_c * delta_t_c**b, 3),
             "current_amps": current,
         }
         if length_mils > 0:
             from ..design.trace_sizing import trace_resistance_mohm
-            r_ohm = trace_resistance_mohm(
-                width_mils, copper_oz, length_mils) / 1000.0
+
+            r_ohm = trace_resistance_mohm(width_mils, copper_oz, length_mils) / 1000.0
             out["resistance_mohm"] = round(r_ohm * 1000.0, 4)
-            out["voltage_drop_mv"] = {
-                k_: round(current[k_] * r_ohm * 1000.0, 3) for k_ in current
-            }
+            out["voltage_drop_mv"] = {k_: round(current[k_] * r_ohm * 1000.0, 3) for k_ in current}
         return out
 
     @mcp.tool()
@@ -609,12 +643,17 @@ def _register_calculators(mcp):
         """
         from ..design.trace_sizing import trace_width_for_current
         from .calc import _either
+
         try:
-            current_amps = _either("current_amps", current_amps,
-                                   "current_a", current_a)
+            current_amps = _either("current_amps", current_amps, "current_a", current_a)
             r = trace_width_for_current(
-                current_amps, copper_oz=copper_oz, delta_t_c=delta_t_c,
-                layer=layer, margin=margin, length_mils=length_mils)
+                current_amps,
+                copper_oz=copper_oz,
+                delta_t_c=delta_t_c,
+                layer=layer,
+                margin=margin,
+                length_mils=length_mils,
+            )
         except ValueError as exc:
             return {"ok": False, "reason": str(exc)}
         out: dict[str, Any] = {
@@ -628,7 +667,8 @@ def _register_calculators(mcp):
             "summary": (
                 f"{current_amps:g} A at {delta_t_c:g} degC rise ({r.layer}, "
                 f"{copper_oz:g} oz): min {r.min_width_mils:.1f} mil, "
-                f"use {r.recommended_width_mils:g} mil"),
+                f"use {r.recommended_width_mils:g} mil"
+            ),
         }
         if r.resistance_mohm is not None:
             out["resistance_mohm"] = round(r.resistance_mohm, 4)

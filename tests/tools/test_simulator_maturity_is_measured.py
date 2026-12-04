@@ -82,8 +82,7 @@ def _literal_sends(fn) -> set[str]:
         node.args[0].value
         for node in _own_nodes(fn)
         if isinstance(node, ast.Call)
-        and getattr(node.func, "attr", None)
-        in ("send_command", "send_command_async")
+        and getattr(node.func, "attr", None) in ("send_command", "send_command_async")
         and node.args
         and isinstance(node.args[0], ast.Constant)
         and isinstance(node.args[0].value, str)
@@ -91,8 +90,11 @@ def _literal_sends(fn) -> set[str]:
 
 
 def _called_names(fn) -> set[str]:
-    return {node.func.id for node in _own_nodes(fn)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+    return {
+        node.func.id
+        for node in _own_nodes(fn)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
 
 
 def _commands_by_tool() -> dict[str, list[str]]:
@@ -113,8 +115,11 @@ def _commands_by_tool() -> dict[str, list[str]]:
             tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except SyntaxError:  # pragma: no cover - caught by the parse guard
             continue
-        helpers = {node.name: node for node in tree.body
-                   if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        helpers = {
+            node.name: node
+            for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
         for fn in ast.walk(tree):
             if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
@@ -150,8 +155,7 @@ def _error_code(sim: AltiumSimulator, command: str) -> str | None:
 
 def _catch_all_categories(sim: AltiumSimulator, categories) -> set[str]:
     return {
-        cat for cat in categories
-        if _error_code(sim, f"{cat}.{_ABSENT_ACTION}") not in _UNKNOWN
+        cat for cat in categories if _error_code(sim, f"{cat}.{_ABSENT_ACTION}") not in _UNKNOWN
     }
 
 
@@ -177,10 +181,11 @@ def _as_source(names) -> str:
     import textwrap
 
     body = " ".join(f'"{name}",' for name in sorted(names))
-    return ("_SIMULATOR_TOOLS = frozenset({\n"
-            + "\n".join(textwrap.wrap(body, 68, initial_indent="    ",
-                                      subsequent_indent="    "))
-            + "\n})")
+    return (
+        "_SIMULATOR_TOOLS = frozenset({\n"
+        + "\n".join(textwrap.wrap(body, 68, initial_indent="    ", subsequent_indent="    "))
+        + "\n})"
+    )
 
 
 def test_simulator_label_matches_the_simulator():
@@ -188,7 +193,8 @@ def test_simulator_label_matches_the_simulator():
 
     assert len(sends) > 250, (
         f"only {len(sends)} tools found sending a literal bridge command; "
-        f"the AST scan has gone blind and this guard proves nothing")
+        f"the AST scan has gone blind and this guard proves nothing"
+    )
 
     over = sorted(_SIMULATOR_TOOLS - measured)
     under = sorted(measured - _SIMULATOR_TOOLS)
@@ -198,22 +204,26 @@ def test_simulator_label_matches_the_simulator():
         detail.append(
             "These are published as simulator-covered but the simulator "
             "does not implement every command they send:\n  "
-            + "\n  ".join(f"{t} -> {sends.get(t, [])}" for t in over))
+            + "\n  ".join(f"{t} -> {sends.get(t, [])}" for t in over)
+        )
     if under:
         detail.append(
             "The simulator fully answers these but they are published as "
-            "live_only:\n  " + "\n  ".join(under))
+            "live_only:\n  " + "\n  ".join(under)
+        )
     if detail:
         # Emit the corrected set ready to paste. It is 75 names and
         # changes whenever the simulator gains a handler, so a failure
         # that only says "these are wrong" leaves the reader to rebuild
         # it by hand, which is how a guard gets worked around rather
         # than fixed.
-        detail.append("Replace _SIMULATOR_TOOLS in catalog/metadata.py "
-                      "with:\n\n" + _as_source(measured))
+        detail.append(
+            "Replace _SIMULATOR_TOOLS in catalog/metadata.py with:\n\n" + _as_source(measured)
+        )
     assert not detail, (
         "_SIMULATOR_TOOLS in catalog/metadata.py disagrees with the "
-        "simulator.\n\n" + "\n\n".join(detail))
+        "simulator.\n\n" + "\n\n".join(detail)
+    )
 
 
 def test_partial_coverage_is_not_counted_as_coverage():
@@ -227,14 +237,14 @@ def test_partial_coverage_is_not_counted_as_coverage():
     measured, _catch_all, sends = _measure()
     with tempfile.TemporaryDirectory() as tmp:
         sim = AltiumSimulator(tmp)
-        for tool in ("lib_move_components", "sch_place_components",
-                     "lib_auto_link_3d_models"):
+        for tool in ("lib_move_components", "sch_place_components", "lib_auto_link_3d_models"):
             cmds = sends[tool]
             answered = [c for c in cmds if _error_code(sim, c) not in _UNKNOWN]
             assert answered, f"{tool} should have at least one answered command"
             assert len(answered) < len(cmds), (
                 f"{tool} is now fully covered; it was chosen as a partial "
-                f"example, so pick another or drop it from this test")
+                f"example, so pick another or drop it from this test"
+            )
             assert tool not in measured
             assert tool not in _SIMULATOR_TOOLS
 
@@ -252,30 +262,40 @@ def test_catch_all_handlers_are_detected_and_excluded():
         f"expected exactly the audit category to be a catch-all, got "
         f"{sorted(catch_all)}. If the simulator gained real audit "
         f"handlers, re-measure _SIMULATOR_TOOLS; if a new catch-all "
-        f"appeared, it is inflating the published coverage claim.")
+        f"appeared, it is inflating the published coverage claim."
+    )
 
 
 def test_the_absent_action_probe_is_actually_absent():
     """The catch-all detector depends on this action existing nowhere."""
-    source = (REPO
-              / "tests" / "altium_simulator.py").read_text(encoding="utf-8")
+    source = (REPO / "tests" / "altium_simulator.py").read_text(encoding="utf-8")
     assert _ABSENT_ACTION not in source
 
 
-@pytest.mark.parametrize("name", [
-    # Answered by a real per-action handler.
-    "app_get_version", "proj_get_bom", "lib_add_pins", "obj_query",
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        # Answered by a real per-action handler.
+        "app_get_version",
+        "proj_get_bom",
+        "lib_add_pins",
+        "obj_query",
+    ],
+)
 def test_known_covered_tools_are_labelled_simulator(name):
     assert tool_metadata(name)["maturity"] == "simulator"
 
 
-@pytest.mark.parametrize("name", [
-    # audit_* whose only command falls to the catch-all.
-    "audit_find_acute_angles", "audit_variant_not_fitted",
-    # PCB work the simulator has no handler for.
-    "pcb_apply_dnp_paste_exclusion",
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        # audit_* whose only command falls to the catch-all.
+        "audit_find_acute_angles",
+        "audit_variant_not_fitted",
+        # PCB work the simulator has no handler for.
+        "pcb_apply_dnp_paste_exclusion",
+    ],
+)
 def test_uncovered_tools_are_not_labelled_simulator(name):
     assert tool_metadata(name)["maturity"] != "simulator"
 
@@ -286,4 +306,5 @@ def test_every_listed_tool_still_exists():
     stale = sorted(_SIMULATOR_TOOLS - known)
     assert not stale, (
         f"_SIMULATOR_TOOLS names tools that no longer send a bridge "
-        f"command (renamed or deleted): {stale}")
+        f"command (renamed or deleted): {stale}"
+    )

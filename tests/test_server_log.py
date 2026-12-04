@@ -7,6 +7,7 @@ dropped it. A file per server process (a shared one cannot be rotated on
 Windows while another process has it open), capped and pruned, and a
 redacting filter on every handler.
 """
+
 from __future__ import annotations
 
 import logging
@@ -20,15 +21,13 @@ from eda_agent.housekeeping import run as housekeeping_run
 def test_secrets_are_taken_out_and_the_rest_is_kept():
     jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.abcDEF123_-x"
     cases = {
-        'posting {"api_key": "sk-123abc", "part": "LM317"}':
-            'posting {"api_key": "***", "part": "LM317"}',
+        'posting {"api_key": "sk-123abc", "part": "LM317"}': 'posting {"api_key": "***", "part": "LM317"}',
         # The connection-string rule takes the value up to the next ";",
         # so a URL loses what follows the token too: the safe side.
         "GET /x?access_token=AbC123&page=2": "GET /x?access_token=***",
         "Authorization: Bearer abc.def-123": "Authorization: Bearer ***",
         f"token was {jwt} then": "token was ***jwt*** then",
-        "Provider=SQLOLEDB;User ID=sa;Password=hunter2;Data Source=x":
-            "Provider=SQLOLEDB;User ID=sa;Password=***;Data Source=x",
+        "Provider=SQLOLEDB;User ID=sa;Password=hunter2;Data Source=x": "Provider=SQLOLEDB;User ID=sa;Password=***;Data Source=x",
         "R1 changed to 10k": "R1 changed to 10k",
     }
     for raw, want in cases.items():
@@ -36,9 +35,9 @@ def test_secrets_are_taken_out_and_the_rest_is_kept():
 
 
 def test_the_filter_redacts_formatted_records():
-    record = logging.LogRecord("eda_agent.t", logging.INFO, __file__, 1,
-                               "connecting with password=%s", ("hunter2",),
-                               None)
+    record = logging.LogRecord(
+        "eda_agent.t", logging.INFO, __file__, 1, "connecting with password=%s", ("hunter2",), None
+    )
     assert server_log.RedactingFilter().filter(record)
     assert record.getMessage() == "connecting with password=***"
 
@@ -56,8 +55,9 @@ def test_install_writes_a_per_process_file(tmp_path):
             h.flush()
         text = path.read_text(encoding="utf-8")
         assert "api_key=***" in text and "secret123" not in text
-        assert all(any(isinstance(f, server_log.RedactingFilter)
-                       for f in h.filters) for h in root.handlers)
+        assert all(
+            any(isinstance(f, server_log.RedactingFilter) for f in h.filters) for h in root.handlers
+        )
     finally:
         for h in list(root.handlers):
             h.close()

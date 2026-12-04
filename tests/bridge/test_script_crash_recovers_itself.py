@@ -52,7 +52,8 @@ def test_a_script_error_box_is_cleared_and_the_loop_restarted(rig):
     # client's 120 s, and the crash reached nobody (2026-10-30).
     assert not done.is_set()
     assert (ws / ab.MAINTENANCE_FILE).exists(), (
-        "other sessions must see the maintenance marker while it restarts")
+        "other sessions must see the maintenance marker while it restarts"
+    )
     text = str(caught.value)
     assert "CRASHED" in text and "pcb.place_arc" in text
     assert "read the design back" in text and "being restarted now" in text
@@ -82,8 +83,10 @@ def test_a_box_the_handler_survives_is_answered_and_reported(rig):
 
     def reply():
         (ws / f"response_{REQ}.json").write_text(
-            json.dumps({"id": REQ, "success": True, "data": {}}), encoding="utf-8")
+            json.dumps({"id": REQ, "success": True, "data": {}}), encoding="utf-8"
+        )
         mp.setattr(bridge, "_dialog_probe", lambda: None)
+
     state["on_ok"] = reply
 
     response = bridge._poll_response(REQ, timeout=5.0)
@@ -154,9 +157,13 @@ def test_a_slow_handler_is_not_mistaken_for_a_halt(rig):
 
 
 def test_a_failed_restart_is_said_plainly():
-    message = script_crash.crash_message({
-        "command": "pcb.place_arc", "screenshots": [],
-        "restart": {"restarted": False, "output": "no answer"}})
+    message = script_crash.crash_message(
+        {
+            "command": "pcb.place_arc",
+            "screenshots": [],
+            "restart": {"restarted": False, "output": "no answer"},
+        }
+    )
     assert "did NOT come back" in message
     assert "relaunch --restart" in message
 

@@ -49,14 +49,15 @@ class _Bridge:
         params = params or {}
         self.calls.append((command, params))
         if command == "project.get_variants":
-            return {"variants": [{"name": "Assembly-A"},
-                                 {"name": "Assembly-B"}]}
+            return {"variants": [{"name": "Assembly-A"}, {"name": "Assembly-B"}]}
         if command == "project.get_active_variant":
             return {"name": "Assembly-A"}
         if command == "project.set_active_variant":
-            if (self.fail_restore_to
-                    and params.get("variant_name") == self.fail_restore_to
-                    and self._is_the_final_restore()):
+            if (
+                self.fail_restore_to
+                and params.get("variant_name") == self.fail_restore_to
+                and self._is_the_final_restore()
+            ):
                 raise RuntimeError("variant is locked by the editor")
             return {"success": True}
         if command == "project.export_pdf":
@@ -69,8 +70,7 @@ class _Bridge:
         return exports >= 2
 
     def variant_sets(self) -> list[str]:
-        return [p.get("variant_name") for c, p in self.calls
-                if c == "project.set_active_variant"]
+        return [p.get("variant_name") for c, p in self.calls if c == "project.set_active_variant"]
 
 
 @pytest.mark.asyncio
@@ -88,24 +88,21 @@ async def test_a_successful_restore_names_the_variant(monkeypatch, tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_a_failed_restore_is_reported_not_claimed(monkeypatch,
-                                                        tmp_path):
+async def test_a_failed_restore_is_reported_not_claimed(monkeypatch, tmp_path):
     """The bug: `restored` used to echo the name either way."""
     bridge = _Bridge(fail_restore_to="Assembly-A")
     tool = _capture_tool(monkeypatch, bridge, tmp_path)
 
     out = await tool(output_dir=str(tmp_path))
 
-    assert out["restored"] is None, (
-        "a failed restore must not report the variant as restored")
+    assert out["restored"] is None, "a failed restore must not report the variant as restored"
     assert out["restore_error"], "the reason must be surfaced"
     assert out["active_variant_unknown"] is True
     assert "variant-sensitive" in out["note"]
 
 
 @pytest.mark.asyncio
-async def test_a_failed_restore_still_keeps_the_exports(monkeypatch,
-                                                        tmp_path):
+async def test_a_failed_restore_still_keeps_the_exports(monkeypatch, tmp_path):
     """Best-effort is the right shape: do not lose finished work.
 
     If the restore raised out of the tool, a locked variant at the end
@@ -117,5 +114,4 @@ async def test_a_failed_restore_still_keeps_the_exports(monkeypatch,
     out = await tool(output_dir=str(tmp_path))
 
     assert out["count"] == 2
-    assert [e["variant"] for e in out["exported"]] == ["Assembly-A",
-                                                       "Assembly-B"]
+    assert [e["variant"] for e in out["exported"]] == ["Assembly-A", "Assembly-B"]

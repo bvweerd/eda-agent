@@ -27,6 +27,7 @@ from tests.support import FakeProcessManager
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _build_bridge(workspace, poll_interval: float, timeout: float) -> AltiumBridge:
     """Construct a real AltiumBridge via its normal __init__.
 
@@ -85,6 +86,7 @@ def make_bare_bridge(workspace, timeout: float = 5.0) -> AltiumBridge:
 # LARGE PAYLOADS
 # =========================================================================
 
+
 class TestLargePayloads:
     """Verify the IPC pipeline handles large data without truncation."""
 
@@ -99,11 +101,15 @@ class TestLargePayloads:
         sim.start()
         try:
             bridge = make_bridge(sim, timeout=15.0)
-            result = bridge.send_command("generic.query_objects", {
-                "scope": "active_doc",
-                "object_type": "eNetLabel",
-                "properties": "Text,Location.X",
-            }, timeout=15.0)
+            result = bridge.send_command(
+                "generic.query_objects",
+                {
+                    "scope": "active_doc",
+                    "object_type": "eNetLabel",
+                    "properties": "Text,Location.X",
+                },
+                timeout=15.0,
+            )
             assert result["count"] == 1000
             assert len(result["objects"]) == 1000
             texts = {obj["Text"] for obj in result["objects"]}
@@ -115,20 +121,28 @@ class TestLargePayloads:
     def test_100kb_parameter_value(self, e2e_bridge):
         """Set a parameter with a 100KB value -- no truncation."""
         big_value = "A" * (100 * 1024)
-        result = e2e_bridge.send_command("project.set_parameter", {
-            "name": "BigParam",
-            "value": big_value,
-        }, timeout=10.0)
+        result = e2e_bridge.send_command(
+            "project.set_parameter",
+            {
+                "name": "BigParam",
+                "value": big_value,
+            },
+            timeout=10.0,
+        )
         assert result["success"] is True
         assert result["value"] == big_value
 
     def test_1mb_string_in_parameter(self, e2e_bridge):
         """1MB string in a parameter value -- must not crash."""
         mb_string = "X" * (1024 * 1024)
-        result = e2e_bridge.send_command("project.set_parameter", {
-            "name": "HugeParam",
-            "value": mb_string,
-        }, timeout=10.0)
+        result = e2e_bridge.send_command(
+            "project.set_parameter",
+            {
+                "name": "HugeParam",
+                "value": mb_string,
+            },
+            timeout=10.0,
+        )
         assert result["success"] is True
 
     def test_deeply_nested_json_50_levels(self, tmp_path):
@@ -141,7 +155,7 @@ class TestLargePayloads:
             if command == "application.ping":
                 inner = '"leaf"'
                 for _ in range(50):
-                    inner = '{"nested":' + inner + '}'
+                    inner = '{"nested":' + inner + "}"
                 return _build_success_response(request_id, inner)
             return original_dispatch(command, params, request_id)
 
@@ -162,6 +176,7 @@ class TestLargePayloads:
 # =========================================================================
 # ENCODING EDGE CASES
 # =========================================================================
+
 
 class TestEncodingEdgeCases:
     """Test the Latin-1 / UTF-8 boundary in the real IPC pipeline."""
@@ -198,6 +213,7 @@ class TestEncodingEdgeCases:
             if command == "application.ping":
                 chars = "".join(chr(c) for c in range(0xA0, 0x100))
                 from tests.altium_simulator import _escape_json_string
+
                 escaped = _escape_json_string(chars)
                 return _build_success_response(request_id, '"' + escaped + '"')
             return original_dispatch(command, params, request_id)
@@ -222,22 +238,28 @@ class TestEncodingEdgeCases:
         codepoint in a parameter value comes back intact.
         """
         cjk = "\u4f60\u597d\u4e16\u754c"
-        result = e2e_bridge.send_command("project.set_parameter", {
-            "name": "CJKParam",
-            "value": cjk,
-        }, timeout=5.0)
+        result = e2e_bridge.send_command(
+            "project.set_parameter",
+            {
+                "name": "CJKParam",
+                "value": cjk,
+            },
+            timeout=5.0,
+        )
         assert result["success"] is True
         assert result["value"] == cjk
 
     def test_null_byte_causes_timeout(self, e2e_bridge):
-        """Null bytes still crash JSON encoders, bridge times out cleanly.
-
-"""
+        """Null bytes still crash JSON encoders, bridge times out cleanly."""
         with pytest.raises((AltiumTimeoutError, ValueError)):
-            e2e_bridge.send_command("project.set_parameter", {
-                "name": "NullTest",
-                "value": "hello\x00world",
-            }, timeout=2.0)
+            e2e_bridge.send_command(
+                "project.set_parameter",
+                {
+                    "name": "NullTest",
+                    "value": "hello\x00world",
+                },
+                timeout=2.0,
+            )
 
     def test_latin1_round_trip_via_set_and_get(self, tmp_path):
         """Set a Latin-1 value, then get it back -- must be identical."""
@@ -246,10 +268,14 @@ class TestEncodingEdgeCases:
         try:
             bridge = make_bridge(sim)
             latin1_value = "\u00e9l\u00e8ve caf\u00e9 na\u00efve"
-            bridge.send_command("project.set_parameter", {
-                "name": "French",
-                "value": latin1_value,
-            }, timeout=5.0)
+            bridge.send_command(
+                "project.set_parameter",
+                {
+                    "name": "French",
+                    "value": latin1_value,
+                },
+                timeout=5.0,
+            )
 
             params = bridge.send_command("project.get_parameters", timeout=5.0)
             french = next((p for p in params if p["name"] == "French"), None)
@@ -262,6 +288,7 @@ class TestEncodingEdgeCases:
 # =========================================================================
 # STALE RESPONSE HANDLING
 # =========================================================================
+
 
 class TestForeignResponseIsolation:
     """With per-request files, another caller's response file is invisible
@@ -276,10 +303,15 @@ class TestForeignResponseIsolation:
             bridge = make_bridge(sim)
             foreign = sim.workspace_dir / "response_foreigncaller.json"
             foreign.write_text(
-                json.dumps({
-                    "protocol_version": 2, "id": "foreigncaller",
-                    "success": True, "data": "stale", "error": None,
-                }),
+                json.dumps(
+                    {
+                        "protocol_version": 2,
+                        "id": "foreigncaller",
+                        "success": True,
+                        "data": "stale",
+                        "error": None,
+                    }
+                ),
                 encoding="utf-8",
             )
 
@@ -293,6 +325,7 @@ class TestForeignResponseIsolation:
 # =========================================================================
 # CORRUPT / MALFORMED RESPONSE RECOVERY
 # =========================================================================
+
 
 class TestRecovery:
     """Bridge must degrade gracefully when the response file is corrupt."""
@@ -363,6 +396,7 @@ class TestRecovery:
 # CONCURRENCY
 # =========================================================================
 
+
 class TestConcurrency:
     """Race conditions and concurrent access to IPC files."""
 
@@ -401,13 +435,15 @@ class TestConcurrency:
             )
             time.sleep(0.1)
             final_path.write_text(
-                json.dumps({
-                    "protocol_version": 2,
-                    "id": request_id,
-                    "success": True,
-                    "data": "recovered",
-                    "error": None,
-                }),
+                json.dumps(
+                    {
+                        "protocol_version": 2,
+                        "id": request_id,
+                        "success": True,
+                        "data": "recovered",
+                        "error": None,
+                    }
+                ),
                 encoding="utf-8",
             )
 
@@ -432,8 +468,10 @@ class TestConcurrency:
             # that a later ping worked, which the ping's own 5s timeout
             # already covers. A simulator that left the corrupt file on
             # disk forever passed.
-            wait_until(lambda: not request_path.exists(),
-                       message="the corrupt request file was never removed")
+            wait_until(
+                lambda: not request_path.exists(),
+                message="the corrupt request file was never removed",
+            )
 
             # And the loop must still be serving afterwards.
             bridge = make_bridge(sim)
@@ -447,13 +485,12 @@ class TestConcurrency:
 # BOUNDARY / EDGE CASES
 # =========================================================================
 
+
 class TestBoundary:
     """Boundary conditions for bridge parameters."""
 
     def test_zero_timeout_raises_immediately(self, e2e_bridge):
-        """Zero timeout -- AltiumTimeoutError without waiting.
-
-"""
+        """Zero timeout -- AltiumTimeoutError without waiting."""
         with pytest.raises(AltiumTimeoutError):
             e2e_bridge.send_command("application.ping", timeout=0.0)
 
@@ -469,14 +506,19 @@ class TestBoundary:
         """Crafted command string -- bridge returns error, does not crash."""
         with pytest.raises(AltiumCommandError):
             e2e_bridge.send_command(
-                'application.ping","evil":"true', timeout=3.0,
+                'application.ping","evil":"true',
+                timeout=3.0,
             )
 
     def test_json_injection_in_value(self, e2e_bridge):
         """JSON-looking content in a parameter value is treated as literal."""
-        result = e2e_bridge.send_command("project.set_parameter", {
-            "name": "InjTest",
-            "value": 'value","injected":"true',
-        }, timeout=5.0)
+        result = e2e_bridge.send_command(
+            "project.set_parameter",
+            {
+                "name": "InjTest",
+                "value": 'value","injected":"true',
+            },
+            timeout=5.0,
+        )
         assert result["success"] is True
         assert result["value"] == 'value","injected":"true'

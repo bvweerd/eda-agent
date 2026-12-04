@@ -14,8 +14,12 @@ def _net(name, pins, **kw):
 
 def _plan(parts, nets):
     return DesignPlan(
-        spec="mixed", summary="mixed-signal plan",
-        sheets=[Sheet(name="main")], zones=[], parts=parts, nets=nets,
+        spec="mixed",
+        summary="mixed-signal plan",
+        sheets=[Sheet(name="main")],
+        zones=[],
+        parts=parts,
+        nets=nets,
     )
 
 
@@ -41,9 +45,9 @@ def _adc_plan():
 
 def test_classify_analog_digital_boundary():
     d = classify_domains(_adc_plan())
-    assert d.analog == ("U2",)          # only sensitive net
-    assert d.digital == ("U3",)         # only clock/control nets
-    assert d.boundary == ("U1",)        # ADC touches both -> bridge
+    assert d.analog == ("U2",)  # only sensitive net
+    assert d.digital == ("U3",)  # only clock/control nets
+    assert d.boundary == ("U1",)  # ADC touches both -> bridge
 
 
 def test_infer_keepout_tags_each_domain():
@@ -86,8 +90,7 @@ def test_no_roles_yields_no_tags():
         nets=[_net("N", [("U1", "1"), ("U2", "1")])],
     )
     assert infer_keepout_groups(plan) == {}
-    assert classify_domains(plan) == \
-        classify_domains(plan)            # deterministic
+    assert classify_domains(plan) == classify_domains(plan)  # deterministic
 
 
 def test_feedback_is_analog_switch_is_digital():

@@ -11,6 +11,7 @@ Matching by id, never by name, is what lets a renumbering table (3 -> 5,
 5 -> 7) run without temporary names. Both writers go through the same
 per-pad helpers, so a field behaves the same in either.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -54,14 +55,14 @@ def test_every_row_is_checked_before_anything_is_written():
 
 def test_a_row_finds_its_pad_by_id_never_by_name():
     body = _bulk()
-    write = body[body.index("PcbBeginEdit(0);"):]
+    write = body[body.index("PcbBeginEdit(0);") :]
     assert "Idx := Ids.IndexOf(PadAddr);" in write
     assert "Pad.Name" not in body
 
 
 def test_each_pad_is_written_once_and_a_repeat_is_counted():
     body = _bulk()
-    write = body[body.index("PcbBeginEdit(0);"):]
+    write = body[body.index("PcbBeginEdit(0);") :]
     assert write.index("If Done.IndexOf(PadAddr) >= 0 Then") < write.index("Inc(Repeats)")
     assert write.index("Done.Add(PadAddr);") < write.index("ApplyPadEdit(")
     assert "',\"repeats\":' + IntToStr(Repeats)" in body
@@ -102,16 +103,22 @@ def _call(monkeypatch, **kw):
     library_tools.register_library_tools(mcp)
     # Items that all carry an id go to the id writer as one call.
     from eda_agent.tools.bulk import with_items
+
     tool = with_items(mcp.tools["lib_set_pad_properties"], "lib_set_pad_properties")
     out = asyncio.run(tool(items=kw.pop("rows"), **kw))
     return out, bridge.sent
 
 
 def test_rows_reach_the_script_as_one_batch(monkeypatch):
-    _, sent = _call(monkeypatch, footprint_name="F", units="mm", rows=[
-        {"id": "101", "x_mm": -1.27, "y_mm": 2.7, "new_name": "5"},
-        {"id": "102", "x": 1.5, "plated": False, "x_size": 0.6},
-    ])
+    _, sent = _call(
+        monkeypatch,
+        footprint_name="F",
+        units="mm",
+        rows=[
+            {"id": "101", "x_mm": -1.27, "y_mm": 2.7, "new_name": "5"},
+            {"id": "102", "x": 1.5, "plated": False, "x_size": 0.6},
+        ],
+    )
     assert sent[0][0] == "library.set_pad_geometry"
     params = sent[0][1]
     assert params["units"] == "mm"
@@ -121,8 +128,7 @@ def test_rows_reach_the_script_as_one_batch(monkeypatch):
 
 
 def test_a_value_cannot_split_its_row(monkeypatch):
-    _, sent = _call(monkeypatch, footprint_name="F",
-                    rows=[{"id": "101", "new_name": "A;B~~C=1"}])
+    _, sent = _call(monkeypatch, footprint_name="F", rows=[{"id": "101", "new_name": "A;B~~C=1"}])
     ops = sent[0][1]["rows"].split("~~")
     assert len(ops) == 1
     fields = ops[0].split(";")

@@ -45,9 +45,7 @@ def workspace_pointer_file() -> Path:
 
 
 def _running_under_pytest() -> bool:
-    return "pytest" in sys.modules or bool(
-        os.environ.get("PYTEST_CURRENT_TEST")
-    )
+    return "pytest" in sys.modules or bool(os.environ.get("PYTEST_CURRENT_TEST"))
 
 
 CONFIG_FILE_NAME = "mcp_config.json"
@@ -129,11 +127,13 @@ def pointer_mismatch(workspace_dir: Path) -> str | None:
             return None
     except OSError:
         return None
-    return (f"The workspace pointer ({workspace_pointer_file()}) names "
-            f"{named}, while this server uses {workspace_dir}: a polling loop "
-            f"started since then serves that directory, not this one. "
-            f"Relaunch with EDA_AGENT_WORKSPACE={workspace_dir} so the loop "
-            f"and this server meet in one place.")
+    return (
+        f"The workspace pointer ({workspace_pointer_file()}) names "
+        f"{named}, while this server uses {workspace_dir}: a polling loop "
+        f"started since then serves that directory, not this one. "
+        f"Relaunch with EDA_AGENT_WORKSPACE={workspace_dir} so the loop "
+        f"and this server meet in one place."
+    )
 
 
 def _pointer_encoding() -> str:
@@ -158,8 +158,9 @@ def _under_wsl() -> bool:
     if sys.platform == "win32":
         return False
     try:
-        release = Path("/proc/sys/kernel/osrelease").read_text(
-            encoding="utf-8", errors="ignore").lower()
+        release = (
+            Path("/proc/sys/kernel/osrelease").read_text(encoding="utf-8", errors="ignore").lower()
+        )
     except OSError:
         return False
     return "microsoft" in release or "wsl" in release
@@ -189,8 +190,7 @@ def _windows_path_str(path: Path) -> str:
             timeout=10,
         )
         if completed.returncode == 0:
-            translated = completed.stdout.decode(
-                "utf-8", errors="ignore").strip()
+            translated = completed.stdout.decode("utf-8", errors="ignore").strip()
             if translated:
                 return translated
     except (OSError, subprocess.SubprocessError) as e:
@@ -318,6 +318,7 @@ class AltiumConfig(BaseModel):
                 commands,  # noqa: F401 - importing it registers the commands
                 write_schemas_to,
             )
+
             write_schemas_to(self.workspace_dir)
         except Exception:  # noqa: BLE001 - schema export must not stop the server starting
             pass
@@ -383,4 +384,5 @@ def configure(**kwargs) -> None:
     base.update(kwargs)
     config = AltiumConfig(**base)
     from .bridge.altium_bridge import reset_bridge
+
     reset_bridge()

@@ -17,6 +17,7 @@ list is one template, moved, turned and named. A row with no layer on
 those two (or "current" anywhere) takes the editor's current layer, read
 once per call and named in the reply.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -33,8 +34,7 @@ _ALTIUM = REPO / "scripts" / "altium"
 _PCB = _ALTIUM / "PCB.pas"
 _UTILS = _ALTIUM / "Utils.pas"
 
-_LIST_HANDLERS = ("PCB_PlaceTracks", "PCB_PlaceVias", "PCB_PlaceArcs",
-                  "PCB_PlacePads")
+_LIST_HANDLERS = ("PCB_PlaceTracks", "PCB_PlaceVias", "PCB_PlaceArcs", "PCB_PlacePads")
 
 
 def _pcb():
@@ -50,6 +50,7 @@ def _loop(body):
 
 # ------------------------------------------------------------- the cache
 
+
 def test_the_cache_answers_a_name_it_has_seen_without_the_resolver():
     body = load(_UTILS)["ResolveLayerIdCached"]
     resolve = body.index("Result := ResolveLayerId(Board, LayerName);")
@@ -63,13 +64,15 @@ def test_the_name_as_given_is_tried_before_it_is_normalised():
     """Normalising walks the name a character at a time: ~7 ms a row."""
     body = load(_UTILS)["ResolveLayerIdCached"]
     assert body.index("CachedLayerAt(Cache, LayerName)") < body.index(
-        "Key := NormalizeLayerName(LayerName);")
-    assert ("If LayerName <> Key Then\n        Cache := Cache + Chr(1) + LayerName"
-            in body.replace(chr(13), ""))
+        "Key := NormalizeLayerName(LayerName);"
+    )
+    assert "If LayerName <> Key Then\n        Cache := Cache + Chr(1) + LayerName" in body.replace(
+        chr(13), ""
+    )
 
 
 def test_the_cache_keys_by_the_resolvers_own_normalised_name():
-    """"Top Layer" and "toplayer" are one name to the resolver, so one key."""
+    """ "Top Layer" and "toplayer" are one name to the resolver, so one key."""
     body = load(_UTILS)["ResolveLayerIdCached"]
     assert "Key := NormalizeLayerName(LayerName);" in body
     assert "Pos(Chr(1) + Key + Chr(2), Cache)" in load(_UTILS)["CachedLayerAt"]
@@ -96,7 +99,8 @@ def _list_handlers_resolve_rows_through_the_cache_case(name):
     rows = _loop(body)
     assert "ResolveLayerIdCached(" in rows or "ListRowLayer(" in rows
     assert not re.search(r"\bResolveLayerId\(", rows), (
-        f"{name} resolves a row's layer uncached: up to 0.7 s per row")
+        f"{name} resolves a row's layer uncached: up to 0.7 s per row"
+    )
     assert body.index("LayerCache := '';") < body.index("PcbBeginEdit(0);")
 
 
@@ -106,7 +110,7 @@ def test_list_handlers_resolve_rows_through_the_cache():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_LIST_HANDLERS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -123,15 +127,14 @@ def test_a_row_layer_is_current_empty_or_a_cached_name():
     assert "Else Result := ResolveLayerIdCached(Board, LayerStr, Cache);" in body
 
 
-@pytest.mark.parametrize("name", ["PCB_PlaceTracks", "PCB_PlaceArcs",
-                                  "PCB_PlacePads"])
+@pytest.mark.parametrize("name", ["PCB_PlaceTracks", "PCB_PlaceArcs", "PCB_PlacePads"])
 def test_a_row_with_no_layer_goes_on_the_top_layer(name):
     """Every list puts a row with no layer on the top layer, as the track and
     via lists always have; the current layer is asked for by name."""
     rows = _loop(_pcb()[name])
     assert "ListRowLayer(Board, LayerStr, eTopLayer, CurLayer, LayerCache)" in rows
     # only a row that named "current" counts as placed there
-    assert "(LayerStr = '')" not in rows[rows.index("Inc(Placed)"):]
+    assert "(LayerStr = '')" not in rows[rows.index("Inc(Placed)") :]
 
 
 @pytest.mark.parametrize("name", ("PCB_PlaceTracks", "PCB_PlaceArcs", "PCB_PlacePads"))
@@ -140,7 +143,7 @@ def test_the_current_layer_is_read_once_and_named_in_the_reply(name):
     read = body.index("Try CurLayer := Board.CurrentLayer; Except CurLayer := eNoLayer; End;")
     assert read < body.index("PcbBeginEdit(0);")
     assert body.count("Board.CurrentLayer") == 1
-    assert "CurrentLayerJson(CurLayer, OnCurrent)" in body[body.index("PcbEndEdit(0);"):]
+    assert "CurrentLayerJson(CurLayer, OnCurrent)" in body[body.index("PcbEndEdit(0);") :]
 
 
 def test_the_reply_names_the_layer_only_when_one_went_there():
@@ -162,7 +165,7 @@ def test_list_handlers_search_a_net_only_when_the_name_changes():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_LIST_HANDLERS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -184,6 +187,7 @@ def test_one_edit_and_one_broadcast_per_call(name):
 
 # ------------------------------------------------------------- arcs
 
+
 def test_an_arc_row_falls_back_to_the_calls_own_defaults():
     rows = _loop(_pcb()["PCB_PlaceArcs"])
     assert "If F5 = '' Then F5 := DefWidth;" in rows
@@ -194,8 +198,7 @@ def test_an_arc_row_falls_back_to_the_calls_own_defaults():
 
 def test_an_arc_keeps_place_arcs_keepout_rule():
     rows = _loop(_pcb()["PCB_PlaceArcs"])
-    assert ("If (KeepStr = '1') Or ((KeepStr = '') And (ArcLayer = eKeepOutLayer)) Then"
-            in rows)
+    assert "If (KeepStr = '1') Or ((KeepStr = '') And (ArcLayer = eKeepOutLayer)) Then" in rows
 
 
 def test_an_arc_with_no_radius_is_counted_not_placed():
@@ -206,12 +209,21 @@ def test_an_arc_with_no_radius_is_counted_not_placed():
 
 # ------------------------------------------------------------- pads
 
+
 def test_the_pad_template_is_read_once_before_the_rows():
     body = _pcb()["PCB_PlacePads"]
     rows = _loop(body)
     assert "ExtractJsonValue(" not in rows
-    for key in ("shape", "x_size", "y_size", "corner_radius", "hole_size",
-                "hole_length", "mask_expansion", "paste_expansion"):
+    for key in (
+        "shape",
+        "x_size",
+        "y_size",
+        "corner_radius",
+        "hole_size",
+        "hole_length",
+        "mask_expansion",
+        "paste_expansion",
+    ):
         assert f"ExtractJsonValue(Params, '{key}')" in body
 
 
@@ -280,53 +292,102 @@ def _call(monkeypatch, tool, **kw):
 
 
 def test_arcs_go_as_rows_with_the_shared_values_sent_once(monkeypatch):
-    _, sent = _call(monkeypatch, "pcb_place_arcs", arcs=[
-        {"x_center": 100, "y_center": 200.5, "radius": 20},
-        {"x_center": 300, "y_center": 400, "radius": 25, "start_angle": 90,
-         "end_angle": 180, "width": 6.25, "layer": "Mechanical3",
-         "net": "GND", "keepout": True},
-    ], width=4, layer="L1 (TOP)")
-    assert sent == [("pcb.place_arcs", {
-        "arcs": "100,200.5,20,0,0,,,,|300,400,25,90,180,6.25,Mechanical3,GND,1",
-        "width": "4", "layer": "L1 (TOP)"})]
+    _, sent = _call(
+        monkeypatch,
+        "pcb_place_arcs",
+        arcs=[
+            {"x_center": 100, "y_center": 200.5, "radius": 20},
+            {
+                "x_center": 300,
+                "y_center": 400,
+                "radius": 25,
+                "start_angle": 90,
+                "end_angle": 180,
+                "width": 6.25,
+                "layer": "Mechanical3",
+                "net": "GND",
+                "keepout": True,
+            },
+        ],
+        width=4,
+        layer="L1 (TOP)",
+    )
+    assert sent == [
+        (
+            "pcb.place_arcs",
+            {
+                "arcs": "100,200.5,20,0,0,,,,|300,400,25,90,180,6.25,Mechanical3,GND,1",
+                "width": "4",
+                "layer": "L1 (TOP)",
+            },
+        )
+    ]
 
 
 def test_pads_go_as_one_template_and_rows(monkeypatch):
-    _, sent = _call(monkeypatch, "pcb_place_pads", pads=[
-        {"x": -7.5, "y": 3.1, "name": "1"},
-        {"x": 0.2, "y": -7.5, "rotation": 90, "name": "33", "net": "GND"},
-    ], shape="roundrect", x_size=1.5, y_size=0.25, corner_radius=50,
-        mask_expansion=0.05, paste_expansion=0, units="mm")
-    assert sent == [("pcb.place_pads", {
-        "pads": "-7.5,3.1,0,1,,|0.2,-7.5,90,33,,GND",
-        "shape": "roundrect", "x_size": "1.5", "y_size": "0.25",
-        "corner_radius": "50", "hole_size": "0",
-        "mask_expansion": "0.05", "paste_expansion": "0", "units": "mm"})]
+    _, sent = _call(
+        monkeypatch,
+        "pcb_place_pads",
+        pads=[
+            {"x": -7.5, "y": 3.1, "name": "1"},
+            {"x": 0.2, "y": -7.5, "rotation": 90, "name": "33", "net": "GND"},
+        ],
+        shape="roundrect",
+        x_size=1.5,
+        y_size=0.25,
+        corner_radius=50,
+        mask_expansion=0.05,
+        paste_expansion=0,
+        units="mm",
+    )
+    assert sent == [
+        (
+            "pcb.place_pads",
+            {
+                "pads": "-7.5,3.1,0,1,,|0.2,-7.5,90,33,,GND",
+                "shape": "roundrect",
+                "x_size": "1.5",
+                "y_size": "0.25",
+                "corner_radius": "50",
+                "hole_size": "0",
+                "mask_expansion": "0.05",
+                "paste_expansion": "0",
+                "units": "mm",
+            },
+        )
+    ]
 
 
 def test_a_slot_and_an_unplated_hole_are_sent_only_when_asked(monkeypatch):
-    _, sent = _call(monkeypatch, "pcb_place_pads", pads=[{"x": 0, "y": 0}],
-                    hole_size=40, hole_length=80, hole_rotation=90,
-                    plated=False)
+    _, sent = _call(
+        monkeypatch,
+        "pcb_place_pads",
+        pads=[{"x": 0, "y": 0}],
+        hole_size=40,
+        hole_length=80,
+        hole_rotation=90,
+        plated=False,
+    )
     params = sent[0][1]
     assert params["hole_length"] == "80" and params["hole_rotation"] == "90"
     assert params["plated"] == "false"
     _, sent = _call(monkeypatch, "pcb_place_pads", pads=[{"x": 0, "y": 0}])
-    assert not {"hole_length", "plated", "mask_expansion",
-                "paste_expansion"} & set(sent[0][1])
+    assert not {"hole_length", "plated", "mask_expansion", "paste_expansion"} & set(sent[0][1])
 
 
 def test_a_name_holding_a_separator_is_refused(monkeypatch):
     with pytest.raises(ValueError):
         _call(monkeypatch, "pcb_place_pads", pads=[{"x": 0, "y": 0, "name": "A,1"}])
     with pytest.raises(ValueError):
-        _call(monkeypatch, "pcb_place_arcs",
-              arcs=[{"x_center": 0, "y_center": 0, "radius": 5, "net": "A|B"}])
+        _call(
+            monkeypatch,
+            "pcb_place_arcs",
+            arcs=[{"x_center": 0, "y_center": 0, "radius": 5, "net": "A|B"}],
+        )
 
 
 def test_pad_sizes_default_to_60_mil_in_the_callers_units(monkeypatch):
-    _, sent = _call(monkeypatch, "pcb_place_pads", pads=[{"x": 0, "y": 0}],
-                    units="mm")
+    _, sent = _call(monkeypatch, "pcb_place_pads", pads=[{"x": 0, "y": 0}], units="mm")
     assert sent[0][1]["x_size"] == sent[0][1]["y_size"] == "1.524"
 
 

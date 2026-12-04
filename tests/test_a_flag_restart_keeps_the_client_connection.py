@@ -8,6 +8,7 @@ runs the server again with the environment set. On Windows os.execv ends
 the process the client started and with it the client's pipes: the client
 then waited out its connect limit on a server that had already left.
 """
+
 from __future__ import annotations
 
 import os
@@ -35,9 +36,11 @@ def flag(monkeypatch):
 def test_on_windows_the_restart_is_a_child_on_the_same_pipes(monkeypatch, flag):
     calls = []
     monkeypatch.setattr(os, "name", "nt")
-    monkeypatch.setattr(os, "execv", lambda *a: pytest.fail("execv ends the client's process on Windows"))
+    monkeypatch.setattr(
+        os, "execv", lambda *a: pytest.fail("execv ends the client's process on Windows")
+    )
     monkeypatch.setattr(subprocess, "call", lambda command, **k: calls.append((command, k)) or 7)
-    assert server.main() == 7                      # the child's exit code is passed on
+    assert server.main() == 7  # the child's exit code is passed on
     command, kwargs = calls[0]
     assert command[:3] == [sys.executable, "-m", "eda_agent.server"]
     assert command[3:] == ["--toolset", flag]
@@ -57,7 +60,9 @@ def test_elsewhere_the_process_is_replaced(monkeypatch, flag):
 
     monkeypatch.setattr(os, "name", "posix")
     monkeypatch.setattr(os, "execv", execv)
-    monkeypatch.setattr(subprocess, "call", lambda *a, **k: pytest.fail("no child where execv replaces"))
+    monkeypatch.setattr(
+        subprocess, "call", lambda *a, **k: pytest.fail("no child where execv replaces")
+    )
     with pytest.raises(Replaced):
         server.main()
 

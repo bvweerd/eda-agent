@@ -5,6 +5,7 @@
 Asked for to turn house footprints to an assembler's default orientation;
 nothing but the editor's own select-all-and-rotate could do it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -33,9 +34,15 @@ def test_it_is_dispatched():
     assert "'rotate_footprint':   Result := Lib_RotateFootprint(Params, RequestId);" in text
 
 
-@pytest.mark.parametrize("quarter,want", [
-    (1, (-20, 10)), (2, (-10, -20)), (3, (20, -10)), (0, (10, 20)),
-])
+@pytest.mark.parametrize(
+    "quarter,want",
+    [
+        (1, (-20, 10)),
+        (2, (-10, -20)),
+        (3, (20, -10)),
+        (0, (10, 20)),
+    ],
+)
 def test_quarter_turns_counter_clockwise(lib, quarter, want):
     """RotCoordX/Y, read as Python: (10, 20) about the origin."""
     fx = _code(lib["RotCoordX"])
@@ -45,8 +52,11 @@ def test_quarter_turns_counter_clockwise(lib, quarter, want):
         for line in body.splitlines():
             m = re.search(r"Quarter = (\d) Then Result := (.+)", line)
             if m and int(m.group(1)) == q:
-                return eval(m.group(2).rstrip(";").replace("OX", "0").replace("OY", "0"),
-                            {}, {"X": x, "Y": y})
+                return eval(
+                    m.group(2).rstrip(";").replace("OX", "0").replace("OY", "0"),
+                    {},
+                    {"X": x, "Y": y},
+                )
         return {"x": x, "y": y}["x" if body is fx else "y"]
 
     assert (ev(fx, 10, 20, quarter), ev(fy, 10, 20, quarter)) == want
@@ -56,10 +66,16 @@ def test_every_kind_walks_into_its_own_typed_local(lib):
     """A primitive held in a list keeps only the base interface: no x, no
     Rotation. Each kind is walked from the iterator into its own type."""
     body = _code(lib["Lib_RotateFootprint"])
-    for local, kind in (("Trk", "eTrackObject"), ("Pad", "ePadObject"),
-                        ("Arc", "eArcObject"), ("Fill", "eFillObject"),
-                        ("Rgn", "eRegionObject"), ("Via", "eViaObject"),
-                        ("Txt", "eTextObject"), ("Body", "eComponentBodyObject")):
+    for local, kind in (
+        ("Trk", "eTrackObject"),
+        ("Pad", "ePadObject"),
+        ("Arc", "eArcObject"),
+        ("Fill", "eFillObject"),
+        ("Rgn", "eRegionObject"),
+        ("Via", "eViaObject"),
+        ("Txt", "eTextObject"),
+        ("Body", "eComponentBodyObject"),
+    ):
         assert f"GrpIter.AddFilter_ObjectSet(MkSet({kind}));" in body
         assert f"{local} := GrpIter.FirstPCBObject;" in body
         assert "FirstSighting(Seen, Addr)" in body
@@ -91,6 +107,7 @@ def test_the_model_is_never_written(lib):
 
 def test_bad_angles_are_refused_before_altium(monkeypatch):
     from eda_agent.tools import library as mod
+
     calls = []
 
     class _Bridge:
@@ -107,10 +124,11 @@ def test_bad_angles_are_refused_before_altium(monkeypatch):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mod.register_library_tools(_Mcp())
@@ -122,9 +140,16 @@ def test_bad_angles_are_refused_before_altium(monkeypatch):
     names = [c for c, _ in calls]
     # Opened as a document first: a library loaded off screen cannot be saved.
     assert names[0] == "application.set_active_document"
-    assert ("library.rotate_footprint", {
-        "library_path": "L.PcbLib", "footprint": "FP", "angle": "-90",
-        "dry_run": "false", "show": "false"}) in calls
+    assert (
+        "library.rotate_footprint",
+        {
+            "library_path": "L.PcbLib",
+            "footprint": "FP",
+            "angle": "-90",
+            "dry_run": "false",
+            "show": "false",
+        },
+    ) in calls
     assert names[-1] == "application.save_document", "saved when nothing mismatched"
     assert out["saved"] is True
 

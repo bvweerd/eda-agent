@@ -9,6 +9,7 @@ setting back afterwards. That needs it read and set by name: the tool
 maps ``online_drc`` to Altium's ``DoOnlineDRC``, and the script knows it
 as a switch, reads it and writes it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -22,11 +23,18 @@ ALTIUM = REPO / "scripts" / "altium"
 def _body(name: str) -> str:
     text = (ALTIUM / "PCB.pas").read_text(encoding="latin-1")
     start = text.index(f"Function {name}(")
-    return text[start:text.index("\nEnd;\n", start)]
+    return text[start : text.index("\nEnd;\n", start)]
 
 
 def _Bridge():
-    return RecordingBridge(default={'success': True, 'options': {'DoOnlineDRC': False}, 'not_applied': [], 'refused': []})
+    return RecordingBridge(
+        default={
+            "success": True,
+            "options": {"DoOnlineDRC": False},
+            "not_applied": [],
+            "refused": [],
+        }
+    )
 
 
 def _edit_options(monkeypatch):
@@ -40,10 +48,11 @@ def _edit_options(monkeypatch):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(_Mcp())
     return captured["pcb_edit_options"], bridge
@@ -56,12 +65,12 @@ def test_online_drc_is_named_doonlinedrc():
 def test_script_knows_online_drc_as_a_switch_it_reads_and_writes():
     kind = _body("PcbOptionKind")
     # Listed in the switch group, the one that ends in Result := 'b'.
-    switches = kind[:kind.index("Then Result := 'b'")]
+    switches = kind[: kind.index("Then Result := 'b'")]
     assert "(Name = 'DoOnlineDRC')" in switches
-    assert ("Else If Name = 'DoOnlineDRC' Then Result := BoolToJsonStr(Opts.DoOnlineDRC)"
-            in _body("PcbOptionGet"))
-    assert ("Else If Name = 'DoOnlineDRC' Then Opts.DoOnlineDRC := B"
-            in _body("PcbOptionSet"))
+    assert "Else If Name = 'DoOnlineDRC' Then Result := BoolToJsonStr(Opts.DoOnlineDRC)" in _body(
+        "PcbOptionGet"
+    )
+    assert "Else If Name = 'DoOnlineDRC' Then Opts.DoOnlineDRC := B" in _body("PcbOptionSet")
 
 
 def test_switching_online_drc_off_sends_its_altium_name(monkeypatch):

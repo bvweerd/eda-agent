@@ -7,6 +7,7 @@ Altium is system DPI aware. With monitors scaled differently from the main
 one, a position it reports can be in its own scaled coordinates, and the
 pointer then landed on the desktop instead of the View menu.
 """
+
 from __future__ import annotations
 
 from eda_agent.ui import menu

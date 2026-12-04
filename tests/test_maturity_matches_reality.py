@@ -48,8 +48,7 @@ def _touches_bridge(fn: ast.AST) -> bool:
         if not isinstance(node, ast.Call):
             continue
         func = node.func
-        name = (func.attr if isinstance(func, ast.Attribute)
-                else getattr(func, "id", ""))
+        name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
         if name in _BRIDGE_CALLS:
             return True
     return False
@@ -59,8 +58,7 @@ def _tool_functions():
     """(name, module, node) for every function that looks like a tool."""
     for path in tool_module_files():
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8",
-                                            errors="replace"))
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except SyntaxError:
             # Skipping here would silently drop every tool in the file
             # and shrink the scan without any signal. It cannot happen
@@ -93,30 +91,38 @@ def test_offline_tools_do_not_touch_the_bridge():
     # and the guard is green while checking nothing.
     assert checked > 400, (
         f"only inspected {checked} tool functions; the scan probably "
-        f"stopped matching and this guard has gone blind")
+        f"stopped matching and this guard has gone blind"
+    )
     assert not offenders, (
         "these advertise maturity=offline but call the bridge, so they "
         "fail for anyone filtering for tools that work without Altium:\n  "
         + "\n  ".join(sorted(offenders))
         + "\nAdd them to _CALC_NEEDS_BRIDGE or _DESIGN_BRIDGE in "
-          "catalog/metadata.py.")
+        "catalog/metadata.py."
+    )
 
 
-@pytest.mark.parametrize("name", [
-    "pcb_calc_polygon_area",
-    "design_lint_report",
-    "design_visual_review",
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "pcb_calc_polygon_area",
+        "design_lint_report",
+        "design_visual_review",
+    ],
+)
 def test_known_bridge_backed_tools_are_not_offline(name):
     """Pin the three that were mislabelled, so they cannot regress."""
     assert tool_metadata(name)["maturity"] != "offline"
 
 
-@pytest.mark.parametrize("name", [
-    "pcb_calc_trace_width_for_current",
-    "pcb_calc_impedance",
-    "design_compute_component_value",
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "pcb_calc_trace_width_for_current",
+        "pcb_calc_impedance",
+        "design_compute_component_value",
+    ],
+)
 def test_pure_calculators_stay_offline(name):
     """The fix must not over-correct and label real maths as live.
 
@@ -141,12 +147,10 @@ def _bridge_commands(fn: ast.AST) -> set[str]:
         if not isinstance(node, ast.Call):
             continue
         func = node.func
-        name = (func.attr if isinstance(func, ast.Attribute)
-                else getattr(func, "id", ""))
+        name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
         if name in ("send_command", "send_command_async") and node.args:
             first = node.args[0]
-            if isinstance(first, ast.Constant) and isinstance(first.value,
-                                                              str):
+            if isinstance(first, ast.Constant) and isinstance(first.value, str):
                 out.add(first.value)
     return out
 
@@ -165,30 +169,35 @@ def test_readonly_tools_do_not_issue_mutating_commands():
         if tool_metadata(name)["interaction"] != "readonly":
             continue
         mutating = sorted(
-            cmd for cmd in _bridge_commands(node)
-            if any(cmd.split(".", 1)[-1].startswith(v)
-                   for v in _MUTATING_VERBS))
+            cmd
+            for cmd in _bridge_commands(node)
+            if any(cmd.split(".", 1)[-1].startswith(v) for v in _MUTATING_VERBS)
+        )
         if mutating:
             offenders.append(f"{name} ({module}) -> {mutating}")
 
-    assert checked > 400, (
-        f"only inspected {checked} tool functions; this guard has gone "
-        f"blind")
+    assert checked > 400, f"only inspected {checked} tool functions; this guard has gone blind"
     assert not offenders, (
         "these advertise interaction=readonly but issue mutating bridge "
-        "commands:\n  " + "\n  ".join(sorted(offenders))
-        + "\nAdd an entry to INTERACTION_OVERRIDES in catalog/metadata.py.")
+        "commands:\n  "
+        + "\n  ".join(sorted(offenders))
+        + "\nAdd an entry to INTERACTION_OVERRIDES in catalog/metadata.py."
+    )
 
 
 def test_diff_homograph_does_not_mislabel_either_way():
-    """"diff" means DIFFERENCE in some names and DIFFERENTIAL in others.
+    """ "diff" means DIFFERENCE in some names and DIFFERENTIAL in others.
 
     Both readings must land correctly, so a fix for one does not break
     the other.
     """
     assert tool_metadata("pcb_create_diff_pair")["interaction"] != "readonly"
-    for readonly in ("lib_diff_libraries", "proj_get_differences",
-                     "pcb_get_differential_pairs", "pcb_get_diff_pair_rules"):
+    for readonly in (
+        "lib_diff_libraries",
+        "proj_get_differences",
+        "pcb_get_differential_pairs",
+        "pcb_get_diff_pair_rules",
+    ):
         assert tool_metadata(readonly)["interaction"] == "readonly", readonly
 
 
@@ -204,8 +213,7 @@ def test_interactive_tools_are_not_advertised_as_completing():
     complete on its own and must stay silent -- the distinction is the
     point.
     """
-    assert tool_metadata("pcb_start_polygon_placement")["interaction"] == \
-        "partial"
+    assert tool_metadata("pcb_start_polygon_placement")["interaction"] == "partial"
     assert tool_metadata("pcb_place_polygon_rect")["interaction"] == "silent"
 
 
@@ -218,9 +226,9 @@ def test_docstrings_saying_interactive_are_flagged_as_such():
     offenders = []
     for name, module, node in _tool_functions():
         doc = (ast.get_docstring(node) or "").lower()
-        interactive = ("interactive" in doc
-                       and ("user must" in doc or "clicks define" in doc
-                            or "right-click" in doc))
+        interactive = "interactive" in doc and (
+            "user must" in doc or "clicks define" in doc or "right-click" in doc
+        )
         if not interactive:
             continue
         if tool_metadata(name)["interaction"] == "silent":
@@ -229,7 +237,8 @@ def test_docstrings_saying_interactive_are_flagged_as_such():
         "these describe an interactive Altium mode needing a human, but "
         "advertise interaction=silent (mutates, complete):\n  "
         + "\n  ".join(sorted(offenders))
-        + "\nMark them PARTIAL or MODAL in INTERACTION_OVERRIDES.")
+        + "\nMark them PARTIAL or MODAL in INTERACTION_OVERRIDES."
+    )
 
 
 def test_fixing_maturity_did_not_flip_a_renderer_to_mutating():
@@ -266,4 +275,5 @@ def test_bridge_exception_lists_have_no_stale_members():
     stale = sorted((_DESIGN_BRIDGE | _CALC_NEEDS_BRIDGE) - known)
     assert not stale, (
         f"these are listed as needing the bridge but no such tool "
-        f"exists: {stale}. Drop them, or fix the name.")
+        f"exists: {stale}. Drop them, or fix the name."
+    )

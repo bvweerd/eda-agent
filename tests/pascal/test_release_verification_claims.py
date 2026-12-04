@@ -90,11 +90,12 @@ def _use_sites(ident: str) -> list[tuple[str, int, str]]:
     dead code.
     """
     # An indexed property, X.Prop[Layer] :=, counts like X.Prop :=.
-    member = re.compile(r"\.\s*" + re.escape(ident) + r"(?:\[[^\]]*\])?"
-                        + r"(?:\s*(?::=|\(|;)|\s+Then\b)", re.IGNORECASE)
+    member = re.compile(
+        r"\.\s*" + re.escape(ident) + r"(?:\[[^\]]*\])?" + r"(?:\s*(?::=|\(|;)|\s+Then\b)",
+        re.IGNORECASE,
+    )
     plain = re.compile(r"(?<![.\w])" + re.escape(ident) + r"\s*\(")
-    declares = re.compile(r"\s*(?:Function|Procedure)\s+" + re.escape(ident)
-                          + r"\b", re.IGNORECASE)
+    declares = re.compile(r"\s*(?:Function|Procedure)\s+" + re.escape(ident) + r"\b", re.IGNORECASE)
     out: list[tuple[str, int, str]] = []
     needle = ident.lower()
     lowered = _lowered()
@@ -130,9 +131,10 @@ def _table_body() -> list[str]:
             break
     assert header is not None, (
         f"no risk-table header found in {_DOC.name}. It was renamed or "
-        "removed, and every check in this file reads that table.")
+        "removed, and every check in this file reads that table."
+    )
     body = []
-    for line in lines[header + 2:]:          # +2 skips the |---| rule
+    for line in lines[header + 2 :]:  # +2 skips the |---| rule
         if not line.startswith("|"):
             break
         body.append(line)
@@ -151,7 +153,8 @@ def _rows() -> list[tuple[str, list[str], str]]:
         m = _ROW.match(line)
         assert m, (
             f"could not parse this risk-table row:\n  {line}\n"
-            "Expected: | <step>, <label> | <props> | <claim> | <risk> |")
+            "Expected: | <step>, <label> | <props> | <claim> | <risk> |"
+        )
         step, _label, props, claim, _risk = m.groups()
         rows.append((step, _IDENT.findall(props), claim.strip()))
     return rows
@@ -178,12 +181,14 @@ def test_every_step_that_writes_a_property_is_ranked():
             assert step not in ranked, (
                 f"step {step} ({title}) is ranked in the risk table but "
                 "is listed here as writing no Altium property. One of "
-                "the two is now wrong.")
+                "the two is now wrong."
+            )
             continue
         assert step in ranked, (
             f"step {step} ({title}) writes an Altium property but has no "
             "row in the risk table, so nothing rates its risk and "
-            "nothing checks its claim against the Pascal.")
+            "nothing checks its claim against the Pascal."
+        )
 
 
 # Step 0 pings the bridge, step 1 runs SelfTest, and steps 8 and 9 only
@@ -253,9 +258,38 @@ def test_every_step_that_writes_a_property_is_ranked():
 #
 # Step 96 (a save that writes nothing is reported) reads the file's age
 # around the existing document save; it writes no Altium property.
-_STEPS_WITHOUT_A_PROPERTY = {"0", "1", "8", "9", "10", "19", "21", "24",
-                             "30", "58", "59", "61", "66", "67", "71", "72", "73", "74", "75",
-                             "76", "77", "80", "81", "83", "84", "85", "86", "87", "95", "96"}
+_STEPS_WITHOUT_A_PROPERTY = {
+    "0",
+    "1",
+    "8",
+    "9",
+    "10",
+    "19",
+    "21",
+    "24",
+    "30",
+    "58",
+    "59",
+    "61",
+    "66",
+    "67",
+    "71",
+    "72",
+    "73",
+    "74",
+    "75",
+    "76",
+    "77",
+    "80",
+    "81",
+    "83",
+    "84",
+    "85",
+    "86",
+    "87",
+    "95",
+    "96",
+}
 
 
 def _step_headings() -> list[tuple[str, str]]:
@@ -275,11 +309,12 @@ def test_every_named_property_exists_in_the_pascal():
             assert _use_sites(ident), (
                 f"step {step} names `{ident}`, which is never used "
                 f"anywhere in {_PAS_DIR}. Either the table has a "
-                "typo or the feature was removed.")
+                "typo or the feature was removed."
+            )
 
 
 def test_written_nowhere_claims_are_true():
-    """"no, nowhere" must mean exactly one module writes it.
+    """ "no, nowhere" must mean exactly one module writes it.
 
     One module is the new code itself. Two or more means the property is
     already exercised, so the step is checking a call site rather than
@@ -294,11 +329,12 @@ def test_written_nowhere_claims_are_true():
             assert len(modules) == 1, (
                 f"step {step} claims `{ident}` is written {claim!r}, but "
                 f"{len(modules)} modules write it: {modules}. "
-                + "; ".join(f"{n}:{i}" for n, i, _ in sites[:4]))
+                + "; ".join(f"{n}:{i}" for n, i, _ in sites[:4])
+            )
 
 
 def test_claims_naming_a_writer_name_a_real_one():
-    """"yes, `PCB_MakePasteGrid`" must really write it, and there.
+    """ "yes, `PCB_MakePasteGrid`" must really write it, and there.
 
     Citing a specific writer is the strongest form of the claim and the
     easiest to leave behind after a rename, so it is checked hardest:
@@ -316,38 +352,36 @@ def test_claims_naming_a_writer_name_a_real_one():
 
 def _assert_module_uses(step, module, idents, claim):
     modules = _modules()
-    assert module in modules, (
-        f"step {step} cites {claim!r}, but {module} is not in {_PAS_DIR}")
+    assert module in modules, f"step {step} cites {claim!r}, but {module} is not in {_PAS_DIR}"
     for ident in idents:
         if any(name == module for name, _, _ in _use_sites(ident)):
             return
-    pytest.fail(
-        f"step {step} cites {claim!r}, but {module} uses none of {idents}")
+    pytest.fail(f"step {step} cites {claim!r}, but {module} uses none of {idents}")
 
 
 def _assert_function_writes(step, func, idents, claim):
     for name, lines in _modules().items():
         start = None
         for lineno, line in enumerate(lines, 1):
-            if re.match(r"\s*(?:Function|Procedure)\s+" + func + r"\b",
-                        line, re.IGNORECASE):
+            if re.match(r"\s*(?:Function|Procedure)\s+" + func + r"\b", line, re.IGNORECASE):
                 start = lineno
                 break
         if start is None:
             continue
         end = _end_of_routine(lines, start)
         for ident in idents:
-            inside = [i for n, i, _ in _use_sites(ident)
-                      if n == name and start <= i <= end]
+            inside = [i for n, i, _ in _use_sites(ident) if n == name and start <= i <= end]
             if inside:
                 return
         pytest.fail(
             f"step {step} cites {claim!r}, and {func} exists at "
             f"{name}:{start}, but none of {idents} is written between "
-            f"lines {start} and {end}")
+            f"lines {start} and {end}"
+        )
     pytest.fail(
         f"step {step} cites {claim!r}, but no routine named {func} exists "
-        f"in {_PAS_DIR}. It was probably renamed.")
+        f"in {_PAS_DIR}. It was probably renamed."
+    )
 
 
 def _end_of_routine(lines: list[str], start: int) -> int:
@@ -360,7 +394,6 @@ def _end_of_routine(lines: list[str], start: int) -> int:
     counting, which DelphiScript comments would confuse.
     """
     for lineno in range(start + 1, len(lines) + 1):
-        if re.match(r"\s*(?:Function|Procedure)\s+\w+", lines[lineno - 1],
-                    re.IGNORECASE):
+        if re.match(r"\s*(?:Function|Procedure)\s+\w+", lines[lineno - 1], re.IGNORECASE):
             return lineno - 1
     return len(lines)

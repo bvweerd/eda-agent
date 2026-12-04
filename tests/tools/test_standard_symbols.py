@@ -32,8 +32,8 @@ def _no_pin_table(monkeypatch):
     """These build symbols to check their layout; the pin table check has
     its own tests (test_symbol_pins_against_the_pin_table.py)."""
     from eda_agent import preferences
-    monkeypatch.setattr(preferences, "_read",
-                        lambda workspace=None: {"checks_off": "symbol_pins"})
+
+    monkeypatch.setattr(preferences, "_read", lambda workspace=None: {"checks_off": "symbol_pins"})
 
 
 def _pins(names):
@@ -42,8 +42,24 @@ def _pins(names):
 
 INA = _pins(["OUT", "GND", "IN+", "IN-", "VS"])
 DUAL = _pins(["OUTA", "-INA", "+INA", "V-", "+INB", "-INB", "OUTB", "V+"])
-QUAD = _pins(["OUT1", "IN1-", "IN1+", "VCC", "IN2+", "IN2-", "OUT2", "OUT3",
-              "IN3-", "IN3+", "GND", "IN4+", "IN4-", "OUT4"])
+QUAD = _pins(
+    [
+        "OUT1",
+        "IN1-",
+        "IN1+",
+        "VCC",
+        "IN2+",
+        "IN2-",
+        "OUT2",
+        "OUT3",
+        "IN3-",
+        "IN3+",
+        "GND",
+        "IN4+",
+        "IN4-",
+        "OUT4",
+    ]
+)
 LDO = _pins(["VIN", "GND", "EN", "NC", "VOUT"])
 
 
@@ -122,7 +138,7 @@ def test_every_discrete_kind_draws_on_the_pin_grid():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(PASSIVE_KINDS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         kind = _v0
         try:
@@ -154,8 +170,7 @@ def test_inductor_is_arcs_and_capacitor_plates_are_close():
 
 def test_transistor_pin_map_overrides_the_default():
     g = generate_transistor_symbol("nmos", {"G": "3", "S": "1", "D": "2"})
-    assert {p["name"]: p["designator"] for p in g.pins} == {
-        "G": "3", "S": "1", "D": "2"}
+    assert {p["name"]: p["designator"] for p in g.pins} == {"G": "3", "S": "1", "D": "2"}
     with pytest.raises(ValueError):
         generate_transistor_symbol("npn", {"G": "1"})
 
@@ -181,10 +196,11 @@ def _tools(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     lib.register_library_tools(_Mcp())
     return tools, bridge
@@ -192,9 +208,14 @@ def _tools(monkeypatch):
 
 def test_ic_tool_draws_a_triangle_for_an_amplifier(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    out = asyncio.run(tools["lib_create_ic_symbol"](
-        name="INA293", left_pins=INA[2:4], right_pins=[INA[0], INA[1], INA[4]],
-        description="current sense amplifier"))
+    out = asyncio.run(
+        tools["lib_create_ic_symbol"](
+            name="INA293",
+            left_pins=INA[2:4],
+            right_pins=[INA[0], INA[1], INA[4]],
+            description="current sense amplifier",
+        )
+    )
     assert out["body"] == "amplifier"
     cmds = [c for c, _ in bridge.sent]
     assert "library.add_symbol_polygon" in cmds
@@ -202,22 +223,25 @@ def test_ic_tool_draws_a_triangle_for_an_amplifier(monkeypatch):
     poly = next(p for c, p in bridge.sent if c == "library.add_symbol_polygon")
     assert poly["fill_color"] == 8454143
     # Body before pins, or the solid fill paints over them.
-    assert cmds.index("library.add_symbol_polygon") < cmds.index(
-        "library.add_pins")
+    assert cmds.index("library.add_symbol_polygon") < cmds.index("library.add_pins")
 
 
 def test_ic_tool_keeps_a_rectangle_for_a_plain_ic(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    out = asyncio.run(tools["lib_create_ic_symbol"](
-        name="LDO", left_pins=LDO[:3], right_pins=LDO[3:]))
+    out = asyncio.run(
+        tools["lib_create_ic_symbol"](name="LDO", left_pins=LDO[:3], right_pins=LDO[3:])
+    )
     assert "body" not in out or out["body"] != "amplifier"
     assert any(c == "library.add_symbol_rectangle" for c, _ in bridge.sent)
 
 
 def test_ic_tool_rectangle_can_still_be_forced(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    asyncio.run(tools["lib_create_ic_symbol"](
-        name="X", left_pins=INA[2:4], right_pins=[INA[0]], body="rectangle"))
+    asyncio.run(
+        tools["lib_create_ic_symbol"](
+            name="X", left_pins=INA[2:4], right_pins=[INA[0]], body="rectangle"
+        )
+    )
     assert not any(c == "library.add_symbol_polygon" for c, _ in bridge.sent)
 
 
@@ -227,8 +251,9 @@ def test_passive_tool_emits_inductor_arcs(monkeypatch):
     assert sum(c == "library.add_symbol_arc" for c, _ in bridge.sent) == 4
 
 
-@pytest.mark.parametrize("kind", ["capacitor", "polarized_capacitor", "diode",
-                                  "led", "crystal", "fuse"])
+@pytest.mark.parametrize(
+    "kind", ["capacitor", "polarized_capacitor", "diode", "led", "crystal", "fuse"]
+)
 def test_passive_glyph_lines_use_a_line_size_code_not_mils(monkeypatch, kind):
     # Altium reads a symbol line's width as its size code (0..3). The tool
     # once sent 10, and every capacitor came out as a solid blob.
@@ -236,8 +261,7 @@ def test_passive_glyph_lines_use_a_line_size_code_not_mils(monkeypatch, kind):
     asyncio.run(tools["lib_create_passive_symbol"](name="X1", kind=kind))
     lines = [p["lines"] for c, p in bridge.sent if c == "library.add_symbol_lines"]
     assert lines
-    widths = {int(op.split("width=")[1].split(";")[0])
-              for op in lines[0].split("~~")}
+    widths = {int(op.split("width=")[1].split(";")[0]) for op in lines[0].split("~~")}
     assert widths <= {0, 1, 2, 3}, widths
 
 
@@ -250,10 +274,8 @@ def test_a_discrete_hides_its_pin_names_and_numbers(monkeypatch):
 
 
 def test_body_primitives_can_target_a_part():
-    lib = load(REPO / "scripts" / "altium"
-               / "Library.pas")
-    for handler in ("Lib_AddSymbolPolygon", "Lib_AddSymbolLines",
-                    "Lib_AddSymbolRectangle"):
+    lib = load(REPO / "scripts" / "altium" / "Library.pas")
+    for handler in ("Lib_AddSymbolPolygon", "Lib_AddSymbolLines", "Lib_AddSymbolRectangle"):
         assert "SetOwnerPartFrom(" in lib[handler], handler
     assert "AreaColor" in lib["Lib_AddSymbolPolygon"]
 
@@ -262,18 +284,19 @@ def test_audit_flags_an_amplifier_drawn_as_a_box():
     from eda_agent.tools.library import _standard_symbol_warnings
 
     comps = [
-        {"name": "INA293", "body": {"rectangles": 1, "polygons": 0},
-         "pins": INA, "description": "current sense amplifier"},
-        {"name": "INA180", "body": {"rectangles": 0, "polygons": 1},
-         "pins": INA},
-        {"name": "LDO", "body": {"rectangles": 1, "polygons": 0},
-         "pins": LDO},
+        {
+            "name": "INA293",
+            "body": {"rectangles": 1, "polygons": 0},
+            "pins": INA,
+            "description": "current sense amplifier",
+        },
+        {"name": "INA180", "body": {"rectangles": 0, "polygons": 1}, "pins": INA},
+        {"name": "LDO", "body": {"rectangles": 1, "polygons": 0}, "pins": LDO},
     ]
     assert [w["name"] for w in _standard_symbol_warnings(comps)] == ["INA293"]
 
 
 def test_audit_reports_what_the_body_is_drawn_with():
-    lib = load(REPO / "scripts" / "altium"
-               / "Library.pas")
+    lib = load(REPO / "scripts" / "altium" / "Library.pas")
     body = lib["Lib_AuditStyles"]
     assert '"body":{"rectangles":' in body and '"description":"' in body

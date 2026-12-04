@@ -36,23 +36,29 @@ class Fold:
 
 FOLDS: dict[str, Fold] = {
     "pcb_calc": Fold(
-        summary=("Engineering calculators: impedance, widths for current or "
-                 "impedance, terminations, length matching, thermal vias, "
-                 "reactance, resonance, wavelength, PDN target, wire gauge, "
-                 "fusing current, via and spiral inductance, padstacks. "
-                 "Offline, except polygon_area, which reads the open board."),
+        summary=(
+            "Engineering calculators: impedance, widths for current or "
+            "impedance, terminations, length matching, thermal vias, "
+            "reactance, resonance, wavelength, PDN target, wire gauge, "
+            "fusing current, via and spiral inductance, padstacks. "
+            "Offline, except polygon_area, which reads the open board."
+        ),
         prefixes=("pcb_calc_",),
     ),
     "audit": Fold(
-        summary=("Design audits on the open board or project. Each kind "
-                 "reports what it examined and every finding."),
+        summary=(
+            "Design audits on the open board or project. Each kind "
+            "reports what it examined and every finding."
+        ),
         prefixes=("audit_find_", "audit_"),
     ),
     "app_ui": Fold(
-        summary=("Drive Altium's interface directly: dialog controls, "
-                 "lists, grids, tabs, trees, keystrokes, typing, canvas "
-                 "clicks, context menus and toolbars. A LAST RESORT: use an "
-                 "API tool when one exists (ask tool_guide first)."),
+        summary=(
+            "Drive Altium's interface directly: dialog controls, "
+            "lists, grids, tabs, trees, keystrokes, typing, canvas "
+            "clicks, context menus and toolbars. A LAST RESORT: use an "
+            "API tool when one exists (ask tool_guide first)."
+        ),
         key="action",
         members={
             "activate_row": "app_activate_row",
@@ -73,10 +79,12 @@ FOLDS: dict[str, Fold] = {
         },
     ),
     "app_menu": Fold(
-        summary=("Run an Altium menu command. find: search the menus by "
-                 "text. run: dispatch the command a menu path maps to. "
-                 "click: click the real menu. drive: click it and answer "
-                 "the dialogs it raises."),
+        summary=(
+            "Run an Altium menu command. find: search the menus by "
+            "text. run: dispatch the command a menu path maps to. "
+            "click: click the real menu. drive: click it and answer "
+            "the dialogs it raises."
+        ),
         key="how",
         members={
             "find": "app_find_menu_command",
@@ -86,8 +94,10 @@ FOLDS: dict[str, Fold] = {
         },
     ),
     "pcb_body": Fold(
-        summary=("Place a free 3D body on the open board: a STEP model, an "
-                 "extruded outline, or a cylinder or sphere."),
+        summary=(
+            "Place a free 3D body on the open board: a STEP model, an "
+            "extruded outline, or a cylinder or sphere."
+        ),
         members={
             "step": "pcb_place_3d_body",
             "extruded": "pcb_place_extruded_body",
@@ -95,8 +105,10 @@ FOLDS: dict[str, Fold] = {
         },
     ),
     "app_checkpoints": Fold(
-        summary=("Snapshots of the project's files: make one before a risky "
-                 "change, list them, restore one."),
+        summary=(
+            "Snapshots of the project's files: make one before a risky "
+            "change, list them, restore one."
+        ),
         key="action",
         members={
             "make": "app_checkpoint",
@@ -123,7 +135,7 @@ def _fold_of(name: str) -> tuple[str, str] | None:
                 return fold_name, kind
         for prefix in fold.prefixes:
             if name.startswith(prefix):
-                return fold_name, name[len(prefix):]
+                return fold_name, name[len(prefix) :]
     return None
 
 

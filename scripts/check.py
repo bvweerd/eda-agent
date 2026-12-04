@@ -14,6 +14,7 @@ routine it changed or a routine calling one. The full suite stays with CI.
 The pre-push hook in .pre-commit-config.yaml runs this; install it with
     pre-commit install --hook-type pre-commit --hook-type pre-push
 """
+
 from __future__ import annotations
 
 import re
@@ -56,8 +57,11 @@ def changed_files(base: str) -> set[str]:
 def _changed_lines(base: str, path: str) -> set[int]:
     """Line numbers of the working copy of path that differ from base."""
     if not _git("ls-files", path):
-        return set(range(1, 1 + len((ROOT / path).read_text(
-            encoding="utf-8", errors="replace").splitlines())))
+        return set(
+            range(
+                1, 1 + len((ROOT / path).read_text(encoding="utf-8", errors="replace").splitlines())
+            )
+        )
     lines: set[int] = set()
     for hunk in _git("diff", "-U0", base, "--", path):
         m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", hunk)
@@ -74,8 +78,11 @@ def changed_routines(base: str, path: str) -> set[str]:
     the routine it compiles, not every helper that routine calls.
     """
     text = (ROOT / path).read_text(encoding="utf-8", errors="replace")
-    starts = [(i + 1, m.group(1)) for i, line in enumerate(text.splitlines())
-              if (m := re.match(r"(?:Function|Procedure)\s+(\w+)", line))]
+    starts = [
+        (i + 1, m.group(1))
+        for i, line in enumerate(text.splitlines())
+        if (m := re.match(r"(?:Function|Procedure)\s+(\w+)", line))
+    ]
     touched: set[str] = set()
     for line in _changed_lines(base, path):
         owner = [name for start, name in starts if start <= line]
@@ -91,18 +98,23 @@ def changed_routines(base: str, path: str) -> set[str]:
 
 def targeted_tests(base: str, changed: set[str]) -> set[Path]:
     picked: set[Path] = set()
-    texts = {p: p.read_text(encoding="utf-8", errors="replace")
-             for p in TESTS.rglob("test_*.py")}
-    names = {Path(f).stem for f in changed
-             if f.endswith(".py") and f.startswith("src/") and Path(f).stem != "__init__"}
+    texts = {p: p.read_text(encoding="utf-8", errors="replace") for p in TESTS.rglob("test_*.py")}
+    names = {
+        Path(f).stem
+        for f in changed
+        if f.endswith(".py") and f.startswith("src/") and Path(f).stem != "__init__"
+    }
     for f in changed:
         if f.endswith(".pas") and (ROOT / f).exists() and "Altium_MCP" not in f:
             names |= changed_routines(base, f)
     for path, text in texts.items():
         if any(re.search(rf"\b{re.escape(n)}\b", text) for n in names):
             picked.add(path)
-    picked |= {ROOT / f for f in changed
-               if f.startswith("tests/") and f.endswith(".py") and (ROOT / f).exists()}
+    picked |= {
+        ROOT / f
+        for f in changed
+        if f.startswith("tests/") and f.endswith(".py") and (ROOT / f).exists()
+    }
     return picked
 
 
@@ -125,12 +137,12 @@ def main(argv: list[str]) -> int:
     args = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
     try:
         import xdist  # noqa: F401 - imported to see that it loads
+
         args += ["-n", "auto"]
     except ImportError:
         pass
     print(f"check: {len(tests)} test files", flush=True)
-    return subprocess.run(args + sorted(str(t) for t in tests if t.exists()),
-                          cwd=ROOT).returncode
+    return subprocess.run(args + sorted(str(t) for t in tests if t.exists()), cwd=ROOT).returncode
 
 
 if __name__ == "__main__":

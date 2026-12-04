@@ -38,8 +38,7 @@ def test_frame_extras_belong_to_frames_and_notes_and_author_to_notes():
     code = _source()
     owner = _routine(code, "SchExtraOwner")
     five = owner.split("Then Result := 4", 1)[1].split("Then Result := 5", 1)[0]
-    assert set(re.findall(r"PropName = '(\w+)'", five)) == {
-        "WordWrap", "ClipToRect", "TextMargin"}
+    assert set(re.findall(r"PropName = '(\w+)'", five)) == {"WordWrap", "ClipToRect", "TextMargin"}
     assert "Else If PropName = 'Author' Then Result := 6" in owner
     assert "Else If PropName = 'ShowBorder' Then Result := 7" in owner
     fits = _routine(code, "SchExtraFits")
@@ -60,8 +59,14 @@ def test_frame_extras_are_read_and_written_through_typed_interfaces():
         body = _routine(code, name)
         assert "TF : ISch_TextFrame;" in body
         assert "NoteObj : ISch_Note;" in body
-        branch = body.split("Else If (Obj.ObjectId = eTextFrame) Or (Obj.ObjectId = eNote) Then", 1)[1]
-        branch = branch.split("    Else\r\n", 1)[0] if "\r\n" in branch else branch.split("    Else\n", 1)[0]
+        branch = body.split(
+            "Else If (Obj.ObjectId = eTextFrame) Or (Obj.ObjectId = eNote) Then", 1
+        )[1]
+        branch = (
+            branch.split("    Else\r\n", 1)[0]
+            if "\r\n" in branch
+            else branch.split("    Else\n", 1)[0]
+        )
         assert branch.index("TF := Obj") < branch.index("TF.ShowBorder")
         for member in ("ShowBorder", "WordWrap", "ClipToRect", "TextMargin"):
             assert f"TF.{member}" in branch, (verb, member)
@@ -73,7 +78,12 @@ def test_frame_extras_are_read_and_written_through_typed_interfaces():
     assert "TF.TextMargin := MilsToCoordF(Mils)" in setter
     check = setter.index("If SchExtraIsMils(PropName) Then")
     # Refused before anything is written: not a number, or below 0.
-    assert check < setter.index("If Not IsFloatStr(Value) Then Exit;") < setter.index("If Mils < 0 Then Exit;") < setter.index("TF := Obj")
+    assert (
+        check
+        < setter.index("If Not IsFloatStr(Value) Then Exit;")
+        < setter.index("If Mils < 0 Then Exit;")
+        < setter.index("TF := Obj")
+    )
     assert "Result := SchGetExtra(Obj, PropName) = FloatToJsonStr(Mils)" in setter
     assert "TextMargin" in _routine(code, "SchExtraIsMils")
 
@@ -85,13 +95,23 @@ def test_transparent_and_line_style_are_asked_only_of_the_allowed_types():
     # LineStyle the same way (measured on AD 25.8.1). A polyline keeps
     # LineStyle over a save and reopen and draws dashed (measured too).
     assert _types(_routine(code, "SchObjectHasTransparent")) == {
-        "eBlanket", "ePolygon", "eRectangle", "eEllipse"}
+        "eBlanket",
+        "ePolygon",
+        "eRectangle",
+        "eEllipse",
+    }
     assert _types(_routine(code, "SchObjectHasLineStyle")) == {
-        "eBlanket", "eLine", "eRectangle", "ePolyline"}
+        "eBlanket",
+        "eLine",
+        "eRectangle",
+        "ePolyline",
+    }
     for routine in ("GetSchPropertyGated", "SetSchProperty"):
         body = _routine(code, routine)
-        for prop, guard in (("Transparent", "SchObjectHasTransparent(Obj)"),
-                            ("LineStyle", "SchObjectHasLineStyle(Obj)")):
+        for prop, guard in (
+            ("Transparent", "SchObjectHasTransparent(Obj)"),
+            ("LineStyle", "SchObjectHasLineStyle(Obj)"),
+        ):
             branch = body.split(f"Else If PropName = '{prop}' Then", 1)[1]
             branch = re.split(r"\bElse If PropName\b", branch, maxsplit=1)[0]
             assert branch.index(guard) < branch.index(f"Obj.{prop}"), (routine, prop)
@@ -103,5 +123,9 @@ def test_a_bad_font_id_is_refused_not_written_as_font_0_or_1():
     branch = re.split(r"\bElse If PropName\b", branch, maxsplit=1)[0]
     assert "StrToIntDef(Value, 1)" not in branch
     refuse = branch.index("Else If StrToIntDef(Value, 0) < 1 Then")
-    assert refuse < branch.index("WroteOK := False") < branch.index("Obj.FontId := StrToIntDef(Value, 0)")
+    assert (
+        refuse
+        < branch.index("WroteOK := False")
+        < branch.index("Obj.FontId := StrToIntDef(Value, 0)")
+    )
     assert branch.index("If Not SchObjectHasFontId(Obj) Then") < refuse

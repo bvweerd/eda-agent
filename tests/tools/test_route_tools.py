@@ -31,6 +31,7 @@ class _CapturingMCP:
         def decorator(fn):
             self.tools[fn.__name__] = fn
             return fn
+
         return decorator
 
 
@@ -55,15 +56,21 @@ RULES = {
 
 
 def _pad(x, y, net="", layer="TopLayer", size=40):
-    return {"x": x, "y": y, "x_size": size, "y_size": size,
-            "shape": "Rectangular", "layer": layer, "net": net,
-            "rotation": 0}
+    return {
+        "x": x,
+        "y": y,
+        "x_size": size,
+        "y_size": size,
+        "shape": "Rectangular",
+        "layer": layer,
+        "net": net,
+        "rotation": 0,
+    }
 
 
 def _geom(pads, bbox=(0, 0, 1000, 600), tracks=None, vias=None):
     return {
-        "bbox": {"x1": bbox[0], "y1": bbox[1],
-                 "x2": bbox[2], "y2": bbox[3]},
+        "bbox": {"x1": bbox[0], "y1": bbox[1], "x2": bbox[2], "y2": bbox[3]},
         "pads": pads,
         "tracks": tracks or [],
         "vias": vias or [],
@@ -71,10 +78,14 @@ def _geom(pads, bbox=(0, 0, 1000, 600), tracks=None, vias=None):
 
 
 def _two_net_geom():
-    return _geom([
-        _pad(100, 100, "NET1"), _pad(900, 100, "NET1"),
-        _pad(100, 500, "NET2"), _pad(900, 500, "NET2"),
-    ])
+    return _geom(
+        [
+            _pad(100, 100, "NET1"),
+            _pad(900, 100, "NET1"),
+            _pad(100, 500, "NET2"),
+            _pad(900, 500, "NET2"),
+        ]
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -112,8 +123,7 @@ def test_route_plan_two_pad_net(tools):
     assert res["nets"]["SIG"]["status"] == "routed"
     assert res["validation"]["violation_count"] == 0
     for t in res["tracks"]:
-        assert set(t) == {"x1", "y1", "x2", "y2", "width", "layer",
-                          "net_name"}
+        assert set(t) == {"x1", "y1", "x2", "y2", "width", "layer", "net_name"}
         for k in ("x1", "y1", "x2", "y2", "width"):
             assert isinstance(t[k], float)
     for v in res["vias"]:
@@ -122,16 +132,14 @@ def test_route_plan_two_pad_net(tools):
 
 def test_route_plan_per_class_width(tools):
     geom = _geom([_pad(100, 300, "VCC"), _pad(900, 300, "VCC")])
-    res = _run(tools["route_plan"](
-        geometry=geom, rules=RULES, net_classes={"VCC": "power"}))
+    res = _run(tools["route_plan"](geometry=geom, rules=RULES, net_classes={"VCC": "power"}))
     assert res["ok"] is True
     assert res["nets"]["VCC"]["status"] == "routed"
     assert res["tracks"] and all(t["width"] == 20 for t in res["tracks"])
 
 
 def test_route_plan_nets_filter_routes_only_requested(tools):
-    res = _run(tools["route_plan"](
-        geometry=_two_net_geom(), rules=RULES, nets=["NET1"]))
+    res = _run(tools["route_plan"](geometry=_two_net_geom(), rules=RULES, nets=["NET1"]))
     assert res["ok"] is True
     assert set(res["nets"]) == {"NET1"}
     assert res["nets"]["NET1"]["status"] == "routed"
@@ -141,16 +149,14 @@ def test_route_plan_nets_filter_routes_only_requested(tools):
 
 
 def test_route_plan_nets_filter_reports_unknown(tools):
-    res = _run(tools["route_plan"](
-        geometry=_two_net_geom(), rules=RULES, nets=["NET1", "NOPE"]))
+    res = _run(tools["route_plan"](geometry=_two_net_geom(), rules=RULES, nets=["NET1", "NOPE"]))
     assert res["ok"] is True
     assert res["unknown_nets"] == ["NOPE"]
     assert set(res["nets"]) == {"NET1"}
 
 
 def test_route_plan_nets_filter_all_unknown(tools):
-    res = _run(tools["route_plan"](
-        geometry=_two_net_geom(), rules=RULES, nets=["NOPE"]))
+    res = _run(tools["route_plan"](geometry=_two_net_geom(), rules=RULES, nets=["NOPE"]))
     assert res["ok"] is False
     assert "none of the nets" in res["reason"]
     assert res["unknown_nets"] == ["NOPE"]
@@ -178,29 +184,29 @@ def test_route_plan_geometry_not_dict(tools):
 
 def test_route_plan_bad_rules(tools):
     geom = _geom([_pad(100, 300, "SIG"), _pad(900, 300, "SIG")])
-    res = _run(tools["route_plan"](
-        geometry=geom, rules={"clearance_mils": -1}))
+    res = _run(tools["route_plan"](geometry=geom, rules={"clearance_mils": -1}))
     assert res["ok"] is False
     assert "clearance" in res["reason"]
 
 
 def test_route_plan_bad_via(tools):
     geom = _geom([_pad(100, 300, "SIG"), _pad(900, 300, "SIG")])
-    res = _run(tools["route_plan"](
-        geometry=geom, rules=dict(RULES, via_drill_mils=60)))
+    res = _run(tools["route_plan"](geometry=geom, rules=dict(RULES, via_drill_mils=60)))
     assert res["ok"] is False
     assert "drill" in res["reason"]
 
 
 def test_route_plan_deterministic(tools):
-    geom = _geom([
-        _pad(100, 100, "A"), _pad(900, 500, "A"),
-        _pad(100, 500, "B"), _pad(900, 100, "B"),
-    ])
-    res1 = _run(tools["route_plan"](geometry=copy.deepcopy(geom),
-                                    rules=RULES))
-    res2 = _run(tools["route_plan"](geometry=copy.deepcopy(geom),
-                                    rules=RULES))
+    geom = _geom(
+        [
+            _pad(100, 100, "A"),
+            _pad(900, 500, "A"),
+            _pad(100, 500, "B"),
+            _pad(900, 100, "B"),
+        ]
+    )
+    res1 = _run(tools["route_plan"](geometry=copy.deepcopy(geom), rules=RULES))
+    res2 = _run(tools["route_plan"](geometry=copy.deepcopy(geom), rules=RULES))
     assert res1 == res2
 
 
@@ -209,8 +215,7 @@ def test_route_plan_fetch_flag_uses_bridge(tools, monkeypatch):
     calls: list[str] = []
 
     class _FakeBridge:
-        async def send_command_async(self, command, params=None,
-                                     timeout=None):
+        async def send_command_async(self, command, params=None, timeout=None):
             calls.append(command)
             return geom
 
@@ -233,8 +238,7 @@ def test_route_plan_passed_geometry_skips_bridge(tools, monkeypatch):
 
 def test_route_plan_fetch_returns_garbage(tools, monkeypatch):
     class _FakeBridge:
-        async def send_command_async(self, command, params=None,
-                                     timeout=None):
+        async def send_command_async(self, command, params=None, timeout=None):
             return None
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _FakeBridge())
@@ -248,8 +252,7 @@ def test_route_plan_fetch_returns_garbage(tools, monkeypatch):
 
 
 def _prim(type_="", net="", x=None, y=None):
-    prim = {"detail": f"{type_} detail", "type": type_, "net": net,
-            "layer": "Top Layer"}
+    prim = {"detail": f"{type_} detail", "type": type_, "net": net, "layer": "Top Layer"}
     if x is not None:
         prim["x_mils"] = x
     if y is not None:
@@ -261,9 +264,11 @@ def _clearance_violation(net1, net2):
     return {
         "name": "Clearance Constraint Violation",
         "description": f"Clearance Constraint: Between Track on Top Layer "
-                       f"and Track on Top Layer Net {net1} and Net {net2}",
+        f"and Track on Top Layer Net {net1} and Net {net2}",
         "rule": "Clearance",
-        "x_mils": 100, "y_mils": 100, "layer": "Top Layer",
+        "x_mils": 100,
+        "y_mils": 100,
+        "layer": "Top Layer",
         "primitive1": _prim("Track", net1, 100, 100),
         "primitive2": _prim("Track", net2, 105, 100),
     }
@@ -274,15 +279,16 @@ def _unrouted_violation(net):
         "name": "Un-Routed Net Constraint Violation",
         "description": f"Un-Routed Net Constraint: Net {net}",
         "rule": "UnRoutedNet",
-        "x_mils": 0, "y_mils": 0, "layer": "Top Layer",
+        "x_mils": 0,
+        "y_mils": 0,
+        "layer": "Top Layer",
         "primitive1": _prim("Pad", net, 200, 200),
         "primitive2": _prim("Pad", net, 400, 200),
     }
 
 
 def test_route_plan_repairs_clearance(tools):
-    payload = {"violation_count": 1,
-               "violations": [_clearance_violation("SIG1", "SIG2")]}
+    payload = {"violation_count": 1, "violations": [_clearance_violation("SIG1", "SIG2")]}
     res = _run(tools["route_plan_repairs"](payload))
     assert res["ok"] is True
     assert res["counts"]["net_clearance"] == 1
@@ -296,8 +302,7 @@ def test_route_plan_repairs_unrouted(tools):
     res = _run(tools["route_plan_repairs"]([_unrouted_violation("N1")]))
     assert res["ok"] is True
     assert res["counts"]["unrouted"] == 1
-    assert any(a["action"] == "rip_and_reroute" and a["net"] == "N1"
-               for a in res["actions"])
+    assert any(a["action"] == "rip_and_reroute" and a["net"] == "N1" for a in res["actions"])
 
 
 def test_route_plan_repairs_empty(tools):

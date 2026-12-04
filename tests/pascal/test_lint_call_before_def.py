@@ -47,7 +47,7 @@ def test_custom_forward_reference_is_flagged(lint):
     src = (
         "Function JsonStr(Name : String) : String;\n"
         "Begin\n"
-        "    Result := EscapeJsonString(Name);\n"   # line 3: call before def
+        "    Result := EscapeJsonString(Name);\n"  # line 3: call before def
         "End;\n"
         "Function EscapeJsonString(S : String) : String;\n"  # line 5: def
         "Begin Result := S; End;\n"
@@ -63,7 +63,7 @@ def test_builtin_shadow_is_not_flagged(lint):
     src = (
         "Function StrToPinOrientation(S : String) : Integer;\n"
         "Begin\n"
-        "    Result := StrToIntDef(S, 0);\n"   # binds to built-in StrToIntDef
+        "    Result := StrToIntDef(S, 0);\n"  # binds to built-in StrToIntDef
         "End;\n"
         "Function StrToIntDef(S : String; D : Integer) : Integer;\n"
         "Begin Result := D; End;\n"
@@ -91,7 +91,7 @@ def test_qualified_method_call_is_not_flagged(lint):
     src = (
         "Function Foo(X : Integer) : Integer;\n"
         "Begin\n"
-        "    Result := Obj.Foo(X);\n"   # method call, not the local Foo
+        "    Result := Obj.Foo(X);\n"  # method call, not the local Foo
         "End;\n"
         "Function Bar : Integer;\n"
         "Begin Result := Foo(1); End;\n"
@@ -132,13 +132,13 @@ def test_live_sources_have_no_call_before_def(lint):
     # that unlocks itself when the thing it locks moves is worse than
     # none, since it keeps reporting success.
     assert not missing, (
-        f"these units are named in PAS_FILES but not on disk, so they "
-        f"were never linted: {missing}")
+        f"these units are named in PAS_FILES but not on disk, so they were never linted: {missing}"
+    )
     assert scanned >= 8, (
         f"only {scanned} units were linted; PAS_FILES has shrunk and "
-        f"this regression lock covers almost nothing")
+        f"this regression lock covers almost nothing"
+    )
 
-    assert not offenders, (
-        "call-before-definition in live sources:\n"
-        + "\n".join(f"{o.file}:{o.line}  {o.snippet.strip()}" for o in offenders)
+    assert not offenders, "call-before-definition in live sources:\n" + "\n".join(
+        f"{o.file}:{o.line}  {o.snippet.strip()}" for o in offenders
     )

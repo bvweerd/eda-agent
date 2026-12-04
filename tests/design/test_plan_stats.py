@@ -16,22 +16,26 @@ def _net(name, pins, **kw):
 
 def _plan(parts, nets):
     return DesignPlan(
-        spec="s", summary="stats plan", sheets=[Sheet(name="main")],
-        zones=[], parts=parts, nets=nets,
+        spec="s",
+        summary="stats plan",
+        sheets=[Sheet(name="main")],
+        zones=[],
+        parts=parts,
+        nets=nets,
     )
 
 
 def _demo_plan():
     parts = [
         Part(refdes="U1", lib_ref="MCU"),
-        Part(refdes="R1", lib_ref="RES"), Part(refdes="R2", lib_ref="RES"),
+        Part(refdes="R1", lib_ref="RES"),
+        Part(refdes="R2", lib_ref="RES"),
         Part(refdes="C1", lib_ref="CAP"),
         Part(refdes="J1", lib_ref="HDR"),
     ]
     nets = [
         _net("VCC", [("J1", "1"), ("U1", "1"), ("C1", "1")], is_power=True),
-        _net("GND", [("J1", "2"), ("U1", "2"), ("C1", "2"), ("R2", "2")],
-             is_ground=True),
+        _net("GND", [("J1", "2"), ("U1", "2"), ("C1", "2"), ("R2", "2")], is_ground=True),
         # A high-fanout signal: U1 broadcast to R1, R2 and back to itself.
         _net("BUSY", [("U1", "3"), ("U1", "4"), ("R1", "1"), ("R2", "1")]),
         _net("MID", [("R1", "2"), ("U1", "5")]),
@@ -73,8 +77,9 @@ def test_net_count_and_avg_degree():
 
 
 def test_empty_plan():
-    plan = _plan(parts=[Part(refdes="U1", lib_ref="IC")],
-                 nets=[_net("N", [("U1", "1"), ("U1", "2")])])
+    plan = _plan(
+        parts=[Part(refdes="U1", lib_ref="IC")], nets=[_net("N", [("U1", "1"), ("U1", "2")])]
+    )
     s = summarize_plan(plan)
     assert s.part_count == 1 and s.net_count == 1
     # The only net is single-part -> no power/ground, hotspot is that net.

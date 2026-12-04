@@ -28,10 +28,11 @@ GENERIC = REPO / "scripts" / "altium" / "Generic.pas"
 def _routine(name: str) -> str:
     src = GENERIC.read_text(encoding="latin-1")
     start = src.index("Function " + name + "(")
-    return src[start:src.index("\nFunction ", start + 1)]
+    return src[start : src.index("\nFunction ", start + 1)]
 
 
 # ------------------------------------------------------------------ the Pascal
+
 
 def test_the_command_is_routed():
     src = GENERIC.read_text(encoding="latin-1")
@@ -43,9 +44,15 @@ def test_the_walk_is_filtered_to_the_six_kinds():
     # AD 26.1.1.7 omitted eCrossSheetConnector (ObjectId 48) in a combined
     # six-kind MkSet iterator. Walk one kind per iterator and verify ObjectId.
     at = body.index("SchIter.AddFilter_ObjectSet(MkSet(ObjTypeInt))")
-    kinds = body[body.index("Case TypeIndex Of"):at]
-    for kind in ("eSchComponent", "eNetLabel", "ePort", "ePowerObject",
-                 "eCrossSheetConnector", "eHarnessConnector"):
+    kinds = body[body.index("Case TypeIndex Of") : at]
+    for kind in (
+        "eSchComponent",
+        "eNetLabel",
+        "ePort",
+        "ePowerObject",
+        "eCrossSheetConnector",
+        "eHarnessConnector",
+    ):
         assert kind in kinds, kind
     assert at < body.index("SchIter.FirstSchObject")
     assert "If Obj.ObjectId = ObjTypeInt Then" in body
@@ -57,13 +64,13 @@ def test_each_kind_is_named_by_its_own_member():
     # A port has no Text: asking stops the script. It answers to Name, and
     # its branch comes before the Text one.
     port = body.index("Obj.ObjectId = ePort")
-    assert "Result := Obj.Name" in body[port:body.index("eHarnessConnector", port)]
+    assert "Result := Obj.Name" in body[port : body.index("eHarnessConnector", port)]
     harness = body.index("Obj.ObjectId = eHarnessConnector")
-    branch = body[harness:body.index("SchObjectHasText(Obj)", harness)]
+    branch = body[harness : body.index("SchObjectHasText(Obj)", harness)]
     assert "Harness.HarnessConnectorType" in branch
     assert "Result := TypeLabel.Text" in branch
     assert body.index("If SchObjectHasText(Obj) Then") > harness
-    assert "Result := Obj.Text" in body[body.index("If SchObjectHasText(Obj) Then"):]
+    assert "Result := Obj.Text" in body[body.index("If SchObjectHasText(Obj) Then") :]
 
 
 def test_names_compare_without_case():
@@ -86,10 +93,14 @@ def test_the_box_fills_scale_percent_of_the_view_centred():
     assert "Hh := Round(Abs(BY2 - BY1) * 50 / Scale);" in body
     assert "If Hw < MilsToCoordF(1) Then Hw := MilsToCoordF(1);" in body
     assert "If Hh < MilsToCoordF(1) Then Hh := MilsToCoordF(1);" in body
-    zoom = body[body.index("ResetParameters;"):body.index("RunProcess('Sch:Zoom');")]
+    zoom = body[body.index("ResetParameters;") : body.index("RunProcess('Sch:Zoom');")]
     assert "AddStringParameter('Action', 'ZoomArea');" in zoom
-    for name, value in (("Location1.x", "Cx - Hw"), ("Location1.y", "Cy - Hh"),
-                        ("Location2.x", "Cx + Hw"), ("Location2.y", "Cy + Hh")):
+    for name, value in (
+        ("Location1.x", "Cx - Hw"),
+        ("Location1.y", "Cy - Hh"),
+        ("Location2.x", "Cx + Hw"),
+        ("Location2.y", "Cy + Hh"),
+    ):
         assert f"AddStringParameter('{name}', IntToStr({value}));" in zoom, name
 
 
@@ -109,7 +120,7 @@ def test_only_a_schematic_sheet_is_searched():
     assert "If FocusedKind <> 'SCH' Then" in body
     assert body.index("If FocusedKind <> 'SCH' Then") < body.index("SchDoc.SchIterator_Create")
     # The code whose hint says the tool acts on an open .SchDoc.
-    refusal = body[body.index("If FocusedKind <> 'SCH' Then"):]
+    refusal = body[body.index("If FocusedKind <> 'SCH' Then") :]
     assert refusal.index("'NO_SCHDOC'") < refusal.index("End;")
 
 
@@ -118,7 +129,7 @@ def test_a_missing_name_and_a_short_list_are_refused():
     assert "'NOT_FOUND'" in body
     assert "If Want > Count Then" in body
     # The view goes to the index-th match, not a later one.
-    picked = body[body.index("If Count = Want Then"):]
+    picked = body[body.index("If Count = Want Then") :]
     assert picked.index("BX1 := X1;") < picked.index("End;")
     assert body.index("If Want > Count Then") < body.index("RunProcess('Sch:Zoom');")
 
@@ -144,8 +155,9 @@ def zoom(monkeypatch):
 async def test_object_sends_the_name_scale_and_index(zoom):
     obj_zoom, bridge = zoom
     await obj_zoom(action="object", name=" NET_A ", scale=40, index=2)
-    assert bridge.sent == [("generic.zoom_to_object",
-                            {"name": "NET_A", "scale": "40.0", "index": "2"})]
+    assert bridge.sent == [
+        ("generic.zoom_to_object", {"name": "NET_A", "scale": "40.0", "index": "2"})
+    ]
 
 
 @pytest.mark.asyncio
@@ -164,6 +176,7 @@ async def test_object_without_a_name_is_refused(zoom):
 
 
 # ------------------------------------------------------------------ the simulator
+
 
 def _sim(tmp_path, params):
     sim = AltiumSimulator(str(tmp_path))

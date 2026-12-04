@@ -10,6 +10,7 @@ faults the engine), the testpoint flags are read and never written, a
 component's union is set on every one of its parts, and the box and a
 body's Identifier are read only.
 """
+
 from __future__ import annotations
 
 import re
@@ -31,8 +32,9 @@ def test_the_via_mask_goes_through_the_pad_cache_only():
     setter = fns["PCBSetMask"]
     assert "Cache := AsPrim.GetState_Cache;" in setter
     assert "AsPrim.SetState_Cache := Cache;" in setter
-    assert setter.index("Cache := AsPrim.GetState_Cache;") < \
-        setter.index("AsPrim.SetState_Cache := Cache;")
+    assert setter.index("Cache := AsPrim.GetState_Cache;") < setter.index(
+        "AsPrim.SetState_Cache := Cache;"
+    )
 
 
 def test_the_manual_flag_maps_to_the_cache_state_both_ways():
@@ -45,9 +47,15 @@ def test_the_manual_flag_maps_to_the_cache_state_both_ways():
 
 def test_the_testpoint_flags_the_box_and_identifier_are_never_written():
     setter = _fns()["SetPCBProperty"]
-    for prop in ("IsTestpoint_Top", "IsTestpoint_Bottom", "IsAssyTestpoint_Top",
-                 "IsAssyTestpoint_Bottom", "BoundsLeft", "BoundsTop",
-                 "Identifier"):
+    for prop in (
+        "IsTestpoint_Top",
+        "IsTestpoint_Bottom",
+        "IsAssyTestpoint_Top",
+        "IsAssyTestpoint_Bottom",
+        "BoundsLeft",
+        "BoundsTop",
+        "Identifier",
+    ):
         assert f"'{prop}'" not in setter, prop
     assert not re.search(r"\.Is(?:Assy)?Testpoint_\w+\s*:=", setter)
 
@@ -56,9 +64,9 @@ def test_tenting_is_written_on_vias_and_refused_on_anything_else():
     setter = _fns()["SetPCBProperty"]
     for side in ("Top", "Bottom"):
         start = setter.index(f"Else If PropName = 'IsTenting_{side}' Then")
-        branch = setter[start:setter.index("Else If", start + 10)]
+        branch = setter[start : setter.index("Else If", start + 10)]
         assert f"Via.IsTenting_{side} := StrToBool(Value);" in branch
-        assert "Else Matched := False;" in setter[start:start + 300]
+        assert "Else Matched := False;" in setter[start : start + 300]
 
 
 def test_a_component_union_reaches_every_part_and_a_negative_one_is_refused():
@@ -71,7 +79,7 @@ def test_a_component_union_reaches_every_part_and_a_negative_one_is_refused():
     assert "PCBSetComponentUnion(Comp, UIndex);" in fns["PCBSetUnion"]
     setter = fns["SetPCBProperty"]
     start = setter.index("Else If PropName = 'UnionIndex' Then")
-    branch = setter[start:start + 300]
+    branch = setter[start : start + 300]
     assert "(StrToFloatDef(Value, -1) < 0) Then" in branch
     assert "Refused := True" in branch
 
@@ -91,7 +99,35 @@ def test_every_new_property_is_known_and_listed():
     fns = _fns()
     known = fns["IsKnownPCBProperty"]
     listed = fns["KnownPCBPropertyList"]
-    new = ["TopShapeName", "BotXSize", "BotYSize", "Plated", "HoleType", "HoleWidth", "HoleRotation", "SizeTop", "SizeMid", "SizeBottom", "SolderMaskExpansion", "SolderMaskBottomExpansion", "SolderMaskSeparate", "SolderMaskManual", "SolderMaskFromHoleEdge", "IsTenting_Top", "IsTenting_Bottom", "IsTestpoint_Top", "IsTestpoint_Bottom", "IsAssyTestpoint_Top", "IsAssyTestpoint_Bottom", "BoundsLeft", "BoundsBottom", "BoundsRight", "BoundsTop", "UnionIndex", "Identifier"]
+    new = [
+        "TopShapeName",
+        "BotXSize",
+        "BotYSize",
+        "Plated",
+        "HoleType",
+        "HoleWidth",
+        "HoleRotation",
+        "SizeTop",
+        "SizeMid",
+        "SizeBottom",
+        "SolderMaskExpansion",
+        "SolderMaskBottomExpansion",
+        "SolderMaskSeparate",
+        "SolderMaskManual",
+        "SolderMaskFromHoleEdge",
+        "IsTenting_Top",
+        "IsTenting_Bottom",
+        "IsTestpoint_Top",
+        "IsTestpoint_Bottom",
+        "IsAssyTestpoint_Top",
+        "IsAssyTestpoint_Bottom",
+        "BoundsLeft",
+        "BoundsBottom",
+        "BoundsRight",
+        "BoundsTop",
+        "UnionIndex",
+        "Identifier",
+    ]
     assert len(new) == 27
     for prop in new:
         assert f"(PropName = '{prop}')" in known, prop

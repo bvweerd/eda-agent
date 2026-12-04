@@ -44,14 +44,33 @@ def _net_is_power(name: str) -> bool:
     if not name:
         return False
     n = name.upper()
-    if n == "GND" or n.startswith(("GND", "VCC", "VDD", "VSS", "AGND", "DGND")) or (n and n[0] == "+"):
+    if (
+        n == "GND"
+        or n.startswith(("GND", "VCC", "VDD", "VSS", "AGND", "DGND"))
+        or (n and n[0] == "+")
+    ):
         return True
     # Other common supply rails whose IC pins still want decoupling: analog
     # supplies, battery/USB/reference/negative rails. Prefix-matched so e.g.
     # AVDD3V3 or VREF_ADC also count. The decoupling audit is intentionally
     # broad here -- missing one of these silently skips its decoupling check.
-    if n.startswith(("AVDD", "AVCC", "AVEE", "AVSS", "VBAT", "VBUS", "VEE",
-                     "VPP", "VREF", "VSYS", "VIO", "VAA", "VPWR")):
+    if n.startswith(
+        (
+            "AVDD",
+            "AVCC",
+            "AVEE",
+            "AVSS",
+            "VBAT",
+            "VBUS",
+            "VEE",
+            "VPP",
+            "VREF",
+            "VSYS",
+            "VIO",
+            "VAA",
+            "VPWR",
+        )
+    ):
         return True
     if "V3V3" in n or "V5V" in n:
         return True
@@ -64,7 +83,7 @@ def _net_is_ground(name: str) -> bool:
     n = name.upper()
     if n == "GND" or n == "VSS":
         return True
-    return (n.startswith(("GND", "AGND", "DGND", "PGND", "SGND", "EARTH")))
+    return n.startswith(("GND", "AGND", "DGND", "PGND", "SGND", "EARTH"))
 
 
 def find_pin_net_name_mismatches_from_bom(bom: dict[str, Any]) -> dict[str, Any]:
@@ -94,13 +113,23 @@ def find_pin_net_name_mismatches_from_bom(bom: dict[str, Any]) -> dict[str, Any]
             if not is_pwr_name and not is_gnd_name:
                 continue
             if is_gnd_name and not _net_is_ground(net):
-                bad.append({"pin": str(p.get("pin") or ""),
-                            "name": pin_name, "net": net,
-                            "kind": "ground_pin_on_non_ground_net"})
+                bad.append(
+                    {
+                        "pin": str(p.get("pin") or ""),
+                        "name": pin_name,
+                        "net": net,
+                        "kind": "ground_pin_on_non_ground_net",
+                    }
+                )
             elif is_pwr_name and not is_gnd_name and not _net_is_power(net):
-                bad.append({"pin": str(p.get("pin") or ""),
-                            "name": pin_name, "net": net,
-                            "kind": "power_pin_on_non_power_net"})
+                bad.append(
+                    {
+                        "pin": str(p.get("pin") or ""),
+                        "name": pin_name,
+                        "net": net,
+                        "kind": "power_pin_on_non_power_net",
+                    }
+                )
         if bad:
             items.append({"designator": des, "mismatches": bad})
     return {
@@ -147,7 +176,9 @@ def find_missing_decoupling_from_bom(bom: dict[str, Any]) -> dict[str, Any]:
             pin_name = str(p.get("name") or "")
             net = str(p.get("net") or "")
             is_power = False
-            if (net and (_net_is_power(net) or _net_is_ground(net))) or (pin_name and _DECOUPLING_PIN_NAME.match(pin_name)):
+            if (net and (_net_is_power(net) or _net_is_ground(net))) or (
+                pin_name and _DECOUPLING_PIN_NAME.match(pin_name)
+            ):
                 is_power = True
             if is_power:
                 power_pins.append(p)
@@ -159,14 +190,18 @@ def find_missing_decoupling_from_bom(bom: dict[str, Any]) -> dict[str, Any]:
         for p in power_pins:
             net = str(p.get("net") or "")
             if net and net in cap_by_net and cap_by_net[net]:
-                covered.append({"pin": str(p.get("pin") or ""),
-                                "name": str(p.get("name") or ""),
-                                "net": net,
-                                "caps": sorted(cap_by_net[net])})
+                covered.append(
+                    {
+                        "pin": str(p.get("pin") or ""),
+                        "name": str(p.get("name") or ""),
+                        "net": net,
+                        "caps": sorted(cap_by_net[net]),
+                    }
+                )
             else:
-                uncovered.append({"pin": str(p.get("pin") or ""),
-                                  "name": str(p.get("name") or ""),
-                                  "net": net})
+                uncovered.append(
+                    {"pin": str(p.get("pin") or ""), "name": str(p.get("name") or ""), "net": net}
+                )
         if not uncovered:
             status = "full"
         elif not covered:
@@ -174,9 +209,14 @@ def find_missing_decoupling_from_bom(bom: dict[str, Any]) -> dict[str, Any]:
         else:
             status = "partial"
         if status != "full":
-            items.append({"designator": des, "status": status,
-                          "uncovered_pins": uncovered,
-                          "covered_pin_count": len(covered)})
+            items.append(
+                {
+                    "designator": des,
+                    "status": status,
+                    "uncovered_pins": uncovered,
+                    "covered_pin_count": len(covered),
+                }
+            )
     return {
         "checked": checked,
         "violations": len(items),
@@ -190,8 +230,7 @@ def find_unconnected_ic_pins_from_bom(bom: dict[str, Any]) -> dict[str, Any]:
     design_lint_report umbrella, and the dashboard's /api/lint endpoint
     can all share one implementation."""
     if not isinstance(bom, dict):
-        return {"checked": 0, "violations": 0,
-                "unconnected_pin_total": 0, "items": []}
+        return {"checked": 0, "violations": 0, "unconnected_pin_total": 0, "items": []}
     comps = bom.get("components") or []
     checked = 0
     items: list[dict[str, Any]] = []
@@ -209,8 +248,7 @@ def find_unconnected_ic_pins_from_bom(bom: dict[str, Any]) -> dict[str, Any]:
             if _NC_PIN_NAME.match(pin_name):
                 continue
             if p.get("net") in (None, "", "?"):
-                bad.append({"pin": str(p.get("pin") or ""),
-                            "name": pin_name})
+                bad.append({"pin": str(p.get("pin") or ""), "name": pin_name})
         if bad:
             items.append({"designator": des, "unconnected_pins": bad})
             total_unconnected += len(bad)
@@ -230,13 +268,28 @@ def find_unconnected_ic_pins_from_bom(bom: dict[str, Any]) -> dict[str, Any]:
 #: than an inductor and SW is a connector rather than a switch nobody
 #: classified.
 _DESIGNATOR_CLASSES = {
-    "U": "ic", "IC": "ic", "A": "ic",
-    "J": "connector", "P": "connector", "X": "connector",
-    "CN": "connector", "SW": "connector", "S": "connector",
-    "D": "semi", "LED": "semi", "Q": "semi", "T": "semi",
-    "VR": "semi", "TVS": "semi",
-    "R": "passive", "C": "passive", "L": "passive", "FB": "passive",
-    "RN": "passive", "Y": "passive", "XTAL": "passive",
+    "U": "ic",
+    "IC": "ic",
+    "A": "ic",
+    "J": "connector",
+    "P": "connector",
+    "X": "connector",
+    "CN": "connector",
+    "SW": "connector",
+    "S": "connector",
+    "D": "semi",
+    "LED": "semi",
+    "Q": "semi",
+    "T": "semi",
+    "VR": "semi",
+    "TVS": "semi",
+    "R": "passive",
+    "C": "passive",
+    "L": "passive",
+    "FB": "passive",
+    "RN": "passive",
+    "Y": "passive",
+    "XTAL": "passive",
 }
 
 
@@ -299,8 +352,7 @@ def register_audit_tools(mcp):
             ratio, thin_x_mils, thin_y_mils}``.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_inconsistent_track_widths", {})
+        return await bridge.send_command_async("audit.find_inconsistent_track_widths", {})
 
     @mcp.tool()
     async def audit_find_acute_angles() -> dict[str, Any]:
@@ -319,8 +371,7 @@ def register_audit_tools(mcp):
         # Nested board+spatial iteration over every track endpoint; on a dense
         # board (10k+ tracks) the response can land past the default 10 s
         # window even though the work itself is sub-second once warm.
-        return await bridge.send_command_async(
-            "audit.find_acute_angles", {}, timeout=45.0)
+        return await bridge.send_command_async("audit.find_acute_angles", {}, timeout=45.0)
 
     @mcp.tool()
     async def audit_find_placeholder_values() -> dict[str, Any]:
@@ -344,8 +395,7 @@ def register_audit_tools(mcp):
             ``checked`` counts ALL parameters inspected.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_placeholder_values", {})
+        return await bridge.send_command_async("audit.find_placeholder_values", {})
 
     @mcp.tool()
     async def audit_find_orphan_power_objects() -> dict[str, Any]:
@@ -376,8 +426,7 @@ def register_audit_tools(mcp):
             ``Text`` (its visible net name).
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_orphan_power_objects", {})
+        return await bridge.send_command_async("audit.find_orphan_power_objects", {})
 
     @mcp.tool()
     async def audit_find_orphan_net_labels() -> dict[str, Any]:
@@ -406,8 +455,7 @@ def register_audit_tools(mcp):
             orphan net label.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_orphan_net_labels", {})
+        return await bridge.send_command_async("audit.find_orphan_net_labels", {})
 
     @mcp.tool()
     async def audit_find_net_label_conflicts() -> dict[str, Any]:
@@ -434,8 +482,7 @@ def register_audit_tools(mcp):
             duplicate_labels[]}``.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_net_label_conflicts", {})
+        return await bridge.send_command_async("audit.find_net_label_conflicts", {})
 
     @mcp.tool()
     async def audit_find_visible_supplier_pn() -> dict[str, Any]:
@@ -463,8 +510,7 @@ def register_audit_tools(mcp):
             to hide them in bulk.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_visible_supplier_pn", {})
+        return await bridge.send_command_async("audit.find_visible_supplier_pn", {})
 
     @mcp.tool()
     async def audit_find_unlocked_component_primitives() -> dict[str, Any]:
@@ -487,8 +533,7 @@ def register_audit_tools(mcp):
             with `obj_modify` and `items` to re-lock at scale.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_unlocked_component_primitives", {})
+        return await bridge.send_command_async("audit.find_unlocked_component_primitives", {})
 
     @mcp.tool()
     async def audit_find_stale_read_paths(
@@ -524,8 +569,8 @@ def register_audit_tools(mcp):
         bridge = get_bridge()
         return await bridge.send_command_async(
             "audit.find_stale_read_paths",
-            {"board_path": board_path, "types": types.replace(" ", ""),
-             "limit": str(int(limit))})
+            {"board_path": board_path, "types": types.replace(" ", ""), "limit": str(int(limit))},
+        )
 
     @mcp.tool()
     async def audit_find_mirrored_pcb_text() -> dict[str, Any]:
@@ -551,8 +596,7 @@ def register_audit_tools(mcp):
             `bottom_overlay_text_is_not_mirrored`.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_mirrored_pcb_text", {})
+        return await bridge.send_command_async("audit.find_mirrored_pcb_text", {})
 
     @mcp.tool()
     async def audit_find_mixed_designator_rotation() -> dict[str, Any]:
@@ -578,8 +622,7 @@ def register_audit_tools(mcp):
             pair, so the agent can rotate those specifically.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_mixed_designator_rotation", {})
+        return await bridge.send_command_async("audit.find_mixed_designator_rotation", {})
 
     @mcp.tool()
     async def audit_find_non_embedded_images() -> dict[str, Any]:
@@ -600,8 +643,7 @@ def register_audit_tools(mcp):
             counts only the non-embedded ones.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_non_embedded_images", {})
+        return await bridge.send_command_async("audit.find_non_embedded_images", {})
 
     @mcp.tool()
     async def audit_find_single_pin_nets() -> dict[str, Any]:
@@ -626,8 +668,7 @@ def register_audit_tools(mcp):
             carries `{net, designator, pin}` for the lonely pin.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_single_pin_nets", {})
+        return await bridge.send_command_async("audit.find_single_pin_nets", {})
 
     @mcp.tool()
     async def audit_find_mpn_inconsistencies() -> dict[str, Any]:
@@ -650,8 +691,7 @@ def register_audit_tools(mcp):
             numbers and ``designators`` lists the components involved.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_mpn_inconsistencies", {})
+        return await bridge.send_command_async("audit.find_mpn_inconsistencies", {})
 
     @mcp.tool()
     async def audit_find_missing_datasheets() -> dict[str, Any]:
@@ -678,8 +718,7 @@ def register_audit_tools(mcp):
             any datasheet link.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "audit.find_missing_datasheets", {})
+        return await bridge.send_command_async("audit.find_missing_datasheets", {})
 
     @mcp.tool()
     async def audit_find_pin_net_name_mismatches() -> dict[str, Any]:
@@ -705,8 +744,7 @@ def register_audit_tools(mcp):
             ``ground_pin_on_non_ground_net``.
         """
         bridge = get_bridge()
-        bom = await bridge.send_command_async(
-            "project.get_bom", {"limit": "5000"})
+        bom = await bridge.send_command_async("project.get_bom", {"limit": "5000"})
         if not isinstance(bom, dict):
             return {"ok": False, "reason": "bom unavailable"}
         return find_pin_net_name_mismatches_from_bom(bom)
@@ -739,8 +777,7 @@ def register_audit_tools(mcp):
             lists each `{pin, name, net}` that needs a cap.
         """
         bridge = get_bridge()
-        bom = await bridge.send_command_async(
-            "project.get_bom", {"limit": "5000"})
+        bom = await bridge.send_command_async("project.get_bom", {"limit": "5000"})
         if not isinstance(bom, dict):
             return {"ok": False, "reason": "bom unavailable"}
         return find_missing_decoupling_from_bom(bom)
@@ -773,8 +810,7 @@ def register_audit_tools(mcp):
                 listing pin numbers + names that were flagged.
         """
         bridge = get_bridge()
-        bom = await bridge.send_command_async(
-            "project.get_bom", {"limit": "5000"})
+        bom = await bridge.send_command_async("project.get_bom", {"limit": "5000"})
         if not isinstance(bom, dict):
             return {"ok": False, "reason": "bom unavailable"}
         return find_unconnected_ic_pins_from_bom(bom)

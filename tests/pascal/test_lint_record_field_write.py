@@ -34,22 +34,28 @@ def _hit(lint, line: str) -> bool:
     return bool(lint.RULE_RECORD_FIELD_WRITE.pattern.search(code))
 
 
-@pytest.mark.parametrize("line", [
-    "        Pin.Location.X := MilsToCoordF(X);",
-    "    Rect.Corner.Y:=Y2;",
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "        Pin.Location.X := MilsToCoordF(X);",
+        "    Rect.Corner.Y:=Y2;",
+    ],
+)
 def test_a_direct_field_write_is_flagged(lint, line):
     assert _hit(lint, line)
 
 
-@pytest.mark.parametrize("line", [
-    "        Loc := Pin.Location;",
-    "        Loc.X := MilsToCoordF(X);",
-    "        Pin.Location := Loc;",
-    "    If Pin.Location.X = X Then Exit;",
-    "    PinX := CoordToMils(Pin.Location.X);",
-    "    { direct `Line.Location.X := value` writes to a copy }",
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "        Loc := Pin.Location;",
+        "        Loc.X := MilsToCoordF(X);",
+        "        Pin.Location := Loc;",
+        "    If Pin.Location.X = X Then Exit;",
+        "    PinX := CoordToMils(Pin.Location.X);",
+        "    { direct `Line.Location.X := value` writes to a copy }",
+    ],
+)
 def test_reads_and_whole_record_writes_are_not_flagged(lint, line):
     assert not _hit(lint, line)
 

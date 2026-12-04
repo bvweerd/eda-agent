@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """After a schematic-to-board sync, the reply names pads left without their net."""
+
 from __future__ import annotations
 
 import asyncio
@@ -23,11 +24,24 @@ class _Bridge:
             return {"pairs": []}
         if command == "project.get_connectivity_batch":
             assert params == {"designators": "R1"}
-            return {"components": [{"designator": "R1", "pins": [
-                {"pin_number": "1", "net": "VCC"}, {"pin_number": "2", "net": "GND"}]}]}
+            return {
+                "components": [
+                    {
+                        "designator": "R1",
+                        "pins": [
+                            {"pin_number": "1", "net": "VCC"},
+                            {"pin_number": "2", "net": "GND"},
+                        ],
+                    }
+                ]
+            }
         if command == "pcb.get_pad_properties":
-            return {"pads": [{"component": "R1", "name": "1", "net": "VCC"},
-                             {"component": "R1", "name": "2", "net": self.pad_net}]}
+            return {
+                "pads": [
+                    {"component": "R1", "name": "1", "net": "VCC"},
+                    {"component": "R1", "name": "2", "net": self.pad_net},
+                ]
+            }
         raise AssertionError(command)
 
 

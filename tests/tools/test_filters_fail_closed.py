@@ -34,30 +34,33 @@ SCRIPTS = REPO / "scripts" / "altium"
 QUERY = "OnLayer('TopLayer') Or OnLayer('BottomLayer')"
 
 
-@pytest.mark.parametrize("filt,bad", [
-    ("", ""),
-    ("Layer=TopLayer", ""),
-    ("Layer=TopLayer|Net=GND", ""),
-    ("Text=a=b", ""),
-    ("Designator.Text=PWR IN", ""),
-    ("Layer=TopLayer|", ""),
-    (QUERY, QUERY),
-    ("IsDesignator", "IsDesignator"),
-    ("Layer = TopLayer", "Layer = TopLayer"),
-    ("Text!=x", ""),
-    ("Y>4250|Y<=5000", ""),
-    ("Width>=8", ""),
-    ("Net!GND", "Net!GND"),
-    ("=x", "=x"),
-    ("!=x", "!=x"),
-    ("Layer=TopLayer|IsDesignator", "IsDesignator"),
-])
+@pytest.mark.parametrize(
+    "filt,bad",
+    [
+        ("", ""),
+        ("Layer=TopLayer", ""),
+        ("Layer=TopLayer|Net=GND", ""),
+        ("Text=a=b", ""),
+        ("Designator.Text=PWR IN", ""),
+        ("Layer=TopLayer|", ""),
+        (QUERY, QUERY),
+        ("IsDesignator", "IsDesignator"),
+        ("Layer = TopLayer", "Layer = TopLayer"),
+        ("Text!=x", ""),
+        ("Y>4250|Y<=5000", ""),
+        ("Width>=8", ""),
+        ("Net!GND", "Net!GND"),
+        ("=x", "=x"),
+        ("!=x", "!=x"),
+        ("Layer=TopLayer|IsDesignator", "IsDesignator"),
+    ],
+)
 def test_only_name_value_pairs_pass(filt, bad):
     assert filter_problem(filt) == bad
 
 
 def _Bridge():
-    return RecordingBridge(default={'matched': 1})
+    return RecordingBridge(default={"matched": 1})
 
 
 def _tools(monkeypatch, bridge):
@@ -70,17 +73,30 @@ def _tools(monkeypatch, bridge):
     return captured
 
 
-@pytest.mark.parametrize("name,kwargs", [
-    ("obj_delete", {"object_type": "track", "filter": QUERY, "confirm_delete_all": True}),
-    ("obj_query", {"object_type": "eTextObject", "properties": "Text", "filter": "IsDesignator"}),
-    ("obj_select", {"object_type": "eTextObject", "filter": "IsDesignator"}),
-    ("obj_modify", {"object_type": "eTrackObject", "set": "Width=10", "filter": QUERY}),
-    ("obj_count", {"object_type": "eTrackObject", "filter": QUERY}),
-    ("obj_delete", {"items": [{"object_type": "eTrackObject", "filter": QUERY}],
-                          "confirm_delete_all": True}),
-    ("obj_modify", {"items": [{"object_type": "eTrackObject", "filter": QUERY,
-                                          "set": "Width=10"}]}),
-])
+@pytest.mark.parametrize(
+    "name,kwargs",
+    [
+        ("obj_delete", {"object_type": "track", "filter": QUERY, "confirm_delete_all": True}),
+        (
+            "obj_query",
+            {"object_type": "eTextObject", "properties": "Text", "filter": "IsDesignator"},
+        ),
+        ("obj_select", {"object_type": "eTextObject", "filter": "IsDesignator"}),
+        ("obj_modify", {"object_type": "eTrackObject", "set": "Width=10", "filter": QUERY}),
+        ("obj_count", {"object_type": "eTrackObject", "filter": QUERY}),
+        (
+            "obj_delete",
+            {
+                "items": [{"object_type": "eTrackObject", "filter": QUERY}],
+                "confirm_delete_all": True,
+            },
+        ),
+        (
+            "obj_modify",
+            {"items": [{"object_type": "eTrackObject", "filter": QUERY, "set": "Width=10"}]},
+        ),
+    ],
+)
 def test_the_tools_refuse_before_sending(monkeypatch, name, kwargs):
     bridge = _Bridge()
     out = asyncio.run(_tools(monkeypatch, bridge)[name](**kwargs))
@@ -90,8 +106,11 @@ def test_the_tools_refuse_before_sending(monkeypatch, name, kwargs):
 
 def test_a_well_formed_filter_still_goes_through(monkeypatch):
     bridge = _Bridge()
-    asyncio.run(_tools(monkeypatch, bridge)["obj_delete"](
-        object_type="eTrackObject", filter="Layer=TopLayer|InComponent=false"))
+    asyncio.run(
+        _tools(monkeypatch, bridge)["obj_delete"](
+            object_type="eTrackObject", filter="Layer=TopLayer|InComponent=false"
+        )
+    )
     assert bridge.calls and bridge.calls[0][1]["filter"] == "Layer=TopLayer|InComponent=false"
 
 
@@ -99,12 +118,15 @@ def _code(name: str) -> str:
     return (SCRIPTS / name).read_text(encoding="utf-8", errors="replace")
 
 
-@pytest.mark.parametrize("unit,entry", [
-    ("Generic.pas", "ProcessActiveDoc"),
-    ("Generic.pas", "ProcessDocByPath"),
-    ("Generic.pas", "IterateProjectDocs"),
-    ("PCBGeneric.pas", "ProcessActivePCBDoc"),
-])
+@pytest.mark.parametrize(
+    "unit,entry",
+    [
+        ("Generic.pas", "ProcessActiveDoc"),
+        ("Generic.pas", "ProcessDocByPath"),
+        ("Generic.pas", "IterateProjectDocs"),
+        ("PCBGeneric.pas", "ProcessActivePCBDoc"),
+    ],
+)
 def test_every_script_entry_point_refuses_first(unit, entry):
     body = _routine(_code(unit), entry)
     check = body.find("FilterProblem(FilterStr)")
@@ -115,10 +137,13 @@ def test_every_script_entry_point_refuses_first(unit, entry):
         assert at < 0 or check < at, f"{entry} touches {later} before checking the filter"
 
 
-@pytest.mark.parametrize("unit,matcher", [
-    ("Generic.pas", "MatchesFilter"),
-    ("PCBGeneric.pas", "MatchesFilterPCB"),
-])
+@pytest.mark.parametrize(
+    "unit,matcher",
+    [
+        ("Generic.pas", "MatchesFilter"),
+        ("PCBGeneric.pas", "MatchesFilterPCB"),
+    ],
+)
 def test_no_matcher_skips_a_condition_it_cannot_parse(unit, matcher):
     body = _routine(_code(unit), matcher)
     assert not re.search(r"EqPos\s*=\s*0\s*Then\s*Continue", body)
@@ -135,30 +160,51 @@ def _fpc():
 def test_the_production_check_and_matchers_run_fail_closed(tmp_path):
     """FilterProblem and both matchers, extracted and executed under FPC."""
     fpc = _fpc()
-    problem = "\n".join([_routine(_code("Utils.pas"), "FilterOpPos"),
-                         _routine(_code("Utils.pas"), "FilterOpText"),
-                         _routine(_code("Utils.pas"), "FilterProblem")])
+    problem = "\n".join(
+        [
+            _routine(_code("Utils.pas"), "FilterOpPos"),
+            _routine(_code("Utils.pas"), "FilterOpText"),
+            _routine(_code("Utils.pas"), "FilterProblem"),
+        ]
+    )
     sch = _routine(_code("Generic.pas"), "MatchesFilter")
     pcb = _routine(_code("PCBGeneric.pas"), "MatchesFilterPCB")
     # What the PCB matcher compares a value with: a length as a number.
-    value = "\n".join([_routine(_code("Utils.pas"), "IsFloatStr"),
-                       _routine(_code("Utils.pas"), "StrToFloatDef"),
-                       _routine(_code("Utils.pas"), "FilterWildMatch"),
-                       _routine(_code("Utils.pas"), "FilterNumbersEqual"),
-                       _routine(_code("Utils.pas"), "FilterOpHolds"),
-                       _routine(_code("PCBGeneric.pas"), "IsLengthProperty"),
-                       _routine(_code("PCBGeneric.pas"), "FilterValueMatchesPCB"),
-                       _routine(_code("Generic.pas"), "IsSchNumberProperty"),
-                       _routine(_code("Generic.pas"), "FilterValueMatchesSch")])
-    checks = [(f, b) for f, b in [
-        ("", ""), ("Layer=TopLayer", ""), ("Text=a=b", ""), ("Layer=TopLayer|", ""),
-        ("Designator.Text=PWR IN", ""), (QUERY, QUERY), ("IsDesignator", "IsDesignator"),
-        ("Layer = TopLayer", "Layer = TopLayer"), ("=x", "=x"),
-        ("Net!=GND", ""), ("Y>4250|Y<=5000", ""), ("Net!GND", "Net!GND"),
-    ]]
-    lines = [f"  if FilterProblem('{f.replace(chr(39), chr(39) * 2)}') <> "
-             f"'{b.replace(chr(39), chr(39) * 2)}' then Halt({i});"
-             for i, (f, b) in enumerate(checks, 1)]
+    value = "\n".join(
+        [
+            _routine(_code("Utils.pas"), "IsFloatStr"),
+            _routine(_code("Utils.pas"), "StrToFloatDef"),
+            _routine(_code("Utils.pas"), "FilterWildMatch"),
+            _routine(_code("Utils.pas"), "FilterNumbersEqual"),
+            _routine(_code("Utils.pas"), "FilterOpHolds"),
+            _routine(_code("PCBGeneric.pas"), "IsLengthProperty"),
+            _routine(_code("PCBGeneric.pas"), "FilterValueMatchesPCB"),
+            _routine(_code("Generic.pas"), "IsSchNumberProperty"),
+            _routine(_code("Generic.pas"), "FilterValueMatchesSch"),
+        ]
+    )
+    checks = [
+        (f, b)
+        for f, b in [
+            ("", ""),
+            ("Layer=TopLayer", ""),
+            ("Text=a=b", ""),
+            ("Layer=TopLayer|", ""),
+            ("Designator.Text=PWR IN", ""),
+            (QUERY, QUERY),
+            ("IsDesignator", "IsDesignator"),
+            ("Layer = TopLayer", "Layer = TopLayer"),
+            ("=x", "=x"),
+            ("Net!=GND", ""),
+            ("Y>4250|Y<=5000", ""),
+            ("Net!GND", "Net!GND"),
+        ]
+    ]
+    lines = [
+        f"  if FilterProblem('{f.replace(chr(39), chr(39) * 2)}') <> "
+        f"'{b.replace(chr(39), chr(39) * 2)}' then Halt({i});"
+        for i, (f, b) in enumerate(checks, 1)
+    ]
     # Every object's Layer is TopLayer in the stubs: a query that names
     # it must still match nothing, and a real condition must still match.
     n = len(checks)
@@ -182,26 +228,35 @@ def test_the_production_check_and_matchers_run_fail_closed(tmp_path):
         f"  if MatchesFilter(S, 'Layer!=TopLayer') then Halt({n + 15});",
         f"  if MatchesFilter(S, 'Net!GND') then Halt({n + 16});",
     ]
-    program = "\n".join([
-        "program filters;", "{$mode delphi}", "uses SysUtils;",
-        "type IPCB_Primitive = class end; ISch_GraphicalObject = class end;",
-        "function GetPCBProperty(Obj: IPCB_Primitive; PropName: String): String;",
-        "begin if PropName = 'Layer' then Result := 'TopLayer'",
-        " else if PropName = 'Y' then Result := '4300' else Result := ''; end;",
-        "function GetSchProperty(Obj: ISch_GraphicalObject; PropName: String): String;",
-        "begin if PropName = 'Layer' then Result := 'TopLayer'",
-        " else if PropName = 'Y' then Result := '4300' else Result := ''; end;",
-        # The TextColor guard, which test_sch_textcolor runs for real: every
-        # property here is one the stub object declares.
-        "function UnsupportedSchProperty(Obj: ISch_GraphicalObject; SetStr: String): String;",
-        "begin Result := ''; end;",
-        "procedure NotePropertyDiag(Kind: String; PropName: String);",
-        "begin end;",
-        problem, value, sch, pcb,
-        "var P: IPCB_Primitive; S: ISch_GraphicalObject;",
-        "begin", "  P := IPCB_Primitive.Create; S := ISch_GraphicalObject.Create;",
-        *lines, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program filters;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            "type IPCB_Primitive = class end; ISch_GraphicalObject = class end;",
+            "function GetPCBProperty(Obj: IPCB_Primitive; PropName: String): String;",
+            "begin if PropName = 'Layer' then Result := 'TopLayer'",
+            " else if PropName = 'Y' then Result := '4300' else Result := ''; end;",
+            "function GetSchProperty(Obj: ISch_GraphicalObject; PropName: String): String;",
+            "begin if PropName = 'Layer' then Result := 'TopLayer'",
+            " else if PropName = 'Y' then Result := '4300' else Result := ''; end;",
+            # The TextColor guard, which test_sch_textcolor runs for real: every
+            # property here is one the stub object declares.
+            "function UnsupportedSchProperty(Obj: ISch_GraphicalObject; SetStr: String): String;",
+            "begin Result := ''; end;",
+            "procedure NotePropertyDiag(Kind: String; PropName: String);",
+            "begin end;",
+            problem,
+            value,
+            sch,
+            pcb,
+            "var P: IPCB_Primitive; S: ISch_GraphicalObject;",
+            "begin",
+            "  P := IPCB_Primitive.Create; S := ISch_GraphicalObject.Create;",
+            *lines,
+            "end.",
+        ]
+    )
     path = tmp_path / "filters.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)

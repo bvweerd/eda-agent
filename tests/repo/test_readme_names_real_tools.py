@@ -57,6 +57,7 @@ def _registered_tools() -> set[str]:
             def deco(fn):
                 captured.add(fn.__name__)
                 return fn
+
             return deco
 
         def prompt(self, *a, **k):
@@ -69,8 +70,7 @@ def _registered_tools() -> set[str]:
     for path in sorted(tools_dir.rglob("*.py")):
         if path == tools_dir / "__init__.py":
             continue
-        dotted = (path.relative_to(tools_dir).with_suffix("")
-                  .as_posix().replace("/", "."))
+        dotted = path.relative_to(tools_dir).with_suffix("").as_posix().replace("/", ".")
         module = importlib.import_module(f"eda_agent.tools.{dotted}")
         for name, fn in inspect.getmembers(module, inspect.isfunction):
             if name.startswith("register_") and fn.__module__ == module.__name__:
@@ -80,6 +80,7 @@ def _registered_tools() -> set[str]:
                     pass
     # The family tools are made at registration from their members.
     from eda_agent.tools.folds import FOLDS
+
     return captured | set(FOLDS)
 
 
@@ -121,17 +122,18 @@ def test_the_catalog_rows_were_found():
     names = _catalog_names()
     assert len(names) > 150, (
         f"only {len(names)} tool names parsed out of the catalog; "
-        "the table format changed and this test is no longer reading it")
+        "the table format changed and this test is no longer reading it"
+    )
 
 
 def test_every_named_tool_is_registered():
     registered = _registered_tools()
     assert len(registered) > 400, (
         f"only {len(registered)} tools registered; the registration walk "
-        "is broken and this test would pass by finding nothing to check")
+        "is broken and this test would pass by finding nothing to check"
+    )
 
-    missing = sorted({n for n in _catalog_names()
-                      if n not in registered and n not in _NOT_TOOLS})
+    missing = sorted({n for n in _catalog_names() if n not in registered and n not in _NOT_TOOLS})
     assert not missing, (
         f"the README catalog names {len(missing)} tool(s) that are not "
         f"registered: {missing}. Either the tool was removed and the row "

@@ -10,6 +10,7 @@ no net, a name joins that existing net, and an unknown name is refused
 rather than ignored. The net's own collection is kept in step both ways,
 as BindPrimitiveToNet does, because connectivity and pours walk it.
 """
+
 from __future__ import annotations
 
 import re
@@ -19,8 +20,15 @@ from tests.support import REPO
 
 _ALTIUM = REPO / "scripts" / "altium"
 
-_COPPER = {"eTrackObject", "eArcObject", "eViaObject", "ePadObject",
-           "eFillObject", "eRegionObject", "ePolyObject"}
+_COPPER = {
+    "eTrackObject",
+    "eArcObject",
+    "eViaObject",
+    "ePadObject",
+    "eFillObject",
+    "eRegionObject",
+    "ePolyObject",
+}
 
 
 def _generic():
@@ -34,7 +42,7 @@ def _helper():
 def _net_branch():
     body = _generic()["SetPCBProperty"].replace("\r\n", "\n")
     start = body.index("Else If (PropName = 'Net') Or (PropName = 'Net.Name') Then")
-    return body[start:body.index("Else If (PropName", start + 10)]
+    return body[start : body.index("Else If (PropName", start + 10)]
 
 
 def test_an_unknown_net_is_refused_not_ignored():
@@ -51,8 +59,8 @@ def test_an_unknown_net_is_refused_not_ignored():
 
 def test_an_empty_name_clears_the_net_without_a_lookup():
     body = _helper()
-    assert "NetObj := Nil;" in body[:body.index("If Value <> '' Then")]
-    guarded = body[body.index("If Value <> '' Then"):body.index("OldNet := Obj.Net;")]
+    assert "NetObj := Nil;" in body[: body.index("If Value <> '' Then")]
+    guarded = body[body.index("If Value <> '' Then") : body.index("OldNet := Obj.Net;")]
     assert "BoardIterator_Create" in guarded, "the lookup runs only for a name"
     assert "If NetObj = Nil Then Exit;" in guarded, "a nil net refuses only a name"
 

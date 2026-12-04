@@ -52,10 +52,10 @@ class Citation:
 
     document: str = ""
     page: str = ""
-    ref: str = ""        # figure, table or drawing number
+    ref: str = ""  # figure, table or drawing number
     url: str = ""
     revision: str = ""
-    path: str = ""       # the datasheet PDF on disk, for the land-pattern check
+    path: str = ""  # the datasheet PDF on disk, for the land-pattern check
 
     def to_dict(self) -> dict:
         return {k: v for k, v in self.__dict__.items() if v}
@@ -67,13 +67,22 @@ class Citation:
         if isinstance(value, str):
             return cls(document=value)
         if isinstance(value, dict):
-            return cls(**{k: str(v) for k, v in value.items()
-                          if k in {f.name for f in fields(cls)}})
+            return cls(
+                **{k: str(v) for k, v in value.items() if k in {f.name for f in fields(cls)}}
+            )
         raise SpecError(f"cannot read a citation from {value!r}")
 
     def short(self) -> str:
-        parts = [p for p in (self.document, self.revision, self.ref,
-                             f"p. {self.page}" if self.page else "") if p]
+        parts = [
+            p
+            for p in (
+                self.document,
+                self.revision,
+                self.ref,
+                f"p. {self.page}" if self.page else "",
+            )
+            if p
+        ]
         return ", ".join(parts)
 
 
@@ -100,8 +109,7 @@ class Dim:
         return cls(v, v, v, Citation.from_any(cite))
 
     @classmethod
-    def range(cls, lo: float, hi: float, nom: float | None = None,
-              cite: Any = None) -> Dim:
+    def range(cls, lo: float, hi: float, nom: float | None = None, cite: Any = None) -> Dim:
         lo, hi = float(lo), float(hi)
         n = (lo + hi) / 2.0 if nom is None else float(nom)
         return cls(lo, n, hi, Citation.from_any(cite))
@@ -115,15 +123,17 @@ class Dim:
     def check(self, name: str, *, allow_zero: bool = False) -> None:
         vals = (self.min, self.nom, self.max)
         if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in vals):
-            raise SpecError(f"{name}: every limit must be a finite number, got "
-                            f"min={self.min} nom={self.nom} max={self.max}")
+            raise SpecError(
+                f"{name}: every limit must be a finite number, got "
+                f"min={self.min} nom={self.nom} max={self.max}"
+            )
         if not (self.min <= self.nom + 1e-9 and self.nom <= self.max + 1e-9):
             raise SpecError(
                 f"{name}: limits out of order, need min <= nom <= max but got "
-                f"min={self.min} nom={self.nom} max={self.max}")
+                f"min={self.min} nom={self.nom} max={self.max}"
+            )
         if self.min < 0 or (not allow_zero and self.max <= 0):
-            raise SpecError(f"{name}: must be positive (min={self.min}, "
-                            f"max={self.max})")
+            raise SpecError(f"{name}: must be positive (min={self.min}, max={self.max})")
 
     def to_dict(self) -> dict:
         d: dict[str, Any] = {"min": self.min, "nom": self.nom, "max": self.max}
@@ -172,8 +182,12 @@ def dim(value: DimLike, cite: Any = None) -> Dim | None:
             if nom is None:
                 raise SpecError(f"'plus'/'minus' need 'nom': {value!r}")
             n = float(nom)
-            return Dim(round(n - abs(float(value.get("minus", 0.0))), 9), n,
-                       round(n + abs(float(value.get("plus", 0.0))), 9), c)
+            return Dim(
+                round(n - abs(float(value.get("minus", 0.0))), 9),
+                n,
+                round(n + abs(float(value.get("plus", 0.0))), 9),
+                c,
+            )
         lo, hi = value.get("min"), value.get("max")
         if lo is None and hi is None:
             if nom is None:
@@ -181,8 +195,7 @@ def dim(value: DimLike, cite: Any = None) -> Dim | None:
             return Dim.basic(nom, c)
         if lo is None or hi is None:
             if nom is None:
-                raise SpecError(
-                    f"dimension needs both min and max, or a nom: {value!r}")
+                raise SpecError(f"dimension needs both min and max, or a nom: {value!r}")
             lo = nom if lo is None else lo
             hi = nom if hi is None else hi
         return Dim.range(lo, hi, nom, c)
@@ -219,23 +232,30 @@ class CustomPad:
             return value
         if isinstance(value, dict):
             d = dict(value)
-            for alias, key in (("designator", "number"), ("name", "number"),
-                               ("w", "width"), ("h", "height"),
-                               ("x_size", "width"), ("y_size", "height")):
+            for alias, key in (
+                ("designator", "number"),
+                ("name", "number"),
+                ("w", "width"),
+                ("h", "height"),
+                ("x_size", "width"),
+                ("y_size", "height"),
+            ):
                 if key not in d and alias in d:
                     d[key] = d.pop(alias)
             missing = [k for k in ("number", "x", "y", "width", "height") if k not in d]
             if missing:
                 raise SpecError(
                     f"a custom pad needs number, x, y, width and height (mm); "
-                    f"{', '.join(missing)} missing in {value!r}")
+                    f"{', '.join(missing)} missing in {value!r}"
+                )
             d["number"] = str(d["number"])
             if d.get("outline"):
                 try:
                     d["outline"] = tuple((float(x), float(y)) for x, y in d["outline"])
                 except (TypeError, ValueError):
-                    raise SpecError(f"a pad outline is a list of [x, y] points "
-                                    f"in mm; got {d['outline']!r}") from None
+                    raise SpecError(
+                        f"a pad outline is a list of [x, y] points in mm; got {d['outline']!r}"
+                    ) from None
                 if len(d["outline"]) < 3:
                     raise SpecError("a pad outline needs at least 3 points")
             known = {f.name for f in fields(cls)}
@@ -299,7 +319,8 @@ class VendorLandPattern:
         if unknown:
             raise SpecError(
                 f"the vendor land pattern has no field {', '.join(unknown)}; "
-                f"it takes {', '.join(sorted(known))}")
+                f"it takes {', '.join(sorted(known))}"
+            )
         return cls(**d)
 
 
@@ -310,22 +331,42 @@ FAMILIES: dict[str, tuple[str, ...]] = {
     "melf": ("lead_span_x", "lead_length", "lead_width"),
     "molded": ("lead_span_x", "lead_length", "lead_width"),
     "sod": ("lead_span_x", "lead_length", "lead_width", "body_x"),
-    "sot23": ("pins", "pitch", "lead_span_x", "lead_length", "lead_width",
-              "body_x", "body_y"),
-    "sot89": ("pitch", "lead_span_x", "lead_length", "lead_width",
-              "tab_width", "tab_length", "body_x", "body_y"),
-    "sot223": ("pitch", "lead_span_x", "lead_length", "lead_width",
-               "tab_width", "body_x", "body_y"),
-    "dpak": ("pins", "pitch", "lead_span_x", "lead_length", "lead_width",
-             "tab_width", "tab_length", "body_x", "body_y"),
-    "soic": ("pins", "pitch", "lead_span_x", "lead_length", "lead_width",
-             "body_x", "body_y"),
+    "sot23": ("pins", "pitch", "lead_span_x", "lead_length", "lead_width", "body_x", "body_y"),
+    "sot89": (
+        "pitch",
+        "lead_span_x",
+        "lead_length",
+        "lead_width",
+        "tab_width",
+        "tab_length",
+        "body_x",
+        "body_y",
+    ),
+    "sot223": (
+        "pitch",
+        "lead_span_x",
+        "lead_length",
+        "lead_width",
+        "tab_width",
+        "body_x",
+        "body_y",
+    ),
+    "dpak": (
+        "pins",
+        "pitch",
+        "lead_span_x",
+        "lead_length",
+        "lead_width",
+        "tab_width",
+        "tab_length",
+        "body_x",
+        "body_y",
+    ),
+    "soic": ("pins", "pitch", "lead_span_x", "lead_length", "lead_width", "body_x", "body_y"),
     "son": ("pins", "pitch", "body_x", "body_y", "lead_length", "lead_width"),
     "qfn": ("pins", "pitch", "body_x", "body_y", "lead_length", "lead_width"),
-    "qfp": ("pins", "pitch", "lead_span_x", "lead_length", "lead_width",
-            "body_x", "body_y"),
-    "plcc": ("pins", "pitch", "lead_span_x", "lead_length", "lead_width",
-             "body_x", "body_y"),
+    "qfp": ("pins", "pitch", "lead_span_x", "lead_length", "lead_width", "body_x", "body_y"),
+    "plcc": ("pins", "pitch", "lead_span_x", "lead_length", "lead_width", "body_x", "body_y"),
     "bga": ("rows", "cols", "pitch", "ball_diameter", "body_x", "body_y"),
     "lga": ("rows", "cols", "pitch", "lead_width", "body_x", "body_y"),
     "crystal2": ("body_x", "body_y", "lead_length", "lead_width"),
@@ -341,10 +382,24 @@ FAMILIES: dict[str, tuple[str, ...]] = {
 }
 
 _DIM_FIELDS = (
-    "pitch", "body_x", "body_y", "height", "standoff", "lead_span_x",
-    "lead_span_y", "lead_length", "lead_width", "ep_x", "ep_y", "tab_width",
-    "tab_length", "ball_diameter", "lead_diameter", "lead_thickness",
-    "row_pitch", "pitch_y",
+    "pitch",
+    "body_x",
+    "body_y",
+    "height",
+    "standoff",
+    "lead_span_x",
+    "lead_span_y",
+    "lead_length",
+    "lead_width",
+    "ep_x",
+    "ep_y",
+    "tab_width",
+    "tab_length",
+    "ball_diameter",
+    "lead_diameter",
+    "lead_thickness",
+    "row_pitch",
+    "pitch_y",
 )
 
 
@@ -406,8 +461,7 @@ class PackageSpec:
         for name in _DIM_FIELDS:
             setattr(self, name, dim(getattr(self, name)))
         self.custom_pads = tuple(CustomPad.from_any(p) for p in self.custom_pads)
-        self.mounting_pads = tuple(CustomPad.from_any(p)
-                                   for p in self.mounting_pads)
+        self.mounting_pads = tuple(CustomPad.from_any(p) for p in self.mounting_pads)
         self.depopulated = tuple(str(s).strip().upper() for s in self.depopulated)
         if self.lead_numbers is not None:
             self.lead_numbers = tuple(str(s) for s in self.lead_numbers)
@@ -428,14 +482,13 @@ class PackageSpec:
         Returns warnings (plausible but suspicious input) as strings.
         """
         if self.family not in FAMILIES:
-            raise SpecError(
-                f"unknown family {self.family!r}; known: "
-                f"{', '.join(sorted(FAMILIES))}")
+            raise SpecError(f"unknown family {self.family!r}; known: {', '.join(sorted(FAMILIES))}")
         missing = [f for f in FAMILIES[self.family] if _is_missing(getattr(self, f))]
         if missing:
             raise SpecError(
                 f"family {self.family!r} needs {', '.join(missing)} "
-                f"(see PackageSpec docs for the axis convention)")
+                f"(see PackageSpec docs for the axis convention)"
+            )
         for name in _DIM_FIELDS:
             d = getattr(self, name)
             if d is not None:
@@ -443,29 +496,42 @@ class PackageSpec:
         warnings: list[str] = []
         if self.pitch is not None and self.lead_width is not None:
             if self.lead_width.max >= self.pitch.nom and self.family not in (
-                    "chip", "melf", "molded", "crystal2", "radial", "axial"):
+                "chip",
+                "melf",
+                "molded",
+                "crystal2",
+                "radial",
+                "axial",
+            ):
                 raise SpecError(
                     f"lead_width max {self.lead_width.max} is not below the "
-                    f"pitch {self.pitch.nom}: adjacent terminals would touch")
+                    f"pitch {self.pitch.nom}: adjacent terminals would touch"
+                )
         if self.lead_span_x is not None and self.lead_length is not None:
             if 2 * self.lead_length.nom >= self.lead_span_x.nom:
                 raise SpecError(
                     f"two terminals of nominal length {self.lead_length.nom} do "
                     f"not fit in lead_span_x {self.lead_span_x.nom}; lead_length "
-                    "is one terminal (T), lead_span_x the whole span (L)")
-        if (self.body_x is not None and self.lead_span_x is not None
-                and self.family in ("soic", "sot23", "qfp", "sod", "sot223",
-                                    "sot89", "plcc")
-                and self.body_x.min > self.lead_span_x.max):
+                    "is one terminal (T), lead_span_x the whole span (L)"
+                )
+        if (
+            self.body_x is not None
+            and self.lead_span_x is not None
+            and self.family in ("soic", "sot23", "qfp", "sod", "sot223", "sot89", "plcc")
+            and self.body_x.min > self.lead_span_x.max
+        ):
             raise SpecError(
                 f"body_x min {self.body_x.min} is wider than lead_span_x max "
                 f"{self.lead_span_x.max}; for two-row parts body_x is the body "
                 "between the rows (JEDEC E1) and lead_span_x the tip-to-tip "
-                "span (JEDEC E)")
+                "span (JEDEC E)"
+            )
         if self.ep_x is not None and self.body_x is not None:
             if self.ep_x.max > self.body_x.max or (
-                    self.ep_y is not None and self.body_y is not None
-                    and self.ep_y.max > self.body_y.max):
+                self.ep_y is not None
+                and self.body_y is not None
+                and self.ep_y.max > self.body_y.max
+            ):
                 raise SpecError("exposed pad is larger than the body")
         if (self.ep_x is None) != (self.ep_y is None):
             raise SpecError("give both ep_x and ep_y for an exposed pad")
@@ -478,11 +544,13 @@ class PackageSpec:
                 if len(self.pins_per_side) != 4 or sum(self.pins_per_side) != self.pins:
                     raise SpecError(
                         f"pins_per_side {self.pins_per_side} must be four counts "
-                        f"(left, bottom, right, top) adding up to {self.pins}")
+                        f"(left, bottom, right, top) adding up to {self.pins}"
+                    )
             elif self.pins % 4:
                 raise SpecError(
                     f"{self.family} with {self.pins} pins is not divisible by 4; "
-                    "give pins_per_side (left, bottom, right, top)")
+                    "give pins_per_side (left, bottom, right, top)"
+                )
         if self.family in ("bga", "lga") and (self.rows < 1 or self.cols < 1):
             raise SpecError("bga/lga need rows >= 1 and cols >= 1")
         if self.family == "dip" and self.pins % 2:
@@ -493,11 +561,14 @@ class PackageSpec:
             if d is not None and d.tol == 0:
                 warnings.append(
                     "a terminal dimension has no tolerance; IPC-7351 sizes lands "
-                    "from min/max, so a datasheet range gives a better pattern")
+                    "from min/max, so a datasheet range gives a better pattern"
+                )
                 break
         if self.source is None or not self.source.document:
-            warnings.append("no source datasheet given; the description cannot "
-                            "name where the dimensions came from")
+            warnings.append(
+                "no source datasheet given; the description cannot "
+                "name where the dimensions came from"
+            )
         return warnings
 
     # -- serialisation ------------------------------------------------------
@@ -525,8 +596,14 @@ class PackageSpec:
         if unknown:
             raise SpecError(f"unknown PackageSpec fields: {', '.join(sorted(unknown))}")
         kw = dict(d)
-        for k in ("ep_offset", "depopulated", "lead_numbers", "pins_per_side",
-                  "custom_pads", "mounting_pads"):
+        for k in (
+            "ep_offset",
+            "depopulated",
+            "lead_numbers",
+            "pins_per_side",
+            "custom_pads",
+            "mounting_pads",
+        ):
             if k in kw and isinstance(kw[k], list):
                 kw[k] = tuple(kw[k])
         return cls(**kw)

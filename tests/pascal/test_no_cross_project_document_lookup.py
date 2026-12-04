@@ -17,6 +17,7 @@ name matched.
 The routines are compiled with Free Pascal, as Altium runs them, against
 stand-in workspace, project, document and schematic server classes.
 """
+
 from __future__ import annotations
 
 import os
@@ -146,12 +147,20 @@ begin
 end;
 """
 
-_RESOLVER = [("Main.pas", "LooksAbsolutePath"), ("Main.pas", "DistinctPathsAdd"),
-             ("Main.pas", "OnlyDistinctPath"), ("Main.pas", "DocServerPath"),
-             ("Main.pas", "DocPathsNamedIn"), ("Main.pas", "ResolveLoadedDocPath"),
-             ("Main.pas", "DocFullPath")]
-_LIBCHECK = [("Main.pas", "LooksAbsolutePath"), ("Main.pas", "CanonicalPathValue"),
-             ("Library.pas", "SchLibIsAtPath")]
+_RESOLVER = [
+    ("Main.pas", "LooksAbsolutePath"),
+    ("Main.pas", "DistinctPathsAdd"),
+    ("Main.pas", "OnlyDistinctPath"),
+    ("Main.pas", "DocServerPath"),
+    ("Main.pas", "DocPathsNamedIn"),
+    ("Main.pas", "ResolveLoadedDocPath"),
+    ("Main.pas", "DocFullPath"),
+]
+_LIBCHECK = [
+    ("Main.pas", "LooksAbsolutePath"),
+    ("Main.pas", "CanonicalPathValue"),
+    ("Library.pas", "SchLibIsAtPath"),
+]
 
 A = r"C:\proj_a\Power.SchDoc"
 B = r"C:\proj_b\Power.SchDoc"
@@ -164,15 +173,22 @@ def _run(tmp_path: Path, routines: list[tuple[str, str]], body: list[str]) -> li
     source = "\n\n".join(_routine(u, n) for u, n in routines)
     # DelphiScript takes -1 for "replace all"; Free Pascal wants the set.
     source = re.sub(r"(StringReplace\([^;]*?),\s*-1\)", r"\1, [rfReplaceAll])", source)
-    program = "\n".join([
-        "program lookup;", "{$mode delphi}{$H+}", "uses SysUtils;",
-        _STUBS, source,
-        "begin", "  SchServer := TSchServer.Create;", *body, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program lookup;",
+            "{$mode delphi}{$H+}",
+            "uses SysUtils;",
+            _STUBS,
+            source,
+            "begin",
+            "  SchServer := TSchServer.Create;",
+            *body,
+            "end.",
+        ]
+    )
     path = tmp_path / "lookup.pas"
     path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path,
-                           capture_output=True, text=True)
+    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout[-3000:] + built.stderr[-2000:]
     exe = tmp_path / ("lookup.exe" if os.name == "nt" else "lookup")
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
@@ -182,52 +198,69 @@ def _run(tmp_path: Path, routines: list[tuple[str, str]], body: list[str]) -> li
 
 # -- the path of a document ----------------------------------------------------
 
+
 def test_a_free_copy_is_its_own_file_not_the_other_projects(tmp_path):
     """Project A holds Power.SchDoc; its copy from B's folder is open as a free
     document. The copy is the copy, wherever the name also occurs."""
-    out = _run(tmp_path, _RESOLVER, [
-        f"  Workspace(Project(Member({_pas(A)}), nil), nil, Project(FreeDoc({_pas(B)}), nil));",
-        "  WriteLn(DocFullPath(TheWorkspace.Free.Docs[0]));",
-        "  WriteLn(DocFullPath(TheWorkspace.Projects[0].Docs[0]));",
-    ])
+    out = _run(
+        tmp_path,
+        _RESOLVER,
+        [
+            f"  Workspace(Project(Member({_pas(A)}), nil), nil, Project(FreeDoc({_pas(B)}), nil));",
+            "  WriteLn(DocFullPath(TheWorkspace.Free.Docs[0]));",
+            "  WriteLn(DocFullPath(TheWorkspace.Projects[0].Docs[0]));",
+        ],
+    )
     assert out == [B, A]
 
 
 def test_a_bare_name_two_files_carry_resolves_to_nothing(tmp_path):
-    out = _run(tmp_path, _RESOLVER, [
-        f"  Workspace(Project(Member({_pas(A)}), nil), nil, Project(FreeDoc({_pas(B)}), nil));",
-        "  WriteLn('[' + ResolveLoadedDocPath('Power.SchDoc') + ']');",
-        # two projects, one name each: the first one is no answer either
-        f"  Workspace(Project(Member({_pas(A)}), nil), Project(Member({_pas(B)}), nil), nil);",
-        "  WriteLn('[' + ResolveLoadedDocPath('Power.SchDoc') + ']');",
-    ])
+    out = _run(
+        tmp_path,
+        _RESOLVER,
+        [
+            f"  Workspace(Project(Member({_pas(A)}), nil), nil, Project(FreeDoc({_pas(B)}), nil));",
+            "  WriteLn('[' + ResolveLoadedDocPath('Power.SchDoc') + ']');",
+            # two projects, one name each: the first one is no answer either
+            f"  Workspace(Project(Member({_pas(A)}), nil), Project(Member({_pas(B)}), nil), nil);",
+            "  WriteLn('[' + ResolveLoadedDocPath('Power.SchDoc') + ']');",
+        ],
+    )
     assert out == ["[]", "[]"]
 
 
 def test_a_bare_name_one_file_carries_resolves_to_it(tmp_path):
     shared = r"C:\common\Shared.SchDoc"
-    out = _run(tmp_path, _RESOLVER, [
-        # only a free document: the branch that could never answer now does
-        f"  Workspace(nil, nil, Project(FreeDoc({_pas(B)}), nil));",
-        "  WriteLn(ResolveLoadedDocPath('power.schdoc'));",
-        # only a member
-        f"  Workspace(Project(Member({_pas(A)}), nil), nil, nil);",
-        "  WriteLn(ResolveLoadedDocPath('Power.SchDoc'));",
-        # one sheet two projects list is one file
-        f"  Workspace(Project(Member({_pas(shared)}), nil), Project(Member({_pas(shared)}), nil), nil);",
-        "  WriteLn(ResolveLoadedDocPath('Shared.SchDoc'));",
-        # a full path is taken as given
-        "  WriteLn(ResolveLoadedDocPath('C:\\x\\Power.SchDoc'));",
-    ])
+    out = _run(
+        tmp_path,
+        _RESOLVER,
+        [
+            # only a free document: the branch that could never answer now does
+            f"  Workspace(nil, nil, Project(FreeDoc({_pas(B)}), nil));",
+            "  WriteLn(ResolveLoadedDocPath('power.schdoc'));",
+            # only a member
+            f"  Workspace(Project(Member({_pas(A)}), nil), nil, nil);",
+            "  WriteLn(ResolveLoadedDocPath('Power.SchDoc'));",
+            # one sheet two projects list is one file
+            f"  Workspace(Project(Member({_pas(shared)}), nil), Project(Member({_pas(shared)}), nil), nil);",
+            "  WriteLn(ResolveLoadedDocPath('Shared.SchDoc'));",
+            # a full path is taken as given
+            "  WriteLn(ResolveLoadedDocPath('C:\\x\\Power.SchDoc'));",
+        ],
+    )
     assert out == [B, A, shared, r"C:\x\Power.SchDoc"]
 
 
 def test_a_member_keeps_its_full_path_without_asking_its_server_document(tmp_path):
-    out = _run(tmp_path, _RESOLVER, [
-        f"  Workspace(Project(Member({_pas(A)}), nil), nil, nil);",
-        "  TheWorkspace.Projects[0].Docs[0].Server.FileName := 'C:\\elsewhere\\Power.SchDoc';",
-        "  WriteLn(DocFullPath(TheWorkspace.Projects[0].Docs[0]));",
-    ])
+    out = _run(
+        tmp_path,
+        _RESOLVER,
+        [
+            f"  Workspace(Project(Member({_pas(A)}), nil), nil, nil);",
+            "  TheWorkspace.Projects[0].Docs[0].Server.FileName := 'C:\\elsewhere\\Power.SchDoc';",
+            "  WriteLn(DocFullPath(TheWorkspace.Projects[0].Docs[0]));",
+        ],
+    )
     assert out == [A]
 
 
@@ -235,26 +268,34 @@ def test_a_bare_name_with_no_file_of_its_own_stays_bare(tmp_path):
     """A document that reports its bare name and cannot give its own file is
     not looked up by that name: the one other file carrying it is another
     document. The bare name goes back, and every caller refuses it."""
-    out = _run(tmp_path, _RESOLVER, [
-        f"  Workspace(Project(Member({_pas(A)}), nil), nil, Project(FreeDoc({_pas(B)}), nil));",
-        "  TheWorkspace.Free.Docs[0].Server := nil;",
-        "  WriteLn('[' + DocFullPath(TheWorkspace.Free.Docs[0]) + ']');",
-    ])
+    out = _run(
+        tmp_path,
+        _RESOLVER,
+        [
+            f"  Workspace(Project(Member({_pas(A)}), nil), nil, Project(FreeDoc({_pas(B)}), nil));",
+            "  TheWorkspace.Free.Docs[0].Server := nil;",
+            "  WriteLn('[' + DocFullPath(TheWorkspace.Free.Docs[0]) + ']');",
+        ],
+    )
     assert out == ["[Power.SchDoc]"]
 
 
 def test_a_document_with_no_full_path_is_found_by_a_unique_file_name(tmp_path):
     """No DM_FullPath at all, only a DM_FileName: the one open file of that
     name answers, two files of that name answer nothing."""
-    out = _run(tmp_path, _RESOLVER, [
-        f"  Loose := Member({_pas(A)});",
-        "  Loose.FullPath := '';",
-        "  Loose.Server := nil;",
-        f"  Workspace(Project(Member({_pas(A)}), nil), nil, nil);",
-        "  WriteLn(DocFullPath(Loose));",
-        f"  Workspace(Project(Member({_pas(A)}), nil), Project(Member({_pas(B)}), nil), nil);",
-        "  WriteLn('[' + DocFullPath(Loose) + ']');",
-    ])
+    out = _run(
+        tmp_path,
+        _RESOLVER,
+        [
+            f"  Loose := Member({_pas(A)});",
+            "  Loose.FullPath := '';",
+            "  Loose.Server := nil;",
+            f"  Workspace(Project(Member({_pas(A)}), nil), nil, nil);",
+            "  WriteLn(DocFullPath(Loose));",
+            f"  Workspace(Project(Member({_pas(A)}), nil), Project(Member({_pas(B)}), nil), nil);",
+            "  WriteLn('[' + DocFullPath(Loose) + ']');",
+        ],
+    )
     assert out == [A, "[Power.SchDoc]"]
 
 
@@ -265,28 +306,36 @@ LIB_B = r"C:\proj_b\Parts.SchLib"
 
 
 def test_a_library_of_the_same_name_elsewhere_is_not_the_one_asked_for(tmp_path):
-    out = _run(tmp_path, _LIBCHECK, [
-        f"  WriteLn(SchLibIsAtPath(SchLib({_pas(LIB_A)}), {_pas(LIB_A)}));",
-        f"  WriteLn(SchLibIsAtPath(SchLib({_pas(LIB_A)}), 'c:/proj_a/parts.schlib'));",
-        f"  WriteLn(SchLibIsAtPath(SchLib({_pas(LIB_A)}), {_pas(LIB_B)}));",
-    ])
+    out = _run(
+        tmp_path,
+        _LIBCHECK,
+        [
+            f"  WriteLn(SchLibIsAtPath(SchLib({_pas(LIB_A)}), {_pas(LIB_A)}));",
+            f"  WriteLn(SchLibIsAtPath(SchLib({_pas(LIB_A)}), 'c:/proj_a/parts.schlib'));",
+            f"  WriteLn(SchLibIsAtPath(SchLib({_pas(LIB_A)}), {_pas(LIB_B)}));",
+        ],
+    )
     assert out == ["TRUE", "TRUE", "FALSE"]
 
 
 def test_a_free_library_is_checked_by_the_document_at_the_path(tmp_path):
-    out = _run(tmp_path, _LIBCHECK, [
-        "  { the free library itself: the one open at the path asked for }",
-        "  Lib := SchLib('Parts.SchLib');",
-        f"  OpenAt(Lib, {_pas(LIB_B)});",
-        f"  WriteLn(SchLibIsAtPath(Lib, {_pas(LIB_B)}));",
-        "  { another library of that name is open there: not this one }",
-        f"  OpenAt(SchLib({_pas(LIB_A)}), {_pas(LIB_A)});",
-        f"  WriteLn(SchLibIsAtPath(Lib, {_pas(LIB_A)}));",
-        "  { nothing open at the path }",
-        "  WriteLn(SchLibIsAtPath(Lib, 'C:\\none\\Parts.SchLib'));",
-        "  { the bare name it reports, as the focused document gives it }",
-        "  WriteLn(SchLibIsAtPath(Lib, 'Parts.SchLib'));",
-    ])
+    out = _run(
+        tmp_path,
+        _LIBCHECK,
+        [
+            "  { the free library itself: the one open at the path asked for }",
+            "  Lib := SchLib('Parts.SchLib');",
+            f"  OpenAt(Lib, {_pas(LIB_B)});",
+            f"  WriteLn(SchLibIsAtPath(Lib, {_pas(LIB_B)}));",
+            "  { another library of that name is open there: not this one }",
+            f"  OpenAt(SchLib({_pas(LIB_A)}), {_pas(LIB_A)});",
+            f"  WriteLn(SchLibIsAtPath(Lib, {_pas(LIB_A)}));",
+            "  { nothing open at the path }",
+            "  WriteLn(SchLibIsAtPath(Lib, 'C:\\none\\Parts.SchLib'));",
+            "  { the bare name it reports, as the focused document gives it }",
+            "  WriteLn(SchLibIsAtPath(Lib, 'Parts.SchLib'));",
+        ],
+    )
     assert out == ["TRUE", "FALSE", "FALSE", "TRUE"]
 
 

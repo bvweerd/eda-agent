@@ -26,6 +26,7 @@ the one member, so the loaded file cannot show it, and the file is
 rewritten after every removal that was saved.
 Altium does every write and every read; nothing here opens the file.
 """
+
 from __future__ import annotations
 
 import os
@@ -49,8 +50,12 @@ def leftovers(file_documents: list[str], members: list[str]) -> bool:
 
 
 def _removal(reply: Any) -> bool:
-    return (isinstance(reply, dict) and bool(reply.get("removed"))
-            and bool(reply.get("project_path")) and isinstance(reply.get("members"), list))
+    return (
+        isinstance(reply, dict)
+        and bool(reply.get("removed"))
+        and bool(reply.get("project_path"))
+        and isinstance(reply.get("members"), list)
+    )
 
 
 async def finish_removals(bridge, replies: list) -> list:
@@ -66,8 +71,11 @@ async def finish_removals(bridge, replies: list) -> list:
         final = replies[i]
         after = (final.get("stale_sections") or {}).get("after", listed)
         for j, reply in enumerate(replies):
-            if j == i or not _removal(reply) or os.path.normcase(
-                    os.path.normpath(reply["project_path"])) != key:
+            if (
+                j == i
+                or not _removal(reply)
+                or os.path.normcase(os.path.normpath(reply["project_path"])) != key
+            ):
                 continue
             reply.pop("members", None)
             reply.pop("file_documents", None)
@@ -82,7 +90,6 @@ async def finish_removals(bridge, replies: list) -> list:
     return replies
 
 
-
 async def finish_removal(bridge, reply: Any) -> Any:
     """Make a removal last: have Altium rewrite the project file when it
     lists more than the project holds, and report what it lists afterwards."""
@@ -93,17 +100,27 @@ async def finish_removal(bridge, reply: Any) -> Any:
     if not isinstance(listed, list) or reply.get("project_saved") is False:
         return reply
     from .saving import saving_off
+
     if saving_off():
-        reply["stale_sections"] = {"rewritten": False, "file_documents": listed,
-                                   "reason": ("saving is switched off on the bridge "
-                                              "dashboard, so the project file was "
-                                              "not rewritten")}
+        reply["stale_sections"] = {
+            "rewritten": False,
+            "file_documents": listed,
+            "reason": (
+                "saving is switched off on the bridge "
+                "dashboard, so the project file was "
+                "not rewritten"
+            ),
+        }
         return reply
     project_path = reply["project_path"]
     try:
-        done = await bridge.send_command_async(
-            "project.rewrite_file",
-            {"project_path": project_path, "expected_count": str(len(members))}) or {}
+        done = (
+            await bridge.send_command_async(
+                "project.rewrite_file",
+                {"project_path": project_path, "expected_count": str(len(members))},
+            )
+            or {}
+        )
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
         done = {"rewritten": False, "reason": str(exc)}
     after = done.get("file_documents")
@@ -113,13 +130,17 @@ async def finish_removal(bridge, reply: Any) -> Any:
     clean = not leftovers(after, members)
     reply["stale_sections"] = {
         "rewritten": bool(done.get("rewritten")) and clean,
-        "before": listed, "after": after,
+        "before": listed,
+        "after": after,
         **({"copy_kept": done["copy_path"]} if done.get("copy_kept") else {}),
-        **({"reason": done["reason"]} if done.get("reason") else {})}
+        **({"reason": done["reason"]} if done.get("reason") else {}),
+    }
     reply["in_project_file"] = still
     reply["success"] = not still and clean
     if reply["success"]:
         reply.pop("project_file_entry", None)
-        reply["reason"] = ("Altium's save leaves a section past the last document in "
-                           "the project file; Altium wrote it again without it.")
+        reply["reason"] = (
+            "Altium's save leaves a section past the last document in "
+            "the project file; Altium wrote it again without it."
+        )
     return reply

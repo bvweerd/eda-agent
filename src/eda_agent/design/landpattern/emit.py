@@ -61,13 +61,15 @@ def _drafting_rules(drafting: dict | None) -> DraftingRules:
     if not drafting:
         return DEFAULT_RULES
     if not isinstance(drafting, dict):
-        raise SpecError(f"drafting must be an object of rule overrides, got "
-                        f"{type(drafting).__name__}")
+        raise SpecError(
+            f"drafting must be an object of rule overrides, got {type(drafting).__name__}"
+        )
     known = {f.name: f for f in dc_fields(DraftingRules)}
     unknown = sorted(set(drafting) - set(known))
     if unknown:
-        raise SpecError(f"unknown drafting rules: {', '.join(unknown)}; known: "
-                        f"{', '.join(sorted(known))}")
+        raise SpecError(
+            f"unknown drafting rules: {', '.join(unknown)}; known: {', '.join(sorted(known))}"
+        )
     kw: dict[str, Any] = {}
     for key, value in drafting.items():
         if key == "ep_land":
@@ -94,14 +96,17 @@ def package_spec(package: Any) -> PackageSpec:
         try:
             package = json.loads(package)
         except json.JSONDecodeError as exc:
-            raise SpecError(f"package is not valid JSON ({exc}); pass the "
-                            "PackageSpec as an object or its JSON text") from exc
+            raise SpecError(
+                f"package is not valid JSON ({exc}); pass the "
+                "PackageSpec as an object or its JSON text"
+            ) from exc
     if isinstance(package, PackageSpec):
         spec = PackageSpec.from_dict(package.to_dict())
     elif isinstance(package, dict):
         if not package:
-            raise SpecError("package is empty; give at least the family and "
-                            "the dimensions that family needs")
+            raise SpecError(
+                "package is empty; give at least the family and the dimensions that family needs"
+            )
         try:
             spec = PackageSpec.from_dict(package)
         except SpecError:
@@ -109,14 +114,20 @@ def package_spec(package: Any) -> PackageSpec:
         except (TypeError, ValueError) as exc:
             raise SpecError(f"package could not be read: {exc}") from exc
     else:
-        raise SpecError(f"package must be an object (a PackageSpec as JSON), "
-                        f"got {type(package).__name__}")
+        raise SpecError(
+            f"package must be an object (a PackageSpec as JSON), got {type(package).__name__}"
+        )
     return spec
 
 
-def model_from_package(package: Any, *, density: str = "", name: str = "",
-                       description: str = "",
-                       drafting: dict | None = None) -> FootprintModel:
+def model_from_package(
+    package: Any,
+    *,
+    density: str = "",
+    name: str = "",
+    description: str = "",
+    drafting: dict | None = None,
+) -> FootprintModel:
     """Build the land pattern a package description asks for.
 
     ``package`` is a :class:`PackageSpec`, its ``to_dict`` form, or that
@@ -150,6 +161,7 @@ def _role_hints():
     # The same substrings lib_audit_footprint_policies classifies by, so a
     # footprint this tool writes is attributed to the role it was written for.
     from eda_agent.design.footprint_policy import _ASSEMBLY_HINTS, _COURTYARD_HINTS
+
     return {"assembly": _ASSEMBLY_HINTS, "courtyard": _COURTYARD_HINTS}
 
 
@@ -162,9 +174,9 @@ def _is_bottom(name: str) -> bool:
     return "bottom" in name.lower() or "bot" in words
 
 
-def resolve_altium_layers(mech_layers: Iterable[dict], *,
-                          assembly_layer: str = "",
-                          courtyard_layer: str = "") -> dict[str, dict]:
+def resolve_altium_layers(
+    mech_layers: Iterable[dict], *, assembly_layer: str = "", courtyard_layer: str = ""
+) -> dict[str, dict]:
     """The layer for each graphic role, and the rule that chose it.
 
     Silkscreen is always Altium's top overlay and paste windows go on the
@@ -188,8 +200,10 @@ def resolve_altium_layers(mech_layers: Iterable[dict], *,
     """
     layers = [dict(m) for m in mech_layers or [] if isinstance(m, dict)]
     hints = _role_hints()
-    given = {"assembly": str(assembly_layer or "").strip(),
-             "courtyard": str(courtyard_layer or "").strip()}
+    given = {
+        "assembly": str(assembly_layer or "").strip(),
+        "courtyard": str(courtyard_layer or "").strip(),
+    }
     out: dict[str, dict] = {
         "silk": {"layer": "TopOverlay", "rule": "fixed: Altium's top overlay"},
         "paste": {"layer": "TopPaste", "rule": "fixed: Altium's top paste"},
@@ -201,13 +215,16 @@ def resolve_altium_layers(mech_layers: Iterable[dict], *,
         if given[role]:
             out[role] = {"layer": given[role], "rule": "named by the caller"}
             continue
-        by_kind = [m for m in layers
-                   if str(m.get("kind") or "").strip().lower() == _ROLE_KIND[role]]
+        by_kind = [
+            m for m in layers if str(m.get("kind") or "").strip().lower() == _ROLE_KIND[role]
+        ]
         if by_kind:
             m = by_kind[0]
-            out[role] = {"layer": str(m.get("layer")),
-                         "rule": f"mechanical layer kind {m.get('kind')!r}",
-                         "name": m.get("name", "")}
+            out[role] = {
+                "layer": str(m.get("layer")),
+                "rule": f"mechanical layer kind {m.get('kind')!r}",
+                "name": m.get("name", ""),
+            }
             continue
         candidates = []
         for m in layers:
@@ -225,36 +242,43 @@ def resolve_altium_layers(mech_layers: Iterable[dict], *,
                 candidates = top
         if len(candidates) == 1:
             m = candidates[0]
-            out[role] = {"layer": str(m.get("layer")),
-                         "rule": f"mechanical layer name {m.get('name')!r}",
-                         "name": m.get("name", "")}
+            out[role] = {
+                "layer": str(m.get("layer")),
+                "rule": f"mechanical layer name {m.get('name')!r}",
+                "name": m.get("name", ""),
+            }
             continue
         if candidates:
             problems.append(
                 f"{role}: several layers could be it ("
-                + ", ".join(f"{m.get('layer')} {m.get('name')!r}"
-                            for m in candidates)
-                + f"); pass {role}_layer")
+                + ", ".join(f"{m.get('layer')} {m.get('name')!r}" for m in candidates)
+                + f"); pass {role}_layer"
+            )
         else:
             problems.append(
                 f"{role}: no enabled mechanical layer has the kind "
                 f"{_ROLE_KIND[role].title()!r} or a name containing "
-                f"{'/'.join(hints[role])}")
-    if not problems and out["assembly"]["layer"].lower() == \
-            out["courtyard"]["layer"].lower():
+                f"{'/'.join(hints[role])}"
+            )
+    if not problems and out["assembly"]["layer"].lower() == out["courtyard"]["layer"].lower():
         problems.append(
             f"assembly and courtyard both resolved to "
             f"{out['assembly']['layer']}; they are separate roles and need "
-            "separate layers")
+            "separate layers"
+        )
     if problems:
-        seen = ", ".join(f"{m.get('layer')} {m.get('name')!r} kind "
-                         f"{m.get('kind')!r}" for m in layers) or "none"
+        seen = (
+            ", ".join(f"{m.get('layer')} {m.get('name')!r} kind {m.get('kind')!r}" for m in layers)
+            or "none"
+        )
         raise LayerRoleError(
-            "cannot choose the footprint layers by role: " + "; ".join(problems)
+            "cannot choose the footprint layers by role: "
+            + "; ".join(problems)
             + f". Enabled mechanical layers in this library: {seen}. Pass "
             "assembly_layer and courtyard_layer (for example Mechanical13 and "
             "Mechanical15), or give the layers a kind first with "
-            "lib_set_mech_layers (kind \"Assembly Top\" / \"Courtyard Top\").")
+            'lib_set_mech_layers (kind "Assembly Top" / "Courtyard Top").'
+        )
     return out
 
 
@@ -263,10 +287,16 @@ def resolve_altium_layers(mech_layers: Iterable[dict], *,
 #: Model pad shape -> the shape word lib_add_footprint_pads takes. An oval
 #: is Altium's round shape with unequal sizes.
 _ALTIUM_SHAPE = {
-    "roundrect": "roundrect", "rect": "rectangular",
-    "rectangle": "rectangular", "rectangular": "rectangular",
-    "circle": "round", "round": "round", "oval": "round",
-    "ellipse": "round", "octagon": "octagonal", "octagonal": "octagonal",
+    "roundrect": "roundrect",
+    "rect": "rectangular",
+    "rectangle": "rectangular",
+    "rectangular": "rectangular",
+    "circle": "round",
+    "round": "round",
+    "oval": "round",
+    "ellipse": "round",
+    "octagon": "octagonal",
+    "octagonal": "octagonal",
 }
 
 
@@ -274,6 +304,7 @@ def _altium_corner_pct(ratio: float) -> int:
     # The importer's conversion, so the two cannot drift: Altium's percent
     # is of HALF the short side, the model's ratio of the whole side.
     from eda_agent.libimport.easyeda.altium import _corner_radius_pct
+
     return _corner_radius_pct(ratio)
 
 
@@ -285,8 +316,10 @@ def _altium_pad(p: Pad) -> dict:
     shape_key = str(p.shape or "").strip().lower()
     shape = _ALTIUM_SHAPE.get(shape_key)
     if shape is None:
-        raise SpecError(f"pad {p.number} has shape {p.shape!r}, which Altium "
-                        f"cannot draw; use one of {', '.join(sorted(_ALTIUM_SHAPE))}")
+        raise SpecError(
+            f"pad {p.number} has shape {p.shape!r}, which Altium "
+            f"cannot draw; use one of {', '.join(sorted(_ALTIUM_SHAPE))}"
+        )
     pct = 0
     if shape == "roundrect":
         pct = _altium_corner_pct(p.corner_ratio)
@@ -294,8 +327,10 @@ def _altium_pad(p: Pad) -> dict:
             shape = "rectangular"
     out: dict[str, Any] = {
         "designator": p.number,
-        "x": p.x, "y": p.y,
-        "x_size": p.width, "y_size": p.height,
+        "x": p.x,
+        "y": p.y,
+        "x_size": p.width,
+        "y_size": p.height,
         "hole_size": p.hole if p.kind != "smd" else 0,
         "shape": shape,
         "corner_radius": pct if shape == "roundrect" else 25,
@@ -326,8 +361,11 @@ def _close(points: list) -> list:
 
 def _segments(points: list, closed: bool) -> list[tuple]:
     pts = _close(points) if closed else [tuple(map(float, pt)) for pt in points]
-    return [(a[0], a[1], b[0], b[1]) for a, b in zip(pts, pts[1:], strict=False)
-            if (a[0], a[1]) != (b[0], b[1])]
+    return [
+        (a[0], a[1], b[0], b[1])
+        for a, b in zip(pts, pts[1:], strict=False)
+        if (a[0], a[1]) != (b[0], b[1])
+    ]
 
 
 def _arc_angles(start: float, sweep: float) -> tuple[float, float]:
@@ -363,18 +401,19 @@ def altium_plan(model: FootprintModel, layers: dict[str, dict]) -> dict:
 
     def add_polygon(g: Polygon, layer: str) -> None:
         if g.filled:
-            regions.append({"layer": layer,
-                            "points": [tuple(map(float, p)) for p in g.points]})
+            regions.append({"layer": layer, "points": [tuple(map(float, p)) for p in g.points]})
             return
         for x1, y1, x2, y2 in _segments(g.points, g.closed):
-            tracks.append({"x1": x1, "y1": y1, "x2": x2, "y2": y2,
-                           "width": g.width, "layer": layer})
+            tracks.append(
+                {"x1": x1, "y1": y1, "x2": x2, "y2": y2, "width": g.width, "layer": layer}
+            )
 
     for g in list(model.graphics) + [model.courtyard]:
         layer = layer_of(g.layer)
         if isinstance(g, Line):
-            tracks.append({"x1": g.x1, "y1": g.y1, "x2": g.x2, "y2": g.y2,
-                           "width": g.width, "layer": layer})
+            tracks.append(
+                {"x1": g.x1, "y1": g.y1, "x2": g.x2, "y2": g.y2, "width": g.width, "layer": layer}
+            )
         elif isinstance(g, Polygon):
             add_polygon(g, layer)
         elif isinstance(g, Circle):
@@ -382,55 +421,93 @@ def altium_plan(model: FootprintModel, layers: dict[str, dict]) -> dict:
                 # A filled disc as an arc: radius r/2 drawn r wide covers
                 # the centre out to r, the way a dot is drawn in Altium.
                 width = max(g.r, g.width)
-                arcs.append({"x_center": g.x, "y_center": g.y,
-                             "radius": g.r / 2.0, "start_angle": 0,
-                             "end_angle": 360, "width": width,
-                             "layer": layer})
+                arcs.append(
+                    {
+                        "x_center": g.x,
+                        "y_center": g.y,
+                        "radius": g.r / 2.0,
+                        "start_angle": 0,
+                        "end_angle": 360,
+                        "width": width,
+                        "layer": layer,
+                    }
+                )
             else:
-                arcs.append({"x_center": g.x, "y_center": g.y, "radius": g.r,
-                             "start_angle": 0, "end_angle": 360,
-                             "width": g.width, "layer": layer})
+                arcs.append(
+                    {
+                        "x_center": g.x,
+                        "y_center": g.y,
+                        "radius": g.r,
+                        "start_angle": 0,
+                        "end_angle": 360,
+                        "width": g.width,
+                        "layer": layer,
+                    }
+                )
         elif isinstance(g, Arc):
             a0, a1 = _arc_angles(g.start, g.sweep)
-            arcs.append({"x_center": g.x, "y_center": g.y, "radius": g.r,
-                         "start_angle": a0, "end_angle": a1,
-                         "width": g.width, "layer": layer})
+            arcs.append(
+                {
+                    "x_center": g.x,
+                    "y_center": g.y,
+                    "radius": g.r,
+                    "start_angle": a0,
+                    "end_angle": a1,
+                    "width": g.width,
+                    "layer": layer,
+                }
+            )
         elif isinstance(g, Text):
             texts.append(_altium_text(g, g.text, layer))
 
     for p in model.pads:
         for a in p.paste_apertures:
             hw, hh = a.width / 2.0, a.height / 2.0
-            regions.append({"layer": layer_of("paste"), "points": [
-                (round(a.x - hw, 6), round(a.y - hh, 6)),
-                (round(a.x + hw, 6), round(a.y - hh, 6)),
-                (round(a.x + hw, 6), round(a.y + hh, 6)),
-                (round(a.x - hw, 6), round(a.y + hh, 6))]})
+            regions.append(
+                {
+                    "layer": layer_of("paste"),
+                    "points": [
+                        (round(a.x - hw, 6), round(a.y - hh, 6)),
+                        (round(a.x + hw, 6), round(a.y - hh, 6)),
+                        (round(a.x + hw, 6), round(a.y + hh, 6)),
+                        (round(a.x - hw, 6), round(a.y + hh, 6)),
+                    ],
+                }
+            )
 
     # The reference text: Altium's .Designator special string, which shows
     # the placed part's designator, on the assembly layer.
-    ref = _altium_ref_text(model.ref, layer_of(model.ref.layer),
-                           model.body.x1 - model.body.x0)
+    ref = _altium_ref_text(model.ref, layer_of(model.ref.layer), model.body.x1 - model.body.x0)
     texts.append(ref)
     notes.append(
         f"assembly designator: the '.Designator' placeholder centred on the "
         f"body at {ref['size']:g} mm, small enough for its width to fit the "
         f"body (not below {_REF_MIN_MM:g} mm); to change it, pass drafting "
-        f"ref_height_max (and ref_height_min) in mm")
+        f"ref_height_max (and ref_height_min) in mm"
+    )
 
     suppressed = [p.number for p in model.pads if _suppress_paste(p)]
     if suppressed:
         notes.append(
             "paste: pad(s) " + ", ".join(suppressed) + " carry a manual paste "
             "expansion of minus their larger side, closing their own opening, "
-            "and get their paste from the windows on " + layer_of("paste"))
+            "and get their paste from the windows on " + layer_of("paste")
+        )
     if not any("mask_expansion" in d for d in pads):
         notes.append(
             "solder mask: the model asks for 1:1 openings (IPC-7351B default), "
             "so no manual expansion is written and the library's design rule "
-            "decides; set mask_expansion in drafting to write one")
-    return {"pads": pads, "tracks": tracks, "regions": regions, "arcs": arcs,
-            "texts": texts, "height_mm": model.body.z1, "notes": notes}
+            "decides; set mask_expansion in drafting to write one"
+        )
+    return {
+        "pads": pads,
+        "tracks": tracks,
+        "regions": regions,
+        "arcs": arcs,
+        "texts": texts,
+        "height_mm": model.body.z1,
+        "notes": notes,
+    }
 
 
 #: Advance of one character of Altium's default stroke font, per unit of
@@ -449,25 +526,38 @@ def _altium_ref_text(t: Text, layer: str, body_width: float) -> dict:
     fit = 0.9 * body_width / (_STROKE_ADVANCE * len(string)) if body_width > 0 else h
     h = max(_REF_MIN_MM, math.floor(min(h, fit) * 1000) / 1000)
     width = _STROKE_ADVANCE * h * len(string)
-    return {"text": string, "x": round(t.x - width / 2.0, 6),
-            "y": round(t.y - h / 2.0, 6), "size": h,
-            "width": round(0.15 * h, 4), "layer": layer}
+    return {
+        "text": string,
+        "x": round(t.x - width / 2.0, 6),
+        "y": round(t.y - h / 2.0, 6),
+        "size": h,
+        "width": round(0.15 * h, 4),
+        "layer": layer,
+    }
 
 
 def _altium_text(t: Text, string: str, layer: str) -> dict:
     h = float(t.height)
-    return {"text": string, "x": round(t.x - h / 2.0, 6),
-            "y": round(t.y - h / 2.0, 6), "size": h,
-            "width": float(t.thickness), "layer": layer}
+    return {
+        "text": string,
+        "x": round(t.x - h / 2.0, 6),
+        "y": round(t.y - h / 2.0, 6),
+        "size": h,
+        "width": float(t.thickness),
+        "layer": layer,
+    }
 
 
 def _expected_shape(sent: dict) -> str:
-    return {"roundrect": "roundrectangle", "rectangular": "rectangular",
-            "round": "round", "octagonal": "octagonal"}[sent["shape"]]
+    return {
+        "roundrect": "roundrectangle",
+        "rectangular": "rectangular",
+        "round": "round",
+        "octagonal": "octagonal",
+    }[sent["shape"]]
 
 
-def verify_altium_readback(plan: dict, readback: Any, *,
-                           tol: float = ALTIUM_UNIT_MM) -> dict:
+def verify_altium_readback(plan: dict, readback: Any, *, tol: float = ALTIUM_UNIT_MM) -> dict:
     """Compare what ``library.get_pad_geometry`` read with what was sent.
 
     Pad count, and per pad the centre, size, rotation, shape, corner
@@ -479,13 +569,15 @@ def verify_altium_readback(plan: dict, readback: Any, *,
     """
     sent = list(plan.get("pads") or [])
     if not isinstance(readback, dict) or not isinstance(readback.get("pads"), list):
-        return {"ok": False, "reason": "the readback carried no pad list",
-                "expected_pads": len(sent)}
+        return {
+            "ok": False,
+            "reason": "the readback carried no pad list",
+            "expected_pads": len(sent),
+        }
     read = [p for p in readback["pads"] if isinstance(p, dict)]
     mismatches: list[dict] = []
     if len(read) != len(sent):
-        mismatches.append({"check": "pad_count", "expected": len(sent),
-                           "read": len(read)})
+        mismatches.append({"check": "pad_count", "expected": len(sent), "read": len(read)})
     unused = list(range(len(read)))
 
     def num(d: dict, key: str) -> float:
@@ -497,19 +589,21 @@ def verify_altium_readback(plan: dict, readback: Any, *,
     for s in sent:
         cands = [i for i in unused if str(read[i].get("name")) == str(s["designator"])]
         if not cands:
-            mismatches.append({"check": "pad_missing", "pad": s["designator"],
-                               "expected": [s["x"], s["y"]]})
+            mismatches.append(
+                {"check": "pad_missing", "pad": s["designator"], "expected": [s["x"], s["y"]]}
+            )
             continue
-        i = min(cands, key=lambda k: math.hypot(num(read[k], "x_mm") - s["x"],
-                                                num(read[k], "y_mm") - s["y"]))
+        i = min(
+            cands,
+            key=lambda k: math.hypot(num(read[k], "x_mm") - s["x"], num(read[k], "y_mm") - s["y"]),
+        )
         unused.remove(i)
         r = read[i]
         pad = s["designator"]
 
         def differ(check: str, want: float, got: float, limit: float = tol):
             if not (abs(want - got) <= limit):
-                mismatches.append({"check": check, "pad": pad,
-                                   "expected": want, "read": got})
+                mismatches.append({"check": check, "pad": pad, "expected": want, "read": got})
 
         differ("x", s["x"], num(r, "x_mm"))
         differ("y", s["y"], num(r, "y_mm"))
@@ -517,44 +611,75 @@ def verify_altium_readback(plan: dict, readback: Any, *,
         differ("height", s["y_size"], num(r, "h_mm"))
         rot_d = (num(r, "rotation") - float(s["rotation"])) % 360.0
         if min(rot_d, 360.0 - rot_d) > 1e-6:
-            mismatches.append({"check": "rotation", "pad": pad,
-                               "expected": s["rotation"],
-                               "read": r.get("rotation")})
+            mismatches.append(
+                {
+                    "check": "rotation",
+                    "pad": pad,
+                    "expected": s["rotation"],
+                    "read": r.get("rotation"),
+                }
+            )
         want_shape = _expected_shape(s)
         if str(r.get("shape")) != want_shape:
-            mismatches.append({"check": "shape", "pad": pad,
-                               "expected": want_shape, "read": r.get("shape")})
-        if want_shape == "roundrectangle" and \
-                int(num(r, "corner_pct")) != int(s["corner_radius"]):
-            mismatches.append({"check": "corner_pct", "pad": pad,
-                               "expected": s["corner_radius"],
-                               "read": r.get("corner_pct")})
+            mismatches.append(
+                {"check": "shape", "pad": pad, "expected": want_shape, "read": r.get("shape")}
+            )
+        if want_shape == "roundrectangle" and int(num(r, "corner_pct")) != int(s["corner_radius"]):
+            mismatches.append(
+                {
+                    "check": "corner_pct",
+                    "pad": pad,
+                    "expected": s["corner_radius"],
+                    "read": r.get("corner_pct"),
+                }
+            )
         differ("hole", float(s["hole_size"]), num(r, "hole_mm"))
         if "hole_length" in s:
             if str(r.get("hole_type")) != "slot":
-                mismatches.append({"check": "hole_type", "pad": pad,
-                                   "expected": "slot", "read": r.get("hole_type")})
+                mismatches.append(
+                    {
+                        "check": "hole_type",
+                        "pad": pad,
+                        "expected": "slot",
+                        "read": r.get("hole_type"),
+                    }
+                )
             differ("slot_length", float(s["hole_length"]), num(r, "hole_w_mm"))
         want_layer = "top" if s["layer"] == "TopLayer" else "multi"
         if str(r.get("layer")) != want_layer:
-            mismatches.append({"check": "layer", "pad": pad,
-                               "expected": want_layer, "read": r.get("layer")})
+            mismatches.append(
+                {"check": "layer", "pad": pad, "expected": want_layer, "read": r.get("layer")}
+            )
         want_plated = s.get("plated") != "false"
         if float(s["hole_size"]) > 0 and bool(r.get("plated", True)) != want_plated:
-            mismatches.append({"check": "plated", "pad": pad,
-                               "expected": want_plated, "read": r.get("plated")})
-        for key, label in (("paste_expansion", "paste"),
-                           ("mask_expansion", "mask")):
+            mismatches.append(
+                {"check": "plated", "pad": pad, "expected": want_plated, "read": r.get("plated")}
+            )
+        for key, label in (("paste_expansion", "paste"), ("mask_expansion", "mask")):
             if key not in s:
                 continue
             if str(r.get(f"{key}_source")) != "manual":
-                mismatches.append({"check": f"{label}_expansion_source",
-                                   "pad": pad, "expected": "manual",
-                                   "read": r.get(f"{key}_source")})
+                mismatches.append(
+                    {
+                        "check": f"{label}_expansion_source",
+                        "pad": pad,
+                        "expected": "manual",
+                        "read": r.get(f"{key}_source"),
+                    }
+                )
             differ(f"{label}_expansion", float(s[key]), num(r, f"{key}_mm"))
     for i in unused:
-        mismatches.append({"check": "pad_extra", "pad": read[i].get("name"),
-                           "read": [read[i].get("x_mm"), read[i].get("y_mm")]})
-    return {"ok": not mismatches, "pads_expected": len(sent),
-            "pads_read": len(read), "tolerance_mm": tol,
-            "mismatches": mismatches}
+        mismatches.append(
+            {
+                "check": "pad_extra",
+                "pad": read[i].get("name"),
+                "read": [read[i].get("x_mm"), read[i].get("y_mm")],
+            }
+        )
+    return {
+        "ok": not mismatches,
+        "pads_expected": len(sent),
+        "pads_read": len(read),
+        "tolerance_mm": tol,
+        "mismatches": mismatches,
+    }

@@ -23,8 +23,9 @@ from tests.support import tool_module_text
 
 def _ic_symbol_source() -> str:
     src = tool_module_text("library")
-    m = re.search(r"async def lib_create_ic_symbol\(.*?(?=\n    @mcp\.tool|\n    async def )",
-                  src, re.DOTALL)
+    m = re.search(
+        r"async def lib_create_ic_symbol\(.*?(?=\n    @mcp\.tool|\n    async def )", src, re.DOTALL
+    )
     assert m, "lib_create_ic_symbol is gone; this guard must follow it"
     return m.group(0)
 
@@ -39,7 +40,8 @@ def test_the_body_is_added_before_the_pins():
         "lib_create_ic_symbol adds the solid body AFTER the pins, so it "
         "paints over the pin names. Altium has no z-order on schematic "
         "primitives, so insertion order is the only control and there is "
-        "no way to fix the symbol afterwards except rebuilding it.")
+        "no way to fix the symbol afterwards except rebuilding it."
+    )
 
 
 def test_the_body_is_actually_solid():
@@ -50,18 +52,19 @@ def test_the_body_is_actually_solid():
     """
     assert "fill_color" in _ic_symbol_source(), (
         "the body no longer sets a fill; if that is deliberate the "
-        "ordering guard above is moot and should be revisited")
+        "ordering guard above is moot and should be revisited"
+    )
 
 
 def test_the_ordering_rule_is_documented_where_callers_meet_it():
     """A caller building a symbol by hand hits the same trap."""
     library_tools.__dict__.get("__doc__") or ""
     src = tool_module_text("library")
-    m = re.search(r"async def lib_add_symbol_rectangle\(.*?\"\"\"(.*?)\"\"\"",
-                  src, re.DOTALL)
+    m = re.search(r"async def lib_add_symbol_rectangle\(.*?\"\"\"(.*?)\"\"\"", src, re.DOTALL)
     assert m, "lib_add_symbol_rectangle docstring is gone"
     text = m.group(1).lower()
     assert "before the pins" in text, (
         "lib_add_symbol_rectangle must tell callers to add the body "
         "before the pins; without it they build the same broken symbol "
-        "and cannot fix it except by rebuilding")
+        "and cannot fix it except by rebuilding"
+    )

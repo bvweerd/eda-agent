@@ -8,6 +8,7 @@ footprint stopped Altium with an access violation on a blank PcbLib. The
 primitive is added to the footprint and to the library's board, and the board
 is told of it; that saves, closes and reopens with the primitive kept.
 """
+
 from __future__ import annotations
 
 import re

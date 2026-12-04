@@ -61,9 +61,9 @@ def prim_pairs(cx: np.ndarray, cy: np.ndarray) -> list[tuple[int, int]]:
 @dataclass
 class GlobalNet:
     job: object
-    routes: list = field(default_factory=list)      # per connection: list of tile nodes
-    edges: list = field(default_factory=list)       # per connection: used edge ids
-    vias: list = field(default_factory=list)        # per connection: used hub ids
+    routes: list = field(default_factory=list)  # per connection: list of tile nodes
+    edges: list = field(default_factory=list)  # per connection: used edge ids
+    vias: list = field(default_factory=list)  # per connection: used hub ids
 
 
 class GlobalRouter:
@@ -82,8 +82,7 @@ class GlobalRouter:
         via_room = np.full((ny, nx), np.inf)
         for l in range(L):
             # A generic track, every piece of copper foreign to it.
-            s = g.slack(-7, l, whole, lambda who: np.full(who.shape, c),
-                        router.rr.edge_clearance)
+            s = g.slack(-7, l, whole, lambda who: np.full(who.shape, c), router.rr.edge_clearance)
             free[l] = s >= router.w_def / 2
             via_room = np.minimum(via_room, s)
         rv = router.via_radii[-1] if router.via_radii else 10.0
@@ -91,14 +90,16 @@ class GlobalRouter:
         pad_y, pad_x = GY * T - ny, GX * T - nx
         free = np.pad(free, ((0, 0), (0, pad_y), (0, pad_x)))
         via_ok = np.pad(via_ok, ((0, pad_y), (0, pad_x)))
-        track = (router.w_def + c) / router.pitch      # cells per track
+        track = (router.w_def + c) / router.pitch  # cells per track
         # East side of each tile: the last column of cells in it.
-        east = free[:, :, T - 1::T].reshape(L, GY, T, GX).sum(axis=2)
-        north = free[:, T - 1::T, :].reshape(L, GY, GX, T).sum(axis=3)
-        self.cap_e = np.floor(east / track).astype(np.int32)      # (L, GY, GX)
+        east = free[:, :, T - 1 :: T].reshape(L, GY, T, GX).sum(axis=2)
+        north = free[:, T - 1 :: T, :].reshape(L, GY, GX, T).sum(axis=3)
+        self.cap_e = np.floor(east / track).astype(np.int32)  # (L, GY, GX)
         self.cap_n = np.floor(north / track).astype(np.int32)
         via_cells = ((2 * rv + c) / router.pitch) ** 2
-        self.cap_v = np.floor(via_ok.reshape(GY, T, GX, T).sum(axis=(1, 3)) / via_cells).astype(np.int32)
+        self.cap_v = np.floor(via_ok.reshape(GY, T, GX, T).sum(axis=(1, 3)) / via_cells).astype(
+            np.int32
+        )
         # Edge ids: east edges, then north edges, then via (tile hub) uses.
         self.n_e = L * GY * GX
         self.use = np.zeros(2 * self.n_e + GY * GX, dtype=np.int32)
@@ -124,9 +125,9 @@ class GlobalRouter:
             for l in range(L):
                 a = node[l][ok]
                 b = node[l][ny[ok], nx[ok]]
-                if dx:   # the east side of the western tile
+                if dx:  # the east side of the western tile
                     e = (l * GY + ys[ok]) * GX + np.minimum(xs[ok], nx[ok])
-                else:    # the north side of the southern tile
+                else:  # the north side of the southern tile
                     e = self.n_e + (l * GY + np.minimum(ys[ok], ny[ok])) * GX + xs[ok]
                 src.append(a)
                 dst.append(b)
@@ -154,7 +155,8 @@ class GlobalRouter:
         order = np.lexsort((dst, src))
         self.src, self.dst, self.eid, self.base = src[order], dst[order], eid[order], base[order]
         self._indptr = np.concatenate(
-            [[0], np.cumsum(np.bincount(self.src, minlength=self.n_nodes))]).astype(np.int32)
+            [[0], np.cumsum(np.bincount(self.src, minlength=self.n_nodes))]
+        ).astype(np.int32)
         self._indices = self.dst.astype(np.int32)
         # Arcs whose edge is full get the wall factor; which they are never
         # changes.
@@ -190,8 +192,9 @@ class GlobalRouter:
                 arcs = by_edge[first + np.arange(n.sum())]
                 self._w[arcs] = self._weights(arcs, pres)
         self._stale = []
-        return csr_matrix((self._w, self._indices, self._indptr),
-                          shape=(self.n_nodes, self.n_nodes))
+        return csr_matrix(
+            (self._w, self._indices, self._indptr), shape=(self.n_nodes, self.n_nodes)
+        )
 
     def _use(self, edges, delta: int) -> None:
         np.add.at(self.use, edges, delta)
@@ -232,8 +235,9 @@ class GlobalRouter:
             graph = self._graph(pres)
             sources = np.unique(self.tile_of(terms[k].cells))
             targets = np.array(sorted(tree), dtype=np.int64)
-            dist, pred, _ = dijkstra(graph, directed=True, indices=sources,
-                                     return_predecessors=True, min_only=True)
+            dist, pred, _ = dijkstra(
+                graph, directed=True, indices=sources, return_predecessors=True, min_only=True
+            )
             j = int(np.argmin(dist[targets]))
             n = int(targets[j])
             if not np.isfinite(dist[n]):
@@ -296,8 +300,12 @@ class GlobalRouter:
             self.hist[bad] += 1.0
             self._w = None
             total = int(over.sum())
-            stats = {"iterations": it + 1, "overflow": total,
-                     "tiles": (self.L, self.GY, self.GX), "tile_cells": self.T}
+            stats = {
+                "iterations": it + 1,
+                "overflow": total,
+                "tiles": (self.L, self.GY, self.GX),
+                "tile_cells": self.T,
+            }
             log(f"global iteration {it + 1}: overflow {total}")
             if not total:
                 break
@@ -324,5 +332,6 @@ class GlobalRouter:
             m[gy, gx] = True
         if grow:
             from scipy.ndimage import binary_dilation
+
             m = binary_dilation(m, iterations=grow, structure=np.ones((3, 3), bool))
         return m

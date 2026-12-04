@@ -70,8 +70,7 @@ async def test_full_still_advertises_the_whole_surface(full_server):
 @pytest.mark.anyio
 async def test_catalog_still_sees_the_hidden_tools(minimal_server):
     """Discovery must span everything, not just what is advertised."""
-    got = _unwrap(await minimal_server.call_tool(
-        "tool_catalog", {"category": "library"}))
+    got = _unwrap(await minimal_server.call_tool("tool_catalog", {"category": "library"}))
     assert got["count"] > 20
     names = {t["name"] for t in got["tools"]}
     assert "lib_create_symbol" in names, "a hidden tool vanished from discovery"
@@ -83,11 +82,15 @@ async def test_invoke_runs_a_hidden_tool(minimal_server):
 
     Uses a pure calculator so the test needs no running Altium.
     """
-    got = _unwrap(await minimal_server.call_tool("tool_invoke", {
-        "name": "pcb_calc_trace_width_for_current",
-        "arguments": {"current_amps": 2.0, "delta_t_c": 10.0,
-                      "layer": "external"},
-    }))
+    got = _unwrap(
+        await minimal_server.call_tool(
+            "tool_invoke",
+            {
+                "name": "pcb_calc_trace_width_for_current",
+                "arguments": {"current_amps": 2.0, "delta_t_c": 10.0, "layer": "external"},
+            },
+        )
+    )
     assert got["tool"] == "pcb_calc_trace_width_for_current"
     assert got["result"]["ok"] is True
     assert got["result"]["min_width_mils"] > 0
@@ -95,18 +98,17 @@ async def test_invoke_runs_a_hidden_tool(minimal_server):
 
 @pytest.mark.anyio
 async def test_invoke_rejects_unknown_and_itself(minimal_server):
-    unknown = _unwrap(await minimal_server.call_tool(
-        "tool_invoke", {"name": "definitely_not_a_tool"}))
+    unknown = _unwrap(
+        await minimal_server.call_tool("tool_invoke", {"name": "definitely_not_a_tool"})
+    )
     assert "unknown tool" in unknown["error"]
 
-    recursive = _unwrap(await minimal_server.call_tool(
-        "tool_invoke", {"name": "tool_invoke"}))
+    recursive = _unwrap(await minimal_server.call_tool("tool_invoke", {"name": "tool_invoke"}))
     assert "itself" in recursive["error"]
 
 
 @pytest.mark.anyio
-async def test_minimal_hides_nothing_it_cannot_reach(full_server,
-                                                     minimal_server):
+async def test_minimal_hides_nothing_it_cannot_reach(full_server, minimal_server):
     """Every tool the full server advertises must still be invokable.
 
     A tool that is hidden AND unreachable would be silently lost, which
@@ -118,7 +120,8 @@ async def test_minimal_hides_nothing_it_cannot_reach(full_server,
     advertised = {t.name for t in await full_server.list_tools()}
     reachable = set(registry.names)
     assert not advertised - reachable, (
-        f"unreachable in minimal mode: {sorted(advertised - reachable)}")
+        f"unreachable in minimal mode: {sorted(advertised - reachable)}"
+    )
 
 
 def test_unknown_toolset_falls_back_to_core_not_empty():
@@ -138,8 +141,7 @@ def test_default_toolset_is_core():
 
 
 @pytest.mark.anyio
-async def test_catalog_exposes_parameters_so_invoke_need_not_guess(
-        minimal_server):
+async def test_catalog_exposes_parameters_so_invoke_need_not_guess(minimal_server):
     """Without schemas, tool_invoke is reduced to guessing argument names.
 
     This tool used to be the sharpest example: it took ``current_amps``
@@ -155,15 +157,18 @@ async def test_catalog_exposes_parameters_so_invoke_need_not_guess(
     either way. What must not happen is the catalog hiding a parameter,
     which would put the guessing back.
     """
-    got = _unwrap(await minimal_server.call_tool("tool_catalog", {
-        "query": "trace_width_for_current", "with_schema": True}))
-    entry = next(t for t in got["tools"]
-                 if t["name"] == "pcb_calc_trace_width_for_current")
+    got = _unwrap(
+        await minimal_server.call_tool(
+            "tool_catalog", {"query": "trace_width_for_current", "with_schema": True}
+        )
+    )
+    entry = next(t for t in got["tools"] if t["name"] == "pcb_calc_trace_width_for_current")
 
     for spelling in ("current_amps", "current_a"):
         assert spelling in entry["parameters"], (
             f"{spelling} is accepted but the catalog does not list it, so "
-            f"a client reading the schema cannot discover it")
+            f"a client reading the schema cannot discover it"
+        )
         assert entry["parameters"][spelling]["type"] == "number"
     assert "copper_oz" in entry["parameters"]
 
@@ -171,17 +176,20 @@ async def test_catalog_exposes_parameters_so_invoke_need_not_guess(
     # both must give the same answer; that is what makes them aliases.
     runs = []
     for spelling in ("current_amps", "current_a"):
-        run = _unwrap(await minimal_server.call_tool(
-            "tool_invoke", {"name": entry["name"],
-                            "arguments": {spelling: 2.0}}))
+        run = _unwrap(
+            await minimal_server.call_tool(
+                "tool_invoke", {"name": entry["name"], "arguments": {spelling: 2.0}}
+            )
+        )
         assert run["result"]["ok"] is True, run
         runs.append(run["result"]["recommended_width_mils"])
     assert runs[0] == runs[1]
 
     # And omitting the current entirely must still be refused, since
     # the schema no longer does it.
-    empty = _unwrap(await minimal_server.call_tool(
-        "tool_invoke", {"name": entry["name"], "arguments": {}}))
+    empty = _unwrap(
+        await minimal_server.call_tool("tool_invoke", {"name": entry["name"], "arguments": {}})
+    )
     assert empty["result"]["ok"] is False
 
 
@@ -191,16 +199,14 @@ async def test_schema_dump_is_capped(minimal_server):
 
     Returning every schema would undo the only thing this mode buys.
     """
-    got = _unwrap(await minimal_server.call_tool(
-        "tool_catalog", {"with_schema": True}))
+    got = _unwrap(await minimal_server.call_tool("tool_catalog", {"with_schema": True}))
     assert got["count"] > 100
     assert "schema_omitted" in got
     assert all("parameters" not in t for t in got["tools"])
 
 
 @pytest.mark.anyio
-async def test_schema_shape_is_identical_in_both_toolsets(full_server,
-                                                          minimal_server):
+async def test_schema_shape_is_identical_in_both_toolsets(full_server, minimal_server):
     """A captured ToolSpec must describe a tool the same way FastMCP does.
 
     If these drift, guidance written against one mode misleads in the
@@ -209,10 +215,10 @@ async def test_schema_shape_is_identical_in_both_toolsets(full_server,
     q = {"query": "trace_width_for_current", "with_schema": True}
     a = _unwrap(await full_server.call_tool("tool_catalog", q))
     b = _unwrap(await minimal_server.call_tool("tool_catalog", q))
+
     def pick(r):
-        return next(
-            t for t in r["tools"]
-            if t["name"] == "pcb_calc_trace_width_for_current")
+        return next(t for t in r["tools"] if t["name"] == "pcb_calc_trace_width_for_current")
+
     assert pick(a)["required"] == pick(b)["required"]
     assert set(pick(a)["parameters"]) == set(pick(b)["parameters"])
 
@@ -223,8 +229,9 @@ async def test_schema_shape_is_identical_in_both_toolsets(full_server,
 # invisible to a client that browses by category.
 # --------------------------------------------------------------------
 
+
 def test_no_tool_falls_into_the_other_bucket():
-    """"other" is not a documented category, so anything landing there
+    """ "other" is not a documented category, so anything landing there
     cannot be found by browsing.
 
     This caught the EDA-agnostic main flow (review_design,
@@ -236,12 +243,12 @@ def test_no_tool_falls_into_the_other_bucket():
 
     registry = ToolRegistry()
     register_tools(registry, "full")
-    orphans = [n for n in registry.names
-               if tool_metadata(n)["category"] == "other"]
+    orphans = [n for n in registry.names if tool_metadata(n)["category"] == "other"]
     assert not orphans, (
         f"uncategorised tools are undiscoverable by category: "
         f"{orphans}. Add an explicit entry to metadata._CATEGORY_BY_NAME "
-        f"or give the tool a recognised prefix.")
+        f"or give the tool a recognised prefix."
+    )
 
 
 @pytest.mark.anyio
@@ -255,13 +262,13 @@ async def test_documented_categories_match_reality():
     mcp = FastMCP("cat")
     register_tools(mcp, "minimal")
     listed = {t.name: t for t in await mcp.list_tools()}
-    doc = (listed["tool_catalog"].description or "")
+    doc = listed["tool_catalog"].description or ""
 
     got = _unwrap(await mcp.call_tool("tool_catalog", {}))
     undocumented = [c for c in got["categories"] if c not in doc]
     assert not undocumented, (
-        f"categories present but not documented in "
-        f"tool_catalog's docstring: {undocumented}")
+        f"categories present but not documented in tool_catalog's docstring: {undocumented}"
+    )
 
 
 def test_tool_surface_has_not_silently_shrunk():
@@ -275,7 +282,8 @@ def test_tool_surface_has_not_silently_shrunk():
     register_tools(registry, "full")
     assert len(registry) >= minimum, (
         f"registered only {len(registry)} tools (expected at "
-        f"least {minimum}); a registrar probably failed silently")
+        f"least {minimum}); a registrar probably failed silently"
+    )
 
 
 def test_a_narrow_query_returns_the_schema_needed_to_invoke(stub=None):
@@ -290,26 +298,28 @@ def test_a_narrow_query_returns_the_schema_needed_to_invoke(stub=None):
     capture = FakeMcp()
     register_tools(capture, "minimal")
 
-    catalog = asyncio.run(capture.tools["tool_catalog"](
-        query="pcb_tune_length", with_schema=True))
+    catalog = asyncio.run(capture.tools["tool_catalog"](query="pcb_tune_length", with_schema=True))
 
     # Narrow enough to stay under the schema cap, which is the property
     # being tested.
     assert 0 < catalog["count"] <= 5, (
         f"{catalog['count']} results for a narrow query; either the "
-        f"query stopped matching or it is no longer narrow")
+        f"query stopped matching or it is no longer narrow"
+    )
 
     by_name = {t["name"]: t for t in catalog["tools"]}
     entry = by_name.get("pcb_tune_length")
     assert entry is not None, (
-        f"the query no longer finds the tool it was written for: "
-        f"{sorted(by_name)}")
+        f"the query no longer finds the tool it was written for: {sorted(by_name)}"
+    )
     assert "net" in entry["parameters"], (
-        "the schema is missing, so a caller must guess the argument name")
+        "the schema is missing, so a caller must guess the argument name"
+    )
 
 
 def test_a_tool_reached_through_the_registry_takes_items():
     import asyncio
+
     registry = ToolRegistry()
 
     @registry.tool()
@@ -320,21 +330,28 @@ def test_a_tool_reached_through_the_registry_takes_items():
     assert "items" in spec.inputSchema["properties"]
     single = asyncio.run(registry.call_tool("demo_close", {"file_path": "a"}))
     assert single == {"closed": "a", "discarded": False}
-    many = asyncio.run(registry.call_tool("demo_close", {
-        "items": [{"file_path": "a"}, {"file_path": "b"}], "discard_changes": True}))
+    many = asyncio.run(
+        registry.call_tool(
+            "demo_close",
+            {"items": [{"file_path": "a"}, {"file_path": "b"}], "discard_changes": True},
+        )
+    )
     assert many["succeeded"] == 2 and [r["closed"] for r in many["items"]] == ["a", "b"]
     assert all(r["discarded"] for r in many["items"])
 
 
 def test_a_list_argument_is_advertised_as_an_array_not_a_string():
     import asyncio
+
     registry = ToolRegistry()
 
     @registry.tool()
     async def demo_nets(nets: list[str], label: str | None = None) -> dict:
         return {}
 
-    props = {t.name: t for t in asyncio.run(registry.list_tools())}["demo_nets"].inputSchema["properties"]
+    props = {t.name: t for t in asyncio.run(registry.list_tools())}["demo_nets"].inputSchema[
+        "properties"
+    ]
     assert props["nets"]["type"] == "array" and props["items"]["type"] == "array"
     assert props["label"]["type"] == "string"
 
@@ -343,12 +360,15 @@ def test_tool_invoke_checks_arguments_as_the_advertised_tool_does():
     import asyncio
 
     import pydantic
+
     registry = ToolRegistry()
 
     @registry.tool()
     async def demo_nets(nets: list[str]) -> dict:
         return {"nets": nets}
 
-    assert asyncio.run(registry.call_tool("demo_nets", {"nets": ["A", "B"]})) == {"nets": ["A", "B"]}
+    assert asyncio.run(registry.call_tool("demo_nets", {"nets": ["A", "B"]})) == {
+        "nets": ["A", "B"]
+    }
     with pytest.raises(pydantic.ValidationError):
         asyncio.run(registry.call_tool("demo_nets", {"nets": "TIDY"}))

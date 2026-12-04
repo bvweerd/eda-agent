@@ -8,6 +8,7 @@ these paths too, so they live below all of them. Call them through the
 module (``script_paths.get_default_scripts_dest()``) so a test that
 replaces one replaces it for every caller.
 """
+
 from __future__ import annotations
 
 import os
@@ -18,9 +19,11 @@ from pathlib import Path
 # Package-resource helpers
 # --------------------------------------------------------------------------
 
+
 def get_package_root() -> Path:
     """Return the filesystem path to the installed `eda_agent` package."""
     import eda_agent
+
     return Path(eda_agent.__file__).resolve().parent
 
 
@@ -98,12 +101,14 @@ def registered_script_projects() -> list[dict]:
                     except OSError:
                         break
                     item += 1
-                    if (isinstance(value, str)
-                            and Path(value.strip()).name.lower()
-                            == "altium_api.prjscr"):
+                    if (
+                        isinstance(value, str)
+                        and Path(value.strip()).name.lower() == "altium_api.prjscr"
+                    ):
                         path = Path(value.strip())
-                        found.append({"install": install, "path": str(path),
-                                      "exists": path.is_file()})
+                        found.append(
+                            {"install": install, "path": str(path), "exists": path.is_file()}
+                        )
     return found
 
 

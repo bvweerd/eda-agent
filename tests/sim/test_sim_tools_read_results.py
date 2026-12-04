@@ -24,6 +24,7 @@ _Mcp = FakeMcp
 @pytest.fixture
 def sim(monkeypatch):
     from eda_agent.tools import sim as sim_mod
+
     sim_mod._last_results.clear()
     replies = []
 
@@ -44,8 +45,7 @@ def sim(monkeypatch):
 def test_a_saved_run_comes_back_with_its_values(sim):
     tools, replies = sim
     path = str(FIX / "divider_op_tran.sdf")
-    replies.append({"success": True, "ran": True, "results_document": path,
-                    "results_saved": True})
+    replies.append({"success": True, "ran": True, "results_document": path, "results_saved": True})
     out = asyncio.run(tools["sim_run"]())
     op = {w["name"]: w for w in out["results"]["Operating Point"]}
     assert op["v(out)"]["last"] == 5.0 and op["v(in)"]["last"] == 10.0
@@ -56,9 +56,14 @@ def test_a_saved_run_comes_back_with_its_values(sim):
 
 def test_an_unsaved_run_says_so_and_reads_nothing(sim):
     tools, replies = sim
-    replies.append({"success": True, "ran": True,
-                    "results_document": str(FIX / "nowhere.sdf"),
-                    "results_saved": False})
+    replies.append(
+        {
+            "success": True,
+            "ran": True,
+            "results_document": str(FIX / "nowhere.sdf"),
+            "results_saved": False,
+        }
+    )
     out = asyncio.run(tools["sim_run"]())
     assert "results" not in out and "could not be saved" in out["results_note"]
 
@@ -73,11 +78,11 @@ def test_a_failed_run_is_passed_through_untouched(sim):
 def test_get_results_defaults_to_the_last_run(sim):
     tools, replies = sim
     path = str(FIX / "rc_ac_dc.sdf")
-    replies.append({"success": True, "ran": True, "results_document": path,
-                    "results_saved": True})
+    replies.append({"success": True, "ran": True, "results_document": path, "results_saved": True})
     asyncio.run(tools["sim_run"]())
-    out = asyncio.run(tools["sim_get_results"](analysis="AC Analysis",
-                                               waves=["v(out)"], max_points=5))
+    out = asyncio.run(
+        tools["sim_get_results"](analysis="AC Analysis", waves=["v(out)"], max_points=5)
+    )
     assert out["results_document"] == path
     [entry] = out["analyses"]
     [wave] = entry["waves"]
@@ -88,17 +93,25 @@ def test_get_results_defaults_to_the_last_run(sim):
 
 def test_get_results_names_the_analyses_when_one_is_missing(sim):
     tools, _ = sim
-    out = asyncio.run(tools["sim_get_results"](
-        results_document=str(FIX / "rc_ac_dc.sdf"), analysis="Transient Analysis"))
+    out = asyncio.run(
+        tools["sim_get_results"](
+            results_document=str(FIX / "rc_ac_dc.sdf"), analysis="Transient Analysis"
+        )
+    )
     assert out["error"] == "NO_SUCH_ANALYSIS"
     assert set(out["analyses"]) == {"AC Analysis", "DC Sweep"}
 
 
 def test_a_run_names_the_analyses_it_produced(sim):
     tools, replies = sim
-    replies.append({"success": True, "ran": True,
-                    "results_document": str(FIX / "rc_ac_dc.sdf"),
-                    "results_saved": True})
+    replies.append(
+        {
+            "success": True,
+            "ran": True,
+            "results_document": str(FIX / "rc_ac_dc.sdf"),
+            "results_saved": True,
+        }
+    )
     out = asyncio.run(tools["sim_run"]())
     assert sorted(out["ran_analyses"]) == ["ac", "dc"]
 
@@ -106,6 +119,7 @@ def test_a_run_names_the_analyses_it_produced(sim):
 def test_only_the_charts_this_run_added_are_reported(sim, monkeypatch):
     # The results file keeps every earlier run's charts ahead of the new ones.
     from eda_agent.tools import sim as sim_mod
+
     tools, replies = sim
     path = str(FIX / "rc_ac_dc.sdf")
 
@@ -113,8 +127,7 @@ def test_only_the_charts_this_run_added_are_reported(sim, monkeypatch):
         return {path.lower(): 1}
 
     monkeypatch.setattr(sim_mod, "_chart_count", one_chart_before)
-    replies.append({"success": True, "ran": True, "results_document": path,
-                    "results_saved": True})
+    replies.append({"success": True, "ran": True, "results_document": path, "results_saved": True})
     out = asyncio.run(tools["sim_run"]())
     assert out["ran_analyses"] == ["dc"]
     assert list(out["results"]) == ["DC Sweep"]
@@ -132,9 +145,14 @@ def _switch_ok(monkeypatch):
 def test_a_selection_that_took_says_so(sim, monkeypatch):
     tools, replies = sim
     _switch_ok(monkeypatch)
-    replies.append({"success": True, "ran": True,
-                    "results_document": str(FIX / "rc_ac_dc.sdf"),
-                    "results_saved": True})
+    replies.append(
+        {
+            "success": True,
+            "ran": True,
+            "results_document": str(FIX / "rc_ac_dc.sdf"),
+            "results_saved": True,
+        }
+    )
     out = asyncio.run(tools["sim_run"](analyses=["ac", "dc"]))
     assert out["switched"]["on"] == ["ac", "dc"]
     assert out["selection_applied"] is True and "selection_note" not in out
@@ -143,9 +161,14 @@ def test_a_selection_that_took_says_so(sim, monkeypatch):
 def test_a_selection_altium_did_not_take_is_reported_not_hidden(sim, monkeypatch):
     tools, replies = sim
     _switch_ok(monkeypatch)
-    replies.append({"success": True, "ran": True,
-                    "results_document": str(FIX / "rc_ac_dc.sdf"),
-                    "results_saved": True})
+    replies.append(
+        {
+            "success": True,
+            "ran": True,
+            "results_document": str(FIX / "rc_ac_dc.sdf"),
+            "results_saved": True,
+        }
+    )
     out = asyncio.run(tools["sim_run"](analyses=["ac"]))
     assert out["selection_applied"] is False
     assert "reopened" in out["selection_note"]

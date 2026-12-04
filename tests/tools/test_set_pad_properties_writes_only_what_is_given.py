@@ -17,10 +17,14 @@ from tests.tools.test_handlers_verify_their_outcome import _body, _decommented, 
 
 def test_every_write_is_behind_its_own_parameter():
     body = _decommented(_body(_src("Library.pas"), "ApplyPadEdit"))
-    for key, write in (("x_size", "Pad.TopXSize :="), ("y_size", "Pad.TopYSize :="),
-                       ("rotation", "Pad.Rotation :="), ("hole_size", "Pad.HoleSize :="),
-                       ("hole_width", "Pad.HoleWidth :="),
-                       ("hole_rotation", "Pad.HoleRotation :=")):
+    for key, write in (
+        ("x_size", "Pad.TopXSize :="),
+        ("y_size", "Pad.TopYSize :="),
+        ("rotation", "Pad.Rotation :="),
+        ("hole_size", "Pad.HoleSize :="),
+        ("hole_width", "Pad.HoleWidth :="),
+        ("hole_rotation", "Pad.HoleRotation :="),
+    ):
         guard = body.index(f"PadArg(Src, IsOp, '{key}')")
         assert guard < body.index(write), key
 
@@ -34,9 +38,8 @@ def test_expansions_set_the_manual_flag_and_go_back_through_the_cache():
 
 def test_the_reply_is_the_read_back():
     body = _decommented(_body(_src("Library.pas"), "PadEditJson"))
-    reply = body[body.index("Result := '{\"name\""):]
-    for read in ("Pad.TopXSize", "Pad.HoleRotation", "Pad.Plated",
-                 "CacheStateName(Pad, True)"):
+    reply = body[body.index('Result := \'{"name"') :]
+    for read in ("Pad.TopXSize", "Pad.HoleRotation", "Pad.Plated", "CacheStateName(Pad, True)"):
         assert read in reply, read
 
 
@@ -49,6 +52,7 @@ def test_the_tool_sends_only_what_was_passed(monkeypatch):
             return {"ok": True}
 
     import eda_agent.tools.library as library
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
@@ -56,10 +60,15 @@ def test_the_tool_sends_only_what_was_passed(monkeypatch):
 
     library.register_library_tools(Mcp())
     set_pad = tools["lib_set_pad_properties"]
-    asyncio.run(set_pad("SOT23", "1", plated=False, units="mm",
-                        mask_expansion=0.05))
+    asyncio.run(set_pad("SOT23", "1", plated=False, units="mm", mask_expansion=0.05))
     assert sent["command"] == "library.set_pad_properties"
-    assert set(sent["params"]) == {"footprint_name", "pad_name", "library_path",
-                                   "plated", "mask_expansion", "units"}
+    assert set(sent["params"]) == {
+        "footprint_name",
+        "pad_name",
+        "library_path",
+        "plated",
+        "mask_expansion",
+        "units",
+    }
     nothing = asyncio.run(set_pad("SOT23", "1"))
     assert nothing["success"] is False

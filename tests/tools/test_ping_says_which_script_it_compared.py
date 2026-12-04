@@ -10,6 +10,7 @@ read, the Altium_API.PrjScr paths the running script reports, and a
 warning when none of those is a folder this server compares with.
 version_match keeps its meaning.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -91,7 +92,9 @@ def test_two_open_script_projects_are_named(monkeypatch):
 
 def test_the_script_reports_its_open_script_projects():
     text = _PAS.read_text(encoding="utf-8", errors="replace")
-    body = text[text.index("Function App_Ping"):text.index("\nEnd;", text.index("Function App_Ping"))]
+    body = text[
+        text.index("Function App_Ping") : text.index("\nEnd;", text.index("Function App_Ping"))
+    ]
     assert '"script_projects":[' in body
     # Read inside a Try, so a failure costs the field and not the ping.
     loop = body.index("DM_ProjectCount")

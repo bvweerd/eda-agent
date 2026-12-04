@@ -8,6 +8,7 @@ Only the drill report said "Two holes at same point : 279". Every run is
 judged by reading the reports it wrote, so that board cannot go out as a
 success.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -35,9 +36,12 @@ class _Bridge:
             path = Path(self.out_dir) / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="latin-1")
-        return {"process_issued": True, "container_name": "Fabrication",
-                "container_type": "GeneratedFiles",
-                "output_dir": str(self.out_dir)}
+        return {
+            "process_issued": True,
+            "container_name": "Fabrication",
+            "container_type": "GeneratedFiles",
+            "output_dir": str(self.out_dir),
+        }
 
 
 @pytest.fixture()
@@ -48,25 +52,26 @@ def run(monkeypatch, tmp_path):
         mcp = _Mcp()
         project_tools.register_project_tools(mcp)
         return asyncio.run(mcp.tools["proj_run_outjob"](container_name="Fabrication"))
+
     return go
 
 
-_CLEAN = ("ASCII RoundHoles File : Board-RoundHoles.TXT\n"
-          "Totals                                         364\n")
+_CLEAN = (
+    "ASCII RoundHoles File : Board-RoundHoles.TXT\n"
+    "Totals                                         364\n"
+)
 _DUPLICATES = _CLEAN + "Two holes at same point : 279\n"
 
 
 def test_the_measured_report_fails_the_run(run):
-    out = run({"NC Drill/Board.DRR": _DUPLICATES,
-               "NC Drill/Board-RoundHoles.TXT": "M48\n"})
+    out = run({"NC Drill/Board.DRR": _DUPLICATES, "NC Drill/Board-RoundHoles.TXT": "M48\n"})
     assert out["success"] is False
     assert out["drill_duplicates"][0]["count"] == 279
     assert "share a point" in out["reason"] and "reopen" in out["reason"]
 
 
 def test_a_clean_report_leaves_the_run_a_success(run):
-    out = run({"NC Drill/Board.DRR": _CLEAN,
-               "NC Drill/Board-RoundHoles.TXT": "M48\n"})
+    out = run({"NC Drill/Board.DRR": _CLEAN, "NC Drill/Board-RoundHoles.TXT": "M48\n"})
     assert out["success"] is True
     assert "drill_duplicates" not in out
 

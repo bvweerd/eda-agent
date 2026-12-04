@@ -53,9 +53,12 @@ class _Bridge:
     async def send_command_async(self, command, params=None, timeout=None):
         self.calls.append((command, params or {}))
         # Mirror the handler: echo the caller's own word back.
-        return {"variant": (params or {}).get("variant_name"),
-                "select": (params or {}).get("select"),
-                "matched": 3, "designators": ["R1", "R2", "C9"]}
+        return {
+            "variant": (params or {}).get("variant_name"),
+            "select": (params or {}).get("select"),
+            "matched": 3,
+            "designators": ["R1", "R2", "C9"],
+        }
 
     def commands(self):
         return [c for c, _ in self.calls]
@@ -74,16 +77,18 @@ async def test_every_advertised_class_is_accepted(monkeypatch, select):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("typo", [
-    "alternates",        # plural, would silently become not_fitted
-    "fitted",            # plausible shorthand for all_fitted
-    "not-fitted",        # hyphen instead of underscore
-    "NOT_FITTED",        # the handler lowercases, but this tool should not
-                         # rely on that to decide what it sends
-    "",                  # empty: the handler defaults it, we should not
-])
-async def test_an_unknown_class_is_refused_before_anything_is_selected(
-        monkeypatch, typo):
+@pytest.mark.parametrize(
+    "typo",
+    [
+        "alternates",  # plural, would silently become not_fitted
+        "fitted",  # plausible shorthand for all_fitted
+        "not-fitted",  # hyphen instead of underscore
+        "NOT_FITTED",  # the handler lowercases, but this tool should not
+        # rely on that to decide what it sends
+        "",  # empty: the handler defaults it, we should not
+    ],
+)
+async def test_an_unknown_class_is_refused_before_anything_is_selected(monkeypatch, typo):
     bridge = _Bridge()
     tool = _capture_tool(monkeypatch, bridge)
 
@@ -91,12 +96,15 @@ async def test_an_unknown_class_is_refused_before_anything_is_selected(
 
     assert out["ok"] is False, (
         f"select={typo!r} was accepted; the handler would fall through to "
-        "not_fitted and echo the word back as if it had worked")
+        "not_fitted and echo the word back as if it had worked"
+    )
     assert bridge.commands() == [], (
         "the refusal must come before the command is sent, or the board "
-        "selection has already changed")
+        "selection has already changed"
+    )
     assert "not_fitted" in out["reason"] and "alternate" in out["reason"], (
-        "the refusal must list the classes that ARE valid")
+        "the refusal must list the classes that ARE valid"
+    )
 
 
 @pytest.mark.asyncio
@@ -122,24 +130,24 @@ def test_the_vocabulary_matches_the_handler_branches():
     """
     import re
 
-    pas = REPO / "scripts" / \
-        "altium" / "PCB.pas"
+    pas = REPO / "scripts" / "altium" / "PCB.pas"
     text = pas.read_text(encoding="utf-8", errors="replace")
     start = text.index("Function PCB_FilterVariantComponents")
     end = text.find("\nFunction ", start + 1)
-    body = text[start:end if end != -1 else len(text)]
+    body = text[start : end if end != -1 else len(text)]
 
     branches = set(re.findall(r"SelMode\s*=\s*'(\w+)'", body))
     assert branches, (
         "no SelMode comparison found in PCB_FilterVariantComponents; the "
-        "handler was rewritten and this check is reading nothing")
+        "handler was rewritten and this check is reading nothing"
+    )
 
     # The default is assigned rather than compared, so pull it separately.
-    default = re.search(r"If\s+SelMode\s*=\s*''\s*Then\s+SelMode\s*:=\s*'(\w+)'",
-                        body)
+    default = re.search(r"If\s+SelMode\s*=\s*''\s*Then\s+SelMode\s*:=\s*'(\w+)'", body)
     assert default, "the handler no longer defaults an empty select"
 
     known = branches | {default.group(1)}
     assert known == set(pcb_module.FILTER_VARIANT_SELECT), (
         f"the handler knows {sorted(known)} but this tool advertises "
-        f"{sorted(pcb_module.FILTER_VARIANT_SELECT)}")
+        f"{sorted(pcb_module.FILTER_VARIANT_SELECT)}"
+    )

@@ -148,8 +148,10 @@ def register_annotation_matrix_tools(mcp) -> None:
         try:
             params: dict[str, Any] = {
                 "where": encode_where(where, types, "mil"),
-                "offset": str(int(offset)), "limit": str(int(limit)),
-                "compile": "true" if compile_first else "false"}
+                "offset": str(int(offset)),
+                "limit": str(int(limit)),
+                "compile": "true" if compile_first else "false",
+            }
         except ValueError as exc:
             return {"success": False, "error": str(exc)}
         if project_path:
@@ -162,8 +164,11 @@ def register_annotation_matrix_tools(mcp) -> None:
         if not isinstance(data, dict) or "rows" not in data:
             if isinstance(decoded, dict):
                 return decoded
-            return {"success": False, "error": "BAD_REPLY: the bridge answered without "
-                    "rows", "reply": decoded}
+            return {
+                "success": False,
+                "error": "BAD_REPLY: the bridge answered without rows",
+                "reply": decoded,
+            }
         out = {k: v for k, v in data.items() if k not in ("fields", "rows", "units")}
         out["parts"] = rows_as_dicts(data)
         return out
@@ -200,8 +205,11 @@ def register_annotation_matrix_tools(mcp) -> None:
         bridge = get_bridge()
         entry = await kind_entry(bridge, "project", "part")
         if not entry:
-            return {"success": False, "error": "BAD_KIND: the running scripts have no "
-                    "project/part rows kind; deploy them"}
+            return {
+                "success": False,
+                "error": "BAD_KIND: the running scripts have no "
+                "project/part rows kind; deploy them",
+            }
         types = types_of(entry)
         try:
             wired = wire_rows(keyed_rows(rows), types, "mil")

@@ -161,9 +161,7 @@ def test_inspect_not_a_zip(tmp_path):
 
 
 def test_inspect_no_recognizable_libs(tmp_path):
-    zp = make_zip(
-        tmp_path / "x.zip", {"readme.txt": b"t", "model.stp": b"3d"}
-    )
+    zp = make_zip(tmp_path / "x.zip", {"readme.txt": b"t", "model.stp": b"3d"})
     info = inspect_cse_zip(zp)
     assert info["ok"] is False
     assert ".SchLib" in info["reason"]
@@ -236,9 +234,7 @@ def test_extract_happy_path(tmp_path):
     assert schlib.read_bytes() == b"schlib-bytes"
     assert pcblib.read_bytes() == b"pcblib-bytes"
     assert step.read_bytes() == b"step-bytes"
-    assert sorted(result["files"]) == sorted(
-        str(p) for p in (schlib, pcblib, step)
-    )
+    assert sorted(result["files"]) == sorted(str(p) for p in (schlib, pcblib, step))
     assert result["extracted"] == {
         "schlib": str(schlib),
         "pcblib": str(pcblib),
@@ -289,10 +285,7 @@ def test_extract_pcblib_only_skips_links_except_3d(tmp_path):
     tools = [s["tool"] for s in result["install_plan"]]
     # No SchLib: no symbol install, no footprint link; 3D link still valid.
     assert tools == ["lib_install_library", "lib_link_3d_model"]
-    assert (
-        result["install_plan"][1]["params"]["component_name"]
-        == "QFN50P400X400X80-25N"
-    )
+    assert result["install_plan"][1]["params"]["component_name"] == "QFN50P400X400X80-25N"
 
 
 def test_extract_schlib_only(tmp_path):

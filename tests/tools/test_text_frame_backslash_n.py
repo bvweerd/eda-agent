@@ -11,6 +11,7 @@ split into lines and lost the backslash. The bridge carries real newlines
 sch_place_text_frame turns a TYPED one into a newline: for a text that has
 no real newline, and not when typed_breaks is False.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -46,14 +47,17 @@ def test_the_script_keeps_a_backslash_n_as_text():
     assert "StringReplace(TextStr, #10, #13 + #10" in code
 
 
-@pytest.mark.parametrize("text, wanted", [
-    ("Line one\\nLine two", "Line one\nLine two"),            # typed break
-    ("Line one\nLine two", "Line one\nLine two"),             # real break
-    ("See C:\\new\\board\nRev A", "See C:\\new\\board\nRev A"),  # path + real break
-    ("See C:\\new\\board\r\nRev A", "See C:\\new\\board\r\nRev A"),
-    ("See C:\\new\\board\rRev A", "See C:\\new\\board\rRev A"),
-    ("no break", "no break"),
-])
+@pytest.mark.parametrize(
+    "text, wanted",
+    [
+        ("Line one\\nLine two", "Line one\nLine two"),  # typed break
+        ("Line one\nLine two", "Line one\nLine two"),  # real break
+        ("See C:\\new\\board\nRev A", "See C:\\new\\board\nRev A"),  # path + real break
+        ("See C:\\new\\board\r\nRev A", "See C:\\new\\board\r\nRev A"),
+        ("See C:\\new\\board\rRev A", "See C:\\new\\board\rRev A"),
+        ("no break", "no break"),
+    ],
+)
 def test_only_a_text_without_newlines_takes_typed_breaks(text, wanted):
     assert typed_line_breaks(text) == wanted
 

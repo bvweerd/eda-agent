@@ -10,6 +10,7 @@ three inside the Except of that read (pad-centre audit, room listing),
 one before a second Try (invalid-regions audit). They now keep the
 values in plain TCoord locals.
 """
+
 from __future__ import annotations
 
 import re
@@ -20,7 +21,8 @@ from tests.support import REPO
 _DIR = REPO / "scripts" / "altium"
 _EXCEPT_FIELD_WRITE = re.compile(
     r"\bExcept\b(?:(?!\bEnd\b).)*?\b\w+\.(?:Left|Right|Top|Bottom|X1|Y1|X2|Y2)\s*:=",
-    re.DOTALL | re.IGNORECASE)
+    re.DOTALL | re.IGNORECASE,
+)
 
 
 def test_no_except_block_writes_a_rectangle_field():
@@ -28,7 +30,7 @@ def test_no_except_block_writes_a_rectangle_field():
     for f in sorted(_DIR.glob("*.pas")):
         text = strip_comments(f.read_text(encoding="utf-8-sig"))
         for m in _EXCEPT_FIELD_WRITE.finditer(text):
-            hits.append("%s:%d" % (f.name, text[:m.start()].count("\n") + 1))
+            hits.append("%s:%d" % (f.name, text[: m.start()].count("\n") + 1))
     assert not hits, hits
 
 

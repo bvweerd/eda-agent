@@ -14,6 +14,7 @@ commands of its shell variables it does not give the servers it starts
 (SHELL_MARKERS). The server is refused when the process that started it
 is not the client itself and that process, or this one, carries one.
 """
+
 from __future__ import annotations
 
 import os
@@ -44,8 +45,8 @@ def _is_own(name: str, cmdline: list[str]) -> bool:
 def _is_client(name: str, cmdline: list[str]) -> bool:
     name = name.lower()
     return name in ("claude.exe", "claude") or (
-        name.startswith("node") and any("claude" in part.lower()
-                                        for part in cmdline[:3]))
+        name.startswith("node") and any("claude" in part.lower() for part in cmdline[:3])
+    )
 
 
 def _marked(env) -> bool:
@@ -57,6 +58,7 @@ def script_launcher() -> dict[str, Any] | None:
     nothing says otherwise). ``pid``, ``name`` and ``command``."""
     try:
         import psutil
+
         launcher = None
         for parent in psutil.Process().parents():
             name, cmdline = parent.name(), list(parent.cmdline())
@@ -77,8 +79,7 @@ def script_launcher() -> dict[str, Any] | None:
                 marked = False
         if not marked:
             return None
-        return {"pid": parent.pid, "name": name,
-                "command": " ".join(cmdline)[:200]}
+        return {"pid": parent.pid, "name": name, "command": " ".join(cmdline)[:200]}
     except Exception:  # noqa: BLE001 - never stop a server on a failed look
         return None
 
@@ -90,4 +91,5 @@ def refusal(launcher: dict[str, Any]) -> str:
         "running in an AI session's shell. Call the tools through the "
         "session's own eda-agent connection instead: nearly every tool "
         "takes items, a list of up to 200 argument sets, so many objects "
-        "are one call.")
+        "are one call."
+    )

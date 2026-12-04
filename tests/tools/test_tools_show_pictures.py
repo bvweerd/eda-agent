@@ -3,6 +3,7 @@
 """A tool that writes a picture hands the picture itself to the agent.
 
 A path alone was useless to a client that cannot read local files."""
+
 import asyncio
 import json
 from typing import Any

@@ -13,6 +13,7 @@ committed with options nobody chose.
 Whether tools answer their dialogs at all is the Config tab's Dialogs
 switch (preferences.dialogs_auto).
 """
+
 from __future__ import annotations
 
 import threading
@@ -26,6 +27,7 @@ from . import windows
 @dataclass(frozen=True)
 class Check:
     """Set the checkbox or radio button labelled ``label``."""
+
     label: str
     on: bool = True
 
@@ -34,6 +36,7 @@ class Check:
 class Press:
     """Press a button. ``until_greyed`` waits for the button to grey out
     (a run that has finished); ``closes`` waits for the dialog to go."""
+
     caption: str
     until_greyed: bool = False
     closes: bool = False
@@ -45,6 +48,7 @@ class Read:
     ``show`` names a view filter to tick first (the change order's Only
     Show Errors); ``read_filtered`` says whether it took. A filter that
     does not take is noted and never cancels: it changes only the view."""
+
     show: str = ""
 
 
@@ -57,6 +61,7 @@ class Pass:
     on, pressed only when the dialog's text (read by OCR) contains
     ``says``. For a title as common as "Confirm", where the text is what
     tells one question from another. What it said goes into ``passed``."""
+
     caption: str
     says: str = ""
 
@@ -64,6 +69,7 @@ class Pass:
 def _letters(text: str) -> str:
     """Letters and digits only, with the pairs OCR confuses made one."""
     import re
+
     return re.sub(r"[^0-9a-z]", "", text.lower()).translate(str.maketrans("oils", "0115"))
 
 
@@ -84,10 +90,12 @@ def _fresh(pid: int, hwnd: int):
 
 def _set(dialog, step: Check) -> dict[str, Any]:
     from . import controls
+
     # By role: a dialog can carry a panel with the same caption as the
     # option, and the panel is not what gets set.
-    found = (controls.find(dialog, step.label, role="checkbox")
-             or controls.find(dialog, step.label, role="radiobutton"))
+    found = controls.find(dialog, step.label, role="checkbox") or controls.find(
+        dialog, step.label, role="radiobutton"
+    )
     if not found:
         return {"ok": False, "reason": f"no option labelled {step.label!r}"}
     if found.get("checked") == step.on:
@@ -96,10 +104,16 @@ def _set(dialog, step: Check) -> dict[str, Any]:
     return controls.set_checked(found["hwnd"], step.on)
 
 
-def answer(pid: int, title: str, steps: list[Step],
-           stop: threading.Event | None = None, appear_within: float = 60.0,
-           run_within: float = 300.0, poll: float = 0.1,
-           on_the_way: dict[str, str | Pass] | None = None) -> dict[str, Any]:
+def answer(
+    pid: int,
+    title: str,
+    steps: list[Step],
+    stop: threading.Event | None = None,
+    appear_within: float = 60.0,
+    run_within: float = 300.0,
+    poll: float = 0.1,
+    on_the_way: dict[str, str | Pass] | None = None,
+) -> dict[str, Any]:
     """Wait for the dialog titled ``title`` and run ``steps`` on it.
 
     ``on_the_way`` maps the title of a dialog that can come up first to
@@ -113,25 +127,40 @@ def answer(pid: int, title: str, steps: list[Step],
     # accessible reads that find and set an option fail.
     try:
         import comtypes
+
         comtypes.CoInitialize()
         owned = True
     except Exception:  # noqa: BLE001 - reads then fail and say so
         owned = False
     try:
-        return _answer(pid, title, steps, stop or threading.Event(),
-                       appear_within, run_within, poll, on_the_way or {})
+        return _answer(
+            pid,
+            title,
+            steps,
+            stop or threading.Event(),
+            appear_within,
+            run_within,
+            poll,
+            on_the_way or {},
+        )
     finally:
         if owned:
             comtypes.CoUninitialize()
 
 
-def _answer(pid: int, title: str, steps: list[Step], stop: threading.Event,
-            appear_within: float, run_within: float, poll: float,
-            on_the_way: dict[str, str | Pass]) -> dict[str, Any]:
-    out: dict[str, Any] = {"dialog": title, "appeared": False, "done": [],
-                           "closed": False}
-    heard: dict[int, str] = {}           # what a text-matched dialog said, by window
-    pressed: dict[int, float] = {}       # when each window was last pressed
+def _answer(
+    pid: int,
+    title: str,
+    steps: list[Step],
+    stop: threading.Event,
+    appear_within: float,
+    run_within: float,
+    poll: float,
+    on_the_way: dict[str, str | Pass],
+) -> dict[str, Any]:
+    out: dict[str, Any] = {"dialog": title, "appeared": False, "done": [], "closed": False}
+    heard: dict[int, str] = {}  # what a text-matched dialog said, by window
+    pressed: dict[int, float] = {}  # when each window was last pressed
     deadline = time.monotonic() + appear_within
     dialog = None
     while not stop.is_set() and time.monotonic() < deadline:
@@ -163,18 +192,21 @@ def _answer(pid: int, title: str, steps: list[Step], stop: threading.Event,
             return out
         if isinstance(step, Read):
             from . import ocr
+
             if step.show:
                 out["read_filtered"] = bool(_set(current, Check(step.show)).get("ok"))
-                time.sleep(0.5)                  # the grid repaints
+                time.sleep(0.5)  # the grid repaints
             out["read"] = ocr.read_window_rows(dialog.hwnd)
             out["done"].append("read")
             continue
         if isinstance(step, Check):
             result = _set(current, step)
             if not result.get("ok"):
-                out["reason"] = (f"{step.label!r} could not be set "
-                                 f"({result.get('reason')}); the dialog was "
-                                 f"cancelled")
+                out["reason"] = (
+                    f"{step.label!r} could not be set "
+                    f"({result.get('reason')}); the dialog was "
+                    f"cancelled"
+                )
                 cancel = current.find_button("Cancel")
                 if cancel is not None:
                     windows.click(cancel)
@@ -202,8 +234,10 @@ def _answer(pid: int, title: str, steps: list[Step], stop: threading.Event,
                 if button is None or not button.enabled:
                     break
             else:
-                out["reason"] = (f"{step.caption!r} was still running after "
-                                 f"{run_within:.0f} s; the dialog was left open")
+                out["reason"] = (
+                    f"{step.caption!r} was still running after "
+                    f"{run_within:.0f} s; the dialog was left open"
+                )
                 return out
         if step.closes:
             out["closed"] = _gone(pid, dialog.hwnd, poll)
@@ -213,9 +247,13 @@ def _answer(pid: int, title: str, steps: list[Step], stop: threading.Event,
     return out
 
 
-def _pass(pid: int, on_the_way: dict[str, str | Pass],
-          heard: dict[int, str], out: dict[str, Any],
-          pressed: dict[int, float]) -> None:
+def _pass(
+    pid: int,
+    on_the_way: dict[str, str | Pass],
+    heard: dict[int, str],
+    out: dict[str, Any],
+    pressed: dict[int, float],
+) -> None:
     """Press the button that carries on in any dialog of ``on_the_way``
     that is open, a text-matched one only when its text matches."""
     for first, carry_on in on_the_way.items():
@@ -228,6 +266,7 @@ def _pass(pid: int, on_the_way: dict[str, str | Pass],
             said = heard.get(before.hwnd)
             if said is None:
                 from . import ocr
+
                 said = heard[before.hwnd] = " ".join(ocr.read_window_rows(before.hwnd))
             if _letters(want.says) not in _letters(said):
                 continue

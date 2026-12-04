@@ -59,7 +59,8 @@ def test_optional_argument_drops_out_when_empty(tmp_path):
     register_request_prompts(mcp, workspace=tmp_path)
     assert "Concentrate" not in _text(mcp, "review_board")
     assert "Concentrate on the power stage." in _text(
-        mcp, "review_board", {"focus": "the power stage"})
+        mcp, "review_board", {"focus": "the power stage"}
+    )
     assert " \n" not in _text(mcp, "review_board")
 
 
@@ -70,16 +71,24 @@ def test_the_minimal_toolset_still_offers_the_requests():
 
 
 def test_workspace_file_adds_and_replaces(tmp_path):
-    (tmp_path / "requests.json").write_text(json.dumps([
-        {"name": "explain_drc", "title": "Mine", "text": "Just the count."},
-        {"name": "pin_swap", "title": "Pin swap",
-         "description": "Suggest pin swaps",
-         "text": "Suggest pin swaps on {part} to untangle the routing.",
-         "arguments": [{"name": "part", "description": "The FPGA"}]},
-        {"name": "Bad Name", "text": "x"},
-        {"name": "no_text"},
-        "not an object",
-    ]), encoding="utf-8")
+    (tmp_path / "requests.json").write_text(
+        json.dumps(
+            [
+                {"name": "explain_drc", "title": "Mine", "text": "Just the count."},
+                {
+                    "name": "pin_swap",
+                    "title": "Pin swap",
+                    "description": "Suggest pin swaps",
+                    "text": "Suggest pin swaps on {part} to untangle the routing.",
+                    "arguments": [{"name": "part", "description": "The FPGA"}],
+                },
+                {"name": "Bad Name", "text": "x"},
+                {"name": "no_text"},
+                "not an object",
+            ]
+        ),
+        encoding="utf-8",
+    )
     by_name = {r.name: r for r in load_requests(tmp_path)}
     assert "Bad Name" not in by_name and "no_text" not in by_name
 
@@ -87,7 +96,8 @@ def test_workspace_file_adds_and_replaces(tmp_path):
     register_request_prompts(mcp, workspace=tmp_path)
     assert _text(mcp, "explain_drc") == "Just the count."
     assert _text(mcp, "pin_swap", {"part": "U1"}) == (
-        "Suggest pin swaps on U1 to untangle the routing.")
+        "Suggest pin swaps on U1 to untangle the routing."
+    )
     assert _prompts(mcp)["pin_swap"].arguments[0].required is True
 
 

@@ -8,6 +8,7 @@ violation_count 240 with 100 entries and nothing to say the rest were
 missing (issue #93). The tools now pass ``limit`` and ``offset``, and the
 reply carries ``returned``, ``truncated`` and ``next_offset``.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -50,21 +51,27 @@ def _tools(monkeypatch, bridge):
 
 
 def test_the_tools_send_limit_and_offset(monkeypatch):
-    bridge = _Bridge({"violation_count": 0, "violations": [],
-                      "returned": 0, "truncated": False})
+    bridge = _Bridge({"violation_count": 0, "violations": [], "returned": 0, "truncated": False})
     tools = _tools(monkeypatch, bridge)
     asyncio.run(tools["proj_get_erc_violations"](limit=0, offset=100))
     asyncio.run(tools["proj_run_erc"](limit=0))
-    assert bridge.params[0] == ("generic.get_erc_violations",
-                                {"limit": "0", "offset": "100",
-                                 "include_suppressed": "false"})
-    assert bridge.params[1] == ("generic.run_erc", {"limit": "0",
-                                                    "include_suppressed": "false"})
+    assert bridge.params[0] == (
+        "generic.get_erc_violations",
+        {"limit": "0", "offset": "100", "include_suppressed": "false"},
+    )
+    assert bridge.params[1] == ("generic.run_erc", {"limit": "0", "include_suppressed": "false"})
 
 
 def test_a_partial_page_carries_a_warning(monkeypatch):
-    bridge = _Bridge({"violation_count": 240, "violations": [{}] * 100,
-                      "returned": 100, "truncated": True, "next_offset": 100})
+    bridge = _Bridge(
+        {
+            "violation_count": 240,
+            "violations": [{}] * 100,
+            "returned": 100,
+            "truncated": True,
+            "next_offset": 100,
+        }
+    )
     out = asyncio.run(_tools(monkeypatch, bridge)["proj_get_erc_violations"]())
     assert "100 of 240" in out["warning"]
 

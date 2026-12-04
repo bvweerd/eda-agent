@@ -22,6 +22,7 @@ A clone with local changes, or with commits of its own, is never touched:
 the update is refused and says why. EDA_AGENT_UPDATE_CHECK=0 stops the
 daily check from reaching the network.
 """
+
 from __future__ import annotations
 
 import json
@@ -41,8 +42,7 @@ REMOTE = "origin"
 BRANCH = "main"
 REPO_URL = "https://github.com/bvweerd/eda-agent"
 #: The version a package install is compared with.
-PYPROJECT_URL = ("https://raw.githubusercontent.com/bvweerd/eda-agent/"
-                 f"{BRANCH}/pyproject.toml")
+PYPROJECT_URL = f"https://raw.githubusercontent.com/bvweerd/eda-agent/{BRANCH}/pyproject.toml"
 #: The head a package installed from git is compared with.
 COMMIT_URL = f"https://api.github.com/repos/bvweerd/eda-agent/commits/{BRANCH}"
 
@@ -79,16 +79,22 @@ def repo_root() -> Path | None:
 def _kill_tree(proc: subprocess.Popen) -> None:
     """End ``proc`` and whatever it started (git runs a remote helper)."""
     if os.name == "nt":
-        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
-                       capture_output=True, **no_window())
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, **no_window()
+        )
     proc.kill()
 
 
 def _git(root: Path, *args: str, timeout: float = _GIT_TIMEOUT_S) -> str:
-    proc = subprocess.Popen(["git", "-C", str(root), *args],
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            stdin=subprocess.DEVNULL, text=True,
-                            env={**os.environ, **_GIT_ENV}, **no_window())
+    proc = subprocess.Popen(
+        ["git", "-C", str(root), *args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        stdin=subprocess.DEVNULL,
+        text=True,
+        env={**os.environ, **_GIT_ENV},
+        **no_window(),
+    )
     try:
         out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -99,14 +105,14 @@ def _git(root: Path, *args: str, timeout: float = _GIT_TIMEOUT_S) -> str:
             pass
         raise
     if proc.returncode != 0:
-        raise RuntimeError((err or out).strip()
-                           or f"git {' '.join(args)} failed")
+        raise RuntimeError((err or out).strip() or f"git {' '.join(args)} failed")
     # rstrip only: a status line starts with a space (" M path").
     return out.rstrip()
 
 
 def _cache_path() -> Path:
     from .config import get_config
+
     return get_config().workspace_dir / "update_check.json"
 
 
@@ -127,8 +133,12 @@ def _write_cache(info: dict) -> None:
 
 
 def _checks_enabled() -> bool:
-    return os.environ.get("EDA_AGENT_UPDATE_CHECK", "1").strip().lower() \
-        not in ("0", "false", "no", "off")
+    return os.environ.get("EDA_AGENT_UPDATE_CHECK", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
 
 
 def check(force: bool = False, root: Path | None = None) -> dict[str, Any]:
@@ -166,16 +176,27 @@ def _check_clone(force: bool, root: Path) -> dict[str, Any]:
     try:
         head = _git(root, "rev-parse", "HEAD")
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
-        return {"kind": "clone", "update_available": None,
-                "error": f"git is not usable here: {exc}"}
+        return {
+            "kind": "clone",
+            "update_available": None,
+            "error": f"git is not usable here: {exc}",
+        }
     cached = _read_cache()
-    if (not force and cached and cached.get("head") == head
-            and cached.get("root") == str(root)
-            and time.time() - cached.get("checked_at", 0) < CHECK_INTERVAL_S
-            and not _remote_moved(root, cached.get("latest"))):
+    if (
+        not force
+        and cached
+        and cached.get("head") == head
+        and cached.get("root") == str(root)
+        and time.time() - cached.get("checked_at", 0) < CHECK_INTERVAL_S
+        and not _remote_moved(root, cached.get("latest"))
+    ):
         return cached
-    info: dict[str, Any] = {"kind": "clone", "root": str(root), "head": head,
-                            "checked_at": time.time()}
+    info: dict[str, Any] = {
+        "kind": "clone",
+        "root": str(root),
+        "head": head,
+        "checked_at": time.time(),
+    }
     try:
         _git(root, "fetch", "--quiet", REMOTE, BRANCH, timeout=60)
         target = f"{REMOTE}/{BRANCH}"
@@ -237,14 +258,15 @@ def _upgrade_how() -> str:
         return "update it with: pipx upgrade eda-agent"
     if tool == "uv":
         return "update it with: uv tool upgrade eda-agent"
-    return (f"this copy was installed as a package, not from a clone; update "
-            f"it with: python -m pip install --upgrade git+{REPO_URL}")
+    return (
+        f"this copy was installed as a package, not from a clone; update "
+        f"it with: python -m pip install --upgrade git+{REPO_URL}"
+    )
 
 
 def _published_commit() -> str:
     """The head of the main branch on GitHub."""
-    request = urllib.request.Request(COMMIT_URL,
-                                     headers={"Accept": "application/vnd.github.sha"})
+    request = urllib.request.Request(COMMIT_URL, headers={"Accept": "application/vnd.github.sha"})
     with urllib.request.urlopen(request, timeout=15) as reply:
         return reply.read(100).decode("ascii", "replace").strip()
 
@@ -268,8 +290,9 @@ def _installed_version() -> str:
 
 
 def _version_key(text: str) -> tuple[int, ...]:
-    return tuple(int("".join(c for c in part if c.isdigit()) or 0)
-                 for part in text.strip().split("."))
+    return tuple(
+        int("".join(c for c in part if c.isdigit()) or 0) for part in text.strip().split(".")
+    )
 
 
 def _published_version() -> str:
@@ -286,15 +309,22 @@ def _published_version() -> str:
 def _check_package(force: bool) -> dict[str, Any]:
     installed = _installed_version()
     cached = _read_cache()
-    if (not force and cached and cached.get("kind") == "package"
-            and cached.get("installed") == installed
-            and cached.get("installed_commit", "") == _installed_commit()
-            and time.time() - cached.get("checked_at", 0) < CHECK_INTERVAL_S
-            and not _published_moved(cached)):
+    if (
+        not force
+        and cached
+        and cached.get("kind") == "package"
+        and cached.get("installed") == installed
+        and cached.get("installed_commit", "") == _installed_commit()
+        and time.time() - cached.get("checked_at", 0) < CHECK_INTERVAL_S
+        and not _published_moved(cached)
+    ):
         return cached
     info: dict[str, Any] = {
-        "kind": "package", "installed": installed, "checked_at": time.time(),
-        "how": _upgrade_how()}
+        "kind": "package",
+        "installed": installed,
+        "checked_at": time.time(),
+        "how": _upgrade_how(),
+    }
     try:
         info["latest"] = _published_version()
     except (OSError, ValueError) as exc:
@@ -325,16 +355,22 @@ def notice() -> dict[str, Any] | None:
     if not cached or not cached.get("update_available"):
         return None
     if root is None:
-        if (cached.get("kind") != "package"
-                or cached.get("installed") != _installed_version()
-                or cached.get("installed_commit", "") != _installed_commit()):
-            return None          # upgraded since the check
+        if (
+            cached.get("kind") != "package"
+            or cached.get("installed") != _installed_version()
+            or cached.get("installed_commit", "") != _installed_commit()
+        ):
+            return None  # upgraded since the check
         if cached.get("latest") == cached.get("installed"):
-            news = (f"eda-agent {cached.get('installed')} has newer commits on "
-                    f"{BRANCH} than the one this copy was installed from")
+            news = (
+                f"eda-agent {cached.get('installed')} has newer commits on "
+                f"{BRANCH} than the one this copy was installed from"
+            )
         else:
-            news = (f"eda-agent {cached.get('latest')} is out and this copy is "
-                    f"{cached.get('installed')}")
+            news = (
+                f"eda-agent {cached.get('latest')} is out and this copy is "
+                f"{cached.get('installed')}"
+            )
         return {
             "update_available": True,
             "installed": cached.get("installed"),
@@ -345,7 +381,7 @@ def notice() -> dict[str, Any] | None:
         return None
     try:
         if _git(root, "rev-parse", "HEAD", timeout=5) != cached.get("head"):
-            return None          # updated since the check
+            return None  # updated since the check
     except (OSError, RuntimeError, subprocess.TimeoutExpired):
         return None
     n = cached.get("behind", 0)
@@ -353,10 +389,12 @@ def notice() -> dict[str, Any] | None:
         "update_available": True,
         "commits_behind": n,
         "new_commits": cached.get("new_commits", []),
-        "next_step": (f"eda-agent is {n} commit{'s' if n != 1 else ''} behind "
-                      f"{REMOTE}/{BRANCH}. Tell the user what is new and ask "
-                      "whether to update; only after they agree, call "
-                      "server_update(apply=True)."),
+        "next_step": (
+            f"eda-agent is {n} commit{'s' if n != 1 else ''} behind "
+            f"{REMOTE}/{BRANCH}. Tell the user what is new and ask "
+            "whether to update; only after they agree, call "
+            "server_update(apply=True)."
+        ),
     }
 
 
@@ -371,9 +409,13 @@ def notice_once() -> dict[str, Any] | None:
         key = "update:" + str(cached.get("latest_commit") or cached.get("latest"))
     elif _failure:
         key = "failure:" + _failure
-        news = {"update_check_failed": _failure,
-                "next_step": ("Checking for a newer eda-agent failed; tell the "
-                              "user. server_update() checks again.")}
+        news = {
+            "update_check_failed": _failure,
+            "next_step": (
+                "Checking for a newer eda-agent failed; tell the "
+                "user. server_update() checks again."
+            ),
+        }
     else:
         return None
     if key in _delivered:
@@ -406,8 +448,9 @@ def start_background_check() -> None:
 
 def _step(argv: list[str], cwd: Path, timeout: float) -> dict[str, Any]:
     try:
-        done = subprocess.run(argv, cwd=str(cwd), capture_output=True,
-                              text=True, timeout=timeout, **no_window())
+        done = subprocess.run(
+            argv, cwd=str(cwd), capture_output=True, text=True, timeout=timeout, **no_window()
+        )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return {"ok": False, "output": str(exc)}
     tail = (done.stdout + done.stderr).strip().splitlines()[-6:]
@@ -476,8 +519,7 @@ def remove_old_launchers() -> int:
 def _reinstall(root: Path) -> dict[str, Any]:
     """pip install -e of the clone, with the running launchers set aside."""
     moved = _set_launchers_aside()
-    result = _step([sys.executable, "-m", "pip", "install", "-e", str(root)],
-                   root, _PIP_TIMEOUT_S)
+    result = _step([sys.executable, "-m", "pip", "install", "-e", str(root)], root, _PIP_TIMEOUT_S)
     if not result["ok"]:
         _put_launchers_back(moved)
     result["python"] = sys.executable
@@ -487,6 +529,7 @@ def _reinstall(root: Path) -> dict[str, Any]:
 def _altium_running() -> bool:
     try:
         from .bridge.process_manager import AltiumProcessManager
+
         return bool(AltiumProcessManager().select_altium_process().candidates)
     except Exception:  # noqa: BLE001 - not known to run
         return False
@@ -500,17 +543,28 @@ def apply(relaunch: bool = True, root: Path | None = None) -> dict[str, Any]:
     if info.get("kind") != "clone" or info.get("update_available") is None:
         return {"updated": False, **info}
     if info.get("branch") != BRANCH:
-        return {"updated": False, "reason": (
-            f"the clone is on branch {info.get('branch')}, not {BRANCH}; "
-            f"switch to {BRANCH} first")}
+        return {
+            "updated": False,
+            "reason": (
+                f"the clone is on branch {info.get('branch')}, not {BRANCH}; "
+                f"switch to {BRANCH} first"
+            ),
+        }
     if info.get("local_changes"):
-        return {"updated": False, "local_changes": info["local_changes"],
-                "reason": "the clone has uncommitted changes; commit or stash "
-                          "them first, nothing was touched"}
+        return {
+            "updated": False,
+            "local_changes": info["local_changes"],
+            "reason": "the clone has uncommitted changes; commit or stash "
+            "them first, nothing was touched",
+        }
     if info.get("ahead"):
-        return {"updated": False, "reason": (
-            f"the clone has {info['ahead']} commit(s) that {REMOTE}/{BRANCH} "
-            "does not; merge by hand, nothing was touched")}
+        return {
+            "updated": False,
+            "reason": (
+                f"the clone has {info['ahead']} commit(s) that {REMOTE}/{BRANCH} "
+                "does not; merge by hand, nothing was touched"
+            ),
+        }
     if not info.get("behind"):
         return {"updated": False, "up_to_date": True, "head": info.get("head")}
 
@@ -529,24 +583,50 @@ def apply(relaunch: bool = True, root: Path | None = None) -> dict[str, Any]:
     if scripts_changed:
         # Run as a new process: it reads the scripts just pulled, and its
         # output stays off this server's stdio.
-        steps.append({"step": "install-scripts --force",
-                      **_step([sys.executable, "-m", "eda_agent", "install-scripts",
-                               "--force"], root, _STEP_TIMEOUT_S)})
+        steps.append(
+            {
+                "step": "install-scripts --force",
+                **_step(
+                    [sys.executable, "-m", "eda_agent", "install-scripts", "--force"],
+                    root,
+                    _STEP_TIMEOUT_S,
+                ),
+            }
+        )
         if relaunch and _altium_running() and steps[-1]["ok"]:
-            steps.append({"step": "relaunch --restart",
-                          **_step([sys.executable, "-m", "eda_agent", "relaunch",
-                                   "--restart"], root, _STEP_TIMEOUT_S)})
-    _write_cache({**info, "head": new, "behind": 0, "update_available": False,
-                  "new_commits": [], "checked_at": time.time()})
+            steps.append(
+                {
+                    "step": "relaunch --restart",
+                    **_step(
+                        [sys.executable, "-m", "eda_agent", "relaunch", "--restart"],
+                        root,
+                        _STEP_TIMEOUT_S,
+                    ),
+                }
+            )
+    _write_cache(
+        {
+            **info,
+            "head": new,
+            "behind": 0,
+            "update_available": False,
+            "new_commits": [],
+            "checked_at": time.time(),
+        }
+    )
     _sync_flag()
     failed = [s["step"] for s in steps if not s["ok"]]
     out: dict[str, Any] = {
-        "updated": True, "from": old[:7], "to": new[:7],
-        "commits": info.get("new_commits", []), "steps": steps,
-        "next_step": ("Reconnect this MCP server (/mcp in Claude Code, or "
-                      "restart the client) to run the new Python."
-                      + ("" if not scripts_changed or failed else
-                         " Altium already runs the new scripts.")),
+        "updated": True,
+        "from": old[:7],
+        "to": new[:7],
+        "commits": info.get("new_commits", []),
+        "steps": steps,
+        "next_step": (
+            "Reconnect this MCP server (/mcp in Claude Code, or "
+            "restart the client) to run the new Python."
+            + ("" if not scripts_changed or failed else " Altium already runs the new scripts.")
+        ),
     }
     if scripts_changed and not relaunch:
         out["next_step"] += " Then run: eda-agent relaunch --restart."

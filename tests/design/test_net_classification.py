@@ -34,14 +34,12 @@ def test_non_ground_names_rejected(name):
     assert _is_ground_net(_net(name)) is False
 
 
-@pytest.mark.parametrize(
-    "name", ["VCC", "VDD", "VBAT", "VBUS", "V5", "V12", "V3V3", "P3V3"])
+@pytest.mark.parametrize("name", ["VCC", "VDD", "VBAT", "VBUS", "V5", "V12", "V3V3", "P3V3"])
 def test_power_rail_names_detected(name):
     assert _is_power_net(_net(name)) is True
 
 
-@pytest.mark.parametrize(
-    "name", ["VOUT", "VIN", "V5_SENSE", "VCCO", "ADC", "CLK", "MISO"])
+@pytest.mark.parametrize("name", ["VOUT", "VIN", "V5_SENSE", "VCCO", "ADC", "CLK", "MISO"])
 def test_signal_names_not_power(name):
     """Conservative: a signal that merely contains a voltage-like token is
     never mistaken for a supply rail."""

@@ -32,8 +32,7 @@ REQUESTS_FILE = "requests.json"
 
 #: Closes every built-in: the request asks for a report, and the user
 #: decides what changes.
-REPORT_ONLY = ("Report first and change nothing in the design until I say "
-               "which fixes to make.")
+REPORT_ONLY = "Report first and change nothing in the design until I say which fixes to make."
 
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 
@@ -65,6 +64,7 @@ class Request:
         text = re.sub(r"[ \t]+\n", "\n", text)
         if self.tools:
             from .folds import call_form
+
             shown = list(dict.fromkeys(call_form(t) for t in self.tools))
             text += "\n\nTools for this: " + ", ".join(f"`{t}`" for t in shown) + "."
         return text
@@ -75,129 +75,194 @@ BUILT_IN: tuple[Request, ...] = (
         name="review_board",
         title="Review the design",
         description="A release review of the open design, findings ranked by severity.",
-        text=("Review the design that is open now the way an experienced engineer "
-              "would before release. Rank the findings by severity; give each one's "
-              "location (designator, net, sheet or board coordinates), why it matters "
-              "and the fix. {focus}\n\n" + REPORT_ONLY),
-        tools=('review_design', 'pcb_run_drc', 'pcb_layout_audit', 'audit_find_acute_angles', 'audit_find_via_antennas'),
-        arguments=(Argument("focus", "An area to concentrate on, for example "
-                                     "'the power stage'", required=False,
-                            phrase="Concentrate on {}."),),
+        text=(
+            "Review the design that is open now the way an experienced engineer "
+            "would before release. Rank the findings by severity; give each one's "
+            "location (designator, net, sheet or board coordinates), why it matters "
+            "and the fix. {focus}\n\n" + REPORT_ONLY
+        ),
+        tools=(
+            "review_design",
+            "pcb_run_drc",
+            "pcb_layout_audit",
+            "audit_find_acute_angles",
+            "audit_find_via_antennas",
+        ),
+        arguments=(
+            Argument(
+                "focus",
+                "An area to concentrate on, for example 'the power stage'",
+                required=False,
+                phrase="Concentrate on {}.",
+            ),
+        ),
     ),
     Request(
         name="explain_drc",
         title="Run DRC and explain",
         description="Design rule check, violations grouped by rule with cause and fix.",
-        text=("Run the design rule check on the open board. Group the violations "
-              "by rule and, for each group, say what causes it, whether it is a real "
-              "defect or a rule that does not fit this board, and how to fix it. Put "
-              "the groups that would stop fabrication first.\n\n" + REPORT_ONLY),
-        tools=('pcb_run_drc', 'pcb_get_design_rules', 'pcb_get_clearance_violations'),
+        text=(
+            "Run the design rule check on the open board. Group the violations "
+            "by rule and, for each group, say what causes it, whether it is a real "
+            "defect or a rule that does not fit this board, and how to fix it. Put "
+            "the groups that would stop fabrication first.\n\n" + REPORT_ONLY
+        ),
+        tools=("pcb_run_drc", "pcb_get_design_rules", "pcb_get_clearance_violations"),
     ),
     Request(
         name="explain_erc",
         title="Run ERC and explain",
         description="Electrical rule check, real problems separated from noise.",
-        text=("Run the electrical rule check on the project. Group the messages, "
-              "separate real connection problems from warnings that are expected in "
-              "this design, and give the fix for each real one.\n\n" + REPORT_ONLY),
-        tools=('proj_run_erc', 'proj_get_erc_violations', 'proj_get_messages'),
+        text=(
+            "Run the electrical rule check on the project. Group the messages, "
+            "separate real connection problems from warnings that are expected in "
+            "this design, and give the fix for each real one.\n\n" + REPORT_ONLY
+        ),
+        tools=("proj_run_erc", "proj_get_erc_violations", "proj_get_messages"),
     ),
     Request(
         name="check_sync",
         title="Schematic and board in sync?",
         description="Differences between the schematic and the board, and which way each should go.",
-        text=("Compare the schematic with the board. List every difference "
-              "(missing or extra parts, net changes, footprint or value changes) "
-              "and say for each whether the board should follow the schematic or "
-              "the schematic was changed on purpose.\n\n" + REPORT_ONLY),
-        tools=('proj_compare_sch_pcb', 'proj_get_differences'),
+        text=(
+            "Compare the schematic with the board. List every difference "
+            "(missing or extra parts, net changes, footprint or value changes) "
+            "and say for each whether the board should follow the schematic or "
+            "the schematic was changed on purpose.\n\n" + REPORT_ONLY
+        ),
+        tools=("proj_compare_sch_pcb", "proj_get_differences"),
     ),
     Request(
         name="schematic_check",
         title="Check the schematic",
         description="Unconnected pins, single-pin nets, missing decoupling, placeholders.",
-        text=("Check the schematic for connection and completeness problems: "
-              "unconnected IC pins, nets with one pin, ICs without decoupling, "
-              "conflicting or orphan net labels, unmatched ports, placeholder values "
-              "and parts without a datasheet. Say which hits are real and which are "
-              "intended.\n\n" + REPORT_ONLY),
-        tools=('audit_find_unconnected_ic_pins', 'audit_find_single_pin_nets', 'audit_find_missing_decoupling', 'audit_find_net_label_conflicts', 'audit_find_orphan_net_labels', 'audit_find_unmatched_ports', 'audit_find_placeholder_values', 'audit_find_missing_datasheets'),
+        text=(
+            "Check the schematic for connection and completeness problems: "
+            "unconnected IC pins, nets with one pin, ICs without decoupling, "
+            "conflicting or orphan net labels, unmatched ports, placeholder values "
+            "and parts without a datasheet. Say which hits are real and which are "
+            "intended.\n\n" + REPORT_ONLY
+        ),
+        tools=(
+            "audit_find_unconnected_ic_pins",
+            "audit_find_single_pin_nets",
+            "audit_find_missing_decoupling",
+            "audit_find_net_label_conflicts",
+            "audit_find_orphan_net_labels",
+            "audit_find_unmatched_ports",
+            "audit_find_placeholder_values",
+            "audit_find_missing_datasheets",
+        ),
     ),
     Request(
         name="bom_check",
         title="Check the BOM",
         description="Missing or inconsistent part numbers, placeholder values, unfitted parts.",
-        text=("Check the bill of materials: parts without a manufacturer part "
-              "number, the same value with different part numbers, placeholder "
-              "values, and parts not fitted or left out of the BOM. List what needs "
-              "fixing before the parts can be ordered.\n\n" + REPORT_ONLY),
-        tools=('proj_get_bom', 'audit_find_mpn_inconsistencies', 'audit_find_placeholder_values', 'audit_variant_not_fitted'),
+        text=(
+            "Check the bill of materials: parts without a manufacturer part "
+            "number, the same value with different part numbers, placeholder "
+            "values, and parts not fitted or left out of the BOM. List what needs "
+            "fixing before the parts can be ordered.\n\n" + REPORT_ONLY
+        ),
+        tools=(
+            "proj_get_bom",
+            "audit_find_mpn_inconsistencies",
+            "audit_find_placeholder_values",
+            "audit_variant_not_fitted",
+        ),
     ),
     Request(
         name="routing_status",
         title="What is left to route?",
         description="Unrouted nets by class, and a sensible order to route them.",
-        text=("List the nets that are not fully routed on the open board, grouped "
-              "by net class, and propose the order to route them in (critical and "
-              "power first), with anything that blocks a route.\n\n" + REPORT_ONLY),
-        tools=('pcb_get_unrouted_nets', 'pcb_get_net_classes'),
+        text=(
+            "List the nets that are not fully routed on the open board, grouped "
+            "by net class, and propose the order to route them in (critical and "
+            "power first), with anything that blocks a route.\n\n" + REPORT_ONLY
+        ),
+        tools=("pcb_get_unrouted_nets", "pcb_get_net_classes"),
     ),
     Request(
         name="release_check",
         title="Ready for fabrication?",
         description="A go / no-go table for sending the board out.",
-        text=("Decide whether the board is ready to send for fabrication. Give a "
-              "table of checks (design rules, electrical rules, schematic and board "
-              "in sync, parts inside the outline, pads near the edge, mirrored text, "
-              "overlapping designators, datasheets) with pass or fail and the "
-              "blocking items, then a go or no-go.\n\n" + REPORT_ONLY),
-        tools=('pcb_run_drc', 'proj_run_erc', 'proj_compare_sch_pcb', 'audit_find_components_outside_board_outline', 'audit_find_pads_near_board_edge', 'audit_find_mirrored_pcb_text', 'audit_find_designator_collisions', 'audit_find_missing_datasheets'),
+        text=(
+            "Decide whether the board is ready to send for fabrication. Give a "
+            "table of checks (design rules, electrical rules, schematic and board "
+            "in sync, parts inside the outline, pads near the edge, mirrored text, "
+            "overlapping designators, datasheets) with pass or fail and the "
+            "blocking items, then a go or no-go.\n\n" + REPORT_ONLY
+        ),
+        tools=(
+            "pcb_run_drc",
+            "proj_run_erc",
+            "proj_compare_sch_pcb",
+            "audit_find_components_outside_board_outline",
+            "audit_find_pads_near_board_edge",
+            "audit_find_mirrored_pcb_text",
+            "audit_find_designator_collisions",
+            "audit_find_missing_datasheets",
+        ),
     ),
     Request(
         name="check_part",
         title="Check a part against its datasheet",
         description="Pins, footprint, ratings in this circuit and the support parts it needs.",
-        text=("Check {designator} against its datasheet: the pin connections, the "
-              "footprint, its ratings against what this circuit puts on it, and the "
-              "support parts the datasheet asks for (decoupling, pull-ups, "
-              "compensation). Cite the datasheet page for each point.\n\n" + REPORT_ONLY),
-        tools=('design_datasheet_checklist', 'pcb_get_components', 'proj_get_component_info_many', 'lib_audit_footprint_vs_datasheet'),
+        text=(
+            "Check {designator} against its datasheet: the pin connections, the "
+            "footprint, its ratings against what this circuit puts on it, and the "
+            "support parts the datasheet asks for (decoupling, pull-ups, "
+            "compensation). Cite the datasheet page for each point.\n\n" + REPORT_ONLY
+        ),
+        tools=(
+            "design_datasheet_checklist",
+            "pcb_get_components",
+            "proj_get_component_info_many",
+            "lib_audit_footprint_vs_datasheet",
+        ),
         arguments=(Argument("designator", "The part to check, for example U3"),),
     ),
     Request(
         name="trace_net",
         title="Where does this net go?",
         description="Every pin on a net and whether the connection looks right.",
-        text=("Trace net {net}: every pin on it with its part and sheet, where it "
-              "leaves a sheet, and whether anything on it looks wrong (a missing "
-              "pull-up, a pin of the wrong direction, a single connection).\n\n"
-              + REPORT_ONLY),
-        tools=('proj_get_nets', 'obj_crossref_net', 'proj_get_connectivity_many'),
+        text=(
+            "Trace net {net}: every pin on it with its part and sheet, where it "
+            "leaves a sheet, and whether anything on it looks wrong (a missing "
+            "pull-up, a pin of the wrong direction, a single connection).\n\n" + REPORT_ONLY
+        ),
+        tools=("proj_get_nets", "obj_crossref_net", "proj_get_connectivity_many"),
         arguments=(Argument("net", "The net name, for example VBUS"),),
     ),
     Request(
         name="describe_design",
         title="Describe this design",
         description="What the design is: function, blocks, rails, interfaces and key parts.",
-        text=("Describe the design that is open, from the design itself: what it "
-              "does, its functional blocks, the supply rails and where they come "
-              "from, the external interfaces and the key parts. Mark anything you "
-              "infer rather than read as an inference."),
-        tools=('proj_get_board_info', 'pcb_get_components', 'proj_get_nets'),
+        text=(
+            "Describe the design that is open, from the design itself: what it "
+            "does, its functional blocks, the supply rails and where they come "
+            "from, the external interfaces and the key parts. Mark anything you "
+            "infer rather than read as an inference."
+        ),
+        tools=("proj_get_board_info", "pcb_get_components", "proj_get_nets"),
     ),
     Request(
         name="convert_to_kicad",
         title="Convert to KiCad",
         description="A KiCad copy of the open Altium project, for sharing or review, checked pin by pin.",
-        text=("Convert the open Altium project into a KiCad project in {folder}. "
-              "Report what each step did and whether the schematic, the board and "
-              "Altium's own netlist still put the same pins together. Then list "
-              "what is left for me: the ERC and DRC findings by kind and the "
-              "rules that were not ported. Do not change the Altium project."),
-        tools=('proj_convert_to_kicad',),
-        arguments=(Argument("folder", "An empty folder for the KiCad project, "
-                                      "for example D:/Work/Board_KiCad"),),
+        text=(
+            "Convert the open Altium project into a KiCad project in {folder}. "
+            "Report what each step did and whether the schematic, the board and "
+            "Altium's own netlist still put the same pins together. Then list "
+            "what is left for me: the ERC and DRC findings by kind and the "
+            "rules that were not ported. Do not change the Altium project."
+        ),
+        tools=("proj_convert_to_kicad",),
+        arguments=(
+            Argument(
+                "folder", "An empty folder for the KiCad project, for example D:/Work/Board_KiCad"
+            ),
+        ),
     ),
 )
 
@@ -210,23 +275,34 @@ def _from_json(entry: Any) -> Request | None:
     name = str(entry.get("name", "")).strip()
     text = str(entry.get("text", "")).strip()
     if not _NAME.match(name) or not text:
-        logger.warning("%s: skipped %r: it needs a lowercase name (letters, digits, "
-                       "underscores) and a text", REQUESTS_FILE, name)
+        logger.warning(
+            "%s: skipped %r: it needs a lowercase name (letters, digits, underscores) and a text",
+            REQUESTS_FILE,
+            name,
+        )
         return None
     args = []
     for a in entry.get("arguments") or ():
         if isinstance(a, dict) and _NAME.match(str(a.get("name", ""))):
-            args.append(Argument(str(a["name"]), str(a.get("description", "")),
-                                 bool(a.get("required", True))))
-    return Request(name=name, title=str(entry.get("title") or name),
-                   description=str(entry.get("description") or ""),
-                   text=text, arguments=tuple(args))
+            args.append(
+                Argument(
+                    str(a["name"]), str(a.get("description", "")), bool(a.get("required", True))
+                )
+            )
+    return Request(
+        name=name,
+        title=str(entry.get("title") or name),
+        description=str(entry.get("description") or ""),
+        text=text,
+        arguments=tuple(args),
+    )
 
 
 def load_requests(workspace: Path | None = None) -> list[Request]:
     """The built-ins, with the workspace file's entries added or replacing by name."""
     if workspace is None:
         from ..config import get_config
+
         workspace = Path(get_config().workspace_dir)
     merged = {r.name: r for r in BUILT_IN}
     path = Path(workspace) / REQUESTS_FILE
@@ -246,15 +322,21 @@ def load_requests(workspace: Path | None = None) -> list[Request]:
 
 def _prompt_fn(req: Request):
     """A function whose signature is the request's arguments, for FastMCP."""
+
     def fn(**values: str) -> str:
         return req.render(values)
 
     params = []
     for arg in sorted(req.arguments, key=lambda a: not a.required):
         ann = Annotated[str, Field(description=arg.description)]
-        params.append(inspect.Parameter(
-            arg.name, inspect.Parameter.KEYWORD_ONLY, annotation=ann,
-            default=inspect.Parameter.empty if arg.required else ""))
+        params.append(
+            inspect.Parameter(
+                arg.name,
+                inspect.Parameter.KEYWORD_ONLY,
+                annotation=ann,
+                default=inspect.Parameter.empty if arg.required else "",
+            )
+        )
     fn.__signature__ = inspect.Signature(params, return_annotation=str)
     fn.__annotations__ = {p.name: p.annotation for p in params}
     fn.__annotations__["return"] = str
@@ -268,7 +350,6 @@ def register_request_prompts(mcp, workspace: Path | None = None) -> list[str]:
         return []
     names = []
     for req in load_requests(workspace):
-        mcp.prompt(name=req.name, title=req.title,
-                   description=req.description)(_prompt_fn(req))
+        mcp.prompt(name=req.name, title=req.title, description=req.description)(_prompt_fn(req))
         names.append(req.name)
     return names

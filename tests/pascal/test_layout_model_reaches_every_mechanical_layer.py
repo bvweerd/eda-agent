@@ -10,6 +10,7 @@ the copper read and in place_polygon_rect's reply (issue #149). The generic
 dump walk was fixed the same way before: the V7 layer set, and
 LayerDisplayName for the name.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -56,8 +57,9 @@ def test_a_layer_past_mechanical16_is_walked_alone():
 def test_layers_are_named_past_mechanical16():
     section = _pcb("LmCopperSection")
     # Named once per layer in a read, by LayerDisplayName.
-    assert ("Common := ',\"layer\":\"' + LmLayerNameCached(Obj.Layer, LayerKeys, "
-            "LayerNames)") in section
+    assert (
+        'Common := \',"layer":"\' + LmLayerNameCached(Obj.Layer, LayerKeys, LayerNames)'
+    ) in section
     assert "Result := LayerDisplayName(Lyr);" in _pcb("LmLayerNameCached")
     placer = _pcb("PCB_PlacePolygonRect")
     assert "EscapeJsonString(LayerDisplayName(Polygon.Layer))" in placer

@@ -18,11 +18,13 @@ import pytest
 
 from eda_agent.design import datasheet_fetch as dsf
 
-PDF = (b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
-       b"2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >> endobj\n"
-       b"3 0 obj << /Type /Page /Parent 2 0 R >> endobj\n"
-       b"4 0 obj << /Type/Page /Parent 2 0 R >> endobj\n"
-       b"5 0 obj << /Type /Page /Parent 2 0 R >> endobj\n%%EOF\n")
+PDF = (
+    b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
+    b"2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >> endobj\n"
+    b"3 0 obj << /Type /Page /Parent 2 0 R >> endobj\n"
+    b"4 0 obj << /Type/Page /Parent 2 0 R >> endobj\n"
+    b"5 0 obj << /Type /Page /Parent 2 0 R >> endobj\n%%EOF\n"
+)
 URL = "https://www.example.com/ds/part.pdf"
 
 
@@ -46,8 +48,13 @@ class _Response(io.BytesIO):
 class FakeNet:
     """Serves one body per URL and records every request."""
 
-    def __init__(self, body: bytes = PDF, ctype: str = "application/pdf",
-                 final_url: str = "", error: Exception | None = None):
+    def __init__(
+        self,
+        body: bytes = PDF,
+        ctype: str = "application/pdf",
+        final_url: str = "",
+        error: Exception | None = None,
+    ):
         self.body, self.ctype = body, ctype
         self.final_url, self.error = final_url, error
         self.calls: list[str] = []
@@ -57,8 +64,7 @@ class FakeNet:
         assert timeout and timeout > 0
         if self.error is not None:
             raise self.error
-        return _Response(self.body, self.final_url or request.full_url,
-                         self.ctype)
+        return _Response(self.body, self.final_url or request.full_url, self.ctype)
 
 
 @pytest.fixture
@@ -103,9 +109,10 @@ def test_a_cached_copy_that_changed_is_fetched_again(net, tmp_path):
     assert len(net.calls) == 2
 
 
-@pytest.mark.parametrize("url", ["ftp://example.com/a.pdf",
-                                 "file:///C:/data/a.pdf",
-                                 "javascript:alert(1)", "", "https://"])
+@pytest.mark.parametrize(
+    "url",
+    ["ftp://example.com/a.pdf", "file:///C:/data/a.pdf", "javascript:alert(1)", "", "https://"],
+)
 def test_only_http_and_https_are_fetched(net, tmp_path, url):
     r = dsf.fetch_datasheet(url, directory=tmp_path)
     assert not r["ok"]
@@ -114,8 +121,7 @@ def test_only_http_and_https_are_fetched(net, tmp_path, url):
 
 
 def test_an_html_page_is_not_cached_as_a_pdf(monkeypatch, tmp_path):
-    fake = FakeNet(body=b"<!DOCTYPE html><html><body>Sign in</body></html>",
-                   ctype="text/html")
+    fake = FakeNet(body=b"<!DOCTYPE html><html><body>Sign in</body></html>", ctype="text/html")
     monkeypatch.setattr(dsf.urllib.request, "urlopen", fake)
     r = dsf.fetch_datasheet(URL, directory=tmp_path)
     assert not r["ok"] and "HTML page" in r["reason"]

@@ -37,15 +37,16 @@ from ..preferences import checks_guide
 
 #: Document kinds a recipe can apply to. ``any`` means it does not turn
 #: on which document is in front.
-DOCUMENT_KINDS = ("library", "pcblib", "schlib", "board", "schematic", "project",
-                  "outjob", "any")
+DOCUMENT_KINDS = ("library", "pcblib", "schlib", "board", "schematic", "project", "outjob", "any")
 
 #: The recipe kinds a question about one kind is answered from: a recipe
 #: for either library answers ``library``, and one for ``library`` answers
 #: a question about either.
-_RECIPE_KINDS = {"library": ("library", "pcblib", "schlib"),
-                 "pcblib": ("library", "pcblib"),
-                 "schlib": ("library", "schlib")}
+_RECIPE_KINDS = {
+    "library": ("library", "pcblib", "schlib"),
+    "pcblib": ("library", "pcblib"),
+    "schlib": ("library", "schlib"),
+}
 
 
 #: Each recipe: what you are trying to do, the tools that do it, and the
@@ -57,30 +58,58 @@ _RECIPE_KINDS = {"library": ("library", "pcblib", "schlib"),
 _RECIPES: tuple[dict[str, Any], ...] = (
     {
         "task": "A check refused a build and the user wants to go ahead anyway",
-        "keywords": ("check", "refused", "insist", "anyway", "bypass",
-                     "override", "config", "skip", "unchecked", "deviate"),
-        "when": (("go", "ahead"), ("anyway",), ("insist",), ("bypass",),
-                 ("override",), ("check", "off"), ("switch", "off")),
+        "keywords": (
+            "check",
+            "refused",
+            "insist",
+            "anyway",
+            "bypass",
+            "override",
+            "config",
+            "skip",
+            "unchecked",
+            "deviate",
+        ),
+        "when": (
+            ("go", "ahead"),
+            ("anyway",),
+            ("insist",),
+            ("bypass",),
+            ("override",),
+            ("check", "off"),
+            ("switch", "off"),
+        ),
         "document_kind": "any",
-        "use": ["lib_create_footprint_from_package", "lib_create_ic_symbol",
-                "lib_link_footprint", "lib_create_3d_model", "sim_attach_model",
-                "proj_run_outjob", "proj_export_jlc_assembly"],
+        "use": [
+            "lib_create_footprint_from_package",
+            "lib_create_ic_symbol",
+            "lib_link_footprint",
+            "lib_create_3d_model",
+            "sim_attach_model",
+            "proj_run_outjob",
+            "proj_export_jlc_assembly",
+        ],
         "avoid": [
-            ("lib_set_pad_properties", "resizing the pads of a footprint "
-                                       "just built passes the drawing check "
-                                       "by another route"),
-            ("lib_add_footprint_pads", "pads placed one by one into a new "
-                                       "footprint are the route the check "
-                                       "closes"),
-            ("obj_modify", "editing pins or pads after the build is the "
-                           "check passed by another route"),
+            (
+                "lib_set_pad_properties",
+                "resizing the pads of a footprint "
+                "just built passes the drawing check "
+                "by another route",
+            ),
+            (
+                "lib_add_footprint_pads",
+                "pads placed one by one into a new footprint are the route the check closes",
+            ),
+            (
+                "obj_modify",
+                "editing pins or pads after the build is the check passed by another route",
+            ),
         ],
         "note": checks_guide(),
     },
     {
         "task": "Delete primitives inside a footprint",
-        "keywords": ("delete", "primitive", "footprint", "silkscreen",
-                     "track", "clear", "library"),
+        "keywords": ("delete", "primitive", "footprint", "silkscreen", "track", "clear", "library"),
         "document_kind": "library",
         "use": ["lib_delete_footprint_primitives"],
         "avoid": [
@@ -92,18 +121,28 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "board, so aimed at a library they do not fail: they remove "
             "primitives from a board you never named. Pads are "
             "excluded unless include_pads is set, since removing one "
-            "changes the pinout rather than the drawing."),
+            "changes the pinout rather than the drawing."
+        ),
     },
     {
         "task": "Set mechanical layer names and kinds on a BOARD",
-        "keywords": ("mechanical", "layer", "mechkind", "kind", "rename",
-                     "pair", "paired", "board"),
+        "keywords": (
+            "mechanical",
+            "layer",
+            "mechkind",
+            "kind",
+            "rename",
+            "pair",
+            "paired",
+            "board",
+        ),
         "document_kind": "board",
-        "use": ["pcb_get_mech_layer_names", "pcb_set_mech_layers",
-                "pcb_set_mech_layer_kind"],
+        "use": ["pcb_get_mech_layer_names", "pcb_set_mech_layers", "pcb_set_mech_layer_kind"],
         "avoid": [
-            ("lib_set_mech_layers", "refuses a PcbDoc: it is the LIBRARY "
-                                    "one. Use pcb_set_mech_layers here"),
+            (
+                "lib_set_mech_layers",
+                "refuses a PcbDoc: it is the LIBRARY one. Use pcb_set_mech_layers here",
+            ),
         ],
         "note": (
             "Read the board first with pcb_get_mech_layer_names: it reports "
@@ -113,27 +152,36 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "names are wanted). Paired "
             "kinds come from a SECOND enumeration with no side suffix and "
             "are written on the pair, not on either layer. Writing a paired "
-            "kind as though it were a layer kind silently does nothing."),
+            "kind as though it were a layer kind silently does nothing."
+        ),
     },
     {
         "task": "Set mechanical layer names and kinds in a LIBRARY",
-        "keywords": ("mechanical", "layer", "mechkind", "kind", "rename",
-                     "pair", "paired", "library", "pcblib"),
+        "keywords": (
+            "mechanical",
+            "layer",
+            "mechkind",
+            "kind",
+            "rename",
+            "pair",
+            "paired",
+            "library",
+            "pcblib",
+        ),
         "document_kind": "library",
         "use": ["lib_set_mech_layers", "lib_run_across"],
         "avoid": [
-            ("pcb_set_mech_layers", "acts on a BOARD. In a library use "
-                                    "lib_set_mech_layers"),
+            ("pcb_set_mech_layers", "acts on a BOARD. In a library use lib_set_mech_layers"),
         ],
         "note": (
             "lib_run_across applies the same layer setup to every library "
             "in a folder in one call. Paired kinds are written on the pair "
-            "rather than on either layer here too."),
+            "rather than on either layer here too."
+        ),
     },
     {
         "task": "Delete a parameter from a library symbol",
-        "keywords": ("parameter", "delete", "remove", "symbol", "schlib",
-                     "library"),
+        "keywords": ("parameter", "delete", "remove", "symbol", "schlib", "library"),
         "document_kind": "library",
         "use": ["obj_delete"],
         "avoid": [],
@@ -142,26 +190,60 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "component, so a document-level delete is a silent no-op, and a "
             "SchLib holds no PLACED components for a component walk to "
             "find. Scoping resolves the symbol first, which is what makes "
-            "the delete reach it."),
+            "the delete reach it."
+        ),
     },
     {
         "task": "Create a schematic symbol: standard symbols, not rectangles",
-        "keywords": ("symbol", "create", "new", "draw", "author", "opamp",
-                     "op-amp", "amplifier", "comparator", "triangle",
-                     "current-sense", "resistor", "capacitor", "inductor",
-                     "diode", "zener", "tvs", "transistor", "mosfet", "bjt",
-                     "switch", "schlib"),
-        "when": (("create", "symbol"), ("new", "symbol"), ("draw", "symbol"),
-                 ("opamp",), ("op-amp",), ("amplifier",), ("comparator",),
-                 ("triangle",)),
+        "keywords": (
+            "symbol",
+            "create",
+            "new",
+            "draw",
+            "author",
+            "opamp",
+            "op-amp",
+            "amplifier",
+            "comparator",
+            "triangle",
+            "current-sense",
+            "resistor",
+            "capacitor",
+            "inductor",
+            "diode",
+            "zener",
+            "tvs",
+            "transistor",
+            "mosfet",
+            "bjt",
+            "switch",
+            "schlib",
+        ),
+        "when": (
+            ("create", "symbol"),
+            ("new", "symbol"),
+            ("draw", "symbol"),
+            ("opamp",),
+            ("op-amp",),
+            ("amplifier",),
+            ("comparator",),
+            ("triangle",),
+        ),
         "document_kind": "library",
-        "use": ["lib_get_components", "lib_copy_component",
-                "lib_create_passive_symbol", "lib_create_ic_symbol"],
+        "use": [
+            "lib_get_components",
+            "lib_copy_component",
+            "lib_create_passive_symbol",
+            "lib_create_ic_symbol",
+        ],
         "avoid": [
-            ("lib_add_symbol_rectangle", "a rectangle body is only for an "
-                                         "IC with no conventional symbol. "
-                                         "Amplifiers get the triangle and "
-                                         "discretes their glyph"),
+            (
+                "lib_add_symbol_rectangle",
+                "a rectangle body is only for an "
+                "IC with no conventional symbol. "
+                "Amplifiers get the triangle and "
+                "discretes their glyph",
+            ),
         ],
         "note": (
             "Use the conventional symbol. First look in the user's own "
@@ -178,29 +260,59 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "is right only for an IC with no conventional symbol: yellow "
             "body, pins left and right only, grouped by function with empty "
             "rows between groups, every pin drawn (never stacked), and many "
-            "power pins on a power-only part (lib_create_symbol_in_parts)."),
+            "power pins on a power-only part (lib_create_symbol_in_parts)."
+        ),
     },
     {
         "task": "Build a library part from its datasheet: symbol, footprint and 3D model",
-        "keywords": ("datasheet", "footprint", "3d", "freecad", "land",
-                     "pattern", "ipc", "package"),
-        "when": (("land", "pattern"), ("footprint", "datasheet"),
-                 ("symbol", "footprint", "model"), ("freecad",), ("ipc", "7351"),
-                 ("datasheet", "3d")),
+        "keywords": (
+            "datasheet",
+            "footprint",
+            "3d",
+            "freecad",
+            "land",
+            "pattern",
+            "ipc",
+            "package",
+        ),
+        "when": (
+            ("land", "pattern"),
+            ("footprint", "datasheet"),
+            ("symbol", "footprint", "model"),
+            ("freecad",),
+            ("ipc", "7351"),
+            ("datasheet", "3d"),
+        ),
         "document_kind": "library",
-        "use": ["lib_create_footprint_from_package", "footprint_check_package",
-                "lib_create_ic_symbol", "lib_create_symbol_in_parts",
-                "lib_create_passive_symbol", "lib_create_3d_model",
-                "obj_switch_view", "lib_link_footprint", "lib_check_pcblib",
-                "lib_get_pad_geometry", "datasheet_find_pages",
-                "datasheet_view_page", "footprint_compare_drawing", "app_save_all"],
+        "use": [
+            "lib_create_footprint_from_package",
+            "footprint_check_package",
+            "lib_create_ic_symbol",
+            "lib_create_symbol_in_parts",
+            "lib_create_passive_symbol",
+            "lib_create_3d_model",
+            "obj_switch_view",
+            "lib_link_footprint",
+            "lib_check_pcblib",
+            "lib_get_pad_geometry",
+            "datasheet_find_pages",
+            "datasheet_view_page",
+            "footprint_compare_drawing",
+            "app_save_all",
+        ],
         "avoid": [
-            ("lib_add_footprint_pads", "pads one by one skip the readback "
-                                       "and the drawing check; give the "
-                                       "package to lib_create_footprint_from_package"),
-            ("lib_add_footprint_bodies", "an extruded box is not a model of "
-                                         "the part; build the STEP with "
-                                         "lib_create_3d_model"),
+            (
+                "lib_add_footprint_pads",
+                "pads one by one skip the readback "
+                "and the drawing check; give the "
+                "package to lib_create_footprint_from_package",
+            ),
+            (
+                "lib_add_footprint_bodies",
+                "an extruded box is not a model of "
+                "the part; build the STEP with "
+                "lib_create_3d_model",
+            ),
         ],
         "note": (
             "One part at a time: read its pin table and package drawing, then "
@@ -279,19 +391,33 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "it with FreeCAD (CadQuery is the default); either writes the "
             "colours. Then show it: obj_switch_view mode 2d with footprint_name "
             "and fit true (the pads), then mode 3d with footprint_name, fit true "
-            "and views \"iso,bottom,front\" to turn it, ending on camera iso. "
-            "Finish with lib_check_pcblib across the library."),
+            'and views "iso,bottom,front" to turn it, ending on camera iso. '
+            "Finish with lib_check_pcblib across the library."
+        ),
     },
     {
         "task": "Read or change one part of a multi-part symbol",
-        "keywords": ("multi-part", "multipart", "part", "gate", "section",
-                     "symbol", "pins", "electrical"),
+        "keywords": (
+            "multi-part",
+            "multipart",
+            "part",
+            "gate",
+            "section",
+            "symbol",
+            "pins",
+            "electrical",
+        ),
         # gate and section were keywords before; these make them trigger
         # the recipe on their own again, as the table always intended.
         "when": (("gate",), ("section",), ("multi", "part"), ("multipart",)),
         "document_kind": "library",
-        "use": ["obj_query", "obj_modify", "lib_get_pin_list",
-                "sch_set_component_part_id", "lib_set_symbol_parts"],
+        "use": [
+            "obj_query",
+            "obj_modify",
+            "lib_get_pin_list",
+            "sch_set_component_part_id",
+            "lib_set_symbol_parts",
+        ],
         "avoid": [],
         "note": (
             "Suffix the scope with @N, as lib_component:NAME@2, for both "
@@ -304,20 +430,34 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "and a filter on the pin's Designator; it does not need a "
             "rebuild. lib_set_symbol_parts adds or removes parts and "
             "alternate display modes (removed from the end, with their "
-            "pins)."),
+            "pins)."
+        ),
     },
     {
         "task": "Place a part from a library onto a schematic",
-        "keywords": ("place", "part", "component", "symbol", "library",
-                     "intlib", "schlib", "sheet", "schematic"),
-        "when": (("place", "library"), ("place", "intlib"),
-                 ("place", "schlib"), ("place", "part")),
+        "keywords": (
+            "place",
+            "part",
+            "component",
+            "symbol",
+            "library",
+            "intlib",
+            "schlib",
+            "sheet",
+            "schematic",
+        ),
+        "when": (("place", "library"), ("place", "intlib"), ("place", "schlib"), ("place", "part")),
         "document_kind": "schematic",
-        "use": ["sch_place_components", "sch_draw_template",
-                "lib_get_components"],
+        "use": ["sch_place_components", "sch_draw_template", "lib_get_components"],
         "avoid": [
-            ("app_run_ui_command", "driving Altium's own dialogs through UI automation is a last resort, not a route; it is how placement ended in a crash"),
-            ("app_click_menu", "driving Altium's own dialogs through UI automation is a last resort, not a route; it is how placement ended in a crash"),
+            (
+                "app_run_ui_command",
+                "driving Altium's own dialogs through UI automation is a last resort, not a route; it is how placement ended in a crash",
+            ),
+            (
+                "app_click_menu",
+                "driving Altium's own dialogs through UI automation is a last resort, not a route; it is how placement ended in a crash",
+            ),
         ],
         "note": (
             "Each placement is a dict with library_path, lib_reference, x, "
@@ -328,22 +468,40 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "an .IntLib is resolved to its source .SchLib, including the "
             "library-package layout where it compiles into a Project "
             "Outputs folder. Adding parts to a sheet that exists is this "
-            "tool; drawing a whole block or sheet is sch_draw_template."),
+            "tool; drawing a whole block or sheet is sch_draw_template."
+        ),
     },
     {
         "task": "Draw a schematic sheet or block",
-        "keywords": ("draw", "schematic", "sheet", "block", "circuit",
-                     "wire", "wiring", "neat", "tidy", "redraw", "template"),
-        "when": (("draw", "schematic"), ("draw", "sheet"),
-                 ("draw", "block"), ("redraw", "schematic"),
-                 ("wire", "schematic")),
+        "keywords": (
+            "draw",
+            "schematic",
+            "sheet",
+            "block",
+            "circuit",
+            "wire",
+            "wiring",
+            "neat",
+            "tidy",
+            "redraw",
+            "template",
+        ),
+        "when": (
+            ("draw", "schematic"),
+            ("draw", "sheet"),
+            ("draw", "block"),
+            ("redraw", "schematic"),
+            ("wire", "schematic"),
+        ),
         "document_kind": "schematic",
-        "use": ["lib_get_pin_list", "sch_preview_template",
-                "sch_draw_template"],
+        "use": ["lib_get_pin_list", "sch_preview_template", "sch_draw_template"],
         "avoid": [
-            ("sch_place_wires", "segment by segment, with pin ends worked out "
-                                "by hand; the template tool computes them and "
-                                "checks the wiring"),
+            (
+                "sch_place_wires",
+                "segment by segment, with pin ends worked out "
+                "by hand; the template tool computes them and "
+                "checks the wiring",
+            ),
         ],
         "note": (
             "Plan the block as an engineer draws it, every coordinate on "
@@ -354,25 +512,49 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "so pin ends are never computed by hand. Supply ports are "
             "style bar pointing up, grounds gnd_power pointing down. Give "
             "the expected nets so the netlist is checked pin by pin. "
-            "Preview, read the PNG, fix, then draw on a fresh sheet."),
+            "Preview, read the PNG, fix, then draw on a fresh sheet."
+        ),
     },
     {
-        "task": "Draw an arc, circle, ellipse, bezier, arrow or picture "
-                "on a sheet or symbol",
-        "keywords": ("arc", "circle", "ellipse", "elliptical", "bezier",
-                     "curve", "polyline", "arrow", "arrowhead", "image",
-                     "picture", "graphic", "shape"),
-        "when": (("elliptical",), ("ellipse",), ("bezier",), ("arrowhead",),
-                 ("draw", "arc"), ("draw", "circle"), ("draw", "curve"),
-                 ("polyline", "arrow"), ("line", "arrow"),
-                 ("place", "picture"), ("embed", "image")),
+        "task": "Draw an arc, circle, ellipse, bezier, arrow or picture on a sheet or symbol",
+        "keywords": (
+            "arc",
+            "circle",
+            "ellipse",
+            "elliptical",
+            "bezier",
+            "curve",
+            "polyline",
+            "arrow",
+            "arrowhead",
+            "image",
+            "picture",
+            "graphic",
+            "shape",
+        ),
+        "when": (
+            ("elliptical",),
+            ("ellipse",),
+            ("bezier",),
+            ("arrowhead",),
+            ("draw", "arc"),
+            ("draw", "circle"),
+            ("draw", "curve"),
+            ("polyline", "arrow"),
+            ("line", "arrow"),
+            ("place", "picture"),
+            ("embed", "image"),
+        ),
         "document_kind": "any",
         "use": ["obj_create", "obj_query", "obj_modify"],
         "avoid": [
-            ("lib_add_symbol_arc", "draws circular arcs in a symbol only; "
-                                   "obj_create draws every shape, on a "
-                                   "sheet or (container=component) in "
-                                   "the symbol on screen"),
+            (
+                "lib_add_symbol_arc",
+                "draws circular arcs in a symbol only; "
+                "obj_create draws every shape, on a "
+                "sheet or (container=component) in "
+                "the symbol on screen",
+            ),
         ],
         "note": (
             "obj_create with object_type sch_arc, elliptical_arc, ellipse, "
@@ -385,48 +567,88 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "Solid Tail, Circle, Square) and LineShapeSize on a polyline; "
             "FileName then EmbedImage, KeepAspect, Corner.X / .Y on an "
             "image. The reply's properties block names any value not kept. "
-            "Many shapes: obj_create items, one undo step."),
+            "Many shapes: obj_create items, one undo step."
+        ),
     },
     {
         "task": "Delete an object placed on a schematic",
-        "keywords": ("delete", "text", "frame", "textframe", "note",
-                     "label", "wire", "junction", "rectangle", "image",
-                     "probe", "object"),
-        "when": (("delete", "text"), ("delete", "frame"),
-                 ("delete", "note"), ("delete", "label"),
-                 ("delete", "wire"), ("delete", "object")),
+        "keywords": (
+            "delete",
+            "text",
+            "frame",
+            "textframe",
+            "note",
+            "label",
+            "wire",
+            "junction",
+            "rectangle",
+            "image",
+            "probe",
+            "object",
+        ),
+        "when": (
+            ("delete", "text"),
+            ("delete", "frame"),
+            ("delete", "note"),
+            ("delete", "label"),
+            ("delete", "wire"),
+            ("delete", "object"),
+        ),
         "document_kind": "schematic",
         "use": ["obj_delete", "obj_query"],
         "avoid": [
-            ("sch_place_text_frame", "CREATES a text frame; obj_delete "
-                                     "with object_type eTextFrame removes one"),
-            ("sch_place_note", "CREATES a note; obj_delete with "
-                               "object_type eNote removes one"),
-            ("app_canvas", "driving Altium's own dialogs through UI automation is a last resort, not a route; it is how placement ended in a crash"),
+            (
+                "sch_place_text_frame",
+                "CREATES a text frame; obj_delete with object_type eTextFrame removes one",
+            ),
+            ("sch_place_note", "CREATES a note; obj_delete with object_type eNote removes one"),
+            (
+                "app_canvas",
+                "driving Altium's own dialogs through UI automation is a last resort, not a route; it is how placement ended in a crash",
+            ),
         ],
         "note": (
             "obj_delete with object_type and a filter, e.g. eTextFrame, "
             "eNote, eNetLabel, eWire, eJunction, eImage, eProbe. Every "
             "type a sch_place_ tool can create is also addressable here. "
             "Query first with obj_query to see what the filter will match, "
-            "because a delete reports how many it removed, not which."),
+            "because a delete reports how many it removed, not which."
+        ),
     },
     {
         "task": "Fix Not Found parts, or set Design Item ID across a library",
-        "keywords": ("design", "item", "id", "designitemid", "found",
-                     "relink", "provenance", "source", "stale", "sync"),
-        "when": (("item", "id"), ("not", "found"), ("found", "library"),
-                 ("relink",)),
+        "keywords": (
+            "design",
+            "item",
+            "id",
+            "designitemid",
+            "found",
+            "relink",
+            "provenance",
+            "source",
+            "stale",
+            "sync",
+        ),
+        "when": (("item", "id"), ("not", "found"), ("found", "library"), ("relink",)),
         "document_kind": "any",
-        "use": ["lib_clear_source_library", "sch_clear_source_library",
-                "lib_normalize_implementations"],
+        "use": [
+            "lib_clear_source_library",
+            "sch_clear_source_library",
+            "lib_normalize_implementations",
+        ],
         "avoid": [
-            ("lib_rename_component", "changes LibReference, which placed "
-                                     "designs link through, and recreates "
-                                     "the Not Found state it was meant to fix"),
-            ("app_set_dialog_control", "the Properties panel's Design Item ID "
-                                       "field is one symbol at a time and may "
-                                       "rename the component; driving Altium's own dialogs through UI automation is a last resort, not a route; it is how placement ended in a crash"),
+            (
+                "lib_rename_component",
+                "changes LibReference, which placed "
+                "designs link through, and recreates "
+                "the Not Found state it was meant to fix",
+            ),
+            (
+                "app_set_dialog_control",
+                "the Properties panel's Design Item ID "
+                "field is one symbol at a time and may "
+                "rename the component; driving Altium's own dialogs through UI automation is a last resort, not a route; it is how placement ended in a crash",
+            ),
         ],
         "note": (
             "DesignItemId is the library item a placed part re-matches "
@@ -437,27 +659,50 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "linking. sch_clear_source_library does the same on placed "
             "parts, sheet by sheet. Both always clear SourceLibraryName. "
             "Run it on a copy of the library first, and check total in the "
-            "reply before trusting the synced count."),
+            "reply before trusting the synced count."
+        ),
     },
     {
-        "task": "Relink placed parts to another library, database row or "
-                "footprint library",
-        "keywords": ("relink", "link", "dblib", "database", "intlib",
-                     "schlib", "library", "footprint", "pcblib", "point",
-                     "repoint", "migrate", "move", "row"),
-        "when": (("relink",), ("database", "link"), ("dblib",),
-                 ("link", "library"), ("footprint", "library")),
+        "task": "Relink placed parts to another library, database row or footprint library",
+        "keywords": (
+            "relink",
+            "link",
+            "dblib",
+            "database",
+            "intlib",
+            "schlib",
+            "library",
+            "footprint",
+            "pcblib",
+            "point",
+            "repoint",
+            "migrate",
+            "move",
+            "row",
+        ),
+        "when": (
+            ("relink",),
+            ("database", "link"),
+            ("dblib",),
+            ("link", "library"),
+            ("footprint", "library"),
+        ),
         "document_kind": "schematic",
-        "use": ["sch_relink_components", "lib_dblib_search",
-                "app_update_from_libraries"],
+        "use": ["sch_relink_components", "lib_dblib_search", "app_update_from_libraries"],
         "avoid": [
-            ("app_set_dialog_control", "the Properties panel changes one "
-                                       "part at a time and cannot be read "
-                                       "back; driving Altium's dialogs is a "
-                                       "last resort"),
-            ("obj_modify", "one field at a time with no check that the "
-                           "target exists; a half-written link is the Not "
-                           "Found state"),
+            (
+                "app_set_dialog_control",
+                "the Properties panel changes one "
+                "part at a time and cannot be read "
+                "back; driving Altium's dialogs is a "
+                "last resort",
+            ),
+            (
+                "obj_modify",
+                "one field at a time with no check that the "
+                "target exists; a half-written link is the Not "
+                "Found state",
+            ),
         ],
         "note": (
             "sch_relink_components checks the target first (the symbol in "
@@ -466,27 +711,31 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "reads each back, with dry_run to preview. It changes the link "
             "only; app_update_from_libraries then brings the drawn symbol "
             "and parameters in line. proj_replace_component swaps the "
-            "symbol itself."),
+            "symbol itself."
+        ),
     },
     {
         "task": "Mirror or flip a placed schematic component",
-        "keywords": ("mirror", "mirrored", "ismirrored", "flip",
-                     "horizontal", "horizontally"),
+        "keywords": ("mirror", "mirrored", "ismirrored", "flip", "horizontal", "horizontally"),
         "when": (("mirror",),),
         "document_kind": "schematic",
         "use": ["sch_mirror_component"],
         "avoid": [
-            ("obj_modify", "setting IsMirrored alone moves nothing: the "
-                           "canvas draws from the primitives' coordinates, "
-                           "and the flag reads back as set while the part "
-                           "stays unmirrored"),
+            (
+                "obj_modify",
+                "setting IsMirrored alone moves nothing: the "
+                "canvas draws from the primitives' coordinates, "
+                "and the flag reads back as set while the part "
+                "stays unmirrored",
+            ),
         ],
         "note": (
             "sch_mirror_component reflects the primitives about the "
             "component anchor, flips pin orientation, moves the designator "
             "and comment, and sets the flag, which is what the editor's own "
             "mirror does. Calling it twice returns the part to where it "
-            "started. Arcs are reported in skipped_kinds, not moved."),
+            "started. Arcs are reported in skipped_kinds, not moved."
+        ),
     },
     {
         "task": "Run DRC or ERC",
@@ -494,12 +743,15 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "document_kind": "any",
         "use": ["pcb_run_drc", "proj_run_erc"],
         "avoid": [
-            ("app_run_menu", "the menu path reports success for a run that "
-                             "did nothing, and returns no violations"),
+            (
+                "app_run_menu",
+                "the menu path reports success for a run that "
+                "did nothing, and returns no violations",
+            ),
         ],
         "note": (
-            "The dedicated tools validate the document context and return "
-            "the violation list."),
+            "The dedicated tools validate the document context and return the violation list."
+        ),
     },
     {
         "task": "Suppress or restore stencil paste on Not-Fitted parts",
@@ -507,8 +759,7 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         # one led the answer to every variant question, including "delete
         # a project variant". A real stencil question says paste, stencil,
         # DNP or fitted.
-        "keywords": ("paste", "stencil", "dnp", "not-fitted", "notfitted",
-                     "aperture", "restore"),
+        "keywords": ("paste", "stencil", "dnp", "not-fitted", "notfitted", "aperture", "restore"),
         "document_kind": "board",
         "use": ["audit_variant_not_fitted", "pcb_apply_dnp_paste_exclusion"],
         "avoid": [],
@@ -519,12 +770,12 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "that is fitted in the new one with its aperture still "
             "suppressed. Nothing reports that. The call succeeds, the pad "
             "looks ordinary in the editor, and the part comes back from "
-            "assembly unsoldered."),
+            "assembly unsoldered."
+        ),
     },
     {
         "task": "Place a power port for a rail",
-        "keywords": ("power", "port", "rail", "vcc", "gnd", "ground",
-                     "orientation", "symbol"),
+        "keywords": ("power", "port", "rail", "vcc", "gnd", "ground", "orientation", "symbol"),
         "document_kind": "schematic",
         "use": ["sch_place_power_port", "audit_power_port_orientation"],
         "avoid": [],
@@ -532,7 +783,8 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "Pass orientation explicitly for a rail drawn with style=bar. "
             "The style-based default groups bar and wave with the grounds, "
             "so a VCC bar comes out pointing DOWN and reads as a ground "
-            "symbol. orientation=1 is what a rail wants."),
+            "symbol. orientation=1 is what a rail wants."
+        ),
     },
     {
         "task": "Rename a PCB component designator",
@@ -540,32 +792,57 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "document_kind": "board",
         "use": ["proj_annotate"],
         "avoid": [
-            ("obj_modify", "a PCB component's Designator is not writable "
-                           "here, and Text on its designator text renames "
-                           "the part on the board alone"),
+            (
+                "obj_modify",
+                "a PCB component's Designator is not writable "
+                "here, and Text on its designator text renames "
+                "the part on the board alone",
+            ),
         ],
         "note": (
             "Annotation is the supported route and keeps the schematic and "
             "board in step, which a direct rename would not. For a few "
-            "chosen names: sch_rename_designators, then proj_sync_pcb."),
+            "chosen names: sch_rename_designators, then proj_sync_pcb."
+        ),
     },
     {
         "task": "Add or adjust a 3D body in a footprint",
-        "keywords": ("3d", "body", "step", "model", "footprint", "height",
-                     "standoff", "opacity", "library"),
+        "keywords": (
+            "3d",
+            "body",
+            "step",
+            "model",
+            "footprint",
+            "height",
+            "standoff",
+            "opacity",
+            "library",
+        ),
         "document_kind": "library",
-        "use": ["lib_link_3d_model", "lib_set_3d_body", "lib_create_3d_model",
-                "lib_export_3d_model",
-                "lib_auto_link_3d_models",
-                "lib_update_footprint_heights_from_3d"],
+        "use": [
+            "lib_link_3d_model",
+            "lib_set_3d_body",
+            "lib_create_3d_model",
+            "lib_export_3d_model",
+            "lib_auto_link_3d_models",
+            "lib_update_footprint_heights_from_3d",
+        ],
         "avoid": [
-            ("pcb_place_3d_body", "places a free body on a BOARD, not "
-                                  "inside the footprint in front"),
-            ("obj_modify", "its StandoffHeight and BodyOpacity3D writes "
-                           "act on a BOARD, not the library in front"),
-            ("obj_run_process", "an Altium process this build does not "
-                                "know does nothing and reports no error, "
-                                "so a guessed 3D command looks like it ran"),
+            (
+                "pcb_place_3d_body",
+                "places a free body on a BOARD, not inside the footprint in front",
+            ),
+            (
+                "obj_modify",
+                "its StandoffHeight and BodyOpacity3D writes "
+                "act on a BOARD, not the library in front",
+            ),
+            (
+                "obj_run_process",
+                "an Altium process this build does not "
+                "know does nothing and reports no error, "
+                "so a guessed 3D command looks like it ran",
+            ),
         ],
         "note": (
             "lib_link_3d_model puts a STEP model in a footprint with its "
@@ -580,27 +857,32 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "to footprints by name across a library; and "
             "lib_update_footprint_heights_from_3d sets each footprint's "
             "height from its body. lib_get_footprint_primitives counts the "
-            "bodies a footprint carries and the layer each is on."),
+            "bodies a footprint carries and the layer each is on."
+        ),
     },
     {
         "task": "Find and replace basic 3D models (extruded boxes) with real ones",
-        "keywords": ("basic", "extruded", "placeholder", "cylinder",
-                     "sphere"),
-        "when": (("basic", "3d"), ("basic", "model"), ("extruded",),
-                 ("box", "model")),
+        "keywords": ("basic", "extruded", "placeholder", "cylinder", "sphere"),
+        "when": (("basic", "3d"), ("basic", "model"), ("extruded",), ("box", "model")),
         "document_kind": "library",
-        "use": ["lib_check_pcblib", "lib_audit_footprint_policies",
-                "pcb_get_components", "lib_create_3d_model",
-                "lib_create_footprint_from_package",
-                "pcb_update_footprints_from_library"],
+        "use": [
+            "lib_check_pcblib",
+            "lib_audit_footprint_policies",
+            "pcb_get_components",
+            "lib_create_3d_model",
+            "lib_create_footprint_from_package",
+            "pcb_update_footprints_from_library",
+        ],
         "avoid": [
-            ("lib_add_footprint_bodies", "adds another extruded body, the "
-                                         "basic model being replaced"),
+            (
+                "lib_add_footprint_bodies",
+                "adds another extruded body, the basic model being replaced",
+            ),
         ],
         "note": (
             "A basic 3D model is a footprint whose bodies are only extruded "
-            "boxes, cylinders or spheres, with no STEP model. Unless \"Basic "
-            "3D models\" is Allowed on the Config tab, lib_check_pcblib, "
+            'boxes, cylinders or spheres, with no STEP model. Unless "Basic '
+            '3D models" is Allowed on the Config tab, lib_check_pcblib, '
             "lib_audit_footprint_policies and pcb_get_components name them "
             "under basic_3d_models. Tell the user which ones and ask; replace "
             "only those they agree to, each with a STEP model built from the "
@@ -608,22 +890,44 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "replace_existing removes the old bodies). For parts on a board, "
             "replace the model in the library, then "
             "pcb_update_footprints_from_library. Only the user changes the "
-            "Config tab setting; see docs/CONFIG.md."),
+            "Config tab setting; see docs/CONFIG.md."
+        ),
     },
     {
         "task": "Simulate a supply, inrush, hot-plug or load step in Altium",
-        "keywords": ("simulate", "simulation", "spice", "transient", "inrush",
-                     "hotplug", "hot-plug", "ringing", "droop", "sim", "ngspice",
-                     "waveform"),
+        "keywords": (
+            "simulate",
+            "simulation",
+            "spice",
+            "transient",
+            "inrush",
+            "hotplug",
+            "hot-plug",
+            "ringing",
+            "droop",
+            "sim",
+            "ngspice",
+            "waveform",
+        ),
         "document_kind": "any",
-        "use": ["sim_run_deck", "sim_get_results", "sim_get_readiness",
-                "sim_setup_analysis", "sim_run", "sim_get_setup",
-                "sim_get_probes", "sch_place_probe"],
+        "use": [
+            "sim_run_deck",
+            "sim_get_results",
+            "sim_get_readiness",
+            "sim_setup_analysis",
+            "sim_run",
+            "sim_get_setup",
+            "sim_get_probes",
+            "sch_place_probe",
+        ],
         "avoid": [
-            ("sim_attach_primitives", "it writes parameters, not the model "
-                                      "link Altium needs, so a sheet of your "
-                                      "own symbols still fails with Missing "
-                                      "component models"),
+            (
+                "sim_attach_primitives",
+                "it writes parameters, not the model "
+                "link Altium needs, so a sheet of your "
+                "own symbols still fails with Missing "
+                "component models",
+            ),
         ],
         "note": (
             "sim_run_deck runs a plain SPICE deck you write (sources, the "
@@ -632,15 +936,25 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "chart; the reply gives each wave's min, max and final value. "
             "sim_run runs a schematic whose parts all carry simulation "
             "models, such as Altium's own simulation examples; "
-            "sim_run(analyses=[\"dc\"]) runs only the analyses named, and "
+            'sim_run(analyses=["dc"]) runs only the analyses named, and '
             "sim_get_setup shows what a run would do. sch_place_probe puts "
             "a voltage probe on a wire and sim_get_probes lists the probes. "
-            "An IC's behaviour needs its vendor's SPICE model."),
+            "An IC's behaviour needs its vendor's SPICE model."
+        ),
     },
     {
         "task": "Place parts in a ring or on an arc (LED rings, round boards)",
-        "keywords": ("ring", "circle", "circular", "round", "radial", "polar",
-                     "arc", "concentric", "led ring"),
+        "keywords": (
+            "ring",
+            "circle",
+            "circular",
+            "round",
+            "radial",
+            "polar",
+            "arc",
+            "concentric",
+            "led ring",
+        ),
         "document_kind": "board",
         "use": ["pcb_place_ring", "pcb_copy_tracks_radial", "pcb_move_components"],
         "avoid": [],
@@ -649,78 +963,126 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "turned to face the centre (rotation_offset sets which way), in "
             "one exact batch placement; call it once per ring. "
             "pcb_copy_tracks_radial copies one cell's routing round the same "
-            "centre."),
+            "centre."
+        ),
     },
     {
         "task": "Create or delete hundreds of board objects at once",
         "keywords": ("hundreds", "thousands", "batch", "geometry map"),
-        "when": (("batch", "track"), ("batch", "via"), ("batch", "arc"),
-                 ("batch", "region"), ("batch", "pour"), ("batch", "polygon"),
-                 ("track", "file"), ("via", "file"), ("hundreds",),
-                 ("thousands",)),
+        "when": (
+            ("batch", "track"),
+            ("batch", "via"),
+            ("batch", "arc"),
+            ("batch", "region"),
+            ("batch", "pour"),
+            ("batch", "polygon"),
+            ("track", "file"),
+            ("via", "file"),
+            ("hundreds",),
+            ("thousands",),
+        ),
         "document_kind": "board",
         "use": ["pcb_apply_geometry_map"],
         "avoid": [
-            ("pcb_place_tracks", "takes the list inside the call; past a few "
-                                 "hundred give it a file, or use the map"),
+            (
+                "pcb_place_tracks",
+                "takes the list inside the call; past a few hundred give it a file, or use the map",
+            ),
             ("pcb_place_vias", "the same, for vias"),
-            ("obj_delete", "one call per filter, each walking every object "
-                           "of its type on the board"),
+            (
+                "obj_delete",
+                "one call per filter, each walking every object of its type on the board",
+            ),
         ],
         "note": (
-            "Write a JSON map: \"create\" for new tracks, arcs, regions, "
-            "through vias and pours, \"delete\" for tracks, arcs, regions, "
+            'Write a JSON map: "create" for new tracks, arcs, regions, '
+            'through vias and pours, "delete" for tracks, arcs, regions, '
             "vias and pours found by their current geometry. One file, one "
             "transaction, one undo step. Run it with dry_run first to see "
-            "what matches."),
+            "what matches."
+        ),
     },
     {
         "task": "Make a PDF of the schematics or the board without a person there",
-        "keywords": ("pdf", "print", "schematic pdf", "smart pdf", "publish",
-                     "documentation", "drawing"),
+        "keywords": (
+            "pdf",
+            "print",
+            "schematic pdf",
+            "smart pdf",
+            "publish",
+            "documentation",
+            "drawing",
+        ),
         "document_kind": "any",
-        "use": ["proj_list_outjob_containers", "proj_run_outjob",
-                "proj_create_outjob"],
+        "use": ["proj_list_outjob_containers", "proj_run_outjob", "proj_create_outjob"],
         "avoid": [
-            ("proj_export_pdf", "it opens Altium's PRINT dialog with the "
-                                "user's real printer selected and a live "
-                                "Print button; nothing is written until a "
-                                "person finishes it, and a wrong press "
-                                "prints paper"),
+            (
+                "proj_export_pdf",
+                "it opens Altium's PRINT dialog with the "
+                "user's real printer selected and a live "
+                "Print button; nothing is written until a "
+                "person finishes it, and a wrong press "
+                "prints paper",
+            ),
         ],
         "note": (
             "A PDF is written without dialogs by an OutJob container whose "
             "medium is PDF (Publish). proj_list_outjob_containers lists the "
             "project's OutJobs and their containers; proj_run_outjob runs "
             "one. With no OutJob, ask the user which of their OutJobs to copy "
-            "and use proj_create_outjob."),
+            "and use proj_create_outjob."
+        ),
     },
     {
         "task": "Route a board, steering the router with a brief and reviewing each round",
-        "keywords": ("route", "routing", "autoroute", "router", "brief", "round",
-                     "review", "steer", "unroutable", "unrouted", "traces"),
+        "keywords": (
+            "route",
+            "routing",
+            "autoroute",
+            "router",
+            "brief",
+            "round",
+            "review",
+            "steer",
+            "unroutable",
+            "unrouted",
+            "traces",
+        ),
         "document_kind": "board",
-        "use": ["pcb_route_brief", "pcb_route_round", "design_job_result",
-                "pcb_route_simulate", "pcb_autoroute_apply", "pcb_route_review",
-                "pcb_move_components", "pcb_unroute"],
+        "use": [
+            "pcb_route_brief",
+            "pcb_route_round",
+            "design_job_result",
+            "pcb_route_simulate",
+            "pcb_autoroute_apply",
+            "pcb_route_review",
+            "pcb_move_components",
+            "pcb_unroute",
+        ],
         "avoid": [
-            ("pcb_autoroute", "one run for the whole board decides every net "
-                              "itself and gives no advice on the nets it "
-                              "leaves unrouted; rounds stop for your review "
-                              "after each group. Its result is reviewed all "
-                              "the same: pcb_autoroute_apply waits on every "
-                              "finding"),
-            ("obj_run_process", "PCB:AutoRoute starts Altium's own "
-                                "autorouter, which takes no brief; the bridge "
-                                "does not answer until it ends, which can be "
-                                "hours, and no tool here can stop it; it is "
-                                "refused unless the user has set \"Altium "
-                                "autorouter\" to Allowed on the Config tab"),
+            (
+                "pcb_autoroute",
+                "one run for the whole board decides every net "
+                "itself and gives no advice on the nets it "
+                "leaves unrouted; rounds stop for your review "
+                "after each group. Its result is reviewed all "
+                "the same: pcb_autoroute_apply waits on every "
+                "finding",
+            ),
+            (
+                "obj_run_process",
+                "PCB:AutoRoute starts Altium's own "
+                "autorouter, which takes no brief; the bridge "
+                "does not answer until it ends, which can be "
+                "hours, and no tool here can stop it; it is "
+                'refused unless the user has set "Altium '
+                'autorouter" to Allowed on the Config tab',
+            ),
         ],
         "note": (
             "Route with these tools. Altium's own autorouter is used only "
-            "when the user specifically asks for it and has set \"Altium "
-            "autorouter\" to Allowed on the Config tab. "
+            'when the user specifically asks for it and has set "Altium '
+            'autorouter" to Allowed on the Config tab. '
             "You decide how the board is routed; the router does the "
             "mechanical work and obeys, and lays nothing you have not "
             "decided: every net needs an entry with its layers and the "
@@ -780,20 +1142,41 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "own copper with it before going on. The user's "
             "Routing discipline on the Config tab can make the brief and "
             "the findings advisory or off; replies then carry "
-            "routing_discipline. Only the user changes it."),
+            "routing_discipline. Only the user changes it."
+        ),
     },
     {
         "task": "Route a USB or differential pair at a controlled impedance",
-        "keywords": ("usb", "differential", "diff", "pair", "impedance", "90",
-                     "100", "ohm", "coupled", "dp", "dm", "lvds", "matched"),
+        "keywords": (
+            "usb",
+            "differential",
+            "diff",
+            "pair",
+            "impedance",
+            "90",
+            "100",
+            "ohm",
+            "coupled",
+            "dp",
+            "dm",
+            "lvds",
+            "matched",
+        ),
         "document_kind": "board",
-        "use": ["pcb_get_layer_stackup", "pcb_get_impedance_profiles",
-                "pcb_calc_trace_width_for_impedance",
-                "pcb_create_diff_pair", "pcb_create_design_rule",
-                "pcb_set_rule_properties", "pcb_autoroute"],
+        "use": [
+            "pcb_get_layer_stackup",
+            "pcb_get_impedance_profiles",
+            "pcb_calc_trace_width_for_impedance",
+            "pcb_create_diff_pair",
+            "pcb_create_design_rule",
+            "pcb_set_rule_properties",
+            "pcb_autoroute",
+        ],
         "avoid": [
-            ("pcb_place_tracks", "two tracks drawn one by one are not coupled "
-                                 "and drift apart at every corner"),
+            (
+                "pcb_place_tracks",
+                "two tracks drawn one by one are not coupled and drift apart at every corner",
+            ),
         ],
         "note": (
             "If pcb_get_impedance_profiles lists a profile for the target, "
@@ -813,22 +1196,41 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "layer and that plane's net. A part in series with the pair (an "
             "ESD protector, a common-mode choke) splits each line into two "
             "nets; the router follows a pair through a small flow-through "
-            "part (source \"through U1\"), but defining both halves as pairs "
+            'part (source "through U1"), but defining both halves as pairs '
             "is surer, and a pair the schematic does not define is removed "
-            "by the next schematic sync."),
+            "by the next schematic sync."
+        ),
     },
     {
         "task": "Pour copper and stitch it on a round or shaped board",
-        "keywords": ("pour", "ground", "gnd", "stitch", "stitching",
-                     "keepout", "keep-out", "outline", "round", "circular",
-                     "shaped", "thermal"),
+        "keywords": (
+            "pour",
+            "ground",
+            "gnd",
+            "stitch",
+            "stitching",
+            "keepout",
+            "keep-out",
+            "outline",
+            "round",
+            "circular",
+            "shaped",
+            "thermal",
+        ),
         "document_kind": "board",
-        "use": ["pcb_place_polygon_board", "pcb_keepout_board_outline",
-                "pcb_modify_polygon", "pcb_place_polygon_rect",
-                "pcb_place_stitching_vias", "pcb_repour_polygons"],
+        "use": [
+            "pcb_place_polygon_board",
+            "pcb_keepout_board_outline",
+            "pcb_modify_polygon",
+            "pcb_place_polygon_rect",
+            "pcb_place_stitching_vias",
+            "pcb_repour_polygons",
+        ],
         "avoid": [
-            ("pcb_place_region", "a region is fixed copper; it does not pour "
-                                 "around other nets or clear dead copper"),
+            (
+                "pcb_place_region",
+                "a region is fixed copper; it does not pour around other nets or clear dead copper",
+            ),
         ],
         "note": (
             "pcb_place_polygon_board pours over the board's own outline, arcs "
@@ -839,127 +1241,176 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "copper is removed (pcb_modify_polygon sets that on a pour "
             "already there). Pour top and bottom with the ground net, then "
             "pcb_place_stitching_vias with no rectangle stitches the whole "
-            "board on grid points inside its outline, never in a pad."),
+            "board on grid points inside its outline, never in a pad."
+        ),
     },
     {
         "task": "Move every 3D body of a library onto one layer",
-        "keywords": ("3d", "body", "bodies", "layer", "mechanical", "move",
-                     "cleanup", "library"),
+        "keywords": ("3d", "body", "bodies", "layer", "mechanical", "move", "cleanup", "library"),
         "document_kind": "library",
         "use": ["lib_move_bodies_to_layer"],
         "avoid": [
-            ("obj_modify", "edits objects on a BOARD, not the footprints "
-                           "of the library in front"),
+            ("obj_modify", "edits objects on a BOARD, not the footprints of the library in front"),
         ],
         "note": (
             "Every footprint, or the named ones; a body already on the "
             "layer is left alone. A mechanical layer the library has not "
             "enabled is accepted with a warning, since Altium does not "
-            "draw what is on it."),
+            "draw what is on it."
+        ),
     },
     {
         "task": "Redraw the assembly layer of a library's footprints",
-        "keywords": ("assembly", "outline", "designator", "mechanical",
-                     "redraw", "cleanup", "footprint", "library"),
+        "keywords": (
+            "assembly",
+            "outline",
+            "designator",
+            "mechanical",
+            "redraw",
+            "cleanup",
+            "footprint",
+            "library",
+        ),
         "document_kind": "library",
         "use": ["lib_redraw_assembly"],
         "avoid": [
-            ("lib_add_footprint_tracks", "draws one footprint by hand, "
-                                         "from coordinates you supply"),
+            (
+                "lib_add_footprint_tracks",
+                "draws one footprint by hand, from coordinates you supply",
+            ),
         ],
         "note": (
             "A rectangle round the 3D bodies, the courtyard or the pads, "
             "and a .Designator in its middle. With replace (the default) "
             "the tracks, arcs, texts, fills and regions already on that "
             "layer are cleared first, never bodies or pads, so it needs "
-            "confirm=true."),
+            "confirm=true."
+        ),
     },
     {
         "task": "Place or adjust a 3D body on a board",
-        "keywords": ("3d", "body", "step", "model", "board", "opacity",
-                     "transparent", "standoff", "height"),
+        "keywords": (
+            "3d",
+            "body",
+            "step",
+            "model",
+            "board",
+            "opacity",
+            "transparent",
+            "standoff",
+            "height",
+        ),
         "document_kind": "board",
         "use": ["pcb_place_3d_body", "obj_query", "obj_modify"],
         "avoid": [
-            ("lib_link_3d_model", "edits a footprint in a LIBRARY, not the "
-                                  "board"),
+            ("lib_link_3d_model", "edits a footprint in a LIBRARY, not the board"),
         ],
         "note": (
             "pcb_place_3d_body puts a free STEP body on the board. On "
             "eComponentBodyObject, obj_modify writes StandoffHeight and "
             "OverallHeight in mils and BodyOpacity3D from 0 (clear) to 1 "
-            "(solid), not a percentage."),
+            "(solid), not a percentage."
+        ),
     },
     {
         "task": "Check which design rule really applies to a pad, part or net",
-        "keywords": ("rule", "applies", "dominant", "scope", "priority",
-                     "clearance", "width", "matches", "covers"),
-        "when": (("rule", "applies"), ("rule", "scope"), ("dominant", "rule"),
-                 ("which", "rule")),
+        "keywords": (
+            "rule",
+            "applies",
+            "dominant",
+            "scope",
+            "priority",
+            "clearance",
+            "width",
+            "matches",
+            "covers",
+        ),
+        "when": (("rule", "applies"), ("rule", "scope"), ("dominant", "rule"), ("which", "rule")),
         "document_kind": "board",
-        "use": ["pcb_find_dominant_rule", "pcb_check_rule_scope",
-                "pcb_get_design_rules"],
+        "use": ["pcb_find_dominant_rule", "pcb_check_rule_scope", "pcb_get_design_rules"],
         "avoid": [],
         "note": (
             "pcb_find_dominant_rule asks Altium which rule of a kind governs "
-            "one object, or a pair (\"U1.3\" a pad, \"U1\" a part, "
-            "\"net:GND\" a net), priorities resolved: what DRC and the router "
+            'one object, or a pair ("U1.3" a pad, "U1" a part, '
+            '"net:GND" a net), priorities resolved: what DRC and the router '
             "use. pcb_check_rule_scope says whether one named rule's scopes "
-            "take in the objects at all. Run both after writing a rule."),
+            "take in the objects at all. Run both after writing a rule."
+        ),
     },
     {
         "task": "Mark parts not fitted, or give them an alternate part, in a variant",
-        "keywords": ("fitted", "dnp", "alternate", "populate",
-                     "variation"),
-        "when": (("not", "fitted"), ("dnp",), ("alternate", "part"),
-                 ("variation",)),
+        "keywords": ("fitted", "dnp", "alternate", "populate", "variation"),
+        "when": (("not", "fitted"), ("dnp",), ("alternate", "part"), ("variation",)),
         "document_kind": "project",
-        "use": ["proj_list_variants", "proj_set_component_variation",
-                "proj_create_variant", "proj_delete_variant",
-                "proj_set_active_variant", "proj_save"],
+        "use": [
+            "proj_list_variants",
+            "proj_set_component_variation",
+            "proj_create_variant",
+            "proj_delete_variant",
+            "proj_set_active_variant",
+            "proj_save",
+        ],
         "avoid": [],
         "note": (
             "proj_set_component_variation sets one part's entry in a "
             "variant (fitted, not_fitted, alternate) or removes it, and "
-            "reads it back; save the project afterwards."),
+            "reads it back; save the project afterwards."
+        ),
     },
     {
         "task": "Varied values and the BOM of a variant",
         "keywords": ("varied", "variation"),
-        "when": (("variant", "value"), ("variant", "parameter"),
-                 ("rename", "variant"), ("copy", "variant"),
-                 ("duplicate", "variant"), ("variant", "bom"),
-                 ("bom", "variant")),
+        "when": (
+            ("variant", "value"),
+            ("variant", "parameter"),
+            ("rename", "variant"),
+            ("copy", "variant"),
+            ("duplicate", "variant"),
+            ("variant", "bom"),
+            ("bom", "variant"),
+        ),
         "document_kind": "project",
-        "use": ["proj_set_parameter_variation", "proj_rename_variant",
-                "proj_copy_variant", "proj_get_bom", "proj_list_variants",
-                "proj_save"],
+        "use": [
+            "proj_set_parameter_variation",
+            "proj_rename_variant",
+            "proj_copy_variant",
+            "proj_get_bom",
+            "proj_list_variants",
+            "proj_save",
+        ],
         "avoid": [],
         "note": (
             "proj_set_parameter_variation sets or clears the values one part "
             "takes in a variant (e.g. Value 4k7 instead of 10k). "
             "proj_get_bom with variant= drops that variant's not-fitted "
             "parts and applies its alternates and values. proj_copy_variant "
-            "starts a variant from another; save the project afterwards."),
+            "starts a variant from another; save the project afterwards."
+        ),
     },
     {
         "task": "Set up drill pairs, backdrills and drill drawings",
-        "keywords": ("drill", "pair", "backdrill", "back-drill", "drawing",
-                     "guide", "blind", "buried"),
+        "keywords": (
+            "drill",
+            "pair",
+            "backdrill",
+            "back-drill",
+            "drawing",
+            "guide",
+            "blind",
+            "buried",
+        ),
         "when": (("drill", "pair"), ("backdrill",), ("drill", "drawing")),
         "document_kind": "board",
-        "use": ["pcb_get_drill_pairs", "pcb_add_drill_pair",
-                "pcb_set_drill_pair"],
+        "use": ["pcb_get_drill_pairs", "pcb_add_drill_pair", "pcb_set_drill_pair"],
         "avoid": [],
         "note": "pcb_add_drill_pair adds a blind or buried pair between two "
-                "copper layers. Hole tolerances are obj_modify "
-                "HolePositiveTolerance / HoleNegativeTolerance on pads and "
-                "vias, in mils.",
+        "copper layers. Hole tolerances are obj_modify "
+        "HolePositiveTolerance / HoleNegativeTolerance on pads and "
+        "vias, in mils.",
     },
     {
         "task": "Put a barcode, QR code or multiline text on the board",
-        "keywords": ("barcode", "qr", "serial", "label", "multiline",
-                     "text", "frame", "code"),
+        "keywords": ("barcode", "qr", "serial", "label", "multiline", "text", "frame", "code"),
         "when": (("barcode",), ("qr",), ("multiline",)),
         "document_kind": "board",
         "use": ["pcb_place_text", "obj_query", "obj_modify"],
@@ -969,18 +1420,37 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "BarCodeRenderMode (Altium's numbers: read one back from a "
             "barcode made in the GUI), BarCodeFullWidth / FullHeight / "
             "XMargin / YMargin / MinWidth in mils, BarCodeShowText, "
-            "BarCodeInverted; or Multiline with MultilineTextWidth / Height."),
+            "BarCodeInverted; or Multiline with MultilineTextWidth / Height."
+        ),
     },
     {
         "task": "Draw, read or change a board dimension that measures",
-        "keywords": ("dimension", "dimensions", "measure", "linear", "angular",
-                     "leader", "datum", "baseline", "callout"),
-        "when": (("dimension", "measure"), ("dimension", "place"),
-                 ("dimension", "draw"), ("dimension", "read"),
-                 ("dimension", "edit"), ("dimension", "move")),
+        "keywords": (
+            "dimension",
+            "dimensions",
+            "measure",
+            "linear",
+            "angular",
+            "leader",
+            "datum",
+            "baseline",
+            "callout",
+        ),
+        "when": (
+            ("dimension", "measure"),
+            ("dimension", "place"),
+            ("dimension", "draw"),
+            ("dimension", "read"),
+            ("dimension", "edit"),
+            ("dimension", "move"),
+        ),
         "document_kind": "board",
-        "use": ["pcb_create_dimension", "pcb_get_dimensions",
-                "pcb_edit_dimension", "pcb_dimension_bindings"],
+        "use": [
+            "pcb_create_dimension",
+            "pcb_get_dimensions",
+            "pcb_edit_dimension",
+            "pcb_dimension_bindings",
+        ],
         "avoid": [],
         "note": (
             "pcb_create_dimension draws linear, angular, leader, datum, "
@@ -994,53 +1464,76 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "pcb_get_dimensions gives each dimension's index "
             "and x, y, which pcb_edit_dimension needs; it refuses to change "
             "the geometry of a dimension bound to board objects unless "
-            "keep_bindings is false."),
+            "keep_bindings is false."
+        ),
     },
     {
         "task": "Format a board dimension's text and arrows",
-        "keywords": ("dimension", "arrow", "precision", "units", "prefix",
-                     "suffix", "extension"),
-        "when": (("dimension", "text"), ("dimension", "arrow"),
-                 ("dimension", "precision")),
+        "keywords": ("dimension", "arrow", "precision", "units", "prefix", "suffix", "extension"),
+        "when": (("dimension", "text"), ("dimension", "arrow"), ("dimension", "precision")),
         "document_kind": "board",
-        "use": ["pcb_create_dimension", "pcb_edit_dimension", "obj_query",
-                "obj_modify"],
+        "use": ["pcb_create_dimension", "pcb_edit_dimension", "obj_query", "obj_modify"],
         "avoid": [],
         "note": (
             "obj_modify on eDimensionObject: TextHeight, TextWidth, "
             "TextLineWidth, TextGap, ArrowSize, ArrowLength, ArrowLineWidth, "
             "ExtensionOffset, ExtensionLineWidth, ExtensionPickGap (mils); "
             "TextPrecision, TextDimensionUnit, TextPosition, ArrowPosition "
-            "(Altium's numbers); TextFormat, TextPrefix, TextSuffix."),
+            "(Altium's numbers); TextFormat, TextPrefix, TextSuffix."
+        ),
     },
     {
-        "task": ("Set a schematic sheet's reference zones and where they are "
-                 "counted from, margin, border, colours or document font"),
-        "keywords": ("zones", "zone", "margin", "border", "sheet",
-                     "template", "graphics", "origin"),
-        "when": (("sheet", "zone"), ("sheet", "margin"), ("sheet", "border"),
-                 ("sheet", "colour"), ("sheet", "color"), ("sheet", "font"),
-                 ("document", "font"), ("zone", "origin")),
+        "task": (
+            "Set a schematic sheet's reference zones and where they are "
+            "counted from, margin, border, colours or document font"
+        ),
+        "keywords": (
+            "zones",
+            "zone",
+            "margin",
+            "border",
+            "sheet",
+            "template",
+            "graphics",
+            "origin",
+        ),
+        "when": (
+            ("sheet", "zone"),
+            ("sheet", "margin"),
+            ("sheet", "border"),
+            ("sheet", "colour"),
+            ("sheet", "color"),
+            ("sheet", "font"),
+            ("document", "font"),
+            ("zone", "origin"),
+        ),
         "document_kind": "schematic",
         "use": ["sch_set_sheet_options", "sch_set_sheet_size"],
         "avoid": [],
-        "note": ("sch_set_sheet_options with no arguments reads the settings. "
-                 "The document font takes a font id from obj_get_font_id."),
+        "note": (
+            "sch_set_sheet_options with no arguments reads the settings. "
+            "The document font takes a font id from obj_get_font_id."
+        ),
     },
     {
         "task": "Read or change a schematic sheet's own title block fields and sheet rules",
         "keywords": ("title", "block", "titleblock", "revision", "author"),
-        "when": (("sheet", "parameter"), ("title", "block"), ("sheet", "rule"),
-                 ("document", "parameter")),
+        "when": (
+            ("sheet", "parameter"),
+            ("title", "block"),
+            ("sheet", "rule"),
+            ("document", "parameter"),
+        ),
         "document_kind": "schematic",
         "use": ["sch_sheet_parameters", "proj_set_document_parameter"],
         "avoid": [],
         "note": (
             "sch_sheet_parameters action=list gives each parameter's index; "
             "a name that repeats is set or removed by index. A sheet rule is "
-            "a parameter named Rule: add it with rule={\"RULEKIND\": ...}. "
+            'a parameter named Rule: add it with rule={"RULEKIND": ...}. '
             "System parameters (Title, Author ...) take a value but are not "
-            "removed. Save the sheet afterwards."),
+            "removed. Save the sheet afterwards."
+        ),
     },
     {
         "task": "Give a library symbol aliases (other part names)",
@@ -1053,18 +1546,30 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Compare the classes and pairs the schematic declares with the board",
-        "keywords": ("class", "classes", "differential", "pair", "room",
-                     "declared", "directive", "schematic", "board"),
-        "when": (("declared", "class"), ("schematic", "class"),
-                 ("net", "class", "directive")),
+        "keywords": (
+            "class",
+            "classes",
+            "differential",
+            "pair",
+            "room",
+            "declared",
+            "directive",
+            "schematic",
+            "board",
+        ),
+        "when": (("declared", "class"), ("schematic", "class"), ("net", "class", "directive")),
         "document_kind": "project",
-        "use": ["proj_get_declared_design_objects", "pcb_get_net_classes",
-                "pcb_get_differential_pairs"],
+        "use": [
+            "proj_get_declared_design_objects",
+            "pcb_get_net_classes",
+            "pcb_get_differential_pairs",
+        ],
         "avoid": [],
         "note": (
             "proj_get_declared_design_objects reads the compiled project: "
             "what an Update PCB would create. A class or pair there and not "
-            "on the board means the update has not been run."),
+            "on the board means the update has not been run."
+        ),
     },
     {
         "task": "Set up pin and part swapping",
@@ -1077,31 +1582,53 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "Symbol pins take SwapIdPart, SwapIdPin, SwapIdPair and "
             "SwapIdPartPin through obj_modify (lib_component:NAME scope in "
             "a SchLib). On the board, a part's EnablePinSwapping and "
-            "EnablePartSwapping switch it on."),
+            "EnablePartSwapping switch it on."
+        ),
     },
     {
         "task": "Length-match a bus through series resistors or capacitors",
-        "keywords": ("xsignal", "xsignals", "series", "length", "match",
-                     "ddr", "termination", "coupling"),
+        "keywords": (
+            "xsignal",
+            "xsignals",
+            "series",
+            "length",
+            "match",
+            "ddr",
+            "termination",
+            "coupling",
+        ),
         "when": (("xsignal",), ("length", "series"), ("match", "through")),
         "document_kind": "board",
-        "use": ["pcb_create_xsignals", "pcb_get_xsignals",
-                "pcb_delete_xsignals", "pcb_create_design_rule",
-                "pcb_tune_length"],
-        "avoid": [("pcb_get_trace_lengths", "measures one net, so it "
-                                            "stops at the series part")],
+        "use": [
+            "pcb_create_xsignals",
+            "pcb_get_xsignals",
+            "pcb_delete_xsignals",
+            "pcb_create_design_rule",
+            "pcb_tune_length",
+        ],
+        "avoid": [("pcb_get_trace_lengths", "measures one net, so it stops at the series part")],
         "note": (
-            "pcb_create_xsignals takes the two end pins (\"U4.4\", "
-            "\"LED1.3\") and Altium finds the path through the series "
+            'pcb_create_xsignals takes the two end pins ("U4.4", '
+            '"LED1.3") and Altium finds the path through the series '
             "parts; give class_name to group them for a matched-length "
-            "rule. pcb_get_xsignals reads the lengths back."),
+            "rule. pcb_get_xsignals reads the lengths back."
+        ),
     },
     {
         "task": "Find where a net gets its name",
-        "keywords": ("net", "name", "named", "label", "power", "port",
-                     "sheet", "entry", "connector", "auto"),
-        "when": (("net", "named"), ("net", "name", "where"),
-                 ("auto", "generated", "net")),
+        "keywords": (
+            "net",
+            "name",
+            "named",
+            "label",
+            "power",
+            "port",
+            "sheet",
+            "entry",
+            "connector",
+            "auto",
+        ),
+        "when": (("net", "named"), ("net", "name", "where"), ("auto", "generated", "net")),
         "document_kind": "project",
         "use": ["proj_get_net_items", "proj_get_nets"],
         "avoid": [],
@@ -1109,14 +1636,13 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "proj_get_net_items lists each compiled net's labels, power "
             "ports, ports, sheet entries and off-sheet connectors with "
             "sheet and position, and flags names the compiler made up. "
-            "named_only=True skips nets nothing names."),
+            "named_only=True skips nets nothing names."
+        ),
     },
     {
         "task": "Check a schematic library with Altium's component rule check",
-        "keywords": ("schlib", "check", "rule", "missing", "errors",
-                     "description", "symbols"),
-        "when": (("library", "check"), ("schlib", "check"),
-                 ("missing", "footprint", "symbol")),
+        "keywords": ("schlib", "check", "rule", "missing", "errors", "description", "symbols"),
+        "when": (("library", "check"), ("schlib", "check"), ("missing", "footprint", "symbol")),
         "document_kind": "library",
         "use": ["lib_check_schlib", "lib_audit_styles"],
         "avoid": [],
@@ -1124,48 +1650,62 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Make a PCB library from a board, or an integrated library from a project",
-        "keywords": ("make", "board", "integrated", "intlib", "harvest",
-                     "extract"),
-        "when": (("library", "from", "board"), ("pcb", "library", "board"),
-                 ("integrated", "library", "project"), ("make", "intlib")),
+        "keywords": ("make", "board", "integrated", "intlib", "harvest", "extract"),
+        "when": (
+            ("library", "from", "board"),
+            ("pcb", "library", "board"),
+            ("integrated", "library", "project"),
+            ("make", "intlib"),
+        ),
         "document_kind": "project",
-        "use": ["pcb_make_library", "proj_make_integrated_library",
-                "proj_make_schematic_library"],
+        "use": ["pcb_make_library", "proj_make_integrated_library", "proj_make_schematic_library"],
         "avoid": [],
-        "note": ("Altium's Make PCB Library and Make Integrated Library, both "
-                 "without a dialog; the PcbLib is saved and closed, the IntLib "
-                 "lands beside the project."),
+        "note": (
+            "Altium's Make PCB Library and Make Integrated Library, both "
+            "without a dialog; the PcbLib is saved and closed, the IntLib "
+            "lands beside the project."
+        ),
     },
     {
         "task": "Check a PCB library with the component rule check",
         "keywords": ("pcblib", "shorted", "unconnected", "mirrored"),
-        "when": (("pcb", "library", "check"), ("pcblib", "check"),
-                 ("shorted", "copper"), ("unconnected", "copper")),
+        "when": (
+            ("pcb", "library", "check"),
+            ("pcblib", "check"),
+            ("shorted", "copper"),
+            ("unconnected", "copper"),
+        ),
         "document_kind": "library",
         "use": ["lib_check_pcblib"],
         "avoid": [],
-        "note": ("Altium's Component Rule Check for a PcbLib runs only from its "
-                 "dialog; this runs the same checks with Altium's own distance "
-                 "between primitives."),
+        "note": (
+            "Altium's Component Rule Check for a PcbLib runs only from its "
+            "dialog; this runs the same checks with Altium's own distance "
+            "between primitives."
+        ),
     },
     {
         "task": "Pad and via templates: read them, make one, save them to a .PvLib",
         "keywords": ("pvlib", "template", "templates", "pad", "via", "padstack"),
-        "when": (("pvlib",), ("via", "template"), ("pad", "template"),
-                 ("pad", "via", "library")),
+        "when": (("pvlib",), ("via", "template"), ("pad", "template"), ("pad", "via", "library")),
         "document_kind": "board",
-        "use": ["pcb_get_pad_via_library", "pcb_add_pad_via_template",
-                "pcb_make_pad_via_library", "lib_install_library",
-                "pcb_apply_via_template"],
+        "use": [
+            "pcb_get_pad_via_library",
+            "pcb_add_pad_via_template",
+            "pcb_make_pad_via_library",
+            "lib_install_library",
+            "pcb_apply_via_template",
+        ],
         "avoid": [],
-        "note": ("A board keeps its own pad/via library; pcb_make_pad_via_library "
-                 "writes it to a file and can install it."),
+        "note": (
+            "A board keeps its own pad/via library; pcb_make_pad_via_library "
+            "writes it to a file and can install it."
+        ),
     },
     {
         "task": "Set a symbol pin's package length or propagation delay",
         "keywords": ("pin", "package", "length", "propagation", "delay", "die"),
-        "when": (("package", "length"), ("propagation", "delay"),
-                 ("pin", "delay")),
+        "when": (("package", "length"), ("propagation", "delay"), ("pin", "delay")),
         "document_kind": "library",
         "use": ["lib_set_pin_timing", "lib_get_pin_list"],
         "avoid": [],
@@ -1173,36 +1713,58 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Stages to production: feasibility, prototype, EVT, DVT, PVT",
-        "keywords": ("evt", "dvt", "pvt", "npi", "gate", "feasibility", "prototype",
-                     "production", "phase"),
-        "when": (("evt",), ("dvt",), ("pvt",), ("npi",), ("phase", "gate"),
-                 ("ready", "production")),
+        "keywords": (
+            "evt",
+            "dvt",
+            "pvt",
+            "npi",
+            "gate",
+            "feasibility",
+            "prototype",
+            "production",
+            "phase",
+        ),
+        "when": (
+            ("evt",),
+            ("dvt",),
+            ("pvt",),
+            ("npi",),
+            ("phase", "gate"),
+            ("ready", "production"),
+        ),
         "document_kind": "any",
         "use": ["design_phase_standing", "design_phase_gate", "design_phase_answer"],
         "avoid": [],
-        "note": ("A product is in the first stage that does not clear. Each "
-                 "check names the tools that answer it; record each result with "
-                 "its evidence."),
+        "note": (
+            "A product is in the first stage that does not clear. Each "
+            "check names the tools that answer it; record each result with "
+            "its evidence."
+        ),
     },
     {
         "task": "Simulate a SPICE deck in ngspice or LTspice",
         "keywords": ("ltspice", "ngspice", "spice", "deck", "simulate", "netlist"),
-        "when": (("ltspice",), ("ngspice", "deck"), ("simulate", "deck"),
-                 ("spice", "deck")),
+        "when": (("ltspice",), ("ngspice", "deck"), ("simulate", "deck"), ("spice", "deck")),
         "document_kind": "any",
         "use": ["design_simulate_deck", "design_simulators", "design_export_spice_deck"],
         "avoid": [],
-        "note": ("engine='auto' prefers ngspice and uses LTspice when only it is "
-                 "installed; name 'ltspice' to run there. Altium's own simulator "
-                 "is sim_run_deck."),
+        "note": (
+            "engine='auto' prefers ngspice and uses LTspice when only it is "
+            "installed; name 'ltspice' to run there. Altium's own simulator "
+            "is sim_run_deck."
+        ),
     },
     {
         "task": "Check footprint names against IPC-7351 and the company naming policy",
         "keywords": ("ipc", "7351", "naming", "policy", "convention", "name"),
         "when": (("ipc", "name"), ("naming", "policy"), ("naming", "convention")),
         "document_kind": "library",
-        "use": ["lib_verify_ipc_names", "footprint_read_ipc_name", "lib_check_naming",
-                "lib_make_name"],
+        "use": [
+            "lib_verify_ipc_names",
+            "footprint_read_ipc_name",
+            "lib_check_naming",
+            "lib_make_name",
+        ],
         "avoid": [],
         "note": "The naming policy is the user's naming.json in EDA_AGENT_POLICY_DIR.",
     },
@@ -1218,8 +1780,7 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     {
         "task": "Check the design against the company's own rules",
         "keywords": ("house", "company", "ruleset", "guidelines", "rules", "policy"),
-        "when": (("house", "rules"), ("company", "rules"), ("ruleset",),
-                 ("design", "guidelines")),
+        "when": (("house", "rules"), ("company", "rules"), ("ruleset",), ("design", "guidelines")),
         "document_kind": "project",
         "use": ["design_check_company_rules", "design_read_rules_export"],
         "avoid": [],
@@ -1236,54 +1797,79 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Altium 365: workspaces, projects, the managed library",
-        "keywords": ("365", "altium365", "workspace", "nexar", "managed", "release",
-                     "publish"),
-        "when": (("altium", "365"), ("altium365",), ("nexar",), ("managed", "component"),
-                 ("release", "component")),
+        "keywords": ("365", "altium365", "workspace", "nexar", "managed", "release", "publish"),
+        "when": (
+            ("altium", "365"),
+            ("altium365",),
+            ("nexar",),
+            ("managed", "component"),
+            ("release", "component"),
+        ),
         "document_kind": "any",
-        "use": ["altium365_check_setup", "altium365_list_workspaces",
-                "altium365_list_projects", "altium365_list_components",
-                "altium365_run_query", "altium365_describe_type",
-                "altium365_publish_library_file", "altium365_release_component",
-                "altium365_set_component_parameters"],
+        "use": [
+            "altium365_check_setup",
+            "altium365_list_workspaces",
+            "altium365_list_projects",
+            "altium365_list_components",
+            "altium365_run_query",
+            "altium365_describe_type",
+            "altium365_publish_library_file",
+            "altium365_release_component",
+            "altium365_set_component_parameters",
+        ],
         "avoid": [],
-        "note": ("Set up with EDA_AGENT_ALTIUM365_DOMAIN and EDA_AGENT_ALTIUM365_TOKEN, "
-                 "or Nexar with eda-agent altium365-login. Changes need confirm=True."),
+        "note": (
+            "Set up with EDA_AGENT_ALTIUM365_DOMAIN and EDA_AGENT_ALTIUM365_TOKEN, "
+            "or Nexar with eda-agent altium365-login. Changes need confirm=True."
+        ),
     },
     {
         "task": "Read one pour's outline, arcs included",
         "keywords": ("pour", "polygon", "outline", "vertices", "arc", "shape"),
-        "when": (("polygon", "outline"), ("pour", "outline"), ("polygon", "vertices"),
-                 ("pour", "vertices")),
+        "when": (
+            ("polygon", "outline"),
+            ("pour", "outline"),
+            ("polygon", "vertices"),
+            ("pour", "vertices"),
+        ),
         "document_kind": "board",
         "use": ["pcb_get_pour_outline", "pcb_get_polygons"],
         "avoid": [],
-        "note": ("Index and name from pcb_get_polygons; the outline the pour fills, "
-                 "not the copper it poured."),
+        "note": (
+            "Index and name from pcb_get_polygons; the outline the pour fills, "
+            "not the copper it poured."
+        ),
     },
     {
         "task": "Read the copper one pour poured, holes included",
         "keywords": ("poured", "holes", "pieces"),
-        "when": (("poured", "copper"), ("pour", "holes"), ("pour", "pieces"),
-                 ("poured", "pieces"), ("read", "pour", "copper")),
+        "when": (
+            ("poured", "copper"),
+            ("pour", "holes"),
+            ("pour", "pieces"),
+            ("poured", "pieces"),
+            ("read", "pour", "copper"),
+        ),
         "document_kind": "board",
         "use": ["pcb_get_pour_copper", "pcb_get_polygons"],
         "avoid": [],
-        "note": ("Index and name from pcb_get_polygons; each poured piece with its "
-                 "outline and holes. A hatched pour's tracks are read by pcb_get_copper."),
+        "note": (
+            "Index and name from pcb_get_polygons; each poured piece with its "
+            "outline and holes. A hatched pour's tracks are read by pcb_get_copper."
+        ),
     },
     {
         "task": "Store an application's own data inside the board file",
         "keywords": ("embedded", "store", "record", "hidden"),
-        "when": (("store", "board"), ("embedded", "data"), ("hidden", "data"),
-                 ("record", "board")),
+        "when": (("store", "board"), ("embedded", "data"), ("hidden", "data"), ("record", "board")),
         "document_kind": "board",
         "use": ["pcb_embedded_data"],
-        "avoid": [("pcb_place_text",
-                   "a visible text, which a designer can move, delete or print")],
-        "note": ("Named plain-text records kept as embedded objects: saved with the "
-                 "PcbDoc, not drawn or selectable. A visible text can be moved or "
-                 "deleted by a designer. Not for secrets."),
+        "avoid": [("pcb_place_text", "a visible text, which a designer can move, delete or print")],
+        "note": (
+            "Named plain-text records kept as embedded objects: saved with the "
+            "PcbDoc, not drawn or selectable. A visible text can be moved or "
+            "deleted by a designer. Not for secrets."
+        ),
     },
     {
         "task": "List or resolve a board's special strings (.Layer_Count, .Total_Thickness)",
@@ -1291,114 +1877,173 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("special", "string"), ("special", "strings"), ("resolve", "string")),
         "document_kind": "board",
         "use": ["pcb_special_strings"],
-        "avoid": [("pcb_place_text",
-                   "leaves the text on the board; pcb_special_strings removes it again")],
-        "note": ("list names every special string Altium offers on a board; resolve "
-                 "places each as a temporary free text, reads what Altium draws and "
-                 "removes it. Part strings (.Designator, .Comment) and project "
-                 "parameters (.Designer) do not resolve on a free text."),
+        "avoid": [
+            ("pcb_place_text", "leaves the text on the board; pcb_special_strings removes it again")
+        ],
+        "note": (
+            "list names every special string Altium offers on a board; resolve "
+            "places each as a temporary free text, reads what Altium draws and "
+            "removes it. Part strings (.Designator, .Comment) and project "
+            "parameters (.Designer) do not resolve on a free text."
+        ),
     },
     {
         "task": "Find the copper physically connected to a pad or other object",
         "keywords": ("connected", "touches", "touching"),
-        "when": (("connected", "copper"), ("copper", "touches"),
-                 ("copper", "touching"), ("touches", "pad")),
+        "when": (
+            ("connected", "copper"),
+            ("copper", "touches"),
+            ("copper", "touching"),
+            ("touches", "pad"),
+        ),
         "document_kind": "board",
         "use": ["pcb_connected_copper"],
-        "avoid": [("obj_select",
-                   "selects by net or object type, so copper of another net "
-                   "touching it, a short, is missed")],
-        "note": ("Walks the copper by geometry, not net name: other nets in its "
-                 "nets list are shorts. Seed with pad='U1.3' or object_type and filter."),
+        "avoid": [
+            (
+                "obj_select",
+                "selects by net or object type, so copper of another net "
+                "touching it, a short, is missed",
+            )
+        ],
+        "note": (
+            "Walks the copper by geometry, not net name: other nets in its "
+            "nets list are shorts. Seed with pad='U1.3' or object_type and filter."
+        ),
     },
     {
         "task": "Rename or swap designators across a whole project",
         "keywords": ("swap", "designator", "designators"),
-        "when": (("swap", "designator"), ("rename", "designator"),
-                 ("swap", "designators"), ("rename", "designators")),
+        "when": (
+            ("swap", "designator"),
+            ("rename", "designator"),
+            ("swap", "designators"),
+            ("rename", "designators"),
+        ),
         "document_kind": "schematic",
         "use": ["sch_rename_designators"],
-        "avoid": [("obj_modify",
-                   "renames one part at a time with no collision check, so a "
-                   "swap collides halfway")],
-        "note": ("Collisions are refused before any write; parts go through "
-                 "temporary names, so a swap works. proj_annotate renumbers a "
-                 "whole design."),
+        "avoid": [
+            (
+                "obj_modify",
+                "renames one part at a time with no collision check, so a swap collides halfway",
+            )
+        ],
+        "note": (
+            "Collisions are refused before any write; parts go through "
+            "temporary names, so a swap works. proj_annotate renumbers a "
+            "whole design."
+        ),
     },
     {
         "task": "Annotate a project by your own rules (a range per sheet, locks by pattern, sub-parts packed, was-is, undo)",
-        "keywords": ("annotate", "annotation", "renumber", "designators", "range",
-                     "sheet", "lock", "was-is", "matrix"),
-        "when": (("range", "sheet"), ("annotate", "range"), ("renumber", "sheet"),
-                 ("was", "is"), ("lock", "designators"), ("annotation", "matrix")),
+        "keywords": (
+            "annotate",
+            "annotation",
+            "renumber",
+            "designators",
+            "range",
+            "sheet",
+            "lock",
+            "was-is",
+            "matrix",
+        ),
+        "when": (
+            ("range", "sheet"),
+            ("annotate", "range"),
+            ("renumber", "sheet"),
+            ("was", "is"),
+            ("lock", "designators"),
+            ("annotation", "matrix"),
+        ),
         "document_kind": "project",
-        "use": ["proj_annotation_matrix_get_state", "proj_annotation_matrix_set_state",
-                "proj_annotation_matrix_get_settings"],
-        "avoid": [("proj_annotate", "its own numbering, one order for the whole "
-                                    "design; no range per sheet, no pattern locks")],
-        "note": ("get_state reads every placed part (closed sheets too) as one table "
-                 "keyed by sheet + place; apply the rules to the table; set_state "
-                 "writes the changed rows in one call and returns each row's values "
-                 "before (send them back to undo). No Altium annotation process runs."),
+        "use": [
+            "proj_annotation_matrix_get_state",
+            "proj_annotation_matrix_set_state",
+            "proj_annotation_matrix_get_settings",
+        ],
+        "avoid": [
+            (
+                "proj_annotate",
+                "its own numbering, one order for the whole "
+                "design; no range per sheet, no pattern locks",
+            )
+        ],
+        "note": (
+            "get_state reads every placed part (closed sheets too) as one table "
+            "keyed by sheet + place; apply the rules to the table; set_state "
+            "writes the changed rows in one call and returns each row's values "
+            "before (send them back to undo). No Altium annotation process runs."
+        ),
     },
     {
         "task": "Place many database library (DbLib) parts at once",
         "keywords": ("dblib", "database"),
-        "when": (("dblib", "parts"), ("database", "library", "parts"),
-                 ("place", "dblib")),
+        "when": (("dblib", "parts"), ("database", "library", "parts"), ("place", "dblib")),
         "document_kind": "schematic",
-        "use": ["sch_place_dblib_rows", "sch_place_dblib_component",
-                "lib_dblib_search"],
+        "use": ["sch_place_dblib_rows", "sch_place_dblib_component", "lib_dblib_search"],
         "avoid": [],
         "note": "One call; each row placed and read back, a failed row reported.",
     },
     {
         "task": "Move a footprint's 3D body within the footprint",
-        "keywords": ("3d", "body", "model", "move", "centre", "center", "offset",
-                     "position"),
-        "when": (("move", "3d", "body"), ("3d", "body", "position"),
-                 ("3d", "model", "offset"), ("centre", "3d", "body")),
+        "keywords": ("3d", "body", "model", "move", "centre", "center", "offset", "position"),
+        "when": (
+            ("move", "3d", "body"),
+            ("3d", "body", "position"),
+            ("3d", "model", "offset"),
+            ("centre", "3d", "body"),
+        ),
         "document_kind": "library",
         "use": ["lib_set_3d_body"],
-        "avoid": [("obj_modify",
-                   "does not place the body by its box centre or read the "
-                   "position back")],
-        "note": ("center_x / center_y with body_index put the body's box centre "
-                 "there, relative to the footprint origin, and read it back."),
+        "avoid": [
+            ("obj_modify", "does not place the body by its box centre or read the position back")
+        ],
+        "note": (
+            "center_x / center_y with body_index put the body's box centre "
+            "there, relative to the footprint origin, and read it back."
+        ),
     },
     {
         "task": "Group placed components by package before replicating a channel layout",
         "keywords": ("same", "package", "channel", "repeated", "placed"),
         "when": (("same", "package"), ("repeated", "channel")),
         "document_kind": "board",
-        "use": ["pcb_find_same_package", "pcb_replicate_layout",
-                "pcb_copy_component_placement"],
+        "use": ["pcb_find_same_package", "pcb_replicate_layout", "pcb_copy_component_placement"],
         "avoid": [],
         "note": "With a designator it lists the parts sharing that part's package.",
     },
     {
         "task": "Reset designator and comment positions on placed parts",
-        "keywords": ("designator", "comment", "position", "autoposition",
-                     "anchor", "text", "lock", "strings"),
-        "when": (("designator", "position"), ("comment", "position"),
-                 ("autoposition",)),
+        "keywords": (
+            "designator",
+            "comment",
+            "position",
+            "autoposition",
+            "anchor",
+            "text",
+            "lock",
+            "strings",
+        ),
+        "when": (("designator", "position"), ("comment", "position"), ("autoposition",)),
         "document_kind": "board",
-        "use": ["pcb_auto_position_text", "obj_modify",
-                "pcb_autoplace_silkscreen", "pcb_set_text_visibility"],
+        "use": [
+            "pcb_auto_position_text",
+            "obj_modify",
+            "pcb_autoplace_silkscreen",
+            "pcb_set_text_visibility",
+        ],
         "avoid": [],
         "note": (
             "Altium moves only shown text: a hidden designator takes the "
             "anchor and stays where it is. obj_modify on eComponentObject "
             "also writes LockStrings, NameAutoPosition and "
             "CommentAutoPosition. pcb_autoplace_silkscreen is the one that "
-            "looks for silk clearance."),
+            "looks for silk clearance."
+        ),
     },
     {
         "task": "Hide a net's connection lines or keep its loops while routing",
-        "keywords": ("ratsnest", "connection", "lines", "hide", "show",
-                     "loop", "removal", "loops"),
-        "when": (("hide", "ratsnest"), ("connection", "lines"),
-                 ("loop", "removal")),
+        "keywords": ("ratsnest", "connection", "lines", "hide", "show", "loop", "removal", "loops"),
+        "when": (("hide", "ratsnest"), ("connection", "lines"), ("loop", "removal")),
         "document_kind": "board",
         "use": ["pcb_net_display"],
         "avoid": [],
@@ -1406,10 +2051,8 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Make a schematic library from a project's placed symbols",
-        "keywords": ("make", "schematic", "library", "symbols", "project",
-                     "extract", "harvest"),
-        "when": (("schematic", "library", "project"),
-                 ("symbols", "project", "library")),
+        "keywords": ("make", "schematic", "library", "symbols", "project", "extract", "harvest"),
+        "when": (("schematic", "library", "project"), ("symbols", "project", "library")),
         "document_kind": "project",
         "use": ["proj_load_sheets", "proj_make_schematic_library"],
         "avoid": [],
@@ -1417,32 +2060,44 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Write one footprint to a PCB library file of its own",
-        "keywords": ("footprint", "single", "own", "file", "export", "pcblib",
-                     "separate"),
+        "keywords": ("footprint", "single", "own", "file", "export", "pcblib", "separate"),
         "when": (("footprint", "own", "library"), ("one", "footprint", "file")),
         "document_kind": "library",
         "use": ["lib_save_footprint_library"],
         "avoid": [],
-        "note": ("Splitting a whole library into one file per part is not "
-                 "reachable from a script on AD 26.11; call this once per "
-                 "footprint instead."),
+        "note": (
+            "Splitting a whole library into one file per part is not "
+            "reachable from a script on AD 26.11; call this once per "
+            "footprint instead."
+        ),
     },
     {
         "task": "Set a symbol pin's functions, symbols or hidden net",
-        "keywords": ("pin", "function", "functions", "alternate", "symbol",
-                     "dot", "clock", "hidden", "net"),
+        "keywords": (
+            "pin",
+            "function",
+            "functions",
+            "alternate",
+            "symbol",
+            "dot",
+            "clock",
+            "hidden",
+            "net",
+        ),
         "when": (("pin", "function"), ("pin", "symbol"), ("hidden", "net")),
         "document_kind": "library",
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
-        "note": ("obj_modify on ePin: DefinedFunctions (\"PA0;ADC_IN0\", "
-                 "writing replaces the list), Symbol_Inner, Symbol_Outer, "
-                 "Symbol_InnerEdge, Symbol_OuterEdge, Symbol_LineWidth "
-                 "(Altium's numbers) and HiddenNetName. On eSchComponent: "
-                 "ShowHiddenPins, ShowHiddenFields, PinsMoveable, "
-                 "PartIdLocked, DisplayFieldNames, OverideColors, PinColor. "
-                 "Where a pin's name and number sit: Name_PositionMode, "
-                 "Name_CustomPosition_Margin and the same for Designator_."),
+        "note": (
+            'obj_modify on ePin: DefinedFunctions ("PA0;ADC_IN0", '
+            "writing replaces the list), Symbol_Inner, Symbol_Outer, "
+            "Symbol_InnerEdge, Symbol_OuterEdge, Symbol_LineWidth "
+            "(Altium's numbers) and HiddenNetName. On eSchComponent: "
+            "ShowHiddenPins, ShowHiddenFields, PinsMoveable, "
+            "PartIdLocked, DisplayFieldNames, OverideColors, PinColor. "
+            "Where a pin's name and number sit: Name_PositionMode, "
+            "Name_CustomPosition_Margin and the same for Designator_."
+        ),
     },
     {
         "task": "Mark board pads as jumper ends or swap groups",
@@ -1455,8 +2110,19 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Place custom relief spokes on a pad or via, aimed where they should go",
-        "keywords": ("spoke", "spokes", "custom", "relief", "thermal", "pad", "via",
-                     "corner", "angle", "concave", "vertex"),
+        "keywords": (
+            "spoke",
+            "spokes",
+            "custom",
+            "relief",
+            "thermal",
+            "pad",
+            "via",
+            "corner",
+            "angle",
+            "concave",
+            "vertex",
+        ),
         "when": (("spoke",), ("spokes",), ("custom", "relief"), ("relief", "corner")),
         "document_kind": "board",
         "use": ["pcb_pad_relief_spokes", "pcb_pad_relief", "pcb_repour_polygons"],
@@ -1476,83 +2142,182 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Reorder a project's documents or add library search paths",
-        "keywords": ("order", "reorder", "document", "sheet", "search",
-                     "path", "port", "entry", "names", "identifier",
-                     "scope", "hierarchy", "output", "class", "generation",
-                     "single", "numbering"),
-        "when": (("reorder",), ("search", "path"), ("document", "order"),
-                 ("port", "net", "names"), ("net", "identifier", "scope"),
-                 ("output", "path"), ("class", "generation"),
-                 ("single", "pin", "nets"), ("sheet", "numbering"),
-                 ("remove", "project", "parameter")),
+        "keywords": (
+            "order",
+            "reorder",
+            "document",
+            "sheet",
+            "search",
+            "path",
+            "port",
+            "entry",
+            "names",
+            "identifier",
+            "scope",
+            "hierarchy",
+            "output",
+            "class",
+            "generation",
+            "single",
+            "numbering",
+        ),
+        "when": (
+            ("reorder",),
+            ("search", "path"),
+            ("document", "order"),
+            ("port", "net", "names"),
+            ("net", "identifier", "scope"),
+            ("output", "path"),
+            ("class", "generation"),
+            ("single", "pin", "nets"),
+            ("sheet", "numbering"),
+            ("remove", "project", "parameter"),
+        ),
         "document_kind": "project",
-        "use": ["proj_project_setup", "proj_save", "proj_get_options",
-                "proj_remove_parameter"],
-        "avoid": [("proj_set_parameter", "makes a user parameter of that "
-                                         "name; the option does not change")],
-        "note": ("proj_project_setup also sets the net identifier scope "
-                 "(hierarchy_mode: automatic, flat, hierarchical, global, "
-                 "strict_hierarchical), the output path, sheet numbers on "
-                 "local net names, the pin swap options, single pin nets, "
-                 "automatic sheet numbering and class generation (project "
-                 "wide and per sheet). Changes stay in memory until "
-                 "proj_save. proj_remove_parameter removes a project "
-                 "parameter."),
+        "use": ["proj_project_setup", "proj_save", "proj_get_options", "proj_remove_parameter"],
+        "avoid": [
+            (
+                "proj_set_parameter",
+                "makes a user parameter of that name; the option does not change",
+            )
+        ],
+        "note": (
+            "proj_project_setup also sets the net identifier scope "
+            "(hierarchy_mode: automatic, flat, hierarchical, global, "
+            "strict_hierarchical), the output path, sheet numbers on "
+            "local net names, the pin swap options, single pin nets, "
+            "automatic sheet numbering and class generation (project "
+            "wide and per sheet). Changes stay in memory until "
+            "proj_save. proj_remove_parameter removes a project "
+            "parameter."
+        ),
     },
     {
         "task": "Show pad and via net names, single layer mode or highlighting on boards",
-        "keywords": ("pad", "net", "names", "numbers", "via", "single", "layer",
-                     "highlight", "special", "strings", "display", "show"),
-        "when": (("pad", "net", "names"), ("pad", "numbers"),
-                 ("single", "layer", "mode"), ("highlight",)),
+        "keywords": (
+            "pad",
+            "net",
+            "names",
+            "numbers",
+            "via",
+            "single",
+            "layer",
+            "highlight",
+            "special",
+            "strings",
+            "display",
+            "show",
+        ),
+        "when": (
+            ("pad", "net", "names"),
+            ("pad", "numbers"),
+            ("single", "layer", "mode"),
+            ("highlight",),
+        ),
         "document_kind": "board",
         "use": ["pcb_view_options"],
-        "avoid": [("pcb_set_layer_visibility", "shows or hides layers, not "
-                   "these drawing preferences")],
+        "avoid": [
+            ("pcb_set_layer_visibility", "shows or hides layers, not these drawing preferences")
+        ],
         "note": "Altium's own preferences, for every board; a board must be open.",
     },
     {
         "task": "Hide one kind of object (tracks, vias, pads, text) or draw it in draft on boards",
-        "keywords": ("hide", "hidden", "draft", "outline", "draw", "mode",
-                     "kind", "object", "objects", "tracks", "vias", "pads",
-                     "visibility", "screenshot"),
-        "when": (("draw", "mode"), ("draft", "tracks"), ("hide", "tracks"),
-                 ("hide", "vias"), ("hide", "pads"), ("object", "visibility")),
+        "keywords": (
+            "hide",
+            "hidden",
+            "draft",
+            "outline",
+            "draw",
+            "mode",
+            "kind",
+            "object",
+            "objects",
+            "tracks",
+            "vias",
+            "pads",
+            "visibility",
+            "screenshot",
+        ),
+        "when": (
+            ("draw", "mode"),
+            ("draft", "tracks"),
+            ("hide", "tracks"),
+            ("hide", "vias"),
+            ("hide", "pads"),
+            ("object", "visibility"),
+        ),
         "document_kind": "board",
         "use": ["pcb_view_options"],
-        "avoid": [("pcb_set_layer_visibility", "hides whole layers, not one "
-                   "kind of object on every layer")],
-        "note": ("pcb_view_options draw_modes {kind: full, draft or hidden}, kinds "
-                 "arc, fill, pad, polygon, dimension, text, track, via, "
-                 "coordinate, region, body: the View Configuration object "
-                 "visibility. One setting for the whole editor: every open "
-                 "board and library changes and nothing is saved in the "
-                 "document. Read draw_modes first and set it back when done "
-                 "(after a screenshot or a render). A .PcbLib in front works "
-                 "too."),
+        "avoid": [
+            (
+                "pcb_set_layer_visibility",
+                "hides whole layers, not one kind of object on every layer",
+            )
+        ],
+        "note": (
+            "pcb_view_options draw_modes {kind: full, draft or hidden}, kinds "
+            "arc, fill, pad, polygon, dimension, text, track, via, "
+            "coordinate, region, body: the View Configuration object "
+            "visibility. One setting for the whole editor: every open "
+            "board and library changes and nothing is saved in the "
+            "document. Read draw_modes first and set it back when done "
+            "(after a screenshot or a render). A .PcbLib in front works "
+            "too."
+        ),
     },
     {
         "task": "Switch the board's display unit between mil and mm",
-        "keywords": ("display", "unit", "units", "mil", "mils", "mm", "metric",
-                     "imperial", "toggle", "status", "bar"),
-        "when": (("display", "unit"), ("toggle", "units"), ("metric", "imperial"),
-                 ("status", "bar", "unit")),
+        "keywords": (
+            "display",
+            "unit",
+            "units",
+            "mil",
+            "mils",
+            "mm",
+            "metric",
+            "imperial",
+            "toggle",
+            "status",
+            "bar",
+        ),
+        "when": (
+            ("display", "unit"),
+            ("toggle", "units"),
+            ("metric", "imperial"),
+            ("status", "bar", "unit"),
+        ),
         "document_kind": "board",
         "use": ["pcb_board_options"],
-        "avoid": [("length_units", "sets the unit of this session's tool "
-                   "arguments and replies, not the unit Altium shows")],
-        "note": ("pcb_board_options display_unit mil, mm or toggle (as Ctrl+Q) "
-                 "sets the unit Altium shows in its status bar and dialogs, "
-                 "saved in the board, or in the .PcbLib in front; "
-                 "display_unit_raw is Altium's number for it."),
+        "avoid": [
+            (
+                "length_units",
+                "sets the unit of this session's tool "
+                "arguments and replies, not the unit Altium shows",
+            )
+        ],
+        "note": (
+            "pcb_board_options display_unit mil, mm or toggle (as Ctrl+Q) "
+            "sets the unit Altium shows in its status bar and dialogs, "
+            "saved in the board, or in the .PcbLib in front; "
+            "display_unit_raw is Altium's number for it."
+        ),
     },
     {
         "task": "Change the board editor's rotation step or selection behaviour",
-        "keywords": ("rotation", "step", "rotate", "locked", "protect",
-                     "selection", "inspector", "duplicate", "designators",
-                     "pan"),
-        "when": (("rotation", "step"), ("protect", "locked"),
-                 ("duplicate", "designators")),
+        "keywords": (
+            "rotation",
+            "step",
+            "rotate",
+            "locked",
+            "protect",
+            "selection",
+            "inspector",
+            "duplicate",
+            "designators",
+            "pan",
+        ),
+        "when": (("rotation", "step"), ("protect", "locked"), ("duplicate", "designators")),
         "document_kind": "board",
         "use": ["pcb_edit_options"],
         "avoid": [],
@@ -1560,70 +2325,123 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Change schematic editor preferences such as default ground names or auto-increment",
-        "keywords": ("schematic", "preferences", "ground", "earth", "increment",
-                     "cut", "wires", "orthogonal", "negation", "margin",
-                     "electrical", "hotspot"),
-        "when": (("schematic", "preferences"), ("default", "ground"),
-                 ("auto", "increment"), ("components", "cut", "wires"),
-                 ("pin", "name", "margin")),
+        "keywords": (
+            "schematic",
+            "preferences",
+            "ground",
+            "earth",
+            "increment",
+            "cut",
+            "wires",
+            "orthogonal",
+            "negation",
+            "margin",
+            "electrical",
+            "hotspot",
+        ),
+        "when": (
+            ("schematic", "preferences"),
+            ("default", "ground"),
+            ("auto", "increment"),
+            ("components", "cut", "wires"),
+            ("pin", "name", "margin"),
+        ),
         "document_kind": "schematic",
         "use": ["sch_editor_options", "obj_set_grid"],
         "avoid": [],
-        "note": ("Altium's own preferences, for every sheet. A sheet's "
-                 "electrical grid is obj_set_grid hotspot_grid."),
+        "note": (
+            "Altium's own preferences, for every sheet. A sheet's "
+            "electrical grid is obj_set_grid hotspot_grid."
+        ),
     },
     {
         "task": "Change the board editor's routing preferences",
-        "keywords": ("routing", "route", "mode", "walkaround", "push", "via",
-                     "plow", "pour", "shove", "dead", "ends", "preferences"),
-        "when": (("routing", "mode"), ("auto", "via"), ("plow", "pour"),
-                 ("dead", "ends")),
+        "keywords": (
+            "routing",
+            "route",
+            "mode",
+            "walkaround",
+            "push",
+            "via",
+            "plow",
+            "pour",
+            "shove",
+            "dead",
+            "ends",
+            "preferences",
+        ),
+        "when": (("routing", "mode"), ("auto", "via"), ("plow", "pour"), ("dead", "ends")),
         "document_kind": "board",
         "use": ["pcb_route_options"],
-        "avoid": [("pcb_create_design_rule", "a design rule constrains the "
-                   "route; these say how the editor routes")],
+        "avoid": [
+            (
+                "pcb_create_design_rule",
+                "a design rule constrains the route; these say how the editor routes",
+            )
+        ],
         "note": "Altium's own preferences, for every board; a board must be open.",
     },
     {
         "task": "Find which pours contain a point on the board",
-        "keywords": ("pour", "pours", "polygon", "point", "inside", "contains",
-                     "via", "overlap"),
+        "keywords": ("pour", "pours", "polygon", "point", "inside", "contains", "via", "overlap"),
         "when": (("inside", "pour"), ("point", "pour"), ("which", "pour")),
         "document_kind": "board",
         "use": ["pcb_pours_at"],
         "avoid": [],
-        "note": ("Tests the pour outline, not the poured copper. The point is "
-                 "from the board origin; obj_query, pcb_get_vias and "
-                 "pcb_get_copper give absolute positions."),
+        "note": (
+            "Tests the pour outline, not the poured copper. The point is "
+            "from the board origin; obj_query, pcb_get_vias and "
+            "pcb_get_copper give absolute positions."
+        ),
     },
     {
         "task": "Set a differential pair rule's impedance limits",
-        "keywords": ("differential", "pair", "impedance", "ohms", "rule",
-                     "driven", "profile"),
+        "keywords": ("differential", "pair", "impedance", "ohms", "rule", "driven", "profile"),
         "when": (("differential", "impedance"), ("pair", "impedance")),
         "document_kind": "board",
         "use": ["pcb_get_design_rules", "pcb_set_rule_properties"],
         "avoid": [],
-        "note": ("pcb_set_rule_properties dp_impedance_driven and "
-                 "dp_min/max/preferred_impedance on the Differential Pairs "
-                 "Routing rule. A rule with from_schematic true is rewritten "
-                 "from the schematic: change it there."),
+        "note": (
+            "pcb_set_rule_properties dp_impedance_driven and "
+            "dp_min/max/preferred_impedance on the Differential Pairs "
+            "Routing rule. A rule with from_schematic true is rewritten "
+            "from the schematic: change it there."
+        ),
     },
     {
         "task": "Grow or shrink a pour's outline",
-        "keywords": ("pour", "polygon", "grow", "shrink", "outline", "pull",
-                     "back", "edge", "expand"),
+        "keywords": (
+            "pour",
+            "polygon",
+            "grow",
+            "shrink",
+            "outline",
+            "pull",
+            "back",
+            "edge",
+            "expand",
+        ),
         "when": (("grow", "pour"), ("shrink", "pour"), ("pull", "back", "pour")),
         "document_kind": "board",
         "use": ["pcb_get_polygons", "pcb_grow_pour", "pcb_repour_polygons"],
-        "avoid": [("pcb_modify_polygon", "changes a pour's net, layer or "
-                   "settings, not its outline")],
+        "avoid": [
+            ("pcb_modify_polygon", "changes a pour's net, layer or settings, not its outline")
+        ],
         "note": "A negative distance shrinks. Repour afterwards.",
     },
     {
         "task": "Check how a part's pads connect to the internal planes",
-        "keywords": ("plane", "planes", "relief", "thermal", "direct", "connect",
-                     "connection", "pad", "clearance"),
+        "keywords": (
+            "plane",
+            "planes",
+            "relief",
+            "thermal",
+            "direct",
+            "connect",
+            "connection",
+            "pad",
+            "clearance",
+        ),
         "when": (("plane", "connect"), ("pad", "relief"), ("plane", "relief")),
         "document_kind": "board",
         "use": ["pcb_plane_connections", "pcb_set_rule_properties"],
@@ -1632,20 +2450,49 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Change height, component clearance, corner, antenna, fanout or width-impedance rule settings",
-        "keywords": ("height", "vertical", "gap", "corner", "setback", "antenna",
-                     "fanout", "bga", "impedance", "width", "rule", "copper"),
-        "when": (("height", "rule"), ("vertical", "gap"), ("corner", "setback"),
-                 ("antenna",), ("fanout",), ("width", "impedance")),
+        "keywords": (
+            "height",
+            "vertical",
+            "gap",
+            "corner",
+            "setback",
+            "antenna",
+            "fanout",
+            "bga",
+            "impedance",
+            "width",
+            "rule",
+            "copper",
+        ),
+        "when": (
+            ("height", "rule"),
+            ("vertical", "gap"),
+            ("corner", "setback"),
+            ("antenna",),
+            ("fanout",),
+            ("width", "impedance"),
+        ),
         "document_kind": "board",
         "use": ["pcb_get_design_rules", "pcb_set_rule_properties"],
         "avoid": [],
-        "note": ("Each setting is for its own rule kind and is refused on "
-                 "another; read back in settings."),
+        "note": (
+            "Each setting is for its own rule kind and is refused on "
+            "another; read back in settings."
+        ),
     },
     {
         "task": "Tidy a schematic sheet's wires",
-        "keywords": ("wire", "wires", "tidy", "join", "merge", "overlap",
-                     "optimize", "segments", "clean"),
+        "keywords": (
+            "wire",
+            "wires",
+            "tidy",
+            "join",
+            "merge",
+            "overlap",
+            "optimize",
+            "segments",
+            "clean",
+        ),
         "when": (("tidy", "wires"), ("join", "wires"), ("merge", "wire")),
         "document_kind": "schematic",
         "use": ["sch_optimize_wires"],
@@ -1654,146 +2501,307 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Mark routing as pre-routed or set a pad's paste opening as a percentage",
-        "keywords": ("pre", "route", "preroute", "autorouter", "keep", "paste",
-                     "percent", "stencil", "mask", "mode"),
+        "keywords": (
+            "pre",
+            "route",
+            "preroute",
+            "autorouter",
+            "keep",
+            "paste",
+            "percent",
+            "stencil",
+            "mask",
+            "mode",
+        ),
         "when": (("pre", "route"), ("paste", "percent"), ("mask", "mode")),
         "document_kind": "board",
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
-        "note": ("obj_modify IsPreRoute on tracks, arcs and vias; on pads "
-                 "PasteMaskUsePercent with PasteMaskPercent, and the mask "
-                 "modes (Altium's numbers: rule or manual)."),
+        "note": (
+            "obj_modify IsPreRoute on tracks, arcs and vias; on pads "
+            "PasteMaskUsePercent with PasteMaskPercent, and the mask "
+            "modes (Altium's numbers: rule or manual)."
+        ),
     },
     {
         "task": "Set the solder or paste mask expansion of a fill or region",
-        "keywords": ("fill", "fills", "region", "regions", "mask", "paste",
-                     "solder", "soldermask", "expansion", "opening", "manual",
-                     "free"),
-        "when": (("fill", "mask"), ("region", "mask"), ("fill", "paste"),
-                 ("region", "paste"), ("fill", "expansion"),
-                 ("region", "expansion")),
+        "keywords": (
+            "fill",
+            "fills",
+            "region",
+            "regions",
+            "mask",
+            "paste",
+            "solder",
+            "soldermask",
+            "expansion",
+            "opening",
+            "manual",
+            "free",
+        ),
+        "when": (
+            ("fill", "mask"),
+            ("region", "mask"),
+            ("fill", "paste"),
+            ("region", "paste"),
+            ("fill", "expansion"),
+            ("region", "expansion"),
+        ),
         "document_kind": "board",
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
-        "note": ("On eFillObject and eRegionObject: SolderMaskExpansionMode "
-                 "and PasteMaskExpansionMode (0 no mask, 1 rule, 2 manual), "
-                 "SolderMaskExpansion and PasteMaskExpansion in mils, "
-                 "negative allowed. A value switches its mask to manual; in "
-                 "one set string the modes go in first, and a value beside "
-                 "another mode for its mask is refused. Every write is read "
-                 "back. IsFreePrimitive (read only, any board object) is "
-                 "Altium's own test for an object no part owns. In a PcbLib "
-                 "footprint: lib_set_footprint_mask."),
+        "note": (
+            "On eFillObject and eRegionObject: SolderMaskExpansionMode "
+            "and PasteMaskExpansionMode (0 no mask, 1 rule, 2 manual), "
+            "SolderMaskExpansion and PasteMaskExpansion in mils, "
+            "negative allowed. A value switches its mask to manual; in "
+            "one set string the modes go in first, and a value beside "
+            "another mode for its mask is refused. Every write is read "
+            "back. IsFreePrimitive (read only, any board object) is "
+            "Altium's own test for an object no part owns. In a PcbLib "
+            "footprint: lib_set_footprint_mask."
+        ),
     },
     {
         "task": "Set the solder or paste mask expansion of a footprint's fills or regions",
-        "keywords": ("fill", "fills", "region", "regions", "mask", "paste",
-                     "solder", "soldermask", "expansion", "opening", "footprint",
-                     "library", "pcblib"),
-        "when": (("footprint", "mask"), ("library", "mask"), ("footprint", "paste"),
-                 ("pcblib", "mask"), ("footprint", "fill"), ("footprint", "region")),
+        "keywords": (
+            "fill",
+            "fills",
+            "region",
+            "regions",
+            "mask",
+            "paste",
+            "solder",
+            "soldermask",
+            "expansion",
+            "opening",
+            "footprint",
+            "library",
+            "pcblib",
+        ),
+        "when": (
+            ("footprint", "mask"),
+            ("library", "mask"),
+            ("footprint", "paste"),
+            ("pcblib", "mask"),
+            ("footprint", "fill"),
+            ("footprint", "region"),
+        ),
         "document_kind": "library",
         "use": ["lib_set_footprint_mask", "lib_get_footprint_primitives"],
-        "avoid": [("obj_modify", "acts on a board; with a library in front it "
-                                 "reaches another open board or none")],
-        "note": ("lib_set_footprint_mask(kind, layer, selected, solder_mode / "
-                 "paste_mode none, rule or manual, solder_expansion / "
-                 "paste_expansion): modes go in first, a value makes its mask "
-                 "manual, every write is read back. "
-                 "lib_get_footprint_primitives(mask=True) reads them."),
+        "avoid": [
+            (
+                "obj_modify",
+                "acts on a board; with a library in front it reaches another open board or none",
+            )
+        ],
+        "note": (
+            "lib_set_footprint_mask(kind, layer, selected, solder_mode / "
+            "paste_mode none, rule or manual, solder_expansion / "
+            "paste_expansion): modes go in first, a value makes its mask "
+            "manual, every write is read back. "
+            "lib_get_footprint_primitives(mask=True) reads them."
+        ),
     },
     {
         "task": "Set up a rigid-flex board: split it into regions, give each a layer stack, add bend lines",
-        "keywords": ("rigid", "flex", "rigid-flex", "region", "regions", "split",
-                     "bend", "bending", "stack", "substack", "fold", "planning"),
-        "when": (("rigid", "flex"), ("bend", "line"), ("split", "region"),
-                 ("layer", "stack", "region"), ("flex", "region")),
+        "keywords": (
+            "rigid",
+            "flex",
+            "rigid-flex",
+            "region",
+            "regions",
+            "split",
+            "bend",
+            "bending",
+            "stack",
+            "substack",
+            "fold",
+            "planning",
+        ),
+        "when": (
+            ("rigid", "flex"),
+            ("bend", "line"),
+            ("split", "region"),
+            ("layer", "stack", "region"),
+            ("flex", "region"),
+        ),
         "document_kind": "board",
-        "use": ["pcb_get_board_regions", "pcb_split_board", "pcb_set_board_region",
-                "pcb_layer_stacks", "pcb_add_bend_line", "pcb_modify_bend_line",
-                "pcb_delete_bend_line", "pcb_remove_split_line"],
-        "avoid": [("pcb_set_board_shape", "reshapes the outline and rebuilds every "
-                   "region from the split lines")],
-        "note": ("Split, name the halves (they come back alike), make a flex "
-                 "stack with only the flex copper layers, assign it, then draw "
-                 "bend lines across the flex region. A board whose regions were "
-                 "not made by split lines refuses split changes."),
+        "use": [
+            "pcb_get_board_regions",
+            "pcb_split_board",
+            "pcb_set_board_region",
+            "pcb_layer_stacks",
+            "pcb_add_bend_line",
+            "pcb_modify_bend_line",
+            "pcb_delete_bend_line",
+            "pcb_remove_split_line",
+        ],
+        "avoid": [
+            (
+                "pcb_set_board_shape",
+                "reshapes the outline and rebuilds every region from the split lines",
+            )
+        ],
+        "note": (
+            "Split, name the halves (they come back alike), make a flex "
+            "stack with only the flex copper layers, assign it, then draw "
+            "bend lines across the flex region. A board whose regions were "
+            "not made by split lines refuses split changes."
+        ),
     },
     {
         "task": "Gloss or retrace existing routing",
-        "keywords": ("gloss", "retrace", "smooth", "clean", "routing", "tracks",
-                     "shorten", "tidy"),
+        "keywords": ("gloss", "retrace", "smooth", "clean", "routing", "tracks", "shorten", "tidy"),
         "when": (("gloss",), ("retrace",), ("smooth", "routing")),
         "document_kind": "board",
         "use": ["pcb_gloss"],
-        "avoid": [("pcb_cleanup_tracks", "removes broken and overlapping pieces; "
-                   "it does not reshape a route")],
+        "avoid": [
+            (
+                "pcb_cleanup_tracks",
+                "removes broken and overlapping pieces; it does not reshape a route",
+            )
+        ],
         "note": "Per net; reports track count and length before and after. Check hand-routed copper.",
     },
     {
         "task": "Work in the layer stack manager: dielectrics, thickness, impedance profiles, layer order",
-        "keywords": ("stack", "stackup", "dielectric", "loss", "tangent", "df", "dk",
-                     "thickness", "impedance", "profile", "solder", "mask", "coverlay",
-                     "stiffener", "insert", "above", "below", "via", "backdrill"),
-        "when": (("loss", "tangent"), ("impedance", "profile"), ("board", "thickness"),
-                 ("stack", "thickness"), ("dielectric",), ("stiffener",),
-                 ("insert", "layer"), ("back", "drill"), ("via", "plugged")),
+        "keywords": (
+            "stack",
+            "stackup",
+            "dielectric",
+            "loss",
+            "tangent",
+            "df",
+            "dk",
+            "thickness",
+            "impedance",
+            "profile",
+            "solder",
+            "mask",
+            "coverlay",
+            "stiffener",
+            "insert",
+            "above",
+            "below",
+            "via",
+            "backdrill",
+        ),
+        "when": (
+            ("loss", "tangent"),
+            ("impedance", "profile"),
+            ("board", "thickness"),
+            ("stack", "thickness"),
+            ("dielectric",),
+            ("stiffener",),
+            ("insert", "layer"),
+            ("back", "drill"),
+            ("via", "plugged"),
+        ),
         "document_kind": "board",
-        "use": ["pcb_physical_stack", "pcb_set_dielectric", "pcb_add_layer",
-                "pcb_impedance_profile", "pcb_impedance_profile_layer",
-                "pcb_get_impedance_profiles", "pcb_via_structures"],
+        "use": [
+            "pcb_physical_stack",
+            "pcb_set_dielectric",
+            "pcb_add_layer",
+            "pcb_impedance_profile",
+            "pcb_impedance_profile_layer",
+            "pcb_get_impedance_profiles",
+            "pcb_via_structures",
+        ],
         "avoid": [("pcb_modify_layer", "edits a copper layer's own settings")],
-        "note": ("pcb_physical_stack lists every layer with Z and thickness; "
-                 "pcb_set_dielectric sets Dk, Df, thickness and stiffener on a "
-                 "dielectric or mask layer; pcb_add_layer takes above / below."),
+        "note": (
+            "pcb_physical_stack lists every layer with Z and thickness; "
+            "pcb_set_dielectric sets Dk, Df, thickness and stiffener on a "
+            "dielectric or mask layer; pcb_add_layer takes above / below."
+        ),
     },
     {
         "task": "Solve an impedance profile's trace width or pair gap",
-        "keywords": ("impedance", "profile", "solve", "solver", "calculate",
-                     "recalculate", "width", "gap", "ohm", "field"),
-        "when": (("impedance", "solve"), ("impedance", "solver"),
-                 ("impedance", "calculate"), ("impedance", "recalculate"),
-                 ("profile", "width")),
+        "keywords": (
+            "impedance",
+            "profile",
+            "solve",
+            "solver",
+            "calculate",
+            "recalculate",
+            "width",
+            "gap",
+            "ohm",
+            "field",
+        ),
+        "when": (
+            ("impedance", "solve"),
+            ("impedance", "solver"),
+            ("impedance", "calculate"),
+            ("impedance", "recalculate"),
+            ("profile", "width"),
+        ),
         "document_kind": "board",
-        "use": ["pcb_impedance_profile", "pcb_impedance_profile_layer",
-                "pcb_compute_impedance"],
+        "use": ["pcb_impedance_profile", "pcb_impedance_profile_layer", "pcb_compute_impedance"],
         "avoid": [("pcb_calc", "a closed-form estimate, not Altium's field solver")],
-        "note": ("Set the profile and enable its layers, then pcb_compute_impedance "
-                 "runs the Layer Stack Manager's solver and writes the widths, gaps "
-                 "and impedances into the board. Each line solves what its mode "
-                 "says (width, gap or impedance); a newly enabled layer solves its "
-                 "width."),
+        "note": (
+            "Set the profile and enable its layers, then pcb_compute_impedance "
+            "runs the Layer Stack Manager's solver and writes the widths, gaps "
+            "and impedances into the board. Each line solves what its mode "
+            "says (width, gap or impedance); a newly enabled layer solves its "
+            "width."
+        ),
     },
     {
         "task": "The Layer Stack Manager shows old values after a scripted stack change",
         "keywords": ("manager", "stale", "old", "values", "sync", "resync"),
-        "when": (("stack", "manager", "old"), ("stack", "manager", "stale"),
-                 ("stack", "manager", "sync"), ("layer", "stack", "manager")),
+        "when": (
+            ("stack", "manager", "old"),
+            ("stack", "manager", "stale"),
+            ("stack", "manager", "sync"),
+            ("layer", "stack", "manager"),
+        ),
         "document_kind": "board",
         "use": ["pcb_layer_stack_manager", "pcb_sync_stack_manager"],
         "avoid": [("pcb_move_layer", "applies the manager's copy, old values included")],
-        "note": ("pcb_layer_stack_manager reports out_of_step; pcb_sync_stack_manager "
-                 "writes the board's values into the manager's copy through Altium."),
+        "note": (
+            "pcb_layer_stack_manager reports out_of_step; pcb_sync_stack_manager "
+            "writes the board's values into the manager's copy through Altium."
+        ),
     },
     {
         "task": "Highlight nets in a colour on the board",
-        "keywords": ("net", "color", "colour", "highlight", "override",
-                     "schematic", "board"),
-        "when": (("net", "color"), ("net", "colour"), ("highlight", "color"),
-                 ("highlight", "colour")),
+        "keywords": ("net", "color", "colour", "highlight", "override", "schematic", "board"),
+        "when": (
+            ("net", "color"),
+            ("net", "colour"),
+            ("highlight", "color"),
+            ("highlight", "colour"),
+        ),
         "document_kind": "board",
         "use": ["pcb_net_display", "proj_net_color", "pcb_view_options"],
         "avoid": [("obj_highlight_net", "selects and zooms to a net; it gives it no colour")],
-        "note": ("pcb_net_display color + use_net_color colours nets on the board; "
-                 "from_project copies each net's project colour (proj_net_color, "
-                 "the schematic's) so both highlight alike."),
+        "note": (
+            "pcb_net_display color + use_net_color colours nets on the board; "
+            "from_project copies each net's project colour (proj_net_color, "
+            "the schematic's) so both highlight alike."
+        ),
     },
     {
         "task": "Set the board's Gerber or print setup",
-        "keywords": ("gerber", "print", "printout", "aperture", "film", "scale",
-                     "rs274x", "decimals", "flash"),
-        "when": (("gerber", "setup"), ("gerber", "options"), ("print", "setup"),
-                 ("print", "scale"), ("aperture",)),
+        "keywords": (
+            "gerber",
+            "print",
+            "printout",
+            "aperture",
+            "film",
+            "scale",
+            "rs274x",
+            "decimals",
+            "flash",
+        ),
+        "when": (
+            ("gerber", "setup"),
+            ("gerber", "options"),
+            ("print", "setup"),
+            ("print", "scale"),
+            ("aperture",),
+        ),
         "document_kind": "board",
         "use": ["pcb_gerber_options", "pcb_print_options"],
         "avoid": [("proj_generate_fab_package", "writes the files; these set what they hold")],
@@ -1815,29 +2823,47 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "document_kind": "schematic",
         "use": ["sch_reference_zones"],
         "avoid": [],
-        "note": "Altium's own zone (\"3B\") for each object on the active sheet.",
+        "note": 'Altium\'s own zone ("3B") for each object on the active sheet.',
     },
     {
         "task": "Set the board's snap, track, via or visible grid, or its colours and styles",
-        "keywords": ("grid", "snap", "track", "via", "visible", "dot",
-                     "board", "colour", "color", "style", "fine", "coarse"),
-        "when": (("board", "grid"), ("snap", "grid"), ("track", "grid"),
-                 ("via", "grid"), ("grid", "colour"), ("grid", "color"),
-                 ("grid", "style")),
+        "keywords": (
+            "grid",
+            "snap",
+            "track",
+            "via",
+            "visible",
+            "dot",
+            "board",
+            "colour",
+            "color",
+            "style",
+            "fine",
+            "coarse",
+        ),
+        "when": (
+            ("board", "grid"),
+            ("snap", "grid"),
+            ("track", "grid"),
+            ("via", "grid"),
+            ("grid", "colour"),
+            ("grid", "color"),
+            ("grid", "style"),
+        ),
         "document_kind": "board",
         "use": ["pcb_set_grids"],
         "avoid": [("obj_set_grid", "sets the schematic's grid, not the board's")],
-        "note": ("Mils. Every value is read back; the grid for moving parts "
-                 "follows the snap grid. fine_color / coarse_color and "
-                 "fine_style / coarse_style (lines, dots, none) set how the "
-                 "visible grid is drawn; a .PcbLib in front is acted on."),
+        "note": (
+            "Mils. Every value is read back; the grid for moving parts "
+            "follows the snap grid. fine_color / coarse_color and "
+            "fine_style / coarse_style (lines, dots, none) set how the "
+            "visible grid is drawn; a .PcbLib in front is acted on."
+        ),
     },
     {
         "task": "Export one placed part's 3D model to STEP",
-        "keywords": ("step", "3d", "model", "export", "part", "component",
-                     "placed"),
-        "when": (("part", "step"), ("component", "model", "export"),
-                 ("one", "part", "3d")),
+        "keywords": ("step", "3d", "model", "export", "part", "component", "placed"),
+        "when": (("part", "step"), ("component", "model", "export"), ("one", "part", "3d")),
         "document_kind": "board",
         "use": ["pcb_export_component_model"],
         "avoid": [("proj_export_step", "writes the whole board")],
@@ -1845,8 +2871,7 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Turn Altium's auto-save on or off or change how often it runs",
-        "keywords": ("autosave", "auto", "save", "backup", "recovery",
-                     "interval"),
+        "keywords": ("autosave", "auto", "save", "backup", "recovery", "interval"),
         "when": (("auto", "save"), ("autosave",), ("backup", "interval")),
         "document_kind": "any",
         "use": ["app_autosave"],
@@ -1855,111 +2880,193 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     },
     {
         "task": "Clean up or read a component value such as 4.7k, 2.2uF or 3.3V",
-        "keywords": ("value", "rkm", "resistance", "capacitance", "inductance",
-                     "voltage", "current", "cleanup", "format", "normalize"),
-        "when": (("value", "cleanup"), ("value", "format"), ("rkm",),
-                 ("normalize", "value")),
+        "keywords": (
+            "value",
+            "rkm",
+            "resistance",
+            "capacitance",
+            "inductance",
+            "voltage",
+            "current",
+            "cleanup",
+            "format",
+            "normalize",
+        ),
+        "when": (("value", "cleanup"), ("value", "format"), ("rkm",), ("normalize", "value")),
         "document_kind": "any",
         "use": ["app_format_value"],
         "avoid": [],
-        "note": ("Exact; touches no document. The written form is the user's "
-                 "choice on the Config tab of the bridge panel (None, RKM, SI, "
-                 "SI with unit), never the agent's."),
+        "note": (
+            "Exact; touches no document. The written form is the user's "
+            "choice on the Config tab of the bridge panel (None, RKM, SI, "
+            "SI with unit), never the agent's."
+        ),
     },
     {
         "task": "Lock a schematic parameter or keep it from library updates",
-        "keywords": ("parameter", "lock", "read", "only", "synchronize",
-                     "update", "library", "database"),
-        "when": (("parameter", "read", "only"), ("parameter", "synchronize"),
-                 ("lock", "parameter")),
+        "keywords": (
+            "parameter",
+            "lock",
+            "read",
+            "only",
+            "synchronize",
+            "update",
+            "library",
+            "database",
+        ),
+        "when": (
+            ("parameter", "read", "only"),
+            ("parameter", "synchronize"),
+            ("lock", "parameter"),
+        ),
         "document_kind": "schematic",
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
-        "note": ("obj_modify on eParameter: ReadOnlyState and ParamType "
-                 "(Altium's numbers), AllowLibrarySynchronize, "
-                 "AllowDatabaseSynchronize. Ports (ePort): AutoSize, "
-                 "OverrideDisplayString, HarnessColor; the last two read "
-                 "back but are lost on save and reopen (AD 26.11)."),
+        "note": (
+            "obj_modify on eParameter: ReadOnlyState and ParamType "
+            "(Altium's numbers), AllowLibrarySynchronize, "
+            "AllowDatabaseSynchronize. Ports (ePort): AutoSize, "
+            "OverrideDisplayString, HarnessColor; the last two read "
+            "back but are lost on save and reopen (AD 26.11)."
+        ),
     },
     {
         "task": "Style a schematic note, text frame or drawn shape",
-        "keywords": ("border", "fill", "transparent", "color", "font",
-                     "wrap", "margin", "style", "dashed"),
-        "when": (("note", "color"), ("note", "border"), ("frame", "border"),
-                 ("frame", "color"), ("frame", "fill"), ("word", "wrap"),
-                 ("transparent",), ("line", "style"), ("label", "font"),
-                 ("sheet", "symbol", "font")),
+        "keywords": (
+            "border",
+            "fill",
+            "transparent",
+            "color",
+            "font",
+            "wrap",
+            "margin",
+            "style",
+            "dashed",
+        ),
+        "when": (
+            ("note", "color"),
+            ("note", "border"),
+            ("frame", "border"),
+            ("frame", "color"),
+            ("frame", "fill"),
+            ("word", "wrap"),
+            ("transparent",),
+            ("line", "style"),
+            ("label", "font"),
+            ("sheet", "symbol", "font"),
+        ),
         "document_kind": "schematic",
         "use": ["obj_query", "obj_modify", "obj_get_font_id"],
         "avoid": [],
-        "note": ("obj_modify, each written, saved and reopened on AD 25.8.1. "
-                 "eNote and eTextFrame: FontId, Color (border), AreaColor "
-                 "(fill), TextColor, WordWrap, ClipToRect, TextMargin (mils), "
-                 "Alignment; eTextFrame also ShowBorder, LineWidth, IsSolid "
-                 "(fill on / off); eNote Author and Collapsed (a note always "
-                 "draws its border and drops LineWidth / IsSolid on save). "
-                 "Shapes: Color, AreaColor, LineWidth, IsSolid; Transparent "
-                 "on eRectangle and eEllipse only, LineStyle on eLine and "
-                 "eRectangle only (elsewhere Altium drops them on save, so "
-                 "they are refused). Label fonts: SheetName.FontId, "
-                 "SheetFileName.FontId on a sheet symbol, Designator.FontId, "
-                 "Comment.FontId on a part. FontId is an id from "
-                 "obj_get_font_id; 0 or text is refused."),
+        "note": (
+            "obj_modify, each written, saved and reopened on AD 25.8.1. "
+            "eNote and eTextFrame: FontId, Color (border), AreaColor "
+            "(fill), TextColor, WordWrap, ClipToRect, TextMargin (mils), "
+            "Alignment; eTextFrame also ShowBorder, LineWidth, IsSolid "
+            "(fill on / off); eNote Author and Collapsed (a note always "
+            "draws its border and drops LineWidth / IsSolid on save). "
+            "Shapes: Color, AreaColor, LineWidth, IsSolid; Transparent "
+            "on eRectangle and eEllipse only, LineStyle on eLine and "
+            "eRectangle only (elsewhere Altium drops them on save, so "
+            "they are refused). Label fonts: SheetName.FontId, "
+            "SheetFileName.FontId on a sheet symbol, Designator.FontId, "
+            "Comment.FontId on a part. FontId is an id from "
+            "obj_get_font_id; 0 or text is refused."
+        ),
     },
     {
         "task": "Show or hide a power port's or port's net name, set an off-sheet connector's side or a port's height",
-        "keywords": ("power", "port", "off-sheet", "offsheet", "cross-sheet",
-                     "connector", "net", "name", "show", "hide", "height",
-                     "side"),
-        "when": (("net", "name", "power"), ("show", "net", "name"),
-                 ("off-sheet", "side"), ("cross-sheet", "side"),
-                 ("port", "height")),
+        "keywords": (
+            "power",
+            "port",
+            "off-sheet",
+            "offsheet",
+            "cross-sheet",
+            "connector",
+            "net",
+            "name",
+            "show",
+            "hide",
+            "height",
+            "side",
+        ),
+        "when": (
+            ("net", "name", "power"),
+            ("show", "net", "name"),
+            ("off-sheet", "side"),
+            ("cross-sheet", "side"),
+            ("port", "height"),
+        ),
         "document_kind": "schematic",
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
-        "note": ("obj_modify, each written, saved and reopened on AD 25.8.1. "
-                 "ShowNetName on ePowerObject, eCrossSheetConnector and "
-                 "ePort; CrossSheetStyle on eCrossSheetConnector (0 left, "
-                 "1 right; sch_place_cross_sheet_connector side sets it); "
-                 "Height on ePort (mils). Also Text, FontId, Color, "
-                 "Orientation on net labels, power ports and connectors; "
-                 "Style on power ports; Name, AreaColor, TextColor, IOType, "
-                 "Alignment, Width on ports. A port's Style reads back but "
-                 "Altium resets it on reopen."),
+        "note": (
+            "obj_modify, each written, saved and reopened on AD 25.8.1. "
+            "ShowNetName on ePowerObject, eCrossSheetConnector and "
+            "ePort; CrossSheetStyle on eCrossSheetConnector (0 left, "
+            "1 right; sch_place_cross_sheet_connector side sets it); "
+            "Height on ePort (mils). Also Text, FontId, Color, "
+            "Orientation on net labels, power ports and connectors; "
+            "Style on power ports; Name, AreaColor, TextColor, IOType, "
+            "Alignment, Width on ports. A port's Style reads back but "
+            "Altium resets it on reopen."
+        ),
     },
     {
         "task": "Show a pour's removed copper or let Altium name pours",
-        "keywords": ("pour", "polygon", "dead", "copper", "necks", "islands",
-                     "name", "removed"),
-        "when": (("dead", "copper"), ("removed", "necks"),
-                 ("removed", "islands"), ("pour", "name")),
+        "keywords": ("pour", "polygon", "dead", "copper", "necks", "islands", "name", "removed"),
+        "when": (
+            ("dead", "copper"),
+            ("removed", "necks"),
+            ("removed", "islands"),
+            ("pour", "name"),
+        ),
         "document_kind": "board",
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
-        "note": ("obj_modify on ePolyObject: DrawDeadCopper, "
-                 "DrawRemovedNecks, DrawRemovedIslands, ExpandOutline, "
-                 "AutoGenerateName (renames the pour from Altium's "
-                 "template at once). Board text: Inverted, "
-                 "UseInvertedRectangle, InvertedTTTextBorder; "
-                 "ConvertedString reads the text as shown."),
+        "note": (
+            "obj_modify on ePolyObject: DrawDeadCopper, "
+            "DrawRemovedNecks, DrawRemovedIslands, ExpandOutline, "
+            "AutoGenerateName (renames the pour from Altium's "
+            "template at once). Board text: Inverted, "
+            "UseInvertedRectangle, InvertedTTTextBorder; "
+            "ConvertedString reads the text as shown."
+        ),
     },
     # FAST ROUTES. Each answers a question whose first answer used to be a
     # tool that looks at every object on the board, or none at all.
     {
         "task": "Find board objects at a point, on a net or on a part, quickly",
-        "keywords": ("point", "near", "nearest", "coordinate", "location",
-                     "bounds", "lookup", "fast", "quick", "slow", "via",
-                     "pad"),
-        "when": (("find", "via"), ("find", "pad"), ("find", "track"),
-                 ("via", "point"), ("pad", "point"), ("track", "point"),
-                 ("read", "via", "net"), ("read", "pad", "net"),
-                 ("filter", "slow")),
+        "keywords": (
+            "point",
+            "near",
+            "nearest",
+            "coordinate",
+            "location",
+            "bounds",
+            "lookup",
+            "fast",
+            "quick",
+            "slow",
+            "via",
+            "pad",
+        ),
+        "when": (
+            ("find", "via"),
+            ("find", "pad"),
+            ("find", "track"),
+            ("via", "point"),
+            ("pad", "point"),
+            ("track", "point"),
+            ("read", "via", "net"),
+            ("read", "pad", "net"),
+            ("filter", "slow"),
+        ),
         "document_kind": "board",
         "use": ["obj_query", "pcb_get_component_pads", "obj_count"],
         "avoid": [
             ("pcb_get_vias", "net= still looks at every via on the board"),
-            ("pcb_get_pad_properties", "looks at every pad and stops at 500 "
-                                       "without saying so"),
+            ("pcb_get_pad_properties", "looks at every pad and stops at 500 without saying so"),
         ],
         "note": (
             "On a board only an exact Net=, Component=, Layer= or "
@@ -1970,25 +3077,25 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "BoundsBottom it printed, with Net= when known. Ask only the "
             "properties you need; limit=1 stops at the first match. "
             "Component= does not reach a part's designator and comment "
-            "texts."),
+            "texts."
+        ),
     },
     {
         "task": "Delete board objects on a layer or a net in one call",
         "keywords": ("track", "arc", "mechanical", "free"),
-        "when": (("delete", "track"), ("remove", "track"), ("delete", "layer"),
-                 ("clear", "layer")),
+        "when": (("delete", "track"), ("remove", "track"), ("delete", "layer"), ("clear", "layer")),
         "document_kind": "board",
         "use": ["obj_delete", "pcb_unroute"],
         "avoid": [
             ("pcb_delete_object", "removes one object per call"),
-            ("lib_delete_footprint_primitives", "the LIBRARY one: it works "
-                                                "inside a footprint"),
+            ("lib_delete_footprint_primitives", "the LIBRARY one: it works inside a footprint"),
         ],
         "note": (
-            "obj_delete(\"eTrackObject\", filter=\"Layer=Mechanical21\"): "
+            'obj_delete("eTrackObject", filter="Layer=Mechanical21"): '
             "Layer= and Net= narrow the search. Add InComponent=false|"
             "InPolygon=false to keep footprint copper and pour hatching. "
-            "An empty filter needs confirm_delete_all."),
+            "An empty filter needs confirm_delete_all."
+        ),
     },
     {
         "task": "Move a net's tracks onto one layer",
@@ -1996,74 +3103,111 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("move", "track"), ("track", "layer", "net")),
         "document_kind": "board",
         "use": ["pcb_move_tracks_to_layer", "obj_modify"],
-        "avoid": [("lib_move_bodies_to_layer", "moves 3D bodies in a "
-                                               "LIBRARY")],
+        "avoid": [("lib_move_bodies_to_layer", "moves 3D bodies in a LIBRARY")],
         "note": (
             "pcb_move_tracks_to_layer moves tracks only (arcs stay) and every "
             "track of the net, footprint and hatched-pour tracks included. "
-            "For free copper only: obj_modify(\"eTrackObject\", filter=\"Net=X|"
-            "InComponent=false|InPolygon=false\", set=\"Layer=BottomLayer\"), "
-            "and again for eArcObject."),
+            'For free copper only: obj_modify("eTrackObject", filter="Net=X|'
+            'InComponent=false|InPolygon=false", set="Layer=BottomLayer"), '
+            "and again for eArcObject."
+        ),
     },
     {
         "task": "Set via tenting, mask openings or sizes on a board",
-        "keywords": ("via", "vias", "tenting", "tent", "tented", "mask",
-                     "solder", "soldermask", "size", "hole", "opening"),
-        "when": (("via", "tenting"), ("via", "mask"), ("via", "size"),
-                 ("via", "hole"), ("tent", "via")),
+        "keywords": (
+            "via",
+            "vias",
+            "tenting",
+            "tent",
+            "tented",
+            "mask",
+            "solder",
+            "soldermask",
+            "size",
+            "hole",
+            "opening",
+        ),
+        "when": (
+            ("via", "tenting"),
+            ("via", "mask"),
+            ("via", "size"),
+            ("via", "hole"),
+            ("tent", "via"),
+        ),
         "document_kind": "board",
-        "use": ["pcb_set_via_tenting", "pcb_set_via_soldermask_relief",
-                "pcb_normalize_vias", "obj_modify"],
-        "avoid": [("lib_set_via_properties", "the LIBRARY one: vias inside "
-                                             "a footprint")],
+        "use": [
+            "pcb_set_via_tenting",
+            "pcb_set_via_soldermask_relief",
+            "pcb_normalize_vias",
+            "obj_modify",
+        ],
+        "avoid": [("lib_set_via_properties", "the LIBRARY one: vias inside a footprint")],
         "note": (
             "pcb_set_via_tenting leaves vias inside footprints alone; "
             "pcb_set_via_soldermask_relief writes them too. "
             "pcb_normalize_vias takes vias of one size or hole to one "
-            "target. For one net, obj_modify(\"eViaObject\", "
-            "filter=\"Net=X\", ...) finds only the net's vias."),
+            'target. For one net, obj_modify("eViaObject", '
+            'filter="Net=X", ...) finds only the net\'s vias.'
+        ),
     },
     {
         "task": "Place vias on a board",
         "keywords": ("via", "vias", "stitching", "array"),
         "when": (("place", "via"), ("add", "via")),
         "document_kind": "board",
-        "use": ["pcb_place_vias", "pcb_place_via_array",
-                "pcb_place_stitching_vias"],
-        "avoid": [("pcb_add_pad_via_template", "adds a template to the "
-                                               "board's pad and via library, "
-                                               "not a via")],
+        "use": ["pcb_place_vias", "pcb_place_via_array", "pcb_place_stitching_vias"],
+        "avoid": [
+            (
+                "pcb_add_pad_via_template",
+                "adds a template to the board's pad and via library, not a via",
+            )
+        ],
         "note": "pcb_place_vias takes the whole list in one call.",
     },
     {
         "task": "Count tracks, vias, pads or any objects without reading them",
-        "keywords": ("count", "number", "total", "tally", "quantity", "track",
-                     "via", "pad", "layer"),
+        "keywords": (
+            "count",
+            "number",
+            "total",
+            "tally",
+            "quantity",
+            "track",
+            "via",
+            "pad",
+            "layer",
+        ),
         "when": (("count",), ("number", "object")),
         "document_kind": "any",
-        "use": ["obj_count", "lib_count_layer_objects",
-                "pcb_get_board_statistics"],
+        "use": ["obj_count", "lib_count_layer_objects", "pcb_get_board_statistics"],
         "avoid": [("obj_query", "reads every match to count it")],
         "note": (
             "On a board obj_count with NO filter asks Altium's own counter "
             "and answers at once; with a filter it searches like obj_query. "
             "In a PcbLib lib_count_layer_objects counts per layer across "
-            "every footprint."),
+            "every footprint."
+        ),
     },
     {
         "task": "Read the tracks, arcs, vias or pours of one layer quickly",
-        "keywords": ("copper", "track", "arc", "geometry", "dump", "segment",
-                     "layer"),
-        "when": (("copper", "layer"), ("read", "copper"), ("read", "track"),
-                 ("read", "arc"), ("read", "via"), ("selected", "copper"),
-                 ("track", "geometry")),
+        "keywords": ("copper", "track", "arc", "geometry", "dump", "segment", "layer"),
+        "when": (
+            ("copper", "layer"),
+            ("read", "copper"),
+            ("read", "track"),
+            ("read", "arc"),
+            ("read", "via"),
+            ("selected", "copper"),
+            ("track", "geometry"),
+        ),
         "document_kind": "board",
         "use": ["pcb_get_copper", "pcb_get_selected_objects"],
         "avoid": [
-            ("obj_query", "fine for a few objects; for a layer's geometry it "
-                          "reads property by property"),
-            ("pcb_get_mech_layer_names", "names mechanical layers; it reads "
-                                         "no copper"),
+            (
+                "obj_query",
+                "fine for a few objects; for a layer's geometry it reads property by property",
+            ),
+            ("pcb_get_mech_layer_names", "names mechanical layers; it reads no copper"),
         ],
         "note": (
             "pcb_get_copper(kinds=..., layer=..., selected=...) reads one "
@@ -2071,55 +3215,72 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "board takes minutes, and each page walks the board again. "
             "Lengths are internal units (coord_per_mil in the reply, "
             "coord_per_mm in a mm session), "
-            "positions absolute."),
+            "positions absolute."
+        ),
     },
     {
         "task": "Read the board's layer names and internal layer ids",
         "keywords": ("layer", "internal", "id", "token", "stack", "names"),
         "when": (("layer", "name"), ("layer", "id"), ("internal", "layer")),
         "document_kind": "board",
-        "use": ["pcb_get_layer_display", "pcb_layer_view",
-                "pcb_get_mech_layer_names"],
+        "use": ["pcb_get_layer_display", "pcb_layer_view", "pcb_get_mech_layer_names"],
         "avoid": [],
         "note": (
             "pcb_get_mech_layer_names counts what sits on every layer by "
             "default, one board walk per layer: pass count_primitives=False "
             "when only the names are wanted. Filters and writers take the "
             "internal name (TopLayer, MidLayer1, Mechanical21) or the "
-            "board's own name."),
+            "board's own name."
+        ),
     },
     {
         "task": "Count the signal layers, or find which layers hold anything",
-        "keywords": ("signal", "electrical", "used", "empty", "count",
-                     "layers"),
-        "when": (("signal", "layers"), ("layer", "used"), ("empty", "layer"),
-                 ("electrical", "layers")),
+        "keywords": ("signal", "electrical", "used", "empty", "count", "layers"),
+        "when": (
+            ("signal", "layers"),
+            ("layer", "used"),
+            ("empty", "layer"),
+            ("electrical", "layers"),
+        ),
         "document_kind": "board",
         "use": ["pcb_layer_info"],
         "avoid": [],
-        "note": ("pcb_layer_info gives signal_layer_count, the electrical "
-                 "layers in stack order with used for each, and with "
-                 "used_layers=True every layer anything sits on, Mechanical17 "
-                 "and up included; it also reads a PcbLib in front."),
+        "note": (
+            "pcb_layer_info gives signal_layer_count, the electrical "
+            "layers in stack order with used for each, and with "
+            "used_layers=True every layer anything sits on, Mechanical17 "
+            "and up included; it also reads a PcbLib in front."
+        ),
     },
     {
         "task": "Change many pads of a footprint at once",
-        "keywords": ("pad", "pads", "resize", "size", "mask", "paste",
-                     "corner", "shape", "selected"),
-        "when": (("selected", "pad"), ("pad", "footprint", "size"),
-                 ("resize", "pad")),
+        "keywords": (
+            "pad",
+            "pads",
+            "resize",
+            "size",
+            "mask",
+            "paste",
+            "corner",
+            "shape",
+            "selected",
+        ),
+        "when": (("selected", "pad"), ("pad", "footprint", "size"), ("resize", "pad")),
         "document_kind": "library",
-        "use": ["lib_select_footprint_primitives", "lib_set_pad_properties",
-                "lib_get_pad_geometry"],
-        "avoid": [("obj_modify", "a board type resolves a BOARD, not the "
-                                 "library in front")],
+        "use": [
+            "lib_select_footprint_primitives",
+            "lib_set_pad_properties",
+            "lib_get_pad_geometry",
+        ],
+        "avoid": [("obj_modify", "a board type resolves a BOARD, not the library in front")],
         "note": (
             "One value for many pads: ONE broad selection set (object_type "
             "pad and a layer) in lib_select_footprint_primitives, then "
             "lib_set_pad_properties(selected=True). A set per pad name "
             "costs more than writing each pad. Different values: the ids "
             "from lib_get_pad_geometry, then lib_set_pad_properties with "
-            "items that all carry id (one walk). Undo is per pad."),
+            "items that all carry id (one walk). Undo is per pad."
+        ),
     },
     {
         "task": "Renumber the pads of a footprint",
@@ -2132,7 +3293,8 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "pcb_renumber_pads acts on the PcbLib footprint in front, its "
             "pcb_ prefix notwithstanding. For an order of your own, "
             "lib_set_pad_properties with items carrying id and new_name "
-            "renames them in one walk, no temporary names."),
+            "renames them in one walk, no temporary names."
+        ),
     },
     {
         "task": "Switch the online DRC off for a long run of board edits",
@@ -2140,39 +3302,49 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("online", "drc"),),
         "document_kind": "board",
         "use": ["pcb_edit_options"],
-        "avoid": [("pcb_run_drc", "runs a check; it does not switch the "
-                                  "online one")],
-        "note": ("pcb_edit_options(online_drc=False), then put back the value "
-                 "it read; every placed object is checked while it is on."),
+        "avoid": [("pcb_run_drc", "runs a check; it does not switch the online one")],
+        "note": (
+            "pcb_edit_options(online_drc=False), then put back the value "
+            "it read; every placed object is checked while it is on."
+        ),
     },
     {
         "task": "Remove 3D bodies a tool added to a footprint",
-        "keywords": ("3d", "body", "bodies", "identifier", "envelope",
-                     "generated"),
-        "when": (("remove", "body"), ("delete", "body"), ("remove", "3d"),
-                 ("delete", "3d")),
+        "keywords": ("3d", "body", "bodies", "identifier", "envelope", "generated"),
+        "when": (("remove", "body"), ("delete", "body"), ("remove", "3d"), ("delete", "3d")),
         "document_kind": "library",
         "use": ["lib_delete_footprint_primitives"],
-        "avoid": [("lib_select_footprint_primitives",
-                   "a selection by box can take the footprint's own STEP "
-                   "body, and PCB:Clear is far slower")],
-        "note": ("identifier= takes every body whose Identifier starts with "
-                 "it and never one without, such as the footprint's STEP "
-                 "model."),
+        "avoid": [
+            (
+                "lib_select_footprint_primitives",
+                "a selection by box can take the footprint's own STEP "
+                "body, and PCB:Clear is far slower",
+            )
+        ],
+        "note": (
+            "identifier= takes every body whose Identifier starts with "
+            "it and never one without, such as the footprint's STEP "
+            "model."
+        ),
     },
     {
         "task": "Show, hide or lock layers, or set the current layer",
-        "keywords": ("hide", "show", "visible", "visibility", "lock",
-                     "current", "single", "layer"),
-        "when": (("hide", "layer"), ("show", "layer"), ("current", "layer"),
-                 ("single", "layer"), ("lock", "layer")),
+        "keywords": ("hide", "show", "visible", "visibility", "lock", "current", "single", "layer"),
+        "when": (
+            ("hide", "layer"),
+            ("show", "layer"),
+            ("current", "layer"),
+            ("single", "layer"),
+            ("lock", "layer"),
+        ),
         "document_kind": "board",
         "use": ["pcb_layer_view", "pcb_set_layer_visibility"],
-        "avoid": [("pcb_view_options", "sets display preferences, not which "
-                                       "layers show")],
-        "note": ("pcb_layer_view reads and sets visible, the mechanical "
-                 "lock, the current layer and single layer mode; it also "
-                 "acts on a PcbLib in front."),
+        "avoid": [("pcb_view_options", "sets display preferences, not which layers show")],
+        "note": (
+            "pcb_layer_view reads and sets visible, the mechanical "
+            "lock, the current layer and single layer mode; it also "
+            "acts on a PcbLib in front."
+        ),
     },
     {
         "task": "Save the board view and put it back",
@@ -2186,18 +3358,30 @@ _RECIPES: tuple[dict[str, Any], ...] = (
     {
         "task": "Let the user pick a point or an object with a click",
         "keywords": ("pick", "click", "cursor", "clicked"),
-        "when": (("user", "click"), ("user", "pick"), ("pick", "object"),
-                 ("pick", "point"), ("pick", "location")),
+        "when": (
+            ("user", "click"),
+            ("user", "pick"),
+            ("pick", "object"),
+            ("pick", "point"),
+            ("pick", "location"),
+        ),
         "document_kind": "board",
         "use": ["pcb_pick"],
-        "avoid": [("app_ui", "clicks the interface itself; pcb_pick waits "
-                             "for the person's own click and says what it "
-                             "hit")],
-        "note": ("pcb_pick location / object wait for the click in Altium "
-                 "(Esc cancels) and hold the bridge meanwhile: say what to "
-                 "click first. object_at reads the object at a point. Its "
-                 "filter and object_type reach the object again with "
-                 "obj_query."),
+        "avoid": [
+            (
+                "app_ui",
+                "clicks the interface itself; pcb_pick waits "
+                "for the person's own click and says what it "
+                "hit",
+            )
+        ],
+        "note": (
+            "pcb_pick location / object wait for the click in Altium "
+            "(Esc cancels) and hold the bridge meanwhile: say what to "
+            "click first. object_at reads the object at a point. Its "
+            "filter and object_type reach the object again with "
+            "obj_query."
+        ),
     },
     {
         "task": "Measure the distance between two board objects",
@@ -2206,9 +3390,11 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "document_kind": "board",
         "use": ["pcb_measure_clearance", "pcb_find_dominant_rule"],
         "avoid": [],
-        "note": ("Name each object as U1.3 or as type:filter; an indexed "
-                 "filter (Net=, X1/Y1, BoundsLeft/BoundsBottom) finds it "
-                 "at once."),
+        "note": (
+            "Name each object as U1.3 or as type:filter; an indexed "
+            "filter (Net=, X1/Y1, BoundsLeft/BoundsBottom) finds it "
+            "at once."
+        ),
     },
     {
         "task": "Add or remove teardrops on a board",
@@ -2216,8 +3402,10 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "document_kind": "board",
         "use": ["pcb_add_teardrops", "pcb_remove_teardrops"],
         "avoid": [],
-        "note": ("Altium's own Teardrops dialog, answered by the tool when "
-                 "Dialogs is Automatic; a repour can delete them."),
+        "note": (
+            "Altium's own Teardrops dialog, answered by the tool when "
+            "Dialogs is Automatic; a repour can delete them."
+        ),
     },
     {
         "task": "Place copper thieving on a board",
@@ -2226,8 +3414,9 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "document_kind": "board",
         "use": ["pcb_place_thieving_pads"],
         "avoid": [],
-        "note": ("A grid of round pads with no net in the empty copper of "
-                 "one layer, at most 5000 a run."),
+        "note": (
+            "A grid of round pads with no net in the empty copper of one layer, at most 5000 a run."
+        ),
     },
     {
         "task": "Add test points to the nets of a net class",
@@ -2236,8 +3425,10 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "document_kind": "board",
         "use": ["pcb_add_testpoints_for_net_class"],
         "avoid": [],
-        "note": ("One pad per net of the class that has no testpoint yet, in "
-                 "a row above the board, to be moved into place."),
+        "note": (
+            "One pad per net of the class that has no testpoint yet, in "
+            "a row above the board, to be moved into place."
+        ),
     },
 )
 
@@ -2249,16 +3440,20 @@ _RECIPES: tuple[dict[str, Any], ...] = (
 _NOT_POSSIBLE: tuple[dict[str, Any], ...] = (
     {
         "capability": "Rename a PCB designator directly from a script",
-        "why": ("A PCB component's Designator is not writable from a script "
-                "(writing it crashed Altium). Text written on its designator "
-                "text does rename the part, but on the board alone, out of "
-                "step with the schematic."),
+        "why": (
+            "A PCB component's Designator is not writable from a script "
+            "(writing it crashed Altium). Text written on its designator "
+            "text does rename the part, but on the board alone, out of "
+            "step with the schematic."
+        ),
         "do_instead": ["proj_annotate", "sch_rename_designators"],
     },
     {
         "capability": "Apply an ECO without a human click",
-        "why": ("The Engineering Change Order dialog is non-suppressible by "
-                "design. It can be launched, not completed."),
+        "why": (
+            "The Engineering Change Order dialog is non-suppressible by "
+            "design. It can be launched, not completed."
+        ),
         "do_instead": [],
     },
 )
@@ -2269,17 +3464,72 @@ _NOT_POSSIBLE: tuple[dict[str, Any], ...] = (
 #: the coffee machine" into a hit on an unrelated dead end. A guide that
 #: answers questions it was not asked is worse than one that misses,
 #: because the answer looks authoritative.
-_STOPWORDS = frozenset((
-    "the", "and", "for", "with", "from", "into", "onto", "that", "this",
-    "how", "can", "you", "was", "are", "does", "did", "any", "all",
-    "get", "set", "use", "using", "make", "want", "need", "should",
-    "many", "every", "each", "some", "without", "after", "before", "new",
-    "one", "its", "their", "have", "has", "not",
-    # Two-letter function words. "id" and "3d" are deliberately absent:
-    # both are real subjects ("design item id", "3d body").
-    "to", "of", "on", "in", "is", "it", "by", "at", "or", "an", "as",
-    "be", "if", "my", "me", "do", "so", "up", "we", "us",
-))
+_STOPWORDS = frozenset(
+    (
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "into",
+        "onto",
+        "that",
+        "this",
+        "how",
+        "can",
+        "you",
+        "was",
+        "are",
+        "does",
+        "did",
+        "any",
+        "all",
+        "get",
+        "set",
+        "use",
+        "using",
+        "make",
+        "want",
+        "need",
+        "should",
+        "many",
+        "every",
+        "each",
+        "some",
+        "without",
+        "after",
+        "before",
+        "new",
+        "one",
+        "its",
+        "their",
+        "have",
+        "has",
+        "not",
+        # Two-letter function words. "id" and "3d" are deliberately absent:
+        # both are real subjects ("design item id", "3d body").
+        "to",
+        "of",
+        "on",
+        "in",
+        "is",
+        "it",
+        "by",
+        "at",
+        "or",
+        "an",
+        "as",
+        "be",
+        "if",
+        "my",
+        "me",
+        "do",
+        "so",
+        "up",
+        "we",
+        "us",
+    )
+)
 
 
 #: Words that name the WORLD rather than the task. Every question about a
@@ -2289,13 +3539,41 @@ _STOPWORDS = frozenset((
 #: mechanical-layers recipe, and "set the design item id on many library
 #: components" answer with the library one. They still count as a
 #: tie-break, never as the reason a recipe is offered.
-_GENERIC = frozenset((
-    "board", "library", "schlib", "pcblib", "intlib", "symbol", "part",
-    "component", "sheet", "schematic", "document", "project", "design",
-    "place", "delete", "remove", "add", "create", "change", "edit",
-    "update", "name", "rename", "kind", "type", "pin", "property",
-    "object", "tool", "file", "value",
-))
+_GENERIC = frozenset(
+    (
+        "board",
+        "library",
+        "schlib",
+        "pcblib",
+        "intlib",
+        "symbol",
+        "part",
+        "component",
+        "sheet",
+        "schematic",
+        "document",
+        "project",
+        "design",
+        "place",
+        "delete",
+        "remove",
+        "add",
+        "create",
+        "change",
+        "edit",
+        "update",
+        "name",
+        "rename",
+        "kind",
+        "type",
+        "pin",
+        "property",
+        "object",
+        "tool",
+        "file",
+        "value",
+    )
+)
 
 
 #: Words a caller uses for something the tools call differently. Every
@@ -2396,7 +3674,9 @@ def _score(recipe: dict, task: str, document_kind: str) -> int:
     the verb, so a keyword hit counts for more than a tool-name hit.
     """
     if document_kind and recipe["document_kind"] not in (
-            *_RECIPE_KINDS.get(document_kind, (document_kind,)), "any"):
+        *_RECIPE_KINDS.get(document_kind, (document_kind,)),
+        "any",
+    ):
         return 0
     if not task:
         return 1
@@ -2433,8 +3713,7 @@ def _score(recipe: dict, task: str, document_kind: str) -> int:
     # words. "Place a part from a library" contains nothing specific, so
     # the rule above could never offer it; a pattern names the
     # combination that does mean it, which one generic word never does.
-    by_pattern = any({_stem(w) for w in pattern} <= words
-                     for pattern in recipe.get("when", ()))
+    by_pattern = any({_stem(w) for w in pattern} <= words for pattern in recipe.get("when", ()))
 
     if not by_pattern and not specific_hits:
         return 0
@@ -2472,12 +3751,13 @@ _REDIRECT_MARKERS = (
 
 #: Written like a tool name. Used to pull the target out of a redirect
 #: sentence rather than guessing which words are tools.
-_TOOLNAME = re.compile(r"(?<![a-z0-9_])((?:app|lib|pcb|sch|obj|proj|design|audit|run|part"
-                       r"|sim|route|tool)_[a-z0-9_]+)")
+_TOOLNAME = re.compile(
+    r"(?<![a-z0-9_])((?:app|lib|pcb|sch|obj|proj|design|audit|run|part"
+    r"|sim|route|tool)_[a-z0-9_]+)"
+)
 
 
-def derived_recipes(task: str, docs: dict[str, str],
-                    limit: int = 6) -> list[dict[str, Any]]:
+def derived_recipes(task: str, docs: dict[str, str], limit: int = 6) -> list[dict[str, Any]]:
     """Recipes read off the tool docstrings, for what the table misses.
 
     THE HAND-WRITTEN TABLE IS TEN ENTRIES AGAINST SEVEN HUNDRED TOOLS,
@@ -2534,19 +3814,25 @@ def derived_recipes(task: str, docs: dict[str, str],
                 for other in _TOOLNAME.findall(line):
                     if other != name and other not in redirects:
                         redirects.append(other)
-        out.append((score, name, {
-            "use": [name],
-            "summary": (doc.strip().splitlines() or [""])[0].strip(),
-            "see_also": redirects,
-        }))
+        out.append(
+            (
+                score,
+                name,
+                {
+                    "use": [name],
+                    "summary": (doc.strip().splitlines() or [""])[0].strip(),
+                    "see_also": redirects,
+                },
+            )
+        )
 
     out.sort(key=lambda t: (-t[0], t[1]))
     return [r for _s, _n, r in out[:limit]]
 
 
-def guidance_for(task: str = "", document_kind: str = "",
-                 docs: dict[str, str] | None = None,
-                 brief: bool = True) -> dict[str, Any]:
+def guidance_for(
+    task: str = "", document_kind: str = "", docs: dict[str, str] | None = None, brief: bool = True
+) -> dict[str, Any]:
     """The recipes and dead ends matching one question. Pure, testable.
 
     A document_kind with no task is a request for what to know about that
@@ -2556,22 +3842,28 @@ def guidance_for(task: str = "", document_kind: str = "",
     document_kind = (document_kind or "").strip().lower()
 
     if document_kind and document_kind not in DOCUMENT_KINDS:
-        return {"ok": False, "reason": (
-            f"document_kind must be one of {', '.join(DOCUMENT_KINDS)}")}
+        return {
+            "ok": False,
+            "reason": (f"document_kind must be one of {', '.join(DOCUMENT_KINDS)}"),
+        }
     if brief and document_kind and document_kind != "any" and not task:
         from ..briefings import briefing
+
         result = guidance_for("", document_kind, None, brief=False)
         result.pop("note", None)
-        return {"ok": True, "document_kind": document_kind,
-                "briefing": briefing(document_kind),
-                "recipe_titles": [r["task"] for r in result["recipes"]],
-                "not_possible": [d["capability"] for d in result["not_possible"]],
-                "note": "Give a task for a recipe in full."}
+        return {
+            "ok": True,
+            "document_kind": document_kind,
+            "briefing": briefing(document_kind),
+            "recipe_titles": [r["task"] for r in result["recipes"]],
+            "not_possible": [d["capability"] for d in result["not_possible"]],
+            "note": "Give a task for a recipe in full.",
+        }
 
     ranked = sorted(
-        ((_score(r, task, document_kind), i, r)
-         for i, r in enumerate(_RECIPES)),
-        key=lambda t: (-t[0], t[1]))
+        ((_score(r, task, document_kind), i, r) for i, r in enumerate(_RECIPES)),
+        key=lambda t: (-t[0], t[1]),
+    )
     recipes = []
     for score, _i, r in ranked:
         if score <= 0:
@@ -2579,9 +3871,13 @@ def guidance_for(task: str = "", document_kind: str = "",
         recipes.append(dict(r, avoid=avoid_entries(r)))
     scored_dead = []
     for i, d in enumerate(_NOT_POSSIBLE):
-        shim = {"task": d["capability"], "keywords": (),
-                "use": d["do_instead"], "document_kind": "any",
-                "dead_end": True}
+        shim = {
+            "task": d["capability"],
+            "keywords": (),
+            "use": d["do_instead"],
+            "document_kind": "any",
+            "dead_end": True,
+        }
         score = _score(shim, task, "")
         if score > 0:
             scored_dead.append((score, i, d))
@@ -2599,8 +3895,7 @@ def guidance_for(task: str = "", document_kind: str = "",
     derived: list[dict[str, Any]] = []
     if task and docs:
         named = {t for r in recipes for t in r.get("use", [])}
-        derived = [d for d in derived_recipes(task, docs)
-                   if not set(d.get("use", [])) <= named]
+        derived = [d for d in derived_recipes(task, docs) if not set(d.get("use", [])) <= named]
 
     return {
         "ok": True,
@@ -2611,13 +3906,18 @@ def guidance_for(task: str = "", document_kind: str = "",
         # An empty result is a real answer and must not read as an error.
         # It means this file has nothing on the subject, NOT that the
         # server cannot do it: fall back to tool_catalog.
-        "note": ("No curated recipe covers this. `derived` is read off "
-                 "the tool docstrings and is the next best thing; "
-                 "tool_catalog searches the whole surface."
-                 if derived else
-                 ("No recipe covers this; search the surface with "
-                  "tool_catalog before concluding a tool does not exist."
-                  if not recipes and not dead_ends else "")),
+        "note": (
+            "No curated recipe covers this. `derived` is read off "
+            "the tool docstrings and is the next best thing; "
+            "tool_catalog searches the whole surface."
+            if derived
+            else (
+                "No recipe covers this; search the surface with "
+                "tool_catalog before concluding a tool does not exist."
+                if not recipes and not dead_ends
+                else ""
+            )
+        ),
     }
 
 
@@ -2631,8 +3931,7 @@ def with_reach(result: dict[str, Any], reach_of) -> dict[str, Any]:
         for entry in result.get(group) or []:
             for key in ("use", "avoid"):
                 for item in entry.get(key) or []:
-                    named.add(item.get("tool", "") if isinstance(item, dict)
-                              else str(item))
+                    named.add(item.get("tool", "") if isinstance(item, dict) else str(item))
     for dead in result.get("not_possible") or []:
         for item in dead.get("do_instead") or []:
             named.add(str(item))

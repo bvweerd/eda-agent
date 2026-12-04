@@ -57,8 +57,8 @@ LOOP_STEER = 4.0
 
 @dataclass
 class Terminal:
-    pad: int                      # index into board.pads
-    cells: np.ndarray             # (k, 3): layer, y, x
+    pad: int  # index into board.pads
+    cells: np.ndarray  # (k, 3): layer, y, x
     center: tuple[float, float]
     # Cells deep enough in the pad that a track centred there is wholly
     # pad copper: the pad already keeps other nets off, so these are
@@ -80,11 +80,11 @@ class NetJob:
     id: int
     name: str
     width: float
-    vias: list[ViaStyle]                      # preferred first
+    vias: list[ViaStyle]  # preferred first
     terminals: list[Terminal]
-    plane_mask: np.ndarray | None = None      # (ny, nx) cells in its plane
+    plane_mask: np.ndarray | None = None  # (ny, nx) cells in its plane
     paths: list[list[tuple[int, int, int]]] = field(default_factory=list)
-    via_at: dict = field(default_factory=dict)   # (y, x) -> index into vias
+    via_at: dict = field(default_factory=dict)  # (y, x) -> index into vias
     stamp: list = field(default_factory=list)
     failed: int = 0
     # A via on a cell of a surface pad goes in at the pad's centre, where
@@ -123,8 +123,7 @@ class NetJob:
     @property
     def deep_cells(self) -> set:
         if self._deep is None:
-            self._deep = {tuple(c) for t in self.terminals
-                          for c in t.cells[t.deep].tolist()}
+            self._deep = {tuple(c) for t in self.terminals for c in t.cells[t.deep].tolist()}
         return self._deep
 
     @property
@@ -168,14 +167,27 @@ class RouteReport:
 
 
 class Router:
-    def __init__(self, board: LayoutBoard, rules: RuleSet | None = None,
-                 pitch: float | None = None, max_iterations: int = 40,
-                 via_cost: float | None = None, greed: float = 1.0,
-                 planes: bool = True, released: frozenset = frozenset(),
-                 global_routing: bool = True, nets: frozenset | None = None,
-                 pres_growth: float = 1.8, history_step: float = 0.4,
-                 repair_rounds: int = 2, fanout: bool = True, pours: bool = True,
-                 stages=None, log: Callable[[str], None] | None = None, brief=None):
+    def __init__(
+        self,
+        board: LayoutBoard,
+        rules: RuleSet | None = None,
+        pitch: float | None = None,
+        max_iterations: int = 40,
+        via_cost: float | None = None,
+        greed: float = 1.0,
+        planes: bool = True,
+        released: frozenset = frozenset(),
+        global_routing: bool = True,
+        nets: frozenset | None = None,
+        pres_growth: float = 1.8,
+        history_step: float = 0.4,
+        repair_rounds: int = 2,
+        fanout: bool = True,
+        pours: bool = True,
+        stages=None,
+        log: Callable[[str], None] | None = None,
+        brief=None,
+    ):
         from .stages import StageOptions, StageReport
 
         self.board = board
@@ -220,6 +232,7 @@ class Router:
         self.rr = RouteRules(board, self.rules, net_id)
         # The AI's routing brief (brief.py): obeyed, never bent.
         from .brief import Brief
+
         self.brief = brief if brief is not None else Brief()
         self.rr.width_set = {n: e.width for n, e in self.brief.of.items() if e.width is not None}
         self.rr.spacing = self.brief.spacing_pairs(board)
@@ -231,9 +244,11 @@ class Router:
         # The nets neck_pads keeps at their rule's width (_supplies).
         self.neck_nets = self._supplies(nets) if self.options.neck_pads else frozenset()
         if self.options.neck_pads and not any(
-                self.rr.width(n, pads_of.get(n, []), cap=False) > w + 1e-9
-                # strict=False: with no nets, widths is the lone default [6.0].
-                for n, w in zip(nets, widths, strict=False) if n in self.neck_nets):
+            self.rr.width(n, pads_of.get(n, []), cap=False) > w + 1e-9
+            # strict=False: with no nets, widths is the lone default [6.0].
+            for n, w in zip(nets, widths, strict=False)
+            if n in self.neck_nets
+        ):
             # No supply here is wider than its narrowest pad: nothing to neck.
             self.options = replace(self.options, neck_pads=False)
         self.w_def = float(np.median(widths))
@@ -242,22 +257,28 @@ class Router:
         if self.options.neck_pads:
             # The grid is cut for the narrow widths a net may fall back to;
             # the fields and their reach are kept for the full ones.
-            widths = [self.rr.width(n, pads_of.get(n, []), cap=n not in self.neck_nets)
-                      for n in nets] or [6.0]
+            widths = [
+                self.rr.width(n, pads_of.get(n, []), cap=n not in self.neck_nets) for n in nets
+            ] or [6.0]
         vmax = max((v.diameter for n in nets for v in self.rr.vias(n)), default=20.0)
         self._clearance_groups(nets, net_id)
         # The distance fields reach as far as the largest clearance any
         # rule asks: short of it, a 3 mm rule between two net classes was
         # never seen, and its tracks passed pads 54 mil away.
-        reach = (max(self.max_clearance, self.rules.max_clearance(), self.rr.edge_clearance)
-                 + max(widths) / 2 + vmax / 2 + 2 * self.pitch)
+        reach = (
+            max(self.max_clearance, self.rules.max_clearance(), self.rr.edge_clearance)
+            + max(widths) / 2
+            + vmax / 2
+            + 2 * self.pitch
+        )
         # Inner layers a pour covers become planes, and are not routed on.
         self.released = frozenset(released)
         # A plane route_adaptive would have given to routing and was not
         # allowed to (route_adaptive's release).
         self.declined: dict | None = None
-        self.pour_planes = [p for p in self._pour_planes() if p.layer not in self.released] \
-            if planes else []
+        self.pour_planes = (
+            [p for p in self._pour_planes() if p.layer not in self.released] if planes else []
+        )
         on_planes = {p.layer for p in self.pour_planes}
         excluded = set(self.options.exclude_layers)
         unknown = excluded - set(board.copper_layers())
@@ -265,23 +286,34 @@ class Router:
             raise ValueError(f"exclude_layers names no copper layer: {sorted(unknown)}")
         padded = {c.layer for p in board.pads if p.net and p.is_smd for c in p.copper}
         if excluded & padded:
-            raise ValueError("exclude_layers takes a layer no net's surface pad is on; "
-                             f"these carry some: {sorted(excluded & padded)}")
+            raise ValueError(
+                "exclude_layers takes a layer no net's surface pad is on; "
+                f"these carry some: {sorted(excluded & padded)}"
+            )
         routing = [l for l in board.signal_layers() if l not in on_planes and l not in excluded]
-        self.grid = RouteGrid(board, self.pitch, reach, layers=routing, grow=self.object_grow,
-                              field_of=self.field_of, n_fields=self.n_fields,
-                              pad_owner=(self.pad_owner, self.pad_owner_net)).build()
+        self.grid = RouteGrid(
+            board,
+            self.pitch,
+            reach,
+            layers=routing,
+            grow=self.object_grow,
+            field_of=self.field_of,
+            n_fields=self.n_fields,
+            pad_owner=(self.pad_owner, self.pad_owner_net),
+        ).build()
         if self.brief:
             from .brief import area_walls, masks
+
             self.brief_masks = masks(self, self.brief)
             self.brief_walls = area_walls(self, self.brief)
         # The brief's loops: a loop net's copper outside the hull of its
         # loop's pads costs more, so the router keeps the loop in. Steered,
         # not walled: the review measures the area the AI allows.
         from .brief import loop_hulls
+
         self.loop_hulls = loop_hulls(self, self.brief) if self.brief.loops else {}
-        self._fixed: dict | None = None       # fixed shapes per layer, for exact checks
-        self._routed: dict | None = None      # routed copper per layer, likewise
+        self._fixed: dict | None = None  # fixed shapes per layer, for exact checks
+        self._routed: dict | None = None  # routed copper per layer, likewise
         # Net id -> the necked stubs' segments and their widths (neck_pads).
         self._necks: dict = {}
         assert self.grid.net_id == net_id
@@ -305,14 +337,18 @@ class Router:
         # pitch); acute turns and turning straight back are never taken.
         if self.options.turn_cost:
             from .stages import TURN_45, TURN_90
-            self.turns = Turns((0.0, TURN_45 / self.pitch, TURN_90 / self.pitch,
-                                math.inf, math.inf), no_squeeze=True)
+
+            self.turns = Turns(
+                (0.0, TURN_45 / self.pitch, TURN_90 / self.pitch, math.inf, math.inf),
+                no_squeeze=True,
+            )
         else:
             self.turns = None
         # Nets a plane or a pour joins: the rails, routed after the high
         # current nets and before the rest when the order is by class.
-        self._rails = set(self._plane_masks()) | {r.net for r in board.regions
-                                                 if r.kind == "pour_boundary" and r.net}
+        self._rails = set(self._plane_masks()) | {
+            r.net for r in board.regions if r.kind == "pour_boundary" and r.net
+        }
         # Pads a via may go into: the balls of a BGA, and an IC's exposed
         # pad. Never a passive's pad, and not an IC's pins either (see
         # _no_via_cells).
@@ -322,8 +358,8 @@ class Router:
         # pad, under a part's body), and those places on the grid per via
         # radius, worked out once.
         from .assembly import via_bars
-        self.assembly_bars = via_bars(board, getattr(self.brief, "assembly", None),
-                                      self.via_pads)
+
+        self.assembly_bars = via_bars(board, getattr(self.brief, "assembly", None), self.via_pads)
         self._assembly_cells: dict[float, np.ndarray] = {}
         # Surface pads the board's own copper already takes to a via or a
         # plated hole of their net, and where: the plane fan-out and the
@@ -349,6 +385,7 @@ class Router:
             self._apply_fanout(plan_fanout(self, bgas))
         if self.options.any():
             from .stages import run_stages
+
             if run_stages(self):
                 # The terminals were cut against the copper as it was; the
                 # stages' copper narrows the room round them.
@@ -396,7 +433,8 @@ class Router:
             ys, xs = np.nonzero(shape_distance(it.shape, X, Y) <= EPS)
             if len(ys):
                 copper.setdefault(root, []).append(
-                    np.column_stack([np.full(len(ys), li), ys + j0, xs + i0]))
+                    np.column_stack([np.full(len(ys), li), ys + j0, xs + i0])
+                )
         keep = []
         for job in self.jobs:
             if job.name in self.pour_nets or job.plane_mask is not None:
@@ -406,13 +444,17 @@ class Router:
             for i, t in enumerate(job.terminals):
                 parts.setdefault(pad_root.get(t.pad, ("alone", i)), []).append(i)
             if len(parts) == 1:
-                continue            # joined whole already
+                continue  # joined whole already
             if len(parts) < len(job.terminals):
                 job.groups = [
-                    {"terminals": idxs,
-                     "cells": np.concatenate([job.terminals[i].cells for i in idxs]
-                                             + copper.get(root, [])).astype(np.int64)}
-                    for root, idxs in parts.items()]
+                    {
+                        "terminals": idxs,
+                        "cells": np.concatenate(
+                            [job.terminals[i].cells for i in idxs] + copper.get(root, [])
+                        ).astype(np.int64),
+                    }
+                    for root, idxs in parts.items()
+                ]
             keep.append(job)
         self.jobs = keep
 
@@ -503,7 +545,7 @@ class Router:
                 ci, cj = spec.cell(v.x, v.y)
                 inside = 0 <= ci < spec.nx and 0 <= cj < spec.ny
                 if job.plane_mask is not None and inside and job.plane_mask[cj, ci]:
-                    continue        # joined to its plane by its via
+                    continue  # joined to its plane by its via
                 if inside and self.options.legacy():
                     extra = np.array([(li, cj, ci) for li in range(self.L)], dtype=np.int64)
                     t.cells = np.concatenate([t.cells, extra])
@@ -519,8 +561,11 @@ class Router:
                     row = self.rr.clearance_row(job.id)
                     at = (slice(cj, cj + 1), slice(ci, ci + 1))
                     need = job.width / 2 + self._bow(job) - EPS
-                    layers = [li for li in range(self.L)
-                              if deep or float(self._slack(job.id, li, at, row)[0, 0]) >= need]
+                    layers = [
+                        li
+                        for li in range(self.L)
+                        if deep or float(self._slack(job.id, li, at, row)[0, 0]) >= need
+                    ]
                     if layers:
                         extra = np.array([(li, cj, ci) for li in layers], dtype=np.int64)
                         t.cells = np.concatenate([t.cells, extra])
@@ -579,7 +624,7 @@ class Router:
                 strength = 0.0
             else:
                 strength = 0.25 if L <= 2 else 0.6
-            horizontal = (l % 2 == 0)
+            horizontal = l % 2 == 0
             for k, (dx, dy, _) in enumerate(MOVES):
                 if dx and dy:
                     f[l, k] = 1.0 + strength / 2 + 0.02
@@ -607,20 +652,30 @@ class Router:
         xs = [p[0] for p in b.outline]
         ys = [p[1] for p in b.outline]
         step = max(max(xs) - min(xs), max(ys) - min(ys)) / 200.0 or 1.0
-        spec = GridSpec(min(xs), min(ys), step, int((max(xs) - min(xs)) / step) + 1,
-                        int((max(ys) - min(ys)) / step) + 1)
+        spec = GridSpec(
+            min(xs),
+            min(ys),
+            step,
+            int((max(xs) - min(xs)) / step) + 1,
+            int((max(ys) - min(ys)) / step) + 1,
+        )
         board_cells = fill_polygon(spec, [b.outline] + list(b.cutouts))
         area = max(int(board_cells.sum()), 1)
         signal = b.signal_layers()
         pads = b.pads_by_net()
         out = []
         for layer in signal[1:-1]:
-            pours = [r for r in b.regions if r.layer == layer and r.kind == "pour_boundary"
-                     and r.net in pads]
+            pours = [
+                r
+                for r in b.regions
+                if r.layer == layer and r.kind == "pour_boundary" and r.net in pads
+            ]
             if not pours:
                 continue
-            cover = [(int((fill_polygon(spec, [r.outline]) & board_cells).sum()) / area, r)
-                     for r in pours]
+            cover = [
+                (int((fill_polygon(spec, [r.outline]) & board_cells).sum()) / area, r)
+                for r in pours
+            ]
             cover.sort(key=lambda cr: -cr[0])
             share, main = cover[0]
             if share < self.PLANE_COVER:
@@ -677,8 +732,12 @@ class Router:
                 # through-hole pad the plane does not reach (outside a
                 # split, or in another net's island of a pour plane): left
                 # out as joined, such a pad stayed apart.
-                terms = [t for t in terms if self.board.pads[t.pad].is_smd
-                         or not self._in_plane(plane, self.board.pads[t.pad])]
+                terms = [
+                    t
+                    for t in terms
+                    if self.board.pads[t.pad].is_smd
+                    or not self._in_plane(plane, self.board.pads[t.pad])
+                ]
                 if not terms:
                     continue
             elif len(terms) < 2:
@@ -709,8 +768,7 @@ class Router:
             w = self.rr.rules.width(self.rr.facts(n, "track"))
             rule[n] = w.get("preferred") or w.get("min") or 6.0
         usual = float(np.median(list(rule.values()))) if rule else 6.0
-        return frozenset(n for n in nets if rule[n] > 1.25 * usual + EPS
-                         or n in self.rr.width_set)
+        return frozenset(n for n in nets if rule[n] > 1.25 * usual + EPS or n in self.rr.width_set)
 
     def _rank(self, job: NetJob) -> int:
         """0 for a high-current net (a rule asks it wider than most), 1 for
@@ -735,6 +793,7 @@ class Router:
         key = round(radius, 4)
         if key not in self._assembly_cells:
             from .assembly import bar_cells
+
             self._assembly_cells[key] = bar_cells(self.assembly_bars, self.grid.spec, radius)
         return self._assembly_cells[key]
 
@@ -743,6 +802,7 @@ class Router:
         if not self.assembly_bars:
             return False
         from .assembly import barred
+
         return barred(self.assembly_bars, x, y, diameter) is not None
 
     def _no_via_cells(self, job: NetJob, pads: list[int]) -> list | None:
@@ -766,8 +826,9 @@ class Router:
             for k, v in enumerate(job.vias):
                 cells = self._near_holes(v.hole)
                 if len(cells) and job.reuse:
-                    cells = np.array([c for c in cells.tolist() if tuple(c) not in job.reuse],
-                                     dtype=np.int64).reshape(-1, 2)
+                    cells = np.array(
+                        [c for c in cells.tolist() if tuple(c) not in job.reuse], dtype=np.int64
+                    ).reshape(-1, 2)
                 if len(cells):
                     out[k].append(cells)
                 off = self._off_grid_copper(job, v.diameter / 2)
@@ -781,7 +842,7 @@ class Router:
                 cells = self.assembly_cells(v.diameter / 2)
                 if len(cells):
                     out[k].append(cells)
-        for i in ([] if mode == "any" else pads):
+        for i in [] if mode == "any" else pads:
             pad = self.board.pads[i]
             if not pad.is_smd or i in self.via_pads:
                 continue
@@ -805,8 +866,10 @@ class Router:
                     out[k].append(np.stack([ys + j0, xs + i0], axis=1))
         if not any(out):
             return None
-        return [np.unique(np.concatenate(o), axis=0) if o else np.zeros((0, 2), dtype=np.int64)
-                for o in out]
+        return [
+            np.unique(np.concatenate(o), axis=0) if o else np.zeros((0, 2), dtype=np.int64)
+            for o in out
+        ]
 
     def _near_holes(self, hole: float) -> np.ndarray:
         """The cells (y, x) where a via with a hole of this size would come
@@ -817,8 +880,10 @@ class Router:
         if key in cache:
             return cache[key]
         from ..drc import drill_holes
-        gap = max((rr.values.get("gap", 0.0) for rr in self.rules.of_type("hole_to_hole")),
-                  default=0.0)
+
+        gap = max(
+            (rr.values.get("gap", 0.0) for rr in self.rules.of_type("hole_to_hole")), default=0.0
+        )
         spec = self.grid.spec
         out = []
         for it in drill_holes(self.board):
@@ -849,6 +914,7 @@ class Router:
         if key in cache:
             return cache[key]
         from ..drc import Item, mask_openings, usual_via_mask
+
         rings: list = []
         cache[key] = rings
         usual = usual_via_mask(self.board)
@@ -916,8 +982,9 @@ class Router:
             if x < x0 - reach or x > x1 + reach or y < y0 - reach or y > y1 + reach:
                 continue
             d = float(shape_distance(it.shape, at_x, at_y)[0, 0])
-            if d < reach - EPS and not ((takes or (it.kind == "pad" and it.idx == pad))
-                                        and d <= merge + EPS):
+            if d < reach - EPS and not (
+                (takes or (it.kind == "pad" and it.idx == pad)) and d <= merge + EPS
+            ):
                 return True
         return False
 
@@ -925,8 +992,14 @@ class Router:
         """How far past a pad's copper the centre of a via of style ``v``
         must stand to leave the mask web round the pad's opening; 0 when
         the via needs none."""
-        return max((reach for it, _m, reach, _t in self._web_rings(v)
-                    if it.kind == "pad" and it.idx == pad), default=0.0)
+        return max(
+            (
+                reach
+                for it, _m, reach, _t in self._web_rings(v)
+                if it.kind == "pad" and it.idx == pad
+            ),
+            default=0.0,
+        )
 
     def _off_grid_copper(self, job: NetJob, radius: float) -> np.ndarray:
         """The cells (y, x) where a via of this radius would come within
@@ -935,12 +1008,14 @@ class Router:
         excluded layer): the grid knows nothing of that copper, and a via
         was laid 1.1 mil from such a track where 5 were required."""
         from ..drc import Item, conductive_items
+
         off = [l for l in self.board.signal_layers() if l not in self.grid.layer_index]
         if not off:
             return np.zeros((0, 2), dtype=np.int64)
         if not hasattr(self, "_off_items"):
-            self._off_items = [it for it in conductive_items(self.board)
-                               if it.layer in off and it.kind != "plane"]
+            self._off_items = [
+                it for it in conductive_items(self.board) if it.layer in off and it.kind != "plane"
+            ]
         spec = self.grid.spec
         out = []
         for it in self._off_items:
@@ -970,7 +1045,7 @@ class Router:
                 continue
             span = self.board.layers_between(v.low_layer, v.high_layer)
             if not all(l in span for l in self.grid.layers):
-                continue            # not through every routing layer
+                continue  # not through every routing layer
             ci, cj = spec.cell(v.x, v.y)
             for dj in (-1, 0, 1):
                 for di in (-1, 0, 1):
@@ -1001,8 +1076,11 @@ class Router:
                 continue
             if self.options.pad_vias == "bga" and t.pad not in self.via_pads:
                 continue
-            if self.options.pad_vias == "ic" and self._is_passive(pad) \
-                    and t.pad not in self.via_pads:
+            if (
+                self.options.pad_vias == "ic"
+                and self._is_passive(pad)
+                and t.pad not in self.via_pads
+            ):
                 continue
             ci, cj = spec.cell(pad.x, pad.y)
             if not (0 <= ci < spec.nx and 0 <= cj < spec.ny):
@@ -1043,8 +1121,12 @@ class Router:
             items, boxes = self._fixed_items(li)
             if not items:
                 continue
-            near = np.nonzero((boxes[:, 0] <= x + reach) & (boxes[:, 2] >= x - reach)
-                              & (boxes[:, 1] <= y + reach) & (boxes[:, 3] >= y - reach))[0]
+            near = np.nonzero(
+                (boxes[:, 0] <= x + reach)
+                & (boxes[:, 2] >= x - reach)
+                & (boxes[:, 1] <= y + reach)
+                & (boxes[:, 3] >= y - reach)
+            )[0]
             for k in near:
                 owner, sh = items[k]
                 if owner == nid:
@@ -1080,8 +1162,7 @@ class Router:
                 lo = order.get(v.low_layer, min(order.values(), default=0))
                 hi = order.get(v.high_layer, max(order.values(), default=0))
                 lo, hi = min(lo, hi), max(lo, hi)
-                return [li for name, li in g.layer_index.items()
-                        if lo <= order.get(name, -1) <= hi]
+                return [li for name, li in g.layer_index.items() if lo <= order.get(name, -1) <= hi]
         return list(g.layer_index.values())
 
     def _terminal(self, idx: int, pad: Pad, nid: int, width: float) -> Terminal:
@@ -1143,23 +1224,39 @@ class Router:
             # no such entry the net is routed at that width all the way
             # (_jobs), so no cells here.
             entries = self._axis_entries(idx, pad, nid, width, cells, stub_width=neck)
-            return Terminal(idx, np.array(list(entries), dtype=np.int64).reshape(-1, 3),
-                            (pad.x, pad.y), np.zeros(len(entries), dtype=bool), entries,
-                            self._pad_keepout(pad, width, entries), neck)
+            return Terminal(
+                idx,
+                np.array(list(entries), dtype=np.int64).reshape(-1, 3),
+                (pad.x, pad.y),
+                np.zeros(len(entries), dtype=bool),
+                entries,
+                self._pad_keepout(pad, width, entries),
+                neck,
+            )
         if self.options.axis_entry:
             entries = self._axis_entries(idx, pad, nid, width, cells)
             if entries:
                 # Reached only at these cells, by a stub straight out of
                 # the centre; a pad no entry reaches keeps its own cells.
-                return Terminal(idx, np.array(list(entries), dtype=np.int64).reshape(-1, 3),
-                                (pad.x, pad.y), np.zeros(len(entries), dtype=bool), entries,
-                                self._pad_keepout(pad, width, entries))
+                return Terminal(
+                    idx,
+                    np.array(list(entries), dtype=np.int64).reshape(-1, 3),
+                    (pad.x, pad.y),
+                    np.zeros(len(entries), dtype=bool),
+                    entries,
+                    self._pad_keepout(pad, width, entries),
+                )
         stubs = self._escapes(pad, nid, width, cells)
         for c in stubs:
             cells.append(c)
             deep.append(False)
-        return Terminal(idx, np.array(cells, dtype=np.int64).reshape(-1, 3), (pad.x, pad.y),
-                        np.array(deep, dtype=bool), stubs)
+        return Terminal(
+            idx,
+            np.array(cells, dtype=np.int64).reshape(-1, 3),
+            (pad.x, pad.y),
+            np.array(deep, dtype=bool),
+            stubs,
+        )
 
     #: How far past a pad's edge an escape along its axis may reach: the
     #: track's half-width and largest clearance, and this many cells more.
@@ -1199,8 +1296,9 @@ class Router:
         net's axis-entry pads on routing layer ``li``: a straightened piece
         cutting across a pad the grid route went round."""
         layer = self.grid.layers[li]
-        shapes = [self.board.pads[t.pad].shape_on(layer) for t in job.terminals
-                  if t.inside is not None]
+        shapes = [
+            self.board.pads[t.pad].shape_on(layer) for t in job.terminals if t.inside is not None
+        ]
         shapes = [s for s in shapes if s is not None]
         if not shapes:
             return False
@@ -1249,8 +1347,9 @@ class Router:
             return None
         return max(self.rr.min_width(self.rr.names[nid]), min(sizes))
 
-    def _axis_entries(self, idx: int, pad: Pad, nid: int, width: float, cells,
-                      stub_width: float | None = None) -> dict:
+    def _axis_entries(
+        self, idx: int, pad: Pad, nid: int, width: float, cells, stub_width: float | None = None
+    ) -> dict:
         """The cells outside a surface pad a route reaches it at with
         ``axis_entry``: on each of its axis lines that it may be left
         along, the first cells past where the track clears the pad, with
@@ -1278,8 +1377,19 @@ class Router:
                 dirs = (ux, (-ux[0], -ux[1]), uy, (-uy[0], -uy[1]))
             own = {(y, x) for l, y, x in cells if l == li}
             for u in dirs:
-                out.update(self._ray_cells(pad, li, c.layer, nid, width, u, own,
-                                           width / 2 + self.ENTRY_MARGIN, stub_width))
+                out.update(
+                    self._ray_cells(
+                        pad,
+                        li,
+                        c.layer,
+                        nid,
+                        width,
+                        u,
+                        own,
+                        width / 2 + self.ENTRY_MARGIN,
+                        stub_width,
+                    )
+                )
         return out
 
     def _escapes(self, pad: Pad, nid: int, width: float, cells) -> dict:
@@ -1320,8 +1430,18 @@ class Router:
                 out.update(self._ray_cells(pad, li, c.layer, nid, width, u, own, 0.0))
         return out
 
-    def _ray_cells(self, pad: Pad, li: int, layer: str, nid: int, width: float, u,
-                   own: set, beyond: float, stub_width: float | None = None) -> dict:
+    def _ray_cells(
+        self,
+        pad: Pad,
+        li: int,
+        layer: str,
+        nid: int,
+        width: float,
+        u,
+        own: set,
+        beyond: float,
+        stub_width: float | None = None,
+    ) -> dict:
         """Walking out of the pad's centre along the unit direction ``u``,
         from ``beyond`` past the pad's edge, the cells next to the first
         point with a cell the track fits on and a stub to it that clears
@@ -1352,16 +1472,23 @@ class Router:
                     q = (float(g.spec.x(qi)), float(g.spec.y(qj)))
                     if math.hypot(q[0] - p[0], q[1] - p[1]) > self.pitch:
                         continue
-                    if beyond > 0 and (q[0] - centre[0]) * u[0] + (q[1] - centre[1]) * u[1] \
-                            < d - EPS:
-                        continue        # an axis entry's cell is never back toward the pad
+                    if (
+                        beyond > 0
+                        and (q[0] - centre[0]) * u[0] + (q[1] - centre[1]) * u[1] < d - EPS
+                    ):
+                        continue  # an axis entry's cell is never back toward the pad
                     room = self._slack(nid, li, (np.array([qj]), np.array([qi])), row)[0]
                     if room < need:
                         continue
-                    pts = [centre, p, q] if math.hypot(q[0] - p[0], q[1] - p[1]) > EPS \
+                    pts = (
+                        [centre, p, q]
+                        if math.hypot(q[0] - p[0], q[1] - p[1]) > EPS
                         else [centre, q]
-                    if all(self._static_clears(nid, stub_width or width, li, a_, b_)
-                           for a_, b_ in zip(pts, pts[1:], strict=False)):
+                    )
+                    if all(
+                        self._static_clears(nid, stub_width or width, li, a_, b_)
+                        for a_, b_ in zip(pts, pts[1:], strict=False)
+                    ):
                         out[(li, qj, qi)] = pts
             d += self.pitch / 2
         return out
@@ -1446,8 +1573,11 @@ class Router:
         # there too, nets round a chip-scale part lost room they needed.
         # Escape cells are outside the pad and judged like any other.
         for t in job.terminals:
-            keep = np.ones(len(t.cells), dtype=bool) if not t.stubs else \
-                np.array([tuple(c) not in t.stubs for c in t.cells.tolist()], dtype=bool)
+            keep = (
+                np.ones(len(t.cells), dtype=bool)
+                if not t.stubs
+                else np.array([tuple(c) not in t.stubs for c in t.cells.tolist()], dtype=bool)
+            )
             keep &= win.contains(t.cells[:, 1], t.cells[:, 2])
             c = t.cells[keep]
             r = win.rank[c[:, 1] - win.j0, c[:, 2] - win.i0]
@@ -1527,7 +1657,7 @@ class Router:
         return self._bow_at(job.width / 2 + self.c)
 
     def _bow_at(self, D: float) -> float:
-        return self.pitch ** 2 / (4.0 * D)
+        return self.pitch**2 / (4.0 * D)
 
     @staticmethod
     def _width_classes(widths, most: int = 4) -> list[float]:
@@ -1572,15 +1702,19 @@ class Router:
         cols: dict[tuple, int] = {}
         self._field: dict[int, int] = {}
         for o in [NETLESS] + [net_id[n] for n in nets] + sorted(set(self.pad_owner.values())):
-            key = tuple(round(rr.pair_clearance(r, o, poly), 4) for r in reps for poly in (False, True))
+            key = tuple(
+                round(rr.pair_clearance(r, o, poly), 4) for r in reps for poly in (False, True)
+            )
             self._field[o] = cols.setdefault(key, len(cols))
         self.n_fields = max(1, len(cols))
         if not reps:
             self.gclear = np.array([[self.c]])
             self.max_clearance = self.c
             return
-        self.gclear = np.array([[max(rr.pair_clearance(a, b), rr.pair_clearance(b, a))
-                                 for b in reps] for a in reps], dtype=float)
+        self.gclear = np.array(
+            [[max(rr.pair_clearance(a, b), rr.pair_clearance(b, a)) for b in reps] for a in reps],
+            dtype=float,
+        )
         self.max_clearance = max(float(rr.clearance_row(r).max()) for r in reps)
 
     def _occupancy_classes(self, nets, net_id, widths) -> None:
@@ -1616,8 +1750,11 @@ class Router:
 
         while len(members) > 1 and fields() > self.MAX_TRACK_CLASSES:
             cols = [self.gclear[:, m].max(axis=1) for m in members]
-            _, i, j = min((float(np.abs(cols[i] - cols[j]).max()), i, j)
-                          for i in range(len(members)) for j in range(i + 1, len(members)))
+            _, i, j = min(
+                (float(np.abs(cols[i] - cols[j]).max()), i, j)
+                for i in range(len(members))
+                for j in range(i + 1, len(members))
+            )
             members[i] = members[i] + members[j]
             del members[j]
         self.reader_of = np.zeros(G, dtype=np.int64)
@@ -1659,8 +1796,9 @@ class Router:
         return min(wider)[1] if wider else max(mine)[1]
 
     def _slack(self, nid: int, layer: int, win, row) -> np.ndarray:
-        return self.grid.slack(nid, layer, win, lambda who: RouteRules.lookup(row, who),
-                               self.rr.edge_clearance)
+        return self.grid.slack(
+            nid, layer, win, lambda who: RouteRules.lookup(row, who), self.rr.edge_clearance
+        )
 
     def _via_styles(self, job: NetJob, ws) -> np.ndarray:
         """Per cell, the first via style that clears every layer; -1: none."""
@@ -1697,8 +1835,9 @@ class Router:
         if half is None:
             return Window(0, 0, spec.nx, spec.ny, self.L)
         (x0, y0), (x1, y1) = pts[0], pts[-1]
-        i0, j0, i1, j1 = spec.window(min(x0, x1) - half, min(y0, y1) - half,
-                                     max(x0, x1) + half, max(y0, y1) + half)
+        i0, j0, i1, j1 = spec.window(
+            min(x0, x1) - half, min(y0, y1) - half, max(x0, x1) + half, max(y0, y1) + half
+        )
         X = spec.x(np.arange(i0, i1))[None, :]
         Y = spec.y(np.arange(j0, j1))[:, None]
         mask = _seg_dist(X, Y, x0, y0, x1, y1) <= half
@@ -1706,15 +1845,23 @@ class Router:
 
     def _corridor_window(self, tiles: np.ndarray) -> Window:
         T = self.gr.T
-        cells = np.kron(tiles, np.ones((T, T), dtype=bool))[:self.ny, :self.nx]
+        cells = np.kron(tiles, np.ones((T, T), dtype=bool))[: self.ny, : self.nx]
         ys, xs = np.nonzero(cells)
         j0, j1, i0, i1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-        return Window(int(i0), int(j0), int(i1 - i0), int(j1 - j0), self.L,
-                      cells[j0:j1, i0:i1])
+        return Window(int(i0), int(j0), int(i1 - i0), int(j1 - j0), self.L, cells[j0:j1, i0:i1])
 
-    def _connect(self, job: NetJob, src: np.ndarray, tree: set, tree_hubs: set,
-                 pts, pres: float, plane_target: bool = False, hard: bool = False,
-                 corridor: np.ndarray | None = None):
+    def _connect(
+        self,
+        job: NetJob,
+        src: np.ndarray,
+        tree: set,
+        tree_hubs: set,
+        pts,
+        pres: float,
+        plane_target: bool = False,
+        hard: bool = False,
+        corridor: np.ndarray | None = None,
+    ):
         span = max(abs(pts[0][0] - pts[-1][0]) + abs(pts[0][1] - pts[-1][1]), 1.0)
         # The global route's corridor first, when there is one; then a
         # band round the straight line, widening to the whole board only
@@ -1722,10 +1869,15 @@ class Router:
         # A loop net of the brief skips the corridor: the global route
         # does not see its loop's hull, and its corridor once held only the
         # way round outside it.
-        regions = [("corridor", corridor)] if corridor is not None and corridor.any() \
-            and job.name not in self.loop_hulls else []
-        regions += [("band", h) for h in (max(30.0, 0.15 * span), max(90.0, 0.5 * span),
-                                           max(250.0, 1.5 * span), None)]
+        regions = (
+            [("corridor", corridor)]
+            if corridor is not None and corridor.any() and job.name not in self.loop_hulls
+            else []
+        )
+        regions += [
+            ("band", h)
+            for h in (max(30.0, 0.15 * span), max(90.0, 0.5 * span), max(250.0, 1.5 * span), None)
+        ]
         for kind, arg in regions:
             win = self._corridor_window(arg) if kind == "corridor" else self._region(pts, arg)
             s = src[win.contains(src[:, 1], src[:, 2])]
@@ -1741,8 +1893,9 @@ class Router:
                 t = t[win.contains(t[:, 1], t[:, 2])]
                 hubs = np.array(list(tree_hubs), dtype=np.int64).reshape(-1, 2)
                 hubs = hubs[win.contains(hubs[:, 0], hubs[:, 1])]
-                targets = np.concatenate([win.node(t[:, 0], t[:, 1], t[:, 2]),
-                                          win.hub(hubs[:, 0], hubs[:, 1])])
+                targets = np.concatenate(
+                    [win.node(t[:, 0], t[:, 1], t[:, 2]), win.hub(hubs[:, 0], hubs[:, 1])]
+                )
             if not len(targets):
                 continue
             cell, via = self._window_costs(job, win, pres, hard)
@@ -1763,9 +1916,20 @@ class Router:
             # On reduced costs a limit is the detour allowed beyond a
             # straight line: scipy, which settles every node under its
             # limit, widens in steps, so a direct route costs a narrow band.
-            path = find_path(win, cell, via, self.move_factor, self.pitch, h,
-                             sources, targets, tuple(a * span + b for a, b in self.DETOURS),
-                             self.turns, heading, arrive)
+            path = find_path(
+                win,
+                cell,
+                via,
+                self.move_factor,
+                self.pitch,
+                h,
+                sources,
+                targets,
+                tuple(a * span + b for a, b in self.DETOURS),
+                self.turns,
+                heading,
+                arrive,
+            )
             if path is not None:
                 decoded = [win.decode(n) for n in path]
                 chosen = {}
@@ -1790,8 +1954,9 @@ class Router:
                 ux, uy = pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]
                 if abs(ux) + abs(uy) < EPS:
                     continue
-                out[tuple(cell)] = max(range(8), key=lambda k: (
-                    (MOVES[k][0] * ux + MOVES[k][1] * uy) / MOVES[k][2]))
+                out[tuple(cell)] = max(
+                    range(8), key=lambda k: (MOVES[k][0] * ux + MOVES[k][1] * uy) / MOVES[k][2]
+                )
         job._stub_heads = out
         return out
 
@@ -1809,13 +1974,20 @@ class Router:
             nodes = np.asarray(nodes, dtype=np.int64)
             layer = nodes < win.n_layer
             r = np.where(layer, nodes % max(win.M, 1), 0)
-            return zip(np.where(layer, nodes // max(win.M, 1), -1).tolist(),
-                       (win.j0 + win.cy[r]).tolist(), (win.i0 + win.cx[r]).tolist(), strict=True)
+            return zip(
+                np.where(layer, nodes // max(win.M, 1), -1).tolist(),
+                (win.j0 + win.cy[r]).tolist(),
+                (win.i0 + win.cx[r]).tolist(),
+                strict=True,
+            )
 
-        heading = np.array([heads.get(c, FRESH) if c[0] >= 0 else FRESH
-                            for c in cells(sources)], dtype=np.int64)
-        arrive = np.array([ARRIVE[heads[c]] if c[0] >= 0 and c in heads else 255
-                           for c in cells(targets)], dtype=np.int64)
+        heading = np.array(
+            [heads.get(c, FRESH) if c[0] >= 0 else FRESH for c in cells(sources)], dtype=np.int64
+        )
+        arrive = np.array(
+            [ARRIVE[heads[c]] if c[0] >= 0 and c in heads else 255 for c in cells(targets)],
+            dtype=np.int64,
+        )
         return heading, arrive
 
     #: Detour limits, in mils of cost beyond the straight line: a
@@ -1830,7 +2002,7 @@ class Router:
         nearest target: a lower bound on the cost to go, since every move
         costs at least its length."""
         far = np.ones((win.h, win.w), dtype=bool)
-        r = targets % win.M                     # layer and via nodes alike
+        r = targets % win.M  # layer and via nodes alike
         far[win.cy[r], win.cx[r]] = False
         d = distance_transform_edt(far)
         return d[win.cy, win.cx] * (self.pitch * self.greed)
@@ -1867,8 +2039,16 @@ class Router:
                     # Its own stub and via already reach the plane: a plane
                     # joins every barrel of its net that stands in it.
                     continue
-                path = self._connect(job, t.cells, set(), set(), [t.center, t.center],
-                                     pres, plane_target=True, hard=hard)
+                path = self._connect(
+                    job,
+                    t.cells,
+                    set(),
+                    set(),
+                    [t.center, t.center],
+                    pres,
+                    plane_target=True,
+                    hard=hard,
+                )
                 if path is None:
                     job.failed += 1
                 else:
@@ -1882,11 +2062,17 @@ class Router:
         tree = {tuple(c) for c in terms[start].cells.tolist()}
         tree_hubs: set = set()
         for i, (k, q) in enumerate(prim_pairs(cx, cy)):
-            corridor = self.gr.corridor(job, i) \
-                if self.gr is not None and job.corridors else None
-            path = self._connect(job, terms[k].cells, tree, tree_hubs,
-                                 [terms[k].center, terms[q].center], pres, hard=hard,
-                                 corridor=corridor)
+            corridor = self.gr.corridor(job, i) if self.gr is not None and job.corridors else None
+            path = self._connect(
+                job,
+                terms[k].cells,
+                tree,
+                tree_hubs,
+                [terms[k].center, terms[q].center],
+                pres,
+                hard=hard,
+                corridor=corridor,
+            )
             if path is None:
                 job.failed += 1
                 continue
@@ -1937,8 +2123,9 @@ class Router:
                             cells.add((cj, ci))
         return out
 
-    def _radii(self, job: NetJob, style: int, other_via: float, other_width: float,
-               clearance: float):
+    def _radii(
+        self, job: NetJob, style: int, other_via: float, other_width: float, clearance: float
+    ):
         """Exclusion radii in cells, against another net's track of width
         ``other_width`` and another net's via of radius ``other_via``, that
         net needing ``clearance`` from this one. A cell closer than the
@@ -1956,24 +2143,37 @@ class Router:
         tt = half + clearance + ow
         tv = half + clearance + other_via
         vt = rv + clearance + ow
-        return ((tt + self._bow_at(tt)) / p,             # track excludes tracks
-                (tv + self._bow_at(tv)) / p,             # track excludes vias
-                (vt + self._bow_at(vt)) / p,             # via excludes tracks
-                (rv + other_via + clearance) / p)        # via excludes vias
+        return (
+            (tt + self._bow_at(tt)) / p,  # track excludes tracks
+            (tv + self._bow_at(tv)) / p,  # track excludes vias
+            (vt + self._bow_at(vt)) / p,  # via excludes tracks
+            (rv + other_via + clearance) / p,
+        )  # via excludes vias
 
     def _stamp(self, job: NetJob) -> None:
         tracks, vias = self._cells(job)
         deep = job.deep_cells
         tracks = {l: {c for c in cells if (l, *c) not in deep} for l, cells in tracks.items()}
-        grown = {l: {c for c in cells if (l, *c) not in deep}
-                 for l, cells in self._stub_cells(job).items()}
+        grown = {
+            l: {c for c in cells if (l, *c) not in deep}
+            for l, cells in self._stub_cells(job).items()
+        }
         if not any(tracks.values()) and not vias:
             return
         cl = self.to_reader[self.group_of.get(job.id, 0)]
         big = max(r for _, r in self.v_classes)
         wide = max(w for _, w in self.t_classes)
-        R = int(math.ceil(max(max(self._radii(job, k, big, wide, float(cl.max())))
-                              for k in range(len(job.vias))))) + 1
+        R = (
+            int(
+                math.ceil(
+                    max(
+                        max(self._radii(job, k, big, wide, float(cl.max())))
+                        for k in range(len(job.vias))
+                    )
+                )
+            )
+            + 1
+        )
         vy = np.array([v[0] for v in vias], dtype=np.int64)
         vx = np.array([v[1] for v in vias], dtype=np.int64)
         vk = np.array([job.via_at.get(v, 0) for v in vias], dtype=np.int64)
@@ -2115,12 +2315,25 @@ class Router:
             # The same pads to join, with the same vias laid at them, too:
             # without a stage's dog-bones a plane net has pads the other
             # attempt never had to route.
-            same = self.options.legacy() or (
-                {t.pad for t in old.terminals} == {t.pad for t in job.terminals}
-                and all(_at(prev.laid_via.get(t.pad)) == _at(self.laid_via.get(t.pad))
-                        for t in job.terminals)) if old is not None else False
-            if (old is None or old.failed or (old.plane_mask is None) != (job.plane_mask is None)
-                    or not old.paths or not same):
+            same = (
+                self.options.legacy()
+                or (
+                    {t.pad for t in old.terminals} == {t.pad for t in job.terminals}
+                    and all(
+                        _at(prev.laid_via.get(t.pad)) == _at(self.laid_via.get(t.pad))
+                        for t in job.terminals
+                    )
+                )
+                if old is not None
+                else False
+            )
+            if (
+                old is None
+                or old.failed
+                or (old.plane_mask is None) != (job.plane_mask is None)
+                or not old.paths
+                or not same
+            ):
                 todo.append(job)
                 continue
             paths = []
@@ -2144,8 +2357,12 @@ class Router:
                 # stub; the cell must be an escape here too, the same one.
                 was = {(remap.get(l), y, x): pts for (l, y, x), pts in old.escapes.items()}
                 now = job.escapes
-                ok = all(now.get(tuple(e)) == was[tuple(e)]
-                         for p in paths for e in (p[0], p[-1]) if tuple(e) in was)
+                ok = all(
+                    now.get(tuple(e)) == was[tuple(e)]
+                    for p in paths
+                    for e in (p[0], p[-1])
+                    if tuple(e) in was
+                )
             if ok and job.plane_mask is not None:
                 # Each route of a plane net ends in a via into its plane,
                 # which must still be there: with a plane given back, a via
@@ -2179,7 +2396,7 @@ class Router:
             xs = np.array([c[1] for c in yx])
             if (self._slack(job.id, l, (ys, xs), row) < need).any():
                 return False
-        for (y, x) in vias:
+        for y, x in vias:
             style = job.vias[min(via_at.get((y, x), 0), len(job.vias) - 1)]
             at = (slice(y, y + 1), slice(x, x + 1))
             room = min(float(self._slack(job.id, l, at, row)[0, 0]) for l in range(self.L))
@@ -2191,12 +2408,10 @@ class Router:
 
     def run(self, stall_abort: bool = False, warm: Router | None = None) -> RouteReport:
         t0 = time.perf_counter()
-        rep = RouteReport(nets=len(self.jobs), pitch=self.pitch,
-                          grid=(self.L, self.ny, self.nx))
+        rep = RouteReport(nets=len(self.jobs), pitch=self.pitch, grid=(self.L, self.ny, self.nx))
         if self.use_global:
             self.gr = GlobalRouter(self)
-            rep.global_stats = self.gr.run(self.jobs, log=self.log,
-                                           stall=self.options.global_stall)
+            rep.global_stats = self.gr.run(self.jobs, log=self.log, stall=self.options.global_stall)
         todo = list(self.jobs)
         if warm is not None:
             todo = self.warm_from(warm)
@@ -2220,14 +2435,21 @@ class Router:
                 self._neck_down()
             if self.pours:
                 self._pour_stage()
-        rep.connections = sum(len(j.terminals) - (0 if j.plane_mask is not None else 1)
-                              for j in self.jobs)
+        rep.connections = sum(
+            len(j.terminals) - (0 if j.plane_mask is not None else 1) for j in self.jobs
+        )
         rep.failed = sum(j.failed for j in self.jobs)
         rep.seconds = time.perf_counter() - t0
         return rep
 
-    def _negotiate(self, todo: list, rep: RouteReport, t0: float,
-                   stall_abort: bool = False, settle: bool = True) -> None:
+    def _negotiate(
+        self,
+        todo: list,
+        rep: RouteReport,
+        t0: float,
+        stall_abort: bool = False,
+        settle: bool = True,
+    ) -> None:
         """Route ``todo``, then reroute whatever is in conflict at a rising
         price, until nothing is or the rounds run out; then settle (unless
         ``settle`` is false and the negotiation stalled).
@@ -2239,9 +2461,11 @@ class Router:
             self._commit_in_order(todo)
             rep.conflicts.append(0)
             rep.iterations = 1
-            self.log(f"{len(todo)} nets routed in order, "
-                     f"{sum(j.failed for j in todo)} connections unmade, "
-                     f"{time.perf_counter() - t0:.1f}s")
+            self.log(
+                f"{len(todo)} nets routed in order, "
+                f"{sum(j.failed for j in todo)} connections unmade, "
+                f"{time.perf_counter() - t0:.1f}s"
+            )
             return
         pres = 0.5
         mine: list[int] = []
@@ -2275,9 +2499,11 @@ class Router:
             rep.conflicts.append(n_bad)
             mine.append(n_bad)
             rep.iterations = len(rep.conflicts)
-            self.log(f"iteration {it + 1}: {len(todo)} nets routed, "
-                     f"{len(conflicted)} in conflict ({n_bad} cells), "
-                     f"{time.perf_counter() - t0:.1f}s")
+            self.log(
+                f"iteration {it + 1}: {len(todo)} nets routed, "
+                f"{len(conflicted)} in conflict ({n_bad} cells), "
+                f"{time.perf_counter() - t0:.1f}s"
+            )
             if not conflicted:
                 break
             # With a plane to give back, a slow negotiation stops early so
@@ -2285,9 +2511,11 @@ class Router:
             # gaining stops too when the stages ask it, and what it leaves
             # is reported pad by pad (stages.unreached_pads).
             stop = stall_abort or self.options.stall_stop
-            if (stop and it + 1 >= self.STALL_ROUNDS
-                    and ((stall_abort and n_bad > self.STALL_SHARE * mine[0])
-                         or self._plateau(mine))):
+            if (
+                stop
+                and it + 1 >= self.STALL_ROUNDS
+                and ((stall_abort and n_bad > self.STALL_SHARE * mine[0]) or self._plateau(mine))
+            ):
                 rep.stalled = True
                 self.log(f"stalled after {it + 1} rounds")
                 if settle:
@@ -2347,9 +2575,16 @@ class Router:
                 continue
             terms = job.terminals
             corridor = self.gr.corridor(job, i) if self.gr is not None and job.corridors else None
-            path = self._connect(job, terms[k].cells, cells[rq], hubs[rq],
-                                 [terms[k].center, terms[q].center], 1.0, hard=True,
-                                 corridor=corridor)
+            path = self._connect(
+                job,
+                terms[k].cells,
+                cells[rq],
+                hubs[rq],
+                [terms[k].center, terms[q].center],
+                1.0,
+                hard=True,
+                corridor=corridor,
+            )
             if path is None:
                 job.failed += 1
                 continue
@@ -2394,8 +2629,12 @@ class Router:
         before = {id(j): (j.failed, list(j.paths), dict(j.via_at)) for j in jobs}
         pour_mod.pour(self)
         taken = sum(pour_mod.prune(self, j) for j in jobs)
-        if taken and self.repair_rounds and self.options.negotiate and any(
-                j.failed for j in self.jobs if j.name not in self.pour_nets):
+        if (
+            taken
+            and self.repair_rounds
+            and self.options.negotiate
+            and any(j.failed for j in self.jobs if j.name not in self.pour_nets)
+        ):
             self._repair(self.repair_rounds)
         pour_mod.pour(self)
         for job in jobs:
@@ -2434,8 +2673,10 @@ class Router:
             pour_mod.pour(self)
             for job in jobs:
                 job.failed = pour_mod.unjoined(self, job)
-        self.log(f"pours: {len(self.pours)} poured, "
-                 f"{sum(j.failed for j in jobs)} connections of their nets unmade")
+        self.log(
+            f"pours: {len(self.pours)} poured, "
+            f"{sum(j.failed for j in jobs)} connections of their nets unmade"
+        )
 
     # -- repair ------------------------------------------------------------
 
@@ -2546,8 +2787,11 @@ class Router:
         person routes them far narrower.
         """
         fanned = set(self.laid_via)
-        for job in [j for j in self.jobs if j.failed and j.plane_mask is None
-                    and not any(t.pad in fanned for t in j.terminals)]:
+        for job in [
+            j
+            for j in self.jobs
+            if j.failed and j.plane_mask is None and not any(t.pad in fanned for t in j.terminals)
+        ]:
             floor = self.rr.min_width(job.name)
             saved = (self._save(job), job.width, list(job.terminals), job.pad_via, job.pv_arr)
             width = job.width
@@ -2558,8 +2802,10 @@ class Router:
                 self._unstamp(job)
                 job.width = width
                 pads = [self.board.pads[t.pad] for t in saved[2]]
-                job.terminals = [self._terminal(t.pad, p, job.id, width)
-                                 for t, p in zip(saved[2], pads, strict=True)]
+                job.terminals = [
+                    self._terminal(t.pad, p, job.id, width)
+                    for t, p in zip(saved[2], pads, strict=True)
+                ]
                 job._deep = None
                 self.route_net(job, 1.0, hard=True)
                 if job.failed < saved[0][2] and not self._conflicts(job):
@@ -2609,13 +2855,21 @@ class Router:
         out = copy_board(board or self.board)
         spec = self.grid.spec
         layers = self.grid.layers
-        self._routed = None     # the routes as they stand now, for the stubs' checks
+        self._routed = None  # the routes as they stand now, for the stubs' checks
         self._routed_grid = None
         # The planes the routes rely on. In Altium their pours are already
         # there and are repoured; here they stand in for that copper.
         for p in self.pour_planes:
-            out.regions.append(Region(p.layer, list(p.outline), [list(h) for h in p.holes],
-                                      p.net, "plane", source="plane:pour"))
+            out.regions.append(
+                Region(
+                    p.layer,
+                    list(p.outline),
+                    [list(h) for h in p.holes],
+                    p.net,
+                    "plane",
+                    source="plane:pour",
+                )
+            )
         copper = out.copper_layers()
         self._keep = {}
         index = self._routed = self._routed_index()
@@ -2628,8 +2882,9 @@ class Router:
             junctions = self._junctions(job) if bends or straight else None
             lines = [] if straight else None
             for k, path in enumerate(job.paths):
-                self._emit_path(job, path, out, spec, layers, vias_done, copper, junctions,
-                                lines, k)
+                self._emit_path(
+                    job, path, out, spec, layers, vias_done, copper, junctions, lines, k
+                )
             if not (bends or straight):
                 continue
             # The nets after this one are checked against its copper as
@@ -2681,23 +2936,39 @@ class Router:
             for l, pre, cells, post, k, first in lines:
                 if fenced:
                     # The brief's area: a straighter run could cross its edge.
-                    tracks += [Track(layers[l], a[0], a[1], b[0], b[1],
-                                     self._width_of(job, a, b), job.name)
-                               for a, b in zip(first, first[1:], strict=False)]
+                    tracks += [
+                        Track(
+                            layers[l], a[0], a[1], b[0], b[1], self._width_of(job, a, b), job.name
+                        )
+                        for a, b in zip(first, first[1:], strict=False)
+                    ]
                     continue
                 pts = self._straighten(job, l, cells, meets.get(l, {}), pre, post, k)
-                pts = [p for i, p in enumerate(pts)
-                       if i == 0 or math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > EPS]
+                pts = [
+                    p
+                    for i, p in enumerate(pts)
+                    if i == 0 or math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > EPS
+                ]
                 pts = self._square_jogs(job, l, pts, self._entry_turns(pre, post))
                 if len(pts) >= 2 and self.options.bends:
-                    pts = self._legalise(job, l, pts, list((junctions or {}).get(l, ()))
-                                         + self._entry_turns(pre, post))
-                if (len(pts) < 2 or not self._line_holds(job, l, pts, first)
-                        or self._enters_walls(job, l, pts)):
+                    pts = self._legalise(
+                        job,
+                        l,
+                        pts,
+                        list((junctions or {}).get(l, ())) + self._entry_turns(pre, post),
+                    )
+                if (
+                    len(pts) < 2
+                    or not self._line_holds(job, l, pts, first)
+                    or self._enters_walls(job, l, pts)
+                ):
                     pts = first
                 for a, b in zip(pts, pts[1:], strict=False):
-                    tracks.append(Track(layers[l], a[0], a[1], b[0], b[1],
-                                        self._width_of(job, a, b), job.name))
+                    tracks.append(
+                        Track(
+                            layers[l], a[0], a[1], b[0], b[1], self._width_of(job, a, b), job.name
+                        )
+                    )
             self._index_job(index, job, tracks, vias)
             new.append(tracks)
         first, last = laid[0][1], laid[-1][2]
@@ -2706,13 +2977,16 @@ class Router:
     def _line_holds(self, job: NetJob, li: int, pts, first) -> bool:
         """Every piece of the polyline ``pts`` that is not a piece of
         ``first`` clears every other net's copper, exactly."""
+
         def key(a, b):
             a, b = (round(a[0], 6), round(a[1], 6)), (round(b[0], 6), round(b[1], 6))
             return (a, b) if a <= b else (b, a)
 
         old = {key(a, b) for a, b in zip(first, first[1:], strict=False)}
-        return all(key(a, b) in old or self._piece_clears(job, li, a, b)
-                   for a, b in zip(pts, pts[1:], strict=False))
+        return all(
+            key(a, b) in old or self._piece_clears(job, li, a, b)
+            for a, b in zip(pts, pts[1:], strict=False)
+        )
 
     def _junction_cells(self, job: NetJob) -> dict[int, dict]:
         """Per routing layer, the cells where a route of the net ends or
@@ -2730,8 +3004,19 @@ class Router:
                         out.setdefault(li, {}).setdefault((y, x), set()).add(-1)
         return out
 
-    def _emit_path(self, job, path, out, spec, layers, vias_done, copper, junctions=None,
-                   lines_out=None, number=0):
+    def _emit_path(
+        self,
+        job,
+        path,
+        out,
+        spec,
+        layers,
+        vias_done,
+        copper,
+        junctions=None,
+        lines_out=None,
+        number=0,
+    ):
         # The pad each cell lies in, on the pad's own layers only. A fanned
         # out ball is reached on the other layers at its via, whose copper
         # already covers the cell: a stub there ran from the ball's centre
@@ -2741,8 +3026,11 @@ class Router:
         # a stub from the pad's centre to it would be a second track.
         term_of = {}
         for t in job.terminals:
-            own = {self.grid.layer_index[n] for n in self.board.pads[t.pad].layers()
-                   if n in self.grid.layer_index}
+            own = {
+                self.grid.layer_index[n]
+                for n in self.board.pads[t.pad].layers()
+                if n in self.grid.layer_index
+            }
             laid = {tuple(c) for c in self.laid_cells.get(t.pad, ())}
             for c in t.cells.tolist():
                 if c[0] in own and (not laid or tuple(c) not in laid):
@@ -2758,12 +3046,13 @@ class Router:
                     vx, vy = job.pad_via[(y, x)][:2]
                 key = (round(vx, 4), round(vy, 4))
                 if (y, x) in job.reuse:
-                    pass            # the net's own via already stands here
+                    pass  # the net's own via already stands here
                 elif key not in vias_done:
                     vias_done.add(key)
                     style = job.vias[job.via_at.get((y, x), 0)]
-                    out.vias.append(Via(vx, vy, style.diameter, style.hole,
-                                        copper[0], copper[-1], job.name))
+                    out.vias.append(
+                        Via(vx, vy, style.diameter, style.hole, copper[0], copper[-1], job.name)
+                    )
                 runs.append((-1, []))
                 continue
             if not runs or runs[-1][0] != l:
@@ -2787,28 +3076,38 @@ class Router:
         for k, (l, cells) in enumerate(runs):
             if l < 0:
                 continue
-            pts = [(float(spec.x(x)), float(spec.y(y))) for y, x in
-                   ([cells[0]] if len(cells) < 2 else
-                    [c for seg in _straight_runs(cells) for c in seg][::2] + [cells[-1]])]
+            pts = [
+                (float(spec.x(x)), float(spec.y(y)))
+                for y, x in (
+                    [cells[0]]
+                    if len(cells) < 2
+                    else [c for seg in _straight_runs(cells) for c in seg][::2] + [cells[-1]]
+                )
+            ]
             pre = stubs[0][:-1] if k == 0 and stubs[0] else []
             post = stubs[1][::-1][1:] if k == len(runs) - 1 and stubs[1] else []
             pts = pre + pts + post
-            pts = [p for i, p in enumerate(pts)
-                   if i == 0 or math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > EPS]
+            pts = [
+                p
+                for i, p in enumerate(pts)
+                if i == 0 or math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > EPS
+            ]
             if len(pts) >= 2:
                 lines.append((l, pts, pre, cells, post))
         for l, pts, pre, cells, post in lines:
             pts = self._square_jogs(job, l, pts, self._entry_turns(pre, post))
             if self.options.bends:
-                pts = self._legalise(job, l, pts, list((junctions or {}).get(l, ()))
-                                     + self._entry_turns(pre, post))
+                pts = self._legalise(
+                    job, l, pts, list((junctions or {}).get(l, ())) + self._entry_turns(pre, post)
+                )
             if lines_out is not None:
                 # What the second pass lays again, and what it falls back
                 # on (_straighten_all).
                 lines_out.append((l, pre, list(cells), post, number, pts))
             for a, b in zip(pts, pts[1:], strict=False):
-                out.tracks.append(Track(layers[l], a[0], a[1], b[0], b[1],
-                                        self._width_of(job, a, b), job.name))
+                out.tracks.append(
+                    Track(layers[l], a[0], a[1], b[0], b[1], self._width_of(job, a, b), job.name)
+                )
 
     # -- bends ---------------------------------------------------------------
 
@@ -2850,19 +3149,27 @@ class Router:
         i = 1
         while i < len(out) - 1:
             a, b, c = out[i - 1], out[i], out[i + 1]
-            if a[0] < 0 or b[0] < 0 or c[0] < 0 or not (a[0] == b[0] == c[0]) \
-                    or b in keep or a in keep or c in keep:
+            if (
+                a[0] < 0
+                or b[0] < 0
+                or c[0] < 0
+                or not (a[0] == b[0] == c[0])
+                or b in keep
+                or a in keep
+                or c in keep
+            ):
                 i += 1
                 continue
             d1 = (b[1] - a[1], b[2] - a[2])
             d2 = (c[1] - b[1], c[2] - b[2])
             dot = d1[0] * d2[0] + d1[1] * d2[1]
-            sharp = dot * dot < 0.5 * (d1[0] ** 2 + d1[1] ** 2) * (d2[0] ** 2 + d2[1] ** 2) \
-                or dot < 0
+            sharp = (
+                dot * dot < 0.5 * (d1[0] ** 2 + d1[1] ** 2) * (d2[0] ** 2 + d2[1] ** 2) or dot < 0
+            )
             jump = (c[1] - a[1], c[2] - a[2])
             if sharp and max(abs(jump[0]), abs(jump[1])) <= 1:
                 if jump == (0, 0):
-                    del out[i:i + 2]
+                    del out[i : i + 2]
                 else:
                     del out[i]
                 i = max(1, i - 1)
@@ -2898,15 +3205,16 @@ class Router:
             if cover is None:
                 cover = self._own_cover(job, li)
             point = geom.circle(pts[i][0], pts[i][1], 0.0)
-            if any(geom.clearance(point, s) <= 1e-6 for s in cover) \
-                    or any(math.hypot(pts[i][0] - fx, pts[i][1] - fy) <= EPS for fx, fy in fixed):
+            if any(geom.clearance(point, s) <= 1e-6 for s in cover) or any(
+                math.hypot(pts[i][0] - fx, pts[i][1] - fy) <= EPS for fx, fy in fixed
+            ):
                 i += 1
                 continue
             cut = self._cut_corner(job, li, pts, i, deg, fixed)
             if cut is None:
                 i += 1
                 continue
-            pts[i:i + 1] = cut
+            pts[i : i + 1] = cut
             i += len(cut)
         return pts
 
@@ -2941,8 +3249,10 @@ class Router:
                 i += 1
                 continue
             # F the stub's end, R the free corner, P the corner past it.
-            for f, r, p, back, beyond in ((i, i + 1, i + 2, i - 1, i + 3),
-                                          (i + 1, i, i - 1, i + 2, i - 2)):
+            for f, r, p, back, beyond in (
+                (i, i + 1, i + 2, i - 1, i + 3),
+                (i + 1, i, i - 1, i + 2, i - 2),
+            ):
                 if not (0 <= back < len(pts) and 0 <= p < len(pts)) or not is_end(pts[f]):
                     continue
                 F = pts[f]
@@ -2957,8 +3267,11 @@ class Router:
                 if self._jog_slid_corner(job, li, pts, f, r, p, beyond):
                     break
             i += 1
-        return [p for k, p in enumerate(pts)
-                if k == 0 or math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) > EPS]
+        return [
+            p
+            for k, p in enumerate(pts)
+            if k == 0 or math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) > EPS
+        ]
 
     def _jog_on_axis(self, job, li, pts, f, r, p, beyond, u) -> bool:
         """Lay the jog as the stub carried on along its axis to X, then one
@@ -3015,9 +3328,10 @@ class Router:
                 continue
             q_pt = (P[0] + q * w[0], P[1] + q * w[1])
             if lw + q <= EPS:
-                continue       # slid back past the corner before it
+                continue  # slid back past the corner before it
             if turn(B, q_pt, F) > 90.0 + BEND_TOL or (
-                    0 <= 2 * f - r < len(pts) and turn(q_pt, F, pts[2 * f - r]) > 45.0 + BEND_TOL):
+                0 <= 2 * f - r < len(pts) and turn(q_pt, F, pts[2 * f - r]) > 45.0 + BEND_TOL
+            ):
                 continue
             if best is None or abs(q) < best[0]:
                 best = (abs(q), q_pt)
@@ -3079,14 +3393,19 @@ class Router:
         uk = ((c[0] - b[0]) / lc, (c[1] - b[1]) / lc)
         k = int(math.ceil(deg / 45.0 - 1e-9))
         phi = math.radians(deg / k) * (1.0 if u0[0] * uk[1] - u0[1] * uk[0] > 0 else -1.0)
-        dirs = [(u0[0] * math.cos(j * phi) - u0[1] * math.sin(j * phi),
-                 u0[0] * math.sin(j * phi) + u0[1] * math.cos(j * phi)) for j in range(k + 1)]
+        dirs = [
+            (
+                u0[0] * math.cos(j * phi) - u0[1] * math.sin(j * phi),
+                u0[0] * math.sin(j * phi) + u0[1] * math.cos(j * phi),
+            )
+            for j in range(k + 1)
+        ]
         sx = sum(d[0] for d in dirs[1:k])
         sy = sum(d[1] for d in dirs[1:k])
         bis = math.hypot(u0[0] + uk[0], u0[1] + uk[1])
         if bis < 1e-6:
             return None
-        ratio = math.hypot(sx, sy) / bis       # t = ratio * s
+        ratio = math.hypot(sx, sy) / bis  # t = ratio * s
         # Leave the neighbouring corners half of each segment, unless the
         # neighbour is an end of the polyline.
         room_a = la - EPS if i - 1 == 0 else la / 2
@@ -3103,12 +3422,16 @@ class Router:
                 p = chain[-1]
                 chain.append((p[0] + s * d[0], p[1] + s * d[1]))
             # A junction on the copper cut away would be left behind.
-            cut_ok = not any(_seg_dist(np.array(fx), np.array(fy), *start, *b) <= EPS
-                             or _seg_dist(np.array(fx), np.array(fy), *b, *chain[-1]) <= EPS
-                             for fx, fy in fixed)
-            if cut_ok and all(self._static_clears(job.id, job.width, li, p, q)
-                              and self._routed_clears(job.id, job.width, li, p, q)
-                              for p, q in zip(chain, chain[1:], strict=False)):
+            cut_ok = not any(
+                _seg_dist(np.array(fx), np.array(fy), *start, *b) <= EPS
+                or _seg_dist(np.array(fx), np.array(fy), *b, *chain[-1]) <= EPS
+                for fx, fy in fixed
+            )
+            if cut_ok and all(
+                self._static_clears(job.id, job.width, li, p, q)
+                and self._routed_clears(job.id, job.width, li, p, q)
+                for p, q in zip(chain, chain[1:], strict=False)
+            ):
                 return chain
             s /= 2.0
         return None
@@ -3125,8 +3448,9 @@ class Router:
     #: two cells a part is a whole number of cells.
     SNAP = 1.0
 
-    def _straighten(self, job: NetJob, li: int, cells, meets=None, pre=(), post=(),
-                    number: int = 0) -> list:
+    def _straighten(
+        self, job: NetJob, li: int, cells, meets=None, pre=(), post=(), number: int = 0
+    ) -> list:
         """One run, with the stubs to the pads at its ends (``pre``,
         ``post``), laid again as straight and 45 degree pieces in place of
         the grid's staircase of cell steps: the points of the polyline.
@@ -3215,11 +3539,9 @@ class Router:
             if lanes is None:
                 return False
             for p, q in zip(pts, pts[1:], strict=False):
-                k = max(1, int(math.ceil(math.hypot(q[0] - p[0], q[1] - p[1])
-                                         / (self.pitch / 4))))
+                k = max(1, int(math.ceil(math.hypot(q[0] - p[0], q[1] - p[1]) / (self.pitch / 4))))
                 for s in range(k + 1):
-                    ci, cj = spec.cell(p[0] + (q[0] - p[0]) * s / k,
-                                       p[1] + (q[1] - p[1]) * s / k)
+                    ci, cj = spec.cell(p[0] + (q[0] - p[0]) * s / k, p[1] + (q[1] - p[1]) * s / k)
                     if not (0 <= ci < spec.nx and 0 <= cj < spec.ny) or (cj, ci) in run:
                         continue
                     o = lanes[cj, ci]
@@ -3242,8 +3564,11 @@ class Router:
                 diagonal_first = [(xa + nd * sx, ya + nd * sy), P[b]]
                 # From a pad's centre the short part goes first, under the
                 # pad; into one, last.
-                options = [straight_first, diagonal_first] if no < nd \
+                options = (
+                    [straight_first, diagonal_first]
+                    if no < nd
                     else [diagonal_first, straight_first]
+                )
                 if nodes[b][1] is None and nodes[a][1] is not None:
                     options.reverse()
             after = after_of[b]
@@ -3261,7 +3586,9 @@ class Router:
                     continue
                 if self._over_own_pads(job, li, pts):
                     continue
-                if all(self._piece_clears(job, li, p, q) for p, q in zip(pts, pts[1:], strict=False)):
+                if all(
+                    self._piece_clears(job, li, p, q) for p, q in zip(pts, pts[1:], strict=False)
+                ):
                     return v
             return None
 
@@ -3300,8 +3627,10 @@ class Router:
             d1 = (q[0] - p[0], q[1] - p[1])
             d2 = (r[0] - q[0], r[1] - q[1])
             cross = d1[0] * d2[1] - d1[1] * d2[0]
-            if abs(cross) <= 1e-9 * (math.hypot(*d1) * math.hypot(*d2) + 1e-12) \
-                    and d1[0] * d2[0] + d1[1] * d2[1] > 0:
+            if (
+                abs(cross) <= 1e-9 * (math.hypot(*d1) * math.hypot(*d2) + 1e-12)
+                and d1[0] * d2[0] + d1[1] * d2[1] > 0
+            ):
                 continue
             merged.append(q)
         merged.append(out[-1])
@@ -3316,8 +3645,10 @@ class Router:
         for k in range(n):
             p = (a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)
             q = (a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n)
-            if not (self._static_clears(job.id, job.width, li, p, q)
-                    and self._routed_clears(job.id, job.width, li, p, q)):
+            if not (
+                self._static_clears(job.id, job.width, li, p, q)
+                and self._routed_clears(job.id, job.width, li, p, q)
+            ):
                 return False
         return True
 
@@ -3353,8 +3684,12 @@ class Router:
                 continue
             seq = out if side == 0 else out[::-1]
             k = 0
-            while (k + 2 < len(seq) and seq[k][0] >= 0 and term_of.get(tuple(seq[k])) is t
-                   and short(seq[k])):
+            while (
+                k + 2 < len(seq)
+                and seq[k][0] >= 0
+                and term_of.get(tuple(seq[k])) is t
+                and short(seq[k])
+            ):
                 k += 1
             if k == 0 or seq[k][0] < 0:
                 continue
@@ -3420,8 +3755,9 @@ class Router:
         against the grid routes, as the router before the stages did.
         """
         if loose is None:
-            return (self._stub(job, t, layer, q, False)
-                    or (None if self.options.legacy() else self._stub(job, t, layer, q, True)))
+            return self._stub(job, t, layer, q, False) or (
+                None if self.options.legacy() else self._stub(job, t, layer, q, True)
+            )
         c = (float(t.center[0]), float(t.center[1]))
         if math.hypot(q[0] - c[0], q[1] - c[1]) <= EPS:
             return []
@@ -3429,8 +3765,10 @@ class Router:
         pad = self.board.pads[t.pad]
         half = job.width / 2
         sh = pad.shape_on(layer)
-        fits = sh is not None and float(inner_depth(sh, np.array([[q[0]]]),
-                                                    np.array([[q[1]]]))[0, 0]) >= half - EPS
+        fits = (
+            sh is not None
+            and float(inner_depth(sh, np.array([[q[0]]]), np.array([[q[1]]]))[0, 0]) >= half - EPS
+        )
         e = self._exit_point(pad, layer, half, q)
         # A dogleg onto the centre first: straight out of it and then 45
         # degrees to the cell, or 45 degrees out and then straight, so the
@@ -3440,8 +3778,11 @@ class Router:
         dx, dy = q[0] - c[0], q[1] - c[1]
         m = min(abs(dx), abs(dy))
         sx, sy = math.copysign(m, dx), math.copysign(m, dy)
-        options = ([] if self.options.legacy() or self.options.axis_entry else
-                   [[c, (q[0] - sx, q[1] - sy), q], [c, (c[0] + sx, c[1] + sy), q]])
+        options = (
+            []
+            if self.options.legacy() or self.options.axis_entry
+            else [[c, (q[0] - sx, q[1] - sy), q], [c, (c[0] + sx, c[1] + sy), q]]
+        )
         if fits:
             options.append([c, q])
         if e is not None:
@@ -3452,13 +3793,18 @@ class Router:
         for pts in options:
             if any(pt is None for pt in pts):
                 continue
-            pts = [pts[0]] + [b for a, b in zip(pts, pts[1:], strict=False)
-                              if math.hypot(b[0] - a[0], b[1] - a[1]) > EPS]
+            pts = [pts[0]] + [
+                b
+                for a, b in zip(pts, pts[1:], strict=False)
+                if math.hypot(b[0] - a[0], b[1] - a[1]) > EPS
+            ]
             if len(pts) < 2:
                 continue
-            if all(self._static_clears(job.id, job.width, li, a, b)
-                   and self._routed_clears(job.id, job.width, li, a, b, loose)
-                   for a, b in zip(pts, pts[1:], strict=False)):
+            if all(
+                self._static_clears(job.id, job.width, li, a, b)
+                and self._routed_clears(job.id, job.width, li, a, b, loose)
+                for a, b in zip(pts, pts[1:], strict=False)
+            ):
                 return pts
         return None
 
@@ -3553,8 +3899,7 @@ class Router:
             index = self._routed_grid
         stub = geom.capsule(a[0], a[1], b[0], b[1], width)
         reach = float(self.rr.clearance_row(nid).max())
-        return index.clears(stub, li, {nid}, lambda o: self.rr.pair_clearance(nid, o),
-                            reach=reach)
+        return index.clears(stub, li, {nid}, lambda o: self.rr.pair_clearance(nid, o), reach=reach)
 
     def _routed_index(self):
         """Every net's routed copper per routing layer, as the output lays
@@ -3573,15 +3918,26 @@ class Router:
                     if run and (l != run[0][0]):
                         cells = [(yy, xx) for _, yy, xx in run]
                         if len(cells) == 1:
-                            (yy, xx), = cells
-                            idx.add(run[0][0], job.id, geom.circle(float(spec.x(xx)),
-                                                                   float(spec.y(yy)), job.width),
-                                    job.id)
-                        for (ya, xa), (yb, xb) in (_straight_runs(cells) if len(cells) > 1 else []):
-                            idx.add(run[0][0], job.id,
-                                    geom.capsule(float(spec.x(xa)), float(spec.y(ya)),
-                                                 float(spec.x(xb)), float(spec.y(yb)), job.width),
-                                    job.id)
+                            ((yy, xx),) = cells
+                            idx.add(
+                                run[0][0],
+                                job.id,
+                                geom.circle(float(spec.x(xx)), float(spec.y(yy)), job.width),
+                                job.id,
+                            )
+                        for (ya, xa), (yb, xb) in _straight_runs(cells) if len(cells) > 1 else []:
+                            idx.add(
+                                run[0][0],
+                                job.id,
+                                geom.capsule(
+                                    float(spec.x(xa)),
+                                    float(spec.y(ya)),
+                                    float(spec.x(xb)),
+                                    float(spec.y(yb)),
+                                    job.width,
+                                ),
+                                job.id,
+                            )
                         run = []
                     if l == -1:
                         vx, vy = float(spec.x(x)), float(spec.y(y))
@@ -3605,8 +3961,12 @@ class Router:
             return True
         reach = max(float(self.rr.clearance_row(nid).max()), self.rr.edge_clearance)
         x0, y0, x1, y1 = stub.bbox
-        near = np.nonzero((boxes[:, 0] <= x1 + reach) & (boxes[:, 2] >= x0 - reach)
-                          & (boxes[:, 1] <= y1 + reach) & (boxes[:, 3] >= y0 - reach))[0]
+        near = np.nonzero(
+            (boxes[:, 0] <= x1 + reach)
+            & (boxes[:, 2] >= x0 - reach)
+            & (boxes[:, 1] <= y1 + reach)
+            & (boxes[:, 3] >= y0 - reach)
+        )[0]
         for k in near:
             owner, sh = items[k]
             if owner == nid:
@@ -3707,8 +4067,9 @@ def releasable(router: Router, allowed=None) -> str | None:
     return None
 
 
-def route_adaptive(board: LayoutBoard, log: Callable[[str], None] | None = None,
-                   release=None, **kwargs) -> Router:
+def route_adaptive(
+    board: LayoutBoard, log: Callable[[str], None] | None = None, release=None, **kwargs
+) -> Router:
     """Route with every covered inner layer as a plane; while that leaves
     connections unmade, give a redundant plane back to routing and route
     again. The best attempt is kept.
@@ -3741,9 +4102,11 @@ def route_adaptive(board: LayoutBoard, log: Callable[[str], None] | None = None,
         if layer is None:
             wanted = releasable(r) if allowed is not None else None
             if wanted is not None:
-                declined = {"layer": wanted,
-                            "net": next(p.net for p in r.pour_planes if p.layer == wanted),
-                            "unrouted": r.report.failed}
+                declined = {
+                    "layer": wanted,
+                    "net": next(p.net for p in r.pour_planes if p.layer == wanted),
+                    "unrouted": r.report.failed,
+                }
             break
         released.add(layer)
     out = _fallback(board, best[1], log, kwargs)
@@ -3766,26 +4129,39 @@ def _fallback(board: LayoutBoard, best: Router, log, kwargs) -> Router:
     from dataclasses import replace
 
     opts = best.options
-    loose = replace(opts, plane_fanout=False, class_order=False, axis_entry=False,
-                    pad_vias="ic" if opts.pad_vias == "bga" else opts.pad_vias, fallback=False)
-    if (not opts.fallback or not best.report.failed or loose == replace(opts, fallback=False)
-            or job_control.over_time()):
+    loose = replace(
+        opts,
+        plane_fanout=False,
+        class_order=False,
+        axis_entry=False,
+        pad_vias="ic" if opts.pad_vias == "bga" else opts.pad_vias,
+        fallback=False,
+    )
+    if (
+        not opts.fallback
+        or not best.report.failed
+        or loose == replace(opts, fallback=False)
+        or job_control.over_time()
+    ):
         return best
     kw = dict(kwargs)
     kw["stages"] = loose
     r = Router(board, released=best.released, log=log, **kw)
     r.report = r.run(stall_abort=False, warm=best)
-    log(f"routed again without the dog-bones first, the class order and the axis-only "
+    log(
+        f"routed again without the dog-bones first, the class order and the axis-only "
         f"pad entries: {r.report.failed} net(s) still fail, against {best.report.failed} "
-        f"with them" + ("; the first result is kept" if r.report.failed >= best.report.failed
-                        else ""))
+        f"with them"
+        + ("; the first result is kept" if r.report.failed >= best.report.failed else "")
+    )
     if r.report.failed < best.report.failed:
         gained = best.report.failed - r.report.failed
-        r.stage_report.fallback = ("routed again without the dog-bones laid first, the class "
-                                   "order, the IC pins kept free of vias"
-                                   + (" and pads reached only along their axes"
-                                      if opts.axis_entry else "")
-                                   + f": {gained} more connection{'s' if gained > 1 else ''} made")
+        r.stage_report.fallback = (
+            "routed again without the dog-bones laid first, the class "
+            "order, the IC pins kept free of vias"
+            + (" and pads reached only along their axes" if opts.axis_entry else "")
+            + f": {gained} more connection{'s' if gained > 1 else ''} made"
+        )
         return r
     best.stage_report.fallback = ""
     return best

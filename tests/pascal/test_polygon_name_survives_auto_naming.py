@@ -9,6 +9,7 @@ lost while the reply said matched 1, failed 0 (issue #150). The Polygon
 Pour dialog unticks Auto Naming when a name is typed; the setter now does
 the same before it writes, and answers with the name read back.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -20,7 +21,7 @@ _GENERIC = REPO / "scripts" / "altium" / "PCBGeneric.pas"
 def _name_branch() -> str:
     body = load(_GENERIC, minimum=20)["PCBSetPoly"]
     start = body.index("If PropName = 'Name' Then")
-    return body[start:body.index("Exit;", body.index("Poly.Name := Value;", start)) + 5]
+    return body[start : body.index("Exit;", body.index("Poly.Name := Value;", start)) + 5]
 
 
 def test_auto_naming_is_turned_off_before_the_name_is_written():

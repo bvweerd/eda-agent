@@ -13,6 +13,7 @@ StackupDocument XML) holds each stack whole, so the stacks are read from it.
 
 Pure functions; nothing here talks to Altium.
 """
+
 from __future__ import annotations
 
 import re
@@ -35,9 +36,18 @@ LAYER_TYPES = {
 
 #: A length in the model: a number and a unit.
 _LENGTH = re.compile(r"^\s*(-?[0-9.]+(?:[eE][-+]?[0-9]+)?)\s*([a-zA-Zµμ]*)\s*$")
-_MILS_PER = {"mil": 1.0, "mils": 1.0, "in": 1000.0, "inch": 1000.0,
-             "mm": 1000.0 / 25.4, "um": 1.0 / 25.4, "µm": 1.0 / 25.4,
-             "μm": 1.0 / 25.4, "m": 1e6 / 25.4, "cm": 1e4 / 25.4}
+_MILS_PER = {
+    "mil": 1.0,
+    "mils": 1.0,
+    "in": 1000.0,
+    "inch": 1000.0,
+    "mm": 1000.0 / 25.4,
+    "um": 1.0 / 25.4,
+    "µm": 1.0 / 25.4,
+    "μm": 1.0 / 25.4,
+    "m": 1e6 / 25.4,
+    "cm": 1e4 / 25.4,
+}
 
 
 def to_mils(text: str | None) -> float | None:
@@ -122,8 +132,11 @@ def read_stack_model(model_xml: str) -> dict[str, Any]:
     impedance_ohms, differential, calc_mode).
     """
     root = _root(model_xml)
-    stackup = root if _tag(root) == "Stackup" else next(
-        (e for e in root.iter() if _tag(e) == "Stackup"), root)
+    stackup = (
+        root
+        if _tag(root) == "Stackup"
+        else next((e for e in root.iter() if _tag(e) == "Stackup"), root)
+    )
 
     names: dict[str, str] = {}
     stack_names: dict[str, str] = {}
@@ -134,35 +147,47 @@ def read_stack_model(model_xml: str) -> dict[str, Any]:
             names.setdefault(_key(lay.get("Id")), lay.get("Name", ""))
 
     def span(e: ET.Element) -> dict[str, Any]:
-        return {"name": e.get("CustomName") or e.get("AutoName", ""),
-                "type": e.get("Type", ""),
-                "start_layer": names.get(_key(e.get("StartLayerId")), ""),
-                "stop_layer": names.get(_key(e.get("StopLayerId")), "")}
+        return {
+            "name": e.get("CustomName") or e.get("AutoName", ""),
+            "type": e.get("Type", ""),
+            "start_layer": names.get(_key(e.get("StartLayerId")), ""),
+            "stop_layer": names.get(_key(e.get("StopLayerId")), ""),
+        }
 
     stacks = []
     for st in raw:
-        stacks.append({
-            "name": st.get("Name", ""),
-            "id": _key(st.get("Id")),
-            "flex": _flag(st, "IsFlex", False),
-            "region": st.get("Type", "") == "BoardRegionLayerStack",
-            "layers": [_layer(l) for l in _children(_child(st, "Layers"), "Layer")],
-            "via_spans": [span(v) for v in _children(_child(st, "ViaSpans"), "ViaSpan")],
-            "drill_spans": [span(d) for d in _children(_child(st, "DrillSpans"), "DrillSpan")],
-        })
+        stacks.append(
+            {
+                "name": st.get("Name", ""),
+                "id": _key(st.get("Id")),
+                "flex": _flag(st, "IsFlex", False),
+                "region": st.get("Type", "") == "BoardRegionLayerStack",
+                "layers": [_layer(l) for l in _children(_child(st, "Layers"), "Layer")],
+                "via_spans": [span(v) for v in _children(_child(st, "ViaSpans"), "ViaSpan")],
+                "drill_spans": [span(d) for d in _children(_child(st, "DrillSpans"), "DrillSpan")],
+            }
+        )
 
     branches = []
     for br in _children(_child(stackup, "Branches"), "Branch"):
         sections = _children(_child(br, "Sections"), "BranchSection")
         sect_names = {_key(s.get("Id")): s.get("Name", "") for s in sections}
-        branches.append({
-            "name": br.get("Name", ""),
-            "sections": [{
-                "name": s.get("Name", ""),
-                "parent": sect_names.get(_key(s.get("ParentSectionId")), ""),
-                "stacks": [stack_names.get(_key(b.get("LayerStackId")), "")
-                           for b in _children(_child(s, "Stacks"), "BranchSectionStack")],
-            } for s in sections]})
+        branches.append(
+            {
+                "name": br.get("Name", ""),
+                "sections": [
+                    {
+                        "name": s.get("Name", ""),
+                        "parent": sect_names.get(_key(s.get("ParentSectionId")), ""),
+                        "stacks": [
+                            stack_names.get(_key(b.get("LayerStackId")), "")
+                            for b in _children(_child(s, "Stacks"), "BranchSectionStack")
+                        ],
+                    }
+                    for s in sections
+                ],
+            }
+        )
 
     profiles = []
     for pr in _children(_child(stackup, "ImpedanceProfiles"), "ImpedanceProfile"):
@@ -178,30 +203,37 @@ def read_stack_model(model_xml: str) -> dict[str, Any]:
             # own impedance is twice that.
             if ohms is None and diff and elec is not None and _number(elec.get("Zo")) is not None:
                 ohms = round(2 * _number(elec.get("Zo")), 6)
-            lines.append({
-                "stack": stack_names.get(_key(tl.get("StackId")), ""),
-                "layer": names.get(_key(tl.get("LayerId")), ""),
-                "line_type": tl.get("TLTypeName", ""),
-                "top_reference": names.get(_key(tl.get("TopRefLayerId")), ""),
-                "bottom_reference": names.get(_key(tl.get("BottomRefLayerId")), ""),
-                "trace_width_mils": to_mils(tl.get("TraceWidth")),
-                "trace_gap_mils": to_mils(tl.get("TraceGap")),
-                "impedance_error": _number(tl.get("ImpedanceError")),
-                "impedance_ohms": ohms,
-                "differential": diff,
-                "calc_mode": tl.get("CalcMode", ""),
-            })
-        profiles.append({"name": pr.get("CustomName") or pr.get("AutoName", ""),
-                         "type": pr.get("Type", ""),
-                         "impedance_ohms": _number(pr.get("Impedance")),
-                         "tolerance_percent": _number(pr.get("Tolerance")),
-                         "lines": lines})
+            lines.append(
+                {
+                    "stack": stack_names.get(_key(tl.get("StackId")), ""),
+                    "layer": names.get(_key(tl.get("LayerId")), ""),
+                    "line_type": tl.get("TLTypeName", ""),
+                    "top_reference": names.get(_key(tl.get("TopRefLayerId")), ""),
+                    "bottom_reference": names.get(_key(tl.get("BottomRefLayerId")), ""),
+                    "trace_width_mils": to_mils(tl.get("TraceWidth")),
+                    "trace_gap_mils": to_mils(tl.get("TraceGap")),
+                    "impedance_error": _number(tl.get("ImpedanceError")),
+                    "impedance_ohms": ohms,
+                    "differential": diff,
+                    "calc_mode": tl.get("CalcMode", ""),
+                }
+            )
+        profiles.append(
+            {
+                "name": pr.get("CustomName") or pr.get("AutoName", ""),
+                "type": pr.get("Type", ""),
+                "impedance_ohms": _number(pr.get("Impedance")),
+                "tolerance_percent": _number(pr.get("Tolerance")),
+                "lines": lines,
+            }
+        )
 
     return {"stacks": stacks, "branches": branches, "impedance_lines": profiles}
 
 
-def drill_pair_stacks(pairs: list[dict[str, Any]],
-                      stacks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def drill_pair_stacks(
+    pairs: list[dict[str, Any]], stacks: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
     """Give each drill pair the stack(s) whose via span runs between its layers.
 
     A pair's layers are matched to a span's start and stop layer by name,
@@ -211,17 +243,21 @@ def drill_pair_stacks(pairs: list[dict[str, Any]],
     """
     for pair in pairs:
         ends = {pair.get("start_layer_name") or "", pair.get("stop_layer_name") or ""}
-        spans = [(st["name"], sp) for st in stacks
-                 for sp in st["via_spans"] + st["drill_spans"]
-                 if {sp["start_layer"], sp["stop_layer"]} == ends]
+        spans = [
+            (st["name"], sp)
+            for st in stacks
+            for sp in st["via_spans"] + st["drill_spans"]
+            if {sp["start_layer"], sp["stop_layer"]} == ends
+        ]
         pair["stacks"] = list(dict.fromkeys(name for name, _ in spans))
         if not pair.get("name") and spans:
             pair["name"] = spans[0][1]["name"]
     return pairs
 
 
-def impedance_by_stack(profiles: list[dict[str, Any]],
-                       model: dict[str, Any]) -> list[dict[str, Any]]:
+def impedance_by_stack(
+    profiles: list[dict[str, Any]], model: dict[str, Any]
+) -> list[dict[str, Any]]:
     """Name each pcb.get_impedance_profiles row's stack, drop layers it lacks.
 
     A row carries ``stack_index`` (the board's substack it was read from,
@@ -237,10 +273,12 @@ def impedance_by_stack(profiles: list[dict[str, Any]],
     layers_of = [{l["name"] for l in st["layers"]} for st in stacks]
     by_name = {p["name"]: p for p in model["impedance_lines"]}
     for i, prof in enumerate(profiles):
-        lines = (model["impedance_lines"][i]["lines"]
-                 if i < len(model["impedance_lines"])
-                 and model["impedance_lines"][i]["name"] == prof.get("name")
-                 else by_name.get(prof.get("name"), {}).get("lines", []))
+        lines = (
+            model["impedance_lines"][i]["lines"]
+            if i < len(model["impedance_lines"])
+            and model["impedance_lines"][i]["name"] == prof.get("name")
+            else by_name.get(prof.get("name"), {}).get("lines", [])
+        )
         index = {(ln["stack"], ln["layer"]): ln for ln in lines}
         kept = []
         for row in prof.get("layers") or []:
@@ -261,15 +299,21 @@ def impedance_by_stack(profiles: list[dict[str, Any]],
 
 #: What the impedance solver does with a line, by the line's calculation
 #: mode in the Layer Stack Manager's model.
-SOLVES = {"TraceWidth": "width", "TraceClearance": "gap",
-          "Impedance": "impedance", "Manual": "manual"}
+SOLVES = {
+    "TraceWidth": "width",
+    "TraceClearance": "gap",
+    "Impedance": "impedance",
+    "Manual": "manual",
+}
 
 #: The values a solve can change, and how far apart two readings must be to
 #: count as a change (the model prints them to many places).
-_SOLVED = (("width_mils", "trace_width_mils", 1e-4),
-           ("gap_mils", "trace_gap_mils", 1e-4),
-           ("ohms", "impedance_ohms", 1e-4),
-           ("error_percent", "impedance_error", 1e-6))
+_SOLVED = (
+    ("width_mils", "trace_width_mils", 1e-4),
+    ("gap_mils", "trace_gap_mils", 1e-4),
+    ("ohms", "impedance_ohms", 1e-4),
+    ("error_percent", "impedance_error", 1e-6),
+)
 
 
 def impedance_solve_report(before_xml: str, after_xml: str) -> dict[str, Any]:
@@ -287,23 +331,28 @@ def impedance_solve_report(before_xml: str, after_xml: str) -> dict[str, Any]:
     old_by_name = {p["name"]: p for p in old}
     rows: list[dict[str, Any]] = []
     for i, prof in enumerate(new):
-        was = (old[i] if i < len(old) and old[i]["name"] == prof["name"]
-               else old_by_name.get(prof["name"], {}))
+        was = (
+            old[i]
+            if i < len(old) and old[i]["name"] == prof["name"]
+            else old_by_name.get(prof["name"], {})
+        )
         was_lines = {(ln["stack"], ln["layer"]): ln for ln in was.get("lines", [])}
         tol = prof.get("tolerance_percent")
         for ln in prof["lines"]:
             pair = ln["differential"]
             row: dict[str, Any] = {
-                "profile": prof["name"], "stack": ln["stack"], "layer": ln["layer"],
+                "profile": prof["name"],
+                "stack": ln["stack"],
+                "layer": ln["layer"],
                 "solves": SOLVES.get(ln["calc_mode"], ln["calc_mode"]),
                 "width_mils": ln["trace_width_mils"],
                 "gap_mils": ln["trace_gap_mils"] if pair else None,
                 "ohms": ln["impedance_ohms"],
                 "target_ohms": prof.get("impedance_ohms"),
-                "error_percent": ln["impedance_error"]}
+                "error_percent": ln["impedance_error"],
+            }
             err = ln["impedance_error"]
-            row["within_tolerance"] = (None if err is None or tol is None
-                                       else abs(err) <= tol)
+            row["within_tolerance"] = None if err is None or tol is None else abs(err) <= tol
             before = was_lines.get((ln["stack"], ln["layer"]))
             changed: dict[str, list[Any]] = {}
             if before is not None:
@@ -317,9 +366,11 @@ def impedance_solve_report(before_xml: str, after_xml: str) -> dict[str, Any]:
                         changed[out] = [a, b]
             row["changed"] = changed
             rows.append(row)
-    return {"lines": rows,
-            "lines_changed": sum(1 for r in rows if r["changed"]),
-            "outside_tolerance": sum(1 for r in rows if r["within_tolerance"] is False)}
+    return {
+        "lines": rows,
+        "lines_changed": sum(1 for r in rows if r["changed"]),
+        "outside_tolerance": sum(1 for r in rows if r["within_tolerance"] is False),
+    }
 
 
 #: A line's calculation mode as the manager's records number it, by what
@@ -344,8 +395,9 @@ def _layer_key(name: str) -> str:
     return "".join(str(name).split()).lower()
 
 
-def impedance_mode_edits(model: str, modes: list[dict[str, Any]]
-                         ) -> tuple[str, list[dict[str, Any]], list[str]]:
+def impedance_mode_edits(
+    model: str, modes: list[dict[str, Any]]
+) -> tuple[str, list[dict[str, Any]], list[str]]:
     """Set impedance lines' calculation modes in the manager's model.
 
     ``model`` is the Layer Stack Manager's model as |KEY=VALUE| records (its
@@ -366,22 +418,33 @@ def impedance_mode_edits(model: str, modes: list[dict[str, Any]]
         if sep:
             values[key] = value
             place[key] = i
-    layers = {_key(v): values.get(f"LAYER_V8_{n}NAME", "")
-              for n, v in _numbered(values, "LAYER_V8_", "ID").items()}
-    stacks = {_key(v): values.get(f"LAYERSUBSTACK_V8_{n}NAME", "")
-              for n, v in _numbered(values, "LAYERSUBSTACK_V8_", "ID").items()}
-    profiles = {_key(v): (values.get(f"IMPEDANCEPROFILE_V8_{n}NAME", ""),
-                          values.get(f"IMPEDANCEPROFILE_V8_{n}DESCRIPTION", ""))
-                for n, v in _numbered(values, "IMPEDANCEPROFILE_V8_", "ID").items()}
+    layers = {
+        _key(v): values.get(f"LAYER_V8_{n}NAME", "")
+        for n, v in _numbered(values, "LAYER_V8_", "ID").items()
+    }
+    stacks = {
+        _key(v): values.get(f"LAYERSUBSTACK_V8_{n}NAME", "")
+        for n, v in _numbered(values, "LAYERSUBSTACK_V8_", "ID").items()
+    }
+    profiles = {
+        _key(v): (
+            values.get(f"IMPEDANCEPROFILE_V8_{n}NAME", ""),
+            values.get(f"IMPEDANCEPROFILE_V8_{n}DESCRIPTION", ""),
+        )
+        for n, v in _numbered(values, "IMPEDANCEPROFILE_V8_", "ID").items()
+    }
     lines = []
     for n, layer_id in sorted(_numbered(values, "TRACEIMPEDANCE_V8_", "LAYERID").items()):
         head = f"TRACEIMPEDANCE_V8_{n}"
-        lines.append({
-            "mode_key": head + "CALCMODE",
-            "profile": profiles.get(_key(values.get(head + "PROFILEID")), ("", "")),
-            "layer": layers.get(_key(layer_id), ""),
-            "stack": stacks.get(_key(values.get(head + "SUBSTACKID")), ""),
-            "pair": values.get(head + "DIFFERENTIAL", "").strip().lower() == "true"})
+        lines.append(
+            {
+                "mode_key": head + "CALCMODE",
+                "profile": profiles.get(_key(values.get(head + "PROFILEID")), ("", "")),
+                "layer": layers.get(_key(layer_id), ""),
+                "stack": stacks.get(_key(values.get(head + "SUBSTACKID")), ""),
+                "pair": values.get(head + "DIFFERENTIAL", "").strip().lower() == "true",
+            }
+        )
 
     changes: list[dict[str, Any]] = []
     problems: list[str] = []
@@ -399,13 +462,18 @@ def impedance_mode_edits(model: str, modes: list[dict[str, Any]]
         if not prof or not layer:
             problems.append("each mode names a profile and a layer")
             continue
-        hits = [ln for ln in lines
-                if prof.lower() in (ln["profile"][0].lower(), ln["profile"][1].lower())
-                and _layer_key(ln["layer"]) == _layer_key(layer)
-                and (not stack or ln["stack"].lower() == stack.lower())]
+        hits = [
+            ln
+            for ln in lines
+            if prof.lower() in (ln["profile"][0].lower(), ln["profile"][1].lower())
+            and _layer_key(ln["layer"]) == _layer_key(layer)
+            and (not stack or ln["stack"].lower() == stack.lower())
+        ]
         if not hits:
-            problems.append(f"{where}: the profile has no line there; enable the layer "
-                            "on it first (pcb_impedance_profile_layer)")
+            problems.append(
+                f"{where}: the profile has no line there; enable the layer "
+                "on it first (pcb_impedance_profile_layer)"
+            )
             continue
         for ln in hits:
             if solve == "gap" and not ln["pair"]:
@@ -423,6 +491,13 @@ def impedance_mode_edits(model: str, modes: list[dict[str, Any]]
                 continue
             recs[place[ln["mode_key"]]] = f"{ln['mode_key']}={CALCMODE_RECORD[solve]}"
             label = next((x for x in ln["profile"] if x.lower() == prof.lower()), prof)
-            changes.append({"profile": label, "stack": ln["stack"], "layer": ln["layer"],
-                            "solve": solve, "was": _SOLVE_OF_RECORD.get(was, was)})
+            changes.append(
+                {
+                    "profile": label,
+                    "stack": ln["stack"],
+                    "layer": ln["layer"],
+                    "solve": solve,
+                    "was": _SOLVE_OF_RECORD.get(was, was),
+                }
+            )
     return bom + "|".join(recs), changes, problems

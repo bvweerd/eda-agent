@@ -7,6 +7,7 @@ Measured on AD 26.11.1.5: the export of a footprint holds each body's
 MODEL.3D.ROTX / ROTY / ROTZ / DZ and, under StepFiles, the embedded STEP
 base64-encoded, which decoded to the very bytes that were embedded.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -25,14 +26,24 @@ _STEP = b"ISO-10303-21;\r\nHEADER;\r\n"
 
 
 def _export(*models: tuple[str, bytes], bodies=()) -> dict:
-    return {"Primitives": [{"TYPE": "Pad"}, *bodies],
-            "StepFiles": [{"FILENAME": n, "CHECKSUM": 7, "FILE": base64.b64encode(d).decode()}
-                          for n, d in models]}
+    return {
+        "Primitives": [{"TYPE": "Pad"}, *bodies],
+        "StepFiles": [
+            {"FILENAME": n, "CHECKSUM": 7, "FILE": base64.b64encode(d).decode()} for n, d in models
+        ],
+    }
 
 
-_BODY = {"TYPE": "ComponentBody", "MODEL.NAME": "SOT.step", "MODEL.MODELTYPE": "1",
-         "MODEL.EMBED": "TRUE", "MODEL.3D.ROTX": "10.000", "MODEL.3D.ROTY": "20.000",
-         "MODEL.3D.ROTZ": "30.000", "MODEL.3D.DZ": "12mil"}
+_BODY = {
+    "TYPE": "ComponentBody",
+    "MODEL.NAME": "SOT.step",
+    "MODEL.MODELTYPE": "1",
+    "MODEL.EMBED": "TRUE",
+    "MODEL.3D.ROTX": "10.000",
+    "MODEL.3D.ROTY": "20.000",
+    "MODEL.3D.ROTZ": "30.000",
+    "MODEL.3D.DZ": "12mil",
+}
 
 
 class _Bridge:
@@ -55,8 +66,13 @@ class _Bridge:
 
 def test_bodies_are_read_from_the_export():
     got = fe.body_models(_export(bodies=[_BODY, {"TYPE": "ComponentBody", "MODEL.NAME": ""}]))
-    assert got[0] == {"model_file": "SOT.step", "model_type": 1, "embedded": True,
-                      "rotation_deg": [10.0, 20.0, 30.0], "model_z_offset_mils": 12.0}
+    assert got[0] == {
+        "model_file": "SOT.step",
+        "model_type": 1,
+        "embedded": True,
+        "rotation_deg": [10.0, 20.0, 30.0],
+        "model_z_offset_mils": 12.0,
+    }
     assert got[1]["model_file"] == "" and len(got) == 2
 
 
@@ -64,8 +80,9 @@ def test_an_extruded_bodys_generated_shape_is_not_a_model_file():
     data = _export(("SOT.step", _STEP))
     data["StepFiles"].append({"FILENAME": "", "CHECKSUM": 1, "FILE": "SVNP"})
     # Altium's base64 is broken into lines.
-    data["StepFiles"][0]["FILE"] = data["StepFiles"][0]["FILE"][:8] + "\r\n" \
-        + data["StepFiles"][0]["FILE"][8:]
+    data["StepFiles"][0]["FILE"] = (
+        data["StepFiles"][0]["FILE"][:8] + "\r\n" + data["StepFiles"][0]["FILE"][8:]
+    )
     assert [(m["name"], m["data"]) for m in fe.model_files(data)] == [("SOT.step", _STEP)]
 
 
@@ -93,8 +110,9 @@ def test_an_existing_file_is_kept_unless_asked(tmp_path):
     bridge = _Bridge(tmp_path, {"SOT": _export(("SOT.step", _STEP))})
     got = asyncio.run(fe.extract_models(bridge, "L.PcbLib", tmp_path / "out", footprints=["SOT"]))
     assert got["ok"] is False and (tmp_path / "out" / "SOT.step").read_bytes() == b"mine"
-    again = asyncio.run(fe.extract_models(bridge, "L.PcbLib", tmp_path / "out",
-                                          footprints=["SOT"], overwrite=True))
+    again = asyncio.run(
+        fe.extract_models(bridge, "L.PcbLib", tmp_path / "out", footprints=["SOT"], overwrite=True)
+    )
     assert again["ok"] is True and (tmp_path / "out" / "SOT.step").read_bytes() == _STEP
 
 
@@ -106,8 +124,15 @@ def test_a_name_cannot_write_outside_the_folder(tmp_path):
 
 def test_a_failed_export_and_a_missing_name_are_said_so(tmp_path):
     bridge = _Bridge(tmp_path, {"SOT": _export(("SOT.step", _STEP))})
-    got = asyncio.run(fe.extract_models(bridge, "L.PcbLib", tmp_path / "out",
-                                        footprints=["SOT", "GONE"], names=["SOT.step", "x.step"]))
+    got = asyncio.run(
+        fe.extract_models(
+            bridge,
+            "L.PcbLib",
+            tmp_path / "out",
+            footprints=["SOT", "GONE"],
+            names=["SOT.step", "x.step"],
+        )
+    )
     assert got["ok"] is False
     assert got["refused"] == [{"footprint": "GONE", "reason": "no such footprint"}]
     assert got["not_found"] == ["x.step"]
@@ -116,8 +141,11 @@ def test_a_failed_export_and_a_missing_name_are_said_so(tmp_path):
 def test_the_tool_exports_every_footprint_altium_lists(monkeypatch, tmp_path):
     libfile = tmp_path / "Lib.PcbLib"
     libfile.write_bytes(b"stand-in")
-    bridge = _Bridge(tmp_path, {"A": _export(("a.step", _STEP)), "B": _export(("b.step", _STEP))},
-                     footprints=["A", "B"])
+    bridge = _Bridge(
+        tmp_path,
+        {"A": _export(("a.step", _STEP)), "B": _export(("b.step", _STEP))},
+        footprints=["A", "B"],
+    )
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
@@ -126,8 +154,11 @@ def test_the_tool_exports_every_footprint_altium_lists(monkeypatch, tmp_path):
     got = asyncio.run(tools["lib_extract_embedded_models"](library_path=str(libfile)))
     assert [w["name"] for w in got["written"]] == ["a.step", "b.step"]
     assert Path(got["written"][0]["path"]).parent == tmp_path / "models" / "Lib"
-    assert [c for c, _ in bridge.sent] == ["library.get_footprints", "library.footprint_export",
-                                           "library.footprint_export"]
+    assert [c for c, _ in bridge.sent] == [
+        "library.get_footprints",
+        "library.footprint_export",
+        "library.footprint_export",
+    ]
 
 
 def test_nothing_here_opens_an_altium_file():
@@ -151,16 +182,26 @@ def test_altium_writes_the_export_and_the_current_footprint_comes_back():
 def test_a_model_embedded_from_a_file_path_is_found_by_its_file_name(tmp_path):
     # The export names the model by the path it was embedded from, the
     # body by its file name.
-    bridge = _Bridge(tmp_path / "ws", {"SOT": _export(
-        (r"D:\models\vendor\SOT.STEP", _STEP), bodies=[_BODY])})
+    bridge = _Bridge(
+        tmp_path / "ws", {"SOT": _export((r"D:\models\vendor\SOT.STEP", _STEP), bodies=[_BODY])}
+    )
     (tmp_path / "ws").mkdir()
-    got = asyncio.run(fe.extract_models(bridge, "L.PcbLib", tmp_path / "out",
-                                        footprints=["SOT"], names=["sot.step"]))
+    got = asyncio.run(
+        fe.extract_models(
+            bridge, "L.PcbLib", tmp_path / "out", footprints=["SOT"], names=["sot.step"]
+        )
+    )
     assert got["ok"] is True and got["not_found"] == []
     assert Path(got["written"][0]["path"]).name == "SOT.STEP"
     assert got["written"][0]["rotation_deg"] == [10.0, 20.0, 30.0]
     # Asked by the full path, it is still the same file.
-    got = asyncio.run(fe.extract_models(bridge, "L.PcbLib", tmp_path / "out2",
-                                        footprints=["SOT"],
-                                        names=["D:/elsewhere/SOT.step"]))
+    got = asyncio.run(
+        fe.extract_models(
+            bridge,
+            "L.PcbLib",
+            tmp_path / "out2",
+            footprints=["SOT"],
+            names=["D:/elsewhere/SOT.step"],
+        )
+    )
     assert got["ok"] is True

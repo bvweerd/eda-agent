@@ -50,10 +50,25 @@ from . import windows as win
 #: was never judged, and "Aplicar" slipped past the irreversible gate.
 _ROLES = {
     "validate": ("validate changes", "validate", "validar cambios", "validar"),
-    "commit": ("execute changes", "accept changes", "apply",
-               "ejecutar cambios", "aceptar cambios", "aplicar"),
-    "advance": ("next", "continue", "yes", "finish", "ok",
-                "siguiente", "continuar", "finalizar", "aceptar"),
+    "commit": (
+        "execute changes",
+        "accept changes",
+        "apply",
+        "ejecutar cambios",
+        "aceptar cambios",
+        "aplicar",
+    ),
+    "advance": (
+        "next",
+        "continue",
+        "yes",
+        "finish",
+        "ok",
+        "siguiente",
+        "continuar",
+        "finalizar",
+        "aceptar",
+    ),
     "dismiss": ("close", "cancel", "no", "cerrar"),
     "report": ("report changes", "report"),
 }
@@ -81,8 +96,16 @@ _ADVANCE_PREFERENCE = ("next", "continue", "ok", "yes", "finish")
 #: different question that happens to wear the same Yes/No buttons, and
 #: no intent flag should be able to answer it on a human's behalf.
 _IRREVERSIBLE_WORDS = (
-    "delete", "remove", "discard", "overwrite", "erase", "permanently",
-    "cannot be undone", "lose", "replace all", "reset",
+    "delete",
+    "remove",
+    "discard",
+    "overwrite",
+    "erase",
+    "permanently",
+    "cannot be undone",
+    "lose",
+    "replace all",
+    "reset",
 )
 
 
@@ -107,7 +130,7 @@ def is_answerable_confirmation(dialog: dict) -> bool:
 
 
 def _article(word: str) -> str:
-    """"a" or "an". These strings are read by people when a run stops."""
+    """ "a" or "an". These strings are read by people when a run stops."""
     return "an" if str(word or "")[:1].lower() in "aeiou" else "a"
 
 
@@ -143,15 +166,20 @@ def role_of(caption: str) -> str | None:
 _ALTIUM_CAPTIONS = {
     "validate": ("Validate Changes",),
     "commit": ("Execute Changes", "Apply"),
-    "advance": ("OK", "Yes", "&Next >", "&Finish", "Continue", "Next",
-                "Finish"),
+    "advance": ("OK", "Yes", "&Next >", "&Finish", "Continue", "Next", "Finish"),
     "dismiss": ("Cancel", "No", "Close"),
     "report": ("&Report Changes...", "Report Changes"),
 }
 #: Windows' MB_GetString names for the same roles.
-_WINDOWS_ROLES = {"ok": "advance", "yes": "advance", "continue": "advance",
-                  "cancel": "dismiss", "no": "dismiss", "close": "dismiss",
-                  "abort": "dismiss"}
+_WINDOWS_ROLES = {
+    "ok": "advance",
+    "yes": "advance",
+    "continue": "advance",
+    "cancel": "dismiss",
+    "no": "dismiss",
+    "close": "dismiss",
+    "abort": "dismiss",
+}
 
 
 @functools.lru_cache(maxsize=1)
@@ -177,10 +205,8 @@ def _localised_irreversible() -> tuple:
     """The irreversible words in every language Altium is installed in,
     from its own captions for the commands that carry them."""
     words = set()
-    for english in ("Delete", "Remove", "Discard", "Overwrite", "Erase",
-                    "Reset", "Replace All"):
-        words.update(t for t in locale.all_captions_for(english)
-                     if t and not t.isascii())
+    for english in ("Delete", "Remove", "Discard", "Overwrite", "Erase", "Reset", "Replace All"):
+        words.update(t for t in locale.all_captions_for(english) if t and not t.isascii())
     return tuple(sorted(words))
 
 
@@ -196,8 +222,9 @@ def buttons_by_role(dialog: dict) -> dict:
     return out
 
 
-def decide(dialog: dict, intent: str, allow_commit: bool,
-           already_pressed: set, allow_confirm: bool = False) -> tuple:
+def decide(
+    dialog: dict, intent: str, allow_commit: bool, already_pressed: set, allow_confirm: bool = False
+) -> tuple:
     """Choose what to press. Returns (caption, why) or (None, why).
 
     Decisions come from the dialog's KIND and the roles it offers, never
@@ -217,7 +244,8 @@ def decide(dialog: dict, intent: str, allow_commit: bool,
         if not is_answerable_confirmation(dialog):
             return None, (
                 "this confirmation mentions an irreversible action, so "
-                "it is left for a human no matter what was authorised")
+                "it is left for a human no matter what was authorised"
+            )
         caption = _first(roles, "advance")
         if caption:
             return caption, "confirming: this is the operation requested"
@@ -226,7 +254,8 @@ def decide(dialog: dict, intent: str, allow_commit: bool,
     if kind in report.NEEDS_A_HUMAN:
         return None, (
             f"{_article(kind)} {kind} dialog is asking for a decision this "
-            f"was not sent to make. Stopping rather than answering for you")
+            f"was not sent to make. Stopping rather than answering for you"
+        )
 
     if kind == "progress":
         return None, "waiting: the editor is working"
@@ -280,7 +309,8 @@ def decide(dialog: dict, intent: str, allow_commit: bool,
                 return None, (
                     "this would EXECUTE the change order and alter the "
                     "design. Re-run with commit authorised if that is "
-                    "what you want")
+                    "what you want"
+                )
             if "commit" in already_pressed:
                 caption = _first(roles, "dismiss")
                 return caption, "changes executed, closing the order"
@@ -300,7 +330,8 @@ def decide(dialog: dict, intent: str, allow_commit: bool,
             f"this dialog is not recognised (offers "
             f"{[b['caption'] for b in dialog.get('buttons', [])]}). "
             f"Refusing to guess what its buttons would do. Read it with "
-            f"app_list_open_dialogs, then drive it deliberately")
+            f"app_list_open_dialogs, then drive it deliberately"
+        )
 
     # Wizards and anything else RECOGNISED: move forward, and only
     # through a button whose role is known.
@@ -308,8 +339,7 @@ def decide(dialog: dict, intent: str, allow_commit: bool,
     if caption:
         return caption, f"advancing {_article(kind)} {kind} dialog"
 
-    return None, (f"{_article(kind)} {kind} dialog offers nothing "
-                  f"this knows how to press")
+    return None, (f"{_article(kind)} {kind} dialog offers nothing this knows how to press")
 
 
 def _first(roles: dict, role: str):
@@ -328,6 +358,7 @@ def _least_final(captions: list):
     happens to list its buttons in, so a wizard offering both Next and
     Finish is stepped through instead of being short-circuited.
     """
+
     def rank(caption):
         flat = _normalise(caption)
         for i, phrase in enumerate(_ADVANCE_PREFERENCE):
@@ -338,10 +369,17 @@ def _least_final(captions: list):
     return min(captions, key=rank)
 
 
-def drive(pid: int, intent: str = "proceed", allow_commit: bool = False,
-          allow_confirm: bool = False, wait_first: float = 30.0,
-          dry_run: bool = True, budget: float = 300.0,
-          max_presses: int = 40, settle: float = 0.3) -> dict:
+def drive(
+    pid: int,
+    intent: str = "proceed",
+    allow_commit: bool = False,
+    allow_confirm: bool = False,
+    wait_first: float = 30.0,
+    dry_run: bool = True,
+    budget: float = 300.0,
+    max_presses: int = 40,
+    settle: float = 0.3,
+) -> dict:
     """Answer dialogs until none is left, the goal is met, or it stops.
 
     Args:
@@ -361,8 +399,7 @@ def drive(pid: int, intent: str = "proceed", allow_commit: bool = False,
         ``stopped_for_a_human`` and the reason it finished.
     """
     if not win.available():
-        return {"ok": False, "reason": "pywin32 is not importable",
-                "steps": []}
+        return {"ok": False, "reason": "pywin32 is not importable", "steps": []}
 
     steps: list = []
     pressed_per_window: dict = {}
@@ -378,8 +415,7 @@ def drive(pid: int, intent: str = "proceed", allow_commit: bool = False,
 
     while True:
         if time.monotonic() > deadline:
-            finished = (f"gave up after {budget:g}s with a dialog still "
-                        f"open")
+            finished = f"gave up after {budget:g}s with a dialog still open"
             break
         # Counts PRESSES, not steps. Waiting on a progress dialog and
         # retrying a window that vanished are both recorded as steps but
@@ -388,14 +424,12 @@ def drive(pid: int, intent: str = "proceed", allow_commit: bool = False,
         # keeps reappearing". Altium's compile has been measured at up
         # to 169s, which is exactly the case that would have been lost.
         if presses >= max_presses:
-            finished = (f"stopped after {max_presses} presses: a dialog "
-                        f"keeps reappearing unchanged")
+            finished = f"stopped after {max_presses} presses: a dialog keeps reappearing unchanged"
             break
 
         snapshot = report.report(pid)
         if not snapshot.get("ok"):
-            return {"ok": False, "reason": snapshot.get("reason"),
-                    "steps": steps}
+            return {"ok": False, "reason": snapshot.get("reason"), "steps": steps}
 
         open_dialogs = snapshot["dialogs"]
         if not open_dialogs:
@@ -407,18 +441,17 @@ def drive(pid: int, intent: str = "proceed", allow_commit: bool = False,
             # "nothing to do" while the work is still starting. AFTER a
             # press it genuinely means the sequence finished.
             if steps or time.monotonic() >= first_deadline:
-                finished = ("no dialog is open" if steps else
-                            f"no dialog appeared within {wait_first:g}s")
+                finished = (
+                    "no dialog is open" if steps else f"no dialog appeared within {wait_first:g}s"
+                )
                 break
             time.sleep(settle)
             continue
 
         # An error anywhere takes priority over whatever else is up.
-        dialog = next((d for d in open_dialogs if d["needs_a_human"]),
-                      open_dialogs[0])
+        dialog = next((d for d in open_dialogs if d["needs_a_human"]), open_dialogs[0])
         seen = pressed_per_window.setdefault(dialog["hwnd"], set())
-        caption, why = decide(dialog, intent, allow_commit, seen,
-                              allow_confirm=allow_confirm)
+        caption, why = decide(dialog, intent, allow_commit, seen, allow_confirm=allow_confirm)
 
         record = {
             "title": dialog["title"],
@@ -444,16 +477,16 @@ def drive(pid: int, intent: str = "proceed", allow_commit: bool = False,
         if dry_run:
             record["action"] = f"WOULD press {caption!r}"
             steps.append(record)
-            finished = ("dry run: stopping before the first press so "
-                        "nothing changes")
+            finished = "dry run: stopping before the first press so nothing changes"
             break
 
         target = win.capture(dialog["hwnd"])
         button = target.find_button(caption) if target else None
         if button is None:
             record["action"] = "vanished"
-            record["why"] = ("the dialog changed between reading it and "
-                             "pressing, so nothing was pressed")
+            record["why"] = (
+                "the dialog changed between reading it and pressing, so nothing was pressed"
+            )
             steps.append(record)
             continue
 
@@ -477,7 +510,9 @@ def drive(pid: int, intent: str = "proceed", allow_commit: bool = False,
         "stopped_for_a_human": needs_human,
         "finished": finished,
         "steps": steps,
-        "note": ("Decisions come from the dialog on screen, not from a "
-                 "fixed sequence. A dialog whose buttons have no known "
-                 "meaning stops the run instead of being guessed at."),
+        "note": (
+            "Decisions come from the dialog on screen, not from a "
+            "fixed sequence. A dialog whose buttons have no known "
+            "meaning stops the run instead of being guessed at."
+        ),
     }

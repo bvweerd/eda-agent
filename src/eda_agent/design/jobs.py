@@ -92,33 +92,33 @@ class JobStore:
     """Bounded in-process job runner."""
 
     def __init__(self, max_workers: int = 2):
-        self._ex = ThreadPoolExecutor(
-            max_workers=max_workers, thread_name_prefix="eda-job"
-        )
+        self._ex = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="eda-job")
         self._lock = threading.Lock()
         self._jobs: dict[str, JobRecord] = {}
         self._events: dict[str, threading.Event] = {}
         self._counter = 0
         self._token = secrets.token_hex(3)
 
-    def submit(self, kind: str, fn: Callable, *args, time_limit_s: float = 0.0,
-               **kwargs) -> str:
+    def submit(self, kind: str, fn: Callable, *args, time_limit_s: float = 0.0, **kwargs) -> str:
         """Run ``fn(*args, **kwargs)`` as a job. ``time_limit_s`` (0: none):
         past it the engine stops where it is and returns what it has
         (job_control.over_time); at half as long again it is cancelled."""
         with self._lock:
             self._counter += 1
             jid = f"job-{self._counter:04d}-{self._token}"
-            rec = JobRecord(id=jid, kind=kind, status=PENDING,
-                            created=datetime.now().isoformat(timespec="seconds"),
-                            control=job_control.Control(
-                                time_limit_s=max(0.0, float(time_limit_s or 0))))
+            rec = JobRecord(
+                id=jid,
+                kind=kind,
+                status=PENDING,
+                created=datetime.now().isoformat(timespec="seconds"),
+                control=job_control.Control(time_limit_s=max(0.0, float(time_limit_s or 0))),
+            )
             self._jobs[jid] = rec
             self._events[jid] = threading.Event()
 
         def _run():
             with self._lock:
-                if rec.status == CANCELLED:      # cancelled while it waited
+                if rec.status == CANCELLED:  # cancelled while it waited
                     self._events[jid].set()
                     return
                 rec.status = RUNNING
@@ -220,13 +220,15 @@ ROUTE_PARAMS = ("rules", "nets", "net_classes")
 
 def _run_route(params: dict) -> dict:
     from ..layout.route.geometry import plan
+
     geometry = params.get("geometry")
     if not geometry:
         raise ValueError("route job requires a 'geometry' dict")
     extra = set(params) - {"geometry", *ROUTE_PARAMS}
     if extra:
-        raise ValueError(f"route job takes geometry, {', '.join(ROUTE_PARAMS)}; "
-                         f"not {', '.join(sorted(extra))}")
+        raise ValueError(
+            f"route job takes geometry, {', '.join(ROUTE_PARAMS)}; not {', '.join(sorted(extra))}"
+        )
     return plan(geometry, params.get("rules"), params.get("nets"), params.get("net_classes"))
 
 
@@ -236,11 +238,13 @@ def _run_route(params: dict) -> dict:
 # it as a job kind needs that adapter first: a follow-up.
 def _run_layout_route(params: dict) -> dict:
     from ..layout.route.job import route_job
+
     return route_job(params)
 
 
 def _run_layout_place(params: dict) -> dict:
     from ..layout.place.job import place_job
+
     return place_job(params)
 
 

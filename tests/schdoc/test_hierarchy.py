@@ -6,6 +6,7 @@
 
 Run from server/:  python -m unittest tests.test_hierarchy_check -v
 """
+
 import os
 import tempfile
 import unittest
@@ -26,13 +27,27 @@ class SheetBuilder:
         """entries: (name, side, distance in 100 mil, harness, iotype);
         attrs: more fields of the sheet symbol record (SYMBOLTYPE, ...)"""
         idx = len(self.recs)
-        self.recs.append({"RECORD": "15", "LOCATION.X": str(x), "LOCATION.Y": str(y),
-                          "XSIZE": str(w), "YSIZE": str(h), **(attrs or {})})
+        self.recs.append(
+            {
+                "RECORD": "15",
+                "LOCATION.X": str(x),
+                "LOCATION.Y": str(y),
+                "XSIZE": str(w),
+                "YSIZE": str(h),
+                **(attrs or {}),
+            }
+        )
         owner = str(idx - 1)
         self.recs.append({"RECORD": "32", "OWNERINDEX": owner, "TEXT": name})
         self.recs.append({"RECORD": "33", "OWNERINDEX": owner, "TEXT": file})
         for n, side, dist, harness, io in entries:
-            r = {"RECORD": "16", "OWNERINDEX": owner, "NAME": n, "SIDE": str(side), "DISTANCEFROMTOP": str(dist)}
+            r = {
+                "RECORD": "16",
+                "OWNERINDEX": owner,
+                "NAME": n,
+                "SIDE": str(side),
+                "DISTANCEFROMTOP": str(dist),
+            }
             if harness:
                 r["HARNESSTYPE"] = harness
             if io:
@@ -48,7 +63,13 @@ class SheetBuilder:
         return self
 
     def port(self, name, x, y, width=50, harness="", io=0):
-        r = {"RECORD": "18", "NAME": name, "LOCATION.X": str(x), "LOCATION.Y": str(y), "WIDTH": str(width)}
+        r = {
+            "RECORD": "18",
+            "NAME": name,
+            "LOCATION.X": str(x),
+            "LOCATION.Y": str(y),
+            "WIDTH": str(width),
+        }
         if harness:
             r["HARNESSTYPE"] = harness
         if io:
@@ -68,15 +89,28 @@ class SheetBuilder:
 
     def connector(self, htype, x, y, entries, w=50, h=100, pcp=50, side=0):
         idx = len(self.add)
-        r = {"RECORD": "215", "LOCATION.X": str(x), "LOCATION.Y": str(y), "XSIZE": str(w), "YSIZE": str(h),
-             "PRIMARYCONNECTIONPOSITION": str(pcp)}
+        r = {
+            "RECORD": "215",
+            "LOCATION.X": str(x),
+            "LOCATION.Y": str(y),
+            "XSIZE": str(w),
+            "YSIZE": str(h),
+            "PRIMARYCONNECTIONPOSITION": str(pcp),
+        }
         if side:
             r["HARNESSCONNECTORSIDE"] = str(side)
         self.add.append(r)
         owner = {"OWNERINDEX": str(idx - 1)} if idx - 1 else {}
         for k, n in enumerate(entries, 1):
-            self.add.append({"RECORD": "216", **owner, "OWNERINDEXADDITIONALLIST": "T",
-                             "DISTANCEFROMTOP": str(k), "NAME": n})
+            self.add.append(
+                {
+                    "RECORD": "216",
+                    **owner,
+                    "OWNERINDEXADDITIONALLIST": "T",
+                    "DISTANCEFROMTOP": str(k),
+                    "NAME": n,
+                }
+            )
         self.add.append({"RECORD": "217", **owner, "OWNERINDEXADDITIONALLIST": "T", "TEXT": htype})
         return self
 
@@ -84,8 +118,15 @@ class SheetBuilder:
 class Project:
     """A .PrjPcb in a temp folder and a reader serving built sheets."""
 
-    def __init__(self, test, sheets, harness_files=None, encoding="utf-8-sig",
-                 settings=("HierarchyMode=0", "AllowSheetEntryNetNames=0"), on_disk=None):
+    def __init__(
+        self,
+        test,
+        sheets,
+        harness_files=None,
+        encoding="utf-8-sig",
+        settings=("HierarchyMode=0", "AllowSheetEntryNetNames=0"),
+        on_disk=None,
+    ):
         """sheets: {path in the project: SheetBuilder}; a path may have
         folders (written with backslashes, as Altium does). on_disk: sheets
         that exist in the folder but are not in the project."""
@@ -148,8 +189,10 @@ class EntriesAndPorts(unittest.TestCase):
         res = Project(self, {"Top.SchDoc": top, "Child.SchDoc": child}).check()
         (issue,) = res["issues"]
         self.assertEqual(issue["type"], "probable_pair")
-        self.assertEqual(issue["suggest"], {"op": "rename_port", "sheet": "Child.SchDoc",
-                                            "old": "SPI-CLK", "new": "SPI_CLK"})
+        self.assertEqual(
+            issue["suggest"],
+            {"op": "rename_port", "sheet": "Child.SchDoc", "old": "SPI-CLK", "new": "SPI_CLK"},
+        )
         self.assertEqual(issue["alternative"]["op"], "rename_entry")
         self.assertEqual(issue["alternative"]["symbol_at"], [1000.0, 3000.0])
 
@@ -164,21 +207,29 @@ class EntriesAndPorts(unittest.TestCase):
         self.assertEqual(len(pair), 1)
         self.assertEqual(pair[0]["reason"], "same harness type S15")
         self.assertEqual(pair[0]["port"], "S15")
-        self.assertIn("port_without_entry", types(res))   # OTHER stays unmatched
+        self.assertIn("port_without_entry", types(res))  # OTHER stays unmatched
 
     def test_child_used_twice_suggests_renaming_the_entry(self):
-        top = SheetBuilder().symbol("U1", "Child", 100, 300, entries=[("SIGNAL_A", 0, 1, "", 0)]) \
-                            .symbol("U2", "Child", 400, 300, entries=[("SIGNAL_A", 0, 1, "", 0)])
+        top = (
+            SheetBuilder()
+            .symbol("U1", "Child", 100, 300, entries=[("SIGNAL_A", 0, 1, "", 0)])
+            .symbol("U2", "Child", 400, 300, entries=[("SIGNAL_A", 0, 1, "", 0)])
+        )
         child = SheetBuilder().port("SIGNAL-A", 100, 100)
         res = Project(self, {"Top.SchDoc": top, "Child.SchDoc": child}).check()
         pairs = [i for i in res["issues"] if i["type"] == "probable_pair"]
         self.assertEqual({i["suggest"]["op"] for i in pairs}, {"rename_entry"})
-        self.assertEqual(sorted(tuple(i["suggest"]["symbol_at"]) for i in pairs),
-                         [(1000.0, 3000.0), (4000.0, 3000.0)])
+        self.assertEqual(
+            sorted(tuple(i["suggest"]["symbol_at"]) for i in pairs),
+            [(1000.0, 3000.0), (4000.0, 3000.0)],
+        )
 
     def test_port_linked_by_another_instance_is_flagged(self):
-        top = SheetBuilder().symbol("U1", "Child", 100, 300, entries=[("OUT", 0, 1, "", 0)]) \
-                            .symbol("U2", "Child", 400, 300, entries=[])
+        top = (
+            SheetBuilder()
+            .symbol("U1", "Child", 100, 300, entries=[("OUT", 0, 1, "", 0)])
+            .symbol("U2", "Child", 400, 300, entries=[])
+        )
         child = SheetBuilder().port("OUT", 100, 100)
         res = Project(self, {"Top.SchDoc": top, "Child.SchDoc": child}).check()
         (issue,) = [i for i in res["issues"] if i["type"] == "port_without_entry"]
@@ -202,8 +253,12 @@ class EntriesAndPorts(unittest.TestCase):
 
     def test_io_types(self):
         top = wired_top(("A", 0, 1, "", 1), ("B", 0, 2, "", 0), ("H", 0, 3, "S1", 3))
-        child = SheetBuilder().port("A", 100, 100, io=2).port("B", 100, 200, io=2) \
-                              .port("H", 100, 300, harness="S1")
+        child = (
+            SheetBuilder()
+            .port("A", 100, 100, io=2)
+            .port("B", 100, 200, io=2)
+            .port("H", 100, 300, harness="S1")
+        )
         top.connector("S1", 0, 150, ["X"])
         res = Project(self, {"Top.SchDoc": top, "Child.SchDoc": child}).check()
         found = {i["entry"]: i["type"] for i in res["issues"] if i["type"].startswith("io_")}
@@ -219,9 +274,11 @@ class EntriesAndPorts(unittest.TestCase):
         self.assertEqual(issue["at"], [1000.0, 2900.0])
 
     def test_no_erc_marker_on_an_entry(self):
-        top = SheetBuilder().symbol("U1", "Child", 100, 300, entries=[("A", 0, 1, "", 0), ("B", 0, 2, "", 0)])
-        top.no_erc(100, 290)                 # on entry A
-        top.no_erc(100, 280, active=False)   # on entry B, but switched off
+        top = SheetBuilder().symbol(
+            "U1", "Child", 100, 300, entries=[("A", 0, 1, "", 0), ("B", 0, 2, "", 0)]
+        )
+        top.no_erc(100, 290)  # on entry A
+        top.no_erc(100, 280, active=False)  # on entry B, but switched off
         child = SheetBuilder().port("A", 100, 100).port("B", 100, 200)
         res = Project(self, {"Top.SchDoc": top, "Child.SchDoc": child}).check()
         self.assertEqual([(i["type"], i["entry"]) for i in res["issues"]], [("entry_unwired", "B")])
@@ -231,13 +288,20 @@ class EntriesAndPorts(unittest.TestCase):
         child = SheetBuilder().port("SPI_CLK", 100, 100).port("i2c-sda", 100, 200)
         res = Project(self, {"Top.SchDoc": top, "Child.SchDoc": child}).check()
         found = {i["entry"]: (i["severity"], i["reason"]) for i in res["issues"]}
-        self.assertEqual(found, {"SPI_CLOCK": ("warning", "similar name"),
-                                 "I2C_SDA": ("error", "same name apart from case/separators")})
+        self.assertEqual(
+            found,
+            {
+                "SPI_CLOCK": ("warning", "similar name"),
+                "I2C_SDA": ("error", "same name apart from case/separators"),
+            },
+        )
 
     def test_power_port_match_without_a_hierarchy_mode_key(self):
         top = wired_top(("VCC_CORE", 0, 1, "", 0))
         child = SheetBuilder()
-        child.recs.append({"RECORD": "17", "TEXT": "VCC_CORE", "LOCATION.X": "100", "LOCATION.Y": "100"})
+        child.recs.append(
+            {"RECORD": "17", "TEXT": "VCC_CORE", "LOCATION.X": "100", "LOCATION.Y": "100"}
+        )
         p = Project(self, {"Top.SchDoc": top, "Child.SchDoc": child}, settings=())
         res = p.check(min_severity="info")
         self.assertEqual(types(res), ["entry_matches_power_port"])
@@ -246,7 +310,9 @@ class EntriesAndPorts(unittest.TestCase):
     def test_entry_named_like_a_power_port_is_info(self):
         top = wired_top(("VCC_CORE", 0, 1, "", 0))
         child = SheetBuilder()
-        child.recs.append({"RECORD": "17", "TEXT": "VCC_CORE", "LOCATION.X": "100", "LOCATION.Y": "100"})
+        child.recs.append(
+            {"RECORD": "17", "TEXT": "VCC_CORE", "LOCATION.X": "100", "LOCATION.Y": "100"}
+        )
         res = Project(self, {"Top.SchDoc": top, "Child.SchDoc": child}).check(min_severity="info")
         self.assertEqual(types(res), ["entry_matches_power_port"])
 
@@ -266,22 +332,37 @@ class EntriesAndPorts(unittest.TestCase):
     def test_managed_sheets_are_found_by_revision(self):
         # two revisions of one managed sheet, same file name, different ports
         def managed(rev):
-            return {"SYMBOLTYPE": "Design Item", "DESIGNITEMID": "SCH-1-A." + rev, "REVISIONGUID": "GUID" + rev}
-        top = SheetBuilder().symbol("Q1", "Osc.SchDoc", 100, 300, entries=[("CLK", 0, 1, "", 0)],
-                                    attrs=managed("1"))
-        top.symbol("Q2", "Osc.SchDoc", 300, 300, entries=[("CLK_OUT", 0, 1, "", 0)], attrs=managed("2"))
+            return {
+                "SYMBOLTYPE": "Design Item",
+                "DESIGNITEMID": "SCH-1-A." + rev,
+                "REVISIONGUID": "GUID" + rev,
+            }
+
+        top = SheetBuilder().symbol(
+            "Q1", "Osc.SchDoc", 100, 300, entries=[("CLK", 0, 1, "", 0)], attrs=managed("1")
+        )
+        top.symbol(
+            "Q2", "Osc.SchDoc", 300, 300, entries=[("CLK_OUT", 0, 1, "", 0)], attrs=managed("2")
+        )
         top.wire((50, 290), (100, 290)).wire((250, 290), (300, 290))
         rev1 = SheetBuilder().port("CLK", 100, 100)
         rev2 = SheetBuilder().port("CLK_OUT", 100, 100)
-        res = Project(self, {"Top.SchDoc": top,
-                             r"Managed\Sheets\GUID1\Osc.SchDoc": rev1,
-                             r"Managed\Sheets\GUID2\Osc.SchDoc": rev2}).check(min_severity="info")
+        res = Project(
+            self,
+            {
+                "Top.SchDoc": top,
+                r"Managed\Sheets\GUID1\Osc.SchDoc": rev1,
+                r"Managed\Sheets\GUID2\Osc.SchDoc": rev2,
+            },
+        ).check(min_severity="info")
         self.assertEqual(types(res), [])
         self.assertEqual(res["sheet_symbols"], 2)
 
     def test_managed_sheet_not_on_disk_is_info(self):
         top = wired_top(("CLK", 0, 1, "", 0), file="Osc.SchDoc")
-        top.recs[1].update({"SYMBOLTYPE": "Design Item", "DESIGNITEMID": "SCH-1-A.1", "REVISIONGUID": "GONE"})
+        top.recs[1].update(
+            {"SYMBOLTYPE": "Design Item", "DESIGNITEMID": "SCH-1-A.1", "REVISIONGUID": "GONE"}
+        )
         res = Project(self, {"Top.SchDoc": top}).check(min_severity="info")
         (issue,) = res["issues"]
         self.assertEqual((issue["type"], issue["severity"]), ("device_sheet_not_local", "info"))
@@ -293,12 +374,22 @@ class EntriesAndPorts(unittest.TestCase):
         root_top = wired_top(("X", 0, 1, "", 0))
         a_child = SheetBuilder().port("X", 100, 100)
         b_child = SheetBuilder().port("Y", 100, 100)
-        res = Project(self, {r"A\Top.SchDoc": a_top, r"A\Child.SchDoc": a_child,
-                             r"B\Child.SchDoc": b_child, "Root.SchDoc": root_top}).check(min_severity="info")
+        res = Project(
+            self,
+            {
+                r"A\Top.SchDoc": a_top,
+                r"A\Child.SchDoc": a_child,
+                r"B\Child.SchDoc": b_child,
+                "Root.SchDoc": root_top,
+            },
+        ).check(min_severity="info")
         issues = [(i["type"], i["sheet"]) for i in res["issues"] if i["severity"] != "info"]
         self.assertEqual(issues, [("child_sheet_ambiguous", "Root.SchDoc")])
         amb = next(i for i in res["issues"] if i["type"] == "child_sheet_ambiguous")
-        self.assertEqual(amb["candidates"], [os.path.join("A", "Child.SchDoc"), os.path.join("B", "Child.SchDoc")])
+        self.assertEqual(
+            amb["candidates"],
+            [os.path.join("A", "Child.SchDoc"), os.path.join("B", "Child.SchDoc")],
+        )
 
     def test_non_ascii_names_in_a_utf8_project(self):
         top = wired_top(("A", 0, 1, "", 0), file="B3 µC")
@@ -330,14 +421,21 @@ class Harnesses(unittest.TestCase):
 
     def test_signal_harness_from_a_connector_has_a_type(self):
         # connector at x 100..150, primary connection on its left edge 50 mil below the top
-        a = SheetBuilder().connector("S1", 100, 300, ["A", "B"]).harness((60, 250), (100, 250)) \
-                          .port("1", 10, 250, harness="S1")
+        a = (
+            SheetBuilder()
+            .connector("S1", 100, 300, ["A", "B"])
+            .harness((60, 250), (100, 250))
+            .port("1", 10, 250, harness="S1")
+        )
         res = Project(self, {"A.SchDoc": a}, {"A.Harness": "S1=A,B\r\n"}).check(min_severity="info")
         self.assertEqual(types(res), [])
 
     def test_untyped_signal_harness_is_located(self):
-        top = SheetBuilder().symbol("U1", "C1", 100, 700, entries=[("29", 1, 1, "", 0)]) \
-                            .symbol("U2", "C2", 400, 700, entries=[("30", 0, 1, "", 0)])
+        top = (
+            SheetBuilder()
+            .symbol("U1", "C1", 100, 700, entries=[("29", 1, 1, "", 0)])
+            .symbol("U2", "C2", 400, 700, entries=[("30", 0, 1, "", 0)])
+        )
         top.harness((200, 690), (300, 690)).harness((300, 690), (400, 690))
         top.harness((690, 660), (695, 655))
         c1, c2 = SheetBuilder().port("29", 0, 0), SheetBuilder().port("30", 0, 0)
@@ -345,7 +443,9 @@ class Harnesses(unittest.TestCase):
         untyped = [i for i in res["issues"] if i["type"] == "signal_harness_untyped"]
         self.assertEqual(len(untyped), 2)
         joined = next(i for i in untyped if i["reached"])
-        self.assertEqual(joined["reached"], ["entry 29 of U1 (no type)", "entry 30 of U2 (no type)"])
+        self.assertEqual(
+            joined["reached"], ["entry 29 of U1 (no type)", "entry 30 of U2 (no type)"]
+        )
         self.assertEqual(next(i for i in untyped if not i["reached"])["at"], [6900.0, 6600.0])
 
     def test_signal_harness_joining_two_types(self):
@@ -358,9 +458,14 @@ class Harnesses(unittest.TestCase):
         a = SheetBuilder().connector("S1", 100, 300, ["A", "B"]).connector("S2", 100, 600, ["C"])
         res = Project(self, {"A.SchDoc": a}, {"A.Harness": "S1=A,X\r\nS3=Q\r\n"}).check()
         (issue,) = [i for i in res["issues"] if i["type"] == "harness_file_stale"]
-        self.assertEqual(issue["differences"], {"S1": {"file_only": ["X"], "sheet_only": ["B"]},
-                                                "S2": "missing in file",
-                                                "S3": "in file, no connector on the sheet"})
+        self.assertEqual(
+            issue["differences"],
+            {
+                "S1": {"file_only": ["X"], "sheet_only": ["B"]},
+                "S2": "missing in file",
+                "S3": "in file, no connector on the sheet",
+            },
+        )
 
     def test_missing_harness_file(self):
         a = SheetBuilder().connector("S1", 100, 300, ["A"])

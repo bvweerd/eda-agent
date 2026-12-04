@@ -10,6 +10,7 @@ SetState_CustomDisplayModeName on the component read and write those names
 name shows in Altium's UI. DisplayModeNames is read and written as one
 ';'-separated list, one name per existing mode.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -45,8 +46,10 @@ def test_the_property_is_wired_into_get_and_set_on_components_only():
     get = _units()["GetSchPropertyGated"]
     assert "Else If PropName = 'DisplayModeNames' Then Result := ReadDisplayModeNames(Comp)" in get
     put = _units()["SetSchProperty"]
-    branch = put[put.index("Or (PropName = 'DisplayModeNames') Then"):]
-    assert branch.index("If Obj.ObjectId <> eSchComponent Then") < branch.index("WriteDisplayModeNames(Comp, Value)")
+    branch = put[put.index("Or (PropName = 'DisplayModeNames') Then") :]
+    assert branch.index("If Obj.ObjectId <> eSchComponent Then") < branch.index(
+        "WriteDisplayModeNames(Comp, Value)"
+    )
     assert "If Not WriteDisplayModeNames(Comp, Value) Then WroteOK := False;" in branch
 
 

@@ -8,6 +8,7 @@ live in. It has no file, so the sheet path came out as a bare name, the
 sheet stayed unsaved outside every project, and the reply still said
 ``added_to_project: true`` because the add call raised nothing.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -27,7 +28,7 @@ def test_a_project_without_a_file_is_refused_before_anything_is_made():
     body = _body()
     guard = body.index("If Not LooksAbsolutePath(Project.DM_ProjectFullPath) Then")
     assert guard < body.index("Client.OpenNewDocument(")
-    assert "'NO_PROJECT'" in body[guard:body.index("Client.OpenNewDocument(")]
+    assert "'NO_PROJECT'" in body[guard : body.index("Client.OpenNewDocument(")]
 
 
 def test_added_is_read_back_from_the_project():
@@ -36,7 +37,7 @@ def test_added_is_read_back_from_the_project():
     readback = body.index("Added := ProjectListsDocument(Project, NewDocPath);")
     assert add < readback
     assert "Added := True" not in body
-    assert "\"success\":' + BoolToJsonStr(Saved And Added)" in body
+    assert '"success":\' + BoolToJsonStr(Saved And Added)' in body
 
 
 def test_the_reply_names_the_project():
@@ -65,14 +66,16 @@ def test_the_tool_sends_the_project_only_when_given(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(Mcp())
     asyncio.run(tools["proj_add_sheet"](name="A"))
     asyncio.run(tools["proj_add_sheet"](name="B", project_path=r"C:\p\P.PrjPcb"))
-    assert sent == [("generic.add_sheet", {"name": "A"}),
-                    ("generic.add_sheet",
-                     {"name": "B", "project_path": r"C:\p\P.PrjPcb"})]
+    assert sent == [
+        ("generic.add_sheet", {"name": "A"}),
+        ("generic.add_sheet", {"name": "B", "project_path": r"C:\p\P.PrjPcb"}),
+    ]

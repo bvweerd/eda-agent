@@ -119,23 +119,33 @@ def _footprint(board: LayoutBoard, comp, frame: _Frame, pad_ids) -> list[tuple[l
             if s is None:
                 continue
             x0, y0, x1, y1 = s.bbox
-            out.append(([frame.to_local(x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))],
-                        "copper"))
+            out.append(
+                (
+                    [frame.to_local(x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))],
+                    "copper",
+                )
+            )
             break
     if not comp.ref:
-        return out      # "" is every free track's part too, not this one's
+        return out  # "" is every free track's part too, not this one's
     # Copper only: a footprint's silkscreen and mechanical drawings, taken
     # as copper, fenced whole boards off and left parts with nowhere to go.
     copper = set(board.copper_layers())
     shapes = [t.shape() for t in board.tracks if t.comp == comp.ref and t.layer in copper]
-    shapes += [s for a in board.arcs if a.comp == comp.ref and a.layer in copper for s in a.shapes()]
+    shapes += [
+        s for a in board.arcs if a.comp == comp.ref and a.layer in copper for s in a.shapes()
+    ]
     for s in shapes:
         ring = _capsule_ring(s)
         if ring:
             out.append(([frame.to_local(x, y) for x, y in ring], "copper"))
     for r in board.regions:
-        if (r.comp == comp.ref and len(r.outline) >= 3 and r.kind != "pour_boundary"
-                and r.layer in copper):
+        if (
+            r.comp == comp.ref
+            and len(r.outline) >= 3
+            and r.kind != "pour_boundary"
+            and r.layer in copper
+        ):
             out.append(([frame.to_local(x, y) for x, y in r.outline], "copper"))
     return out
 
@@ -143,7 +153,7 @@ def _footprint(board: LayoutBoard, comp, frame: _Frame, pad_ids) -> list[tuple[l
 def _capsule_ring(s) -> list[tuple[float, float]]:
     """A rectangle round a track: its length and width, caps included."""
     if s.kind == "point":
-        (x, y), = s.pts
+        ((x, y),) = s.pts
         r = s.r
         return [(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)]
     if s.kind != "segment":
@@ -154,8 +164,12 @@ def _capsule_ring(s) -> list[tuple[float, float]]:
         return []
     ux, uy = (bx - ax) / ll * s.r, (by - ay) / ll * s.r
     nx, ny = -uy, ux
-    return [(ax - ux + nx, ay - uy + ny), (bx + ux + nx, by + uy + ny),
-            (bx + ux - nx, by + uy - ny), (ax - ux - nx, ay - uy - ny)]
+    return [
+        (ax - ux + nx, ay - uy + ny),
+        (bx + ux + nx, by + uy + ny),
+        (bx + ux - nx, by + uy - ny),
+        (ax - ux - nx, ay - uy - ny),
+    ]
 
 
 def _turn(pts, deg, mirror):
@@ -170,30 +184,48 @@ def _turn(pts, deg, mirror):
 
 
 class Placer:
-    def __init__(self, board: LayoutBoard, movable: set[str] | None = None,
-                 spacing: float = 4.0, cell: float = 2.5, seed: int = 0,
-                 decap_pull: float = 0.0, spread_density: float = 0.0,
-                 strategy: str = "analytic", grid: float | None = None,
-                 fallback: float | None = None):
+    def __init__(
+        self,
+        board: LayoutBoard,
+        movable: set[str] | None = None,
+        spacing: float = 4.0,
+        cell: float = 2.5,
+        seed: int = 0,
+        decap_pull: float = 0.0,
+        spread_density: float = 0.0,
+        strategy: str = "analytic",
+        grid: float | None = None,
+        fallback: float | None = None,
+    ):
         from ..bench import is_fixed
 
         if strategy not in STRATEGIES:
-            raise ValueError(f"unknown placement strategy {strategy!r}; one of {', '.join(STRATEGIES)}")
+            raise ValueError(
+                f"unknown placement strategy {strategy!r}; one of {', '.join(STRATEGIES)}"
+            )
         self.strategy = strategy
         # The blocks strategy's lattice, mils (None: its default, 0.25 mm),
         # and the share of flagged parts past which it hands the board to
         # the analytic strategy (None: its default; 0: never).
         self.grid = grid
         self.fallback = fallback
-        self._args = {"movable": movable, "spacing": spacing, "cell": cell, "seed": seed,
-                          "decap_pull": decap_pull, "spread_density": spread_density}
+        self._args = {
+            "movable": movable,
+            "spacing": spacing,
+            "cell": cell,
+            "seed": seed,
+            "decap_pull": decap_pull,
+            "spread_density": spread_density,
+        }
         self.board = board
         from ..rules import RuleSet as _RS
+
         # Parts sit at least a clearance apart: pads keep out their own
         # shapes, and two pads must be the clearance rule apart.
         spacing = max(spacing, _RS.from_board(board).default_clearance())
         self.spacing = spacing
         from ..rules import RuleSet
+
         edge = RuleSet.from_board(board).of_type("board_outline")
         self.edge_margin = edge[0].values.get("gap", 10.0) if edge else 10.0
         self.cell = cell
@@ -218,7 +250,7 @@ class Placer:
             part.area = sum(geom.ring_area(k) for k in part.keep)
             part.through = any(not board.pads[i].is_smd for i in pads_of.get(c.ref, []))
             if not part.keep:
-                part.fixed = True   # nothing to keep out, nothing to place
+                part.fixed = True  # nothing to keep out, nothing to place
             part.idx = len(self.parts)
             self.parts.append(part)
         self.by_ref = {p.ref: p for p in self.parts}
@@ -227,8 +259,15 @@ class Placer:
         for pads in board.pads_by_net().values():
             if len(pads) < 2 or len(pads) > BIG_NET:
                 continue
-            self.nets.append([(self.by_ref[p.comp].idx if p.comp and p.comp in self.by_ref else -1,
-                               self._pad_index(p)) for p in pads])
+            self.nets.append(
+                [
+                    (
+                        self.by_ref[p.comp].idx if p.comp and p.comp in self.by_ref else -1,
+                        self._pad_index(p),
+                    )
+                    for p in pads
+                ]
+            )
         xs = [q[0] for q in board.outline]
         ys = [q[1] for q in board.outline]
         self.box = (min(xs), min(ys), max(xs), max(ys))
@@ -259,9 +298,14 @@ class Placer:
             if min(len(by_net.get(n, [])) for n in nets) < 3:
                 continue
             for i, pad in sorted(pads, key=lambda ip: len(by_net.get(ip[1].net, []))):
-                ic = [(self.by_ref[q.comp].idx, self._pad_index(q)) for q in by_net[pad.net]
-                      if q.comp and q.comp in self.by_ref and q.comp != part.ref
-                      and len(self.by_ref[q.comp].pins) >= IC_PADS]
+                ic = [
+                    (self.by_ref[q.comp].idx, self._pad_index(q))
+                    for q in by_net[pad.net]
+                    if q.comp
+                    and q.comp in self.by_ref
+                    and q.comp != part.ref
+                    and len(self.by_ref[q.comp].pins) >= IC_PADS
+                ]
                 if ic:
                     out.append((part.idx, i, ic))
                     break
@@ -294,8 +338,12 @@ class Placer:
 
     def pin_xy(self, part: Part, pad: int, x=None, y=None, rot=None) -> tuple[float, float]:
         lx, ly = part.pins[pad]
-        f = _Frame(part.x if x is None else x, part.y if y is None else y,
-                   part.rot if rot is None else rot, part.side)
+        f = _Frame(
+            part.x if x is None else x,
+            part.y if y is None else y,
+            part.rot if rot is None else rot,
+            part.side,
+        )
         return f.to_world(lx, ly)
 
     def hpwl(self) -> float:
@@ -376,8 +424,9 @@ class Placer:
             if anchors is not None:
                 diag += alpha
                 rhs += alpha * anchors[:, axis]
-            A = coo_matrix((vals + list(diag), (rows + list(range(n)), cols + list(range(n)))),
-                           shape=(n, n)).tocsr()
+            A = coo_matrix(
+                (vals + list(diag), (rows + list(range(n)), cols + list(range(n)))), shape=(n, n)
+            ).tocsr()
             sol = spsolve(A, rhs)
             for k, p in enumerate(mov):
                 if axis == 0:
@@ -539,8 +588,10 @@ class Placer:
         and mask. On cell (J, I) it is the same mask moved by (J, I)."""
         if not hasattr(p, "_masks"):
             x, y = self._cell_xy(0, 0)
-            p._masks = {rot: self._raster(p.keep, x, y, rot, p.side == BOTTOM, self._grows(p))
-                        for rot in TURNS}
+            p._masks = {
+                rot: self._raster(p.keep, x, y, rot, p.side == BOTTOM, self._grows(p))
+                for rot in TURNS
+            }
         return p._masks
 
     def _masks_cu(self, p: Part):
@@ -549,20 +600,24 @@ class Placer:
             polys = [pl for pl, k in zip(p.keep, p.kinds, strict=True) if k == "copper"]
             grows = [g for g, k in zip(self._grows(p), p.kinds, strict=True) if k == "copper"]
             x, y = self._cell_xy(0, 0)
-            p._masks_cu = {rot: (self._raster(polys, x, y, rot, p.side == BOTTOM, grows)
-                                 if polys else None) for rot in TURNS}
+            p._masks_cu = {
+                rot: (self._raster(polys, x, y, rot, p.side == BOTTOM, grows) if polys else None)
+                for rot in TURNS
+            }
         return p._masks_cu
 
     def _cell_of(self, x: float, y: float) -> tuple[int, int]:
-        return (int(math.floor((y - self.box[1]) / self.cell)),
-                int(math.floor((x - self.box[0]) / self.cell)))
+        return (
+            int(math.floor((y - self.box[1]) / self.cell)),
+            int(math.floor((x - self.box[0]) / self.cell)),
+        )
 
     def _fits(self, occ, j0, i0, mask) -> bool:
         H, W = occ.shape
         h, w = mask.shape
         if j0 < 0 or i0 < 0 or j0 + h > H or i0 + w > W:
             return False
-        return not (occ[j0:j0 + h, i0:i0 + w] & mask).any()
+        return not (occ[j0 : j0 + h, i0 : i0 + w] & mask).any()
 
     def _occupancy(self):
         """What is closed to parts before any movable one is placed, per
@@ -578,6 +633,7 @@ class Placer:
         # Keep parts off the edge by the board-outline rule (at least half
         # a cell, since a cell counts as inside by its centre alone).
         from scipy.ndimage import distance_transform_edt
+
         margin = max(self.edge_margin, c / 2)
         # Padded with outside all round: on a rectangular board the edge IS
         # the raster's border, and a transform that cannot see past it
@@ -599,8 +655,13 @@ class Placer:
                 x0, y0, x1, y1 = sh.bbox
                 ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
                 j0, i0, m = self._raster([ring], 0.0, 0.0, 0.0, False, grow)
-                sides = ("top", "bottom") if not pad.is_smd else \
-                    ("bottom",) if layer == "BottomLayer" else ("top",)
+                sides = (
+                    ("top", "bottom")
+                    if not pad.is_smd
+                    else ("bottom",)
+                    if layer == "BottomLayer"
+                    else ("top",)
+                )
                 for side in sides:
                     self._stamp(occ[side], j0, i0, m)
                     self._stamp(occ_cu[side], j0, i0, m)
@@ -608,8 +669,8 @@ class Placer:
         # Keepouts, and copper that stays where it is when parts move: a
         # part's pads must keep the clearance from it, like from a part's.
         from .floorplan import free_copper, keepouts
-        for found, gr in ((keepouts(self.board), 0.71 * c),
-                          (free_copper(self.board), grow)):
+
+        for found, gr in ((keepouts(self.board), 0.71 * c), (free_copper(self.board), grow)):
             for shape, sides in found:
                 j0, i0, m = self._raster_shape(shape, gr)
                 for side in sides:
@@ -621,12 +682,17 @@ class Placer:
                 # diagonal, the raster covers the whole outline.
                 grows = self._grows(p)
                 j0, i0, m = self._raster(p.keep, p.x, p.y, p.rot, p.side == BOTTOM, grows)
-                cu = [(pl, g) for pl, g, k in zip(p.keep, grows, p.kinds, strict=True) if k == "copper"]
+                cu = [
+                    (pl, g)
+                    for pl, g, k in zip(p.keep, grows, p.kinds, strict=True)
+                    if k == "copper"
+                ]
                 for side in self._sides(p):
                     self._stamp(occ[side], j0, i0, m)
                 if cu:
-                    j0, i0, m = self._raster([pl for pl, _ in cu], p.x, p.y, p.rot,
-                                             p.side == BOTTOM, [g for _, g in cu])
+                    j0, i0, m = self._raster(
+                        [pl for pl, _ in cu], p.x, p.y, p.rot, p.side == BOTTOM, [g for _, g in cu]
+                    )
                     for side in self._sides(p):
                         self._stamp(occ_cu[side], j0, i0, m)
         return occ, occ_cu
@@ -671,8 +737,11 @@ class Placer:
                 # it, and its decoupling parts searched round the old spot.
                 qi, qpad = tied[p.idx]
                 p.x, p.y = self.pin_xy(self.parts[qi], qpad)
-            pose = (self._legal_one(p, search) or self._legal_one(p, full)
-                    or self._legal_exact(p, self.occ, self._masks(p)))
+            pose = (
+                self._legal_one(p, search)
+                or self._legal_one(p, full)
+                or self._legal_exact(p, self.occ, self._masks(p))
+            )
             if pose is not None:
                 self._place(p, *pose)
                 continue
@@ -768,7 +837,7 @@ class Placer:
             x = self.box[0] + (I + 0.5) * self.cell
             y = self.box[1] + (J + 0.5) * self.cell
             d = np.hypot(x - gx, y - gy)
-            for k in np.argsort(d)[:self.EXACT_CANDIDATES]:
+            for k in np.argsort(d)[: self.EXACT_CANDIDATES]:
                 cost = self._local_wire(p, float(x[k]), float(y[k]), rot) + 0.5 * float(d[k])
                 if best is None or cost < best[0]:
                     best = (cost, int(J[k]), int(I[k]), rot)
@@ -799,7 +868,7 @@ class Placer:
         ja, ia = max(j0, 0), max(i0, 0)
         jb, ib = min(j0 + h, H), min(i0 + w, W)
         if ja < jb and ia < ib:
-            occ[ja:jb, ia:ib] |= m[ja - j0:jb - j0, ia - i0:ib - i0]
+            occ[ja:jb, ia:ib] |= m[ja - j0 : jb - j0, ia - i0 : ib - i0]
 
     def _nets_of(self, p: Part):
         if not hasattr(self, "_net_index"):
@@ -817,8 +886,12 @@ class Placer:
         for pa, qa, pb, qb, w in self.springs:
             if p.idx not in (pa, pb):
                 continue
-            ax, ay = (self.pin_xy(p, qa, x, y, rot) if pa == p.idx else self.pin_xy(self.parts[pa], qa))
-            bx, by = (self.pin_xy(p, qb, x, y, rot) if pb == p.idx else self.pin_xy(self.parts[pb], qb))
+            ax, ay = (
+                self.pin_xy(p, qa, x, y, rot) if pa == p.idx else self.pin_xy(self.parts[pa], qa)
+            )
+            bx, by = (
+                self.pin_xy(p, qb, x, y, rot) if pb == p.idx else self.pin_xy(self.parts[pb], qb)
+            )
             total += w * (abs(ax - bx) + abs(ay - by))
         for k in self._nets_of(p):
             xs, ys = [], []
@@ -870,12 +943,13 @@ class Placer:
         ja, ia = max(j0, 0), max(i0, 0)
         jb, ib = min(j0 + h, H), min(i0 + w, W)
         if ja < jb and ia < ib:
-            occ[ja:jb, ia:ib] &= ~m[ja - j0:jb - j0, ia - i0:ib - i0]
+            occ[ja:jb, ia:ib] &= ~m[ja - j0 : jb - j0, ia - i0 : ib - i0]
 
     # -- result ----------------------------------------------------------------
 
     def apply(self) -> LayoutBoard:
         from ..bench import copy_board
+
         out = copy_board(self.board)
         for p in self.parts:
             if not p.fixed:
@@ -884,8 +958,10 @@ class Placer:
 
     def run(self) -> dict:
         import time
+
         if self.strategy == "blocks":
             from .floorplan import FALLBACK_SHARE, GRID, place_blocks
+
             rep = place_blocks(self, grid=self.grid or GRID)
             share = FALLBACK_SHARE if self.fallback is None else self.fallback
             movable = sum(1 for p in self.parts if not p.fixed)
@@ -896,8 +972,12 @@ class Placer:
         self.global_place()
         failed = self.legalize()
         self.refine()
-        return {"failed": failed, "body_overlaps": list(self.body_overlaps),
-                "seconds": round(time.perf_counter() - t0, 1), "hpwl": round(self.hpwl(), 1)}
+        return {
+            "failed": failed,
+            "body_overlaps": list(self.body_overlaps),
+            "seconds": round(time.perf_counter() - t0, 1),
+            "hpwl": round(self.hpwl(), 1),
+        }
 
     def _fall_back(self, rep: dict, share: float) -> dict:
         """The board placed analytically instead, when the floorplan left
@@ -911,7 +991,11 @@ class Placer:
                 mine = self.by_ref[p.ref]
                 mine.x, mine.y, mine.rot = p.x, p.y, p.rot
         out["strategy"] = "analytic"
-        out["fallback"] = {"from": "blocks", "flagged_share": round(share, 3),
-                           "flagged_moves": len(rep["flagged_moves"]), "blocks": len(rep["blocks"])}
+        out["fallback"] = {
+            "from": "blocks",
+            "flagged_share": round(share, 3),
+            "flagged_moves": len(rep["flagged_moves"]),
+            "blocks": len(rep["blocks"]),
+        }
         out["seconds"] = round(rep["seconds"] + out["seconds"], 1)
         return out

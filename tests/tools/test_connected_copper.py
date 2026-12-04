@@ -15,6 +15,7 @@ SGND from C60.2, 427 objects in 15 s; each walk reported only its own net
 plus "(no net)" pour pieces. Without the region-kind check the walk leaked
 through no-net cutout regions into other nets.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -29,7 +30,7 @@ ALTIUM = REPO / "scripts" / "altium"
 def _routine(name: str) -> str:
     text = (ALTIUM / "PCB.pas").read_text(encoding="utf-8-sig")
     at = text.index(f"Function {name}(")
-    return text[at:text.index("\nEnd;", at)]
+    return text[at : text.index("\nEnd;", at)]
 
 
 _Bridge = RecordingBridge
@@ -43,10 +44,11 @@ class _Mcp:
         def keep(fn):
             self.tools[fn.__name__] = fn
             return fn
+
         return keep
 
     def __getattr__(self, name):
-        return lambda *a, **k: (lambda fn: fn)
+        return lambda *a, **k: lambda fn: fn
 
 
 def _tool(monkeypatch):
@@ -59,11 +61,16 @@ def _tool(monkeypatch):
 
 # -- the MCP tool ------------------------------------------------------------
 
+
 def test_the_pad_shorthand_becomes_a_component_and_pad_name_filter(monkeypatch):
     tool, bridge = _tool(monkeypatch)
     asyncio.run(tool(pad=" C60.1 "))
-    assert bridge.sent == [("pcb.connected_copper", {
-        "object_type": "pad", "filter": "Component=C60|Name=1", "max": "20000"})]
+    assert bridge.sent == [
+        (
+            "pcb.connected_copper",
+            {"object_type": "pad", "filter": "Component=C60|Name=1", "max": "20000"},
+        )
+    ]
 
 
 def test_the_pad_name_is_everything_after_the_first_dot(monkeypatch):
@@ -74,13 +81,29 @@ def test_the_pad_name_is_everything_after_the_first_dot(monkeypatch):
 
 def test_object_type_filter_and_options_are_passed(monkeypatch):
     tool, bridge = _tool(monkeypatch)
-    asyncio.run(tool(object_type=" track ", filter="Net=GND|Layer=TopLayer",
-                     limit=500, include_objects=True, select=True,
-                     clear_selection=True))
-    assert bridge.sent == [("pcb.connected_copper", {
-        "object_type": "track", "filter": "Net=GND|Layer=TopLayer",
-        "max": "500", "include_objects": "true", "select": "true",
-        "clear_selection": "true"})]
+    asyncio.run(
+        tool(
+            object_type=" track ",
+            filter="Net=GND|Layer=TopLayer",
+            limit=500,
+            include_objects=True,
+            select=True,
+            clear_selection=True,
+        )
+    )
+    assert bridge.sent == [
+        (
+            "pcb.connected_copper",
+            {
+                "object_type": "track",
+                "filter": "Net=GND|Layer=TopLayer",
+                "max": "500",
+                "include_objects": "true",
+                "select": "true",
+                "clear_selection": "true",
+            },
+        )
+    ]
 
 
 def test_clear_selection_alone_selects_nothing(monkeypatch):
@@ -92,15 +115,22 @@ def test_clear_selection_alone_selects_nothing(monkeypatch):
 
 def test_bad_seeds_and_limits_are_refused_before_altium_is_asked(monkeypatch):
     tool, bridge = _tool(monkeypatch)
-    for bad in ({"pad": "U1"}, {"pad": ".3"}, {"pad": "U1."},
-                {"pad": "U1.3|Net=GND"}, {}, {"object_type": " "},
-                {"object_type": "pad", "limit": 0},
-                {"object_type": "pad", "limit": True}):
+    for bad in (
+        {"pad": "U1"},
+        {"pad": ".3"},
+        {"pad": "U1."},
+        {"pad": "U1.3|Net=GND"},
+        {},
+        {"object_type": " "},
+        {"object_type": "pad", "limit": 0},
+        {"object_type": "pad", "limit": True},
+    ):
         assert asyncio.run(tool(**bad))["ok"] is False, bad
     assert bridge.sent == []
 
 
 # -- the Pascal --------------------------------------------------------------
+
 
 def test_the_command_is_dispatched():
     dispatch = _routine("HandlePCBCommand")
@@ -126,8 +156,10 @@ def test_a_region_is_copper_only_when_its_kind_is_copper():
 
 def test_touching_needs_a_shared_or_spanning_layer_and_no_gap():
     body = _routine("ConnectedCopperTouch")
-    assert ("If Not (PcbCheckSpansLayers(A) Or PcbCheckSpansLayers(B) "
-            "Or (A.Layer = B.Layer)) Then Exit;") in body
+    assert (
+        "If Not (PcbCheckSpansLayers(A) Or PcbCheckSpansLayers(B) "
+        "Or (A.Layer = B.Layer)) Then Exit;"
+    ) in body
     assert "Board.PrimPrimDistance(A, B) = 0" in body
     walk = _routine("PCB_ConnectedCopper")
     assert "If ConnectedCopperTouch(Board, P, Q) Then" in walk
@@ -140,15 +172,16 @@ def test_the_helpers_it_uses_are_built_before_it():
     assert "Function PcbCheckSpansLayers(Prim : IPCB_Primitive) : Boolean;" in lib
     text = (ALTIUM / "PCB.pas").read_text(encoding="utf-8-sig")
     walk = text.index("Function PCB_ConnectedCopper(")
-    for helper in ("ConnectedCopperIsCopper", "ConnectedCopperTouch",
-                   "ConnectedCopperKind"):
+    for helper in ("ConnectedCopperIsCopper", "ConnectedCopperTouch", "ConnectedCopperKind"):
         assert text.index(f"Function {helper}(") < walk
 
 
 def test_the_spatial_search_is_filtered_and_destroyed():
     body = _routine("PCB_ConnectedCopper")
-    assert ("Sp.AddFilter_ObjectSet(MkSet(eTrackObject, eArcObject, eViaObject, "
-            "ePadObject, eFillObject, eRegionObject));") in body
+    assert (
+        "Sp.AddFilter_ObjectSet(MkSet(eTrackObject, eArcObject, eViaObject, "
+        "ePadObject, eFillObject, eRegionObject));"
+    ) in body
     assert "Sp.AddFilter_IPCB_LayerSet(LayerSet.AllLayers);" in body
     assert "Sp.AddFilter_Area(R.Left - Gap, R.Bottom - Gap, R.Right + Gap, R.Top + Gap);" in body
     assert re.search(r"Finally\s+Board\.SpatialIterator_Destroy\(Sp\);", body)
@@ -164,7 +197,7 @@ def test_the_walk_stops_at_max_and_says_so():
 def test_the_selection_filter_is_bypassed_and_restored_in_finally():
     body = _routine("PCB_ConnectedCopper")
     assert "If DoSelect Then" in body
-    sel = body[body.index("If DoSelect Then"):]
+    sel = body[body.index("If DoSelect Then") :]
     assert "WasOff := PcbSelectFilterOff(Board);" in sel
     assert re.search(r"Finally\s+PcbSelectFilterRestore\(Board, WasOff\);", sel)
     assert sel.index("Board.SelectedObjects_BeginUpdate;") < sel.index("Q.Selected := True;")
@@ -175,7 +208,7 @@ def test_the_selection_filter_is_bypassed_and_restored_in_finally():
 def test_nothing_is_selected_unless_asked():
     body = _routine("PCB_ConnectedCopper")
     assert "DoSelect := ExtractJsonValue(Params, 'select') = 'true';" in body
-    before = body[:body.index("If DoSelect Then")]
+    before = body[: body.index("If DoSelect Then")]
     assert ".Selected := True" not in before
     assert "SelectedObjects_Clear" not in before
 

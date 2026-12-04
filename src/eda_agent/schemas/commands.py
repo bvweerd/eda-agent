@@ -14,7 +14,6 @@ Coverage is intentionally incremental: the core generic primitives are
 declared here; per-tool schemas grow as new tools are added.
 """
 
-
 from pydantic import BaseModel, Field
 
 from .registry import register_command
@@ -23,6 +22,7 @@ from .scope import ScopeSchema
 # ---------------------------------------------------------------------------
 # application.*
 # ---------------------------------------------------------------------------
+
 
 class EmptyParams(BaseModel):
     """Schema for commands that take no parameters."""
@@ -58,6 +58,7 @@ register_command(
 # ---------------------------------------------------------------------------
 # generic.*
 # ---------------------------------------------------------------------------
+
 
 class QueryObjectsParams(BaseModel):
     object_type: str = Field(min_length=1)
@@ -111,6 +112,7 @@ register_command(
 # ---------------------------------------------------------------------------
 # project.*
 # ---------------------------------------------------------------------------
+
 
 class ProjectOpenParams(BaseModel):
     project_path: str = Field(min_length=1)

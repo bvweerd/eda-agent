@@ -53,8 +53,10 @@ RESTART_TIMEOUT_S = 240.0
 
 def is_script_error_dialog(dialog: dict) -> bool:
     """An error box offering nothing but OK, the shape a script error has."""
-    captions = {(b.get("caption") or "").replace("&", "").strip().lower()
-                for b in dialog.get("buttons") or []}
+    captions = {
+        (b.get("caption") or "").replace("&", "").strip().lower()
+        for b in dialog.get("buttons") or []
+    }
     return dialog.get("kind") == "error" and captions == {"ok"}
 
 
@@ -115,8 +117,7 @@ def _press_ok(hwnd: int) -> str:
         return f"pressing OK failed: {exc}"
 
 
-def clear_error_boxes(pid: int, folder: Path | None = None,
-                      base: str = "") -> dict:
+def clear_error_boxes(pid: int, folder: Path | None = None, base: str = "") -> dict:
     """Press OK on every script error box Altium has up, and say what else
     blocks it.
 
@@ -143,12 +144,14 @@ def clear_error_boxes(pid: int, folder: Path | None = None,
         shot = ""
         if folder is not None:
             shot = _capture(hwnd, folder / f"{base}_box{len(out['cleared']) + 1}.png")
-        out["cleared"].append({
-            "title": dialog.get("title"),
-            "said": dialog.get("message") or dialog.get("ocr_text") or [],
-            "screenshot": shot,
-            "pressed": _press_ok(hwnd) or "pressed",
-        })
+        out["cleared"].append(
+            {
+                "title": dialog.get("title"),
+                "said": dialog.get("message") or dialog.get("ocr_text") or [],
+                "screenshot": shot,
+                "pressed": _press_ok(hwnd) or "pressed",
+            }
+        )
     try:
         after = dialog_report.report(pid)
         if after.get("blocked"):
@@ -196,26 +199,30 @@ def restart_loop() -> dict:
     keeps other sessions' calls waiting and the wait for the new loop all
     work exactly as they do from a terminal.
     """
-    command = [sys.executable, "-m", "eda_agent.server", "relaunch",
-               "--restart"]
+    command = [sys.executable, "-m", "eda_agent.server", "relaunch", "--restart"]
     project = running_project()
     if project:
         command += ["--prjscr", project]
     try:
-        done = subprocess.run(command, capture_output=True, text=True,
-                              timeout=RESTART_TIMEOUT_S,
-                              creationflags=getattr(subprocess,
-                                                    "CREATE_NO_WINDOW", 0))
+        done = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=RESTART_TIMEOUT_S,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
     except subprocess.TimeoutExpired:
-        return {"restarted": False,
-                "output": f"the restart took over {RESTART_TIMEOUT_S:.0f}s"}
+        return {"restarted": False, "output": f"the restart took over {RESTART_TIMEOUT_S:.0f}s"}
     except OSError as exc:
         return {"restarted": False, "output": f"could not run it: {exc}"}
     # The command prints its outcome; its logging goes to stderr, which is
     # only worth reading when it failed.
     text = done.stdout if done.returncode == 0 else done.stdout + "\n" + done.stderr
-    lines = [line.strip() for line in text.splitlines()
-             if line.strip() and " INFO " not in line and "altium_bridge.py" not in line]
+    lines = [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip() and " INFO " not in line and "altium_bridge.py" not in line
+    ]
     return {"restarted": done.returncode == 0, "output": " ".join(lines[-4:])}
 
 
@@ -241,16 +248,21 @@ def another_call_running(workspace_dir) -> bool:
     except OSError:
         pass
     try:
-        return any(now - p.stat().st_mtime < CALL_CEILING_S
-                   for p in folder.glob("progress_*.json"))
+        return any(now - p.stat().st_mtime < CALL_CEILING_S for p in folder.glob("progress_*.json"))
     except OSError:
         return False
 
 
-def recover(workspace_dir, pid: int, command: str, request_id: str,
-            dialog: dict | None, reply_came: Callable[[float], bool],
-            force: bool = False,
-            on_restarted: Callable[[], None] | None = None) -> dict:
+def recover(
+    workspace_dir,
+    pid: int,
+    command: str,
+    request_id: str,
+    dialog: dict | None,
+    reply_came: Callable[[float], bool],
+    force: bool = False,
+    on_restarted: Callable[[], None] | None = None,
+) -> dict:
     """Clear a crashed handler and restart the loop.
 
     With ``on_restarted`` the restart runs in the background and this
@@ -273,22 +285,24 @@ def recover(workspace_dir, pid: int, command: str, request_id: str,
     shots: list = []
     pressed = ""
     if dialog is not None:
-        shot = _capture(int(dialog.get("hwnd") or 0),
-                        folder / f"{base}_dialog.png")
+        shot = _capture(int(dialog.get("hwnd") or 0), folder / f"{base}_dialog.png")
         if shot:
             shots.append(shot)
         pressed = _press_ok(int(dialog.get("hwnd") or 0))
         # A box that stayed, or another behind it, is pressed too.
         again = clear_error_boxes(pid, folder, base)
         if reply_came(REPLY_AFTER_OK_S):
-            return {"halted": False, "screenshots": shots, "dialog": dialog,
-                    "pressed_ok": pressed or "pressed",
-                    "more_boxes": again["cleared"]}
+            return {
+                "halted": False,
+                "screenshots": shots,
+                "dialog": dialog,
+                "pressed_ok": pressed or "pressed",
+                "more_boxes": again["cleared"],
+            }
     frame = _main_frame(pid)
     title = frame.title if frame is not None else ""
     if not force and not title_shows_halt(title):
-        return {"halted": False, "screenshots": shots, "dialog": dialog,
-                "title": title}
+        return {"halted": False, "screenshots": shots, "dialog": dialog, "title": title}
     if frame is not None:
         # A moment for the editor to scroll to the failing line.
         time.sleep(1.0)
@@ -335,8 +349,8 @@ def recover(workspace_dir, pid: int, command: str, request_id: str,
             on_restarted()
 
     import threading
-    threading.Thread(target=background, name="eda-agent-restart",
-                     daemon=True).start()
+
+    threading.Thread(target=background, name="eda-agent-restart", daemon=True).start()
     return outcome
 
 
@@ -361,9 +375,8 @@ def halted_request(workspace_dir) -> str:
     except OSError:
         return ""
     for marker in markers:
-        rid = marker.stem[len("progress_"):]
-        if ((folder / f"request_{rid}.json").exists()
-                or (folder / f"response_{rid}.json").exists()):
+        rid = marker.stem[len("progress_") :]
+        if (folder / f"request_{rid}.json").exists() or (folder / f"response_{rid}.json").exists():
             continue
         try:
             stamp = marker.stat().st_mtime
@@ -387,8 +400,7 @@ def claim_marker(marker: Path, reason: str) -> bool:
         return False
 
 
-def recover_orphan(workspace_dir, pid: int, dialog: dict,
-                   on_restarted: Callable[[], None]) -> dict:
+def recover_orphan(workspace_dir, pid: int, dialog: dict, on_restarted: Callable[[], None]) -> dict:
     """Clear a script error box whose crashed call is no longer waiting.
 
     With no one left to press OK, every other session's call would fail on
@@ -408,14 +420,20 @@ def recover_orphan(workspace_dir, pid: int, dialog: dict,
             time.sleep(0.1)
         return response.exists()
 
-    return recover(workspace_dir, pid, "an earlier call", rid or "unknown",
-                   dialog, reply_came, on_restarted=on_restarted)
+    return recover(
+        workspace_dir,
+        pid,
+        "an earlier call",
+        rid or "unknown",
+        dialog,
+        reply_came,
+        on_restarted=on_restarted,
+    )
 
 
 def _write_record(record: Path, outcome: dict) -> None:
     try:
-        record.write_text(json.dumps(outcome, indent=2, default=str),
-                          encoding="utf-8")
+        record.write_text(json.dumps(outcome, indent=2, default=str), encoding="utf-8")
     except OSError:
         outcome["record"] = ""
 
@@ -423,20 +441,27 @@ def _write_record(record: Path, outcome: dict) -> None:
 def crash_message(outcome: dict) -> str:
     """What the caller is told: it crashed, what was done, what to check."""
     dialog = outcome.get("dialog") or {}
-    said = (dialog.get("message") or dialog.get("ocr_text") or [])
-    box = (f"Altium showed {dialog.get('title', 'an error')!r}"
-           + (f" saying {said[0]!r}" if said else "") + ". ") if dialog else ""
+    said = dialog.get("message") or dialog.get("ocr_text") or []
+    box = (
+        (
+            f"Altium showed {dialog.get('title', 'an error')!r}"
+            + (f" saying {said[0]!r}" if said else "")
+            + ". "
+        )
+        if dialog
+        else ""
+    )
     restart = outcome.get("restart") or {}
     if restart.get("in_background"):
-        after = ("The loop is being restarted now; the next call waits for "
-                 "it and then works. ")
+        after = "The loop is being restarted now; the next call waits for it and then works. "
     elif restart.get("restarted"):
-        after = ("The script was stopped and the loop restarted, so the next "
-                 "call works. ")
+        after = "The script was stopped and the loop restarted, so the next call works. "
     else:
-        after = ("The script was stopped but the loop did NOT come back ("
-                 f"{restart.get('output') or 'no output'}): run `eda-agent "
-                 "relaunch --restart`. ")
+        after = (
+            "The script was stopped but the loop did NOT come back ("
+            f"{restart.get('output') or 'no output'}): run `eda-agent "
+            "relaunch --restart`. "
+        )
     shots = outcome.get("screenshots") or []
     return (
         f"THE ALTIUM SCRIPT CRASHED while running {outcome.get('command')}. "

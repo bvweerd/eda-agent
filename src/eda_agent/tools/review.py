@@ -26,21 +26,21 @@ from .datasheet_hints import DATASHEET_RULES, build_guidance_block, extract_uniq
 
 REVIEW_SECTIONS: dict[str, tuple[str, dict[str, Any], float]] = {
     # section_name: (command, params, timeout_seconds)
-    "project_info":  ("project.get_focused",         {},  10.0),
+    "project_info": ("project.get_focused", {}, 10.0),
     "project_options": ("project.get_project_options", {}, 10.0),
-    "design_stats":  ("project.get_design_stats",    {},  20.0),
-    "components":    ("pcb.get_components",          {},  20.0),
-    "nets":          ("pcb.get_nets",                {},  10.0),
-    "design_rules":  ("pcb.get_design_rules",        {},  10.0),
-    "unrouted":      ("pcb.get_unrouted_nets",       {},  30.0),
-    "diff":          ("project.get_design_differences", {}, 30.0),
-    "messages":      ("project.get_messages",        {},  10.0),
-    "board_stats":   ("pcb.get_board_statistics",    {},  10.0),
-    "fab_stats":     ("pcb.get_fab_stats",           {},  20.0),
+    "design_stats": ("project.get_design_stats", {}, 20.0),
+    "components": ("pcb.get_components", {}, 20.0),
+    "nets": ("pcb.get_nets", {}, 10.0),
+    "design_rules": ("pcb.get_design_rules", {}, 10.0),
+    "unrouted": ("pcb.get_unrouted_nets", {}, 30.0),
+    "diff": ("project.get_design_differences", {}, 30.0),
+    "messages": ("project.get_messages", {}, 10.0),
+    "board_stats": ("pcb.get_board_statistics", {}, 10.0),
+    "fab_stats": ("pcb.get_fab_stats", {}, 20.0),
     # Slow / optional, only run on explicit request.
-    "bom":           ("project.get_bom",             {},  60.0),
-    "drc":           ("pcb.run_drc",                 {},  90.0),
-    "erc":           ("generic.run_erc",             {},  90.0),
+    "bom": ("project.get_bom", {}, 60.0),
+    "drc": ("pcb.run_drc", {}, 90.0),
+    "erc": ("generic.run_erc", {}, 90.0),
     "unconnected_pins": ("generic.get_unconnected_pins", {}, 60.0),
 }
 
@@ -76,42 +76,42 @@ DEFAULT_SECTIONS = [
 LINT_SEVERITY: dict[str, str] = {
     # ---- critical: phantom nets, escaped placeholders, things that
     # break the board or block fab ----
-    "find_designator_collisions":        "critical",
-    "find_orphan_net_labels":            "critical",
-    "find_net_label_conflicts":          "critical",
-    "find_orphan_power_objects":         "critical",
-    "find_placeholder_values":           "critical",
-    "find_invalid_regions":              "critical",
-    "find_stale_read_paths":             "critical",
-    "find_mirrored_pcb_text":            "critical",
+    "find_designator_collisions": "critical",
+    "find_orphan_net_labels": "critical",
+    "find_net_label_conflicts": "critical",
+    "find_orphan_power_objects": "critical",
+    "find_placeholder_values": "critical",
+    "find_invalid_regions": "critical",
+    "find_stale_read_paths": "critical",
+    "find_mirrored_pcb_text": "critical",
     "find_components_outside_board_outline": "critical",
-    "find_non_embedded_images":          "critical",
+    "find_non_embedded_images": "critical",
     # ---- warning: real risk, but recoverable ----
-    "find_floating_ports":               "warning",
-    "find_unmatched_ports":              "warning",
-    "find_signal_vias_without_return":   "warning",
-    "find_via_antennas":                 "warning",
-    "find_bad_connections":              "warning",
-    "find_acute_angles":                 "warning",
-    "find_inconsistent_track_widths":    "warning",
-    "find_pads_near_board_edge":         "warning",
-    "find_removed_pad_shapes":           "warning",
-    "find_pads_center_not_connected":    "warning",
-    "variant_not_fitted":                "warning",
-    "find_unlocked_component_primitives":"warning",
-    "power_port_orientation":            "warning",
-    "tented_via_ratio":                  "warning",
-    "find_single_pin_nets":              "warning",
-    "find_missing_decoupling":           "warning",
-    "find_pin_net_name_mismatches":      "warning",
-    "find_unconnected_ic_pins":          "warning",
+    "find_floating_ports": "warning",
+    "find_unmatched_ports": "warning",
+    "find_signal_vias_without_return": "warning",
+    "find_via_antennas": "warning",
+    "find_bad_connections": "warning",
+    "find_acute_angles": "warning",
+    "find_inconsistent_track_widths": "warning",
+    "find_pads_near_board_edge": "warning",
+    "find_removed_pad_shapes": "warning",
+    "find_pads_center_not_connected": "warning",
+    "variant_not_fitted": "warning",
+    "find_unlocked_component_primitives": "warning",
+    "power_port_orientation": "warning",
+    "tented_via_ratio": "warning",
+    "find_single_pin_nets": "warning",
+    "find_missing_decoupling": "warning",
+    "find_pin_net_name_mismatches": "warning",
+    "find_unconnected_ic_pins": "warning",
     # ---- info: style / curation ----
-    "component_param_visibility":        "info",
-    "find_off_grid_components":          "info",
-    "find_missing_datasheets":           "info",
-    "find_mpn_inconsistencies":          "info",
-    "find_visible_supplier_pn":          "info",
-    "find_mixed_designator_rotation":    "info",
+    "component_param_visibility": "info",
+    "find_off_grid_components": "info",
+    "find_missing_datasheets": "info",
+    "find_mpn_inconsistencies": "info",
+    "find_visible_supplier_pn": "info",
+    "find_mixed_designator_rotation": "info",
 }
 
 
@@ -126,40 +126,38 @@ LINT_SEVERITY: dict[str, str] = {
 # (currently only find_bad_connections), the caller threads them in.
 LINT_AUDIT_LIST: list[tuple[str, str]] = [
     # --- schematic ---
-    ("component_param_visibility",      "audit.validate_component_params"),
-    ("power_port_orientation",          "audit.power_port_orientation"),
-    ("find_floating_ports",             "audit.find_floating_ports"),
-    ("find_unmatched_ports",            "audit.find_unmatched_ports"),
-    ("find_designator_collisions",      "audit.find_designator_collisions"),
-    ("find_missing_datasheets",         "audit.find_missing_datasheets"),
-    ("find_mpn_inconsistencies",        "audit.find_mpn_inconsistencies"),
-    ("find_single_pin_nets",            "audit.find_single_pin_nets"),
-    ("find_non_embedded_images",        "audit.find_non_embedded_images"),
-    ("find_visible_supplier_pn",        "audit.find_visible_supplier_pn"),
-    ("find_orphan_net_labels",          "audit.find_orphan_net_labels"),
-    ("find_net_label_conflicts",        "audit.find_net_label_conflicts"),
-    ("find_orphan_power_objects",       "audit.find_orphan_power_objects"),
-    ("find_placeholder_values",         "audit.find_placeholder_values"),
+    ("component_param_visibility", "audit.validate_component_params"),
+    ("power_port_orientation", "audit.power_port_orientation"),
+    ("find_floating_ports", "audit.find_floating_ports"),
+    ("find_unmatched_ports", "audit.find_unmatched_ports"),
+    ("find_designator_collisions", "audit.find_designator_collisions"),
+    ("find_missing_datasheets", "audit.find_missing_datasheets"),
+    ("find_mpn_inconsistencies", "audit.find_mpn_inconsistencies"),
+    ("find_single_pin_nets", "audit.find_single_pin_nets"),
+    ("find_non_embedded_images", "audit.find_non_embedded_images"),
+    ("find_visible_supplier_pn", "audit.find_visible_supplier_pn"),
+    ("find_orphan_net_labels", "audit.find_orphan_net_labels"),
+    ("find_net_label_conflicts", "audit.find_net_label_conflicts"),
+    ("find_orphan_power_objects", "audit.find_orphan_power_objects"),
+    ("find_placeholder_values", "audit.find_placeholder_values"),
     # --- pcb ---
-    ("find_off_grid_components",        "audit.find_off_grid_components"),
-    ("find_components_outside_board_outline",
-                                        "audit.find_components_outside_board_outline"),
-    ("find_pads_near_board_edge",       "audit.find_pads_near_board_edge"),
-    ("variant_not_fitted",              "audit.variant_not_fitted"),
-    ("tented_via_ratio",                "audit.tented_via_ratio"),
-    ("find_bad_connections",            "audit.find_bad_connections"),
+    ("find_off_grid_components", "audit.find_off_grid_components"),
+    ("find_components_outside_board_outline", "audit.find_components_outside_board_outline"),
+    ("find_pads_near_board_edge", "audit.find_pads_near_board_edge"),
+    ("variant_not_fitted", "audit.variant_not_fitted"),
+    ("tented_via_ratio", "audit.tented_via_ratio"),
+    ("find_bad_connections", "audit.find_bad_connections"),
     ("find_signal_vias_without_return", "audit.find_signal_vias_without_return"),
-    ("find_via_antennas",               "audit.find_via_antennas"),
-    ("find_removed_pad_shapes",         "audit.find_removed_pad_shapes"),
-    ("find_pads_center_not_connected",  "audit.find_pads_center_not_connected"),
-    ("find_invalid_regions",            "audit.find_invalid_regions"),
-    ("find_mixed_designator_rotation",  "audit.find_mixed_designator_rotation"),
-    ("find_unlocked_component_primitives",
-                                        "audit.find_unlocked_component_primitives"),
-    ("find_mirrored_pcb_text",          "audit.find_mirrored_pcb_text"),
-    ("find_acute_angles",               "audit.find_acute_angles"),
-    ("find_inconsistent_track_widths",  "audit.find_inconsistent_track_widths"),
-    ("find_stale_read_paths",           "audit.find_stale_read_paths"),
+    ("find_via_antennas", "audit.find_via_antennas"),
+    ("find_removed_pad_shapes", "audit.find_removed_pad_shapes"),
+    ("find_pads_center_not_connected", "audit.find_pads_center_not_connected"),
+    ("find_invalid_regions", "audit.find_invalid_regions"),
+    ("find_mixed_designator_rotation", "audit.find_mixed_designator_rotation"),
+    ("find_unlocked_component_primitives", "audit.find_unlocked_component_primitives"),
+    ("find_mirrored_pcb_text", "audit.find_mirrored_pcb_text"),
+    ("find_acute_angles", "audit.find_acute_angles"),
+    ("find_inconsistent_track_widths", "audit.find_inconsistent_track_widths"),
+    ("find_stale_read_paths", "audit.find_stale_read_paths"),
 ]
 
 
@@ -208,21 +206,18 @@ REVIEW_QUALITY_RULES: list[str] = [
     "Messages panel for that, and a relayed copy is worthless. The "
     "triage exists to cut false-positive noise so the genuine ERC "
     "and DRC issues stand out, not to dismiss ERC/DRC.",
-
     "NO HOMEWORK. Never emit 'verify X', 'confirm X' or 'check X "
     "against the datasheet' as a finding -- that hands the analysis "
     "back to the user, which is the opposite of a review. Fetch the "
     "datasheet, trace the net, and state the conclusion yourself. "
     "'Verify the decoupling' is not a finding; 'U3 pin 12 VDDA is on "
     "net +3V3 with no capacitor on that net' is.",
-
     "SPECIFIC, EVIDENCED, ACTIONABLE. Every finding names the exact "
     "components, pins and nets involved; is backed by either a "
     "netlist fact (stated as a netlist fact) or a datasheet section "
     "or page citation; and states the concrete electrical "
     "consequence and the concrete fix. A finding with no named parts "
     "and no citation is not a finding.",
-
     "TOPOLOGY vs FUNCTION. A netlist fact -- a single-pin net, a pin "
     "count, two pins shorted onto one net -- is directly observable "
     "and may be stated plainly. A device function -- what a pin "
@@ -230,14 +225,12 @@ REVIEW_QUALITY_RULES: list[str] = [
     "fact and may NEVER be inferred from a symbol pin name, the "
     "Comment field, or the part number. A pin the symbol labels "
     "'OUT' is not known to be an output until the datasheet says so.",
-
     "NOT EVERYTHING IS A FINDING. Normal, expected design practice "
     "is noise: unused MCU GPIOs left unrouted, an unused logic "
     "output left open, declared no-connect pins. A review that is "
     "mostly noise is useless -- signal-to-noise is the metric. If "
     "you would not raise it with a senior engineer in a real design "
     "review, do not surface it.",
-
     "CALIBRATE SEVERITY. 'critical' and 'warning' are for real, "
     "evidenced problems that can cause a malfunction or a respin. "
     "Something you could not confirm is not 'critical'. Verified-OK "
@@ -245,9 +238,7 @@ REVIEW_QUALITY_RULES: list[str] = [
 ]
 
 
-def _extract_unique_parts(
-    components: Any, bom: Any
-) -> list[dict[str, str]]:
+def _extract_unique_parts(components: Any, bom: Any) -> list[dict[str, str]]:
     """Thin wrapper around the shared extractor, kept for test compat."""
     return extract_unique_parts(components=components, bom=bom)
 
@@ -313,9 +304,7 @@ def register_review_tools(mcp):
         recompile_error = ""
         if force_recompile:
             try:
-                await bridge.send_command_async(
-                    "project.force_recompile", {}, timeout=120.0
-                )
+                await bridge.send_command_async("project.force_recompile", {}, timeout=120.0)
             except Exception as exc:  # noqa: BLE001 - reported, not raised
                 # Non-fatal: the sections still run against whatever
                 # compile state is current. But the caller ASKED for
@@ -348,25 +337,25 @@ def register_review_tools(mcp):
         for section in ordered:
             spec = REVIEW_SECTIONS.get(section)
             if spec is None:
-                failed.append({
-                    "section": section,
-                    "error": f"Unknown section '{section}'",
-                })
+                failed.append(
+                    {
+                        "section": section,
+                        "error": f"Unknown section '{section}'",
+                    }
+                )
                 continue
             command, params, timeout = spec
             try:
-                result[section] = await bridge.send_command_async(
-                    command, params, timeout=timeout
-                )
+                result[section] = await bridge.send_command_async(command, params, timeout=timeout)
             except Exception as exc:  # noqa: BLE001 - the error goes into the result
-                failed.append({
-                    "section": section,
-                    "error": f"{type(exc).__name__}: {exc}",
-                })
+                failed.append(
+                    {
+                        "section": section,
+                        "error": f"{type(exc).__name__}: {exc}",
+                    }
+                )
 
-        unique_parts = _extract_unique_parts(
-            result.get("components"), result.get("bom")
-        )
+        unique_parts = _extract_unique_parts(result.get("components"), result.get("bom"))
 
         result["_unique_parts"] = unique_parts
         result["_review_guidance"] = _guidance_block(unique_parts)
@@ -379,9 +368,7 @@ def register_review_tools(mcp):
                 "sections reflect whatever compile state was already "
                 "current. Connectivity may be stale."
             )
-        result["_sections_fetched"] = [
-            s for s in ordered if s in result and not s.startswith("_")
-        ]
+        result["_sections_fetched"] = [s for s in ordered if s in result and not s.startswith("_")]
 
         # A review that fetched NOTHING must say so. _sections_fetched
         # being empty is already honest, but it is an absence, and an
@@ -470,8 +457,7 @@ def register_review_tools(mcp):
             if not _want(name):
                 continue
             if name == "find_bad_connections":
-                await _run(name, command,
-                           {"tolerance_mils": str(bad_connection_tolerance_mils)})
+                await _run(name, command, {"tolerance_mils": str(bad_connection_tolerance_mils)})
             else:
                 await _run(name, command)
 
@@ -480,22 +466,27 @@ def register_review_tools(mcp):
         # the BOM ONCE and feed all three helpers from it. Kept separate
         # from LINT_AUDIT_LIST because the call shape differs. Skip the
         # BOM fetch entirely if none of these are requested.
-        _BOM_CHECKS = ("find_unconnected_ic_pins", "find_pin_net_name_mismatches",
-                       "find_missing_decoupling")
+        _BOM_CHECKS = (
+            "find_unconnected_ic_pins",
+            "find_pin_net_name_mismatches",
+            "find_missing_decoupling",
+        )
         try:
             from .audit import (
                 find_missing_decoupling_from_bom,
                 find_pin_net_name_mismatches_from_bom,
                 find_unconnected_ic_pins_from_bom,
             )
+
             # Only pay for the BOM fetch if a BOM-side check is wanted.
-            bom = (await bridge.send_command_async(
-                "project.get_bom", {"limit": "5000"})
-                if any(_want(n) for n in _BOM_CHECKS) else {})
+            bom = (
+                await bridge.send_command_async("project.get_bom", {"limit": "5000"})
+                if any(_want(n) for n in _BOM_CHECKS)
+                else {}
+            )
             for name, fn in [
                 ("find_unconnected_ic_pins", find_unconnected_ic_pins_from_bom),
-                ("find_pin_net_name_mismatches",
-                 find_pin_net_name_mismatches_from_bom),
+                ("find_pin_net_name_mismatches", find_pin_net_name_mismatches_from_bom),
                 ("find_missing_decoupling", find_missing_decoupling_from_bom),
             ]:
                 if not _want(name):

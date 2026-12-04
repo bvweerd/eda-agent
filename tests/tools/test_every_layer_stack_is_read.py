@@ -15,6 +15,7 @@ manager layer's ``Id`` stops the script with an access violation, so a
 stack's own layers are read from the manager's model (StackupDocument XML).
 The substacks come in the model's stack order.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -34,9 +35,11 @@ _COVER = "7b384237-13d8-4318-8bcb-accd8d9a51e7"  # solder mask: a coverlay
 
 def _layer(guid, type_id, name, thick="1.4mil", enabled=None):
     on = "" if enabled is None else f' IsEnabled="{enabled}"'
-    return (f'<Layer Id="{guid}" TypeId="{type_id}" Name="{name}"{on}><Properties>'
-            f'<Property Name="Thickness" Type="LengthValue">{thick}</Property>'
-            '</Properties></Layer>')
+    return (
+        f'<Layer Id="{guid}" TypeId="{type_id}" Name="{name}"{on}><Properties>'
+        f'<Property Name="Thickness" Type="LengthValue">{thick}</Property>'
+        "</Properties></Layer>"
+    )
 
 
 #: Rigid: four copper layers. Flex (a board-region stack): the two inner
@@ -67,34 +70,54 @@ MODEL = (
     '<TransmissionLine LayerId="l3" StackId="b0" TLTypeName="Offset Stripline" '
     'TopRefLayerId="l2" TraceWidth="0.0762mm" ImpedanceError="2%">'
     '<ElectricParameters Z="51ohm"/></TransmissionLine>'
-    '</TransmissionLines></ImpedanceProfile></ImpedanceProfiles>'
+    "</TransmissionLines></ImpedanceProfile></ImpedanceProfiles>"
     '<Branches><Branch Name="Board"><Sections>'
     '<BranchSection Id="s1" Name="Section-1"><Stacks>'
     '<BranchSectionStack LayerStackId="a0"/></Stacks></BranchSection>'
     '<BranchSection Id="s2" Name="Section-2" ParentSectionId="s1"><Stacks>'
     '<BranchSectionStack LayerStackId="b0"/></Stacks></BranchSection>'
-    '</Sections></Branch></Branches></Stackup></StackupDocument>').replace("{NS}", _NS)
+    "</Sections></Branch></Branches></Stackup></StackupDocument>"
+).replace("{NS}", _NS)
 
 
 # --- the model -----------------------------------------------------------
+
 
 def test_every_stack_with_its_own_layers_and_spans():
     m = sm.read_stack_model(MODEL)
     assert [s["name"] for s in m["stacks"]] == ["Rigid", "Flex"]
     rigid, flex = m["stacks"]
     assert [l["name"] for l in rigid["layers"]] == [
-        "Top Layer", "Core 1", "Mid-Layer 1", "Core 2", "Mid-Layer 2", "Bottom Layer"]
+        "Top Layer",
+        "Core 1",
+        "Mid-Layer 1",
+        "Core 2",
+        "Mid-Layer 2",
+        "Bottom Layer",
+    ]
     assert [l["name"] for l in flex["layers"]] == [
-        "Top Coverlay", "Mid-Layer 1", "Core 2", "Mid-Layer 2"]
+        "Top Coverlay",
+        "Mid-Layer 1",
+        "Core 2",
+        "Mid-Layer 2",
+    ]
     assert (rigid["region"], flex["region"]) == (False, True)
     assert flex["layers"][0]["type"] == "solder_mask"
     assert flex["layers"][0]["type_id"] == _COVER
     assert rigid["layers"][2]["enabled"] is False
-    assert rigid["via_spans"] == [{"name": "Thru 1:4", "type": "ThruVia",
-                                   "start_layer": "Top Layer", "stop_layer": "Bottom Layer"}]
+    assert rigid["via_spans"] == [
+        {
+            "name": "Thru 1:4",
+            "type": "ThruVia",
+            "start_layer": "Top Layer",
+            "stop_layer": "Bottom Layer",
+        }
+    ]
     assert flex["via_spans"][0]["name"] == "Flex thru"
     assert (flex["via_spans"][0]["start_layer"], flex["via_spans"][0]["stop_layer"]) == (
-        "Mid-Layer 1", "Mid-Layer 2")
+        "Mid-Layer 1",
+        "Mid-Layer 2",
+    )
 
 
 def test_an_unknown_layer_type_is_other_with_its_id():
@@ -116,7 +139,8 @@ def test_branch_sections_name_their_stack():
     (branch,) = sm.read_stack_model(MODEL)["branches"]
     assert branch["sections"] == [
         {"name": "Section-1", "parent": "", "stacks": ["Rigid"]},
-        {"name": "Section-2", "parent": "Section-1", "stacks": ["Flex"]}]
+        {"name": "Section-2", "parent": "Section-1", "stacks": ["Flex"]},
+    ]
 
 
 def test_each_impedance_line_names_its_stack_and_references():
@@ -124,13 +148,22 @@ def test_each_impedance_line_names_its_stack_and_references():
     assert (prof["name"], prof["impedance_ohms"], prof["tolerance_percent"]) == ("SE-50", 50, 10)
     top, flex = prof["lines"]
     assert (top["stack"], top["layer"], top["bottom_reference"], top["top_reference"]) == (
-        "Rigid", "Top Layer", "Mid-Layer 1", "")
-    assert (flex["stack"], flex["layer"], flex["top_reference"]) == ("Flex", "Mid-Layer 2", "Mid-Layer 1")
+        "Rigid",
+        "Top Layer",
+        "Mid-Layer 1",
+        "",
+    )
+    assert (flex["stack"], flex["layer"], flex["top_reference"]) == (
+        "Flex",
+        "Mid-Layer 2",
+        "Mid-Layer 1",
+    )
     assert flex["trace_width_mils"] == round(76.2 / 25.4, 6)
     assert (top["impedance_error"], top["impedance_ohms"]) == (1.5, 50.7)
 
 
 # --- the impedance rows, one set per substack ------------------------------
+
 
 def _rows():
     # what pcb.get_impedance_profiles reads: every copper layer of the
@@ -139,32 +172,49 @@ def _rows():
     rows = []
     for k in (0, 1):
         for name in ("Top Layer", "Mid-Layer 1", "Mid-Layer 2", "Bottom Layer"):
-            rows.append({"layer": name, "stack_index": k, "enabled": name != "Mid-Layer 1",
-                         "trace_width_mils": 0 if (k and "Layer" in name and "Mid" not in name) else 3})
+            rows.append(
+                {
+                    "layer": name,
+                    "stack_index": k,
+                    "enabled": name != "Mid-Layer 1",
+                    "trace_width_mils": 0 if (k and "Layer" in name and "Mid" not in name) else 3,
+                }
+            )
     return [{"name": "SE-50", "layers": rows}]
 
 
 def test_a_row_is_kept_only_where_its_stack_has_the_layer():
     (prof,) = sm.impedance_by_stack(_rows(), sm.read_stack_model(MODEL))
     got = [(r["stack"], r["layer"]) for r in prof["layers"]]
-    assert got == [("Rigid", "Top Layer"), ("Rigid", "Mid-Layer 1"), ("Rigid", "Mid-Layer 2"),
-                   ("Rigid", "Bottom Layer"), ("Flex", "Mid-Layer 1"), ("Flex", "Mid-Layer 2")]
+    assert got == [
+        ("Rigid", "Top Layer"),
+        ("Rigid", "Mid-Layer 1"),
+        ("Rigid", "Mid-Layer 2"),
+        ("Rigid", "Bottom Layer"),
+        ("Flex", "Mid-Layer 1"),
+        ("Flex", "Mid-Layer 2"),
+    ]
 
 
 def test_a_kept_row_gets_its_line_type_and_references():
     rows = sm.impedance_by_stack(_rows(), sm.read_stack_model(MODEL))[0]["layers"]
     flex = next(r for r in rows if (r["stack"], r["layer"]) == ("Flex", "Mid-Layer 2"))
     assert (flex["line_type"], flex["top_reference"], flex["bottom_reference"]) == (
-        "Offset Stripline", "Mid-Layer 1", "")
+        "Offset Stripline",
+        "Mid-Layer 1",
+        "",
+    )
     # a layer the profile is switched off on stays, with no line
     off = next(r for r in rows if (r["stack"], r["layer"]) == ("Rigid", "Mid-Layer 1"))
     assert off["enabled"] is False and off["line_type"] == ""
 
 
 def test_drill_pairs_get_the_stack_whose_span_they_are():
-    pairs = [{"start_layer_name": "Top Layer", "stop_layer_name": "Bottom Layer"},
-             {"start_layer_name": "Mid-Layer 2", "stop_layer_name": "Mid-Layer 1"},
-             {"start_layer_name": "Top Layer", "stop_layer_name": "Mid-Layer 2"}]
+    pairs = [
+        {"start_layer_name": "Top Layer", "stop_layer_name": "Bottom Layer"},
+        {"start_layer_name": "Mid-Layer 2", "stop_layer_name": "Mid-Layer 1"},
+        {"start_layer_name": "Top Layer", "stop_layer_name": "Mid-Layer 2"},
+    ]
     sm.drill_pair_stacks(pairs, sm.read_stack_model(MODEL)["stacks"])
     assert [p["stacks"] for p in pairs] == [["Rigid"], ["Flex"], []]
     # a pair the script left unnamed takes its span's name; none stays blank
@@ -172,6 +222,7 @@ def test_drill_pairs_get_the_stack_whose_span_they_are():
 
 
 # --- the script --------------------------------------------------------------
+
 
 def test_impedance_walks_every_substack_and_says_which():
     body = load(_PCB)["PCB_GetImpedanceProfiles"]
@@ -224,13 +275,26 @@ class _Bridge:
         if command == "pcb.layer_stack_manager":
             if self.refuse_manager:
                 from eda_agent.bridge.exceptions import AltiumCommandError
+
                 raise AltiumCommandError("not on this version", code="UNSUPPORTED_VERSION")
-            reply = {"layers": [], "stacks_count": self.stacks, "drill_pairs": [
-                {"name": "Thru 1:4", "start_layer_name": "Top Layer", "stop_layer_name": "Bottom Layer"},
-                {"name": "", "start_layer_name": "Mid-Layer 1", "stop_layer_name": "Mid-Layer 2"}]}
+            reply = {
+                "layers": [],
+                "stacks_count": self.stacks,
+                "drill_pairs": [
+                    {
+                        "name": "Thru 1:4",
+                        "start_layer_name": "Top Layer",
+                        "stop_layer_name": "Bottom Layer",
+                    },
+                    {
+                        "name": "",
+                        "start_layer_name": "Mid-Layer 1",
+                        "stop_layer_name": "Mid-Layer 2",
+                    },
+                ],
+            }
             if params.get("include_model"):
-                reply["model"] = (MODEL if params["include_model"] == "xml"
-                                  else "|RECORDS=1|")
+                reply["model"] = MODEL if params["include_model"] == "xml" else "|RECORDS=1|"
             return reply
         if command == "pcb.get_impedance_profiles":
             return {"profiles": _rows()}
@@ -247,8 +311,10 @@ def _tool(monkeypatch, name, bridge, **kw):
 def test_the_manager_reply_lists_every_stack_and_drops_the_model(monkeypatch):
     bridge = _Bridge()
     out = _tool(monkeypatch, "pcb_layer_stack_manager", bridge, compare=False)
-    assert bridge.sent == [("pcb.layer_stack_manager", {}),
-                           ("pcb.layer_stack_manager", {"include_model": "xml"})]
+    assert bridge.sent == [
+        ("pcb.layer_stack_manager", {}),
+        ("pcb.layer_stack_manager", {"include_model": "xml"}),
+    ]
     assert [s["name"] for s in out["stacks"]] == ["Rigid", "Flex"]
     assert out["branches"][0]["sections"][1]["stacks"] == ["Flex"]
     assert [p["stacks"] for p in out["drill_pairs"]] == [["Rigid"], ["Flex"]]
@@ -264,13 +330,13 @@ def test_one_stack_reads_no_model(monkeypatch):
 
 def test_an_asked_for_model_is_still_handed_back(monkeypatch):
     bridge = _Bridge()
-    out = _tool(monkeypatch, "pcb_layer_stack_manager", bridge,
-                include_model="xml", compare=False)
+    out = _tool(monkeypatch, "pcb_layer_stack_manager", bridge, include_model="xml", compare=False)
     assert out["model"] == MODEL and len(out["stacks"]) == 2
     assert len(bridge.sent) == 1
     bridge = _Bridge()
-    out = _tool(monkeypatch, "pcb_layer_stack_manager", bridge,
-                include_model="records", compare=False)
+    out = _tool(
+        monkeypatch, "pcb_layer_stack_manager", bridge, include_model="records", compare=False
+    )
     assert out["model"] == "|RECORDS=1|" and len(out["stacks"]) == 2
     assert [p.get("include_model") for _, p in bridge.sent] == ["records", "xml"]
 
@@ -284,4 +350,4 @@ def test_impedance_rows_are_named_by_stack(monkeypatch):
 def test_impedance_still_answers_where_the_manager_cannot_be_read(monkeypatch):
     out = _tool(monkeypatch, "pcb_get_impedance_profiles", _Bridge(refuse_manager=True))
     assert "not on this version" in out["stacks_note"]
-    assert len(out["profiles"][0]["layers"]) == 8   # untouched, stack_index only
+    assert len(out["profiles"][0]["layers"]) == 8  # untouched, stack_index only

@@ -6,6 +6,7 @@ pcb_set_layer_visibility got ``layers`` as a JSON list in text, and
 app_press_dialog_button got ``button``; both failed validation before
 doing anything, while Altium sat behind a modal in the second case.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -22,10 +23,11 @@ def _register(module, register, monkeypatch, sent):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     class _Bridge:
         async def send_command_async(self, command, params=None, timeout=None):
@@ -40,8 +42,9 @@ def _register(module, register, monkeypatch, sent):
 def test_several_layers_at_once_even_as_json_text(monkeypatch):
     sent = []
     tools = _register(pcb_tools, pcb_tools.register_pcb_tools, monkeypatch, sent)
-    out = asyncio.run(tools["pcb_set_layer_visibility"](
-        layers='["TopLayer", "BottomLayer"]', visible=True))
+    out = asyncio.run(
+        tools["pcb_set_layer_visibility"](layers='["TopLayer", "BottomLayer"]', visible=True)
+    )
     assert [p["layer"] for _, p in sent] == ["TopLayer", "BottomLayer"]
     assert out["success"] is True and out["failed"] == []
 

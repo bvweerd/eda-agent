@@ -8,6 +8,7 @@ holding the target is the usual cause). Git ignores the pattern, so the
 leftovers pile up unseen. Packaging excludes them too, and that is checked
 here as well.
 """
+
 from __future__ import annotations
 
 import re
@@ -39,7 +40,8 @@ def test_no_temporary_write_is_left_in_the_tree():
     found = _leftovers()
     assert not found, (
         "temporary files from interrupted writes; compare each with the file "
-        f"beside it, keep any edit it holds, then delete it: {found}")
+        f"beside it, keep any edit it holds, then delete it: {found}"
+    )
 
 
 def test_the_pattern_matches_what_an_interrupted_write_leaves():

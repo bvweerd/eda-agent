@@ -13,6 +13,7 @@ library.batch_rename has the same code. Both now take the full path, and
 with no full path they open nothing: the focused library is already the
 current one.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -45,9 +46,9 @@ def test_a_path_that_is_not_absolute_opens_nothing(handler):
     assert "If Not LooksAbsolutePath(LibPath) Then LibPath := '';" in block
     # The open after the guard runs only on a non-empty path.
     after = load(_ALTIUM / "Library.pas")[handler].split(
-        "If Not LooksAbsolutePath(LibPath) Then LibPath := '';", 1)[1]
-    assert after.index("If LibPath <> '' Then") < after.index(
-        "WorkspaceManager:OpenObject")
+        "If Not LooksAbsolutePath(LibPath) Then LibPath := '';", 1
+    )[1]
+    assert after.index("If LibPath <> '' Then") < after.index("WorkspaceManager:OpenObject")
 
 
 def test_the_helpers_are_defined_before_library():

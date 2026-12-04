@@ -12,6 +12,7 @@ first, as Corner does; any other type answers unreadable / not written.
 A name no branch of the getter reads also came back as a silent blank, the
 same answer as an empty value. It is now recorded as unknown.
 """
+
 from __future__ import annotations
 
 import re
@@ -54,7 +55,7 @@ def test_the_typed_local_is_a_round_rectangle_in_both():
     raw = _GENERIC.read_text(encoding="utf-8-sig")
     for name in ("GetSchPropertyGated", "SetSchProperty"):
         at = raw.index(f"Function {name}(")
-        head = raw[at:raw.index("Begin", at)]
+        head = raw[at : raw.index("Begin", at)]
         assert re.search(r"RR\s*:\s*ISch_RoundRectangle;", head), name
 
 
@@ -65,5 +66,5 @@ def test_no_radius_is_asked_of_the_base_interface():
 
 def test_an_unknown_name_is_recorded_not_left_blank():
     body = _units()["GetSchPropertyGated"]
-    tail = body[body.index("PropName = 'Selection'"):]
+    tail = body[body.index("PropName = 'Selection'") :]
     assert re.search(r"Else\s+NotePropertyDiag\('unknown', PropName\);", tail)

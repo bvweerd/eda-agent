@@ -24,14 +24,15 @@ from ..bridge import get_bridge
 async def _board(board_json_path: str, expect_file: str):
     """(board, source) or (None, error reply)."""
     if bool(board_json_path) == bool(expect_file):
-        return None, {"ok": False, "reason": "give exactly one of "
-                      "board_json_path or expect_file"}
+        return None, {"ok": False, "reason": "give exactly one of board_json_path or expect_file"}
     if board_json_path:
         from ..layout.model import LayoutBoard
+
         if not Path(board_json_path).is_file():
             return None, {"ok": False, "error": f"no such file: {board_json_path}"}
         return await asyncio.to_thread(LayoutBoard.load, Path(board_json_path)), "file"
     from ..layout.read_altium import WrongBoard, read_live_board
+
     try:
         return await asyncio.to_thread(read_live_board, expect_file), "live"
     except WrongBoard as exc:
@@ -42,6 +43,7 @@ async def _board(board_json_path: str, expect_file: str):
 
 def _baseline_path(project: str) -> Path:
     from ..config import get_config
+
     key = hashlib.sha1(project.lower().replace("\\", "/").encode()).hexdigest()[:16]
     return get_config().workspace_dir / "netlist_baselines" / f"{key}.json"
 
@@ -127,8 +129,9 @@ def register_board_check_tools(mcp):
                     hatch[str(p.get("name", ""))] = str(p.get("hatch_style", ""))
             except Exception:  # noqa: BLE001 - without styles every pour is taken as solid
                 hatch = {}
-        result = await asyncio.to_thread(pour_report, board, hatch, min_area_sq_mils,
-                                         min_width_mils, limit)
+        result = await asyncio.to_thread(
+            pour_report, board, hatch, min_area_sq_mils, min_width_mils, limit
+        )
         return {"ok": True, "source": source, **result}
 
     @mcp.tool()
@@ -165,8 +168,9 @@ def register_board_check_tools(mcp):
         board, source = await _board(board_json_path, expect_file)
         if board is None:
             return source
-        result = await asyncio.to_thread(check_orientation, board, min_saving_mils,
-                                         min_saving_pct, limit)
+        result = await asyncio.to_thread(
+            check_orientation, board, min_saving_mils, min_saving_pct, limit
+        )
         return {"ok": True, "source": source, **result}
 
     @mcp.tool()
@@ -218,8 +222,9 @@ def register_board_check_tools(mcp):
         if save or not path.is_file():
             path.parent.mkdir(parents=True, exist_ok=True)
             stamp = time.strftime("%Y-%m-%d %H:%M:%S")
-            path.write_text(json.dumps({"project": project, "at": stamp, "nets": now}),
-                            encoding="utf-8")
+            path.write_text(
+                json.dumps({"project": project, "at": stamp, "nets": now}), encoding="utf-8"
+            )
             out["saved"] = True
             out.setdefault("baseline_at", stamp)
         else:
@@ -280,16 +285,27 @@ def register_board_check_tools(mcp):
         if not designators:
             return {"ok": False, "reason": "give the designators whose pads to fan out"}
         if not 0 < via_hole_mils < via_diameter_mils:
-            return {"ok": False, "reason": "the via hole must be above 0 and smaller "
-                    "than the via diameter"}
+            return {
+                "ok": False,
+                "reason": "the via hole must be above 0 and smaller than the via diameter",
+            }
         if width_mils <= 0 or max_distance_mils <= 0:
             return {"ok": False, "reason": "width_mils and max_distance_mils are above 0"}
         board, source = await _board("", expect_file)
         if board is None:
             return source
         plan = await asyncio.to_thread(
-            plan_fanout, board, list(designators), nets, pads, width_mils, clearance_mils,
-            via_diameter_mils, via_hole_mils, max_distance_mils)
+            plan_fanout,
+            board,
+            list(designators),
+            nets,
+            pads,
+            width_mils,
+            clearance_mils,
+            via_diameter_mils,
+            via_hole_mils,
+            max_distance_mils,
+        )
         out: dict[str, Any] = {"ok": True, "applied": False, **plan}
         if not apply or not plan["fanned"]:
             return out
@@ -298,16 +314,30 @@ def register_board_check_tools(mcp):
             return f"{v:.4f}".rstrip("0").rstrip(".")
 
         bridge = get_bridge()
-        vias = "|".join(",".join([num(f["via"][0]), num(f["via"][1]), num(via_diameter_mils),
-                                  num(via_hole_mils), "TopLayer", "BottomLayer", f["net"]])
-                        for f in plan["fanned"])
+        vias = "|".join(
+            ",".join(
+                [
+                    num(f["via"][0]),
+                    num(f["via"][1]),
+                    num(via_diameter_mils),
+                    num(via_hole_mils),
+                    "TopLayer",
+                    "BottomLayer",
+                    f["net"],
+                ]
+            )
+            for f in plan["fanned"]
+        )
         out["vias_placed"] = await bridge.send_command_async(
-            "pcb.place_vias", {"vias": vias, "board_path": expect_file})
-        tracks = "|".join(",".join([*(num(v) for v in f["track"]), num(width_mils),
-                                    f["layer"], f["net"]])
-                          for f in plan["fanned"])
+            "pcb.place_vias", {"vias": vias, "board_path": expect_file}
+        )
+        tracks = "|".join(
+            ",".join([*(num(v) for v in f["track"]), num(width_mils), f["layer"], f["net"]])
+            for f in plan["fanned"]
+        )
         out["tracks_placed"] = await bridge.send_command_async(
-            "pcb.place_tracks", {"tracks": tracks, "board_path": expect_file})
+            "pcb.place_tracks", {"tracks": tracks, "board_path": expect_file}
+        )
         out["applied"] = True
         return out
 
@@ -355,8 +385,9 @@ def register_board_check_tools(mcp):
         board, source = await _board("", expect_file)
         if board is None:
             return source
-        plan = await asyncio.to_thread(plan_drag, board, float(dx), float(dy), via_at, track,
-                                       layer, clearance_mils)
+        plan = await asyncio.to_thread(
+            plan_drag, board, float(dx), float(dy), via_at, track, layer, clearance_mils
+        )
         if not plan.get("ok") or not apply:
             return {**plan, "applied": False}
         from ..config import get_config
@@ -365,8 +396,7 @@ def register_board_check_tools(mcp):
         path = get_config().workspace_dir / "drag_copper_map.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(plan["map"]), encoding="utf-8")
-        result = await apply_geometry_map(str(path), expect_file, kinds="track,via",
-                                          repour=False)
+        result = await apply_geometry_map(str(path), expect_file, kinds="track,via", repour=False)
         return {**plan, "applied": True, "result": result}
 
     @mcp.tool()

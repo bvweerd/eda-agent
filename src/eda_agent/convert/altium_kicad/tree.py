@@ -48,7 +48,7 @@ def parse(text: str) -> list:
         if not m:
             if text[pos:].strip() == "":
                 break
-            raise ValueError(f"cannot read s-expression at {pos}: {text[pos:pos + 40]!r}")
+            raise ValueError(f"cannot read s-expression at {pos}: {text[pos : pos + 40]!r}")
         pos = m.end()
         if m.group(1):
             stack.append([])
@@ -122,6 +122,7 @@ def read(path: str) -> list:
 
 def write(path: str, node: list) -> None:
     from ...atomicfile import replace_with_retry
+
     tmp = path + ".eda-tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(dump(node) + "\n")

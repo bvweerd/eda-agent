@@ -103,43 +103,93 @@ _CATEGORY_BY_PREFIX = (
 # fully answers were published as live_only. A category is not a
 # handler, and a tool is only covered when EVERY command it sends is,
 # because one unanswered call ends the run just as surely.
-_SIMULATOR_TOOLS = frozenset({
-    "app_checkpoint", "app_context", "app_detach", "app_get_active_document",
-    "app_get_version",
-    "app_list_documents", "app_set_active_document",
-    "proj_compare_netlist",
-    "audit_find_missing_decoupling",
-    "audit_find_pin_net_name_mismatches",
-    "audit_find_unconnected_ic_pins", "design_lint_report",
-    "lib_add_footprint_arc",
-    "lib_add_footprint_pads",
-    "lib_add_footprint_tracks", "lib_add_pins",
-    "lib_add_symbol_polygon", "lib_add_symbol_rectangle", "lib_add_symbol_text",
-    "lib_audit_footprint_vs_datasheet", "lib_batch_set_params", "lib_create_3d_model",
-    "lib_create_footprint",
-    "lib_create_ic_symbol",
-    "lib_create_symbol", "lib_delete_footprint_primitives", "lib_diff_libraries",
-    "lib_get_component_details", "lib_get_components", "lib_get_pad_geometry",
-    "lib_get_pin_list",
-    "lib_link_3d_model", "lib_link_footprint",
-    "obj_create", "obj_delete", "obj_deselect_all", "obj_get_font_id",
-    "obj_get_font_spec", "obj_modify", "obj_query", "obj_run_process",
-    "obj_select", "obj_zoom", "pcb_bind_pad_nets",
-    "pcb_build_from_project", "pcb_create_nets_from_list",
-    "pcb_get_board_outline", "pcb_get_board_statistics",
-    "pcb_get_components", "pcb_get_nets", "pcb_get_unrouted_nets",
-    "pcb_get_vias", "pcb_move_components", "pcb_place_components",
-    "pcb_place_tracks", "pcb_run_drc",
-    "proj_add_document", "proj_annotate", "proj_close", "proj_compile",
-    "proj_create", "proj_cross_probe", "proj_export_bom_html",
-    "proj_export_netlist", "proj_export_pdf", "proj_get_board_info",
-    "proj_get_bom", "proj_get_focused",
-    "proj_get_nets", "proj_get_parameters", "proj_get_stats",
-    "proj_import_from_kicad", "proj_list_documents", "proj_list_open", "proj_list_variants", "proj_open",
-    "proj_remove_document", "proj_run_output", "proj_save",
-    "proj_set_parameter", "proj_update_from_libraries",
-    "sch_place_comment", "sch_tidy_port_references",
-})
+_SIMULATOR_TOOLS = frozenset(
+    {
+        "app_checkpoint",
+        "app_context",
+        "app_detach",
+        "app_get_active_document",
+        "app_get_version",
+        "app_list_documents",
+        "app_set_active_document",
+        "proj_compare_netlist",
+        "audit_find_missing_decoupling",
+        "audit_find_pin_net_name_mismatches",
+        "audit_find_unconnected_ic_pins",
+        "design_lint_report",
+        "lib_add_footprint_arc",
+        "lib_add_footprint_pads",
+        "lib_add_footprint_tracks",
+        "lib_add_pins",
+        "lib_add_symbol_polygon",
+        "lib_add_symbol_rectangle",
+        "lib_add_symbol_text",
+        "lib_audit_footprint_vs_datasheet",
+        "lib_batch_set_params",
+        "lib_create_3d_model",
+        "lib_create_footprint",
+        "lib_create_ic_symbol",
+        "lib_create_symbol",
+        "lib_delete_footprint_primitives",
+        "lib_diff_libraries",
+        "lib_get_component_details",
+        "lib_get_components",
+        "lib_get_pad_geometry",
+        "lib_get_pin_list",
+        "lib_link_3d_model",
+        "lib_link_footprint",
+        "obj_create",
+        "obj_delete",
+        "obj_deselect_all",
+        "obj_get_font_id",
+        "obj_get_font_spec",
+        "obj_modify",
+        "obj_query",
+        "obj_run_process",
+        "obj_select",
+        "obj_zoom",
+        "pcb_bind_pad_nets",
+        "pcb_build_from_project",
+        "pcb_create_nets_from_list",
+        "pcb_get_board_outline",
+        "pcb_get_board_statistics",
+        "pcb_get_components",
+        "pcb_get_nets",
+        "pcb_get_unrouted_nets",
+        "pcb_get_vias",
+        "pcb_move_components",
+        "pcb_place_components",
+        "pcb_place_tracks",
+        "pcb_run_drc",
+        "proj_add_document",
+        "proj_annotate",
+        "proj_close",
+        "proj_compile",
+        "proj_create",
+        "proj_cross_probe",
+        "proj_export_bom_html",
+        "proj_export_netlist",
+        "proj_export_pdf",
+        "proj_get_board_info",
+        "proj_get_bom",
+        "proj_get_focused",
+        "proj_get_nets",
+        "proj_get_parameters",
+        "proj_get_stats",
+        "proj_import_from_kicad",
+        "proj_list_documents",
+        "proj_list_open",
+        "proj_list_variants",
+        "proj_open",
+        "proj_remove_document",
+        "proj_run_output",
+        "proj_save",
+        "proj_set_parameter",
+        "proj_update_from_libraries",
+        "sch_place_comment",
+        "sch_tidy_port_references",
+    }
+)
 # "parts" queries part providers (registries, local KiCad libraries)
 # and never touches the Altium bridge, so it works with no Altium
 # running, which is what "offline" means here.
@@ -154,18 +204,26 @@ _OFFLINE_SUBSTRINGS = ("_calc_", "calc_", "_compute_", "compute_")
 # Pure Python tools filed under a category that is otherwise bridge-backed:
 # the package checks compute over a package description and never reach an
 # editor, so they work with nothing running.
-_OFFLINE_BY_NAME = frozenset({"footprint_check_package",
-                              "footprint_render_package",
-                              "footprint_check_3d_model",
-                              "footprint_compare_pinout"})
+_OFFLINE_BY_NAME = frozenset(
+    {
+        "footprint_check_package",
+        "footprint_render_package",
+        "footprint_check_3d_model",
+        "footprint_compare_pinout",
+    }
+)
 
 # ...except calculators that read their input FROM THE BOARD. The
 # substring rule above assumes a calc tool is pure maths; these query
 # Altium first, so reporting them as offline sends anyone filtering for
 # "works without Altium" straight into a bridge error.
-_CALC_NEEDS_BRIDGE = frozenset({"pcb_calc_polygon_area",
-                                # Altium's own solver, on the open board.
-                                "pcb_compute_impedance"})
+_CALC_NEEDS_BRIDGE = frozenset(
+    {
+        "pcb_calc_polygon_area",
+        # Altium's own solver, on the open board.
+        "pcb_compute_impedance",
+    }
+)
 
 # design_* tools that are pure Python (per the design-agent surface: plan
 # authoring, analysis, and derivation all run offline). The bridge-backed
@@ -207,10 +265,10 @@ INTERACTION_OVERRIDES = {
     # Reads the objects of one kind; writes nothing.
     "rows_read": READONLY,
     # Non-suppressible modal dialogs that block the single-threaded loop.
-    "proj_sync_pcb": MODAL,          # ECO / Update-PCB dialog
-    "proj_sync_schematic": MODAL,    # Update-Schematic dialog
-    "pcb_add_teardrops": MODAL,      # Teardrop dialog
-    "pcb_remove_teardrops": MODAL,   # Teardrop dialog
+    "proj_sync_pcb": MODAL,  # ECO / Update-PCB dialog
+    "proj_sync_schematic": MODAL,  # Update-Schematic dialog
+    "pcb_add_teardrops": MODAL,  # Teardrop dialog
+    "pcb_remove_teardrops": MODAL,  # Teardrop dialog
     # The wizard and its ECO, which block the loop for as long as they
     # are up. This tool is the one that clicks them rather than a human,
     # but that does not make it silent: while it runs, the bridge cannot
@@ -234,8 +292,8 @@ INTERACTION_OVERRIDES = {
     # MEASURED 2026-10-23 on AD 26.11: 0.45 s, no dialog, report written,
     # so it is silent; allow_modal=True still takes the dialog route.
     "pcb_run_drc": SILENT,
-    "proj_export_pdf": MODAL,         # Preview PCB / print preview
-    "proj_run_output": MODAL,         # Altium's exporter dialogs
+    "proj_export_pdf": MODAL,  # Preview PCB / print preview
+    "proj_run_output": MODAL,  # Altium's exporter dialogs
     # These three raise "Unsaved Changes" whenever the target is dirty, and
     # that one is a WPF dialog whose buttons expose no window handles, so
     # app_press_dialog_button cannot answer it. Keyboard only.
@@ -314,17 +372,26 @@ INTERACTION_OVERRIDES = {
     # Read Altium 365 or the user's policy files, or read a library and
     # report; none of them changes anything. The Altium 365 changes
     # (publish, release, set parameters) keep the SILENT default.
-    "altium365_check_setup": READONLY, "altium365_list_workspaces": READONLY,
-    "altium365_list_projects": READONLY, "altium365_get_project": READONLY,
-    "altium365_list_library_folders": READONLY, "altium365_list_components": READONLY,
-    "altium365_get_component": READONLY, "altium365_read_object": READONLY,
-    "altium365_describe_type": READONLY, "altium365_run_query": READONLY,
-    "footprint_read_ipc_name": READONLY, "lib_verify_ipc_names": READONLY,
+    "altium365_check_setup": READONLY,
+    "altium365_list_workspaces": READONLY,
+    "altium365_list_projects": READONLY,
+    "altium365_get_project": READONLY,
+    "altium365_list_library_folders": READONLY,
+    "altium365_list_components": READONLY,
+    "altium365_get_component": READONLY,
+    "altium365_read_object": READONLY,
+    "altium365_describe_type": READONLY,
+    "altium365_run_query": READONLY,
+    "footprint_read_ipc_name": READONLY,
+    "lib_verify_ipc_names": READONLY,
     "footprint_check_3d_model": READONLY,
     "footprint_compare_pinout": READONLY,
-    "lib_check_naming": READONLY, "lib_make_name": READONLY,
-    "lib_read_pin_table": READONLY, "design_check_company_rules": READONLY,
-    "design_read_rules_export": READONLY, "design_phase_gate": READONLY,
+    "lib_check_naming": READONLY,
+    "lib_make_name": READONLY,
+    "lib_read_pin_table": READONLY,
+    "design_check_company_rules": READONLY,
+    "design_read_rules_export": READONLY,
+    "design_phase_gate": READONLY,
     "design_phase_standing": READONLY,
     # Appends to the product's ledger of stage answers in the workspace.
     "design_phase_answer": SILENT,
@@ -349,9 +416,24 @@ MATURITY_OVERRIDES: dict[str, str] = {
 # these does not mutate the design.
 _READONLY_PREFIXES = ("get_", "list_", "find_", "query_", "audit_")
 _READONLY_SUBSTRINGS = (
-    "_get_", "_list_", "_find_", "_query_", "_describe_", "_preview_",
-    "_review_", "_validate", "_compare_", "_calc_", "_compute_", "_snapshot",
-    "_checklist", "_readiness", "_stats", "_search", "_diff_", "_report",
+    "_get_",
+    "_list_",
+    "_find_",
+    "_query_",
+    "_describe_",
+    "_preview_",
+    "_review_",
+    "_validate",
+    "_compare_",
+    "_calc_",
+    "_compute_",
+    "_snapshot",
+    "_checklist",
+    "_readiness",
+    "_stats",
+    "_search",
+    "_diff_",
+    "_report",
 )
 
 
@@ -441,8 +523,7 @@ def _fold_metadata(name: str) -> dict[str, str] | None:
         "name": name,
         "category": records[0]["category"],
         "maturity": max((r["maturity"] for r in records), key=maturity_rank.get),
-        "interaction": max((r["interaction"] for r in records),
-                           key=interaction_rank.get),
+        "interaction": max((r["interaction"] for r in records), key=interaction_rank.get),
     }
 
 

@@ -10,6 +10,7 @@ screen, yet nothing told a client which one that is. The reply now
 carries ``current``: the name of PcbLib.CurrentComponent, or "" when
 there is none, read in the same library the footprints were listed from.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -52,8 +53,10 @@ def test_current_starts_empty_and_comes_from_the_listed_library():
 
 
 def test_the_command_is_routed():
-    assert "'get_footprints':       Result := Lib_GetFootprints(Params, RequestId);" \
+    assert (
+        "'get_footprints':       Result := Lib_GetFootprints(Params, RequestId);"
         in _LIB.read_text(encoding="utf-8")
+    )
 
 
 _Mcp = FakeMcp
@@ -78,9 +81,12 @@ def _tool(monkeypatch, reply):
 
 
 def test_the_tool_passes_current_through(monkeypatch):
-    reply = {"library_path": "C:/x.PcbLib", "count": 2, "current": "SO8",
-             "footprints": [{"name": "SO8", "description": ""},
-                            {"name": "QFN", "description": ""}]}
+    reply = {
+        "library_path": "C:/x.PcbLib",
+        "count": 2,
+        "current": "SO8",
+        "footprints": [{"name": "SO8", "description": ""}, {"name": "QFN", "description": ""}],
+    }
     tool, bridge = _tool(monkeypatch, reply)
     out = asyncio.run(tool())
     assert out["current"] == "SO8"

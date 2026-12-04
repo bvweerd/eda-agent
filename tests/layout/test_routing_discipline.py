@@ -28,8 +28,10 @@ def tools(monkeypatch, tmp_path):
 
     def radio_board(expect_file):
         b = _board()
-        b.pads += [Pad("ANT1", "1", 300, 350, net="RF_OUT", copper=list(SMD)),
-                   Pad("U1", "5", 300, 250, net="RF_OUT", copper=list(SMD))]
+        b.pads += [
+            Pad("ANT1", "1", 300, 350, net="RF_OUT", copper=list(SMD)),
+            Pad("U1", "5", 300, 250, net="RF_OUT", copper=list(SMD)),
+        ]
         return b
 
     monkeypatch.setattr(read_altium, "read_live_board", radio_board)
@@ -51,8 +53,7 @@ async def test_enforced_holds_back_and_waits(tools):
     out = await t["pcb_route_round"](expect_file=BOARD_FILE, nets=["RF_OUT"])
     assert "job_id" not in out and out["brief_needed"][0]["net"] == "RF_OUT"
     assert "routing_discipline" not in out
-    out = await t["pcb_autoroute_apply"](job_id=_job(), expect_file=BOARD_FILE,
-                                         checkpoint=False)
+    out = await t["pcb_autoroute_apply"](job_id=_job(), expect_file=BOARD_FILE, checkpoint=False)
     assert out["unanswered"] and bridge.calls == []
 
 
@@ -64,8 +65,7 @@ async def test_advisory_routes_and_names_and_writes_with_the_findings_listed(too
     assert "job_id" in out, out
     assert out["routed_without_brief"][0]["net"] == "RF_OUT"
     assert out["routing_discipline"] == "advisory" and "Config tab" in out["discipline_note"]
-    out = await t["pcb_autoroute_apply"](job_id=_job(), expect_file=BOARD_FILE,
-                                         checkpoint=False)
+    out = await t["pcb_autoroute_apply"](job_id=_job(), expect_file=BOARD_FILE, checkpoint=False)
     assert out["tracks"]["placed"] > 0
     assert [f["id"] for f in out["unanswered"]] == ["length:A"]
 
@@ -77,8 +77,7 @@ async def test_off_asks_for_nothing_and_a_change_counts_from_the_next_call(tools
     out = await t["pcb_autoroute"](expect_file=BOARD_FILE, nets=["RF_OUT"])
     assert out["job_id"] and "brief_needed" not in out and "routed_without_brief" not in out
     assert out["routing_discipline"] == "off"
-    out = await t["pcb_autoroute_apply"](job_id=_job(), expect_file=BOARD_FILE,
-                                         checkpoint=False)
+    out = await t["pcb_autoroute_apply"](job_id=_job(), expect_file=BOARD_FILE, checkpoint=False)
     assert out["tracks"]["placed"] > 0 and "unanswered" not in out
     level("enforced")
     out = await t["pcb_autoroute"](expect_file=BOARD_FILE, nets=["RF_OUT"])
@@ -90,8 +89,12 @@ async def test_the_brief_the_ai_gave_is_obeyed_at_every_level(tools):
     from eda_agent.layout.route import brief as B
 
     t, _, level = tools
-    B.save(BOARD_FILE, B.Brief.from_list([{"nets": ["A"], "min_length": 500,
-                                           "max_length": 100, "source": "test"}]))
+    B.save(
+        BOARD_FILE,
+        B.Brief.from_list(
+            [{"nets": ["A"], "min_length": 500, "max_length": 100, "source": "test"}]
+        ),
+    )
     for name in ("enforced", "advisory", "off"):
         level(name)
         out = await t["pcb_autoroute"](expect_file=BOARD_FILE, nets=["A"])

@@ -8,6 +8,7 @@ count every pad of a SOT-223 as a mounting hole and refuse the link. The
 library pad read now says what the pad is (``IPCB_Pad.IsSurfaceMount``),
 and only an unplated pad that is not surface mount is left out.
 """
+
 from __future__ import annotations
 
 from eda_agent.design.pin_pad_parity import pin_pad_parity
@@ -23,8 +24,10 @@ def _pins(*numbers):
 
 def test_surface_pads_read_as_unplated_still_carry_a_net():
     # A SOT-223 as the library pad read reports it.
-    pads = [{"name": n, "plated": False, "smd": True, "hole_mm": 0, "layer": "top"}
-            for n in ("1", "2", "3", "4")]
+    pads = [
+        {"name": n, "plated": False, "smd": True, "hole_mm": 0, "layer": "top"}
+        for n in ("1", "2", "3", "4")
+    ]
     found = pin_pad_parity(_pins("1", "2", "3", "4"), pads)
     assert found["ok"] and found["pads"] == 4 and found["ignored_pads"] == 0
 
@@ -38,8 +41,11 @@ def test_an_unplated_pad_that_is_not_surface_mount_is_a_mounting_hole():
 
 def test_a_read_without_the_flag_goes_by_plated_alone():
     # An older bridge, or a pad whose flag could not be read (smd null).
-    pads = [{"name": "1", "plated": True}, {"name": "MH", "plated": False},
-            {"name": "MH2", "plated": False, "smd": None}]
+    pads = [
+        {"name": "1", "plated": True},
+        {"name": "MH", "plated": False},
+        {"name": "MH2", "plated": False, "smd": None},
+    ]
     found = pin_pad_parity(_pins("1"), pads)
     assert found["ok"] and found["ignored_pads"] == 2
 

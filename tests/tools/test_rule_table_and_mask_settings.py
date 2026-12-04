@@ -13,6 +13,7 @@
 
 Each value given for a rule of another kind is refused by the script.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -62,20 +63,23 @@ def run(monkeypatch):
 
 # -- the table spec the bridge receives -------------------------------------
 
+
 def test_cells_go_to_the_script_by_altium_kind_names(run):
-    _, sent = run(name="Clearance",
-                  object_clearances_mils={"track-smdpad": 4, "Text-*": 3.5})
+    _, sent = run(name="Clearance", object_clearances_mils={"track-smdpad": 4, "Text-*": 3.5})
     assert sent["object_clearances"] == "Track-SMDPad=4;Text-*=3.5"
 
 
-@pytest.mark.parametrize("cells, says", [
-    ({"Track": 4}, "two kinds"),
-    ({"Track-Hole": 4}, "is one of"),
-    ({"Track-Via": -1}, "0 or more"),
-    ({"Track-Via": True}, "0 or more"),
-    ({"Track-Via": "4"}, "0 or more"),
-    ({}, "is a dict"),
-])
+@pytest.mark.parametrize(
+    "cells, says",
+    [
+        ({"Track": 4}, "two kinds"),
+        ({"Track-Hole": 4}, "is one of"),
+        ({"Track-Via": -1}, "0 or more"),
+        ({"Track-Via": True}, "0 or more"),
+        ({"Track-Via": "4"}, "0 or more"),
+        ({}, "is a dict"),
+    ],
+)
 def test_a_wrong_cell_is_refused_before_anything_is_sent(run, cells, says):
     out, sent = run(name="Clearance", object_clearances_mils=cells)
     assert sent is None
@@ -103,14 +107,18 @@ def test_a_negative_uncoupled_length_is_refused(run):
 
 # -- the script --------------------------------------------------------------
 
+
 def test_each_rule_is_taken_from_the_iterator_into_its_own_interface(fns):
     """A rule assigned from an IPCB_Rule local keeps the base interface and
     its kind's calls fail; only the iterator's return narrows it."""
-    for name, interface in (("ClearanceTable", "IPCB_ClearanceConstraint"),
-                            ("SilkMaskToCopper", "IPCB_SilkToSolderMaskClearanceRule")):
+    for name, interface in (
+        ("ClearanceTable", "IPCB_ClearanceConstraint"),
+        ("SilkMaskToCopper", "IPCB_SilkToSolderMaskClearanceRule"),
+    ):
         body = fns[name]
-        decl = next(ln for ln in body.split("Begin", 1)[0].splitlines()
-                    if ln.strip().startswith("R :"))
+        decl = next(
+            ln for ln in body.split("Begin", 1)[0].splitlines() if ln.strip().startswith("R :")
+        )
         assert interface in decl
         assert "R := Iter.FirstPCBObject;" in body
 

@@ -13,6 +13,7 @@ rectangle runs clockwise from its west side, a plain rectangle
 counter-clockwise from west going down, round pads are four quarter arcs,
 an octagon has eight straight sides, an oblong two sides and four arcs.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -41,42 +42,80 @@ def _rounded_square():
     # Read back from a 110.24 mil rounded square, corner radius 27.559.
     c, h, r = (1929.1339, 6456.6929), 55.1181, 27.559
     x0, x1, y0, y1 = c[0] - h, c[0] + h, c[1] - h, c[1] + h
-    return {"x": c[0], "y": c[1], "pad_rotation": 0, "width": 6, "outline": [
-        _line(x0, y0 + r),
-        _arc(x0, y1 - r, x0 + r, y1 - r, r, 90, 180),
-        _line(x0 + r, y1),
-        _arc(x1 - r, y1, x1 - r, y1 - r, r, 0, 90),
-        _line(x1, y1 - r),
-        _arc(x1, y0 + r, x1 - r, y0 + r, r, 270, 360),
-        _line(x1 - r, y0),
-        _arc(x0 + r, y0, x0 + r, y0 + r, r, 180, 270),
-    ]}
+    return {
+        "x": c[0],
+        "y": c[1],
+        "pad_rotation": 0,
+        "width": 6,
+        "outline": [
+            _line(x0, y0 + r),
+            _arc(x0, y1 - r, x0 + r, y1 - r, r, 90, 180),
+            _line(x0 + r, y1),
+            _arc(x1 - r, y1, x1 - r, y1 - r, r, 0, 90),
+            _line(x1, y1 - r),
+            _arc(x1, y0 + r, x1 - r, y0 + r, r, 270, 360),
+            _line(x1 - r, y0),
+            _arc(x0 + r, y0, x0 + r, y0 + r, r, 180, 270),
+        ],
+    }
 
 
 def _rect():
-    return {"x": 0, "y": 0, "pad_rotation": 0, "width": 4, "outline": [
-        _line(-10, 15), _line(-10, -15), _line(10, -15), _line(10, 15)]}
+    return {
+        "x": 0,
+        "y": 0,
+        "pad_rotation": 0,
+        "width": 4,
+        "outline": [_line(-10, 15), _line(-10, -15), _line(10, -15), _line(10, 15)],
+    }
 
 
 def _round():
-    return {"x": 0, "y": 0, "pad_rotation": 0, "width": 6, "outline": [
-        _arc(15, 0, 0, 0, 15, 0, 90), _arc(0, 15, 0, 0, 15, 90, 180),
-        _arc(-15, 0, 0, 0, 15, 180, 270), _arc(0, -15, 0, 0, 15, 270, 360)]}
+    return {
+        "x": 0,
+        "y": 0,
+        "pad_rotation": 0,
+        "width": 6,
+        "outline": [
+            _arc(15, 0, 0, 0, 15, 0, 90),
+            _arc(0, 15, 0, 0, 15, 90, 180),
+            _arc(-15, 0, 0, 0, 15, 180, 270),
+            _arc(0, -15, 0, 0, 15, 270, 360),
+        ],
+    }
 
 
 def _octagon():
-    v = [(-15, -7.5), (-15, 7.5), (-7.5, 15), (7.5, 15), (15, 7.5), (15, -7.5),
-         (7.5, -15), (-7.5, -15)]
-    return {"x": 0, "y": 0, "pad_rotation": 0, "width": 6,
-            "outline": [_line(x, y) for x, y in v]}
+    v = [
+        (-15, -7.5),
+        (-15, 7.5),
+        (-7.5, 15),
+        (7.5, 15),
+        (15, 7.5),
+        (15, -7.5),
+        (7.5, -15),
+        (-7.5, -15),
+    ]
+    return {"x": 0, "y": 0, "pad_rotation": 0, "width": 6, "outline": [_line(x, y) for x, y in v]}
 
 
 def _oblong():
-    return {"x": 0, "y": 0, "pad_rotation": 0, "width": 6, "outline": [
-        _line(-10, -10), _line(-10, 10),
-        _arc(-10, 10, 0, 10, 10, 90, 180), _arc(0, 20, 0, 10, 10, 0, 90),
-        _line(10, 10), _line(10, -10),
-        _arc(10, -10, 0, -10, 10, 270, 360), _arc(0, -20, 0, -10, 10, 180, 270)]}
+    return {
+        "x": 0,
+        "y": 0,
+        "pad_rotation": 0,
+        "width": 6,
+        "outline": [
+            _line(-10, -10),
+            _line(-10, 10),
+            _arc(-10, 10, 0, 10, 10, 90, 180),
+            _arc(0, 20, 0, 10, 10, 0, 90),
+            _line(10, 10),
+            _line(10, -10),
+            _arc(10, -10, 0, -10, 10, 270, 360),
+            _arc(0, -20, 0, -10, 10, 180, 270),
+        ],
+    }
 
 
 def _turned(deg):
@@ -90,11 +129,14 @@ def _turned(deg):
 
 
 def _at(pad, spokes, frame="pad", width=None):
-    return [(r["segment"], r["fraction"], r["x"], r["y"])
-            for r in pad_relief.resolve(pad, spokes, frame, width)]
+    return [
+        (r["segment"], r["fraction"], r["x"], r["y"])
+        for r in pad_relief.resolve(pad, spokes, frame, width)
+    ]
 
 
 # --- names resolved from the outline ---------------------------------------
+
 
 def test_sides_take_the_middle_of_the_straight_side_facing_them():
     pad = _rounded_square()
@@ -170,7 +212,9 @@ def test_the_pad_frame_turns_with_the_pad_and_the_board_frame_does_not():
     seg_pad = _at(pad, ["W"])[0]
     assert math.degrees(math.atan2(seg_pad[3], seg_pad[2])) % 360 == pytest.approx(240, abs=1e-3)
     seg_board = _at(pad, ["W"], frame="board")[0]
-    assert math.degrees(math.atan2(seg_board[3], seg_board[2])) % 360 == pytest.approx(150, abs=1e-3)
+    assert math.degrees(math.atan2(seg_board[3], seg_board[2])) % 360 == pytest.approx(
+        150, abs=1e-3
+    )
     pad = _turned(30)
     seg_board = _at(pad, ["90"], frame="board")[0]
     assert math.degrees(math.atan2(seg_board[3], seg_board[2])) == pytest.approx(90, abs=1e-3)
@@ -233,13 +277,16 @@ def test_points_are_segment_and_fraction_pairs():
 
 # --- the Pascal handler ----------------------------------------------------
 
+
 def _units() -> dict:
     return load(_ALTIUM / "PCB.pas", minimum=20)
 
 
 def test_the_action_is_dispatched():
-    assert re.search(r"'pad_relief':\s+Result := PCB_PadRelief\(Params, RequestId\);",
-                     _units()["HandlePCBCommand"])
+    assert re.search(
+        r"'pad_relief':\s+Result := PCB_PadRelief\(Params, RequestId\);",
+        _units()["HandlePCBCommand"],
+    )
 
 
 def test_the_record_is_keyed_by_an_empty_item_never_a_layer():
@@ -256,7 +303,7 @@ def test_the_style_map_matches_altium_25():
     assert "Else If Style = 'none' Then StyleN := 2" in body
     rec = _units()["PadReliefRecord"]
     assert "If D.Rotation = 0 Then S := S + ',' + JsonInt('rotation', 45)" in rec
-    body_set = body[body.index("Obj.ThermalReliefData[Item] := D") - 600:]
+    body_set = body[body.index("Obj.ThermalReliefData[Item] := D") - 600 :]
     assert "If RotS = '45' Then D.Rotation := 0;" in body_set
     assert "If RotS = '90' Then D.Rotation := 1;" in body_set
 
@@ -264,9 +311,13 @@ def test_the_style_map_matches_altium_25():
 def test_every_value_is_checked_before_the_board_is_touched():
     body = _units()["PCB_PadRelief"]
     first = body.index("GetPCBBoardAnywhere")
-    for refusal in ("'style is rule, relief, direct or none'", "'spokes is 2 or 4'",
-                    "'rotation is 45 or 90'", "'width is a length in mils above 0'",
-                    "fraction 0 .. 1'"):
+    for refusal in (
+        "'style is rule, relief, direct or none'",
+        "'spokes is 2 or 4'",
+        "'rotation is 45 or 90'",
+        "'width is a length in mils above 0'",
+        "fraction 0 .. 1'",
+    ):
         assert body.index(refusal) < first, refusal
 
 
@@ -276,15 +327,18 @@ def test_a_thru_hole_pad_takes_a_layer_like_a_via():
     assert body.index("IsSmd := (L = eTopLayer) Or (L = eBottomLayer);") < smd
     assert smd < body.index("PcbBeginEdit(0);")
     th = body.index("If Not IsSmd Then")
-    assert "If Not PadReliefLayer(Board, LayerS, L) Then" in body[th:th + 200]
+    assert "If Not PadReliefLayer(Board, LayerS, L) Then" in body[th : th + 200]
     assert "'NOT_SUPPORTED'" not in body
     assert "Body := Body + PadReliefScope(Pad.Mode)" in body
     scope = _units()["PadReliefScope"]
     assert "JsonStr('mode', 'simple') + ',' + JsonStr('record_scope', 'all layers')" in scope
-    assert "JsonStr('mode', 'top-middle-bottom') + ',' + JsonStr('record_scope', 'inner layers')" in scope
+    assert (
+        "JsonStr('mode', 'top-middle-bottom') + ',' + JsonStr('record_scope', 'inner layers')"
+        in scope
+    )
     # Measured: a simple stack shares ONE spoke list across layers.
     simple = scope.index("JsonStr('mode', 'simple')")
-    assert "JsonStr('spoke_scope', 'all layers')" in scope[simple:scope.index("Else If Mode = 1")]
+    assert "JsonStr('spoke_scope', 'all layers')" in scope[simple : scope.index("Else If Mode = 1")]
     tmb = scope.index("Else If Mode = 1")
     full = scope.index("JsonStr('mode', 'full stack')")
     assert "JsonStr('spoke_scope', 'per layer')" in scope[tmb:full]
@@ -296,7 +350,12 @@ def test_a_spoke_write_adds_before_it_clears_and_replaces_the_list():
     body = _units()["PCB_PadRelief"]
     add = body.index("Obj.AddCustomRelief(L, 0, Spare);")
     clear = body.index("Obj.ClearCustomRelief(L);")
-    assert body.index("D.UseCustomRelief := True;") < body.index("Obj.ThermalReliefData[Item] := D;") < add < clear
+    assert (
+        body.index("D.UseCustomRelief := True;")
+        < body.index("Obj.ThermalReliefData[Item] := D;")
+        < add
+        < clear
+    )
     assert clear < body.index("Obj.AddCustomRelief(L, Edge, Frac);")
 
 
@@ -313,7 +372,9 @@ def test_a_spoke_not_narrower_than_the_pad_is_refused_before_any_write():
     body = _units()["PCB_PadRelief"]
     guard = body.index("If SpokeW >= PadMin Then")
     assert guard < body.index("PcbBeginEdit(0);")
-    assert "If CoordToMilsF(Pad.TopYSize) < PadMin Then PadMin := CoordToMilsF(Pad.TopYSize);" in body
+    assert (
+        "If CoordToMilsF(Pad.TopYSize) < PadMin Then PadMin := CoordToMilsF(Pad.TopYSize);" in body
+    )
     assert "If WidthS <> '' Then SpokeW := Width;" in body
     # Only where spokes will be poured: the style the pad ends up with.
     assert "If (Action <> 'read') And (Style <> 'rule') And (FinalStyle = 0) Then" in body
@@ -366,12 +427,12 @@ def test_a_pcblib_in_front_is_its_own_footprint_never_another_board():
     assert "Footprint := PcbLibTarget(PcbLib, FootS, Problem);" in branch
     assert "Board := PcbLib.Board;" in branch
     assert "'a footprint has no parts: name the pad by pad name or x + y'" in branch
-    assert "'footprint_name is for a PcbLib in front'" in body[board - 400:board]
+    assert "'footprint_name is for a PcbLib in front'" in body[board - 400 : board]
     # Found inside the footprint, not by a board walk.
-    assert ("Via := PadReliefFindInFootprint(Board, Footprint, True, '', XS, YS, Count)"
-            in body)
-    assert ("Pad := PadReliefFindInFootprint(Board, Footprint, False, PadName, XS, YS, Count)"
-            in body)
+    assert "Via := PadReliefFindInFootprint(Board, Footprint, True, '', XS, YS, Count)" in body
+    assert (
+        "Pad := PadReliefFindInFootprint(Board, Footprint, False, PadName, XS, YS, Count)" in body
+    )
     # PCBServer only after the DM layer said PcbLib (see GetPCBBoardAnywhere).
     front = _units()["PadReliefLibInFront"]
     assert "Doc := Workspace.DM_FocusedDocument;" in front
@@ -392,30 +453,39 @@ def test_a_footprint_object_is_found_by_its_own_iterator_and_origin():
 def test_a_footprint_write_marks_the_library_and_names_the_footprint():
     body = _units()["PCB_PadRelief"]
     end = body.index("PcbEndEdit(0);", body.index("Obj.EndModify;"))
-    assert "If Footprint <> Nil Then MarkDocDirtyByPath(Board.FileName);" in body[end:end + 120]
+    assert "If Footprint <> Nil Then MarkDocDirtyByPath(Board.FileName);" in body[end : end + 120]
     assert "Body := Body + ',' + JsonStr('footprint', Footprint.Name);" in body
 
 
 # --- exact points and concave corners -----------------------------------------
 
+
 def _custom_l():
     # A custom pad as Altium outlines it: an L with a chamfer, three rounded
     # corners, one concave corner, and two segments of (almost) no length --
     # Altium's rounding leaves 0.0001 mil steps between vertices that are one.
-    return {"x": 10, "y": 30, "pad_rotation": 0, "width": 6,
-            "size_x": 220, "size_y": 140, "outline": [
-                _line(-100, 40),
-                _arc(-100, 0, -60, 0, 40, 180, 270),
-                _line(-60, -40),
-                _line(80, -40),
-                _line(120, 0),
-                _line(120.0001, 0),
-                _arc(120.0001, 60, 80, 60, 40, 0, 90),
-                _line(80, 100),
-                _arc(20, 100, 20, 60, 40, 90, 180),
-                _line(-20, 60),
-                _line(-20, 40),
-                _line(-20, 40)]}
+    return {
+        "x": 10,
+        "y": 30,
+        "pad_rotation": 0,
+        "width": 6,
+        "size_x": 220,
+        "size_y": 140,
+        "outline": [
+            _line(-100, 40),
+            _arc(-100, 0, -60, 0, 40, 180, 270),
+            _line(-60, -40),
+            _line(80, -40),
+            _line(120, 0),
+            _line(120.0001, 0),
+            _arc(120.0001, 60, 80, 60, 40, 0, 90),
+            _line(80, 100),
+            _arc(20, 100, 20, 60, 40, 90, 180),
+            _line(-20, 60),
+            _line(-20, 40),
+            _line(-20, 40),
+        ],
+    }
 
 
 def _xy(pad, token):
@@ -425,12 +495,14 @@ def _xy(pad, token):
 
 def test_segment_fraction_is_the_exact_point():
     pad = _custom_l()
-    assert _xy(pad, "3:0") == (3, 0.0, 80, -40)          # the chamfer's start
-    assert _xy(pad, "5:0")[2:] == (120.0001, 0)          # the chamfer's end
-    _, _, x, y = _xy(pad, "6:0.5")                        # an arc's middle
-    assert (x, y) == (round(80 + 40 * math.cos(math.radians(45)), 4),
-                      round(60 + 40 * math.sin(math.radians(45)), 4))
-    _, frac, x, y = _xy(pad, "1:0.2")                     # 198 degrees round its centre
+    assert _xy(pad, "3:0") == (3, 0.0, 80, -40)  # the chamfer's start
+    assert _xy(pad, "5:0")[2:] == (120.0001, 0)  # the chamfer's end
+    _, _, x, y = _xy(pad, "6:0.5")  # an arc's middle
+    assert (x, y) == (
+        round(80 + 40 * math.cos(math.radians(45)), 4),
+        round(60 + 40 * math.sin(math.radians(45)), 4),
+    )
+    _, frac, x, y = _xy(pad, "1:0.2")  # 198 degrees round its centre
     assert frac == 0.2
     assert math.degrees(math.atan2(y - 0, x + 60)) % 360 == pytest.approx(198, abs=1e-3)
 
@@ -509,20 +581,53 @@ def _tool(monkeypatch, name, read=None, **kwargs):
 def test_no_value_reads_and_any_value_writes(monkeypatch):
     _, sent = _tool(monkeypatch, "pcb_pad_relief", designator="C1", pad="1")
     assert sent == [("pcb.pad_relief", {"designator": "C1", "pad": "1", "action": "read"})]
-    _, sent = _tool(monkeypatch, "pcb_pad_relief", designator="C1", pad="1",
-                    style="Relief", spokes=2, width=4, gap=4, rotation=45)
-    assert sent[0][1] == {"designator": "C1", "pad": "1", "style": "relief", "spokes": "2",
-                          "width": "4.0", "gap": "4.0", "rotation": "45", "action": "set"}
+    _, sent = _tool(
+        monkeypatch,
+        "pcb_pad_relief",
+        designator="C1",
+        pad="1",
+        style="Relief",
+        spokes=2,
+        width=4,
+        gap=4,
+        rotation=45,
+    )
+    assert sent[0][1] == {
+        "designator": "C1",
+        "pad": "1",
+        "style": "relief",
+        "spokes": "2",
+        "width": "4.0",
+        "gap": "4.0",
+        "rotation": "45",
+        "action": "set",
+    }
 
 
 def test_a_via_and_its_layer_are_passed(monkeypatch):
-    _, sent = _tool(monkeypatch, "pcb_pad_relief", x=1840.5512, y=5354.3307, kind="via",
-                    layer="mid", width=10)
-    assert sent[0][1] == {"kind": "via", "layer": "mid", "x": "1840.5512", "y": "5354.3307",
-                          "width": "10.0", "action": "set"}
+    _, sent = _tool(
+        monkeypatch, "pcb_pad_relief", x=1840.5512, y=5354.3307, kind="via", layer="mid", width=10
+    )
+    assert sent[0][1] == {
+        "kind": "via",
+        "layer": "mid",
+        "x": "1840.5512",
+        "y": "5354.3307",
+        "width": "10.0",
+        "action": "set",
+    }
     via = dict(_round(), size_x=35.4, size_y=35.4, side="via")
-    reply, sent = _tool(monkeypatch, "pcb_pad_relief_spokes", read=via, x=0, y=0, kind="via",
-                        layer="bottom", spokes=["-22.5", "22.5"], frame="board")
+    reply, sent = _tool(
+        monkeypatch,
+        "pcb_pad_relief_spokes",
+        read=via,
+        x=0,
+        y=0,
+        kind="via",
+        layer="bottom",
+        spokes=["-22.5", "22.5"],
+        frame="board",
+    )
     assert [s[1]["action"] for s in sent] == ["read", "spokes"]
     assert all(s[1]["kind"] == "via" and s[1]["layer"] == "bottom" for s in sent)
     assert sent[1][1]["points"] == "3:0.750000;0:0.250000"
@@ -534,8 +639,15 @@ def test_a_free_pad_is_found_by_x_and_y(monkeypatch):
 
 
 def test_spokes_are_resolved_from_the_read_and_written_as_points(monkeypatch):
-    reply, sent = _tool(monkeypatch, "pcb_pad_relief_spokes", read=_rect(),
-                        designator="C1", pad="1", spokes="N, SW", gap=4)
+    reply, sent = _tool(
+        monkeypatch,
+        "pcb_pad_relief_spokes",
+        read=_rect(),
+        designator="C1",
+        pad="1",
+        spokes="N, SW",
+        gap=4,
+    )
     assert [s[1]["action"] for s in sent] == ["read", "spokes"]
     assert sent[1][1]["points"] == "3:0.500000;1:0.000000"
     assert sent[1][1]["gap"] == "4.0"
@@ -543,14 +655,29 @@ def test_spokes_are_resolved_from_the_read_and_written_as_points(monkeypatch):
 
 
 def test_a_dry_run_or_a_refusal_writes_nothing(monkeypatch):
-    reply, sent = _tool(monkeypatch, "pcb_pad_relief_spokes", read=_rect(),
-                        designator="C1", pad="1", spokes=["N"], dry_run=True)
+    reply, sent = _tool(
+        monkeypatch,
+        "pcb_pad_relief_spokes",
+        read=_rect(),
+        designator="C1",
+        pad="1",
+        spokes=["N"],
+        dry_run=True,
+    )
     assert reply["dry_run"] and len(sent) == 1
-    reply, sent = _tool(monkeypatch, "pcb_pad_relief_spokes", read=_oblong(),
-                        designator="C1", pad="1", spokes=["N"])
+    reply, sent = _tool(
+        monkeypatch, "pcb_pad_relief_spokes", read=_oblong(), designator="C1", pad="1", spokes=["N"]
+    )
     assert reply["ok"] is False and len(sent) == 1
-    reply, sent = _tool(monkeypatch, "pcb_pad_relief_spokes", read=dict(_round(), side="thru"),
-                        designator="J1", pad="1", layer="bottom", spokes=["0"])
+    reply, sent = _tool(
+        monkeypatch,
+        "pcb_pad_relief_spokes",
+        read=dict(_round(), side="thru"),
+        designator="J1",
+        pad="1",
+        layer="bottom",
+        spokes=["0"],
+    )
     assert [s[1]["action"] for s in sent] == ["read", "spokes"]
     assert sent[1][1]["layer"] == "bottom"
 
@@ -559,18 +686,29 @@ def test_the_footprint_is_passed(monkeypatch):
     _, sent = _tool(monkeypatch, "pcb_pad_relief", pad="1", footprint=" MH1 ")
     assert sent[0][1] == {"footprint_name": "MH1", "pad": "1", "action": "read"}
     via = dict(_round(), size_x=35.4, size_y=35.4, side="via")
-    _, sent = _tool(monkeypatch, "pcb_pad_relief_spokes", read=via, x=0, y=0, kind="via",
-                    footprint="MH1", spokes=["0"], frame="board")
+    _, sent = _tool(
+        monkeypatch,
+        "pcb_pad_relief_spokes",
+        read=via,
+        x=0,
+        y=0,
+        kind="via",
+        footprint="MH1",
+        spokes=["0"],
+        frame="board",
+    )
     assert [s[1]["action"] for s in sent] == ["read", "spokes"]
     assert all(s[1]["footprint_name"] == "MH1" for s in sent)
 
 
 def test_exact_points_are_written_as_given_and_a_concave_one_writes_nothing(monkeypatch):
-    reply, sent = _tool(monkeypatch, "pcb_pad_relief_spokes", read=_custom_l(),
-                        pad="P1", spokes="0:0, 6:0.5, 1:0.2")
+    reply, sent = _tool(
+        monkeypatch, "pcb_pad_relief_spokes", read=_custom_l(), pad="P1", spokes="0:0, 6:0.5, 1:0.2"
+    )
     assert [s[1]["action"] for s in sent] == ["read", "spokes"]
     assert sent[1][1]["points"] == "0:0.000000;6:0.500000;1:0.200000"
-    reply, sent = _tool(monkeypatch, "pcb_pad_relief_spokes", read=_custom_l(),
-                        pad="P1", spokes=["0:0", "11:0"])
+    reply, sent = _tool(
+        monkeypatch, "pcb_pad_relief_spokes", read=_custom_l(), pad="P1", spokes=["0:0", "11:0"]
+    )
     assert reply["ok"] is False and "concave" in reply["reason"]
     assert [s[1]["action"] for s in sent] == ["read"]

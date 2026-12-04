@@ -11,6 +11,7 @@ back, makes the vias count on the new layer. A modify bracket, a size put
 back in the same bracket, the via's own layer span written back and the
 board registration message alone all left it as it was.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load

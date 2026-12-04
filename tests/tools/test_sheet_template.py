@@ -11,6 +11,7 @@ FileName and Silent=True applies a template with no dialog. Removing is done
 the way ExtractTemplate.pas does it: the eTemplate container leaves the
 sheet. Every action is read back.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -31,8 +32,9 @@ def _body():
 
 
 def test_the_command_is_routed():
-    assert "'sheet_template':    Result := Gen_SheetTemplate(Params, RequestId);" in \
-        _GEN.read_text(encoding="utf-8")
+    assert "'sheet_template':    Result := Gen_SheetTemplate(Params, RequestId);" in _GEN.read_text(
+        encoding="utf-8"
+    )
 
 
 def test_set_runs_the_silent_change_with_a_local_file():
@@ -117,8 +119,9 @@ def test_a_read_sends_only_the_action(monkeypatch):
 
 def test_set_sends_the_file(monkeypatch):
     _, sent = _call(monkeypatch, action="Set", template_file=r"C:\t\A.SchDot")
-    assert sent == [("generic.sheet_template",
-                     {"action": "set", "template_file": r"C:\t\A.SchDot"})]
+    assert sent == [
+        ("generic.sheet_template", {"action": "set", "template_file": r"C:\t\A.SchDot"})
+    ]
 
 
 def test_vault_is_asked_for_by_flag(monkeypatch):
@@ -127,10 +130,12 @@ def test_vault_is_asked_for_by_flag(monkeypatch):
 
 
 def test_bad_requests_are_refused_before_sending(monkeypatch):
-    for kw in ({"action": "explode"},
-               {"action": "set"},
-               {"action": "set", "template_file": r"C:\t\A.SchDoc"},
-               {"action": "remove", "template_file": r"C:\t\A.SchDot"}):
+    for kw in (
+        {"action": "explode"},
+        {"action": "set"},
+        {"action": "set", "template_file": r"C:\t\A.SchDoc"},
+        {"action": "remove", "template_file": r"C:\t\A.SchDot"},
+    ):
         out, sent = _call(monkeypatch, **kw)
         assert out["ok"] is False and not sent, kw
 
@@ -141,8 +146,7 @@ def test_update_without_a_file_is_sent(monkeypatch):
 
 
 def test_a_sheet_that_does_not_read_back_is_not_ok(monkeypatch):
-    out, _ = _call(monkeypatch, reply={"applied": False},
-                   action="remove")
+    out, _ = _call(monkeypatch, reply={"applied": False}, action="remove")
     assert out["ok"] is False and "read back" in out["reason"]
     out, _ = _call(monkeypatch, reply={"applied": True}, action="remove")
     assert "ok" not in out
@@ -182,10 +186,11 @@ def test_the_tool_passes_the_sheet_it_names(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(Mcp())
     asyncio.run(tools["sch_sheet_template"](action="get", file_path=r"C:\p\A.SchDoc"))

@@ -61,8 +61,7 @@ def test_each_lead_sits_on_its_land():
     plan = models3d.plan_model(spec, model)
     terminals = [s for s in plan.solids if s.role == "metal" and s.kind == "box"]
     for pad in (p for p in model.pads if p.role == "signal"):
-        assert any(t.x0 <= pad.x <= t.x1 and t.y0 <= pad.y <= t.y1
-                   for t in terminals), pad.number
+        assert any(t.x0 <= pad.x <= t.x1 and t.y0 <= pad.y <= t.y1 for t in terminals), pad.number
 
 
 def test_every_dimension_used_names_the_drawing():
@@ -74,8 +73,7 @@ def test_every_dimension_used_names_the_drawing():
 def test_a_description_with_no_drawing_is_refused(tmp_path):
     spec = cases.soic8()
     bare = dataclasses.replace(spec, source=None)
-    for name in ("lead_span_x", "lead_length", "lead_width", "body_x",
-                 "body_y", "pitch"):
+    for name in ("lead_span_x", "lead_length", "lead_width", "body_x", "body_y", "pitch"):
         d = getattr(bare, name)
         setattr(bare, name, dataclasses.replace(d, cite=None))
     plan = models3d.plan_model(bare, build_footprint(spec))
@@ -102,14 +100,14 @@ def test_no_writer_says_how_to_get_one(tmp_path):
     assert not got["ok"] and "CadQuery" in got["reason"]
 
 
-@pytest.mark.skipif("cadquery" not in models3d.available_writers(),
-                    reason="CadQuery is not installed")
+@pytest.mark.skipif(
+    "cadquery" not in models3d.available_writers(), reason="CadQuery is not installed"
+)
 def test_cadquery_writes_a_step_of_the_drawn_size(tmp_path):
     import cadquery as cq
 
     spec, plan = _plan(cases.soic8)
-    got = models3d.write_step(plan, tmp_path / "soic8.step",
-                              writers=["cadquery"])
+    got = models3d.write_step(plan, tmp_path / "soic8.step", writers=["cadquery"])
     assert got["ok"] and got["writer"] == "cadquery"
     box = cq.importers.importStep(got["path"]).val().BoundingBox()
     assert box.xmax == pytest.approx(spec.lead_span_x.nom / 2, abs=0.01)

@@ -7,6 +7,7 @@ own name through tool_invoke. The family tool checks and converts the
 arguments the way the server would for the member, and tool_catalog
 lists every member with how to reach it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -50,17 +51,21 @@ def test_the_named_members_all_exist(altium):
 
 
 def test_a_family_tool_runs_its_member_with_converted_arguments(altium):
-    out = _run(altium.call_tool("pcb_calc", {
-        "kind": "wavelength", "args": {"frequency_hz": "1e9"}}))
+    out = _run(
+        altium.call_tool("pcb_calc", {"kind": "wavelength", "args": {"frequency_hz": "1e9"}})
+    )
     assert out["ok"] is True
     assert round(out["wavelength_mm"], 3) == 299.792
 
 
-@pytest.mark.parametrize("call, reason", [
-    ({"kind": "warp_drive"}, "unknown kind"),
-    ({"kind": "wavelength", "args": {"freq": 1}}, "wavelength:"),
-    ({"kind": "wavelength", "args": {"frequency_hz": "fast"}}, "bad arguments"),
-])
+@pytest.mark.parametrize(
+    "call, reason",
+    [
+        ({"kind": "warp_drive"}, "unknown kind"),
+        ({"kind": "wavelength", "args": {"freq": 1}}, "wavelength:"),
+        ({"kind": "wavelength", "args": {"frequency_hz": "fast"}}, "bad arguments"),
+    ],
+)
 def test_a_family_tool_refuses_before_calling_the_member(altium, call, reason):
     out = _run(altium.call_tool("pcb_calc", call))
     assert out["ok"] is False and reason in out["reason"]
@@ -68,6 +73,7 @@ def test_a_family_tool_refuses_before_calling_the_member(altium, call, reason):
 
 def test_args_that_are_not_a_dict_are_refused_by_type_as_on_the_advertised_tool(altium):
     import pydantic
+
     with pytest.raises(pydantic.ValidationError):
         _run(altium.call_tool("pcb_calc", {"kind": "wavelength", "args": [1]}))
 
@@ -78,8 +84,11 @@ def test_the_unknown_kind_reply_lists_the_kinds(altium):
 
 
 def test_tool_invoke_reaches_a_member_by_its_own_name(altium):
-    out = _run(altium.call_tool("tool_invoke", {
-        "name": "pcb_calc_wavelength", "arguments": {"frequency_hz": 1e9}}))
+    out = _run(
+        altium.call_tool(
+            "tool_invoke", {"name": "pcb_calc_wavelength", "arguments": {"frequency_hz": 1e9}}
+        )
+    )
     assert out["tool"] == "pcb_calc_wavelength"
     result = out["result"]
     if isinstance(result, str):
@@ -117,8 +126,7 @@ def test_call_form_and_reach_name_the_advertised_tool():
 
 
 def test_tool_guide_says_how_to_reach_a_member(altium):
-    out = _run(altium.call_tool("tool_guide", {
-        "task": "place a 3d step model on the board"}))
+    out = _run(altium.call_tool("tool_guide", {"task": "place a 3d step model on the board"}))
     assert out["reach"]["pcb_place_3d_body"].startswith("pcb_body(kind='step'")
 
 
@@ -135,8 +143,11 @@ def test_bulk_vias_take_millimetres_as_the_single_tool_did(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     registry = ToolRegistry()
     pcb.register_pcb_tools(registry)
-    _run(registry.call_tool("pcb_place_vias", {"vias": [
-        {"x": 0, "y": 0, "size_mm": 1.2, "hole_size_mm": 0.6}]}))
+    _run(
+        registry.call_tool(
+            "pcb_place_vias", {"vias": [{"x": 0, "y": 0, "size_mm": 1.2, "hole_size_mm": 0.6}]}
+        )
+    )
     fields = sent[0][1]["vias"].split(",")
     assert float(fields[2]) == pytest.approx(1.2 / 0.0254, abs=1e-3)
     assert float(fields[3]) == pytest.approx(0.6 / 0.0254, abs=1e-3)
@@ -148,10 +159,19 @@ def test_the_minimal_toolset_still_reaches_members():
     registry = ToolRegistry()
     register_tools(registry, "minimal")
     assert set(registry.names) == {"tool_catalog", "tool_invoke"}
-    out = _run(registry.call_tool("tool_invoke", {
-        "name": "pcb_calc", "arguments": {
-            "kind": "wavelength", "args": {"frequency_hz": 1e9}}}))
+    out = _run(
+        registry.call_tool(
+            "tool_invoke",
+            {
+                "name": "pcb_calc",
+                "arguments": {"kind": "wavelength", "args": {"frequency_hz": 1e9}},
+            },
+        )
+    )
     assert out["result"]["ok"] is True
-    out = _run(registry.call_tool("tool_invoke", {
-        "name": "pcb_calc_wavelength", "arguments": {"frequency_hz": 1e9}}))
+    out = _run(
+        registry.call_tool(
+            "tool_invoke", {"name": "pcb_calc_wavelength", "arguments": {"frequency_hz": 1e9}}
+        )
+    )
     assert out["result"]["ok"] is True

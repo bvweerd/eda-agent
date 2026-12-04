@@ -8,6 +8,7 @@ land. The model tool now places one terminal per land from the
 footprint, and refuses a flat terminal-coloured box that spans lands of
 two names.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -17,11 +18,21 @@ import pytest
 from eda_agent.design import models3d
 from eda_agent.tools import library as lib_tools
 
-_LANDS = [{"name": "1", "x": -1.0, "y": 0.0, "w": 0.3, "h": 0.8, "shape": "rect", "rotation": 0},
-          {"name": "2", "x": 0.0, "y": 0.0, "w": 0.3, "h": 0.8, "shape": "rect", "rotation": 90},
-          {"name": "3", "x": 1.0, "y": 0.0, "w": 0.4, "h": 0.4, "shape": "circle", "rotation": 0}]
-_BODY = {"kind": "box", "role": "body", "x0": -1.5, "y0": -1, "z0": 0.05,
-         "x1": 1.5, "y1": 1, "z1": 0.9}
+_LANDS = [
+    {"name": "1", "x": -1.0, "y": 0.0, "w": 0.3, "h": 0.8, "shape": "rect", "rotation": 0},
+    {"name": "2", "x": 0.0, "y": 0.0, "w": 0.3, "h": 0.8, "shape": "rect", "rotation": 90},
+    {"name": "3", "x": 1.0, "y": 0.0, "w": 0.4, "h": 0.4, "shape": "circle", "rotation": 0},
+]
+_BODY = {
+    "kind": "box",
+    "role": "body",
+    "x0": -1.5,
+    "y0": -1,
+    "z0": 0.05,
+    "x1": 1.5,
+    "y1": 1,
+    "z1": 0.9,
+}
 
 
 def test_a_plate_on_every_land_where_the_land_is():
@@ -59,10 +70,11 @@ def _tool(monkeypatch, tmp_path, lands):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     class _Bridge:
         async def send_command_async(self, command, params=None, timeout=None):
@@ -70,9 +82,20 @@ def _tool(monkeypatch, tmp_path, lands):
             if command == "application.get_active_document":
                 return {"file_path": str(tmp_path / "Parts.PcbLib")}
             if command == "library.get_pad_geometry":
-                return {"pads": [{"name": l["name"], "x_mm": l["x"], "y_mm": l["y"],
-                                  "w_mm": l["w"], "h_mm": l["h"], "shape": l["shape"],
-                                  "rotation": l["rotation"]} for l in lands]}
+                return {
+                    "pads": [
+                        {
+                            "name": l["name"],
+                            "x_mm": l["x"],
+                            "y_mm": l["y"],
+                            "w_mm": l["w"],
+                            "h_mm": l["h"],
+                            "shape": l["shape"],
+                            "rotation": l["rotation"],
+                        }
+                        for l in lands
+                    ]
+                }
             return {"success": True}
 
     written = []
@@ -89,9 +112,15 @@ def _tool(monkeypatch, tmp_path, lands):
 
 def test_the_tool_places_terminals_from_the_footprint(monkeypatch, tmp_path):
     run, sent, written = _tool(monkeypatch, tmp_path, _LANDS)
-    out = asyncio.run(run("LGA3", [_BODY], "drawing p.1",
-                          terminals={"kind": "plate", "height": 0.05},
-                          drawing={"body_x": 3.0, "body_y": 2.0, "height": 0.9}))
+    out = asyncio.run(
+        run(
+            "LGA3",
+            [_BODY],
+            "drawing p.1",
+            terminals={"kind": "plate", "height": 0.05},
+            drawing={"body_x": 3.0, "body_y": 2.0, "height": 0.9},
+        )
+    )
     assert out["ok"] and out["terminals"] == 3
     assert all(r["ok"] for r in out["drawing_dims"])
     assert [c for c, _ in sent].count("library.get_pad_geometry") == 1
@@ -100,8 +129,16 @@ def test_the_tool_places_terminals_from_the_footprint(monkeypatch, tmp_path):
 
 def test_the_tool_refuses_a_strip(monkeypatch, tmp_path):
     run, sent, written = _tool(monkeypatch, tmp_path, _LANDS)
-    strip = {"kind": "box", "role": "gold", "x0": -1.2, "y0": -0.4, "z0": 0,
-             "x1": 1.2, "y1": 0.4, "z1": 0.05}
+    strip = {
+        "kind": "box",
+        "role": "gold",
+        "x0": -1.2,
+        "y0": -0.4,
+        "z0": 0,
+        "x1": 1.2,
+        "y1": 0.4,
+        "z1": 0.05,
+    }
     out = asyncio.run(run("LGA3", [_BODY, strip], "drawing p.1"))
     assert not out["ok"] and "terminals" in out["problems"][0]
     assert written == [] and not any(c == "library.link_3d_model" for c, _ in sent)

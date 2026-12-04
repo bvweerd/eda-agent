@@ -17,6 +17,7 @@ shape is checked in the source: symbols are found by walking the library,
 never by a by-name lookup (that one can save and reopen the library), every
 row is guarded before the edit opens, and no pin is added or removed.
 """
+
 from __future__ import annotations
 
 import os
@@ -38,11 +39,16 @@ def _code(unit: str) -> str:
 
 
 def _strip(body: str) -> str:
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
+    return re.sub(
+        r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
+        lambda m: m[0] if m[0].startswith("'") else " ",
+        body,
+        flags=re.DOTALL,
+    )
 
 
 # --- the unit's shape --------------------------------------------------------
+
 
 def test_the_table_follows_the_contract():
     spec = re.search(r"Result := (.*?);\s*End;", _routine(UNIT, "RowsSchLibPinSpec"), re.DOTALL)[1]
@@ -50,7 +56,7 @@ def test_the_table_follows_the_contract():
     names = [e.split(":")[0] for e in table.split("|")]
     assert names[:4] == ["id", "symbol", "part", "mode"]
     assert table.startswith("id:s:r|symbol:s:r|part:i:r|mode:i:r|")
-    assert ":n:" not in table                      # no decimal on the wire
+    assert ":n:" not in table  # no decimal on the wire
     assert "|x:l:w|y:l:w|length:l:w|orientation:i:w|" in table
     assert table == table.lower()
     assert "designator:s:w" in table and "electrical:s:w" in table
@@ -58,17 +64,23 @@ def test_the_table_follows_the_contract():
 
 def test_symbols_are_never_looked_up_by_name():
     code = _strip(_code(UNIT))
-    for call in ("LookupLibComponent", "RefreshSchLibFromDisk", "GetTargetLibComponent",
-                 "ScanLibForComponent", "RememberedLibComponent", "LastCreatedLibComponent"):
+    for call in (
+        "LookupLibComponent",
+        "RefreshSchLibFromDisk",
+        "GetTargetLibComponent",
+        "ScanLibForComponent",
+        "RememberedLibComponent",
+        "LastCreatedLibComponent",
+    ):
         assert call not in code, f"{UNIT} calls {call}"
     walk = _routine(UNIT, "RowsSchLibSymbols")
     assert "Iter.AddFilter_ObjectSet(MkSet(eSchComponent));" in walk
-    assert "SchLib.CurrentSchComponent" in walk         # the default = on screen
+    assert "SchLib.CurrentSchComponent" in walk  # the default = on screen
     assert "FilterWildMatch(N, Pattern)" in walk
     # no pin iterator inside the library iterator
     assert ".SchIterator_Create" not in walk.replace("SchLibIterator_Create", "")
     at = _routine(UNIT, "RowsSchLibSymbolAt")
-    assert "If N = Want Then" in at                     # by walk position
+    assert "If N = Want Then" in at  # by walk position
 
 
 def test_a_pin_id_is_its_place_in_the_walk():
@@ -108,9 +120,15 @@ def test_functions_are_written_through_the_name_inline():
 
 def test_no_pin_is_added_or_removed():
     code = _strip(_code(UNIT))
-    for call in ("AddSchObject", "RemoveSchObject", "SchObjectFactory",
-                 "RegisterSchObjectInContainer", "AddPCBObject", "RemovePCBObject",
-                 "delete_objects"):
+    for call in (
+        "AddSchObject",
+        "RemoveSchObject",
+        "SchObjectFactory",
+        "RegisterSchObjectInContainer",
+        "AddPCBObject",
+        "RemovePCBObject",
+        "delete_objects",
+    ):
         assert call not in code, f"{UNIT} calls {call}"
 
 
@@ -137,7 +155,7 @@ def test_the_read_narrows_inside_altium():
 def test_the_writer_guards_every_row_before_it_writes():
     body = _routine(UNIT, "RowsSchLibPinWrite")
     assert "RowsTakeRows(Spec, Params, 'symbol'," in body
-    assert "ValueProblem" not in body                  # rows.py checks the values
+    assert "ValueProblem" not in body  # rows.py checks the values
     assert body.index("ROWS_REFUSED") < body.index("SchBeginEdit(SchLib, '');")
     assert "If Pass = 2 Then SchEndEdit(SchLib, 'Edit');" in body
     # each pin in its own robots bracket, written in rank order, read back exactly
@@ -148,8 +166,8 @@ def test_the_writer_guards_every_row_before_it_writes():
     put = _routine(UNIT, "RowsSchLibPinSet")
     assert "Pin.PinLength := RowsCoord(Value, Units)" in put
     assert "Pin.Location := Loc;" in put
-    assert "Key, Have, Value, True) Then" in body       # read-back: exact
-    assert "Name, Have, Value, False) Then" in body     # guard: as the contract
+    assert "Key, Have, Value, True) Then" in body  # read-back: exact
+    assert "Name, Have, Value, False) Then" in body  # guard: as the contract
     repeat = body.index("Else If Done.IndexOf(Addr) >= 0 Then")
     assert body.index("Inc(Repeats)", repeat) - repeat < 120
     assert "MarkLibDirty(SchLib);" in body
@@ -162,28 +180,55 @@ def test_the_unit_is_stamped():
 # --- the pure routines under Free Pascal -------------------------------------
 
 _LIFTED = [
-    ("Utils.pas", "IsFloatStr"), ("Utils.pas", "StrToFloatDef"), ("Utils.pas", "IsIntStr"),
-    ("Utils.pas", "BoolToJsonStr"), ("Utils.pas", "FloatToJsonStr"),
-    ("Main.pas", "NextBatchOp"), ("Main.pas", "GetBatchField"),
-    ("Utils.pas", "FilterOpPos"), ("Utils.pas", "FilterOpText"),
-    ("Utils.pas", "FilterWildMatch"), ("Utils.pas", "FilterOpHolds"),
-    ("RowsCore.pas", "RowsIntStr"), ("RowsCore.pas", "RowsIntOr"), ("RowsCore.pas", "RowsIntOf"),
+    ("Utils.pas", "IsFloatStr"),
+    ("Utils.pas", "StrToFloatDef"),
+    ("Utils.pas", "IsIntStr"),
+    ("Utils.pas", "BoolToJsonStr"),
+    ("Utils.pas", "FloatToJsonStr"),
+    ("Main.pas", "NextBatchOp"),
+    ("Main.pas", "GetBatchField"),
+    ("Utils.pas", "FilterOpPos"),
+    ("Utils.pas", "FilterOpText"),
+    ("Utils.pas", "FilterWildMatch"),
+    ("Utils.pas", "FilterOpHolds"),
+    ("RowsCore.pas", "RowsIntStr"),
+    ("RowsCore.pas", "RowsIntOr"),
+    ("RowsCore.pas", "RowsIntOf"),
     ("RowsCore.pas", "RowsAngleDeg"),
-    ("RowsCore.pas", "RowsPointListOk"), ("RowsCore.pas", "RowsOutlineOk"), ("RowsCore.pas", "RowsTypeWord"), ("RowsCore.pas", "RowsLen"),
-    ("RowsCore.pas", "RowsCoord"), ("RowsCore.pas", "RowsFieldAt"),
-    ("RowsCore.pas", "RowsFieldType"), ("RowsCore.pas", "RowsFieldWritable"),
-    ("RowsCore.pas", "RowsSpecNames"), ("RowsCore.pas", "RowsSpecNameList"),
-    ("RowsCore.pas", "RowsTypeProblem"), ("RowsCore.pas", "RowsValueProblem"), ("RowsCore.pas", "RowsPart"),
-    ("RowsCore.pas", "RowsCondHolds"), ("RowsCore.pas", "RowsSplit"), ("RowsCore.pas", "RowsPairs"),
+    ("RowsCore.pas", "RowsPointListOk"),
+    ("RowsCore.pas", "RowsOutlineOk"),
+    ("RowsCore.pas", "RowsTypeWord"),
+    ("RowsCore.pas", "RowsLen"),
+    ("RowsCore.pas", "RowsCoord"),
+    ("RowsCore.pas", "RowsFieldAt"),
+    ("RowsCore.pas", "RowsFieldType"),
+    ("RowsCore.pas", "RowsFieldWritable"),
+    ("RowsCore.pas", "RowsSpecNames"),
+    ("RowsCore.pas", "RowsSpecNameList"),
+    ("RowsCore.pas", "RowsTypeProblem"),
+    ("RowsCore.pas", "RowsValueProblem"),
+    ("RowsCore.pas", "RowsPart"),
+    ("RowsCore.pas", "RowsCondHolds"),
+    ("RowsCore.pas", "RowsSplit"),
+    ("RowsCore.pas", "RowsPairs"),
     ("RowsCore.pas", "RowsRowField"),
-    ("RowsCore.pas", "RowsRowGuard"), ("RowsCore.pas", "RowsFlatAdd"), ("RowsCore.pas", "RowsFlatValue"),
-    ("RowsCore.pas", "RowsFlatWrites"), ("RowsCore.pas", "RowsFlatKept"),
-    ("RowsCore.pas", "RowsParseFlat"), ("RowsCore.pas", "RowsParseRows"),
-    (UNIT, "RowsSchLibPinSpec"), (UNIT, "RowsSchLibPinProp"),
+    ("RowsCore.pas", "RowsRowGuard"),
+    ("RowsCore.pas", "RowsFlatAdd"),
+    ("RowsCore.pas", "RowsFlatValue"),
+    ("RowsCore.pas", "RowsFlatWrites"),
+    ("RowsCore.pas", "RowsFlatKept"),
+    ("RowsCore.pas", "RowsParseFlat"),
+    ("RowsCore.pas", "RowsParseRows"),
+    (UNIT, "RowsSchLibPinSpec"),
+    (UNIT, "RowsSchLibPinProp"),
     (UNIT, "RowsSchLibFuncList"),
-    (UNIT, "RowsPinElecCanon"), (UNIT, "RowsSchLibOrient"),
-    (UNIT, "RowsSchLibPinSetValue"), (UNIT, "RowsSchLibPinRank"),
-    (UNIT, "RowsSchLibPinOrder"), (UNIT, "RowsSchLibPinWrites"), (UNIT, "RowsSchLibPinSame"),
+    (UNIT, "RowsPinElecCanon"),
+    (UNIT, "RowsSchLibOrient"),
+    (UNIT, "RowsSchLibPinSetValue"),
+    (UNIT, "RowsSchLibPinRank"),
+    (UNIT, "RowsSchLibPinOrder"),
+    (UNIT, "RowsSchLibPinWrites"),
+    (UNIT, "RowsSchLibPinSame"),
 ]
 
 CHECKS = [
@@ -195,7 +240,7 @@ CHECKS = [
     "not RowsFieldWritable(SPEC, 'part')",
     "not RowsFieldWritable(SPEC, 'symbol')",
     "RowsFieldWritable(SPEC, 'x')",
-    "EveryWritableMapped",                       # each writable field has a property
+    "EveryWritableMapped",  # each writable field has a property
     "RowsSchLibPinProp('id') = ''",
     "RowsSchLibPinProp('name_font_id') = 'Name_CustomFontID'",
     "RowsSchLibPinProp('functions') = 'DefinedFunctions'",
@@ -310,10 +355,19 @@ def test_the_pin_routines_under_free_pascal(tmp_path):
     # the helpers must see the field table before the checks run
     checks = ["  SPEC := RowsSchLibPinSpec(0);"]
     checks += [f"  if not ({c}) then Halt({i});" for i, c in enumerate(CHECKS, 1)]
-    program = "\n".join([
-        "program rowsschlib;", "{$mode delphi}", "uses SysUtils, Classes;",
-        _SHIM, *lifted, _HELPERS, "begin", *checks, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program rowsschlib;",
+            "{$mode delphi}",
+            "uses SysUtils, Classes;",
+            _SHIM,
+            *lifted,
+            _HELPERS,
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     path = tmp_path / "rowsschlib.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)

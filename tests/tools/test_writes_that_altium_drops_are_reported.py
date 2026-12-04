@@ -7,6 +7,7 @@ pcb_place_tracks was counted as placed and was not on the board, and a
 parameter's GraphicallyLocked read back true and came back false after a
 save and reopen, on a SchLib symbol and on a sheet alike.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -21,14 +22,14 @@ PCB = REPO / "scripts" / "altium" / "PCB.pas"
 def _routine(name: str) -> str:
     code = PCB.read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^Function {name}\b", code).start()
-    return code[start:start + re.search(r"(?m)^End;", code[start:]).end()]
+    return code[start : start + re.search(r"(?m)^End;", code[start:]).end()]
 
 
 def test_a_zero_length_track_is_not_counted_as_placed():
     body = _routine("PCB_PlaceTracks")
     guard = body.index("(MilsToCoordF(TX1) = MilsToCoordF(TX2))")
     assert guard < body.index("PCBObjectFactory(eTrackObject")
-    assert "Inc(ZeroLength);" in body[guard:body.index("PCBObjectFactory(eTrackObject")]
+    assert "Inc(ZeroLength);" in body[guard : body.index("PCBObjectFactory(eTrackObject")]
     assert "'\"zero_length\":'" in body
 
 
@@ -51,12 +52,15 @@ def _modify(monkeypatch, **kwargs):
 
 
 def test_a_parameter_lock_write_says_it_is_not_saved(monkeypatch):
-    out = _modify(monkeypatch, object_type="eParameter", filter="Name=Comment",
-                  set="ShowName=true|GraphicallyLocked=true")
+    out = _modify(
+        monkeypatch,
+        object_type="eParameter",
+        filter="Name=Comment",
+        set="ShowName=true|GraphicallyLocked=true",
+    )
     assert "does not survive" in out["note"]
 
 
 def test_other_parameter_writes_carry_no_note(monkeypatch):
-    out = _modify(monkeypatch, object_type="eParameter", filter="Name=Comment",
-                  set="ShowName=true")
+    out = _modify(monkeypatch, object_type="eParameter", filter="Name=Comment", set="ShowName=true")
     assert "note" not in out

@@ -9,6 +9,7 @@ failed ("Footprint Not Found X") reaches the caller. The grid has no
 accessible text, so those rows are recognised from pixels: a hint that
 names what failed, with characters such as 0/O and 1/l sometimes wrong.
 """
+
 from __future__ import annotations
 
 import re
@@ -18,8 +19,11 @@ from typing import Any
 from .dialog_answer import Press, Read, answer
 
 TITLE = "Engineering Change Order"
-STEPS = [Press("Execute Changes", until_greyed=True), Read(show="Only Show Errors"),
-         Press("Close", closes=True)]
+STEPS = [
+    Press("Execute Changes", until_greyed=True),
+    Read(show="Only Show Errors"),
+    Press("Close", closes=True),
+]
 
 #: Asked before the change order when some differences cannot go into it
 #: ("Continue and create ECO?"): the caller asked for the sync, so it goes
@@ -36,8 +40,10 @@ LIBRARY_PROCESS = "WorkspaceManager:DocumentOptions"
 
 def library_update_params(target: str) -> dict[str, str]:
     """generic.run_process's request for one of the two library updates."""
-    return {"process": LIBRARY_PROCESS,
-            "params": "ObjectKind=Project|Action=" + LIBRARY_UPDATE[target]}
+    return {
+        "process": LIBRARY_PROCESS,
+        "params": "ObjectKind=Project|Action=" + LIBRARY_UPDATE[target],
+    }
 
 
 def library_on_the_way():
@@ -49,18 +55,24 @@ def library_on_the_way():
     attributes to update when the change order executes (OK keeps
     Altium's choice)."""
     from .dialog_answer import Pass
-    return {"Update From Library": "Finish",
-            "Update From PCB Libraries - Options": "Update All Footprints (Create ECO)",
-            "Confirm": Pass("Yes", says="not found in librar"),
-            "Component(s) Update Options": "OK",
-            **ON_THE_WAY}
+
+    return {
+        "Update From Library": "Finish",
+        "Update From PCB Libraries - Options": "Update All Footprints (Create ECO)",
+        "Confirm": Pass("Yes", says="not found in librar"),
+        "Component(s) Update Options": "OK",
+        **ON_THE_WAY,
+    }
+
 
 #: Rows of the dialog that are not change lines: its title (OCR can split
 #: it, leaving "Order x"), the column headings, a group heading such as
 #: "Add Components(5)" and the buttons.
 _NOT_A_LINE = re.compile(
     r"Engineering Change|^Order\b|^Modifications|Affected Object|Validate Changes|"
-    r"Execute Changes|Only Show Errors|\(\w{1,3}\)\s*$", re.IGNORECASE)
+    r"Execute Changes|Only Show Errors|\(\w{1,3}\)\s*$",
+    re.IGNORECASE,
+)
 
 #: Control characters OCR reads out of the status icons.
 _CONTROL = re.compile(r"[\x00-\x1f]")
@@ -102,8 +114,7 @@ def failure_for(footprint: str, lines: list[str], designator: str = "") -> str:
             if want in _squash(line):
                 return line
     if designator:
-        part = re.compile(r"(?<![0-9a-z])" + re.escape(_squash(designator))
-                          + r"(?![0-9])")
+        part = re.compile(r"(?<![0-9a-z])" + re.escape(_squash(designator)) + r"(?![0-9])")
         for line in lines:
             if "footprint" in line.lower():
                 words = [_squash(w) for w in re.split(r"[\s\[\]()]+", line)]

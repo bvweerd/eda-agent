@@ -23,7 +23,7 @@ import json
 
 import pytest
 
-_SYM = '''(kicad_symbol_lib (version 20251024) (generator test)
+_SYM = """(kicad_symbol_lib (version 20251024) (generator test)
   (symbol "PLANPART"
     (property "Reference" "U" (at 0 0 0))
     (property "Footprint" "PKG:PLANFP" (at 0 0 0))
@@ -38,9 +38,9 @@ _SYM = '''(kicad_symbol_lib (version 20251024) (generator test)
       (pin output line (at 10.16 2.54 180) (length 2.54)
         (name "OUT") (number "3"))
       (pin power_in line (at 10.16 0 180) (length 2.54)
-        (name "GND") (number "4")))))'''
+        (name "GND") (number "4")))))"""
 
-_MOD = '''(footprint "PLANFP" (version 20251024) (layer "F.Cu")
+_MOD = """(footprint "PLANFP" (version 20251024) (layer "F.Cu")
   (pad "1" smd rect (at -1.905 0.95) (size 1.2 0.6)
     (layers "F.Cu" "F.Paste" "F.Mask"))
   (pad "2" smd rect (at -1.905 -0.95) (size 1.2 0.6)
@@ -54,7 +54,7 @@ _MOD = '''(footprint "PLANFP" (version 20251024) (layer "F.Cu")
   (fp_circle (center -2.5 1.5) (end -2.4 1.5)
     (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
   (fp_text user "M" (at 0 2.5) (layer "F.SilkS")
-    (effects (font (size 1 1) (thickness 0.15)))))'''
+    (effects (font (size 1 1) (thickness 0.15)))))"""
 
 
 @pytest.fixture
@@ -67,8 +67,7 @@ def plan(tmp_path):
     sym.write_text(_SYM, encoding="utf-8")
     mod.write_text(_MOD, encoding="utf-8")
 
-    comp = read_kicad_files(symbol_path=str(sym), footprint_path=str(mod),
-                            symbol_name="PLANPART")
+    comp = read_kicad_files(symbol_path=str(sym), footprint_path=str(mod), symbol_name="PLANPART")
     return build_altium_plan(comp, "T.SchLib", "T.PcbLib")
 
 
@@ -86,19 +85,17 @@ def test_every_plan_step_runs_without_raising(altium_tool_harness, plan):
         try:
             asyncio.run(fn(**step["args"]))
         except Exception as exc:  # noqa: BLE001 - collect, do not abort
-            failures.append(
-                f"step {i}: {step['tool']} raised "
-                f"{type(exc).__name__}: {exc}")
+            failures.append(f"step {i}: {step['tool']} raised {type(exc).__name__}: {exc}")
     assert not failures, "\n".join(failures)
 
     assert len(bridge.calls) >= len(plan["steps"]), (
         f"{len(plan['steps'])} steps produced only {len(bridge.calls)} "
-        f"bridge commands; a step is silently doing nothing")
+        f"bridge commands; a step is silently doing nothing"
+    )
 
 
-def test_no_step_silently_discards_part_of_its_payload(
-        altium_tool_harness, plan):
-    """"It did not raise" is not the same as "it did the work".
+def test_no_step_silently_discards_part_of_its_payload(altium_tool_harness, plan):
+    """ "It did not raise" is not the same as "it did the work".
 
     The bulk tools filter their input and report a count rather than
     failing, so a plan can execute cleanly while losing pads. This is
@@ -121,7 +118,8 @@ def test_no_step_silently_discards_part_of_its_payload(
                 losses.append(f"step {i} {step['tool']}: {key}={count}")
     assert not losses, (
         "steps executed without error but discarded part of their "
-        "payload:\n  " + "\n  ".join(losses))
+        "payload:\n  " + "\n  ".join(losses)
+    )
 
 
 def test_every_pin_and_pad_reaches_the_bridge(altium_tool_harness, plan):
@@ -133,16 +131,16 @@ def test_every_pin_and_pad_reaches_the_bridge(altium_tool_harness, plan):
     """
     fns, bridge = altium_tool_harness
 
-    for tool, key, field in (("lib_add_pins", "pins", "designator"),
-                             ("lib_add_footprint_pads", "pads",
-                              "designator")):
+    for tool, key, field in (
+        ("lib_add_pins", "pins", "designator"),
+        ("lib_add_footprint_pads", "pads", "designator"),
+    ):
         step = next(s for s in plan["steps"] if s["tool"] == tool)
         asyncio.run(fns[tool](**step["args"]))
         _, params = next(c for c in bridge.calls if tool[4:] in c[0])
         blob = json.dumps(params)
         for item in step["args"][key]:
-            assert item[field] in blob, (
-                f"{tool}: {key[:-1]} {item[field]} did not reach the bridge")
+            assert item[field] in blob, f"{tool}: {key[:-1]} {item[field]} did not reach the bridge"
 
 
 def test_through_hole_pads_keep_their_drill(altium_tool_harness, plan):
@@ -152,18 +150,15 @@ def test_through_hole_pads_keep_their_drill(altium_tool_harness, plan):
     where the EasyEDA importer previously lost holes: the reader had
     them and the plan did not.
     """
-    step = next(s for s in plan["steps"]
-                if s["tool"] == "lib_add_footprint_pads")
-    drilled = [p for p in step["args"]["pads"]
-               if float(p.get("hole_size", 0) or 0) > 0]
-    assert len(drilled) == 2, (
-        f"fixture has 2 through-hole pads, plan carries {len(drilled)}")
+    step = next(s for s in plan["steps"] if s["tool"] == "lib_add_footprint_pads")
+    drilled = [p for p in step["args"]["pads"] if float(p.get("hole_size", 0) or 0) > 0]
+    assert len(drilled) == 2, f"fixture has 2 through-hole pads, plan carries {len(drilled)}"
     # And every one of them must still name a pad, since a blank
     # designator is silently discarded by the bulk tool.
     assert all(p["designator"] for p in drilled)
 
 
-_MULTI_SYM = '''(kicad_symbol_lib (version 20251024) (generator test)
+_MULTI_SYM = """(kicad_symbol_lib (version 20251024) (generator test)
   (symbol "DUALPART"
     (property "Reference" "U" (at 0 0 0))
     (symbol "DUALPART_1_1"
@@ -174,7 +169,7 @@ _MULTI_SYM = '''(kicad_symbol_lib (version 20251024) (generator test)
         (name "OUT2") (number "7")))
     (symbol "DUALPART_3_1"
       (pin power_in line (at 0 5.08 270) (length 2.54)
-        (hide yes) (name "V+") (number "8")))))'''
+        (hide yes) (name "V+") (number "8")))))"""
 
 
 @pytest.fixture
@@ -188,8 +183,7 @@ def multi_part_plan(tmp_path):
     return build_altium_plan(comp, "T.SchLib", "T.PcbLib")
 
 
-def test_multi_part_arguments_survive_the_tool_layer(
-        altium_tool_harness, multi_part_plan):
+def test_multi_part_arguments_survive_the_tool_layer(altium_tool_harness, multi_part_plan):
     """part_count and owner_part_id must reach the BRIDGE, not just the plan.
 
     Both are newer arguments on the library tools, and a plan can name

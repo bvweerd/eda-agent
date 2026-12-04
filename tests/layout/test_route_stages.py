@@ -36,9 +36,16 @@ def test_stage_switches():
     assert off.legacy() and not off.bends and not off.fallback and not off.straight
     assert not StageOptions.coerce(None).legacy() and StageOptions.coerce(None).straight
     assert not StageOptions.coerce({"straight": False}).legacy(), "the rest still runs"
-    corners_only = StageOptions.coerce({"diff_pairs": False, "plane_fanout": False,
-                                        "pin_lanes": False, "bus_lanes": False,
-                                        "class_order": False, "pad_vias": "any"})
+    corners_only = StageOptions.coerce(
+        {
+            "diff_pairs": False,
+            "plane_fanout": False,
+            "pin_lanes": False,
+            "bus_lanes": False,
+            "class_order": False,
+            "pad_vias": "any",
+        }
+    )
     assert corners_only.bends and not corners_only.legacy(), "the corners are still cut"
     assert StageOptions.coerce({"bus_lanes": False}).bus_lanes is False
     with pytest.raises(ValueError):
@@ -50,10 +57,20 @@ def test_what_b3_measured_better_is_on_and_the_rest_waits_behind_a_switch():
     assert on.global_stall and on.quick_release
     assert not (on.repair_clean or on.repair_negotiate or on.stall_stop or on.exact_pad_via)
     off = StageOptions.coerce(False)
-    assert not (off.global_stall or off.repair_clean or off.repair_negotiate
-                or off.quick_release or off.exact_pad_via)
-    for name in ("global_stall", "repair_clean", "repair_negotiate", "quick_release",
-                 "exact_pad_via"):
+    assert not (
+        off.global_stall
+        or off.repair_clean
+        or off.repair_negotiate
+        or off.quick_release
+        or off.exact_pad_via
+    )
+    for name in (
+        "global_stall",
+        "repair_clean",
+        "repair_negotiate",
+        "quick_release",
+        "exact_pad_via",
+    ):
         assert not StageOptions(**{**vars(off), name: True}).legacy(), name
 
 
@@ -62,12 +79,27 @@ def _fine_row(b, y=200.0, nets=None):
     nets = nets or [f"P{k}" for k in range(8)]
     pads = []
     for k, net in enumerate(nets):
-        p = Pad("U1", str(k + 1), 200 + 19.685 * k, y, net=net,
-                copper=[PadCopper("TopLayer", "rect", 9.8, 40.0)])
+        p = Pad(
+            "U1",
+            str(k + 1),
+            200 + 19.685 * k,
+            y,
+            net=net,
+            copper=[PadCopper("TopLayer", "rect", 9.8, 40.0)],
+        )
         pads.append(p)
     # The part's far side, so its pins face up and out.
-    pads += [Pad("U1", str(20 + k), 200 + 19.685 * k, y - 120, net="",
-                 copper=[PadCopper("TopLayer", "rect", 9.8, 40.0)]) for k in range(8)]
+    pads += [
+        Pad(
+            "U1",
+            str(20 + k),
+            200 + 19.685 * k,
+            y - 120,
+            net="",
+            copper=[PadCopper("TopLayer", "rect", 9.8, 40.0)],
+        )
+        for k in range(8)
+    ]
     b.pads += pads
     return pads
 
@@ -79,8 +111,11 @@ def test_a_fine_pitch_pins_access_lane_stays_free_of_other_nets():
     # its own, and X keeps out of it.
     b = _board(w=700, h=400)
     pins = _fine_row(b, nets=["", "", "", "P4", "", "", "", ""])
-    b.pads += [_pad("R1", "1", 650, 30, "P4"),
-               _pad("J1", "1", 100, 240, "X"), _pad("J2", "1", 500, 240, "X")]
+    b.pads += [
+        _pad("R1", "1", 650, 30, "P4"),
+        _pad("J1", "1", 100, 240, "X"),
+        _pad("J2", "1", 500, 240, "X"),
+    ]
     r, out, drc, rep = _route(b)
     assert drc.completion == 1.0 and not drc.violations
     assert rep["pin_lanes"] == 1
@@ -98,13 +133,18 @@ def test_an_unreachable_pad_is_reported_with_its_place_and_what_blocks_it():
     hole = [(420, 160), (580, 160), (580, 240), (420, 240)]
     b.outline = [(0, 0), (700, 0), (700, 400), (0, 400)]
     # A's pads R1 and R3 join; R2 sits inside a ring of B copper.
-    b.pads = [_pad("R1", "1", 100, 200, "A"), _pad("R3", "1", 100, 320, "A"),
-              _pad("R2", "1", 500, 200, "A"), _pad("J1", "1", 500, 60, "B")]
+    b.pads = [
+        _pad("R1", "1", 100, 200, "A"),
+        _pad("R3", "1", 100, 320, "A"),
+        _pad("R2", "1", 500, 200, "A"),
+        _pad("J1", "1", 500, 60, "B"),
+    ]
     b.regions = [Region("TopLayer", ring, [hole], "B", "copper")]
     r, out, drc, rep = _route(b)
     assert drc.unrouted == {"A": 1}
-    assert rep["unreached"] == [{"net": "A", "pad": "R2.1", "x": 500, "y": 200,
-                                 "layers": ["TopLayer"], "blocked_by": ["B"]}]
+    assert rep["unreached"] == [
+        {"net": "A", "pad": "R2.1", "x": 500, "y": 200, "layers": ["TopLayer"], "blocked_by": ["B"]}
+    ]
 
 
 def _staircase_board():
@@ -117,9 +157,14 @@ def _staircase_board():
     def long_pad(name, y, net):
         return Pad("U1", name, 300, y, net=net, copper=[PadCopper("TopLayer", "round", 68.8976, w)])
 
-    b.pads = [long_pad("1", 202.5, "A"), long_pad("2", 233.9961, "B"),
-              long_pad("3", 171.0039, "C"), _pad("R1", "1", 600, 352.5, "A", size=30.0),
-              _pad("R2", "1", 600, 120, "C", size=30.0), _pad("R3", "1", 120, 352.5, "B", size=30.0)]
+    b.pads = [
+        long_pad("1", 202.5, "A"),
+        long_pad("2", 233.9961, "B"),
+        long_pad("3", 171.0039, "C"),
+        _pad("R1", "1", 600, 352.5, "A", size=30.0),
+        _pad("R2", "1", 600, 120, "C", size=30.0),
+        _pad("R3", "1", 120, 352.5, "B", size=30.0),
+    ]
     return b
 
 
@@ -129,9 +174,18 @@ def _tqfp_board():
     corner is cut."""
     b = _board(w=800, h=800, gap=7.874, width=11.811)
     b.layers = [b.layers[0]]
-    b.pads = [Pad("U4", str(n + 1), 500, 402.0 + (n - 2) * 19.685, net="A" if n == 2 else f"N{n}",
-                  rotation=270.0, copper=[PadCopper("TopLayer", "round", 11.811, 70.866)])
-              for n in range(5)]
+    b.pads = [
+        Pad(
+            "U4",
+            str(n + 1),
+            500,
+            402.0 + (n - 2) * 19.685,
+            net="A" if n == 2 else f"N{n}",
+            rotation=270.0,
+            copper=[PadCopper("TopLayer", "round", 11.811, 70.866)],
+        )
+        for n in range(5)
+    ]
     b.pads.append(_pad("R1", "1", 200, 552.0, "A", size=30.0))
     return b
 
@@ -149,8 +203,13 @@ def test_no_bend_the_router_lays_turns_by_more_than_45_degrees():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list([_tqfp_board, _staircase_board, _pair_board, _bus_board] + [lambda s=s: _random_board(s) for s in range(4)])):
-        if hasattr(_v0, 'marks'):
+    for _i, _v0 in enumerate(
+        list(
+            [_tqfp_board, _staircase_board, _pair_board, _bus_board]
+            + [lambda s=s: _random_board(s) for s in range(4)]
+        )
+    ):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         build = _v0
         try:
@@ -187,8 +246,9 @@ def test_an_end_no_stub_can_reach_is_left_open_not_run_through_the_clearance(mon
     monkeypatch.setattr(Router, "_stub", lambda self, *a, **k: None)
     out, ends = r._trim_ends(job, path, term_of, spec, r.grid.layers)
     assert ends[0][1] is None, "no stub: the end joins nothing"
-    assert out[0] != path[0] and all(room(c) < job.width / 2 for c in path[:path.index(out[0])]
-                                     if c in term_of), "the short cells in the pad are gone"
+    assert out[0] != path[0] and all(
+        room(c) < job.width / 2 for c in path[: path.index(out[0])] if c in term_of
+    ), "the short cells in the pad are gone"
     r.options = StageOptions.coerce(False)
     out, ends = r._trim_ends(job, path, term_of, spec, r.grid.layers)
     assert out[0] == path[0] and ends[0][1] is t
@@ -235,23 +295,47 @@ def _blocked_corridor_board():
         return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
     whole = ring(-5, -5, 505, 405)
-    b.regions.append(Region("TopLayer", whole, [ring(345, -5, 377, 182), ring(100, 182, 377, 218),
-                                                ring(345, 218, 377, 405), ring(315, 245, 345, 345)],
-                            kind="keepout", keepout=True))
+    b.regions.append(
+        Region(
+            "TopLayer",
+            whole,
+            [
+                ring(345, -5, 377, 182),
+                ring(100, 182, 377, 218),
+                ring(345, 218, 377, 405),
+                ring(315, 245, 345, 345),
+            ],
+            kind="keepout",
+            keepout=True,
+        )
+    )
     for layer in ("MidLayer2", "BottomLayer"):
-        b.regions.append(Region(layer, whole, [ring(345, -5, 377, 405), ring(110, 180, 150, 220)],
-                                kind="keepout", keepout=True))
-    b.pads = [_pad("C1", "1", 330, 260, "VCC"), _pad("C1", "2", 330, 200, "GND"),
-              _pad("R1", "1", 330, 325, "VCC"), _pad("R2", "1", 361, 30, "S"),
-              _pad("R3", "1", 361, 370, "S")]
+        b.regions.append(
+            Region(
+                layer,
+                whole,
+                [ring(345, -5, 377, 405), ring(110, 180, 150, 220)],
+                kind="keepout",
+                keepout=True,
+            )
+        )
+    b.pads = [
+        _pad("C1", "1", 330, 260, "VCC"),
+        _pad("C1", "2", 330, 200, "GND"),
+        _pad("R1", "1", 330, 325, "VCC"),
+        _pad("R2", "1", 361, 30, "S"),
+        _pad("R3", "1", 361, 370, "S"),
+    ]
     return b
 
 
 def test_a_plan_that_leaves_a_connection_unmade_gives_way_to_one_that_makes_it():
     from eda_agent.layout.route import route_adaptive
 
-    planned = route_adaptive(_blocked_corridor_board(),
-                             stages={"fallback": False, "plane_fanout": True, "negotiate": True})
+    planned = route_adaptive(
+        _blocked_corridor_board(),
+        stages={"fallback": False, "plane_fanout": True, "negotiate": True},
+    )
     assert run_drc(planned.apply()).unrouted == {"S": 1}, "the dog-bone sits in S's corridor"
     r = route_adaptive(_blocked_corridor_board(), stages={"plane_fanout": True, "negotiate": True})
     drc = run_drc(r.apply())
@@ -288,23 +372,33 @@ async def test_the_autoroute_tool_hands_its_stage_switches_to_the_job(monkeypatc
     _Mcp = fake_mcp_into(tools)
 
     route_module.register_route_tools(_Mcp())
-    out = await tools["pcb_autoroute"](expect_file=r"C:\b\b.PcbDoc", bus_lanes=False,
-                                       plane_fanout=True)
+    out = await tools["pcb_autoroute"](
+        expect_file=r"C:\b\b.PcbDoc", bus_lanes=False, plane_fanout=True
+    )
     assert out["job_id"] == "job-x" and sent["kind"] == "layout_route"
-    assert sent["params"]["stages"] == {"diff_pairs": True, "plane_fanout": True,
-                                        "pin_lanes": True, "bus_lanes": False}
+    assert sent["params"]["stages"] == {
+        "diff_pairs": True,
+        "plane_fanout": True,
+        "pin_lanes": True,
+        "bus_lanes": False,
+    }
     assert StageOptions.coerce(sent["params"]["stages"]).diff_pairs
     # The defaults: pairs, pin lanes and buses on, plane fanout off, and a
     # via only in a BGA ball or an exposed pad (the fallback widens that to
     # IC pins when it alone leaves connections unmade).
     await tools["pcb_autoroute"](expect_file=r"C:\b\b.PcbDoc")
     chosen = StageOptions.coerce(sent["params"]["stages"])
-    assert sent["params"]["stages"] == {"diff_pairs": True, "plane_fanout": False,
-                                        "pin_lanes": True, "bus_lanes": True}
+    assert sent["params"]["stages"] == {
+        "diff_pairs": True,
+        "plane_fanout": False,
+        "pin_lanes": True,
+        "bus_lanes": True,
+    }
     assert chosen.pad_vias == "bga" and chosen.bends and chosen.class_order
     # All four off is the router as it was before the stages.
-    await tools["pcb_autoroute"](expect_file=r"C:\b\b.PcbDoc", diff_pairs=False,
-                                 pin_lanes=False, bus_lanes=False)
+    await tools["pcb_autoroute"](
+        expect_file=r"C:\b\b.PcbDoc", diff_pairs=False, pin_lanes=False, bus_lanes=False
+    )
     plain = StageOptions.coerce(sent["params"]["stages"])
     assert sent["params"]["stages"] is False
     assert plain.legacy()

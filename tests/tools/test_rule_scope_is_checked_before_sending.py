@@ -15,6 +15,7 @@ Precedence") puts And, Or, Xor and Not above the comparisons, so that
 scope reads as "(IsPad AND HoleSize) > 3". The tools now say so, with the
 bracketed form, and send nothing.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -29,15 +30,20 @@ from tests.support import REPO, fake_mcp_into
 SCRIPTS = REPO / "scripts" / "altium"
 
 
-@pytest.mark.parametrize("scope,fixed", [
-    ("IsPad AND HoleSize > 3", "IsPad AND (HoleSize > 3)"),
-    ("IsVia and HoleSize < 12", "IsVia and (HoleSize < 12)"),
-    ("A > 3 Or B <= 4", "(A > 3) Or (B <= 4)"),
-    ("Not HoleSize >= 3", "Not (HoleSize >= 3)"),
-    ("Name Like 'ADDR*' And IsPad", "(Name Like 'ADDR*') And IsPad"),
-    ("IsPad And (OnLayer('Top') Or HoleSize<>0)",
-     "IsPad And (OnLayer('Top') Or (HoleSize<>0))"),
-])
+@pytest.mark.parametrize(
+    "scope,fixed",
+    [
+        ("IsPad AND HoleSize > 3", "IsPad AND (HoleSize > 3)"),
+        ("IsVia and HoleSize < 12", "IsVia and (HoleSize < 12)"),
+        ("A > 3 Or B <= 4", "(A > 3) Or (B <= 4)"),
+        ("Not HoleSize >= 3", "Not (HoleSize >= 3)"),
+        ("Name Like 'ADDR*' And IsPad", "(Name Like 'ADDR*') And IsPad"),
+        (
+            "IsPad And (OnLayer('Top') Or HoleSize<>0)",
+            "IsPad And (OnLayer('Top') Or (HoleSize<>0))",
+        ),
+    ],
+)
 def test_a_misread_scope_is_named_with_its_bracketed_form(scope, fixed):
     reason, suggested = scope_problem(scope)
     assert reason and "Nothing was sent" in reason
@@ -45,14 +51,25 @@ def test_a_misread_scope_is_named_with_its_bracketed_form(scope, fixed):
     assert scope_problem(suggested) == ("", ""), "the suggestion must pass"
 
 
-@pytest.mark.parametrize("scope", [
-    "All", "IsVia", "InNet('GND')", "InNetClass('Power')",
-    "IsDifferentialPair", "InDifferentialPair('USB')",
-    "IsPad And (HoleSize > 3)", "IsPad && HoleSize > 3",
-    "IsPad || HoleSize > 3", "HoleSize > 3", "HoleSize Between 30 And 50",
-    "((IsPad And OnMultiLayer) Or IsVia) And (HoleDiameter < 16)",
-    "Name = 'A And B'", "IsPad And Not IsVia",
-])
+@pytest.mark.parametrize(
+    "scope",
+    [
+        "All",
+        "IsVia",
+        "InNet('GND')",
+        "InNetClass('Power')",
+        "IsDifferentialPair",
+        "InDifferentialPair('USB')",
+        "IsPad And (HoleSize > 3)",
+        "IsPad && HoleSize > 3",
+        "IsPad || HoleSize > 3",
+        "HoleSize > 3",
+        "HoleSize Between 30 And 50",
+        "((IsPad And OnMultiLayer) Or IsVia) And (HoleDiameter < 16)",
+        "Name = 'A And B'",
+        "IsPad And Not IsVia",
+    ],
+)
 def test_scopes_altium_reads_as_written_pass(scope):
     assert scope_problem(scope) == ("", "")
 
@@ -83,8 +100,9 @@ def _tools(monkeypatch):
 
 def test_create_design_rule_refuses_before_sending(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    out = asyncio.run(tools["pcb_create_design_rule"](
-        name="Big holes", scope="IsPad AND HoleSize > 3"))
+    out = asyncio.run(
+        tools["pcb_create_design_rule"](name="Big holes", scope="IsPad AND HoleSize > 3")
+    )
     assert out["success"] is False and out["error"] == "BAD_SCOPE"
     assert out["suggested_scope"] == "IsPad AND (HoleSize > 3)"
     assert bridge.calls == [], "nothing may reach Altium"
@@ -92,16 +110,16 @@ def test_create_design_rule_refuses_before_sending(monkeypatch):
 
 def test_create_design_rule_sends_a_good_scope_unchanged(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    asyncio.run(tools["pcb_create_design_rule"](
-        name="Big holes", scope="IsPad AND (HoleSize > 3)"))
+    asyncio.run(tools["pcb_create_design_rule"](name="Big holes", scope="IsPad AND (HoleSize > 3)"))
     assert bridge.calls[0][1]["scope"] == "IsPad AND (HoleSize > 3)"
 
 
 @pytest.mark.parametrize("field", ["scope1", "scope2"])
 def test_set_rule_properties_refuses_before_sending(monkeypatch, field):
     tools, bridge = _tools(monkeypatch)
-    out = asyncio.run(tools["pcb_set_rule_properties"](
-        name="Big holes", **{field: "IsVia And HoleSize < 12"}))
+    out = asyncio.run(
+        tools["pcb_set_rule_properties"](name="Big holes", **{field: "IsVia And HoleSize < 12"})
+    )
     assert out["error"] == "BAD_SCOPE" and out["properties_updated"] == 0
     assert bridge.calls == []
 
@@ -110,7 +128,7 @@ def test_the_scope_is_assigned_not_spliced_into_script_text():
     """Why the fix is a check and not an escape: nothing to escape."""
     text = (SCRIPTS / "PCB.pas").read_text(encoding="utf-8", errors="replace")
     start = text.index("Function PCB_CreateDesignRule")
-    body = text[start:text.index("\nEnd;", start)]
+    body = text[start : text.index("\nEnd;", start)]
     assignments = re.findall(r"\.Scope1Expression\s*:=\s*(\w+)\s*;", body)
     assert assignments and set(assignments) == {"ScopeStr"}
     assert "RunScriptText" not in body and "RunScript" not in body

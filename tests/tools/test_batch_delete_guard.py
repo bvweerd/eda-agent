@@ -55,8 +55,7 @@ class _Bridge:
         return [c for c, _ in self.calls]
 
 
-_FILTERED = {"scope": "active_doc", "object_type": "eWire",
-             "filter": "Net=GND"}
+_FILTERED = {"scope": "active_doc", "object_type": "eWire", "filter": "Net=GND"}
 _SWEEP = {"scope": "project", "object_type": "eJunction", "filter": ""}
 
 
@@ -81,8 +80,8 @@ async def test_an_unfiltered_operation_is_refused(monkeypatch):
     assert "error" in out
     assert out["operations_processed"] == 0
     assert bridge.commands() == [], (
-        "the refusal must precede the command; once it is sent the "
-        "objects are gone")
+        "the refusal must precede the command; once it is sent the objects are gone"
+    )
     assert "eJunction in project" in out["unfiltered_operations"][0]
 
 
@@ -118,8 +117,7 @@ async def test_a_whitespace_filter_counts_as_empty(monkeypatch):
     bridge = _Bridge()
     tool = _capture_tool(monkeypatch, bridge)["obj_delete"]
 
-    out = await tool(items=[
-        {"scope": "active_doc", "object_type": "eNoERC", "filter": "   "}])
+    out = await tool(items=[{"scope": "active_doc", "object_type": "eNoERC", "filter": "   "}])
 
     assert "error" in out
     assert bridge.commands() == []

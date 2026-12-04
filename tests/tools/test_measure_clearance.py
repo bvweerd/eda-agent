@@ -14,6 +14,7 @@ A distance needs one primitive on each side, so a whole component or a
 net is refused, and a "<type>:<filter>" spec must match exactly one
 object: the distance to "the first of several" answers nothing.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -40,12 +41,14 @@ def test_handler_measures_finds_the_clearance_rule_and_checks_it():
     assert body.rindex("If Rule <> Nil Then", 0, check) > rule
     assert "Violated := Violation <> Nil;" in body[check:]
     assert "RuleJson := 'null';" in body
-    for field in ("JsonFloat('distance_mils', D / 10000.0)",
-                  "JsonFloat('distance_mm', CoordToMM(D))",
-                  "JsonBool('touching', D = 0)",
-                  "JsonRaw('rule', RuleJson)",
-                  "JsonRaw('gap_mm', GapStr)",
-                  "JsonBool('violation', Violated)"):
+    for field in (
+        "JsonFloat('distance_mils', D / 10000.0)",
+        "JsonFloat('distance_mm', CoordToMM(D))",
+        "JsonBool('touching', D = 0)",
+        "JsonRaw('rule', RuleJson)",
+        "JsonRaw('gap_mm', GapStr)",
+        "JsonBool('violation', Violated)",
+    ):
         assert field in body
     assert "RuleJson := RuleSummaryJson(Rule);" in body
     assert "GapStr := ClearanceGapMM(Board, RuleName);" in body
@@ -56,12 +59,14 @@ def test_with_no_rule_the_rule_whose_scopes_take_the_pair_is_named():
     # different nets only; the reply names that rule and its net scope
     # instead of a bare null.
     body = _pcb("PCB_MeasureClearance")
-    fallback = body[body.index("If Rule = Nil Then"):]
+    fallback = body[body.index("If Rule = Nil Then") :]
     assert "If ClearanceRuleByScope(Board, P1, P2, ScopedJson, ScopedGap, NetOk) Then" in fallback
-    for field in ("JsonRaw('scoped_rule', ScopedJson)",
-                  "JsonFloat('scoped_gap_mm', CoordToMM(ScopedGap))",
-                  "JsonBool('net_scope_matches', NetOk)",
-                  "JsonBool('below_scoped_gap', D < ScopedGap)"):
+    for field in (
+        "JsonRaw('scoped_rule', ScopedJson)",
+        "JsonFloat('scoped_gap_mm', CoordToMM(ScopedGap))",
+        "JsonBool('net_scope_matches', NetOk)",
+        "JsonBool('below_scoped_gap', D < ScopedGap)",
+    ):
         assert field in fallback
     assert "JsonBool('violation', Violated) + Extra" in body
 
@@ -87,7 +92,7 @@ def test_both_objects_go_through_the_primitive_resolver():
     for obj in ("object1", "object2"):
         refuse = body.index(f"'NO_OBJECT', '{obj}: ' + Problem")
         assert refuse < measure
-        assert "Exit;" in body[refuse:body.index("End;", refuse)]
+        assert "Exit;" in body[refuse : body.index("End;", refuse)]
 
 
 def test_type_filter_form_needs_exactly_one_match():
@@ -110,23 +115,26 @@ def test_components_and_nets_are_refused():
     collect = body.index("CollectPCBMatches(")
     assert net < comp < collect
     for gate in (net, comp):
-        block = body[gate:body.index("End;", gate)]
+        block = body[gate : body.index("End;", gate)]
         assert "Problem :=" in block and "Exit;" in block
         assert "Result :=" not in block
     # a bare designator ("U1") is a component: refused before the pad resolver
     bare = body.index("If Pos('.', Spec) = 0 Then")
     pad = body.index("Result := ResolveRuleObject(Board, Spec, Problem);")
     assert bare < pad
-    block = body[bare:body.index("End;", bare)]
+    block = body[bare : body.index("End;", bare)]
     assert "Problem :=" in block and "Exit;" in block
 
 
 def test_registered_in_the_dispatcher():
     body = _pcb("HandlePCBCommand")
     assert "'measure_clearance':" in body
-    line = body[body.index("'measure_clearance':"):]
-    assert line.split("\n", 1)[0].rstrip().endswith(
-        "Result := PCB_MeasureClearance(Params, RequestId);")
+    line = body[body.index("'measure_clearance':") :]
+    assert (
+        line.split("\n", 1)[0]
+        .rstrip()
+        .endswith("Result := PCB_MeasureClearance(Params, RequestId);")
+    )
 
 
 def _tool(monkeypatch):
@@ -145,10 +153,11 @@ def _tool(monkeypatch):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb_tools.register_pcb_tools(_Mcp())
     return captured["pcb_measure_clearance"], sent
@@ -156,11 +165,13 @@ def _tool(monkeypatch):
 
 def test_tool_passes_both_objects(monkeypatch):
     tool, sent = _tool(monkeypatch)
-    asyncio.run(tool(object1=" U1.3 ",
-                     object2="track:Layer=TopLayer|X1=100|Y1=200|X2=300|Y2=200"))
-    assert sent == [("pcb.measure_clearance",
-                     {"object1": "U1.3",
-                      "object2": "track:Layer=TopLayer|X1=100|Y1=200|X2=300|Y2=200"})]
+    asyncio.run(tool(object1=" U1.3 ", object2="track:Layer=TopLayer|X1=100|Y1=200|X2=300|Y2=200"))
+    assert sent == [
+        (
+            "pcb.measure_clearance",
+            {"object1": "U1.3", "object2": "track:Layer=TopLayer|X1=100|Y1=200|X2=300|Y2=200"},
+        )
+    ]
 
 
 def test_tool_refuses_an_empty_object(monkeypatch):

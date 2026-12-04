@@ -7,6 +7,7 @@ The VL53L5CX was built from the package's own pads (p. 27) twice, and once
 after the agent said ST gives no land pattern; ST's recommended solder
 pattern is Fig. 28 on p. 33.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -21,8 +22,15 @@ pytest.importorskip("pypdf")
 @pytest.fixture
 def datasheet(tmp_path):
     pdf = tmp_path / "part.pdf"
-    pdf.write_bytes(_pdf(["Pin descriptions", "Package outline, bottom view",
-                          "Figure 28. Recommended solder pattern, solder pad dimensions"]))
+    pdf.write_bytes(
+        _pdf(
+            [
+                "Pin descriptions",
+                "Package outline, bottom view",
+                "Figure 28. Recommended solder pattern, solder pad dimensions",
+            ]
+        )
+    )
     return str(pdf)
 
 
@@ -43,8 +51,9 @@ def test_the_land_pattern_page_passes(datasheet):
 
 
 def test_a_datasheet_with_no_pattern_for_this_package_says_so(datasheet):
-    out = check_land_source(Citation(page="2", path=datasheet,
-                                     ref="outline; no land pattern for this package"))
+    out = check_land_source(
+        Citation(page="2", path=datasheet, ref="outline; no land pattern for this package")
+    )
     assert out["ok"] and "no land pattern" in out["note"]
 
 

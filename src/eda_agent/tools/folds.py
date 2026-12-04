@@ -61,15 +61,18 @@ def _first_line(fn: Callable) -> str:
 
 
 def _describe(fold_name: str, fold: Fold, members: dict[str, ToolSpec]) -> str:
-    lines = [fold.summary, "",
-             f"{fold.key}: one of the names below. args: that {fold.key}'s "
-             f"arguments as a dict. Each is also the tool named in "
-             f"brackets; tool_catalog(query='<that name>', with_schema=True) "
-             f"gives its full description and schema.", ""]
+    lines = [
+        fold.summary,
+        "",
+        f"{fold.key}: one of the names below. args: that {fold.key}'s "
+        f"arguments as a dict. Each is also the tool named in "
+        f"brackets; tool_catalog(query='<that name>', with_schema=True) "
+        f"gives its full description and schema.",
+        "",
+    ]
     for kind in sorted(members):
         spec = members[kind]
-        lines.append(f"- {_signature_line(kind, spec.fn)} [{spec.name}]: "
-                     f"{_first_line(spec.fn)}")
+        lines.append(f"- {_signature_line(kind, spec.fn)} [{spec.name}]: {_first_line(spec.fn)}")
     return "\n".join(lines)
 
 
@@ -78,7 +81,7 @@ async def _call_validated(fn: Callable, args: dict) -> Any:
     against its own signature first ("5" becomes 5.0 for a float)."""
     try:
         from mcp.server.fastmcp.utilities.func_metadata import func_metadata
-    except ImportError:                      # pragma: no cover - older mcp
+    except ImportError:  # pragma: no cover - older mcp
         result = fn(**args)
         return await result if inspect.isawaitable(result) else result
     try:
@@ -87,13 +90,17 @@ async def _call_validated(fn: Callable, args: dict) -> Any:
         result = fn(**args)
         return await result if inspect.isawaitable(result) else result
     from pydantic import ValidationError
+
     params = inspect.signature(fn).parameters
     if not any(p.kind is p.VAR_KEYWORD for p in params.values()):
         unknown = sorted(k for k in args if k not in params)
         if unknown:
             # The model drops them without a word.
-            return {"ok": False, "reason": f"takes no argument {', '.join(unknown)}",
-                    "takes": sorted(p for p in params if p != "items")}
+            return {
+                "ok": False,
+                "reason": f"takes no argument {', '.join(unknown)}",
+                "takes": sorted(p for p in params if p != "items"),
+            }
     try:
         model = meta.arg_model.model_validate(args)
     except ValidationError as e:
@@ -102,8 +109,7 @@ async def _call_validated(fn: Callable, args: dict) -> Any:
     return await result if inspect.isawaitable(result) else result
 
 
-def _make_dispatcher(fold_name: str, fold: Fold,
-                     members: dict[str, ToolSpec]) -> Callable:
+def _make_dispatcher(fold_name: str, fold: Fold, members: dict[str, ToolSpec]) -> Callable:
     key = fold.key
 
     async def dispatch(**call: Any) -> dict[str, Any]:
@@ -111,28 +117,33 @@ def _make_dispatcher(fold_name: str, fold: Fold,
         args = call.get("args") or {}
         spec = members.get(kind)
         if spec is None:
-            return {"ok": False,
-                    "reason": f"unknown {key} {kind!r} for {fold_name}",
-                    "known": sorted(members)}
+            return {
+                "ok": False,
+                "reason": f"unknown {key} {kind!r} for {fold_name}",
+                "known": sorted(members),
+            }
         if not isinstance(args, dict):
             return {"ok": False, "reason": "args must be a dict of arguments"}
         try:
             inspect.signature(spec.fn).bind(**args)
         except TypeError as e:
-            return {"ok": False, "reason": f"{kind}: {e}",
-                    "takes": _signature_line(kind, spec.fn)}
+            return {"ok": False, "reason": f"{kind}: {e}", "takes": _signature_line(kind, spec.fn)}
         from ..bridge.altium_bridge import name_tool_call
+
         name_tool_call(spec.name)
         return await _call_validated(spec.fn, args)
 
     # The advertised signature: the key, then the args dict.
-    dispatch.__signature__ = inspect.Signature([
-        inspect.Parameter(key, inspect.Parameter.KEYWORD_ONLY, annotation=str),
-        inspect.Parameter("args", inspect.Parameter.KEYWORD_ONLY,
-                          annotation=dict | None, default=None),
-    ], return_annotation=dict[str, Any])
-    dispatch.__annotations__ = {key: str, "args": dict | None,
-                                "return": dict[str, Any]}
+    dispatch.__signature__ = inspect.Signature(
+        [
+            inspect.Parameter(key, inspect.Parameter.KEYWORD_ONLY, annotation=str),
+            inspect.Parameter(
+                "args", inspect.Parameter.KEYWORD_ONLY, annotation=dict | None, default=None
+            ),
+        ],
+        return_annotation=dict[str, Any],
+    )
+    dispatch.__annotations__ = {key: str, "args": dict | None, "return": dict[str, Any]}
     dispatch.__name__ = fold_name
     dispatch.__qualname__ = fold_name
     dispatch.__doc__ = _describe(fold_name, fold, members)
@@ -160,13 +171,14 @@ class FoldingServer:
             # Every advertised tool takes one item or a list of them; see
             # bulk.py. Family members are reached through their family.
             from .bulk import with_items
+
             self._offer(name, with_items(fn, name), *args, **kwargs)
             return fn
+
         return deco
 
     def _hide(self, name: str, fn: Callable) -> None:
-        self.hidden[name] = ToolSpec(name=name, description=inspect.getdoc(fn) or "",
-                                     fn=fn)
+        self.hidden[name] = ToolSpec(name=name, description=inspect.getdoc(fn) or "", fn=fn)
 
     def _offer(self, name: str, fn: Callable, *args: Any, **kwargs: Any) -> None:
         """Advertise ``fn``, or keep it for tool_invoke when it is not in
@@ -193,8 +205,10 @@ class FoldingServer:
             # A family tool takes a list too: one dict of kind and args
             # per item, kinds mixed freely.
             from .bulk import with_items
-            self._offer(fold_name, with_items(
-                _make_dispatcher(fold_name, fold, members), fold_name))
+
+            self._offer(
+                fold_name, with_items(_make_dispatcher(fold_name, fold, members), fold_name)
+            )
         # The server object keeps the unadvertised tools too, so whatever
         # holds it can still find and describe them.
         try:
@@ -206,6 +220,7 @@ class FoldingServer:
 
     async def call_tool(self, name: str, arguments: dict | None = None):
         from ..bridge.altium_bridge import name_tool_call
+
         name_tool_call(name)
         spec = self.hidden.get(name)
         if spec is None:

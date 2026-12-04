@@ -78,15 +78,19 @@ def format_stackup_csv(stackup: dict[str, Any]) -> str:
         # Copper row.
         index += 1
         cu_thick = entry.get("copper_thickness_mils")
-        lines.append(_csv_row([
-            index,
-            entry.get("name", ""),
-            "copper",
-            "copper",
-            _mil(cu_thick),
-            _mm(cu_thick),
-            "",
-        ]))
+        lines.append(
+            _csv_row(
+                [
+                    index,
+                    entry.get("name", ""),
+                    "copper",
+                    "copper",
+                    _mil(cu_thick),
+                    _mm(cu_thick),
+                    "",
+                ]
+            )
+        )
 
         # Dielectric row (only when the entry has a real dielectric below).
         dtype = entry.get("dielectric_type")
@@ -94,15 +98,19 @@ def format_stackup_csv(stackup: dict[str, Any]) -> str:
         if not _is_no_dielectric(dtype) and d_height not in (None, 0, 0.0):
             index += 1
             er = entry.get("dielectric_constant")
-            lines.append(_csv_row([
-                index,
-                "",
-                "dielectric",
-                dtype or "",
-                _mil(d_height),
-                _mm(d_height),
-                "" if er in (None, "") else f"{float(er):.3f}",
-            ]))
+            lines.append(
+                _csv_row(
+                    [
+                        index,
+                        "",
+                        "dielectric",
+                        dtype or "",
+                        _mil(d_height),
+                        _mm(d_height),
+                        "" if er in (None, "") else f"{float(er):.3f}",
+                    ]
+                )
+            )
 
     return "\n".join(lines) + "\n"
 

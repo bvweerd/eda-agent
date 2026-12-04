@@ -19,9 +19,12 @@ def test_only_startmcpserver_takes_no_parameters():
     found = []
     for path in _build_files():
         code = _code(path.read_text(encoding="utf-8-sig", errors="replace"))
-        found += [f"{path.name}:{name}" for name in re.findall(
-            r"^\s*(?:Function|Procedure)\s+(\w+)\s*[:;]", code,
-            re.MULTILINE | re.IGNORECASE)]
+        found += [
+            f"{path.name}:{name}"
+            for name in re.findall(
+                r"^\s*(?:Function|Procedure)\s+(\w+)\s*[:;]", code, re.MULTILINE | re.IGNORECASE
+            )
+        ]
     assert found == ["Dispatcher.pas:StartMCPServer"], (
-        f"these show in Altium's Run Script dialog: {found}. Give each a "
-        f"Dummy : Integer parameter")
+        f"these show in Altium's Run Script dialog: {found}. Give each a Dummy : Integer parameter"
+    )

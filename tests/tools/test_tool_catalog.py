@@ -38,7 +38,12 @@ def test_catalog_lists_everything_by_default(mcp):
     assert res["count"] >= 350
     # Every category present.
     assert set(res["categories"]) >= {
-        "application", "project", "library", "pcb", "design", "audit",
+        "application",
+        "project",
+        "library",
+        "pcb",
+        "design",
+        "audit",
     }
 
 
@@ -72,25 +77,29 @@ def test_with_description_included(mcp):
 
 def test_combined_filters_narrow(mcp):
     res = _payload(_call(mcp, category="pcb", interaction="readonly"))
-    assert all(t["category"] == "pcb" and t["interaction"] == "readonly"
-               for t in res["tools"])
+    assert all(t["category"] == "pcb" and t["interaction"] == "readonly" for t in res["tools"])
     # readonly pcb tools are a strict subset of all pcb tools.
     all_pcb = _payload(_call(mcp, category="pcb"))["count"]
     assert 0 < res["count"] < all_pcb
 
 
 def _invoke(mcp, name, arguments=None):
-    result = asyncio.run(mcp.call_tool(
-        "tool_invoke", {"name": name, "arguments": arguments or {}}))
+    result = asyncio.run(mcp.call_tool("tool_invoke", {"name": name, "arguments": arguments or {}}))
     return _payload(result)
 
 
 def test_tool_invoke_runs_an_offline_tool(mcp):
     # Invoke an offline calculator via the meta-tool and get its real result.
-    res = _invoke(mcp, "pcb_calc_impedance", {
-        "geometry": "microstrip", "width_mils": 6.0,
-        "dielectric_height_mils": 4.0, "dielectric_constant": 4.3,
-    })
+    res = _invoke(
+        mcp,
+        "pcb_calc_impedance",
+        {
+            "geometry": "microstrip",
+            "width_mils": 6.0,
+            "dielectric_height_mils": 4.0,
+            "dielectric_constant": 4.3,
+        },
+    )
     assert res["tool"] == "pcb_calc_impedance"
     assert isinstance(res["result"], dict)
 

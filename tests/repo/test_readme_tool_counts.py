@@ -29,21 +29,22 @@ README = REPO_ROOT / "README.md"
 # README section name -> tool source files that feed it. Order matters
 # for the assertion message but not for the count.
 SECTION_FILES: dict[str, tuple[str, ...]] = {
-    "Application":            ("application.py",),
-    "Project":                ("project.py",),
-    "Library":                ("library.py",),
+    "Application": ("application.py",),
+    "Project": ("project.py",),
+    "Library": ("library.py",),
     # The README section's table includes the audit_* design-lint checks,
     # so its header count covers both source files.
-    "Schematic and general":  ("generic.py", "audit.py"),
-    "PCB":                    ("pcb.py", "pcb_calc.py"),
-    "Design agent":           ("design.py",),
-    "Routing":                ("route.py",),
+    "Schematic and general": ("generic.py", "audit.py"),
+    "PCB": ("pcb.py", "pcb_calc.py"),
+    "Design agent": ("design.py",),
+    "Routing": ("route.py",),
 }
 
 
 def _count_mcp_tools(filename: str) -> int:
     """Count @mcp.tool() decorators on async functions in a file."""
     from tests.support import tool_module_text
+
     tree = ast.parse(tool_module_text(filename.removesuffix(".py")))
     count = 0
     for node in ast.walk(tree):
@@ -63,8 +64,7 @@ def _readme_section_counts() -> dict[str, int]:
     """Parse README section headers of the form ``### Name (N tools)``."""
     text = README.read_text(encoding="utf-8")
     out: dict[str, int] = {}
-    for m in re.finditer(r"^### ([A-Za-z][A-Za-z\s]*?) \((\d+) tools\)",
-                         text, re.MULTILINE):
+    for m in re.finditer(r"^### ([A-Za-z][A-Za-z\s]*?) \((\d+) tools\)", text, re.MULTILINE):
         name = m.group(1).strip()
         out[name] = int(m.group(2))
     return out
@@ -88,14 +88,14 @@ def test_no_hand_written_section_counts_have_come_back():
     reference for what a section contains.
     """
     text = README.read_text(encoding="utf-8", errors="replace")
-    revived = [line.strip() for line in text.splitlines()
-               if _COUNTED_SECTION.match(line)]
+    revived = [line.strip() for line in text.splitlines() if _COUNTED_SECTION.match(line)]
     assert not revived, (
         "the README states per-section tool counts again:\n  "
         + "\n  ".join(revived)
         + "\n\nThose numbers duplicate docs/TOOL_REFERENCE.md, which is "
-          "generated from the code. They drifted last time. Link the "
-          "generated file instead of restating it.")
+        "generated from the code. They drifted last time. Link the "
+        "generated file instead of restating it."
+    )
 
 
 def test_the_section_counts_are_still_derivable():
@@ -107,8 +107,8 @@ def test_the_section_counts_are_still_derivable():
     for section, files in SECTION_FILES.items():
         total = sum(_count_mcp_tools(f) for f in files)
         assert total > 0, (
-            f"section {section!r} maps to {files}, which register no "
-            f"tools; the mapping is stale")
+            f"section {section!r} maps to {files}, which register no tools; the mapping is stale"
+        )
 
 
 # ---------------------------------------------------------------------
@@ -147,17 +147,18 @@ def test_the_approximate_altium_count_is_still_fair():
     actual = _registered()
     readme = README.read_text(encoding="utf-8", errors="replace")
 
-    claims = [int(m) for m in
-              re.findall(r"(?:around|~)\s*(\d{3})\s*tools", readme, re.IGNORECASE)]
+    claims = [int(m) for m in re.findall(r"(?:around|~)\s*(\d{3})\s*tools", readme, re.IGNORECASE)]
     assert claims, (
         "the README no longer states an approximate tool count; "
-        "if the wording changed, update this test to match it")
+        "if the wording changed, update this test to match it"
+    )
 
     wrong = sorted({c for c in claims if abs(c - actual) > _APPROX_TOLERANCE})
     assert not wrong, (
         f"the README claims {wrong} tools but the Altium backend "
         f"registers {actual}. Round {actual} to the nearest hundred and "
-        f"update every headline claim.")
+        f"update every headline claim."
+    )
 
 
 def test_the_pypi_description_agrees_with_the_readme():
@@ -171,17 +172,18 @@ def test_the_pypi_description_agrees_with_the_readme():
     description = re.search(r'^description\s*=\s*"(.*)"', text, re.MULTILINE)
     assert description, "no description in pyproject.toml"
 
-    claims = [int(m) for m in
-              re.findall(r"(?:around|~)\s*(\d{3})\s*tools",
-                         description.group(1), re.IGNORECASE)]
+    claims = [
+        int(m)
+        for m in re.findall(r"(?:around|~)\s*(\d{3})\s*tools", description.group(1), re.IGNORECASE)
+    ]
     assert claims, (
-        "the PyPI description no longer states a tool count; if that is "
-        "deliberate, drop this test")
+        "the PyPI description no longer states a tool count; if that is deliberate, drop this test"
+    )
 
     wrong = sorted({c for c in claims if abs(c - actual) > _APPROX_TOLERANCE})
     assert not wrong, (
-        f"pyproject.toml advertises {wrong} tools on PyPI but the server "
-        f"registers {actual}.")
+        f"pyproject.toml advertises {wrong} tools on PyPI but the server registers {actual}."
+    )
 
 
 # ---------------------------------------------------------------------
@@ -220,7 +222,7 @@ def _tools_named_in(text: str) -> dict[str, str]:
             section = header.group(1)
             continue
         if line.startswith("#"):
-            section = None          # left the catalog section
+            section = None  # left the catalog section
             continue
         if section:
             row = _TOOL_ROW.match(line)
@@ -251,15 +253,15 @@ def test_every_tool_named_in_the_readme_exists():
     named = _tools_named_in_catalog_sections()
     assert len(named) > 100, (
         f"only {len(named)} tool rows parsed out of the README catalog "
-        f"sections; the table shape changed and this check is blind")
+        f"sections; the table shape changed and this check is blind"
+    )
 
     real = _registered_both()
-    missing = sorted(f"{name}  (under '{named[name]}')"
-                     for name in named if name not in real)
+    missing = sorted(f"{name}  (under '{named[name]}')" for name in named if name not in real)
     assert not missing, (
         "the README documents these tools but nothing registers them, so "
-        "a reader is sent after something that does not exist:\n  "
-        + "\n  ".join(missing))
+        "a reader is sent after something that does not exist:\n  " + "\n  ".join(missing)
+    )
 
 
 def test_a_table_outside_a_catalog_section_is_not_read_as_tools():
@@ -295,5 +297,5 @@ def test_the_real_provider_table_is_still_out_of_scope():
     named = _tools_named_in_catalog_sections()
     for provider in ("easyeda", "kicad_local", "partreel"):
         assert provider not in named, (
-            f"{provider} is a part provider, not a tool, but it was "
-            f"picked up as one")
+            f"{provider} is a part provider, not a tool, but it was picked up as one"
+        )

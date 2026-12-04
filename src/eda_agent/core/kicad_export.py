@@ -22,9 +22,9 @@ from ..noconsole import no_window
 _CLI_TIMEOUT = 600.0
 
 
-async def run_cli(cli_path: str, args: list[str],
-                  timeout: float = _CLI_TIMEOUT,
-                  cwd: str | None = None) -> dict[str, Any]:
+async def run_cli(
+    cli_path: str, args: list[str], timeout: float = _CLI_TIMEOUT, cwd: str | None = None
+) -> dict[str, Any]:
     """Run ``kicad-cli <args>`` and return exit code, stdout and stderr.
 
     ``cwd`` is the folder the program starts in; None keeps this process's.
@@ -32,9 +32,13 @@ async def run_cli(cli_path: str, args: list[str],
     if not os.path.exists(cli_path):
         raise RuntimeError(f"kicad-cli not found at {cli_path}")
     proc = await asyncio.create_subprocess_exec(
-        cli_path, *args, cwd=cwd,
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-        **no_window())
+        cli_path,
+        *args,
+        cwd=cwd,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+        **no_window(),
+    )
     try:
         out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
     except TimeoutError:
@@ -56,6 +60,7 @@ def default_output_dir(source_path: str, tag: str) -> str:
     place them elsewhere.
     """
     import tempfile
+
     base = os.path.join(tempfile.gettempdir(), "eda_agent_exports")
     stamp = time.strftime("%Y%m%d_%H%M%S")
     out = os.path.join(base, f"{tag}_{stamp}")
@@ -63,8 +68,7 @@ def default_output_dir(source_path: str, tag: str) -> str:
     return out
 
 
-def resolve_output(output_dir: str | None, source_path: str,
-                   tag: str) -> str:
+def resolve_output(output_dir: str | None, source_path: str, tag: str) -> str:
     d = output_dir or default_output_dir(source_path, tag)
     os.makedirs(d, exist_ok=True)
     return d
@@ -80,8 +84,11 @@ def summarize(result: dict[str, Any], produced: str) -> dict[str, Any]:
         except OSError:
             resp["files"] = []
     if not ok:
-        resp["reason"] = result.get("stderr") or result.get("stdout") \
+        resp["reason"] = (
+            result.get("stderr")
+            or result.get("stdout")
             or f"kicad-cli exited {result['returncode']}"
+        )
     if result.get("stderr") and ok:
         resp["warnings"] = result["stderr"]
     return resp

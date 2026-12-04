@@ -14,6 +14,7 @@ counted arc_edges and gave no vertices, get_layout_model the flattened
 contour only. Both now give [x, y, sweep] per vertex, the form the two
 writers take, read from ShapeSegments.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -50,13 +51,15 @@ def test_place_region_refuses_a_bad_arc_before_anything_is_made():
 def test_place_region_builds_arcs_from_shape_segments_as_the_footprint_writer_does():
     board = _pcb("PCB_PlaceRegion")
     footprint = _lib("Lib_AddFootprintRegions")
-    for line in ("Seg.Kind := ePolySegmentArc;",
-                 "Seg.Kind := ePolySegmentLine;",
-                 "Region.ShapeSegmentCount := I;",
-                 "Region.ShapeSegments[I - 1] := Seg;",
-                 "Region.UpdateContourFromShape(True);",
-                 "Seg.Angle1 := StrToFloatDef(RegionArcField(ArcsStr, I, 3), 0);",
-                 "Seg.Angle2 := StrToFloatDef(RegionArcField(ArcsStr, I, 4), 0);"):
+    for line in (
+        "Seg.Kind := ePolySegmentArc;",
+        "Seg.Kind := ePolySegmentLine;",
+        "Region.ShapeSegmentCount := I;",
+        "Region.ShapeSegments[I - 1] := Seg;",
+        "Region.UpdateContourFromShape(True);",
+        "Seg.Angle1 := StrToFloatDef(RegionArcField(ArcsStr, I, 3), 0);",
+        "Seg.Angle2 := StrToFloatDef(RegionArcField(ArcsStr, I, 4), 0);",
+    ):
         assert line in board, line
         assert line in footprint, line
     assert "Seg.cx := MilsToCoordF(StrToFloatDef(RegionArcField(ArcsStr, I, 0), 0));" in board
@@ -103,7 +106,9 @@ def test_the_layout_model_gives_a_region_with_arcs_its_shape():
 
 def test_the_shape_reader_builds_before_both_units_use_it():
     src = (_ALTIUM / "Library.pas").read_text(encoding="latin-1")
-    assert src.index("Function RegionShapeJson(") < src.index("Function Lib_GetFootprintPrimitives(")
+    assert src.index("Function RegionShapeJson(") < src.index(
+        "Function Lib_GetFootprintPrimitives("
+    )
 
 
 _Mcp = FakeMcp
@@ -123,9 +128,20 @@ def _call(monkeypatch, **kw):
 
 # An L-shaped outline with one concave and five convex 1-unit corners,
 # as read back from a hand-drawn region.
-_L = [[151, 94, 90], [150, 93, 0], [150, 91, -90], [149, 90, 0], [148, 90, 90],
-      [147, 89, 0], [147, 88, 90], [148, 87, 0], [152, 87, 90], [153, 88, 0],
-      [153, 93, 90], [152, 94, 0]]
+_L = [
+    [151, 94, 90],
+    [150, 93, 0],
+    [150, 91, -90],
+    [149, 90, 0],
+    [148, 90, 90],
+    [147, 89, 0],
+    [147, 88, 90],
+    [148, 87, 0],
+    [152, 87, 90],
+    [153, 88, 0],
+    [153, 93, 90],
+    [152, 94, 0],
+]
 
 
 def test_arcs_go_out_in_the_footprint_writers_form(monkeypatch):
@@ -139,8 +155,15 @@ def test_arcs_go_out_in_the_footprint_writers_form(monkeypatch):
 
 
 def test_a_sweep_can_be_given_on_an_object_point(monkeypatch):
-    _, sent = _call(monkeypatch, points=[{"x": 0, "y": 0}, {"x": 10, "y": 0, "sweep": 90},
-                                         {"x": 11, "y": 1}, {"x": 0, "y": 1}])
+    _, sent = _call(
+        monkeypatch,
+        points=[
+            {"x": 0, "y": 0},
+            {"x": 10, "y": 0, "sweep": 90},
+            {"x": 11, "y": 1},
+            {"x": 0, "y": 1},
+        ],
+    )
     assert sent[0][1]["arcs"].startswith("2,")
 
 

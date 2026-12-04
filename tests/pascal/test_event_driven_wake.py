@@ -10,6 +10,7 @@ workspace; Python posts ``WM_COMMAND`` (``BN_CLICKED``) for that button after
 publishing each request file, waking the pump immediately without stealing
 focus and letting ``tmr_Poll`` drop to the 2 s watchdog cadence.
 """
+
 from __future__ import annotations
 
 import re
@@ -35,8 +36,7 @@ def _main() -> dict:
 
 def test_status_form_dfm_declares_offscreen_wake_button():
     dfm = (_ALTIUM / "StatusForm.dfm").read_text(encoding="utf-8")
-    block = re.search(
-        r"object btn_Wake: TButton(.*?)\n\s*(object |end)", dfm, re.DOTALL)
+    block = re.search(r"object btn_Wake: TButton(.*?)\n\s*(object |end)", dfm, re.DOTALL)
     assert block, "btn_Wake: TButton missing from StatusForm.dfm"
     body = block.group(1)
     assert "Caption = 'eda_wake'" in body
@@ -94,10 +94,10 @@ def test_wake_is_skipped_when_workspace_has_no_wake_marker(tmp_path, monkeypatch
     bridge = _make_bridge(tmp_path)
     calls = []
     monkeypatch.setattr(ab, "_user32", object())
-    monkeypatch.setattr(ab, "_find_wake_target",
-                        lambda *a, **k: calls.append(("find", a, k)) or (1, 2))
-    monkeypatch.setattr(ab, "_post_wake",
-                        lambda *a, **k: calls.append(("post", a, k)) or True)
+    monkeypatch.setattr(
+        ab, "_find_wake_target", lambda *a, **k: calls.append(("find", a, k)) or (1, 2)
+    )
+    monkeypatch.setattr(ab, "_post_wake", lambda *a, **k: calls.append(("post", a, k)) or True)
 
     req = CommandRequest(id="abc12345-00000001-deadbeef0001", command="application.ping")
     bridge._publish_request(req)
@@ -108,17 +108,21 @@ def test_wake_is_skipped_when_workspace_has_no_wake_marker(tmp_path, monkeypatch
 def test_publish_request_wakes_and_caches_target_with_pid_scoping(tmp_path, monkeypatch):
     bridge = _make_bridge(tmp_path, pid=7777)
     (tmp_path / ab._WAKE_READY_FILE).write_text(
-        '{"caption":"EDA Agent MCP","button":"eda_wake"}', encoding="utf-8")
+        '{"caption":"EDA Agent MCP","button":"eda_wake"}', encoding="utf-8"
+    )
 
     finds = []
     posts = []
     monkeypatch.setattr(ab, "_user32", object())
-    monkeypatch.setattr(ab, "_find_wake_target",
-                        lambda prefix, pid=None: finds.append((prefix, pid)) or (100, 200))
-    monkeypatch.setattr(ab, "_is_valid_wake_target",
-                        lambda f, w, prefix: (f, w, prefix) == (100, 200, "EDA Agent MCP"))
-    monkeypatch.setattr(ab, "_post_wake",
-                        lambda f, w: posts.append((f, w)) or True)
+    monkeypatch.setattr(
+        ab, "_find_wake_target", lambda prefix, pid=None: finds.append((prefix, pid)) or (100, 200)
+    )
+    monkeypatch.setattr(
+        ab,
+        "_is_valid_wake_target",
+        lambda f, w, prefix: (f, w, prefix) == (100, 200, "EDA Agent MCP"),
+    )
+    monkeypatch.setattr(ab, "_post_wake", lambda f, w: posts.append((f, w)) or True)
 
     req1 = CommandRequest(id="abc12345-00000001-deadbeef0001", command="application.ping")
     req2 = CommandRequest(id="abc12345-00000002-deadbeef0002", command="application.ping")
@@ -138,12 +142,9 @@ def test_stale_wake_target_is_rediscovered_after_recreate_wnd(tmp_path, monkeypa
 
     posts = []
     monkeypatch.setattr(ab, "_user32", object())
-    monkeypatch.setattr(ab, "_is_valid_wake_target",
-                        lambda f, w, prefix: (f, w) == (300, 400))
-    monkeypatch.setattr(ab, "_find_wake_target",
-                        lambda prefix, pid=None: (300, 400))
-    monkeypatch.setattr(ab, "_post_wake",
-                        lambda f, w: posts.append((f, w)) or True)
+    monkeypatch.setattr(ab, "_is_valid_wake_target", lambda f, w, prefix: (f, w) == (300, 400))
+    monkeypatch.setattr(ab, "_find_wake_target", lambda prefix, pid=None: (300, 400))
+    monkeypatch.setattr(ab, "_post_wake", lambda f, w: posts.append((f, w)) or True)
 
     assert bridge._wake_altium() is True
     assert bridge._wake_target == (300, 400)

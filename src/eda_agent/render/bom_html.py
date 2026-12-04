@@ -52,10 +52,7 @@ def _script_json(value: Any) -> str:
     and they are handled here too so that turning that off later cannot
     quietly reopen the hole.
     """
-    return (json.dumps(value)
-            .replace("<", "\\u003c")
-            .replace(" ", "\\u2028")
-            .replace(" ", "\\u2029"))
+    return json.dumps(value).replace("<", "\\u003c").replace(" ", "\\u2028").replace(" ", "\\u2029")
 
 
 def render_bom_html(
@@ -111,29 +108,32 @@ def render_bom_html(
         key=lambda kv: (-len(kv[1]), kv[0][0].lower()),
     )
 
-    rows_json = _script_json([
-        {
-            "designators": dlist,
-            "value": key[0],
-            "footprint": key[1],
-            "lib_ref": key[2],
-            "qty": len(dlist),
-        }
-        for key, dlist in grouped_rows
-    ])
-    flat_json = _script_json([
-        {
-            "designator": str(c.get("designator") or ""),
-            "value": str(c.get("comment") or c.get("value") or ""),
-            "footprint": str(c.get("footprint") or ""),
-            "lib_ref": str(c.get("lib_ref") or ""),
-            "pins": (
-                len(c["pins"]) if isinstance(c.get("pins"), list)
-                else int(c.get("pins") or 0)
-            ),
-        }
-        for c in comps
-    ])
+    rows_json = _script_json(
+        [
+            {
+                "designators": dlist,
+                "value": key[0],
+                "footprint": key[1],
+                "lib_ref": key[2],
+                "qty": len(dlist),
+            }
+            for key, dlist in grouped_rows
+        ]
+    )
+    flat_json = _script_json(
+        [
+            {
+                "designator": str(c.get("designator") or ""),
+                "value": str(c.get("comment") or c.get("value") or ""),
+                "footprint": str(c.get("footprint") or ""),
+                "lib_ref": str(c.get("lib_ref") or ""),
+                "pins": (
+                    len(c["pins"]) if isinstance(c.get("pins"), list) else int(c.get("pins") or 0)
+                ),
+            }
+            for c in comps
+        ]
+    )
 
     total_components = len(comps)
     total_lines = len(grouped_rows)

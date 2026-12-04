@@ -31,17 +31,21 @@ def _tool(monkeypatch):
 async def test_orientation_alone_reaches_the_handler(monkeypatch):
     tool, bridge = _tool(monkeypatch)
     await tool(orientation="Landscape")
-    assert bridge.sent[:1] == [("generic.set_sheet_size", {
-        "style": "", "custom_width": "0", "custom_height": "0",
-        "orientation": "landscape"})]
+    assert bridge.sent[:1] == [
+        (
+            "generic.set_sheet_size",
+            {"style": "", "custom_width": "0", "custom_height": "0", "orientation": "landscape"},
+        )
+    ]
 
 
 @pytest.mark.asyncio
 async def test_a_style_alone_sends_what_it_always_sent(monkeypatch):
     tool, bridge = _tool(monkeypatch)
     await tool("A3")
-    assert bridge.sent[:1] == [("generic.set_sheet_size", {
-        "style": "A3", "custom_width": "0", "custom_height": "0"})]
+    assert bridge.sent[:1] == [
+        ("generic.set_sheet_size", {"style": "A3", "custom_width": "0", "custom_height": "0"})
+    ]
 
 
 @pytest.mark.asyncio

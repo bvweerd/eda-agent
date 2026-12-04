@@ -74,10 +74,26 @@ def _part_parameters(
 # a rail conventionally but omits is_power. Kept to unambiguous supply rails so
 # a signal that merely contains a voltage (e.g. "ADC_2V5_REF") is NOT pulled
 # onto a port glyph.
-_POWER_RAIL_NAMES = frozenset({
-    "VCC", "VDD", "VEE", "VBAT", "VDDA", "VCCA", "AVDD", "AVCC", "AVEE",
-    "VBUS", "VPP", "VDDIO", "VCCIO", "VREF", "VSYS", "VIO",
-})
+_POWER_RAIL_NAMES = frozenset(
+    {
+        "VCC",
+        "VDD",
+        "VEE",
+        "VBAT",
+        "VDDA",
+        "VCCA",
+        "AVDD",
+        "AVCC",
+        "AVEE",
+        "VBUS",
+        "VPP",
+        "VDDIO",
+        "VCCIO",
+        "VREF",
+        "VSYS",
+        "VIO",
+    }
+)
 # Bare voltage-rail tokens: V5, V12, V3V3, P3V3, V1V8 (a letter-led name the
 # plan schema allows, all-digits-after). Anchored so suffixes like "_SENSE"
 # break the match.
@@ -91,7 +107,7 @@ def _is_ground_net(net: Net) -> bool:
     if net.is_ground:
         return True
     upper = net.name.upper()
-    return ("GND" in upper or upper in ("VSS", "VSSA", "EARTH", "PE"))
+    return "GND" in upper or upper in ("VSS", "VSSA", "EARTH", "PE")
 
 
 def _is_power_net(net: Net) -> bool:
@@ -102,4 +118,3 @@ def _is_power_net(net: Net) -> bool:
         return True
     upper = net.name.upper()
     return upper in _POWER_RAIL_NAMES or bool(_POWER_RAIL_RE.match(upper))
-

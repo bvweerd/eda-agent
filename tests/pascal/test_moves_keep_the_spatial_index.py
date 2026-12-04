@@ -23,7 +23,7 @@ ALTIUM = REPO / "scripts" / "altium"
 def _body(file: str, name: str) -> str:
     text = (ALTIUM / file).read_text(encoding="utf-8-sig")
     start = re.search(rf"^(Function|Procedure) {name}\(", text, re.MULTILINE).start()
-    return text[start:text.index("\nEnd;\n", start)]
+    return text[start : text.index("\nEnd;\n", start)]
 
 
 def test_obj_modify_writes_inside_the_objects_modify_bracket():

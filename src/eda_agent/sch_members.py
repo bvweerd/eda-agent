@@ -20,6 +20,7 @@ so a row is widened only with both kinds of evidence.
 ``min_version`` (Altium's version code, 2508 for 25.8) limits a row to the
 versions it was measured on, where an older one is known to lack it.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -39,14 +40,22 @@ class MemberRow:
 
 ROWS: tuple[MemberRow, ...] = (
     MemberRow(
-        members=("LibReference", "SourceLibraryName", "DesignItemId",
-                 "ComponentDescription", "CurrentPartID", "PartCount"),
+        members=(
+            "LibReference",
+            "SourceLibraryName",
+            "DesignItemId",
+            "ComponentDescription",
+            "CurrentPartID",
+            "PartCount",
+        ),
         types=("eSchComponent", "eHarnessComponent"),
         sdk=("ISch_Component", "ISch_HarnessComponent"),
         measured=("25.8", "26.11"),
         note="a placed part's identity and parts",
-        excluded={"eSheetSymbol": "declares SourceLibraryName and DesignItemId "
-                                  "only; one gate covers the six members"},
+        excluded={
+            "eSheetSymbol": "declares SourceLibraryName and DesignItemId "
+            "only; one gate covers the six members"
+        },
     ),
     MemberRow(
         members=("Electrical", "PinLength"),
@@ -68,31 +77,74 @@ ROWS: tuple[MemberRow, ...] = (
     ),
     MemberRow(
         members=("Style",),
-        types=("ePort", "ePowerObject", "eCrossSheetConnector", "eSheetEntry",
-               "eParameterSet", "eProbe"),
-        sdk=("ISch_Port", "ISch_PowerObject", "ISch_CrossSheetConnector",
-             "ISch_SheetEntry", "ISch_ParameterSet", "ISch_Probe"),
+        types=(
+            "ePort",
+            "ePowerObject",
+            "eCrossSheetConnector",
+            "eSheetEntry",
+            "eParameterSet",
+            "eProbe",
+        ),
+        sdk=(
+            "ISch_Port",
+            "ISch_PowerObject",
+            "ISch_CrossSheetConnector",
+            "ISch_SheetEntry",
+            "ISch_ParameterSet",
+            "ISch_Probe",
+        ),
         measured=("25.8", "26.11"),
         note="a probe is a parameter set; its Style is measured on 26.11 only",
     ),
     MemberRow(
         members=("Justification",),
-        types=("eLabel", "eNetLabel", "eParameter", "eDesignator", "eSheetName",
-               "eSheetFileName", "ePowerObject", "eCrossSheetConnector"),
-        sdk=("ISch_Label", "ISch_NetLabel", "ISch_Parameter", "ISch_Designator",
-             "ISch_SheetName", "ISch_SheetFileName", "ISch_PowerObject",
-             "ISch_CrossSheetConnector"),
+        types=(
+            "eLabel",
+            "eNetLabel",
+            "eParameter",
+            "eDesignator",
+            "eSheetName",
+            "eSheetFileName",
+            "ePowerObject",
+            "eCrossSheetConnector",
+        ),
+        sdk=(
+            "ISch_Label",
+            "ISch_NetLabel",
+            "ISch_Parameter",
+            "ISch_Designator",
+            "ISch_SheetName",
+            "ISch_SheetFileName",
+            "ISch_PowerObject",
+            "ISch_CrossSheetConnector",
+        ),
         measured=("25.8", "26.11"),
         note="a text frame aligns with Alignment instead",
     ),
     MemberRow(
         members=("IsMirrored",),
-        types=("eSchComponent", "eHarnessComponent", "eLabel", "eNetLabel",
-               "ePowerObject", "eCrossSheetConnector", "eParameter",
-               "eDesignator", "eSymbol"),
-        sdk=("ISch_Component", "ISch_HarnessComponent", "ISch_Label",
-             "ISch_NetLabel", "ISch_PowerObject", "ISch_CrossSheetConnector",
-             "ISch_Parameter", "ISch_Designator", "ISch_Symbol"),
+        types=(
+            "eSchComponent",
+            "eHarnessComponent",
+            "eLabel",
+            "eNetLabel",
+            "ePowerObject",
+            "eCrossSheetConnector",
+            "eParameter",
+            "eDesignator",
+            "eSymbol",
+        ),
+        sdk=(
+            "ISch_Component",
+            "ISch_HarnessComponent",
+            "ISch_Label",
+            "ISch_NetLabel",
+            "ISch_PowerObject",
+            "ISch_CrossSheetConnector",
+            "ISch_Parameter",
+            "ISch_Designator",
+            "ISch_Symbol",
+        ),
         measured=("26.12",),
         note="a harness component and an IEEE symbol are from the SDK only",
     ),
@@ -102,26 +154,62 @@ ROWS: tuple[MemberRow, ...] = (
         sdk=("ISch_Port",),
         measured=("25.8", "26.11"),
         note="a length in mils",
-        excluded={"ePin": "declared, but reads 0.0001 mil: not a length, so "
-                          "a length written there would be nonsense",
-                  "eHarnessPin": "as ePin"},
+        excluded={
+            "ePin": "declared, but reads 0.0001 mil: not a length, so "
+            "a length written there would be nonsense",
+            "eHarnessPin": "as ePin",
+        },
     ),
     MemberRow(
         members=("LineWidth",),
-        types=("eLine", "ePolyline", "ePolygon", "eRectangle", "eRoundRectangle",
-               "eArc", "eEllipticalArc", "eEllipse", "eBezier", "eWire", "eBus",
-               "eBusEntry", "eSignalHarness", "eHarnessWire", "eBlanket",
-               "eCompileMask", "eImage", "eSheetSymbol", "eHarnessConnector",
-               "eTextFrame", "eNote"),
-        sdk=("ISch_Line", "ISch_Polyline", "ISch_Polygon", "ISch_Rectangle",
-             "ISch_RoundRectangle", "ISch_Arc", "ISch_EllipticalArc",
-             "ISch_Ellipse", "ISch_Bezier", "ISch_Wire", "ISch_Bus",
-             "ISch_BusEntry", "ISch_HarnessWire", "ISch_Blanket",
-             "ISch_CompileMask", "ISch_Image", "ISch_SheetSymbol",
-             "ISch_HarnessConnector", "ISch_TextFrame", "ISch_Note"),
+        types=(
+            "eLine",
+            "ePolyline",
+            "ePolygon",
+            "eRectangle",
+            "eRoundRectangle",
+            "eArc",
+            "eEllipticalArc",
+            "eEllipse",
+            "eBezier",
+            "eWire",
+            "eBus",
+            "eBusEntry",
+            "eSignalHarness",
+            "eHarnessWire",
+            "eBlanket",
+            "eCompileMask",
+            "eImage",
+            "eSheetSymbol",
+            "eHarnessConnector",
+            "eTextFrame",
+            "eNote",
+        ),
+        sdk=(
+            "ISch_Line",
+            "ISch_Polyline",
+            "ISch_Polygon",
+            "ISch_Rectangle",
+            "ISch_RoundRectangle",
+            "ISch_Arc",
+            "ISch_EllipticalArc",
+            "ISch_Ellipse",
+            "ISch_Bezier",
+            "ISch_Wire",
+            "ISch_Bus",
+            "ISch_BusEntry",
+            "ISch_HarnessWire",
+            "ISch_Blanket",
+            "ISch_CompileMask",
+            "ISch_Image",
+            "ISch_SheetSymbol",
+            "ISch_HarnessConnector",
+            "ISch_TextFrame",
+            "ISch_Note",
+        ),
         measured=("25.8", "26.11"),
         note="the SDK index lists no members for ISch_SignalHarness; its "
-             "LineWidth is measured (26.11)",
+        "LineWidth is measured (26.11)",
     ),
     MemberRow(
         members=("Radius",),
@@ -150,7 +238,7 @@ ROWS: tuple[MemberRow, ...] = (
         sdk=("ISch_Symbol",),
         measured=("26.11",),
         note="an IEEE symbol drawn free on a sheet: its picture's number and "
-             "its scale in mils; read only",
+        "its scale in mils; read only",
     ),
     MemberRow(
         members=("EmbedImage", "KeepAspect"),
@@ -183,11 +271,20 @@ TYPES_BY_MEMBER: dict[str, tuple[str, ...]] = _index()
 
 #: The schematic object types a refusal is judged for. A board type
 #: ("eTrackObject" has a Width of its own) or an unknown name is not.
-SCH_TYPES: frozenset[str] = frozenset(
-    t for row in ROWS for t in row.types) | frozenset((
-        "eNetLabel", "eParameter", "eJunction", "eLabel", "eDesignator",
-        "eNoERC", "eHarnessEntry", "eHarnessSplice", "eSheetName",
-        "eSheetFileName"))
+SCH_TYPES: frozenset[str] = frozenset(t for row in ROWS for t in row.types) | frozenset(
+    (
+        "eNetLabel",
+        "eParameter",
+        "eJunction",
+        "eLabel",
+        "eDesignator",
+        "eNoERC",
+        "eHarnessEntry",
+        "eHarnessSplice",
+        "eSheetName",
+        "eSheetFileName",
+    )
+)
 
 
 def member_refusal(object_type: str, member: str) -> str | None:

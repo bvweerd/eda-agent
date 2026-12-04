@@ -10,6 +10,7 @@ add_footprint_regions; a board did not. It now takes points=x,y/x,y/...
 in decimal mils, refuses a malformed list instead of drawing a spike to
 0,0, and replies with the outline read back.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -80,12 +81,18 @@ def _call(monkeypatch, **kw):
 
 
 def test_points_reach_the_script_with_their_decimals(monkeypatch):
-    _, sent = _call(monkeypatch, layer="TopLayer", net="GND", points=[
-        {"x": 5465, "y": 2995}, {"x": 5474.4719, "y": 2956.7864},
-        {"x": 5559.2625, "y": 2977.8036}])
+    _, sent = _call(
+        monkeypatch,
+        layer="TopLayer",
+        net="GND",
+        points=[
+            {"x": 5465, "y": 2995},
+            {"x": 5474.4719, "y": 2956.7864},
+            {"x": 5559.2625, "y": 2977.8036},
+        ],
+    )
     assert sent[0][0] == "pcb.place_region"
-    assert sent[0][1]["points"] == \
-        "5465.0,2995.0/5474.4719,2956.7864/5559.2625,2977.8036"
+    assert sent[0][1]["points"] == "5465.0,2995.0/5474.4719,2956.7864/5559.2625,2977.8036"
     assert sent[0][1]["net"] == "GND"
 
 
@@ -103,6 +110,5 @@ def test_without_points_the_rectangle_goes_as_before(monkeypatch):
 def test_a_short_or_malformed_outline_is_refused_before_sending(monkeypatch):
     out, sent = _call(monkeypatch, points=[{"x": 0, "y": 0}, {"x": 1, "y": 1}])
     assert out["ok"] is False and not sent
-    out, sent = _call(monkeypatch, points=[{"x": 0}, {"x": 1, "y": 1},
-                                           {"x": 2, "y": 2}])
+    out, sent = _call(monkeypatch, points=[{"x": 0}, {"x": 1, "y": 1}, {"x": 2, "y": 2}])
     assert out["ok"] is False and not sent

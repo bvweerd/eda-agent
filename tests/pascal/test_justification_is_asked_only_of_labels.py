@@ -10,14 +10,23 @@ Alignment, not Justification. The member table (eda_agent.sch_members)
 holds the types that have it, and the generated SchMemberGate refuses the
 rest before the getter or setter touches the object.
 """
+
 from __future__ import annotations
 
 from eda_agent import sch_members as sm
 from tests.support import REPO
 
 _GENERIC = REPO / "scripts" / "altium" / "Generic.pas"
-_LABELS = ("eLabel", "eNetLabel", "eParameter", "eDesignator", "eSheetName",
-           "eSheetFileName", "ePowerObject", "eCrossSheetConnector")
+_LABELS = (
+    "eLabel",
+    "eNetLabel",
+    "eParameter",
+    "eDesignator",
+    "eSheetName",
+    "eSheetFileName",
+    "ePowerObject",
+    "eCrossSheetConnector",
+)
 
 
 def test_the_table_holds_the_labels_and_no_text_frame():
@@ -29,10 +38,10 @@ def test_the_table_holds_the_labels_and_no_text_frame():
 
 def test_the_generated_gate_carries_it():
     text = _GENERIC.read_text(encoding="utf-8-sig")
-    gate = text[text.index("Function SchMemberGate("):]
-    gate = gate[:gate.index("{ END GENERATED SchMemberGate }")]
+    gate = text[text.index("Function SchMemberGate(") :]
+    gate = gate[: gate.index("{ END GENERATED SchMemberGate }")]
     at = gate.index("(PropName = 'Justification')")
-    branch = gate[at:gate.index("Result := 1;", at)]
+    branch = gate[at : gate.index("Result := 1;", at)]
     for t in _LABELS:
         assert f"(Id = {t})" in branch, t
 

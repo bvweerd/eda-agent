@@ -67,8 +67,7 @@ def test_modal_and_partial_tools_are_classified():
 
 
 def test_readonly_queries_are_not_marked_silent():
-    for name in ("pcb_get_nets", "proj_get_bom", "audit_find_via_antennas",
-                 "pcb_calc_impedance"):
+    for name in ("pcb_get_nets", "proj_get_bom", "audit_find_via_antennas", "pcb_calc_impedance"):
         assert M.interaction_of(name) == M.READONLY, name
 
 
@@ -84,15 +83,15 @@ def test_no_export_tool_claims_to_be_read_only(tool_names):
     checked here rather than left to whoever adds the next one.
     """
     offenders = sorted(
-        n for n in tool_names
-        if "_export_" in n and M.interaction_of(n) == M.READONLY)
+        n for n in tool_names if "_export_" in n and M.interaction_of(n) == M.READONLY
+    )
     assert not offenders, (
         f"these write a file but are classified readonly, so the sweep "
-        f"would call them on a live install: {offenders}")
+        f"would call them on a live install: {offenders}"
+    )
 
 
 def test_catalog_is_sorted_by_category_then_name(tool_names):
     recs = M.catalog(tool_names)
     keys = [(r["category"], r["name"]) for r in recs]
     assert keys == sorted(keys)
-

@@ -47,16 +47,23 @@ def _square(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
-def _part(ref, x, y, net_a, net_b, *, w=60.0, h=30.0, pitch=40.0, body=True,
-          locked=False, side="top"):
+def _part(
+    ref, x, y, net_a, net_b, *, w=60.0, h=30.0, pitch=40.0, body=True, locked=False, side="top"
+):
     layer = "TopLayer" if side == "top" else "BottomLayer"
-    comp = Component(ref, x=x, y=y, locked=locked, side=side,
-                     courtyard=_square(x - w / 2, y - h / 2, x + w / 2, y + h / 2),
-                     courtyard_source="courtyard" if body else "pads")
-    pads = [Pad(ref, "1", x - pitch / 2, y, net=net_a,
-                copper=[PadCopper(layer, "rect", 10, 10)]),
-            Pad(ref, "2", x + pitch / 2, y, net=net_b,
-                copper=[PadCopper(layer, "rect", 10, 10)])]
+    comp = Component(
+        ref,
+        x=x,
+        y=y,
+        locked=locked,
+        side=side,
+        courtyard=_square(x - w / 2, y - h / 2, x + w / 2, y + h / 2),
+        courtyard_source="courtyard" if body else "pads",
+    )
+    pads = [
+        Pad(ref, "1", x - pitch / 2, y, net=net_a, copper=[PadCopper(layer, "rect", 10, 10)]),
+        Pad(ref, "2", x + pitch / 2, y, net=net_b, copper=[PadCopper(layer, "rect", 10, 10)]),
+    ]
     return comp, pads
 
 
@@ -79,17 +86,33 @@ def _clean() -> LayoutBoard:
     ground via 36 mil away, one piece of ground pour, a keepout and a
     mounting hole that nothing sits on."""
     b = LayoutBoard(
-        name="audit", outline=_square(0, 0, 1000, 600),
+        name="audit",
+        outline=_square(0, 0, 1000, 600),
         layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-        rules=[Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                    "Clearance Constraint (Gap=6mil) (All),(All)")])
+        rules=[
+            Rule(
+                "Clearance",
+                "0",
+                "All",
+                "All",
+                1,
+                True,
+                {"gap": 6.0},
+                "Clearance Constraint (Gap=6mil) (All),(All)",
+            )
+        ],
+    )
     _add(b, "R1", 200, 300, "A", "B")
     _add(b, "R2", 500, 300, "B", "C")
     _route(b, B_ROUTE, "B")
-    b.vias = [Via(350, 350, 20, 10, "TopLayer", "BottomLayer", "B"),
-              Via(370, 380, 20, 10, "TopLayer", "BottomLayer", "GND")]
-    b.regions = [Region("BottomLayer", _square(600, 50, 950, 550), [], "GND", "pour"),
-                 Region("KeepOutLayer", _square(50, 450, 150, 550), [], "", "keepout", True)]
+    b.vias = [
+        Via(350, 350, 20, 10, "TopLayer", "BottomLayer", "B"),
+        Via(370, 380, 20, 10, "TopLayer", "BottomLayer", "GND"),
+    ]
+    b.regions = [
+        Region("BottomLayer", _square(600, 50, 950, 550), [], "GND", "pour"),
+        Region("KeepOutLayer", _square(50, 450, 150, 550), [], "", "keepout", True),
+    ]
     b.pads.append(Pad("", "MH", 100, 100, hole=120.0, plated=False))
     return b
 
@@ -103,9 +126,16 @@ def test_the_clean_board_passes_every_check():
     # a false clean.
     assert s["placement_audit"]["parts"] == 2
     assert rep["status"] == "pass"
-    assert s["connectivity_summary"] == {"pass": True, "status": "pass", "nets": 1, "routed": 1,
-                                         "partly_routed": 0, "not_started": 0,
-                                         "unreached_pads": 0, "missing_connections": 0}
+    assert s["connectivity_summary"] == {
+        "pass": True,
+        "status": "pass",
+        "nets": 1,
+        "routed": 1,
+        "partly_routed": 0,
+        "not_started": 0,
+        "unreached_pads": 0,
+        "missing_connections": 0,
+    }
     assert s["corner_audit"]["junctions"] == 3
     assert s["return_via_audit"]["signal_vias"] == 1
     assert s["plane_region_audit"]["pieces"] == 1
@@ -131,9 +161,10 @@ def test_the_top_level_verdict_fails_when_one_check_fails():
 # Placement
 # ---------------------------------------------------------------------------
 
+
 def test_two_overlapping_bodies_are_one_overlap_and_touching_ones_none():
     b = _clean()
-    _add(b, "R3", 200, 325, "D", "E")      # courtyard 5 mil into R1's
+    _add(b, "R3", 200, 325, "D", "E")  # courtyard 5 mil into R1's
     rep = placement_audit(b)
     assert rep["counts"]["overlaps"] == 1 and not rep["pass"]
     hit = rep["overlaps"][0]
@@ -142,7 +173,7 @@ def test_two_overlapping_bodies_are_one_overlap_and_touching_ones_none():
     assert hit["at"] == [200.0, 312.5]
 
     b = _clean()
-    _add(b, "R3", 200, 330, "D", "E")      # courtyards share an edge only
+    _add(b, "R3", 200, 330, "D", "E")  # courtyards share an edge only
     rep = placement_audit(b)
     assert rep["counts"]["overlaps"] == 0 and rep["pass"]
 
@@ -168,13 +199,13 @@ def test_two_pads_closer_than_the_rule_are_one_gap():
 
     b = _clean()
     _add(b, "R4", 200, 150, "F", "G", body=False)
-    _add(b, "R5", 260, 150, "H", "I", body=False)    # 10 mil apart
+    _add(b, "R5", 260, 150, "H", "I", body=False)  # 10 mil apart
     assert placement_audit(b)["counts"]["pad_gaps_below_rule"] == 0
 
 
 def test_pads_too_close_inside_one_footprint_are_listed_but_do_not_fail():
     b = _clean()
-    _add(b, "U1", 200, 150, "F", "G", pitch=14.0, body=False)   # 4 mil apart
+    _add(b, "U1", 200, 150, "F", "G", pitch=14.0, body=False)  # 4 mil apart
     rep = placement_audit(b)
     assert rep["counts"]["within_footprint_pad_gaps"] == 1
     assert rep["counts"]["pad_gaps_below_rule"] == 0
@@ -191,7 +222,7 @@ def test_a_part_on_a_keepout_is_found_and_a_keepout_on_the_other_side_is_not():
 
     b = _clean()
     b.regions[1] = Region("BottomLayer", _square(50, 450, 150, 550), [], "", "keepout", True)
-    _add(b, "R6", 100, 500, "J", "K")       # top side, surface pads
+    _add(b, "R6", 100, 500, "J", "K")  # top side, surface pads
     assert placement_audit(b)["counts"]["on_keepouts"] == 0
 
 
@@ -200,8 +231,11 @@ def test_a_part_on_a_mounting_hole_is_found():
     _add(b, "R7", 100, 100, "J", "K", body=True)
     rep = placement_audit(b)
     assert rep["counts"]["on_mounting_holes"] == 1 and not rep["pass"]
-    assert rep["on_mounting_holes"][0] == {"part": "R7", "hole": "~MH@100.00,100.00",
-                                          "at": [100.0, 100.0]}
+    assert rep["on_mounting_holes"][0] == {
+        "part": "R7",
+        "hole": "~MH@100.00,100.00",
+        "at": [100.0, 100.0],
+    }
 
 
 def test_a_part_off_the_board_is_found_and_a_fixed_one_does_not_fail():
@@ -212,7 +246,7 @@ def test_a_part_off_the_board_is_found_and_a_fixed_one_does_not_fail():
     assert rep["off_board"][0]["part"] == "R8"
 
     b = _clean()
-    _add(b, "R8", 990, 300, "J", "K", body=True)    # body crosses the edge
+    _add(b, "R8", 990, 300, "J", "K", body=True)  # body crosses the edge
     assert placement_audit(b)["counts"]["off_board"] == 1
 
     b = _clean()
@@ -224,7 +258,7 @@ def test_a_part_off_the_board_is_found_and_a_fixed_one_does_not_fail():
 
 def test_a_body_over_a_cutout_is_off_the_board():
     b = _clean()
-    b.cutouts = [_square(190, 80, 210, 220)]      # a slot through the body
+    b.cutouts = [_square(190, 80, 210, 220)]  # a slot through the body
     _add(b, "R9", 200, 150, "J", "K", w=80.0, h=30.0)
     assert placement_audit(b)["counts"]["off_board"] == 1
 
@@ -243,15 +277,19 @@ def test_the_body_is_the_one_the_placer_keeps_apart():
         b.pads += pads
         frame = _Frame(c.x, c.y, c.rotation, c.side)
         ids = [i for i, p in enumerate(b.pads) if p.comp == "Q1"]
-        placer_bodies = [[frame.to_world(x, y) for x, y in poly]
-                         for poly, kind in _footprint(b, c, frame, ids) if kind == "body"]
+        placer_bodies = [
+            [frame.to_world(x, y) for x, y in poly]
+            for poly, kind in _footprint(b, c, frame, ids)
+            if kind == "body"
+        ]
         mine = body_outline(c)
         if not placer_bodies:
             assert mine == [], source
         else:
             assert len(placer_bodies) == 1
-            assert [(round(x, 6), round(y, 6)) for x, y in placer_bodies[0]] == \
-                [(round(x, 6), round(y, 6)) for x, y in mine], source
+            assert [(round(x, 6), round(y, 6)) for x, y in placer_bodies[0]] == [
+                (round(x, 6), round(y, 6)) for x, y in mine
+            ], source
         b.components.pop()
         del b.pads[-2:]
 
@@ -260,15 +298,17 @@ def test_the_body_is_the_one_the_placer_keeps_apart():
 # Connectivity
 # ---------------------------------------------------------------------------
 
+
 def test_a_missing_track_leaves_the_net_unrouted_with_its_pad_listed():
     b = _clean()
-    b.tracks = b.tracks[:-1]        # the last leg into R2.1
+    b.tracks = b.tracks[:-1]  # the last leg into R2.1
     rep = connectivity_summary(b)
     assert rep["counts"]["routed"] == 0 and rep["counts"]["nets"] == 1
     assert rep["counts"]["partly_routed"] == 0 and rep["counts"]["not_started"] == 1
     assert not rep["pass"]
-    assert rep["unreached"] == [{"net": "B", "pad": "R2.1", "layers": ["TopLayer"],
-                                 "at": [480.0, 300.0]}]
+    assert rep["unreached"] == [
+        {"net": "B", "pad": "R2.1", "layers": ["TopLayer"], "at": [480.0, 300.0]}
+    ]
 
 
 def test_a_pad_with_no_copper_is_still_a_pad_to_reach():
@@ -283,8 +323,8 @@ def test_a_pad_with_no_copper_is_still_a_pad_to_reach():
 
 def test_a_net_part_way_routed_is_partly_routed():
     b = _clean()
-    _add(b, "R3", 800, 150, "B", "Z")       # a third pad on B, not reached
-    b.regions = b.regions[1:]               # no pour under it
+    _add(b, "R3", 800, 150, "B", "Z")  # a third pad on B, not reached
+    b.regions = b.regions[1:]  # no pour under it
     rep = connectivity_summary(b)
     assert rep["counts"]["partly_routed"] == 1 and rep["partly_routed"] == ["B"]
     assert [u["pad"] for u in rep["unreached"]] == ["R3.1"]
@@ -293,6 +333,7 @@ def test_a_net_part_way_routed_is_partly_routed():
 # ---------------------------------------------------------------------------
 # Corners
 # ---------------------------------------------------------------------------
+
 
 def _corner_board(route):
     b = _clean()
@@ -350,9 +391,10 @@ def test_tracks_of_different_nets_or_layers_make_no_junction():
 # Return vias
 # ---------------------------------------------------------------------------
 
+
 def test_a_signal_via_with_no_ground_via_near_is_an_exception():
     b = _clean()
-    b.vias[1] = Via(370, 450, 20, 10, "TopLayer", "BottomLayer", "GND")   # 102 mil
+    b.vias[1] = Via(370, 450, 20, 10, "TopLayer", "BottomLayer", "GND")  # 102 mil
     rep = return_via_audit(b)
     assert not rep["pass"] and rep["counts"]["exceptions"] == 1
     assert rep["exceptions"][0]["net"] == "B"
@@ -402,6 +444,7 @@ def test_a_high_speed_class_sets_the_scope():
 # Pours and planes
 # ---------------------------------------------------------------------------
 
+
 def _split_pour(board):
     board.regions[0] = Region("BottomLayer", _square(600, 50, 760, 550), [], "GND", "pour")
     board.regions.insert(1, Region("BottomLayer", _square(790, 50, 950, 550), [], "GND", "pour"))
@@ -418,8 +461,7 @@ def test_a_pour_split_in_two_is_one_island_and_dead_copper():
     assert island["layer"] == "BottomLayer" and island["net"] == "GND"
     assert island["area_sq_mils"] == pytest.approx(160 * 500)
     assert island["joined_elsewhere"] is False
-    assert rep["nets"] == [{"layer": "BottomLayer", "net": "GND", "pieces": 2,
-                            "one_piece": False}]
+    assert rep["nets"] == [{"layer": "BottomLayer", "net": "GND", "pieces": 2, "one_piece": False}]
 
 
 def test_a_track_on_the_layer_joins_the_two_pieces():
@@ -433,8 +475,10 @@ def test_a_track_on_the_layer_joins_the_two_pieces():
 def test_pieces_joined_through_another_layer_are_still_islands_but_not_dead():
     b = _clean()
     _split_pour(b)
-    b.vias += [Via(700, 300, 20, 10, "TopLayer", "BottomLayer", "GND"),
-               Via(850, 300, 20, 10, "TopLayer", "BottomLayer", "GND")]
+    b.vias += [
+        Via(700, 300, 20, 10, "TopLayer", "BottomLayer", "GND"),
+        Via(850, 300, 20, 10, "TopLayer", "BottomLayer", "GND"),
+    ]
     b.tracks.append(Track("TopLayer", 700, 300, 850, 300, 10, "GND"))
     rep = plane_region_audit(b)
     assert rep["counts"]["islands"] == 1 and rep["counts"]["dead_islands"] == 0
@@ -443,10 +487,15 @@ def test_pieces_joined_through_another_layer_are_still_islands_but_not_dead():
 
 def test_a_split_plane_layer_is_judged_like_a_pour():
     b = _clean()
-    b.layers = [Layer("TopLayer", "signal", 0), Layer("GND_PLANE", "plane", 1, "GND"),
-                Layer("BottomLayer", "signal", 2)]
-    b.regions = [Region("GND_PLANE", _square(0, 0, 480, 600), [], "GND", "plane"),
-                 Region("GND_PLANE", _square(520, 0, 1000, 600), [], "GND", "plane")]
+    b.layers = [
+        Layer("TopLayer", "signal", 0),
+        Layer("GND_PLANE", "plane", 1, "GND"),
+        Layer("BottomLayer", "signal", 2),
+    ]
+    b.regions = [
+        Region("GND_PLANE", _square(0, 0, 480, 600), [], "GND", "plane"),
+        Region("GND_PLANE", _square(520, 0, 1000, 600), [], "GND", "plane"),
+    ]
     rep = plane_region_audit(b)
     assert rep["counts"]["islands"] == 1, rep
     # The only ground via is in the left piece: the right one reaches
@@ -466,8 +515,16 @@ def test_findings_are_cut_at_the_limit_but_counts_are_not():
     b.tracks = []
     for k in range(5):
         _add(b, f"T{k}", 100 + 150 * k, 500, f"N{k}", f"M{k}", body=False)
-        b.pads.append(Pad(f"T{k}", "3", 100 + 150 * k, 560, net=f"N{k}",
-                          copper=[PadCopper("TopLayer", "rect", 10, 10)]))
+        b.pads.append(
+            Pad(
+                f"T{k}",
+                "3",
+                100 + 150 * k,
+                560,
+                net=f"N{k}",
+                copper=[PadCopper("TopLayer", "rect", 10, 10)],
+            )
+        )
     b.regions = []
     rep = connectivity_summary(b, limit=2)
     assert rep["counts"]["unreached_pads"] == 6 and len(rep["unreached"]) == 2
@@ -486,6 +543,7 @@ def test_audits_do_not_change_the_board():
 # The tool
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def audit_tool():
     captured = {}
@@ -493,12 +551,14 @@ def audit_tool():
     _Mcp = fake_mcp_into(captured)
 
     from eda_agent.tools.design import register_design_tools
+
     register_design_tools(_Mcp())
     return captured["pcb_layout_audit"]
 
 
 def _run(fn, **kw):
     import asyncio
+
     return asyncio.run(fn(**kw))
 
 
@@ -534,7 +594,8 @@ def test_the_tool_reads_the_live_board_through_the_engine_read(audit_tool, monke
 
     monkeypatch.setattr(reader, "read_live_board", wrong)
     assert _run(audit_tool, expect_file="C:/boards/x.PcbDoc") == {
-        "error": "asked for x but y is focused"}
+        "error": "asked for x but y is focused"
+    }
 
 
 def test_the_tool_refuses_before_reading_anything(audit_tool, monkeypatch, tmp_path):

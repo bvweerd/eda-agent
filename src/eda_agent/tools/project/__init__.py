@@ -31,12 +31,12 @@ def _removal_params(args: dict) -> dict[str, str] | None:
 
 async def _pair_names(bridge) -> set:
     try:
-        pairs = await bridge.send_command_async(
-            "pcb.get_differential_pairs", {}, timeout=30.0)
+        pairs = await bridge.send_command_async("pcb.get_differential_pairs", {}, timeout=30.0)
     except Exception:  # noqa: BLE001 - no board yet
         return set()
-    return {str(p.get("name")) for p in _rows(pairs, "pairs")
-            if isinstance(p, dict) and p.get("name")}
+    return {
+        str(p.get("name")) for p in _rows(pairs, "pairs") if isinstance(p, dict) and p.get("name")
+    }
 
 
 def _record_change_order(result, driven) -> list[str]:
@@ -52,12 +52,13 @@ def _record_change_order(result, driven) -> list[str]:
         driven["failed_lines_note"] = (
             "read from the dialog by OCR with Only Show Errors ticked: the "
             "rows that fit in the dialog, a long line sometimes split in "
-            "two, names with 0/O and 1/l slips")
+            "two, names with 0/O and 1/l slips"
+        )
     elif rows is not None:
         driven["failed_lines"] = None
         driven["failed_lines_note"] = (
-            "Only Show Errors could not be ticked, so which lines failed "
-            "was not read")
+            "Only Show Errors could not be ticked, so which lines failed was not read"
+        )
     result["change_order"] = driven
     return failed
 
@@ -67,20 +68,27 @@ async def _footprint_source(bridge, designator: str) -> dict:
     of its datafiles names and the path it resolves to ('' when none)."""
     try:
         reply = await bridge.send_command_async(
-            "project.component_models",
-            {"designator": designator, "limit": "1"}, timeout=180.0)
+            "project.component_models", {"designator": designator, "limit": "1"}, timeout=180.0
+        )
     except Exception as exc:  # noqa: BLE001 - reported, not raised
         return {"footprint_source_error": str(exc)}
     for part in _rows(reply, "parts"):
         models = part.get("models") if isinstance(part, dict) else None
         for model in models or []:
-            if (isinstance(model, dict) and model.get("current")
-                    and str(model.get("type", "")).upper() == "PCBLIB"):
+            if (
+                isinstance(model, dict)
+                and model.get("current")
+                and str(model.get("type", "")).upper() == "PCBLIB"
+            ):
                 if model.get("integrated"):
                     return {"footprint_source": [{"integrated": True}]}
-                return {"footprint_source": [
-                    {"library": f.get("library", ""), "found_at": f.get("found_at", "")}
-                    for f in model.get("datafiles") or [] if isinstance(f, dict)]}
+                return {
+                    "footprint_source": [
+                        {"library": f.get("library", ""), "found_at": f.get("found_at", "")}
+                        for f in model.get("datafiles") or []
+                        if isinstance(f, dict)
+                    ]
+                }
     return {}
 
 
@@ -102,9 +110,12 @@ def _channel_copy(sym: dict, siblings: list) -> bool:
     names = {str(e.get("name", "")) for e in sym.get("entries") or []}
     if not names or any(_signal(n) == n.strip().upper() for n in names):
         return False
-    return any(s is not sym and str(s.get("file", "")).lower() == str(sym.get("file", "")).lower()
-               and names < {str(e.get("name", "")) for e in s.get("entries") or []}
-               for s in siblings)
+    return any(
+        s is not sym
+        and str(s.get("file", "")).lower() == str(sym.get("file", "")).lower()
+        and names < {str(e.get("name", "")) for e in s.get("entries") or []}
+        for s in siblings
+    )
 
 
 def _harness_member_of(sig: str, other: dict) -> bool:
@@ -122,8 +133,7 @@ def _harness_member_of(sig: str, other: dict) -> bool:
 def _place_key(path: str, x: Any, y: Any) -> tuple | None:
     """A sheet entry's place: its sheet's file name and x / y in mils."""
     try:
-        return (PureWindowsPath(str(path)).name.lower(),
-                round(float(x), 1), round(float(y), 1))
+        return (PureWindowsPath(str(path)).name.lower(), round(float(x), 1), round(float(y), 1))
     except (TypeError, ValueError):
         return None
 
@@ -167,8 +177,7 @@ def name_entries(sheets: list, placed: list) -> int:
 
 # The net items whose compiled text is the net's name rather than the
 # object's own: the schematic type and the member holding its text.
-OWN_TEXT = {"power_objects": ("ePowerObject", "Text"),
-            "sheet_entries": ("eSheetEntry", "Name")}
+OWN_TEXT = {"power_objects": ("ePowerObject", "Text"), "sheet_entries": ("eSheetEntry", "Name")}
 
 
 def own_texts(nets: list, key: str, placed: list) -> int:
@@ -207,8 +216,11 @@ def hierarchy_problems(sheets: list, top: str = "") -> list[dict]:
         for sym in symbols:
             if _channel_copy(sym, symbols):
                 continue
-            where = {"sheet": name, "sheet_symbol": sym.get("sheet_name", ""),
-                     "file": sym.get("file", "")}
+            where = {
+                "sheet": name,
+                "sheet_symbol": sym.get("sheet_name", ""),
+                "file": sym.get("file", ""),
+            }
             child = by_file.get(str(sym.get("file", "")).lower())
             if child is None or sym.get("child_sheets") == 0:
                 problems.append({"kind": "missing_child", **where})
@@ -227,8 +239,15 @@ def hierarchy_problems(sheets: list, top: str = "") -> list[dict]:
                 a = _direction(entries[sig].get("io", ""))
                 b = _direction(ports[sig].get("io", ""))
                 if a and b and a != b:
-                    problems.append({"kind": "direction_conflict", "name": sig,
-                                     "entry_io": a, "port_io": b, **where})
+                    problems.append(
+                        {
+                            "kind": "direction_conflict",
+                            "name": sig,
+                            "entry_io": a,
+                            "port_io": b,
+                            **where,
+                        }
+                    )
     return problems
 
 
@@ -236,13 +255,21 @@ async def _after_sync(bridge, pairs_before: set, failed: list[str] = ()) -> dict
     """What a schematic-to-board sync left undone, read from both sides."""
     bom = await bridge.send_command_async("project.get_bom", {"limit": "100000"})
     board = await bridge.send_command_async("pcb.get_components", {})
-    sch = {str(c.get("designator")): str(c.get("footprint") or "")
-           for c in _rows(bom, "components") if isinstance(c, dict)}
-    pcb = {str(c.get("designator")): str(c.get("footprint") or "")
-           for c in _rows(board, "components") if isinstance(c, dict)}
-    mismatch = [{"designator": d, "schematic": fp, "board": pcb[d]}
-                for d, fp in sorted(sch.items())
-                if d in pcb and fp and pcb[d] and fp.lower() != pcb[d].lower()]
+    sch = {
+        str(c.get("designator")): str(c.get("footprint") or "")
+        for c in _rows(bom, "components")
+        if isinstance(c, dict)
+    }
+    pcb = {
+        str(c.get("designator")): str(c.get("footprint") or "")
+        for c in _rows(board, "components")
+        if isinstance(c, dict)
+    }
+    mismatch = [
+        {"designator": d, "schematic": fp, "board": pcb[d]}
+        for d, fp in sorted(sch.items())
+        if d in pcb and fp and pcb[d] and fp.lower() != pcb[d].lower()
+    ]
     for row in mismatch:
         line = change_order.failure_for(row["schematic"], list(failed), row["designator"])
         if line:
@@ -251,15 +278,19 @@ async def _after_sync(bridge, pairs_before: set, failed: list[str] = ()) -> dict
                 row.update(await _footprint_source(bridge, row["designator"]))
     missing = sorted(d for d in sch if d not in pcb)
     removed = sorted(pairs_before - await _pair_names(bridge))
-    out: dict[str, Any] = {"footprint_mismatch": mismatch,
-                           "missing_on_board": missing,
-                           "diff_pairs_removed": removed}
+    out: dict[str, Any] = {
+        "footprint_mismatch": mismatch,
+        "missing_on_board": missing,
+        "diff_pairs_removed": removed,
+    }
     problems = []
     on_both = sorted(d for d in sch if d in pcb)
     if on_both:
         from ...core.eco_verify import verify_eco
+
         pins = await bridge.send_command_async(
-            "project.get_connectivity_batch", {"designators": "~~".join(on_both)})
+            "project.get_connectivity_batch", {"designators": "~~".join(on_both)}
+        )
         pads = await bridge.send_command_async("pcb.get_pad_properties", {})
         nets = verify_eco(_rows(pins, "components"), _rows(pads, "pads"))
         out["pad_nets"] = nets
@@ -267,26 +298,44 @@ async def _after_sync(bridge, pairs_before: set, failed: list[str] = ()) -> dict
             problems.append(
                 f"{nets['unbound_count']} pad(s) have no net and "
                 f"{nets['mismatched_count']} carry another net than their pin "
-                f"(pad_nets lists them; pcb_bind_pad_nets repairs unbound ones)")
+                f"(pad_nets lists them; pcb_bind_pad_nets repairs unbound ones)"
+            )
     if mismatch:
         explained = sum(1 for row in mismatch if row.get("eco_line"))
-        unresolved = sorted({f["library"] for row in mismatch
-                             for f in row.get("footprint_source") or []
-                             if f.get("library") and not f.get("found_at")})
+        unresolved = sorted(
+            {
+                f["library"]
+                for row in mismatch
+                for f in row.get("footprint_source") or []
+                if f.get("library") and not f.get("found_at")
+            }
+        )
         problems.append(
             f"{len(mismatch)} part(s) kept a footprint the schematic no longer "
-            f"uses" + (f"; for {explained} the change order says why "
-                       f"(eco_line), typically a footprint it found in no "
-                       f"library it searches" if explained else "")
-            + (f"; Altium finds no library named {', '.join(unresolved)} "
-               f"(footprint_source): install it (lib_install_library) or "
-               f"relink the part" if unresolved else ""))
+            f"uses"
+            + (
+                f"; for {explained} the change order says why "
+                f"(eco_line), typically a footprint it found in no "
+                f"library it searches"
+                if explained
+                else ""
+            )
+            + (
+                f"; Altium finds no library named {', '.join(unresolved)} "
+                f"(footprint_source): install it (lib_install_library) or "
+                f"relink the part"
+                if unresolved
+                else ""
+            )
+        )
     if missing:
         problems.append(f"{len(missing)} schematic part(s) are not on the board")
     if removed:
-        problems.append(f"the sync removed {len(removed)} board-only "
-                        f"differential pair(s); define them in the schematic "
-                        f"(DifferentialPair directive) to keep them")
+        problems.append(
+            f"the sync removed {len(removed)} board-only "
+            f"differential pair(s); define them in the schematic "
+            f"(DifferentialPair directive) to keep them"
+        )
     if problems:
         out["warning"] = "; ".join(problems)
     return out
@@ -297,34 +346,46 @@ _NO_NET_COLOR = 536870912
 
 
 #: The net identifier scope in Altium's own order (TFlattenMode).
-_HIERARCHY_MODES = ("automatic", "flat", "hierarchical", "global",
-                    "strict_hierarchical")
+_HIERARCHY_MODES = ("automatic", "flat", "hierarchical", "global", "strict_hierarchical")
 
 #: Project-wide class generation flags (Project Options > Class Generation).
-_CLASS_GEN_PROJECT = ("comp_class_manual", "comp_class_manual_room",
-                      "net_class_auto_bus", "net_class_auto_comp",
-                      "net_class_auto_named_harness", "net_class_manual",
-                      "net_class_separate_bus_sections")
+_CLASS_GEN_PROJECT = (
+    "comp_class_manual",
+    "comp_class_manual_room",
+    "net_class_auto_bus",
+    "net_class_auto_comp",
+    "net_class_auto_named_harness",
+    "net_class_manual",
+    "net_class_separate_bus_sections",
+)
 #: Per-sheet class generation flags; net_class_auto_scope apart.
-_CLASS_GEN_SHEET = ("comp_class_auto", "comp_class_auto_room",
-                    "generate_class_cluster")
+_CLASS_GEN_SHEET = ("comp_class_auto", "comp_class_auto_room", "generate_class_cluster")
 #: Altium's NetClassAutoScope, in order: 0, 1, 2.
 _NET_CLASS_SCOPES = ("none", "local", "all")
 
 
 #: The STEP exporter settings a script can write, as the bridge names them.
 STEP_OPTIONS = {
-    "folded": bool, "fold_rate": int, "component_option": int,
-    "models_option": int, "holes_option": int, "copper_option": int,
-    "mechanical_pad_holes": bool, "electrical_pad_holes": bool,
-    "free_pad_holes": bool, "barrels_only": bool, "cover_layer": bool,
-    "component_suffix_type": int, "component_suffix": str,
+    "folded": bool,
+    "fold_rate": int,
+    "component_option": int,
+    "models_option": int,
+    "holes_option": int,
+    "copper_option": int,
+    "mechanical_pad_holes": bool,
+    "electrical_pad_holes": bool,
+    "free_pad_holes": bool,
+    "barrels_only": bool,
+    "cover_layer": bool,
+    "component_suffix_type": int,
+    "component_suffix": str,
 }
 
 
 def _dir_stamps(folder: str) -> dict[str, float]:
     """Every file under ``folder`` with its modification time."""
     import os
+
     out: dict[str, float] = {}
     for root, _dirs, files in os.walk(folder):
         for f in files:
@@ -364,8 +425,7 @@ def _netlist_nodes(pins: list) -> tuple[list[tuple[str, str, str, str]], int]:
     """
     rows: list[tuple[str, str, str, str]] = []
     for p in pins:
-        row = tuple(str(p.get(k, "")).strip()
-                    for k in ("component", "pin", "pin_name", "net"))
+        row = tuple(str(p.get(k, "")).strip() for k in ("component", "pin", "pin_name", "net"))
         if row[0] and row[1] and row[3]:
             rows.append(row)
     named = {(c, p) for c, p, _n, net in rows if net != "?"}

@@ -102,8 +102,9 @@ class AltiumNotRunningError(AltiumError):
 
 
 class AltiumTimeoutError(AltiumError):
-    def __init__(self, message: str = "Timeout waiting for Altium response",
-                 details: dict | None = None):
+    def __init__(
+        self, message: str = "Timeout waiting for Altium response", details: dict | None = None
+    ):
         super().__init__(message, code="ALTIUM_TIMEOUT", details=details)
 
 
@@ -142,10 +143,14 @@ class AltiumCommandError(AltiumError):
 class AltiumProtocolError(AltiumCommandError):
     """Wire protocol version mismatch between client and server."""
 
-    def __init__(self, client_version: int = 0, server_version: int = 0,
-                 message: str | None = None,
-                 code: str = "PROTOCOL_VERSION_MISMATCH",
-                 details: dict | None = None):
+    def __init__(
+        self,
+        client_version: int = 0,
+        server_version: int = 0,
+        message: str | None = None,
+        code: str = "PROTOCOL_VERSION_MISMATCH",
+        details: dict | None = None,
+    ):
         if message is None:
             message = (
                 f"Protocol version mismatch: client={client_version} "
@@ -207,6 +212,7 @@ ProjectNotFoundError = NotFoundError
 # ---------------------------------------------------------------------------
 # Code → exception class dispatch
 # ---------------------------------------------------------------------------
+
 
 def _exception_class_for_code(code: str) -> type:
     """Map a Pascal-side error code to the exception class we should raise."""

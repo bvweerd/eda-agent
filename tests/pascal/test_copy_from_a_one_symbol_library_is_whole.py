@@ -10,6 +10,7 @@ every vendor download does, had nothing else to show and its copy came out
 with no pins. Such a library now gets an empty holder symbol to show, which
 is removed again right after Replicate.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -50,7 +51,9 @@ def test_the_holder_is_removed_before_any_exit_after_replicate():
 
 def test_the_holder_is_dropped_when_the_editor_does_not_show_it():
     fn = _fns()["ShowLibHolder"]
-    check = fn.index("If (OnScreen = Nil) Or (OnScreen.I_ObjectAddress <> Holder.I_ObjectAddress) Then")
+    check = fn.index(
+        "If (OnScreen = Nil) Or (OnScreen.I_ObjectAddress <> Holder.I_ObjectAddress) Then"
+    )
     assert fn.index("SchLib.CurrentSchComponent := Holder;") < check
     assert "DropLibHolder(SchLib, Holder, Shown);" in fn[check:]
     assert fn.index("Result := Holder;") > check
@@ -70,7 +73,9 @@ def test_the_holder_takes_a_free_name():
 
 def test_dropping_shows_the_source_again_before_removing_the_holder():
     fn = _fns()["DropLibHolder"]
-    assert fn.index("SchLib.CurrentSchComponent := Shown;") < fn.index("SchLib.RemoveSchComponent(Holder);")
+    assert fn.index("SchLib.CurrentSchComponent := Shown;") < fn.index(
+        "SchLib.RemoveSchComponent(Holder);"
+    )
 
 
 def test_the_reply_says_a_holder_was_used():

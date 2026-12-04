@@ -7,6 +7,7 @@ gives. Items that all carry an id go to the id writer as ONE call (every
 row checked first, one walk, all or nothing); items by name run one by
 one as before.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -37,9 +38,13 @@ def _call(**kw):
 
 
 def test_items_by_id_are_one_call_to_the_id_writer(bridge):
-    out = _call(footprint_name="F", items=[
-        {"id": "A1", "new_name": "5", "x_mm": 1.0, "y_mm": 2.0},
-        {"id": "A2", "new_name": "7"}])
+    out = _call(
+        footprint_name="F",
+        items=[
+            {"id": "A1", "new_name": "5", "x_mm": 1.0, "y_mm": 2.0},
+            {"id": "A2", "new_name": "7"},
+        ],
+    )
     assert out == {"success": True, "length_units": "mil"}
     assert len(bridge.sent) == 1
     command, params = bridge.sent[0]
@@ -50,26 +55,37 @@ def test_items_by_id_are_one_call_to_the_id_writer(bridge):
 
 def test_one_pad_by_id_uses_the_id_writer(bridge):
     _call(footprint_name="F", id="A1", x_size=40)
-    assert bridge.sent == [("library.set_pad_geometry",
-                            {"footprint_name": "F", "rows": "id=A1;x_size=40",
-                             "library_path": ""})]
+    assert bridge.sent == [
+        (
+            "library.set_pad_geometry",
+            {"footprint_name": "F", "rows": "id=A1;x_size=40", "library_path": ""},
+        )
+    ]
 
 
 def test_items_by_name_still_run_one_by_one(bridge):
-    out = _call(footprint_name="F", items=[{"pad_name": "1", "x_size": 40},
-                                           {"pad_name": "2", "x_size": 50}])
+    out = _call(
+        footprint_name="F", items=[{"pad_name": "1", "x_size": 40}, {"pad_name": "2", "x_size": 50}]
+    )
     assert out["bulk"] is True and out["succeeded"] == 2
     assert [c for c, _ in bridge.sent] == ["library.set_pad_properties"] * 2
     assert [p["pad_name"] for _, p in bridge.sent] == ["1", "2"]
 
 
-@pytest.mark.parametrize("items, words", [
-    ([{"id": "A1", "x_size": 40}, {"pad_name": "2", "x_size": 50}],
-     "every item an id, or none"),
-    ([{"id": "A1", "pad_name": "1", "x_size": 40}], "not both"),
-    ([{"id": "A1", "x_size": 40, "footprint_name": "G"},
-      {"id": "A2", "x_size": 40}], "footprint_name differs"),
-])
+@pytest.mark.parametrize(
+    "items, words",
+    [
+        (
+            [{"id": "A1", "x_size": 40}, {"pad_name": "2", "x_size": 50}],
+            "every item an id, or none",
+        ),
+        ([{"id": "A1", "pad_name": "1", "x_size": 40}], "not both"),
+        (
+            [{"id": "A1", "x_size": 40, "footprint_name": "G"}, {"id": "A2", "x_size": 40}],
+            "footprint_name differs",
+        ),
+    ],
+)
 def test_a_list_that_mixes_ways_of_naming_is_refused_unwritten(bridge, items, words):
     out = _call(footprint_name="F", items=items)
     assert out["success"] is False and words in out["error"]
@@ -85,8 +101,9 @@ def test_the_position_guard_belongs_to_a_pad_named_by_id(bridge):
 def test_every_field_the_id_writer_takes_can_be_given_by_id():
     """The fields passed on for an id are the tool's own arguments, so a
     new pad field cannot be added to one writer and silently dropped."""
-    tool = next(t for t in asyncio.run(full_server().list_tools())
-                if t.name == "lib_set_pad_properties")
+    tool = next(
+        t for t in asyncio.run(full_server().list_tools()) if t.name == "lib_set_pad_properties"
+    )
     props = set(tool.inputSchema["properties"])
     assert set(library._PAD_CALL_FIELDS) <= props
     expected = props - {"pad_name", "selected", "items"}
@@ -100,8 +117,10 @@ def test_a_pad_name_can_be_cleared_by_name_or_by_id(bridge):
     command, params = bridge.sent[0]
     assert command == "library.set_pad_properties"
     assert params["pad_name"] == "NC" and params["clear_name"] == "true"
-    _call(footprint_name="F", items=[{"id": "A1", "clear_name": True},
-                                     {"id": "A2", "clear_name": True}])
+    _call(
+        footprint_name="F",
+        items=[{"id": "A1", "clear_name": True}, {"id": "A2", "clear_name": True}],
+    )
     command, params = bridge.sent[1]
     assert command == "library.set_pad_geometry"
     assert params["rows"] == "id=A1;clear_name=true~~id=A2;clear_name=true"
@@ -115,9 +134,14 @@ def test_clearing_and_renaming_one_pad_together_is_refused(bridge):
 
 def test_the_script_clears_the_name_and_refuses_it_with_a_new_name():
     from tests.pascal_source import functions, strip_comments
-    code = functions(strip_comments((REPO
-                                     / "scripts" / "altium" / "Library.pas")
-                                    .read_text(encoding="utf-8", errors="replace")))
+
+    code = functions(
+        strip_comments(
+            (REPO / "scripts" / "altium" / "Library.pas").read_text(
+                encoding="utf-8", errors="replace"
+            )
+        )
+    )
     assert "PadArg(Src, IsOp, 'clear_name')" in code["ApplyPadEdit"]
     assert "Pad.Name := '';" in code["ApplyPadEdit"]
     assert "'clear_name'" in code["PadEditProblem"]

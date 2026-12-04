@@ -18,70 +18,213 @@ FILE = r"C:\boards\demo.PcbDoc"
 
 
 def _replies(pad_pages=None):
-    pads = pad_pages or [[
-        {"comp": "U1", "name": "1", "x": 100 * C, "y": 200 * C, "rotation": 90.0,
-         "layer": "TopLayer", "net": "VCC", "mode": 0, "simple": True,
-         "top": ["roundrect", 20 * C, 60 * C], "mid": ["round", 0, 0],
-         "bot": ["round", 0, 0],
-         "copper": [["TopLayer", "roundrect", 20 * C, 60 * C, 25, 0, 0]],
-         "hole": 0, "hole_type": "round", "hole_width": 0, "hole_rotation": 0,
-         "plated": True},
-        {"comp": "", "name": "MH1", "x": 0, "y": 0, "rotation": 0.0,
-         "layer": "MultiLayer", "net": "", "mode": 0, "simple": True,
-         "top": ["round", 120 * C, 120 * C], "mid": ["round", 120 * C, 120 * C],
-         "bot": ["round", 120 * C, 120 * C],
-         "copper": [["TopLayer", "round", 0, 0, 0, 0, 0],
-                    ["BottomLayer", "round", 120 * C, 120 * C, 0, 0, 0]],
-         "hole": 110 * C, "hole_type": "round", "hole_width": 0,
-         "hole_rotation": 0, "plated": True},
-    ]]
-    board = {"file": FILE, "origin": [0, 0],
-             "outline": [[0, 0], [1000 * C, 0], [1000 * C, 500 * C], [0, 500 * C]],
-             "layers": [{"id": "TopLayer", "name": "Top", "kind": "signal",
-                         "order": 0, "plane_net": "", "copper": 14000},
-                        {"id": "InternalPlane1", "name": "GND", "kind": "plane",
-                         "order": 1, "plane_net": "GND", "copper": 14000},
-                        {"id": "BottomLayer", "name": "Bottom", "kind": "signal",
-                         "order": 2, "plane_net": "", "copper": 14000}],
-             "mech_layers": [{"id": "Mechanical15", "name": "Mech 15",
-                              "kind": "Courtyard Top"}]}
-    comps = {"components": [
-        {"ref": "U1", "footprint": "QFN", "comment": "", "x": 150 * C, "y": 200 * C,
-         "rotation": 90.0, "layer": "TopLayer", "locked": True, "height": 40 * C,
-         "bbox": [0, 0, 0, 0],
-         "mech": [{"t": [100 * C, 150 * C, 200 * C, 150 * C, 2 * C], "layer": "Mechanical15"},
-                  {"t": [100 * C, 250 * C, 200 * C, 250 * C, 2 * C], "layer": "Mechanical15"},
-                  {"t": [0, 0, 999 * C, 999 * C, 1 * C], "layer": "Mechanical1"}],
-         "bodies": []},
-        {"ref": "C1", "footprint": "0402", "comment": "", "x": 500 * C, "y": 100 * C,
-         "rotation": 0.0, "layer": "BottomLayer", "locked": False, "height": 0,
-         "bbox": [0, 0, 0, 0], "mech": [],
-         "bodies": [{"layer": "Mechanical13", "bbox": [480 * C, 90 * C, 520 * C, 110 * C],
-                     "height": 22 * C, "standoff": 0}]},
-    ]}
-    copper = {"copper": [
-        {"k": "track", "v": [100 * C, 200 * C, 300 * C, 200 * C, 8 * C],
-         "layer": "TopLayer", "net": "VCC", "comp": "", "keepout": False, "in_polygon": False},
-        {"k": "via", "v": [300 * C, 200 * C, 24 * C, 12 * C], "low": "TopLayer",
-         "high": "BottomLayer", "layer": "MultiLayer", "net": "VCC", "comp": "",
-         "keepout": False, "in_polygon": False},
-        {"k": "region", "kind": 1, "cutout": True,
-         "pts": [[400 * C, 200 * C], [450 * C, 200 * C], [450 * C, 250 * C]], "holes": [],
-         "layer": "MultiLayer", "net": "", "comp": "", "keepout": False, "in_polygon": False},
-        {"k": "region", "kind": 0, "cutout": False,
-         "pts": [[0, 0], [100 * C, 0], [100 * C, 100 * C]], "holes": [],
-         "layer": "BottomLayer", "net": "GND", "comp": "", "keepout": False, "in_polygon": True},
-        {"k": "fill", "v": [0, 0, 10 * C, 20 * C, 0.0], "layer": "TopLayer", "net": "",
-         "comp": "", "keepout": True, "in_polygon": False},
-    ], "more": False, "count": 5}
-    rules = {"rules": [{"name": "Clearance", "kind": 0, "enabled": True, "priority": 1,
-                        "scope1": "All", "scope2": "All",
-                        "descriptor": "Clearance Constraint (Gap=6mil) (All),(All)"}],
-             "typed": [{"name": "Clearance", "gap": 6 * C}],
-             "rooms": [{"name": "PSU", "scope": "InComponentClass('PSU')",
-                        "confine_in": True, "bbox": [0, 0, 300 * C, 300 * C]}]}
-    classes = {"net_classes": [{"name": "Power", "nets": ["VCC", "GND"]}],
-               "diff_pairs": [{"name": "USB", "positive": "DP", "negative": "DN"}]}
+    pads = pad_pages or [
+        [
+            {
+                "comp": "U1",
+                "name": "1",
+                "x": 100 * C,
+                "y": 200 * C,
+                "rotation": 90.0,
+                "layer": "TopLayer",
+                "net": "VCC",
+                "mode": 0,
+                "simple": True,
+                "top": ["roundrect", 20 * C, 60 * C],
+                "mid": ["round", 0, 0],
+                "bot": ["round", 0, 0],
+                "copper": [["TopLayer", "roundrect", 20 * C, 60 * C, 25, 0, 0]],
+                "hole": 0,
+                "hole_type": "round",
+                "hole_width": 0,
+                "hole_rotation": 0,
+                "plated": True,
+            },
+            {
+                "comp": "",
+                "name": "MH1",
+                "x": 0,
+                "y": 0,
+                "rotation": 0.0,
+                "layer": "MultiLayer",
+                "net": "",
+                "mode": 0,
+                "simple": True,
+                "top": ["round", 120 * C, 120 * C],
+                "mid": ["round", 120 * C, 120 * C],
+                "bot": ["round", 120 * C, 120 * C],
+                "copper": [
+                    ["TopLayer", "round", 0, 0, 0, 0, 0],
+                    ["BottomLayer", "round", 120 * C, 120 * C, 0, 0, 0],
+                ],
+                "hole": 110 * C,
+                "hole_type": "round",
+                "hole_width": 0,
+                "hole_rotation": 0,
+                "plated": True,
+            },
+        ]
+    ]
+    board = {
+        "file": FILE,
+        "origin": [0, 0],
+        "outline": [[0, 0], [1000 * C, 0], [1000 * C, 500 * C], [0, 500 * C]],
+        "layers": [
+            {
+                "id": "TopLayer",
+                "name": "Top",
+                "kind": "signal",
+                "order": 0,
+                "plane_net": "",
+                "copper": 14000,
+            },
+            {
+                "id": "InternalPlane1",
+                "name": "GND",
+                "kind": "plane",
+                "order": 1,
+                "plane_net": "GND",
+                "copper": 14000,
+            },
+            {
+                "id": "BottomLayer",
+                "name": "Bottom",
+                "kind": "signal",
+                "order": 2,
+                "plane_net": "",
+                "copper": 14000,
+            },
+        ],
+        "mech_layers": [{"id": "Mechanical15", "name": "Mech 15", "kind": "Courtyard Top"}],
+    }
+    comps = {
+        "components": [
+            {
+                "ref": "U1",
+                "footprint": "QFN",
+                "comment": "",
+                "x": 150 * C,
+                "y": 200 * C,
+                "rotation": 90.0,
+                "layer": "TopLayer",
+                "locked": True,
+                "height": 40 * C,
+                "bbox": [0, 0, 0, 0],
+                "mech": [
+                    {"t": [100 * C, 150 * C, 200 * C, 150 * C, 2 * C], "layer": "Mechanical15"},
+                    {"t": [100 * C, 250 * C, 200 * C, 250 * C, 2 * C], "layer": "Mechanical15"},
+                    {"t": [0, 0, 999 * C, 999 * C, 1 * C], "layer": "Mechanical1"},
+                ],
+                "bodies": [],
+            },
+            {
+                "ref": "C1",
+                "footprint": "0402",
+                "comment": "",
+                "x": 500 * C,
+                "y": 100 * C,
+                "rotation": 0.0,
+                "layer": "BottomLayer",
+                "locked": False,
+                "height": 0,
+                "bbox": [0, 0, 0, 0],
+                "mech": [],
+                "bodies": [
+                    {
+                        "layer": "Mechanical13",
+                        "bbox": [480 * C, 90 * C, 520 * C, 110 * C],
+                        "height": 22 * C,
+                        "standoff": 0,
+                    }
+                ],
+            },
+        ]
+    }
+    copper = {
+        "copper": [
+            {
+                "k": "track",
+                "v": [100 * C, 200 * C, 300 * C, 200 * C, 8 * C],
+                "layer": "TopLayer",
+                "net": "VCC",
+                "comp": "",
+                "keepout": False,
+                "in_polygon": False,
+            },
+            {
+                "k": "via",
+                "v": [300 * C, 200 * C, 24 * C, 12 * C],
+                "low": "TopLayer",
+                "high": "BottomLayer",
+                "layer": "MultiLayer",
+                "net": "VCC",
+                "comp": "",
+                "keepout": False,
+                "in_polygon": False,
+            },
+            {
+                "k": "region",
+                "kind": 1,
+                "cutout": True,
+                "pts": [[400 * C, 200 * C], [450 * C, 200 * C], [450 * C, 250 * C]],
+                "holes": [],
+                "layer": "MultiLayer",
+                "net": "",
+                "comp": "",
+                "keepout": False,
+                "in_polygon": False,
+            },
+            {
+                "k": "region",
+                "kind": 0,
+                "cutout": False,
+                "pts": [[0, 0], [100 * C, 0], [100 * C, 100 * C]],
+                "holes": [],
+                "layer": "BottomLayer",
+                "net": "GND",
+                "comp": "",
+                "keepout": False,
+                "in_polygon": True,
+            },
+            {
+                "k": "fill",
+                "v": [0, 0, 10 * C, 20 * C, 0.0],
+                "layer": "TopLayer",
+                "net": "",
+                "comp": "",
+                "keepout": True,
+                "in_polygon": False,
+            },
+        ],
+        "more": False,
+        "count": 5,
+    }
+    rules = {
+        "rules": [
+            {
+                "name": "Clearance",
+                "kind": 0,
+                "enabled": True,
+                "priority": 1,
+                "scope1": "All",
+                "scope2": "All",
+                "descriptor": "Clearance Constraint (Gap=6mil) (All),(All)",
+            }
+        ],
+        "typed": [{"name": "Clearance", "gap": 6 * C}],
+        "rooms": [
+            {
+                "name": "PSU",
+                "scope": "InComponentClass('PSU')",
+                "confine_in": True,
+                "bbox": [0, 0, 300 * C, 300 * C],
+            }
+        ],
+    }
+    classes = {
+        "net_classes": [{"name": "Power", "nets": ["VCC", "GND"]}],
+        "diff_pairs": [{"name": "USB", "positive": "DP", "negative": "DN"}],
+    }
 
     calls = []
 
@@ -137,13 +280,29 @@ def test_an_empty_stack_entry_falls_back_to_the_pads_own_size():
 
 
 def test_pads_are_paged_until_the_reply_says_done():
-    first = [{"comp": "R1", "name": str(i), "x": i * C, "y": 0, "rotation": 0,
-              "layer": "TopLayer", "net": "", "mode": 0, "simple": True,
-              "top": ["rect", 10 * C, 10 * C], "mid": ["round", 0, 0],
-              "bot": ["round", 0, 0],
-              "copper": [["TopLayer", "rect", 10 * C, 10 * C, 0, 0, 0]],
-              "hole": 0, "hole_type": "round", "hole_width": 0,
-              "hole_rotation": 0, "plated": True} for i in range(3)]
+    first = [
+        {
+            "comp": "R1",
+            "name": str(i),
+            "x": i * C,
+            "y": 0,
+            "rotation": 0,
+            "layer": "TopLayer",
+            "net": "",
+            "mode": 0,
+            "simple": True,
+            "top": ["rect", 10 * C, 10 * C],
+            "mid": ["round", 0, 0],
+            "bot": ["round", 0, 0],
+            "copper": [["TopLayer", "rect", 10 * C, 10 * C, 0, 0, 0]],
+            "hole": 0,
+            "hole_type": "round",
+            "hole_width": 0,
+            "hole_rotation": 0,
+            "plated": True,
+        }
+        for i in range(3)
+    ]
     send, calls = _replies([first[:2], first[2:]])
     b = read_board(send, page=2)
     assert [p.name for p in b.pads] == ["0", "1", "2"]
@@ -204,7 +363,8 @@ def test_the_wrong_board_is_refused_before_anything_else_is_read():
         read_board(send, expect_file=r"C:\other\client.PcbDoc")
     assert [c["section"] for c in calls] == ["board"], (
         "the read went on past the board check, so a fixture could carry "
-        "data from a board nobody asked for")
+        "data from a board nobody asked for"
+    )
 
 
 def test_the_right_board_is_read_whatever_the_slashes_and_case():
@@ -230,11 +390,26 @@ _COMMON = {"comp": "", "keepout": False}
 
 def test_poured_copper_takes_the_net_of_the_pour_that_made_it():
     tri = [[0, 0], [100 * C, 0], [100 * C, 100 * C]]
-    b = read_board(_copper_only([
-        {"k": "region", "kind": 0, "cutout": False, "copper": True, "pts": tri,
-         "holes": [], "layer": "TopLayer", "net": "", "in_polygon": True,
-         "pour": "GND_L01", "pour_net": "GND", **_COMMON},
-    ]))
+    b = read_board(
+        _copper_only(
+            [
+                {
+                    "k": "region",
+                    "kind": 0,
+                    "cutout": False,
+                    "copper": True,
+                    "pts": tri,
+                    "holes": [],
+                    "layer": "TopLayer",
+                    "net": "",
+                    "in_polygon": True,
+                    "pour": "GND_L01",
+                    "pour_net": "GND",
+                    **_COMMON,
+                },
+            ]
+        )
+    )
     r = b.regions[0]
     assert (r.kind, r.net, r.source) == ("pour", "GND", "polygon:GND_L01")
 
@@ -245,11 +420,14 @@ def test_the_physical_stack_is_kept_for_impedance_and_its_absence_reads_as_none(
 
     def with_stack(cmd, params):
         if cmd == "pcb.physical_stack":
-            return {"layers": [
-                {"kind": "solder_mask", "name": "Top Solder", "thickness_mils": 0.4},
-                {"kind": "copper", "name": "Top Layer", "thickness_mils": 1.4},
-                {"kind": "dielectric", "name": "Core", "thickness_mils": 59.0, "constant": 4.3},
-                {"kind": "copper", "name": "Bottom Layer", "thickness_mils": 1.4}]}
+            return {
+                "layers": [
+                    {"kind": "solder_mask", "name": "Top Solder", "thickness_mils": 0.4},
+                    {"kind": "copper", "name": "Top Layer", "thickness_mils": 1.4},
+                    {"kind": "dielectric", "name": "Core", "thickness_mils": 59.0, "constant": 4.3},
+                    {"kind": "copper", "name": "Bottom Layer", "thickness_mils": 1.4},
+                ]
+            }
         return send(cmd, params)
 
     stack = read_board(with_stack).meta["stack"]
@@ -262,14 +440,40 @@ def test_a_hatched_pours_tracks_and_arcs_are_its_pour_not_routing():
     # tracks, the router could not leave a pad they surrounded.
     from eda_agent.layout import geom
 
-    b = read_board(_copper_only([
-        {"k": "track", "v": [0, 0, 100 * C, 0, 10 * C], "layer": "TopLayer", "net": "",
-         "in_polygon": True, "pour": "GND_TOP", "pour_net": "GND", **_COMMON},
-        {"k": "arc", "v": [0, 0, 50 * C, 0.0, 90.0, 4 * C], "layer": "TopLayer", "net": "",
-         "in_polygon": True, "pour": "GND_TOP", "pour_net": "GND", **_COMMON},
-        {"k": "track", "v": [0, 50 * C, 100 * C, 50 * C, 8 * C], "layer": "TopLayer",
-         "net": "SIG", "in_polygon": False, **_COMMON},
-    ]))
+    b = read_board(
+        _copper_only(
+            [
+                {
+                    "k": "track",
+                    "v": [0, 0, 100 * C, 0, 10 * C],
+                    "layer": "TopLayer",
+                    "net": "",
+                    "in_polygon": True,
+                    "pour": "GND_TOP",
+                    "pour_net": "GND",
+                    **_COMMON,
+                },
+                {
+                    "k": "arc",
+                    "v": [0, 0, 50 * C, 0.0, 90.0, 4 * C],
+                    "layer": "TopLayer",
+                    "net": "",
+                    "in_polygon": True,
+                    "pour": "GND_TOP",
+                    "pour_net": "GND",
+                    **_COMMON,
+                },
+                {
+                    "k": "track",
+                    "v": [0, 50 * C, 100 * C, 50 * C, 8 * C],
+                    "layer": "TopLayer",
+                    "net": "SIG",
+                    "in_polygon": False,
+                    **_COMMON,
+                },
+            ]
+        )
+    )
     assert [(t.net, t.y1) for t in b.tracks] == [("SIG", 50.0)], "routing stays routing"
     pour = [r for r in b.regions if r.kind == "pour"]
     assert len(pour) > 2 and {(r.net, r.source) for r in pour} == {("GND", "polygon:GND_TOP")}
@@ -282,22 +486,46 @@ def test_a_hatched_pours_tracks_and_arcs_are_its_pour_not_routing():
 
 def test_a_region_that_is_not_copper_is_read_as_a_cutout():
     tri = [[0, 0], [100 * C, 0], [100 * C, 100 * C]]
-    b = read_board(_copper_only([
-        {"k": "region", "kind": 1, "cutout": False, "copper": False, "pts": tri,
-         "holes": [], "layer": "BottomLayer", "net": "", "in_polygon": False,
-         **_COMMON},
-    ]))
+    b = read_board(
+        _copper_only(
+            [
+                {
+                    "k": "region",
+                    "kind": 1,
+                    "cutout": False,
+                    "copper": False,
+                    "pts": tri,
+                    "holes": [],
+                    "layer": "BottomLayer",
+                    "net": "",
+                    "in_polygon": False,
+                    **_COMMON,
+                },
+            ]
+        )
+    )
     assert [r.kind for r in b.regions] == ["cutout"]
     assert not b.cutouts, "a polygon cutout is not a hole in the board"
 
 
 def test_a_via_keeps_only_the_layer_sizes_that_differ():
-    b = read_board(_copper_only([
-        {"k": "via", "v": [0, 0, 16 * C, 8 * C], "low": "TopLayer",
-         "high": "BottomLayer",
-         "sizes": [["TopLayer", 16 * C], ["MidLayer1", 8 * C], ["BottomLayer", 16 * C]],
-         "layer": "MultiLayer", "net": "GND", "in_polygon": False, **_COMMON},
-    ]))
+    b = read_board(
+        _copper_only(
+            [
+                {
+                    "k": "via",
+                    "v": [0, 0, 16 * C, 8 * C],
+                    "low": "TopLayer",
+                    "high": "BottomLayer",
+                    "sizes": [["TopLayer", 16 * C], ["MidLayer1", 8 * C], ["BottomLayer", 16 * C]],
+                    "layer": "MultiLayer",
+                    "net": "GND",
+                    "in_polygon": False,
+                    **_COMMON,
+                },
+            ]
+        )
+    )
     v = b.vias[0]
     assert v.layer_diameters == {"MidLayer1": 8.0}
     assert v.shape_on("MidLayer1").r == 4.0
@@ -305,14 +533,29 @@ def test_a_via_keeps_only_the_layer_sizes_that_differ():
 
 
 def test_a_removed_pad_leaves_only_its_barrel():
-    pad = {"comp": "J1", "name": "1", "x": 0, "y": 0, "rotation": 0.0,
-           "layer": "MultiLayer", "net": "SIG", "mode": 0, "simple": True,
-           "top": ["round", 60 * C, 60 * C], "mid": ["round", 60 * C, 60 * C],
-           "bot": ["round", 60 * C, 60 * C],
-           "copper": [["TopLayer", "round", 60 * C, 60 * C, 0, 0, 0, False],
-                      ["MidLayer1", "round", 60 * C, 60 * C, 0, 0, 0, True]],
-           "hole": 35 * C, "hole_type": "round", "hole_width": 0,
-           "hole_rotation": 0, "plated": True}
+    pad = {
+        "comp": "J1",
+        "name": "1",
+        "x": 0,
+        "y": 0,
+        "rotation": 0.0,
+        "layer": "MultiLayer",
+        "net": "SIG",
+        "mode": 0,
+        "simple": True,
+        "top": ["round", 60 * C, 60 * C],
+        "mid": ["round", 60 * C, 60 * C],
+        "bot": ["round", 60 * C, 60 * C],
+        "copper": [
+            ["TopLayer", "round", 60 * C, 60 * C, 0, 0, 0, False],
+            ["MidLayer1", "round", 60 * C, 60 * C, 0, 0, 0, True],
+        ],
+        "hole": 35 * C,
+        "hole_type": "round",
+        "hole_width": 0,
+        "hole_rotation": 0,
+        "plated": True,
+    }
     send, _ = _replies([[pad]])
     p = read_board(send).pads[0]
     by_layer = {c.layer: c for c in p.copper}
@@ -330,13 +573,20 @@ def test_a_pour_inside_another_takes_its_own_net_not_the_outer_one():
 
     outer_b = [(0, 0), (1000, 0), (1000, 1000), (0, 1000)]
     inner_b = [(100, 100), (400, 100), (400, 400), (100, 400)]
-    b = LayoutBoard(regions=[
-        Region("MidLayer1", outer_b, [], "+3V3", "pour_boundary", source="polygon:outer"),
-        Region("MidLayer1", inner_b, [], "CORE", "pour_boundary", source="polygon:inner"),
-        Region("MidLayer1", [(5, 5), (995, 5), (995, 995), (5, 995)],
-               [[(95, 95), (405, 95), (405, 405), (95, 405)]], "", "pour"),
-        Region("MidLayer1", list(inner_b), [], "", "pour"),
-    ])
+    b = LayoutBoard(
+        regions=[
+            Region("MidLayer1", outer_b, [], "+3V3", "pour_boundary", source="polygon:outer"),
+            Region("MidLayer1", inner_b, [], "CORE", "pour_boundary", source="polygon:inner"),
+            Region(
+                "MidLayer1",
+                [(5, 5), (995, 5), (995, 995), (5, 995)],
+                [[(95, 95), (405, 95), (405, 405), (95, 405)]],
+                "",
+                "pour",
+            ),
+            Region("MidLayer1", list(inner_b), [], "", "pour"),
+        ]
+    )
     _pour_nets(b)
     assert [r.net for r in b.regions[2:]] == ["+3V3", "CORE"]
 
@@ -351,21 +601,45 @@ def _nested_pours(inner_net_read):
     outer_b = [(0, 0), (1000, 0), (1000, 1000), (0, 1000)]
     inner_b = [(100, 100), (400, 100), (400, 400), (100, 400)]
     hole = [(270, 270), (330, 270), (330, 330), (270, 330)]
-    b = LayoutBoard(layers=[Layer("TopLayer", order=0), Layer("MidLayer1", order=1),
-                            Layer("BottomLayer", order=2)],
-                    rules=[Rule("Clearance", "clearance", values={"gap": 5.0},
-                                descriptor="Clearance Constraint (Gap=5mil) (All),(All)")])
+    b = LayoutBoard(
+        layers=[
+            Layer("TopLayer", order=0),
+            Layer("MidLayer1", order=1),
+            Layer("BottomLayer", order=2),
+        ],
+        rules=[
+            Rule(
+                "Clearance",
+                "clearance",
+                values={"gap": 5.0},
+                descriptor="Clearance Constraint (Gap=5mil) (All),(All)",
+            )
+        ],
+    )
     b.regions = [
         Region("MidLayer1", outer_b, [], "+3V3", "pour_boundary", source="polygon:outer"),
         Region("MidLayer1", inner_b, [], "CORE", "pour_boundary", source="polygon:inner"),
-        Region("MidLayer1", [(5, 5), (995, 5), (995, 995), (5, 995)],
-               [[(95, 95), (405, 95), (405, 405), (95, 405)]], "+3V3", "pour",
-               source="polygon:outer"),
-        Region("MidLayer1", list(inner_b), [hole], inner_net_read, "pour",
-               source="polygon:outer" if inner_net_read == "+3V3" else "polygon:inner"),
+        Region(
+            "MidLayer1",
+            [(5, 5), (995, 5), (995, 995), (5, 995)],
+            [[(95, 95), (405, 95), (405, 405), (95, 405)]],
+            "+3V3",
+            "pour",
+            source="polygon:outer",
+        ),
+        Region(
+            "MidLayer1",
+            list(inner_b),
+            [hole],
+            inner_net_read,
+            "pour",
+            source="polygon:outer" if inner_net_read == "+3V3" else "polygon:inner",
+        ),
     ]
-    b.vias = [Via(200, 200, 16, 8, "TopLayer", "BottomLayer", "CORE"),
-              Via(300, 300, 16, 8, "TopLayer", "BottomLayer", "+3V3")]
+    b.vias = [
+        Via(200, 200, 16, 8, "TopLayer", "BottomLayer", "CORE"),
+        Via(300, 300, 16, 8, "TopLayer", "BottomLayer", "+3V3"),
+    ]
     return b
 
 
@@ -394,31 +668,55 @@ def test_poured_copper_no_boundary_explains_is_left_as_read():
     from eda_agent.layout.read_altium import repair_pour_nets
 
     b = _nested_pours("+3V3")
-    del b.regions[1]            # no CORE boundary: nothing to give it to
+    del b.regions[1]  # no CORE boundary: nothing to give it to
     assert repair_pour_nets(b) == 0
     assert b.regions[2].net == "+3V3"
 
 
 def test_a_cutout_that_is_the_board_shape_is_not_a_hole():
     board_shape = [[0, 0], [1000 * C, 0], [1000 * C, 500 * C], [0, 500 * C]]
-    b = read_board(_copper_only([
-        {"k": "region", "kind": 3, "cutout": True, "copper": False, "pts": board_shape,
-         "holes": [], "layer": "MultiLayer", "net": "", "in_polygon": False, **_COMMON},
-        {"k": "region", "kind": 3, "cutout": True, "copper": False,
-         "pts": [[10 * C, 10 * C], [20 * C, 10 * C], [20 * C, 20 * C]],
-         "holes": [], "layer": "MultiLayer", "net": "", "in_polygon": False, **_COMMON},
-    ]))
+    b = read_board(
+        _copper_only(
+            [
+                {
+                    "k": "region",
+                    "kind": 3,
+                    "cutout": True,
+                    "copper": False,
+                    "pts": board_shape,
+                    "holes": [],
+                    "layer": "MultiLayer",
+                    "net": "",
+                    "in_polygon": False,
+                    **_COMMON,
+                },
+                {
+                    "k": "region",
+                    "kind": 3,
+                    "cutout": True,
+                    "copper": False,
+                    "pts": [[10 * C, 10 * C], [20 * C, 10 * C], [20 * C, 20 * C]],
+                    "holes": [],
+                    "layer": "MultiLayer",
+                    "net": "",
+                    "in_polygon": False,
+                    **_COMMON,
+                },
+            ]
+        )
+    )
     assert len(b.cutouts) == 1 and len(b.cutouts[0]) == 3
 
 
 def test_cutouts_that_hold_pads_or_the_whole_board_are_not_holes():
     from eda_agent.layout.model import LayoutBoard, Pad, PadCopper
     from eda_agent.layout.read_altium import clean_cutouts
+
     b = LayoutBoard(outline=[(0, 0), (1000, 0), (1000, 1000), (0, 1000)])
     b.pads = [Pad("R1", "1", 250, 250, net="A", copper=[PadCopper("TopLayer", "rect", 10, 10)])]
     b.cutouts = [
-        [(0, 0), (500, 0), (500, 500), (0, 500)],          # holds the pad
-        [(0, 0), (1000, 0), (1000, 900), (0, 900)],        # most of the board
+        [(0, 0), (500, 0), (500, 500), (0, 500)],  # holds the pad
+        [(0, 0), (1000, 0), (1000, 900), (0, 900)],  # most of the board
         [(700, 700), (800, 700), (800, 800), (700, 800)],  # a real hole
     ]
     # One of them holds a pad, so on this board the kind names regions:
@@ -433,10 +731,25 @@ def test_cutouts_that_hold_pads_or_the_whole_board_are_not_holes():
 def test_a_cutout_drawn_wholly_on_the_board_edge_is_a_region_not_a_hole():
     from eda_agent.layout.model import LayoutBoard
     from eda_agent.layout.read_altium import clean_cutouts
+
     # Two squares joined by a narrow strip: a rigid-flex board whose flex
     # strip came back with the cutout kind.
-    b = LayoutBoard(outline=[(0, 0), (400, 0), (400, 180), (600, 180), (600, 0), (1000, 0),
-                             (1000, 400), (600, 400), (600, 220), (400, 220), (400, 400), (0, 400)])
+    b = LayoutBoard(
+        outline=[
+            (0, 0),
+            (400, 0),
+            (400, 180),
+            (600, 180),
+            (600, 0),
+            (1000, 0),
+            (1000, 400),
+            (600, 400),
+            (600, 220),
+            (400, 220),
+            (400, 400),
+            (0, 400),
+        ]
+    )
     strip = [(400, 180), (600, 180), (600, 220), (400, 220)]
     hole = [(100, 100), (200, 100), (200, 200), (100, 200)]
     notch = [(950, 350), (1050, 350), (1050, 450), (950, 450)]
@@ -450,14 +763,37 @@ def test_an_unnamed_pours_copper_is_still_set_aside_for_routing():
     fixed region, and routing +3V3 after pouring took 8 minutes and failed
     until the agent emptied the pours by hand."""
     from eda_agent.layout.route.job import _without_old_pours
+
     sq = [[0, 0], [100 * C, 0], [100 * C, 100 * C], [0, 100 * C]]
-    b = read_board(_copper_only([
-        {"k": "polygon", "pts": sq, "layer": "TopLayer", "net": "GND", "name": "",
-         "in_polygon": False, **_COMMON},
-        {"k": "region", "kind": 0, "cutout": False, "copper": True, "pts": sq,
-         "holes": [], "layer": "TopLayer", "net": "", "in_polygon": True,
-         "pour": "", "pour_net": "GND", **_COMMON},
-    ]))
+    b = read_board(
+        _copper_only(
+            [
+                {
+                    "k": "polygon",
+                    "pts": sq,
+                    "layer": "TopLayer",
+                    "net": "GND",
+                    "name": "",
+                    "in_polygon": False,
+                    **_COMMON,
+                },
+                {
+                    "k": "region",
+                    "kind": 0,
+                    "cutout": False,
+                    "copper": True,
+                    "pts": sq,
+                    "holes": [],
+                    "layer": "TopLayer",
+                    "net": "",
+                    "in_polygon": True,
+                    "pour": "",
+                    "pour_net": "GND",
+                    **_COMMON,
+                },
+            ]
+        )
+    )
     assert {r.source for r in b.regions} == {"polygon:"}
     out, dropped = _without_old_pours(b)
     assert [r.kind for r in out.regions] == ["pour_boundary"]

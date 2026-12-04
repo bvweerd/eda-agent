@@ -59,19 +59,37 @@ from eda_agent.design.plan import DesignPlan, Net
 # falls back to the alphabetic prefix itself for unrecognised letters so
 # the matcher never silently accepts a wildcard.
 _KIND_BY_PREFIX: dict[str, str] = {
-    "R": "R", "RA": "R", "RN": "R", "RV": "R",
-    "C": "C", "CN": "C",
-    "L": "L", "LN": "L",
-    "D": "D", "TVS": "D", "ZD": "D", "LED": "D",
-    "Q": "Q", "M": "Q",
-    "U": "U", "IC": "U",
-    "Y": "Y", "X": "Y", "XTAL": "Y",
+    "R": "R",
+    "RA": "R",
+    "RN": "R",
+    "RV": "R",
+    "C": "C",
+    "CN": "C",
+    "L": "L",
+    "LN": "L",
+    "D": "D",
+    "TVS": "D",
+    "ZD": "D",
+    "LED": "D",
+    "Q": "Q",
+    "M": "Q",
+    "U": "U",
+    "IC": "U",
+    "Y": "Y",
+    "X": "Y",
+    "XTAL": "Y",
     "FB": "FB",
-    "T": "T", "TR": "T",
-    "J": "J", "P": "J",
-    "SW": "SW", "S": "SW", "K": "SW", "RY": "SW",
+    "T": "T",
+    "TR": "T",
+    "J": "J",
+    "P": "J",
+    "SW": "SW",
+    "S": "SW",
+    "K": "SW",
+    "RY": "SW",
     "F": "F",
-    "LS": "LS", "SP": "LS",
+    "LS": "LS",
+    "SP": "LS",
     "MK": "MK",
 }
 
@@ -115,10 +133,16 @@ def _net_role_tag(net: Net) -> str:
 # decoupling cap to ground AND reaches one of these is a power rail even when
 # the planner forgot to flag it (easy to miss on a raw input / regulator
 # output, which are not the obvious "VCC").
-_POWER_DELIVERY_ROLES = frozenset({
-    "input_conn", "vin_conn", "power_in",
-    "output_conn", "vout_conn", "power_out",
-})
+_POWER_DELIVERY_ROLES = frozenset(
+    {
+        "input_conn",
+        "vin_conn",
+        "power_in",
+        "output_conn",
+        "vout_conn",
+        "power_out",
+    }
+)
 
 
 def _infer_power_nets(plan: DesignPlan) -> set[str]:
@@ -136,16 +160,10 @@ def _infer_power_nets(plan: DesignPlan) -> set[str]:
     the PCB ``fanout >= 3`` rule would also tag a filter node, which on the
     schematic side would wrongly suppress a legitimate filter motif.
     """
-    ground = {
-        n.name for n in plan.nets
-        if n.is_ground or (n.role or "") == "ground"
-    }
+    ground = {n.name for n in plan.nets if n.is_ground or (n.role or "") == "ground"}
     if not ground:
         return set()
-    power_parts = {
-        p.refdes for p in plan.parts
-        if (p.role or "") in _POWER_DELIVERY_ROLES
-    }
+    power_parts = {p.refdes for p in plan.parts if (p.role or "") in _POWER_DELIVERY_ROLES}
     if not power_parts:
         return set()
 
@@ -310,7 +328,14 @@ class _MotifMatcher(GraphMatcher):
             return False
         # If pattern node is an internal net, host node must match its
         # degree exactly -- no external fan-out allowed.
-        return not ((isinstance(g2_node, tuple) and g2_node[0] == "N" and g2_node[1] in self._motif.internal_nets) and self.G1.degree(g1_node) != self.G2.degree(g2_node))
+        return not (
+            (
+                isinstance(g2_node, tuple)
+                and g2_node[0] == "N"
+                and g2_node[1] in self._motif.internal_nets
+            )
+            and self.G1.degree(g1_node) != self.G2.degree(g2_node)
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -333,20 +358,12 @@ class Match:
     @property
     def components(self) -> set[str]:
         """Set of actual refdes the match claims."""
-        return {
-            host_node[1]
-            for pat_node, host_node in self.mapping.items()
-            if pat_node[0] == "C"
-        }
+        return {host_node[1] for pat_node, host_node in self.mapping.items() if pat_node[0] == "C"}
 
     @property
     def nets(self) -> set[str]:
         """Set of actual net names the match touches (internal + external)."""
-        return {
-            host_node[1]
-            for pat_node, host_node in self.mapping.items()
-            if pat_node[0] == "N"
-        }
+        return {host_node[1] for pat_node, host_node in self.mapping.items() if pat_node[0] == "N"}
 
     def host_refdes(self, pattern_name: str) -> str | None:
         """Return the actual refdes the pattern's component name maps to."""
@@ -471,8 +488,7 @@ def resolve_matches(
         return (
             match.motif_name,
             tuple(sorted(match.components)),
-            tuple(sorted((str(pat), str(host))
-                         for pat, host in match.mapping.items())),
+            tuple(sorted((str(pat), str(host)) for pat, host in match.mapping.items())),
         )
 
     # Two passes, relying on sort stability: identity ascending first, then
@@ -480,8 +496,7 @@ def resolve_matches(
     # order, which does not depend on how the matcher happened to enumerate
     # them. One pass with reverse=True cannot do this -- it would reverse the
     # identity tiebreak along with the score.
-    matches_sorted = sorted(sorted(matches, key=identity),
-                            key=score, reverse=True)
+    matches_sorted = sorted(sorted(matches, key=identity), key=score, reverse=True)
     used: set[str] = set()
     kept: list[Match] = []
     for match in matches_sorted:
@@ -506,9 +521,7 @@ def recognize_motifs(
     Components that don't fit any motif are absent from the result --
     the caller treats them as singleton meta-nodes.
     """
-    all_matches = find_all_matches(
-        plan, motifs, require_same_zone=require_same_zone
-    )
+    all_matches = find_all_matches(plan, motifs, require_same_zone=require_same_zone)
     return resolve_matches(all_matches, motifs)
 
 
@@ -757,10 +770,14 @@ DIODE_BRIDGE = Motif(
             "VMINUS": "ground",
         },
         edges=[
-            ("D1", "AC1"), ("D1", "VPLUS"),
-            ("D2", "AC2"), ("D2", "VPLUS"),
-            ("D3", "VMINUS"), ("D3", "AC1"),
-            ("D4", "VMINUS"), ("D4", "AC2"),
+            ("D1", "AC1"),
+            ("D1", "VPLUS"),
+            ("D2", "AC2"),
+            ("D2", "VPLUS"),
+            ("D3", "VMINUS"),
+            ("D3", "AC1"),
+            ("D4", "VMINUS"),
+            ("D4", "AC2"),
         ],
     ),
     # All four rails fan out (AC to the source, VPLUS/VMINUS to the
@@ -769,8 +786,10 @@ DIODE_BRIDGE = Motif(
     # Classic diamond: AC on the sides, DC top/bottom. D1/D2 feed VPLUS
     # (top), D3/D4 return VMINUS (bottom).
     canonical={
-        "D1": (-700, 700), "D2": (700, 700),
-        "D3": (-700, -700), "D4": (700, -700),
+        "D1": (-700, 700),
+        "D2": (700, 700),
+        "D3": (-700, -700),
+        "D4": (700, -700),
     },
     specificity=8,
 )

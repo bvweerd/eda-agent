@@ -63,10 +63,10 @@ from dataclasses import dataclass
 class FootprintGeometry:
     """Computed footprint: pads + silk + courtyard, ready to emit in bulk."""
 
-    pads: tuple[dict, ...]            # {designator,x,y,x_size,y_size,shape}
-    silk_tracks: tuple[dict, ...]     # {x1,y1,x2,y2,width,layer}
+    pads: tuple[dict, ...]  # {designator,x,y,x_size,y_size,shape}
+    silk_tracks: tuple[dict, ...]  # {x1,y1,x2,y2,width,layer}
     courtyard_tracks: tuple[dict, ...]  # {x1,y1,x2,y2,width,layer}
-    width_mils: float                 # overall extent (pad-to-pad)
+    width_mils: float  # overall extent (pad-to-pad)
     height_mils: float
 
     def all_tracks(self) -> tuple[dict, ...]:
@@ -157,42 +157,103 @@ def generate_footprint(
         if hole >= pad_min:
             raise ValueError(
                 f"hole ({hole}) must be smaller than the pad ({pad_min}) to "
-                f"leave a copper annular ring")
+                f"leave a copper annular ring"
+            )
     if exposed_pad < 0:
         raise ValueError(f"exposed_pad must be >= 0 (got {exposed_pad})")
-    geom = _family(fam, family, pin_count, pitch, pad_w, pad_h, row_span,
-                   shape, silk, courtyard, body_w, body_h, hole, rows, cols,
-                   exposed_pad, skip, tab_w, tab_h)
+    geom = _family(
+        fam,
+        family,
+        pin_count,
+        pitch,
+        pad_w,
+        pad_h,
+        row_span,
+        shape,
+        silk,
+        courtyard,
+        body_w,
+        body_h,
+        hole,
+        rows,
+        cols,
+        exposed_pad,
+        skip,
+        tab_w,
+        tab_h,
+    )
     return _dress(geom, fam, silk, courtyard, body_w, body_h)
 
 
-def _family(fam, family, pin_count, pitch, pad_w, pad_h, row_span, shape,
-            silk, courtyard, body_w, body_h, hole, rows, cols, exposed_pad,
-            skip, tab_w, tab_h) -> FootprintGeometry:
+def _family(
+    fam,
+    family,
+    pin_count,
+    pitch,
+    pad_w,
+    pad_h,
+    row_span,
+    shape,
+    silk,
+    courtyard,
+    body_w,
+    body_h,
+    hole,
+    rows,
+    cols,
+    exposed_pad,
+    skip,
+    tab_w,
+    tab_h,
+) -> FootprintGeometry:
     if fam == "chip":
-        return _chip(pad_w, pad_h, pitch, shape, silk, courtyard,
-                     body_w, body_h, hole)
+        return _chip(pad_w, pad_h, pitch, shape, silk, courtyard, body_w, body_h, hole)
     if fam == "sip":
-        return _sip(pin_count, pitch, pad_w, pad_h, shape, silk, courtyard,
-                    body_w, body_h, hole)
+        return _sip(pin_count, pitch, pad_w, pad_h, shape, silk, courtyard, body_w, body_h, hole)
     if fam == "dual":
-        return _dual(pin_count, pitch, pad_w, pad_h, row_span, shape,
-                     silk, courtyard, body_w, body_h, hole)
+        return _dual(
+            pin_count, pitch, pad_w, pad_h, row_span, shape, silk, courtyard, body_w, body_h, hole
+        )
     if fam == "header":
-        return _header(pin_count, pitch, pad_w, pad_h, row_span, shape,
-                       silk, courtyard, body_w, body_h, hole)
+        return _header(
+            pin_count, pitch, pad_w, pad_h, row_span, shape, silk, courtyard, body_w, body_h, hole
+        )
     if fam == "tab":
-        return _tab(pin_count, pitch, pad_w, pad_h, row_span, shape,
-                    silk, courtyard, body_w, body_h, hole, tab_w, tab_h)
+        return _tab(
+            pin_count,
+            pitch,
+            pad_w,
+            pad_h,
+            row_span,
+            shape,
+            silk,
+            courtyard,
+            body_w,
+            body_h,
+            hole,
+            tab_w,
+            tab_h,
+        )
     if fam == "quad":
-        return _quad(pin_count, pitch, pad_w, pad_h, row_span, shape,
-                     silk, courtyard, body_w, body_h, hole, exposed_pad)
+        return _quad(
+            pin_count,
+            pitch,
+            pad_w,
+            pad_h,
+            row_span,
+            shape,
+            silk,
+            courtyard,
+            body_w,
+            body_h,
+            hole,
+            exposed_pad,
+        )
     if fam == "bga":
-        return _bga(rows, cols, pitch, pad_w, silk, courtyard, body_w, body_h,
-                    skip)
+        return _bga(rows, cols, pitch, pad_w, silk, courtyard, body_w, body_h, skip)
     raise ValueError(
-        f"unknown family {family!r}; use chip / sip / dual / header / "
-        f"tab / quad / bga")
+        f"unknown family {family!r}; use chip / sip / dual / header / tab / quad / bga"
+    )
 
 
 # JEDEC ball-row letters: A..Y skipping I, O, Q, S, X, Z; then AA, AB, ...
@@ -222,12 +283,17 @@ def _bga(rows, cols, pitch, ball, silk, courtyard, body_w, body_h, skip=None):
             ball_id = _bga_row_label(r) + str(c + 1)
             if ball_id.upper() in omit:
                 continue
-            pads.append({
-                "designator": ball_id,
-                "x": -x0 + c * pitch, "y": y0 - r * pitch,
-                "x_size": ball, "y_size": ball, "shape": "round",
-                "hole_size": 0,
-            })
+            pads.append(
+                {
+                    "designator": ball_id,
+                    "x": -x0 + c * pitch,
+                    "y": y0 - r * pitch,
+                    "x_size": ball,
+                    "y_size": ball,
+                    "shape": "round",
+                    "hole_size": 0,
+                }
+            )
     ext_x = (cols - 1) * pitch + ball
     ext_y = (rows - 1) * pitch + ball
     return _finish(pads, ext_x, ext_y, silk, courtyard, body_w, body_h)
@@ -239,9 +305,15 @@ def _pad(designator, x, y, x_size, y_size, shape, hole):
     s = shape
     if hole > 0:
         s = "rectangular" if str(designator) == "1" else "round"
-    return {"designator": str(designator), "x": x, "y": y,
-            "x_size": x_size, "y_size": y_size, "shape": s,
-            "hole_size": hole}
+    return {
+        "designator": str(designator),
+        "x": x,
+        "y": y,
+        "x_size": x_size,
+        "y_size": y_size,
+        "shape": s,
+        "hole_size": hole,
+    }
 
 
 def _finish(pads, ext_x, ext_y, silk, courtyard, body_w, body_h):
@@ -249,17 +321,19 @@ def _finish(pads, ext_x, ext_y, silk, courtyard, body_w, body_h):
     bh = body_h or ext_y
     silk_tracks: list[dict] = []
     if silk:
-        silk_tracks = _rect_tracks(-bw / 2, -bh / 2, bw / 2, bh / 2,
-                                   _SILK_W, "TopOverlay")
+        silk_tracks = _rect_tracks(-bw / 2, -bh / 2, bw / 2, bh / 2, _SILK_W, "TopOverlay")
     cy_tracks: list[dict] = []
     if courtyard > 0:
         cx = ext_x / 2 + courtyard
         cy = ext_y / 2 + courtyard
         cy_tracks = _rect_tracks(-cx, -cy, cx, cy, _CY_W, _CY_LAYER)
     return FootprintGeometry(
-        pads=tuple(pads), silk_tracks=tuple(silk_tracks),
+        pads=tuple(pads),
+        silk_tracks=tuple(silk_tracks),
         courtyard_tracks=tuple(cy_tracks),
-        width_mils=ext_x, height_mils=ext_y)
+        width_mils=ext_x,
+        height_mils=ext_y,
+    )
 
 
 def _chip(pad_w, pad_h, pitch, shape, silk, courtyard, body_w, body_h, hole):
@@ -275,14 +349,12 @@ def _sip(n, pitch, pad_w, pad_h, shape, silk, courtyard, body_w, body_h, hole):
     """Single in-line row (header / SIP), pin 1 at the left."""
     span = (n - 1) * pitch
     pads = [
-        _pad(str(i + 1), i * pitch - span / 2.0, 0, pad_w, pad_h, shape, hole)
-        for i in range(n)
+        _pad(str(i + 1), i * pitch - span / 2.0, 0, pad_w, pad_h, shape, hole) for i in range(n)
     ]
     return _finish(pads, span + pad_w, pad_h, silk, courtyard, body_w, body_h)
 
 
-def _dual(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
-          body_w, body_h, hole):
+def _dual(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard, body_w, body_h, hole):
     if row_span <= 0:
         raise ValueError("dual family needs row_span > 0")
     n_left = (n + 1) // 2
@@ -292,8 +364,7 @@ def _dual(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
     # Left column: pin 1 at top, going down.
     top_l = (n_left - 1) * pitch / 2.0
     for i in range(n_left):
-        pads.append(_pad(str(i + 1), -rh, top_l - i * pitch,
-                         pad_w, pad_h, shape, hole))
+        pads.append(_pad(str(i + 1), -rh, top_l - i * pitch, pad_w, pad_h, shape, hole))
     # Right column: continue numbering bottom -> top.
     top_r = (n_right - 1) * pitch / 2.0
     if n % 2 and n_left % 2 and n_right >= 2:
@@ -302,22 +373,20 @@ def _dual(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
         # so the middle left position has no partner. Centring put pins 4
         # and 5 half a pitch off the pads they face.
         left_ys = [top_l - i * pitch for i in range(n_left)]
-        right_ys = sorted(y for i, y in enumerate(left_ys)
-                          if i != n_left // 2)
+        right_ys = sorted(y for i, y in enumerate(left_ys) if i != n_left // 2)
         for j, y in enumerate(right_ys):
-            pads.append(_pad(str(n_left + j + 1), rh, y,
-                             pad_w, pad_h, shape, hole))
+            pads.append(_pad(str(n_left + j + 1), rh, y, pad_w, pad_h, shape, hole))
     else:
         for j in range(n_right):
-            pads.append(_pad(str(n_left + j + 1), rh, -top_r + j * pitch,
-                             pad_w, pad_h, shape, hole))
+            pads.append(
+                _pad(str(n_left + j + 1), rh, -top_r + j * pitch, pad_w, pad_h, shape, hole)
+            )
     ext_x = row_span + pad_w
     ext_y = max(top_l, top_r) * 2 + pad_h
     return _finish(pads, ext_x, ext_y, silk, courtyard, body_w, body_h)
 
 
-def _header(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
-            body_w, body_h, hole):
+def _header(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard, body_w, body_h, hole):
     """Two-row pin / box header (IDC, dual pin header, SWD/JTAG).
 
     Geometrically distinct from ``dual`` (SOIC): a header is ``n/2``
@@ -328,8 +397,7 @@ def _header(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
     mislabel the connector.
     """
     if row_span <= 0:
-        raise ValueError(
-            "header family needs row_span > 0 (spacing between the rows)")
+        raise ValueError("header family needs row_span > 0 (spacing between the rows)")
     if n % 2 != 0:
         raise ValueError("header family needs an even pin_count (two rows)")
     cols = n // 2
@@ -345,8 +413,9 @@ def _header(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
     return _finish(pads, ext_x, ext_y, silk, courtyard, body_w, body_h)
 
 
-def _tab(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
-         body_w, body_h, hole, tab_w, tab_h):
+def _tab(
+    n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard, body_w, body_h, hole, tab_w, tab_h
+):
     """Power / tab package (SOT-223, DPAK / D2PAK, TO-220).
 
     ``n`` signal pads on one row (numbered 1..n left->right) plus one large
@@ -356,30 +425,34 @@ def _tab(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
     ground / MOSFET drain). Through-hole leads (TO-220) by setting hole>0.
     """
     if row_span <= 0:
-        raise ValueError(
-            "tab family needs row_span > 0 (signal row to tab spacing)")
+        raise ValueError("tab family needs row_span > 0 (signal row to tab spacing)")
     if tab_w <= 0 or tab_h <= 0:
-        raise ValueError(
-            "tab family needs tab_w > 0 and tab_h > 0 (the tab pad size)")
+        raise ValueError("tab family needs tab_w > 0 and tab_h > 0 (the tab pad size)")
     rh = row_span / 2.0
     span = (n - 1) * pitch
     pads: list[dict] = []
     for i in range(n):
-        pads.append(_pad(str(i + 1), i * pitch - span / 2.0, -rh,
-                         pad_w, pad_h, shape, hole))
+        pads.append(_pad(str(i + 1), i * pitch - span / 2.0, -rh, pad_w, pad_h, shape, hole))
     # The tab pad: large, centred on the opposite row, designator n+1.
-    pads.append({
-        "designator": str(n + 1), "x": 0.0, "y": rh,
-        "x_size": tab_w, "y_size": tab_h, "shape": "rectangular",
-        "hole_size": 0,
-    })
+    pads.append(
+        {
+            "designator": str(n + 1),
+            "x": 0.0,
+            "y": rh,
+            "x_size": tab_w,
+            "y_size": tab_h,
+            "shape": "rectangular",
+            "hole_size": 0,
+        }
+    )
     ext_x = max(span + pad_w, tab_w)
     ext_y = row_span + max(pad_h, tab_h)
     return _finish(pads, ext_x, ext_y, silk, courtyard, body_w, body_h)
 
 
-def _quad(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
-          body_w, body_h, hole, exposed_pad=0.0):
+def _quad(
+    n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard, body_w, body_h, hole, exposed_pad=0.0
+):
     if row_span <= 0:
         raise ValueError("quad family needs row_span > 0")
     if n % 4 != 0:
@@ -391,21 +464,29 @@ def _quad(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
     pin = 1
     for side in range(4):
         for k in range(per_side):
-            if side == 0:      # left, top -> bottom; pads horizontal
+            if side == 0:  # left, top -> bottom; pads horizontal
                 x, y, sx, sy = -rh, along0 - k * pitch, pad_h, pad_w
-            elif side == 1:    # bottom, left -> right; pads vertical
+            elif side == 1:  # bottom, left -> right; pads vertical
                 x, y, sx, sy = k * pitch - along0, -rh, pad_w, pad_h
-            elif side == 2:    # right, bottom -> top
+            elif side == 2:  # right, bottom -> top
                 x, y, sx, sy = rh, -along0 + k * pitch, pad_h, pad_w
-            else:              # top, right -> left
+            else:  # top, right -> left
                 x, y, sx, sy = along0 - k * pitch, rh, pad_w, pad_h
             pads.append(_pad(str(pin), x, y, sx, sy, shape, hole))
             pin += 1
     # QFN/QFP centre exposed (thermal) pad; gets the next designator.
     if exposed_pad > 0:
-        pads.append({"designator": str(n + 1), "x": 0, "y": 0,
-                     "x_size": exposed_pad, "y_size": exposed_pad,
-                     "shape": "rectangular", "hole_size": 0})
+        pads.append(
+            {
+                "designator": str(n + 1),
+                "x": 0,
+                "y": 0,
+                "x_size": exposed_pad,
+                "y_size": exposed_pad,
+                "shape": "rectangular",
+                "hole_size": 0,
+            }
+        )
     ext = row_span + pad_h
     return _finish(pads, ext, ext, silk, courtyard, body_w, body_h)
 
@@ -413,8 +494,7 @@ def _quad(n, pitch, pad_w, pad_h, row_span, shape, silk, courtyard,
 def _pad_box(pad: dict, grow: float) -> tuple:
     hx = float(pad["x_size"]) / 2 + grow
     hy = float(pad["y_size"]) / 2 + grow
-    return (float(pad["x"]) - hx, float(pad["y"]) - hy,
-            float(pad["x"]) + hx, float(pad["y"]) + hy)
+    return (float(pad["x"]) - hx, float(pad["y"]) - hy, float(pad["x"]) + hx, float(pad["y"]) + hy)
 
 
 def _clip(seg: dict, boxes: list) -> list:
@@ -464,10 +544,26 @@ def _corner_marks(hx: float, hy: float, skip_corner: tuple) -> list:
             if (sx, sy) == skip_corner:
                 continue
             cx, cy = sx * hx, sy * hy
-            out.append({"x1": cx, "y1": cy, "x2": cx - sx * leg, "y2": cy,
-                        "width": _SILK_W, "layer": "TopOverlay"})
-            out.append({"x1": cx, "y1": cy, "x2": cx, "y2": cy - sy * leg,
-                        "width": _SILK_W, "layer": "TopOverlay"})
+            out.append(
+                {
+                    "x1": cx,
+                    "y1": cy,
+                    "x2": cx - sx * leg,
+                    "y2": cy,
+                    "width": _SILK_W,
+                    "layer": "TopOverlay",
+                }
+            )
+            out.append(
+                {
+                    "x1": cx,
+                    "y1": cy,
+                    "x2": cx,
+                    "y2": cy - sy * leg,
+                    "width": _SILK_W,
+                    "layer": "TopOverlay",
+                }
+            )
     return out
 
 
@@ -492,21 +588,20 @@ def _pin1_line(pads: list, hx: float, hy: float) -> list:
     sign = 1.0 if row > 0 else -1.0
     half_pad = float(first["y_size" if along_y else "x_size"]) / 2
     body_half = hy if along_y else hx
-    at = sign * max(abs(row) + half_pad + SILK_CLEARANCE + _SILK_W / 2,
-                    body_half + _SILK_W + SILK_CLEARANCE)
+    at = sign * max(
+        abs(row) + half_pad + SILK_CLEARANCE + _SILK_W / 2, body_half + _SILK_W + SILK_CLEARANCE
+    )
     across = float(first["x"] if along_y else first["y"])
-    half_len = max(float(first["x_size" if along_y else "y_size"]),
-                   _MARK_LEN) / 2
+    half_len = max(float(first["x_size" if along_y else "y_size"]), _MARK_LEN) / 2
     a, b = across - half_len, across + half_len
     if along_y:
-        return [{"x1": a, "y1": at, "x2": b, "y2": at, "width": _SILK_W,
-                 "layer": "TopOverlay"}]
-    return [{"x1": at, "y1": a, "x2": at, "y2": b, "width": _SILK_W,
-             "layer": "TopOverlay"}]
+        return [{"x1": a, "y1": at, "x2": b, "y2": at, "width": _SILK_W, "layer": "TopOverlay"}]
+    return [{"x1": at, "y1": a, "x2": at, "y2": b, "width": _SILK_W, "layer": "TopOverlay"}]
 
 
-def _dress(geom: FootprintGeometry, fam: str, silk: bool, courtyard: float,
-           body_w: float, body_h: float) -> FootprintGeometry:
+def _dress(
+    geom: FootprintGeometry, fam: str, silk: bool, courtyard: float, body_w: float, body_h: float
+) -> FootprintGeometry:
     """Silk kept off the pads with a pin 1 mark, and a courtyard round all."""
     pads = list(geom.pads)
     bw = body_w or geom.width_mils
@@ -530,37 +625,62 @@ def _dress(geom: FootprintGeometry, fam: str, silk: bool, courtyard: float,
             # pads instead, the whole body wide (#302).
             ends = [t for t in silk_tracks if abs(t["y1"] - t["y2"]) < 1e-9]
             if sum(abs(t["x2"] - t["x1"]) for t in ends) < 2 * hx:
-                hy = max([hy] + [abs(float(p["y"])) + float(p["y_size"]) / 2
-                                 + SILK_CLEARANCE + _SILK_W / 2 for p in pads])
+                hy = max(
+                    [hy]
+                    + [
+                        abs(float(p["y"])) + float(p["y_size"]) / 2 + SILK_CLEARANCE + _SILK_W / 2
+                        for p in pads
+                    ]
+                )
                 silk_tracks = [t for t in silk_tracks if t not in ends]
                 for y in (-hy, hy):
-                    silk_tracks.extend(_clip(
-                        {"x1": -hx, "y1": y, "x2": hx, "y2": y,
-                         "width": _SILK_W, "layer": "TopOverlay"}, boxes))
+                    silk_tracks.extend(
+                        _clip(
+                            {
+                                "x1": -hx,
+                                "y1": y,
+                                "x2": hx,
+                                "y2": y,
+                                "width": _SILK_W,
+                                "layer": "TopOverlay",
+                            },
+                            boxes,
+                        )
+                    )
         if fam == "quad":
             # Pin 1's corner (top left) open, the other three marked.
             silk_tracks = [
-                t for t in silk_tracks
-                if not any(abs(x + hx) < 1e-6 and abs(y - hy) < 1e-6
-                           for x, y in ((t["x1"], t["y1"]), (t["x2"], t["y2"])))]
+                t
+                for t in silk_tracks
+                if not any(
+                    abs(x + hx) < 1e-6 and abs(y - hy) < 1e-6
+                    for x, y in ((t["x1"], t["y1"]), (t["x2"], t["y2"]))
+                )
+            ]
         if _needs_pin1_line(fam, pads):
             silk_tracks.extend(_pin1_line(pads, hx, hy))
     cy_tracks: list[dict] = []
     if courtyard > 0:
-        ex = max([geom.width_mils / 2, bw / 2]
-                 + [abs(float(p["x"])) + float(p["x_size"]) / 2 for p in pads]
-                 + [max(abs(t["x1"]), abs(t["x2"])) + _SILK_W / 2
-                    for t in silk_tracks])
-        ey = max([geom.height_mils / 2, bh / 2]
-                 + [abs(float(p["y"])) + float(p["y_size"]) / 2 for p in pads]
-                 + [max(abs(t["y1"]), abs(t["y2"])) + _SILK_W / 2
-                    for t in silk_tracks])
-        cy_tracks = _rect_tracks(-ex - courtyard, -ey - courtyard,
-                                 ex + courtyard, ey + courtyard, _CY_W, _CY_LAYER)
+        ex = max(
+            [geom.width_mils / 2, bw / 2]
+            + [abs(float(p["x"])) + float(p["x_size"]) / 2 for p in pads]
+            + [max(abs(t["x1"]), abs(t["x2"])) + _SILK_W / 2 for t in silk_tracks]
+        )
+        ey = max(
+            [geom.height_mils / 2, bh / 2]
+            + [abs(float(p["y"])) + float(p["y_size"]) / 2 for p in pads]
+            + [max(abs(t["y1"]), abs(t["y2"])) + _SILK_W / 2 for t in silk_tracks]
+        )
+        cy_tracks = _rect_tracks(
+            -ex - courtyard, -ey - courtyard, ex + courtyard, ey + courtyard, _CY_W, _CY_LAYER
+        )
     return FootprintGeometry(
-        pads=geom.pads, silk_tracks=tuple(silk_tracks),
+        pads=geom.pads,
+        silk_tracks=tuple(silk_tracks),
         courtyard_tracks=tuple(cy_tracks),
-        width_mils=geom.width_mils, height_mils=geom.height_mils)
+        width_mils=geom.width_mils,
+        height_mils=geom.height_mils,
+    )
 
 
 __all__ = ["SILK_CLEARANCE", "FootprintGeometry", "generate_footprint"]

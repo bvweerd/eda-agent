@@ -15,6 +15,7 @@ after the apply, in the form the rule held them ({UPPER-CASE}; a profile
 gives its id bare and lower case). No modify bracket: one moves a rule to
 the top of its kind's priorities (#400).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -41,8 +42,8 @@ def _routine(name: str) -> str:
     code = _PCB.read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^Function {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def _fpc() -> str:
@@ -56,12 +57,21 @@ def _fpc() -> str:
 
 #: (new id as the profile gives it, old id as the rule held it, written)
 IDS = [
-    ("1031b26b-ca79-4498-a0d8-ecbe3f120c78", "{392F3BA9-ACA7-47D8-8BB3-CF2CA6AB60A3}",
-     "{1031B26B-CA79-4498-A0D8-ECBE3F120C78}"),
-    ("1031b26b-ca79-4498-a0d8-ecbe3f120c78", " {392f3ba9} ",
-     "{1031B26B-CA79-4498-A0D8-ECBE3F120C78}"),
-    ("1031b26b-ca79-4498-a0d8-ecbe3f120c78", "392f3ba9-aca7",
-     "1031b26b-ca79-4498-a0d8-ecbe3f120c78"),
+    (
+        "1031b26b-ca79-4498-a0d8-ecbe3f120c78",
+        "{392F3BA9-ACA7-47D8-8BB3-CF2CA6AB60A3}",
+        "{1031B26B-CA79-4498-A0D8-ECBE3F120C78}",
+    ),
+    (
+        "1031b26b-ca79-4498-a0d8-ecbe3f120c78",
+        " {392f3ba9} ",
+        "{1031B26B-CA79-4498-A0D8-ECBE3F120C78}",
+    ),
+    (
+        "1031b26b-ca79-4498-a0d8-ecbe3f120c78",
+        "392f3ba9-aca7",
+        "1031b26b-ca79-4498-a0d8-ecbe3f120c78",
+    ),
 ]
 
 #: (one id, another, the same profile)
@@ -76,7 +86,9 @@ KEYS = [
 def test_ids_are_compared_and_written_in_the_rule_form(tmp_path):
     fpc = _fpc()
     lines = [
-        "program profileids;", "{$mode delphi}", "uses SysUtils;",
+        "program profileids;",
+        "{$mode delphi}",
+        "uses SysUtils;",
         "const eRule_MaxMinWidth = 2; eRule_DifferentialPairsRouting = 51;",
         _routine("ProfileIdKey"),
         _routine("ProfileIdLike"),
@@ -96,22 +108,29 @@ def test_ids_are_compared_and_written_in_the_rule_form(tmp_path):
     assert built.returncode == 0, built.stdout + built.stderr
     exe = tmp_path / ("profileids.exe" if os.name == "nt" else "profileids")
     got = subprocess.run([str(exe)], capture_output=True, text=True).stdout.split()
-    want = ([w for _, _, w in IDS] + [str(s).upper() for _, _, s in KEYS]
-            + ["TRUE", "TRUE", "FALSE", "FALSE", "FALSE", "FALSE"])
+    want = (
+        [w for _, _, w in IDS]
+        + [str(s).upper() for _, _, s in KEYS]
+        + ["TRUE", "TRUE", "FALSE", "FALSE", "FALSE", "FALSE"]
+    )
     assert got == want, got
 
 
 # --- the handler -------------------------------------------------------------
 
+
 def test_the_links_are_read_before_the_load(fns):
     body = fns["PCB_LoadStackManagerModel"]
     assert body.index("ProfileLinksRead(Board, Rules, Places, Names, Ids);") < body.index(
-        "Doc.LoadFromFile(Path, 0);")
+        "Doc.LoadFromFile(Path, 0);"
+    )
 
 
 def test_the_links_are_written_after_the_last_apply_and_before_the_read_back(fns):
     body = strip_comments(fns["PCB_LoadStackManagerModel"])
-    restore = body.index("Links := ProfileLinksRestore(Board, Rules, Places, Names, Ids, Relinked);")
+    restore = body.index(
+        "Links := ProfileLinksRestore(Board, Rules, Places, Names, Ids, Relinked);"
+    )
     assert body.rindex("Doc.ApplyToPcb(Board.FileName);") < restore
     assert restore < body.index("SymAfter := St.IsSymmetric;")
 
@@ -151,7 +170,7 @@ def test_a_link_is_recorded_only_to_a_profile_the_board_has(fns):
 def test_the_profile_is_found_by_place_then_by_a_unique_name(fns):
     body = fns["ProfileAfterLoad"]
     place = body.index("P := Stack.GetImpedanceProfileByIndex(Place);")
-    assert "If P.Name = Name Then" in body[place:place + 120]
+    assert "If P.Name = Name Then" in body[place : place + 120]
     assert "If Hits = 1 Then Result := Found;" in body
 
 
@@ -168,7 +187,8 @@ def test_a_relink_is_read_back(fns):
     write = body.index("SetRuleProfileId(R, ProfileIdLike(P.Id, Ids[Idx]));")
     after = body[write:]
     assert after.index("If ProfileIdKey(RuleProfileId(R)) = ProfileIdKey(P.Id) Then") < after.index(
-        "State := 'relinked';")
+        "State := 'relinked';"
+    )
     assert "State := 'failed';" in after
     assert "State := 'profile_gone'" in body
 
@@ -182,13 +202,19 @@ def test_no_rule_is_bracketed_for_a_modify(fns):
 
 # --- the resync passes it on -------------------------------------------------
 
-_MODEL = ("\ufeff|STACKUPVERSION=1|LAYER_V8_0ID={L}|LAYER_V8_0NAME=Top Layer"
-          "|LAYER_V8_0COPTHICK=1.4mil|LAYER_V8_0$LSM$Thickness=1.4mil")
-_MANAGER = {"layers": [{"name": "Top Layer", "type": "copper", "thickness_mils": 1.4}],
-            "model": _MODEL}
+_MODEL = (
+    "\ufeff|STACKUPVERSION=1|LAYER_V8_0ID={L}|LAYER_V8_0NAME=Top Layer"
+    "|LAYER_V8_0COPTHICK=1.4mil|LAYER_V8_0$LSM$Thickness=1.4mil"
+)
+_MANAGER = {
+    "layers": [{"name": "Top Layer", "type": "copper", "thickness_mils": 1.4}],
+    "model": _MODEL,
+}
 _BOARD = {"layers": [{"name": "Top Layer", "kind": "copper", "thickness_mils": 2.8}]}
-_LINKS = [{"rule": "W1", "profile": "S50", "state": "relinked"},
-          {"rule": "D1", "profile": "D90", "state": "kept"}]
+_LINKS = [
+    {"rule": "W1", "profile": "S50", "state": "relinked"},
+    {"rule": "D1", "profile": "D90", "state": "kept"},
+]
 
 
 class _Bridge:
@@ -204,8 +230,13 @@ class _Bridge:
             return _BOARD
         if command == "pcb.load_stack_manager_model":
             self.loaded = True
-            return {"loaded": True, "symmetric": False, "symmetric_after": False,
-                    "rules_relinked": 1, "profile_rules": _LINKS}
+            return {
+                "loaded": True,
+                "symmetric": False,
+                "symmetric_after": False,
+                "rules_relinked": 1,
+                "profile_rules": _LINKS,
+            }
         raise AssertionError(command)
 
 

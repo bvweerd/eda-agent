@@ -47,17 +47,14 @@ def register(mcp):
         if netlist_csv_path:
             p = Path(netlist_csv_path)
             if not p.is_file():
-                return {"error": f"netlist CSV not found: {netlist_csv_path}",
-                        "pads_bound": 0}
+                return {"error": f"netlist CSV not found: {netlist_csv_path}", "pads_bound": 0}
             parsed = parse_tabular_netlist(p.read_text(encoding="utf-8-sig"))
             if not parsed["ok"]:
                 return {"error": parsed["reason"], "pads_bound": 0}
             nodes = parsed["nodes"]
         else:
             bridge = get_bridge()
-            data = await bridge.send_command_async(
-                "project.get_nets", {"limit": "100000"}
-            )
+            data = await bridge.send_command_async("project.get_nets", {"limit": "100000"})
             pins = data.get("pins", []) if isinstance(data, dict) else []
             nodes = []
             for pin_rec in pins:
@@ -69,9 +66,11 @@ def register(mcp):
                     nodes.append((comp, pin, pin_name, net))
 
         if not nodes:
-            return {"error": "netlist has no pin-net nodes (is the "
-                    "project compiled / the CSV non-empty?)",
-                    "pads_bound": 0}
+            return {
+                "error": "netlist has no pin-net nodes (is the "
+                "project compiled / the CSV non-empty?)",
+                "pads_bound": 0,
+            }
 
         work = derive_netlist_build(nodes)
         bridge = get_bridge()
@@ -134,12 +133,15 @@ def register(mcp):
         """
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "pcb.get_differential_pairs", {}, timeout=30.0,
+            "pcb.get_differential_pairs",
+            {},
+            timeout=30.0,
         )
 
     @mcp.tool()
-    async def pcb_object_outline(expansion: float = 0, layer: str = "",
-                                 limit: int = 200) -> dict[str, Any]:
+    async def pcb_object_outline(
+        expansion: float = 0, layer: str = "", limit: int = 200
+    ) -> dict[str, Any]:
         """The outline of each SELECTED board object, grown by a clearance.
 
         Altium's own outline of the object's copper on one layer: a pad or
@@ -234,18 +236,25 @@ def register(mcp):
                 return {"success": False, "error": "a circle needs a positive radius"}
             return await bridge.send_command_async(
                 "pcb.set_board_shape",
-                {"shape": "circle", "cx": _mils(center_x),
-                 "cy": _mils(center_y), "radius": _mils(radius)})
+                {
+                    "shape": "circle",
+                    "cx": _mils(center_x),
+                    "cy": _mils(center_y),
+                    "radius": _mils(radius),
+                },
+            )
         if kind == "polygon":
             encoded, problem = _outline_vertices(points or [])
             if problem:
                 return {"success": False, "error": problem}
             return await bridge.send_command_async(
-                "pcb.set_board_shape",
-                {"shape": "polygon", "points": encoded})
+                "pcb.set_board_shape", {"shape": "polygon", "points": encoded}
+            )
         if kind != "rectangle":
-            return {"success": False,
-                    "error": f"shape {shape!r} is not rectangle, circle or polygon"}
+            return {
+                "success": False,
+                "error": f"shape {shape!r} is not rectangle, circle or polygon",
+            }
         result = await bridge.send_command_async(
             "pcb.set_board_shape",
             {"x1": _mils(x1), "y1": _mils(y1), "x2": _mils(x2), "y2": _mils(y2)},
@@ -274,7 +283,8 @@ def register(mcp):
         if type(width_mils) not in (int, float) or not 0 < width_mils < math.inf:
             return {"success": False, "error": "width_mils must be a number above 0"}
         return await get_bridge().send_command_async(
-            "pcb.keepout_board_outline", {"width": _mils(width_mils)})
+            "pcb.keepout_board_outline", {"width": _mils(width_mils)}
+        )
 
     @mcp.tool()
     async def pcb_delete_object(

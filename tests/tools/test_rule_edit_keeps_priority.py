@@ -21,6 +21,7 @@ new order decided the dominant rule and was kept over save and reopen.
 The place arithmetic is lifted out of PCB.pas and run under Free Pascal;
 the order of the steps is read from the source.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -46,11 +47,14 @@ def _routine(code: str, kind: str, name: str) -> str:
     """One routine's text with comments blanked (string literals kept)."""
     start = re.search(rf"(?m)^{kind} {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body,
-                  flags=re.DOTALL)
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    body = code[start.start() : start.start() + end.end()]
+    return re.sub(
+        r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
+        lambda m: m[0] if m[0].startswith("'") else " ",
+        body,
+        flags=re.DOTALL,
+    )
 
 
 def _run(tmp_path, lines: list[str]) -> dict[str, str]:
@@ -58,42 +62,45 @@ def _run(tmp_path, lines: list[str]) -> dict[str, str]:
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     code = _code()
-    program = "\n".join([
-        "program ruleprio;", "{$mode delphi}", "uses SysUtils, Classes;",
-        _routine(code, "Function", "RulePriorityAsked"),
-        _routine(code, "Function", "RulePriorityWanted"),
-        "var Names, Kinds, Places, Wanted : TStringList;",
-        "    Why : String;",
-        "procedure Fill;",
-        "begin",
-        "  Names := TStringList.Create; Kinds := TStringList.Create;",
-        "  Places := TStringList.Create; Wanted := TStringList.Create;",
-        # walk order is not place order: kind 0 holds A..D, kind 2 X and Y
-        "  Names.Add('C'); Kinds.Add('0'); Places.Add('3');",
-        "  Names.Add('X'); Kinds.Add('2'); Places.Add('1');",
-        "  Names.Add('A'); Kinds.Add('0'); Places.Add('1');",
-        "  Names.Add('D'); Kinds.Add('0'); Places.Add('4');",
-        "  Names.Add('Y'); Kinds.Add('2'); Places.Add('2');",
-        "  Names.Add('B'); Kinds.Add('0'); Places.Add('2');",
-        "end;",
-        "procedure Show(Tag, Name : String; MoveTo : Integer);",
-        "var I : Integer; S : String;",
-        "begin",
-        "  Fill;",
-        "  Why := RulePriorityWanted(Names, Kinds, Places, Wanted, Name, MoveTo);",
-        "  S := '';",
-        "  for I := 0 to Wanted.Count - 1 do",
-        "    S := S + Names[I] + '=' + Wanted[I] + ' ';",
-        "  Writeln(Tag + '|' + Trim(S) + '|' + Why);",
-        "end;",
-        "begin",
-        *lines,
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program ruleprio;",
+            "{$mode delphi}",
+            "uses SysUtils, Classes;",
+            _routine(code, "Function", "RulePriorityAsked"),
+            _routine(code, "Function", "RulePriorityWanted"),
+            "var Names, Kinds, Places, Wanted : TStringList;",
+            "    Why : String;",
+            "procedure Fill;",
+            "begin",
+            "  Names := TStringList.Create; Kinds := TStringList.Create;",
+            "  Places := TStringList.Create; Wanted := TStringList.Create;",
+            # walk order is not place order: kind 0 holds A..D, kind 2 X and Y
+            "  Names.Add('C'); Kinds.Add('0'); Places.Add('3');",
+            "  Names.Add('X'); Kinds.Add('2'); Places.Add('1');",
+            "  Names.Add('A'); Kinds.Add('0'); Places.Add('1');",
+            "  Names.Add('D'); Kinds.Add('0'); Places.Add('4');",
+            "  Names.Add('Y'); Kinds.Add('2'); Places.Add('2');",
+            "  Names.Add('B'); Kinds.Add('0'); Places.Add('2');",
+            "end;",
+            "procedure Show(Tag, Name : String; MoveTo : Integer);",
+            "var I : Integer; S : String;",
+            "begin",
+            "  Fill;",
+            "  Why := RulePriorityWanted(Names, Kinds, Places, Wanted, Name, MoveTo);",
+            "  S := '';",
+            "  for I := 0 to Wanted.Count - 1 do",
+            "    S := S + Names[I] + '=' + Wanted[I] + ' ';",
+            "  Writeln(Tag + '|' + Trim(S) + '|' + Why);",
+            "end;",
+            "begin",
+            *lines,
+            "end.",
+        ]
+    )
     path = tmp_path / "ruleprio.pas"
     path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True,
-                           text=True)
+    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
     exe = tmp_path / ("ruleprio.exe" if os.name == "nt" else "ruleprio")
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
@@ -106,10 +113,21 @@ def _run(tmp_path, lines: list[str]) -> dict[str, str]:
 
 
 def test_priority_text_is_a_whole_number_from_1(tmp_path):
-    cases = {"": 0, "1": 1, "12": 12, "9999": 9999, "0": -1, "-1": -1,
-             "x": -1, "2.5": -1, "99999": -1, "99999999999": -1}
-    out = _run(tmp_path, [f"  Writeln('[{t}]|' + IntToStr(RulePriorityAsked('{t}')));"
-                          for t in cases])
+    cases = {
+        "": 0,
+        "1": 1,
+        "12": 12,
+        "9999": 9999,
+        "0": -1,
+        "-1": -1,
+        "x": -1,
+        "2.5": -1,
+        "99999": -1,
+        "99999999999": -1,
+    }
+    out = _run(
+        tmp_path, [f"  Writeln('[{t}]|' + IntToStr(RulePriorityAsked('{t}')));" for t in cases]
+    )
     for text, want in cases.items():
         assert out[f"[{text}]"] == str(want), text
 
@@ -120,8 +138,15 @@ def test_with_nothing_asked_every_rule_keeps_its_place(tmp_path):
 
 
 def test_moving_a_rule_up_or_down_shifts_only_its_kind(tmp_path):
-    out = _run(tmp_path, ["  Show('up', 'D', 1);", "  Show('down', 'A', 3);",
-                          "  Show('same', 'B', 2);", "  Show('last', 'A', 4);"])
+    out = _run(
+        tmp_path,
+        [
+            "  Show('up', 'D', 1);",
+            "  Show('down', 'A', 3);",
+            "  Show('same', 'B', 2);",
+            "  Show('last', 'A', 4);",
+        ],
+    )
     # D to the top: A, B and C each move down one; X and Y are another kind
     assert out["up"] == "C=4 X=1 A=2 D=1 Y=2 B=3|"
     # A to third: B and C move up one, D stays last
@@ -131,8 +156,9 @@ def test_moving_a_rule_up_or_down_shifts_only_its_kind(tmp_path):
 
 
 def test_a_place_past_the_last_or_an_unknown_rule_is_refused(tmp_path):
-    out = _run(tmp_path, ["  Show('past', 'A', 5);", "  Show('other', 'Y', 3);",
-                          "  Show('gone', 'Q', 1);"])
+    out = _run(
+        tmp_path, ["  Show('past', 'A', 5);", "  Show('other', 'Y', 3);", "  Show('gone', 'Q', 1);"]
+    )
     assert out["past"].endswith("|priority 5 is past the last place: this kind has 4 rule(s)")
     assert out["other"].endswith("|priority 3 is past the last place: this kind has 2 rule(s)")
     assert out["gone"].endswith("|the rule was not among the rules read")
@@ -152,7 +178,7 @@ def test_places_are_read_before_the_first_write_and_a_bad_place_writes_nothing()
     refusals = [m.start() for m in re.finditer("'BAD_PRIORITY'", body)]
     assert len(refusals) == 2 and all(r < first_write for r in refusals)
     # the lists made for the record are freed when the place is refused
-    second = body[refusals[0]:refusals[1]]
+    second = body[refusals[0] : refusals[1]]
     for lst in ("PrioNames", "PrioKinds", "PrioPlaces", "PrioWanted"):
         assert f"{lst}.Free" in second
 
@@ -203,19 +229,31 @@ class _Bridge:
         if command == "generic.query_objects":
             return {"objects": []}
         self.sent.append((command, params or {}))
-        return {"name": "A", "rule_kind": 0, "properties_updated": 1,
-                "priority_kept": True, "places_restored": 1}
+        return {
+            "name": "A",
+            "rule_kind": 0,
+            "properties_updated": 1,
+            "priority_kept": True,
+            "places_restored": 1,
+        }
 
 
 def _rule(name, priority):
-    return {"name": name, "rule_kind": 0, "enabled": True, "priority": priority,
-            "scope_1": "All", "scope_2": "All", "comment": "", "descriptor": ""}
+    return {
+        "name": name,
+        "rule_kind": 0,
+        "enabled": True,
+        "priority": priority,
+        "scope_1": "All",
+        "scope_2": "All",
+        "comment": "",
+        "descriptor": "",
+    }
 
 
 def _tool(monkeypatch, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
-    monkeypatch.setattr("eda_agent.export.drc_rules.log_change",
-                        lambda *a, **k: None)
+    monkeypatch.setattr("eda_agent.export.drc_rules.log_change", lambda *a, **k: None)
     registry = ToolRegistry()
     pcb_mod.register_pcb_tools(registry)
     found = {t.name: t.fn for t in asyncio.run(registry.list_tools())}

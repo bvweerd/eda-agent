@@ -31,6 +31,7 @@ from tests.support import REPO, FakeProcessManager
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture(autouse=True)
 def _event_loop():
     """Give each test a fresh event loop, and close it afterwards.
@@ -56,6 +57,7 @@ def _event_loop():
 # Per-request file isolation
 # =========================================================================
 
+
 class TestPerRequestFileIsolation:
     """With per-request response files, a foreign caller's response file
     is invisible to our poll, there is no "stale ID" race to handle."""
@@ -79,8 +81,11 @@ class TestPerRequestFileIsolation:
         # Drop a foreign response file in the workspace
         foreign_path = tmp_path / "response_foreigncaller.json"
         foreign = {
-            "protocol_version": 2, "id": "foreigncaller",
-            "success": True, "data": "stale", "error": None,
+            "protocol_version": 2,
+            "id": "foreigncaller",
+            "success": True,
+            "data": "stale",
+            "error": None,
         }
         foreign_path.write_text(json.dumps(foreign), encoding="utf-8")
 
@@ -98,6 +103,7 @@ class TestPerRequestFileIsolation:
 # library.get_components return-type contract
 # =========================================================================
 
+
 class TestLibGetComponentsReturnType:
     """library.get_components must return a dict with count + components,
     not a bare list."""
@@ -113,6 +119,7 @@ class TestLibGetComponentsReturnType:
 # =========================================================================
 # Batch-file encoding
 # =========================================================================
+
 
 class TestBatchFileAnsiEncoding:
     """Batch files are written in the system ANSI codepage ("mbcs"),
@@ -138,6 +145,7 @@ class TestBatchFileAnsiEncoding:
 # =========================================================================
 # PreProcess / PostProcess signature
 # =========================================================================
+
 
 class TestNoPerObjectPreProcess:
     """In DelphiScript, the second argument to PreProcess / PostProcess
@@ -183,6 +191,7 @@ class TestNoPerObjectPreProcess:
 # JSON escape round-trip
 # =========================================================================
 
+
 class TestJsonEscapeRoundTrip:
     """EscapeJsonString must handle quotes, backslashes, and control
     characters correctly so payloads survive the Python <-> Altium round
@@ -195,14 +204,15 @@ class TestJsonEscapeRoundTrip:
 
     def test_escape_json_string_handles_all_specials(self):
         assert _escape_json_string('hello "world"') == 'hello \\"world\\"'
-        assert _escape_json_string('path\\to\\file') == 'path\\\\to\\\\file'
-        assert _escape_json_string('line1\nline2') == 'line1\\nline2'
-        assert _escape_json_string('tab\there') == 'tab\\there'
+        assert _escape_json_string("path\\to\\file") == "path\\\\to\\\\file"
+        assert _escape_json_string("line1\nline2") == "line1\\nline2"
+        assert _escape_json_string("tab\there") == "tab\\there"
 
 
 # =========================================================================
 # ExtractJsonValue with escaped quotes
 # =========================================================================
+
 
 class TestExtractJsonEscapedQuotes:
     """ExtractJsonValue must count preceding backslashes to decide whether
@@ -215,7 +225,7 @@ class TestExtractJsonEscapedQuotes:
     def test_path_with_backslashes(self, altium_sim, e2e_bridge):
         result = e2e_bridge.send_command(
             "application.set_active_document",
-            {"file_path": 'C:\\Projects\\TestProject\\Sheet1.SchDoc'},
+            {"file_path": "C:\\Projects\\TestProject\\Sheet1.SchDoc"},
             timeout=5.0,
         )
         assert result["success"] is True
@@ -225,6 +235,7 @@ class TestExtractJsonEscapedQuotes:
 # Empty-request cleanup
 # =========================================================================
 
+
 class TestEmptyRequestCleanup:
     """An empty or invalid request file must be deleted by the script
     loop so the next valid request isn't blocked waiting for it to be
@@ -233,13 +244,13 @@ class TestEmptyRequestCleanup:
     def test_empty_request_removed(self, altium_sim):
         request_path = altium_sim.workspace_dir / "request_emptytestone.json"
         request_path.write_text("", encoding="utf-8")
-        wait_until(lambda: not request_path.exists(),
-                   message="Empty request file must be deleted")
+        wait_until(lambda: not request_path.exists(), message="Empty request file must be deleted")
 
 
 # =========================================================================
 # BuildObjectJson, no trailing comma
 # =========================================================================
+
 
 class TestNoTrailingComma:
     """BuildObjectJson must not emit a trailing comma before the closing
@@ -267,6 +278,7 @@ class TestNoTrailingComma:
 # Escape order: backslash before quote
 # =========================================================================
 
+
 class TestEscapeOrder:
     """Backslashes must be escaped FIRST. Escaping quotes first would
     turn an already-escaped `\"` into `\\"` and corrupt the payload."""
@@ -289,6 +301,7 @@ class TestEscapeOrder:
 # No stale _cached_process attribute
 # =========================================================================
 
+
 class TestNoCachedProcess:
     """Neither AltiumBridge nor AltiumProcessManager should carry a
     cached-process attribute: the process set is always queried fresh."""
@@ -307,6 +320,7 @@ class TestNoCachedProcess:
 # =========================================================================
 # generic.run_process parameter keys
 # =========================================================================
+
 
 class TestGenericRunProcessKeys:
     """generic.run_process requires the keys `process` and `params`;
@@ -341,6 +355,7 @@ class TestGenericRunProcessKeys:
 # Request validation ordering
 # =========================================================================
 
+
 class TestRequestDeletedBeforeValidation:
     """An invalid request file must be deleted from disk before any
     validation check, so a malformed payload doesn't jam the loop."""
@@ -355,13 +370,15 @@ class TestRequestDeletedBeforeValidation:
             "params": {},
         }
         request_path.write_text(json.dumps(bad_request), encoding="utf-8")
-        wait_until(lambda: not request_path.exists(),
-                   message="an invalid request must still be removed")
+        wait_until(
+            lambda: not request_path.exists(), message="an invalid request must still be removed"
+        )
 
 
 # =========================================================================
 # reset_bridge is part of the public bridge surface
 # =========================================================================
+
 
 class TestResetBridgeExported:
     """reset_bridge must be part of eda_agent.bridge's public API so that
@@ -370,15 +387,18 @@ class TestResetBridgeExported:
 
     def test_reset_bridge_importable(self):
         from eda_agent.bridge import reset_bridge
+
         assert callable(reset_bridge)
 
     def test_reset_bridge_in_all(self):
         from eda_agent.bridge import __all__
+
         assert "reset_bridge" in __all__
 
     def test_reset_bridge_actually_resets(self):
         import eda_agent.bridge.altium_bridge as bridge_mod
         from eda_agent.bridge.altium_bridge import reset_bridge as rb
+
         rb()
         assert bridge_mod._bridge is None
 
@@ -386,6 +406,7 @@ class TestResetBridgeExported:
 # =========================================================================
 # End-to-end: query / modify round trip
 # =========================================================================
+
 
 class TestE2E_QueryModifyRoundTrip:
     """query_objects followed by modify_objects followed by another query
@@ -439,12 +460,12 @@ class TestE2E_SpecialCharsRoundTrip:
     def test_quotes_and_backslashes_in_component_params(self, altium_sim, e2e_bridge):
         altium_sim.projects[0].components.append(
             MockComponent(
-                designator='R3',
+                designator="R3",
                 comment='10k "1%"',
-                footprint='0402',
-                lib_ref='RES_0402',
-                sheet='Sheet1.SchDoc',
-                parameters={'Note': 'Has "quotes" and \\backslash'},
+                footprint="0402",
+                lib_ref="RES_0402",
+                sheet="Sheet1.SchDoc",
+                parameters={"Note": 'Has "quotes" and \\backslash'},
             )
         )
 
@@ -571,9 +592,7 @@ class TestConcurrentCallsBothComplete:
         # problem, and a short bound surfaces a real hang quickly.
         def call(tag):
             try:
-                results[tag] = e2e_bridge.send_command(
-                    "application.ping", timeout=5.0
-                )
+                results[tag] = e2e_bridge.send_command("application.ping", timeout=5.0)
             except Exception as e:  # noqa: BLE001 - the error goes into the result
                 errors[tag] = e
 
@@ -593,7 +612,8 @@ class TestConcurrentCallsBothComplete:
             f"Concurrent send_command failed for some threads: {errors}\n"
             f"simulator errors: {altium_sim.errors or 'none recorded'}\n"
             f"simulator thread alive: "
-            f"{altium_sim._thread.is_alive() if altium_sim._thread else None}")
+            f"{altium_sim._thread.is_alive() if altium_sim._thread else None}"
+        )
         assert len(results) == 4, "All four concurrent callers should receive a response"
         for tag, result in results.items():
             assert result is not None, f"Thread {tag} got None"
@@ -602,8 +622,7 @@ class TestConcurrentCallsBothComplete:
         """Per-request files eliminate the cross-caller race; the bridge no
         longer carries an _ipc_lock attribute."""
         assert not hasattr(e2e_bridge, "_ipc_lock"), (
-            "AltiumBridge should not expose _ipc_lock, per-request files "
-            "make the lock unnecessary."
+            "AltiumBridge should not expose _ipc_lock, per-request files make the lock unnecessary."
         )
 
 
@@ -668,16 +687,17 @@ class TestIpcWriteAtomicityIsDeliberatelyAsymmetric:
         assert any(dst == final for _, dst in renames), (
             f"the request was not promoted by rename ({renames}); Pascal's "
             f"Reset() will collide with Python's open write handle and "
-            f"raise an uncatchable modal in Altium")
+            f"raise an uncatchable modal in Altium"
+        )
         staged = [src for src, dst in renames if dst == final]
         assert all(s.endswith(".tmp") for s in staged), (
             f"the request was staged under {staged}, which Pascal's "
-            f"request_*.json glob would pick up half-written")
+            f"request_*.json glob would pick up half-written"
+        )
         assert (tmp_path / final).exists()
         assert not list(tmp_path.glob("request_*.json.tmp"))
 
-    def test_the_response_sweep_never_deletes_a_fresh_temp_file(self,
-                                                               tmp_path):
+    def test_the_response_sweep_never_deletes_a_fresh_temp_file(self, tmp_path):
         """Age-filtered, so an in-flight temp file is left alone.
 
         Deleting one between a writer's write and its rename destroys
@@ -692,6 +712,7 @@ class TestIpcWriteAtomicityIsDeliberatelyAsymmetric:
         stale.write_text("{}", encoding="utf-8")
         import os
         import time as _time
+
         old = _time.time() - 3600
         os.utime(stale, (old, old))
 
@@ -710,8 +731,7 @@ def _bare_bridge_for(workspace):
 
     cfg = AltiumConfig(
         workspace_dir=workspace,
-        runtime=MCPRuntimeConfig(py_poll_interval_seconds=0.01,
-                                 py_poll_timeout_seconds=5.0),
+        runtime=MCPRuntimeConfig(py_poll_interval_seconds=0.01, py_poll_timeout_seconds=5.0),
     )
     with patch("eda_agent.bridge.altium_bridge.get_config", return_value=cfg):
         return AltiumBridge()

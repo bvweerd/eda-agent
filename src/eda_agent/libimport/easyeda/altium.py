@@ -65,15 +65,22 @@ _ALTIUM_ELEC = {
 
 #: EasyEDA layer id -> Altium layer name for footprint primitives.
 _ALTIUM_LAYER = {
-    1: "TopLayer", 2: "BottomLayer",
-    3: "TopOverlay", 4: "BottomOverlay",
-    5: "TopPaste", 6: "BottomPaste",
-    7: "TopSolder", 8: "BottomSolder",
-    10: "KeepOutLayer", 11: "MultiLayer",
+    1: "TopLayer",
+    2: "BottomLayer",
+    3: "TopOverlay",
+    4: "BottomOverlay",
+    5: "TopPaste",
+    6: "BottomPaste",
+    7: "TopSolder",
+    8: "BottomSolder",
+    10: "KeepOutLayer",
+    11: "MultiLayer",
     # 13/14 are EasyEDA's top/bottom assembly layers. They must not share
     # a destination or bottom-side assembly art silently lands on the top
     # layer, where it reads as a real top-side marking.
-    12: "Mechanical1", 13: "Mechanical13", 14: "Mechanical14",
+    12: "Mechanical1",
+    13: "Mechanical13",
+    14: "Mechanical14",
 }
 
 #: Neutral layer ids that land on the BOTTOM of the board. Text here
@@ -87,7 +94,7 @@ _ALTIUM_PAD_SHAPE = {
     "ELLIPSE": "round",
     "RECT": "rectangular",
     "ROUNDRECT": "roundrect",
-    "OVAL": "round",       # round with x_size != y_size is a stadium
+    "OVAL": "round",  # round with x_size != y_size is a stadium
     "POLYGON": "rectangular",
 }
 
@@ -186,17 +193,21 @@ def build_altium_plan(
         # The library tools act on the ACTIVE document and the current
         # component, they take no library_path. Activating the target
         # .SchLib is therefore a required first step, not a nicety.
-        steps.append({"tool": "app_set_active_document", "args": {
-            "file_path": schlib_path,
-        }})
+        steps.append(
+            {
+                "tool": "app_set_active_document",
+                "args": {
+                    "file_path": schlib_path,
+                },
+            }
+        )
         # A multi-part component (quad gate, dual op-amp) becomes a REAL
         # Altium multi-part symbol rather than N separate symbols the
         # user has to merge: part_count declares the sub-parts and each
         # pin names its owner below. Sub-part 0 is Altium's "shared by
         # every part", which is exactly what a source's shared-unit pins
         # mean.
-        part_units = {getattr(s, "unit", 1) for s in comp.symbol.shapes
-                      if s.kind == "pin"}
+        part_units = {getattr(s, "unit", 1) for s in comp.symbol.shapes if s.kind == "pin"}
         part_count = max([u for u in part_units if u > 0] or [1])
         create_args: dict[str, Any] = {
             "name": sym_name,
@@ -216,9 +227,11 @@ def build_altium_plan(
         # and only one of them is what the file actually says; the
         # choice is surfaced instead of made silently.
         for unit_id in sorted(u for u in part_units if u > 0):
-            kinds = {PIN_ELECTRIC.get(s.electric, "undefined")
-                     for s in comp.symbol.shapes
-                     if s.kind == "pin" and getattr(s, "unit", 1) == unit_id}
+            kinds = {
+                PIN_ELECTRIC.get(s.electric, "undefined")
+                for s in comp.symbol.shapes
+                if s.kind == "pin" and getattr(s, "unit", 1) == unit_id
+            }
             if kinds and kinds <= {"power"} and part_count > 1:
                 warnings.append(
                     f"sub-part {unit_id} carries only power pins, which "
@@ -226,12 +239,16 @@ def build_altium_plan(
                     f"is emitted as a real sub-part; if you would rather "
                     f"the rails appeared on every part, set those pins' "
                     f"owner_part_id to 0 and drop part_count to "
-                    f"{part_count - 1}")
+                    f"{part_count - 1}"
+                )
 
         # Pins that share a wire end in one part (a KiCad stack: six IOVDD
         # pins, one shown): every one of them is joined by the wire there.
-        ends = Counter((getattr(s, "unit", 1), round(s.x), round(s.y))
-                       for s in comp.symbol.shapes if s.kind == "pin")
+        ends = Counter(
+            (getattr(s, "unit", 1), round(s.x), round(s.y))
+            for s in comp.symbol.shapes
+            if s.kind == "pin"
+        )
         pins: list[dict[str, Any]] = []
         for s in comp.symbol.shapes:
             if s.kind != "pin":
@@ -246,16 +263,19 @@ def build_altium_plan(
             length = int(round(s.length)) if exact else (int(round(s.length)) or 300)
             inward = _pin_rotation(s.rotation)
             dx, dy = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}[inward]
-            pins.append({
-                "designator": s.number,
-                "name": s.name or s.number,
-                "x": int(round(s.x)) + dx * length,
-                "y": int(round(s.y)) + dy * length,
-                "rotation": (inward + 180) % 360,
-                "length": length,
-                "electrical_type": _ALTIUM_ELEC.get(
-                    PIN_ELECTRIC.get(s.electric, "undefined"), "passive"),
-            })
+            pins.append(
+                {
+                    "designator": s.number,
+                    "name": s.name or s.number,
+                    "x": int(round(s.x)) + dx * length,
+                    "y": int(round(s.y)) + dy * length,
+                    "rotation": (inward + 180) % 360,
+                    "length": length,
+                    "electrical_type": _ALTIUM_ELEC.get(
+                        PIN_ELECTRIC.get(s.electric, "undefined"), "passive"
+                    ),
+                }
+            )
             # A hidden pin is electrically real; only its visibility is
             # carried across. Emitting it visible would add every NC and
             # supply rail the source deliberately hides. A hidden pin in a
@@ -295,21 +315,23 @@ def build_altium_plan(
             warnings.append(
                 f"{len(unnamed_pins)} pin(s) carry no pin number and were "
                 f"NOT emitted; lib_add_pins requires a designator and "
-                f"silently discards blanks.")
+                f"silently discards blanks."
+            )
         # The body goes in BEFORE the pins: Altium paints in the order
         # things were added, and a filled body added after the pins paints
         # over their names.
         if include_body_art:
-            steps.extend(_symbol_art_steps(comp, schlib_path, sym_name,
-                                           part_count=part_count, grid=grid))
+            steps.extend(
+                _symbol_art_steps(comp, schlib_path, sym_name, part_count=part_count, grid=grid)
+            )
         if pins:
             # Pins read from a library, not typed from a pin table: they
             # carry their own id so a new symbol takes them.
             import hashlib
 
             from ...design.pin_table import IMPORTED
-            imported = "imported-" + hashlib.sha1(
-                repr(pins).encode()).hexdigest()[:12]
+
+            imported = "imported-" + hashlib.sha1(repr(pins).encode()).hexdigest()[:12]
             IMPORTED[imported] = len(pins)
             pin_args: dict[str, Any] = {"pins": pins, "datasheet": {"imported": imported}}
             if grid is not None:
@@ -319,8 +341,7 @@ def build_altium_plan(
             warnings.append("symbol has no pins")
 
         if include_body_art:
-            texts = [s for s in comp.symbol.shapes
-                     if s.kind == "text" and s.text]
+            texts = [s for s in comp.symbol.shapes if s.kind == "text" and s.text]
             if texts:
                 # Altium's primitive for free text on a symbol is an
                 # ISch_Label, which lib_add_symbol_text now places. These
@@ -351,8 +372,9 @@ def build_altium_plan(
                 # anywhere this project can check. Reporting the range
                 # is honest; inventing a factor would silently resize
                 # every note and look like it had worked.
-                heights = sorted({int(round(t.font_size)) for t in texts
-                                  if getattr(t, "font_size", 0)})
+                heights = sorted(
+                    {int(round(t.font_size)) for t in texts if getattr(t, "font_size", 0)}
+                )
                 if heights:
                     warnings.append(
                         f"{len(texts)} symbol text item(s) were placed at "
@@ -360,17 +382,28 @@ def build_altium_plan(
                         f"({heights[0]}-{heights[-1]} mils) were not "
                         f"mapped, because Altium's font size is not in "
                         f"mils and the conversion is not documented. "
-                        f"Adjust by hand if the size matters.")
+                        f"Adjust by hand if the size matters."
+                    )
 
     # ---- footprint ----------------------------------------------------
     if comp.footprint is not None:
-        steps.append({"tool": "app_set_active_document", "args": {
-            "file_path": pcblib_path,
-        }})
-        steps.append({"tool": "lib_create_footprint", "args": {
-            "name": fp_name,
-            "description": comp.description or comp.mpn,
-        }})
+        steps.append(
+            {
+                "tool": "app_set_active_document",
+                "args": {
+                    "file_path": pcblib_path,
+                },
+            }
+        )
+        steps.append(
+            {
+                "tool": "lib_create_footprint",
+                "args": {
+                    "name": fp_name,
+                    "description": comp.description or comp.mpn,
+                },
+            }
+        )
 
         L = _length(exact)
         pads: list[dict[str, Any]] = []
@@ -407,8 +440,7 @@ def build_altium_plan(
                 "rotation": float(s.rotation or 0),
             }
             if pad["shape"] == "roundrect":
-                pad["corner_radius"] = _corner_radius_pct(
-                    getattr(s, "corner_ratio", 0.0))
+                pad["corner_radius"] = _corner_radius_pct(getattr(s, "corner_ratio", 0.0))
             if s.is_through_hole and s.is_slot:
                 pad["hole_length"] = L(s.hole_length)
             unplated = s.is_through_hole and not s.plated
@@ -428,30 +460,45 @@ def build_altium_plan(
             if h.kind != "hole" or not getattr(h, "diameter", 0):
                 continue
             d = L(h.diameter)
-            pads.append({"designator": "", "x": L(h.cx), "y": L(h.cy),
-                         "x_size": d, "y_size": d, "shape": "round",
-                         "layer": "TopLayer", "hole_size": d, "rotation": 0.0,
-                         "plated": False})
+            pads.append(
+                {
+                    "designator": "",
+                    "x": L(h.cx),
+                    "y": L(h.cy),
+                    "x_size": d,
+                    "y_size": d,
+                    "shape": "round",
+                    "layer": "TopLayer",
+                    "hole_size": d,
+                    "rotation": 0.0,
+                    "plated": False,
+                }
+            )
         # A paste or mask opening with no copper is a region on its own
         # layer: an Altium pad always carries copper, and one here would
         # short the pads the opening subdivides.
-        aperture_regions = [{"layer": _ALTIUM_LAYER[lay],
-                             "points": [[L(x), L(y)] for x, y in _pad_outline(a)]}
-                            for a in apertures
-                            for lay in (getattr(a, "aperture_layers", None) or [a.layer])]
+        aperture_regions = [
+            {"layer": _ALTIUM_LAYER[lay], "points": [[L(x), L(y)] for x, y in _pad_outline(a)]}
+            for a in apertures
+            for lay in (getattr(a, "aperture_layers", None) or [a.layer])
+        ]
         # A custom-shaped pad: its anchor is the pad above; the rest of its
         # copper, and the mask and paste openings over it, are regions in
         # the exact outline.
         for s in comp.footprint.shapes:
             if s.kind != "pad" or not getattr(s, "custom_outlines", None):
                 continue
-            copper = ["TopLayer", "BottomLayer"] if s.layer == 11 else \
-                [_ALTIUM_LAYER.get(s.layer, "TopLayer")]
+            copper = (
+                ["TopLayer", "BottomLayer"]
+                if s.layer == 11
+                else [_ALTIUM_LAYER.get(s.layer, "TopLayer")]
+            )
             layers = copper + [_ALTIUM_LAYER[lay] for lay in getattr(s, "aperture_layers", [])]
             for outline in s.custom_outlines:
                 for lay in layers:
-                    aperture_regions.append({"layer": lay,
-                                             "points": [[L(x), L(y)] for x, y in outline]})
+                    aperture_regions.append(
+                        {"layer": lay, "points": [[L(x), L(y)] for x, y in outline]}
+                    )
 
         if pads:
             # Lands read from a vendor library, not drawn by hand: they
@@ -459,8 +506,8 @@ def build_altium_plan(
             import hashlib
 
             from ...design.landpattern.compare_figure import ISSUED
-            imported = "imported-" + hashlib.sha1(
-                repr((fp_name, pads)).encode()).hexdigest()[:12]
+
+            imported = "imported-" + hashlib.sha1(repr((fp_name, pads)).encode()).hexdigest()[:12]
             ISSUED[imported] = len(pads)
             pad_args: dict[str, Any] = {"pads": pads, "compared": imported}
             if exact:
@@ -471,8 +518,7 @@ def build_altium_plan(
 
         art = _footprint_art_steps(comp, pcblib_path, fp_name, warnings, L=L)
         if aperture_regions:
-            art.append({"tool": "lib_add_footprint_regions",
-                        "args": {"regions": aperture_regions}})
+            art.append({"tool": "lib_add_footprint_regions", "args": {"regions": aperture_regions}})
         if exact:
             for step in art:
                 step["args"]["units"] = "mm"
@@ -484,39 +530,54 @@ def build_altium_plan(
     # does not exist would fail at execution time, and a guessed one
     # would attach the wrong shape. This runs BEFORE the schematic-side
     # linking below because it needs the .PcbLib still active.
-    model_path = getattr(comp.footprint, "model_3d_path", "") \
-        if comp.footprint is not None else ""
+    model_path = getattr(comp.footprint, "model_3d_path", "") if comp.footprint is not None else ""
     if model_path:
-        steps.append({"tool": "lib_link_3d_model", "args": {
-            "component_name": fp_name,
-            "model_path": model_path,
-        }})
-    elif comp.footprint is not None and getattr(
-            comp.footprint, "model_3d_ref", ""):
+        steps.append(
+            {
+                "tool": "lib_link_3d_model",
+                "args": {
+                    "component_name": fp_name,
+                    "model_path": model_path,
+                },
+            }
+        )
+    elif comp.footprint is not None and getattr(comp.footprint, "model_3d_ref", ""):
         warnings.append(
             f"the footprint names a 3D model "
             f"({comp.footprint.model_3d_ref}) that was not resolved to a "
             f"file here, so no 3D body was linked; pass a resolved STEP "
-            f"path to lib_link_3d_model by hand")
+            f"path to lib_link_3d_model by hand"
+        )
 
     # ---- linking ------------------------------------------------------
     if comp.symbol is not None and comp.footprint is not None:
         # Linking is a schematic-side edit, so the .SchLib has to be
         # active again after the footprint work.
-        steps.append({"tool": "app_set_active_document", "args": {
-            "file_path": schlib_path,
-        }})
-        steps.append({"tool": "lib_link_footprint", "args": {
-            "component_name": sym_name,
-            "footprint_name": fp_name,
-            "footprint_library": pcblib_path,
-        }})
+        steps.append(
+            {
+                "tool": "app_set_active_document",
+                "args": {
+                    "file_path": schlib_path,
+                },
+            }
+        )
+        steps.append(
+            {
+                "tool": "lib_link_footprint",
+                "args": {
+                    "component_name": sym_name,
+                    "footprint_name": fp_name,
+                    "footprint_library": pcblib_path,
+                },
+            }
+        )
 
     if comp.footprint is not None and comp.footprint.model_3d_uuid:
         warnings.append(
             "a 3D model is referenced by uuid; fetch it separately and "
             "attach with lib_link_3d_model (EasyEDA serves OBJ, Altium "
-            "wants STEP, so a conversion may be required)")
+            "wants STEP, so a conversion may be required)"
+        )
 
     # Name the text the bridge will flatten. Altium's DelphiScript
     # strings are single byte and UnescapeJsonString emits '?' for any
@@ -529,7 +590,8 @@ def build_altium_plan(
     for field, chars in unsendable_in_plan(steps):
         warnings.append(
             f"{field} contains characters the bridge cannot carry "
-            f"({chars}); Altium will receive '?' for each of them")
+            f"({chars}); Altium will receive '?' for each of them"
+        )
 
     return {
         "ok": True,
@@ -538,12 +600,10 @@ def build_altium_plan(
         "summary": {
             "symbol": sym_name or None,
             "footprint": fp_name or None,
-            "pin_count": sum(
-                len(s["args"]["pins"]) for s in steps
-                if s["tool"] == "lib_add_pins"),
+            "pin_count": sum(len(s["args"]["pins"]) for s in steps if s["tool"] == "lib_add_pins"),
             "pad_count": sum(
-                len(s["args"]["pads"]) for s in steps
-                if s["tool"] == "lib_add_footprint_pads"),
+                len(s["args"]["pads"]) for s in steps if s["tool"] == "lib_add_footprint_pads"
+            ),
             "step_count": len(steps),
         },
     }
@@ -599,8 +659,11 @@ def _owners(shape, part_count: int) -> list[int | None]:
 
 
 def _symbol_art_steps(
-    comp: EasyEdaComponent, schlib_path: str, sym_name: str,
-    part_count: int = 1, grid: int | None = None,
+    comp: EasyEdaComponent,
+    schlib_path: str,
+    sym_name: str,
+    part_count: int = 1,
+    grid: int | None = None,
 ) -> list[dict[str, Any]]:
     # These tools take neither library_path nor component_name: they act
     # on the current symbol, which lib_create_symbol has just made
@@ -610,8 +673,9 @@ def _symbol_art_steps(
     # KiCad paints a filled background behind everything else wherever it
     # sits in the file (a DIP switch keeps its body after its switches).
     # Every rectangle, then other filled shapes, then the drawing.
-    shapes = sorted(comp.symbol.shapes,
-                    key=lambda s: 0 if s.kind == "rect" else 1 if _is_filled(s) else 2)
+    shapes = sorted(
+        comp.symbol.shapes, key=lambda s: 0 if s.kind == "rect" else 1 if _is_filled(s) else 2
+    )
     for s in shapes:
         if s.kind == "pin" or s.kind == "text":
             continue
@@ -641,9 +705,11 @@ def _symbol_art_shape(s) -> list[dict[str, Any]]:
     steps: list[dict[str, Any]] = []
     if s.kind == "rect":
         rect: dict[str, Any] = {
-            "x1": int(round(s.x)), "y1": int(round(s.y)),
+            "x1": int(round(s.x)),
+            "y1": int(round(s.y)),
             "x2": int(round(s.x + s.width)),
-            "y2": int(round(s.y + s.height))}
+            "y2": int(round(s.y + s.height)),
+        }
         # A source that says whether the body is filled is followed;
         # one that does not leaves Altium's default.
         if isinstance(getattr(s, "fill", None), bool):
@@ -657,34 +723,54 @@ def _symbol_art_shape(s) -> list[dict[str, Any]]:
             if len(pts) >= 3:
                 # vertices is a flat comma-separated string, not a list
                 # of pairs.
-                steps.append({
-                    "tool": "lib_add_symbol_polygon",
-                    "args": {"vertices": ",".join(f"{x},{y}" for x, y in pts)}})
+                steps.append(
+                    {
+                        "tool": "lib_add_symbol_polygon",
+                        "args": {"vertices": ",".join(f"{x},{y}" for x, y in pts)},
+                    }
+                )
         else:
             # Same closure rule as the footprint tracks below: the model
             # field means the same thing on both sides.
             if getattr(s, "closed", False) and len(pts) >= 3 and pts[0] != pts[-1]:
                 pts.append(pts[0])
-            lines = [{"x1": a[0], "y1": a[1], "x2": b[0], "y2": b[1]}
-                     for a, b in zip(pts, pts[1:], strict=False)]
+            lines = [
+                {"x1": a[0], "y1": a[1], "x2": b[0], "y2": b[1]}
+                for a, b in zip(pts, pts[1:], strict=False)
+            ]
             steps.append({"tool": "lib_add_symbol_lines", "args": {"lines": lines}})
     elif s.kind in ("circle", "ellipse") and s.radius > 0:
-        steps.append({"tool": "lib_add_symbol_arc", "args": {
-            "x_center": int(round(s.cx)), "y_center": int(round(s.cy)),
-            "radius": int(round(s.radius)),
-            "start_angle": 0.0, "end_angle": 360.0}})
+        steps.append(
+            {
+                "tool": "lib_add_symbol_arc",
+                "args": {
+                    "x_center": int(round(s.cx)),
+                    "y_center": int(round(s.cy)),
+                    "radius": int(round(s.radius)),
+                    "start_angle": 0.0,
+                    "end_angle": 360.0,
+                },
+            }
+        )
     elif s.kind == "arc" and getattr(s, "is_valid", False):
-        arc = svg_arc_to_center(s.x1, s.y1, s.rx, s.ry, s.rotation,
-                                s.large_arc, s.sweep, s.x2, s.y2)
+        arc = svg_arc_to_center(
+            s.x1, s.y1, s.rx, s.ry, s.rotation, s.large_arc, s.sweep, s.x2, s.y2
+        )
         if arc is not None:
-            steps.append({"tool": "lib_add_symbol_arc", "args": {
-                "x_center": int(round(arc.cx)),
-                "y_center": int(round(arc.cy)),
-                # Altium symbol arcs are circular; an ellipse is
-                # approximated by its mean radius.
-                "radius": int(round((arc.rx + arc.ry) / 2.0)),
-                "start_angle": _ccw(arc)[0],
-                "end_angle": _ccw(arc)[1]}})
+            steps.append(
+                {
+                    "tool": "lib_add_symbol_arc",
+                    "args": {
+                        "x_center": int(round(arc.cx)),
+                        "y_center": int(round(arc.cy)),
+                        # Altium symbol arcs are circular; an ellipse is
+                        # approximated by its mean radius.
+                        "radius": int(round((arc.rx + arc.ry) / 2.0)),
+                        "start_angle": _ccw(arc)[0],
+                        "end_angle": _ccw(arc)[1],
+                    },
+                }
+            )
     return steps
 
 
@@ -704,7 +790,9 @@ def _is_real_region(shape) -> bool:
 
 
 def _footprint_art_steps(
-    comp: EasyEdaComponent, pcblib_path: str, fp_name: str,
+    comp: EasyEdaComponent,
+    pcblib_path: str,
+    fp_name: str,
     warnings: list[str] | None = None,
     L=None,
 ) -> list[dict[str, Any]]:
@@ -721,18 +809,18 @@ def _footprint_art_steps(
         if s.kind == "solid_region" and not _is_real_region(s):
             skipped_regions += 1
             continue
-        if (s.kind == "solid_region" and len(s.points) >= 3
-                and str(getattr(s, "fill", "") or "").lower() == "solid"):
+        if (
+            s.kind == "solid_region"
+            and len(s.points) >= 3
+            and str(getattr(s, "fill", "") or "").lower() == "solid"
+        ):
             # Filled, as the source draws it: lib_add_footprint_regions
             # places a region primitive inside the footprint. A polygon
             # the source leaves unfilled is drawn as its closed outline
             # below.
-            regions.append({
-                "layer": layer,
-                "points": [[L(px), L(py)] for px, py in s.points]})
+            regions.append({"layer": layer, "points": [[L(px), L(py)] for px, py in s.points]})
             continue
-        if s.kind in ("track", "polyline", "solid_region") \
-                and len(s.points) >= 2:
+        if s.kind in ("track", "polyline", "solid_region") and len(s.points) >= 2:
             pts = list(s.points)
             # A closed shape's last edge runs back to the first point.
             # The model stores that closure IMPLICITLY (the repeated
@@ -740,58 +828,82 @@ def _footprint_art_steps(
             # consecutive pairs alone emits every edge except the
             # closing one and leaves a notch in an outline that is
             # meant to be sealed.
-            if getattr(s, "closed", False) and len(pts) >= 3 \
-                    and pts[0] != pts[-1]:
+            if getattr(s, "closed", False) and len(pts) >= 3 and pts[0] != pts[-1]:
                 pts.append(pts[0])
             for (x1, y1), (x2, y2) in zip(pts, pts[1:], strict=False):
-                tracks.append({
-                    "x1": L(x1), "y1": L(y1), "x2": L(x2), "y2": L(y2),
-                    "width": L(s.stroke_width) or L(6),
-                    "layer": layer,
-                })
+                tracks.append(
+                    {
+                        "x1": L(x1),
+                        "y1": L(y1),
+                        "x2": L(x2),
+                        "y2": L(y2),
+                        "width": L(s.stroke_width) or L(6),
+                        "layer": layer,
+                    }
+                )
         elif s.kind == "rect":
             x1, y1 = L(s.x), L(s.y)
             x2 = L(s.x + s.width)
             y2 = L(s.y + s.height)
             w = L(s.stroke_width) or L(6)
-            for a, b in (((x1, y1), (x2, y1)), ((x2, y1), (x2, y2)),
-                         ((x2, y2), (x1, y2)), ((x1, y2), (x1, y1))):
-                tracks.append({"x1": a[0], "y1": a[1],
-                               "x2": b[0], "y2": b[1],
-                               "width": w, "layer": layer})
+            for a, b in (
+                ((x1, y1), (x2, y1)),
+                ((x2, y1), (x2, y2)),
+                ((x2, y2), (x1, y2)),
+                ((x1, y2), (x1, y1)),
+            ):
+                tracks.append(
+                    {"x1": a[0], "y1": a[1], "x2": b[0], "y2": b[1], "width": w, "layer": layer}
+                )
         elif s.kind == "circle" and s.radius > 0:
-            steps.append({"tool": "lib_add_footprint_arc", "args": {
-                "x_center": L(s.cx),
-                "y_center": L(s.cy),
-                "radius": L(s.radius),
-                "start_angle": 0.0, "end_angle": 360.0,
-                "width": L(s.stroke_width) or L(6),
-                "layer": layer}})
+            steps.append(
+                {
+                    "tool": "lib_add_footprint_arc",
+                    "args": {
+                        "x_center": L(s.cx),
+                        "y_center": L(s.cy),
+                        "radius": L(s.radius),
+                        "start_angle": 0.0,
+                        "end_angle": 360.0,
+                        "width": L(s.stroke_width) or L(6),
+                        "layer": layer,
+                    },
+                }
+            )
         elif s.kind == "arc" and s.is_valid:
-            arc = svg_arc_to_center(s.x1, s.y1, s.rx, s.ry, s.rotation,
-                                    s.large_arc, s.sweep, s.x2, s.y2)
+            arc = svg_arc_to_center(
+                s.x1, s.y1, s.rx, s.ry, s.rotation, s.large_arc, s.sweep, s.x2, s.y2
+            )
             if arc is not None:
                 # Altium arcs are circular; an elliptical source is
                 # approximated by its mean radius, so say so rather than
                 # let a squashed outline pass as faithful.
                 if not arc.is_circular:
                     warned_elliptical.append(fp_name)
-                steps.append({"tool": "lib_add_footprint_arc", "args": {
-                    "x_center": L(arc.cx),
-                    "y_center": L(arc.cy),
-                    "radius": L((arc.rx + arc.ry) / 2.0),
-                    "start_angle": _ccw(arc)[0],
-                    "end_angle": _ccw(arc)[1],
-                    "width": L(s.stroke_width) or L(6),
-                    "layer": layer}})
+                steps.append(
+                    {
+                        "tool": "lib_add_footprint_arc",
+                        "args": {
+                            "x_center": L(arc.cx),
+                            "y_center": L(arc.cy),
+                            "radius": L((arc.rx + arc.ry) / 2.0),
+                            "start_angle": _ccw(arc)[0],
+                            "end_angle": _ccw(arc)[1],
+                            "width": L(s.stroke_width) or L(6),
+                            "layer": layer,
+                        },
+                    }
+                )
         elif s.kind == "text" and s.text and s.visible:
             text_args: dict[str, Any] = {
-                "x": L(s.x), "y": L(s.y),
+                "x": L(s.x),
+                "y": L(s.y),
                 "text": s.text,
                 # the tool calls this "size", not "height"
                 "size": L(s.font_size) or L(60),
                 "rotation": int(round(s.rotation)) % 360,
-                "layer": layer}
+                "layer": layer,
+            }
             # Stroke width is what makes text legible at a given height;
             # the tool's default of 8 mils is a fixed guess that reads
             # heavy under small text and thin under large. Sent only when
@@ -809,26 +921,25 @@ def _footprint_art_steps(
             # question open.
             if getattr(s, "layer", 3) in _BOTTOM_SIDE_LAYERS or getattr(s, "mirror", False):
                 text_args["mirror"] = True
-            steps.append({"tool": "lib_add_footprint_text",
-                          "args": text_args})
+            steps.append({"tool": "lib_add_footprint_text", "args": text_args})
 
     if warned_elliptical and warnings is not None:
         warnings.append(
             f"{len(warned_elliptical)} elliptical arc(s) approximated by "
             f"their mean radius; Altium arcs are circular. Check the "
-            f"silkscreen against the datasheet outline.")
+            f"silkscreen against the datasheet outline."
+        )
     if regions:
-        steps.insert(0, {"tool": "lib_add_footprint_regions",
-                         "args": {"regions": regions}})
+        steps.insert(0, {"tool": "lib_add_footprint_regions", "args": {"regions": regions}})
     if tracks:
         # One bulk call: lib_add_footprint_tracks exists precisely so a
         # silkscreen outline is not N round trips.
-        steps.insert(0, {"tool": "lib_add_footprint_tracks",
-                         "args": {"tracks": tracks}})
+        steps.insert(0, {"tool": "lib_add_footprint_tracks", "args": {"tracks": tracks}})
     if skipped_regions and warnings is not None:
         warnings.append(
             f"{skipped_regions} region(s) not drawn: cutouts, or on EasyEDA "
             f"layers with no Altium counterpart (99 is the body outline, 100 "
             f"the outline of each lead). Drawn, they became silkscreen rings "
-            f"over the pads.")
+            f"over the pads."
+        )
     return steps

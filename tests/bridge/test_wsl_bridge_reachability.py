@@ -41,6 +41,7 @@ from eda_agent.bridge import process_manager as pm
 # "cannot look" must never be recorded as "not running"
 # --------------------------------------------------------------------------
 
+
 def test_unreachable_interop_does_not_report_altium_absent(monkeypatch):
     """No interop under WSL means unknown, and unknown must not block.
 
@@ -56,11 +57,14 @@ def test_unreachable_interop_does_not_report_altium_absent(monkeypatch):
     # psutil would answer False here; if it is ever consulted on this path
     # the bug is back, so make it loud rather than let it quietly win.
     monkeypatch.setattr(
-        pm.psutil, "process_iter",
+        pm.psutil,
+        "process_iter",
         lambda *a, **k: pytest.fail(
             "psutil was consulted under WSL: it enumerates the Linux "
             "namespace, where a Windows Altium can never appear, so its "
-            "answer is always a false negative"))
+            "answer is always a false negative"
+        ),
+    )
 
     manager = pm.AltiumProcessManager()
     manager._running_cache = None
@@ -68,7 +72,8 @@ def test_unreachable_interop_does_not_report_altium_absent(monkeypatch):
         "under WSL with no interop the process table cannot be consulted "
         "at all. Reporting False refuses every command up front; the "
         "request itself must be allowed through so a real absence "
-        "surfaces as the IPC timeout, which names the fault.")
+        "surfaces as the IPC timeout, which names the fault."
+    )
 
 
 def test_interop_answer_is_used_when_it_is_available(monkeypatch):
@@ -76,9 +81,7 @@ def test_interop_answer_is_used_when_it_is_available(monkeypatch):
     monkeypatch.setattr(pm, "_under_wsl", lambda: True)
     monkeypatch.setattr(pm, "_scan_process_names_native", lambda wanted: None)
 
-    monkeypatch.setattr(
-        pm, "_windows_tasklist_rows",
-        lambda: [(4, "System"), (33352, "X2.EXE")])
+    monkeypatch.setattr(pm, "_windows_tasklist_rows", lambda: [(4, "System"), (33352, "X2.EXE")])
     manager = pm.AltiumProcessManager()
     manager._running_cache = None
     assert manager._scan_running() is True
@@ -89,7 +92,8 @@ def test_interop_answer_is_used_when_it_is_available(monkeypatch):
     manager._running_cache = None
     assert manager._scan_running() is False, (
         "a tasklist that came back without Altium is evidence of absence, "
-        "unlike a tasklist that could not run at all")
+        "unlike a tasklist that could not run at all"
+    )
 
 
 def test_plain_linux_keeps_the_honest_negative(monkeypatch):
@@ -115,6 +119,7 @@ def test_tasklist_failure_is_none_not_empty(monkeypatch):
     absent.  Collapsing the two is how a failed scan becomes a confident
     wrong answer.
     """
+
     def _boom(*a, **k):
         raise OSError("Exec format error")
 
@@ -134,12 +139,14 @@ def test_interop_scan_is_not_slower_than_the_gate_tolerates():
     assert pm._TASKLIST_TIMEOUT_S <= 10, (
         f"tasklist timeout is {pm._TASKLIST_TIMEOUT_S}s and runs inside "
         f"the gate before every command; a hung interop would stall calls "
-        f"for that long")
+        f"for that long"
+    )
 
 
 # --------------------------------------------------------------------------
 # the pointer file has to be readable by a Windows process
 # --------------------------------------------------------------------------
+
 
 def test_pointer_is_translated_to_a_windows_path_under_wsl(monkeypatch):
     """DelphiScript is a Windows process and cannot open ``/mnt/c/...``."""
@@ -148,15 +155,16 @@ def test_pointer_is_translated_to_a_windows_path_under_wsl(monkeypatch):
     def _fake_run(argv, capture_output=False, timeout=None):
         assert argv[:2] == ["wslpath", "-w"], argv
         return subprocess.CompletedProcess(
-            argv, 0, stdout=b"C:\\ProgramData\\eda-agent\\workspace\n",
-            stderr=b"")
+            argv, 0, stdout=b"C:\\ProgramData\\eda-agent\\workspace\n", stderr=b""
+        )
 
     monkeypatch.setattr(cfg.subprocess, "run", _fake_run)
     out = cfg._windows_path_str(Path("/mnt/c/ProgramData/eda-agent/workspace"))
     assert out == "C:\\ProgramData\\eda-agent\\workspace", (
         "the pointer must carry a path the Windows side can open; a POSIX "
         "path there resolves to nothing and the loop never finds the "
-        "workspace")
+        "workspace"
+    )
     assert "/mnt/" not in out
 
 
@@ -173,14 +181,16 @@ def test_pointer_encoding_exists_off_windows(monkeypatch):
     """
     monkeypatch.setattr(sys, "platform", "win32")
     assert cfg._pointer_encoding() == "mbcs", (
-        "the Windows ANSI codepage is still the right answer on Windows")
+        "the Windows ANSI codepage is still the right answer on Windows"
+    )
 
     monkeypatch.setattr(sys, "platform", "linux")
     enc = cfg._pointer_encoding()
     assert enc != "mbcs", (
         "mbcs does not exist off Windows; using it there raises "
         "LookupError, which write_workspace_pointer swallows, leaving no "
-        "pointer file at all and no sign that anything went wrong")
+        "pointer file at all and no sign that anything went wrong"
+    )
     codecs.lookup(enc)
     "C:\\ProgramData\\eda-agent\\workspace\\".encode(enc)
 
@@ -190,15 +200,13 @@ def test_pointer_write_survives_a_non_windows_host(monkeypatch, tmp_path):
     target = tmp_path / "workspace-path.txt"
     monkeypatch.setenv(cfg.WORKSPACE_POINTER_ENV, str(target))
     monkeypatch.setattr(cfg, "_under_wsl", lambda: True)
-    monkeypatch.setattr(
-        cfg, "_windows_path_str",
-        lambda p: "C:\\ProgramData\\eda-agent\\workspace")
+    monkeypatch.setattr(cfg, "_windows_path_str", lambda p: "C:\\ProgramData\\eda-agent\\workspace")
 
     cfg.write_workspace_pointer(Path("/mnt/c/ProgramData/eda-agent/workspace"))
 
     assert target.exists(), (
-        "no pointer file was written at all, which is what the mbcs "
-        "LookupError did under WSL")
+        "no pointer file was written at all, which is what the mbcs LookupError did under WSL"
+    )
     body = target.read_bytes().decode(cfg._pointer_encoding())
     assert body == "C:\\ProgramData\\eda-agent\\workspace\\", body
 
@@ -206,6 +214,7 @@ def test_pointer_write_survives_a_non_windows_host(monkeypatch, tmp_path):
 # --------------------------------------------------------------------------
 # the workspace itself must be reachable from both sides
 # --------------------------------------------------------------------------
+
 
 def test_wsl_workspace_default_is_not_on_the_distro_filesystem(monkeypatch):
     """A default on ext4 leads users straight into the 9P failure.
@@ -225,7 +234,8 @@ def test_wsl_workspace_default_is_not_on_the_distro_filesystem(monkeypatch):
     assert got.as_posix().startswith("/mnt/"), (
         f"default workspace under WSL is {got}, which is on the distro "
         f"filesystem. Windows reaches that only over 9P, and the Altium "
-        f"side then enumerates request files it cannot read.")
+        f"side then enumerates request files it cannot read."
+    )
 
 
 def test_under_wsl_is_false_on_windows():

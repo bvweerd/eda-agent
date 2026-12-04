@@ -10,6 +10,7 @@ mechanical layers stay drawn in it (the Ctrl+click lock in View
 Configuration, DisplayInSingleLayerMode). A caller putting the user's
 view back after a working view needs all of it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -26,8 +27,10 @@ def _fn(name):
 
 
 def test_the_command_is_routed():
-    assert "'layer_view':              Result := PCB_LayerView(Params, RequestId);" in \
-        _PCB.read_text(encoding="utf-8")
+    assert (
+        "'layer_view':              Result := PCB_LayerView(Params, RequestId);"
+        in _PCB.read_text(encoding="utf-8")
+    )
 
 
 def test_the_reply_reaches_past_mechanical16():
@@ -41,7 +44,8 @@ def test_the_reply_reaches_past_mechanical16():
 def test_a_user_name_above_16_resolves():
     body = _fn("LvResolve")
     assert body.index("Result := ResolveLayerId(Board, Name);") < body.index(
-        "For N := 17 To 1024 Do")
+        "For N := 17 To 1024 Do"
+    )
     assert "NormalizeLayerName(ThisName) = Wanted" in body
 
 
@@ -86,10 +90,11 @@ def _register(monkeypatch, sent):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     class _Bridge:
         async def send_command_async(self, command, params=None, timeout=None):
@@ -111,9 +116,24 @@ def test_no_arguments_only_reads(monkeypatch):
 def test_lists_go_as_text_and_the_mode_as_true_false(monkeypatch):
     sent = []
     tools = _register(monkeypatch, sent)
-    asyncio.run(tools["pcb_layer_view"](
-        show=["TopLayer", "Fluidgon"], hide='["BottomLayer"]', lock="Fluidgon",
-        current_layer="TopLayer", single_layer_mode=False))
-    assert sent == [("pcb.layer_view", {
-        "show": "TopLayer,Fluidgon", "hide": "BottomLayer", "lock": "Fluidgon",
-        "current_layer": "TopLayer", "single_layer_mode": "false"})]
+    asyncio.run(
+        tools["pcb_layer_view"](
+            show=["TopLayer", "Fluidgon"],
+            hide='["BottomLayer"]',
+            lock="Fluidgon",
+            current_layer="TopLayer",
+            single_layer_mode=False,
+        )
+    )
+    assert sent == [
+        (
+            "pcb.layer_view",
+            {
+                "show": "TopLayer,Fluidgon",
+                "hide": "BottomLayer",
+                "lock": "Fluidgon",
+                "current_layer": "TopLayer",
+                "single_layer_mode": "false",
+            },
+        )
+    ]

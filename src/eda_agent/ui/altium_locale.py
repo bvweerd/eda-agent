@@ -18,6 +18,7 @@ and come from MB_GetString in whatever language Windows runs.
 
 These are Altium's program files, read only; no design file is touched.
 """
+
 from __future__ import annotations
 
 import ctypes
@@ -30,8 +31,13 @@ from pathlib import Path
 #: Altium's resource folders (Windows LCIDs, as Altium names them) and
 #: the language each one is.
 LANGUAGES = {
-    "7": "de", "12": "fr", "17": "ja", "1028": "zh-TW",
-    "1042": "ko", "1049": "ru", "2052": "zh-CN",
+    "7": "de",
+    "12": "fr",
+    "17": "ja",
+    "1028": "zh-TW",
+    "1042": "ko",
+    "1049": "ru",
+    "2052": "zh-CN",
 }
 
 #: Overrides the install folder, e.g. for a second Altium version.
@@ -42,8 +48,19 @@ _CAPTION_KEY = "Caption.'".encode("utf-16-le")
 _ACCEL_SUFFIX = re.compile(r"\s*\(&?\w\)")
 
 #: MB_GetString's indices, in the order Windows documents them.
-_MB_STRINGS = ("ok", "cancel", "abort", "retry", "ignore", "yes", "no",
-               "close", "help", "try again", "continue")
+_MB_STRINGS = (
+    "ok",
+    "cancel",
+    "abort",
+    "retry",
+    "ignore",
+    "yes",
+    "no",
+    "close",
+    "help",
+    "try again",
+    "continue",
+)
 
 
 def plain_caption(text: str) -> str:
@@ -73,8 +90,7 @@ def _found_install() -> Path | None:
     exe = _running_altium_exe()
     if exe:
         return Path(exe).parent
-    found = sorted(glob.glob(r"C:\Program Files\Altium\*\X2.EXE"),
-                   key=os.path.getmtime)
+    found = sorted(glob.glob(r"C:\Program Files\Altium\*\X2.EXE"), key=os.path.getmtime)
     return Path(found[-1]).parent if found else None
 
 
@@ -87,6 +103,7 @@ def _running_altium_exe() -> str | None:
     """
     try:
         from . import windows
+
         if not windows.available():
             return None
         everything = windows.enumerate_windows(visible_only=False)
@@ -96,14 +113,13 @@ def _running_altium_exe() -> str | None:
     owners += [w.pid for w in everything if w.class_name == "TDocumentForm"]
     kernel32 = ctypes.windll.kernel32
     for pid in owners:
-        handle = kernel32.OpenProcess(0x1000, False, pid)   # QUERY_LIMITED
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED
         if not handle:
             continue
         try:
             size = ctypes.c_ulong(1024)
             buffer = ctypes.create_unicode_buffer(size.value)
-            if kernel32.QueryFullProcessImageNameW(
-                    handle, 0, buffer, ctypes.byref(size)):
+            if kernel32.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)):
                 if buffer.value.upper().endswith("X2.EXE"):
                     return buffer.value
         finally:
@@ -120,9 +136,11 @@ def installed_languages(install: Path | None = None) -> dict:
     install = install or install_dir()
     if install is None or not _resources(install).is_dir():
         return {}
-    return {p.name: LANGUAGES.get(p.name, p.name)
-            for p in _resources(install).iterdir()
-            if p.is_dir() and p.name.isdigit()}
+    return {
+        p.name: LANGUAGES.get(p.name, p.name)
+        for p in _resources(install).iterdir()
+        if p.is_dir() and p.name.isdigit()
+    }
 
 
 def _parse_forms(data: bytes) -> dict:
@@ -136,11 +154,15 @@ def _parse_forms(data: bytes) -> dict:
         n = data[i - 1] if i else 0
         end = i + 2 * n
         source = data[i:end].decode("utf-16-le", "replace")
-        if (n > len("Caption.''") and end < len(data)
-                and source.startswith("Caption.'") and source.endswith("'")):
+        if (
+            n > len("Caption.''")
+            and end < len(data)
+            and source.startswith("Caption.'")
+            and source.endswith("'")
+        ):
             m = data[end]
-            text = data[end + 1:end + 1 + 2 * m].decode("utf-16-le", "replace")
-            english = source[len("Caption.'"):-1].replace("''", "'")
+            text = data[end + 1 : end + 1 + 2 * m].decode("utf-16-le", "replace")
+            english = source[len("Caption.'") : -1].replace("''", "'")
             if text and text != english:
                 out.setdefault(plain_caption(english), set()).add(text)
         i = max(end, i + len(_CAPTION_KEY))
@@ -152,10 +174,12 @@ def _rcs_captions(text: str) -> dict:
     from .altium_menus import parse_rcs
 
     entries, trees = parse_rcs(text)
-    out = {f"PL {k}": v["attrs"]["Caption"] for k, v in entries.items()
-           if v["attrs"].get("Caption")}
-    out.update({f"Tree {k}": v["attrs"]["Caption"] for k, v in trees.items()
-                if v["attrs"].get("Caption")})
+    out = {
+        f"PL {k}": v["attrs"]["Caption"] for k, v in entries.items() if v["attrs"].get("Caption")
+    }
+    out.update(
+        {f"Tree {k}": v["attrs"]["Caption"] for k, v in trees.items() if v["attrs"].get("Caption")}
+    )
     return out
 
 
@@ -197,8 +221,7 @@ def _table(install: str, lcid: str) -> dict:
     for source in (forms, _parse_menus(root, lcid)):
         for english, texts in source.items():
             table.setdefault(english, set()).update(texts)
-    disk_cache_write(f"locale-{lcid}", root,
-                     {k: sorted(v) for k, v in table.items()})
+    disk_cache_write(f"locale-{lcid}", root, {k: sorted(v) for k, v in table.items()})
     return table
 
 
@@ -219,12 +242,14 @@ def _stamp(install: Path) -> str:
             continue
         parts.append(f"{path.name}:{st.st_size}:{int(st.st_mtime)}")
     import hashlib
+
     return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
 def _cache_dir() -> Path | None:
     try:
         from ..config import get_config
+
         return Path(get_config().workspace_dir) / "cache" / "altium_ui"
     except Exception:  # noqa: BLE001 - no workspace: no disk cache
         return None
@@ -238,8 +263,8 @@ def disk_cache_read(name: str, install: Path):
         return None
     try:
         import json
-        return json.loads((folder / f"{name}-{stamp}.json")
-                          .read_text(encoding="utf-8"))
+
+        return json.loads((folder / f"{name}-{stamp}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
 
@@ -255,6 +280,7 @@ def disk_cache_write(name: str, install: Path, value) -> None:
         import json
 
         from ..atomicfile import replace_with_retry
+
         folder.mkdir(parents=True, exist_ok=True)
         for old in folder.glob(f"{name}-*.json"):
             if old.name != f"{name}-{stamp}.json":

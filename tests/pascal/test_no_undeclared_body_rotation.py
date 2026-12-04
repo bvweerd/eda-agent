@@ -31,8 +31,7 @@ import re
 from tests.support import REPO, tool_module_text
 
 PASCAL = REPO / "scripts" / "altium"
-LIBRARY_PY = (REPO / "src"
-              / "eda_agent" / "tools" / "library.py")
+LIBRARY_PY = REPO / "src" / "eda_agent" / "tools" / "library.py"
 
 
 def _sources():
@@ -43,16 +42,17 @@ def test_no_pascal_assigns_rotation_on_a_component_body():
     """The exact statement that took the bridge down."""
     offenders = []
     for path in _sources():
-        for n, line in enumerate(path.read_text(
-                encoding="utf-8", errors="replace").splitlines(), 1):
+        for n, line in enumerate(
+            path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+        ):
             code = line.split("{")[0]
             if re.search(r"\bBody\s*\.\s*Rotation\s*:=", code):
                 offenders.append(f"{path.name}:{n}: {line.strip()}")
 
     assert not offenders, (
         "assigning Body.Rotation raises an uncatchable Undeclared "
-        "identifier fault that kills the polling loop:\n"
-        + "\n".join(offenders))
+        "identifier fault that kills the polling loop:\n" + "\n".join(offenders)
+    )
 
 
 def test_the_rotation_goes_on_the_model_before_it_is_bound():
@@ -63,11 +63,13 @@ def test_the_rotation_goes_on_the_model_before_it_is_bound():
     written and not read back."""
     text = tool_module_text("library")
     start = text.index("def lib_link_3d_model")
-    doc = text[start:start + 4000]
+    doc = text[start : start + 4000]
     assert "sets the body's Rotation" not in doc
     assert "model before it is bound to the body" in " ".join(doc.split())
     pas = (PASCAL / "Library.pas").read_text(encoding="utf-8-sig")
-    body = pas[pas.index("Function Lib_Link3DModel("):]
-    body = body[:body.index("\nEnd;")]
+    body = pas[pas.index("Function Lib_Link3DModel(") :]
+    body = body[: body.index("\nEnd;")]
     # The standoff rides in Dz: a STEP body ignores its own StandoffHeight.
-    assert body.index("Model.SetState(RotX, RotY, RotZ, MilsToCoordF(OffZ))") < body.index("Body.Model := Model")
+    assert body.index("Model.SetState(RotX, RotY, RotZ, MilsToCoordF(OffZ))") < body.index(
+        "Body.Model := Model"
+    )

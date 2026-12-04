@@ -30,8 +30,9 @@ def _surface() -> set[str]:
     register_tools(registry)
     # Members of a family tool count: tool_guide's reply says how to
     # reach each one (its ``reach``).
-    return ({t.name for t in asyncio.run(registry.list_tools())}
-            | set(getattr(registry, "hidden", {}) or {}))
+    return {t.name for t in asyncio.run(registry.list_tools())} | set(
+        getattr(registry, "hidden", {}) or {}
+    )
 
 
 SURFACE = _surface()
@@ -56,12 +57,12 @@ def test_the_surface_was_actually_enumerated():
 
 
 def test_every_named_tool_exists():
-    missing = [f"{label} names {name!r}"
-               for label, name in sorted(set(_entries()))
-               if name not in SURFACE]
-    assert not missing, (
-        "the guide sends callers to tools that do not exist:\n  "
-        + "\n  ".join(missing))
+    missing = [
+        f"{label} names {name!r}" for label, name in sorted(set(_entries())) if name not in SURFACE
+    ]
+    assert not missing, "the guide sends callers to tools that do not exist:\n  " + "\n  ".join(
+        missing
+    )
 
 
 def test_the_guide_names_at_least_one_tool():
@@ -113,8 +114,7 @@ def test_the_library_delete_trap_is_reachable_from_the_mistake():
     surface the recipe, otherwise the guide only helps a caller who
     already knows the answer.
     """
-    out = guidance_for(task="delete silkscreen from a footprint",
-                       document_kind="library")
+    out = guidance_for(task="delete silkscreen from a footprint", document_kind="library")
     assert out["matched"] >= 1
     tools = [t for r in out["recipes"] for t in r["use"]]
     assert "lib_delete_footprint_primitives" in tools
@@ -133,23 +133,22 @@ def test_a_recipe_never_lists_a_tool_as_both_use_and_avoid():
     for r in _RECIPES:
         avoided = {e[0] for e in r["avoid"]}
         overlap = avoided & set(r["use"])
-        assert not overlap, (
-            f"{r['task']!r} both recommends and warns against "
-            f"{sorted(overlap)}")
+        assert not overlap, f"{r['task']!r} both recommends and warns against {sorted(overlap)}"
 
 
-@pytest.mark.parametrize("task,document_kind,expected_tool", [
-    # The four capability questions that were answered wrongly in
-    # practice. Each must reach the recipe that answers IT, not merely
-    # some recipe sharing a verb.
-    ("write MECHKIND on a board", "board", "pcb_set_mech_layer_kind"),
-    ("rename board mechanical layers", "board", "pcb_set_mech_layers"),
-    ("library scoped primitive delete", "library",
-     "lib_delete_footprint_primitives"),
-    ("delete a component parameter", "library", "obj_delete"),
-])
-def test_the_questions_that_were_answered_wrongly(task, document_kind,
-                                                  expected_tool):
+@pytest.mark.parametrize(
+    "task,document_kind,expected_tool",
+    [
+        # The four capability questions that were answered wrongly in
+        # practice. Each must reach the recipe that answers IT, not merely
+        # some recipe sharing a verb.
+        ("write MECHKIND on a board", "board", "pcb_set_mech_layer_kind"),
+        ("rename board mechanical layers", "board", "pcb_set_mech_layers"),
+        ("library scoped primitive delete", "library", "lib_delete_footprint_primitives"),
+        ("delete a component parameter", "library", "obj_delete"),
+    ],
+)
+def test_the_questions_that_were_answered_wrongly(task, document_kind, expected_tool):
     """Ranking, not first-match.
 
     'delete a component parameter' hits the footprint-primitive recipe
@@ -160,20 +159,23 @@ def test_the_questions_that_were_answered_wrongly(task, document_kind,
     out = guidance_for(task=task, document_kind=document_kind)
     assert out["recipes"], f"{task!r} matched nothing"
     assert expected_tool in out["recipes"][0]["use"], (
-        f"{task!r} ranked {out['recipes'][0]['task']!r} first, which does "
-        f"not name {expected_tool}")
+        f"{task!r} ranked {out['recipes'][0]['task']!r} first, which does not name {expected_tool}"
+    )
 
 
-@pytest.mark.parametrize("task,expected", [
-    ("rename a pcb designator from a script",
-     "Rename a PCB designator directly from a script"),
-    ("apply an eco without a click", "Apply an ECO without a human click"),
-])
+@pytest.mark.parametrize(
+    "task,expected",
+    [
+        ("rename a pcb designator from a script", "Rename a PCB designator directly from a script"),
+        ("apply an eco without a click", "Apply an ECO without a human click"),
+    ],
+)
 def test_the_best_dead_end_comes_first(task, expected):
     out = guidance_for(task=task)
     assert out["not_possible"], f"{task!r} matched no dead end"
     assert out["not_possible"][0]["capability"] == expected, (
-        f"{task!r} ranked {out['not_possible'][0]['capability']!r} first")
+        f"{task!r} ranked {out['not_possible'][0]['capability']!r} first"
+    )
 
 
 def test_no_dead_end_bundles_two_unrelated_capabilities():
@@ -186,16 +188,15 @@ def test_no_dead_end_bundles_two_unrelated_capabilities():
     for d in _NOT_POSSIBLE:
         cap = d["capability"]
         assert ", or " not in cap, (
-            f"{cap!r} covers two capabilities; split it so each ranks on "
-            f"its own words")
+            f"{cap!r} covers two capabilities; split it so each ranks on its own words"
+        )
 
 
 def _every_dead_end_says_why_case(entry):
     """An impossibility with no reason invites re-investigation, which
     is the whole thing this list exists to stop."""
     assert entry["why"].strip()
-    assert len(entry["why"]) > 40, (
-        f"{entry['capability']!r} gives too thin a reason to be trusted")
+    assert len(entry["why"]) > 40, f"{entry['capability']!r} gives too thin a reason to be trusted"
 
 
 def test_every_dead_end_says_why():
@@ -204,7 +205,7 @@ def test_every_dead_end_says_why():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_NOT_POSSIBLE)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         entry = _v0
         try:

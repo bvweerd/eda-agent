@@ -15,6 +15,7 @@ reply, set_layer_visibility and copy_designators_to_mech named the layer
 'Unknown'. #149 and #155 fixed the layout model and the generic walk one
 at a time; this closes the pattern and keeps it closed.
 """
+
 from __future__ import annotations
 
 import re
@@ -36,16 +37,22 @@ def _text(unit):
 
 
 def test_no_walk_filters_by_the_legacy_all_layers_set():
-    hits = [f"{u.name}:{n}" for u in _UNITS
-            for n, line in enumerate(_text(u).splitlines(), 1)
-            if re.search(r"AddFilter_LayerSet\(\s*AllLayers\s*\)", line)]
+    hits = [
+        f"{u.name}:{n}"
+        for u in _UNITS
+        for n, line in enumerate(_text(u).splitlines(), 1)
+        if re.search(r"AddFilter_LayerSet\(\s*AllLayers\s*\)", line)
+    ]
     assert not hits, "walk with AddFilter_IPCB_LayerSet(LayerSet.AllLayers): " + ", ".join(hits)
 
 
 def test_no_loop_stops_at_mechanical16():
-    hits = [f"{u.name}:{n}" for u in _UNITS
-            for n, line in enumerate(_text(u).splitlines(), 1)
-            if re.search(r"To\s+eMechanical16\b", line)]
+    hits = [
+        f"{u.name}:{n}"
+        for u in _UNITS
+        for n, line in enumerate(_text(u).splitlines(), 1)
+        if re.search(r"To\s+eMechanical16\b", line)
+    ]
     assert not hits, "loop with MechLayerFromNumber(1..1024): " + ", ".join(hits)
 
 
@@ -85,7 +92,7 @@ def test_get_layer_display_lists_enabled_high_mechanical_layers():
 def test_get_pcb_geometry_lists_enabled_high_mechanical_layers():
     body = load(_ALTIUM / "Generic.pas")["Gen_GetPcbGeometry"]
     _lists_high_mechanical_layers(body, "MechN")
-    assert "EscapeJsonString(LayerDisplayName(Lyr)) + '\":{\"color\":'" in body
+    assert 'EscapeJsonString(LayerDisplayName(Lyr)) + \'":{"color":\'' in body
 
 
 def test_delete_object_finds_an_object_past_mechanical16():
@@ -94,4 +101,5 @@ def test_delete_object_finds_an_object_past_mechanical16():
     own = body.index("OneLayer := LayerSet.CreateLayerSet;", wide)
     include = body.index("OneLayer.Include(TargetLayer);", own)
     assert body.index("Iterator.AddFilter_IPCB_LayerSet(OneLayer);", include) < body.index(
-        "Iterator.FirstPCBObject")
+        "Iterator.FirstPCBObject"
+    )

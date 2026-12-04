@@ -68,10 +68,7 @@ def _pin_counts(plan: DesignPlan) -> dict[str, int]:
 
 
 def _differential_net_names(plan: DesignPlan) -> set[str]:
-    return {
-        n.name for n in plan.nets
-        if (n.role or "").strip().lower() == "differential"
-    }
+    return {n.name for n in plan.nets if (n.role or "").strip().lower() == "differential"}
 
 
 class _UnionFind:
@@ -107,8 +104,7 @@ def detect_diff_pairs(plan: DesignPlan) -> list[DiffPair]:
 
     pin_count = _pin_counts(plan)
     parts_of_net: dict[str, list[str]] = {
-        n.name: list(dict.fromkeys(pr.refdes for pr in n.pins))
-        for n in plan.nets
+        n.name: list(dict.fromkeys(pr.refdes for pr in n.pins)) for n in plan.nets
     }
     nets_of_part: dict[str, list[str]] = {}
     for name, refs in parts_of_net.items():
@@ -146,8 +142,7 @@ def detect_diff_pairs(plan: DesignPlan) -> list[DiffPair]:
                     endpoints.add(r)
                 elif pc == 2:
                     series.add(r)
-        leg_records.append((frozenset(netset), frozenset(endpoints),
-                            frozenset(series)))
+        leg_records.append((frozenset(netset), frozenset(endpoints), frozenset(series)))
 
     # Pair legs that share the same endpoint-device set. Exactly two legs with
     # a non-empty shared endpoint set is an unambiguous pair; anything else is
@@ -163,12 +158,14 @@ def detect_diff_pairs(plan: DesignPlan) -> list[DiffPair]:
         l1, l2 = group
         nets = tuple(sorted(l1[0] | l2[0]))
         series = tuple(sorted(l1[2] | l2[2]))
-        pairs.append(DiffPair(
-            nets=nets,
-            legs=(tuple(sorted(l1[0])), tuple(sorted(l2[0]))),
-            endpoints=endpoints,
-            series_parts=series,
-        ))
+        pairs.append(
+            DiffPair(
+                nets=nets,
+                legs=(tuple(sorted(l1[0])), tuple(sorted(l2[0]))),
+                endpoints=endpoints,
+                series_parts=series,
+            )
+        )
 
     pairs.sort(key=lambda p: p.nets)
     return pairs

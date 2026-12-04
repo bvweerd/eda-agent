@@ -28,8 +28,8 @@ def test_each_scope_clears_the_symbol_the_last_one_named():
     body = _generic("ApplyLibComponentScope")
     clear = body.index("LibScopeName := '';")
     assert clear < body.index("If ScopeType <> 'lib_component' Then Exit;"), (
-        "a batch applies scopes op by op: a plain scope after a symbol's must "
-        "not walk that symbol")
+        "a batch applies scopes op by op: a plain scope after a symbol's must not walk that symbol"
+    )
     assert "LibScopeName := CompName;" in body and "LibScopePart := PartId;" in body
     status = load(SCRIPTS / "StatusForm.pas")
     assert "ResetItemState(0);" in status["ProcessOne"]
@@ -43,10 +43,11 @@ def test_the_walk_is_the_named_symbol_fetched_through_the_library():
     # whole unit read as undeclared in Altium (HandleGenericCommand), every
     # generic command halted the loop, and no compile error was shown.
     code = (SCRIPTS / "Generic.pas").read_text(encoding="utf-8", errors="replace")
-    calls = [line for line in code.splitlines()
-             if "LookupLibComponent(" in line.split("{", 1)[0]]
+    calls = [line for line in code.splitlines() if "LookupLibComponent(" in line.split("{", 1)[0]]
     assert not calls, calls
-    assert re.search(r"If ParamsOfSymbol Or OwnWalk Then\s*Iterator := LibComp\.SchIterator_Create", body)
+    assert re.search(
+        r"If ParamsOfSymbol Or OwnWalk Then\s*Iterator := LibComp\.SchIterator_Create", body
+    )
     assert re.search(r"If ParamsOfSymbol Or OwnWalk Then\s*LibComp\.SchIterator_Destroy", body)
     # Parts: the one asked for and the shared part 0, unless the filter asks.
     assert "(ObjPart <> 0) And (ObjPart <> WantPart)" in body
@@ -56,5 +57,7 @@ def test_the_walk_is_the_named_symbol_fetched_through_the_library():
 def test_a_component_scope_matches_only_the_named_symbol():
     body = _generic("ProcessSchDocObjects")
     check = body.index("If (ScopeComp <> Nil) And (ObjTypeInt = eSchComponent) Then")
-    assert "If ObjRef <> LibScopeName Then Counted := False;" in body[check:check + 300]
-    assert body.index("Counted := False;", check) < body.index("MatchesFilter(Obj, FilterStr)", check)
+    assert "If ObjRef <> LibScopeName Then Counted := False;" in body[check : check + 300]
+    assert body.index("Counted := False;", check) < body.index(
+        "MatchesFilter(Obj, FilterStr)", check
+    )

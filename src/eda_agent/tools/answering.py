@@ -8,6 +8,7 @@ told not to stop the call for that dialog. The Config tab's Dialogs
 switch decides whether this happens: Manual, or menus and dialogs
 switched off, leaves the dialog for the user as Altium shows it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -18,15 +19,16 @@ from typing import Any
 from ..ui.dialog_answer import Step, answer
 
 
-def driver(title: str, steps: list[Step],
-           on_the_way: dict[str, Any] | None = None):
+def driver(title: str, steps: list[Step], on_the_way: dict[str, Any] | None = None):
     """``(run, stop)`` that answers the dialog, or None when it is left to
     the user or Altium's process cannot be named. ``on_the_way`` is passed
     to ``dialog_answer.answer``."""
     from ..preferences import dialogs_auto
+
     if not dialogs_auto():
         return None
     from .uiauto import _altium_pid
+
     pid, problem = _altium_pid()
     if problem:
         return None
@@ -34,10 +36,15 @@ def driver(title: str, steps: list[Step],
     return (lambda: answer(pid, title, steps, stop, on_the_way=on_the_way)), stop
 
 
-async def send_answering(bridge, command: str, params: dict, title: str,
-                         steps: list[Step], timeout: float = 360.0,
-                         on_the_way: dict[str, Any] | None = None,
-                         ) -> tuple[Any, dict | None]:
+async def send_answering(
+    bridge,
+    command: str,
+    params: dict,
+    title: str,
+    steps: list[Step],
+    timeout: float = 360.0,
+    on_the_way: dict[str, Any] | None = None,
+) -> tuple[Any, dict | None]:
     """The command's reply, and what was done to its dialog (None when the
     dialog was left to the user). ``on_the_way``: dialogs that can come up
     before it, by title, with the button that carries on."""

@@ -13,6 +13,7 @@ Adding parts to a sheet with work on it is ordinary editing, one or two
 parts is never a layout, and an explicit ``allow_manual_layout`` still
 gets through.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -41,8 +42,7 @@ class _Bridge:
 
 
 def _run(bridge, n, allow=False, document_path=None):
-    return asyncio.run(_refuse_manual_sheet_layout(
-        bridge, n, document_path, allow))
+    return asyncio.run(_refuse_manual_sheet_layout(bridge, n, document_path, allow))
 
 
 def test_bulk_placement_onto_an_empty_sheet_is_refused():
@@ -90,8 +90,8 @@ def test_the_count_is_scoped_to_the_target_sheet():
     assert command == "generic.get_object_count"
     assert params["object_type"] == "eSchComponent"
     assert "Sheet.SchDoc" in str(params["scope"]), (
-        "counting the ACTIVE document would read the wrong sheet when the "
-        "caller named one")
+        "counting the ACTIVE document would read the wrong sheet when the caller named one"
+    )
 
 
 def test_the_gate_cannot_block_the_tool_it_points_at():

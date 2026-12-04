@@ -8,6 +8,7 @@ registered anywhere else ran old code while every check read the new
 files. It also pointed Altium's workspace at <dest>\\..\\workspace, a
 folder the server never writes to unless dest was the default.
 """
+
 from __future__ import annotations
 
 import sys
@@ -64,13 +65,18 @@ def test_the_registered_folder_is_the_destination(monkeypatch, tmp_path):
     folder = tmp_path / "MyScripts"
     folder.mkdir()
     (folder / "Altium_API.PrjScr").write_text("")
-    _fake_registry(monkeypatch, {
-        "Altium Designer {A}": [str(folder / "Altium_API.PrjScr"),
-                                r"C:\other\Something.PrjScr"]})
+    _fake_registry(
+        monkeypatch,
+        {"Altium Designer {A}": [str(folder / "Altium_API.PrjScr"), r"C:\other\Something.PrjScr"]},
+    )
     assert script_paths.get_default_scripts_dest() == folder
     assert script_paths.registered_script_projects() == [
-        {"install": "Altium Designer {A}",
-         "path": str(folder / "Altium_API.PrjScr"), "exists": True}]
+        {
+            "install": "Altium Designer {A}",
+            "path": str(folder / "Altium_API.PrjScr"),
+            "exists": True,
+        }
+    ]
 
 
 def test_nothing_registered_falls_back_to_the_profile(monkeypatch):
@@ -80,37 +86,38 @@ def test_nothing_registered_falls_back_to_the_profile(monkeypatch):
 
 def test_every_registered_folder_is_installed(monkeypatch, tmp_path):
     a, b = tmp_path / "AD24", tmp_path / "AD26"
-    _fake_registry(monkeypatch, {
-        "AD24 {1}": [str(a / "Altium_API.PrjScr")],
-        "AD26 {2}": [str(b / "Altium_API.PrjScr")],
-        "AD26b {3}": [str(b / "Altium_API.PrjScr")]})
+    _fake_registry(
+        monkeypatch,
+        {
+            "AD24 {1}": [str(a / "Altium_API.PrjScr")],
+            "AD26 {2}": [str(b / "Altium_API.PrjScr")],
+            "AD26b {3}": [str(b / "Altium_API.PrjScr")],
+        },
+    )
     done = []
-    monkeypatch.setattr(cli, "_install_scripts_into",
-                        lambda dst, force: done.append(dst) or 0)
+    monkeypatch.setattr(cli, "_install_scripts_into", lambda dst, force: done.append(dst) or 0)
     assert cli.cmd_install_scripts(force=True) == 0
     assert done == [a, b], "one copy per distinct registered folder"
 
 
-def test_the_workspace_pointer_is_the_servers_not_beside_dest(
-        monkeypatch, tmp_path):
+def test_the_workspace_pointer_is_the_servers_not_beside_dest(monkeypatch, tmp_path):
     from eda_agent import config as config_module
+
     workspace = tmp_path / "server_ws"
     monkeypatch.setattr(
-        config_module, "config",
-        config_module.config.model_copy(update={"workspace_dir": workspace}))
+        config_module,
+        "config",
+        config_module.config.model_copy(update={"workspace_dir": workspace}),
+    )
     written = []
-    monkeypatch.setattr(config_module, "write_workspace_pointer",
-                        lambda p: written.append(Path(p)))
+    monkeypatch.setattr(config_module, "write_workspace_pointer", lambda p: written.append(Path(p)))
     _fake_registry(monkeypatch, {})
-    assert cli._install_scripts_into(tmp_path / "custom" / "scripts",
-                                     force=True) == 0
+    assert cli._install_scripts_into(tmp_path / "custom" / "scripts", force=True) == 0
     assert written == [workspace]
 
 
-def test_a_registration_pointing_at_nothing_fails_health(monkeypatch,
-                                                          tmp_path):
-    _fake_registry(monkeypatch, {
-        "AD26 {2}": [str(tmp_path / "gone" / "Altium_API.PrjScr")]})
+def test_a_registration_pointing_at_nothing_fails_health(monkeypatch, tmp_path):
+    _fake_registry(monkeypatch, {"AD26 {2}": [str(tmp_path / "gone" / "Altium_API.PrjScr")]})
     check = health._check_script_registration()
     assert check.status == health.Status.FAIL
     assert "gone" in check.message
@@ -122,15 +129,18 @@ def test_a_fresh_install_is_not_reported_as_different(tmp_path):
     bundled, deployed = tmp_path / "src", tmp_path / "dst"
     bundled.mkdir()
     deployed.mkdir()
-    unit = ("Function UnitStamp_Main(Dummy : Integer) : String;\r\nBegin\r\n"
-            "    Result := 'dev';\r\nEnd;\r\nProcedure X;\r\nBegin\r\nEnd;\r\n")
+    unit = (
+        "Function UnitStamp_Main(Dummy : Integer) : String;\r\nBegin\r\n"
+        "    Result := 'dev';\r\nEnd;\r\nProcedure X;\r\nBegin\r\nEnd;\r\n"
+    )
     (bundled / "Main.pas").write_bytes(b"\xef\xbb\xbf" + unit.encode())
     (deployed / "Main.pas").write_bytes(unit.encode())
     cli._stamp_deployed_unit(deployed / "Main.pas")
     assert "Result := 'dev'" not in (deployed / "Main.pas").read_text()
     assert health._pas_differences(bundled, deployed) == []
     (deployed / "Main.pas").write_text(
-        (deployed / "Main.pas").read_text().replace("Procedure X", "Procedure Y"))
+        (deployed / "Main.pas").read_text().replace("Procedure X", "Procedure Y")
+    )
     assert health._pas_differences(bundled, deployed) == ["Main.pas"]
 
 
@@ -141,9 +151,9 @@ def test_no_registration_is_a_warning(monkeypatch):
     assert health._check_script_registration().status == health.Status.WARN
 
 
-def test_scripts_altium_loads_from_the_source_folder_are_left_in_place(
-        monkeypatch, tmp_path):
+def test_scripts_altium_loads_from_the_source_folder_are_left_in_place(monkeypatch, tmp_path):
     from eda_agent import config as config_module
+
     src = tmp_path / "clone" / "scripts" / "altium"
     src.mkdir(parents=True)
     unit = src / "Main.pas"
@@ -151,11 +161,12 @@ def test_scripts_altium_loads_from_the_source_folder_are_left_in_place(
     (src / "Altium_API.PrjScr").write_text("")
     workspace = tmp_path / "server_ws"
     monkeypatch.setattr(
-        config_module, "config",
-        config_module.config.model_copy(update={"workspace_dir": workspace}))
+        config_module,
+        "config",
+        config_module.config.model_copy(update={"workspace_dir": workspace}),
+    )
     written = []
-    monkeypatch.setattr(config_module, "write_workspace_pointer",
-                        lambda p: written.append(Path(p)))
+    monkeypatch.setattr(config_module, "write_workspace_pointer", lambda p: written.append(Path(p)))
     monkeypatch.setattr(script_paths, "get_bundled_scripts_path", lambda: src)
 
     def no_copy(*a, **k):

@@ -26,11 +26,16 @@ __all__ = ["safe_filename"]
 _ILLEGAL = frozenset(r'<>:"/\|?*')
 
 #: Reserved device names, rejected regardless of extension.
-_RESERVED = frozenset({
-    "CON", "PRN", "AUX", "NUL",
-    *(f"COM{i}" for i in range(1, 10)),
-    *(f"LPT{i}" for i in range(1, 10)),
-})
+_RESERVED = frozenset(
+    {
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        *(f"COM{i}" for i in range(1, 10)),
+        *(f"LPT{i}" for i in range(1, 10)),
+    }
+)
 
 #: Well under MAX_PATH once a directory and suffix are added.
 _MAX_LEN = 120
@@ -42,9 +47,7 @@ def safe_filename(name: str, fallback: str = "part") -> str:
     Returns ``fallback`` if nothing usable survives, so a caller never
     has to handle an empty string.
     """
-    cleaned = "".join(
-        "_" if (ch in _ILLEGAL or ord(ch) < 32) else ch
-        for ch in str(name))
+    cleaned = "".join("_" if (ch in _ILLEGAL or ord(ch) < 32) else ch for ch in str(name))
     # Trailing dots and spaces are illegal on Windows even when every
     # other character is fine.
     out = cleaned.strip(" .")

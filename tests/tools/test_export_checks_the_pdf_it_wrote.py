@@ -5,6 +5,7 @@
 A file being there is not yet a PDF: an empty or cut-off print leaves one
 too. Issue #94 asked that the output be shown to decode, not only exist.
 """
+
 from __future__ import annotations
 
 import asyncio

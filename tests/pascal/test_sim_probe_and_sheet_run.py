@@ -30,8 +30,12 @@ def _body(name: str) -> str:
 
 def test_a_placed_probe_carries_the_simulation_probe_parameters():
     body = _body("Gen_PlaceProbe")
-    for name, value in (("SimulationProbe", "'V'"), ("ProbeVoltage", "'True'"),
-                        ("ProbeName", "''"), ("ProbeCustomName", "CustomName")):
+    for name, value in (
+        ("SimulationProbe", "'V'"),
+        ("ProbeVoltage", "'True'"),
+        ("ProbeName", "''"),
+        ("ProbeCustomName", "CustomName"),
+    ):
         assert re.search(rf"AddProbeParam\(Probe, '{name}', {re.escape(value)},", body), name
     # Added before the probe joins the sheet, so they are saved with it.
     assert body.index("AddProbeParam(") < body.index("RegisterSchObjectInContainer(Probe)")
@@ -39,7 +43,11 @@ def test_a_placed_probe_carries_the_simulation_probe_parameters():
 
 def test_a_run_for_a_sheet_uses_the_dashboards_form():
     body = _body("Gen_RunSimulation")
-    sheet_arm = body[body.index("If Sheet <> '' Then"):body.index("RunProcess('WorkspaceManager:GenerateReport')")]
+    sheet_arm = body[
+        body.index("If Sheet <> '' Then") : body.index(
+            "RunProcess('WorkspaceManager:GenerateReport')"
+        )
+    ]
     assert "AddStringParameter('Kind', 'AdvSimNetlist')" in sheet_arm
     assert "AddStringParameter('SimulationDashboardConfig', 'Document=' + Sheet)" in sheet_arm
     # The sheet in front is used when none is given.

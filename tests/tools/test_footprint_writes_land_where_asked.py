@@ -35,16 +35,20 @@ def _routine(name: str) -> str:
     code = (SCRIPTS / "Library.pas").read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\(", code)
     assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:(?:'')|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body)
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    body = code[start.start() : start.start() + end.end()]
+    return re.sub(
+        r"'(?:(?:'')|[^'])*'|\{[^}]*\}|//[^\n]*",
+        lambda m: m[0] if m[0].startswith("'") else " ",
+        body,
+    )
 
 
 def _every_writer_resolves_the_named_footprint_case(name):
     body = _routine(name)
-    assert ("PcbLibTarget(PcbLib, ExtractJsonValue(Params, 'footprint_name'), "
-            "TargetProblem)") in body
+    assert (
+        "PcbLibTarget(PcbLib, ExtractJsonValue(Params, 'footprint_name'), TargetProblem)"
+    ) in body
     assert "Footprint := PcbLib.CurrentComponent" not in body
 
 
@@ -54,7 +58,7 @@ def test_every_writer_resolves_the_named_footprint():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(WRITERS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -86,11 +90,14 @@ def _tools(monkeypatch):
     return captured, bridge
 
 
-@pytest.mark.parametrize("tool,kwargs", [
-    ("lib_add_footprint_pads", {"pads": [{"designator": "1", "x": 0, "y": 0}]}),
-    ("lib_add_footprint_tracks", {"tracks": [{"x1": 0, "y1": 0, "x2": 10, "y2": 0}]}),
-    ("lib_add_footprint_arc", {"x_center": 0, "y_center": 0, "radius": 10}),
-])
+@pytest.mark.parametrize(
+    "tool,kwargs",
+    [
+        ("lib_add_footprint_pads", {"pads": [{"designator": "1", "x": 0, "y": 0}]}),
+        ("lib_add_footprint_tracks", {"tracks": [{"x1": 0, "y1": 0, "x2": 10, "y2": 0}]}),
+        ("lib_add_footprint_arc", {"x_center": 0, "y_center": 0, "radius": 10}),
+    ],
+)
 def test_the_tools_send_the_footprint_only_when_named(monkeypatch, tool, kwargs):
     tools, bridge = _tools(monkeypatch)
     asyncio.run(tools[tool](**kwargs))

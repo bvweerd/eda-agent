@@ -29,11 +29,13 @@ class BulkHintTracker:
     # of 10+ of them is minutes of wall time. Nudge toward the bulk
     # variant as soon as a second call arrives in the window.
     _EXPENSIVE_THRESHOLD = 2
-    _EXPENSIVE: frozenset[str] = frozenset({
-        "proj_get_nets",
-        "proj_get_stats",
-        "proj_get_bom",
-    })
+    _EXPENSIVE: frozenset[str] = frozenset(
+        {
+            "proj_get_nets",
+            "proj_get_stats",
+            "proj_get_bom",
+        }
+    )
 
     _lock = threading.Lock()
     _windows: dict[str, deque[float]] = {}
@@ -79,8 +81,7 @@ class BulkHintTracker:
         return cls._EXPENSIVE_THRESHOLD if tool_name in cls._EXPENSIVE else cls._THRESHOLD
 
     @classmethod
-    def record_and_hint(cls, tool_name: str,
-                        takes_items: bool = False) -> dict[str, str] | None:
+    def record_and_hint(cls, tool_name: str, takes_items: bool = False) -> dict[str, str] | None:
         """Record a call. Return a hint dict if the threshold just tripped.
 
         A tool not listed above is tracked when it ``takes_items``, and its
@@ -88,9 +89,11 @@ class BulkHintTracker:
         """
         bulk = cls.BULK_EQUIVALENTS.get(tool_name)
         if bulk is None and takes_items:
-            bulk = (tool_name,
-                    f"Give {tool_name} items=[{{...}}, ...], one dict of its "
-                    "arguments per item: one call, one undo step.")
+            bulk = (
+                tool_name,
+                f"Give {tool_name} items=[{{...}}, ...], one dict of its "
+                "arguments per item: one call, one undo step.",
+            )
         if bulk is None:
             return None
 

@@ -13,6 +13,7 @@ redraws the grid. So every value is checked first, every write goes inside
 that bracket, and the bracket is always closed. With a PCB library in front
 the library is acted on, never another open board.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -39,8 +40,8 @@ def _helper(name: str) -> str:
     code = _PCB.read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^Function {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def _fpc() -> str:
@@ -50,15 +51,29 @@ def _fpc() -> str:
     return fpc
 
 
-STYLES = [("lines", 0), ("dots", 1), ("none", 2), ("  DOTS ", 1), ("Lines", 0),
-          ("dot", -1), ("", -1), ("do not draw", -1)]
+STYLES = [
+    ("lines", 0),
+    ("dots", 1),
+    ("none", 2),
+    ("  DOTS ", 1),
+    ("Lines", 0),
+    ("dot", -1),
+    ("", -1),
+    ("do not draw", -1),
+]
 WORDS = [(0, "lines"), (1, "dots"), (2, "none"), (3, ""), (-1, "")]
 
 
 def test_the_style_words_are_the_engines_values(tmp_path):
     fpc = _fpc()
-    lines = ["program gridstyle;", "{$mode delphi}", "uses SysUtils;",
-             _helper("GridStyleNo"), _helper("GridStyleWord"), "begin"]
+    lines = [
+        "program gridstyle;",
+        "{$mode delphi}",
+        "uses SysUtils;",
+        _helper("GridStyleNo"),
+        _helper("GridStyleWord"),
+        "begin",
+    ]
     for word, _ in STYLES:
         lines.append(f"  WriteLn(GridStyleNo('{word}'));")
     for number, _ in WORDS:
@@ -89,10 +104,12 @@ def test_every_value_is_checked_before_the_first_write():
     refusals = [m.start() for m in re.finditer(r"BuildErrorResponse\(", body)]
     assert len(refusals) >= 8
     assert all(r < begin for r in refusals)
-    for text in ("'fine_color and coarse_color are #RRGGBB'",
-                 "'fine_style and coarse_style are lines, dots or none'",
-                 "give fine_style or dot_grid, not both",
-                 "no default grid, so its colours and styles cannot be set"):
+    for text in (
+        "'fine_color and coarse_color are #RRGGBB'",
+        "'fine_style and coarse_style are lines, dots or none'",
+        "give fine_style or dot_grid, not both",
+        "no default grid, so its colours and styles cannot be set",
+    ):
         assert body.index(text) < begin, text
 
 
@@ -100,14 +117,17 @@ def test_every_write_is_inside_the_bracket_and_it_is_always_closed():
     body = _bodies()["PCB_SetGrids"]
     begin = body.index("Mgr.BeginUpdate")
     end = body.index("Mgr.EndUpdate")
-    for write in ("Board.SnapGridSizeX := ", "Board.BigVisibleGridSize := ",
-                  "Board.DrawDotGrid := (DotStr = 'true');",
-                  "Board.BigVisibleGridMultFactor := V",
-                  "Board.SnapGridUnit := UnitWanted",
-                  "G.SetProperty_Color(FineColor)",
-                  "G.SetProperty_ColorLarge(CoarseColor)",
-                  "G.SetProperty_DrawMode(FineStyle)",
-                  "G.SetProperty_DrawModeLarge(CoarseStyle)"):
+    for write in (
+        "Board.SnapGridSizeX := ",
+        "Board.BigVisibleGridSize := ",
+        "Board.DrawDotGrid := (DotStr = 'true');",
+        "Board.BigVisibleGridMultFactor := V",
+        "Board.SnapGridUnit := UnitWanted",
+        "G.SetProperty_Color(FineColor)",
+        "G.SetProperty_ColorLarge(CoarseColor)",
+        "G.SetProperty_DrawMode(FineStyle)",
+        "G.SetProperty_DrawModeLarge(CoarseStyle)",
+    ):
         at = body.index(write)
         assert begin < at < end, write
         assert body.count(write) == 1, write
@@ -120,10 +140,12 @@ def test_every_write_is_inside_the_bracket_and_it_is_always_closed():
 def test_the_look_is_read_back_after_the_bracket():
     body = _bodies()["PCB_SetGrids"]
     end = body.index("Mgr.EndUpdate")
-    for member, key in (("GetProperty_Color;", "fine_color"),
-                        ("GetProperty_ColorLarge;", "coarse_color"),
-                        ("GetProperty_DrawMode;", "fine_style"),
-                        ("GetProperty_DrawModeLarge;", "coarse_style")):
+    for member, key in (
+        ("GetProperty_Color;", "fine_color"),
+        ("GetProperty_ColorLarge;", "coarse_color"),
+        ("GetProperty_DrawMode;", "fine_style"),
+        ("GetProperty_DrawModeLarge;", "coarse_style"),
+    ):
         read = body.index("Try N := G." + member)
         assert read > end, member
         assert body.index(f"""'"{key}"'""", read) > read
@@ -157,10 +179,11 @@ def _tool(monkeypatch):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(_Mcp())
     return captured["pcb_set_grids"], sent
@@ -168,19 +191,32 @@ def _tool(monkeypatch):
 
 def test_the_tool_sends_colours_and_styles(monkeypatch):
     tool, sent = _tool(monkeypatch)
-    asyncio.run(tool(fine_color="ff0000", coarse_color="#00a0Ff",
-                     fine_style=" Dots", coarse_style="NONE"))
-    assert sent == [("pcb.set_grids", {"fine_color": "#FF0000",
-                                       "coarse_color": "#00A0FF",
-                                       "fine_style": "dots",
-                                       "coarse_style": "none"})]
+    asyncio.run(
+        tool(fine_color="ff0000", coarse_color="#00a0Ff", fine_style=" Dots", coarse_style="NONE")
+    )
+    assert sent == [
+        (
+            "pcb.set_grids",
+            {
+                "fine_color": "#FF0000",
+                "coarse_color": "#00A0FF",
+                "fine_style": "dots",
+                "coarse_style": "none",
+            },
+        )
+    ]
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"fine_color": "#FF00"}, {"coarse_color": "#GG0000"},
-    {"fine_style": "dot"}, {"coarse_style": "hidden"},
-    {"dot_grid": True, "fine_style": "lines"},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"fine_color": "#FF00"},
+        {"coarse_color": "#GG0000"},
+        {"fine_style": "dot"},
+        {"coarse_style": "hidden"},
+        {"dot_grid": True, "fine_style": "lines"},
+    ],
+)
 def test_the_tool_refuses_before_sending(monkeypatch, kwargs):
     tool, sent = _tool(monkeypatch)
     result = asyncio.run(tool(**kwargs))
@@ -192,8 +228,14 @@ def test_a_grid_step_keeps_its_fraction_of_a_unit():
     Written through MilsToCoordF they were rounded to whole units, so a
     metric step was short and the read-back, rounded too, passed it."""
     body = load(SCRIPTS / "PCB.pas")["PCB_SetGrids"]
-    for member in ("SnapGridSizeX", "SnapGridSizeY", "TrackGridSize",
-                   "ViaGridSize", "VisibleGridSize", "BigVisibleGridSize"):
+    for member in (
+        "SnapGridSizeX",
+        "SnapGridSizeY",
+        "TrackGridSize",
+        "ViaGridSize",
+        "VisibleGridSize",
+        "BigVisibleGridSize",
+    ):
         assert f"Board.{member} := V * 10000" in body, member
         assert f"Got := Board.{member} / 10000" in body, member
         assert f"Board.{member} := MilsToCoordF" not in body, member

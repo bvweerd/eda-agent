@@ -29,13 +29,17 @@ class _Stub:
     """Fails 4 connections with every plane kept, none once MidLayer2 is
     given to routing; MidLayer1 alone closes 2. ``aborts``: each run's
     stall_abort."""
+
     aborts: list = []
 
     def __init__(self, board, released=frozenset(), log=None, **kw):
         self.board = board
         self.released = frozenset(released)
-        self.pour_planes = [_Plane(l, "GND") for l in ("MidLayer1", "MidLayer2", "MidLayer3")
-                            if l not in self.released]
+        self.pour_planes = [
+            _Plane(l, "GND")
+            for l in ("MidLayer1", "MidLayer2", "MidLayer3")
+            if l not in self.released
+        ]
         self.declined = None
 
     def run(self, stall_abort=False, warm=None):
@@ -82,8 +86,12 @@ def test_the_tools_allow_the_layers_the_brief_names_unless_discipline_is_off():
     from eda_agent.layout.route.brief import Brief
     from eda_agent.tools.route import _release
 
-    b = Brief.from_list([{"nets": ["A"], "layers": ["TopLayer", "MidLayer2"], "reason": "r"},
-                         {"nets": ["B"], "reason": "no layers named"}])
+    b = Brief.from_list(
+        [
+            {"nets": ["A"], "layers": ["TopLayer", "MidLayer2"], "reason": "r"},
+            {"nets": ["B"], "reason": "no layers named"},
+        ]
+    )
     assert _release(b, "off") is None
     assert _release(b, "enforced") == ["MidLayer2", "TopLayer"]
     assert _release(b, "advisory") == ["MidLayer2", "TopLayer"]
@@ -108,8 +116,11 @@ def test_a_plane_next_to_an_outer_layer_goes_after_a_supply_layer(monkeypatch):
         # Top, GND, GND, supply, GND, Bottom; the middle GND gone already.
         def __init__(self, board, released=frozenset(), log=None, **kw):
             super().__init__(board, released, log, **kw)
-            self.pour_planes = [_Plane("MidLayer1", "GND"), _Plane("MidLayer3", "GND"),
-                                _Plane("MidLayer2", "+3V3")]
+            self.pour_planes = [
+                _Plane("MidLayer1", "GND"),
+                _Plane("MidLayer3", "GND"),
+                _Plane("MidLayer2", "+3V3"),
+            ]
             self.pour_planes = [p for p in self.pour_planes if p.layer not in self.released]
 
     monkeypatch.setattr(LayoutBoard, "copper_layers", lambda self: list(ORDER))

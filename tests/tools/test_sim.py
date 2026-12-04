@@ -93,9 +93,7 @@ class TestGuidanceBlock:
 
 class TestSimToolsOrchestration:
     @pytest.mark.asyncio
-    async def test_readiness_response_gets_guidance_injected(
-        self, monkeypatch
-    ):
+    async def test_readiness_response_gets_guidance_injected(self, monkeypatch):
         class FakeBridge:
             async def send_command_async(self, command, params=None, timeout=None):
                 assert command == "generic.get_simulation_readiness"
@@ -122,8 +120,7 @@ class TestSimToolsOrchestration:
                     "needs_file_count": 1,
                 }
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
 
         from eda_agent.tools import sim as sim_mod
 
@@ -145,8 +142,9 @@ class TestSimToolsOrchestration:
     async def test_attach_model_requires_model_name(self, monkeypatch, tmp_path):
         sent: dict = {}
         model = tmp_path / "TL072.cir"
-        model.write_text("* TL072 operational amplifier, Texas Instruments\n"
-                         ".SUBCKT TL072 1 2 3 4 5\n.ENDS\n")
+        model.write_text(
+            "* TL072 operational amplifier, Texas Instruments\n.SUBCKT TL072 1 2 3 4 5\n.ENDS\n"
+        )
 
         class FakeBridge:
             async def send_command_async(self, command, params=None, timeout=None):
@@ -156,8 +154,7 @@ class TestSimToolsOrchestration:
                 sent["params"] = params
                 return {"success": True}
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
 
         from eda_agent.tools import sim as sim_mod
 
@@ -185,8 +182,7 @@ class TestSimToolsOrchestration:
                 sent["timeout"] = timeout
                 return {"success": True}
 
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
-        )
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
 
         from eda_agent.tools import sim as sim_mod
 

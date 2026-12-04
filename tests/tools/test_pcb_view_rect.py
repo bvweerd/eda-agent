@@ -8,6 +8,7 @@ that zooms elsewhere for its own work cannot put the user's view back.
 pcb.view reads the editor's viewport rectangle and zooms on one, replying
 with what the editor really shows (Altium fits the window's aspect).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -24,8 +25,9 @@ def _fn(name):
 
 
 def test_the_command_is_routed():
-    assert "'view':                    Result := PCB_View(Params, RequestId);" in \
-        _PCB.read_text(encoding="latin-1")
+    assert "'view':                    Result := PCB_View(Params, RequestId);" in _PCB.read_text(
+        encoding="latin-1"
+    )
 
 
 def test_the_view_is_read_into_a_typed_record_before_its_fields():
@@ -84,8 +86,7 @@ def test_set_corrects_the_centre_by_one_more_zoom_and_keeps_the_closer():
     first = body.index("PvZoom(Board, L, B, Rt, T);")
     assert "PvCentreOff(Board, Cx, Cy, Ex1, Ey1);" in body[first:]
     assert "PvZoom(Board, L + Ex1, B + Ey1, Rt + Ex1, T + Ey1);" in body
-    assert ("If Abs(Ex2) + Abs(Ey2) > Abs(Ex1) + Abs(Ey1) Then "
-            "PvZoom(Board, L, B, Rt, T);") in body
+    assert ("If Abs(Ex2) + Abs(Ey2) > Abs(Ex1) + Abs(Ey1) Then PvZoom(Board, L, B, Rt, T);") in body
     assert "JsonFloat('centre_error_mils', Sqrt(Ex1 * Ex1 + Ey1 * Ey1))" in body
 
 
@@ -101,10 +102,11 @@ def _register(monkeypatch, sent):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     class _Bridge:
         async def send_command_async(self, command, params=None, timeout=None):
@@ -126,11 +128,21 @@ def test_no_arguments_reads(monkeypatch):
 def test_set_sends_decimal_mils(monkeypatch):
     sent = []
     tools = _register(monkeypatch, sent)
-    asyncio.run(tools["pcb_view"](action="Set", left=-12.5, bottom=100,
-                                  right=4000.12345, top=3000.5))
-    assert sent == [("pcb.view", {"action": "set", "left": "-12.5000",
-                                  "bottom": "100.0000", "right": "4000.1235",
-                                  "top": "3000.5000"})]
+    asyncio.run(
+        tools["pcb_view"](action="Set", left=-12.5, bottom=100, right=4000.12345, top=3000.5)
+    )
+    assert sent == [
+        (
+            "pcb.view",
+            {
+                "action": "set",
+                "left": "-12.5000",
+                "bottom": "100.0000",
+                "right": "4000.1235",
+                "top": "3000.5000",
+            },
+        )
+    ]
 
 
 def test_set_with_a_missing_side_sends_nothing(monkeypatch):
@@ -146,8 +158,7 @@ def test_set_with_an_empty_rectangle_sends_nothing(monkeypatch):
     sent = []
     tools = _register(monkeypatch, sent)
     for r, t in ((0, 10), (10, 0), (-5, 10)):
-        out = asyncio.run(tools["pcb_view"](action="set", left=0, bottom=0,
-                                            right=r, top=t))
+        out = asyncio.run(tools["pcb_view"](action="set", left=0, bottom=0, right=r, top=t))
         assert out["error"] == "BAD_RECT"
     assert sent == []
 
@@ -155,7 +166,6 @@ def test_set_with_an_empty_rectangle_sends_nothing(monkeypatch):
 def test_an_unknown_action_sends_nothing(monkeypatch):
     sent = []
     tools = _register(monkeypatch, sent)
-    out = asyncio.run(tools["pcb_view"](action="zoom", left=0, bottom=0,
-                                        right=10, top=10))
+    out = asyncio.run(tools["pcb_view"](action="zoom", left=0, bottom=0, right=10, top=10))
     assert out["success"] is False and out["error"] == "BAD_ACTION"
     assert sent == []

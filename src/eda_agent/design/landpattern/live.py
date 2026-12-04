@@ -13,6 +13,7 @@ which lib_get_mech_layers reads. A layer whose kind is not set is matched
 by the caller's courtyard_layer / assembly_layer, and is otherwise left as
 "other", never guessed from a number.
 """
+
 from __future__ import annotations
 
 import math
@@ -23,24 +24,36 @@ from .model import Arc, Body3D, Circle, FootprintModel, Line, Pad, Polygon, Text
 
 #: Layer roles by Altium's mechanical layer kind (MechKindToString).
 _ROLE_BY_KIND = {
-    "courtyard top": "courtyard", "courtyard bottom": "courtyard",
-    "assembly top": "assembly", "assembly bottom": "assembly",
+    "courtyard top": "courtyard",
+    "courtyard bottom": "courtyard",
+    "assembly top": "assembly",
+    "assembly bottom": "assembly",
     "component outline top": "assembly",
     "component outline bottom": "assembly",
-    "3d body top": "body3d", "3d body bottom": "body3d",
-    "designator top": "designator", "designator bottom": "designator",
-    "component center top": "center", "component center bottom": "center",
+    "3d body top": "body3d",
+    "3d body bottom": "body3d",
+    "designator top": "designator",
+    "designator bottom": "designator",
+    "component center top": "center",
+    "component center bottom": "center",
 }
 _SILK = {"topoverlay": "silk", "bottomoverlay": "silk"}
 
-_SHAPES = {"roundrectangle": "roundrect", "rectangle": "rect",
-           "rect": "rect", "round": "circle", "circle": "circle",
-           "octagonal": "rect", "oval": "oval", "obround": "oval"}
+_SHAPES = {
+    "roundrectangle": "roundrect",
+    "rectangle": "rect",
+    "rect": "rect",
+    "round": "circle",
+    "circle": "circle",
+    "octagonal": "rect",
+    "oval": "oval",
+    "obround": "oval",
+}
 
 
-def layer_roles(mech_layers: list | None = None, *,
-                courtyard_layer: str = "",
-                assembly_layer: str = "") -> dict[str, str]:
+def layer_roles(
+    mech_layers: list | None = None, *, courtyard_layer: str = "", assembly_layer: str = ""
+) -> dict[str, str]:
     """{layer name, lower case: role}. Both the MechanicalN name and the
     layer's own name are keys, since primitives report either."""
     roles: dict[str, str] = dict(_SILK)
@@ -71,17 +84,21 @@ def _pad(p: dict) -> Pad:
         number=str(p.get("name", "")),
         x=float(p.get("copper_x_mm", p.get("x_mm", 0.0)) or 0.0),
         y=float(p.get("copper_y_mm", p.get("y_mm", 0.0)) or 0.0),
-        width=w, height=h, shape=shape,
+        width=w,
+        height=h,
+        shape=shape,
         # Altium's corner percent is of HALF the smaller side.
         corner_ratio=float(p.get("corner_pct") or 0.0) / 200.0,
         rotation=float(p.get("rotation") or 0.0),
-        kind="tht" if hole > 0 else "smd", hole=hole,
+        kind="tht" if hole > 0 else "smd",
+        hole=hole,
         hole_length=float(p.get("hole_w_mm") or 0.0),
         hole_rotation=float(p.get("hole_rotation") or 0.0),
         plated=bool(p.get("plated", True)),
         paste=bool(p.get("paste_top_enabled", hole <= 0)),
         paste_expansion=float(p.get("paste_expansion_mm") or 0.0),
-        mask_expansion=float(p.get("mask_expansion_mm") or 0.0))
+        mask_expansion=float(p.get("mask_expansion_mm") or 0.0),
+    )
 
 
 def _bbox(graphics) -> tuple[float, float, float, float] | None:
@@ -102,22 +119,31 @@ def _bbox(graphics) -> tuple[float, float, float, float] | None:
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def model_from_live(pads_reply: dict, prims_reply: dict,
-                    mech_layers: list | None = None, *,
-                    courtyard_layer: str = "",
-                    assembly_layer: str = "") -> FootprintModel:
+def model_from_live(
+    pads_reply: dict,
+    prims_reply: dict,
+    mech_layers: list | None = None,
+    *,
+    courtyard_layer: str = "",
+    assembly_layer: str = "",
+) -> FootprintModel:
     """The footprint lib_get_pad_geometry and lib_get_footprint_primitives
     read, as a FootprintModel; graphics carry their layer ROLE (silk,
     assembly, courtyard, body3d, designator, center, other)."""
-    roles = layer_roles(mech_layers, courtyard_layer=courtyard_layer,
-                        assembly_layer=assembly_layer)
+    roles = layer_roles(mech_layers, courtyard_layer=courtyard_layer, assembly_layer=assembly_layer)
     pads = [_pad(p) for p in (pads_reply or {}).get("pads") or []]
     graphics: list = []
     for t in (prims_reply or {}).get("tracks") or []:
-        graphics.append(Line(layer=_role(t.get("layer"), roles),
-                             x1=float(t["x1"]), y1=float(t["y1"]),
-                             x2=float(t["x2"]), y2=float(t["y2"]),
-                             width=float(t.get("width") or 0.0)))
+        graphics.append(
+            Line(
+                layer=_role(t.get("layer"), roles),
+                x1=float(t["x1"]),
+                y1=float(t["y1"]),
+                x2=float(t["x2"]),
+                y2=float(t["y2"]),
+                width=float(t.get("width") or 0.0),
+            )
+        )
     for a in (prims_reply or {}).get("arcs") or []:
         start, end = float(a.get("start", 0.0)), float(a.get("end", 360.0))
         sweep = (end - start) % 360.0 or 360.0
@@ -125,31 +151,59 @@ def model_from_live(pads_reply: dict, prims_reply: dict,
         if sweep >= 359.999:
             # A whole circle (a pin 1 dot, a round courtyard): an SVG arc
             # whose ends meet draws nothing.
-            graphics.append(Circle(layer=layer, x=float(a["xc"]),
-                                   y=float(a["yc"]), r=float(a["r"]),
-                                   width=float(a.get("width") or 0.0)))
+            graphics.append(
+                Circle(
+                    layer=layer,
+                    x=float(a["xc"]),
+                    y=float(a["yc"]),
+                    r=float(a["r"]),
+                    width=float(a.get("width") or 0.0),
+                )
+            )
             continue
-        graphics.append(Arc(layer=layer, x=float(a["xc"]), y=float(a["yc"]),
-                            r=float(a["r"]), start=start, sweep=sweep,
-                            width=float(a.get("width") or 0.0)))
+        graphics.append(
+            Arc(
+                layer=layer,
+                x=float(a["xc"]),
+                y=float(a["yc"]),
+                r=float(a["r"]),
+                start=start,
+                sweep=sweep,
+                width=float(a.get("width") or 0.0),
+            )
+        )
     for key in ("regions", "fills"):
         for f in (prims_reply or {}).get(key) or []:
             x1, y1, x2, y2 = (float(f[k]) for k in ("x1", "y1", "x2", "y2"))
-            graphics.append(Polygon(
-                layer=_role(f.get("layer"), roles),
-                points=[(x1, y1), (x2, y1), (x2, y2), (x1, y2)],
-                width=0.0, filled=True))
+            graphics.append(
+                Polygon(
+                    layer=_role(f.get("layer"), roles),
+                    points=[(x1, y1), (x2, y1), (x2, y2), (x1, y2)],
+                    width=0.0,
+                    filled=True,
+                )
+            )
     for t in (prims_reply or {}).get("texts") or []:
-        graphics.append(Text(layer=_role(t.get("layer"), roles),
-                             text=str(t.get("text", "")),
-                             x=float(t.get("x") or 0.0),
-                             y=float(t.get("y") or 0.0),
-                             height=float(t.get("size") or 1.0),
-                             thickness=0.1))
+        graphics.append(
+            Text(
+                layer=_role(t.get("layer"), roles),
+                text=str(t.get("text", "")),
+                x=float(t.get("x") or 0.0),
+                y=float(t.get("y") or 0.0),
+                height=float(t.get("size") or 1.0),
+                thickness=0.1,
+            )
+        )
     court = _bbox([g for g in graphics if g.layer == "courtyard"])
-    courtyard = Polygon(layer="courtyard", width=0.05, points=(
-        [(court[0], court[1]), (court[2], court[1]), (court[2], court[3]),
-         (court[0], court[3])] if court else []))
+    courtyard = Polygon(
+        layer="courtyard",
+        width=0.05,
+        points=(
+            [(court[0], court[1]), (court[2], court[1]), (court[2], court[3]), (court[0], court[3])]
+            if court
+            else []
+        ),
+    )
     copper = [p.bbox() for p in pads]
     if copper:
         bx0 = min(b[0] for b in copper)
@@ -166,19 +220,21 @@ def model_from_live(pads_reply: dict, prims_reply: dict,
         height = max(height, float(body.get("overall_height_mm") or 0.0))
         standoff = max(standoff, float(body.get("standoff_mm") or 0.0))
     one = next((p for p in pads if p.number == "1"), pads[0] if pads else None)
-    name = str((prims_reply or {}).get("name") or (pads_reply or {}).get("name")
-               or "footprint")
+    name = str((prims_reply or {}).get("name") or (pads_reply or {}).get("name") or "footprint")
     return FootprintModel(
-        name=name, description=str((pads_reply or {}).get("description") or ""),
-        family="library", density="as drawn", pads=pads, graphics=graphics,
+        name=name,
+        description=str((pads_reply or {}).get("description") or ""),
+        family="library",
+        density="as drawn",
+        pads=pads,
+        graphics=graphics,
         courtyard=courtyard,
-        ref=Text(layer="assembly", text="", x=0.0, y=0.0, height=0.5,
-                 thickness=0.1),
+        ref=Text(layer="assembly", text="", x=0.0, y=0.0, height=0.5, thickness=0.1),
         body=Body3D(bx0, by0, bx1, by1, standoff, height),
         pin1=(one.x, one.y) if one else (0.0, 0.0),
         origin="footprint origin",
-        source={"library_path": (prims_reply or {}).get("library_path"),
-                "read": "live"})
+        source={"library_path": (prims_reply or {}).get("library_path"), "read": "live"},
+    )
 
 
 def role_summary(model: FootprintModel) -> dict[str, Any]:
@@ -187,8 +243,7 @@ def role_summary(model: FootprintModel) -> dict[str, Any]:
     for role in sorted({g.layer for g in model.graphics}):
         items = [g for g in model.graphics if g.layer == role]
         box = _bbox(items)
-        out[role] = {"count": len(items),
-                     "bbox": [round(v, 4) for v in box] if box else None}
+        out[role] = {"count": len(items), "bbox": [round(v, 4) for v in box] if box else None}
     return out
 
 
@@ -216,9 +271,13 @@ def silk_over_copper(model: FootprintModel, clearance: float = 0.0) -> list[dict
                 if x0 - grow < x < x1 + grow and y0 - grow < y < y1 + grow:
                     touched.add(number)
         for number in sorted(touched, key=_natural):
-            hits.append({"pad": number, "line": [round(g.x1, 4), round(g.y1, 4),
-                                                 round(g.x2, 4), round(g.y2, 4)],
-                         "width": g.width})
+            hits.append(
+                {
+                    "pad": number,
+                    "line": [round(g.x1, 4), round(g.y1, 4), round(g.x2, 4), round(g.y2, 4)],
+                    "width": g.width,
+                }
+            )
     return hits
 
 
@@ -231,8 +290,7 @@ def _slot_angle(p: Pad) -> float:
     return (p.rotation + p.hole_rotation) % 180.0
 
 
-def compare_live(a: FootprintModel, b: FootprintModel, *,
-                 tol: float = 0.001) -> dict[str, Any]:
+def compare_live(a: FootprintModel, b: FootprintModel, *, tol: float = 0.001) -> dict[str, Any]:
     """Pad by pad and role by role, what differs between two footprints.
 
     Pads are matched by number. A position, size, shape, rotation, hole or
@@ -246,8 +304,16 @@ def compare_live(a: FootprintModel, b: FootprintModel, *,
     for num in sorted(set(pa) & set(pb), key=_natural):
         x, y = pa[num], pb[num]
         diff: dict[str, Any] = {}
-        for field in ("x", "y", "width", "height", "hole", "hole_length",
-                      "paste_expansion", "mask_expansion"):
+        for field in (
+            "x",
+            "y",
+            "width",
+            "height",
+            "hole",
+            "hole_length",
+            "paste_expansion",
+            "mask_expansion",
+        ):
             va, vb = getattr(x, field), getattr(y, field)
             if abs(va - vb) > tol:
                 diff[field] = [round(va, 4), round(vb, 4)]
@@ -263,10 +329,8 @@ def compare_live(a: FootprintModel, b: FootprintModel, *,
         for field in ("shape", "kind", "plated", "paste"):
             if getattr(x, field) != getattr(y, field):
                 diff[field] = [getattr(x, field), getattr(y, field)]
-        if x.shape == y.shape == "roundrect" and \
-                abs(x.corner_radius - y.corner_radius) > tol:
-            diff["corner_radius"] = [round(x.corner_radius, 4),
-                                     round(y.corner_radius, 4)]
+        if x.shape == y.shape == "roundrect" and abs(x.corner_radius - y.corner_radius) > tol:
+            diff["corner_radius"] = [round(x.corner_radius, 4), round(y.corner_radius, 4)]
         if diff:
             pads.append({"pad": num, **diff})
     ra, rb = role_summary(a), role_summary(b)
@@ -277,13 +341,13 @@ def compare_live(a: FootprintModel, b: FootprintModel, *,
             roles[role] = {"a": sa, "b": sb}
             continue
         boxes = sa["bbox"], sb["bbox"]
-        moved = (boxes[0] and boxes[1] and
-                 max(abs(u - v) for u, v in zip(*boxes, strict=False)) > tol)
+        moved = (
+            boxes[0] and boxes[1] and max(abs(u - v) for u, v in zip(*boxes, strict=False)) > tol
+        )
         if sa["count"] != sb["count"] or moved:
             roles[role] = {"a": sa, "b": sb}
     height = (a.body.z1, b.body.z1)
-    same = not pads and not roles and set(pa) == set(pb) \
-        and abs(height[0] - height[1]) <= tol
+    same = not pads and not roles and set(pa) == set(pb) and abs(height[0] - height[1]) <= tol
     return {
         "same": same,
         "pad_count": [len(pa), len(pb)],
@@ -298,8 +362,9 @@ def compare_live(a: FootprintModel, b: FootprintModel, *,
 
 def _natural(name: str):
     """Pad numbers in human order: 2 before 10, A2 before A10."""
-    return [(0, int(t), "") if t.isdigit() else (1, 0, t)
-            for t in re.split(r"(\d+)", str(name)) if t]
+    return [
+        (0, int(t), "") if t.isdigit() else (1, 0, t) for t in re.split(r"(\d+)", str(name)) if t
+    ]
 
 
 __all__ = [

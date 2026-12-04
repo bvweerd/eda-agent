@@ -28,8 +28,7 @@ DEFAULT_LIMIT = 200
 
 
 def _key(designator: Any, pin: Any) -> tuple[str, str]:
-    return (str(designator or "").strip().upper(),
-            str(pin or "").strip().upper())
+    return (str(designator or "").strip().upper(), str(pin or "").strip().upper())
 
 
 def schematic_pin_nets(components: Iterable[Any]) -> dict[tuple[str, str], str]:
@@ -65,8 +64,9 @@ def _listed(out: dict[str, Any], name: str, rows: list[dict], limit: int):
     out[f"{name}_truncated"] = len(rows) > limit
 
 
-def verify_eco(components: Iterable[Any], pads: Iterable[Any], *,
-               limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
+def verify_eco(
+    components: Iterable[Any], pads: Iterable[Any], *, limit: int = DEFAULT_LIMIT
+) -> dict[str, Any]:
     """Compare schematic pin nets with board pad nets.
 
     Returns ``complete`` (true only when both sides were read and every
@@ -96,16 +96,15 @@ def verify_eco(components: Iterable[Any], pads: Iterable[Any], *,
             unconnected += 1
             continue
         if (designator, pin) not in board:
-            without_pad.append(
-                {"designator": designator, "pin": pin, "net": net})
+            without_pad.append({"designator": designator, "pin": pin, "net": net})
             continue
         for pad_net in board[(designator, pin)]:
             if not pad_net:
-                unbound.append(
-                    {"designator": designator, "pin": pin, "net": net})
+                unbound.append({"designator": designator, "pin": pin, "net": net})
             elif pad_net != net:
-                mismatched.append({"designator": designator, "pin": pin,
-                                   "schematic_net": net, "pad_net": pad_net})
+                mismatched.append(
+                    {"designator": designator, "pin": pin, "schematic_net": net, "pad_net": pad_net}
+                )
     without_pin = [
         {"designator": designator, "pin": pin, "net": pad_net}
         for (designator, pin), pad_nets in sorted(board.items())
@@ -115,13 +114,11 @@ def verify_eco(components: Iterable[Any], pads: Iterable[Any], *,
 
     by_component: dict[str, int] = {}
     for row in unbound:
-        by_component[row["designator"]] = by_component.get(
-            row["designator"], 0) + 1
+        by_component[row["designator"]] = by_component.get(row["designator"], 0) + 1
 
     nothing_compared = not pins or not board
     out: dict[str, Any] = {
-        "complete": not (nothing_compared or unbound or mismatched
-                         or without_pad),
+        "complete": not (nothing_compared or unbound or mismatched or without_pad),
         "nothing_compared": nothing_compared,
         "pins_checked": len(pins),
         "pads_checked": sum(len(v) for v in board.values()),

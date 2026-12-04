@@ -39,7 +39,7 @@ def test_barrel_area_is_annulus_when_unfilled():
     a = via_barrel_area_mm2(0.3, 25.0)
     # Copper between the finished hole and the drill wall:
     # pi * (0.15^2 - 0.125^2), r_inner = r_drill - 25um.
-    assert a == pytest.approx(math.pi * (0.15 ** 2 - 0.125 ** 2), rel=1e-9)
+    assert a == pytest.approx(math.pi * (0.15**2 - 0.125**2), rel=1e-9)
     assert a == pytest.approx(0.02160, abs=1e-4)
 
 
@@ -47,7 +47,7 @@ def test_copper_fill_uses_full_circle():
     annulus = via_barrel_area_mm2(0.3, 25.0)
     filled = via_barrel_area_mm2(0.3, 25.0, filled_copper=True)
     # A filled via is copper across the DRILLED hole, not beyond it.
-    assert filled == pytest.approx(math.pi * 0.15 ** 2, rel=1e-9)
+    assert filled == pytest.approx(math.pi * 0.15**2, rel=1e-9)
     assert filled > annulus
 
 
@@ -134,7 +134,7 @@ def test_assess_from_power_and_delta_t():
     # 2 W, 20 C budget -> target 10 K/W -> 17 vias (~163/10).
     rep = assess_thermal_vias(0.3, 25.0, 1.6, power_w=2.0, delta_t_c=20.0)
     assert rep.target_k_per_w == pytest.approx(10.0)
-    assert rep.via_count == 20   # ceil(192.41 / 10)
+    assert rep.via_count == 20  # ceil(192.41 / 10)
     assert rep.array_k_per_w <= 10.0
     # The realized rise sits at or under the budget.
     assert rep.temp_rise_c is not None and rep.temp_rise_c <= 20.0
@@ -142,7 +142,7 @@ def test_assess_from_power_and_delta_t():
 
 def test_assess_from_explicit_target():
     rep = assess_thermal_vias(0.3, 25.0, 1.6, target_k_per_w=10.0)
-    assert rep.via_count == 20   # ceil(192.41 / 10)
+    assert rep.via_count == 20  # ceil(192.41 / 10)
     assert rep.temp_rise_c is None  # no power given
 
 
@@ -158,6 +158,7 @@ def test_assess_composes_with_required_theta_ja():
     # 1.5 W to stay under Tj=125 C from 25 C ambient needs theta_JA <= 66.7;
     # if the package contributes 40, the board must add <= 26.7 K/W.
     from eda_agent.design.component_values import required_theta_ja
+
     theta_total = required_theta_ja(1.5, 125.0, 25.0)
     assert theta_total == pytest.approx(66.67, abs=0.1)
     board_budget = theta_total - 40.0  # ~26.67 K/W

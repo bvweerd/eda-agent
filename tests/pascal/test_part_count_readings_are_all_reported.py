@@ -8,6 +8,7 @@ library's correct 5. Neither source is right every time, so the open
 symbol's count and the highest part that has pins go beside the file's,
 with a note when they disagree, rather than one being picked.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -34,4 +35,5 @@ def test_parts_with_pins_skips_pins_shared_by_every_part():
 def test_the_counter_is_defined_before_its_caller():
     text = _LIB.read_text(encoding="utf-8")
     assert text.index("Function SymbolPartsWithPins(") < text.index(
-        "Function Lib_GetComponentDetails(")
+        "Function Lib_GetComponentDetails("
+    )

@@ -21,14 +21,21 @@ from tests.support import REPO
 
 ALTIUM = REPO / "scripts" / "altium"
 
-WRITERS = ("Lib_AddPin", "Lib_AddSymbolRectangle", "Lib_AddSymbolLine",
-           "Lib_AddSymbolArc", "Lib_AddSymbolPolygon", "Lib_AddPins",
-           "Lib_AddSymbolText", "Lib_AddSymbolLines")
+WRITERS = (
+    "Lib_AddPin",
+    "Lib_AddSymbolRectangle",
+    "Lib_AddSymbolLine",
+    "Lib_AddSymbolArc",
+    "Lib_AddSymbolPolygon",
+    "Lib_AddPins",
+    "Lib_AddSymbolText",
+    "Lib_AddSymbolLines",
+)
 
 
 def _body(code: str, header: str, strip_comments: bool = True) -> str:
     start = code.index(header)
-    body = code[start:start + code[start:].index("\nEnd;")]
+    body = code[start : start + code[start:].index("\nEnd;")]
     # The pattern would also eat JSON braces inside string literals.
     return re.sub(r"\{[^}]*\}", "", body) if strip_comments else body
 
@@ -52,10 +59,11 @@ def _tools(monkeypatch, bridge):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     lib_mod.register_library_tools(_Capture())
     return captured
@@ -77,7 +85,8 @@ def test_every_symbol_writer_adds_through_the_shared_helper():
         assert "AddLibSymbolPrim(SchLib, Component," in body, name
         assert "AddSchObject(" not in body, name
         assert '"shown":\' + BoolToJsonStr(ViaLib)' in _body(
-            code, f"Function {name}(", strip_comments=False), name
+            code, f"Function {name}(", strip_comments=False
+        ), name
 
 
 def test_the_helper_uses_the_library_only_for_the_symbol_on_screen():
@@ -104,9 +113,13 @@ def test_symbol_graphics_have_schematic_names_the_board_does_not_take():
     utils = (ALTIUM / "Utils.pas").read_text(encoding="ascii")
     sch = dict(re.findall(r"N = '(\w+)'\s+Then Result := (e\w+)", generic))
     pcb = set(re.findall(r"N = '(\w+)'\s+Then Result := e\w+Object", utils))
-    for name, const in (("schpolygon", "ePolygon"), ("scharc", "eArc"),
-                        ("schellipticalarc", "eEllipticalArc"),
-                        ("schellipse", "eEllipse"), ("schbezier", "eBezier")):
+    for name, const in (
+        ("schpolygon", "ePolygon"),
+        ("scharc", "eArc"),
+        ("schellipticalarc", "eEllipticalArc"),
+        ("schellipse", "eEllipse"),
+        ("schbezier", "eBezier"),
+    ):
         assert sch.get(name) == const, name
         assert name not in pcb, name
         assert f"Id = {const} Then Result := 'sch_" in generic, const

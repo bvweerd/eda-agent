@@ -25,14 +25,37 @@ from .net_naming import is_ground_net, is_power_net
 # Reference-designator prefix -> coarse kind. Naming-agnostic beyond the
 # universal single-letter EDA convention; anything unmapped is "other".
 _KIND_BY_PREFIX = {
-    "R": "resistor", "C": "capacitor", "L": "inductor", "FB": "ferrite",
-    "U": "ic", "IC": "ic", "D": "diode", "LED": "led", "Q": "transistor",
-    "Y": "crystal", "X": "crystal", "XTAL": "crystal",
-    "J": "connector", "P": "connector", "CN": "connector", "CON": "connector",
-    "SW": "switch", "S": "switch", "K": "relay", "T": "transformer",
-    "F": "fuse", "TP": "testpoint", "MH": "mechanical", "MP": "mechanical",
-    "H": "mechanical", "G": "graphic", "BT": "battery", "B": "battery",
-    "ANT": "antenna", "M": "module", "RN": "resistor",
+    "R": "resistor",
+    "C": "capacitor",
+    "L": "inductor",
+    "FB": "ferrite",
+    "U": "ic",
+    "IC": "ic",
+    "D": "diode",
+    "LED": "led",
+    "Q": "transistor",
+    "Y": "crystal",
+    "X": "crystal",
+    "XTAL": "crystal",
+    "J": "connector",
+    "P": "connector",
+    "CN": "connector",
+    "CON": "connector",
+    "SW": "switch",
+    "S": "switch",
+    "K": "relay",
+    "T": "transformer",
+    "F": "fuse",
+    "TP": "testpoint",
+    "MH": "mechanical",
+    "MP": "mechanical",
+    "H": "mechanical",
+    "G": "graphic",
+    "BT": "battery",
+    "B": "battery",
+    "ANT": "antenna",
+    "M": "module",
+    "RN": "resistor",
 }
 
 
@@ -60,6 +83,7 @@ def _kind_from_refdes(refdes: str) -> str:
 @dataclass
 class SnapPin:
     """One pin/pad of a part, and the net it sits on (``""`` = unconnected)."""
+
     refdes: str
     pin: str
     net: str = ""
@@ -68,6 +92,7 @@ class SnapPin:
 @dataclass
 class SnapPart:
     """A placed component."""
+
     refdes: str
     value: str = ""
     footprint: str = ""
@@ -84,6 +109,7 @@ class SnapPart:
 @dataclass
 class SnapNet:
     """A net and the pins on it."""
+
     name: str
     pins: list[SnapPin] = field(default_factory=list)
     is_power: bool = False
@@ -98,7 +124,8 @@ class SnapNet:
 @dataclass
 class DesignSnapshot:
     """Everything the shared review needs, filled by a backend adapter."""
-    source: str                       # "altium" | "kicad"
+
+    source: str  # "altium" | "kicad"
     board_name: str = ""
     parts: list[SnapPart] = field(default_factory=list)
     nets: list[SnapNet] = field(default_factory=list)

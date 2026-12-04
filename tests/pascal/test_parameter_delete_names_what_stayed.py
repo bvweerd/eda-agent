@@ -9,6 +9,7 @@ parameter stayed on the symbol after it was removed" -- with several names
 in one filter the caller could not tell which. The fault now names the
 parameter, and for Comment says what to do instead.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -23,7 +24,7 @@ def _body():
 
 def _fault(body: str) -> str:
     at = body.index("If (SameTries > 1) Or (Lib = Nil) Then")
-    return body[at:body.index("Break;", at)]
+    return body[at : body.index("Break;", at)]
 
 
 def test_the_stuck_parameter_is_named():
@@ -45,4 +46,4 @@ def test_the_name_is_read_through_a_parameter_view():
     assert "StuckParam := FoundParam;" in _fault(body)
     raw = _GENERIC.read_text(encoding="utf-8-sig")
     at = raw.index("Procedure RemoveMatchingParamsFromComponent(")
-    assert "StuckParam : ISch_Parameter;" in raw[at:at + 600]
+    assert "StuckParam : ISch_Parameter;" in raw[at : at + 600]

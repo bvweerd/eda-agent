@@ -23,7 +23,7 @@ from collections import defaultdict
 from eda_agent.layout import geom
 from eda_agent.layout.model import LayoutBoard, Pad
 
-Node = tuple[str, int, int]        # (layer, x, y) at 0.01 mil
+Node = tuple[str, int, int]  # (layer, x, y) at 0.01 mil
 
 
 def _key(layer: str, x: float, y: float) -> Node:
@@ -74,10 +74,14 @@ class NetCopper:
         for arc in board.arcs:
             if arc.net != net or arc.keepout:
                 continue
-            p1 = (arc.cx + arc.radius * math.cos(math.radians(arc.a1)),
-                  arc.cy + arc.radius * math.sin(math.radians(arc.a1)))
-            p2 = (arc.cx + arc.radius * math.cos(math.radians(arc.a2)),
-                  arc.cy + arc.radius * math.sin(math.radians(arc.a2)))
+            p1 = (
+                arc.cx + arc.radius * math.cos(math.radians(arc.a1)),
+                arc.cy + arc.radius * math.sin(math.radians(arc.a1)),
+            )
+            p2 = (
+                arc.cx + arc.radius * math.cos(math.radians(arc.a2)),
+                arc.cy + arc.radius * math.sin(math.radians(arc.a2)),
+            )
             sweep = math.radians((arc.a2 - arc.a1) % 360 or 360)
             a, b = _key(arc.layer, *p1), _key(arc.layer, *p2)
             link(a, b, arc.radius * sweep)
@@ -85,9 +89,8 @@ class NetCopper:
         for v in board.vias:
             if v.net != net:
                 continue
-            lo, hi = order.get(v.low_layer, 0), order.get(v.high_layer,
-                                                          len(layers) - 1)
-            span = layers[min(lo, hi):max(lo, hi) + 1] or layers
+            lo, hi = order.get(v.low_layer, 0), order.get(v.high_layer, len(layers) - 1)
+            span = layers[min(lo, hi) : max(lo, hi) + 1] or layers
             nodes = [_key(l, v.x, v.y) for l in span]
             for n in nodes:
                 self.ends_by_layer[n[0]].append(n)
@@ -116,7 +119,7 @@ class NetCopper:
             uniq = sorted(set(ends))
             for i, a in enumerate(uniq):
                 ax, ay = _xy(a)
-                for b in uniq[i + 1:i + 8]:
+                for b in uniq[i + 1 : i + 8]:
                     bx, by = _xy(b)
                     if abs(bx - ax) < 2 and abs(by - ay) < 2:
                         link(a, b, 0.0)
@@ -183,7 +186,7 @@ class NetCopper:
         pts = []
         for n in nodes:
             if isinstance(n, tuple) and n and n[0] == "region":
-                continue                      # crossing a fill: straight
+                continue  # crossing a fill: straight
             p = self.pad_xy[n] if n in self.pad_xy else _xy(n)
             if not pts or pts[-1] != p:
                 pts.append(p)
@@ -193,8 +196,7 @@ class NetCopper:
 def plane_nets(board: LayoutBoard) -> set[str]:
     """Nets carried by a plane layer or a pour region."""
     nets = {l.plane_net for l in board.layers if getattr(l, "plane_net", "")}
-    nets |= {r.net for r in board.regions
-             if r.net and getattr(r, "kind", "") == "pour"}
+    nets |= {r.net for r in board.regions if r.net and getattr(r, "kind", "") == "pour"}
     return nets
 
 

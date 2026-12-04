@@ -56,7 +56,8 @@ def stepper() -> str:
     assert STEPPER in found, (
         f"{STEPPER} is gone from Library.pas. If it was renamed, this "
         f"guard must follow it: the behaviour it pins is that a part "
-        f"that was never reached is never reported as reached.")
+        f"that was never reached is never reported as reached."
+    )
     return found[STEPPER]
 
 
@@ -71,12 +72,14 @@ def test_stepper_starts_out_false(stepper: str) -> None:
     first = re.search(r"Result\s*:=\s*(True|False)\s*;", stepper, re.IGNORECASE)
     assert first is not None, (
         f"{STEPPER} never assigns Result a literal. It must open with "
-        f"Result := False so an unverified path is a refusal.")
+        f"Result := False so an unverified path is a refusal."
+    )
     assert first.group(1).lower() == "false", (
         f"{STEPPER} opens with Result := {first.group(1)}. It must open "
         f"with False. Opening with True is the GH #11 defect: the "
         f"readback it then guards on can be unavailable, and the "
-        f"function returns success without moving the editor at all.")
+        f"function returns success without moving the editor at all."
+    )
 
 
 def test_success_is_only_ever_a_verified_comparison(stepper: str) -> None:
@@ -94,27 +97,29 @@ def test_success_is_only_ever_a_verified_comparison(stepper: str) -> None:
     # written. Everything from the park onwards is the stepping path, and
     # nothing there may claim success without a comparison.
     park = re.search(r"CurrentPartID\s*:=", stepper, re.IGNORECASE)
-    assert park is not None, (
-        f"{STEPPER} does not park CurrentPartID; see the companion test.")
+    assert park is not None, f"{STEPPER} does not park CurrentPartID; see the companion test."
 
-    stepping_path = stepper[park.start():]
+    stepping_path = stepper[park.start() :]
     stray = re.search(r"Result\s*:=\s*True\s*;", stepping_path, re.IGNORECASE)
     assert stray is None, (
         f"{STEPPER} sets Result := True after the step has been issued. "
         f"Past that point success means 'the editor is showing the part "
         f"that was asked for', which only a comparison against Target can "
         f"establish. A bare True here is the GH #11 silent answer with an "
-        f"extra step in front of it.")
+        f"extra step in front of it."
+    )
 
     before_park = stepper[: park.start()]
     early = re.findall(r"Result\s*:=\s*True\s*;", before_park, re.IGNORECASE)
     assert len(early) <= 1, (
         f"{STEPPER} has {len(early)} bare Result := True before the step. "
-        f"The only one that is earned is the single-part early-out.")
+        f"The only one that is earned is the single-part early-out."
+    )
     if early:
         assert re.search(r"Count\s*<=\s*1", before_park, re.IGNORECASE), (
             f"{STEPPER} claims success before stepping without the "
-            f"single-part guard that would justify it.")
+            f"single-part guard that would justify it."
+        )
 
     # The function must END on a comparison: that is the answer it returns
     # on the path where the document could not be read.
@@ -126,7 +131,8 @@ def test_success_is_only_ever_a_verified_comparison(stepper: str) -> None:
         f"{STEPPER} ends on 'Result := {last.group(1).strip()}'. The last "
         f"word has to be a comparison against Target, because that is the "
         f"fallback path taken when the document readback is unavailable, "
-        f"which is the case that fires in the field.")
+        f"which is the case that fires in the field."
+    )
 
 
 def test_the_target_is_parked_before_the_step(stepper: str) -> None:
@@ -139,20 +145,22 @@ def test_the_target_is_parked_before_the_step(stepper: str) -> None:
     afterwards (and so mostly returns False).
     """
     park = re.search(r"CurrentPartID\s*:=", stepper, re.IGNORECASE)
-    step = re.search(r"RunProcess\s*\(\s*'SCH:NextComponentPart'", stepper,
-                     re.IGNORECASE)
+    step = re.search(r"RunProcess\s*\(\s*'SCH:NextComponentPart'", stepper, re.IGNORECASE)
     assert park is not None, (
         f"{STEPPER} does not set CurrentPartID. The step moves the "
         f"display to CurrentPartID + 1, so without the assignment the "
-        f"destination is undefined.")
+        f"destination is undefined."
+    )
     assert step is not None, (
         f"{STEPPER} does not issue SCH:NextComponentPart. Assigning "
         f"CurrentPartID alone sets a property and does not move the "
-        f"displayed part, which is the original GH #11 report.")
+        f"displayed part, which is the original GH #11 report."
+    )
     assert park.start() < step.start(), (
         f"{STEPPER} issues SCH:NextComponentPart before parking "
         f"CurrentPartID. The assignment chooses where the step lands, so "
-        f"it has to come first.")
+        f"it has to come first."
+    )
 
 
 def test_the_unreadable_document_path_still_verifies(stepper: str) -> None:
@@ -168,10 +176,12 @@ def test_the_unreadable_document_path_still_verifies(stepper: str) -> None:
         f"{STEPPER} never reads CurrentPartID back. On a build where "
         f"GetState_CurrentSchComponentPartId returns -1 there is then no "
         f"way to tell a step that worked from one that did not, and GH "
-        f"#11 is back.")
+        f"#11 is back."
+    )
 
-    tail = stepper[stepper.rfind("CurrentLibPartId"):]
+    tail = stepper[stepper.rfind("CurrentLibPartId") :]
     assert re.search(r"=\s*Target", tail, re.IGNORECASE), (
         f"{STEPPER} does not compare anything against Target after the "
         f"document readback fails. That path must end in a comparison, "
-        f"not an Exit.")
+        f"not an Exit."
+    )

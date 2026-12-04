@@ -11,6 +11,7 @@ impedance of the width as it is. The apply writes the manager's whole copy
 of the stack, so it is refused while that copy disagrees with the board's
 stack, as pcb_move_layer is. Measured on AD 25.8.1.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -30,16 +31,19 @@ def _body():
 
 # --- the script ---------------------------------------------------------------
 
+
 def test_the_command_is_routed():
     text = _PCB.read_text(encoding="latin-1")
-    assert re.search(r"'compute_impedance':\s+Result := PCB_ComputeImpedance\(Params, RequestId\);",
-                     text)
+    assert re.search(
+        r"'compute_impedance':\s+Result := PCB_ComputeImpedance\(Params, RequestId\);", text
+    )
 
 
 def test_the_manager_is_refused_where_the_script_cannot_reach_it():
     body = _body()
     assert body.index("Result := LayerStackManagerRefusal(RequestId);") < body.index(
-        "LSM := LayerStackManager;")
+        "LSM := LayerStackManager;"
+    )
 
 
 def test_the_cached_provider_is_dropped_before_the_document_opens():
@@ -58,7 +62,7 @@ def test_a_failed_solve_is_refused_and_nothing_applied():
     solve = body.index("Doc.ComputeImpedance;")
     fail = body.index("'SOLVE_FAILED'")
     assert solve < fail < body.index("Doc.ApplyToPcb(Board.FileName);")
-    assert "Exit;" in body[fail:fail + 200]
+    assert "Exit;" in body[fail : fail + 200]
 
 
 def test_the_board_is_written_only_when_asked():
@@ -71,7 +75,7 @@ def test_the_board_is_written_only_when_asked():
 
 def test_after_an_apply_the_model_is_read_again_from_the_board():
     body = _body()
-    tail = body[body.index("Doc.ApplyToPcb(Board.FileName);"):]
+    tail = body[body.index("Doc.ApplyToPcb(Board.FileName);") :]
     drop = tail.index("LSM.RemoveLayerStackProvider(Board);")
     reopen = tail.index("Doc := LSM.OpenDocumentFromPcb(Board);")
     assert drop < reopen < tail.index("After := Doc.SerializeToString(1);")
@@ -92,16 +96,24 @@ def test_no_line_mode_is_written():
 
 # --- the model's lines --------------------------------------------------------
 
-def _model(l1_mode="TraceWidth", l1_width="7.5mil", l1_zo="49.6158815ohm",
-           l8_gap="5mil", l8_err="0.768237%", s50_width="0mil", s50_z="0ohm",
-           s50_gap="5mil"):
+
+def _model(
+    l1_mode="TraceWidth",
+    l1_width="7.5mil",
+    l1_zo="49.6158815ohm",
+    l8_gap="5mil",
+    l8_err="0.768237%",
+    s50_width="0mil",
+    s50_z="0ohm",
+    s50_gap="5mil",
+):
     return (
         '\ufeff<StackupDocument xmlns="http://altium.com/ns/LayerStackManager">'
         '<Stackup><Stacks><Stack Id="s0" Name="Board Layer Stack"><Layers>'
         '<Layer Id="l1" Name="L1 (TOP)"/><Layer Id="l2" Name="L2 (GND)"/>'
         '<Layer Id="l3" Name="L3"/><Layer Id="l7" Name="L7 (GND)"/>'
         '<Layer Id="l8" Name="L8 (BOT)"/></Layers></Stack></Stacks>'
-        '<ImpedanceProfiles>'
+        "<ImpedanceProfiles>"
         '<ImpedanceProfile Id="p0" AutoName="D100" Type="Differential" '
         'Impedance="100ohm" Tolerance="10%"><TransmissionLines>'
         f'<TransmissionLine LayerId="l1" StackId="s0" IsDifferential="True" '
@@ -112,15 +124,16 @@ def _model(l1_mode="TraceWidth", l1_width="7.5mil", l1_zo="49.6158815ohm",
         f'CalcMode="TraceClearance" TopRefLayerId="l7" TraceWidth="7.5mil" '
         f'TraceGap="{l8_gap}" ImpedanceError="{l8_err}">'
         '<ElectricParameters Ze="85.7ohm" Zo="49.6158815ohm"/></TransmissionLine>'
-        '</TransmissionLines></ImpedanceProfile>'
+        "</TransmissionLines></ImpedanceProfile>"
         '<ImpedanceProfile Id="p1" AutoName="S50" CustomName="SE-50" Type="Single" '
         'Impedance="50ohm" Tolerance="10%"><TransmissionLines>'
         f'<TransmissionLine LayerId="l3" StackId="s0" CalcMode="Impedance" '
         f'TopRefLayerId="l2" TraceWidth="{s50_width}" TraceGap="{s50_gap}" '
         f'ImpedanceError="0%">'
         f'<ElectricParameters Z="{s50_z}"/></TransmissionLine>'
-        '</TransmissionLines></ImpedanceProfile>'
-        '</ImpedanceProfiles></Stackup></StackupDocument>')
+        "</TransmissionLines></ImpedanceProfile>"
+        "</ImpedanceProfiles></Stackup></StackupDocument>"
+    )
 
 
 def test_each_line_names_its_mode_and_whether_it_is_a_pair():
@@ -141,8 +154,11 @@ def test_a_pair_reads_twice_its_odd_mode_impedance():
 def test_the_report_says_what_each_line_solves():
     rep = sm.impedance_solve_report(_model(), _model())
     got = [(r["profile"], r["layer"], r["solves"]) for r in rep["lines"]]
-    assert got == [("D100", "L1 (TOP)", "width"), ("D100", "L8 (BOT)", "gap"),
-                   ("SE-50", "L3", "impedance")]
+    assert got == [
+        ("D100", "L1 (TOP)", "width"),
+        ("D100", "L8 (BOT)", "gap"),
+        ("SE-50", "L3", "impedance"),
+    ]
     assert rep["lines_changed"] == 0
     assert all(r["changed"] == {} for r in rep["lines"])
 
@@ -154,8 +170,7 @@ def test_an_unknown_mode_is_reported_as_the_model_words_it():
 
 
 def test_the_report_gives_each_value_the_solve_changed():
-    after = _model(l1_width="7.3224mil", l1_zo="50.0195474ohm", l8_gap="5.144mil",
-                   l8_err="0.0008%")
+    after = _model(l1_width="7.3224mil", l1_zo="50.0195474ohm", l8_gap="5.144mil", l8_err="0.0008%")
     rep = sm.impedance_solve_report(_model(), after)
     top, bot, s50 = rep["lines"]
     assert top["changed"]["width_mils"] == [7.5, 7.3224]
@@ -187,9 +202,13 @@ def test_tolerance_is_judged_on_the_size_of_the_error():
 
 def test_a_profile_is_matched_by_name_when_the_order_moved():
     before = _model()
-    swapped = re.sub(r"(<ImpedanceProfile Id=\"p0\".*?</ImpedanceProfile>)"
-                     r"(<ImpedanceProfile Id=\"p1\".*?</ImpedanceProfile>)",
-                     r"\2\1", _model(s50_width="3mil", s50_z="51ohm"), flags=re.DOTALL)
+    swapped = re.sub(
+        r"(<ImpedanceProfile Id=\"p0\".*?</ImpedanceProfile>)"
+        r"(<ImpedanceProfile Id=\"p1\".*?</ImpedanceProfile>)",
+        r"\2\1",
+        _model(s50_width="3mil", s50_z="51ohm"),
+        flags=re.DOTALL,
+    )
     rep = sm.impedance_solve_report(before, swapped)
     s50 = rep["lines"][0]
     assert s50["profile"] == "SE-50"
@@ -223,9 +242,13 @@ class _Bridge:
         if command == "pcb.compute_impedance":
             if self.reply is not None:
                 return self.reply
-            return {"applied": params.get("apply") == "true", "solve_ms": 78,
-                    "apply_ms": 109 if params.get("apply") == "true" else -1,
-                    "model_before": _model(), "model_after": _SOLVED}
+            return {
+                "applied": params.get("apply") == "true",
+                "solve_ms": 78,
+                "apply_ms": 109 if params.get("apply") == "true" else -1,
+                "model_before": _model(),
+                "model_after": _SOLVED,
+            }
         return {"success": True}
 
     def solves(self):
@@ -276,8 +299,13 @@ def test_a_refusal_from_the_script_is_passed_on(monkeypatch):
 
 
 def test_a_model_that_does_not_parse_is_said(monkeypatch):
-    broken = {"applied": True, "solve_ms": 1, "apply_ms": 1,
-              "model_before": "<StackupDocument", "model_after": "<StackupDocument"}
+    broken = {
+        "applied": True,
+        "solve_ms": 1,
+        "apply_ms": 1,
+        "model_before": "<StackupDocument",
+        "model_after": "<StackupDocument",
+    }
     out, _ = _call(monkeypatch, bridge=_Bridge(reply=broken))
     assert out["ok"] is False and out["applied"] is True
     assert "did not parse" in out["reason"]

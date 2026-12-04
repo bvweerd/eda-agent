@@ -40,7 +40,11 @@ def enabled() -> bool:
     if sys.platform != "win32":
         return False
     return os.environ.get("EDA_AGENT_DBLIB_DIRECT", "1").strip().lower() not in (
-        "0", "false", "no", "off")
+        "0",
+        "false",
+        "no",
+        "off",
+    )
 
 
 async def answer(fn, *args) -> dict[str, Any] | None:
@@ -66,6 +70,7 @@ def _with_com(fn):
     goes, and a failure is turned into None inside the try so no traceback
     keeps one alive), so CoUninitialize never outlives an open connection.
     """
+
     @functools.wraps(fn)
     def run(*args, **kwargs):
         try:
@@ -80,12 +85,14 @@ def _with_com(fn):
                 return None
         finally:
             pythoncom.CoUninitialize()
+
     return run
 
 
 # ---------------------------------------------------------------------------
 # The .DbLib definition
 # ---------------------------------------------------------------------------
+
 
 def _is_table_section(name: str) -> bool:
     return name.lower().startswith("table") and name[5:].isdigit()
@@ -102,8 +109,7 @@ class DbLibDef:
         return self.globals.get(key.lower(), "")
 
     def table_names(self) -> list[str]:
-        return [t["tablename"].strip() for t in self.tables
-                if t.get("tablename", "").strip()]
+        return [t["tablename"].strip() for t in self.tables if t.get("tablename", "").strip()]
 
     def find_table(self, name: str) -> str:
         want = name.strip().lower()
@@ -213,6 +219,7 @@ def load_definition(path: str) -> DbLibDef | None:
 # Connection string
 # ---------------------------------------------------------------------------
 
+
 def _split_conn(s: str) -> list[tuple[str, str]]:
     """Key/value pairs of a connection string; quoted values keep ';'."""
     pairs: list[tuple[str, str]] = []
@@ -318,6 +325,7 @@ def connection_for_read(d: DbLibDef) -> str:
 # Identifiers and columns
 # ---------------------------------------------------------------------------
 
+
 def _plain_ident_char(ch: str) -> bool:
     return ch.isalnum() or ch in "_$#@"
 
@@ -379,7 +387,7 @@ def _key_from_where(where: str, lq: str, rq: str) -> str:
     if lq and rq:
         p = w.find(lq)
         if p >= 0:
-            rest = w[p + len(lq):]
+            rest = w[p + len(lq) :]
             e = rest.find(rq)
             if e > 0:
                 key = rest[:e]
@@ -393,9 +401,8 @@ def _key_from_where(where: str, lq: str, rq: str) -> str:
 
 
 def _unquote(name: str, lq: str, rq: str) -> str:
-    if lq and rq and len(name) > len(lq) + len(rq) \
-            and name.startswith(lq) and name.endswith(rq):
-        return name[len(lq):-len(rq)].strip()
+    if lq and rq and len(name) > len(lq) + len(rq) and name.startswith(lq) and name.endswith(rq):
+        return name[len(lq) : -len(rq)].strip()
     return name
 
 
@@ -457,6 +464,7 @@ def as_string(v: Any) -> str:
 @dataclass
 class _Shape:
     """Where the named columns of one table sit."""
+
     key_field: str
     key_source: str
     key: int
@@ -470,11 +478,14 @@ def _shape(d: DbLibDef, cols: list[str], table: str) -> _Shape:
     kf, src = key_field(d, cols, table)
     fps = [(_index(cols, r), _index(cols, l)) for r, l in footprint_fields(d, cols, table)]
     return _Shape(
-        key_field=kf, key_source=src, key=_index(cols, kf),
+        key_field=kf,
+        key_source=src,
+        key=_index(cols, kf),
         sym=_index(cols, resolve_field(d, cols, table, "[Library Ref]", "Library Ref")),
         symlib=_index(cols, resolve_field(d, cols, table, "[Library Path]", "Library Path")),
         desc=_index(cols, resolve_field(d, cols, table, "[Description]", "Description")),
-        fps=fps)
+        fps=fps,
+    )
 
 
 def _pick(row: list[str], i: int) -> str:
@@ -487,18 +498,24 @@ def _identity(sh: _Shape, row: list[str]) -> dict[str, Any]:
         rv = _pick(row, r)
         if rv:
             fps.append({"ref": rv, "library": _pick(row, l)})
-    return {"symbol_ref": _pick(row, sh.sym), "symbol_library": _pick(row, sh.symlib),
-            "footprints": fps, "description": _pick(row, sh.desc)}
+    return {
+        "symbol_ref": _pick(row, sh.sym),
+        "symbol_library": _pick(row, sh.symlib),
+        "footprints": fps,
+        "description": _pick(row, sh.desc),
+    }
 
 
 # ---------------------------------------------------------------------------
 # ADO
 # ---------------------------------------------------------------------------
 
+
 class _Ado:
     def __init__(self, conn_str: str):
         import pythoncom  # noqa: F401 - initialises COM for win32com
         import win32com.client
+
         self._client = win32com.client
         self.conn = win32com.client.Dispatch("ADODB.Connection")
         self.conn.Open(conn_str)
@@ -530,8 +547,11 @@ class _Ado:
         cmd = self._client.Dispatch("ADODB.Command")
         cmd.ActiveConnection = self.conn
         cmd.CommandText = f"SELECT * FROM {qtable} WHERE {qkey} = ?"
-        cmd.Parameters.Append(cmd.CreateParameter(
-            "dblibkey", _AD_VAR_WCHAR, _AD_PARAM_INPUT, max(1, len(value)), value))
+        cmd.Parameters.Append(
+            cmd.CreateParameter(
+                "dblibkey", _AD_VAR_WCHAR, _AD_PARAM_INPUT, max(1, len(value)), value
+            )
+        )
         rd = _Reader(cmd.Execute()[0])
         try:
             return rd.cols, rd.take(1_000_000), not rd.eof
@@ -587,9 +607,16 @@ def _open(d: DbLibDef) -> _Ado | None:
 # Entry points (synchronous; run them in a worker thread)
 # ---------------------------------------------------------------------------
 
+
 @_with_com
-def search(library_path: str, query: str, table: str = "", fields: tuple[str, ...] = (),
-           limit: int = 50, max_rows: int = 20000) -> dict[str, Any] | None:
+def search(
+    library_path: str,
+    query: str,
+    table: str = "",
+    fields: tuple[str, ...] = (),
+    limit: int = 50,
+    max_rows: int = 20000,
+) -> dict[str, Any] | None:
     """A ``library.query_dblib`` reply for one .DbLib, or None to ask Altium."""
     if not enabled() or not os.path.isfile(library_path):
         return None
@@ -603,8 +630,9 @@ def search(library_path: str, query: str, table: str = "", fields: tuple[str, ..
     if table:
         t = d.find_table(table)
         if not t:
-            return _search_reply(query, limit, library_path, [], 0, False,
-                                 "TABLE_UNKNOWN", [], [], [])
+            return _search_reply(
+                query, limit, library_path, [], 0, False, "TABLE_UNKNOWN", [], [], []
+            )
         tables = [t]
     if not tables:
         return None
@@ -659,11 +687,17 @@ def search(library_path: str, query: str, table: str = "", fields: tuple[str, ..
                         for i in idx:
                             v = row[i]
                             if lq in v.lower():
-                                hits.append({
-                                    "library_path": library_path, "table": t,
-                                    "key": _pick(row, sh.key), "key_field": sh.key_field,
-                                    **_identity(sh, row),
-                                    "matched_field": cols[i], "matched_value": v[:200]})
+                                hits.append(
+                                    {
+                                        "library_path": library_path,
+                                        "table": t,
+                                        "key": _pick(row, sh.key),
+                                        "key_field": sh.key_field,
+                                        **_identity(sh, row),
+                                        "matched_field": cols[i],
+                                        "matched_value": v[:200],
+                                    }
+                                )
                                 break
                 if scanned >= max_rows and not rd.eof:
                     capped = True
@@ -671,27 +705,40 @@ def search(library_path: str, query: str, table: str = "", fields: tuple[str, ..
                 rd.close()
     finally:
         ado.close()
-    return _search_reply(query, limit, library_path, hits, scanned, capped,
-                         None, searched, failed, unknown)
+    return _search_reply(
+        query, limit, library_path, hits, scanned, capped, None, searched, failed, unknown
+    )
 
 
-def _search_reply(query, limit, path, hits, scanned, capped, error,
-                  searched, failed, unknown) -> dict[str, Any]:
+def _search_reply(
+    query, limit, path, hits, scanned, capped, error, searched, failed, unknown
+) -> dict[str, Any]:
     return {
-        "query": query, "count": len(hits), "limit": limit,
-        "truncated": len(hits) >= limit, "rows_scanned": scanned,
+        "query": query,
+        "count": len(hits),
+        "limit": limit,
+        "truncated": len(hits) >= limit,
+        "rows_scanned": scanned,
         "scan_capped": capped,
-        "libraries": [{"library_path": path, "searched": error is None,
-                       "error": error, "tables_searched": searched,
-                       "tables_failed": failed, "unknown_fields": unknown}],
+        "libraries": [
+            {
+                "library_path": path,
+                "searched": error is None,
+                "error": error,
+                "tables_searched": searched,
+                "tables_failed": failed,
+                "unknown_fields": unknown,
+            }
+        ],
         "results": hits,
         "reader": "python_ado",
     }
 
 
 @_with_com
-def get_record(library_path: str, table: str, key: str, key_field_override: str = "",
-               max_rows: int = 100000) -> dict[str, Any] | None:
+def get_record(
+    library_path: str, table: str, key: str, key_field_override: str = "", max_rows: int = 100000
+) -> dict[str, Any] | None:
     """A ``library.get_dblib_record`` reply, or None to ask Altium.
 
     An answer that is an error code (unknown table, unknown key column)
@@ -704,9 +751,14 @@ def get_record(library_path: str, table: str, key: str, key_field_override: str 
         return None
     declared = d.find_table(table)
     if not declared:
-        return {"success": False, "error": "TABLE_UNKNOWN",
-                "reason": (f'The DbLib declares no table named "{table}". It '
-                           f'declares: {", ".join(d.table_names())}')}
+        return {
+            "success": False,
+            "error": "TABLE_UNKNOWN",
+            "reason": (
+                f'The DbLib declares no table named "{table}". It '
+                f"declares: {', '.join(d.table_names())}"
+            ),
+        }
     qt = qualified_table(d, declared)
     if not qt:
         return None
@@ -724,10 +776,15 @@ def get_record(library_path: str, table: str, key: str, key_field_override: str 
             kf, src = key_field(d, cols, declared)
         ki = _index(cols, kf)
         if ki < 0:
-            return {"success": False, "error": "KEY_FIELD_UNKNOWN",
-                    "reason": (f'The table has no column "{kf}" (key from {src}). '
-                               "Pass key_field with one of its columns; "
-                               "lib_dblib_info lists them.")}
+            return {
+                "success": False,
+                "error": "KEY_FIELD_UNKNOWN",
+                "reason": (
+                    f'The table has no column "{kf}" (key from {src}). '
+                    "Pass key_field with one of its columns; "
+                    "lib_dblib_info lists them."
+                ),
+            }
         kf = cols[ki]
         want = key.strip().lower()
         lq, rq = _column_quote(d)
@@ -747,12 +804,22 @@ def get_record(library_path: str, table: str, key: str, key_field_override: str 
     finally:
         ado.close()
     reply: dict[str, Any] = {
-        "library_path": library_path, "table": declared, "key": key,
-        "key_field": kf, "key_field_source": src, "lookup": lookup,
-        "found": bool(matches), "match_count": len(matches),
-        "rows_scanned": scanned, "scan_capped": lookup == "scan" and more,
-        "symbol_ref": "", "symbol_library": "", "footprints": [],
-        "description": "", "fields": {}, "reader": "python_ado",
+        "library_path": library_path,
+        "table": declared,
+        "key": key,
+        "key_field": kf,
+        "key_field_source": src,
+        "lookup": lookup,
+        "found": bool(matches),
+        "match_count": len(matches),
+        "rows_scanned": scanned,
+        "scan_capped": lookup == "scan" and more,
+        "symbol_ref": "",
+        "symbol_library": "",
+        "footprints": [],
+        "description": "",
+        "fields": {},
+        "reader": "python_ado",
     }
     if matches:
         row = matches[0]

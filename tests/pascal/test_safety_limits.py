@@ -30,26 +30,34 @@ REPO_ROOT = REPO
 # code execution through the process layer
 # --------------------------------------------------------------------------
 
-@pytest.mark.parametrize("process", [
-    "ScriptingSystem:RunScript",
-    "ScriptingSystem:RunScriptFile",
-    "ScriptingSystem:RunScriptText",
-    "scriptingsystem:runscripttext",      # Altium is not case-sensitive
-    "  ScriptingSystem:RunScriptText  ",  # nor is whitespace a defence
-])
+
+@pytest.mark.parametrize(
+    "process",
+    [
+        "ScriptingSystem:RunScript",
+        "ScriptingSystem:RunScriptFile",
+        "ScriptingSystem:RunScriptText",
+        "scriptingsystem:runscripttext",  # Altium is not case-sensitive
+        "  ScriptingSystem:RunScriptText  ",  # nor is whitespace a defence
+    ],
+)
 def test_the_scripting_family_is_refused(process: str) -> None:
     """This is the one tool that turns read text into executed code."""
     assert refuse_process(process) is not None, (
-        f"{process} would run arbitrary script code inside Altium")
+        f"{process} would run arbitrary script code inside Altium"
+    )
 
 
-@pytest.mark.parametrize("process", [
-    "Sch:Zoom",
-    "SCH:NextComponentPart",
-    "PCB:Zoom",
-    "IntegratedLibrary:ExtractSources",
-    "WorkspaceManager:SaveObject",
-])
+@pytest.mark.parametrize(
+    "process",
+    [
+        "Sch:Zoom",
+        "SCH:NextComponentPart",
+        "PCB:Zoom",
+        "IntegratedLibrary:ExtractSources",
+        "WorkspaceManager:SaveObject",
+    ],
+)
 def test_ordinary_processes_still_run(process: str) -> None:
     """The limit must not cost real functionality.
 
@@ -57,12 +65,14 @@ def test_ordinary_processes_still_run(process: str) -> None:
     dangerous case is unguarded too.
     """
     assert refuse_process(process) is None, (
-        f"{process} is a normal operation and must not be refused")
+        f"{process} is a normal operation and must not be refused"
+    )
 
 
 # --------------------------------------------------------------------------
 # read-only mode
 # --------------------------------------------------------------------------
+
 
 def test_an_unknown_command_counts_as_a_write():
     """Fail closed. Every command added later is refused by default."""
@@ -111,15 +121,19 @@ def test_security_md_names_variables_that_exist():
     for var in (READONLY_ENV, UI_AUTOMATION_ENV):
         assert var in text, (
             f"{var} is enforced in code but SECURITY.md does not mention "
-            f"it, so nobody knows the capability can be turned off")
+            f"it, so nobody knows the capability can be turned off"
+        )
 
-    source = "\n".join(p.read_text(encoding="utf-8", errors="replace")
-                       for p in (REPO_ROOT / "src" / "eda_agent").rglob("*.py"))
+    source = "\n".join(
+        p.read_text(encoding="utf-8", errors="replace")
+        for p in (REPO_ROOT / "src" / "eda_agent").rglob("*.py")
+    )
     for claimed in re.findall(r"`(EDA_AGENT_[A-Z_]+)", text):
         read = re.search(r"environ(\.get)?[(\[]\s*[\"']" + claimed + r"[\"']", source)
         assert claimed in {READONLY_ENV, UI_AUTOMATION_ENV} or read, (
             f"SECURITY.md documents {claimed}, which no code reads. A "
-            f"reader setting it would believe something was off.")
+            f"reader setting it would believe something was off."
+        )
 
 
 def test_security_md_claim_about_the_scripting_family_is_true():
@@ -127,8 +141,8 @@ def test_security_md_claim_about_the_scripting_family_is_true():
     assert "ScriptingSystem" in text
     for verb in ("RunScript", "RunScriptFile", "RunScriptText"):
         assert refuse_process(f"ScriptingSystem:{verb}") is not None, (
-            f"SECURITY.md says ScriptingSystem:{verb} is refused, and it "
-            f"is not")
+            f"SECURITY.md says ScriptingSystem:{verb} is refused, and it is not"
+        )
 
 
 def test_security_md_claim_about_the_audit_trail_is_true():
@@ -136,7 +150,8 @@ def test_security_md_claim_about_the_audit_trail_is_true():
     text = SECURITY_MD.read_text(encoding="utf-8", errors="replace")
     assert "activity.log" in text
     pascal = (REPO_ROOT / "scripts" / "altium" / "Main.pas").read_text(
-        encoding="utf-8", errors="replace")
+        encoding="utf-8", errors="replace"
+    )
     assert "activity.log" in pascal, (
-        "SECURITY.md promises an audit trail that the Pascal no longer "
-        "writes")
+        "SECURITY.md promises an audit trail that the Pascal no longer writes"
+    )

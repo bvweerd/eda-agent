@@ -9,6 +9,7 @@ MEASURED 2026-10-31 on AD 26.11 (scratch board, discarded): Mechanical17
 and Mechanical40 enabled, pcb_get_copper layer=Nowhere listed both, and
 layer="Mechanical 40", the spelling the hint prints, was accepted.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load

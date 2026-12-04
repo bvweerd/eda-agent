@@ -9,6 +9,7 @@ list name each one and tell the AI to ask the user before replacing it, and
 a new footprint gets no extruded box in place of a STEP model it could not
 build.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,8 +29,7 @@ _ALTIUM = REPO / "scripts" / "altium"
 
 
 def _allow(monkeypatch, allowed: bool) -> None:
-    monkeypatch.setattr(preferences, "basic_3d_models_allowed",
-                        lambda workspace=None: allowed)
+    monkeypatch.setattr(preferences, "basic_3d_models_allowed", lambda workspace=None: allowed)
 
 
 _FOOTPRINTS = [
@@ -46,12 +46,15 @@ class _LibBridge:
     async def send_command_async(self, command, params=None, timeout=None):
         self.calls.append(command)
         if command == "library.get_library_geometry":
-            return {"library_path": "Demo.PcbLib", "total": len(_FOOTPRINTS),
-                    "offset": 0, "count": len(_FOOTPRINTS),
-                    "footprints": [dict(f) for f in _FOOTPRINTS]}
+            return {
+                "library_path": "Demo.PcbLib",
+                "total": len(_FOOTPRINTS),
+                "offset": 0,
+                "count": len(_FOOTPRINTS),
+                "footprints": [dict(f) for f in _FOOTPRINTS],
+            }
         if command == "library.check_pcblib":
-            return {"footprints_checked": 3, "footprints_with_problems": 0,
-                    "footprints": []}
+            return {"footprints_checked": 3, "footprints_with_problems": 0, "footprints": []}
         return {}
 
 
@@ -111,7 +114,17 @@ _Mcp = FakeMcp
 
 
 def _BoardBridge():
-    return RecordingBridge(default={'success': True, 'count': 3, 'components': [{'designator': 'U2', 'footprint': 'SOIC8', 'body_count': 1, 'step_body_count': 0}, {'designator': 'U1', 'footprint': 'SOIC8', 'body_count': 1, 'step_body_count': 0}, {'designator': 'C1', 'footprint': 'C0402', 'body_count': 1, 'step_body_count': 1}]})
+    return RecordingBridge(
+        default={
+            "success": True,
+            "count": 3,
+            "components": [
+                {"designator": "U2", "footprint": "SOIC8", "body_count": 1, "step_body_count": 0},
+                {"designator": "U1", "footprint": "SOIC8", "body_count": 1, "step_body_count": 0},
+                {"designator": "C1", "footprint": "C0402", "body_count": 1, "step_body_count": 1},
+            ],
+        }
+    )
 
 
 def _components(monkeypatch):
@@ -150,10 +163,12 @@ async def _step(_name, coro):
 def _body(monkeypatch, allowed):
     _allow(monkeypatch, allowed)
     bridge = _BodyBridge()
-    model = SimpleNamespace(body=SimpleNamespace(x0=-1, y0=-1, x1=1, y1=1,
-                                                 z0=0, z1=1))
-    out = asyncio.run(lib._footprint_3d_body(
-        bridge, _step, SimpleNamespace(family="sot"), model, "SOT23", "extruded"))
+    model = SimpleNamespace(body=SimpleNamespace(x0=-1, y0=-1, x1=1, y1=1, z0=0, z1=1))
+    out = asyncio.run(
+        lib._footprint_3d_body(
+            bridge, _step, SimpleNamespace(family="sot"), model, "SOT23", "extruded"
+        )
+    )
     return out, bridge.sent
 
 
@@ -171,8 +186,11 @@ def test_a_new_footprint_gets_its_box_when_allowed(monkeypatch):
 
 def test_tool_guide_answers_how_to_replace_them():
     from eda_agent.tools.guidance import guidance_for
-    for question in ("replace the basic 3D models with real ones",
-                     "footprint has an extruded box as its model"):
+
+    for question in (
+        "replace the basic 3D models with real ones",
+        "footprint has an extruded box as its model",
+    ):
         top = guidance_for(question)["recipes"][0]
         assert top["task"].startswith("Find and replace basic 3D models"), question
         assert "lib_create_3d_model" in top["use"]

@@ -238,9 +238,7 @@ def test_validate_temp_range_inverted() -> None:
 
 
 def test_validate_temp_half_open_range_ok() -> None:
-    req = _full_requirement().model_copy(
-        update={"environment": Environment(temp_max_c=70.0)}
-    )
+    req = _full_requirement().model_copy(update={"environment": Environment(temp_max_c=70.0)})
     assert validate_requirement(req)["ok"] is True
 
 
@@ -296,11 +294,7 @@ def test_validate_rail_within_input_range_ok() -> None:
     # 9-36V input, 12V rail: 12 <= 36, no boost needed.
     req = DesignRequirement(
         function="x",
-        inputs=[
-            IOSpec(
-                name="VIN", kind=IOKind.POWER, voltage_min_v=9.0, voltage_max_v=36.0
-            )
-        ],
+        inputs=[IOSpec(name="VIN", kind=IOKind.POWER, voltage_min_v=9.0, voltage_max_v=36.0)],
         outputs=[IOSpec(name="OUT", kind=IOKind.DIGITAL)],
         supply=[SupplyRail(name="12V0", voltage_v=12.0)],
     )
@@ -341,9 +335,7 @@ def test_validate_deterministic() -> None:
 def test_summarize_full() -> None:
     text = summarize_requirement(_full_requirement())
     lines = text.splitlines()
-    assert lines[0] == (
-        "Function: USB-powered RS-485 to Wi-Fi bridge for irrigation valves."
-    )
+    assert lines[0] == ("Function: USB-powered RS-485 to Wi-Fi bridge for irrigation valves.")
     assert "Inputs: VBUS (power, 5V, 0.9A); RS485 (comms, RS-485 half duplex)" in lines
     assert "Outputs: WIFI_ANT (rf); STATUS_LED (digital)" in lines
     assert "Supply: 3V3 3.3V @ 0.6A +/-3%" in lines
@@ -363,19 +355,13 @@ def test_summarize_minimal_omits_empty_sections() -> None:
 def test_summarize_voltage_range_form() -> None:
     req = DesignRequirement(
         function="x",
-        inputs=[
-            IOSpec(
-                name="VIN", kind=IOKind.POWER, voltage_min_v=9.0, voltage_max_v=36.0
-            )
-        ],
+        inputs=[IOSpec(name="VIN", kind=IOKind.POWER, voltage_min_v=9.0, voltage_max_v=36.0)],
     )
     assert "VIN (power, 9-36V)" in summarize_requirement(req)
 
 
 def test_summarize_half_open_temp_range() -> None:
-    req = DesignRequirement(
-        function="x", environment=Environment(temp_max_c=85.0)
-    )
+    req = DesignRequirement(function="x", environment=Environment(temp_max_c=85.0))
     assert "Environment: ?..85C" in summarize_requirement(req)
 
 
@@ -393,13 +379,14 @@ def test_summarize_deterministic() -> None:
 
 
 def _minimal(**intent) -> DesignRequirement:
-    return DesignRequirement.model_validate({
-        "function": "Board under test.",
-        "inputs": [{"name": "VIN", "kind": "power", "voltage_v": 12,
-                    "current_a": 3}],
-        "outputs": [{"name": "USB", "kind": "comms", "protocol": "USB 2.0"}],
-        "board_intent": intent,
-    })
+    return DesignRequirement.model_validate(
+        {
+            "function": "Board under test.",
+            "inputs": [{"name": "VIN", "kind": "power", "voltage_v": 12, "current_a": 3}],
+            "outputs": [{"name": "USB", "kind": "comms", "protocol": "USB 2.0"}],
+            "board_intent": intent,
+        }
+    )
 
 
 def test_missing_board_intent_suggests_questions_but_never_blocks() -> None:
@@ -412,9 +399,9 @@ def test_missing_board_intent_suggests_questions_but_never_blocks() -> None:
 
 
 def test_stated_board_intent_answers_the_questions() -> None:
-    result = validate_requirement(_minimal(
-        impedance_targets_ohm={"USB": 90}, peak_currents_a={"VIN": 5},
-        fastest_edge_ns=1.5))
+    result = validate_requirement(
+        _minimal(impedance_targets_ohm={"USB": 90}, peak_currents_a={"VIN": 5}, fastest_edge_ns=1.5)
+    )
     assert result["notes"] == []
 
 
@@ -424,7 +411,7 @@ def test_board_intent_values_must_be_positive() -> None:
 
 
 def test_board_intent_reaches_the_summary() -> None:
-    text = summarize_requirement(_minimal(
-        stackup="4 layer 1.6 mm", impedance_targets_ohm={"USB": 90},
-        surface_finish="ENIG"))
+    text = summarize_requirement(
+        _minimal(stackup="4 layer 1.6 mm", impedance_targets_ohm={"USB": 90}, surface_finish="ENIG")
+    )
     assert "Board intent: 4 layer 1.6 mm; USB 90 ohm; ENIG" in text

@@ -16,6 +16,7 @@ limit 1 returned the second of 2 vias with more false; net GND returned
 0 of 0; a via placed by pcb_place_vias then app_save_document answered
 was_modified true (it said false before).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -63,8 +64,10 @@ def test_the_tool_sends_only_what_was_asked(monkeypatch):
     tool = {t.name: t.fn for t in asyncio.run(registry.list_tools())}["pcb_get_vias"]
     asyncio.run(tool())
     asyncio.run(tool(net="GND", offset=5, limit=10))
-    assert sent == [("pcb.get_vias", {}),
-                    ("pcb.get_vias", {"net": "GND", "offset": "5", "limit": "10"})]
+    assert sent == [
+        ("pcb.get_vias", {}),
+        ("pcb.get_vias", {"net": "GND", "offset": "5", "limit": "10"}),
+    ]
     assert asyncio.run(tool(offset=-1))["ok"] is False
 
 

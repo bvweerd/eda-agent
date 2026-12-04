@@ -69,13 +69,22 @@ def test_a_stale_data_source_gives_way_to_the_database_beside_the_dblib(dblib):
 
 
 def test_a_quoted_value_keeps_its_semicolon():
-    pairs = dd._split_conn('Provider=X;Data Source="C:\\a;b\\c.mdb";Pwd=\'x;y\'')
+    pairs = dd._split_conn("Provider=X;Data Source=\"C:\\a;b\\c.mdb\";Pwd='x;y'")
     assert pairs == [("Provider", "X"), ("Data Source", "C:\\a;b\\c.mdb"), ("Pwd", "x;y")]
 
 
-@pytest.mark.parametrize("name,ok", [
-    ("Resistors", "[Resistors]"), ("Power Management", "[Power Management]"),
-    ("a]b", ""), ("x;DROP", ""), ("it's", ""), (" pad", ""), ("", "")])
+@pytest.mark.parametrize(
+    "name,ok",
+    [
+        ("Resistors", "[Resistors]"),
+        ("Power Management", "[Power Management]"),
+        ("a]b", ""),
+        ("x;DROP", ""),
+        ("it's", ""),
+        (" pad", ""),
+        ("", ""),
+    ],
+)
 def test_identifiers_are_quoted_or_refused(name, ok):
     assert dd.quote_ident(name, "[", "]") == ok
 
@@ -87,7 +96,10 @@ def test_without_a_quote_pair_only_plain_names_pass():
 
 def test_the_key_column_falls_back_like_altium(dblib):
     d = dd.load_definition(dblib)
-    assert dd.key_field(d, ["ID", "Part Number"], "Resistors") == ("Part Number", "part_number_column")
+    assert dd.key_field(d, ["ID", "Part Number"], "Resistors") == (
+        "Part Number",
+        "part_number_column",
+    )
     assert dd.key_field(d, ["ID", "Value"], "Resistors") == ("ID", "first_column")
 
 
@@ -151,8 +163,9 @@ def test_without_a_key_line_the_field_map_marks_the_key(tmp_path):
 
 def test_a_key_line_still_wins_over_the_field_map(tmp_path):
     p = tmp_path / "Parts.SVNDbLib"
-    p.write_text(FIELD_MAP_KEY.replace("Enabled=True\n", "Enabled=True\nKey=PartID\n"),
-                 encoding="utf-8")
+    p.write_text(
+        FIELD_MAP_KEY.replace("Enabled=True\n", "Enabled=True\nKey=PartID\n"), encoding="utf-8"
+    )
     d = dd.load_definition(str(p))
     assert dd.key_field(d, ["PartID", "IPN"], "parts_flat") == ("PartID", "key_setting")
 
@@ -177,18 +190,23 @@ def test_a_missing_file_is_left_to_altium(tmp_path):
 def _make_access_db(path):
     try:
         import win32com.client
+
         cat = win32com.client.Dispatch("ADOX.Catalog")
         cat.Create(f"Provider=Microsoft.ACE.OLEDB.12.0;Data Source={path}")
         conn = cat.ActiveConnection
     except Exception:  # noqa: BLE001 - no provider: skipped
         pytest.skip("no ACE OLEDB provider on this machine")
-    conn.Execute("CREATE TABLE [Resistors] ([ID] INTEGER, [Part Number] TEXT(50), "
-                 "[Description] TEXT(100), [Symbol] TEXT(50), [Library Path] TEXT(100), "
-                 "[Footprint Ref] TEXT(50), [Footprint Path] TEXT(100))")
+    conn.Execute(
+        "CREATE TABLE [Resistors] ([ID] INTEGER, [Part Number] TEXT(50), "
+        "[Description] TEXT(100), [Symbol] TEXT(50), [Library Path] TEXT(100), "
+        "[Footprint Ref] TEXT(50), [Footprint Path] TEXT(100))"
+    )
     conn.Execute("CREATE TABLE [Old Stuff] ([ID] INTEGER, [Description] TEXT(100))")
     for i in range(1, 301):
-        conn.Execute(f"INSERT INTO [Resistors] VALUES ({i}, 'R-{i:04d}', "
-                     f"'RES {i}k 0402', 'RES', 'R.SchLib', 'R0402', 'R.PcbLib')")
+        conn.Execute(
+            f"INSERT INTO [Resistors] VALUES ({i}, 'R-{i:04d}', "
+            f"'RES {i}k 0402', 'RES', 'R.SchLib', 'R0402', 'R.PcbLib')"
+        )
     conn.Execute("INSERT INTO [Old Stuff] VALUES (1, 'RES 1k old')")
     conn.Close()
 
@@ -222,21 +240,26 @@ def test_search_and_record_against_a_real_database(dblib):
     assert dd.get_record(dblib, "Resistors", "R-9999")["found"] is False
     by_id = dd.get_record(dblib, "Resistors", "42", key_field_override="ID")
     assert by_id["found"] and by_id["fields"]["Part Number"] == "R-0042"
-    assert dd.get_record(dblib, "Resistors", "x", key_field_override="Nope")["error"] == "KEY_FIELD_UNKNOWN"
+    assert (
+        dd.get_record(dblib, "Resistors", "x", key_field_override="Nope")["error"]
+        == "KEY_FIELD_UNKNOWN"
+    )
 
 
 def test_a_non_access_connection_string_is_sent_as_written(tmp_path):
-    conn = ("Provider=MSDASQL.1;Extended Properties=DRIVER={MySQL ODBC 8.0};"
-            "SERVER=db;PWD={p;w}")
+    conn = "Provider=MSDASQL.1;Extended Properties=DRIVER={MySQL ODBC 8.0};SERVER=db;PWD={p;w}"
     p = tmp_path / "Odbc.DbLib"
     p.write_text(f"[DatabaseLinks]\nConnectionString={conn}\n", encoding="utf-8")
     assert dd.connection_for_read(dd.load_definition(str(p))) == conn
 
 
-@pytest.mark.parametrize("raw", [
-    b"[DatabaseLinks]\r\nConnectionString=x\x81y\r\n[Table1]\r\nTableName=T\r\n",
-    "[DatabaseLinks]\r\nConnectionString=xy\r\n[Table1]\r\nTableName=T\r\n".encode("utf-16"),
-])
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"[DatabaseLinks]\r\nConnectionString=x\x81y\r\n[Table1]\r\nTableName=T\r\n",
+        "[DatabaseLinks]\r\nConnectionString=xy\r\n[Table1]\r\nTableName=T\r\n".encode("utf-16"),
+    ],
+)
 def test_any_encoding_reads(tmp_path, raw):
     p = tmp_path / "Enc.DbLib"
     p.write_bytes(raw)
@@ -245,6 +268,7 @@ def test_any_encoding_reads(tmp_path, raw):
 
 # The search loop without Windows: a recordset that hands rows out the way
 # ADO's GetRows does (column-major, at most n at a time) and counts them.
+
 
 class _Field:
     def __init__(self, name):
@@ -270,7 +294,7 @@ class _Recordset:
         return self._at >= len(self._rows)
 
     def GetRows(self, n):
-        part = self._rows[self._at:self._at + n]
+        part = self._rows[self._at : self._at + n]
         self._at += len(part)
         self._log.append(len(part))
         return tuple(tuple(r[c] for r in part) for c in range(self.Fields.Count))
@@ -296,15 +320,20 @@ class _FakeAdo:
 @pytest.fixture
 def fake_ado(monkeypatch, dblib):
     import types
+
     monkeypatch.setattr(dd.sys, "platform", "win32")
-    monkeypatch.setitem(sys.modules, "pythoncom", types.SimpleNamespace(
-        CoInitialize=lambda: None, CoUninitialize=lambda: None))
+    monkeypatch.setitem(
+        sys.modules,
+        "pythoncom",
+        types.SimpleNamespace(CoInitialize=lambda: None, CoUninitialize=lambda: None),
+    )
     cols = ["ID", "Part Number", "Description", "Symbol"]
     rows = [(i, f"R-{i:04d}", f"RES {i}k", "RES") for i in range(1, 2001)]
     log: list[int] = []
     state = {"refuse": ()}
-    monkeypatch.setattr(dd, "_open", lambda d: _FakeAdo(
-        {"[Resistors]": (cols, rows)}, log, state["refuse"]))
+    monkeypatch.setattr(
+        dd, "_open", lambda d: _FakeAdo({"[Resistors]": (cols, rows)}, log, state["refuse"])
+    )
     return log, state
 
 
@@ -368,15 +397,18 @@ def test_an_svndblib_reads_like_a_dblib(tmp_path):
 
 def test_an_svndblib_search_hands_out_the_ipn(monkeypatch, tmp_path):
     import types
+
     p = tmp_path / "Parts.SVNDbLib"
     p.write_text(SVNDBLIB_TEXT, encoding="utf-8")
     monkeypatch.setattr(dd.sys, "platform", "win32")
-    monkeypatch.setitem(sys.modules, "pythoncom", types.SimpleNamespace(
-        CoInitialize=lambda: None, CoUninitialize=lambda: None))
+    monkeypatch.setitem(
+        sys.modules,
+        "pythoncom",
+        types.SimpleNamespace(CoInitialize=lambda: None, CoUninitialize=lambda: None),
+    )
     cols = ["PartID", "IPN", "Description", "Symbol"]
     rows = [(17, "A1CC00197", "CAP 100n 0402", "CAP")]
-    monkeypatch.setattr(dd, "_open", lambda d: _FakeAdo(
-        {"[Capacitors]": (cols, rows)}, []))
+    monkeypatch.setattr(dd, "_open", lambda d: _FakeAdo({"[Capacitors]": (cols, rows)}, []))
     hit = dd.search(str(p), "100n")["results"][0]
     assert (hit["key"], hit["key_field"], hit["symbol_ref"]) == ("A1CC00197", "IPN", "CAP")
 
@@ -385,6 +417,7 @@ def test_an_installed_svndblib_is_searched(monkeypatch, tmp_path):
     import asyncio
 
     from eda_agent.tools import library as lib_tools
+
     seen = []
 
     async def fake_answer(fn, path, *args):
@@ -392,11 +425,18 @@ def test_an_installed_svndblib_is_searched(monkeypatch, tmp_path):
         return {"results": [], "rows_scanned": 0, "libraries": []}
 
     def _Bridge():
-        return RecordingBridge(default={'libraries': [{'library_path': 'C:\\libs\\Parts.SVNDbLib', 'library_type': 'unknown'}, {'library_path': 'C:\\libs\\Old.DbLib', 'library_type': 'database'}, {'library_path': 'C:\\libs\\R.SchLib', 'library_type': 'source'}]})
+        return RecordingBridge(
+            default={
+                "libraries": [
+                    {"library_path": "C:\\libs\\Parts.SVNDbLib", "library_type": "unknown"},
+                    {"library_path": "C:\\libs\\Old.DbLib", "library_type": "database"},
+                    {"library_path": "C:\\libs\\R.SchLib", "library_type": "source"},
+                ]
+            }
+        )
 
     monkeypatch.setattr(lib_tools.dblib_direct, "enabled", lambda: True)
     monkeypatch.setattr(lib_tools.dblib_direct, "answer", fake_answer)
-    out = asyncio.run(lib_tools._search_dblibs_direct(
-        _Bridge(), "x", None, None, (), 10, 100))
+    out = asyncio.run(lib_tools._search_dblibs_direct(_Bridge(), "x", None, None, (), 10, 100))
     assert out is not None
     assert seen == [r"C:\libs\Parts.SVNDbLib", r"C:\libs\Old.DbLib"]

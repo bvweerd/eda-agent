@@ -6,6 +6,7 @@ R1 sits between U1 pin A (left) and U1 pin B (right) with its pads the
 wrong way round, so both of its connections cross over it. Turned 180
 degrees, each pad faces the pin it connects to.
 """
+
 from __future__ import annotations
 
 from eda_agent.layout.audit import CHECKS, run_audits
@@ -14,23 +15,35 @@ from eda_agent.layout.rotation_audit import rotation_audit
 
 
 def _rect(cx, cy, w, h):
-    return [(cx - w / 2, cy - h / 2), (cx + w / 2, cy - h / 2),
-            (cx + w / 2, cy + h / 2), (cx - w / 2, cy + h / 2)]
+    return [
+        (cx - w / 2, cy - h / 2),
+        (cx + w / 2, cy - h / 2),
+        (cx + w / 2, cy + h / 2),
+        (cx - w / 2, cy + h / 2),
+    ]
 
 
 def _board(r1_side="top", neighbour=False):
     comps = [
-        Component(ref="U1", x=0, y=0, courtyard=_rect(0, -300, 200, 100),
-                  courtyard_source="courtyard"),
-        Component(ref="R1", x=0, y=0, side=r1_side,
-                  courtyard=_rect(0, 0, 160, 60),
-                  courtyard_source="courtyard"),
+        Component(
+            ref="U1", x=0, y=0, courtyard=_rect(0, -300, 200, 100), courtyard_source="courtyard"
+        ),
+        Component(
+            ref="R1",
+            x=0,
+            y=0,
+            side=r1_side,
+            courtyard=_rect(0, 0, 160, 60),
+            courtyard_source="courtyard",
+        ),
     ]
     if neighbour:
         # Sits across R1's turned body only if R1 were turned 90 degrees.
-        comps.append(Component(ref="C9", x=0, y=110,
-                               courtyard=_rect(0, 110, 40, 60),
-                               courtyard_source="courtyard"))
+        comps.append(
+            Component(
+                ref="C9", x=0, y=110, courtyard=_rect(0, 110, 40, 60), courtyard_source="courtyard"
+            )
+        )
     pads = [
         Pad(comp="U1", name="A", x=-400, y=0, net="SIG_A"),
         Pad(comp="U1", name="B", x=400, y=0, net="SIG_B"),
@@ -39,8 +52,10 @@ def _board(r1_side="top", neighbour=False):
         Pad(comp="R1", name="2", x=-50, y=0, net="SIG_B"),
     ]
     if neighbour:
-        pads += [Pad(comp="C9", name="1", x=0, y=90, net="N9"),
-                 Pad(comp="C9", name="2", x=0, y=130, net="N9b")]
+        pads += [
+            Pad(comp="C9", name="1", x=0, y=90, net="N9"),
+            Pad(comp="C9", name="2", x=0, y=130, net="N9b"),
+        ]
     return LayoutBoard(name="t", components=comps, pads=pads)
 
 
@@ -48,7 +63,7 @@ def test_a_backwards_part_is_told_to_turn_half_way():
     out = rotation_audit(_board())
     r1 = next(s for s in out["suggestions"] if s["ref"] == "R1")
     assert r1["turn_by"] == 180.0
-    assert r1["mils_saved"] == 200.0          # 450 + 450 down to 350 + 350
+    assert r1["mils_saved"] == 200.0  # 450 + 450 down to 350 + 350
     assert r1["new_rotation"] == 180.0
     assert set(r1["nets"]) == {"SIG_A", "SIG_B"}
 

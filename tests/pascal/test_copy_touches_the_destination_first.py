@@ -7,6 +7,7 @@ After a copy into a saved SchLib, no later write marks the library modified
 until the next save, so it reads saved while it holds the copy. Writing a
 symbol's description back unchanged BEFORE the copy keeps the mark.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -27,12 +28,14 @@ def test_the_destination_is_touched_before_the_copy_lands():
 def test_a_pin_gets_its_name_back_even_when_the_split_raises():
     body = load(_ALTIUM / "Generic.pas", minimum=20)["SchSetExtra"]
     at = body.index("OldName := Pin.Name;")
-    block = body[at:at + 300]
+    block = body[at : at + 300]
     assert block.index("Try") < block.index("Pin.SetState_FunctionsFromName;")
     assert block.index("Finally") < block.index("Pin.Name := OldName;")
 
 
 def test_a_refused_mode_name_is_reported_not_raised():
     body = load(_ALTIUM / "Generic.pas", minimum=20)["WriteDisplayModeNames"]
-    assert ("Try Comp.SetState_CustomDisplayModeName(I, Item); "
-            "Except NoteWriteFailed('DisplayModeNames'); End;") in body
+    assert (
+        "Try Comp.SetState_CustomDisplayModeName(I, Item); "
+        "Except NoteWriteFailed('DisplayModeNames'); End;"
+    ) in body

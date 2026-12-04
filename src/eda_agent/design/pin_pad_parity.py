@@ -6,6 +6,7 @@ A symbol numbered 1 to 8 linked to a footprint whose pads are A1 to B4, or
 one pin short of its exposed pad, compiles cleanly and is only found on the
 board: the pad has no net, or the pin goes nowhere.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -27,8 +28,9 @@ def _carries_net(pad: dict[str, Any]) -> bool:
     return _plated(pad) or _surface_mount(pad)
 
 
-def pin_pad_parity(pins: Iterable[dict[str, Any]],
-                   pads: Iterable[dict[str, Any]]) -> dict[str, Any]:
+def pin_pad_parity(
+    pins: Iterable[dict[str, Any]], pads: Iterable[dict[str, Any]]
+) -> dict[str, Any]:
     """``{ok, pins, pads, pins_without_pad, pads_without_pin, ignored_pads}``.
 
     Every pin number needs a pad of that name, and every named plated or
@@ -57,9 +59,12 @@ def pin_pad_parity(pins: Iterable[dict[str, Any]],
     no_pin = sorted({n for n in named if n.upper() not in pin_set}, key=_order)
     out: dict[str, Any] = {
         "ok": not no_pad and not no_pin and not unnumbered,
-        "pins": len(pin_set), "pads": len(pad_set),
-        "pins_without_pad": no_pad, "pads_without_pin": no_pin,
-        "ignored_pads": ignored}
+        "pins": len(pin_set),
+        "pads": len(pad_set),
+        "pins_without_pad": no_pad,
+        "pads_without_pin": no_pin,
+        "ignored_pads": ignored,
+    }
     if unnumbered:
         out["pins_without_number"] = unnumbered
     return out
@@ -68,7 +73,7 @@ def pin_pad_parity(pins: Iterable[dict[str, Any]],
 def _order(name: str) -> tuple[Any, ...]:
     """1, 2, 10 in number order; A1, A2, B1 by letters then number."""
     head = name.rstrip("0123456789")
-    tail = name[len(head):]
+    tail = name[len(head) :]
     return (head, int(tail) if tail else -1, name)
 
 
@@ -81,6 +86,8 @@ def parity_reason(found: dict[str, Any], footprint: str) -> str:
         parts.append("pads with no pin: " + ", ".join(found["pads_without_pin"][:20]))
     if found.get("pins_without_number"):
         parts.append(f"{found['pins_without_number']} pin(s) without a number")
-    return (f"the symbol's pins and {footprint}'s pads do not match ({'; '.join(parts)}). "
-            "Renumber the pins or rename the pads so each pin has its pad, "
-            "then link again")
+    return (
+        f"the symbol's pins and {footprint}'s pads do not match ({'; '.join(parts)}). "
+        "Renumber the pins or rename the pads so each pin has its pad, "
+        "then link again"
+    )

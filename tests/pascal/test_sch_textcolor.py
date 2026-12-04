@@ -2,6 +2,7 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 # Copyright (c) 2026 Terrence Henry
 """AD21 TextColor crash: exercise the real guards, not a permissive mock API."""
+
 from __future__ import annotations
 
 import os
@@ -19,7 +20,12 @@ def _assert_textcolor_access(code):
     assert "Result := False" in capability
     assert "If Obj = Nil Then Exit" in capability
     assert set(re.findall(r"Obj\.ObjectId = (e\w+)", capability)) == {
-        "ePort", "eSheetEntry", "eHarnessEntry", "eTextFrame", "eNote"}
+        "ePort",
+        "eSheetEntry",
+        "eHarnessEntry",
+        "eTextFrame",
+        "eNote",
+    }
     # A typed local must be declared and assigned AFTER the capability check.
     for routine in ("GetSchPropertyGated", "SetSchProperty"):
         body = _routine(code, routine)
@@ -27,10 +33,12 @@ def _assert_textcolor_access(code):
         branch = re.split(r"\bElse If PropName\b", branch, maxsplit=1)[0]
         guard = branch.index("If SchObjectHasTextColor(Obj) Then")
         assert not re.search(r"\bObj\.TextColor\b", branch)
-        for local, interface in (("PortObj", "ISch_Port"),
-                                 ("EntryObj", "ISch_SheetEntry"),
-                                 ("HarnessEntryObj", "ISch_HarnessEntry"),
-                                 ("FrameObj", "ISch_TextFrame")):
+        for local, interface in (
+            ("PortObj", "ISch_Port"),
+            ("EntryObj", "ISch_SheetEntry"),
+            ("HarnessEntryObj", "ISch_HarnessEntry"),
+            ("FrameObj", "ISch_TextFrame"),
+        ):
             assert f"{local} : {interface}" in body
             assert guard < branch.index(f"{local} := Obj") < branch.index(f"{local}.TextColor")
         if routine == "GetSchPropertyGated":
@@ -47,15 +55,19 @@ def test_textcolor_uses_only_documented_typed_interfaces():
 def test_textcolor_guard_detects_the_original_defect(mutation):
     code = _source()
     if mutation == "allow_power":
-        code = code.replace("(Obj.ObjectId = eHarnessEntry) Or (Obj.ObjectId = eTextFrame)",
-                            "(Obj.ObjectId = eHarnessEntry) Or (Obj.ObjectId = ePowerObject)", 1)
+        code = code.replace(
+            "(Obj.ObjectId = eHarnessEntry) Or (Obj.ObjectId = eTextFrame)",
+            "(Obj.ObjectId = eHarnessEntry) Or (Obj.ObjectId = ePowerObject)",
+            1,
+        )
     elif mutation == "raw_read":
         code = code.replace("IntToStr(PortObj.TextColor)", "IntToStr(Obj.TextColor)", 1)
     else:
         routine = "GetSchPropertyGated" if mutation == "read_guard" else "SetSchProperty"
         start = code.index(f"Function {routine}(")
         code = code[:start] + code[start:].replace(
-            "If SchObjectHasTextColor(Obj) Then", "If True Then", 1)
+            "If SchObjectHasTextColor(Obj) Then", "If True Then", 1
+        )
     with pytest.raises((AssertionError, ValueError)):
         _assert_textcolor_access(code)
 
@@ -67,7 +79,7 @@ def _assert_preflight(code):
     check = apply.index("UnsupportedSchProperty(Obj, SetStr)")
     assert check < apply.index("Loc := Obj.Location")
     assert check < apply.index("SetSchProperty(Obj, PropName, PropValue)")
-    rejection = apply[check:apply.index("HasX := False")]
+    rejection = apply[check : apply.index("HasX := False")]
     assert "NotePropertyDiag('unknown', UnsupportedProp)" in rejection
     assert "Exit;" in rejection
     filt = _routine(code, "MatchesFilter")
@@ -82,8 +94,9 @@ def test_mixed_sets_and_empty_filters_are_preflighted():
     _assert_preflight(_source())
 
 
-@pytest.mark.parametrize("call", ["UnsupportedSchProperty(Obj, SetStr)",
-                                   "UnsupportedSchProperty(Obj, Condition)"])
+@pytest.mark.parametrize(
+    "call", ["UnsupportedSchProperty(Obj, SetStr)", "UnsupportedSchProperty(Obj, Condition)"]
+)
 def test_preflight_regression_detects_removed_checks(call):
     with pytest.raises((AssertionError, ValueError)):
         _assert_preflight(_source().replace(call, "''"))
@@ -100,15 +113,24 @@ def test_production_textcolor_filters_do_not_read_missing_members(tmp_path):
     fpc = shutil.which("fpc")
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
-    names = ("SchObjectHasText", "SchObjectHasIsHidden", "SchObjectHasTextColor",
-             "SchObjectHasFontId", "SchObjectHasTextFontId", "SchExtraOwner",
-             "SchExtraFits", "SchShapeOwner", "SchMemberGate",
-             "UnsupportedSchProperty")
+    names = (
+        "SchObjectHasText",
+        "SchObjectHasIsHidden",
+        "SchObjectHasTextColor",
+        "SchObjectHasFontId",
+        "SchObjectHasTextFontId",
+        "SchExtraOwner",
+        "SchExtraFits",
+        "SchShapeOwner",
+        "SchMemberGate",
+        "UnsupportedSchProperty",
+    )
     source = _source()
     guards = "\n".join(_routine(source, name) for name in names)
     types = sorted(set(re.findall(r"\be[A-Z]\w*", guards)) | {"ePowerObject", "eNetLabel"})
     constants = "\n".join(f"{kind}={i};" for i, kind in enumerate(types))
-    program = """program textcolor_filters;
+    program = (
+        """program textcolor_filters;
 {$mode delphi}
 uses SysUtils;
 const @@CONSTANTS@@
@@ -144,14 +166,30 @@ begin
   if Reads<>4 then Halt(10);
   Obj.Free;
 end.
-""".replace("@@CONSTANTS@@", constants).replace("@@GUARDS@@", guards).replace(
-        "@@FILTER@@", "\n".join(_routine(source, name) for name in (
-            "IsSchNumberProperty", "FilterValueMatchesSch", "MatchesFilter")))
+""".replace("@@CONSTANTS@@", constants)
+        .replace("@@GUARDS@@", guards)
+        .replace(
+            "@@FILTER@@",
+            "\n".join(
+                _routine(source, name)
+                for name in ("IsSchNumberProperty", "FilterValueMatchesSch", "MatchesFilter")
+            ),
+        )
+    )
     # The filter's operator helpers live in Utils.pas.
     utils = (GENERIC.parent / "Utils.pas").read_text(encoding="utf-8", errors="replace")
-    helpers = "\n".join(_routine(utils, name) for name in (
-        "FilterOpPos", "FilterOpText", "IsFloatStr", "StrToFloatDef", "FilterWildMatch",
-        "FilterNumbersEqual", "FilterOpHolds"))
+    helpers = "\n".join(
+        _routine(utils, name)
+        for name in (
+            "FilterOpPos",
+            "FilterOpText",
+            "IsFloatStr",
+            "StrToFloatDef",
+            "FilterWildMatch",
+            "FilterNumbersEqual",
+            "FilterOpHolds",
+        )
+    )
     program = program.replace("@@HELPERS@@", helpers)
     path = tmp_path / "textcolor_filters.pas"
     path.write_text(program, encoding="utf-8")

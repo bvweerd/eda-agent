@@ -75,8 +75,8 @@ def test_a_stale_deploy_warns_and_names_both_versions(deploy):
     assert "2026.08.05.1" in check.message, "must say what it should be"
     assert "install-scripts" in check.fix
     assert "--force" in check.fix, (
-        "without --force the copy is skipped and the fix appears to do "
-        "nothing")
+        "without --force the copy is skipped and the fix appears to do nothing"
+    )
 
 
 def test_nothing_installed_is_a_skip_not_a_failure(deploy):
@@ -94,8 +94,7 @@ def test_an_unreadable_version_warns_rather_than_claiming_a_match(deploy):
     """Silence on a missing SCRIPT_VERSION would read as agreement."""
     bundled, installed = deploy
     _write(bundled, "2026.08.05.1")
-    (installed / "Main.pas").write_text("Const\n    OTHER = 1;\n",
-                                        encoding="utf-8")
+    (installed / "Main.pas").write_text("Const\n    OTHER = 1;\n", encoding="utf-8")
 
     check = health._check_deployed_scripts_current()
 
@@ -120,6 +119,7 @@ def test_the_version_parser_handles_absence():
 # and the check reported "matches this tree".
 # --------------------------------------------------------------------
 
+
 def test_same_version_but_different_code_is_caught(deploy):
     """A version-only check cannot detect its own motivating scenario.
 
@@ -130,21 +130,24 @@ def test_same_version_but_different_code_is_caught(deploy):
     _write(bundled, "2026.08.10.2")
     _write(installed, "2026.08.10.2")
     (bundled / "Library.pas").write_text(
-        "Procedure Foo;\nBegin\n    Bar('with the fix');\nEnd;\n",
-        encoding="utf-8")
+        "Procedure Foo;\nBegin\n    Bar('with the fix');\nEnd;\n", encoding="utf-8"
+    )
     (installed / "Library.pas").write_text(
-        "Procedure Foo;\nBegin\n    Bar('without it');\nEnd;\n",
-        encoding="utf-8")
+        "Procedure Foo;\nBegin\n    Bar('without it');\nEnd;\n", encoding="utf-8"
+    )
 
     check = health._check_deployed_scripts_current()
 
     assert check.status is Status.WARN, (
         "identical SCRIPT_VERSION with different code is the stale "
-        "deploy that costs a session to diagnose")
+        "deploy that costs a session to diagnose"
+    )
     assert "Library.pas" in check.message, (
-        "naming the file is what turns this into a one-command fix")
+        "naming the file is what turns this into a one-command fix"
+    )
     assert "SCRIPT_VERSION" in check.fix, (
-        "the fix must say the bump was skipped, not just to reinstall")
+        "the fix must say the bump was skipped, not just to reinstall"
+    )
 
 
 def test_a_file_missing_from_the_deploy_is_caught(deploy):
@@ -169,15 +172,12 @@ def test_line_endings_alone_are_not_a_difference(deploy):
     bundled, installed = deploy
     _write(bundled, "2026.08.10.2")
     _write(installed, "2026.08.10.2")
-    (bundled / "Utils.pas").write_text("Procedure A;\nBegin\nEnd;\n",
-                                       encoding="utf-8")
-    (installed / "Utils.pas").write_bytes(
-        b"Procedure A;\r\nBegin\r\nEnd;\r\n")
+    (bundled / "Utils.pas").write_text("Procedure A;\nBegin\nEnd;\n", encoding="utf-8")
+    (installed / "Utils.pas").write_bytes(b"Procedure A;\r\nBegin\r\nEnd;\r\n")
 
     check = health._check_deployed_scripts_current()
 
-    assert check.status is Status.PASS, (
-        f"CRLF alone must not warn, got: {check.message}")
+    assert check.status is Status.PASS, f"CRLF alone must not warn, got: {check.message}"
 
 
 def test_the_check_runs_as_part_of_health(deploy):
@@ -199,6 +199,10 @@ def test_health_still_reports_the_other_checks(deploy):
     checks = health.run_health_checks()
     assert len(checks) >= 5
     joined = " ".join(c.name for c in checks)
-    for expected in ("workspace dir", "workspace pointer",
-                     "bundled DelphiScript project", "bridge constructable"):
+    for expected in (
+        "workspace dir",
+        "workspace pointer",
+        "bundled DelphiScript project",
+        "bridge constructable",
+    ):
         assert expected in joined, f"{expected} disappeared from health"

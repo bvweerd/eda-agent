@@ -26,6 +26,7 @@ by 5 % and sizing an impedance with the wrong one is a silent error.
 
 All lengths at the API are MILS, as everywhere else here. Pure offline.
 """
+
 from __future__ import annotations
 
 import datetime as _dt
@@ -72,11 +73,12 @@ def _vendor_files() -> dict[str, str]:
 def _age(retrieved: str, today: _dt.date | None) -> dict:
     today = today or _dt.date.today()
     days = (today - _dt.date.fromisoformat(retrieved)).days
-    out = {"retrieved": retrieved, "age_days": days,
-           "stale": days > STALE_AFTER_DAYS}
+    out = {"retrieved": retrieved, "age_days": days, "stale": days > STALE_AFTER_DAYS}
     if out["stale"]:
-        out["stale_note"] = (f"read {days} days ago; fabs change their "
-                             f"capabilities, check the page before relying on it")
+        out["stale_note"] = (
+            f"read {days} days ago; fabs change their "
+            f"capabilities, check the page before relying on it"
+        )
     return out
 
 
@@ -90,7 +92,7 @@ def _mils(fig: dict) -> float | None:
 
 def _matches(when: dict, copper_layers: int, outer_oz: float) -> bool:
     layers = when.get("layers")
-    if isinstance(layers, list):                     # [lowest, highest]
+    if isinstance(layers, list):  # [lowest, highest]
         lo, hi = layers
         if copper_layers < lo or (hi is not None and copper_layers > hi):
             return False
@@ -107,8 +109,9 @@ def _matches(when: dict, copper_layers: int, outer_oz: float) -> bool:
     return oz is None or math.isclose(oz, outer_oz)
 
 
-def figure(name: str, key: str, *, copper_layers: int, outer_oz: float = 1.0,
-           tier: str = "standard") -> dict:
+def figure(
+    name: str, key: str, *, copper_layers: int, outer_oz: float = 1.0, tier: str = "standard"
+) -> dict:
     """One published figure for one build, in mils, with its quote, or
     why there is none. For figures a FabProfile does not carry (plated
     hole rings, inner-layer hole to copper)."""
@@ -116,15 +119,21 @@ def figure(name: str, key: str, *, copper_layers: int, outer_oz: float = 1.0,
     if not got["ok"]:
         return got
     figs = got["tiers"].get(tier, {})
-    options = [f for f in figs.get(key, [])
-               if _matches(f.get("when", {}), copper_layers, outer_oz)]
+    options = [f for f in figs.get(key, []) if _matches(f.get("when", {}), copper_layers, outer_oz)]
     for f in options:
         if _mils(f) is not None:
-            return {"ok": True, "mils": _mils(f), "figure": f,
-                    "vendor": got["vendor"], "tier": tier, "age": got["age"]}
-    why = next((f["unpublished"] for f in options if "unpublished" in f),
-               f"{got['vendor']} {tier} gives no {key} for {copper_layers} "
-               f"layers at {outer_oz:g} oz")
+            return {
+                "ok": True,
+                "mils": _mils(f),
+                "figure": f,
+                "vendor": got["vendor"],
+                "tier": tier,
+                "age": got["age"],
+            }
+    why = next(
+        (f["unpublished"] for f in options if "unpublished" in f),
+        f"{got['vendor']} {tier} gives no {key} for {copper_layers} layers at {outer_oz:g} oz",
+    )
     return {"ok": False, "reason": why}
 
 
@@ -133,10 +142,15 @@ def list_vendors(today: _dt.date | None = None) -> list[dict]:
     out = []
     for stem in _vendor_files().values():
         data = _load(stem)
-        out.append({"vendor": data["vendor"], "tiers": sorted(data["tiers"]),
-                    "url": data["source"]["url"],
-                    **_age(data["source"]["retrieved"], today),
-                    "stackups": len(stackup_templates(data["vendor"]))})
+        out.append(
+            {
+                "vendor": data["vendor"],
+                "tiers": sorted(data["tiers"]),
+                "url": data["source"]["url"],
+                **_age(data["source"]["retrieved"], today),
+                "stackups": len(stackup_templates(data["vendor"])),
+            }
+        )
     return out
 
 
@@ -144,15 +158,24 @@ def vendor(name: str, today: _dt.date | None = None) -> dict:
     """A vendor's figures exactly as stored: every value with its quote."""
     stem = _vendor_files().get(name.strip().lower())
     if stem is None:
-        return {"ok": False, "reason": f"no data for {name!r}",
-                "vendors": [v["vendor"] for v in list_vendors(today)]}
+        return {
+            "ok": False,
+            "reason": f"no data for {name!r}",
+            "vendors": [v["vendor"] for v in list_vendors(today)],
+        }
     data = _load(stem)
     return {"ok": True, **data, "age": _age(data["source"]["retrieved"], today)}
 
 
-def fab_profile(name: str, *, copper_layers: int, outer_oz: float = 1.0,
-                tier: str = "standard", fill: dict | None = None,
-                today: _dt.date | None = None) -> dict:
+def fab_profile(
+    name: str,
+    *,
+    copper_layers: int,
+    outer_oz: float = 1.0,
+    tier: str = "standard",
+    fill: dict | None = None,
+    today: _dt.date | None = None,
+) -> dict:
     """A :class:`FabProfile` for one build at one fab, each value cited.
 
     ``fill`` supplies figures the fab does not publish, as {FabProfile
@@ -163,68 +186,94 @@ def fab_profile(name: str, *, copper_layers: int, outer_oz: float = 1.0,
     if not got["ok"]:
         return got
     if tier not in got["tiers"]:
-        return {"ok": False, "reason": f"{got['vendor']} has no tier {tier!r}",
-                "tiers": sorted(got["tiers"])}
+        return {
+            "ok": False,
+            "reason": f"{got['vendor']} has no tier {tier!r}",
+            "tiers": sorted(got["tiers"]),
+        }
     figs = got["tiers"][tier]
     fill = dict(fill or {})
     unknown = sorted(set(fill) - set(_FIELDS))
     if unknown:
-        return {"ok": False, "reason": f"fill names unknown fields {unknown}",
-                "fields": sorted(_FIELDS)}
+        return {
+            "ok": False,
+            "reason": f"fill names unknown fields {unknown}",
+            "fields": sorted(_FIELDS),
+        }
 
     listed = figs["copper_layer_counts"][0]
     counts = listed.get("counts")
     if counts is None:
-        return {"ok": False, "reason": (
-            f"{got['vendor']} publishes no layer counts ({listed.get('unpublished', '')}); "
-            "ask the fab, then check the board with fab 'custom' and your limits"),
-            "age": got["age"]}
+        return {
+            "ok": False,
+            "reason": (
+                f"{got['vendor']} publishes no layer counts ({listed.get('unpublished', '')}); "
+                "ask the fab, then check the board with fab 'custom' and your limits"
+            ),
+            "age": got["age"],
+        }
     values: dict[str, Any] = {"copper_layer_counts": counts}
     provenance: dict[str, dict] = {"copper_layer_counts": listed}
     missing = []
     if copper_layers not in counts:
-        return {"ok": False, "reason": f"{got['vendor']} {tier} does not list "
-                f"{copper_layers} copper layers", "copper_layer_counts": counts}
+        return {
+            "ok": False,
+            "reason": f"{got['vendor']} {tier} does not list {copper_layers} copper layers",
+            "copper_layer_counts": counts,
+        }
     for field, key in _FIELDS.items():
         if field in fill:
             values[field] = float(fill[field])
             provenance[field] = {"supplied_by": "caller", "mils": values[field]}
             continue
-        options = [f for f in figs.get(key, [])
-                   if _matches(f.get("when", {}), copper_layers, outer_oz)]
+        options = [
+            f for f in figs.get(key, []) if _matches(f.get("when", {}), copper_layers, outer_oz)
+        ]
         published = [f for f in options if _mils(f) is not None]
         if published:
             values[field] = _mils(published[0])
             provenance[field] = published[0]
             continue
-        why = next((f["unpublished"] for f in options if "unpublished" in f),
-                   f"no figure for {copper_layers} layers at {outer_oz:g} oz")
+        why = next(
+            (f["unpublished"] for f in options if "unpublished" in f),
+            f"no figure for {copper_layers} layers at {outer_oz:g} oz",
+        )
         missing.append({"field": field, "reason": why})
     if missing:
-        return {"ok": False, "missing": missing,
-                "reason": "the fab does not publish these for this build; supply "
-                          "each with fill={field: mils} once the fab has said",
-                "age": got["age"]}
+        return {
+            "ok": False,
+            "missing": missing,
+            "reason": "the fab does not publish these for this build; supply "
+            "each with fill={field: mils} once the fab has said",
+            "age": got["age"],
+        }
 
-    stackups = [stackup_template(s["name"])["stackup"]
-                for s in stackup_templates(got["vendor"], copper_layers=copper_layers)]
+    stackups = [
+        stackup_template(s["name"])["stackup"]
+        for s in stackup_templates(got["vendor"], copper_layers=copper_layers)
+    ]
     profile = FabProfile(
         name=f"{got['vendor']} {tier}, {copper_layers} layers, {outer_oz:g} oz",
-        source=(f"{got['source']['url']} read {got['source']['retrieved']}"
-                + ("; caller supplied " + ", ".join(sorted(fill)) if fill else "")),
-        stackups=stackups, **values)
-    return {"ok": True, "profile": profile, "provenance": provenance,
-            "age": got["age"]}
+        source=(
+            f"{got['source']['url']} read {got['source']['retrieved']}"
+            + ("; caller supplied " + ", ".join(sorted(fill)) if fill else "")
+        ),
+        stackups=stackups,
+        **values,
+    )
+    return {"ok": True, "profile": profile, "provenance": provenance, "age": got["age"]}
 
 
 # --- stack-ups ----------------------------------------------------------
+
 
 def _stackup_files() -> list[dict]:
     return [_load(p.stem) for p in sorted(_DATA.glob("*_stackups.json"))]
 
 
-def stackup_templates(vendor_name: str | None = None,
-                      copper_layers: int | None = None) -> list[dict]:
+def stackup_templates(
+    vendor_name: str | None = None, copper_layers: int | None = None
+) -> list[dict]:
     """Summaries of the shipped stack-ups, optionally one vendor's or one
     copper-layer count's."""
     out = []
@@ -234,11 +283,15 @@ def stackup_templates(vendor_name: str | None = None,
         for s in data["stackups"]:
             if copper_layers and s["copper_layers"] != copper_layers:
                 continue
-            out.append({"name": s["name"], "vendor": data["vendor"],
-                        "copper_layers": s["copper_layers"],
-                        "total_mm": s["total_mm"],
-                        "dielectrics": [p.get("material") for p in s["plies"]
-                                        if p["kind"] != "copper"]})
+            out.append(
+                {
+                    "name": s["name"],
+                    "vendor": data["vendor"],
+                    "copper_layers": s["copper_layers"],
+                    "total_mm": s["total_mm"],
+                    "dielectrics": [p.get("material") for p in s["plies"] if p["kind"] != "copper"],
+                }
+            )
     return out
 
 
@@ -252,38 +305,64 @@ def stackup_template(name: str, today: _dt.date | None = None) -> dict:
             for i, p in enumerate(s["plies"]):
                 mils = round(p["thickness_mm"] * MILS_PER_MM, 4)
                 if p["kind"] == "copper":
-                    layers.append(StackupLayer(name=p["name"], kind="copper",
-                                               thickness_mils=mils,
-                                               copper_oz=round(mils / OZ_TO_MILS, 3)))
+                    layers.append(
+                        StackupLayer(
+                            name=p["name"],
+                            kind="copper",
+                            thickness_mils=mils,
+                            copper_oz=round(mils / OZ_TO_MILS, 3),
+                        )
+                    )
                 else:
-                    layers.append(StackupLayer(name=f"{p['material']} {i}",
-                                               kind=p["kind"], thickness_mils=mils,
-                                               er=p.get("er")))
-            return {"ok": True, "stackup": Stackup(name=s["name"], layers=layers),
-                    "plies": s["plies"], "total_mm": s["total_mm"],
-                    "dielectric_constants": data["dielectric_constants"],
-                    "missing_er": [p["er_missing"] for p in s["plies"]
-                                   if p.get("er_missing")],
-                    "source": data["source"],
-                    "age": _age(data["source"]["retrieved"], today)}
-    return {"ok": False, "reason": f"no stack-up named {name!r}",
-            "stackups": [t["name"] for t in stackup_templates()]}
+                    layers.append(
+                        StackupLayer(
+                            name=f"{p['material']} {i}",
+                            kind=p["kind"],
+                            thickness_mils=mils,
+                            er=p.get("er"),
+                        )
+                    )
+            return {
+                "ok": True,
+                "stackup": Stackup(name=s["name"], layers=layers),
+                "plies": s["plies"],
+                "total_mm": s["total_mm"],
+                "dielectric_constants": data["dielectric_constants"],
+                "missing_er": [p["er_missing"] for p in s["plies"] if p.get("er_missing")],
+                "source": data["source"],
+                "age": _age(data["source"]["retrieved"], today),
+            }
+    return {
+        "ok": False,
+        "reason": f"no stack-up named {name!r}",
+        "stackups": [t["name"] for t in stackup_templates()],
+    }
 
 
 # --- laminates ----------------------------------------------------------
 
+
 def list_laminates() -> list[dict]:
-    return [{"name": lam["name"], "maker": lam["maker"], "kind": lam["kind"],
-             "design_dk": design_dk(lam["name"])["dk"]}
-            for lam in _load("laminates")["laminates"]]
+    return [
+        {
+            "name": lam["name"],
+            "maker": lam["maker"],
+            "kind": lam["kind"],
+            "design_dk": design_dk(lam["name"])["dk"],
+        }
+        for lam in _load("laminates")["laminates"]
+    ]
 
 
 def laminate(name: str) -> dict:
     for lam in _load("laminates")["laminates"]:
         if lam["name"].lower().startswith(name.strip().lower()):
             return {"ok": True, **lam}
-    return {"ok": False, "reason": f"no laminate {name!r}",
-            "laminates": [x["name"] for x in _load("laminates")["laminates"]]}
+    return {
+        "ok": False,
+        "reason": f"no laminate {name!r}",
+        "laminates": [x["name"] for x in _load("laminates")["laminates"]],
+    }
 
 
 def design_dk(name: str, frequency_ghz: float | None = None) -> dict:
@@ -307,13 +386,19 @@ def design_dk(name: str, frequency_ghz: float | None = None) -> dict:
 
 # --- comparing and applying ---------------------------------------------
 
+
 def _live_copper(live: dict | list) -> list[dict]:
     layers = live.get("layers", []) if isinstance(live, dict) else live
     return sorted(layers, key=lambda l: l.get("order", 0))
 
 
-def compare_stackup(live: dict | list, template: str | Stackup, *,
-                    thickness_tol_pct: float = 5.0, er_tol: float = 0.05) -> dict:
+def compare_stackup(
+    live: dict | list,
+    template: str | Stackup,
+    *,
+    thickness_tol_pct: float = 5.0,
+    er_tol: float = 0.05,
+) -> dict:
     """Findings between a board's stack-up (pcb_get_layer_stackup) and a
     template. The board is copper-centric, one entry per copper layer
     with the dielectric under it; the template is a ply list, so its
@@ -329,9 +414,14 @@ def compare_stackup(live: dict | list, template: str | Stackup, *,
     copper = [p for p in stk.layers if p.kind == "copper"]
     spans = dielectric_spans(stk)
     if len(board) != len(copper):
-        return {"ok": True, "matches": False, "findings": [{
-            "what": "copper layer count", "board": len(board),
-            "template": len(copper)}], "template": stk.name}
+        return {
+            "ok": True,
+            "matches": False,
+            "findings": [
+                {"what": "copper layer count", "board": len(board), "template": len(copper)}
+            ],
+            "template": stk.name,
+        }
     findings = []
 
     def off(a: float, b: float) -> bool:
@@ -339,24 +429,39 @@ def compare_stackup(live: dict | list, template: str | Stackup, *,
 
     for i, (b, c) in enumerate(zip(board, copper, strict=True)):
         if off(float(b.get("copper_thickness_mils", 0)), c.thickness_mils):
-            findings.append({"layer": b.get("name"), "what": "copper thickness",
-                             "board_mils": b.get("copper_thickness_mils"),
-                             "template_mils": round(c.thickness_mils, 3)})
+            findings.append(
+                {
+                    "layer": b.get("name"),
+                    "what": "copper thickness",
+                    "board_mils": b.get("copper_thickness_mils"),
+                    "template_mils": round(c.thickness_mils, 3),
+                }
+            )
         if i >= len(spans):
             continue
         span = spans[i]
         height = float(b.get("dielectric_height_mils", 0))
         if off(height, span.height_mils):
-            findings.append({"layer": b.get("name"), "what": "dielectric height below",
-                             "board_mils": height,
-                             "template_mils": round(span.height_mils, 3),
-                             "plies": span.ply_count})
+            findings.append(
+                {
+                    "layer": b.get("name"),
+                    "what": "dielectric height below",
+                    "board_mils": height,
+                    "template_mils": round(span.height_mils, 3),
+                    "plies": span.ply_count,
+                }
+            )
         er = float(b.get("dielectric_constant", 0))
         if span.er is not None and abs(er - span.er) > er_tol:
-            findings.append({"layer": b.get("name"), "what": "dielectric constant below",
-                             "board": er, "template": round(span.er, 3)})
-    return {"ok": True, "matches": not findings, "findings": findings,
-            "template": stk.name}
+            findings.append(
+                {
+                    "layer": b.get("name"),
+                    "what": "dielectric constant below",
+                    "board": er,
+                    "template": round(span.er, 3),
+                }
+            )
+    return {"ok": True, "matches": not findings, "findings": findings, "template": stk.name}
 
 
 def plan_apply(live: dict | list, template: str | Stackup) -> dict:
@@ -374,14 +479,19 @@ def plan_apply(live: dict | list, template: str | Stackup) -> dict:
     board = _live_copper(live)
     copper = [p for p in stk.layers if p.kind == "copper"]
     if len(board) != len(copper):
-        return {"ok": False, "reason": f"the board has {len(board)} copper "
-                f"layers and {stk.name} has {len(copper)}; add or remove "
-                f"layers in Altium's Layer Stack Manager first"}
+        return {
+            "ok": False,
+            "reason": f"the board has {len(board)} copper "
+            f"layers and {stk.name} has {len(copper)}; add or remove "
+            f"layers in Altium's Layer Stack Manager first",
+        }
     spans = dielectric_spans(stk)
     calls = []
     for i, (b, c) in enumerate(zip(board, copper, strict=True)):
-        call: dict[str, Any] = {"layer": b["name"],
-                                "copper_thickness_mils": round(c.thickness_mils, 4)}
+        call: dict[str, Any] = {
+            "layer": b["name"],
+            "copper_thickness_mils": round(c.thickness_mils, 4),
+        }
         if i < len(spans):
             span = spans[i]
             call["dielectric_type"] = span.kind
@@ -393,6 +503,7 @@ def plan_apply(live: dict | list, template: str | Stackup) -> dict:
 
 
 # --- impedance from a stack-up ------------------------------------------
+
 
 def impedance_widths(template: str | Stackup, targets: list[dict]) -> dict:
     """Trace widths for each target on each routing layer of a stack-up.
@@ -423,17 +534,23 @@ def impedance_widths(template: str | Stackup, targets: list[dict]) -> dict:
         else:
             above, below = spans[i - 1], spans[i]
             if max(above.height_mils, below.height_mils) > 1.5 * min(
-                    above.height_mils, below.height_mils):
-                row["not_sized"] = (f"asymmetric: {above.height_mils:.2f} mil to one "
-                                    f"plane, {below.height_mils:.2f} to the other; "
-                                    f"the symmetric stripline form does not hold")
+                above.height_mils, below.height_mils
+            ):
+                row["not_sized"] = (
+                    f"asymmetric: {above.height_mils:.2f} mil to one "
+                    f"plane, {below.height_mils:.2f} to the other; "
+                    f"the symmetric stripline form does not hold"
+                )
                 rows.append(row)
                 continue
             geometry = "stripline"
             h = above.height_mils + c.thickness_mils + below.height_mils
-            er = (None if above.er is None or below.er is None else
-                  (above.er * above.height_mils + below.er * below.height_mils)
-                  / (above.height_mils + below.height_mils))
+            er = (
+                None
+                if above.er is None or below.er is None
+                else (above.er * above.height_mils + below.er * below.height_mils)
+                / (above.height_mils + below.height_mils)
+            )
         if er is None:
             row["not_sized"] = "a dielectric here has no published Dk"
             rows.append(row)
@@ -442,16 +559,25 @@ def impedance_widths(template: str | Stackup, targets: list[dict]) -> dict:
         for t in targets:
             spacing = float(t.get("spacing_mils", 0) or 0)
             g = geometry + ("_diff" if spacing else "")
-            r = trace_width_for_impedance(float(t["ohms"]), g, h,
-                                          dielectric_constant=er, copper_oz=oz,
-                                          spacing_mils=spacing)
-            row["results"].append({"ohms": t["ohms"], "geometry": g,
-                                   "spacing_mils": spacing or None,
-                                   "width_mils": round(r.width_mils, 2),
-                                   "feasible": r.feasible})
+            r = trace_width_for_impedance(
+                float(t["ohms"]), g, h, dielectric_constant=er, copper_oz=oz, spacing_mils=spacing
+            )
+            row["results"].append(
+                {
+                    "ohms": t["ohms"],
+                    "geometry": g,
+                    "spacing_mils": spacing or None,
+                    "width_mils": round(r.width_mils, 2),
+                    "feasible": r.feasible,
+                }
+            )
         rows.append(row)
-    return {"ok": True, "stackup": stk.name, "layers": rows,
-            "accuracy": "closed form, +/-10 %; confirm with the fab's solver"}
+    return {
+        "ok": True,
+        "stackup": stk.name,
+        "layers": rows,
+        "accuracy": "closed form, +/-10 %; confirm with the fab's solver",
+    }
 
 
 __all__ = [

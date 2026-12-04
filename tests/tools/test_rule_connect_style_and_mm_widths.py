@@ -6,6 +6,7 @@ Asked for on a 6-layer board: Polygon Connect had to become Direct Connect
 and no tool could set it, and 0.09 mm (3.543 mil) widths could not be said
 in the integer mils the width fields took.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -30,13 +31,15 @@ def test_widths_take_mm_exactly_and_mils_with_decimals():
 
 def test_connect_settings_go_through_the_sdk_setters():
     body = _body()
-    for call in ("RulePolyConn.SetState_ConnectStyle(StyleNo);",
-                 "RulePolyConn.SetState_ReliefAirGap(",
-                 "RulePolyConn.SetState_ReliefConductorWidth(",
-                 "RulePolyConn.SetState_ReliefEntries(",
-                 "RulePolyConn.SetState_PolygonReliefAngle(",
-                 "RulePlaneConn.SetState_PlaneConnectStyle(StyleNo);",
-                 "RulePlaneConn.SetState_ReliefExpansion("):
+    for call in (
+        "RulePolyConn.SetState_ConnectStyle(StyleNo);",
+        "RulePolyConn.SetState_ReliefAirGap(",
+        "RulePolyConn.SetState_ReliefConductorWidth(",
+        "RulePolyConn.SetState_ReliefEntries(",
+        "RulePolyConn.SetState_PolygonReliefAngle(",
+        "RulePlaneConn.SetState_PlaneConnectStyle(StyleNo);",
+        "RulePlaneConn.SetState_ReliefExpansion(",
+    ):
         assert call in body, call
     # Typed iterator locals, assigned straight from the iterator.
     assert "RulePolyConn := Iter.FirstPCBObject;" in body
@@ -59,6 +62,7 @@ def test_settings_on_the_wrong_rule_are_refused_with_a_reason():
 
 def test_the_tool_forwards_the_new_fields(monkeypatch):
     from eda_agent.tools import pcb as pcb_tools
+
     sent = []
 
     class _Bridge:
@@ -77,15 +81,19 @@ def test_the_tool_forwards_the_new_fields(monkeypatch):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     pcb_tools.register_pcb_tools(_Mcp())
-    asyncio.run(tools["pcb_set_rule_properties"](
-        "PolygonConnect", connect_style="direct", air_gap_mm=0.25, entries=4))
+    asyncio.run(
+        tools["pcb_set_rule_properties"](
+            "PolygonConnect", connect_style="direct", air_gap_mm=0.25, entries=4
+        )
+    )
     asyncio.run(tools["pcb_set_rule_properties"]("Width", min_width_mm=0.09))
     assert sent[0][1]["connect_style"] == "direct"
     assert sent[0][1]["air_gap_mm"] == "0.25" and sent[0][1]["entries"] == "4"
@@ -94,8 +102,14 @@ def test_the_tool_forwards_the_new_fields(monkeypatch):
 
 def test_a_differential_pair_rule_takes_widths_and_gaps_on_every_layer():
     body = _body()
-    for setter in ("SetState_MinWidth", "SetState_MaxWidth", "SetState_PreferedWidth",
-                   "SetState_MinGap", "SetState_MaxGap", "SetState_PreferedGap"):
+    for setter in (
+        "SetState_MinWidth",
+        "SetState_MaxWidth",
+        "SetState_PreferedWidth",
+        "SetState_MinGap",
+        "SetState_MaxGap",
+        "SetState_PreferedGap",
+    ):
         assert f"RuleDiff.{setter}(L, WCoord);" in body, setter
     assert "RuleDiff := Iter.FirstPCBObject;" in body
     assert "If (RuleDiff.RuleKind = 51) And (RuleDiff.Name = RuleName) Then" in body

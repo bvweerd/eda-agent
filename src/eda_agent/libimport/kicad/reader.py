@@ -50,19 +50,36 @@ from eda_agent.units import MILS_PER_MM as MM_TO_MIL
 
 #: KiCad layer name -> EasyEDA layer id, the neutral model's vocabulary.
 _LAYER_TO_ID = {
-    "F.Cu": 1, "B.Cu": 2, "F.SilkS": 3, "B.SilkS": 4,
-    "F.Paste": 5, "B.Paste": 6, "F.Mask": 7, "B.Mask": 8,
-    "Edge.Cuts": 10, "Cmts.User": 12, "F.Fab": 13, "B.Fab": 14,
+    "F.Cu": 1,
+    "B.Cu": 2,
+    "F.SilkS": 3,
+    "B.SilkS": 4,
+    "F.Paste": 5,
+    "B.Paste": 6,
+    "F.Mask": 7,
+    "B.Mask": 8,
+    "Edge.Cuts": 10,
+    "Cmts.User": 12,
+    "F.Fab": 13,
+    "B.Fab": 14,
 }
 
 #: KiCad pin electrical type -> the neutral model's numeric code.
 _ELEC_TO_ID = {
-    "input": 1, "output": 2, "bidirectional": 3, "power_in": 4,
-    "power_out": 4, "passive": 0, "unspecified": 0, "free": 0,
+    "input": 1,
+    "output": 2,
+    "bidirectional": 3,
+    "power_in": 4,
+    "power_out": 4,
+    "passive": 0,
+    "unspecified": 0,
+    "free": 0,
     # Altium has exact equivalents for these three, so they are carried
     # rather than flattened. Collapsing open-collector to passive is
     # what stops ERC asking for the pull-up.
-    "tri_state": 12, "open_collector": 10, "open_emitter": 11,
+    "tri_state": 12,
+    "open_collector": 10,
+    "open_emitter": 11,
     # No Altium equivalent: its pin vocabulary has no "not connected"
     # (an unused pin is marked with a No-ERC directive instead), so
     # passive is the honest destination rather than a worse guess.
@@ -82,9 +99,11 @@ def _at(node: list) -> tuple[float, float, float]:
     child = find(node, "at")
     if not child:
         return (0.0, 0.0, 0.0)
-    return (_num(child[1] if len(child) > 1 else 0),
-            _num(child[2] if len(child) > 2 else 0),
-            _num(child[3] if len(child) > 3 else 0))
+    return (
+        _num(child[1] if len(child) > 1 else 0),
+        _num(child[2] if len(child) > 2 else 0),
+        _num(child[3] if len(child) > 3 else 0),
+    )
 
 
 def _layer_id(node: list, default: int = 3) -> int:
@@ -181,8 +200,9 @@ def _unit_style_of(sub: list) -> tuple[int, int] | None:
     return int(match.group(1)), int(match.group(2))
 
 
-def read_kicad_symbol(text: str, name: str | None = None,
-                      unit: int | None = None) -> EasyEdaComponent:
+def read_kicad_symbol(
+    text: str, name: str | None = None, unit: int | None = None
+) -> EasyEdaComponent:
     """Parse a ``.kicad_sym`` document into the neutral model.
 
     ``name`` selects one symbol from a multi-symbol library; the first
@@ -235,12 +255,12 @@ def read_kicad_symbol(text: str, name: str | None = None,
     parent = value(chosen, "extends", 1)
     while isinstance(parent, str) and parent and parent not in seen:
         seen.add(parent)
-        found = next((s for s in symbols
-                      if len(s) > 1 and str(s[1]) == parent), None)
+        found = next((s for s in symbols if len(s) > 1 and str(s[1]) == parent), None)
         if found is None:
             comp.warnings.append(
                 f"symbol {sym_name!r} extends {parent!r}, which is not in "
-                f"this file; geometry could not be inherited")
+                f"this file; geometry could not be inherited"
+            )
             break
         chain.append(found)
         parent = value(found, "extends", 1)
@@ -282,9 +302,9 @@ def read_kicad_symbol(text: str, name: str | None = None,
             node = find(link, tag)
             if node is None:
                 continue
-            if node_has_bare_hide(node):        # KiCad 6/7 spelling
+            if node_has_bare_hide(node):  # KiCad 6/7 spelling
                 return False
-            hide = find(node, "hide")           # 2024 format onward
+            hide = find(node, "hide")  # 2024 format onward
             if hide is not None:
                 return str(value(node, "hide", 1, "")) != "yes"
             # Declared without a hide flag, e.g. (pin_names (offset 1)),
@@ -292,7 +312,7 @@ def read_kicad_symbol(text: str, name: str | None = None,
             # speaks is authoritative, so a parent cannot re-hide what a
             # child has shown.
             return True
-        return True     # absent entirely: KiCad's default is visible
+        return True  # absent entirely: KiCad's default is visible
 
     names_visible = _visible("pin_names")
     numbers_visible = _visible("pin_numbers")
@@ -301,13 +321,12 @@ def read_kicad_symbol(text: str, name: str | None = None,
     # A derived symbol usually has none at all, but the format permits
     # it to add some, and then it is that symbol's own geometry that is
     # authoritative rather than the parent's.
-    owner = next((link for link in chain if find_all(link, "symbol")),
-                 chosen)
+    owner = next((link for link in chain if find_all(link, "symbol")), chosen)
     subs = find_all(owner, "symbol")
     tagged = [(sub, _unit_style_of(sub)) for sub in subs]
     units = sorted({t[0] for _, t in tagged if t and t[0] > 0})
     if unit is None:
-        wanted = set(units) or {1}          # every unit: a multi-part part
+        wanted = set(units) or {1}  # every unit: a multi-part part
         want = units[0] if units else 1
     else:
         want = unit if unit in units else (units[0] if units else unit)
@@ -315,8 +334,7 @@ def read_kicad_symbol(text: str, name: str | None = None,
 
     # One body style only. Style 0 is shared art, so the drawing itself
     # is the lowest style above it, normally 1.
-    styles = sorted({t[1] for _, t in tagged
-                     if t and (t[0] == 0 or t[0] in wanted) and t[1] > 0})
+    styles = sorted({t[1] for _, t in tagged if t and (t[0] == 0 or t[0] in wanted) and t[1] > 0})
     style = styles[0] if styles else 1
 
     shapes: list[Any] = []
@@ -351,17 +369,19 @@ def read_kicad_symbol(text: str, name: str | None = None,
         comp.warnings.append(
             f"symbol {sym_name!r} is drawn in {len(styles)} body styles "
             f"{styles} (KiCad's DeMorgan alternates); style {style} was "
-            f"converted. They differ only in the drawing, not the pins")
+            f"converted. They differ only in the drawing, not the pins"
+        )
     if len(units) > 1 and unit is not None:
         comp.warnings.append(
             f"symbol {sym_name!r} has {len(units)} units {units}; only "
             f"unit {want} was converted because one was requested. Omit "
             f"the unit argument to build the whole multi-part component "
-            f"instead")
+            f"instead"
+        )
     if owner is not chosen:
         comp.warnings.append(
-            f"symbol {sym_name!r} is derived from "
-            f"{str(owner[1])!r}; geometry was inherited from it")
+            f"symbol {sym_name!r} is derived from {str(owner[1])!r}; geometry was inherited from it"
+        )
 
     comp.symbol = EasyEdaSymbol(name=sym_name, prefix=prefix, shapes=shapes)
     if not any(s.kind == "pin" for s in shapes):
@@ -401,8 +421,7 @@ def _symbol_shapes(body: list) -> list[Any]:
             pts = find(node, "pts")
             if not pts:
                 continue
-            points = [(_num(p[1]) * k, _num(p[2]) * k)
-                      for p in find_all(pts, "xy") if len(p) >= 3]
+            points = [(_num(p[1]) * k, _num(p[2]) * k) for p in find_all(pts, "xy") if len(p) >= 3]
             if len(points) < 2:
                 continue
             poly = EePolyline(kind="polyline", raw="")
@@ -418,7 +437,8 @@ def _symbol_shapes(body: list) -> list[Any]:
         arc = _arc_from_three_points(
             (_num(start[1]) * k, _num(start[2]) * k),
             (_num(mid[1]) * k, _num(mid[2]) * k),
-            (_num(end[1]) * k, _num(end[2]) * k))
+            (_num(end[1]) * k, _num(end[2]) * k),
+        )
         if arc is not None:
             out.append(arc)
 
@@ -497,12 +517,12 @@ def _arc_from_three_points(start, mid, end) -> EeArc | None:
     d = 2.0 * (x1 * (ym - y2) + xm * (y2 - y1) + x2 * (y1 - ym))
     if abs(d) < 1e-9:
         return None  # collinear: not an arc
-    ux = ((x1 ** 2 + y1 ** 2) * (ym - y2)
-          + (xm ** 2 + ym ** 2) * (y2 - y1)
-          + (x2 ** 2 + y2 ** 2) * (y1 - ym)) / d
-    uy = ((x1 ** 2 + y1 ** 2) * (x2 - xm)
-          + (xm ** 2 + ym ** 2) * (x1 - x2)
-          + (x2 ** 2 + y2 ** 2) * (xm - x1)) / d
+    ux = (
+        (x1**2 + y1**2) * (ym - y2) + (xm**2 + ym**2) * (y2 - y1) + (x2**2 + y2**2) * (y1 - ym)
+    ) / d
+    uy = (
+        (x1**2 + y1**2) * (x2 - xm) + (xm**2 + ym**2) * (x1 - x2) + (x2**2 + y2**2) * (xm - x1)
+    ) / d
     radius = math.hypot(x1 - ux, y1 - uy)
 
     a1 = math.atan2(y1 - uy, x1 - ux)
@@ -528,8 +548,9 @@ def _arc_from_three_points(start, mid, end) -> EeArc | None:
     return arc
 
 
-def _custom_pad_outlines(node: list, px: float, py: float, angle: float
-                         ) -> list[list[tuple[float, float]]]:
+def _custom_pad_outlines(
+    node: list, px: float, py: float, angle: float
+) -> list[list[tuple[float, float]]]:
     """A custom pad's primitives as closed outlines in footprint millimetres
     (KiCad's Y down). They are given in the pad's own frame, turned with it:
     a polygon or rectangle as drawn, a circle as 32 points, a line as the
@@ -537,8 +558,7 @@ def _custom_pad_outlines(node: list, px: float, py: float, angle: float
     t = math.radians(angle)
 
     def place(x: float, y: float) -> tuple[float, float]:
-        return (px + x * math.cos(t) + y * math.sin(t),
-                py - x * math.sin(t) + y * math.cos(t))
+        return (px + x * math.cos(t) + y * math.sin(t), py - x * math.sin(t) + y * math.cos(t))
 
     def pt(n, key):
         p = find(n, key)
@@ -552,30 +572,49 @@ def _custom_pad_outlines(node: list, px: float, py: float, angle: float
         tag = str(item[0])
         width = _num(value(item, "width", 1, 0))
         if tag == "gr_poly":
-            pts = [(_num(p[1]), _num(p[2])) for p in find_all(find(item, "pts") or [], "xy")
-                   if len(p) > 2]
+            pts = [
+                (_num(p[1]), _num(p[2]))
+                for p in find_all(find(item, "pts") or [], "xy")
+                if len(p) > 2
+            ]
             if len(pts) >= 3:
                 out.append([place(*p) for p in pts])
         elif tag == "gr_rect":
             a, b = pt(item, "start"), pt(item, "end")
             if a and b:
-                out.append([place(*p) for p in ((a[0], a[1]), (b[0], a[1]),
-                                                 (b[0], b[1]), (a[0], b[1]))])
+                out.append(
+                    [place(*p) for p in ((a[0], a[1]), (b[0], a[1]), (b[0], b[1]), (a[0], b[1]))]
+                )
         elif tag == "gr_circle":
             c, e = pt(item, "center"), pt(item, "end")
             if c and e:
                 r = math.dist(c, e) + width / 2
-                out.append([place(c[0] + r * math.cos(2 * math.pi * i / 32),
-                                  c[1] + r * math.sin(2 * math.pi * i / 32))
-                            for i in range(32)])
+                out.append(
+                    [
+                        place(
+                            c[0] + r * math.cos(2 * math.pi * i / 32),
+                            c[1] + r * math.sin(2 * math.pi * i / 32),
+                        )
+                        for i in range(32)
+                    ]
+                )
         elif tag == "gr_line" and width > 0:
             a, b = pt(item, "start"), pt(item, "end")
             if a and b and a != b:
                 ux, uy = b[0] - a[0], b[1] - a[1]
                 n = math.hypot(ux, uy)
                 nx, ny = -uy / n * width / 2, ux / n * width / 2
-                out.append([place(*p) for p in ((a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny),
-                                                 (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny))])
+                out.append(
+                    [
+                        place(*p)
+                        for p in (
+                            (a[0] + nx, a[1] + ny),
+                            (b[0] + nx, b[1] + ny),
+                            (b[0] - nx, b[1] - ny),
+                            (a[0] - nx, a[1] - ny),
+                        )
+                    ]
+                )
     return out
 
 
@@ -628,8 +667,7 @@ def read_kicad_footprint(text: str) -> EasyEdaComponent:
                 if len(nums) > 1:
                     pad.hole_length = max(nums) * k
         pad.plated = ptype != "np_thru_hole"
-        pad.layer = 11 if ptype in ("thru_hole", "np_thru_hole") else \
-            _layer_id(node, 1)
+        pad.layer = 11 if ptype in ("thru_hole", "np_thru_hole") else _layer_id(node, 1)
         # Copper decides an SMD pad's side whatever order the layers are
         # listed in; a pad with none is an opening on every paste and mask
         # layer it names.
@@ -638,18 +676,22 @@ def read_kicad_footprint(text: str) -> EasyEdaComponent:
             copper = [n for n in named if n in ("F.Cu", "B.Cu")]
             if copper:
                 pad.layer = _LAYER_TO_ID[copper[0]]
-        pad.aperture_layers = [_LAYER_TO_ID[n] for n in named
-                               if _LAYER_TO_ID.get(n) in (5, 6, 7, 8)]
-        pad.shape = {"rect": "RECT", "roundrect": "ROUNDRECT",
-                     "circle": "ELLIPSE", "oval": "OVAL",
-                     "custom": "POLYGON",
-                     "trapezoid": "POLYGON"}.get(pshape, "RECT")
+        pad.aperture_layers = [
+            _LAYER_TO_ID[n] for n in named if _LAYER_TO_ID.get(n) in (5, 6, 7, 8)
+        ]
+        pad.shape = {
+            "rect": "RECT",
+            "roundrect": "ROUNDRECT",
+            "circle": "ELLIPSE",
+            "oval": "OVAL",
+            "custom": "POLYGON",
+            "trapezoid": "POLYGON",
+        }.get(pshape, "RECT")
         if pad.shape == "ROUNDRECT":
             # Ratio of the corner radius to the SHORTER side. KiCad's
             # own default when the field is absent.
             ratio = find(node, "roundrect_rratio")
-            pad.corner_ratio = (_num(ratio[1]) if ratio and len(ratio) > 1
-                                else 0.25)
+            pad.corner_ratio = _num(ratio[1]) if ratio and len(ratio) > 1 else 0.25
         if pshape == "custom":
             # The anchor is a plain pad; the copper is the anchor plus the
             # primitives, kept as outlines in the footprint's frame.
@@ -661,15 +703,16 @@ def read_kicad_footprint(text: str) -> EasyEdaComponent:
                 pad.shape = "RECT"
             pad.custom_outlines = [
                 [(x * k, fy(y)) for x, y in poly]
-                for poly in _custom_pad_outlines(node, px, py, angle)]
+                for poly in _custom_pad_outlines(node, px, py, angle)
+            ]
         elif pshape == "trapezoid":
             warnings.append(
                 f"pad {pad.number!r} is a trapezoid pad, emitted as its "
-                f"bounding rectangle; verify against the land pattern")
+                f"bounding rectangle; verify against the land pattern"
+            )
         shapes.append(pad)
 
-    for tag in ("fp_line", "fp_rect", "fp_poly", "fp_circle", "fp_arc",
-                "fp_text"):
+    for tag in ("fp_line", "fp_rect", "fp_poly", "fp_circle", "fp_arc", "fp_text"):
         for node in find_all(root, tag):
             shape = _footprint_shape(tag, node, k, fy)
             if shape is not None:
@@ -705,8 +748,10 @@ def _footprint_shape(tag: str, node: list, k: float, fy):
         if len(start) < 3 or len(end) < 3:
             return None
         poly = EePolyline(kind="track", raw="")
-        poly.points = [(_num(start[1]) * k, fy(_num(start[2]))),
-                       (_num(end[1]) * k, fy(_num(end[2])))]
+        poly.points = [
+            (_num(start[1]) * k, fy(_num(start[2]))),
+            (_num(end[1]) * k, fy(_num(end[2]))),
+        ]
         poly.stroke_width = _num(_stroke_width(node)) * k
         poly.layer = _layer_id(node)
         return poly
@@ -729,8 +774,7 @@ def _footprint_shape(tag: str, node: list, k: float, fy):
         pts = find(node, "pts")
         if not pts:
             return None
-        points = [(_num(p[1]) * k, fy(_num(p[2])))
-                  for p in find_all(pts, "xy") if len(p) >= 3]
+        points = [(_num(p[1]) * k, fy(_num(p[2]))) for p in find_all(pts, "xy") if len(p) >= 3]
         # A closed polygon is stored WITHOUT a repeated final vertex.
         # Some sources write the closure explicitly and some leave it
         # implied, and carrying both forms means the same outline has
@@ -770,8 +814,7 @@ def _footprint_shape(tag: str, node: list, k: float, fy):
             return None
         circ = EeCircle(kind="circle", raw="")
         circ.cx, circ.cy = _num(centre[1]) * k, fy(_num(centre[2]))
-        circ.radius = math.hypot(_num(end[1]) - _num(centre[1]),
-                                 _num(end[2]) - _num(centre[2])) * k
+        circ.radius = math.hypot(_num(end[1]) - _num(centre[1]), _num(end[2]) - _num(centre[2])) * k
         circ.stroke_width = _num(_stroke_width(node)) * k
         circ.layer = _layer_id(node)
         return circ
@@ -785,7 +828,8 @@ def _footprint_shape(tag: str, node: list, k: float, fy):
         arc = _arc_from_three_points(
             (_num(start[1]) * k, fy(_num(start[2]))),
             (_num(mid[1]) * k, fy(_num(mid[2]))),
-            (_num(end[1]) * k, fy(_num(end[2]))))
+            (_num(end[1]) * k, fy(_num(end[2]))),
+        )
         if arc is not None:
             arc.stroke_width = _num(_stroke_width(node)) * k
             arc.layer = _layer_id(node)
@@ -820,10 +864,12 @@ def _stroke_width(node: list) -> float:
     return _num(value(node, "width", 1, 0))
 
 
-def read_kicad_files(symbol_path: str | None = None,
-                     footprint_path: str | None = None,
-                     symbol_name: str | None = None,
-                     unit: int | None = None) -> EasyEdaComponent:
+def read_kicad_files(
+    symbol_path: str | None = None,
+    footprint_path: str | None = None,
+    symbol_name: str | None = None,
+    unit: int | None = None,
+) -> EasyEdaComponent:
     """Build one neutral component from a .kicad_sym and/or .kicad_mod.
 
     ``unit`` defaults to None, meaning every unit of a multi-unit
@@ -836,11 +882,10 @@ def read_kicad_files(symbol_path: str | None = None,
     comp: EasyEdaComponent | None = None
     if symbol_path:
         comp = read_kicad_symbol(
-            Path(symbol_path).read_text(encoding="utf-8"), symbol_name,
-            unit=unit)
+            Path(symbol_path).read_text(encoding="utf-8"), symbol_name, unit=unit
+        )
     if footprint_path:
-        fp_comp = read_kicad_footprint(
-            Path(footprint_path).read_text(encoding="utf-8"))
+        fp_comp = read_kicad_footprint(Path(footprint_path).read_text(encoding="utf-8"))
         if comp is None:
             comp = fp_comp
         else:

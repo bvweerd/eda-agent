@@ -23,11 +23,15 @@ def _channel(board, ref, dx, names, order=None):
     ]
     caps = [(c1, dx - 50), (c2, dx + 50)] if order is None else order
     board.pads += [
-        Pad(u, "1", dx, 0, n + "OUT"), Pad(u, "2", dx, 0, n + "INN"),
-        Pad(u, "3", dx, 0, n + "INP"), Pad(u, "4", dx, 0, "GND"),
+        Pad(u, "1", dx, 0, n + "OUT"),
+        Pad(u, "2", dx, 0, n + "INN"),
+        Pad(u, "3", dx, 0, n + "INP"),
+        Pad(u, "4", dx, 0, "GND"),
         Pad(u, "8", dx, 0, "VCC"),
-        Pad(rf, "1", dx + 100, 50, n + "OUT"), Pad(rf, "2", dx + 100, 50, n + "INN"),
-        Pad(ri, "1", dx - 100, 50, n + "INN"), Pad(ri, "2", dx - 100, 50, n + "IN"),
+        Pad(rf, "1", dx + 100, 50, n + "OUT"),
+        Pad(rf, "2", dx + 100, 50, n + "INN"),
+        Pad(ri, "1", dx - 100, 50, n + "INN"),
+        Pad(ri, "2", dx - 100, 50, n + "IN"),
     ]
     for c, x in caps:
         board.pads += [Pad(c, "1", x, -100, "VCC"), Pad(c, "2", x, -100, "GND")]
@@ -47,7 +51,7 @@ def test_two_channels_match_by_circuit_not_by_name():
 def test_identical_caps_are_matched_by_place():
     b = LayoutBoard()
     _channel(b, "A", 0, ["U1", "R1", "R2", "C1", "C2"])
-    _channel(b, "B", 1000, ["U7", "R9", "R8", "C6", "C5"])   # C6 on the left now
+    _channel(b, "B", 1000, ["U7", "R9", "R8", "C6", "C5"])  # C6 on the left now
     r = match_channels(b, ["U1", "R1", "R2", "C1", "C2"], ["U7", "R8", "R9", "C5", "C6"])
     assert r["mapping"]["C1"] == "C6" and r["mapping"]["C2"] == "C5"
 

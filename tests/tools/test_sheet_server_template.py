@@ -19,6 +19,7 @@ The GUID check and the parameter action names are lifted out of
 Generic.pas and run under Free Pascal; the handler's order is read from the
 source; the tool runs against a stand-in bridge.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -70,13 +71,20 @@ def _pascal(tmp_path, lines: list[str], routines: list[str]) -> dict[str, str]:
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     units = _units()
-    program = "\n".join(["program sheettpl;", "{$mode delphi}", "uses SysUtils;",
-                         *(units[name] for name in routines),
-                         "begin", *lines, "end."])
+    program = "\n".join(
+        [
+            "program sheettpl;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            *(units[name] for name in routines),
+            "begin",
+            *lines,
+            "end.",
+        ]
+    )
     path = tmp_path / "sheettpl.pas"
     path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True,
-                           text=True)
+    built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
     exe = tmp_path / ("sheettpl.exe" if os.name == "nt" else "sheettpl")
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
@@ -93,8 +101,10 @@ def _quoted(text: str) -> str:
 
 
 def test_the_handler_takes_a_guid_only_in_altiums_form(tmp_path):
-    lines = [f"  Writeln('{i}=>[' + SheetTemplateGuid({_quoted(given)}) + ']');"
-             for i, (given, _) in enumerate(_GUIDS)]
+    lines = [
+        f"  Writeln('{i}=>[' + SheetTemplateGuid({_quoted(given)}) + ']');"
+        for i, (given, _) in enumerate(_GUIDS)
+    ]
     out = _pascal(tmp_path, lines, ["SheetTemplateGuidKey", "SheetTemplateGuid"])
     for i, (given, want) in enumerate(_GUIDS):
         assert out[str(i)] == f"[{want}]", given
@@ -106,24 +116,35 @@ def test_the_tool_takes_the_same_guids_as_the_handler():
 
 
 def test_a_read_back_guid_is_compared_without_case_or_braces(tmp_path):
-    out = _pascal(tmp_path, [
-        f"  Writeln('a=>[' + SheetTemplateGuidKey({_quoted('{' + _GUID.lower() + '}')}) + ']');",
-        f"  Writeln('b=>[' + SheetTemplateGuidKey({_quoted(' ' + _GUID + ' ')}) + ']');",
-    ], ["SheetTemplateGuidKey"])
+    out = _pascal(
+        tmp_path,
+        [
+            f"  Writeln('a=>[' + SheetTemplateGuidKey({_quoted('{' + _GUID.lower() + '}')}) + ']');",
+            f"  Writeln('b=>[' + SheetTemplateGuidKey({_quoted(' ' + _GUID + ' ')}) + ']');",
+        ],
+        ["SheetTemplateGuidKey"],
+    )
     assert out["a"] == out["b"] == f"[{_GUID}]"
 
 
 def test_the_parameter_action_names_are_altiums_update_actions(tmp_path):
-    words = ["", "none", "add_new", "override_all", "auto", " AUTO ",
-             "replace", "1"]
-    lines = [f"  Writeln('{w}=>' + IntToStr(SheetTemplateUpdateAction({_quoted(w)})));"
-             for w in words]
+    words = ["", "none", "add_new", "override_all", "auto", " AUTO ", "replace", "1"]
+    lines = [
+        f"  Writeln('{w}=>' + IntToStr(SheetTemplateUpdateAction({_quoted(w)})));" for w in words
+    ]
     out = _pascal(tmp_path, lines, ["SheetTemplateUpdateAction"])
     # TTemplateUpdateAction: DoNothing 0, OnlyAddNewParameters 1,
     # OverrideAllParameters 2, Auto 3. Nothing given adds new parameters.
     assert {w: out[w] for w in words} == {
-        "": "1", "none": "0", "add_new": "1", "override_all": "2",
-        "auto": "3", " AUTO ": "3", "replace": "-1", "1": "-1"}
+        "": "1",
+        "none": "0",
+        "add_new": "1",
+        "override_all": "2",
+        "auto": "3",
+        " AUTO ": "3",
+        "replace": "-1",
+        "1": "-1",
+    }
     assert TEMPLATE_PARAMETER_ACTIONS == ("none", "add_new", "override_all", "auto")
 
 
@@ -134,9 +155,11 @@ def test_the_server_arguments_are_checked_before_the_sheet_is_touched():
     assert "RawRev := ExtractJsonValue(Params, 'revision_guid');" in body
     assert body.index("'vault_guid and revision_guid are for set and update'") < sheet
     flat = " ".join(body.split())
-    assert ("If Server Then Begin If (What <> 'set') And (What <> 'update') Then "
-            "Begin Result := BuildErrorResponse(RequestId, 'BAD_ARGUMENT', "
-            "'vault_guid and revision_guid are for set and update');") in flat
+    assert (
+        "If Server Then Begin If (What <> 'set') And (What <> 'update') Then "
+        "Begin Result := BuildErrorResponse(RequestId, 'BAD_ARGUMENT', "
+        "'vault_guid and revision_guid are for set and update');"
+    ) in flat
     assert body.index("'Give template_file or vault_guid and revision_guid, not both'") < sheet
     assert body.index("VaultGuid := SheetTemplateGuid(RawVault);") < sheet
     assert body.index("'BAD_GUID'") < sheet
@@ -148,8 +171,9 @@ def test_the_server_arguments_are_checked_before_the_sheet_is_touched():
 def test_set_and_update_call_the_server_with_the_sheets_document():
     body = _body()
     doc = body.index("SheetDoc := Client.GetDocumentByPath(SchDoc.DocumentName);")
-    put = body.index("SchServer.SetDocumentManagedTemplate(SheetDoc, VaultGuid, "
-                     "RevGuid, UpdAction, True)")
+    put = body.index(
+        "SchServer.SetDocumentManagedTemplate(SheetDoc, VaultGuid, RevGuid, UpdAction, True)"
+    )
     upd = body.index("SchServer.UpdateDocumentTemplate(SheetDoc, VaultGuid, RevGuid);")
     assert doc < put < upd
     assert "If What = 'set' Then" in body[doc:put]
@@ -181,9 +205,11 @@ def test_a_named_sheet_is_brought_forward_for_the_server_calls_too():
     # brought forward whichever route runs, and the view put back after.
     body = " ".join(_body().split())
     checks = body.index("'No such file: ' + TplFile")
-    front = body.index("Front := SchServer.GetCurrentSchDocument; If (Front = Nil) "
-                       "Or (UpperCase(Front.DocumentName) <> "
-                       "UpperCase(SchDoc.DocumentName)) Then")
+    front = body.index(
+        "Front := SchServer.GetCurrentSchDocument; If (Front = Nil) "
+        "Or (UpperCase(Front.DocumentName) <> "
+        "UpperCase(SchDoc.DocumentName)) Then"
+    )
     show = body.index("Client.ShowDocument(SheetDoc)")
     put = body.index("SchServer.SetDocumentManagedTemplate(")
     restore = body.index("Client.ShowDocument(PrevView.OwnerDocument)", put)
@@ -192,11 +218,13 @@ def test_a_named_sheet_is_brought_forward_for_the_server_calls_too():
 
 def test_a_server_template_is_judged_by_the_link_read_back():
     body = " ".join(_body().split())
-    assert ("Ok := (After <> '') "
-            "And (SheetTemplateGuidKey(SheetTemplateLinkVault(SchDoc)) = "
-            "SheetTemplateGuidKey(VaultGuid)) "
-            "And (SheetTemplateGuidKey(SheetTemplateLinkRevision(SchDoc)) = "
-            "SheetTemplateGuidKey(RevGuid))") in body
+    assert (
+        "Ok := (After <> '') "
+        "And (SheetTemplateGuidKey(SheetTemplateLinkVault(SchDoc)) = "
+        "SheetTemplateGuidKey(VaultGuid)) "
+        "And (SheetTemplateGuidKey(SheetTemplateLinkRevision(SchDoc)) = "
+        "SheetTemplateGuidKey(RevGuid))"
+    ) in body
     # The local route keeps its own check: the file and one template.
     assert "Ok := (LowerCase(After) = LowerCase(TplFile)) And (Count = 1);" in body
 
@@ -237,10 +265,11 @@ def _call(monkeypatch, reply=None, **kwargs):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Mcp())
     out = asyncio.run(captured["sch_sheet_template"](**kwargs))
@@ -248,56 +277,99 @@ def _call(monkeypatch, reply=None, **kwargs):
 
 
 def test_set_from_the_server_sends_the_guids_as_altium_writes_them(monkeypatch):
-    _, sent = _call(monkeypatch, action="set", vault_guid=_GUID.lower(),
-                    revision_guid="{" + _REV + "}")
-    assert sent == [("generic.sheet_template",
-                     {"action": "set", "vault_guid": _GUID, "revision_guid": _REV})]
+    _, sent = _call(
+        monkeypatch, action="set", vault_guid=_GUID.lower(), revision_guid="{" + _REV + "}"
+    )
+    assert sent == [
+        ("generic.sheet_template", {"action": "set", "vault_guid": _GUID, "revision_guid": _REV})
+    ]
 
 
 def test_the_parameter_action_is_sent_only_when_given(monkeypatch):
-    _, sent = _call(monkeypatch, action="set", vault_guid=_GUID,
-                    revision_guid=_REV, parameter_action="Override_All")
+    _, sent = _call(
+        monkeypatch,
+        action="set",
+        vault_guid=_GUID,
+        revision_guid=_REV,
+        parameter_action="Override_All",
+    )
     assert sent[0][1]["parameter_action"] == "override_all"
     _, sent = _call(monkeypatch, action="set", vault_guid=_GUID, revision_guid=_REV)
     assert "parameter_action" not in sent[0][1]
 
 
 def test_update_sends_the_guids_or_nothing(monkeypatch):
-    _, sent = _call(monkeypatch, action="update", vault_guid=_GUID,
-                    revision_guid=_REV, file_path=r"C:\p\A.SchDoc")
-    assert sent == [("generic.sheet_template",
-                     {"action": "update", "vault_guid": _GUID,
-                      "revision_guid": _REV, "file_path": r"C:\p\A.SchDoc"})]
+    _, sent = _call(
+        monkeypatch,
+        action="update",
+        vault_guid=_GUID,
+        revision_guid=_REV,
+        file_path=r"C:\p\A.SchDoc",
+    )
+    assert sent == [
+        (
+            "generic.sheet_template",
+            {
+                "action": "update",
+                "vault_guid": _GUID,
+                "revision_guid": _REV,
+                "file_path": r"C:\p\A.SchDoc",
+            },
+        )
+    ]
     _, sent = _call(monkeypatch, action="update")
     assert sent == [("generic.sheet_template", {"action": "update"})]
 
 
 def test_bad_server_requests_are_refused_before_sending(monkeypatch):
-    for kwargs in ({"action": "set", "vault_guid": _GUID},
-                   {"action": "update", "revision_guid": _REV},
-                   {"action": "set", "vault_guid": _GUID, "revision_guid": "12"},
-                   {"action": "set", "vault_guid": _GUID + "|x", "revision_guid": _REV},
-                   {"action": "get", "vault_guid": _GUID, "revision_guid": _REV},
-                   {"action": "remove", "vault_guid": _GUID, "revision_guid": _REV},
-                   {"action": "set", "vault_guid": _GUID, "revision_guid": _REV,
-                    "template_file": r"C:\t\A.SchDot"},
-                   {"action": "set", "template_file": r"C:\t\A.SchDot",
-                    "parameter_action": "none"},
-                   {"action": "update", "vault_guid": _GUID, "revision_guid": _REV,
-                    "parameter_action": "none"},
-                   {"action": "set", "vault_guid": _GUID, "revision_guid": _REV,
-                    "parameter_action": "replace"}):
+    for kwargs in (
+        {"action": "set", "vault_guid": _GUID},
+        {"action": "update", "revision_guid": _REV},
+        {"action": "set", "vault_guid": _GUID, "revision_guid": "12"},
+        {"action": "set", "vault_guid": _GUID + "|x", "revision_guid": _REV},
+        {"action": "get", "vault_guid": _GUID, "revision_guid": _REV},
+        {"action": "remove", "vault_guid": _GUID, "revision_guid": _REV},
+        {
+            "action": "set",
+            "vault_guid": _GUID,
+            "revision_guid": _REV,
+            "template_file": r"C:\t\A.SchDot",
+        },
+        {"action": "set", "template_file": r"C:\t\A.SchDot", "parameter_action": "none"},
+        {
+            "action": "update",
+            "vault_guid": _GUID,
+            "revision_guid": _REV,
+            "parameter_action": "none",
+        },
+        {
+            "action": "set",
+            "vault_guid": _GUID,
+            "revision_guid": _REV,
+            "parameter_action": "replace",
+        },
+    ):
         out, sent = _call(monkeypatch, **kwargs)
         assert out["ok"] is False and not sent, kwargs
 
 
 def test_a_server_set_that_does_not_read_back_is_not_ok(monkeypatch):
-    out, _ = _call(monkeypatch, reply={"applied": False, "template_source": "server"},
-                   action="set", vault_guid=_GUID, revision_guid=_REV)
+    out, _ = _call(
+        monkeypatch,
+        reply={"applied": False, "template_source": "server"},
+        action="set",
+        vault_guid=_GUID,
+        revision_guid=_REV,
+    )
     assert out["ok"] is False and "vault and revision asked" in out["reason"]
-    out, _ = _call(monkeypatch, reply={"applied": False, "template_source": "local"},
-                   action="set", template_file=r"C:\t\A.SchDot")
+    out, _ = _call(
+        monkeypatch,
+        reply={"applied": False, "template_source": "local"},
+        action="set",
+        template_file=r"C:\t\A.SchDot",
+    )
     assert out["ok"] is False and "template_objects" in out["reason"]
-    out, _ = _call(monkeypatch, reply={"applied": True, "template_source": "server"},
-                   action="update")
+    out, _ = _call(
+        monkeypatch, reply={"applied": True, "template_source": "server"}, action="update"
+    )
     assert "ok" not in out

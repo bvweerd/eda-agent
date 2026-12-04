@@ -23,7 +23,8 @@ def test_parameter_query_walks_the_scoped_symbol() -> None:
     body = GENERIC["ProcessSchDocObjects"]
     assert "LibComp.SchIterator_Create" in body, (
         "parameter queries in a library iterate the document, which "
-        "holds none of the symbol's parameters")
+        "holds none of the symbol's parameters"
+    )
     assert "LibComp.SchIterator_Destroy" in body
 
 
@@ -68,14 +69,16 @@ def test_label_ops_refuse_a_key_they_would_drop() -> None:
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     register_library_tools(_Mcp())
-    out = asyncio.run(tools["lib_set_label_formats"](
-        ops=[{"target": "designator", "dx": 5, "is_hidden": False}]))
+    out = asyncio.run(
+        tools["lib_set_label_formats"](ops=[{"target": "designator", "dx": 5, "is_hidden": False}])
+    )
     assert out.get("ok") is False and "dx" in out["reason"]
 
 
@@ -92,8 +95,7 @@ def test_a_pin_designator_write_reaches_the_pin() -> None:
     """MEASURED: obj_modify ePin set Designator=SH returned matched:1 and
     the pin still read MH1. The read side had a pin branch and the write
     side sent it to the component-text helper, a no-op for a pin."""
-    body = next(b for n, b in GENERIC.items()
-                if "SetSchComponentSubText(Obj, 'Designator'" in b)
+    body = next(b for n, b in GENERIC.items() if "SetSchComponentSubText(Obj, 'Designator'" in b)
     assert "Obj.Designator := Value" in body
 
 

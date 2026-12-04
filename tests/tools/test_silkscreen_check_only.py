@@ -24,10 +24,11 @@ def _tool(monkeypatch, sent):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(_Mcp())
     return tools["pcb_autoplace_silkscreen"]
@@ -43,12 +44,11 @@ def test_check_only_is_sent(monkeypatch):
 
 
 def test_the_script_reads_check_only_and_restores():
-    text = (REPO / "scripts" / "altium" / "PCB.pas").read_text(
-        encoding="utf-8", errors="replace")
-    body = text[text.index("Function PCB_AutoplaceSilkscreen("):]
-    body = body[:body.index("\nEnd;")]
+    text = (REPO / "scripts" / "altium" / "PCB.pas").read_text(encoding="utf-8", errors="replace")
+    body = text[text.index("Function PCB_AutoplaceSilkscreen(") :]
+    body = body[: body.index("\nEnd;")]
     assert "ExtractJsonValue(Params, 'check_only')" in body
-    check = body[body.index("If CheckOnly Then"):]
-    check = check[:check.index("Continue;")]
+    check = body[body.index("If CheckOnly Then") :]
+    check = check[: check.index("Continue;")]
     # Every anchor tried is undone before the next designator.
     assert "ChangeNameAutoposition(OrigAuto)" in check and "MoveToXY(OrigX, OrigY)" in check

@@ -9,6 +9,7 @@ lands, drawn as copper outlines that the clipping did not know about.
 The SIM7080G lands, meant to straddle the body edge, were built inside
 it, and the comparison image showed no body to judge that by.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -26,15 +27,22 @@ def _ring(body=3.3, pitch=0.5, n=6, inset=0.275, land=0.25):
         t = -half + i * (2 * half) / (n - 1)
         for x, y in ((t, half), (t, -half), (half, t), (-half, t)):
             k += 1
-            pads.append({"number": str(k), "x": round(x, 4), "y": round(y, 4),
-                         "width": land, "height": land, "shape": "circle"})
+            pads.append(
+                {
+                    "number": str(k),
+                    "x": round(x, 4),
+                    "y": round(y, 4),
+                    "width": land,
+                    "height": land,
+                    "shape": "circle",
+                }
+            )
     seen, out = set(), []
     for p in pads:
         if (p["x"], p["y"]) not in seen:
             seen.add((p["x"], p["y"]))
             out.append(p)
-    return {"family": "custom", "body_x": body, "body_y": body, "height": 0.6,
-            "custom_pads": out}
+    return {"family": "custom", "body_x": body, "body_y": body, "height": 0.6, "custom_pads": out}
 
 
 def _silk(model):
@@ -73,18 +81,36 @@ def test_lands_well_inside_keep_the_outline_on_the_body():
 
 def test_silk_and_courtyard_clear_a_land_drawn_as_an_outline():
     # a corner land: a narrow pad with a foot stepping out past the body
-    foot = [[-1.375, 2.25], [-1.375, 3.2], [-1.625, 3.2], [-1.625, 2.875],
-            [-1.875, 2.875], [-1.875, 2.55], [-2.3, 2.55], [-2.3, 2.3],
-            [-1.875, 2.3], [-1.875, 2.25]]
-    pkg = {"family": "custom", "body_x": 4.0, "body_y": 6.0, "height": 1.9,
-           "custom_pads": [
-               {"number": "1", "x": -1.5, "y": 2.725, "width": 0.25, "height": 0.95,
-                "outline": foot},
-               {"number": "2", "x": 1.5, "y": -2.725, "width": 0.25, "height": 0.95}]}
+    foot = [
+        [-1.375, 2.25],
+        [-1.375, 3.2],
+        [-1.625, 3.2],
+        [-1.625, 2.875],
+        [-1.875, 2.875],
+        [-1.875, 2.55],
+        [-2.3, 2.55],
+        [-2.3, 2.3],
+        [-1.875, 2.3],
+        [-1.875, 2.25],
+    ]
+    pkg = {
+        "family": "custom",
+        "body_x": 4.0,
+        "body_y": 6.0,
+        "height": 1.9,
+        "custom_pads": [
+            {"number": "1", "x": -1.5, "y": 2.725, "width": 0.25, "height": 0.95, "outline": foot},
+            {"number": "2", "x": 1.5, "y": -2.725, "width": 0.25, "height": 0.95},
+        ],
+    }
     model = build_footprint(read_package(pkg))
     gap = DEFAULT_RULES.silk_clearance + DEFAULT_RULES.silk_width / 2
-    box = (min(x for x, _ in foot), min(y for _, y in foot),
-           max(x for x, _ in foot), max(y for _, y in foot))
+    box = (
+        min(x for x, _ in foot),
+        min(y for _, y in foot),
+        max(x for x, _ in foot),
+        max(y for _, y in foot),
+    )
     assert _clear_of(_silk(model), [box], gap)
     c = model.courtyard.points
     assert min(x for x, _ in c) < -2.3 and max(y for _, y in c) > 3.2

@@ -17,6 +17,7 @@ every member is asked of its own typed interface only, an id carries the
 first point so a moved object is refused, every row is guarded before the
 edit opens, and nothing is added or removed.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -42,11 +43,16 @@ def _code(unit: str) -> str:
 
 
 def _strip(body: str) -> str:
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
+    return re.sub(
+        r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
+        lambda m: m[0] if m[0].startswith("'") else " ",
+        body,
+        flags=re.DOTALL,
+    )
 
 
 # --- the unit's shape --------------------------------------------------------
+
 
 def test_every_kind_is_listed_and_routed():
     rows = _code("Rows.pas")
@@ -65,8 +71,11 @@ def test_the_unit_is_built_and_stamped():
         assert "RowsSchGraph.pas" in _code(f), f
     assert "UnitStamp_RowsSchGraph(0)" in _code("StatusForm.pas")
     build = _code("build.py")
-    assert build.index("'RowsSchLib.pas'") < build.index("'RowsSchGraph.pas'") \
-        < build.index("'Rows.pas'")
+    assert (
+        build.index('"RowsSchLib.pas"')
+        < build.index('"RowsSchGraph.pas"')
+        < build.index('"Rows.pas"')
+    )
 
 
 def test_a_sheet_is_walked_first_level_and_by_kind():
@@ -116,10 +125,14 @@ def test_a_symbol_parameter_and_designator_are_read_and_written_only():
         assert f"RowsKindJson('schlib', '{kind}', 'symbol', '\"symbol\"'" in rows
         assert f"RowsKindJson('sch', '{kind}'" not in rows
         assert f"'schlib/{kind}'" in rows
-    assert "'schlib/parameter', 'schlib/designator':\n" \
-           "                            Result := RowsSGRead(" in rows
-    assert "'schlib/parameter', 'schlib/designator':\n" \
-           "                            Result := RowsSGWrite(" in rows
+    assert (
+        "'schlib/parameter', 'schlib/designator':\n"
+        "                            Result := RowsSGRead(" in rows
+    )
+    assert (
+        "'schlib/parameter', 'schlib/designator':\n"
+        "                            Result := RowsSGWrite(" in rows
+    )
     assert "(RowsSGObjectId(Kind) <> 0) Then\n            Result := RowsSGCreate(" in rows
     assert "(RowsSGObjectId(Kind) <> 0) Then\n            Result := RowsSGDelete(" in rows
     assert "'parameter'" not in _routine(UNIT, "RowsSGObjectId")
@@ -137,7 +150,8 @@ def test_a_symbol_parameter_and_designator_are_read_and_written_only():
     def branch(body, kind):
         start = body.index(f"Else If Kind = '{kind}' Then")
         nxt = body.find("Else If Kind = '", start + 1)
-        return body[start:nxt if nxt > 0 else len(body)]
+        return body[start : nxt if nxt > 0 else len(body)]
+
     for body in (get, put):
         assert "Prm := Obj;" in branch(body, "parameter")
         assert "Lbl := Obj;" in branch(body, "designator")
@@ -148,15 +162,24 @@ def test_a_symbol_parameter_and_designator_are_read_and_written_only():
     assert "Prm.Name :=" not in put and "Prm.Text :=" not in put
 
 
-@pytest.mark.parametrize("row,code", [
-    ({"id": "1:1@0,0", "?symbol": "U1", "color": "16299146"}, ""),
-    ({"id": "1:1@0,0", "?symbol": "U1", "color": "16777216"}, "BAD_VALUE"),
-    ({"id": "1:1@0,0", "?symbol": "U1", "color": "navy"}, "BAD_VALUE"),
-])
+@pytest.mark.parametrize(
+    "row,code",
+    [
+        ({"id": "1:1@0,0", "?symbol": "U1", "color": "16299146"}, ""),
+        ({"id": "1:1@0,0", "?symbol": "U1", "color": "16777216"}, "BAD_VALUE"),
+        ({"id": "1:1@0,0", "?symbol": "U1", "color": "navy"}, "BAD_VALUE"),
+    ],
+)
 def test_a_parameter_colour_is_checked_before_sending(row, code):
-    entry = {"container_guard": "symbol", "fields": [
-        {"name": "id", "type": "s"}, {"name": "symbol", "type": "s"},
-        {"name": "name", "type": "s"}, {"name": "color", "type": "i", "writable": True}]}
+    entry = {
+        "container_guard": "symbol",
+        "fields": [
+            {"name": "id", "type": "s"},
+            {"name": "symbol", "type": "s"},
+            {"name": "name", "type": "s"},
+            {"name": "color", "type": "i", "writable": True},
+        ],
+    }
     got, _ = check_rows("schlib", "parameter", [row], entry)
     assert got == code
 
@@ -173,13 +196,19 @@ def test_the_writer_guards_every_row_before_it_writes():
     pass1 = body.index("If (K >= 0) And (Pass = 1) Then")
     edit = body.index("If OnSheet Then SchBeginEdit(Sheet, '') Else SchBeginEdit(SchLib, '');")
     refused = body.index("'ROWS_REFUSED'")
-    assert refused < edit                       # a missing id stops before the edit
+    assert refused < edit  # a missing id stops before the edit
     assert body.index("RowsSGSame(FTypes.Strings[F], Name, Have,") > pass1
     assert "SchBeginModify(Obj);" in body and "SchEndModify(Obj);" in body
-    assert body.index("SchEndModify(Obj);") < body.index("RowsSGSame(FTypes.Strings[F], Key, Have, Value,")
+    assert body.index("SchEndModify(Obj);") < body.index(
+        "RowsSGSame(FTypes.Strings[F], Key, Have, Value,"
+    )
     assert "MarkDocDirtyByPath(SchDocPath(Sheet))" in body and "MarkLibDirty(SchLib)" in body
-    for word in ("RemoveSchObject", "AddSchObject", "RegisterSchObjectInContainer",
-                 "SchObjectFactory"):
+    for word in (
+        "RemoveSchObject",
+        "AddSchObject",
+        "RegisterSchObjectInContainer",
+        "SchObjectFactory",
+    ):
         assert word not in body
 
 
@@ -193,26 +222,50 @@ def test_polyline_vertices_go_in_by_the_proven_route():
 # --- the pure routines under Free Pascal -------------------------------------
 
 _LIFTED = [
-    ("Utils.pas", "IsFloatStr"), ("Utils.pas", "StrToFloatDef"), ("Utils.pas", "IsIntStr"),
-    ("Utils.pas", "BoolToJsonStr"), ("Utils.pas", "FloatToJsonStr"),
-    ("Main.pas", "NextBatchOp"), ("Main.pas", "GetBatchField"),
-    ("Utils.pas", "FilterOpPos"), ("Utils.pas", "FilterOpText"),
-    ("Utils.pas", "FilterWildMatch"), ("Utils.pas", "FilterOpHolds"),
+    ("Utils.pas", "IsFloatStr"),
+    ("Utils.pas", "StrToFloatDef"),
+    ("Utils.pas", "IsIntStr"),
+    ("Utils.pas", "BoolToJsonStr"),
+    ("Utils.pas", "FloatToJsonStr"),
+    ("Main.pas", "NextBatchOp"),
+    ("Main.pas", "GetBatchField"),
+    ("Utils.pas", "FilterOpPos"),
+    ("Utils.pas", "FilterOpText"),
+    ("Utils.pas", "FilterWildMatch"),
+    ("Utils.pas", "FilterOpHolds"),
     ("Generic.pas", "LineShapeOrdinal"),
-    ("RowsCore.pas", "RowsIntStr"), ("RowsCore.pas", "RowsIntOr"), ("RowsCore.pas", "RowsIntOf"),
+    ("RowsCore.pas", "RowsIntStr"),
+    ("RowsCore.pas", "RowsIntOr"),
+    ("RowsCore.pas", "RowsIntOf"),
     ("RowsCore.pas", "RowsAngleDeg"),
-    ("RowsCore.pas", "RowsPointListOk"), ("RowsCore.pas", "RowsOutlineOk"), ("RowsCore.pas", "RowsTypeWord"), ("RowsCore.pas", "RowsLen"),
-    ("RowsCore.pas", "RowsCoord"), ("RowsCore.pas", "RowsFieldAt"),
-    ("RowsCore.pas", "RowsFieldType"), ("RowsCore.pas", "RowsFieldWritable"),
-    ("RowsCore.pas", "RowsSpecNames"), ("RowsCore.pas", "RowsSpecNameList"),
-    ("RowsCore.pas", "RowsTypeProblem"), ("RowsCore.pas", "RowsValueProblem"), ("RowsCore.pas", "RowsPart"),
-    ("RowsCore.pas", "RowsCondHolds"), ("RowsCore.pas", "RowsSplit"), ("RowsCore.pas", "RowsPairs"),
+    ("RowsCore.pas", "RowsPointListOk"),
+    ("RowsCore.pas", "RowsOutlineOk"),
+    ("RowsCore.pas", "RowsTypeWord"),
+    ("RowsCore.pas", "RowsLen"),
+    ("RowsCore.pas", "RowsCoord"),
+    ("RowsCore.pas", "RowsFieldAt"),
+    ("RowsCore.pas", "RowsFieldType"),
+    ("RowsCore.pas", "RowsFieldWritable"),
+    ("RowsCore.pas", "RowsSpecNames"),
+    ("RowsCore.pas", "RowsSpecNameList"),
+    ("RowsCore.pas", "RowsTypeProblem"),
+    ("RowsCore.pas", "RowsValueProblem"),
+    ("RowsCore.pas", "RowsPart"),
+    ("RowsCore.pas", "RowsCondHolds"),
+    ("RowsCore.pas", "RowsSplit"),
+    ("RowsCore.pas", "RowsPairs"),
     ("RowsCore.pas", "RowsRowField"),
-    ("RowsCore.pas", "RowsRowGuard"), ("RowsCore.pas", "RowsFlatAdd"), ("RowsCore.pas", "RowsFlatValue"),
-    ("RowsCore.pas", "RowsFlatWrites"), ("RowsCore.pas", "RowsFlatKept"),
-    ("RowsCore.pas", "RowsParseFlat"), ("RowsCore.pas", "RowsParseRows"),
+    ("RowsCore.pas", "RowsRowGuard"),
+    ("RowsCore.pas", "RowsFlatAdd"),
+    ("RowsCore.pas", "RowsFlatValue"),
+    ("RowsCore.pas", "RowsFlatWrites"),
+    ("RowsCore.pas", "RowsFlatKept"),
+    ("RowsCore.pas", "RowsParseFlat"),
+    ("RowsCore.pas", "RowsParseRows"),
     ("RowsCore.pas", "RowsCell"),
-    (UNIT, "RowsSGSpec"), (UNIT, "RowsSGPoints"), (UNIT, "RowsSGSame"),
+    (UNIT, "RowsSGSpec"),
+    (UNIT, "RowsSGPoints"),
+    (UNIT, "RowsSGSame"),
 ]
 
 CHECKS = [
@@ -225,12 +278,12 @@ CHECKS = [
     "not RowsFieldWritable(RowsSGSpec('sch', 'polyline'), 'points')",
     "RowsFieldWritable(RowsSGSpec('sch', 'polyline'), 'end_shape')",
     "RowsFieldType(RowsSGSpec('sch', 'line'), 'symbol') = ''",
-    "RowsFieldType(RowsSGSpec('sch', 'arc'), 'style') = ''",      # arcs have no style
+    "RowsFieldType(RowsSGSpec('sch', 'arc'), 'style') = ''",  # arcs have no style
     # the point list
     "RowsPointListOk('0,0;100000,-200000')",
     "RowsPointListOk(' 1,2 ; 3,4 ; 5,6 ')",
-    "not RowsPointListOk('0,0')",                 # one point is no line
-    "not RowsPointListOk('0,0;1.5,2')",           # integers only
+    "not RowsPointListOk('0,0')",  # one point is no line
+    "not RowsPointListOk('0,0;1.5,2')",  # integers only
     "not RowsPointListOk('0,0;1')",
     "not RowsPointListOk('')",
     "Points('10,20;30,-40') = '10/20;30/-40'",
@@ -313,10 +366,19 @@ def test_the_pure_routines_under_free_pascal(tmp_path):
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     lifted = [_routine(u, n) for u, n in _LIFTED]
     checks = [f"  if not ({c}) then Halt({i});" for i, c in enumerate(CHECKS, 1)]
-    program = "\n".join([
-        "program rowsschgraph;", "{$mode delphi}", "uses SysUtils, Classes;",
-        _SHIM, *lifted, _HELPERS, "begin", *checks, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program rowsschgraph;",
+            "{$mode delphi}",
+            "uses SysUtils, Classes;",
+            _SHIM,
+            *lifted,
+            _HELPERS,
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     path = tmp_path / "rowsschgraph.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
@@ -329,6 +391,7 @@ def test_the_pure_routines_under_free_pascal(tmp_path):
 
 
 # --- the client side -----------------------------------------------------------
+
 
 def test_a_point_list_converts_both_ways():
     wire = rows_tools.to_wire("vertices", "v", [[0, 0], [1.27, -2.54]], "mm")
@@ -343,24 +406,31 @@ def test_a_point_list_converts_both_ways():
         rows_tools.to_wire("vertices", "v", "0,0;1", "mil")
 
 
-_ENTRY = {"container_guard": "", "fields": [
-    {"name": "id", "type": "s"},
-    {"name": "vertices", "type": "v", "writable": True},
-    {"name": "width", "type": "i", "writable": True},
-    {"name": "start_shape", "type": "s", "writable": True},
-    {"name": "radius", "type": "l", "writable": True},
-    {"name": "end_angle", "type": "a", "writable": True}]}
+_ENTRY = {
+    "container_guard": "",
+    "fields": [
+        {"name": "id", "type": "s"},
+        {"name": "vertices", "type": "v", "writable": True},
+        {"name": "width", "type": "i", "writable": True},
+        {"name": "start_shape", "type": "s", "writable": True},
+        {"name": "radius", "type": "l", "writable": True},
+        {"name": "end_angle", "type": "a", "writable": True},
+    ],
+}
 
 
-@pytest.mark.parametrize("row,code", [
-    ({"id": "1@0,0", "width": "2", "start_shape": "Solid Arrow"}, ""),
-    ({"id": "1@0,0", "width": "4"}, "BAD_VALUE"),
-    ({"id": "1@0,0", "start_shape": "pointy"}, "BAD_VALUE"),
-    ({"id": "1@0,0", "vertices": "0,0"}, "BAD_VALUE"),
-    ({"id": "1@0,0", "vertices": "0,0;10,10"}, ""),
-    ({"id": "1@0,0", "radius": "0"}, "BAD_VALUE"),
-    ({"id": "1@0,0", "end_angle": "3600001"}, "BAD_VALUE"),
-])
+@pytest.mark.parametrize(
+    "row,code",
+    [
+        ({"id": "1@0,0", "width": "2", "start_shape": "Solid Arrow"}, ""),
+        ({"id": "1@0,0", "width": "4"}, "BAD_VALUE"),
+        ({"id": "1@0,0", "start_shape": "pointy"}, "BAD_VALUE"),
+        ({"id": "1@0,0", "vertices": "0,0"}, "BAD_VALUE"),
+        ({"id": "1@0,0", "vertices": "0,0;10,10"}, ""),
+        ({"id": "1@0,0", "radius": "0"}, "BAD_VALUE"),
+        ({"id": "1@0,0", "end_angle": "3600001"}, "BAD_VALUE"),
+    ],
+)
 def test_sheet_rows_are_checked_before_sending(row, code):
     got, _ = check_rows("sch", "polyline", [row], _ENTRY)
     assert got == code
@@ -383,16 +453,24 @@ def test_document_path_is_sent_for_a_sheet(monkeypatch):
             def deco(fn):
                 _M.tools[fn.__name__] = fn
                 return fn
+
             return deco
 
-    bridge = _B()           # one instance: the kind cache is keyed by it
+    bridge = _B()  # one instance: the kind cache is keyed by it
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(rows_tools, "_KINDS", {})
     rows_tools.register_rows_tools(_M())
-    out = asyncio.run(_M.tools["rows_read"](doc="sch", kind="polyline",
-                                            document_path=r"C:\x\a.SchDoc"))
+    out = asyncio.run(
+        _M.tools["rows_read"](doc="sch", kind="polyline", document_path=r"C:\x\a.SchDoc")
+    )
     assert sent[0]["document_path"] == r"C:\x\a.SchDoc"
-    assert out["rows"] == [["1@0,0", [[0, 0], [10.0, 0]]]]       # mil by default
-    asyncio.run(_M.tools["rows_write"](doc="sch", kind="polyline", rows=[
-        {"id": "1@0,0", "vertices": [[0, 0], [20, 0]]}], document_path=r"C:\x\a.SchDoc"))
+    assert out["rows"] == [["1@0,0", [[0, 0], [10.0, 0]]]]  # mil by default
+    asyncio.run(
+        _M.tools["rows_write"](
+            doc="sch",
+            kind="polyline",
+            rows=[{"id": "1@0,0", "vertices": [[0, 0], [20, 0]]}],
+            document_path=r"C:\x\a.SchDoc",
+        )
+    )
     assert sent[1]["document_path"] == r"C:\x\a.SchDoc"

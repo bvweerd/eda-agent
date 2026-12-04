@@ -4,6 +4,7 @@
 edit, a keep-alive that pings only when nothing else reached Altium, and
 the documents a session's commands opened, kept so they can be closed.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -29,6 +30,7 @@ def _fn(unit: str, name: str) -> str:
 
 
 # -- the Pascal ------------------------------------------------------------
+
 
 def test_a_limit_of_0_lists_every_pin():
     body = strip_comments(_fn("Project.pas", "Proj_GetNets"))
@@ -58,7 +60,7 @@ def test_an_ieee_symbol_resolves_and_reads_only_through_its_own_interface():
     generic = (_ALTIUM / "Generic.pas").read_text(encoding="utf-8")
     assert re.search(r"N = 'ieeesymbol'\s+Then Result := eSymbol", generic)
     get = strip_comments(load(_ALTIUM / "Generic.pas")["SchGetShape"])
-    branch = get[get.index("Obj.ObjectId = eSymbol"):]
+    branch = get[get.index("Obj.ObjectId = eSymbol") :]
     assert "SymObj := Obj;" in branch and "SymObj.ScaleFactor" in branch
     put = strip_comments(load(_ALTIUM / "Generic.pas")["SchSetShape"])
     # Read only: the setter leaves before any branch casts the object.
@@ -70,7 +72,7 @@ def test_a_components_text_visibility_reads_and_writes_and_a_texts_hidden_flag_r
     reader = strip_comments(src["GetPCBProperty"])
     setter = strip_comments(src["SetPCBProperty"])
     assert "Obj.IsHidden" in reader
-    hidden = setter[setter.index("PropName = 'IsHidden'"):]
+    hidden = setter[setter.index("PropName = 'IsHidden'") :]
     assert hidden.index("Result := -1;") < hidden.index("Exit;") < 200
     text = (_ALTIUM / "PCBGeneric.pas").read_text(encoding="utf-8")
     assert "Comp.NameOn := B" in text and "Comp.CommentOn := B" in text
@@ -82,7 +84,9 @@ def test_a_components_text_visibility_reads_and_writes_and_a_texts_hidden_flag_r
 def test_the_dispatcher_reports_the_documents_a_command_opened():
     body = strip_comments(load(_ALTIUM / "StatusForm.pas")["ProcessSingleRequest"])
     # What was loaded is read before the handler and compared after it.
-    assert body.index("LoadedBefore := LoadedNow(NamedDocs);") < body.index("StartProgress(RequestId);")
+    assert body.index("LoadedBefore := LoadedNow(NamedDocs);") < body.index(
+        "StartProgress(RequestId);"
+    )
     assert "OpenedDocumentsField(NamedDocs, LoadedBefore)" in body
     assert body.index("NamedDocs.Free;") > body.index("EndProgress(RequestId);")
     collect = strip_comments(load(_ALTIUM / "StatusForm.pas")["CollectDocPaths"])
@@ -91,6 +95,7 @@ def test_the_dispatcher_reports_the_documents_a_command_opened():
 
 
 # -- the keep-alive --------------------------------------------------------
+
 
 def test_an_answer_in_the_interval_spares_the_keepalive_ping(tmp_path):
     assert not ab._answered_within(tmp_path, 30)
@@ -103,17 +108,23 @@ def test_an_answer_in_the_interval_spares_the_keepalive_ping(tmp_path):
 
 def test_the_keepalive_skips_its_ping_only_while_altium_answers():
     src = Path(ab.__file__).read_text(encoding="utf-8")
-    loop = src[src.index("    def _keepalive_loop"):src.index("    def _keepalive_loop") + 4000]
+    loop = src[src.index("    def _keepalive_loop") : src.index("    def _keepalive_loop") + 4000]
     skip = loop.index("_answered_within(")
-    assert loop.index("consecutive_failures == 0", skip - 120) < skip < loop.index('"application.ping"')
+    assert (
+        loop.index("consecutive_failures == 0", skip - 120)
+        < skip
+        < loop.index('"application.ping"')
+    )
 
 
 # -- documents a session opened --------------------------------------------
 
+
 @windows_only("Windows paths")
 def test_a_reply_names_what_it_opened_and_the_session_keeps_it(tmp_path):
-    r = ab.CommandResponse.from_dict({"id": "1", "success": True, "data": {},
-                                      "opened_documents": ["C:\\w\\a.PcbDoc"]})
+    r = ab.CommandResponse.from_dict(
+        {"id": "1", "success": True, "data": {}, "opened_documents": ["C:\\w\\a.PcbDoc"]}
+    )
     assert r.opened_documents == ["C:\\w\\a.PcbDoc"]
     ab.note_opened_documents(tmp_path, r.opened_documents)
     ab.note_opened_documents(tmp_path, ["c:\\W\\A.PcbDoc", "C:\\w\\b.SchDoc"])
@@ -148,16 +159,20 @@ def close_opened(monkeypatch, tmp_path):
         monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
         registry = ToolRegistry()
         app_mod.register_application_tools(registry)
-        tool = {t.name: t.fn for t in asyncio.run(registry.list_tools())}["app_close_opened_documents"]
+        tool = {t.name: t.fn for t in asyncio.run(registry.list_tools())}[
+            "app_close_opened_documents"
+        ]
         return asyncio.run(tool(**kw)), bridge, ab.read_opened_documents(tmp_path)
 
     return run
 
 
-_OPEN = [{"file_path": "C:\\w\\a.PcbDoc", "loaded": True, "modified": False},
-         {"file_path": "C:\\w\\b.SchDoc", "loaded": True, "modified": True},
-         {"file_path": "C:\\w\\mine.PcbDoc", "loaded": True, "modified": False},
-         {"file_path": "C:\\person\\theirs.PcbDoc", "loaded": True, "modified": False}]
+_OPEN = [
+    {"file_path": "C:\\w\\a.PcbDoc", "loaded": True, "modified": False},
+    {"file_path": "C:\\w\\b.SchDoc", "loaded": True, "modified": True},
+    {"file_path": "C:\\w\\mine.PcbDoc", "loaded": True, "modified": False},
+    {"file_path": "C:\\person\\theirs.PcbDoc", "loaded": True, "modified": False},
+]
 
 
 def test_a_dry_run_closes_nothing(close_opened):
@@ -183,6 +198,7 @@ def test_a_document_the_close_finds_modified_is_kept_as_modified(close_opened, m
         if command == "application.get_open_documents":
             return self.docs
         raise RuntimeError("The document has unsaved changes, so it was not closed: x")
+
     monkeypatch.setattr(_Bridge, "send_command_async", refuse)
     out, _, left = close_opened(["C:\\w\\a.PcbDoc"], _OPEN, dry_run=False)
     assert out["kept_modified"] == ["C:\\w\\a.PcbDoc"] and not out["failed"]

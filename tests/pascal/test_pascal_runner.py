@@ -80,8 +80,7 @@ class TestPascalLogicProgram:
         else:
             # No summary block, fall back to checking for failure keywords.
             assert not failure_lines, (
-                "Pascal test output contains failure-looking lines:\n"
-                + "\n".join(failure_lines)
+                "Pascal test output contains failure-looking lines:\n" + "\n".join(failure_lines)
             )
 
 
@@ -106,6 +105,5 @@ class TestRealPascalProgram:
             assert total > 0, "Pascal test program reported zero tests"
         else:
             assert not failure_lines, (
-                "Pascal test output contains failure-looking lines:\n"
-                + "\n".join(failure_lines)
+                "Pascal test output contains failure-looking lines:\n" + "\n".join(failure_lines)
             )

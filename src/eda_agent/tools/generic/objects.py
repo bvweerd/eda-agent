@@ -147,12 +147,17 @@ def register(mcp):
         if "|" in properties:
             # A property name never holds a '|'. Sent on, the whole list
             # came back as one key and its first name was called unknown.
-            return {"ok": False, "success": False, "error": "BAD_PROPERTIES",
-                    "reason": "properties are separated by ',' "
-                              f"({properties.replace('|', ',')!r}); '|' "
-                              "separates filter conditions and obj_modify "
-                              "settings. Nothing was read.",
-                    "objects": [], "count": 0}
+            return {
+                "ok": False,
+                "success": False,
+                "error": "BAD_PROPERTIES",
+                "reason": "properties are separated by ',' "
+                f"({properties.replace('|', ',')!r}); '|' "
+                "separates filter conditions and obj_modify "
+                "settings. Nothing was read.",
+                "objects": [],
+                "count": 0,
+            }
         try:
             wire_scope = scope_to_wire(scope)
         except ScopeError as exc:
@@ -241,7 +246,8 @@ def register(mcp):
         if project_path:
             params["project_path"] = project_path
         result = await bridge.send_command_async(
-            "generic.explain_pin", params,
+            "generic.explain_pin",
+            params,
         )
         # The compiled net comes from a project's netlist, so it is only
         # read when the pin was found in that project. A sheet outside it
@@ -250,14 +256,16 @@ def register(mcp):
         # the focused project only, as the netlist read does.
         found_on = result.get("found_on") if isinstance(result, dict) else None
         in_project = found_on in (None, "project", "active_sheet_in_project") or (
-            found_on == "named_sheet" and bool(project_path))
+            found_on == "named_sheet" and bool(project_path)
+        )
         if isinstance(result, dict) and "error" not in result and in_project:
             try:
                 conn_params = {"designator": designator}
                 if project_path:
                     conn_params["project_path"] = project_path
                 conn = await bridge.send_command_async(
-                    "project.get_connectivity", conn_params,
+                    "project.get_connectivity",
+                    conn_params,
                 )
                 for p in conn.get("pins", []) if isinstance(conn, dict) else []:
                     if str(p.get("pin_number")) == str(pin):
@@ -388,9 +396,16 @@ def register(mcp):
         """
         set = _assignments(set)
         if items is not None:
-            shared = {k: v for k, v in (("scope", scope),
-                                        ("object_type", object_type),
-                                        ("filter", filter), ("set", set)) if v}
+            shared = {
+                k: v
+                for k, v in (
+                    ("scope", scope),
+                    ("object_type", object_type),
+                    ("filter", filter),
+                    ("set", set),
+                )
+                if v
+            }
             ops = _merge_items(items, shared)
             if isinstance(ops, dict):
                 return ops
@@ -399,8 +414,7 @@ def register(mcp):
                     op["set"] = _assignments(op["set"])
             return await obj_batch_modify(ops)
         if not object_type or not set:
-            return {"ok": False, "reason":
-                    "obj_modify needs object_type and set, or items"}
+            return {"ok": False, "reason": "obj_modify needs object_type and set, or items"}
         unsupported = _readonly_pcb_modify(object_type, set)
         if unsupported:
             return _modify_preflight_failure([{}], 0, unsupported)
@@ -409,8 +423,13 @@ def register(mcp):
             return bad_filter(bad, matched=0)
         set, bad = _set_in_mils(set, object_type)
         if bad:
-            return {"ok": False, "success": False, "error": "BAD_SET",
-                    "reason": f"{bad}; nothing was written", "matched": 0}
+            return {
+                "ok": False,
+                "success": False,
+                "error": "BAD_SET",
+                "reason": f"{bad}; nothing was written",
+                "matched": 0,
+            }
         try:
             wire_scope = scope_to_wire(scope)
         except ScopeError as exc:
@@ -422,16 +441,25 @@ def register(mcp):
             "set": set,
         }
         result = await _send_rule_aware(
-            "obj_modify", [object_type], wire,
-            lambda: get_bridge().send_command_async("generic.modify_objects", wire))
+            "obj_modify",
+            [object_type],
+            wire,
+            lambda: get_bridge().send_command_async("generic.modify_objects", wire),
+        )
         hint = BulkHintTracker.record_and_hint("obj_modify")
         if hint and isinstance(result, dict):
             result["_hint_bulk"] = hint
-        if (isinstance(result, dict) and object_type == "ePort"
-                and re.search(r"(^|\|)\s*(OverrideDisplayString|HarnessColor)\s*=", set)):
+        if (
+            isinstance(result, dict)
+            and object_type == "ePort"
+            and re.search(r"(^|\|)\s*(OverrideDisplayString|HarnessColor)\s*=", set)
+        ):
             result["note"] = _PORT_FIELDS_DO_NOT_SAVE
-        if (isinstance(result, dict) and object_type in ("eParameter", "eDesignator")
-                and re.search(r"(^|\|)\s*GraphicallyLocked\s*=", set)):
+        if (
+            isinstance(result, dict)
+            and object_type in ("eParameter", "eDesignator")
+            and re.search(r"(^|\|)\s*GraphicallyLocked\s*=", set)
+        ):
             result["note"] = _PARAMETER_LOCK_DOES_NOT_SAVE
         refused = member_refusals(object_type, [a.split("=", 1)[0] for a in set.split("|")])
         if refused and isinstance(result, dict):
@@ -495,16 +523,18 @@ def register(mcp):
                 return ops
             return await obj_batch_create(ops)
         if not object_type:
-            return {"ok": False, "reason":
-                    "obj_create needs object_type, or items"}
+            return {"ok": False, "reason": "obj_create needs object_type, or items"}
         wire = {
             "object_type": object_type,
             "properties": properties,
             "container": container,
         }
         result = await _send_rule_aware(
-            "obj_create", [object_type], wire,
-            lambda: get_bridge().send_command_async("generic.create_object", wire))
+            "obj_create",
+            [object_type],
+            wire,
+            lambda: get_bridge().send_command_async("generic.create_object", wire),
+        )
         hint = BulkHintTracker.record_and_hint("obj_create")
         if hint and isinstance(result, dict):
             result["_hint_bulk"] = hint
@@ -563,16 +593,17 @@ def register(mcp):
             Change or clear one with obj_modify (set Text).
         """
         if items is not None:
-            shared = {k: v for k, v in (("scope", scope),
-                                        ("object_type", object_type),
-                                        ("filter", filter)) if v}
+            shared = {
+                k: v
+                for k, v in (("scope", scope), ("object_type", object_type), ("filter", filter))
+                if v
+            }
             ops = _merge_items(items, shared)
             if isinstance(ops, dict):
                 return ops
             return await obj_batch_delete(ops, confirm_delete_all=confirm_delete_all)
         if not object_type:
-            return {"ok": False, "reason":
-                    "obj_delete needs object_type, or items", "matched": 0}
+            return {"ok": False, "reason": "obj_delete needs object_type, or items", "matched": 0}
         bad = filter_problem(filter)
         if bad:
             return bad_filter(bad, matched=0)
@@ -593,8 +624,11 @@ def register(mcp):
             "filter": filter,
         }
         result = await _send_rule_aware(
-            "obj_delete", [object_type], wire,
-            lambda: get_bridge().send_command_async("generic.delete_objects", wire))
+            "obj_delete",
+            [object_type],
+            wire,
+            lambda: get_bridge().send_command_async("generic.delete_objects", wire),
+        )
         hint = BulkHintTracker.record_and_hint("obj_delete")
         if hint and isinstance(result, dict):
             result["_hint_bulk"] = hint
@@ -756,33 +790,32 @@ def register(mcp):
         bridge = get_bridge()
         if action == "point":
             if x is None or y is None:
-                return {"success": False,
-                        "error": 'action "point" needs x and y'}
+                return {"success": False, "error": 'action "point" needs x and y'}
             params: dict[str, Any] = {"x": str(float(x)), "y": str(float(y))}
             if radius is not None:
                 params["radius"] = str(float(radius))
             return await bridge.send_command_async("generic.zoom_to_xy", params)
         if action == "object":
             if not name.strip():
-                return {"success": False,
-                        "error": 'action "object" needs a name'}
+                return {"success": False, "error": 'action "object" needs a name'}
             request = {"name": name.strip()}
             if scale is not None:
                 request["scale"] = str(float(scale))
             if index is not None:
                 request["index"] = str(int(index))
             return await bridge.send_command_async("generic.zoom_to_object", request)
-        result = await bridge.send_command_async(
-            "generic.zoom", {"action": action}
-        )
+        result = await bridge.send_command_async("generic.zoom", {"action": action})
         # Fit All Objects in a symbol library leaves no margin: the top pin
         # row sits under the editor's floating toolbar. One Zoom Out step
         # clears it.
-        if (action == "fit" and isinstance(result, dict)
-                and str(result.get("document_kind") or "").upper() == "SCHLIB"):
+        if (
+            action == "fit"
+            and isinstance(result, dict)
+            and str(result.get("document_kind") or "").upper() == "SCHLIB"
+        ):
             await bridge.send_command_async(
-                "generic.run_process",
-                {"process": "Sch:Zoom", "params": "Action=ZoomOut"})
+                "generic.run_process", {"process": "Sch:Zoom", "params": "Action=ZoomOut"}
+            )
             result = {**result, "margin": "zoomed out one step"}
         return result
 
@@ -844,22 +877,28 @@ def register(mcp):
             obj_type = op.get("object_type", "")
             filt = op.get("filter", "")
             set_str = op.get("set", "")
-            for field, value, delims in (("scope", scope, (";", "~~")),
-                                         ("object_type", obj_type, (";", "~~")),
-                                         ("filter", filt, (";set=", "~~")),
-                                         ("set", set_str, ("~~",))):
+            for field, value, delims in (
+                ("scope", scope, (";", "~~")),
+                ("object_type", obj_type, (";", "~~")),
+                ("filter", filt, (";set=", "~~")),
+                ("set", set_str, ("~~",)),
+            ):
                 hit = [d for d in delims if d in str(value).lower()]
                 if hit:
-                    return {"ok": False, "reason":
-                            f"operations[{i}].{field} contains '{hit[0]}', a "
-                            "batch delimiter the wire format cannot carry "
-                            "there; nothing was sent",
-                            "operations_processed": 0}
+                    return {
+                        "ok": False,
+                        "reason": f"operations[{i}].{field} contains '{hit[0]}', a "
+                        "batch delimiter the wire format cannot carry "
+                        "there; nothing was sent",
+                        "operations_processed": 0,
+                    }
             if not obj_type or not set_str:
                 # Skipped, it vanished from the batch without a trace.
-                return {"ok": False, "reason":
-                        f"operations[{i}] needs object_type and set; "
-                        "nothing was sent", "operations_processed": 0}
+                return {
+                    "ok": False,
+                    "reason": f"operations[{i}] needs object_type and set; nothing was sent",
+                    "operations_processed": 0,
+                }
             unsupported = _readonly_pcb_modify(obj_type, set_str)
             if unsupported:
                 return _modify_preflight_failure(operations, i, unsupported)
@@ -868,21 +907,24 @@ def register(mcp):
                 return bad_filter(bad, operations_processed=0)
             set_str, bad = _set_in_mils(set_str, obj_type)
             if bad:
-                return {"ok": False, "error": "BAD_SET", "reason":
-                        f"operations[{i}].set: {bad}; nothing was sent",
-                        "operations_processed": 0}
-            op_strings.append(
-                f"scope={scope};object_type={obj_type};"
-                f"filter={filt};set={set_str}"
-            )
+                return {
+                    "ok": False,
+                    "error": "BAD_SET",
+                    "reason": f"operations[{i}].set: {bad}; nothing was sent",
+                    "operations_processed": 0,
+                }
+            op_strings.append(f"scope={scope};object_type={obj_type};filter={filt};set={set_str}")
 
         if not op_strings:
             return {"error": "No valid operations provided", "operations_processed": 0}
 
         wire = {"operations": "~~".join(op_strings)}
         return await _send_rule_aware(
-            "obj_batch_modify", [str(op.get("object_type", "")) for op in operations], wire,
-            lambda: get_bridge().send_command_async("generic.batch_modify", wire))
+            "obj_batch_modify",
+            [str(op.get("object_type", "")) for op in operations],
+            wire,
+            lambda: get_bridge().send_command_async("generic.batch_modify", wire),
+        )
 
     @mcp.tool()
     async def obj_run_process(
@@ -915,12 +957,20 @@ def register(mcp):
         """
         refusal = refuse_process(process_name)
         if refusal is not None:
-            return {"success": False, "error": "REFUSED_BY_POLICY",
-                    "reason": refusal, "process": process_name}
+            return {
+                "success": False,
+                "error": "REFUSED_BY_POLICY",
+                "reason": refusal,
+                "process": process_name,
+            }
         refusal = refuse_altium_autorouter(process_name)
         if refusal is not None:
-            return {"success": False, "error": "AUTOROUTER_NOT_ALLOWED",
-                    "reason": refusal, "process": process_name}
+            return {
+                "success": False,
+                "error": "AUTOROUTER_NOT_ALLOWED",
+                "reason": refusal,
+                "process": process_name,
+            }
 
         bridge = get_bridge()
         if launcher:
@@ -944,6 +994,7 @@ def register(mcp):
             out = {"success": True, "process": process_name}
         try:
             from ...ui.altium_processes import unlisted
+
             out.update(unlisted(process_name) or {})
         except Exception:  # noqa: BLE001 - a hint only
             pass
@@ -1015,9 +1066,7 @@ def register(mcp):
                 the board only)
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "generic.crossref_net", {"net_name": net_name}
-        )
+        return await bridge.send_command_async("generic.crossref_net", {"net_name": net_name})
 
     @mcp.tool()
     async def obj_clear_highlights() -> dict[str, Any]:
@@ -1076,6 +1125,7 @@ def register(mcp):
             # front the call was refused, so a part drawn footprint-first
             # could not be shown after its symbol.
             from ..library import _focus_document, _only_open_pcblib
+
             await _focus_document(bridge, await _only_open_pcblib(bridge))
         if not (fit and mode.lower() == "3d"):
             return await bridge.send_command_async("generic.switch_view", params)
@@ -1092,7 +1142,8 @@ def register(mcp):
         # the cursor off the part again.
         for action in ("All", "Out"):
             await bridge.send_command_async(
-                "generic.run_process", {"process": "PCB:Zoom", "params": f"Action={action}"})
+                "generic.run_process", {"process": "PCB:Zoom", "params": f"Action={action}"}
+            )
             await asyncio.sleep(0.3)
         last = {k: v for k, v in params.items() if k in ("mode", "camera", "views")}
         if len(last) > 1:
@@ -1292,17 +1343,23 @@ def register(mcp):
             except ScopeError as exc:
                 return scope_refusal(exc, item=i, created=0)
             if scope != "active_doc":
-                return {"ok": False, "error": "SCOPE_NOT_SUPPORTED",
-                        "reason": f"operations[{i}].scope is {scope!r}; a "
-                        "create goes on the document in front, so bring "
-                        "that sheet forward first. Nothing was sent.",
-                        "created": 0}
+                return {
+                    "ok": False,
+                    "error": "SCOPE_NOT_SUPPORTED",
+                    "reason": f"operations[{i}].scope is {scope!r}; a "
+                    "create goes on the document in front, so bring "
+                    "that sheet forward first. Nothing was sent.",
+                    "created": 0,
+                }
             obj_type = op.get("object_type", "")
             props = op.get("properties", "")
             container = op.get("container", "")
             if not obj_type:
-                return {"ok": False, "reason": f"operations[{i}] needs "
-                        "object_type; nothing was sent", "created": 0}
+                return {
+                    "ok": False,
+                    "reason": f"operations[{i}] needs object_type; nothing was sent",
+                    "created": 0,
+                }
             # `properties` is PIPE-separated ("Text=X|Location.X=100"),
             # so ";" is not a legitimate separator inside it and "=" is.
             # payload_safe leaves "=" alone for exactly that reason.
@@ -1320,8 +1377,11 @@ def register(mcp):
 
         wire = {"operations": "~~".join(op_strs)}
         return await _send_rule_aware(
-            "obj_batch_create", [str(op.get("object_type", "")) for op in operations], wire,
-            lambda: get_bridge().send_command_async("generic.batch_create", wire))
+            "obj_batch_create",
+            [str(op.get("object_type", "")) for op in operations],
+            wire,
+            lambda: get_bridge().send_command_async("generic.batch_create", wire),
+        )
 
     async def obj_batch_delete(
         operations: list[dict[str, str]],
@@ -1375,28 +1435,32 @@ def register(mcp):
             # strip: stripping can produce a different valid value.
             # filter goes last and is read to the end of its op, so it
             # may hold ';' (a signal harness's Vertices=x1,y1;x2,y2).
-            for field, value, delims in (("scope", scope, (";", "~~")),
-                                         ("object_type", obj_type, (";", "~~")),
-                                         ("filter", filt, ("~~",))):
+            for field, value, delims in (
+                ("scope", scope, (";", "~~")),
+                ("object_type", obj_type, (";", "~~")),
+                ("filter", filt, ("~~",)),
+            ):
                 if any(d in str(value) for d in delims):
-                    return {"ok": False, "reason":
-                            f"operations[{i}].{field} contains "
-                            f"{' or '.join(repr(d) for d in delims)}, the "
-                            "batch delimiter; the wire format cannot carry "
-                            "it, so this batch is refused rather than reshaped",
-                            "operations_processed": 0}
+                    return {
+                        "ok": False,
+                        "reason": f"operations[{i}].{field} contains "
+                        f"{' or '.join(repr(d) for d in delims)}, the "
+                        "batch delimiter; the wire format cannot carry "
+                        "it, so this batch is refused rather than reshaped",
+                        "operations_processed": 0,
+                    }
             if not obj_type:
-                return {"ok": False, "reason": f"operations[{i}] needs "
-                        "object_type; nothing was sent",
-                        "operations_processed": 0}
+                return {
+                    "ok": False,
+                    "reason": f"operations[{i}] needs object_type; nothing was sent",
+                    "operations_processed": 0,
+                }
             bad = filter_problem(filt)
             if bad:
                 return bad_filter(bad, operations_processed=0)
             if not str(filt).strip():
                 sweeping.append(f"{obj_type} in {scope}")
-            op_strs.append(
-                f"scope={scope};object_type={obj_type};filter={filt}"
-            )
+            op_strs.append(f"scope={scope};object_type={obj_type};filter={filt}")
 
         if not op_strs:
             return {"error": "No valid operations", "operations_processed": 0}
@@ -1420,5 +1484,8 @@ def register(mcp):
 
         wire = {"operations": "~~".join(op_strs)}
         return await _send_rule_aware(
-            "obj_batch_delete", [str(op.get("object_type", "")) for op in operations], wire,
-            lambda: get_bridge().send_command_async("generic.batch_delete", wire))
+            "obj_batch_delete",
+            [str(op.get("object_type", "")) for op in operations],
+            wire,
+            lambda: get_bridge().send_command_async("generic.batch_delete", wire),
+        )

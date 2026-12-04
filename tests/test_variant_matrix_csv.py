@@ -57,12 +57,12 @@ def test_extra_cell_is_truncated() -> None:
 
 
 def test_no_variants_yields_component_only() -> None:
-    out = format_variant_matrix_csv({"variants": [], "rows": [
-        {"designator": "R1", "cells": []}]})
+    out = format_variant_matrix_csv({"variants": [], "rows": [{"designator": "R1", "cells": []}]})
     assert _rows(out) == [["Component"], ["R1"]]
 
 
 def test_designator_with_comma_quoted() -> None:
     out = format_variant_matrix_csv(
-        {"variants": ["A"], "rows": [{"designator": "R1,x", "cells": ["Fitted"]}]})
+        {"variants": ["A"], "rows": [{"designator": "R1,x", "cells": ["Fitted"]}]}
+    )
     assert '"R1,x"' in out

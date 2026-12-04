@@ -40,8 +40,19 @@ DISCIPLINE = REPO / "src" / "eda_agent" / "design" / "discipline.py"
 
 #: Prefixes that make a backticked identifier look like a tool name.
 _TOOL_PREFIXES = (
-    "app_", "proj_", "lib_", "obj_", "sch_", "pcb_", "audit_", "design_",
-    "sim_", "route_", "tool_", "part_", "kicad_",
+    "app_",
+    "proj_",
+    "lib_",
+    "obj_",
+    "sch_",
+    "pcb_",
+    "audit_",
+    "design_",
+    "sim_",
+    "route_",
+    "tool_",
+    "part_",
+    "kicad_",
 )
 
 
@@ -66,8 +77,11 @@ def _registered_tools() -> set[str]:
 
 def _tool_shaped_references() -> set[str]:
     text = DISCIPLINE.read_text(encoding="utf-8", errors="replace")
-    return {name for name in re.findall(r"`([a-z][a-z0-9_]{3,})`", text)
-            if name.startswith(_TOOL_PREFIXES)}
+    return {
+        name
+        for name in re.findall(r"`([a-z][a-z0-9_]{3,})`", text)
+        if name.startswith(_TOOL_PREFIXES)
+    }
 
 
 def test_every_tool_the_discipline_names_exists():
@@ -75,13 +89,15 @@ def test_every_tool_the_discipline_names_exists():
     assert len(referenced) > 30, (
         f"only {len(referenced)} tool-shaped names found in "
         f"discipline.py; the scan is not seeing the rules and this "
-        f"guard proves nothing")
+        f"guard proves nothing"
+    )
 
     missing = sorted(referenced - _registered_tools() - _plan_field_names())
     assert not missing, (
         "the discipline rules tell the agent to use these, but nothing "
         "registers them, so following the rules leads to a failed "
-        "call:\n  " + "\n  ".join(missing))
+        "call:\n  " + "\n  ".join(missing)
+    )
 
 
 def test_plan_fields_are_excluded_by_derivation():
@@ -95,7 +111,8 @@ def test_plan_fields_are_excluded_by_derivation():
     assert {"lib_ref", "lib_path"} <= fields, (
         "Part no longer has lib_ref / lib_path, so the reason these are "
         "excluded from the tool check has gone; re-check whether "
-        "discipline.py still mentions them and why")
+        "discipline.py still mentions them and why"
+    )
     # They must actually be reachable through the scan, or the exclusion
     # is doing nothing and the test above is weaker than it looks.
     assert "lib_ref" in _tool_shaped_references()
@@ -138,22 +155,22 @@ def test_every_stated_stage_count_matches_the_pipeline():
         if not path.is_file():
             continue
         for lineno, line in enumerate(
-                path.read_text(encoding="utf-8",
-                               errors="replace").splitlines(), 1):
+            path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+        ):
             for claimed in _STAGE_COUNT.findall(line):
                 seen += 1
                 if int(claimed) != expected:
-                    wrong.append(f"{rel}:{lineno} says {claimed}, "
-                                 f"pipeline has {expected}")
+                    wrong.append(f"{rel}:{lineno} says {claimed}, pipeline has {expected}")
 
     assert seen >= 6, (
         f"only found {seen} stated stage counts across "
         f"{len(_STAGE_COUNT_CLAIM_FILES)} files; the wording changed and "
-        f"this guard is no longer watching them")
+        f"this guard is no longer watching them"
+    )
     assert not wrong, (
         "these state a stage count the pipeline does not have, and two "
-        "of them are served to clients as tool documentation:\n  "
-        + "\n  ".join(wrong))
+        "of them are served to clients as tool documentation:\n  " + "\n  ".join(wrong)
+    )
 
 
 def test_the_stated_retry_limit_matches_the_state_machine():
@@ -175,20 +192,21 @@ def test_the_stated_retry_limit_matches_the_state_machine():
     """
     from eda_agent.design.state_machine import MAX_STAGE_ATTEMPTS
 
-    skill = (REPO / "skills" / "autodesign" / "SKILL.md")
+    skill = REPO / "skills" / "autodesign" / "SKILL.md"
     if not skill.is_file():
         return
     text = skill.read_text(encoding="utf-8", errors="replace")
 
-    claims = [int(n) for n in
-              re.findall(r"fails\s+(\d+)\s+times", text)]
+    claims = [int(n) for n in re.findall(r"fails\s+(\d+)\s+times", text)]
     assert claims, (
         "SKILL.md no longer states a retry limit; if the wording "
-        "changed, update this test to match it")
+        "changed, update this test to match it"
+    )
     wrong = sorted({c for c in claims if c != MAX_STAGE_ATTEMPTS})
     assert not wrong, (
         f"SKILL.md tells the agent a stage escalates after {wrong} "
-        f"failures but MAX_STAGE_ATTEMPTS is {MAX_STAGE_ATTEMPTS}.")
+        f"failures but MAX_STAGE_ATTEMPTS is {MAX_STAGE_ATTEMPTS}."
+    )
 
 
 def test_the_stage_count_scan_would_notice_a_wrong_number():
@@ -205,9 +223,10 @@ def test_the_scan_sees_real_tool_names():
     real = _registered_tools()
     assert len(referenced & real) > 30, (
         f"only {len(referenced & real)} of the names resolve to real "
-        f"tools; the scan or the registry has changed shape")
-    for expected in ("sch_draw_template", "design_validate",
-                     "lib_add_pins"):
+        f"tools; the scan or the registry has changed shape"
+    )
+    for expected in ("sch_draw_template", "design_validate", "lib_add_pins"):
         assert expected in referenced, (
             f"discipline.py no longer mentions {expected}; if the rules "
-            f"were rewritten, re-check what this guard covers")
+            f"were rewritten, re-check what this guard covers"
+        )

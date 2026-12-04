@@ -34,6 +34,7 @@ def _capture(module, register_fn_name: str):
 # Gap #7: design_snapshot_inventory trimming
 # --------------------------------------------------------------------
 
+
 class _FakeInventory:
     def __init__(self, payload):
         self._payload = payload
@@ -43,18 +44,19 @@ class _FakeInventory:
 
 
 def _big_inventory():
-    res = [{"lib_ref": f"RES {i}K 1% 0603", "description": "x" * 80,
-            "pin_count": 2} for i in range(200)]
-    res.append({"lib_ref": "NE555 SOIC-8", "description": "timer",
-                "pin_count": 8})
+    res = [
+        {"lib_ref": f"RES {i}K 1% 0603", "description": "x" * 80, "pin_count": 2}
+        for i in range(200)
+    ]
+    res.append({"lib_ref": "NE555 SOIC-8", "description": "timer", "pin_count": 8})
     return {"libraries": [{"path": "C:\\L\\R.SchLib", "components": res}]}
 
 
 @pytest.fixture
 def _patched_design(monkeypatch, tmp_path):
     from eda_agent.tools import design as d
-    monkeypatch.setattr(d, "snapshot_live",
-                        lambda paths: _FakeInventory(_big_inventory()))
+
+    monkeypatch.setattr(d, "snapshot_live", lambda paths: _FakeInventory(_big_inventory()))
 
     class _Cfg:
         workspace_dir = tmp_path
@@ -68,14 +70,13 @@ async def test_inventory_default_caps_per_library(_patched_design):
     out = await _patched_design(library_paths=["C:\\L\\R.SchLib"])
     lib = out["libraries"][0]
     assert lib["total"] == 201
-    assert lib["returned"] == 60           # default limit_per_library
+    assert lib["returned"] == 60  # default limit_per_library
     assert len(lib["components"]) == 60
 
 
 @pytest.mark.asyncio
 async def test_inventory_name_filter(_patched_design):
-    out = await _patched_design(library_paths=["C:\\L\\R.SchLib"],
-                                name_filter="ne555")
+    out = await _patched_design(library_paths=["C:\\L\\R.SchLib"], name_filter="ne555")
     lib = out["libraries"][0]
     assert lib["total"] == 1
     assert lib["components"][0]["lib_ref"] == "NE555 SOIC-8"
@@ -83,8 +84,9 @@ async def test_inventory_name_filter(_patched_design):
 
 @pytest.mark.asyncio
 async def test_inventory_can_drop_descriptions(_patched_design):
-    out = await _patched_design(library_paths=["C:\\L\\R.SchLib"],
-                                include_descriptions=False, limit_per_library=3)
+    out = await _patched_design(
+        library_paths=["C:\\L\\R.SchLib"], include_descriptions=False, limit_per_library=3
+    )
     for c in out["libraries"][0]["components"]:
         assert "description" not in c
 
@@ -92,6 +94,7 @@ async def test_inventory_can_drop_descriptions(_patched_design):
 # --------------------------------------------------------------------
 # Gap #5: placement focuses the target document first
 # --------------------------------------------------------------------
+
 
 class _RecordingBridge:
     def __init__(self, focus_ok=True):
@@ -107,6 +110,7 @@ class _RecordingBridge:
 
 def _place_tool(monkeypatch, bridge):
     from eda_agent.tools import generic as g
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     return _capture(g, "register_generic_tools")["sch_place_components"]
 
@@ -116,8 +120,7 @@ async def test_placement_focuses_target_doc_first(monkeypatch):
     bridge = _RecordingBridge(focus_ok=True)
     tool = _place_tool(monkeypatch, bridge)
     await tool(
-        placements=[{"lib_reference": "NE555 SOIC-8", "x": 1000, "y": 1000,
-                     "designator": "U1"}],
+        placements=[{"lib_reference": "NE555 SOIC-8", "x": 1000, "y": 1000, "designator": "U1"}],
         document_path="C:\\proj\\Blinker.SchDoc",
     )
     cmds = [c for c, _ in bridge.calls]

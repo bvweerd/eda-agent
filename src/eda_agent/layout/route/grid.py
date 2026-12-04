@@ -47,7 +47,7 @@ KEEPOUT_LAYER = "KeepOutLayer"
 
 @dataclass(frozen=True)
 class GridSpec:
-    ox: float        # centre of cell (0, 0), mils
+    ox: float  # centre of cell (0, 0), mils
     oy: float
     pitch: float
     nx: int
@@ -60,8 +60,7 @@ class GridSpec:
         return self.oy + np.asarray(j) * self.pitch
 
     def cell(self, x: float, y: float) -> tuple[int, int]:
-        return (int(round((x - self.ox) / self.pitch)),
-                int(round((y - self.oy) / self.pitch)))
+        return (int(round((x - self.ox) / self.pitch)), int(round((y - self.oy) / self.pitch)))
 
     def window(self, x0, y0, x1, y1) -> tuple[int, int, int, int]:
         """Cell index range [i0, i1) x [j0, j1) covering a box, clipped."""
@@ -75,7 +74,7 @@ class GridSpec:
 def shape_distance(s: geom.Shape, X: np.ndarray, Y: np.ndarray) -> np.ndarray:
     """Distance from each point to the shape's edge; 0 inside."""
     if s.kind == "point":
-        (cx, cy), = s.pts
+        ((cx, cy),) = s.pts
         d = np.hypot(X - cx, Y - cy)
     elif s.kind == "segment":
         d = _seg_dist(X, Y, *s.pts[0], *s.pts[1])
@@ -100,7 +99,7 @@ def inner_depth(s: geom.Shape, X: np.ndarray, Y: np.ndarray) -> np.ndarray:
     """How far inside the shape each point is: the distance to its edge,
     positive inside, negative outside."""
     if s.kind == "point":
-        (cx, cy), = s.pts
+        ((cx, cy),) = s.pts
         return s.r - np.hypot(X - cx, Y - cy)
     if s.kind == "segment":
         return s.r - _seg_dist(X, Y, *s.pts[0], *s.pts[1])
@@ -158,9 +157,17 @@ def fill_polygon(spec: GridSpec, rings) -> np.ndarray:
 class RouteGrid:
     """Distance fields per routing layer, over a uniform grid."""
 
-    def __init__(self, board: LayoutBoard, pitch: float, reach: float,
-                 layers: list[str] | None = None, grow=None, field_of=None, n_fields: int = 1,
-                 pad_owner=None):
+    def __init__(
+        self,
+        board: LayoutBoard,
+        pitch: float,
+        reach: float,
+        layers: list[str] | None = None,
+        grow=None,
+        field_of=None,
+        n_fields: int = 1,
+        pad_owner=None,
+    ):
         self.board = board
         # Netless pads a clearance rule names, by id(pad): their owner and
         # the name it goes by (RouteRules PAD_OWNER).
@@ -192,8 +199,8 @@ class RouteGrid:
         self.fid1 = np.full((F, L, ny, nx), NONE, dtype=np.int32)
         self.fid2 = np.full((F, L, ny, nx), NONE, dtype=np.int32)
         self.d1, self.d2, self.id1, self.id2 = self.fd1[0], self.fd2[0], self.fid1[0], self.fid2[0]
-        self.dk = np.full((L, ny, nx), FAR, dtype=np.float32)   # keep-outs
-        self.de = np.full((ny, nx), FAR, dtype=np.float32)      # board edge
+        self.dk = np.full((L, ny, nx), FAR, dtype=np.float32)  # keep-outs
+        self.de = np.full((ny, nx), FAR, dtype=np.float32)  # board edge
         # The shapes the fields were built from, kept for exact checks.
         self.shapes: list[tuple[int, int, geom.Shape]] = []
         self.edge_shapes: list[geom.Shape] = []
@@ -257,7 +264,9 @@ class RouteGrid:
                 if layer != li or owner == KEEPOUT:
                     continue
                 bx0, by0, bx1, by1 = s.bbox
-                a0, b0, a1, b1 = self.spec.window(bx0 - reach, by0 - reach, bx1 + reach, by1 + reach)
+                a0, b0, a1, b1 = self.spec.window(
+                    bx0 - reach, by0 - reach, bx1 + reach, by1 + reach
+                )
                 a0, b0, a1, b1 = max(a0, i0), max(b0, j0), min(a1, i1), min(b1, j1)
                 if a0 >= a1 or b0 >= b1:
                     continue
@@ -316,8 +325,13 @@ class RouteGrid:
             if r.kind in ("pour_boundary", "cutout", "plane"):
                 continue
             keep = r.kind == "keepout" or r.keepout
-            s = r.shape() if keep else self._grown(r.shape(), "region", r.net, r.comp, r.layer,
-                                                    polygon=r.kind == "pour")
+            s = (
+                r.shape()
+                if keep
+                else self._grown(
+                    r.shape(), "region", r.net, r.comp, r.layer, polygon=r.kind == "pour"
+                )
+            )
             self._add_drawn(s, r.net, r.layer, keep)
         self._add_edge()
         return self
@@ -330,8 +344,13 @@ class RouteGrid:
 
     def _add_drawn(self, s, net, layer, keepout):
         if keepout:
-            targets = range(len(self.layers)) if layer == KEEPOUT_LAYER else \
-                [self.layer_index[layer]] if layer in self.layer_index else []
+            targets = (
+                range(len(self.layers))
+                if layer == KEEPOUT_LAYER
+                else [self.layer_index[layer]]
+                if layer in self.layer_index
+                else []
+            )
             for li in targets:
                 self.add_shape(s, KEEPOUT, li)
             return

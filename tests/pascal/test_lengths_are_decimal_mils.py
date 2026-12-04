@@ -30,6 +30,7 @@ follow a value through plain copies and sums, cover every unit, and also
 forbid the two whole-mil helpers outright, since every remaining use of
 either was a length losing its fraction.
 """
+
 from __future__ import annotations
 
 import re
@@ -39,10 +40,19 @@ from tests.support import REPO
 
 _DIR = REPO / "scripts" / "altium"
 # Every unit but SelfTest.pas, which exercises the helpers on purpose.
-_UNITS = {"PCB.pas": 20, "PCBGeneric.pas": 20, "Library.pas": 20,
-          "Generic.pas": 20, "Audit.pas": 20, "Project.pas": 20,
-          "Application.pas": 20, "Utils.pas": 20, "Main.pas": 20,
-          "StatusForm.pas": 20, "Dispatcher.pas": 2}
+_UNITS = {
+    "PCB.pas": 20,
+    "PCBGeneric.pas": 20,
+    "Library.pas": 20,
+    "Generic.pas": 20,
+    "Audit.pas": 20,
+    "Project.pas": 20,
+    "Application.pas": 20,
+    "Utils.pas": 20,
+    "Main.pas": 20,
+    "StatusForm.pas": 20,
+    "Dispatcher.pas": 2,
+}
 # The helpers themselves.
 _DEFINITIONS = {"MilsToCoord", "CoordToMils"}
 # Not a length that is read or reported: Proj_Annotate sorts components by
@@ -52,18 +62,18 @@ _SORT_KEY_ONLY = {("Project.pas", "Proj_Annotate")}
 # Parameters that are numbers but not lengths, read with StrToIntDef on
 # purpose: (unit, function, key).
 _NOT_LENGTHS = {
-    ("Project.pas", "Proj_ExportImage", "width"),    # pixels
-    ("Project.pas", "Proj_ExportImage", "height"),   # pixels
-    ("Generic.pas", "Gen_GetFontId", "size"),        # font points
+    ("Project.pas", "Proj_ExportImage", "width"),  # pixels
+    ("Project.pas", "Proj_ExportImage", "height"),  # pixels
+    ("Generic.pas", "Gen_GetFontId", "size"),  # font points
     ("Library.pas", "Lib_AddSymbolText", "font_size"),
-    ("Library.pas", "Lib_AddSymbolLine", "width"),   # TSize enum, 0..3
+    ("Library.pas", "Lib_AddSymbolLine", "width"),  # TSize enum, 0..3
     ("Library.pas", "Lib_AddSymbolArc", "width"),
     ("Library.pas", "Lib_AddSymbolLines", "width"),
     ("Generic.pas", "Gen_PlaceRectangle", "line_width"),  # 1..4 -> eSmall..
     ("Generic.pas", "Gen_PlaceLine", "line_width"),
-    ("Library.pas", "Lib_AddFootprintPad", "corner_radius"),   # percent
+    ("Library.pas", "Lib_AddFootprintPad", "corner_radius"),  # percent
     ("Library.pas", "Lib_AddFootprintPads", "corner_radius"),
-    ("PCB.pas", "PCB_PlacePads", "corner_radius"),             # percent
+    ("PCB.pas", "PCB_PlacePads", "corner_radius"),  # percent
     # x / y here are internal coordinates (TCoord) relative to the
     # footprint origin, already whole numbers.
     ("Library.pas", "Lib_SetDesignator", "x"),
@@ -72,7 +82,8 @@ _NOT_LENGTHS = {
 _LENGTH_KEY = re.compile(
     r"^(?:[xy]\d?|c[xy]|center_[xy]|location_[xy]|offset_[xyz]|pitch|radius"
     r"|size|width|height|length|gap|spacing|clearance|margin|grid_size"
-    r"|.*_mils|.*_width|.*_height|.*_size|.*_length|.*_radius)$")
+    r"|.*_mils|.*_width|.*_height|.*_size|.*_length|.*_radius)$"
+)
 
 
 def _units():
@@ -129,8 +140,9 @@ def _whole_mil_lengths(body):
                     break
     found = set()
     for conv in re.findall(r"MilsToCoordF?\(([^;]*?)\)", body):
-        found |= {f"{v} (from {source[v]})" if v != source[v] else v
-                  for v in source if _mentions(v, conv)}
+        found |= {
+            f"{v} (from {source[v]})" if v != source[v] else v for v in source if _mentions(v, conv)
+        }
     if re.search(r"MilsToCoordF?\(\s*StrToIntDef\(", body):
         found.add("<direct>")
     return found
@@ -155,12 +167,17 @@ def test_no_length_parameter_is_read_with_strtointdef():
     for unit, name, body in _units():
         keys = re.findall(
             r"StrToIntDef\(\s*(?:ExtractJsonValue\(\s*Params\s*,|"
-            r"GetBatchField\(\s*\w+\s*,)\s*'(\w+)'", body)
-        strs = dict(re.findall(
-            r"(?<![.\w])(\w+)\s*:=\s*(?:ExtractJsonValue\(\s*Params\s*,|"
-            r"GetBatchField\(\s*\w+\s*,)\s*'(\w+)'\s*\)", body))
-        keys += [strs[v] for v in re.findall(r"StrToIntDef\(\s*(\w+)\s*,", body)
-                 if v in strs]
+            r"GetBatchField\(\s*\w+\s*,)\s*'(\w+)'",
+            body,
+        )
+        strs = dict(
+            re.findall(
+                r"(?<![.\w])(\w+)\s*:=\s*(?:ExtractJsonValue\(\s*Params\s*,|"
+                r"GetBatchField\(\s*\w+\s*,)\s*'(\w+)'\s*\)",
+                body,
+            )
+        )
+        keys += [strs[v] for v in re.findall(r"StrToIntDef\(\s*(\w+)\s*,", body) if v in strs]
         for key in keys:
             if _LENGTH_KEY.match(key) and (unit, name, key) not in _NOT_LENGTHS:
                 bad.append(f"{unit} {name}: '{key}'")
@@ -172,8 +189,9 @@ def test_no_reply_rounds_a_length_to_a_whole_mil():
     for unit, name, body in _units():
         if (unit, name) in _SORT_KEY_ONLY:
             continue
-        if re.search(r"IntToStr\(\s*CoordToMils\(", body) or \
-           re.search(r"JsonInt\([^,()]*,\s*CoordToMils\(", body):
+        if re.search(r"IntToStr\(\s*CoordToMils\(", body) or re.search(
+            r"JsonInt\([^,()]*,\s*CoordToMils\(", body
+        ):
             bad.append(f"{unit} {name}")
     assert bad == [], "\n".join(bad)
 
@@ -185,9 +203,11 @@ def test_coord_to_mils_is_used_nowhere():
     position computed from it (align_components moved every part onto a
     whole mil), or into a check (find_off_grid_components passed a part
     0.4 mil off the grid). CoordToMilsF is the conversion."""
-    bad = [f"{unit} {name}" for unit, name, body in _units()
-           if (unit, name) not in _SORT_KEY_ONLY
-           and re.search(r"(?<!\w)CoordToMils\(", body)]
+    bad = [
+        f"{unit} {name}"
+        for unit, name, body in _units()
+        if (unit, name) not in _SORT_KEY_ONLY and re.search(r"(?<!\w)CoordToMils\(", body)
+    ]
     assert bad == [], "\n".join(bad)
 
 

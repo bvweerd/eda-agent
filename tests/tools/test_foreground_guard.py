@@ -11,6 +11,7 @@ The rule these tests hold to is that no such event is emitted without a
 foreground check IMMEDIATELY BEFORE IT, including between a key press
 and its release, because focus moves between one event and the next.
 """
+
 from __future__ import annotations
 
 import inspect
@@ -36,15 +37,14 @@ def _emitting_functions(module):
             continue
         try:
             source = inspect.getsource(obj)
-        except OSError:                          # pragma: no cover - guard
+        except OSError:  # pragma: no cover - guard
             continue
         if _SYNTHESIS.search(source):
             out.append((name, source))
     return out
 
 
-@pytest.mark.parametrize("module", [win, controls, menu],
-                         ids=["windows", "controls", "menu"])
+@pytest.mark.parametrize("module", [win, controls, menu], ids=["windows", "controls", "menu"])
 def test_every_synthesised_event_is_preceded_by_a_check(module):
     """No keybd_event or mouse_event without a guard above it.
 
@@ -62,13 +62,13 @@ def test_every_synthesised_event_is_preceded_by_a_check(module):
             # A guard anywhere in the preceding few lines, which is what
             # "immediately before" means once the try/except and the
             # cursor restore are counted.
-            window = "\n".join(lines[max(0, i - 8):i])
+            window = "\n".join(lines[max(0, i - 8) : i])
             if not _GUARD.search(window):
                 offenders.append(f"{module.__name__}.{name}:{i + 1}  {line.strip()}")
     assert not offenders, (
         "these events are emitted with no foreground check before them, "
-        "so they can be delivered to another application:\n  "
-        + "\n  ".join(offenders))
+        "so they can be delivered to another application:\n  " + "\n  ".join(offenders)
+    )
 
 
 def test_the_guard_refocuses_rather_than_only_refusing():
@@ -80,15 +80,15 @@ def test_the_guard_refocuses_rather_than_only_refusing():
     """
     source = inspect.getsource(win.require_foreground)
     assert "_force_foreground" in source
-    assert "ShowWindow" in source, (
-        "a minimized target has to be restored before it can be raised")
+    assert "ShowWindow" in source, "a minimized target has to be restored before it can be raised"
 
     raising = inspect.getsource(win._force_foreground)
     assert "SetForegroundWindow" in raising
     assert "AttachThreadInput" in raising, (
         "a bare SetForegroundWindow from a background process is denied "
         "SILENTLY, which is how bring_to_front used to report a success "
-        "it had never confirmed")
+        "it had never confirmed"
+    )
 
 
 def test_the_guard_compares_by_process_not_by_handle():
@@ -111,6 +111,7 @@ def test_a_missing_target_is_reported_not_ignored():
 # Containment: this package drives ONE application and no other.
 # --------------------------------------------------------------------
 
+
 def test_coordinate_entry_points_check_the_point_is_over_the_app():
     """A foreground check alone does not confine a click.
 
@@ -123,7 +124,8 @@ def test_coordinate_entry_points_check_the_point_is_over_the_app():
         source = inspect.getsource(func)
         assert "require_point_in_app" in source, (
             f"{func.__name__} takes raw coordinates and does not confine "
-            f"them to the target application")
+            f"them to the target application"
+        )
 
 
 def test_no_tool_accepts_a_window_handle_from_the_caller():
@@ -144,9 +146,9 @@ def test_no_tool_accepts_a_window_handle_from_the_caller():
             continue
         if "hwnd" in stripped or "window_handle" in stripped:
             offenders.append(stripped)
-    assert not offenders, (
-        "these tools take a window handle from the caller: "
-        + "; ".join(offenders))
+    assert not offenders, "these tools take a window handle from the caller: " + "; ".join(
+        offenders
+    )
 
 
 def test_a_point_over_another_process_is_refused():
@@ -190,11 +192,20 @@ class _BusyWindow:
         try:
             win32gui.RegisterClass(wc)
         except win32gui.error:
-            pass                      # already registered by an earlier test
+            pass  # already registered by an earlier test
         self._make = lambda title: win32gui.CreateWindow(
-            "EdaAgentBusyProbe", title,
+            "EdaAgentBusyProbe",
+            title,
             win32con.WS_OVERLAPPEDWINDOW | win32con.WS_VISIBLE,
-            60, 60, 220, 120, 0, 0, inst, None)
+            60,
+            60,
+            220,
+            120,
+            0,
+            0,
+            inst,
+            None,
+        )
         self.pumping = threading.Event()
         self.pumping.set()
         self._stop = threading.Event()
@@ -218,7 +229,8 @@ class _BusyWindow:
                     self._gui.PumpWaitingMessages()
                 else:
                     ctypes.windll.user32.PeekMessageW(
-                        ctypes.byref(msg), 0, 0, 0, _PM_QS_SENDMESSAGE)
+                        ctypes.byref(msg), 0, 0, 0, _PM_QS_SENDMESSAGE
+                    )
                 self._threading.Event().wait(0.01)
             self._gui.PumpWaitingMessages()
             self._gui.DestroyWindow(box["h"])
@@ -253,13 +265,16 @@ def _activate_pending(busy_window):
 
     ctypes.windll.user32.SetForegroundWindow(busy_window.hwnd)
     if win.foreground_pid() is not None:
-        pytest.skip("the activation landed at once on this desktop, so a "
-                    "pending activation cannot be set up")
+        pytest.skip(
+            "the activation landed at once on this desktop, so a "
+            "pending activation cannot be set up"
+        )
 
 
 @pytest.fixture
 def busy_window():
     import sys
+
     if sys.platform != "win32":
         pytest.skip("Win32 only")
     pytest.importorskip("win32gui")
@@ -269,9 +284,11 @@ def busy_window():
     win._force_foreground(w.other)
     if not win.wait_until(lambda: win.foreground_pid() == os.getpid(), 2.0):
         w.close()
-        pytest.skip("this process cannot take the foreground (another "
-                    "application holds it, or the session is disconnected "
-                    "or locked), so a pending activation cannot be set up")
+        pytest.skip(
+            "this process cannot take the foreground (another "
+            "application holds it, or the session is disconnected "
+            "or locked), so a pending activation cannot be set up"
+        )
     try:
         yield w
     finally:
@@ -307,8 +324,7 @@ def test_a_target_that_stays_busy_is_refused_as_busy(busy_window):
     _activate_pending(busy_window)
 
     with pytest.raises(win.ForegroundLost) as caught:
-        win.require_foreground(busy_window.hwnd, "a test event",
-                               busy_timeout=0.5)
+        win.require_foreground(busy_window.hwnd, "a test event", busy_timeout=0.5)
     message = str(caught.value)
     assert "busy" in message
     assert "process None" not in message
@@ -325,11 +341,13 @@ def _no_window_calls(monkeypatch, foreground):
 
     def raised(root):
         calls["raised"] += 1
+
     monkeypatch.setattr(win, "_force_foreground", raised)
 
     class _User32:
         def __getattr__(self, name):
             return lambda *a: 0
+
     monkeypatch.setattr(ctypes, "windll", type("W", (), {"user32": _User32()})())
     return calls
 
@@ -340,18 +358,15 @@ def test_a_pending_activation_is_waited_out_not_refused(monkeypatch):
     import time
 
     start = time.monotonic()
-    _no_window_calls(monkeypatch, lambda: (
-        4321 if time.monotonic() - start > 0.5 else None))
-    assert win.require_foreground(1, "a test event", timeout=0.1,
-                                  busy_timeout=3.0) is True
+    _no_window_calls(monkeypatch, lambda: 4321 if time.monotonic() - start > 0.5 else None)
+    assert win.require_foreground(1, "a test event", timeout=0.1, busy_timeout=3.0) is True
 
 
 @windows_only("ctypes.windll and pywin32")
 def test_a_pending_activation_that_never_lands_names_the_cause(monkeypatch):
     _no_window_calls(monkeypatch, lambda: None)
     with pytest.raises(win.ForegroundLost) as caught:
-        win.require_foreground(1, "a test event", timeout=0.05,
-                               busy_timeout=0.1)
+        win.require_foreground(1, "a test event", timeout=0.05, busy_timeout=0.1)
     assert "no active window" in str(caught.value)
     assert "process None" not in str(caught.value)
 
@@ -360,8 +375,7 @@ def test_a_pending_activation_that_never_lands_names_the_cause(monkeypatch):
 def test_another_application_in_front_is_still_refused(monkeypatch):
     _no_window_calls(monkeypatch, lambda: 999)
     with pytest.raises(win.ForegroundLost) as caught:
-        win.require_foreground(1, "a test event", timeout=0.05,
-                               busy_timeout=0.1)
+        win.require_foreground(1, "a test event", timeout=0.05, busy_timeout=0.1)
     assert "process 999" in str(caught.value)
 
 
@@ -379,6 +393,7 @@ def test_a_session_without_input_is_refused_at_once(monkeypatch):
 # --------------------------------------------------------------------
 # The kill switch.
 # --------------------------------------------------------------------
+
 
 @windows_only("ctypes.windll and pywin32")
 def test_disabling_stops_input_but_not_reading(monkeypatch):
@@ -404,8 +419,7 @@ def test_it_is_on_by_default(monkeypatch):
     assert win.automation_enabled() is True
 
 
-@pytest.mark.parametrize("value", ["0", "false", "no", "off", "disabled",
-                                   "FALSE", " Off "])
+@pytest.mark.parametrize("value", ["0", "false", "no", "off", "disabled", "FALSE", " Off "])
 def test_the_off_spellings_all_work(monkeypatch, value):
     monkeypatch.setenv(win.UI_AUTOMATION_ENV, value)
     assert win.automation_enabled() is False

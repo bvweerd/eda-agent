@@ -27,18 +27,35 @@ from tests.layout.test_placer import _chain_board
 def _routed_board() -> LayoutBoard:
     """Two pads joined by the person's track, and an outline drawn on a
     mechanical layer as finished boards have."""
+
     def pad(ref, x):
         return Pad(ref, "1", x, 100, net="A", copper=[PadCopper("TopLayer", "rect", 20, 20)])
 
     return LayoutBoard(
-        name="two pads", outline=[(0, 0), (400, 0), (400, 200), (0, 200)],
+        name="two pads",
+        outline=[(0, 0), (400, 0), (400, 200), (0, 200)],
         layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
         pads=[pad("R1", 50), pad("R2", 350)],
-        tracks=[Track("TopLayer", 50, 100, 350, 100, 8, "A"),
-                Track("Mechanical1", 0, 0, 400, 0, 5), Track("Mechanical1", 400, 0, 400, 200, 5),
-                Track("Mechanical1", 400, 200, 0, 200, 5), Track("Mechanical1", 0, 200, 0, 0, 5)],
-        rules=[Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                    "Clearance Constraint (Gap=6mil) (All),(All)")])
+        tracks=[
+            Track("TopLayer", 50, 100, 350, 100, 8, "A"),
+            Track("Mechanical1", 0, 0, 400, 0, 5),
+            Track("Mechanical1", 400, 0, 400, 200, 5),
+            Track("Mechanical1", 400, 200, 0, 200, 5),
+            Track("Mechanical1", 0, 200, 0, 0, 5),
+        ],
+        rules=[
+            Rule(
+                "Clearance",
+                "0",
+                "All",
+                "All",
+                1,
+                True,
+                {"gap": 6.0},
+                "Clearance Constraint (Gap=6mil) (All),(All)",
+            )
+        ],
+    )
 
 
 def test_route_mode_scores_the_person_and_the_engine_on_copper():
@@ -75,15 +92,30 @@ def test_only_finished_boards_are_scored_when_asked():
 
 
 def _rec(completion, violations=0, vias=(10, 10), length=(100.0, 100.0), place=None):
-    rec = {"ok": True, "wall": 2.0,
-           "human": {"fully_routed": True, "vias": vias[0], "length": length[0],
-                     "segments": 5, "overlaps": 0},
-           "engine": {"completion": completion, "fully_routed": completion == 1.0,
-                      "violations": violations, "vias": vias[1], "length": length[1],
-                      "segments": 7, "sharp_bends": 1, "seconds": 1.5},
-           "router": {"stage_fallback": False},
-           "vias_vs_human": round(vias[1] / vias[0], 3) if vias[0] else None,
-           "length_vs_human": round(length[1] / length[0], 3)}
+    rec = {
+        "ok": True,
+        "wall": 2.0,
+        "human": {
+            "fully_routed": True,
+            "vias": vias[0],
+            "length": length[0],
+            "segments": 5,
+            "overlaps": 0,
+        },
+        "engine": {
+            "completion": completion,
+            "fully_routed": completion == 1.0,
+            "violations": violations,
+            "vias": vias[1],
+            "length": length[1],
+            "segments": 7,
+            "sharp_bends": 1,
+            "seconds": 1.5,
+        },
+        "router": {"stage_fallback": False},
+        "vias_vs_human": round(vias[1] / vias[0], 3) if vias[0] else None,
+        "length_vs_human": round(length[1] / length[0], 3),
+    }
     if place is not None:
         rec["place"] = place
         rec["hpwl_vs_human"] = 1.2
@@ -91,13 +123,15 @@ def _rec(completion, violations=0, vias=(10, 10), length=(100.0, 100.0), place=N
 
 
 def test_summary_counts_and_means_over_the_boards_that_ran():
-    s = summarize({
-        "a": _rec(1.0, vias=(10, 12)),
-        "b": _rec(0.9, violations=2, vias=(0, 3)),
-        "c": {"ok": False, "timeout": True, "error": "over the cap", "wall": 9.0},
-        "d": {"ok": False, "error": "ValueError: bad", "wall": 1.0},
-        "e": {"ok": False, "skipped": "not finished", "wall": 1.0},
-    })
+    s = summarize(
+        {
+            "a": _rec(1.0, vias=(10, 12)),
+            "b": _rec(0.9, violations=2, vias=(0, 3)),
+            "c": {"ok": False, "timeout": True, "error": "over the cap", "wall": 9.0},
+            "d": {"ok": False, "error": "ValueError: bad", "wall": 1.0},
+            "e": {"ok": False, "skipped": "not finished", "wall": 1.0},
+        }
+    )
     assert (s["boards"], s["scored"], s["timeouts"], s["errors"], s["skipped"]) == (5, 2, 1, 1, 1)
     r = s["routing"]
     assert r["completion"]["mean"] == 0.95 and r["completion"]["n"] == 2
@@ -120,22 +154,39 @@ def test_route_mode_measures_detours_and_via_clusters_for_both():
 
 def test_summary_of_detours_and_via_clusters():
     def det(n, median, p95, over15, over2, pieces):
-        return {"connections": n, "median": median, "p95": p95, "over_1_5": over15,
-                "over_2": over2, "pieces_median": pieces}
+        return {
+            "connections": n,
+            "median": median,
+            "p95": p95,
+            "over_1_5": over15,
+            "over_2": over2,
+            "pieces_median": pieces,
+        }
 
     a, b, old = _rec(1.0), _rec(1.0), _rec(1.0)
-    a["engine"].update(detour=det(10, 1.1, 1.8, 2, 1, 3),
-                       via_clusters={"clusters": 1, "vias": 4, "largest": 4})
-    a["human"].update(detour=det(8, 1.2, 2.5, 3, 2, 4),
-                      via_clusters={"clusters": 0, "vias": 0, "largest": 0})
-    b["engine"].update(detour=det(20, 1.3, 2.2, 5, 3, 5),
-                       via_clusters={"clusters": 2, "vias": 7, "largest": 4})
-    b["human"].update(detour={"connections": 0},
-                      via_clusters={"clusters": 1, "vias": 3, "largest": 3})
+    a["engine"].update(
+        detour=det(10, 1.1, 1.8, 2, 1, 3), via_clusters={"clusters": 1, "vias": 4, "largest": 4}
+    )
+    a["human"].update(
+        detour=det(8, 1.2, 2.5, 3, 2, 4), via_clusters={"clusters": 0, "vias": 0, "largest": 0}
+    )
+    b["engine"].update(
+        detour=det(20, 1.3, 2.2, 5, 3, 5), via_clusters={"clusters": 2, "vias": 7, "largest": 4}
+    )
+    b["human"].update(
+        detour={"connections": 0}, via_clusters={"clusters": 1, "vias": 3, "largest": 3}
+    )
     s = summarize({"a": a, "b": b, "old": old})
     r = s["routing"]
-    assert r["detour"] == {"boards": 2, "connections": 30, "over_1_5": 7, "over_2": 4,
-                           "median": 1.2, "p95": 2.0, "pieces_median": 4.0}
+    assert r["detour"] == {
+        "boards": 2,
+        "connections": 30,
+        "over_1_5": 7,
+        "over_2": 4,
+        "median": 1.2,
+        "p95": 2.0,
+        "pieces_median": 4.0,
+    }
     # A board whose person joins nothing by tracks alone gives no figure.
     assert r["human_detour"]["boards"] == 1 and r["human_detour"]["connections"] == 8
     assert r["via_clusters"] == {"clusters": 3, "vias": 11, "largest": 4}
@@ -149,12 +200,24 @@ def test_summary_of_detours_and_via_clusters():
 
 def test_summary_of_placements():
     def place(overlaps, moved, fallback=False, strategy="blocks"):
-        return {"overlaps": overlaps, "overlaps_moved": moved, "violations": 0, "failed": 0,
-                "body_overlaps": 0, "fallback": fallback, "strategy": strategy, "seconds": 0.5}
+        return {
+            "overlaps": overlaps,
+            "overlaps_moved": moved,
+            "violations": 0,
+            "failed": 0,
+            "body_overlaps": 0,
+            "fallback": fallback,
+            "strategy": strategy,
+            "seconds": 0.5,
+        }
 
-    s = summarize({"a": _rec(1.0, place=place(0, 0)),
-                   "b": _rec(1.0, place=place(2, 0, True, "analytic")),
-                   "c": _rec(1.0, place=place(1, 1))})
+    s = summarize(
+        {
+            "a": _rec(1.0, place=place(0, 0)),
+            "b": _rec(1.0, place=place(2, 0, True, "analytic")),
+            "c": _rec(1.0, place=place(1, 1)),
+        }
+    )
     p = s["placement"]
     assert p["overlap_free"] == 1 and p["no_overlap_with_a_moved_part"] == 2
     assert p["fallbacks"] == 1 and p["strategies"] == {"analytic": 1, "blocks": 2}
@@ -188,12 +251,32 @@ def test_engine_options_from_the_command_line(tmp_path):
     base = ["--fixtures", str(tmp_path)]
     assert options_from(parse_args(base)).stages is None
     assert options_from(parse_args(base + ["--legacy-router"])).stages is False
-    opts = options_from(parse_args(base + ["--stage", "pad_vias=bga", "--stage",
-                                           "plane_fanout=true", "--stage", "lane_cost=inf",
-                                           "--stage", "bus_min=4", "--mode", "place_route",
-                                           "--strategy", "analytic", "--no-planes"]))
-    assert opts.stages == {"pad_vias": "bga", "plane_fanout": True,
-                           "lane_cost": float("inf"), "bus_min": 4}
+    opts = options_from(
+        parse_args(
+            base
+            + [
+                "--stage",
+                "pad_vias=bga",
+                "--stage",
+                "plane_fanout=true",
+                "--stage",
+                "lane_cost=inf",
+                "--stage",
+                "bus_min=4",
+                "--mode",
+                "place_route",
+                "--strategy",
+                "analytic",
+                "--no-planes",
+            ]
+        )
+    )
+    assert opts.stages == {
+        "pad_vias": "bga",
+        "plane_fanout": True,
+        "lane_cost": float("inf"),
+        "bus_min": 4,
+    }
     assert (opts.mode, opts.strategy, opts.planes) == ("place_route", "analytic", False)
     resolved = bench_run.resolved_options(opts)
     assert resolved["stages_resolved"]["pad_vias"] == "bga"
@@ -224,8 +307,7 @@ def test_a_fixture_is_scored_with_the_reads_corrections(tmp_path):
 
 def test_a_board_past_the_time_cap_is_stopped_and_recorded(tmp_path):
     _routed_board().save(tmp_path / "slow.json")
-    got = run_many(fixture_paths(tmp_path), BenchOptions(mode="route"), jobs=1,
-                   timeout=0.05)
+    got = run_many(fixture_paths(tmp_path), BenchOptions(mode="route"), jobs=1, timeout=0.05)
     rec = got["slow.json"]
     assert not rec["ok"] and rec["timeout"] and "cap" in rec["error"]
 
@@ -246,8 +328,10 @@ def test_a_locked_output_file_does_not_stop_the_run(tmp_path, monkeypatch, capsy
 
     monkeypatch.setattr(bench_run, "replace_with_retry", locked)
     monkeypatch.setattr(bench_run, "FINAL_WAIT", 0.0)
-    assert bench_run.main(["--fixtures", str(fixtures), "--jobs", "0", "--out", str(out),
-                           "--quiet"]) == 0
+    assert (
+        bench_run.main(["--fixtures", str(fixtures), "--jobs", "0", "--out", str(out), "--quiet"])
+        == 0
+    )
     others = list(tmp_path.glob("out.*.json"))
     assert not out.exists() and len(others) == 1
     assert json.loads(others[0].read_text(encoding="utf-8"))["summary"]["scored"] == 1
@@ -259,8 +343,22 @@ def test_the_output_records_the_code_the_options_and_the_summary(tmp_path, capsy
     fixtures.mkdir()
     _routed_board().save(fixtures / "one.json.gz")
     out = tmp_path / "out.json"
-    assert bench_run.main(["--fixtures", str(fixtures), "--jobs", "0", "--out", str(out),
-                           "--label", "unit", "--quiet"]) == 0
+    assert (
+        bench_run.main(
+            [
+                "--fixtures",
+                str(fixtures),
+                "--jobs",
+                "0",
+                "--out",
+                str(out),
+                "--label",
+                "unit",
+                "--quiet",
+            ]
+        )
+        == 0
+    )
     data = json.loads(out.read_text(encoding="utf-8"))
     assert data["label"] == "unit" and data["mode"] == "route"
     assert data["code"]["source_hash"] == data["code"]["source_hash_end"]

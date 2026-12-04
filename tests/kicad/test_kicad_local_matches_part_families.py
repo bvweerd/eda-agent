@@ -20,8 +20,7 @@ def _provider(symbols):
 
 
 def test_a_full_part_number_finds_its_family():
-    p = _provider([("MCU_ST_STM32F0", "STM32F042F6Px"),
-                   ("MCU_ST_STM32F0", "STM32F042K6Tx")])
+    p = _provider([("MCU_ST_STM32F0", "STM32F042F6Px"), ("MCU_ST_STM32F0", "STM32F042K6Tx")])
     hits = p.search("STM32F042F6P6")
     assert [h.mpn for h in hits] == ["STM32F042F6Px"]
     assert hits[0].extra["wildcard"] is True

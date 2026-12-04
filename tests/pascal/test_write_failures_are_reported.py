@@ -10,6 +10,7 @@ handler around a write now either calls ``NoteWriteFailed``, which puts
 or says in a comment why nothing is lost (the value is read back, a flag
 reports it, or the write only touches the display).
 """
+
 from __future__ import annotations
 
 import json
@@ -28,14 +29,18 @@ _MUTATOR = re.compile(
     r"\.(SetState_\w+|Add(?!Filter)\w*Object\w*|Remove\w*Object\w*|AddSchObject|"
     r"RemoveSchObject|MoveByXY|MoveToXY|RotateBy\w*|Rebuild\w*|SetFileName|"
     r"DoFileSave|ClearAllVertices|InsertVertex|RemoveVertex|"
-    r"RegisterSchObjectInContainer|SetModified)\s*\(", re.IGNORECASE)
+    r"RegisterSchObjectInContainer|SetModified)\s*\(",
+    re.IGNORECASE,
+)
 
 #: The status window's own controls. A write to one paints the bridge's
 #: window and touches no design, so a failed one has nothing to report.
 _STATUS_CONTROLS = re.compile(
     r"^\s*(?:Try\s+)?(?:If\b.*?\bThen\s+)?(lbl_|btn_|pnl_|ico_|chk_|tab_|mmo_|opt_|"
     r"tmr_Spinner|StatusForm\.|Application\.HintHidePause|Clipboard\.|"
-    r"Ctl\.|Pnl\.)", re.IGNORECASE)
+    r"Ctl\.|Pnl\.)",
+    re.IGNORECASE,
+)
 
 
 def _is_write(body: str) -> bool:
@@ -44,12 +49,17 @@ def _is_write(body: str) -> bool:
 
 def _only_status_controls(body: str) -> bool:
     body = re.sub(r"\{[^}]*\}", " ", body)
-    writes = [s for s in re.split(r";|\bElse\b|\bBegin\b|\bEnd\b|\bExcept\b", body)
-              if ":=" in s or _MUTATOR.search(s)]
+    writes = [
+        s
+        for s in re.split(r";|\bElse\b|\bBegin\b|\bEnd\b|\bExcept\b", body)
+        if ":=" in s or _MUTATOR.search(s)
+    ]
     return bool(writes) and all(
-        _STATUS_CONTROLS.search(s) or (not _MEMBER_WRITE.search(s) and not _MUTATOR.search(s))
-        or re.match(r"^\s*\w+\s*:=", s)          # a local, not a member
-        for s in writes)
+        _STATUS_CONTROLS.search(s)
+        or (not _MEMBER_WRITE.search(s) and not _MUTATOR.search(s))
+        or re.match(r"^\s*\w+\s*:=", s)  # a local, not a member
+        for s in writes
+    )
 
 
 def _silent_write_handlers(path: Path) -> list[str]:
@@ -78,7 +88,7 @@ def _silent_write_handlers(path: Path) -> list[str]:
         for t in range(closing - 1, max(-1, closing - 80), -1):
             lt = lines[t]
             if lt.strip().lower() == "try" and len(lt) - len(lt.lstrip()) == indent:
-                body = " ".join(x.strip() for x in lines[t + 1:closing])
+                body = " ".join(x.strip() for x in lines[t + 1 : closing])
                 if _is_write(body):
                     found.append((t, body))
                 break
@@ -98,21 +108,28 @@ def test_no_write_is_wrapped_in_a_silent_handler():
         "these writes sit in a Try whose Except is empty, so a write that "
         "raises still answers success. Call NoteWriteFailed('what') in the "
         "handler, or say in a { comment } there why nothing is lost (read "
-        "back below, a flag reports it, display only):\n" + "\n".join(offenders))
+        "back below, a flag reports it, display only):\n" + "\n".join(offenders)
+    )
 
 
 def test_the_guard_still_sees_a_silent_write():
     """Mutated: the pattern the sweep removed must still be caught."""
     probe = _SCRIPTS / "_probe_silent_write.pas"
-    probe.write_text("Procedure P;\nBegin\n    Try Obj.Text := 'x'; Except End;\nEnd;\n",
-                     encoding="utf-8")
+    probe.write_text(
+        "Procedure P;\nBegin\n    Try Obj.Text := 'x'; Except End;\nEnd;\n", encoding="utf-8"
+    )
     try:
         assert _silent_write_handlers(probe), "the guard no longer sees a silent write"
-        probe.write_text("Procedure P;\nBegin\n    Try Obj.Text := 'x'; "
-                         "Except NoteWriteFailed('Text'); End;\nEnd;\n", encoding="utf-8")
+        probe.write_text(
+            "Procedure P;\nBegin\n    Try Obj.Text := 'x'; "
+            "Except NoteWriteFailed('Text'); End;\nEnd;\n",
+            encoding="utf-8",
+        )
         assert not _silent_write_handlers(probe)
-        probe.write_text("Procedure P;\nBegin\n    Try Obj.Text := 'x'; "
-                         "Except { read back below } End;\nEnd;\n", encoding="utf-8")
+        probe.write_text(
+            "Procedure P;\nBegin\n    Try Obj.Text := 'x'; Except { read back below } End;\nEnd;\n",
+            encoding="utf-8",
+        )
         assert not _silent_write_handlers(probe)
     finally:
         probe.unlink()
@@ -123,8 +140,11 @@ def test_the_dispatcher_resets_and_reports_per_request():
     reset = status["ResetItemState"]
     assert "WritesFailed := 0;" in reset and "WritesFailedAt := '';" in reset
     body = status["ProcessOne"]
-    assert (body.index("ResetItemState(0);") < body.index("Case Category Of")
-            < body.index("Result := WriteFailures(Result);"))
+    assert (
+        body.index("ResetItemState(0);")
+        < body.index("Case Category Of")
+        < body.index("Result := WriteFailures(Result);")
+    )
 
 
 def test_the_note_counts_every_failure_and_names_the_first_eight():
@@ -143,10 +163,12 @@ def _failures(response: str, count: int, places: list[str]) -> str:
         return response
     p += len(marker)
     at = ",".join('"' + w.replace("\\", "/").replace('"', "'") + '"' for w in places)
-    added = (f'"writes_failed":{count},"writes_failed_at":[{at}],'
-             f'"writes_warning":"{count} write(s) in this call raised and did not '
-             f'take effect, although the call went on: read the objects back '
-             f'before relying on them."')
+    added = (
+        f'"writes_failed":{count},"writes_failed_at":[{at}],'
+        f'"writes_warning":"{count} write(s) in this call raised and did not '
+        f"take effect, although the call went on: read the objects back "
+        f'before relying on them."'
+    )
     if response[p] != "}":
         added += ","
     return response[:p] + added + response[p:]
@@ -157,7 +179,7 @@ def test_the_injected_fields_keep_the_reply_valid_json():
     empty = '{"protocol_version":1,"id":"x","success":true,"data":{},"error":null}'
     failed = '{"protocol_version":1,"id":"x","success":false,"data":null,"error":{}}'
     for reply in (full, empty):
-        out = json.loads(_failures(reply, 2, ['Rectangle.Color', 'a "quoted" \\ name']))
+        out = json.loads(_failures(reply, 2, ["Rectangle.Color", 'a "quoted" \\ name']))
         assert out["data"]["writes_failed"] == 2
         assert out["data"]["writes_failed_at"][0] == "Rectangle.Color"
     assert json.loads(_failures(full, 2, ["x"]))["data"]["matched"] == 3
@@ -167,9 +189,13 @@ def test_the_injected_fields_keep_the_reply_valid_json():
 def test_the_python_mirror_matches_the_pascal():
     main = load(_SCRIPTS / "Main.pas")
     body = main["WriteFailures"]
-    for piece in ("'\"writes_failed\":'", "',\"writes_failed_at\":['",
-                  "' write(s) in this '", "'read the objects back before relying on them.\"'",
-                  "If Copy(Response, P, 1) <> Chr(125) Then Added := Added + ','"):
+    for piece in (
+        "'\"writes_failed\":'",
+        "',\"writes_failed_at\":['",
+        "' write(s) in this '",
+        "'read the objects back before relying on them.\"'",
+        "If Copy(Response, P, 1) <> Chr(125) Then Added := Added + ','",
+    ):
         assert piece in body, piece
     note = main["NoteWriteFailed"]
     for piece in ("'\\', '/'", "'\"', ''''"):

@@ -25,8 +25,8 @@ from eda_agent.bridge.exceptions import InvalidParameterError, PreconditionError
 # Protocol-level contracts
 # ---------------------------------------------------------------------------
 
-class TestProtocolContract:
 
+class TestProtocolContract:
     def test_ping_returns_protocol_version(self, real_bridge):
         info = real_bridge.ping_with_version()
         assert info is not None
@@ -40,17 +40,15 @@ class TestProtocolContract:
     def test_unknown_command_returns_structured_error(self, real_bridge):
         with pytest.raises(InvalidParameterError) as exc_info:
             real_bridge.send_command("bogus.action", timeout=5.0)
-        assert exc_info.value.code in (
-            "UNKNOWN_COMMAND", "UNKNOWN_ACTION", "INVALID_PARAMETER"
-        )
+        assert exc_info.value.code in ("UNKNOWN_COMMAND", "UNKNOWN_ACTION", "INVALID_PARAMETER")
 
 
 # ---------------------------------------------------------------------------
 # Application surface
 # ---------------------------------------------------------------------------
 
-class TestApplicationSurface:
 
+class TestApplicationSurface:
     def test_get_open_documents(self, real_bridge):
         docs = real_bridge.send_command("application.get_open_documents", timeout=5.0)
         assert isinstance(docs, list)
@@ -67,8 +65,8 @@ class TestApplicationSurface:
 # Project surface (requires fixture project loaded)
 # ---------------------------------------------------------------------------
 
-class TestProjectSurface:
 
+class TestProjectSurface:
     def test_get_focused_project_after_open(self, real_bridge, fixture_project_loaded):
         focused = real_bridge.send_command("project.get_focused", timeout=5.0)
         assert focused is not None
@@ -86,8 +84,8 @@ class TestProjectSurface:
 # Per-request file isolation under concurrency
 # ---------------------------------------------------------------------------
 
-class TestConcurrentRequests:
 
+class TestConcurrentRequests:
     def test_concurrent_pings_dont_collide(self, real_bridge):
         """Each caller's response_<id>.json is independent."""
         import threading
@@ -117,6 +115,7 @@ class TestConcurrentRequests:
 # ---------------------------------------------------------------------------
 # Error code → exception subclass mapping
 # ---------------------------------------------------------------------------
+
 
 class TestErrorCodeMapping:
     """Validates the structured error-code dispatch end-to-end:

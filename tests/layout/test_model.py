@@ -33,27 +33,73 @@ def _board() -> LayoutBoard:
         source="unit test",
         outline=[(0, 0), (2000, 0), (2000, 1500), (0, 1500)],
         cutouts=[[(900, 700), (1100, 700), (1100, 800), (900, 800)]],
-        layers=[Layer("TopLayer", "signal", 0),
-                Layer("GND", "plane", 1, plane_net="GND"),
-                Layer("BottomLayer", "signal", 2)],
-        components=[Component("U1", "QFN32", 500, 500, 90, "top", False, 35.0,
-                              courtyard=[(400, 400), (600, 400), (600, 600), (400, 600)],
-                              courtyard_source="courtyard"),
-                    Component("C1", "0402", 700, 500, 0, "bottom", True, 20.0)],
-        pads=[Pad("U1", "1", 450, 520, 90, "VCC",
-                  [PadCopper("TopLayer", "roundrect", 10.0, 34.0, 25.0)]),
-              Pad("", "MH1", 100, 100, 0, "",
-                  [PadCopper(l, "round", 120, 120) for l in
-                   ("TopLayer", "GND", "BottomLayer")], hole=110.0)],
+        layers=[
+            Layer("TopLayer", "signal", 0),
+            Layer("GND", "plane", 1, plane_net="GND"),
+            Layer("BottomLayer", "signal", 2),
+        ],
+        components=[
+            Component(
+                "U1",
+                "QFN32",
+                500,
+                500,
+                90,
+                "top",
+                False,
+                35.0,
+                courtyard=[(400, 400), (600, 400), (600, 600), (400, 600)],
+                courtyard_source="courtyard",
+            ),
+            Component("C1", "0402", 700, 500, 0, "bottom", True, 20.0),
+        ],
+        pads=[
+            Pad(
+                "U1",
+                "1",
+                450,
+                520,
+                90,
+                "VCC",
+                [PadCopper("TopLayer", "roundrect", 10.0, 34.0, 25.0)],
+            ),
+            Pad(
+                "",
+                "MH1",
+                100,
+                100,
+                0,
+                "",
+                [PadCopper(l, "round", 120, 120) for l in ("TopLayer", "GND", "BottomLayer")],
+                hole=110.0,
+            ),
+        ],
         tracks=[Track("TopLayer", 450, 520, 700, 520, 8.0, "VCC")],
         arcs=[Arc("TopLayer", 800, 800, 100, 0, 90, 10.0, "SIG")],
         vias=[Via(700, 520, 18, 8, "TopLayer", "BottomLayer", "VCC")],
-        regions=[Region("GND", [(0, 0), (100, 0), (100, 100)], net="GND",
-                        kind="pour", source="polygon:GND_POUR")],
+        regions=[
+            Region(
+                "GND",
+                [(0, 0), (100, 0), (100, 100)],
+                net="GND",
+                kind="pour",
+                source="polygon:GND_POUR",
+            )
+        ],
         net_classes={"Power": ["VCC", "GND"]},
         diff_pairs=[DiffPair("USB", "USB_P", "USB_N")],
-        rules=[Rule("Clearance", "clearance", "All", "All", 1, True,
-                    {"gap": 6.0}, "Clearance Constraint (Gap=6mil) (All),(All)")],
+        rules=[
+            Rule(
+                "Clearance",
+                "clearance",
+                "All",
+                "All",
+                1,
+                True,
+                {"gap": 6.0},
+                "Clearance Constraint (Gap=6mil) (All),(All)",
+            )
+        ],
         rooms=[Room("Power", [(0, 0), (500, 0), (500, 500), (0, 500)], "InComponentClass('PWR')")],
         meta={"altium_version": "26.10"},
     )
@@ -75,8 +121,7 @@ def test_queries():
     board = _board()
     assert board.copper_layers() == ["TopLayer", "GND", "BottomLayer"]
     assert board.signal_layers() == ["TopLayer", "BottomLayer"]
-    assert board.layers_between("TopLayer", "BottomLayer") == [
-        "TopLayer", "GND", "BottomLayer"]
+    assert board.layers_between("TopLayer", "BottomLayer") == ["TopLayer", "GND", "BottomLayer"]
     assert set(board.pads_by_net()) == {"VCC"}
     assert board.component("C1").side == "bottom"
     assert "VCC" in board.nets()

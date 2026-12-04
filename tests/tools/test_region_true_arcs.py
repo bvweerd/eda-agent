@@ -53,19 +53,22 @@ def test_a_positive_sweep_turns_counterclockwise():
 @pytest.mark.parametrize("sweep", [360, -360, 400, float("nan"), float("inf")])
 def test_a_sweep_that_is_not_an_arc_is_refused(sweep):
     payload, problems = _regions_payload(
-        [{"layer": "TopPaste", "points": [[0, 0, sweep], [1, 0], [0, 1]]}])
+        [{"layer": "TopPaste", "points": [[0, 0, sweep], [1, 0], [0, 1]]}]
+    )
     assert payload == "" and "sweep" in problems[0]
 
 
 def test_an_arc_with_no_length_is_refused():
     payload, problems = _regions_payload(
-        [{"layer": "TopPaste", "points": [[0, 0, 90], [0, 0], [1, 1]]}])
+        [{"layer": "TopPaste", "points": [[0, 0, 90], [0, 0], [1, 1]]}]
+    )
     assert payload == "" and "apart" in problems[0]
 
 
 def test_a_slot_goes_out_with_both_ends_as_arcs():
-    payload, problems = _regions_payload([{"layer": "TopPaste", "points": [
-        [0, 0], [4, 0, 180], [4, 2], [0, 2, 180]]}])
+    payload, problems = _regions_payload(
+        [{"layer": "TopPaste", "points": [[0, 0], [4, 0, 180], [4, 2], [0, 2, 180]]}]
+    )
     assert not problems
     op = dict(f.split("=", 1) for f in payload.split(";"))
     assert op["points"] == "0,0/4,0/4,2/0,2"
@@ -74,8 +77,9 @@ def test_a_slot_goes_out_with_both_ends_as_arcs():
 
 
 def test_the_closing_edge_can_be_an_arc():
-    payload, _ = _regions_payload([{"layer": "Mechanical1", "points": [
-        [0, 0], [2, 0], [2, 2, 90]]}])
+    payload, _ = _regions_payload(
+        [{"layer": "Mechanical1", "points": [[0, 0], [2, 0], [2, 2, 90]]}]
+    )
     op = dict(f.split("=", 1) for f in payload.split(";"))
     index, cx, cy, r, a1, a2 = op["arcs"].split(",")
     assert index == "3"
@@ -84,8 +88,9 @@ def test_the_closing_edge_can_be_an_arc():
 
 
 def test_a_region_of_straight_edges_sends_no_arcs_field():
-    payload, _ = _regions_payload([{"layer": "TopPaste", "points": [
-        [0, 0], [1, 0, 0], [1, 1], [0, 1]]}])
+    payload, _ = _regions_payload(
+        [{"layer": "TopPaste", "points": [[0, 0], [1, 0, 0], [1, 1], [0, 1]]}]
+    )
     assert "arcs=" not in payload
 
 
@@ -94,16 +99,14 @@ def test_the_handler_builds_arcs_from_shape_segments():
     assert "GetBatchField(Op, 'arcs')" in body
     # Arcs go through the shape, which keeps them; straight regions keep
     # the contour route they had.
-    shape = body[body.index("Seg := TPolySegment;"):]
+    shape = body[body.index("Seg := TPolySegment;") :]
     assert "Seg.Kind := ePolySegmentArc;" in shape
     assert "Region.ShapeSegments[I - 1] := Seg;" in shape
     assert "Region.UpdateContourFromShape(True);" in shape
-    assert body.index("Region.SetOutlineContour(Contour);") < body.index(
-        "Seg := TPolySegment;")
+    assert body.index("Region.SetOutlineContour(Contour);") < body.index("Seg := TPolySegment;")
     # The arc fields are read with the same 1-based index as the vertex.
-    for k, field in enumerate(["Seg.cx", "Seg.cy", "Seg.Radius",
-                               "Seg.Angle1", "Seg.Angle2"]):
-        line = shape[shape.index(field + " :="):]
+    for k, field in enumerate(["Seg.cx", "Seg.cy", "Seg.Radius", "Seg.Angle1", "Seg.Angle2"]):
+        line = shape[shape.index(field + " :=") :]
         assert f"RegionArcField(ArcsStr, I, {k})" in line[:200], field
     # A malformed arc refuses the region instead of drawing a zero centre.
     assert "IsFloatStr(RegionArcField(ArcsStr, I, K))" in body

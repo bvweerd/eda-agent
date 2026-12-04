@@ -19,6 +19,7 @@ def _sheets_of(path: Path) -> list[Path] | None:
     """The .SchDoc files ``path`` names: a sheet, a project's sheets or a
     folder's sheets. None when it is none of those."""
     from ..schdoc import drafting
+
     if path.is_dir():
         return sorted(path.glob("*.SchDoc"))
     if path.suffix.lower() == ".prjpcb" and path.is_file():
@@ -30,6 +31,7 @@ def _sheets_of(path: Path) -> list[Path] | None:
 
 def check_drafting(path: str, max_issues_per_sheet: int = 150) -> dict[str, Any]:
     from ..schdoc import drafting
+
     sheets = _sheets_of(Path(path))
     if sheets is None:
         return {"success": False, "error": f"not a .SchDoc, .PrjPcb or folder: {path}"}
@@ -37,8 +39,12 @@ def check_drafting(path: str, max_issues_per_sheet: int = 150) -> dict[str, Any]
     totals: dict[str, int] = {}
     for sheet in sheets:
         if not Path(sheet).is_file():
-            results.append({"sheet": str(sheet), "error": "listed in the project but "
-                            "not on disk: save it in Altium first"})
+            results.append(
+                {
+                    "sheet": str(sheet),
+                    "error": "listed in the project but not on disk: save it in Altium first",
+                }
+            )
             continue
         try:
             r = drafting.check_sheet(sheet)
@@ -51,30 +57,39 @@ def check_drafting(path: str, max_issues_per_sheet: int = 150) -> dict[str, Any]
             r["issues"] = r["issues"][:max_issues_per_sheet]
             r["truncated"] = True
         results.append(r)
-    return {"success": True, "sheets": len(sheets), "issue_counts": totals,
-            "results": results}
+    return {"success": True, "sheets": len(sheets), "issue_counts": totals, "results": results}
 
 
-def check_hierarchy(project: str, min_severity: str = "warning",
-                    max_issues: int = 300) -> dict[str, Any]:
+def check_hierarchy(
+    project: str, min_severity: str = "warning", max_issues: int = 300
+) -> dict[str, Any]:
     from ..schdoc import hierarchy
+
     p = Path(project)
     if p.suffix.lower() != ".prjpcb" or not p.is_file():
         return {"success": False, "error": f"not a .PrjPcb: {project}"}
     if min_severity not in hierarchy.SEVERITY_ORDER:
         return {"success": False, "error": "min_severity must be error, warning or info"}
-    return {"success": True, **hierarchy.check_hierarchy(
-        p, max_issues=max_issues, min_severity=min_severity)}
+    return {
+        "success": True,
+        **hierarchy.check_hierarchy(p, max_issues=max_issues, min_severity=min_severity),
+    }
 
 
-def render_file(sheet_path: str, bbox: list[float] | None = None, dpi: float = 150,
-                unit: str = "mil", out_path: str = "") -> tuple[dict[str, Any], bytes | None]:
+def render_file(
+    sheet_path: str,
+    bbox: list[float] | None = None,
+    dpi: float = 150,
+    unit: str = "mil",
+    out_path: str = "",
+) -> tuple[dict[str, Any], bytes | None]:
     """The reply and the PNG of a saved sheet (None when it failed)."""
     import io
 
     from ..schdoc.reader import read_schdoc
     from ..schdoc.render import render_sheet
     from ..units import MM_PER_MIL
+
     path = Path(sheet_path)
     if path.suffix.lower() != ".schdoc" or not path.is_file():
         return {"success": False, "error": f"not a .SchDoc file: {sheet_path}"}, None
@@ -92,8 +107,7 @@ def render_file(sheet_path: str, bbox: list[float] | None = None, dpi: float = 1
         return {"success": False, "error": f"{type(exc).__name__}: {exc}"}, None
     buf = io.BytesIO()
     image.save(buf, format="PNG")
-    reply: dict[str, Any] = {"success": True, "sheet_path": str(path), **info,
-                             "bbox_unit": "mil"}
+    reply: dict[str, Any] = {"success": True, "sheet_path": str(path), **info, "bbox_unit": "mil"}
     if out_path:
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
         Path(out_path).write_bytes(buf.getvalue())
@@ -130,8 +144,9 @@ def register_schdoc_check_tools(mcp):
         return await asyncio.to_thread(check_drafting, path, max_issues_per_sheet)
 
     @mcp.tool()
-    async def proj_check_hierarchy(project: str, min_severity: str = "warning",
-                                   max_issues: int = 300) -> dict[str, Any]:
+    async def proj_check_hierarchy(
+        project: str, min_severity: str = "warning", max_issues: int = 300
+    ) -> dict[str, Any]:
         """Check that a project's sheets connect: every sheet entry against
         the ports of its child sheet, harness types and harness definitions.
         Reads the SAVED files, no Altium needed: save first.
@@ -163,9 +178,13 @@ def register_schdoc_check_tools(mcp):
             return {"success": False, "error": f"{type(exc).__name__}: {exc}"}
 
     @mcp.tool()
-    async def sch_render_file(sheet_path: str, bbox: list[float] | None = None,
-                              dpi: float = 150, unit: str = "mil",
-                              out_path: str = "") -> Any:
+    async def sch_render_file(
+        sheet_path: str,
+        bbox: list[float] | None = None,
+        dpi: float = 150,
+        unit: str = "mil",
+        out_path: str = "",
+    ) -> Any:
         """Draw a SAVED schematic sheet, or part of it, as a picture: wires,
         buses, junctions, component bodies with pins, net labels, power
         ports, ports, sheet symbols and visible texts. Returns the picture
@@ -189,5 +208,6 @@ def register_schdoc_check_tools(mcp):
             ``bbox`` drawn (mils), ``dpi``, ``size_px``; then the picture.
         """
         from .images import with_picture
+
         reply, png = await asyncio.to_thread(render_file, sheet_path, bbox, dpi, unit, out_path)
         return reply if png is None else with_picture(reply, png)

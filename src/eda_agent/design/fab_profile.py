@@ -34,12 +34,13 @@ class StackupLayer(BaseModel):
     kind: Literal["copper", "core", "prepreg"]
     thickness_mils: float = Field(gt=0)
     er: float | None = Field(
-        default=None, gt=0,
-        description="Relative permittivity. Dielectric plies only; needed "
-        "for impedance sizing.",
+        default=None,
+        gt=0,
+        description="Relative permittivity. Dielectric plies only; needed for impedance sizing.",
     )
     copper_oz: float | None = Field(
-        default=None, gt=0,
+        default=None,
+        gt=0,
         description="Copper weight in oz/ft^2. Copper plies only.",
     )
 
@@ -48,8 +49,7 @@ class StackupLayer(BaseModel):
         if self.kind == "copper" and self.er is not None:
             raise ValueError(f"layer {self.name!r}: er is meaningless on copper")
         if self.kind != "copper" and self.copper_oz is not None:
-            raise ValueError(
-                f"layer {self.name!r}: copper_oz on a {self.kind} ply")
+            raise ValueError(f"layer {self.name!r}: copper_oz on a {self.kind} ply")
         return self
 
 
@@ -65,16 +65,14 @@ class Stackup(BaseModel):
     def _sane_stack(self) -> Stackup:
         kinds = [layer.kind for layer in self.layers]
         if kinds.count("copper") < 2:
-            raise ValueError(
-                f"stackup {self.name!r}: needs at least 2 copper layers")
+            raise ValueError(f"stackup {self.name!r}: needs at least 2 copper layers")
         if kinds[0] != "copper" or kinds[-1] != "copper":
-            raise ValueError(
-                f"stackup {self.name!r}: outer layers must be copper")
+            raise ValueError(f"stackup {self.name!r}: outer layers must be copper")
         for a, b in zip(kinds, kinds[1:], strict=False):
             if a == "copper" and b == "copper":
                 raise ValueError(
-                    f"stackup {self.name!r}: adjacent copper layers with no "
-                    f"dielectric between them")
+                    f"stackup {self.name!r}: adjacent copper layers with no dielectric between them"
+                )
         return self
 
 
@@ -90,8 +88,7 @@ class FabProfile(BaseModel):
     name: str = Field(min_length=1)
     source: str | None = Field(
         default=None,
-        description="Where the numbers came from: capability page URL plus "
-        "the date transcribed.",
+        description="Where the numbers came from: capability page URL plus the date transcribed.",
     )
     copper_layer_counts: list[int] = Field(
         min_length=1,
@@ -117,7 +114,8 @@ class FabProfile(BaseModel):
             if n_cu not in offered:
                 raise ValueError(
                     f"stackup {stk.name!r} has {n_cu} copper layers but the "
-                    f"profile only offers {sorted(offered)}")
+                    f"profile only offers {sorted(offered)}"
+                )
         return self
 
 
@@ -163,9 +161,9 @@ class DielectricSpan:
     thickness-weighted mean er -- consistent with the +/-10 % accuracy of
     the IPC-2141 forms this feeds."""
 
-    height_mils: float        # sum of ply thicknesses
-    er: float | None       # thickness-weighted mean; None if any ply lacks er
-    kind: str                 # first ply's kind ("core" / "prepreg")
+    height_mils: float  # sum of ply thicknesses
+    er: float | None  # thickness-weighted mean; None if any ply lacks er
+    kind: str  # first ply's kind ("core" / "prepreg")
     ply_count: int
 
 
@@ -192,8 +190,7 @@ def _make_span(plies: list[StackupLayer]) -> DielectricSpan:
         er = sum(p.thickness_mils * p.er for p in plies) / height
     else:
         er = None
-    return DielectricSpan(
-        height_mils=height, er=er, kind=plies[0].kind, ply_count=len(plies))
+    return DielectricSpan(height_mils=height, er=er, kind=plies[0].kind, ply_count=len(plies))
 
 
 __all__ = [

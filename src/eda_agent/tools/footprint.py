@@ -110,8 +110,7 @@ def register_footprint_tools(mcp):
         return await asyncio.to_thread(fetch_datasheet, url, part_number)
 
     @mcp.tool()
-    async def datasheet_find_pages(path: str,
-                                   terms: list[str] | None = None) -> dict[str, Any]:
+    async def datasheet_find_pages(path: str, terms: list[str] | None = None) -> dict[str, Any]:
         """List the pages of a datasheet PDF that mention given words.
 
         With no ``terms`` it looks for where a manufacturer publishes its
@@ -133,9 +132,9 @@ def register_footprint_tools(mcp):
         return await asyncio.to_thread(find_pages, path, terms or LAND_PATTERN_TERMS)
 
     @mcp.tool()
-    async def datasheet_view_page(path: str, page: int,
-                                  region: list[float] | None = None,
-                                  dpi: int = 400) -> dict[str, Any]:
+    async def datasheet_view_page(
+        path: str, page: int, region: list[float] | None = None, dpi: int = 400
+    ) -> dict[str, Any]:
         """Render part of a datasheet page as a zoomed image, to read a
         drawing's small numbers.
 
@@ -157,16 +156,19 @@ def register_footprint_tools(mcp):
         """
         from ..design.datasheet_render import render_region
 
-        out = get_config().workspace_dir / "renders" /             f"{Path(path).stem}_p{int(page)}.png"
+        out = get_config().workspace_dir / "renders" / f"{Path(path).stem}_p{int(page)}.png"
         return await asyncio.to_thread(render_region, path, page, region, dpi, str(out))
 
     @mcp.tool()
-    async def footprint_compare_drawing(package: Any, region: list[float],
-                                        view: str = "top",
-                                        dpi: int = 400,
-                                        names_page: int = 0,
-                                        names_region: list[float] | None = None,
-                                        names_view: str = "") -> dict[str, Any]:
+    async def footprint_compare_drawing(
+        package: Any,
+        region: list[float],
+        view: str = "top",
+        dpi: int = 400,
+        names_page: int = 0,
+        names_region: list[float] | None = None,
+        names_view: str = "",
+    ) -> dict[str, Any]:
         """Set the land-pattern figure beside the lands a package builds,
         to compare them by eye before the footprint is drawn.
 
@@ -232,30 +234,44 @@ def register_footprint_tools(mcp):
             pads = list(built.pads)
             outlines = land_outlines(built)
             b3 = getattr(built, "body", None)
-            body = ((b3.x0, b3.y0, b3.x1, b3.y1)
-                    if b3 is not None and b3.x1 > b3.x0 and b3.y1 > b3.y0 else None)
+            body = (
+                (b3.x0, b3.y0, b3.x1, b3.y1)
+                if b3 is not None and b3.x1 > b3.x0 and b3.y1 > b3.y0
+                else None
+            )
         except SpecError as exc:
             return {"ok": False, "reason": str(exc)}
         src = spec.source
         path = str(getattr(src, "path", "") or "")
         pages = sorted(_cited(str(getattr(src, "page", "") or "")))
         if not path or not pages:
-            return {"ok": False, "reason": "source needs path (the PDF) and page "
-                                           "(the land-pattern figure's page)"}
+            return {
+                "ok": False,
+                "reason": "source needs path (the PDF) and page (the land-pattern figure's page)",
+            }
         out = get_config().workspace_dir / "renders"
-        name = re.sub(r"[^A-Za-z0-9._-]+", "_", str(getattr(spec, "name", "") or
-                                                       Path(path).stem)).strip("._")
-        fig = await asyncio.to_thread(render_region, path, pages[0], region, dpi,
-                                      str(out / f"{name}_figure.png"))
-        cannot = ("the comparison could not run, so this footprint cannot be "
-                  "checked: stop and report why; do not build its lands another way")
+        name = re.sub(
+            r"[^A-Za-z0-9._-]+", "_", str(getattr(spec, "name", "") or Path(path).stem)
+        ).strip("._")
+        fig = await asyncio.to_thread(
+            render_region, path, pages[0], region, dpi, str(out / f"{name}_figure.png")
+        )
+        cannot = (
+            "the comparison could not run, so this footprint cannot be "
+            "checked: stop and report why; do not build its lands another way"
+        )
         if not fig.get("ok"):
             return {**fig, "next": cannot}
         names_fig: dict[str, Any] = {}
         if names_page:
             names_fig = await asyncio.to_thread(
-                render_region, path, int(names_page), names_region, dpi,
-                str(out / f"{name}_ball_map.png"))
+                render_region,
+                path,
+                int(names_page),
+                names_region,
+                dpi,
+                str(out / f"{name}_ball_map.png"),
+            )
             if not names_fig.get("ok"):
                 return {**names_fig, "next": cannot}
 
@@ -263,15 +279,27 @@ def register_footprint_tools(mcp):
             from PIL import Image
 
             figure = Image.open(fig["png"]).convert("RGB")
-            lands = draw_lands(pads, max(figure.height, 600), view,
-                               f"built: {name}", width_px=max(figure.width, 600),
-                               outlines=outlines, body=body)
+            lands = draw_lands(
+                pads,
+                max(figure.height, 600),
+                view,
+                f"built: {name}",
+                width_px=max(figure.width, 600),
+                outlines=outlines,
+                body=body,
+            )
             image = side_by_side(figure, lands)
             if names_fig:
                 ball_map = Image.open(names_fig["png"]).convert("RGB")
-                named = draw_lands(pads, max(ball_map.height, 600), names_view,
-                                   f"names: {name}", width_px=max(ball_map.width, 600),
-                                   outlines=outlines, body=body)
+                named = draw_lands(
+                    pads,
+                    max(ball_map.height, 600),
+                    names_view,
+                    f"names: {name}",
+                    width_px=max(ball_map.width, 600),
+                    outlines=outlines,
+                    body=body,
+                )
                 image = side_by_side(image, side_by_side(ball_map, named))
             target = out / f"{name}_vs_drawing.png"
             image.save(target)
@@ -281,15 +309,17 @@ def register_footprint_tools(mcp):
         from ..design.landpattern import compare_figure
 
         values = built_values(pads)
-        printed = sorted({n["value"] for n in fig.get("numbers", [])},
-                         key=float)
-        not_built = [v for v in printed
-                     if not any(abs(float(v) - b) <= 0.01 for b in values)]
+        printed = sorted({n["value"] for n in fig.get("numbers", [])}, key=float)
+        not_built = [v for v in printed if not any(abs(float(v) - b) <= 0.01 for b in values)]
         result: dict[str, Any] = {
-            "ok": True, "png": png, "page": pages[0],
-            "printed_numbers": printed, "not_built": not_built,
+            "ok": True,
+            "png": png,
+            "page": pages[0],
+            "printed_numbers": printed,
+            "not_built": not_built,
             "note": "read the image: compare every land, gap, size and shape "
-                    "with the figure, and correct the package before drawing"}
+            "with the figure, and correct the package before drawing",
+        }
         if not printed:
             result["printed_numbers_note"] = fig.get("note")
         if grid_named(pads):
@@ -302,34 +332,51 @@ def register_footprint_tools(mcp):
             elif in_figure >= min(4, len(pads)):
                 names = check_ball_names(pads, fig.get("names", []), view)
             else:
-                return {**result, "ok": False, "reason": (
-                    "these lands carry ball names and the land figure prints "
-                    "none, so the names are unchecked"), "next": (
-                    "call again with names_page and names_region (the ball map "
-                    "or pinout figure) and names_view")}
+                return {
+                    **result,
+                    "ok": False,
+                    "reason": (
+                        "these lands carry ball names and the land figure prints "
+                        "none, so the names are unchecked"
+                    ),
+                    "next": (
+                        "call again with names_page and names_region (the ball map "
+                        "or pinout figure) and names_view"
+                    ),
+                }
             result["ball_names"] = names
             if names.get("mismatched"):
-                return {**result, "ok": False, "reason": (
-                    "ball names differ from the map: " + ", ".join(
-                        f"{m['built']} where the map has {m['map']}"
-                        for m in names["mismatched"][:8])),
-                    "next": "correct the names in the package and compare again"}
+                return {
+                    **result,
+                    "ok": False,
+                    "reason": (
+                        "ball names differ from the map: "
+                        + ", ".join(
+                            f"{m['built']} where the map has {m['map']}"
+                            for m in names["mismatched"][:8]
+                        )
+                    ),
+                    "next": "correct the names in the package and compare again",
+                }
             if not names.get("checked"):
                 result["ball_names_note"] = (
-                    "the ball map prints no names as text: compare every land's "
-                    "name with it by eye")
+                    "the ball map prints no names as text: compare every land's name with it by eye"
+                )
         compare_figure.ISSUED[compared_id(pads, view, outlines)] = len(pads)
         result["compared"] = compared_id(pads, view, outlines)
         return result
 
     @mcp.tool()
-    async def footprint_check_3d_model(step_path: str, pads: list[dict[str, Any]],
-                                       rotation: float = 0.0,
-                                       offset_x: float = 0.0,
-                                       offset_y: float = 0.0,
-                                       courtyard: list[float] | None = None,
-                                       tolerance: float = 0.1,
-                                       png_path: str = "") -> dict[str, Any]:
+    async def footprint_check_3d_model(
+        step_path: str,
+        pads: list[dict[str, Any]],
+        rotation: float = 0.0,
+        offset_x: float = 0.0,
+        offset_y: float = 0.0,
+        courtyard: list[float] | None = None,
+        tolerance: float = 0.1,
+        png_path: str = "",
+    ) -> dict[str, Any]:
         """Check which way round a STEP model sits on a footprint, without
         opening the 3D view: its terminals against the pads, its body
         against the courtyard, and a picture from above.
@@ -377,18 +424,30 @@ def register_footprint_tools(mcp):
         from eda_agent.config import get_config
         from eda_agent.design.model_fit import fit_report
 
-        out = png_path or str(get_config().workspace_dir / "renders"
-                              / f"{Path(step_path).stem}_fit.png")
+        out = png_path or str(
+            get_config().workspace_dir / "renders" / f"{Path(step_path).stem}_fit.png"
+        )
         return await asyncio.to_thread(
-            fit_report, step_path, pads, rotation=rotation, offset_x=offset_x,
-            offset_y=offset_y, tolerance=tolerance, courtyard=courtyard, png_path=out)
+            fit_report,
+            step_path,
+            pads,
+            rotation=rotation,
+            offset_x=offset_x,
+            offset_y=offset_y,
+            tolerance=tolerance,
+            courtyard=courtyard,
+            png_path=out,
+        )
 
     @mcp.tool()
-    async def footprint_compare_pinout(path: str, page: int,
-                                       pads: list[dict[str, Any]],
-                                       region: list[float] | None = None,
-                                       view: str = "top",
-                                       dpi: int = 300) -> dict[str, Any]:
+    async def footprint_compare_pinout(
+        path: str,
+        page: int,
+        pads: list[dict[str, Any]],
+        region: list[float] | None = None,
+        view: str = "top",
+        dpi: int = 300,
+    ) -> dict[str, Any]:
         """Check that every pad NUMBER sits where the datasheet's
         pin-layout figure puts that pin.
 
@@ -485,25 +544,33 @@ def register_footprint_tools(mcp):
         out: dict[str, Any] = dict(report)
         cross: dict[str, Any]
         if report["errors"]:
-            cross = {"ran": False, "ok": True, "checks": [],
-                     "reason": "the package has sanity errors; the IPC pattern "
-                               "from it would compare a misread number"}
+            cross = {
+                "ran": False,
+                "ok": True,
+                "checks": [],
+                "reason": "the package has sanity errors; the IPC pattern "
+                "from it would compare a misread number",
+            }
         else:
             try:
                 spec = read_package(package)
                 cross = cross_check(spec)
             except SpecError as exc:
-                cross = {"ran": False, "ok": False, "checks": [],
-                         "reason": f"the engine refused the package: {exc}"}
+                cross = {
+                    "ran": False,
+                    "ok": False,
+                    "checks": [],
+                    "reason": f"the engine refused the package: {exc}",
+                }
                 out["ok"] = False
         out["cross_check"] = cross
         if cross.get("ran") and not cross.get("ok"):
             out["ok"] = False
         if not report["errors"]:
             from ..design.landpattern.land_source import check_land_source
+
             try:
-                land = await asyncio.to_thread(
-                    check_land_source, read_package(package).source)
+                land = await asyncio.to_thread(check_land_source, read_package(package).source)
             except SpecError:
                 land = None
             if land is not None:
@@ -521,13 +588,13 @@ def register_footprint_tools(mcp):
                 read_numbers,
                 unplaced_numbers,
             )
+
             not_built: list[dict[str, Any]] = []
             try:
                 dims = read_dims(raw_dims)
                 spec = read_package(package)
                 model = build_footprint(spec)
-                rows = check_dims(dims, model.pads, body_box(spec, model),
-                                  outlines_of(spec))
+                rows = check_dims(dims, model.pads, body_box(spec, model), outlines_of(spec))
                 left = unplaced_numbers(read_numbers(raw_numbers), dims)
                 not_built = read_not_built(raw_numbers)
             except SpecError as exc:
@@ -543,9 +610,14 @@ def register_footprint_tools(mcp):
         out["summary"] = (
             f"{report['errors']} error(s), {report['warnings']} warning(s) in "
             f"the package; cross-check "
-            + ("not run" if not cross.get("ran") else
-               "agrees" if not bad else
-               f"disagrees on {', '.join(c['quantity'] for c in bad)}"))
+            + (
+                "not run"
+                if not cross.get("ran")
+                else "agrees"
+                if not bad
+                else f"disagrees on {', '.join(c['quantity'] for c in bad)}"
+            )
+        )
         return out
 
     @mcp.tool()
@@ -600,24 +672,30 @@ def register_footprint_tools(mcp):
             if target.suffix.lower() != ".svg":
                 target = target.with_suffix(".svg")
         else:
-            safe = re.sub(r"[^A-Za-z0-9._-]+", "_", model.name).strip("._") \
-                or "footprint"
-            target = get_config().workspace_dir / "renders" / \
-                f"{safe}_{model.density}.svg"
+            safe = re.sub(r"[^A-Za-z0-9._-]+", "_", model.name).strip("._") or "footprint"
+            target = get_config().workspace_dir / "renders" / f"{safe}_{model.density}.svg"
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(svg, encoding="utf-8")
         except OSError as exc:
             return {"ok": False, "reason": f"could not write {target}: {exc}"}
         out: dict[str, Any] = {
-            "ok": True, "svg_path": str(target), "png_path": None,
-            "name": model.name, "density": model.density,
-            "metrics": pattern_metrics(model), "terminals_drawn": len(terms),
+            "ok": True,
+            "svg_path": str(target),
+            "png_path": None,
+            "name": model.name,
+            "density": model.density,
+            "metrics": pattern_metrics(model),
+            "terminals_drawn": len(terms),
             "warnings": list(model.warnings),
-            "legend": {"copper": "lands", "dark": "paste windows",
-                       "black": "silkscreen", "blue dashed": "assembly",
-                       "magenta": "courtyard",
-                       "green dashed": "package terminals (nominal)"},
+            "legend": {
+                "copper": "lands",
+                "dark": "paste windows",
+                "black": "silkscreen",
+                "blue dashed": "assembly",
+                "magenta": "courtyard",
+                "green dashed": "package terminals (nominal)",
+            },
         }
         if png:
             from ..render import rasterize_svg, size_svg_for_raster
@@ -627,8 +705,8 @@ def register_footprint_tools(mcp):
             try:
                 raster.write_text(sized, encoding="utf-8")
                 rr = await asyncio.to_thread(
-                    rasterize_svg, str(raster), str(target.with_suffix(".png")),
-                    w_px, h_px)
+                    rasterize_svg, str(raster), str(target.with_suffix(".png")), w_px, h_px
+                )
             finally:
                 try:
                     raster.unlink()
@@ -638,6 +716,7 @@ def register_footprint_tools(mcp):
                 out["png_path"] = rr["png_path"]
             else:
                 out["rasterize_note"] = rr.get("reason")
-        out["next_step"] = (f"Read {out['png_path'] or out['svg_path']} beside "
-                            "the datasheet's package drawing")
+        out["next_step"] = (
+            f"Read {out['png_path'] or out['svg_path']} beside the datasheet's package drawing"
+        )
         return out

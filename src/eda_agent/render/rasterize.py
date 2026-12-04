@@ -22,9 +22,7 @@ from typing import Any
 
 from ..noconsole import no_window
 
-_VIEWBOX_RE = re.compile(
-    r'viewBox="\s*([-\d.eE]+)\s+([-\d.eE]+)\s+([-\d.eE]+)\s+([-\d.eE]+)\s*"'
-)
+_VIEWBOX_RE = re.compile(r'viewBox="\s*([-\d.eE]+)\s+([-\d.eE]+)\s+([-\d.eE]+)\s+([-\d.eE]+)\s*"')
 
 
 def size_svg_for_raster(
@@ -60,6 +58,7 @@ def size_svg_for_raster(
         count=1,
     )
     return sized, width, height
+
 
 # Common Windows install locations, then PATH lookups. Order matters:
 # prefer Edge (always present on Win11), then Chrome/Chromium.
@@ -146,22 +145,23 @@ def rasterize_svg(
     if not browser:
         return {
             "ok": False,
-            "reason": "no Edge/Chromium browser found for rasterization; "
-            "open the SVG instead",
+            "reason": "no Edge/Chromium browser found for rasterization; open the SVG instead",
             "png_path": None,
         }
 
     profile = tempfile.mkdtemp(prefix="eda-agent-raster-")
-    cmd = build_screenshot_cmd(browser, str(svg.resolve()), png_path,
-                               int(width), int(height), profile_dir=profile)
+    cmd = build_screenshot_cmd(
+        browser, str(svg.resolve()), png_path, int(width), int(height), profile_dir=profile
+    )
     log = os.path.join(profile, "stderr.txt")
     reason = ""
     try:
         # Output goes to a file, not a pipe: a browser helper process that
         # inherits a pipe keeps the read open after the browser exits.
         with open(log, "wb") as err:
-            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=err,
-                                    stdin=subprocess.DEVNULL, **no_window())
+            proc = subprocess.Popen(
+                cmd, stdout=subprocess.DEVNULL, stderr=err, stdin=subprocess.DEVNULL, **no_window()
+            )
             try:
                 proc.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
@@ -190,9 +190,13 @@ def _kill_tree(proc: subprocess.Popen) -> None:
     """Stop the browser and the helper processes it started."""
     if os.name == "nt":
         try:
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           timeout=15, **no_window())
+            subprocess.run(
+                ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=15,
+                **no_window(),
+            )
         except Exception:  # noqa: BLE001 - fall through to kill(
             pass
     try:

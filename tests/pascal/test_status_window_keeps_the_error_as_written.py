@@ -9,6 +9,7 @@ Removing that guard is not safe: Chr above 255 truncates in this script
 host. The message is kept as written when the reply is built, and the
 window uses it when the reply it is showing is that error.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -32,7 +33,7 @@ def test_the_window_uses_it_only_for_its_own_reply():
     use = body.index("DashDetail := LastErrorMsg;")
     guard = body.rindex("If (LastErrorId = RequestId) And (LastErrorCode <> '')", 0, use)
     # Only when this reply carries the code the handler recorded.
-    assert "Pos('\"error\":{\"code\":\"' + LastErrorCode + '\"'," in body[guard:use]
+    assert 'Pos(\'"error":{"code":"\' + LastErrorCode + \'"\',' in body[guard:use]
 
 
 def test_the_wire_reply_is_unchanged():

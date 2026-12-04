@@ -7,6 +7,7 @@ its outputs read, where its containers write, and its vault identity.
 The fixture has the shape measured on Altium's shipped Fabrication.OutJob
 and a project OutJob that names its board.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -46,8 +47,7 @@ def _cloned():
 def test_outputs_read_the_new_board():
     text, report = _cloned()
     assert "OutputDocumentPath1=New.PcbDoc\r\n" in text
-    assert report["retargeted"] == [{"output": 1, "was": "Old.PcbDoc",
-                                     "now": "New.PcbDoc"}]
+    assert report["retargeted"] == [{"output": 1, "was": "Old.PcbDoc", "now": "New.PcbDoc"}]
 
 
 def test_a_document_the_project_lacks_is_reported_not_guessed():
@@ -89,9 +89,13 @@ def test_a_folder_outside_the_project_stays_absolute():
 
 def test_the_users_settings_are_kept_byte_for_byte():
     text, _ = _cloned()
-    for line in ("Configuration1_Item1=GerberUnit=Metric|NumberOfDecimals=6\r\n",
-                 "OutputEnabled1_OutputMedium1=1\r\n", "OutputEnabled2=0\r\n",
-                 "OpenOutputs3=0\r\n", "Version=1.0\r\n"):
+    for line in (
+        "Configuration1_Item1=GerberUnit=Metric|NumberOfDecimals=6\r\n",
+        "OutputEnabled1_OutputMedium1=1\r\n",
+        "OutputEnabled2=0\r\n",
+        "OpenOutputs3=0\r\n",
+        "Version=1.0\r\n",
+    ):
         assert line in text, line
     assert "ItemGUID=\r\n" in text and "RevisionId=\r\n" in text
 
@@ -99,17 +103,16 @@ def test_the_users_settings_are_kept_byte_for_byte():
 def test_outputs_are_listed():
     assert outjob.outputs(_SRC) == [
         {"output": 1, "type": "Gerber", "name": "Gerber", "enabled": True},
-        {"output": 2, "type": "Assembly Drawings", "name": "Drawing",
-         "enabled": False},
-        {"output": 3, "type": "BOM_PartType", "name": "BOM", "enabled": True}]
+        {"output": 2, "type": "Assembly Drawings", "name": "Drawing", "enabled": False},
+        {"output": 3, "type": "BOM_PartType", "name": "BOM", "enabled": True},
+    ]
 
 
 def test_with_no_source_it_asks_and_writes_nothing(monkeypatch, tmp_path):
     class _Bridge:
         async def send_command_async(self, command, params=None, timeout=None):
             assert command == "application.get_open_documents", command
-            return [{"file_path": r"C:\Mine\Fab.OutJob"},
-                    {"file_path": r"C:\Mine\Board.PcbDoc"}]
+            return [{"file_path": r"C:\Mine\Fab.OutJob"}, {"file_path": r"C:\Mine\Board.PcbDoc"}]
 
     tools = {}
 
@@ -118,10 +121,11 @@ def test_with_no_source_it_asks_and_writes_nothing(monkeypatch, tmp_path):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     project.register_project_tools(_Mcp())
@@ -167,18 +171,21 @@ def _run_create(monkeypatch, tmp_path, altium_saves):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     monkeypatch.setattr(saving, "saving_off", lambda workspace=None: False)
-    monkeypatch.setattr(config, "get_config",
-                        lambda: types.SimpleNamespace(workspace_dir=str(workspace)))
+    monkeypatch.setattr(
+        config, "get_config", lambda: types.SimpleNamespace(workspace_dir=str(workspace))
+    )
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     project.register_project_tools(_Mcp())
-    out = asyncio.run(tools["proj_create_outjob"](
-        str(project_dir / "New.PrjPcb"), source_outjob=str(source)))
+    out = asyncio.run(
+        tools["proj_create_outjob"](str(project_dir / "New.PrjPcb"), source_outjob=str(source))
+    )
     return out, sent, workspace, project_dir
 
 

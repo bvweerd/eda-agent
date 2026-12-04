@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """proj_sync_pcb executes and closes the change order when set to Automatic."""
+
 from __future__ import annotations
 
 import threading
@@ -40,6 +41,7 @@ class _Altium:
                 if caption == "Execute Changes":
                     return _Button(caption, enabled=not done)
                 return _Button(caption) if caption == "Close" else None
+
         _Dialog.owner = eco
         return [_Dialog()]
 
@@ -64,21 +66,25 @@ def altium(monkeypatch):
 
 #: Rows OCR made of a change order with Only Show Errors ticked (measured
 #: on AD 26.11, 2026-11-04): the headings, two failed lines, the buttons.
-_ROWS = ["Engineering Change Order x",
-         "Modifications Status",
-         "Enable Action Affected Object Affected Document Check Done Message",
-         "Add Components(5)",
-         "Add T DIO To Blinker555_v4.PcbDoc Footprint Not Found D041_AXlAL",
-         "IMI Add T D12 To Blinker555_v4.PcbDoc Footprint Not Found",
-         "Validate Changes Execute Changes Report Changes... Only Show Errors Close"]
+_ROWS = [
+    "Engineering Change Order x",
+    "Modifications Status",
+    "Enable Action Affected Object Affected Document Check Done Message",
+    "Add Components(5)",
+    "Add T DIO To Blinker555_v4.PcbDoc Footprint Not Found D041_AXlAL",
+    "IMI Add T D12 To Blinker555_v4.PcbDoc Footprint Not Found",
+    "Validate Changes Execute Changes Report Changes... Only Show Errors Close",
+]
 
 
 @pytest.fixture
 def grid(monkeypatch):
     from eda_agent.ui import dialog_answer, ocr
+
     shown = []
-    monkeypatch.setattr(dialog_answer, "_set",
-                        lambda dialog, step: shown.append(step.label) or {"ok": True})
+    monkeypatch.setattr(
+        dialog_answer, "_set", lambda dialog, step: shown.append(step.label) or {"ok": True}
+    )
     monkeypatch.setattr(ocr, "read_window_rows", lambda hwnd: list(_ROWS))
     return shown
 
@@ -87,9 +93,14 @@ def test_execute_then_close_once_the_run_has_finished(altium, grid):
     out = change_order.drive(1, threading.Event(), poll=0.001)
     assert altium.pressed == ["Execute Changes", "Close"]
     assert grid == ["Only Show Errors"]
-    assert out == {"dialog": "Engineering Change Order", "appeared": True,
-                   "done": ["Execute Changes", "read", "Close"], "closed": True,
-                   "read_filtered": True, "read": _ROWS}
+    assert out == {
+        "dialog": "Engineering Change Order",
+        "appeared": True,
+        "done": ["Execute Changes", "read", "Close"],
+        "closed": True,
+        "read_filtered": True,
+        "read": _ROWS,
+    }
 
 
 def test_the_failed_lines_are_the_rows_left_by_the_filter(altium, grid):
@@ -112,10 +123,11 @@ def test_a_line_with_its_name_cut_off_is_found_by_designator():
 
 
 def test_icon_noise_and_the_split_title_are_not_lines():
-    out = {"read_filtered": True,
-           "read": ["Order x", "Add -e CI-1 to NetC1_1 Unknown Pin. \u0007 Pin CI-1"]}
-    assert change_order.failed_lines(out) == [
-        "Add -e CI-1 to NetC1_1 Unknown Pin. Pin CI-1"]
+    out = {
+        "read_filtered": True,
+        "read": ["Order x", "Add -e CI-1 to NetC1_1 Unknown Pin. \u0007 Pin CI-1"],
+    }
+    assert change_order.failed_lines(out) == ["Add -e CI-1 to NetC1_1 Unknown Pin. Pin CI-1"]
 
 
 def test_no_failed_lines_are_claimed_when_the_filter_did_not_take():
@@ -123,7 +135,7 @@ def test_no_failed_lines_are_claimed_when_the_filter_did_not_take():
 
 
 def test_the_comparator_question_on_the_way_is_answered(monkeypatch):
-    """"Continue and create ECO?" blocked the sync until a person pressed
+    """ "Continue and create ECO?" blocked the sync until a person pressed
     Yes; it is pressed, and recorded, on the way to the change order."""
     pressed = []
 
@@ -137,8 +149,7 @@ def test_the_comparator_question_on_the_way_is_answered(monkeypatch):
     monkeypatch.setattr(windows, "click", lambda b: pressed.append(b.text))
     out = change_order.drive(1, threading.Event(), appear_within=0.05, poll=0.001)
     assert pressed == ["Yes"]
-    assert out["passed"] == [{"dialog": "Comparator Results (24 Differences)",
-                              "pressed": "Yes"}]
+    assert out["passed"] == [{"dialog": "Comparator Results (24 Differences)", "pressed": "Yes"}]
 
 
 def test_nothing_is_pressed_when_no_change_order_appears(monkeypatch):
@@ -158,11 +169,9 @@ def test_a_stop_ends_the_wait():
 def test_the_bridge_does_not_stop_a_call_for_the_dialog_it_expects():
     report = {"blocked": True, "dialogs": [{"hwnd": 42, "title": "Engineering Change Order"}]}
     assert altium_bridge._blocking_signature(report) != ""
-    assert altium_bridge._blocking_signature(
-        report, frozenset({change_order.TITLE})) == ""
+    assert altium_bridge._blocking_signature(report, frozenset({change_order.TITLE})) == ""
     other = {"blocked": True, "dialogs": [{"hwnd": 9, "title": "Confirm"}]}
-    assert altium_bridge._blocking_signature(
-        other, frozenset({change_order.TITLE})) != ""
+    assert altium_bridge._blocking_signature(other, frozenset({change_order.TITLE})) != ""
 
 
 def test_expecting_is_undone_after_the_call():

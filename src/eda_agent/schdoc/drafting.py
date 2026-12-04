@@ -32,6 +32,7 @@ For a component whose text collides, the result suggests a placement for its
 designator and visible parameters that collides with nothing (designator left
 and value right of a vertical part, above/below a horizontal one, ...).
 """
+
 import math
 import os
 import sys
@@ -62,28 +63,36 @@ LABEL_INSET = 2.5
 
 # ---------------------------------------------------------------- text sizes
 
+
 class _GdiFonts:
     """Text widths from Windows GDI, at a large size and scaled down."""
+
     REF = 1000
 
     def __init__(self):
         import ctypes
         from ctypes import wintypes
+
         self.ct, self.wt = ctypes, wintypes
         self.gdi, self.user = ctypes.windll.gdi32, ctypes.windll.user32
         self.gdi.CreateFontW.restype = wintypes.HANDLE
         self.gdi.CreateCompatibleDC.restype = wintypes.HANDLE
         self.gdi.SelectObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
-        self.gdi.GetTextExtentPoint32W.argtypes = [wintypes.HANDLE, wintypes.LPCWSTR, ctypes.c_int,
-                                                   ctypes.POINTER(wintypes.SIZE)]
+        self.gdi.GetTextExtentPoint32W.argtypes = [
+            wintypes.HANDLE,
+            wintypes.LPCWSTR,
+            ctypes.c_int,
+            ctypes.POINTER(wintypes.SIZE),
+        ]
         self.dc = self.gdi.CreateCompatibleDC(None)
         self.fonts = {}
 
     def width(self, text, name, bold, italic):
         key = (name, bold, italic)
         if key not in self.fonts:
-            self.fonts[key] = self.gdi.CreateFontW(-self.REF, 0, 0, 0, 700 if bold else 400, int(italic),
-                                                   0, 0, 1, 0, 0, 4, 0, name)
+            self.fonts[key] = self.gdi.CreateFontW(
+                -self.REF, 0, 0, 0, 700 if bold else 400, int(italic), 0, 0, 1, 0, 0, 4, 0, name
+            )
         self.gdi.SelectObject(self.dc, self.fonts[key])
         size = self.wt.SIZE()
         self.gdi.GetTextExtentPoint32W(self.dc, text, len(text), self.ct.byref(size))
@@ -107,6 +116,7 @@ def text_width_em(text, name="Times New Roman", bold=False, italic=False):
 
 
 # ---------------------------------------------------------------- geometry
+
 
 class Box:
     __slots__ = ("b", "l", "r", "t")
@@ -172,7 +182,10 @@ def _near(a, b, tol=TOL):
 
 def _on_segment(p, seg, tol=TOL):
     (x1, y1), (x2, y2) = seg
-    if not (min(x1, x2) - tol <= p[0] <= max(x1, x2) + tol and min(y1, y2) - tol <= p[1] <= max(y1, y2) + tol):
+    if not (
+        min(x1, x2) - tol <= p[0] <= max(x1, x2) + tol
+        and min(y1, y2) - tol <= p[1] <= max(y1, y2) + tol
+    ):
         return False
     dx, dy = x2 - x1, y2 - y1
     length = math.hypot(dx, dy)
@@ -197,9 +210,12 @@ class Sheet:
         hdr = next((r for r in records if r and r.get("RECORD") == "31"), {})
         self.fonts = {}
         for i in range(1, int(hdr.get("FONTIDCOUNT", 0) or 0) + 1):
-            self.fonts[i] = (hdr.get(f"FONTNAME{i}", "Times New Roman"),
-                             float(hdr.get(f"SIZE{i}", 10) or 10),
-                             hdr.get(f"BOLD{i}") == "T", hdr.get(f"ITALIC{i}") == "T")
+            self.fonts[i] = (
+                hdr.get(f"FONTNAME{i}", "Times New Roman"),
+                float(hdr.get(f"SIZE{i}", 10) or 10),
+                hdr.get(f"BOLD{i}") == "T",
+                hdr.get(f"ITALIC{i}") == "T",
+            )
         grid = coord(hdr, "SNAPGRIDSIZE") if hdr.get("SNAPGRIDSIZE") else 100.0
         self.grid = grid or 100.0
         # A metric grid (1 mm = 39.37 mil) is not a whole number of 10 mils
@@ -209,21 +225,23 @@ class Sheet:
             # rounding alone puts on-grid objects microns off the grid
             self.grid = round(self.grid * MM_PER_MIL, 3) / MM_PER_MIL
 
-        self.components = {}   # record index -> dict
-        self.pins = []         # {comp, name, hot, base, orient}
-        self.texts = []        # {kind, owner, text, box, ...}
-        self.wires = []        # list of point lists
+        self.components = {}  # record index -> dict
+        self.pins = []  # {comp, name, hot, base, orient}
+        self.texts = []  # {kind, owner, text, box, ...}
+        self.wires = []  # list of point lists
         self.buses = []
         self.junctions = []
-        self.labels = []       # net labels
-        self.attach = []       # points a wire end may legitimately end on
-        self.glyphs = []       # {owner, box}: power-port and connector symbols
+        self.labels = []  # net labels
+        self.attach = []  # points a wire end may legitimately end on
+        self.glyphs = []  # {owner, box}: power-port and connector symbols
         self.sheet_symbols = {}  # record index -> {box, entries, name, file}
         self._parse()
         self._parse_harness(additional)
 
     def text_size(self, text, font_id):
-        name, size, bold, italic = self.fonts.get(int(font_id or 1), ("Times New Roman", 10, False, False))
+        name, size, bold, italic = self.fonts.get(
+            int(font_id or 1), ("Times New Roman", 10, False, False)
+        )
         em = size * EM_PER_POINT
         # The box from the anchor up to the top of capitals, about one em:
         # stacked parameters on a 100 mil pitch then sit just clear of each other
@@ -246,12 +264,16 @@ class Sheet:
         for i, r in enumerate(recs):
             if r and r.get("RECORD") == "1":
                 self.components[i] = {
-                    "index": i, "designator": "?", "lib": r.get("LIBREFERENCE", ""),
+                    "index": i,
+                    "designator": "?",
+                    "lib": r.get("LIBREFERENCE", ""),
                     "part": int(r.get("CURRENTPARTID", 1) or 1),
                     "mode": int(r.get("DISPLAYMODE", 0) or 0),
                     "orientation": int(r.get("ORIENTATION", 0) or 0),
                     "location": (coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")),
-                    "body": None, "pins": [], "texts": [],
+                    "body": None,
+                    "pins": [],
+                    "texts": [],
                 }
 
         def visible_child(r, comp):
@@ -277,8 +299,13 @@ class Sheet:
                 length = coord(r, "PINLENGTH")
                 d = PIN_DIR[orient]
                 hot = (base[0] + d[0] * length, base[1] + d[1] * length)
-                pin = {"comp": comp, "name": r.get("DESIGNATOR", r.get("NAME", "")),
-                       "hot": hot, "base": base, "orient": orient}
+                pin = {
+                    "comp": comp,
+                    "name": r.get("DESIGNATOR", r.get("NAME", "")),
+                    "hot": hot,
+                    "base": base,
+                    "orient": orient,
+                }
                 comp["pins"].append(pin)
                 self.pins.append(pin)
 
@@ -288,25 +315,35 @@ class Sheet:
                 box = _graphic_box(r)
                 if box is not None:
                     b = comp["body"]
-                    comp["body"] = box if b is None else Box(min(b.l, box.l), min(b.b, box.b),
-                                                             max(b.r, box.r), max(b.t, box.t))
+                    comp["body"] = (
+                        box
+                        if b is None
+                        else Box(min(b.l, box.l), min(b.b, box.b), max(b.r, box.r), max(b.t, box.t))
+                    )
 
             elif kind in ("34", "41") and comp is not None:
                 if kind == "34":
                     comp["designator"] = r.get("TEXT", "?")
-                if r.get("ISHIDDEN") == "T" or not r.get("TEXT") or ("LOCATION.X" not in r and "LOCATION.Y" not in r):
+                if (
+                    r.get("ISHIDDEN") == "T"
+                    or not r.get("TEXT")
+                    or ("LOCATION.X" not in r and "LOCATION.Y" not in r)
+                ):
                     continue
                 text = r["TEXT"]
                 if text.startswith("="):
                     continue
                 w, h = self.text_size(text, r.get("FONTID", 1))
-                t = {"kind": "designator" if kind == "34" else "parameter",
-                     "name": "Designator" if kind == "34" else r.get("NAME", ""),
-                     "owner": comp, "text": text,
-                     "anchor": (coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")),
-                     "orientation": int(r.get("ORIENTATION", 0) or 0),
-                     "justification": int(r.get("JUSTIFICATION", 0) or 0),
-                     "size": (w, h)}
+                t = {
+                    "kind": "designator" if kind == "34" else "parameter",
+                    "name": "Designator" if kind == "34" else r.get("NAME", ""),
+                    "owner": comp,
+                    "text": text,
+                    "anchor": (coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")),
+                    "orientation": int(r.get("ORIENTATION", 0) or 0),
+                    "justification": int(r.get("JUSTIFICATION", 0) or 0),
+                    "size": (w, h),
+                }
                 t["box"] = text_box(*t["anchor"], w, h, t["orientation"], t["justification"])
                 comp["texts"].append(t)
                 self.texts.append(t)
@@ -329,23 +366,39 @@ class Sheet:
             elif kind == "18":
                 self._port(r)
             elif kind == "15":
-                box = Box(coord(r, "LOCATION.X"), coord(r, "LOCATION.Y") - coord(r, "YSIZE"),
-                          coord(r, "LOCATION.X") + coord(r, "XSIZE"), coord(r, "LOCATION.Y"))
+                box = Box(
+                    coord(r, "LOCATION.X"),
+                    coord(r, "LOCATION.Y") - coord(r, "YSIZE"),
+                    coord(r, "LOCATION.X") + coord(r, "XSIZE"),
+                    coord(r, "LOCATION.Y"),
+                )
                 self.glyphs.append({"owner": "sheet symbol", "box": box, "wire_ends": True})
                 self.sheet_symbols[i] = {"box": box, "entries": [], "name": None, "file": None}
             elif kind == "16" and owner in self.sheet_symbols:
                 # DistanceFromTop is in 100 mil units, with a millionths part
-                dist = (int(r.get("DISTANCEFROMTOP", 0) or 0)
-                        + int(r.get("DISTANCEFROMTOP_FRAC1", 0) or 0) / 1e6) * 100.0
+                dist = (
+                    int(r.get("DISTANCEFROMTOP", 0) or 0)
+                    + int(r.get("DISTANCEFROMTOP_FRAC1", 0) or 0) / 1e6
+                ) * 100.0
                 self.sheet_symbols[owner]["entries"].append(
-                    {"name": r.get("NAME", ""), "side": int(r.get("SIDE", 0) or 0), "distance": dist})
+                    {
+                        "name": r.get("NAME", ""),
+                        "side": int(r.get("SIDE", 0) or 0),
+                        "distance": dist,
+                    }
+                )
             elif kind in ("32", "33") and owner in self.sheet_symbols:
                 text = r.get("TEXT", "")
                 x, y = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")
                 o, j = int(r.get("ORIENTATION", 0) or 0), int(r.get("JUSTIFICATION", 0) or 0)
                 w, h = self.text_size(text, r.get("FONTID", 1))
-                t = {"kind": "sheet designator" if kind == "32" else "sheet file name", "owner": None,
-                     "text": text, "anchor": (x, y), "box": text_box(x, y, w, h, o, j)}
+                t = {
+                    "kind": "sheet designator" if kind == "32" else "sheet file name",
+                    "owner": None,
+                    "text": text,
+                    "anchor": (x, y),
+                    "box": text_box(x, y, w, h, o, j),
+                }
                 self.sheet_symbols[owner]["name" if kind == "32" else "file"] = t
                 if text and r.get("ISHIDDEN") != "T":
                     self.texts.append(t)
@@ -353,8 +406,14 @@ class Sheet:
                 text = r.get("TEXT", "")
                 if text and r.get("ISHIDDEN") != "T":
                     w, h = self.text_size(text, r.get("FONTID", 1))
-                    box = text_box(coord(r, "LOCATION.X"), coord(r, "LOCATION.Y"), w, h,
-                                   int(r.get("ORIENTATION", 0) or 0), int(r.get("JUSTIFICATION", 0) or 0))
+                    box = text_box(
+                        coord(r, "LOCATION.X"),
+                        coord(r, "LOCATION.Y"),
+                        w,
+                        h,
+                        int(r.get("ORIENTATION", 0) or 0),
+                        int(r.get("JUSTIFICATION", 0) or 0),
+                    )
                     self.texts.append({"kind": "note", "owner": None, "text": text, "box": box})
 
         for c in self.components.values():
@@ -381,8 +440,15 @@ class Sheet:
         x, y = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")
         w, h = self.text_size(text, r.get("FONTID", 1))
         o, j = int(r.get("ORIENTATION", 0) or 0), int(r.get("JUSTIFICATION", 0) or 0)
-        lab = {"kind": "net label", "owner": None, "text": text, "anchor": (x, y),
-               "orientation": o, "justification": j, "box": text_box(x, y, w, h, o, j)}
+        lab = {
+            "kind": "net label",
+            "owner": None,
+            "text": text,
+            "anchor": (x, y),
+            "orientation": o,
+            "justification": j,
+            "box": text_box(x, y, w, h, o, j),
+        }
         self.labels.append(lab)
         self.texts.append(lab)
 
@@ -402,19 +468,28 @@ class Sheet:
             glyph_len, text_gap = 100.0, 90.0
         gx, gy = x + d[0] * glyph_len, y + d[1] * glyph_len
         half = 60.0
-        glyph = Box(min(x, gx) - (half if d[0] == 0 else 0), min(y, gy) - (half if d[1] == 0 else 0),
-                    max(x, gx) + (half if d[0] == 0 else 0), max(y, gy) + (half if d[1] == 0 else 0))
+        glyph = Box(
+            min(x, gx) - (half if d[0] == 0 else 0),
+            min(y, gy) - (half if d[1] == 0 else 0),
+            max(x, gx) + (half if d[0] == 0 else 0),
+            max(y, gy) + (half if d[1] == 0 else 0),
+        )
         self.glyphs.append({"owner": f"port {text}", "box": glyph})
         if r.get("SHOWNETNAME") != "T" or not text:
             return
         w, h = self.text_size(text, r.get("FONTID", 1))
         tx, ty = x + d[0] * text_gap, y + d[1] * text_gap
-        if d[1] != 0:   # text centred above or below the symbol
-            box = Box(tx - w / 2, ty if d[1] > 0 else ty - h, tx + w / 2, ty + h if d[1] > 0 else ty)
-        else:           # text beside it, vertically centred
-            box = Box(tx if d[0] > 0 else tx - w, ty - h / 2, tx + w if d[0] > 0 else tx, ty + h / 2)
-        self.texts.append({"kind": "port text", "owner": None, "text": text, "box": box,
-                           "port_at": (x, y)})
+        if d[1] != 0:  # text centred above or below the symbol
+            box = Box(
+                tx - w / 2, ty if d[1] > 0 else ty - h, tx + w / 2, ty + h if d[1] > 0 else ty
+            )
+        else:  # text beside it, vertically centred
+            box = Box(
+                tx if d[0] > 0 else tx - w, ty - h / 2, tx + w if d[0] > 0 else tx, ty + h / 2
+            )
+        self.texts.append(
+            {"kind": "port text", "owner": None, "text": text, "box": box, "port_at": (x, y)}
+        )
 
     def _port(self, r):
         x, y = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")
@@ -445,18 +520,30 @@ def _points(r):
 def _graphic_box(r):
     kind = r["RECORD"]
     if kind in ("10", "13", "14"):
-        return Box(coord(r, "LOCATION.X"), coord(r, "LOCATION.Y"), coord(r, "CORNER.X"), coord(r, "CORNER.Y"))
+        return Box(
+            coord(r, "LOCATION.X"),
+            coord(r, "LOCATION.Y"),
+            coord(r, "CORNER.X"),
+            coord(r, "CORNER.Y"),
+        )
     if kind in ("5", "6", "7"):
         pts = _points(r)
         if not pts:
             return None
-        return Box(min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+        return Box(
+            min(p[0] for p in pts),
+            min(p[1] for p in pts),
+            max(p[0] for p in pts),
+            max(p[1] for p in pts),
+        )
     if kind in ("8", "11", "12"):
         x, y = coord(r, "LOCATION.X"), coord(r, "LOCATION.Y")
         rx = coord(r, "RADIUS")
         ry = coord(r, "SECONDARYRADIUS") or rx
         if kind == "12":
-            return _arc_box(x, y, rx, float(r.get("STARTANGLE", 0) or 0), float(r.get("ENDANGLE", 360) or 360))
+            return _arc_box(
+                x, y, rx, float(r.get("STARTANGLE", 0) or 0), float(r.get("ENDANGLE", 360) or 360)
+            )
         return Box(x - rx, y - ry, x + rx, y + ry)
     return None
 
@@ -471,6 +558,7 @@ def _arc_box(x, y, rad, a0, a1):
 
 
 # ---------------------------------------------------------------- checks
+
 
 class Checker:
     def __init__(self, sheet: Sheet):
@@ -511,14 +599,16 @@ class Checker:
 
         # free ends: a wire end touching no pin, wire, port or marker
         hot = [p["hot"] for p in self.s.pins]
-        self.free_ends = []   # (point, wire index, direction back along the wire)
+        self.free_ends = []  # (point, wire index, direction back along the wire)
         for wi, pts in enumerate(wires):
             if len(pts) < 2:
                 continue
+
             # direction from the first point clearly away from the end: wires
             # drawn on a metric grid can end in segments a fraction of a mil long
             def away(seq):
                 return next((q for q in seq[1:] if not _near(q, seq[0])), seq[1])
+
             for end, nxt in ((pts[0], away(pts)), (pts[-1], away(pts[::-1]))):
                 if any(_near(end, h) for h in hot):
                     continue
@@ -526,12 +616,18 @@ class Checker:
                     continue
                 if any(wj != wi and _on_segment(end, seg) for wj, seg in segs):
                     continue
-                if any(_on_segment(end, (b[k], b[k + 1])) for b in self.s.buses for k in range(len(b) - 1)):
+                if any(
+                    _on_segment(end, (b[k], b[k + 1]))
+                    for b in self.s.buses
+                    for k in range(len(b) - 1)
+                ):
                     continue
                 if any(g.get("wire_ends") and g["box"].contains(*end) for g in self.s.glyphs):
                     continue
                 length = math.hypot(nxt[0] - end[0], nxt[1] - end[1]) or 1.0
-                self.free_ends.append((end, wi, ((nxt[0] - end[0]) / length, (nxt[1] - end[1]) / length)))
+                self.free_ends.append(
+                    (end, wi, ((nxt[0] - end[0]) / length, (nxt[1] - end[1]) / length))
+                )
 
     def check_labels(self):
         segs = list(self.s.segments())
@@ -541,8 +637,13 @@ class Checker:
             on = [(wi, seg) for wi, seg in segs if _on_segment(p, seg)]
             if not on:
                 if not any(_near(p, pin["hot"]) for pin in self.s.pins):
-                    self.add("label_off_wire", p, f"net label {lab['text']} does not touch a wire or pin, "
-                                                  "so it names nothing", label=lab["text"])
+                    self.add(
+                        "label_off_wire",
+                        p,
+                        f"net label {lab['text']} does not touch a wire or pin, "
+                        "so it names nothing",
+                        label=lab["text"],
+                    )
                 continue
             nets = {self.network[wi] for wi, _ in on}
             ends = [fe for fe in self.free_ends if self.network[fe[1]] in nets]
@@ -551,12 +652,17 @@ class Checker:
             seg = on[0][1]
             horizontal = abs(seg[0][1] - seg[1][1]) <= TOL
             vertical = abs(seg[0][0] - seg[1][0]) <= TOL
-            if (horizontal and lab["orientation"] % 2 == 1) or (vertical and lab["orientation"] % 2 == 0
-                                                                  and not horizontal):
-                self.add("label_orientation", p,
-                         f"net label {lab['text']} is drawn {'vertical' if lab['orientation'] % 2 else 'horizontal'} "
-                         f"on a {'horizontal' if horizontal else 'vertical'} wire",
-                         label=lab["text"], suggest={"orientation": 0 if horizontal else 1})
+            if (horizontal and lab["orientation"] % 2 == 1) or (
+                vertical and lab["orientation"] % 2 == 0 and not horizontal
+            ):
+                self.add(
+                    "label_orientation",
+                    p,
+                    f"net label {lab['text']} is drawn {'vertical' if lab['orientation'] % 2 else 'horizontal'} "
+                    f"on a {'horizontal' if horizontal else 'vertical'} wire",
+                    label=lab["text"],
+                    suggest={"orientation": 0 if horizontal else 1},
+                )
             if not ends:
                 continue
 
@@ -580,18 +686,31 @@ class Checker:
             # the end whose text continues past it like a port. What reads
             # wrong is bottom-justified text hanging off the end of the wire.
             end_cap = outward and lab["justification"] // 3 == 1 and anchor_gap <= self.grid / 2
-            suggest = {"x": self.fmt(end[0]), "y": self.fmt(end[1]),
-                       "orientation": 0 if abs(back[0]) >= abs(back[1]) else 1,
-                       "justification": self._label_justification(back)}
+            suggest = {
+                "x": self.fmt(end[0]),
+                "y": self.fmt(end[1]),
+                "orientation": 0 if abs(back[0]) >= abs(back[1]) else 1,
+                "justification": self._label_justification(back),
+            }
             if not outward and near_edge > LABEL_INSET * self.grid:
-                self.add("label_not_at_end", p,
-                         f"net label {lab['text']} sits {self.fmt(near_edge)} {self.unit} short of its wire's free end",
-                         label=lab["text"], free_end=self.at(end), suggest=suggest)
+                self.add(
+                    "label_not_at_end",
+                    p,
+                    f"net label {lab['text']} sits {self.fmt(near_edge)} {self.unit} short of its wire's free end",
+                    label=lab["text"],
+                    free_end=self.at(end),
+                    suggest=suggest,
+                )
             elif not end_cap and min(near_edge, far_edge) < -self.grid / 2:
-                self.add("label_justification", p,
-                         f"net label {lab['text']} hangs {self.fmt(-min(near_edge, far_edge))} {self.unit} past "
-                         "the end of its wire; justify it so the text runs back along the wire",
-                         label=lab["text"], free_end=self.at(end), suggest=suggest)
+                self.add(
+                    "label_justification",
+                    p,
+                    f"net label {lab['text']} hangs {self.fmt(-min(near_edge, far_edge))} {self.unit} past "
+                    "the end of its wire; justify it so the text runs back along the wire",
+                    label=lab["text"],
+                    free_end=self.at(end),
+                    suggest=suggest,
+                )
         self._labelled_ends = labelled_ends
 
     @staticmethod
@@ -611,8 +730,10 @@ class Checker:
             key = (round(end[0], 1), round(end[1], 1))
             if key in self._labelled_ends:
                 continue
-            if any(_near(end, lab["anchor"], self.grid) or lab["box"].contains(*end, TOL)
-                   for lab in self.s.labels):
+            if any(
+                _near(end, lab["anchor"], self.grid) or lab["box"].contains(*end, TOL)
+                for lab in self.s.labels
+            ):
                 continue
             self.add("dangling_wire", end, "wire end connects to nothing and carries no net label")
 
@@ -639,7 +760,7 @@ class Checker:
                 dx, dy = abs(a[0] - b[0]), abs(a[1] - b[1])
                 off = min(dx, dy)
                 if off < SLANT_MIN or off >= self.grid / 2:
-                    continue    # level, or a deliberate diagonal
+                    continue  # level, or a deliberate diagonal
                 pa = hot.get((round(a[0], 3), round(a[1], 3)))
                 pb = hot.get((round(b[0], 3), round(b[1], 3)))
                 # keep the end on a pin, else the end on the grid; move the other
@@ -651,11 +772,18 @@ class Checker:
                 extra = {}
                 if pa and self.off_grid(a) > 1e-3:
                     c = pa["comp"]
-                    msg += (f". It ends on {c['designator']} pin {pa['name']}, which is off the grid: "
-                            "fix the symbol's pins, or line the other end up with the pin")
+                    msg += (
+                        f". It ends on {c['designator']} pin {pa['name']}, which is off the grid: "
+                        "fix the symbol's pins, or line the other end up with the pin"
+                    )
                     extra = {"designator": c["designator"], "pin": pa["name"]}
-                self.add("slanted_wire", b, msg, **extra,
-                         suggest={"move_end": self.exact(b), "to": self.exact(to)})
+                self.add(
+                    "slanted_wire",
+                    b,
+                    msg,
+                    **extra,
+                    suggest={"move_end": self.exact(b), "to": self.exact(to)},
+                )
 
     def check_pins_off_grid(self):
         # Pins a few microns off the grid look fine, but every wire drawn to
@@ -663,8 +791,14 @@ class Checker:
         # dragged. Seen when a part's drawing was shifted from its origin.
         g = self.grid
         for c in self.s.components.values():
-            offsets = [(p["hot"][0] - round(p["hot"][0] / g) * g, p["hot"][1] - round(p["hot"][1] / g) * g, p)
-                       for p in c["pins"]]
+            offsets = [
+                (
+                    p["hot"][0] - round(p["hot"][0] / g) * g,
+                    p["hot"][1] - round(p["hot"][1] / g) * g,
+                    p,
+                )
+                for p in c["pins"]
+            ]
             if not offsets:
                 continue
             worst = max(max(abs(dx), abs(dy)) for dx, dy, _ in offsets)
@@ -689,9 +823,18 @@ class Checker:
             else:
                 extra["suggest"] = {"shift_contents_by": self.exact((-dx, -dy))}
                 if self.off_grid(loc) < 1e-3:
-                    msg += (" (the part sits on the grid but its drawing is shifted from its origin: "
-                            "move the drawing back, or update the part from its library and redraw its wires)")
-            self.add("pin_off_grid", pin["hot"], msg, designator=c["designator"], pin=pin["name"], **extra)
+                    msg += (
+                        " (the part sits on the grid but its drawing is shifted from its origin: "
+                        "move the drawing back, or update the part from its library and redraw its wires)"
+                    )
+            self.add(
+                "pin_off_grid",
+                pin["hot"],
+                msg,
+                designator=c["designator"],
+                pin=pin["name"],
+                **extra,
+            )
 
     def check_pin_taps(self):
         segs = list(self.s.segments())
@@ -713,11 +856,15 @@ class Checker:
                 c = pin["comp"]
                 d = PIN_DIR[pin["orient"]]
                 tap = (h[0] + d[0] * 2 * self.grid, h[1] + d[1] * 2 * self.grid)
-                self.add("pin_tap", h,
-                         f"{c['designator']} pin {pin['name']} is itself the branch point of {branches} "
-                         "connections; move the part so a short wire runs from the pin to the junction",
-                         designator=c["designator"], pin=pin["name"],
-                         suggest={"junction_at": self.at(tap)})
+                self.add(
+                    "pin_tap",
+                    h,
+                    f"{c['designator']} pin {pin['name']} is itself the branch point of {branches} "
+                    "connections; move the part so a short wire runs from the pin to the junction",
+                    designator=c["designator"],
+                    pin=pin["name"],
+                    suggest={"junction_at": self.at(tap)},
+                )
 
     def check_bodies(self):
         reported = set()
@@ -729,8 +876,12 @@ class Checker:
                 if body.shrink(TOL).crossed_by(seg) and (wi, c["index"]) not in reported:
                     reported.add((wi, c["index"]))
                     mid = ((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2)
-                    self.add("wire_through_body", mid, f"a wire crosses the body of {c['designator']}",
-                             designator=c["designator"])
+                    self.add(
+                        "wire_through_body",
+                        mid,
+                        f"a wire crosses the body of {c['designator']}",
+                        designator=c["designator"],
+                    )
 
     # ---------------------------------------------------------- text
 
@@ -768,15 +919,22 @@ class Checker:
             if kind == "seg":
                 if t["kind"] == "net label" and _on_segment(t["anchor"], geom, TOL * 2):
                     continue
-                if t["kind"] == "port text" and (_near(t["port_at"], geom[0]) or _near(t["port_at"], geom[1])):
+                if t["kind"] == "port text" and (
+                    _near(t["port_at"], geom[0]) or _near(t["port_at"], geom[1])
+                ):
                     continue
                 if (inner if t["kind"] in ("net label", "port text") else snug).crossed_by(geom):
                     hits.append(name)
             else:
                 if geom is box:
                     continue
-                if inner.overlaps(geom.shrink(TEXT_SHRINK if name.startswith(("net label", "port text")) or "'" in name
-                                              else 0)):
+                if inner.overlaps(
+                    geom.shrink(
+                        TEXT_SHRINK
+                        if name.startswith(("net label", "port text")) or "'" in name
+                        else 0
+                    )
+                ):
                     hits.append(name)
         return hits
 
@@ -810,9 +968,14 @@ class Checker:
             if not new:
                 continue
             centre = ((t["box"].l + t["box"].r) / 2, (t["box"].b + t["box"].t) / 2)
-            self.add("text_overlap", centre, f"{self._text_name(t)} overlaps {', '.join(sorted(set(new)))}",
-                     text=t["text"], overlaps=sorted(set(new)),
-                     **({"designator": t["owner"]["designator"]} if t["owner"] is not None else {}))
+            self.add(
+                "text_overlap",
+                centre,
+                f"{self._text_name(t)} overlaps {', '.join(sorted(set(new)))}",
+                text=t["text"],
+                overlaps=sorted(set(new)),
+                **({"designator": t["owner"]["designator"]} if t["owner"] is not None else {}),
+            )
             if t["owner"] is not None:
                 crowded[t["owner"]["index"]].append(t)
 
@@ -831,7 +994,10 @@ class Checker:
             obstacles.append((f"pin {c['designator']}.{p['name']}", (p["base"], p["hot"]), "seg"))
         best = None
         for name, layout in self._candidates(c, texts):
-            boxes = [text_box(x, y, t["size"][0], t["size"][1], 0, j) for t, (x, y, j) in zip(texts, layout)]
+            boxes = [
+                text_box(x, y, t["size"][0], t["size"][1], 0, j)
+                for t, (x, y, j) in zip(texts, layout)
+            ]
             hits = 0
             for t, box in zip(texts, boxes):
                 hits += len(self._hits(t, box, obstacles))
@@ -848,10 +1014,20 @@ class Checker:
         if best is None:
             return
         hits, name, layout = best
-        suggest = {"layout": name, "clear": hits == 0,
-                   "texts": [{"parameter": t["name"], "x": self.fmt(x), "y": self.fmt(y),
-                              "orientation": 0, "justification": j}
-                             for t, (x, y, j) in zip(texts, layout)]}
+        suggest = {
+            "layout": name,
+            "clear": hits == 0,
+            "texts": [
+                {
+                    "parameter": t["name"],
+                    "x": self.fmt(x),
+                    "y": self.fmt(y),
+                    "orientation": 0,
+                    "justification": j,
+                }
+                for t, (x, y, j) in zip(texts, layout)
+            ],
+        }
         for issue in self.issues:
             if issue["type"] == "text_overlap" and issue.get("designator") == c["designator"]:
                 issue["suggest"] = suggest
@@ -877,8 +1053,9 @@ class Checker:
             mid_top = cy + line * n / 2
             out.append(("right of the body", stack(b.r + gap, 3, mid_top)))
             if n >= 2:
-                split = [(b.l - gap, cy, 5), (b.r + gap, cy, 3)] + \
-                        [(b.r + gap, cy - line * k, 3) for k in range(1, n - 1)]
+                split = [(b.l - gap, cy, 5), (b.r + gap, cy, 3)] + [
+                    (b.r + gap, cy - line * k, 3) for k in range(1, n - 1)
+                ]
                 out.append(("designator left, value right", split))
             out.append(("left of the body", stack(b.l - gap, 5, mid_top)))
         elif two_pin:
@@ -890,17 +1067,31 @@ class Checker:
                 out.append(("designator above, value below", split))
             out.append(("below the body", below))
         else:
-            out.append(("designator above, rest below",
-                        [(b.l, b.t + gap, 0)] + [(b.l, b.b - gap - line * k, 6) for k in range(n - 1)]))
+            out.append(
+                (
+                    "designator above, rest below",
+                    [(b.l, b.t + gap, 0)] + [(b.l, b.b - gap - line * k, 6) for k in range(n - 1)],
+                )
+            )
             out.append(("all above", [(b.l, b.t + gap + line * (n - 1 - k), 0) for k in range(n)]))
             out.append(("all below", [(b.l, b.b - gap - line * k, 6) for k in range(n)]))
             out.append(("right of the body", stack(b.r + gap, 3, b.t)))
         # fall back to the same layouts pushed a grid further out
         more = []
         for name, layout in out:
-            more.append((name + " (one grid further out)",
-                         [(x + (g if x > cx else -g if x < cx else 0),
-                           y + (g if y > b.t else -g if y < b.b else 0), j) for x, y, j in layout]))
+            more.append(
+                (
+                    name + " (one grid further out)",
+                    [
+                        (
+                            x + (g if x > cx else -g if x < cx else 0),
+                            y + (g if y > b.t else -g if y < b.b else 0),
+                            j,
+                        )
+                        for x, y, j in layout
+                    ],
+                )
+            )
         return out + more
 
     def check_sheet_symbols(self):
@@ -917,21 +1108,39 @@ class Checker:
             if sides:
                 first = min(e["distance"] for e in sides)
                 if first > want + self.grid / 2:
-                    self.add("sheet_entry_margin", (box.l, box.t - first),
-                             f"the first entry of {label} is {self.fmt(first)} {self.unit} below the top edge; "
-                             f"move the entries up by {self.fmt(first - want)} {self.unit} so it sits "
-                             f"{self.fmt(want)} {self.unit} from the edge",
-                             sheet_symbol=label, suggest={"first_entry_from_top": self.fmt(want),
-                                                          "move_entries_up": self.fmt(first - want)})
+                    self.add(
+                        "sheet_entry_margin",
+                        (box.l, box.t - first),
+                        f"the first entry of {label} is {self.fmt(first)} {self.unit} below the top edge; "
+                        f"move the entries up by {self.fmt(first - want)} {self.unit} so it sits "
+                        f"{self.fmt(want)} {self.unit} from the edge",
+                        sheet_symbol=label,
+                        suggest={
+                            "first_entry_from_top": self.fmt(want),
+                            "move_entries_up": self.fmt(first - want),
+                        },
+                    )
             below = [t for t in (sym["name"], sym["file"]) if t and t["box"].b < box.t - TOL]
             if below:
-                self.add("sheet_symbol_text", below[0]["anchor"],
-                         f"{' and '.join(t['kind'] for t in below)} of {label} not above the symbol; "
-                         "put the file name on the top edge and the designator a line above it",
-                         sheet_symbol=label,
-                         suggest={"file_name": {"x": self.fmt(box.l), "y": self.fmt(box.t), "justification": 0},
-                                  "designator": {"x": self.fmt(box.l), "y": self.fmt(box.t + line),
-                                                 "justification": 0}})
+                self.add(
+                    "sheet_symbol_text",
+                    below[0]["anchor"],
+                    f"{' and '.join(t['kind'] for t in below)} of {label} not above the symbol; "
+                    "put the file name on the top edge and the designator a line above it",
+                    sheet_symbol=label,
+                    suggest={
+                        "file_name": {
+                            "x": self.fmt(box.l),
+                            "y": self.fmt(box.t),
+                            "justification": 0,
+                        },
+                        "designator": {
+                            "x": self.fmt(box.l),
+                            "y": self.fmt(box.t + line),
+                            "justification": 0,
+                        },
+                    },
+                )
 
     def run(self):
         self.check_labels()
@@ -942,8 +1151,20 @@ class Checker:
         self.check_bodies()
         self.check_text()
         self.check_sheet_symbols()
-        order = ["pin_tap", "label_not_at_end", "label_justification", "label_orientation", "label_off_wire",
-                 "dangling_wire", "pin_off_grid", "slanted_wire", "wire_through_body", "sheet_entry_margin", "sheet_symbol_text", "text_overlap"]
+        order = [
+            "pin_tap",
+            "label_not_at_end",
+            "label_justification",
+            "label_orientation",
+            "label_off_wire",
+            "dangling_wire",
+            "pin_off_grid",
+            "slanted_wire",
+            "wire_through_body",
+            "sheet_entry_margin",
+            "sheet_symbol_text",
+            "text_overlap",
+        ]
         self.issues.sort(key=lambda i: (order.index(i["type"]), -i["at"][1], i["at"][0]))
         return self.issues
 
@@ -955,8 +1176,14 @@ def check_sheet(path) -> dict:
     counts: defaultdict[str, int] = defaultdict(int)
     for i in issues:
         counts[i["type"]] += 1
-    return {"sheet": str(path), "unit": checker.unit, "grid": checker.fmt(sheet.grid),
-            "components": len(sheet.components), "issue_counts": dict(counts), "issues": issues}
+    return {
+        "sheet": str(path),
+        "unit": checker.unit,
+        "grid": checker.fmt(sheet.grid),
+        "components": len(sheet.components),
+        "issue_counts": dict(counts),
+        "issues": issues,
+    }
 
 
 def project_sheets(prjpcb) -> list:
@@ -967,12 +1194,15 @@ def project_sheets(prjpcb) -> list:
         if line.startswith("DocumentPath=") and line.lower().endswith(".schdoc"):
             # normpath, not resolve: keep the path the way the project names
             # it rather than whatever junction it leads through
-            out.append(Path(os.path.normpath(prj.parent / line.split("=", 1)[1].replace("\\", "/"))))
+            out.append(
+                Path(os.path.normpath(prj.parent / line.split("=", 1)[1].replace("\\", "/")))
+            )
     return out
 
 
 if __name__ == "__main__":
     import json
+
     for arg in sys.argv[1:]:
         paths = project_sheets(arg) if arg.lower().endswith(".prjpcb") else [arg]
         for p in paths:

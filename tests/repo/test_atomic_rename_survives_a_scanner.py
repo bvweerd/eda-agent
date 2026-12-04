@@ -17,6 +17,7 @@ The fix is one helper, because the sites disagree about what a FINAL
 failure means and that disagreement is the whole design: a cache entry
 is skippable, a bridge request file is not.
 """
+
 from __future__ import annotations
 
 import ast
@@ -84,19 +85,18 @@ def test_a_target_held_forever_raises(tmp_path, monkeypatch, no_sleep):
     bridge request or a checkpoint blob."""
     tmp = tmp_path / "x.tmp"
     tmp.write_text("payload", encoding="utf-8")
-    monkeypatch.setattr(atomicfile.os, "replace", _Sticky(10 ** 6))
+    monkeypatch.setattr(atomicfile.os, "replace", _Sticky(10**6))
 
     with pytest.raises(PermissionError):
         atomicfile.replace_with_retry(tmp, tmp_path / "x.json")
 
 
-def test_every_backoff_entry_is_a_wait_before_a_real_attempt(
-        tmp_path, monkeypatch, no_sleep):
+def test_every_backoff_entry_is_a_wait_before_a_real_attempt(tmp_path, monkeypatch, no_sleep):
     """A loop that sleeps after its last attempt burns the longest delay
     for nothing. Attempts must be one more than sleeps."""
     tmp = tmp_path / "x.tmp"
     tmp.write_text("payload", encoding="utf-8")
-    sticky = _Sticky(10 ** 6)
+    sticky = _Sticky(10**6)
     monkeypatch.setattr(atomicfile.os, "replace", sticky)
 
     with pytest.raises(PermissionError):
@@ -112,7 +112,8 @@ def test_the_backoff_outlasts_the_window_it_is_for(no_sleep):
     total = sum(atomicfile._BACKOFF)
     assert 0.5 < total < 5.0, f"total retry window is {total}s"
     assert list(atomicfile._BACKOFF) == sorted(atomicfile._BACKOFF), (
-        "the backoff must rise, so the common case costs one short sleep")
+        "the backoff must rise, so the common case costs one short sleep"
+    )
 
 
 def test_a_sharing_violation_is_retried_too(tmp_path, monkeypatch, no_sleep):
@@ -156,7 +157,7 @@ def test_discard_removes_the_abandoned_temp(tmp_path):
     tmp.write_text("payload", encoding="utf-8")
     atomicfile.discard(tmp)
     assert not tmp.exists()
-    atomicfile.discard(tmp)          # already gone, must not raise
+    atomicfile.discard(tmp)  # already gone, must not raise
 
 
 def _code_only(body: str) -> str:
@@ -173,6 +174,7 @@ def _code_only(body: str) -> str:
 
 
 # --- the sites -----------------------------------------------------------
+
 
 def _rename_calls(path: Path) -> list[str]:
     """Every os.replace / Path.replace / os.rename in a module.
@@ -212,15 +214,15 @@ def test_no_module_renames_a_temp_file_without_the_retry():
     checked = 0
     for path in sorted(_SRC.rglob("*.py")):
         if path.name == "atomicfile.py":
-            continue          # the helper is where os.replace belongs
+            continue  # the helper is where os.replace belongs
         checked += 1
         offenders.extend(_rename_calls(path))
 
     assert checked > 50, f"only scanned {checked} modules; this guard is blind"
     assert not offenders, (
         "these rename a staged temp file without replace_with_retry, so a "
-        "Windows scanner holding the target takes them down:" + chr(10)
-        + chr(10).join(offenders))
+        "Windows scanner holding the target takes them down:" + chr(10) + chr(10).join(offenders)
+    )
 
 
 def test_the_bridge_request_publish_does_not_swallow_a_failed_rename():
@@ -237,4 +239,5 @@ def test_the_bridge_request_publish_does_not_swallow_a_failed_rename():
     assert "replace_with_retry" in code
     assert re.search(r"^\s*raise\s*$", code, re.MULTILINE), (
         "the bridge request publish is swallowing a failed rename; the "
-        "command would never reach Altium and nothing would say so")
+        "command would never reach Altium and nothing would say so"
+    )

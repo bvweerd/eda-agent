@@ -76,13 +76,11 @@ def _suffix(member: str) -> str:
 
 def _strip_lib_prefix(name: str) -> str:
     if name.lower().startswith(_LIB_PREFIX) and len(name) > len(_LIB_PREFIX):
-        return name[len(_LIB_PREFIX):]
+        return name[len(_LIB_PREFIX) :]
     return name
 
 
-def _best_effort_mpn(
-    zip_path: Path, schlib: str | None, pcblib: str | None
-) -> str:
+def _best_effort_mpn(zip_path: Path, schlib: str | None, pcblib: str | None) -> str:
     """MPN from the SchLib stem, else PcbLib stem, else the zip filename.
 
     CSE names the SchLib after the part; the PcbLib stem usually matches it
@@ -195,11 +193,7 @@ def extract_cse_zip(path: str | Path, dest_dir: str | Path) -> dict[str, Any]:
     dest = Path(dest_dir).resolve()
     dest.mkdir(parents=True, exist_ok=True)
 
-    members = {
-        key: info[key]
-        for key in ("schlib", "pcblib", "step")
-        if info[key] is not None
-    }
+    members = {key: info[key] for key in ("schlib", "pcblib", "step") if info[key] is not None}
 
     extracted: dict[str, str | None] = {
         "schlib": None,

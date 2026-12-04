@@ -8,6 +8,7 @@ ISch_Document's SetState_TitleBlockOn and SetState_BorderOn, in the same
 edit as the other options, and reads both back with them, so one that
 did not take is in not_applied.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -43,7 +44,9 @@ def test_both_flags_are_written_inside_the_edit():
     body = _handler()
     begin = body.index("SchBeginEdit(SchDoc, '');")
     end = body.index("SchEndEdit(SchDoc, 'Edit');")
-    title = body.index("If TitleBlock <> '' Then SchDoc.SetState_TitleBlockOn(TitleBlock = 'true');")
+    title = body.index(
+        "If TitleBlock <> '' Then SchDoc.SetState_TitleBlockOn(TitleBlock = 'true');"
+    )
     border = body.index("If SheetBorder <> '' Then SchDoc.SetState_BorderOn(SheetBorder = 'true');")
     assert begin < title < end
     assert begin < border < end
@@ -77,10 +80,11 @@ def _call(monkeypatch, options, **kwargs):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Mcp())
     reply = asyncio.run(captured["sch_set_sheet_options"](**kwargs))
@@ -88,21 +92,31 @@ def _call(monkeypatch, options, **kwargs):
 
 
 def test_the_tool_sends_the_flags_only_when_given(monkeypatch):
-    _, sent = _call(monkeypatch, {"title_block_on": False, "border_on": True},
-                    title_block_on=False, border_on=True)
-    assert sent == [("generic.sheet_options",
-                     {"title_block_on": "false", "border_on": "true"})]
-    _, sent = _call(monkeypatch, {"title_block_on": True},
-                    title_block_on=True)
+    _, sent = _call(
+        monkeypatch,
+        {"title_block_on": False, "border_on": True},
+        title_block_on=False,
+        border_on=True,
+    )
+    assert sent == [("generic.sheet_options", {"title_block_on": "false", "border_on": "true"})]
+    _, sent = _call(monkeypatch, {"title_block_on": True}, title_block_on=True)
     assert sent == [("generic.sheet_options", {"title_block_on": "true"})]
     _, sent = _call(monkeypatch, {}, zones_x=6)
     assert sent == [("generic.sheet_options", {"zones_x": "6"})]
 
 
 def test_a_flag_that_did_not_take_is_named(monkeypatch):
-    reply, _ = _call(monkeypatch, {"title_block_on": True, "border_on": True},
-                     title_block_on=False, border_on=True)
+    reply, _ = _call(
+        monkeypatch,
+        {"title_block_on": True, "border_on": True},
+        title_block_on=False,
+        border_on=True,
+    )
     assert reply["not_applied"] == ["title_block_on"]
-    reply, _ = _call(monkeypatch, {"title_block_on": False, "border_on": False},
-                     title_block_on=False, border_on=False)
+    reply, _ = _call(
+        monkeypatch,
+        {"title_block_on": False, "border_on": False},
+        title_block_on=False,
+        border_on=False,
+    )
     assert reply["not_applied"] == []

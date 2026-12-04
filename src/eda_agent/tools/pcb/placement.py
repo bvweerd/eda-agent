@@ -61,8 +61,7 @@ def register(mcp):
         params: dict[str, Any] = {}
         if designator.strip():
             params["designator"] = designator.strip()
-        return await get_bridge().send_command_async(
-            "pcb.find_same_package", params, timeout=120.0)
+        return await get_bridge().send_command_async("pcb.find_same_package", params, timeout=120.0)
 
     @mcp.tool()
     async def pcb_get_components(body_heights: str = "max") -> dict[str, Any]:
@@ -101,24 +100,28 @@ def register(mcp):
         """
         mode = (body_heights or "max").strip().lower()
         if mode not in ("max", "all"):
-            return {"ok": False,
-                    "reason": f"body_heights must be 'max' or 'all', got {body_heights!r}"}
+            return {
+                "ok": False,
+                "reason": f"body_heights must be 'max' or 'all', got {body_heights!r}",
+            }
         from ...preferences import basic_3d_models_report, is_basic_3d_model
+
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "pcb.get_components", {"body_heights": mode})
+        result = await bridge.send_command_async("pcb.get_components", {"body_heights": mode})
         if isinstance(result, dict):
             basic: dict[str, list[str]] = {}
             for comp in result.get("components") or []:
-                if ("step_body_count" in comp and is_basic_3d_model(
-                        int(comp.get("body_count") or 0),
-                        int(comp.get("step_body_count") or 0))):
+                if "step_body_count" in comp and is_basic_3d_model(
+                    int(comp.get("body_count") or 0), int(comp.get("step_body_count") or 0)
+                ):
                     basic.setdefault(str(comp.get("footprint") or ""), []).append(
-                        str(comp.get("designator") or ""))
+                        str(comp.get("designator") or "")
+                    )
             report = basic_3d_models_report(list(basic))
             if report:
                 report["basic_3d_models"]["parts"] = {
-                    fp: sorted(des) for fp, des in sorted(basic.items()) if fp}
+                    fp: sorted(des) for fp, des in sorted(basic.items()) if fp
+                }
                 result.update(report)
         return tag_response(result, components=result, context="pcb_get_components")
 
@@ -161,22 +164,17 @@ def register(mcp):
             # real part. Refuse rather than strip ('R|1' stripped is
             # 'R1', a real component).
             if "," in desig or "|" in desig:
-                return {"ok": False, "reason":
-                        f"designator {desig!r} contains ',' or '|', "
-                        "which are the wire-format separators; a "
-                        "fragment could move another component, so the "
-                        "call is refused", "moves_applied": 0}
-            x_str = (
-                _mils(m["x"]) if "x" in m and m["x"] is not None else ""
-            )
-            y_str = (
-                _mils(m["y"]) if "y" in m and m["y"] is not None else ""
-            )
-            rot_str = (
-                str(m["rotation"])
-                if "rotation" in m and m["rotation"] is not None
-                else ""
-            )
+                return {
+                    "ok": False,
+                    "reason": f"designator {desig!r} contains ',' or '|', "
+                    "which are the wire-format separators; a "
+                    "fragment could move another component, so the "
+                    "call is refused",
+                    "moves_applied": 0,
+                }
+            x_str = _mils(m["x"]) if "x" in m and m["x"] is not None else ""
+            y_str = _mils(m["y"]) if "y" in m and m["y"] is not None else ""
+            rot_str = str(m["rotation"]) if "rotation" in m and m["rotation"] is not None else ""
             if x_str == "" and y_str == "" and rot_str == "":
                 continue
             ops.append(f"{desig},{x_str},{y_str},{rot_str}")
@@ -246,16 +244,24 @@ def register(mcp):
             x = center_x + radius * math.cos(math.radians(a))
             y = center_y + radius * math.sin(math.radians(a))
             rot = rotation if rotation is not None else (a + rotation_offset)
-            positions.append({"designator": ref, "x": round(x, 3), "y": round(y, 3),
-                              "rotation": round(rot % 360.0, 3)})
+            positions.append(
+                {
+                    "designator": ref,
+                    "x": round(x, 3),
+                    "y": round(y, 3),
+                    "rotation": round(rot % 360.0, 3),
+                }
+            )
         ops = []
         layer = {"top": "TopLayer", "bottom": "BottomLayer"}.get(side.strip().lower(), "")
         for p in positions:
-            ops.append(f"{p['designator']},{round(p['x'])},{round(p['y'])},"
-                       f"{p['rotation']:g},{layer}")
+            ops.append(
+                f"{p['designator']},{round(p['x'])},{round(p['y'])},{p['rotation']:g},{layer}"
+            )
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "pcb.import_placement", {"placements": "|".join(ops)})
+            "pcb.import_placement", {"placements": "|".join(ops)}
+        )
         if isinstance(result, dict):
             result["positions"] = positions
         return result
@@ -483,8 +489,7 @@ def register(mcp):
             if not br:
                 return {
                     "error": "NO_BOARD_OUTLINE",
-                    "reason": "No board outline; pass an explicit region "
-                    "{x1, y1, x2, y2} in mils.",
+                    "reason": "No board outline; pass an explicit region {x1, y1, x2, y2} in mils.",
                     "raw": outline,
                 }
             region_used = {
@@ -533,7 +538,11 @@ def register(mcp):
             # C0 = back-rotated centroid-from-origin vector (rotation 0).
             c0 = rotate_offset(cx - ox, cy - oy, -rot)
             geom[ref] = {
-                "cx": cx, "cy": cy, "ox": ox, "oy": oy, "rot": rot,
+                "cx": cx,
+                "cy": cy,
+                "ox": ox,
+                "oy": oy,
+                "rot": rot,
                 "c0": c0,
                 "bbox": (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2)),
                 "layer": layer,
@@ -593,8 +602,8 @@ def register(mcp):
                     merge_groups,
                 )
                 from ...design.plan import DesignPlan
-                _payload = (plan_json if isinstance(plan_json, dict)
-                            else json.loads(plan_json))
+
+                _payload = plan_json if isinstance(plan_json, dict) else json.loads(plan_json)
                 _plan = DesignPlan.model_validate(_payload)
                 _c = infer_placement_constraints(_plan)
                 match_groups = merge_groups(_c.match_groups, match_groups)
@@ -635,6 +644,7 @@ def register(mcp):
 
         def _net_weight(net_name: str) -> float:
             return crit_w if net_name.upper() in critical else 1.0
+
         net_members: dict[str, list[str]] = {}
         comps_conn = net_resp.get("components") if isinstance(net_resp, dict) else None
         for c in comps_conn or []:
@@ -655,9 +665,7 @@ def register(mcp):
                 continue
             if max_net_fanout and len(members) > max_net_fanout:
                 continue
-            place_nets.append(
-                PlaceNet(tuple(members), name=net, weight=_net_weight(net))
-            )
+            place_nets.append(PlaceNet(tuple(members), name=net, weight=_net_weight(net)))
 
         # Pin geometry: one board-wide pad query, then a spatial join (pad
         # center -> smallest containing component bbox) + back-rotation to
@@ -672,8 +680,12 @@ def register(mcp):
         if optimize_rotation or not net_members:
             pad_resp = await bridge.send_command_async(
                 "generic.query_objects",
-                {"object_type": "ePadObject", "properties": "X,Y,Net",
-                 "scope": "active_doc", "filter": ""},
+                {
+                    "object_type": "ePadObject",
+                    "properties": "X,Y,Net",
+                    "scope": "active_doc",
+                    "filter": "",
+                },
                 timeout=120.0,
             )
             pads = pad_resp.get("objects") if isinstance(pad_resp, dict) else None
@@ -709,9 +721,8 @@ def register(mcp):
                 for ref, pins in pins_by_ref.items():
                     pc = comp_by_ref[ref]
                     pc.pins = tuple(pins)
-                    pc.rotatable = (
-                        pc.layer.lower().startswith("top")
-                        and _is_orthogonal(geom[ref]["rot"])
+                    pc.rotatable = pc.layer.lower().startswith("top") and _is_orthogonal(
+                        geom[ref]["rot"]
                     )
                     pin_count += len(pins)
             # No schematic netlist -> build the net graph from PCB pad nets
@@ -725,13 +736,13 @@ def register(mcp):
                         continue
                     if max_net_fanout and len(members) > max_net_fanout:
                         continue
-                    place_nets.append(
-                        PlaceNet(tuple(members), name=net, weight=_net_weight(net))
-                    )
+                    place_nets.append(PlaceNet(tuple(members), name=net, weight=_net_weight(net)))
 
         region_obj = BoardRegion(
-            region_used["x1"], region_used["y1"],
-            region_used["x2"], region_used["y2"],
+            region_used["x1"],
+            region_used["y1"],
+            region_used["x2"],
+            region_used["y2"],
         )
 
         engine_norm = str(engine or "refine").strip().lower()
@@ -760,9 +771,7 @@ def register(mcp):
             # crystal pins (critical for short, symmetric, low-noise traces).
             # Structural + naming-agnostic; an explicit planner match_group
             # always wins.
-            for ref, grp in _construct._infer_crystal_groups(
-                place_comps, place_nets
-            ).items():
+            for ref, grp in _construct._infer_crystal_groups(place_comps, place_nets).items():
                 pc = comp_by_ref.get(ref)
                 if pc is not None and not getattr(pc, "match_group", ""):
                     pc.match_group = grp
@@ -770,9 +779,7 @@ def register(mcp):
             # catch diode / sync FET + bootstrap cap) so keep-together keeps the
             # high-di/dt loop compact -- the dominant EMI rule for any
             # buck/boost. Structural; an explicit planner match_group wins.
-            for ref, grp in _construct._infer_switch_node_groups(
-                place_comps, place_nets
-            ).items():
+            for ref, grp in _construct._infer_switch_node_groups(place_comps, place_nets).items():
                 pc = comp_by_ref.get(ref)
                 if pc is not None and not getattr(pc, "match_group", ""):
                     pc.match_group = grp
@@ -781,25 +788,27 @@ def register(mcp):
             if n_restarts > 1:
                 # Several seeded restarts; keep the lowest-objective legal one.
                 cres = _construct.construct_placement_best_of(
-                    place_comps, place_nets, rules,
-                    seeds=tuple(range(n_restarts)), base_opts=cons_opts,
+                    place_comps,
+                    place_nets,
+                    rules,
+                    seeds=tuple(range(n_restarts)),
+                    base_opts=cons_opts,
                 )
             else:
-                cres = _construct.construct_placement(
-                    place_comps, place_nets, rules, cons_opts
-                )
+                cres = _construct.construct_placement(place_comps, place_nets, rules, cons_opts)
             # Visual repair: tighten any keep-together cluster (crystal + load
             # caps, matched pair) the analytic objective left scattered. Reads
             # the perceptual compactness metric and relocates the cluster tight
             # against the IC it serves, gated to never regress the combined
             # analytic-plus-visual objective. A no-op when nothing is scattered.
-            cres = _construct.tighten_match_clusters(
-                place_comps, place_nets, rules, cres)
+            cres = _construct.tighten_match_clusters(place_comps, place_nets, rules, cres)
             # The construct engine sizes (and tightens) its own board; surface
             # that as the recommended outline -- the "best PCB size" answer.
             suggested_board = {
-                "x1": round(cres.region.x1, 1), "y1": round(cres.region.y1, 1),
-                "x2": round(cres.region.x2, 1), "y2": round(cres.region.y2, 1),
+                "x1": round(cres.region.x1, 1),
+                "y1": round(cres.region.y1, 1),
+                "x2": round(cres.region.x2, 1),
+                "y2": round(cres.region.y2, 1),
                 "width": round(cres.region.width, 1),
                 "height": round(cres.region.height, 1),
             }
@@ -812,11 +821,11 @@ def register(mcp):
             }
             hpwl_before = hpwl(in_pos, place_nets)
             hpwl_after = hpwl(result_positions, place_nets)
-            overlap_before = overlap_pair_count(
-                place_comps, in_pos, float(clearance_mils), in_rot
-            )
+            overlap_before = overlap_pair_count(place_comps, in_pos, float(clearance_mils), in_rot)
             overlap_after = overlap_pair_count(
-                place_comps, result_positions, float(clearance_mils),
+                place_comps,
+                result_positions,
+                float(clearance_mils),
                 result_rotations,
             )
             solver_notes = list(cres.notes)
@@ -845,29 +854,43 @@ def register(mcp):
         # for both engines from the same pure-Python scorer so the caller
         # always sees the trade-off, not just a single HPWL number.
         objective_report = _build_objective_report(
-            place_comps, result_positions, result_rotations,
-            place_nets, region_obj, float(grid_mils), float(clearance_mils),
+            place_comps,
+            result_positions,
+            result_rotations,
+            place_nets,
+            region_obj,
+            float(grid_mils),
+            float(clearance_mils),
         )
 
         # Per-net wirelength diagnostic: the longest nets are the routing
         # risk, and the candidates the caller may want to mark critical and
         # re-place. Also echoes the achieved span of any flagged critical net.
         net_length_report = _build_net_length_report(
-            place_comps, result_positions, result_rotations,
-            place_nets, critical,
+            place_comps,
+            result_positions,
+            result_rotations,
+            place_nets,
+            critical,
         )
 
         # Structural decoupling analysis: which cap decouples which IC and how
         # close it landed -- confirms decaps sit tight against their ICs.
         decoupling = _build_decoupling_report(
-            place_comps, result_positions, result_rotations, place_nets,
+            place_comps,
+            result_positions,
+            result_rotations,
+            place_nets,
         )
 
         # Ratsnest crossings: a routability / via-pressure indicator. The
         # signal figure excludes high-fanout rails (planes/pours carry no
         # signal via); the total is the conservative all-net count.
         ratsnest = _build_ratsnest_report(
-            place_comps, result_positions, result_rotations, place_nets,
+            place_comps,
+            result_positions,
+            result_rotations,
+            place_nets,
         )
 
         # Convert each solved (centroid, rotation) back to an Altium move.
@@ -890,20 +913,19 @@ def register(mcp):
             new_oy = int(round(ncy - r0y))
             old_ox = int(round(g["ox"]))
             old_oy = int(round(g["oy"]))
-            moved_xy = (abs(new_ox - old_ox) >= threshold
-                        or abs(new_oy - old_oy) >= threshold)
+            moved_xy = abs(new_ox - old_ox) >= threshold or abs(new_oy - old_oy) >= threshold
             if not moved_xy and not rotated:
                 continue
-            moves.append({
-                "designator": ref,
-                "from": {"x": old_ox, "y": old_oy, "rotation": g["rot"]},
-                "to": {"x": new_ox, "y": new_oy,
-                       "rotation": new_rot if rotated else None},
-            })
+            moves.append(
+                {
+                    "designator": ref,
+                    "from": {"x": old_ox, "y": old_oy, "rotation": g["rot"]},
+                    "to": {"x": new_ox, "y": new_oy, "rotation": new_rot if rotated else None},
+                }
+            )
 
         improvement = (
-            round((hpwl_before - hpwl_after) / hpwl_before * 100.0, 2)
-            if hpwl_before > 0 else 0.0
+            round((hpwl_before - hpwl_after) / hpwl_before * 100.0, 2) if hpwl_before > 0 else 0.0
         )
         movable_count = sum(1 for c in place_comps if not c.fixed)
         rotated_count = sum(1 for m in moves if m["to"]["rotation"] is not None)
@@ -922,7 +944,8 @@ def register(mcp):
             "overlap_pairs_before": overlap_before,
             "overlap_pairs_after": overlap_after,
             "summary": _build_placement_summary(
-                objective_report, ratsnest, decoupling, suggested_board),
+                objective_report, ratsnest, decoupling, suggested_board
+            ),
             "objective_report": objective_report,
             "net_length_report": net_length_report,
             "ratsnest": ratsnest,
@@ -944,9 +967,7 @@ def register(mcp):
             for m in moves:
                 rot = m["to"]["rotation"]
                 rot_str = "" if rot is None else str(rot)
-                ops.append(
-                    f"{m['designator']},{m['to']['x']},{m['to']['y']},{rot_str}"
-                )
+                ops.append(f"{m['designator']},{m['to']['x']},{m['to']['y']},{rot_str}")
             apply_result = await bridge.send_command_async(
                 "pcb.batch_move_components",
                 {"moves": "|".join(ops)},
@@ -954,22 +975,30 @@ def register(mcp):
             summary["dry_run"] = False
             summary["apply_result"] = apply_result
         elif apply and not moves:
-            summary["apply_result"] = {"moves_applied": 0,
-                                       "reason": "no moves to apply"}
+            summary["apply_result"] = {"moves_applied": 0, "reason": "no moves to apply"}
 
         if render_png:
             try:
                 from pathlib import Path
 
                 from ...design.illustrate import placement_png
+
                 out = Path(render_png)
                 out.parent.mkdir(parents=True, exist_ok=True)
-                title = (f"PCB placement ({engine_norm})  "
-                         f"HPWL {objective_report.get('hpwl', 0.0):.0f}  "
-                         f"legal={objective_report.get('legal')}")
-                placement_png(place_comps, result_positions, region_obj,
-                              place_nets, str(out), title=title,
-                              rotations=result_rotations)
+                title = (
+                    f"PCB placement ({engine_norm})  "
+                    f"HPWL {objective_report.get('hpwl', 0.0):.0f}  "
+                    f"legal={objective_report.get('legal')}"
+                )
+                placement_png(
+                    place_comps,
+                    result_positions,
+                    region_obj,
+                    place_nets,
+                    str(out),
+                    title=title,
+                    rotations=result_rotations,
+                )
                 summary["preview_png"] = str(out)
             except Exception as exc:  # noqa: BLE001 - rendering must never break the move data
                 summary["preview_error"] = str(exc)
@@ -1006,8 +1035,7 @@ def register(mcp):
               - ``items``: per-pair ``{src, dst, ok, error}``
         """
         if not mapping:
-            return {"applied": 0, "failed": 0, "items": [],
-                    "error": "mapping is empty"}
+            return {"applied": 0, "failed": 0, "items": [], "error": "mapping is empty"}
         pairs = "|".join(f"{s}={d}" for s, d in mapping.items())
         bridge = get_bridge()
         return await bridge.send_command_async(
@@ -1124,9 +1152,7 @@ def register(mcp):
             {"scaled", "skipped", "ratio", "anchor_x", "anchor_y"} or an error.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "pcb.scale", {"ratio": str(ratio), "anchor": anchor}
-        )
+        return await bridge.send_command_async("pcb.scale", {"ratio": str(ratio), "anchor": anchor})
 
     @mcp.tool()
     async def pcb_check_placement_collision(
@@ -1163,13 +1189,14 @@ def register(mcp):
         if rotation is not None:
             params["rotation"] = str(rotation)
         return await bridge.send_command_async(
-            "pcb.check_placement_collision", params,
+            "pcb.check_placement_collision",
+            params,
         )
 
     @mcp.tool()
-    async def pcb_component_parameters(designator: str, action: str = "list",
-                                       name: str = "", value: str = "",
-                                       group: str = "own") -> dict[str, Any]:
+    async def pcb_component_parameters(
+        designator: str, action: str = "list", name: str = "", value: str = "", group: str = "own"
+    ) -> dict[str, Any]:
         """Read, set, add or remove the parameters a placed part carries on the board.
 
         These are the board-side parameters of the part (as in its
@@ -1201,20 +1228,37 @@ def register(mcp):
         if group not in ("own", "system", "footprint", "all"):
             return {"ok": False, "reason": "group is own, system, footprint or all"}
         if action != "list" and group != "own":
-            return {"ok": False, "reason": "group is for list only; set, add and remove "
-                                           "act on the part's own parameters"}
+            return {
+                "ok": False,
+                "reason": "group is for list only; set, add and remove "
+                "act on the part's own parameters",
+            }
         if action != "list" and not name:
             return {"ok": False, "reason": "name is required to set, add or remove"}
-        return await get_bridge().send_command_async("pcb.component_parameters", {
-            "designator": designator, "action": action, "name": name, "value": value,
-            "group": group})
+        return await get_bridge().send_command_async(
+            "pcb.component_parameters",
+            {
+                "designator": designator,
+                "action": action,
+                "name": name,
+                "value": value,
+                "group": group,
+            },
+        )
 
     @mcp.tool()
-    async def pcb_place_simple_body(shape: str, x: float, y: float, radius: float,
-                                    height: float = 0, standoff: float = 0,
-                                    layer: str = "Mechanical1", side: str = "top",
-                                    color: int | None = None,
-                                    identifier: str = "") -> dict[str, Any]:
+    async def pcb_place_simple_body(
+        shape: str,
+        x: float,
+        y: float,
+        radius: float,
+        height: float = 0,
+        standoff: float = 0,
+        layer: str = "Mechanical1",
+        side: str = "top",
+        color: int | None = None,
+        identifier: str = "",
+    ) -> dict[str, Any]:
         """Place a cylinder or sphere 3D body on the board, with no STEP file.
 
         Altium's own model factory makes the shape: enough for an
@@ -1237,9 +1281,17 @@ def register(mcp):
             return {"ok": False, "reason": "radius (and height for a cylinder) must be above 0"}
         if side not in ("top", "bottom"):
             return {"ok": False, "reason": "side is top or bottom"}
-        params = {"shape": shape, "x": str(x), "y": str(y), "radius": str(radius),
-                  "height": str(height), "standoff": str(standoff), "layer": layer,
-                  "side": side, "identifier": identifier}
+        params = {
+            "shape": shape,
+            "x": str(x),
+            "y": str(y),
+            "radius": str(radius),
+            "height": str(height),
+            "standoff": str(standoff),
+            "layer": layer,
+            "side": side,
+            "identifier": identifier,
+        }
         if color is not None:
             params["color"] = str(int(color))
         return await get_bridge().send_command_async("pcb.place_simple_body", params)
@@ -1276,11 +1328,13 @@ def register(mcp):
             {"designator": designator},
         )
         if isinstance(result, dict):
-            explicit = [{
-                "manufacturer": "",
-                "part_number": "",
-                "designators": designator,
-            }]
+            explicit = [
+                {
+                    "manufacturer": "",
+                    "part_number": "",
+                    "designators": designator,
+                }
+            ]
             return tag_response(
                 result,
                 explicit_parts=explicit,
@@ -1425,8 +1479,7 @@ def register(mcp):
             from the body, and ``*_applied`` for each optional property.
         """
         if not 0 <= standoff_height < overall_height:
-            return {"ok": False,
-                    "reason": "need 0 <= standoff_height < overall_height"}
+            return {"ok": False, "reason": "need 0 <= standoff_height < overall_height"}
         params: dict[str, Any] = {
             "overall_height": str(float(overall_height)),
             "standoff_height": str(float(standoff_height)),
@@ -1434,21 +1487,28 @@ def register(mcp):
         }
         if points:
             try:
-                pairs = [(float(p["x"]), float(p["y"])) if isinstance(p, dict)
-                         else (float(p[0]), float(p[1])) for p in points]
+                pairs = [
+                    (float(p["x"]), float(p["y"]))
+                    if isinstance(p, dict)
+                    else (float(p[0]), float(p[1]))
+                    for p in points
+                ]
             except (KeyError, IndexError, TypeError, ValueError):
-                return {"ok": False,
-                        "reason": "each point is {x, y} or [x, y] in mils"}
+                return {"ok": False, "reason": "each point is {x, y} or [x, y] in mils"}
             if len(pairs) < 3:
-                return {"ok": False,
-                        "reason": "an outline needs three or more points"}
+                return {"ok": False, "reason": "an outline needs three or more points"}
             params["points"] = "/".join(f"{x},{y}" for x, y in pairs)
         else:
             if x1 == x2 or y1 == y2:
-                return {"ok": False,
-                        "reason": "give points, or a rectangle with an area"}
-            params.update({"x1": str(float(x1)), "y1": str(float(y1)),
-                           "x2": str(float(x2)), "y2": str(float(y2))})
+                return {"ok": False, "reason": "give points, or a rectangle with an area"}
+            params.update(
+                {
+                    "x1": str(float(x1)),
+                    "y1": str(float(y1)),
+                    "x2": str(float(x2)),
+                    "y2": str(float(y2)),
+                }
+            )
         if identifier:
             params["identifier"] = identifier
         if color is not None:
@@ -1501,8 +1561,7 @@ def register(mcp):
             if not fp or not lib:
                 continue
             fields = [f"footprint=={fp}", f"library_path=={lib}"]
-            for key in ("lib_reference", "designator", "comment",
-                        "layer", "unique_id"):
+            for key in ("lib_reference", "designator", "comment", "layer", "unique_id"):
                 v = str(p.get(key, "") or "").strip()
                 if v:
                     fields.append(f"{key}=={v}")
@@ -1534,8 +1593,7 @@ def register(mcp):
             recs.append(";;".join(fields))
 
         if not recs:
-            return {"error": "No valid placements (need footprint + "
-                    "library_path)", "placed": 0}
+            return {"error": "No valid placements (need footprint + library_path)", "placed": 0}
 
         bridge = get_bridge()
         return await bridge.send_command_async(
@@ -1625,8 +1683,10 @@ def register(mcp):
         }
         if rotation is not None:
             if rotation not in (0, 90, 180, 270):
-                return {"success": False, "error":
-                        f"rotation must be 0, 90, 180 or 270, not {rotation!r}"}
+                return {
+                    "success": False,
+                    "error": f"rotation must be 0, 90, 180 or 270, not {rotation!r}",
+                }
             params["rotation"] = str(int(rotation))
         bridge = get_bridge()
         return await bridge.send_command_async("pcb.place_embedded_board", params)

@@ -53,17 +53,22 @@ def register(mcp):
             return {"ok": False, "reason": "designators is empty"}
         if items:
             params["designators"] = "\t".join(items)
-        for key, value in (("name_position", name_position),
-                           ("comment_position", comment_position)):
+        for key, value in (
+            ("name_position", name_position),
+            ("comment_position", comment_position),
+        ):
             if value is None:
                 continue
             anchor = _text_anchor(value)
             if anchor is None:
-                return {"ok": False, "reason": f"{key} is one of "
-                        + ", ".join(_TEXT_ANCHORS) + " or 0 to 9"}
+                return {
+                    "ok": False,
+                    "reason": f"{key} is one of " + ", ".join(_TEXT_ANCHORS) + " or 0 to 9",
+                }
             params[key] = str(anchor)
         return await get_bridge().send_command_async(
-            "pcb.auto_position_text", params, timeout=120.0)
+            "pcb.auto_position_text", params, timeout=120.0
+        )
 
     @mcp.tool()
     async def pcb_autoplace_silkscreen(
@@ -118,8 +123,10 @@ def register(mcp):
             name). ``skipped`` is ``unplaced + hidden``.
         """
         params: dict[str, str] = {"mask_expansion_mils": str(float(mask_expansion_mils))}
-        for name, val in (("silk_clearance_mils", silk_clearance_mils),
-                          ("mask_clearance_mils", mask_clearance_mils)):
+        for name, val in (
+            ("silk_clearance_mils", silk_clearance_mils),
+            ("mask_clearance_mils", mask_clearance_mils),
+        ):
             if val is not None:
                 if val < 0:
                     return {"ok": False, "reason": f"{name} cannot be negative"}
@@ -129,16 +136,13 @@ def register(mcp):
         if designators:
             bad = [d for d in designators if "|" in str(d)]
             if bad:
-                return {"ok": False,
-                        "reason": f"a designator cannot contain |: {bad[0]}"}
+                return {"ok": False, "reason": f"a designator cannot contain |: {bad[0]}"}
             params["designators"] = "|".join(str(d) for d in designators)
         if rotations:
             try:
-                params["rotations"] = "|".join(format_length(float(r))
-                                               for r in rotations)
+                params["rotations"] = "|".join(format_length(float(r)) for r in rotations)
             except (TypeError, ValueError):
-                return {"ok": False,
-                        "reason": "rotations are angles in degrees"}
+                return {"ok": False, "reason": "rotations are angles in degrees"}
         if check_only:
             params["check_only"] = "true"
         bridge = get_bridge()
@@ -158,9 +162,7 @@ def register(mcp):
             {"copied": N, "layer": "..."}.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "pcb.copy_designators_to_mech", {"layer": layer}
-        )
+        return await bridge.send_command_async("pcb.copy_designators_to_mech", {"layer": layer})
 
     @mcp.tool()
     async def pcb_resize_designators(
@@ -208,10 +210,14 @@ def register(mcp):
             size_designator,
         )
 
-        limits = DesignatorLimits(smallest_mm=smallest_mm, largest_mm=largest_mm,
-                                  stroke_share=stroke_share, stroke_cap_mm=stroke_cap_mm,
-                                  top_layer=top_layer.strip(),
-                                  bottom_layer=bottom_layer.strip())
+        limits = DesignatorLimits(
+            smallest_mm=smallest_mm,
+            largest_mm=largest_mm,
+            stroke_share=stroke_share,
+            stroke_cap_mm=stroke_cap_mm,
+            top_layer=top_layer.strip(),
+            bottom_layer=bottom_layer.strip(),
+        )
         if limits.problems():
             return {"ok": False, "reason": "; ".join(limits.problems())}
         names = [d.strip() for d in designators or [] if d.strip()]
@@ -220,21 +226,27 @@ def register(mcp):
         on_board = {"board_path": board_path} if board_path else {}
         bridge = get_bridge()
         read = await bridge.send_command_async(
-            "pcb.part_outlines", {**on_board, "designators": "|".join(names)}, timeout=300.0)
+            "pcb.part_outlines", {**on_board, "designators": "|".join(names)}, timeout=300.0
+        )
         if not isinstance(read, dict) or "parts" not in read:
             return read
         parts = {p["designator"]: p for p in read["parts"]}
         plans = [size_designator(p, limits) for p in parts.values()]
         out: dict[str, Any] = {
-            "board": read.get("board"), "dry_run": dry_run, "parts": len(plans),
+            "board": read.get("board"),
+            "dry_run": dry_run,
+            "parts": len(plans),
             "turned": [p["designator"] for p in plans if p["angle"]],
             "limited_by_width": [p["designator"] for p in plans if p.get("limited_by_width")],
-            "plan": plans}
+            "plan": plans,
+        }
         if dry_run or not plans:
             return out
         wrote = await bridge.send_command_async(
             "pcb.set_designator_texts",
-            {**on_board, "ops": "~~".join(batch_op(p) for p in plans)}, timeout=600.0)
+            {**on_board, "ops": "~~".join(batch_op(p) for p in plans)},
+            timeout=600.0,
+        )
         if not isinstance(wrote, dict) or "parts" not in wrote:
             return {**out, "write": wrote}
         planned = {p["designator"]: p for p in plans}
@@ -246,8 +258,12 @@ def register(mcp):
                 issues += shortfalls(planned[name], parts[name], row.get("label") or {})
             if issues:
                 wrong.append({"designator": name, "issues": issues})
-        out.update(held=wrote.get("held"), refused=wrote.get("refused"),
-                   missing=wrote.get("missing"), wrong=wrong)
+        out.update(
+            held=wrote.get("held"),
+            refused=wrote.get("refused"),
+            missing=wrote.get("missing"),
+            wrong=wrong,
+        )
         return out
 
     @mcp.tool()
@@ -277,9 +293,7 @@ def register(mcp):
               - ``updated_comments``: components whose CommentOn flipped
         """
         if designators is None and comments is None:
-            return {"ok": False,
-                    "reason": ("supply at least one of designators / "
-                               "comments")}
+            return {"ok": False, "reason": ("supply at least one of designators / comments")}
         bridge = get_bridge()
         params: dict[str, str] = {}
         if designators is not None:
@@ -289,7 +303,8 @@ def register(mcp):
         if filter:
             params["filter"] = "|".join(str(d) for d in filter)
         return await bridge.send_command_async(
-            "pcb.set_text_visibility", params,
+            "pcb.set_text_visibility",
+            params,
         )
 
     @mcp.tool()
@@ -325,19 +340,15 @@ def register(mcp):
             found.
         """
         if height_mils is None and stroke_mils is None:
-            return {"ok": False,
-                    "reason": "give height_mils, stroke_mils or both"}
+            return {"ok": False, "reason": "give height_mils, stroke_mils or both"}
         if which not in ("designator", "comment", "both"):
-            return {"ok": False,
-                    "reason": 'which is "designator", "comment" or "both"'}
-        for name, val in (("height_mils", height_mils),
-                          ("stroke_mils", stroke_mils)):
+            return {"ok": False, "reason": 'which is "designator", "comment" or "both"'}
+        for name, val in (("height_mils", height_mils), ("stroke_mils", stroke_mils)):
             if val is not None and not val > 0:
                 return {"ok": False, "reason": f"{name} must be above zero"}
         bad = [d for d in designators or [] if "|" in str(d)]
         if bad:
-            return {"ok": False,
-                    "reason": f"a designator cannot contain |: {bad[0]}"}
+            return {"ok": False, "reason": f"a designator cannot contain |: {bad[0]}"}
         bridge = get_bridge()
         params: dict[str, str] = {"which": which}
         if height_mils is not None:
@@ -428,17 +439,23 @@ def register(mcp):
         }
         if stroke:
             params["stroke"] = str(stroke)
-        for name, value in (("kind", kind), ("stroke_font", stroke_font),
-                            ("font_name", font_name),
-                            ("justification", justification)):
+        for name, value in (
+            ("kind", kind),
+            ("stroke_font", stroke_font),
+            ("font_name", font_name),
+            ("justification", justification),
+        ):
             if value:
                 params[name] = value
-        for name, flag in (("bold", bold), ("italic", italic),
-                           ("inverted", inverted), ("mirror", mirror)):
+        for name, flag in (
+            ("bold", bold),
+            ("italic", italic),
+            ("inverted", inverted),
+            ("mirror", mirror),
+        ):
             if flag is not None:
                 params[name] = "true" if flag else "false"
-        for name, mils in (("frame_width", frame_width),
-                           ("frame_height", frame_height)):
+        for name, mils in (("frame_width", frame_width), ("frame_height", frame_height)):
             if mils:
                 params[name] = str(mils)
         if margin is not None:
@@ -483,14 +500,20 @@ def register(mcp):
             of its references are bound; ``count`` dimensions on the board.
         """
         reply = await get_bridge().send_command_async(
-            "pcb.get_dimensions", {"index": "-1", "bound_only": "true"})
+            "pcb.get_dimensions", {"index": "-1", "bound_only": "true"}
+        )
         if not isinstance(reply, dict) or "dimensions" not in reply:
             return reply
-        bound = [{"index": d.get("index"), "kind": d.get("kind"), "x": d.get("x"),
-                  "y": d.get("y"),
-                  "bound_references": sum(1 for r in d.get("references", [])
-                                          if r.get("bound"))}
-                 for d in reply["dimensions"]]
+        bound = [
+            {
+                "index": d.get("index"),
+                "kind": d.get("kind"),
+                "x": d.get("x"),
+                "y": d.get("y"),
+                "bound_references": sum(1 for r in d.get("references", []) if r.get("bound")),
+            }
+            for d in reply["dimensions"]
+        ]
         return {"count": reply.get("count"), "bound": bound}
 
     @mcp.tool()
@@ -548,27 +571,44 @@ def register(mcp):
             reads it (its ``index`` for pcb_edit_dimension).
         """
         try:
-            params = dimensions.params_for(kind, points, angle=angle, offset=offset,
-                                           spacing=spacing, radius=radius,
-                                           label_unit=unit, label_precision=precision)
-            params.update(_dimension_values(
-                angle=angle, label=label or None,
-                shape=shape if kind.strip().lower() == "leader" else None,
-                sector=sector if kind.strip().lower() == "angular" else None,
-                size=size if size is not None else (
-                    100 if kind.strip().lower() == "center" else None),
-                text_height=text_height, line_width=line_width, unit=unit,
-                precision=precision, prefix=prefix, suffix=suffix))
+            params = dimensions.params_for(
+                kind,
+                points,
+                angle=angle,
+                offset=offset,
+                spacing=spacing,
+                radius=radius,
+                label_unit=unit,
+                label_precision=precision,
+            )
+            params.update(
+                _dimension_values(
+                    angle=angle,
+                    label=label or None,
+                    shape=shape if kind.strip().lower() == "leader" else None,
+                    sector=sector if kind.strip().lower() == "angular" else None,
+                    size=size
+                    if size is not None
+                    else (100 if kind.strip().lower() == "center" else None),
+                    text_height=text_height,
+                    line_width=line_width,
+                    unit=unit,
+                    precision=precision,
+                    prefix=prefix,
+                    suffix=suffix,
+                )
+            )
         except ValueError as exc:
             return {"ok": False, "reason": str(exc)}
         params["layer"] = layer
         reply = await get_bridge().send_command_async("pcb.create_dimension", params)
-        if kind.strip().lower() == "radial" and isinstance(reply, dict) \
-                and reply.get("created"):
-            reply["note"] = ("drawn as a leader labelled with the radius: Altium "
-                             "binds a radial dimension to an arc only when it is "
-                             "placed by hand, so this label does not follow the "
-                             "arc if its radius changes")
+        if kind.strip().lower() == "radial" and isinstance(reply, dict) and reply.get("created"):
+            reply["note"] = (
+                "drawn as a leader labelled with the radius: Altium "
+                "binds a radial dimension to an arc only when it is "
+                "placed by hand, so this label does not follow the "
+                "arc if its radius changes"
+            )
         return reply
 
     @mcp.tool()
@@ -619,28 +659,44 @@ def register(mcp):
             ``edited``, ``unbound`` (references released) and the
             ``dimension`` as read afterwards.
         """
-        params: dict[str, str] = {"index": str(int(index)), "x": format_length(x),
-                                  "y": format_length(y)}
+        params: dict[str, str] = {
+            "index": str(int(index)),
+            "x": format_length(x),
+            "y": format_length(y),
+        }
         if not keep_bindings:
             params["keep_bindings"] = "false"
         try:
             if points is not None:
                 current = await get_bridge().send_command_async(
-                    "pcb.get_dimensions", {"index": str(int(index))})
+                    "pcb.get_dimensions", {"index": str(int(index))}
+                )
                 found = (current or {}).get("dimensions") or []
                 if not found:
                     return {"ok": False, "reason": f"no dimension at index {index}"}
                 kind = found[0].get("kind", "")
                 use_angle = angle if angle is not None else float(found[0].get("angle") or 0)
-                geo = dimensions.params_for(kind, points, angle=use_angle, offset=offset,
-                                            spacing=spacing, radius=radius)
+                geo = dimensions.params_for(
+                    kind, points, angle=use_angle, offset=offset, spacing=spacing, radius=radius
+                )
                 geo.pop("kind", None)
                 params.update(geo)
-            params.update(_dimension_values(
-                angle=angle, label=label, shape=shape, sector=sector, size=size,
-                radius=radius if points is None else None, text_height=text_height,
-                line_width=line_width, unit=unit or "", precision=precision,
-                prefix=prefix, suffix=suffix))
+            params.update(
+                _dimension_values(
+                    angle=angle,
+                    label=label,
+                    shape=shape,
+                    sector=sector,
+                    size=size,
+                    radius=radius if points is None else None,
+                    text_height=text_height,
+                    line_width=line_width,
+                    unit=unit or "",
+                    precision=precision,
+                    prefix=prefix,
+                    suffix=suffix,
+                )
+            )
         except ValueError as exc:
             return {"ok": False, "reason": str(exc)}
         if dx:

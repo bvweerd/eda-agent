@@ -47,9 +47,12 @@ def pytest_collection_modifyitems(config, items):
     if os.environ.get(REQUIRED_ENV) == "1":
         return
     skip = pytest.mark.skip(
-        reason=(f"live-Altium test: set {REQUIRED_ENV}=1 to run. Skipped "
-                "without contacting the bridge, so a running Altium "
-                "session is left untouched."))
+        reason=(
+            f"live-Altium test: set {REQUIRED_ENV}=1 to run. Skipped "
+            "without contacting the bridge, so a running Altium "
+            "session is left untouched."
+        )
+    )
     for item in items:
         try:
             path = Path(str(item.fspath)).resolve()
@@ -76,9 +79,7 @@ def real_bridge() -> AltiumBridge:
     """
     bridge = AltiumBridge()
     if not bridge.is_altium_running():
-        _enforce_or_skip(
-            "Altium Designer is not running. Start it and load Altium_API.PrjScr."
-        )
+        _enforce_or_skip("Altium Designer is not running. Start it and load Altium_API.PrjScr.")
 
     info = bridge.ping_with_version()
     if info is None:
@@ -106,15 +107,11 @@ def fixture_project_loaded(real_bridge) -> Path:
         )
 
     # Open the project (idempotent, Altium ignores duplicate opens).
-    real_bridge.send_command(
-        "project.open", {"project_path": str(FIXTURE_PROJECT)}, timeout=15.0
-    )
+    real_bridge.send_command("project.open", {"project_path": str(FIXTURE_PROJECT)}, timeout=15.0)
 
     # Verify the focused project matches.
     focused = real_bridge.send_command("project.get_focused", timeout=5.0)
     if not focused or "EDAAgentTest" not in (focused.get("project_name") or ""):
-        _enforce_or_skip(
-            "Could not focus the EDAAgentTest fixture project after opening."
-        )
+        _enforce_or_skip("Could not focus the EDAAgentTest fixture project after opening.")
 
     yield FIXTURE_PROJECT

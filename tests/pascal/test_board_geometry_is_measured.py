@@ -68,14 +68,22 @@ def test_the_delete_distance_is_to_the_object(tmp_path):
         "ArcDistMils(0, -100, 0, 0, 100, 0, 180) - Sqrt(20000)",
     ]
     lines = [f"  if Abs({c}) > 0.001 then Halt({i});" for i, c in enumerate(checks, 1)]
-    program = "\n".join([
-        "program dist;", "{$mode delphi}", "uses SysUtils, Math;",
-        "type TCoordRect = record Left, Bottom, Right, Top: Integer; end;",
-        _routine(pcb, "SegDistMils"), _routine(pcb, "RectDistMils"), _routine(pcb, "ArcDistMils"),
-        "var R: TCoordRect;",
-        "begin", "  R.Left := 0; R.Bottom := 0; R.Right := 1000000; R.Top := 1000000;",
-        *lines, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program dist;",
+            "{$mode delphi}",
+            "uses SysUtils, Math;",
+            "type TCoordRect = record Left, Bottom, Right, Top: Integer; end;",
+            _routine(pcb, "SegDistMils"),
+            _routine(pcb, "RectDistMils"),
+            _routine(pcb, "ArcDistMils"),
+            "var R: TCoordRect;",
+            "begin",
+            "  R.Left := 0; R.Bottom := 0; R.Right := 1000000; R.Top := 1000000;",
+            *lines,
+            "end.",
+        ]
+    )
     assert _run(tmp_path, "dist", program) == 0
 
 
@@ -90,35 +98,40 @@ def test_the_outline_extents_come_from_its_segments(tmp_path):
     gen = _code("PCBGeneric.pas")
     # A rectangle, and a half disc whose top is an arc's 90 degree crossing
     # that neither vertex reaches.
-    program = "\n".join([
-        "program extents;", "{$mode delphi}", "uses SysUtils;",
-        "const ePolySegmentLine = 0; ePolySegmentArc = 1;",
-        "type TPolySegment = record Kind, vx, vy, cx, cy: Integer; Angle1, Angle2: Double; end;",
-        "IPCB_BoardOutline = class Segs: array of TPolySegment;",
-        "function GetSeg(I: Integer): TPolySegment; function PointCount: Integer;",
-        "property Segments[I: Integer]: TPolySegment read GetSeg; end;",
-        "function IPCB_BoardOutline.GetSeg(I: Integer): TPolySegment; begin Result := Segs[I]; end;",
-        "function IPCB_BoardOutline.PointCount: Integer; begin Result := Length(Segs); end;",
-        _routine(gen, "AngleOnSweep"), _routine(gen, "OutlineExtents"),
-        "procedure Put(O: IPCB_BoardOutline; I, K, X, Y, CX, CY: Integer; A1, A2: Double);",
-        "begin O.Segs[I].Kind := K; O.Segs[I].vx := X; O.Segs[I].vy := Y; O.Segs[I].cx := CX;",
-        "O.Segs[I].cy := CY; O.Segs[I].Angle1 := A1; O.Segs[I].Angle2 := A2; end;",
-        "var O: IPCB_BoardOutline; L, B, R, T: Integer;",
-        "begin",
-        "  O := IPCB_BoardOutline.Create; SetLength(O.Segs, 4);",
-        "  Put(O, 0, 0, 10000000, 10000000, 0, 0, 0, 0); Put(O, 1, 0, 80000000, 10000000, 0, 0, 0, 0);",
-        "  Put(O, 2, 0, 80000000, 54000000, 0, 0, 0, 0); Put(O, 3, 0, 10000000, 54000000, 0, 0, 0, 0);",
-        "  L := 0; B := 0; R := 70000000; T := 50000000;",
-        "  OutlineExtents(O, L, B, R, T);",
-        "  if (L <> 10000000) or (B <> 10000000) or (R <> 80000000) or (T <> 54000000) then Halt(1);",
-        "  SetLength(O.Segs, 2);",
-        "  Put(O, 0, 1, 10000000, 0, 0, 0, 0, 180); Put(O, 1, 0, -10000000, 0, 0, 0, 0, 0);",
-        "  OutlineExtents(O, L, B, R, T);",
-        "  if (L <> -10000000) or (B <> 0) or (R <> 10000000) or (T <> 10000000) then Halt(2);",
-        "  SetLength(O.Segs, 0); L := 7; OutlineExtents(O, L, B, R, T);",
-        "  if L <> 7 then Halt(3);",
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program extents;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            "const ePolySegmentLine = 0; ePolySegmentArc = 1;",
+            "type TPolySegment = record Kind, vx, vy, cx, cy: Integer; Angle1, Angle2: Double; end;",
+            "IPCB_BoardOutline = class Segs: array of TPolySegment;",
+            "function GetSeg(I: Integer): TPolySegment; function PointCount: Integer;",
+            "property Segments[I: Integer]: TPolySegment read GetSeg; end;",
+            "function IPCB_BoardOutline.GetSeg(I: Integer): TPolySegment; begin Result := Segs[I]; end;",
+            "function IPCB_BoardOutline.PointCount: Integer; begin Result := Length(Segs); end;",
+            _routine(gen, "AngleOnSweep"),
+            _routine(gen, "OutlineExtents"),
+            "procedure Put(O: IPCB_BoardOutline; I, K, X, Y, CX, CY: Integer; A1, A2: Double);",
+            "begin O.Segs[I].Kind := K; O.Segs[I].vx := X; O.Segs[I].vy := Y; O.Segs[I].cx := CX;",
+            "O.Segs[I].cy := CY; O.Segs[I].Angle1 := A1; O.Segs[I].Angle2 := A2; end;",
+            "var O: IPCB_BoardOutline; L, B, R, T: Integer;",
+            "begin",
+            "  O := IPCB_BoardOutline.Create; SetLength(O.Segs, 4);",
+            "  Put(O, 0, 0, 10000000, 10000000, 0, 0, 0, 0); Put(O, 1, 0, 80000000, 10000000, 0, 0, 0, 0);",
+            "  Put(O, 2, 0, 80000000, 54000000, 0, 0, 0, 0); Put(O, 3, 0, 10000000, 54000000, 0, 0, 0, 0);",
+            "  L := 0; B := 0; R := 70000000; T := 50000000;",
+            "  OutlineExtents(O, L, B, R, T);",
+            "  if (L <> 10000000) or (B <> 10000000) or (R <> 80000000) or (T <> 54000000) then Halt(1);",
+            "  SetLength(O.Segs, 2);",
+            "  Put(O, 0, 1, 10000000, 0, 0, 0, 0, 180); Put(O, 1, 0, -10000000, 0, 0, 0, 0, 0);",
+            "  OutlineExtents(O, L, B, R, T);",
+            "  if (L <> -10000000) or (B <> 0) or (R <> 10000000) or (T <> 10000000) then Halt(2);",
+            "  SetLength(O.Segs, 0); L := 7; OutlineExtents(O, L, B, R, T);",
+            "  if L <> 7 then Halt(3);",
+            "end.",
+        ]
+    )
     assert _run(tmp_path, "extents", program) == 0
 
 
@@ -136,16 +149,20 @@ def test_every_outline_reply_uses_the_measured_extents_and_a_reshape_refreshes()
 
 def test_nan_and_infinity_go_out_as_null(tmp_path):
     utils = _code("Utils.pas")
-    program = "\n".join([
-        "program floats;", "{$mode delphi}", "uses SysUtils, Math;",
-        _routine(utils, "FloatToJsonStr"),
-        "begin",
-        "  if FloatToJsonStr(NaN) <> 'null' then Halt(1);",
-        "  if FloatToJsonStr(Infinity) <> 'null' then Halt(2);",
-        "  if FloatToJsonStr(NegInfinity) <> 'null' then Halt(3);",
-        "  if FloatToJsonStr(2.5) <> '2.5' then Halt(4);",
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program floats;",
+            "{$mode delphi}",
+            "uses SysUtils, Math;",
+            _routine(utils, "FloatToJsonStr"),
+            "begin",
+            "  if FloatToJsonStr(NaN) <> 'null' then Halt(1);",
+            "  if FloatToJsonStr(Infinity) <> 'null' then Halt(2);",
+            "  if FloatToJsonStr(NegInfinity) <> 'null' then Halt(3);",
+            "  if FloatToJsonStr(2.5) <> '2.5' then Halt(4);",
+            "end.",
+        ]
+    )
     assert _run(tmp_path, "floats", program) == 0
 
 

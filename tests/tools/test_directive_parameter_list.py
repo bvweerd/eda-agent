@@ -31,10 +31,11 @@ def _gen(monkeypatch, tool, **kwargs):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Mcp())
     return asyncio.run(tools[tool](**kwargs)), bridge.sent
@@ -44,20 +45,27 @@ RULE = {"RULEKIND": "Length", "NETSCOPE": "AnyNet", "MAXLIMIT": "500mil"}
 
 
 def test_a_rule_and_repeated_names_go_as_indexed_fields(monkeypatch):
-    _, sent = _gen(monkeypatch, "sch_add_directive", x=100, y=200, name="DIFFPAIR",
-                   parameter_list=[
-                       {"name": "ClassName", "value": "PWR"},
-                       {"name": "ClassName", "value": "DIFF-100", "hidden": True},
-                       {"rule": RULE},
-                       {"name": "Note", "value": "a=b|c"}])
+    _, sent = _gen(
+        monkeypatch,
+        "sch_add_directive",
+        x=100,
+        y=200,
+        name="DIFFPAIR",
+        parameter_list=[
+            {"name": "ClassName", "value": "PWR"},
+            {"name": "ClassName", "value": "DIFF-100", "hidden": True},
+            {"rule": RULE},
+            {"name": "Note", "value": "a=b|c"},
+        ],
+    )
     cmd, args = sent[0]
     assert cmd == "generic.place_directive"
     assert args["param_count"] == "4"
     assert args["set_name"] == "DIFFPAIR"
-    assert [args[f"param_name_{i}"] for i in range(4)] == \
-        ["ClassName", "ClassName", "Rule", "Note"]
+    assert [args[f"param_name_{i}"] for i in range(4)] == ["ClassName", "ClassName", "Rule", "Note"]
     assert args["param_value_2"] == SEP.join(
-        ["RULEKIND=Length", "NETSCOPE=AnyNet", "MAXLIMIT=500mil"])
+        ["RULEKIND=Length", "NETSCOPE=AnyNet", "MAXLIMIT=500mil"]
+    )
     assert args["param_value_3"] == "a=b|c"
     assert args["param_hidden_1"] == "true"
     assert "param_hidden_0" not in args and "param_hidden_2" not in args
@@ -65,8 +73,13 @@ def test_a_rule_and_repeated_names_go_as_indexed_fields(monkeypatch):
 
 
 def test_rule_field_names_are_upper_cased(monkeypatch):
-    _, sent = _gen(monkeypatch, "sch_add_directive", x=0, y=0,
-                   parameter_list=[{"rule": {"rulekind": "Clearance", "gap": "5mil"}}])
+    _, sent = _gen(
+        monkeypatch,
+        "sch_add_directive",
+        x=0,
+        y=0,
+        parameter_list=[{"rule": {"rulekind": "Clearance", "gap": "5mil"}}],
+    )
     assert sent[0][1]["param_value_0"] == f"RULEKIND=Clearance{SEP}GAP=5mil"
 
 
@@ -89,36 +102,50 @@ def test_bad_lists_send_nothing(monkeypatch):
 
 
 def test_the_old_arguments_still_work_and_still_refuse(monkeypatch):
-    _, sent = _gen(monkeypatch, "sch_add_directive", x=1, y=2,
-                   parameters={"NetClass": "PWR"}, name="PWR CLASS")
+    _, sent = _gen(
+        monkeypatch, "sch_add_directive", x=1, y=2, parameters={"NetClass": "PWR"}, name="PWR CLASS"
+    )
     args = sent[0][1]
     assert args["parameters"] == "NetClass=PWR" and args["set_name"] == "PWR CLASS"
     assert "param_count" not in args
-    out, sent = _gen(monkeypatch, "sch_add_directive", x=1, y=2,
-                     parameters={"Rule": "RULEKIND=Length"})
+    out, sent = _gen(
+        monkeypatch, "sch_add_directive", x=1, y=2, parameters={"Rule": "RULEKIND=Length"}
+    )
     assert sent == [] and "parameter_list" in out["reason"]
 
 
 def test_a_blanket_takes_the_list_too(monkeypatch):
-    _, sent = _gen(monkeypatch, "sch_place_blanket",
-                   vertices=[[0, 0], [100, 0], [100, 100]], name="RULES",
-                   parameter_list=[{"rule": RULE}, {"rule": {"RULEKIND": "Width"}}])
+    _, sent = _gen(
+        monkeypatch,
+        "sch_place_blanket",
+        vertices=[[0, 0], [100, 0], [100, 100]],
+        name="RULES",
+        parameter_list=[{"rule": RULE}, {"rule": {"RULEKIND": "Width"}}],
+    )
     args = sent[0][1]
     assert args["param_count"] == "2" and args["set_name"] == "RULES"
     assert args["param_name_0"] == args["param_name_1"] == "Rule"
-    for kwargs in ({"parameter_list": [{"rule": {}}]},
-                   {"parameter_list": [{"name": "A"}], "parameters": {"B": "1"}},
-                   {"name": "LONELY"}):
-        out, sent = _gen(monkeypatch, "sch_place_blanket",
-                         vertices=[[0, 0], [100, 0], [100, 100]], **kwargs)
+    for kwargs in (
+        {"parameter_list": [{"rule": {}}]},
+        {"parameter_list": [{"name": "A"}], "parameters": {"B": "1"}},
+        {"name": "LONELY"},
+    ):
+        out, sent = _gen(
+            monkeypatch, "sch_place_blanket", vertices=[[0, 0], [100, 0], [100, 100]], **kwargs
+        )
         assert sent == [] and out["success"] is False, kwargs
 
 
 def test_the_script_reads_the_indexed_fields_and_reports_hidden():
     funcs = load(_ALTIUM / "Generic.pas", minimum=20)
     body = funcs["NewParamSetFrom"]
-    for key in ("'param_count'", "'set_name'", "'param_name_'", "'param_value_'",
-                "'param_hidden_'"):
+    for key in (
+        "'param_count'",
+        "'set_name'",
+        "'param_name_'",
+        "'param_value_'",
+        "'param_hidden_'",
+    ):
         assert key in body, key
     # The value is written whole, never split on '|' or '='.
     assert "Param.Text := PValue;" in body

@@ -16,8 +16,7 @@ from eda_agent.design.landpattern import build_footprint, compare_to_vendor
 from eda_agent.design.landpattern.compare import CROSS_CHECK_TOL, RATIO_LIMIT, cross_check
 from tests.design import _landpattern_cases as cases
 
-VENDOR_CASES = sorted(n for n, f in cases.ALL_CASES.items()
-                      if f().vendor is not None)
+VENDOR_CASES = sorted(n for n, f in cases.ALL_CASES.items() if f().vendor is not None)
 
 
 def test_twenty_two_cases_carry_a_vendor_pattern():
@@ -42,7 +41,7 @@ def test_every_vendor_pattern_agrees_with_its_package():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(VENDOR_CASES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -52,9 +51,17 @@ def test_every_vendor_pattern_agrees_with_its_package():
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
-_KEYS = {"span": "span", "span_y": "span", "pad_length": "pad_length",
-         "pad_width": "pad_width", "tab_length": "tab", "tab_width": "tab",
-         "ep_x": "ep", "ep_y": "ep", "land_diameter": "land_diameter"}
+_KEYS = {
+    "span": "span",
+    "span_y": "span",
+    "pad_length": "pad_length",
+    "pad_width": "pad_width",
+    "tab_length": "tab",
+    "tab_width": "tab",
+    "ep_x": "ep",
+    "ep_y": "ep",
+    "land_diameter": "land_diameter",
+}
 
 
 def test_the_tolerances_are_the_measured_worst_cases():
@@ -123,6 +130,7 @@ def test_a_package_misread_the_sanity_checks_cannot_see():
     d["lead_span_x"] = [7.80, 8.19]
     assert check_package(d)["ok"]
     from eda_agent.design.landpattern import PackageSpec
+
     r = cross_check(PackageSpec.from_dict(d))
     c = _failed(r)["span"]
     assert "lead_span_x" in c["message"]
@@ -155,11 +163,15 @@ def test_explicit_vendor_lands_are_checked_by_count_and_position():
     """Nexperia SOT23 Fig. 2 lands; one dropped, and one moved 1 mm."""
     from eda_agent.design.landpattern import CustomPad
 
-    lands = (CustomPad("1", -1.0, 0.95, 0.7, 0.6), CustomPad("2", -1.0, -0.95, 0.7, 0.6),
-             CustomPad("3", 1.0, 0.0, 0.7, 0.6))
+    lands = (
+        CustomPad("1", -1.0, 0.95, 0.7, 0.6),
+        CustomPad("2", -1.0, -0.95, 0.7, 0.6),
+        CustomPad("3", 1.0, 0.0, 0.7, 0.6),
+    )
     spec = cases.sot23_3()
-    spec.vendor = dataclasses.replace(spec.vendor, pads=lands, pad_length=None,
-                                      pad_width=None, span=None)
+    spec.vendor = dataclasses.replace(
+        spec.vendor, pads=lands, pad_length=None, pad_width=None, span=None
+    )
     assert cross_check(spec)["ok"]
     spec.vendor = dataclasses.replace(spec.vendor, pads=lands[:2])
     assert "pad_count" in _failed(cross_check(spec))
@@ -177,6 +189,5 @@ def test_compare_to_vendor_keeps_its_old_tolerances_by_default():
     tabs = {c["check"]: c for c in old["checks"] if c["check"].startswith("tab")}
     assert tabs["tab_length"]["tol"] == 0.5 and tabs["tab_width"]["tol"] == 0.45
     assert not old["ok"]
-    new = compare_to_vendor(m, spec.vendor, length_tol=0.5, width_tol=0.45,
-                            tab_tol=0.7)
+    new = compare_to_vendor(m, spec.vendor, length_tol=0.5, width_tol=0.45, tab_tol=0.7)
     assert new["ok"]

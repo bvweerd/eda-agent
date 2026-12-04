@@ -9,6 +9,7 @@ re-running DRC to confirm a fix read a stale answer. And AD25 writes the
 report into the project's output folder, so drc_confirmed was false on
 every run there even when the check ran.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -24,7 +25,8 @@ def _body():
 def test_the_board_is_shown_before_the_check_runs():
     body = _body()
     assert body.index("Client.ShowDocument(BoardDoc)") < body.index(
-        "RunProcess('PCB:DesignRuleCheck')")
+        "RunProcess('PCB:DesignRuleCheck')"
+    )
 
 
 def test_the_project_output_report_is_watched_too():

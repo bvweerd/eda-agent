@@ -8,6 +8,7 @@ and the dialog list included, so nothing could say why Altium was stuck
 available. And send_keys documented "ctrl+s" while its key table had no
 letters, so every letter chord was refused.
 """
+
 from __future__ import annotations
 
 import re
@@ -19,22 +20,36 @@ from eda_agent.ui import windows
 _UIAUTO = Path(uiauto.__file__)
 
 # Tools that only look. Each must pass reads_only=True, unconditionally.
-READS = ("app_list_open_dialogs", "app_read_panel", "app_screenshot",
-         "app_wait_for_dialog", "app_ui_snapshot", "app_read_window")
+READS = (
+    "app_list_open_dialogs",
+    "app_read_panel",
+    "app_screenshot",
+    "app_wait_for_dialog",
+    "app_ui_snapshot",
+    "app_read_window",
+)
 # Tools that read in one mode and act in another.
-SOMETIMES = {"app_list_panels": "reads_only=not offered_too",
-             "app_toolbar": "reads_only=not name",
-             "app_dialog_tab": "reads_only=not name"}
+SOMETIMES = {
+    "app_list_panels": "reads_only=not offered_too",
+    "app_toolbar": "reads_only=not name",
+    "app_dialog_tab": "reads_only=not name",
+}
 # Tools that send input: never reads_only.
-ACTS = ("app_send_keys", "app_type_text", "app_click_menu",
-        "app_press_dialog_button", "app_canvas", "app_set_dialog_control")
+ACTS = (
+    "app_send_keys",
+    "app_type_text",
+    "app_click_menu",
+    "app_press_dialog_button",
+    "app_canvas",
+    "app_set_dialog_control",
+)
 
 
 def _body(name: str) -> str:
     text = _UIAUTO.read_text(encoding="utf-8")
     start = text.index(f"async def {name}(")
     nxt = text.find("\n    @mcp.tool()", start)
-    return text[start:nxt if nxt > 0 else len(text)]
+    return text[start : nxt if nxt > 0 else len(text)]
 
 
 def test_each_read_tool_asks_as_a_read():
@@ -79,6 +94,6 @@ def test_rectangles_are_read_in_physical_pixels():
     """At 200% a DPI-unaware process reads every rectangle at half size,
     and a click aimed by one lands elsewhere."""
     text = Path(windows.__file__).read_text(encoding="utf-8")
-    require = text[text.index("def _require():"):text.index("_DPI_DONE = False")]
+    require = text[text.index("def _require():") : text.index("_DPI_DONE = False")]
     assert "_make_dpi_aware()" in require
     assert re.search(r"_win\._make_dpi_aware\(\)", _UIAUTO.read_text(encoding="utf-8"))

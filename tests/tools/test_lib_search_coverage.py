@@ -45,13 +45,15 @@ class _Bridge:
                 {"file_path": r"C:\proj\board.PcbDoc", "document_kind": "PCB"},
             ]
         if command == "library.get_installed_libraries":
-            return {"libraries": [
-                {"library_path": OPEN_LIB, "library_type": "source"},
-                {"library_path": CLOSED_LIB, "library_type": "source"},
-                {"library_path": PCBLIB, "library_type": "source"},
-                {"library_path": DBLIB, "library_type": "database"},
-                {"library_path": INTLIB, "library_type": "integrated"},
-            ]}
+            return {
+                "libraries": [
+                    {"library_path": OPEN_LIB, "library_type": "source"},
+                    {"library_path": CLOSED_LIB, "library_type": "source"},
+                    {"library_path": PCBLIB, "library_type": "source"},
+                    {"library_path": DBLIB, "library_type": "database"},
+                    {"library_path": INTLIB, "library_type": "integrated"},
+                ]
+            }
         raise AssertionError(command)
 
 
@@ -109,7 +111,6 @@ async def test_a_search_error_is_returned_as_it_was(monkeypatch):
     out = await _tool(monkeypatch, bridge)(query="LM358")
     assert out.get("error") == "No workspace"
     assert bridge.calls == ["library.search"]
-
 
 
 @pytest.mark.asyncio

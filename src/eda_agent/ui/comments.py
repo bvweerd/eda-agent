@@ -49,7 +49,8 @@ POST = "Post"
 #: Said whenever no comment could start, because that is the usual cause.
 NEEDS_WORKSPACE = (
     "Altium offers comments only on a document of a project, and keeps "
-    "them only on a project saved to an Altium 365 Workspace")
+    "them only on a project saved to an Altium 365 Workspace"
+)
 
 #: Said with every posted comment: whether the project is in a Workspace
 #: is not readable through the bridge, and on a local one this is what
@@ -58,7 +59,8 @@ KEPT_ONLY_IN_A_WORKSPACE = (
     "On a project saved to an Altium 365 Workspace the comment is stored "
     "there. On a local project it stays unsaved: closing the project asks "
     "'Save To Workspace: You have unsaved comments', where Yes moves the "
-    "project into the Workspace and No drops the comment")
+    "project into the Workspace and No drops the comment"
+)
 
 
 def _jump_fields(dialog) -> tuple:
@@ -92,8 +94,7 @@ def _leave_pick(frame_hwnd: int) -> None:
         pass
 
 
-def place(pid: int, x: float, y: float, text: str,
-          timeout: float = 8.0) -> dict[str, Any]:
+def place(pid: int, x: float, y: float, text: str, timeout: float = 8.0) -> dict[str, Any]:
     """Place one comment at (x, y) mils on the focused schematic and post it.
 
     The caller focuses the document first. Returns ``ok`` and ``posted``,
@@ -106,6 +107,7 @@ def place(pid: int, x: float, y: float, text: str,
     # COM is per thread, and this runs on a worker thread.
     try:
         import comtypes
+
         comtypes.CoInitialize()
         owned = True
     except Exception:  # pragma: no cover  # noqa: BLE001 - COM may already be initialised
@@ -115,9 +117,13 @@ def place(pid: int, x: float, y: float, text: str,
         clicked = menu.click_path(pid, MENU_PATH)
         if not clicked.get("ok"):
             # Measured: a free sheet's Place menu has no Comment entry.
-            return {"ok": False, "reason": (
-                f"{MENU_PATH} could not be run: {clicked.get('reason')}. "
-                f"{NEEDS_WORKSPACE}"), "offered": clicked.get("offered")}
+            return {
+                "ok": False,
+                "reason": (
+                    f"{MENU_PATH} could not be run: {clicked.get('reason')}. {NEEDS_WORKSPACE}"
+                ),
+                "offered": clicked.get("offered"),
+            }
 
         windows.send_keys("j l", target=frame.hwnd)
 
@@ -129,39 +135,53 @@ def place(pid: int, x: float, y: float, text: str,
         found = opened[0] if opened else None
         if found is None:
             _leave_pick(frame.hwnd)
-            return {"ok": False, "reason": (
-                f"{JUMP_TITLE} did not open after {MENU_PATH}, so the "
-                f"comment pick did not start. {NEEDS_WORKSPACE}")}
+            return {
+                "ok": False,
+                "reason": (
+                    f"{JUMP_TITLE} did not open after {MENU_PATH}, so the "
+                    f"comment pick did not start. {NEEDS_WORKSPACE}"
+                ),
+            }
         if JUMP_TITLE.lower() not in (found.title or "").lower():
             said = _close_refusal(found)
             # The box can come twice; answer whatever is left.
             for extra in fresh():
                 _close_refusal(extra)
             _leave_pick(frame.hwnd)
-            return {"ok": False, "altium": said, "reason": (
-                f"Altium refused the comment: {said!r}. {NEEDS_WORKSPACE}")}
+            return {
+                "ok": False,
+                "altium": said,
+                "reason": (f"Altium refused the comment: {said!r}. {NEEDS_WORKSPACE}"),
+            }
 
         # Captured again: the first sight of a dialog can predate its fields.
         windows.wait_until(
-            lambda: _jump_fields(windows.capture(found.hwnd) or found)[0] is not None,
-            3.0)
+            lambda: _jump_fields(windows.capture(found.hwnd) or found)[0] is not None, 3.0
+        )
         found = windows.capture(found.hwnd) or found
         field_x, field_y = _jump_fields(found)
         if field_x is None:
             windows.close_window(found.hwnd)
             _leave_pick(frame.hwnd)
-            return {"ok": False, "reason": (
-                f"{JUMP_TITLE} does not show the two coordinate fields "
-                f"this was measured with")}
+            return {
+                "ok": False,
+                "reason": (
+                    f"{JUMP_TITLE} does not show the two coordinate fields this was measured with"
+                ),
+            }
         from . import controls
+
         for field, value in ((field_x, x), (field_y, y)):
             wrote = controls.set_text(field.hwnd, f"{value:g}mil")
             if not wrote.get("ok"):
                 windows.close_window(found.hwnd)
                 _leave_pick(frame.hwnd)
-                return {"ok": False, "reason": (
-                    f"could not write {value:g}mil into {JUMP_TITLE}: "
-                    f"{wrote.get('reason')}")}
+                return {
+                    "ok": False,
+                    "reason": (
+                        f"could not write {value:g}mil into {JUMP_TITLE}: {wrote.get('reason')}"
+                    ),
+                }
         if not uia.invoke(found.hwnd, "OK").get("ok"):
             windows.close_window(found.hwnd)
             _leave_pick(frame.hwnd)
@@ -171,36 +191,55 @@ def place(pid: int, x: float, y: float, text: str,
         # Enter is the click at the jumped point.
         windows.send_keys("enter", target=frame.hwnd)
         if not windows.wait_until(
-                lambda: uia.element_info(frame.hwnd, TEXT_BOX) is not None,
-                timeout):
+            lambda: uia.element_info(frame.hwnd, TEXT_BOX) is not None, timeout
+        ):
             _leave_pick(frame.hwnd)
-            return {"ok": False, "reason": (
-                f"no comment popup opened at ({x:g}, {y:g}). "
-                f"{NEEDS_WORKSPACE}")}
+            return {
+                "ok": False,
+                "reason": (f"no comment popup opened at ({x:g}, {y:g}). {NEEDS_WORKSPACE}"),
+            }
 
         wrote = uia.set_value(frame.hwnd, TEXT_BOX, text)
         if not wrote.get("ok"):
             _leave_pick(frame.hwnd)
-            return {"ok": False, "reason": (
-                f"the comment text could not be set: {wrote.get('reason')}. "
-                f"The popup was closed unposted")}
+            return {
+                "ok": False,
+                "reason": (
+                    f"the comment text could not be set: {wrote.get('reason')}. "
+                    f"The popup was closed unposted"
+                ),
+            }
         pressed = uia.invoke(frame.hwnd, POST)
         if not pressed.get("ok"):
             _leave_pick(frame.hwnd)
-            return {"ok": False, "reason": (
-                f"Post could not be pressed: {pressed.get('reason')}. "
-                f"The popup was closed unposted")}
-        closed = windows.wait_until(
-            lambda: uia.element_info(frame.hwnd, TEXT_BOX) is None, timeout)
+            return {
+                "ok": False,
+                "reason": (
+                    f"Post could not be pressed: {pressed.get('reason')}. "
+                    f"The popup was closed unposted"
+                ),
+            }
+        closed = windows.wait_until(lambda: uia.element_info(frame.hwnd, TEXT_BOX) is None, timeout)
         if not closed:
-            return {"ok": False, "posted": False, "reason": (
-                "Post was pressed but the popup is still open; read it with "
-                "app_ui read_window")}
-        return {"ok": True, "posted": True, "x": x, "y": y,
-                "kept": KEPT_ONLY_IN_A_WORKSPACE, "note": (
-                    "the popup closed after Post. The text cannot be read "
-                    "back here: the Comments and Tasks panel is owner-drawn. "
-                    "The jump left the view zoomed in on the point")}
+            return {
+                "ok": False,
+                "posted": False,
+                "reason": (
+                    "Post was pressed but the popup is still open; read it with app_ui read_window"
+                ),
+            }
+        return {
+            "ok": True,
+            "posted": True,
+            "x": x,
+            "y": y,
+            "kept": KEPT_ONLY_IN_A_WORKSPACE,
+            "note": (
+                "the popup closed after Post. The text cannot be read "
+                "back here: the Comments and Tasks panel is owner-drawn. "
+                "The jump left the view zoomed in on the point"
+            ),
+        }
     finally:
         if owned:
             try:

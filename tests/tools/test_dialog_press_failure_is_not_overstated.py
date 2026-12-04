@@ -10,6 +10,7 @@ message did not, twelve times in twelve, though with a second Altium
 process running during some of it. Either way the sentence closed a
 door that is not known to be closed, so a caller stopped trying.
 """
+
 from __future__ import annotations
 
 import inspect
@@ -21,7 +22,7 @@ def _press_tool_code() -> str:
     src = inspect.getsource(uiauto)
     body = src.split("async def app_press_dialog_button(", 1)[1]
     body = body.split("\n    async def ", 1)[0]
-    body = body.split('"""', 2)[2]                # drop the docstring
+    body = body.split('"""', 2)[2]  # drop the docstring
     return "\n".join(line.split("#", 1)[0] for line in body.splitlines())
 
 
@@ -34,4 +35,5 @@ def test_a_press_that_did_not_take_names_the_next_route():
     tail = code.split("the press did not take", 1)
     assert len(tail) == 2, "the not-taken reason is gone"
     assert "app_invoke_element" in tail[1][:400], (
-        "the failed press does not point at the UI Automation route")
+        "the failed press does not point at the UI Automation route"
+    )

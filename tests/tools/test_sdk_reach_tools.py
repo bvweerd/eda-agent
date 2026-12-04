@@ -10,6 +10,7 @@ manager, the Output panel and generated documents. What each sends, what
 each refuses before Altium sees it, and the Pascal shapes that keep each
 reply honest.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,7 +29,7 @@ ALTIUM = REPO / "scripts" / "altium"
 def _body(unit: str, name: str) -> str:
     text = (ALTIUM / unit).read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     start = text.index(f"Function {name}(")
-    return text[start:text.index("\nEnd;\n", start)]
+    return text[start : text.index("\nEnd;\n", start)]
 
 
 _Bridge = RecordingBridge
@@ -44,10 +45,11 @@ def _tools(module, register, monkeypatch, bridge=None):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     getattr(module, register)(_Mcp())
     return captured, bridge
@@ -61,24 +63,30 @@ def _project(monkeypatch, bridge=None):
     return _tools(project, "register_project_tools", monkeypatch, bridge)
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"path": "board.png"},
-    {"path": "C:/out/board.bmp"},
-    {"path": "C:/out/board.png", "side": "left"},
-    {"path": "C:/out/board.png", "dpi": 10},
-    {"path": "C:/out/board.png", "dpi": 5000},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"path": "board.png"},
+        {"path": "C:/out/board.bmp"},
+        {"path": "C:/out/board.png", "side": "left"},
+        {"path": "C:/out/board.png", "dpi": 10},
+        {"path": "C:/out/board.png", "dpi": 5000},
+    ],
+)
 def test_render_png_refuses_before_altium(monkeypatch, kwargs):
     tools, bridge = _pcb(monkeypatch)
     out = asyncio.run(tools["pcb_render_png"](**kwargs))
     assert out["ok"] is False and bridge.sent == []
 
 
-@pytest.mark.parametrize("path, fmt", [
-    ("C:/out/board.json", "xml"),
-    ("board.json", "json"),
-    ("C:/out/Board.PcbDoc", "json"),
-])
+@pytest.mark.parametrize(
+    "path, fmt",
+    [
+        ("C:/out/board.json", "xml"),
+        ("board.json", "json"),
+        ("C:/out/Board.PcbDoc", "json"),
+    ],
+)
 def test_board_text_never_overwrites_a_document(monkeypatch, path, fmt):
     tools, bridge = _pcb(monkeypatch)
     out = asyncio.run(tools["pcb_save_board_text"](path, format=fmt))
@@ -112,11 +120,14 @@ def test_local_grid_refuses_an_unknown_action(monkeypatch):
     assert out["ok"] is False and bridge.sent == []
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"designator": "C1", "action": "rename"},
-    {"designator": "C1", "action": "set", "value": "1"},
-    {"designator": "C1", "action": "remove"},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"designator": "C1", "action": "rename"},
+        {"designator": "C1", "action": "set", "value": "1"},
+        {"designator": "C1", "action": "remove"},
+    ],
+)
 def test_part_parameters_refuse_before_altium(monkeypatch, kwargs):
     tools, bridge = _pcb(monkeypatch)
     out = asyncio.run(tools["pcb_component_parameters"](**kwargs))
@@ -137,12 +148,15 @@ def test_part_parameters_use_the_factory_call_scripts_are_given():
     assert "Problem := 'the parameter is still there'" in body
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"shape": "cube", "x": 0, "y": 0, "radius": 10, "height": 10},
-    {"shape": "cylinder", "x": 0, "y": 0, "radius": 10},
-    {"shape": "sphere", "x": 0, "y": 0, "radius": 0},
-    {"shape": "sphere", "x": 0, "y": 0, "radius": 5, "side": "middle"},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"shape": "cube", "x": 0, "y": 0, "radius": 10, "height": 10},
+        {"shape": "cylinder", "x": 0, "y": 0, "radius": 10},
+        {"shape": "sphere", "x": 0, "y": 0, "radius": 0},
+        {"shape": "sphere", "x": 0, "y": 0, "radius": 5, "side": "middle"},
+    ],
+)
 def test_simple_body_refuses_before_altium(monkeypatch, kwargs):
     tools, bridge = _pcb(monkeypatch)
     out = asyncio.run(tools["pcb_place_simple_body"](**kwargs))
@@ -157,10 +171,13 @@ def test_plane_state_reads_by_layer_number_only():
 
 
 def test_step_options_convert_and_refuse_unknown_names():
-    params = project._step_option_params({
-        "folded": 1, "fold_rate": "50", "component_suffix": "_x"})
-    assert params == {"folded": "true", "fold_rate": "50",
-                      "component_suffix": "_x", "set_component_suffix": "true"}
+    params = project._step_option_params({"folded": 1, "fold_rate": "50", "component_suffix": "_x"})
+    assert params == {
+        "folded": "true",
+        "fold_rate": "50",
+        "component_suffix": "_x",
+        "set_component_suffix": "true",
+    }
     with pytest.raises(ValueError):
         project._step_option_params({"colour": True})
 
@@ -168,13 +185,15 @@ def test_step_options_convert_and_refuse_unknown_names():
 def test_the_older_output_export_keeps_its_own_command(monkeypatch):
     tools, bridge = _project(monkeypatch)
     asyncio.run(tools["proj_run_output"]("drill", "C:/out/drill"))
-    assert bridge.sent == [("project.generate_output",
-                            {"output_type": "drill", "output_path": "C:/out/drill"})]
+    assert bridge.sent == [
+        ("project.generate_output", {"output_type": "drill", "output_path": "C:/out/drill"})
+    ]
     text = (ALTIUM / "Project.pas").read_text(encoding="utf-8-sig")
     assert re.search(r"'generate_output':\s*Result := Proj_GenerateOutput\(", text)
     assert text.count("'generate_output':") == 1
     assert "OutputType := ExtractJsonValue(Params, 'output_type')" in _body(
-        "Project.pas", "Proj_GenerateOutput")
+        "Project.pas", "Proj_GenerateOutput"
+    )
 
 
 def test_library_contents_say_when_altium_does_not_hold_the_library():
@@ -186,8 +205,11 @@ def test_library_contents_say_when_altium_does_not_hold_the_library():
 
 def test_extract_takes_only_an_intlib(monkeypatch, tmp_path):
     tools, bridge = _project(monkeypatch)
-    out = asyncio.run(tools["lib_library_manager"](
-        "extract", library="C:/l/Parts.SchLib", destination=str(tmp_path)))
+    out = asyncio.run(
+        tools["lib_library_manager"](
+            "extract", library="C:/l/Parts.SchLib", destination=str(tmp_path)
+        )
+    )
     assert out["ok"] is False and bridge.sent == []
     out = asyncio.run(tools["lib_library_manager"]("rebuild"))
     assert out["ok"] is False and bridge.sent == []
@@ -207,8 +229,10 @@ def test_lint_catches_a_routine_defined_twice(tmp_path):
     a = tmp_path / "A.pas"
     b = tmp_path / "B.pas"
     a.write_text("Function Twice(X : Integer) : Integer;\nBegin\nEnd;\n", encoding="utf-8")
-    b.write_text("{ Function Twice( in a comment }\n"
-                 "Function Twice(Y : String) : String;\nBegin\nEnd;\n", encoding="utf-8")
+    b.write_text(
+        "{ Function Twice( in a comment }\nFunction Twice(Y : String) : String;\nBegin\nEnd;\n",
+        encoding="utf-8",
+    )
     found = lint._scan_duplicate_definitions([str(a), str(b)])
     assert [(f.file, f.line, f.rule) for f in found] == [("B.pas", 2, "duplicate-definition")]
 

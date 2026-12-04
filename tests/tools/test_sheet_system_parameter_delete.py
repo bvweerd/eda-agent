@@ -18,6 +18,7 @@ stays deletable), counts a remove only when the next walk finds one match
 fewer, and the reply names what it kept. The routines are compiled with
 Free Pascal against stand-in Altium objects.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -43,10 +44,12 @@ def _flat(text: str) -> str:
 
 # -- what the source does ------------------------------------------------------
 
+
 def test_the_sheet_pass_goes_through_the_guarded_helper():
     body = _flat(load(SCRIPTS / "Generic.pas")["DeleteParametersAnyOwner"])
-    assert ("If OwnerDesig = '' Then RemoveMatchingSheetParams(SchDoc, "
-            "ReducedFilter, TotalMatched);") in body
+    assert (
+        "If OwnerDesig = '' Then RemoveMatchingSheetParams(SchDoc, ReducedFilter, TotalMatched);"
+    ) in body
     # No remove of its own any more: every sheet parameter goes through it.
     assert "SchDoc.RemoveSchObject(" not in body
 
@@ -62,7 +65,7 @@ def test_a_kept_parameter_is_never_picked_for_removal():
 def test_the_protection_is_read_through_a_parameter_view():
     raw = (SCRIPTS / "Generic.pas").read_text(encoding="utf-8-sig")
     at = raw.index("Function SheetParamIsFixed(")
-    assert "Par : ISch_Parameter;" in raw[at:at + 300]
+    assert "Par : ISch_Parameter;" in raw[at : at + 300]
     body = _flat(load(SCRIPTS / "Generic.pas")["SheetParamIsFixed"])
     assert "Try IsSystem := Par.IsSystemParameter;" in body
     assert "Try RoState := Par.ReadOnlyState;" in body
@@ -273,18 +276,26 @@ def _run(tmp_path: Path, body: list[str]) -> dict[str, str]:
     real = re.sub(r"(StringReplace\([^;]*?),\s*-1\)", r"\1, [rfReplaceAll])", real)
     # ModifyOutcomeJson comes after the stand-ins that call it in Report.
     utils, rest = real.split("Function SheetParamIsFixed", 1)
-    program = "\n".join([
-        "program sheetparams;", "{$mode delphi}{$H+}", "uses Classes, SysUtils;",
-        _MOCKS.split("procedure Report(")[0],
-        utils, "Function SheetParamIsFixed" + rest,
-        "procedure Report(" + _MOCKS.split("procedure Report(")[1],
-        "var Doc : TDoc; Total : Integer; P : TPar;",
-        "begin", "  ResetPropertyDiag(0);", "  Total := 0;", *body, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program sheetparams;",
+            "{$mode delphi}{$H+}",
+            "uses Classes, SysUtils;",
+            _MOCKS.split("procedure Report(")[0],
+            utils,
+            "Function SheetParamIsFixed" + rest,
+            "procedure Report(" + _MOCKS.split("procedure Report(")[1],
+            "var Doc : TDoc; Total : Integer; P : TPar;",
+            "begin",
+            "  ResetPropertyDiag(0);",
+            "  Total := 0;",
+            *body,
+            "end.",
+        ]
+    )
     path = tmp_path / "sheetparams.pas"
     path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path,
-                           capture_output=True, text=True)
+    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout[-3000:] + built.stderr[-2000:]
     exe = tmp_path / ("sheetparams.exe" if os.name == "nt" else "sheetparams")
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
@@ -293,11 +304,15 @@ def _run(tmp_path: Path, body: list[str]) -> dict[str, str]:
 
 
 def _delete(tmp_path: Path, filt: str, *setup: str) -> dict[str, str]:
-    return _run(tmp_path, [
-        "  Doc := NewSheet(0);", *setup,
-        f"  RemoveMatchingSheetParams(Doc, '{filt}', Total);",
-        "  Report(Doc, Total);",
-    ])
+    return _run(
+        tmp_path,
+        [
+            "  Doc := NewSheet(0);",
+            *setup,
+            f"  RemoveMatchingSheetParams(Doc, '{filt}', Total);",
+            "  Report(Doc, Total);",
+        ],
+    )
 
 
 def test_a_system_parameter_is_kept_and_not_counted(tmp_path):
@@ -344,8 +359,7 @@ def test_every_match_is_walked_past_a_kept_one(tmp_path):
 
 
 def test_a_remove_that_took_nothing_is_a_fault_not_a_count(tmp_path):
-    out = _delete(tmp_path, "Name=PartNumber",
-                  "  TPar(Doc.Params[2]).Sticky := True;")
+    out = _delete(tmp_path, "Name=PartNumber", "  TPar(Doc.Params[2]).Sticky := True;")
     assert out["matched"] == "0"
     assert out["calls"] == "1", "the same parameter was removed again"
     assert out["fault"] == 'the parameter "PartNumber" stayed on the sheet after it was removed'
@@ -353,8 +367,7 @@ def test_a_remove_that_took_nothing_is_a_fault_not_a_count(tmp_path):
 
 
 def test_a_remove_that_raises_keeps_the_count_of_those_before(tmp_path):
-    out = _delete(tmp_path, "",
-                  "  TPar(Doc.Params[4]).RaiseOnRemove := True;")
+    out = _delete(tmp_path, "", "  TPar(Doc.Params[4]).RaiseOnRemove := True;")
     assert out["matched"] == "1" and out["removed"] == "PartNumber;"
     assert out["fault"] == 'removing the parameter "Rule" raised an error'
     # The kept names ride beside the fault.
@@ -362,31 +375,33 @@ def test_a_remove_that_raises_keeps_the_count_of_those_before(tmp_path):
 
 
 def test_an_unreadable_read_only_state_keeps_a_system_parameter(tmp_path):
-    out = _delete(tmp_path, "Name=Rule",
-                  "  TPar(Doc.Params[4]).RaiseOnReadOnly := True;")
+    out = _delete(tmp_path, "Name=Rule", "  TPar(Doc.Params[4]).RaiseOnReadOnly := True;")
     assert out["matched"] == "0" and out["calls"] == "0"
     assert out["kept"] == "Rule"
 
 
 def test_a_kept_parameter_whose_name_cannot_be_read_is_still_named(tmp_path):
-    out = _delete(tmp_path, "",
-                  "  TPar(Doc.Params[0]).RaiseOnName := True;")
+    out = _delete(tmp_path, "", "  TPar(Doc.Params[0]).RaiseOnName := True;")
     assert out["kept"].startswith("(unnamed), ")
 
 
 def test_a_name_kept_on_several_sheets_is_named_once(tmp_path):
-    out = _run(tmp_path, [
-        "  Doc := NewSheet(0);",
-        "  RemoveMatchingSheetParams(Doc, 'Name=Title', Total);",
-        "  Doc := NewSheet(0);",
-        "  RemoveMatchingSheetParams(Doc, 'Name=Title', Total);",
-        "  Report(Doc, Total);",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  Doc := NewSheet(0);",
+            "  RemoveMatchingSheetParams(Doc, 'Name=Title', Total);",
+            "  Doc := NewSheet(0);",
+            "  RemoveMatchingSheetParams(Doc, 'Name=Title', Total);",
+            "  Report(Doc, Total);",
+        ],
+    )
     assert out["kept"] == "Title"
     assert '"kept_system_parameters":["Title"]' in out["reply"]
 
 
 # -- the tools say so ----------------------------------------------------------
+
 
 class _Bridge:
     def __init__(self, reply):
@@ -408,22 +423,27 @@ def _tools(monkeypatch, reply):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Mcp())
     return captured, bridge
 
 
 def test_obj_delete_hands_back_the_kept_names(monkeypatch):
-    reply = {"matched": 0, "saved": False, "modified": False,
-             "kept_system_parameters": ["Engineer"], "success": False,
-             "reason": "the filter matched sheet system parameters"}
+    reply = {
+        "matched": 0,
+        "saved": False,
+        "modified": False,
+        "kept_system_parameters": ["Engineer"],
+        "success": False,
+        "reason": "the filter matched sheet system parameters",
+    }
     tools, bridge = _tools(monkeypatch, reply)
-    got = asyncio.run(tools["obj_delete"](object_type="eParameter",
-                                          filter="Name=Engineer"))
+    got = asyncio.run(tools["obj_delete"](object_type="eParameter", filter="Name=Engineer"))
     assert bridge.sent[0][0] == "generic.delete_objects"
     assert got["kept_system_parameters"] == ["Engineer"]
     assert got["success"] is False

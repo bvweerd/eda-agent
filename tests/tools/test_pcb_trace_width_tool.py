@@ -24,8 +24,7 @@ def _tool(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_basic_width(monkeypatch):
-    out = await _tool(monkeypatch)(1.0, copper_oz=1.0, delta_t_c=10.0,
-                                   layer="external", margin=0.0)
+    out = await _tool(monkeypatch)(1.0, copper_oz=1.0, delta_t_c=10.0, layer="external", margin=0.0)
     assert out["ok"] is True
     assert out["min_width_mils"] == pytest.approx(11.8, abs=0.3)
     assert out["recommended_width_mils"] >= out["min_width_mils"]
@@ -38,8 +37,7 @@ async def test_length_adds_resistance(monkeypatch):
     assert "resistance_mohm" in out
     # V = I * R; both are independently rounded (4 dp / 3 dp), so compare with
     # an absolute tolerance that covers the rounding granularity.
-    assert out["voltage_drop_mv"] == pytest.approx(
-        2.0 * out["resistance_mohm"], abs=0.002)
+    assert out["voltage_drop_mv"] == pytest.approx(2.0 * out["resistance_mohm"], abs=0.002)
 
 
 @pytest.mark.asyncio
@@ -52,8 +50,7 @@ async def test_capacity_resistance_is_the_shared_figure(monkeypatch):
     M = fake_mcp_into(cap)
 
     pcb_module.register_pcb_tools(M())
-    out = await cap["pcb_calc_track_current_capacity"](
-        10.0, copper_oz=1.0, length_mils=1000.0)
+    out = await cap["pcb_calc_track_current_capacity"](10.0, copper_oz=1.0, length_mils=1000.0)
     assert out["resistance_mohm"] == pytest.approx(49.26, rel=0.002)
 
 
@@ -82,16 +79,16 @@ def _imp_tool(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_impedance_width_single_ended(monkeypatch):
-    out = await _imp_tool(monkeypatch)(50, "microstrip", 7.0,
-                                       dielectric_constant=4.2)
+    out = await _imp_tool(monkeypatch)(50, "microstrip", 7.0, dielectric_constant=4.2)
     assert out["ok"] is True and out["feasible"] is True
     assert 4.0 < out["width_mils"] < 20.0
 
 
 @pytest.mark.asyncio
 async def test_impedance_width_diff_round_trips_tool(monkeypatch):
-    inv = await _imp_tool(monkeypatch)(90, "microstrip_diff", 7.0,
-                                       dielectric_constant=4.2, spacing_mils=6)
+    inv = await _imp_tool(monkeypatch)(
+        90, "microstrip_diff", 7.0, dielectric_constant=4.2, spacing_mils=6
+    )
     assert inv["ok"] is True and inv["feasible"] is True
     assert inv["width_mils"] > 0
 

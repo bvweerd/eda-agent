@@ -9,6 +9,7 @@ catches, and the polling loop stopped. An image has no XSize. Both the
 getter and the setter now ask an allowlist first, like IsSolid beside
 them; any other type answers unreadable / not written.
 """
+
 from __future__ import annotations
 
 import re
@@ -55,7 +56,7 @@ def test_no_unguarded_size_access_is_left_in_the_generic_property_code():
     for name in ("GetSchPropertyGated", "SetSchProperty"):
         body = _units()[name]
         for m in re.finditer(r"Obj\.[XY]Size", body):
-            before = body[max(0, m.start() - 320):m.start()]
+            before = body[max(0, m.start() - 320) : m.start()]
             assert "SchObjectHasSize(Obj)" in before, name
 
 

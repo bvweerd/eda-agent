@@ -51,8 +51,7 @@ def test_summary_has_stable_keys_without_result():
     jid = store.submit("test", lambda: {"big": [0] * 1000})
     assert store.wait(jid, timeout=5)
     summ = store.status(jid)
-    assert set(summ) == {"id", "kind", "status", "created", "started",
-                         "finished", "error"}
+    assert set(summ) == {"id", "kind", "status", "created", "started", "finished", "error"}
     assert "result" not in summ
     # The real result is still retrievable via result().
     assert store.result(jid)["result"] == {"big": [0] * 1000}
@@ -81,7 +80,13 @@ def test_unknown_job_id():
 
 def test_bounded_workers_still_complete_all():
     store = JobStore(max_workers=1)
-    ids = [store.submit("test", lambda i=i: i, ) for i in range(5)]
+    ids = [
+        store.submit(
+            "test",
+            lambda i=i: i,
+        )
+        for i in range(5)
+    ]
     for jid in ids:
         assert store.wait(jid, timeout=5)
     assert all(store.status(j)["status"] == DONE for j in ids)

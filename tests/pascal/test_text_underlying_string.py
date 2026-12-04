@@ -8,6 +8,7 @@ Text and ConvertedString both answer the RESOLVED string, so a text typed as
 UnderlyingString is what the text was typed as. It is read only: writing
 Text already sets it.
 """
+
 from __future__ import annotations
 
 import re
@@ -31,16 +32,20 @@ def test_underlying_string_belongs_to_the_text_group():
 
 def test_underlying_string_reads_the_text_member():
     getter = _units()["PCBGetExtra"]
-    assert re.search(r"PropName\s*=\s*'UnderlyingString'\s+Then\s+Result\s*:=\s*"
-                     r"Txt\.UnderlyingString", getter), "no UnderlyingString reader"
+    assert re.search(
+        r"PropName\s*=\s*'UnderlyingString'\s+Then\s+Result\s*:=\s*"
+        r"Txt\.UnderlyingString",
+        getter,
+    ), "no UnderlyingString reader"
 
 
 def test_underlying_string_is_refused_as_a_write():
     setter = _units()["PCBSetExtra"]
     assert re.search(r"If\s+PropName\s*=\s*'UnderlyingString'\s+Then\s+Exit;", setter)
     # Refused before the writes, so no branch below can take it.
-    assert (setter.index("'UnderlyingString' Then Exit")
-            < setter.index("Owner := ExtraPCBPropertyOwner"))
+    assert setter.index("'UnderlyingString' Then Exit") < setter.index(
+        "Owner := ExtraPCBPropertyOwner"
+    )
 
 
 def test_underlying_string_is_advertised():

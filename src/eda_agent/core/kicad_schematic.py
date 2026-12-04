@@ -31,49 +31,64 @@ def _embedded_symbol(name: str, n_pins: int) -> str:
         left = i < per_side
         row = i if left else i - per_side
         y = (h / 2 - 2.54) - row * 2.54
-        pins.append(_pin_sexpr({
-            "number": str(i + 1), "name": f"P{i + 1}",
-            "x_mm": -7.62 if left else 7.62, "y_mm": y,
-            "angle": 0 if left else 180, "type": "passive"}))
+        pins.append(
+            _pin_sexpr(
+                {
+                    "number": str(i + 1),
+                    "name": f"P{i + 1}",
+                    "x_mm": -7.62 if left else 7.62,
+                    "y_mm": y,
+                    "angle": 0 if left else 180,
+                    "type": "passive",
+                }
+            )
+        )
+
     def prop(k: str, v: str, y: str, hide: bool = False) -> str:
         hide_s = "\n\t\t\t\t(hide yes)" if hide else ""
-        return (f'\t\t\t(property "{k}" "{v}"\n\t\t\t\t(at 0 {y} 0)\n'
-                f'\t\t\t\t(show_name no)\n\t\t\t\t(do_not_autoplace no){hide_s}\n'
-                '\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t)')
+        return (
+            f'\t\t\t(property "{k}" "{v}"\n\t\t\t\t(at 0 {y} 0)\n'
+            f"\t\t\t\t(show_name no)\n\t\t\t\t(do_not_autoplace no){hide_s}\n"
+            "\t\t\t\t(effects (font (size 1.27 1.27)))\n\t\t\t)"
+        )
+
     # KiCad symbols require all four standard properties.
-    props = "\n".join([
-        prop("Reference", "U", _num(h / 2 + 1.27)),
-        prop("Value", _esc(name), _num(-h / 2 - 1.27)),
-        prop("Footprint", "", "0", hide=True),
-        prop("Datasheet", "", "0", hide=True),
-    ])
+    props = "\n".join(
+        [
+            prop("Reference", "U", _num(h / 2 + 1.27)),
+            prop("Value", _esc(name), _num(-h / 2 - 1.27)),
+            prop("Footprint", "", "0", hide=True),
+            prop("Datasheet", "", "0", hide=True),
+        ]
+    )
     return (
         f'\t\t(symbol "{_esc(name)}"\n'
-        '\t\t\t(pin_names (offset 0.254))\n'
-        '\t\t\t(exclude_from_sim no)\n\t\t\t(in_bom yes)\n'
-        '\t\t\t(on_board yes)\n\t\t\t(in_pos_files yes)\n'
-        '\t\t\t(duplicate_pin_numbers_are_jumpers no)\n'
-        + props + "\n"
+        "\t\t\t(pin_names (offset 0.254))\n"
+        "\t\t\t(exclude_from_sim no)\n\t\t\t(in_bom yes)\n"
+        "\t\t\t(on_board yes)\n\t\t\t(in_pos_files yes)\n"
+        "\t\t\t(duplicate_pin_numbers_are_jumpers no)\n" + props + "\n"
         # Sub-symbols use the bare name (no library prefix): "Device:R" -> "R".
         f'\t\t\t(symbol "{_esc(bare)}_0_1"\n'
-        f'\t\t\t\t(rectangle\n\t\t\t\t\t(start {nhw} {hh})\n'
-        f'\t\t\t\t\t(end {hw} {nhh})\n'
-        '\t\t\t\t\t(stroke (width 0.254) (type default))\n'
-        '\t\t\t\t\t(fill (type background))\n\t\t\t\t)\n\t\t\t)\n'
-        f'\t\t\t(symbol "{_esc(bare)}_1_1"\n'
-        + "\n".join(pins) + "\n\t\t\t)\n\t\t)")
+        f"\t\t\t\t(rectangle\n\t\t\t\t\t(start {nhw} {hh})\n"
+        f"\t\t\t\t\t(end {hw} {nhh})\n"
+        "\t\t\t\t\t(stroke (width 0.254) (type default))\n"
+        "\t\t\t\t\t(fill (type background))\n\t\t\t\t)\n\t\t\t)\n"
+        f'\t\t\t(symbol "{_esc(bare)}_1_1"\n' + "\n".join(pins) + "\n\t\t\t)\n\t\t)"
+    )
 
 
-def _grid(i: int, cols: int, dx: float, dy: float,
-          x0: float, y0: float) -> tuple[float, float]:
+def _grid(i: int, cols: int, dx: float, dy: float, x0: float, y0: float) -> tuple[float, float]:
     return x0 + (i % cols) * dx, y0 + (i // cols) * dy
 
 
-def build_schematic(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
-                    uid: Callable[[], str] | None = None,
-                    title: str = "",
-                    symbols: dict[str, str] | None = None,
-                    part_symbol: dict[str, str] | None = None) -> str:
+def build_schematic(
+    parts: list[dict[str, Any]],
+    nets: list[dict[str, Any]],
+    uid: Callable[[], str] | None = None,
+    title: str = "",
+    symbols: dict[str, str] | None = None,
+    part_symbol: dict[str, str] | None = None,
+) -> str:
     """Build a valid .kicad_sch string placing every part and labelling nets.
 
     ``parts``: ``[{refdes, lib_ref?, value?, pin_count?}]``.
@@ -116,14 +131,23 @@ def build_schematic(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
             return lid
         return _symbol_name(max(2, pin_count.get(ref, 2)))
 
-    counts_used = sorted({max(2, pin_count.get(p["refdes"], 2)) for p in parts
-                          if part_symbol.get(p["refdes"]) not in symbols})
+    counts_used = sorted(
+        {
+            max(2, pin_count.get(p["refdes"], 2))
+            for p in parts
+            if part_symbol.get(p["refdes"]) not in symbols
+        }
+    )
     lib_syms = [_embedded_symbol(_symbol_name(n), n) for n in counts_used]
     lib_syms += ["\t\t" + symbols[lid].strip() for lid in sorted(symbols)]
 
-    lines = ["(kicad_sch", "\t(version 20240101)",
-             '\t(generator "eda-agent")', f'\t(uuid "{uid()}")',
-             '\t(paper "A3")']
+    lines = [
+        "(kicad_sch",
+        "\t(version 20240101)",
+        '\t(generator "eda-agent")',
+        f'\t(uuid "{uid()}")',
+        '\t(paper "A3")',
+    ]
     if title:
         lines.append(f'\t(title_block\n\t\t(title "{_esc(title)}")\n\t)')
     lines.append("\t(lib_symbols")
@@ -138,16 +162,17 @@ def build_schematic(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
         lines.append(
             "\t(symbol\n"
             f'\t\t(lib_id "{_lib_id_for(ref)}")\n'
-            f'\t\t(at {_num(x)} {_num(y)} 0)\n\t\t(unit 1)\n'
+            f"\t\t(at {_num(x)} {_num(y)} 0)\n\t\t(unit 1)\n"
             "\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(dnp no)\n"
             f'\t\t(uuid "{uid()}")\n'
             f'\t\t(property "Reference" "{_esc(ref)}"\n'
-            f'\t\t\t(at {_num(x)} {_num(y - 12.7)} 0)\n'
+            f"\t\t\t(at {_num(x)} {_num(y - 12.7)} 0)\n"
             "\t\t\t(effects (font (size 1.27 1.27))))\n"
             f'\t\t(property "Value" "{value}"\n'
-            f'\t\t\t(at {_num(x)} {_num(y + 12.7)} 0)\n'
+            f"\t\t\t(at {_num(x)} {_num(y + 12.7)} 0)\n"
             "\t\t\t(effects (font (size 1.27 1.27))))\n"
-            "\t)")
+            "\t)"
+        )
 
     # Net connectivity carried by global labels on a grid below the parts.
     for j, net in enumerate(nets):
@@ -157,9 +182,10 @@ def build_schematic(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
         x, y = _grid(j, 8, 25.4, 7.62, 25.4, 200.0)
         lines.append(
             f'\t(global_label "{_esc(name)}"\n\t\t(shape bidirectional)\n'
-            f'\t\t(at {_num(x)} {_num(y)} 0)\n'
-            f'\t\t(effects (font (size 1.27 1.27)) (justify left))\n'
-            f'\t\t(uuid "{uid()}")\n\t)')
+            f"\t\t(at {_num(x)} {_num(y)} 0)\n"
+            f"\t\t(effects (font (size 1.27 1.27)) (justify left))\n"
+            f'\t\t(uuid "{uid()}")\n\t)'
+        )
 
     lines.append('\t(sheet_instances\n\t\t(path "/"\n\t\t\t(page "1")\n\t\t)\n\t)')
     lines.append("\t(embedded_fonts no)")

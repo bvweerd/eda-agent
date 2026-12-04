@@ -31,8 +31,12 @@ def _pair_board(swap=False):
     the pair has to turn twice on its way."""
     b = _board(w=800, h=500)
     p_end, n_end = (399.7, 380.0) if not swap else (380.0, 399.7)
-    b.pads = [_long("J1", "1", 100, 120, "USB_DP", 11.8, 40), _long("J1", "2", 119.7, 120, "USB_DM", 11.8, 40),
-              _long("U1", "1", 600, p_end, "USB_DP", 40, 11.8), _long("U1", "2", 600, n_end, "USB_DM", 40, 11.8)]
+    b.pads = [
+        _long("J1", "1", 100, 120, "USB_DP", 11.8, 40),
+        _long("J1", "2", 119.7, 120, "USB_DM", 11.8, 40),
+        _long("U1", "1", 600, p_end, "USB_DP", 40, 11.8),
+        _long("U1", "2", 600, n_end, "USB_DM", 40, 11.8),
+    ]
     return b
 
 
@@ -75,8 +79,12 @@ def _route(b, **kw):
 
 def test_pairs_are_read_from_the_boards_definitions_else_from_names():
     b = _board()
-    b.pads = [_pad("U1", str(i), 50 + 30 * i, 50, n) for i, n in enumerate(
-        ["USB_DP", "USB_DM", "LVDS_P", "LVDS_N", "CLK+", "CLK-", "VCC", "TX_P"])]
+    b.pads = [
+        _pad("U1", str(i), 50 + 30 * i, 50, n)
+        for i, n in enumerate(
+            ["USB_DP", "USB_DM", "LVDS_P", "LVDS_N", "CLK+", "CLK-", "VCC", "TX_P"]
+        )
+    ]
     got = {(p, n) for _, p, n, src in find_pairs(b)}
     assert got == {("USB_DP", "USB_DM"), ("LVDS_P", "LVDS_N"), ("CLK+", "CLK-")}
     b.diff_pairs = [DiffPair("D", "LVDS_P", "LVDS_N")]
@@ -86,10 +94,21 @@ def test_pairs_are_read_from_the_boards_definitions_else_from_names():
 def test_width_and_gap_come_from_the_boards_pair_rule():
     b = _board()
     b.diff_pairs = [DiffPair("USB", "USB_DP", "USB_DM")]
-    b.rules.insert(0, Rule("DiffPair", "9", "InDifferentialPair('USB')", "All", 1, True, {},
-                           "Differential Pairs Uncoupled Length using the Gap Constraints "
-                           "(Min=0.1mm) (Max=0.25mm) (Prefered=0.2mm)  and Width Constraints "
-                           "(Min=0.1mm) (Max=0.2mm) (Prefered=0.15mm) (InDifferentialPair('USB'))"))
+    b.rules.insert(
+        0,
+        Rule(
+            "DiffPair",
+            "9",
+            "InDifferentialPair('USB')",
+            "All",
+            1,
+            True,
+            {},
+            "Differential Pairs Uncoupled Length using the Gap Constraints "
+            "(Min=0.1mm) (Max=0.25mm) (Prefered=0.2mm)  and Width Constraints "
+            "(Min=0.1mm) (Max=0.2mm) (Prefered=0.15mm) (InDifferentialPair('USB'))",
+        ),
+    )
     got = pair_rule(RuleSet.from_board(b), "USB", "USB_DP")
     assert abs(got["gap"] - 0.2 / 0.0254) < 1e-6 and abs(got["width"] - 0.15 / 0.0254) < 1e-6
 
@@ -129,8 +148,10 @@ def test_the_shorter_track_takes_bumps_until_the_skew_is_within_budget():
     r, out, drc, rep = _route(b)
     assert not drc.violations
     entry = rep["pairs"][0]
-    length = {net: sum(math.hypot(t.x2 - t.x1, t.y2 - t.y1) for t in out.tracks if t.net == net)
-              for net in ("USB_DP", "USB_DM")}
+    length = {
+        net: sum(math.hypot(t.x2 - t.x1, t.y2 - t.y1) for t in out.tracks if t.net == net)
+        for net in ("USB_DP", "USB_DM")
+    }
     assert entry["bumps"] >= 1, "two turns the same way leave the inner track short"
     assert abs(length["USB_DP"] - length["USB_DM"]) <= r.options.pair_skew + 1e-6
     assert abs(entry["skew"] - abs(length["USB_DP"] - length["USB_DM"])) < 1e-3
@@ -148,7 +169,10 @@ def test_a_leg_with_more_pads_is_coupled_end_to_end_and_its_other_pads_join_it()
     # An ESD part on the pair, off to one side: the pair runs coupled from
     # the connector to the receiver, and the ESD pins join their own track.
     b = _pair_board()
-    b.pads += [_pad("D1", "1", 330, 160, "USB_DP", size=12.0), _pad("D1", "2", 349.7, 160, "USB_DM", size=12.0)]
+    b.pads += [
+        _pad("D1", "1", 330, 160, "USB_DP", size=12.0),
+        _pad("D1", "2", 349.7, 160, "USB_DM", size=12.0),
+    ]
     r, out, drc, rep = _route(b)
     assert drc.completion == 1.0 and not drc.violations
     entry = rep["pairs"][0]
@@ -176,14 +200,16 @@ def test_a_usb_c_pair_with_two_pads_a_line_is_routed_coupled():
     # A demo board's pair fell back to two loose tracks: both ends were
     # picked on the connector ("two lanes come too close").
     b = _pair_board()
-    b.pads = [_long("J1", "B7", 80.3, 120, "USB_DM", 11.8, 43),
-              _long("J1", "A6", 100, 120, "USB_DP", 11.8, 43),
-              _long("J1", "A7", 119.7, 120, "USB_DM", 11.8, 43),
-              _long("J1", "B6", 139.4, 120, "USB_DP", 11.8, 43),
-              _long("U1", "1", 600, 399.7, "USB_DP", 40, 11.8),
-              _long("U1", "2", 600, 380.0, "USB_DM", 40, 11.8),
-              _pad("D1", "1", 330, 160, "USB_DP", size=12.0),
-              _pad("D1", "2", 349.7, 160, "USB_DM", size=12.0)]
+    b.pads = [
+        _long("J1", "B7", 80.3, 120, "USB_DM", 11.8, 43),
+        _long("J1", "A6", 100, 120, "USB_DP", 11.8, 43),
+        _long("J1", "A7", 119.7, 120, "USB_DM", 11.8, 43),
+        _long("J1", "B6", 139.4, 120, "USB_DP", 11.8, 43),
+        _long("U1", "1", 600, 399.7, "USB_DP", 40, 11.8),
+        _long("U1", "2", 600, 380.0, "USB_DM", 40, 11.8),
+        _pad("D1", "1", 330, 160, "USB_DP", size=12.0),
+        _pad("D1", "2", 349.7, 160, "USB_DM", size=12.0),
+    ]
     r, out, drc, rep = _route(b)
     entry = rep["pairs"][0]
     assert entry["routed"], entry
@@ -195,13 +221,14 @@ def test_a_pair_is_followed_through_an_esd_part():
     connector's NetJ1_A6/NetJ1_A7 (pins 6, 4): only the named half was
     routed as a pair, the connector half as two loose tracks."""
     b = _board()
-    esd = {"1": "USB_DP", "2": "GND", "3": "USB_DM", "4": "NetJ1_A7",
-           "5": "VBUS", "6": "NetJ1_A6"}
+    esd = {"1": "USB_DP", "2": "GND", "3": "USB_DM", "4": "NetJ1_A7", "5": "VBUS", "6": "NetJ1_A6"}
     mcu = {str(i): f"N{i}" for i in range(1, 21)}
     mcu.update({"17": "USB_DM", "18": "USB_DP"})
-    b.pads = ([_pad("U1", k, 50 + 10 * int(k), 50, n) for k, n in esd.items()]
-              + [_pad("U3", k, 50 + 10 * int(k), 150, n) for k, n in mcu.items()]
-              + [_pad("J1", "A6", 300, 50, "NetJ1_A6"), _pad("J1", "A7", 310, 50, "NetJ1_A7")])
+    b.pads = (
+        [_pad("U1", k, 50 + 10 * int(k), 50, n) for k, n in esd.items()]
+        + [_pad("U3", k, 50 + 10 * int(k), 150, n) for k, n in mcu.items()]
+        + [_pad("J1", "A6", 300, 50, "NetJ1_A6"), _pad("J1", "A7", 310, 50, "NetJ1_A7")]
+    )
     got = {(p, n, src) for _, p, n, src in find_pairs(b)}
     assert ("NetJ1_A6", "NetJ1_A7", "through U1") in got
     # The MCU mirrors its USB pins onto N3/N4: not a pass-through part.
@@ -216,10 +243,13 @@ def test_the_plane_beside_a_pair_is_named():
     said ground; the report never said which plane it had."""
     from eda_agent.layout.model import Layer
     from eda_agent.layout.route.diffpair import reference_plane
+
     b = _board()
-    b.layers = [Layer("TopLayer", "signal", 0), Layer("IP1", "plane", 1, "GND"),
-                Layer("IP2", "plane", 2, "+5V"), Layer("BottomLayer", "signal", 3)]
-    assert reference_plane(b, "BottomLayer") == [
-        {"layer": "IP2", "net": "+5V", "layers_away": 1}]
-    assert reference_plane(b, "TopLayer") == [
-        {"layer": "IP1", "net": "GND", "layers_away": 1}]
+    b.layers = [
+        Layer("TopLayer", "signal", 0),
+        Layer("IP1", "plane", 1, "GND"),
+        Layer("IP2", "plane", 2, "+5V"),
+        Layer("BottomLayer", "signal", 3),
+    ]
+    assert reference_plane(b, "BottomLayer") == [{"layer": "IP2", "net": "+5V", "layers_away": 1}]
+    assert reference_plane(b, "TopLayer") == [{"layer": "IP1", "net": "GND", "layers_away": 1}]

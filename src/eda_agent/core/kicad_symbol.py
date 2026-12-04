@@ -21,8 +21,7 @@ from .kicad_footprint import _block_end, is_inside, is_plain_name
 def standard_symbol_dirs(cli_path: str | None = None) -> list[str]:
     """Directories holding KiCad ``.kicad_sym`` symbol libraries."""
     dirs: list[str] = []
-    for key in ("KICAD9_SYMBOL_DIR", "KICAD_SYMBOL_DIR", "KICAD8_SYMBOL_DIR",
-                "KICAD10_SYMBOL_DIR"):
+    for key in ("KICAD9_SYMBOL_DIR", "KICAD_SYMBOL_DIR", "KICAD8_SYMBOL_DIR", "KICAD10_SYMBOL_DIR"):
         v = os.environ.get(key)
         if v and os.path.isdir(v):
             dirs.append(v)
@@ -85,8 +84,17 @@ def _num(v: Any) -> str:
 
 
 _PIN_TYPES = {
-    "input", "output", "bidirectional", "tri_state", "passive", "free",
-    "unspecified", "power_in", "power_out", "open_collector", "open_emitter",
+    "input",
+    "output",
+    "bidirectional",
+    "tri_state",
+    "passive",
+    "free",
+    "unspecified",
+    "power_in",
+    "power_out",
+    "open_collector",
+    "open_emitter",
     "no_connect",
 }
 
@@ -101,57 +109,73 @@ def _pin_sexpr(p: dict[str, Any]) -> str:
     name = _esc(p.get("name", "~"))
     number = _esc(p.get("number", ""))
     return (
-        f'\t\t\t(pin {ptype} line\n'
-        f'\t\t\t\t(at {x} {y} {angle})\n\t\t\t\t(length {length})\n'
+        f"\t\t\t(pin {ptype} line\n"
+        f"\t\t\t\t(at {x} {y} {angle})\n\t\t\t\t(length {length})\n"
         f'\t\t\t\t(name "{name}" (effects (font (size 1.27 1.27))))\n'
         f'\t\t\t\t(number "{number}" (effects (font (size 1.27 1.27))))\n'
-        f'\t\t\t)')
+        f"\t\t\t)"
+    )
 
 
-def build_symbol(name: str, pins: list[dict[str, Any]],
-                 reference: str = "U", body_w_mm: float = 10.16,
-                 body_h_mm: float = 7.62) -> str:
+def build_symbol(
+    name: str,
+    pins: list[dict[str, Any]],
+    reference: str = "U",
+    body_w_mm: float = 10.16,
+    body_h_mm: float = 7.62,
+) -> str:
     """The ``(symbol ...)`` block for one symbol with a body rectangle+pins."""
     hw, hh = _num(body_w_mm / 2), _num(body_h_mm / 2)
     nhw, nhh = _num(-body_w_mm / 2), _num(-body_h_mm / 2)
     lines = [
         f'\t(symbol "{_esc(name)}"',
-        '\t\t(pin_names (offset 0.254))',
-        '\t\t(in_bom yes)\n\t\t(on_board yes)',
+        "\t\t(pin_names (offset 0.254))",
+        "\t\t(in_bom yes)\n\t\t(on_board yes)",
         f'\t\t(property "Reference" "{_esc(reference)}"\n'
-        f'\t\t\t(at 0 {_num(body_h_mm / 2 + 1.27)} 0)\n'
-        '\t\t\t(effects (font (size 1.27 1.27))))',
+        f"\t\t\t(at 0 {_num(body_h_mm / 2 + 1.27)} 0)\n"
+        "\t\t\t(effects (font (size 1.27 1.27))))",
         f'\t\t(property "Value" "{_esc(name)}"\n'
-        f'\t\t\t(at 0 {_num(-body_h_mm / 2 - 1.27)} 0)\n'
-        '\t\t\t(effects (font (size 1.27 1.27))))',
+        f"\t\t\t(at 0 {_num(-body_h_mm / 2 - 1.27)} 0)\n"
+        "\t\t\t(effects (font (size 1.27 1.27))))",
         f'\t\t(symbol "{_esc(name)}_0_1"',
-        f'\t\t\t(rectangle\n\t\t\t\t(start {nhw} {hh})\n'
-        f'\t\t\t\t(end {hw} {nhh})\n'
-        '\t\t\t\t(stroke (width 0.254) (type default))\n'
-        '\t\t\t\t(fill (type background))\n\t\t\t)',
-        '\t\t)',
+        f"\t\t\t(rectangle\n\t\t\t\t(start {nhw} {hh})\n"
+        f"\t\t\t\t(end {hw} {nhh})\n"
+        "\t\t\t\t(stroke (width 0.254) (type default))\n"
+        "\t\t\t\t(fill (type background))\n\t\t\t)",
+        "\t\t)",
         f'\t\t(symbol "{_esc(name)}_1_1"',
     ]
     for p in pins:
         lines.append(_pin_sexpr(p))
-    lines.append('\t\t)')
-    lines.append('\t)')
+    lines.append("\t\t)")
+    lines.append("\t)")
     return "\n".join(lines)
 
 
-def build_symbol_lib(name: str, pins: list[dict[str, Any]],
-                     reference: str = "U", body_w_mm: float = 10.16,
-                     body_h_mm: float = 7.62) -> str:
+def build_symbol_lib(
+    name: str,
+    pins: list[dict[str, Any]],
+    reference: str = "U",
+    body_w_mm: float = 10.16,
+    body_h_mm: float = 7.62,
+) -> str:
     """A complete single-symbol ``.kicad_sym`` library."""
-    return ("(kicad_symbol_lib\n\t(version 20240101)\n"
-            '\t(generator "eda-agent")\n'
-            + build_symbol(name, pins, reference, body_w_mm, body_h_mm)
-            + "\n)\n")
+    return (
+        "(kicad_symbol_lib\n\t(version 20240101)\n"
+        '\t(generator "eda-agent")\n'
+        + build_symbol(name, pins, reference, body_w_mm, body_h_mm)
+        + "\n)\n"
+    )
 
 
-def insert_symbol(existing: str, name: str, pins: list[dict[str, Any]],
-                  reference: str = "U", body_w_mm: float = 10.16,
-                  body_h_mm: float = 7.62) -> str:
+def insert_symbol(
+    existing: str,
+    name: str,
+    pins: list[dict[str, Any]],
+    reference: str = "U",
+    body_w_mm: float = 10.16,
+    body_h_mm: float = 7.62,
+) -> str:
     """Insert a symbol into an existing ``.kicad_sym`` library string, before
     its final closing paren."""
     block = build_symbol(name, pins, reference, body_w_mm, body_h_mm)

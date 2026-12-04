@@ -23,18 +23,27 @@ from ...via_structures import via_structure_number
 from ..datasheet_hints import tag_response
 
 _PCBLIB_CHECKS = (
-    "duplicate_pads", "duplicate_primitives", "missing_pad_names",
-    "mirrored_component", "offset_reference", "shorted_copper",
-    "unconnected_copper", "duplicate_footprints",
+    "duplicate_pads",
+    "duplicate_primitives",
+    "missing_pad_names",
+    "mirrored_component",
+    "offset_reference",
+    "shorted_copper",
+    "unconnected_copper",
+    "duplicate_footprints",
 )
 
-_SUPPLIER_LINK_FIELDS = ("manufacturer", "mpn", "supplier",
-                         "supplier_part_number")
+_SUPPLIER_LINK_FIELDS = ("manufacturer", "mpn", "supplier", "supplier_part_number")
 
 _SCHLIB_CHECKS = (
-    "duplicate_pins", "duplicate_component", "missing_pin_number",
-    "missing_default_designator", "missing_footprint", "missing_description",
-    "missing_pin_name", "missing_pins_in_sequence",
+    "duplicate_pins",
+    "duplicate_component",
+    "missing_pin_number",
+    "missing_default_designator",
+    "missing_footprint",
+    "missing_description",
+    "missing_pin_name",
+    "missing_pins_in_sequence",
 )
 
 
@@ -47,8 +56,10 @@ def _extracted_sources(result: dict) -> dict:
     if not (result.get("sch_lib_found") or result.get("pcb_lib_found")):
         result["ok"] = False
         result["reason"] = (
-            "nothing was extracted into " + str(result.get("extract_dir") or "")
-            + (": " + result["problem"] if result.get("problem") else ""))
+            "nothing was extracted into "
+            + str(result.get("extract_dir") or "")
+            + (": " + result["problem"] if result.get("problem") else "")
+        )
     return result
 
 
@@ -121,40 +132,43 @@ def _encode_layer_ops(layers) -> "str | dict":
     twenty two successes and no work done.
     """
     if not isinstance(layers, (list, tuple)):
-        return {"success": False,
-                "error": (f"layers must be a list of dicts, got "
-                          f"{type(layers).__name__}")}
+        return {
+            "success": False,
+            "error": (f"layers must be a list of dicts, got {type(layers).__name__}"),
+        }
     ops: list[str] = []
     for entry in layers:
         if not isinstance(entry, dict):
-            return {"success": False,
-                    "error": f"each layer must be a dict, got {entry!r}"}
+            return {"success": False, "error": f"each layer must be a dict, got {entry!r}"}
         name = str(entry.get("layer") or "").strip()
         if not name:
-            return {"success": False,
-                    "error": "every layer entry needs a 'layer' key"}
+            return {"success": False, "error": "every layer entry needs a 'layer' key"}
         fields = [f"layer={name}"]
         if entry.get("name") is not None:
             fields.append(f"name={entry['name']}")
         if entry.get("enabled") is not None:
-            fields.append(
-                f"enabled={'true' if entry['enabled'] else 'false'}")
+            fields.append(f"enabled={'true' if entry['enabled'] else 'false'}")
         if entry.get("kind") is not None:
             fields.append(f"kind={entry['kind']}")
         joined = ";".join(str(f) for f in fields)
         # ';' separates fields and '~~' separates operations, so a value
         # carrying either would silently split into something else.
         if "~~" in joined:
-            return {"success": False,
-                    "error": (f"a value contains the '~~' separator and "
-                              f"cannot be encoded: {joined}")}
+            return {
+                "success": False,
+                "error": (f"a value contains the '~~' separator and cannot be encoded: {joined}"),
+            }
         ops.append(joined)
 
     if not ops:
-        return {"success": False,
-                "error": ("layers is empty, so nothing would change. An "
-                          "empty request that reports success is how a "
-                          "library gets skipped unnoticed")}
+        return {
+            "success": False,
+            "error": (
+                "layers is empty, so nothing would change. An "
+                "empty request that reports success is how a "
+                "library gets skipped unnoticed"
+            ),
+        }
     return "~~".join(ops)
 
 
@@ -223,14 +237,21 @@ def _edit_line(act: dict) -> str:
 
     An empty field tells the script to leave that property alone.
     """
+
     def _f(key):
         v = act.get(key)
         return "" if v is None else str(v)
 
-    return "\t".join((
-        str(act["footprint"]), _f("layer_id"), _f("x"), _f("y"), _f("height"),
-        "1" if act.get("create") else "0",
-    ))
+    return "\t".join(
+        (
+            str(act["footprint"]),
+            _f("layer_id"),
+            _f("x"),
+            _f("y"),
+            _f("height"),
+            "1" if act.get("create") else "0",
+        )
+    )
 
 
 def write_designator_edits(workspace_dir, actions) -> tuple:
@@ -250,8 +271,7 @@ def write_designator_edits(workspace_dir, actions) -> tuple:
     for act in actions:
         name = str(act.get("footprint", ""))
         if not name or "\t" in name or "\n" in name or "\r" in name:
-            rejected.append({"footprint": name,
-                             "reason": "name contains a tab or newline"})
+            rejected.append({"footprint": name, "reason": "name contains a tab or newline"})
             continue
         written.append(act)
 
@@ -274,10 +294,20 @@ def write_designator_edits(workspace_dir, actions) -> tuple:
 def _same_plan(a, b) -> bool:
     """Two plans that ask for exactly the same edits. If a pass applied and the
     next plan is identical, nothing landed and repeating will not help."""
+
     def key(acts):
-        return sorted((x["footprint"], x.get("x"), x.get("y"),
-                       x.get("layer_id"), x.get("height"), x.get("create"))
-                      for x in acts)
+        return sorted(
+            (
+                x["footprint"],
+                x.get("x"),
+                x.get("y"),
+                x.get("layer_id"),
+                x.get("height"),
+                x.get("create"),
+            )
+            for x in acts
+        )
+
     return bool(a) and key(a) == key(b)
 
 
@@ -287,8 +317,7 @@ def _step_solid_count(path: str) -> int | None:
         text = Path(path).read_text(encoding="latin-1", errors="ignore")
     except OSError:
         return None
-    return (text.count("MANIFOLD_SOLID_BREP(")
-            + text.count("BREP_WITH_VOIDS("))
+    return text.count("MANIFOLD_SOLID_BREP(") + text.count("BREP_WITH_VOIDS(")
 
 
 async def _remove_old_bodies(bridge, footprint: str) -> dict:
@@ -299,13 +328,12 @@ async def _remove_old_bodies(bridge, footprint: str) -> dict:
     new one, removed afterwards by hand.
     """
     if not footprint.strip():
-        return {"skipped": "no footprint name, so the current one's bodies "
-                           "were left as they are"}
+        return {"skipped": "no footprint name, so the current one's bodies were left as they are"}
     try:
         out = await bridge.send_command_async(
             "library.delete_footprint_primitives",
-            {"footprint_name": footprint, "object_type": "component_body",
-             "confirm": "true"})
+            {"footprint_name": footprint, "object_type": "component_body", "confirm": "true"},
+        )
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return {"error": str(exc)}
     if isinstance(out, dict):
@@ -326,7 +354,8 @@ async def _save_library(bridge, library_path) -> tuple[bool, str]:
     reply: dict = {}
     for attempt in range(2):
         reply = await bridge.send_command_async(
-            "application.save_document", params, timeout=_GEOMETRY_TIMEOUT)
+            "application.save_document", params, timeout=_GEOMETRY_TIMEOUT
+        )
         reply = reply if isinstance(reply, dict) else {}
         if reply.get("saved"):
             return True, ""
@@ -345,8 +374,7 @@ async def _open_document(bridge, path: str) -> str:
 
     async def focus() -> str:
         try:
-            await bridge.send_command_async(
-                "application.set_active_document", {"file_path": path})
+            await bridge.send_command_async("application.set_active_document", {"file_path": path})
             return ""
         except AltiumError as exc:
             return str(exc)
@@ -354,9 +382,13 @@ async def _open_document(bridge, path: str) -> str:
     problem = await focus()
     if problem and "not loaded" in problem.lower():
         try:
-            await bridge.send_command_async("application.run_process", {
-                "process_name": "WorkspaceManager:OpenObject",
-                "parameters": f"ObjectKind=Document|FileName={path}"})
+            await bridge.send_command_async(
+                "application.run_process",
+                {
+                    "process_name": "WorkspaceManager:OpenObject",
+                    "parameters": f"ObjectKind=Document|FileName={path}",
+                },
+            )
         except AltiumError as exc:
             return f"could not open {path}: {exc}"
         problem = await focus()
@@ -375,8 +407,8 @@ async def _reload_library(bridge, library_path) -> bool:
         return False
     try:
         res = await bridge.send_command_async(
-            "library.reload_library", {"library_path": library_path},
-            timeout=_GEOMETRY_TIMEOUT)
+            "library.reload_library", {"library_path": library_path}, timeout=_GEOMETRY_TIMEOUT
+        )
         return bool(isinstance(res, dict) and res.get("reloaded"))
     except Exception:  # noqa: BLE001 - False is the answer; each caller reports it
         return False
@@ -384,8 +416,7 @@ async def _reload_library(bridge, library_path) -> bool:
 
 async def _apply_edits(bridge, actions, resolved_path, failed):
     """Write one batch of designator edits. Returns (applied, created)."""
-    edits_path, written, rejected = write_designator_edits(
-        bridge.config.workspace_dir, actions)
+    edits_path, written, rejected = write_designator_edits(bridge.config.workspace_dir, actions)
     failed.extend(rejected)
     if not written:
         return 0, 0
@@ -395,31 +426,37 @@ async def _apply_edits(bridge, actions, resolved_path, failed):
         params["library_path"] = resolved_path
     try:
         res = await bridge.send_command_async(
-            "library.set_designators", params, timeout=_GEOMETRY_TIMEOUT)
+            "library.set_designators", params, timeout=_GEOMETRY_TIMEOUT
+        )
         res = res if isinstance(res, dict) else {}
     except Exception as e:  # noqa: BLE001 - the error goes into the result
         failed.append({"footprint": "*", "error": str(e)})
         return 0, 0
 
     if res.get("failed"):
-        failed.append({"footprint": "*",
-                       "error": f"{res['failed']} edits failed"})
+        failed.append({"footprint": "*", "error": f"{res['failed']} edits failed"})
     if res.get("refused"):
         # The script refused to create a designator on a footprint that already
         # had one. Never silent: that guard firing means reader and writer
         # disagree about what exists.
-        failed.append({"footprint": "*",
-                       "error": f"{res['refused']} creates refused "
-                                f"(footprint already had a .Designator)"})
+        failed.append(
+            {
+                "footprint": "*",
+                "error": f"{res['refused']} creates refused (footprint already had a .Designator)",
+            }
+        )
     for name in res.get("missing", []):
         failed.append({"footprint": name, "error": "not found in library"})
     for name in res.get("immovable", []):
         # The script assigned XLocation, read it back, and it had not changed.
         # Silently counting these as applied hid failed repairs behind a
         # success total for an entire session.
-        failed.append({"footprint": name,
-                       "error": "designator did not move (XLocation refused "
-                                "the assignment)"})
+        failed.append(
+            {
+                "footprint": name,
+                "error": "designator did not move (XLocation refused the assignment)",
+            }
+        )
     return res.get("applied", 0), res.get("created", 0)
 
 
@@ -459,10 +496,8 @@ def _snap(value: int) -> int:
     truncating in that case.
     """
     if value >= 0:
-        return ((value + _SCHEMATIC_GRID_MILS // 2)
-                // _SCHEMATIC_GRID_MILS) * _SCHEMATIC_GRID_MILS
-    return -(((-value + _SCHEMATIC_GRID_MILS // 2)
-              // _SCHEMATIC_GRID_MILS) * _SCHEMATIC_GRID_MILS)
+        return ((value + _SCHEMATIC_GRID_MILS // 2) // _SCHEMATIC_GRID_MILS) * _SCHEMATIC_GRID_MILS
+    return -(((-value + _SCHEMATIC_GRID_MILS // 2) // _SCHEMATIC_GRID_MILS) * _SCHEMATIC_GRID_MILS)
 
 
 def _snap_grid(value: int, grid: int) -> int:
@@ -479,7 +514,6 @@ def _snap_grid(value: int, grid: int) -> int:
     if value >= 0:
         return ((value + grid // 2) // grid) * grid
     return -(((-value + grid // 2) // grid) * grid)
-
 
 
 #: Only two sequences actually delimit the batch payload, confirmed
@@ -506,13 +540,38 @@ def _payload_safe(value: object) -> str:
 #: What ``lib_set_pad_properties`` passes on when it names its pad by
 #: id: the id, its position guard and every field the id writer takes.
 _PAD_CALL_FIELDS = (
-    "footprint_name", "library_path", "units", "id", "x_mm", "y_mm",
-    "x_size", "y_size", "bottom_x_size", "bottom_y_size", "shape",
-    "corner_radius_pct", "stack_mode", "rotation", "hole_type", "hole_size",
-    "hole_width", "hole_rotation", "plated", "paste_expansion",
-    "paste_manual", "mask_expansion", "mask_bottom_expansion",
-    "mask_separate", "mask_manual", "mask_from_hole_edge",
-    "paste_top_enabled", "x", "y", "new_name", "clear_name")
+    "footprint_name",
+    "library_path",
+    "units",
+    "id",
+    "x_mm",
+    "y_mm",
+    "x_size",
+    "y_size",
+    "bottom_x_size",
+    "bottom_y_size",
+    "shape",
+    "corner_radius_pct",
+    "stack_mode",
+    "rotation",
+    "hole_type",
+    "hole_size",
+    "hole_width",
+    "hole_rotation",
+    "plated",
+    "paste_expansion",
+    "paste_manual",
+    "mask_expansion",
+    "mask_bottom_expansion",
+    "mask_separate",
+    "mask_manual",
+    "mask_from_hole_edge",
+    "paste_top_enabled",
+    "x",
+    "y",
+    "new_name",
+    "clear_name",
+)
 
 
 def _units_refusal(units: str) -> dict[str, Any] | None:
@@ -546,8 +605,10 @@ def _pad_corner_pct(p: dict[str, Any], units: str) -> int:
     """A pad dict's corner percentage; corner_radius_length wins when given."""
     if p.get("corner_radius_length") is not None:
         return corner_pct_from_radius(
-            p["corner_radius_length"], p.get("x_size", length_in(units, 60)),
-            p.get("y_size", length_in(units, 60)))
+            p["corner_radius_length"],
+            p.get("x_size", length_in(units, 60)),
+            p.get("y_size", length_in(units, 60)),
+        )
     return round(p.get("corner_radius", 25))
 
 
@@ -577,8 +638,7 @@ _NEW_FOOTPRINTS: set[str] = set()
 _LAST_NEW: list[str] = []
 
 
-def _unchecked_lands(footprint_name: str, count: int,
-                     compared: str) -> dict[str, Any] | None:
+def _unchecked_lands(footprint_name: str, count: int, compared: str) -> dict[str, Any] | None:
     """Refuses lands placed one by one into a new, empty footprint unless
     they were compared with the datasheet figure: a footprint drawn pad by
     pad passes none of the checks the package route makes."""
@@ -591,20 +651,26 @@ def _unchecked_lands(footprint_name: str, count: int,
     if compared and ISSUED.get(compared, 0) >= count:
         _NEW_FOOTPRINTS.discard(name)
         return None
-    return {"ok": False, "added": 0, "check": "footprint_drawing", "if_the_user_insists": if_the_user_insists("footprint_drawing"),
-            "reason": (
-        f"{footprint_name or name} is a new footprint without lands: build "
-        "them with lib_create_footprint_from_package, which checks them "
-        "against the datasheet, or give compared, the id "
-        "footprint_compare_drawing returned for these lands"
-        + (" (that id is not one it returned, or covers fewer lands)"
-           if compared else "")
-        + ". If the comparison cannot run, stop and report why; do not "
-          "build the lands another way.")}
+    return {
+        "ok": False,
+        "added": 0,
+        "check": "footprint_drawing",
+        "if_the_user_insists": if_the_user_insists("footprint_drawing"),
+        "reason": (
+            f"{footprint_name or name} is a new footprint without lands: build "
+            "them with lib_create_footprint_from_package, which checks them "
+            "against the datasheet, or give compared, the id "
+            "footprint_compare_drawing returned for these lands"
+            + (" (that id is not one it returned, or covers fewer lands)" if compared else "")
+            + ". If the comparison cannot run, stop and report why; do not "
+            "build the lands another way."
+        ),
+    }
 
 
-async def _footprint_pads(bridge, footprint_name: str, near: str = "",
-                          docs: Any = None) -> tuple[list[dict[str, Any]] | None, str]:
+async def _footprint_pads(
+    bridge, footprint_name: str, near: str = "", docs: Any = None
+) -> tuple[list[dict[str, Any]] | None, str]:
     """The pads of ``footprint_name`` from the first open .PcbLib that
     holds it, and that library; ``(None, "")`` when none does. Libraries
     in the folder of ``near`` (the symbol's SchLib) are tried first, so
@@ -619,30 +685,39 @@ async def _footprint_pads(bridge, footprint_name: str, near: str = "",
             return None, ""
     docs = docs if isinstance(docs, list) else (docs or {}).get("documents") or []
     folder = os.path.dirname(near).lower() if near else ""
-    libs = sorted({str(d.get("file_path") or "") for d in docs
-                   if isinstance(d, dict)
-                   and str(d.get("file_path") or "").lower().endswith(".pcblib")},
-                  key=lambda f: (os.path.dirname(f).lower() != folder, f.lower()))
+    libs = sorted(
+        {
+            str(d.get("file_path") or "")
+            for d in docs
+            if isinstance(d, dict) and str(d.get("file_path") or "").lower().endswith(".pcblib")
+        },
+        key=lambda f: (os.path.dirname(f).lower() != folder, f.lower()),
+    )
     for lib in libs:
         try:
             got = await bridge.send_command_async(
-                "library.get_pad_geometry",
-                {"footprint_name": footprint_name, "library_path": lib})
+                "library.get_pad_geometry", {"footprint_name": footprint_name, "library_path": lib}
+            )
         except AltiumError:
             continue
-        if isinstance(got, dict) and isinstance(got.get("pads"), list) and (
-                str(got.get("name") or footprint_name).lower() == footprint_name.lower()):
+        if (
+            isinstance(got, dict)
+            and isinstance(got.get("pads"), list)
+            and (str(got.get("name") or footprint_name).lower() == footprint_name.lower())
+        ):
             return got["pads"], lib
     return None, ""
 
 
-async def _link_footprint(component_name: str, footprint_name: str, replace: bool,
-                          pads_of: dict[str, tuple] | None = None) -> dict[str, Any]:
+async def _link_footprint(
+    component_name: str, footprint_name: str, replace: bool, pads_of: dict[str, tuple] | None = None
+) -> dict[str, Any]:
     """lib_link_footprint for one symbol. ``pads_of`` holds footprints'
     pads already read (``_footprint_pads`` answers by name), so a list of
     links reads each footprint once instead of a trip to its PcbLib per
     link."""
     from ...preferences import check_on, check_skipped
+
     bridge = get_bridge()
     checking = check_on("pins_pads")
     parity = None
@@ -657,24 +732,35 @@ async def _link_footprint(component_name: str, footprint_name: str, replace: boo
             if schlib:
                 await _focus_document(bridge, schlib)
         if pads is None:
-            return {"success": False, "check": "pins_pads",
-                "if_the_user_insists": if_the_user_insists("pins_pads"), "reason": (
-                f"no open .PcbLib holds {footprint_name!r}, so its pads "
-                "cannot be compared with the symbol's pins: open the "
-                "library that holds it and link again")}
+            return {
+                "success": False,
+                "check": "pins_pads",
+                "if_the_user_insists": if_the_user_insists("pins_pads"),
+                "reason": (
+                    f"no open .PcbLib holds {footprint_name!r}, so its pads "
+                    "cannot be compared with the symbol's pins: open the "
+                    "library that holds it and link again"
+                ),
+            }
         await _bring_schlib_forward(bridge)
         pins = await bridge.send_command_async(
             "library.get_pin_list",
-            {"component_name": component_name} if str(component_name).strip() else {})
+            {"component_name": component_name} if str(component_name).strip() else {},
+        )
         from ...design.pin_pad_parity import parity_reason, pin_pad_parity
+
         parity = pin_pad_parity(
-            (pins or {}).get("pins") or [] if isinstance(pins, dict) else [], pads)
+            (pins or {}).get("pins") or [] if isinstance(pins, dict) else [], pads
+        )
         parity["footprint_library"] = where
         if not parity["ok"]:
-            return {"success": False, "check": "pins_pads",
+            return {
+                "success": False,
+                "check": "pins_pads",
                 "if_the_user_insists": if_the_user_insists("pins_pads"),
-                    "pin_pad_parity": parity,
-                    "reason": parity_reason(parity, footprint_name)}
+                "pin_pad_parity": parity,
+                "reason": parity_reason(parity, footprint_name),
+            }
     await _bring_schlib_forward(bridge)
     result = await bridge.send_command_async(
         "library.link_footprint",
@@ -689,18 +775,23 @@ async def _link_footprint(component_name: str, footprint_name: str, replace: boo
     )
     if component_name and isinstance(result, dict) and result.get("success"):
         from ...bridge.exceptions import AltiumError
+
         try:
             details = await bridge.send_command_async(
-                "library.get_component_details",
-                {"component_name": component_name})
+                "library.get_component_details", {"component_name": component_name}
+            )
         except AltiumError:
             details = None
         models = (details or {}).get("models") if isinstance(details, dict) else None
         if isinstance(models, list):
-            result = {**result, "footprints": [
-                m.get("model_name") for m in models
-                if isinstance(m, dict)
-                and str(m.get("model_type", "")).upper() == "PCBLIB"]}
+            result = {
+                **result,
+                "footprints": [
+                    m.get("model_name")
+                    for m in models
+                    if isinstance(m, dict) and str(m.get("model_type", "")).upper() == "PCBLIB"
+                ],
+            }
     if isinstance(result, dict):
         if parity is not None:
             result = {**result, "pin_pad_parity": parity}
@@ -712,6 +803,7 @@ async def _link_footprint(component_name: str, footprint_name: str, replace: boo
 async def _front_schlib(bridge) -> str:
     """The .SchLib in front, or '' when something else is."""
     from ...bridge.exceptions import AltiumError
+
     try:
         front = await bridge.send_command_async("application.get_active_document", {}) or {}
     except AltiumError:
@@ -724,14 +816,17 @@ async def _links_together(items: list, shared: dict) -> dict[str, Any] | None:
     """lib_link_footprint for a list: every footprint's pads read in one
     visit to the PcbLibs, then the links one after another in order."""
     from ...preferences import check_on
+
     calls = [{**shared, **i} for i in items if isinstance(i, dict)]
-    if len(calls) != len(items) or any(not str(c.get("footprint_name") or "").strip()
-                                       for c in calls):
+    if len(calls) != len(items) or any(
+        not str(c.get("footprint_name") or "").strip() for c in calls
+    ):
         return None
     bridge = get_bridge()
     pads_of: dict[str, tuple] = {}
     if check_on("pins_pads"):
         from ...bridge.exceptions import AltiumError
+
         schlib = await _front_schlib(bridge)
         try:
             docs = await bridge.send_command_async("application.get_open_documents", {})
@@ -744,14 +839,24 @@ async def _links_together(items: list, shared: dict) -> dict[str, Any] | None:
     out = []
     for c in calls:
         try:
-            out.append(await _link_footprint(str(c.get("component_name") or ""),
-                                             str(c["footprint_name"]),
-                                             bool(c.get("replace", True)), pads_of))
+            out.append(
+                await _link_footprint(
+                    str(c.get("component_name") or ""),
+                    str(c["footprint_name"]),
+                    bool(c.get("replace", True)),
+                    pads_of,
+                )
+            )
         except Exception as exc:  # noqa: BLE001 - reported per item
             out.append({"success": False, "error": str(exc) or type(exc).__name__})
     failed = sum(1 for r in out if not (isinstance(r, dict) and r.get("success")))
-    return {"bulk": True, "count": len(out), "succeeded": len(out) - failed,
-            "failed": failed, "items": out}
+    return {
+        "bulk": True,
+        "count": len(out),
+        "succeeded": len(out) - failed,
+        "failed": failed,
+        "items": out,
+    }
 
 
 def _lands_skipped(footprint_name: str) -> dict[str, str] | None:
@@ -765,8 +870,7 @@ def _lands_skipped(footprint_name: str) -> dict[str, str] | None:
     return None
 
 
-def _pads_payload(pads: list[dict[str, Any]],
-                  units: str = "mil") -> tuple[str, int]:
+def _pads_payload(pads: list[dict[str, Any]], units: str = "mil") -> tuple[str, int]:
     """Build the ``pads`` batch payload, and count what was dropped.
 
     Sibling of :func:`_pins_payload`, extracted for the same reason: the
@@ -790,8 +894,11 @@ def _pads_payload(pads: list[dict[str, Any]],
         # payload and lands the pad somewhere else.
         desig = _payload_safe(str(p.get("designator", "")).strip())
         # A non-plated mounting hole carries no designator in a land pattern.
-        if not desig and not p.get("unnumbered") and not (
-                p.get("hole_size") and _unplated(p.get("plated"))):
+        if (
+            not desig
+            and not p.get("unnumbered")
+            and not (p.get("hole_size") and _unplated(p.get("plated")))
+        ):
             skipped_invalid += 1
             continue
         fields = [
@@ -853,8 +960,9 @@ def _slot_rotation(p: dict[str, Any], units: str) -> float | None:
     return 90.0 if ys > xs else 0.0
 
 
-def _tracks_payload(tracks: list[dict[str, Any]], units: str = "mil",
-                    problems: list[str] | None = None) -> tuple[str, int]:
+def _tracks_payload(
+    tracks: list[dict[str, Any]], units: str = "mil", problems: list[str] | None = None
+) -> tuple[str, int]:
     """The ``tracks`` batch payload, and how many entries were dropped.
 
     Shared by lib_add_footprint_tracks and the package footprint tool so
@@ -896,7 +1004,8 @@ def _pad_geometry_problem(reply: Any) -> str:
     if not isinstance(reply, dict):
         return f"the read returned {type(reply).__name__}, not a footprint"
     if reply.get("success") is False or (
-            reply.get("error") and not isinstance(reply.get("pads"), list)):
+        reply.get("error") and not isinstance(reply.get("pads"), list)
+    ):
         err = reply.get("error")
         if isinstance(err, dict):
             err = err.get("message") or err.get("code")
@@ -909,8 +1018,10 @@ def _pad_geometry_problem(reply: Any) -> str:
 def _unread_footprint(name: str, reason: str, code: str) -> dict[str, Any]:
     out: dict[str, Any] = {
         "ok": False,
-        "reason": (f"could not read footprint {name!r}: {reason}. Nothing "
-                   "was audited; check the name with lib_get_footprints"),
+        "reason": (
+            f"could not read footprint {name!r}: {reason}. Nothing "
+            "was audited; check the name with lib_get_footprints"
+        ),
         "findings": [],
     }
     if code:
@@ -929,8 +1040,7 @@ def _outline_fields(pts: Any) -> tuple[str, str]:
     ``[x, y]`` / ``[x, y, sweep]`` points, as the bridge reads a region;
     or ``("", problem)``. A closing point equal to the first is dropped."""
     try:
-        verts = [(float(p[0]), float(p[1]),
-                  float(p[2]) if len(p) > 2 else 0.0) for p in pts]
+        verts = [(float(p[0]), float(p[1]), float(p[2]) if len(p) > 2 else 0.0) for p in pts]
     except (TypeError, ValueError, IndexError, KeyError):
         return "", "points must be [x, y] or [x, y, sweep] numbers"
     if len(verts) > 3 and verts[0][:2] == verts[-1][:2]:
@@ -946,10 +1056,11 @@ def _outline_fields(pts: Any) -> tuple[str, str]:
         if isinstance(arc, str):
             return "", f"point {k}: {arc}"
         cx, cy, r, a1, a2 = arc
-        arcs.append(f"{k + 1},{format_length(cx)},{format_length(cy)},"
-                    f"{format_length(r)},{_angle_text(a1)},{_angle_text(a2)}")
-    fields = "points=" + "/".join(f"{format_length(x)},{format_length(y)}"
-                                  for x, y, _ in verts)
+        arcs.append(
+            f"{k + 1},{format_length(cx)},{format_length(cy)},"
+            f"{format_length(r)},{_angle_text(a1)},{_angle_text(a2)}"
+        )
+    fields = "points=" + "/".join(f"{format_length(x)},{format_length(y)}" for x, y, _ in verts)
     if arcs:
         fields += ";arcs=" + "/".join(arcs)
     return fields, ""
@@ -958,8 +1069,7 @@ def _outline_fields(pts: Any) -> tuple[str, str]:
 def _outline_polygon(pts: list) -> list[tuple[float, float]]:
     """The outline as a polygon: arc edges ([x, y, sweep]) walked in
     short steps, so a point can be tested against the copper they bound."""
-    verts = [(float(p[0]), float(p[1]), float(p[2]) if len(p) > 2 else 0.0)
-             for p in pts]
+    verts = [(float(p[0]), float(p[1]), float(p[2]) if len(p) > 2 else 0.0) for p in pts]
     if len(verts) > 3 and verts[0][:2] == verts[-1][:2]:
         verts = verts[:-1]
     poly: list[tuple[float, float]] = []
@@ -976,8 +1086,9 @@ def _outline_polygon(pts: list) -> list[tuple[float, float]]:
         for s in range(1, steps):
             a = math.radians(sweep * s / steps)
             dx, dy = x - cx, y - cy
-            poly.append((cx + dx * math.cos(a) - dy * math.sin(a),
-                         cy + dx * math.sin(a) + dy * math.cos(a)))
+            poly.append(
+                (cx + dx * math.cos(a) - dy * math.sin(a), cy + dx * math.sin(a) + dy * math.cos(a))
+            )
     return poly
 
 
@@ -995,8 +1106,11 @@ def _edge_distance(poly: list[tuple[float, float]], x: float, y: float) -> float
     best = math.inf
     for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1], strict=False):
         dx, dy = x2 - x1, y2 - y1
-        t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy)
-                                                 / (dx * dx + dy * dy)))
+        t = (
+            0.0
+            if dx == dy == 0
+            else max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)))
+        )
         best = min(best, math.hypot(x - x1 - t * dx, y - y1 - t * dy))
     return best
 
@@ -1051,15 +1165,15 @@ def _custom_anchor(poly: list[tuple[float, float]]) -> tuple[float, float]:
     enough = 0.5 * _depth(poly, *deepest)
     xs = [p[0] for p in poly]
     ys = [p[1] for p in poly]
-    for point in (((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2),
-                  _area_centroid(poly)):
+    for point in (((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2), _area_centroid(poly)):
         if point is not None and _depth(poly, *point) >= enough:
             return point
     return deepest
 
 
-def round_outline(pts: Any, corner_radius: float = 0.0,
-                  inside_radius: float = 0.0) -> tuple[list, str]:
+def round_outline(
+    pts: Any, corner_radius: float = 0.0, inside_radius: float = 0.0
+) -> tuple[list, str]:
     """An outline of plain corners with every convex corner rounded to
     ``corner_radius`` and every concave one to ``inside_radius``.
 
@@ -1083,10 +1197,12 @@ def round_outline(pts: Any, corner_radius: float = 0.0,
         return [], "needs at least three points"
     if corner_radius < 0 or inside_radius < 0:
         return [], "corner_radius and inside_radius are 0 or more"
-    area = sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(verts, verts[1:] + verts[:1], strict=False))
+    area = sum(
+        x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(verts, verts[1:] + verts[:1], strict=False)
+    )
     if abs(area) < 1e-12:
         return [], "the outline encloses no area"
-    corners = []          # per vertex: (tangent distance, sweep, kind, radius)
+    corners = []  # per vertex: (tangent distance, sweep, kind, radius)
     for k, (x, y) in enumerate(verts):
         px, py = verts[k - 1]
         nx, ny = verts[(k + 1) % n]
@@ -1096,15 +1212,21 @@ def round_outline(pts: Any, corner_radius: float = 0.0,
             return [], f"point {k} repeats its neighbour"
         cross = (x - px) * (ny - y) - (y - py) * (nx - x)
         cos_t = max(-1.0, min(1.0, (ax * bx + ay * by) / (la * lb)))
-        theta = math.acos(cos_t)                      # angle inside the corner
+        theta = math.acos(cos_t)  # angle inside the corner
         convex = cross * area > 0
         r = corner_radius if convex else inside_radius
         if abs(cross) < 1e-12 or r == 0:
             corners.append((0.0, 0.0, "convex" if convex else "concave", r))
             continue
         turn = 180.0 - math.degrees(theta)
-        corners.append((r / math.tan(theta / 2), math.copysign(turn, cross),
-                        "convex" if convex else "concave", r))
+        corners.append(
+            (
+                r / math.tan(theta / 2),
+                math.copysign(turn, cross),
+                "convex" if convex else "concave",
+                r,
+            )
+        )
     for k in range(n):
         x1, y1 = verts[k]
         x2, y2 = verts[(k + 1) % n]
@@ -1119,9 +1241,11 @@ def round_outline(pts: Any, corner_radius: float = 0.0,
             if "concave" in kinds and inside_radius:
                 parts.append(f"inside_radius {format_length(inside_radius * f)}")
             fit = " and ".join(parts)
-            return [], (f"edge {k} (point {k} to point {(k + 1) % n}) is "
-                        f"{format_length(length)} long, too short for the fillets "
-                        f"at its ends; it takes {fit} at most")
+            return [], (
+                f"edge {k} (point {k} to point {(k + 1) % n}) is "
+                f"{format_length(length)} long, too short for the fillets "
+                f"at its ends; it takes {fit} at most"
+            )
     out: list = []
     for k, (x, y) in enumerate(verts):
         t, sweep = corners[k][0], corners[k][1]
@@ -1136,8 +1260,7 @@ def round_outline(pts: Any, corner_radius: float = 0.0,
     return out, ""
 
 
-def _custom_pads_payload(pads: list[dict[str, Any]],
-                         board: bool = False) -> tuple[str, list[str]]:
+def _custom_pads_payload(pads: list[dict[str, Any]], board: bool = False) -> tuple[str, list[str]]:
     """The ``pads`` payload for library.add_footprint_custom_pads, or with
     ``board`` for pcb.place_custom_pads: each pad's designator, layer,
     anchor x, y (default: inside the copper, see _custom_anchor) and
@@ -1157,11 +1280,14 @@ def _custom_pads_payload(pads: list[dict[str, Any]],
         outline = pad.get("outline")
         if pad.get("corner_radius_length") or pad.get("inside_radius"):
             try:
-                radii = (float(pad.get("corner_radius_length") or 0),
-                         float(pad.get("inside_radius") or 0))
+                radii = (
+                    float(pad.get("corner_radius_length") or 0),
+                    float(pad.get("inside_radius") or 0),
+                )
             except (TypeError, ValueError):
-                problems.append(f"custom pad {name}: corner_radius_length and "
-                                "inside_radius are numbers")
+                problems.append(
+                    f"custom pad {name}: corner_radius_length and inside_radius are numbers"
+                )
                 continue
             outline, problem = round_outline(outline, *radii)
             if problem:
@@ -1182,10 +1308,12 @@ def _custom_pads_payload(pads: list[dict[str, Any]],
             problems.append(f"custom pad {name}: x and y are numbers, both given")
             continue
         if given and not _inside(poly, x, y):
-            problems.append(f"custom pad {name}: the anchor ({format_length(x)}, "
-                            f"{format_length(y)}) is outside the outline; a track "
-                            "is routed to it, so it goes inside the copper (leave "
-                            "x and y out to have it put there)")
+            problems.append(
+                f"custom pad {name}: the anchor ({format_length(x)}, "
+                f"{format_length(y)}) is outside the outline; a track "
+                "is routed to it, so it goes inside the copper (leave "
+                "x and y out to have it put there)"
+            )
             continue
         hole = ""
         if pad.get("hole_size"):
@@ -1195,16 +1323,20 @@ def _custom_pads_payload(pads: list[dict[str, Any]],
                 problems.append(f"custom pad {name}: hole_size is a number")
                 continue
             if size <= 0 or _depth(poly, x, y) < size / 2:
-                problems.append(f"custom pad {name}: the hole ({format_length(size)} "
-                                "across at the anchor) does not lie inside the copper")
+                problems.append(
+                    f"custom pad {name}: the hole ({format_length(size)} "
+                    "across at the anchor) does not lie inside the copper"
+                )
                 continue
             hole = f";hole_size={format_length(size)}"
         layer = str(pad.get("layer") or "TopLayer").strip()
         net = ""
         if board and str(pad.get("net") or "").strip():
             net = f";net={_payload_safe(str(pad['net']).strip())}"
-        ops.append(f"designator={_payload_safe(given_name)};layer={_payload_safe(layer)};"
-                   f"x={format_length(x)};y={format_length(y)}{hole}{net};{fields}")
+        ops.append(
+            f"designator={_payload_safe(given_name)};layer={_payload_safe(layer)};"
+            f"x={format_length(x)};y={format_length(y)}{hole}{net};{fields}"
+        )
     return "~~".join(ops), problems
 
 
@@ -1276,8 +1408,7 @@ def _keepout_restrictions(item: dict[str, Any]) -> list[str] | str:
     words = [str(w).strip().lower() for w in wanted]
     unknown = [w for w in words if w not in KEEPOUT_RESTRICTIONS]
     if unknown or not words:
-        return ("keepout_for must name one or more of "
-                + ", ".join(KEEPOUT_RESTRICTIONS))
+        return "keepout_for must name one or more of " + ", ".join(KEEPOUT_RESTRICTIONS)
     # Altium's order, each once.
     return [w for w in KEEPOUT_RESTRICTIONS if w in words]
 
@@ -1292,8 +1423,9 @@ def _keepout_op(item: dict[str, Any]) -> str:
     return f";keepout=1;keepout_for={','.join(keep)}" if keep else ""
 
 
-def _edge_arc(x1: float, y1: float, x2: float, y2: float,
-              sweep: float) -> tuple[float, float, float, float, float] | str:
+def _edge_arc(
+    x1: float, y1: float, x2: float, y2: float, sweep: float
+) -> tuple[float, float, float, float, float] | str:
     """The circle of an edge drawn as an arc from (x1, y1) to (x2, y2)
     that sweeps ``sweep`` degrees, counterclockwise when positive.
 
@@ -1367,9 +1499,11 @@ def _fills_payload(fills: list[dict[str, Any]]) -> tuple[str, list[str]]:
         if x1 == x2 or y1 == y2:
             problems.append(f"fill {i} has no area")
             continue
-        op = (f"layer={_payload_safe(layer)};x1={format_length(x1)};"
-              f"y1={format_length(y1)};x2={format_length(x2)};"
-              f"y2={format_length(y2)}")
+        op = (
+            f"layer={_payload_safe(layer)};x1={format_length(x1)};"
+            f"y1={format_length(y1)};x2={format_length(x2)};"
+            f"y2={format_length(y2)}"
+        )
         if rotation:
             op += f";rotation={format_length(rotation)}"
         keep = _keepout_op(fill)
@@ -1381,8 +1515,7 @@ def _fills_payload(fills: list[dict[str, Any]]) -> tuple[str, list[str]]:
 
 
 # Optional solder mask fields a via may be created with.
-_VIA_MASK_FLAGS = ("tenting_top", "tenting_bottom", "mask_from_hole_edge",
-                   "mask_separate")
+_VIA_MASK_FLAGS = ("tenting_top", "tenting_bottom", "mask_from_hole_edge", "mask_separate")
 _VIA_MASK_LENGTHS = ("mask_expansion", "mask_bottom_expansion")
 
 
@@ -1411,8 +1544,9 @@ def _via_mask_fields(via: dict[str, Any]) -> str | None:
     return tail
 
 
-def _vias_payload(vias: list[dict[str, Any]], size: float,
-                  hole_size: float) -> tuple[str, list[str]]:
+def _vias_payload(
+    vias: list[dict[str, Any]], size: float, hole_size: float
+) -> tuple[str, list[str]]:
     """The ``vias`` batch payload for library.add_footprint_vias.
 
     Each via is ``{"x": .., "y": ..}`` with an optional ``size`` and
@@ -1439,14 +1573,17 @@ def _vias_payload(vias: list[dict[str, Any]], size: float,
             continue
         mask = _via_mask_fields(via)
         if mask is None:
-            problems.append(f"via {i}: tenting_* / mask_from_hole_edge / "
-                            "mask_separate take true or false, the "
-                            "expansions a number, structure_type 0 to 12 "
-                            "or a type name")
+            problems.append(
+                f"via {i}: tenting_* / mask_from_hole_edge / "
+                "mask_separate take true or false, the "
+                "expansions a number, structure_type 0 to 12 "
+                "or a type name"
+            )
             continue
-        ops.append(f"x={format_length(x)};y={format_length(y)};"
-                   f"size={format_length(d)};hole_size={format_length(h)}"
-                   + mask)
+        ops.append(
+            f"x={format_length(x)};y={format_length(y)};"
+            f"size={format_length(d)};hole_size={format_length(h)}" + mask
+        )
     return "~~".join(ops), problems
 
 
@@ -1466,9 +1603,12 @@ def _bodies_payload(bodies: list[dict[str, Any]]) -> tuple[str, list[str]]:
             problems.append(f"body {i} is not an object")
             continue
         try:
-            pts = [(float(p["x"]), float(p["y"])) if isinstance(p, dict)
-                   else (float(p[0]), float(p[1]))
-                   for p in body.get("points") or []]
+            pts = [
+                (float(p["x"]), float(p["y"]))
+                if isinstance(p, dict)
+                else (float(p[0]), float(p[1]))
+                for p in body.get("points") or []
+            ]
             overall = float(body["overall_height"])
             standoff = float(body.get("standoff_height") or 0)
         except (TypeError, ValueError, KeyError, IndexError):
@@ -1480,10 +1620,12 @@ def _bodies_payload(bodies: list[dict[str, Any]]) -> tuple[str, list[str]]:
         if not 0 <= standoff < overall:
             problems.append(f"body {i} needs 0 <= standoff_height < overall_height")
             continue
-        op = ("points=" + "/".join(f"{format_length(x)},{format_length(y)}"
-                                   for x, y in pts)
-              + f";overall_height={format_length(overall)}"
-              + f";standoff_height={format_length(standoff)}")
+        op = (
+            "points="
+            + "/".join(f"{format_length(x)},{format_length(y)}" for x, y in pts)
+            + f";overall_height={format_length(overall)}"
+            + f";standoff_height={format_length(standoff)}"
+        )
         for key in ("layer", "identifier"):
             if body.get(key):
                 op += f";{key}={_payload_safe(str(body[key]))}"
@@ -1495,9 +1637,9 @@ def _bodies_payload(bodies: list[dict[str, Any]]) -> tuple[str, list[str]]:
     return "~~".join(ops), problems
 
 
-def _pins_payload(pins: list[dict[str, Any]],
-                  pins_on_part: int | None = None,
-                  grid: int = _SCHEMATIC_GRID_MILS) -> tuple[str, int]:
+def _pins_payload(
+    pins: list[dict[str, Any]], pins_on_part: int | None = None, grid: int = _SCHEMATIC_GRID_MILS
+) -> tuple[str, int]:
     """Build the ``pins`` batch payload, and count what was dropped.
 
     Extracted so the exact string Pascal will parse can be produced
@@ -1526,8 +1668,7 @@ def _pins_payload(pins: list[dict[str, Any]],
             f"y={_snap_grid(round(p.get('y', 0)), grid)}",
             f"length={_snap_grid(round(p.get('length', 200)), grid)}",
             f"rotation={round(p.get('rotation', 0))}",
-            f"electrical_type="
-            f"{_payload_safe(p.get('electrical_type', 'passive'))}",
+            f"electrical_type={_payload_safe(p.get('electrical_type', 'passive'))}",
             f"hidden={'true' if p.get('hidden') else 'false'}",
         ]
         part_no = p["owner_part_id"] if p.get("owner_part_id") is not None else pins_on_part
@@ -1582,30 +1723,35 @@ async def read_pin_lists(bridge, names: list[str]) -> dict[str, dict]:
     async def one(name: str) -> dict:
         try:
             reply = await bridge.send_command_async(
-                "library.get_pin_list", {"component_name": name})
+                "library.get_pin_list", {"component_name": name}
+            )
         except AltiumError as exc:
             return {"success": False, "error": str(exc)}
-        return reply if isinstance(reply, dict) else {
-            "success": False, "error": f"unexpected reply: {reply!r}"}
+        return (
+            reply
+            if isinstance(reply, dict)
+            else {"success": False, "error": f"unexpected reply: {reply!r}"}
+        )
 
     wanted = list(dict.fromkeys(n for n in names if n))
     out: dict[str, dict] = {}
     listed = [n for n in wanted if "|" not in n]
     for start in range(0, len(listed), PIN_LIST_CHUNK):
-        chunk = listed[start:start + PIN_LIST_CHUNK]
+        chunk = listed[start : start + PIN_LIST_CHUNK]
         if len(chunk) == 1:
             out[chunk[0]] = await one(chunk[0])
             continue
         try:
             reply = await bridge.send_command_async(
-                "library.get_pin_list", {"component_names": "|".join(chunk)})
+                "library.get_pin_list", {"component_names": "|".join(chunk)}
+            )
         except AltiumError as exc:
             for n in chunk:
                 out[n] = {"success": False, "error": str(exc)}
             continue
         entries = reply.get("components") if isinstance(reply, dict) else None
         if not isinstance(entries, list) or len(entries) != len(chunk):
-            for n in chunk:                      # scripts without the list read
+            for n in chunk:  # scripts without the list read
                 out[n] = await one(n)
             continue
         for n, entry in zip(chunk, entries, strict=False):
@@ -1627,13 +1773,10 @@ def _pin_list_reply(result: Any, output_path: str, inline_limit: int) -> Any:
         return result
     comp = str(result.get("component") or "").strip()
     pins = result.get("pins")
-    if isinstance(pins, list) and (
-            output_path or (inline_limit and len(pins) > inline_limit)):
+    if isinstance(pins, list) and (output_path or (inline_limit and len(pins) > inline_limit)):
         result = _spill_pin_list(result, pins, comp, output_path)
-    explicit = ([{"manufacturer": "", "part_number": comp, "designators": ""}]
-                if comp else [])
-    return tag_response(result, explicit_parts=explicit,
-                        context="lib_get_pin_list")
+    explicit = [{"manufacturer": "", "part_number": comp, "designators": ""}] if comp else []
+    return tag_response(result, explicit_parts=explicit, context="lib_get_pin_list")
 
 
 def _spill_pin_list(result, pins, comp, output_path):
@@ -1664,8 +1807,7 @@ def _spill_pin_list(result, pins, comp, output_path):
     if output_path:
         target = Path(output_path)
     else:
-        safe = "".join(c if c.isalnum() or c in "-_." else "_"
-                       for c in (comp or "symbol"))
+        safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in (comp or "symbol"))
         target = Path(get_bridge().config.workspace_dir) / f"pins_{safe}.json"
 
     written = ""
@@ -1704,8 +1846,9 @@ def _primitive_kinds(kinds: str) -> tuple[str, list[str]]:
     not know. The script matches whole singular words between ``|``; any
     other word matched nothing, so ``"regions,texts"`` read no region and
     no text and the reply looked like a footprint that has none."""
-    words = [w.strip().lower() for w in
-             str(kinds or "").replace(",", "|").replace(";", "|").split("|")]
+    words = [
+        w.strip().lower() for w in str(kinds or "").replace(",", "|").replace(";", "|").split("|")
+    ]
     known, unknown = [], []
     for w in (w for w in words if w):
         one = {"bodies": "body"}.get(w, w.removesuffix("s"))
@@ -1723,12 +1866,12 @@ def _primitive_kinds(kinds: str) -> tuple[str, list[str]]:
 #: library.get_installed_libraries names them.
 _UNSEARCHED_KINDS = {
     "database": "a database library (DbLib) keeps its parts as rows in a "
-                "database; lib_search reads it only with include_dblibs on, "
-                "and lib_dblib_search reads it directly",
+    "database; lib_search reads it only with include_dblibs on, "
+    "and lib_dblib_search reads it directly",
     "query": "a query library (SVN DbLib) keeps its parts as rows in a "
-             "database, which this search does not read",
+    "database, which this search does not read",
     "integrated": "an integrated library (IntLib) is a compiled package; this "
-                  "search reads only open .SchLib files",
+    "search reads only open .SchLib files",
     "design_items": "workspace components are not in a file this search reads",
 }
 
@@ -1749,8 +1892,11 @@ async def _search_coverage(bridge, library_path) -> dict[str, Any]:
     searched: list[str] = []
     try:
         docs = await bridge.send_command_async("application.get_open_documents")
-        rows = docs if isinstance(docs, list) else (
-            (docs or {}).get("result") or (docs or {}).get("documents") or [])
+        rows = (
+            docs
+            if isinstance(docs, list)
+            else ((docs or {}).get("result") or (docs or {}).get("documents") or [])
+        )
         seen: set[str] = set()
         for row in rows:
             if not isinstance(row, dict):
@@ -1766,7 +1912,8 @@ async def _search_coverage(bridge, library_path) -> dict[str, Any]:
         out["libraries_searched"] = None
     try:
         inst = await bridge.send_command_async(
-            "library.get_installed_libraries", {"with_counts": "false"})
+            "library.get_installed_libraries", {"with_counts": "false"}
+        )
         libs = (inst.get("libraries") or []) if isinstance(inst, dict) else []
         open_paths = {p.lower() for p in searched}
         skipped = []
@@ -1780,9 +1927,15 @@ async def _search_coverage(bridge, library_path) -> dict[str, Any]:
                 # how the type gets lost; the file is still a DbLib.
                 kind = "database"
             reason = _UNSEARCHED_KINDS.get(kind)
-            if reason is None and path.upper().endswith(".SCHLIB") and path.lower() not in open_paths:
-                reason = ("an installed .SchLib that is not open; open it, or pass "
-                          "library_path, to search it")
+            if (
+                reason is None
+                and path.upper().endswith(".SCHLIB")
+                and path.lower() not in open_paths
+            ):
+                reason = (
+                    "an installed .SchLib that is not open; open it, or pass "
+                    "library_path, to search it"
+                )
             if reason:
                 skipped.append({"library_path": path, "library_type": kind, "reason": reason})
         out["not_searched"] = skipped
@@ -1802,14 +1955,15 @@ def _coverage_note(schlib_count: int, dblib_count: int, skipped: list) -> "str |
     kinds = sorted({str(s.get("library_type")) for s in skipped})
     what = f"{schlib_count} open .SchLib file(s)"
     if dblib_count:
-        what += (f" and {dblib_count} database "
-                 f"librar{'y' if dblib_count == 1 else 'ies'}")
+        what += f" and {dblib_count} database librar{'y' if dblib_count == 1 else 'ies'}"
     else:
         what += " only"
     n = len(skipped)
-    return (f"Searched {what}. {n} installed librar{'y' if n == 1 else 'ies'} "
-            f"({', '.join(kinds)}) were not searched, so an empty result is not "
-            "evidence that a part is absent from them.")
+    return (
+        f"Searched {what}. {n} installed librar{'y' if n == 1 else 'ies'} "
+        f"({', '.join(kinds)}) were not searched, so an empty result is not "
+        "evidence that a part is absent from them."
+    )
 
 
 #: One DbLib search reads table rows over ADO. A network database or a
@@ -1818,17 +1972,16 @@ def _coverage_note(schlib_count: int, dblib_count: int, skipped: list) -> "str |
 _DBLIB_TIMEOUT = 120.0
 
 
-async def _query_one_dblib(bridge, library_path: str, query: str,
-                           limit: int) -> dict[str, Any]:
+async def _query_one_dblib(bridge, library_path: str, query: str, limit: int) -> dict[str, Any]:
     """One database library searched by library.query_dblib, redacted."""
-    direct = await dblib_direct.answer(dblib_direct.search, library_path, query,
-                                       "", (), limit)
+    direct = await dblib_direct.answer(dblib_direct.search, library_path, query, "", (), limit)
     if direct is not None:
         return redact_reply(direct)
     reply = await bridge.send_command_async(
         "library.query_dblib",
         {"library_path": library_path, "query": query, "limit": str(limit)},
-        timeout=_DBLIB_TIMEOUT)
+        timeout=_DBLIB_TIMEOUT,
+    )
     return redact_reply(reply) if isinstance(reply, dict) else {}
 
 
@@ -1849,8 +2002,9 @@ def _dblib_summary(path: str, reply: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def _search_dblibs(bridge, result: dict[str, Any], query: str,
-                         limit: int, include_dblibs: bool) -> None:
+async def _search_dblibs(
+    bridge, result: dict[str, Any], query: str, limit: int, include_dblibs: bool
+) -> None:
     """Fold the installed database libraries into a lib_search reply.
 
     Each DbLib that _search_coverage listed under ``not_searched`` is
@@ -1877,34 +2031,60 @@ async def _search_dblibs(bridge, result: dict[str, Any], query: str,
             continue
         path = str(entry.get("library_path") or "")
         if not include_dblibs:
-            remaining.append({**entry, "reason": (
-                "a database library (DbLib), skipped because include_dblibs "
-                "is off; turn it on, or use lib_dblib_search")})
+            remaining.append(
+                {
+                    **entry,
+                    "reason": (
+                        "a database library (DbLib), skipped because include_dblibs "
+                        "is off; turn it on, or use lib_dblib_search"
+                    ),
+                }
+            )
             continue
         room = limit - len(results)
         if room <= 0:
             truncated = True
-            remaining.append({**entry, "reason": (
-                "a database library (DbLib) left unsearched because the result "
-                "limit was reached first; raise limit or use lib_dblib_search")})
+            remaining.append(
+                {
+                    **entry,
+                    "reason": (
+                        "a database library (DbLib) left unsearched because the result "
+                        "limit was reached first; raise limit or use lib_dblib_search"
+                    ),
+                }
+            )
             continue
         try:
             reply = await _query_one_dblib(bridge, path, query, room)
         except Exception as exc:  # noqa: BLE001 - one DbLib never fails the search
-            remaining.append({**entry, "reason": (
-                "a database library (DbLib) whose search failed: "
-                + redact_connection_text(str(exc))[:300])})
+            remaining.append(
+                {
+                    **entry,
+                    "reason": (
+                        "a database library (DbLib) whose search failed: "
+                        + redact_connection_text(str(exc))[:300]
+                    ),
+                }
+            )
             continue
         summary = _dblib_summary(path, reply)
         summaries.append(summary)
         if not summary["searched"]:
-            remaining.append({**entry, "reason": (
-                "a database library (DbLib) that could not be searched ("
-                + str(summary["error"] or "no reply") + "); lib_dblib_info "
-                "reports its connection and tables")})
+            remaining.append(
+                {
+                    **entry,
+                    "reason": (
+                        "a database library (DbLib) that could not be searched ("
+                        + str(summary["error"] or "no reply")
+                        + "); lib_dblib_info "
+                        "reports its connection and tables"
+                    ),
+                }
+            )
             continue
-        hits = [search_hit_as_result(h) for h in (reply.get("results") or [])
-                if isinstance(h, dict)]
+        hits = [
+            search_hit_as_result(h) for h in (reply.get("results") or []) if isinstance(h, dict)
+        ]
         results.extend(hits[:room])
         if summary["truncated"] or summary["scan_capped"] or len(hits) > room:
             truncated = True
@@ -1926,10 +2106,15 @@ async def _search_dblibs(bridge, result: dict[str, Any], query: str,
     result["truncated"] = truncated or len(results) >= limit
 
 
-async def _search_dblibs_direct(bridge, query: str, library_path: str | None,
-                                table: str | None, fields: tuple,
-                                limit: int, max_rows: int
-                                ) -> dict[str, Any] | None:
+async def _search_dblibs_direct(
+    bridge,
+    query: str,
+    library_path: str | None,
+    table: str | None,
+    fields: tuple,
+    limit: int,
+    max_rows: int,
+) -> dict[str, Any] | None:
     """lib_dblib_search answered from Python, or None to ask Altium.
 
     Without library_path every installed database library is read, as
@@ -1943,31 +2128,51 @@ async def _search_dblibs_direct(bridge, query: str, library_path: str | None,
     else:
         try:
             inst = await bridge.send_command_async(
-                "library.get_installed_libraries", {"with_counts": "false"})
+                "library.get_installed_libraries", {"with_counts": "false"}
+            )
         except Exception:  # noqa: BLE001 - None: the direct search is skipped
             return None
         libs = inst.get("libraries") if isinstance(inst, dict) else None
         if not isinstance(libs, list):
             return None
-        paths = [str(e.get("library_path") or "") for e in libs
-                 if isinstance(e, dict) and (
-                     e.get("library_type") == "database"
-                     or is_dblib_path(str(e.get("library_path") or "")))]
+        paths = [
+            str(e.get("library_path") or "")
+            for e in libs
+            if isinstance(e, dict)
+            and (
+                e.get("library_type") == "database"
+                or is_dblib_path(str(e.get("library_path") or ""))
+            )
+        ]
         paths = [p for p in paths if p]
-    out: dict[str, Any] = {"query": query, "count": 0, "limit": limit,
-                           "truncated": False, "rows_scanned": 0,
-                           "scan_capped": False, "libraries": [],
-                           "results": [], "reader": "python_ado"}
+    out: dict[str, Any] = {
+        "query": query,
+        "count": 0,
+        "limit": limit,
+        "truncated": False,
+        "rows_scanned": 0,
+        "scan_capped": False,
+        "libraries": [],
+        "results": [],
+        "reader": "python_ado",
+    }
     for path in paths:
         hits, scanned = len(out["results"]), out["rows_scanned"]
         if hits >= limit or scanned >= max_rows:
-            out["libraries"].append({
-                "library_path": path, "searched": False, "error": "LIMIT_REACHED",
-                "tables_searched": [], "tables_failed": [], "unknown_fields": []})
+            out["libraries"].append(
+                {
+                    "library_path": path,
+                    "searched": False,
+                    "error": "LIMIT_REACHED",
+                    "tables_searched": [],
+                    "tables_failed": [],
+                    "unknown_fields": [],
+                }
+            )
             continue
-        one = await dblib_direct.answer(dblib_direct.search, path, query,
-                                        table or "", fields, limit - hits,
-                                        max_rows - scanned)
+        one = await dblib_direct.answer(
+            dblib_direct.search, path, query, table or "", fields, limit - hits, max_rows - scanned
+        )
         if one is None:
             return None
         out["results"].extend(one.get("results") or [])
@@ -1979,19 +2184,25 @@ async def _search_dblibs_direct(bridge, query: str, library_path: str | None,
     return out
 
 
-async def _search_named_dblib(bridge, library_path: str, query: str,
-                              search_type: str, limit: int) -> dict[str, Any]:
+async def _search_named_dblib(
+    bridge, library_path: str, query: str, search_type: str, limit: int
+) -> dict[str, Any]:
     """lib_search with library_path naming a DbLib: that DbLib alone, in
     lib_search's own reply shape."""
-    out: dict[str, Any] = {"query": query, "search_type": search_type,
-                           "limit": limit, "results": []}
+    out: dict[str, Any] = {
+        "query": query,
+        "search_type": search_type,
+        "limit": limit,
+        "results": [],
+    }
     try:
         reply = await _query_one_dblib(bridge, library_path, query, limit)
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return {"success": False, "error": redact_connection_text(str(exc))}
     summary = _dblib_summary(library_path, reply)
-    out["results"] = [search_hit_as_result(h) for h in (reply.get("results") or [])
-                      if isinstance(h, dict)]
+    out["results"] = [
+        search_hit_as_result(h) for h in (reply.get("results") or []) if isinstance(h, dict)
+    ]
     out["count"] = len(out["results"])
     out["truncated"] = summary["truncated"] or summary["scan_capped"]
     out["dblib_searches"] = [summary]
@@ -2001,10 +2212,17 @@ async def _search_named_dblib(bridge, library_path: str, query: str,
     else:
         out["libraries_searched"] = []
         out["libraries_searched_count"] = 0
-        out["not_searched"] = [{
-            "library_path": library_path, "library_type": "database",
-            "reason": ("a database library (DbLib) that could not be searched ("
-                       + str(summary["error"] or "no reply") + ")")}]
+        out["not_searched"] = [
+            {
+                "library_path": library_path,
+                "library_type": "database",
+                "reason": (
+                    "a database library (DbLib) that could not be searched ("
+                    + str(summary["error"] or "no reply")
+                    + ")"
+                ),
+            }
+        ]
         out["not_searched_count"] = 1
     return out
 
@@ -2021,19 +2239,22 @@ def _standard_symbol_warnings(components: list[dict]) -> list[dict]:
         groups = classify_amplifier_pins(comp.get("pins") or [])
         if groups is None:
             continue
-        out.append({
-            "name": comp.get("name"),
-            "description": comp.get("description", ""),
-            "units": len(groups["units"]),
-            "reason": "the pins form an amplifier (IN+, IN-, OUT) but the "
-                      "body is a rectangle; the standard symbol is a "
-                      "triangle",
-        })
+        out.append(
+            {
+                "name": comp.get("name"),
+                "description": comp.get("description", ""),
+                "units": len(groups["units"]),
+                "reason": "the pins form an amplifier (IN+, IN-, OUT) but the "
+                "body is a rectangle; the standard symbol is a "
+                "triangle",
+            }
+        )
     return out
 
 
-async def _emit_amplifier_symbol(name: str, amp: Any, prefix: str,
-                                 description: str) -> dict[str, Any]:
+async def _emit_amplifier_symbol(
+    name: str, amp: Any, prefix: str, description: str
+) -> dict[str, Any]:
     """Create a triangle amplifier symbol from AmplifierSymbol geometry.
 
     Per part: the body (triangle or block) FIRST, then the pins, then the
@@ -2042,8 +2263,12 @@ async def _emit_amplifier_symbol(name: str, amp: Any, prefix: str,
     bridge = get_bridge()
     created = await bridge.send_command_async(
         "library.create_symbol",
-        {"name": name, "designator_prefix": prefix,
-         "description": description, "part_count": str(amp.part_count)},
+        {
+            "name": name,
+            "designator_prefix": prefix,
+            "description": description,
+            "part_count": str(amp.part_count),
+        },
     )
     steps: list[dict[str, Any]] = []
     total_pins = 0
@@ -2053,30 +2278,55 @@ async def _emit_amplifier_symbol(name: str, amp: Any, prefix: str,
             verts = ",".join(str(v) for pt in poly["points"] for v in pt)
             res["triangle"] = await bridge.send_command_async(
                 "library.add_symbol_polygon",
-                {"vertices": verts, "fill_color": poly["fill_color"],
-                 "owner_part_id": poly["owner_part_id"]})
+                {
+                    "vertices": verts,
+                    "fill_color": poly["fill_color"],
+                    "owner_part_id": poly["owner_part_id"],
+                },
+            )
         for r in part["rectangles"]:
             res["block"] = await bridge.send_command_async(
                 "library.add_symbol_rectangle",
-                {"x1": r["x1"], "y1": r["y1"], "x2": r["x2"], "y2": r["y2"],
-                 "fill_color": r["fill_color"], "border_color": 0,
-                 "owner_part_id": r["owner_part_id"]})
+                {
+                    "x1": r["x1"],
+                    "y1": r["y1"],
+                    "x2": r["x2"],
+                    "y2": r["y2"],
+                    "fill_color": r["fill_color"],
+                    "border_color": 0,
+                    "owner_part_id": r["owner_part_id"],
+                },
+            )
         payload, _ = _pins_payload(part["pins"])
-        res["pins"] = await bridge.send_command_async(
-            "library.add_pins", {"pins": payload})
+        res["pins"] = await bridge.send_command_async("library.add_pins", {"pins": payload})
         total_pins += len(part["pins"])
         if part["texts"]:
-            ops = [";".join([f"text={t['text']}", f"x={t['x']}",
-                             f"y={t['y']}", f"font_size={t['font_size']}",
-                             f"owner_part_id={t['owner_part_id']}"])
-                   for t in part["texts"]]
+            ops = [
+                ";".join(
+                    [
+                        f"text={t['text']}",
+                        f"x={t['x']}",
+                        f"y={t['y']}",
+                        f"font_size={t['font_size']}",
+                        f"owner_part_id={t['owner_part_id']}",
+                    ]
+                )
+                for t in part["texts"]
+            ]
             res["marks"] = await bridge.send_command_async(
-                "library.add_symbol_text", {"texts": "~~".join(ops)})
+                "library.add_symbol_text", {"texts": "~~".join(ops)}
+            )
         steps.append(res)
-    check = await _pin_check(
-        bridge, name, [p for part in amp.parts for p in part["pins"]])
-    return {"symbol": name, "body": "amplifier", "parts": amp.part_count,
-            "pins": total_pins, "create": created, "steps": steps, **check}
+    check = await _pin_check(bridge, name, [p for part in amp.parts for p in part["pins"]])
+    return {
+        "symbol": name,
+        "body": "amplifier",
+        "parts": amp.part_count,
+        "pins": total_pins,
+        "create": created,
+        "steps": steps,
+        **check,
+    }
 
 
 #: Line-size code for symbol glyph lines: Altium's TSize, 0 smallest,
@@ -2090,15 +2340,24 @@ SYMBOL_LINE_COLOR = 0xFF0000
 
 
 #: Every key lib_set_label_formats encodes into an op.
-_LABEL_OP_KEYS = frozenset({
-    "target", "font_id", "color", "is_hidden", "orientation",
-    "justification", "x", "y", "text",
-})
+_LABEL_OP_KEYS = frozenset(
+    {
+        "target",
+        "font_id",
+        "color",
+        "is_hidden",
+        "orientation",
+        "justification",
+        "x",
+        "y",
+        "text",
+    }
+)
 
 
-async def _footprint_3d_body(bridge: Any, step: Any, spec: Any, model: Any,
-                             fp_name: str, mode: str,
-                             lib_path: str = "") -> dict[str, Any]:
+async def _footprint_3d_body(
+    bridge: Any, step: Any, spec: Any, model: Any, fp_name: str, mode: str, lib_path: str = ""
+) -> dict[str, Any]:
     """The 3D body of a footprint built from a package drawing.
 
     First choice a STEP model designed from the same drawing
@@ -2114,42 +2373,69 @@ async def _footprint_3d_body(bridge: Any, step: Any, spec: Any, model: Any,
     if mode in ("auto", "step"):
         import logging
         import time as _time
+
         log = logging.getLogger(__name__)
         t0 = _time.monotonic()
         plan = models3d.plan_model(spec, model)
         if plan is None:
-            why_not_step = (f"the {spec.family} family is not modelled yet "
-                            f"(modelled: {', '.join(models3d.MODELLED_FAMILIES)})"
-                            if spec.family not in models3d.MODELLED_FAMILIES
-                            else "the package gives too few dimensions for its shape")
+            why_not_step = (
+                f"the {spec.family} family is not modelled yet "
+                f"(modelled: {', '.join(models3d.MODELLED_FAMILIES)})"
+                if spec.family not in models3d.MODELLED_FAMILIES
+                else "the package gives too few dimensions for its shape"
+            )
         else:
-            safe = "".join(ch if ch.isalnum() or ch in "-_." else "_"
-                           for ch in fp_name)
+            safe = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in fp_name)
             # Beside the library, as lib_create_3d_model writes them.
-            folder = (Path(lib_path).parent / "3D"
-                      if lib_path and Path(lib_path).is_absolute()
-                      else get_config().workspace_dir / "models")
+            folder = (
+                Path(lib_path).parent / "3D"
+                if lib_path and Path(lib_path).is_absolute()
+                else get_config().workspace_dir / "models"
+            )
             path = folder / f"{safe}.step"
             t1 = _time.monotonic()
             wrote = models3d.write_step(plan, path, name=fp_name)
             # The first model in a server once took 146 s here and none
             # outside it could be made slow; the log says which step.
-            log.info("3D model %s: plan %.1f s, write %.1f s (%s)", fp_name,
-                     t1 - t0, _time.monotonic() - t1, wrote.get("writer") or "none")
+            log.info(
+                "3D model %s: plan %.1f s, write %.1f s (%s)",
+                fp_name,
+                t1 - t0,
+                _time.monotonic() - t1,
+                wrote.get("writer") or "none",
+            )
             if wrote["ok"]:
-                linked = await step("model_3d", bridge.send_command_async(
-                    "library.link_3d_model",
-                    {"component_name": fp_name, "model_path": wrote["path"],
-                     "offset_x": 0, "offset_y": 0, "offset_z": 0,
-                     "rotation_x": 0, "rotation_y": 0, "rotation_z": 0}))
+                linked = await step(
+                    "model_3d",
+                    bridge.send_command_async(
+                        "library.link_3d_model",
+                        {
+                            "component_name": fp_name,
+                            "model_path": wrote["path"],
+                            "offset_x": 0,
+                            "offset_y": 0,
+                            "offset_z": 0,
+                            "rotation_x": 0,
+                            "rotation_y": 0,
+                            "rotation_z": 0,
+                        },
+                    ),
+                )
                 if linked is not None:
-                    note = (f"3D body: STEP model from the drawing, written with "
-                            f"{wrote['writer']} to {wrote['path']} and linked")
+                    note = (
+                        f"3D body: STEP model from the drawing, written with "
+                        f"{wrote['writer']} to {wrote['path']} and linked"
+                    )
                     if plan.assumed:
                         note += "; not in the drawing, so assumed: " + "; ".join(plan.assumed)
-                    return {"kind": "step", "path": wrote["path"],
-                            "writer": wrote["writer"], "assumed": plan.assumed,
-                            "sources": plan.sources, "note": note}
+                    return {
+                        "kind": "step",
+                        "path": wrote["path"],
+                        "writer": wrote["writer"],
+                        "assumed": plan.assumed,
+                        "sources": plan.sources,
+                        "note": note,
+                    }
                 why_not_step = "the STEP model was written but Altium did not link it"
             else:
                 why_not_step = wrote.get("reason") or "no STEP writer worked"
@@ -2157,36 +2443,56 @@ async def _footprint_3d_body(bridge: Any, step: Any, spec: Any, model: Any,
             return {"kind": "none", "note": f"3D body: none, {why_not_step}"}
 
     from ...preferences import basic_3d_models_allowed
+
     if not basic_3d_models_allowed():
         reason = f" because {why_not_step}" if why_not_step else ""
-        return {"kind": "none",
-                "note": ("3D body: none. No STEP model was built" + reason
-                         + ", and the extruded box this would fall back to is "
-                         "a basic 3D model, which the Config tab does not "
-                         "allow. Tell the user and ask: build the model from "
-                         "the datasheet drawing with lib_create_3d_model, or, "
-                         "if they want a basic model, they set \"Basic 3D "
-                         "models\" to Allowed on the Config tab and this is "
-                         "run again with model_3d \"extruded\".")}
+        return {
+            "kind": "none",
+            "note": (
+                "3D body: none. No STEP model was built"
+                + reason
+                + ", and the extruded box this would fall back to is "
+                "a basic 3D model, which the Config tab does not "
+                "allow. Tell the user and ask: build the model from "
+                "the datasheet drawing with lib_create_3d_model, or, "
+                'if they want a basic model, they set "Basic 3D '
+                'models" to Allowed on the Config tab and this is '
+                'run again with model_3d "extruded".'
+            ),
+        }
 
     b = model.body
     if b.z1 <= b.z0 or b.x1 <= b.x0 or b.y1 <= b.y0:
-        return {"kind": "none", "note": "3D body: none, the package gives no "
-                "body size and height" + (f" ({why_not_step})" if why_not_step else "")}
-    payload = (f"points={b.x0},{b.y0}/{b.x1},{b.y0}/{b.x1},{b.y1}/{b.x0},{b.y1}"
-               f";overall_height={b.z1};standoff_height={max(b.z0, 0.0)}"
-               f";identifier={payload_safe(fp_name)}")
-    reply = await step("model_3d", bridge.send_command_async(
-        "library.add_footprint_bodies", _with_units(
-            {"bodies": payload, "footprint_name": fp_name}, "mm")))
+        return {
+            "kind": "none",
+            "note": "3D body: none, the package gives no "
+            "body size and height" + (f" ({why_not_step})" if why_not_step else ""),
+        }
+    payload = (
+        f"points={b.x0},{b.y0}/{b.x1},{b.y0}/{b.x1},{b.y1}/{b.x0},{b.y1}"
+        f";overall_height={b.z1};standoff_height={max(b.z0, 0.0)}"
+        f";identifier={payload_safe(fp_name)}"
+    )
+    reply = await step(
+        "model_3d",
+        bridge.send_command_async(
+            "library.add_footprint_bodies",
+            _with_units({"bodies": payload, "footprint_name": fp_name}, "mm"),
+        ),
+    )
     ok = isinstance(reply, dict) and int(reply.get("added") or 0) == 1
     reason = f" because {why_not_step}" if why_not_step else ""
     if not ok:
-        return {"kind": "none", "note": "3D body: none, the extruded fallback "
-                f"was not added{reason}"}
-    return {"kind": "extruded", "note": "3D body: an extruded box of the package "
-            f"outline and height, the fallback{reason}; lib_create_3d_model "
-            "replaces it with a STEP model built from the drawing"}
+        return {
+            "kind": "none",
+            "note": f"3D body: none, the extruded fallback was not added{reason}",
+        }
+    return {
+        "kind": "extruded",
+        "note": "3D body: an extruded box of the package "
+        f"outline and height, the fallback{reason}; lib_create_3d_model "
+        "replaces it with a STEP model built from the drawing",
+    }
 
 
 def _stacked_pins(pins: list[Any]) -> list[list[str]]:
@@ -2196,9 +2502,12 @@ def _stacked_pins(pins: list[Any]) -> list[list[str]]:
     for p in pins or []:
         if not isinstance(p, dict) or "x" not in p or "y" not in p:
             continue
-        key = (round(float(p["x"]), 3), round(float(p["y"]), 3),
-               int(p.get("rotation", 0) or 0) % 360,
-               p.get("owner_part_id", p.get("part")))
+        key = (
+            round(float(p["x"]), 3),
+            round(float(p["y"]), 3),
+            int(p.get("rotation", 0) or 0) % 360,
+            p.get("owner_part_id", p.get("part")),
+        )
         at.setdefault(key, []).append(str(p.get("designator", "")))
     return [names for names in at.values() if len(names) > 1]
 
@@ -2212,19 +2521,24 @@ async def _footprint_lands(bridge: Any, footprint: str, library: str = "") -> li
     if library:
         params["library_path"] = library
     try:
-        reply = await bridge.send_command_async("library.get_pad_geometry", params,
-                                                timeout=60.0)
+        reply = await bridge.send_command_async("library.get_pad_geometry", params, timeout=60.0)
     except Exception:  # noqa: BLE001 - no lands to check against; the model is still built
         return []
     reply = reply.get("result", reply) if isinstance(reply, dict) else {}
     out = []
     for p in (reply or {}).get("pads") or []:
         try:
-            out.append({"name": str(p.get("name", "")),
-                        "x": float(p["x_mm"]), "y": float(p["y_mm"]),
-                        "w": float(p["w_mm"]), "h": float(p["h_mm"]),
-                        "shape": str(p.get("shape", "")),
-                        "rotation": float(p.get("rotation") or 0)})
+            out.append(
+                {
+                    "name": str(p.get("name", "")),
+                    "x": float(p["x_mm"]),
+                    "y": float(p["y_mm"]),
+                    "w": float(p["w_mm"]),
+                    "h": float(p["h_mm"]),
+                    "shape": str(p.get("shape", "")),
+                    "rotation": float(p.get("rotation") or 0),
+                }
+            )
         except (KeyError, TypeError, ValueError):
             continue
     return out
@@ -2241,8 +2555,13 @@ async def _only_open_pcblib(bridge: Any) -> str:
             return ""
         docs = await bridge.send_command_async("application.get_open_documents", {})
         docs = docs if isinstance(docs, list) else (docs or {}).get("documents") or []
-        libs = sorted({str(d.get("file_path") or "") for d in docs
-                       if str(d.get("file_path") or "").lower().endswith(".pcblib")})
+        libs = sorted(
+            {
+                str(d.get("file_path") or "")
+                for d in docs
+                if str(d.get("file_path") or "").lower().endswith(".pcblib")
+            }
+        )
         return libs[0] if len(libs) == 1 else ""
     except Exception:  # noqa: BLE001 - fall back to the focused library, as before
         return ""
@@ -2256,16 +2575,22 @@ def _pad_summary(pads: Any) -> dict:
     """Counts by size and shape, the centre extents and the first and last
     names; lib_get_pad_geometry lists every pad."""
     from collections import Counter
+
     sizes = Counter((round(p.width, 4), round(p.height, 4), p.shape) for p in pads)
     xs = [p.x for p in pads]
     ys = [p.y for p in pads]
-    return {"count": len(pads),
-            "sizes": [{"width": w, "height": h, "shape": sh, "count": n}
-                      for (w, h, sh), n in sorted(sizes.items())],
-            "x_range": [round(min(xs), 4), round(max(xs), 4)],
-            "y_range": [round(min(ys), 4), round(max(ys), 4)],
-            "first": pads[0].number, "last": pads[-1].number,
-            "listed_by": "lib_get_pad_geometry"}
+    return {
+        "count": len(pads),
+        "sizes": [
+            {"width": w, "height": h, "shape": sh, "count": n}
+            for (w, h, sh), n in sorted(sizes.items())
+        ],
+        "x_range": [round(min(xs), 4), round(max(xs), 4)],
+        "y_range": [round(min(ys), 4), round(max(ys), 4)],
+        "first": pads[0].number,
+        "last": pads[-1].number,
+        "listed_by": "lib_get_pad_geometry",
+    }
 
 
 async def _unfocused_schlib(bridge: Any) -> str:
@@ -2278,8 +2603,13 @@ async def _unfocused_schlib(bridge: Any) -> str:
             return ""
         docs = await bridge.send_command_async("application.get_open_documents", {})
         docs = docs if isinstance(docs, list) else (docs or {}).get("documents") or []
-        libs = sorted({str(d.get("file_path") or "") for d in docs
-                       if str(d.get("file_path") or "").lower().endswith(".schlib")})
+        libs = sorted(
+            {
+                str(d.get("file_path") or "")
+                for d in docs
+                if str(d.get("file_path") or "").lower().endswith(".schlib")
+            }
+        )
         return libs[0] if len(libs) == 1 else ""
     except Exception:  # noqa: BLE001 - the focused document stays; the tool reports what it finds there
         return ""
@@ -2292,8 +2622,9 @@ async def _bring_schlib_forward(bridge: Any) -> None:
         await _focus_document(bridge, path)
 
 
-async def _pin_table_gate(datasheet: Any, pins: list[dict[str, Any]]
-                          ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+async def _pin_table_gate(
+    datasheet: Any, pins: list[dict[str, Any]]
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     """``(refusal, note)`` for a symbol's pins against the datasheet pin
     table: the refusal when they differ or cannot be checked, else the
     note the result carries (the check, or why it did not run)."""
@@ -2303,19 +2634,25 @@ async def _pin_table_gate(datasheet: Any, pins: list[dict[str, Any]]
     if not check_on("symbol_pins"):
         return None, {"unchecked": check_skipped("symbol_pins")}
     if not pins or numbered_only(pins):
-        return None, {"pin_table": {"ok": True, "note": (
-            "pins named by number only: nothing to compare")}}
+        return None, {
+            "pin_table": {"ok": True, "note": ("pins named by number only: nothing to compare")}
+        }
     from ...design.pin_table import IMPORTED
-    imported = str((datasheet or {}).get("imported", "")) if isinstance(
-        datasheet, dict) else ""
+
+    imported = str((datasheet or {}).get("imported", "")) if isinstance(datasheet, dict) else ""
     if imported and IMPORTED.get(imported, 0) >= len(pins):
-        return None, {"pin_table": {"ok": True, "note": (
-            "pins read from the library being imported")}}
+        return None, {
+            "pin_table": {"ok": True, "note": ("pins read from the library being imported")}
+        }
     table = await asyncio.to_thread(check_pin_table, datasheet, pins)
     if not table["ok"]:
-        return {"ok": False, "check": "symbol_pins",
-                    "if_the_user_insists": if_the_user_insists("symbol_pins"), "pin_table": table,
-                "reason": table["reason"]}, {}
+        return {
+            "ok": False,
+            "check": "symbol_pins",
+            "if_the_user_insists": if_the_user_insists("symbol_pins"),
+            "pin_table": table,
+            "reason": table["reason"],
+        }, {}
     return None, {"pin_table": {k: table[k] for k in ("ok", "pages", "found")}}
 
 
@@ -2327,29 +2664,30 @@ async def _create_symbol(bridge: Any, params: dict[str, Any]) -> Any:
     if not path:
         return await bridge.send_command_async("library.create_symbol", params)
     created = await bridge.send_command_async(
-        "library.create_symbol", {**params, "library_path": path})
+        "library.create_symbol", {**params, "library_path": path}
+    )
     await _focus_document(bridge, path)
     return created
 
 
-async def _pin_check(bridge: Any, name: str,
-                     pins: list[dict[str, Any]]) -> dict[str, Any]:
+async def _pin_check(bridge: Any, name: str, pins: list[dict[str, Any]]) -> dict[str, Any]:
     """Read the named symbol's pins back and compare their designators
     with the ones sent, so a reply says the pins are on THIS symbol, not
     only that the symbol exists (#263)."""
     want = sorted(str(p.get("designator", "")) for p in pins if p)
     try:
-        reply = await bridge.send_command_async(
-            "library.get_pin_list", {"component_name": name})
+        reply = await bridge.send_command_async("library.get_pin_list", {"component_name": name})
     except Exception as exc:  # noqa: BLE001 - the check reports, it never fails the tool
         return {"pins_verified": None, "pins_check": f"not read: {exc}"}
     listed = reply.get("pins") if isinstance(reply, dict) else None
     if not isinstance(listed, list):
         return {"pins_verified": None, "pins_check": "no pin list came back"}
-    got = sorted(str(p.get("designator", "")) for p in listed
-                 if isinstance(p, dict))
-    out: dict[str, Any] = {"pins_expected": len(want), "pins_found": len(got),
-                           "pins_verified": got == want}
+    got = sorted(str(p.get("designator", "")) for p in listed if isinstance(p, dict))
+    out: dict[str, Any] = {
+        "pins_expected": len(want),
+        "pins_found": len(got),
+        "pins_verified": got == want,
+    }
     if got != want:
         missing, extra = list(want), []
         for d in got:
@@ -2367,7 +2705,8 @@ async def _show_new_symbol(bridge: Any) -> str:
     try:
         await bridge.send_command_async("generic.zoom", {"action": "fit"})
         await bridge.send_command_async(
-            "generic.run_process", {"process": "Sch:Zoom", "params": "Action=ZoomOut"})
+            "generic.run_process", {"process": "Sch:Zoom", "params": "Action=ZoomOut"}
+        )
         return "fitted"
     except Exception as e:  # noqa: BLE001 - the symbol stands; only the view is left as it was
         return f"not fitted: {e}"
@@ -2376,10 +2715,11 @@ async def _show_new_symbol(bridge: Any) -> str:
 async def _fit_footprint_2d(bridge: Any, fp_name: str) -> dict:
     """Frame ``fp_name`` in 2D; a report, never fatal."""
     from ...bridge.exceptions import AltiumError
+
     try:
         await bridge.send_command_async(
-            "generic.switch_view",
-            {"mode": "2d", "footprint_name": fp_name, "fit": "true"})
+            "generic.switch_view", {"mode": "2d", "footprint_name": fp_name, "fit": "true"}
+        )
         return {"ok": True}
     except AltiumError as exc:  # the footprint is built either way; only the view is missed
         return {"ok": False, "reason": str(exc)}
@@ -2393,7 +2733,8 @@ async def _unfocused_pcblib(bridge: Any, library_path: str) -> str:
         active = await bridge.send_command_async("application.get_active_document", {})
         focused = str(active.get("file_path") or "") if isinstance(active, dict) else ""
         if focused.lower().endswith(".pcblib") and (
-                not library_path or same_file(focused, library_path)):
+            not library_path or same_file(focused, library_path)
+        ):
             return ""
         if library_path:
             return library_path
@@ -2410,8 +2751,7 @@ async def _focus_document(bridge: Any, path: str) -> None:
         active = await bridge.send_command_async("application.get_active_document", {})
         focused = str(active.get("file_path") or "") if isinstance(active, dict) else ""
         if focused.lower() != path.lower():
-            await bridge.send_command_async(
-                "application.set_active_document", {"file_path": path})
+            await bridge.send_command_async("application.set_active_document", {"file_path": path})
     except Exception:  # noqa: BLE001 - the write that follows reports the focus it finds
         return
 
@@ -2419,15 +2759,17 @@ async def _focus_document(bridge: Any, path: str) -> None:
 async def _show_new_footprint(bridge: Any, lib_path: str, fp_name: str) -> dict:
     """Bring ``lib_path`` forward on ``fp_name`` in 2D; a report, never fatal."""
     from ...bridge.exceptions import AltiumError
+
     try:
-        active = await bridge.send_command_async(
-            "application.get_active_document", {})
+        active = await bridge.send_command_async("application.get_active_document", {})
         focused = str(active.get("file_path") or "") if isinstance(active, dict) else ""
         if lib_path and focused.lower() != lib_path.lower():
             await bridge.send_command_async(
-                "application.set_active_document", {"file_path": lib_path})
+                "application.set_active_document", {"file_path": lib_path}
+            )
         await bridge.send_command_async(
-            "generic.switch_view", {"mode": "2d", "footprint_name": fp_name})
+            "generic.switch_view", {"mode": "2d", "footprint_name": fp_name}
+        )
         return {"ok": True}
     except AltiumError as exc:  # the footprint is built either way; only the view is missed
         return {"ok": False, "reason": str(exc)}
@@ -2449,10 +2791,13 @@ async def _show_one_part(bridge: Any, name: str) -> int | None:
         active = await bridge.send_command_async("application.get_active_document", {})
         path = str(active.get("file_path") or "") if isinstance(active, dict) else ""
         listed = await bridge.send_command_async(
-            "library.get_components", {"library_path": path} if path else {})
-        others = [str(c.get("name") or c.get("lib_reference") or "")
-                  for c in (listed.get("components") or [])
-                  if isinstance(listed, dict)]
+            "library.get_components", {"library_path": path} if path else {}
+        )
+        others = [
+            str(c.get("name") or c.get("lib_reference") or "")
+            for c in (listed.get("components") or [])
+            if isinstance(listed, dict)
+        ]
         others = [o for o in others if o and o != name]
     except Exception:  # noqa: BLE001 - the view is cosmetic; the symbol is already built
         others = []
@@ -2462,7 +2807,8 @@ async def _show_one_part(bridge: Any, name: str) -> int | None:
             await bridge.send_command_async("library.set_current_component", {"name": name})
             return 1
         await bridge.send_command_async(
-            "generic.run_process", {"process": "SCH:NextComponentPart", "params": ""})
+            "generic.run_process", {"process": "SCH:NextComponentPart", "params": ""}
+        )
         return 2
     except Exception:  # noqa: BLE001 - the symbol is built; only the view stays unrefreshed
         return None
@@ -2472,19 +2818,20 @@ async def _courtyard_layer(bridge) -> tuple[str, str]:
     """The focused library's courtyard layer, by kind or name, and a note
     when there is none and Mechanical1 is used."""
     from ...design.landpattern.emit import LayerRoleError, resolve_altium_layers
+
     try:
         mech = await bridge.send_command_async("library.get_mech_layers", {})
         # Only the courtyard is wanted here; the assembly role is named so
         # its lookup cannot refuse the call.
-        layers = resolve_altium_layers((mech or {}).get("layers") or [],
-                                       assembly_layer="-")
+        layers = resolve_altium_layers((mech or {}).get("layers") or [], assembly_layer="-")
         return str(layers["courtyard"]["layer"]), ""
     except LayerRoleError as e:
-        return "", (f"{e} The courtyard went on Mechanical1; pass "
-                    "courtyard_layer to choose.")
+        return "", (f"{e} The courtyard went on Mechanical1; pass courtyard_layer to choose.")
     except Exception as e:  # noqa: BLE001 - the footprint is still made
-        return "", (f"the library's mechanical layers could not be read "
-                    f"({e}); the courtyard went on Mechanical1")
+        return "", (
+            f"the library's mechanical layers could not be read "
+            f"({e}); the courtyard went on Mechanical1"
+        )
 
 
 def register_library_tools(mcp):

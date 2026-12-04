@@ -43,19 +43,25 @@ GENERIC_PAS = REPO_ROOT / "scripts" / "altium" / "Generic.pas"
 # layer 1: the tool refuses what it cannot read
 # --------------------------------------------------------------------------
 
+
 def test_the_key_that_actually_caused_it_is_rejected():
     """``source_library`` is the real mistake, not a hypothetical one."""
-    bad = unknown_placement_keys([{
-        "lib_reference": "LDO_3V3",
-        "source_library": "C:\\Lib\\Power.SchLib",
-        "designator": "U5",
-        "x": 100, "y": 200,
-    }])
-    assert "source_library" in bad, (
-        "the key that cost a day in the field must be rejected")
+    bad = unknown_placement_keys(
+        [
+            {
+                "lib_reference": "LDO_3V3",
+                "source_library": "C:\\Lib\\Power.SchLib",
+                "designator": "U5",
+                "x": 100,
+                "y": 200,
+            }
+        ]
+    )
+    assert "source_library" in bad, "the key that cost a day in the field must be rejected"
     assert bad["source_library"] == "library_path", (
         "rejecting it is only half the value; the caller needs to be told "
-        "which key they meant, or they go on to suspect the library")
+        "which key they meant, or they go on to suspect the library"
+    )
 
 
 def test_the_other_observed_mistake_is_rejected():
@@ -73,7 +79,8 @@ def test_every_documented_key_is_accepted():
     good = {
         "library_path": "C:\\Lib\\X.SchLib",
         "lib_reference": "PART",
-        "x": 1, "y": 2,
+        "x": 1,
+        "y": 2,
         "rotation": 90,
         "designator": "U1",
         "footprint": "SOT23-5",
@@ -89,8 +96,7 @@ def test_unknown_keys_are_collected_across_all_placements():
     is in the tenth, which is the shape these calls actually have.
     """
     placements = [{"library_path": "p", "lib_reference": "a", "x": 0, "y": 0}] * 9
-    placements = list(placements) + [{
-        "lib_reference": "b", "x": 0, "y": 0, "sourceLibrary": "p"}]
+    placements = list(placements) + [{"lib_reference": "b", "x": 0, "y": 0, "sourceLibrary": "p"}]
     bad = unknown_placement_keys(placements)
     assert "sourceLibrary" in bad
 
@@ -105,6 +111,7 @@ def test_a_key_with_no_close_match_still_reports():
 # --------------------------------------------------------------------------
 # layer 2: the Pascal says which failure it was
 # --------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="module")
 def placement_handler() -> str:
@@ -124,7 +131,8 @@ def test_empty_path_is_not_reported_as_a_failed_load(placement_handler: str):
     assert "NO_LIBRARY_PATH" in placement_handler, (
         "an empty library_path must report NO_LIBRARY_PATH, not "
         "LOAD_FAILED: the second one blames a library that was never "
-        "named and costs the caller hours")
+        "named and costs the caller hours"
+    )
 
 
 def test_the_empty_check_precedes_the_load(placement_handler: str):
@@ -134,7 +142,8 @@ def test_the_empty_check_precedes_the_load(placement_handler: str):
     assert guard != -1 and loadcall != -1
     assert guard < loadcall, (
         "the empty-path check must come before LoadComponentFromLibrary; "
-        "after it, the Nil return has already been labelled LOAD_FAILED")
+        "after it, the Nil return has already been labelled LOAD_FAILED"
+    )
 
 
 def test_load_failed_still_exists_for_real_load_failures(placement_handler: str):

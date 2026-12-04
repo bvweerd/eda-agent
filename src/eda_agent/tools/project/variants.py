@@ -66,9 +66,7 @@ def register(mcp):
         params: dict[str, Any] = {}
         if project_path:
             params["project_path"] = project_path
-        result = await bridge.send_command_async(
-            "project.get_active_variant", params
-        )
+        result = await bridge.send_command_async("project.get_active_variant", params)
         return result
 
     @mcp.tool()
@@ -92,9 +90,7 @@ def register(mcp):
         params: dict[str, Any] = {"variant_name": variant_name}
         if project_path:
             params["project_path"] = project_path
-        result = await bridge.send_command_async(
-            "project.set_active_variant", params
-        )
+        result = await bridge.send_command_async("project.set_active_variant", params)
         return result
 
     @mcp.tool()
@@ -125,12 +121,12 @@ def register(mcp):
         params: dict[str, Any] = {}
         if project_path:
             params["project_path"] = project_path
-        matrix = await bridge.send_command_async(
-            "project.get_variant_matrix", params
-        )
+        matrix = await bridge.send_command_async("project.get_variant_matrix", params)
         if not isinstance(matrix, dict) or "rows" not in matrix:
-            return {"success": False,
-                    "error": "could not read variant matrix (open a PcbDoc project)"}
+            return {
+                "success": False,
+                "error": "could not read variant matrix (open a PcbDoc project)",
+            }
 
         csv_text = format_variant_matrix_csv(matrix)
         if output_path:
@@ -142,8 +138,7 @@ def register(mcp):
         return {
             "success": True,
             "output_path": str(out),
-            "component_count": matrix.get("component_count",
-                                          len(matrix.get("rows") or [])),
+            "component_count": matrix.get("component_count", len(matrix.get("rows") or [])),
             "variant_count": len(matrix.get("variants") or []),
         }
 
@@ -197,8 +192,12 @@ def register(mcp):
             if not vname:
                 continue
             out_pdf = base / f"{_safe(vname)}.pdf"
-            entry: dict[str, Any] = {"variant": vname, "output_path": str(out_pdf),
-                                     "ok": False, "error": ""}
+            entry: dict[str, Any] = {
+                "variant": vname,
+                "output_path": str(out_pdf),
+                "ok": False,
+                "error": "",
+            }
             try:
                 set_params = dict(params, variant_name=vname)
                 await bridge.send_command_async("project.set_active_variant", set_params)
@@ -279,9 +278,7 @@ def register(mcp):
             params["description"] = description
         if project_path:
             params["project_path"] = project_path
-        result = await bridge.send_command_async(
-            "project.create_variant", params
-        )
+        result = await bridge.send_command_async("project.create_variant", params)
         return result
 
     @mcp.tool()
@@ -308,12 +305,10 @@ def register(mcp):
         """
         if not variant.strip() or not new_name.strip():
             return {"ok": False, "reason": "variant and new_name are required"}
-        params: dict[str, Any] = {"variant": variant.strip(),
-                                  "new_name": new_name.strip()}
+        params: dict[str, Any] = {"variant": variant.strip(), "new_name": new_name.strip()}
         if project_path:
             params["project_path"] = project_path
-        return await get_bridge().send_command_async(
-            "project.rename_variant", params, timeout=60.0)
+        return await get_bridge().send_command_async("project.rename_variant", params, timeout=60.0)
 
     @mcp.tool()
     async def proj_copy_variant(
@@ -347,8 +342,7 @@ def register(mcp):
         params: dict[str, Any] = {"source": source.strip(), "name": name.strip()}
         if project_path:
             params["project_path"] = project_path
-        return await get_bridge().send_command_async(
-            "project.copy_variant", params, timeout=120.0)
+        return await get_bridge().send_command_async("project.copy_variant", params, timeout=120.0)
 
     @mcp.tool()
     async def proj_delete_variant(
@@ -377,7 +371,5 @@ def register(mcp):
         params: dict[str, Any] = {"variant_name": variant_name}
         if project_path:
             params["project_path"] = project_path
-        result = await bridge.send_command_async(
-            "project.delete_variant", params
-        )
+        result = await bridge.send_command_async("project.delete_variant", params)
         return result

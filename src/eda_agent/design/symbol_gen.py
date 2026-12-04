@@ -29,18 +29,18 @@ from dataclasses import dataclass
 PIN_LENGTH = 200
 PIN_PITCH = 100
 GRID = 100
-_CHAR_W = 70          # ~mils per pin-name character, for inner-width sizing
-_NAME_GAP = 300       # clear gap between the two name columns
-_MIN_INNER = 600      # minimum inner body width (SOIC-8-ish)
+_CHAR_W = 70  # ~mils per pin-name character, for inner-width sizing
+_NAME_GAP = 300  # clear gap between the two name columns
+_MIN_INNER = 600  # minimum inner body width (SOIC-8-ish)
 
 
 @dataclass(frozen=True)
 class SymbolGeometry:
     """Computed IC symbol: pins + body rectangle, ready to emit."""
 
-    pins: tuple[dict, ...]        # {designator,name,x,y,length,rotation,
-                                  #  electrical_type}
-    body: dict                    # {x1,y1,x2,y2}
+    pins: tuple[dict, ...]  # {designator,name,x,y,length,rotation,
+    #  electrical_type}
+    body: dict  # {x1,y1,x2,y2}
     width_mils: int
     height_mils: int
 
@@ -89,20 +89,15 @@ def generate_ic_symbol(
             raise ValueError(f"a pin is a dict, or None for a gap row (got {p!r})")
         d = str(p.get("designator", "")).strip()
         if not d:
-            raise ValueError(
-                f"every pin needs a non-empty 'designator' (offending pin: "
-                f"{p!r})")
+            raise ValueError(f"every pin needs a non-empty 'designator' (offending pin: {p!r})")
         designators.append(d)
     dupes = sorted({d for d in designators if designators.count(d) > 1})
     if dupes:
         raise ValueError(f"duplicate pin designator(s): {dupes}")
 
-    max_l_name = max((len(str(p.get("name", ""))) for p in left_pins
-                      if p is not None), default=0)
-    max_r_name = max((len(str(p.get("name", ""))) for p in right_pins
-                      if p is not None), default=0)
-    inner = max(min_inner_width,
-                _snap((max_l_name + max_r_name) * char_width + name_gap))
+    max_l_name = max((len(str(p.get("name", ""))) for p in left_pins if p is not None), default=0)
+    max_r_name = max((len(str(p.get("name", ""))) for p in right_pins if p is not None), default=0)
+    inner = max(min_inner_width, _snap((max_l_name + max_r_name) * char_width + name_gap))
     # The body spans from the end of the left stubs to the start of the right
     # ones; a left pin points left (rotation 180, orientation 2), so its wire
     # end sits at x=0, and a right pin points right (rotation 0).
@@ -112,13 +107,18 @@ def generate_ic_symbol(
         for row, p in enumerate(column):
             if p is None:
                 continue
-            pins.append({
-                "designator": str(p.get("designator", "")),
-                "name": str(p.get("name", "")),
-                "x": edges[rotation], "y": -row * pin_pitch,
-                "length": pin_length, "rotation": rotation,
-                "electrical_type": p.get("electrical_type", "passive"),
-                "hidden": bool(p.get("hidden", False))})
+            pins.append(
+                {
+                    "designator": str(p.get("designator", "")),
+                    "name": str(p.get("name", "")),
+                    "x": edges[rotation],
+                    "y": -row * pin_pitch,
+                    "length": pin_length,
+                    "rotation": rotation,
+                    "electrical_type": p.get("electrical_type", "passive"),
+                    "hidden": bool(p.get("hidden", False)),
+                }
+            )
 
     # One pitch of margin above the first row and below the last.
     rows = max(len(left_pins), len(right_pins))
@@ -126,8 +126,7 @@ def generate_ic_symbol(
     body = {"x1": edges[180], "y1": pin_pitch, "x2": edges[0], "y2": body_bottom}
     width = edges[0] + pin_length
     height = pin_pitch - body_bottom
-    return SymbolGeometry(pins=tuple(pins), body=body,
-                          width_mils=width, height_mils=height)
+    return SymbolGeometry(pins=tuple(pins), body=body, width_mils=width, height_mils=height)
 
 
 @dataclass(frozen=True)
@@ -138,10 +137,10 @@ class PassiveSymbol:
     pin 2 wire-end at (400,0) pointing right, body in x in [100, 300]."""
 
     pins: tuple[dict, ...]
-    lines: tuple[dict, ...]        # {x1,y1,x2,y2}
-    rectangles: tuple[dict, ...]   # {x1,y1,x2,y2}
-    polygons: tuple[dict, ...]     # {points: [(x,y),...]}
-    arcs: tuple[dict, ...] = ()    # {x,y,radius,start,end} degrees
+    lines: tuple[dict, ...]  # {x1,y1,x2,y2}
+    rectangles: tuple[dict, ...]  # {x1,y1,x2,y2}
+    polygons: tuple[dict, ...]  # {points: [(x,y),...]}
+    arcs: tuple[dict, ...] = ()  # {x,y,radius,start,end} degrees
 
 
 # Standard 2-pin horizontal frame (rule-14 origin at pin-1 wire-end).
@@ -157,10 +156,26 @@ def _two_pins(et1="passive", et2="passive"):
     # names "1" and "2" print inside the glyph, across a capacitor's plates.
     hidden = {"show_name": False, "show_designator": False}
     return (
-        {"designator": "1", "name": "1", "x": _BODY_L, "y": 0,
-         "length": _BODY_L, "rotation": 180, "electrical_type": et1, **hidden},
-        {"designator": "2", "name": "2", "x": _BODY_R, "y": 0,
-         "length": _BODY_L, "rotation": 0, "electrical_type": et2, **hidden},
+        {
+            "designator": "1",
+            "name": "1",
+            "x": _BODY_L,
+            "y": 0,
+            "length": _BODY_L,
+            "rotation": 180,
+            "electrical_type": et1,
+            **hidden,
+        },
+        {
+            "designator": "2",
+            "name": "2",
+            "x": _BODY_R,
+            "y": 0,
+            "length": _BODY_L,
+            "rotation": 0,
+            "electrical_type": et2,
+            **hidden,
+        },
     )
 
 
@@ -212,8 +227,8 @@ def generate_passive_symbol(kind: str) -> PassiveSymbol:
         lines.append({"x1": 225, "y1": 0, "x2": _BODY_R, "y2": 0})
         lines.append({"x1": 175, "y1": -100, "x2": 175, "y2": 100})
         lines.append({"x1": 225, "y1": -100, "x2": 225, "y2": 100})
-        lines.append({"x1": 115, "y1": 75, "x2": 155, "y2": 75})   # + horiz
-        lines.append({"x1": 135, "y1": 55, "x2": 135, "y2": 95})   # + vert
+        lines.append({"x1": 115, "y1": 75, "x2": 155, "y2": 75})  # + horiz
+        lines.append({"x1": 135, "y1": 55, "x2": 135, "y2": 95})  # + vert
     elif k in ("diode", "d"):
         # Triangle (anode at the base, apex pointing right) + cathode bar.
         polys.append({"points": [(_BODY_L, -100), (_BODY_L, 100), (_BODY_R, 0)]})
@@ -222,7 +237,7 @@ def generate_passive_symbol(kind: str) -> PassiveSymbol:
         # Diode + two emission arrows pointing away (up-right) -- the LED.
         polys.append({"points": [(_BODY_L, -100), (_BODY_L, 100), (_BODY_R, 0)]})
         lines.append({"x1": _BODY_R, "y1": -100, "x2": _BODY_R, "y2": 100})
-        for x0 in (175, 225):                    # two parallel arrow shafts
+        for x0 in (175, 225):  # two parallel arrow shafts
             lines.append({"x1": x0, "y1": 125, "x2": x0 + 75, "y2": 200})
             # arrowhead barbs at the tip
             lines.append({"x1": x0 + 75, "y1": 200, "x2": x0 + 50, "y2": 200})
@@ -274,28 +289,52 @@ def generate_passive_symbol(kind: str) -> PassiveSymbol:
     elif k in _TRANSISTOR_KINDS:
         return _transistor_symbol(_TRANSISTOR_KINDS[k])
     else:
-        raise ValueError(
-            f"unknown passive kind {kind!r}; use one of: "
-            f"{', '.join(PASSIVE_KINDS)}")
+        raise ValueError(f"unknown passive kind {kind!r}; use one of: {', '.join(PASSIVE_KINDS)}")
 
-    return PassiveSymbol(pins=pins, lines=tuple(lines),
-                         rectangles=tuple(rects), polygons=tuple(polys),
-                         arcs=tuple(arcs))
+    return PassiveSymbol(
+        pins=pins,
+        lines=tuple(lines),
+        rectangles=tuple(rects),
+        polygons=tuple(polys),
+        arcs=tuple(arcs),
+    )
 
 
 #: Canonical kinds, for messages and docs. Aliases are accepted too.
 PASSIVE_KINDS = (
-    "resistor", "capacitor", "polarized_capacitor", "inductor", "diode",
-    "led", "crystal", "fuse", "zener", "schottky", "tvs",
-    "tvs_bidirectional", "switch", "push_button", "nmos", "pmos", "npn",
+    "resistor",
+    "capacitor",
+    "polarized_capacitor",
+    "inductor",
+    "diode",
+    "led",
+    "crystal",
+    "fuse",
+    "zener",
+    "schottky",
+    "tvs",
+    "tvs_bidirectional",
+    "switch",
+    "push_button",
+    "nmos",
+    "pmos",
+    "npn",
     "pnp",
 )
 
 _TRANSISTOR_KINDS = {
-    "nmos": "nmos", "nfet": "nmos", "n_mosfet": "nmos", "mosfet_n": "nmos",
-    "pmos": "pmos", "pfet": "pmos", "p_mosfet": "pmos", "mosfet_p": "pmos",
-    "npn": "npn", "bjt_npn": "npn",
-    "pnp": "pnp", "bjt_pnp": "pnp",
+    "nmos": "nmos",
+    "nfet": "nmos",
+    "n_mosfet": "nmos",
+    "mosfet_n": "nmos",
+    "pmos": "pmos",
+    "pfet": "pmos",
+    "p_mosfet": "pmos",
+    "mosfet_p": "pmos",
+    "npn": "npn",
+    "bjt_npn": "npn",
+    "pnp": "pnp",
+    "bjt_pnp": "pnp",
 }
 
 #: Default pin numbers by role, the common SOT-23 assignment: a MOSFET is
@@ -309,8 +348,9 @@ TRANSISTOR_DEFAULT_PINS = {
 }
 
 
-def _arrowhead(tip: tuple[float, float], tail: tuple[float, float],
-               length: float = 40, half_width: float = 18) -> dict:
+def _arrowhead(
+    tip: tuple[float, float], tail: tuple[float, float], length: float = 40, half_width: float = 18
+) -> dict:
     """A filled arrowhead at ``tip`` pointing away from ``tail``."""
     dx, dy = tip[0] - tail[0], tip[1] - tail[1]
     n = (dx * dx + dy * dy) ** 0.5 or 1.0
@@ -321,8 +361,7 @@ def _arrowhead(tip: tuple[float, float], tail: tuple[float, float],
     return {"points": [(int(round(x)), int(round(y))) for x, y in pts]}
 
 
-def _transistor_symbol(kind: str,
-                       pin_map: dict[str, str] | None = None) -> PassiveSymbol:
+def _transistor_symbol(kind: str, pin_map: dict[str, str] | None = None) -> PassiveSymbol:
     """MOSFET or BJT: control pin on the left, the other two top and bottom.
 
     The control pin's wire end is the origin (rule 14). Top and bottom pins
@@ -336,19 +375,25 @@ def _transistor_symbol(kind: str,
     polys: list[dict] = []
 
     def pin(role, x, y, rotation):
-        return {"designator": roles[role], "name": role, "x": x, "y": y,
-                "length": 200, "rotation": rotation,
-                "electrical_type": "passive", "show_name": False}
+        return {
+            "designator": roles[role],
+            "name": role,
+            "x": x,
+            "y": y,
+            "length": 200,
+            "rotation": rotation,
+            "electrical_type": "passive",
+            "show_name": False,
+        }
 
     if kind in ("nmos", "pmos"):
         # Drain on top, source below, gate on the left (an N device's drain
         # is the higher potential; a P device conventionally flips that,
         # so its source is on top).
         top, bottom = ("D", "S") if kind == "nmos" else ("S", "D")
-        pins = (pin("G", 200, 0, 180), pin(top, 300, 100, 90),
-                pin(bottom, 300, -100, 270))
-        lines.append({"x1": 200, "y1": -100, "x2": 200, "y2": 100})   # gate
-        for y1, y2 in ((50, 100), (-25, 25), (-100, -50)):             # channel
+        pins = (pin("G", 200, 0, 180), pin(top, 300, 100, 90), pin(bottom, 300, -100, 270))
+        lines.append({"x1": 200, "y1": -100, "x2": 200, "y2": 100})  # gate
+        for y1, y2 in ((50, 100), (-25, 25), (-100, -50)):  # channel
             lines.append({"x1": 250, "y1": y1, "x2": 250, "y2": y2})
         lines.append({"x1": 250, "y1": 75, "x2": 300, "y2": 75})
         lines.append({"x1": 300, "y1": 75, "x2": 300, "y2": 100})
@@ -367,33 +412,27 @@ def _transistor_symbol(kind: str,
         # Collector on top for NPN, emitter on top for PNP; arrow on the
         # emitter, out of the base for NPN, into it for PNP.
         top, bottom = ("C", "E") if kind == "npn" else ("E", "C")
-        pins = (pin("B", 200, 0, 180), pin(top, 300, 100, 90),
-                pin(bottom, 300, -100, 270))
-        lines.append({"x1": 200, "y1": -100, "x2": 200, "y2": 100})   # base
+        pins = (pin("B", 200, 0, 180), pin(top, 300, 100, 90), pin(bottom, 300, -100, 270))
+        lines.append({"x1": 200, "y1": -100, "x2": 200, "y2": 100})  # base
         lines.append({"x1": 200, "y1": 50, "x2": 300, "y2": 100})
         lines.append({"x1": 200, "y1": -50, "x2": 300, "y2": -100})
         if kind == "npn":
             polys.append(_arrowhead((300, -100), (200, -50)))
         else:
             polys.append(_arrowhead((210, 55), (300, 100)))
-    return PassiveSymbol(pins=pins, lines=tuple(lines), rectangles=(),
-                         polygons=tuple(polys))
+    return PassiveSymbol(pins=pins, lines=tuple(lines), rectangles=(), polygons=tuple(polys))
 
 
-def generate_transistor_symbol(kind: str,
-                               pin_map: dict[str, str] | None = None
-                               ) -> PassiveSymbol:
+def generate_transistor_symbol(kind: str, pin_map: dict[str, str] | None = None) -> PassiveSymbol:
     """Public entry for a MOSFET/BJT with an optional role->pin override."""
     k = _TRANSISTOR_KINDS.get(kind.strip().lower())
     if k is None:
-        raise ValueError(f"unknown transistor kind {kind!r}; use "
-                         f"nmos/pmos/npn/pnp")
-    bad = {k_.upper() for k_ in (pin_map or {})} - set(
-        TRANSISTOR_DEFAULT_PINS[k])
+        raise ValueError(f"unknown transistor kind {kind!r}; use nmos/pmos/npn/pnp")
+    bad = {k_.upper() for k_ in (pin_map or {})} - set(TRANSISTOR_DEFAULT_PINS[k])
     if bad:
-        raise ValueError(f"pin_map roles for {k} are "
-                         f"{sorted(TRANSISTOR_DEFAULT_PINS[k])}, not "
-                         f"{sorted(bad)}")
+        raise ValueError(
+            f"pin_map roles for {k} are {sorted(TRANSISTOR_DEFAULT_PINS[k])}, not {sorted(bad)}"
+        )
     return _transistor_symbol(k, pin_map)
 
 
@@ -405,19 +444,22 @@ def generate_transistor_symbol(kind: str,
 _AMP_WORDS = _re.compile(
     r"op[\s\-_]?amp|operational amplifier|comparator|current[\s\-_]?sense|"
     r"current[\s\-_]?shunt|instrumentation amplifier|difference amplifier|"
-    r"differential amplifier|in[\s\-_]?amp\b|amplifier", _re.IGNORECASE)
+    r"differential amplifier|in[\s\-_]?amp\b|amplifier",
+    _re.IGNORECASE,
+)
 
 # Role patterns are matched against the pin NAME with an optional unit
 # letter or number (A/B/C/D or 1-4) before or after, e.g. "+INA", "INA+",
 # "IN1-", "OUTB", "VOUT_A".
-_IN_POS = _re.compile(r"^(?:\+IN|IN\+|INP|IN_?P|VIN\+|\+VIN|NONINV|NI|\+)$",
-                      _re.IGNORECASE)
+_IN_POS = _re.compile(r"^(?:\+IN|IN\+|INP|IN_?P|VIN\+|\+VIN|NONINV|NI|\+)$", _re.IGNORECASE)
 _IN_NEG = _re.compile(r"^(?:-IN|IN-|INN|IN_?N|VIN-|-VIN|INV|-)$", _re.IGNORECASE)
 _OUT = _re.compile(r"^(?:V?OUT|VO|O|OUTPUT)$", _re.IGNORECASE)
 _SUPPLY_POS = _re.compile(
-    r"^(?:V\+|\+V|VCC\+?|VDD|AVDD|VS\+?|\+VS|VPOS|V_?POS|VCC|VS|PWR)$", _re.IGNORECASE)
+    r"^(?:V\+|\+V|VCC\+?|VDD|AVDD|VS\+?|\+VS|VPOS|V_?POS|VCC|VS|PWR)$", _re.IGNORECASE
+)
 _SUPPLY_NEG = _re.compile(
-    r"^(?:V-|-V|VEE|VSS|AVSS|VS-|-VS|VNEG|V_?NEG|GND|AGND|DGND|PGND)$", _re.IGNORECASE)
+    r"^(?:V-|-V|VEE|VSS|AVSS|VS-|-VS|VNEG|V_?NEG|GND|AGND|DGND|PGND)$", _re.IGNORECASE
+)
 _UNIT = _re.compile(r"^(?P<a>[A-D1-4])?(?P<core>.+?)(?P<b>[A-D1-4])?$", _re.IGNORECASE)
 
 
@@ -440,8 +482,7 @@ def _role(name: str) -> tuple[str | None, str]:
     for core, unit in ((n[:-1], n[-1]), (n[1:], n[0])):
         if unit in "ABCD1234" and core:
             core = core.rstrip("_")
-            for pattern, role in ((_IN_POS, "in+"), (_IN_NEG, "in-"),
-                                  (_OUT, "out")):
+            for pattern, role in ((_IN_POS, "in+"), (_IN_NEG, "in-"), (_OUT, "out")):
                 if pattern.match(core):
                     return role, unit
     # "+INA" style: sign first, unit last.
@@ -476,13 +517,12 @@ def classify_amplifier_pins(pins: list[dict]) -> dict | None:
         elif role in ("in+", "in-", "out"):
             u = units.setdefault(unit, {"unit": unit})
             if role in u:
-                extra.append(p)          # a second OUT etc. is not a unit role
+                extra.append(p)  # a second OUT etc. is not a unit role
             else:
                 u[role] = p
         else:
             extra.append(p)
-    whole = [u for u in units.values()
-             if all(r in u for r in ("in+", "in-", "out"))]
+    whole = [u for u in units.values() if all(r in u for r in ("in+", "in-", "out"))]
     if not whole:
         return None
     for u in units.values():
@@ -491,8 +531,7 @@ def classify_amplifier_pins(pins: list[dict]) -> dict | None:
     whole.sort(key=lambda u: u["unit"])
     for u in whole:
         u["extra"] = []
-    return {"units": whole, "v+": supply_pos, "v-": supply_neg,
-            "extra": extra}
+    return {"units": whole, "v+": supply_pos, "v-": supply_neg, "extra": extra}
 
 
 def looks_like_amplifier(pins: list[dict], description: str = "") -> bool:
@@ -520,26 +559,36 @@ class AmplifierSymbol:
 BODY_FILL = 8454143
 
 
-_ROLE_TYPES = {"in+": "input", "in-": "input", "out": "output",
-               "v+": "power", "v-": "power"}
+_ROLE_TYPES = {"in+": "input", "in-": "input", "out": "output", "v+": "power", "v-": "power"}
 
 
-def _pin(p: dict, x: int, y: int, rotation: int, part: int,
-         show_name: bool) -> dict:
+def _pin(p: dict, x: int, y: int, rotation: int, part: int, show_name: bool) -> dict:
     # The caller's electrical type wins; otherwise the role decides it, so
     # ERC sees inputs, an output and power pins rather than all passive.
     etype = p.get("electrical_type")
     if not etype:
         etype = _ROLE_TYPES.get(_role(p.get("name", ""))[0] or "", "passive")
-    return {"designator": str(p.get("designator", "")),
-            "name": str(p.get("name", "")), "x": x, "y": y, "length": 200,
-            "rotation": rotation, "electrical_type": etype,
-            "owner_part_id": part, "show_name": show_name}
+    return {
+        "designator": str(p.get("designator", "")),
+        "name": str(p.get("name", "")),
+        "x": x,
+        "y": y,
+        "length": 200,
+        "rotation": rotation,
+        "electrical_type": etype,
+        "owner_part_id": part,
+        "show_name": show_name,
+    }
 
 
-def _triangle_part(unit: dict, part: int, supply_pos: list[dict],
-                   supply_neg: list[dict], extra_left: list[dict],
-                   invert_on_top: bool) -> dict:
+def _triangle_part(
+    unit: dict,
+    part: int,
+    supply_pos: list[dict],
+    supply_neg: list[dict],
+    extra_left: list[dict],
+    invert_on_top: bool,
+) -> dict:
     """One triangle: inputs left, output at the apex, supplies top/bottom.
 
     Geometry, all pins on the 100-mil grid with the top-left input's wire
@@ -554,8 +603,7 @@ def _triangle_part(unit: dict, part: int, supply_pos: list[dict],
     * supply pins leave the slanted edges straight up and down at
       x = 400, 600 ..., where the edge crosses the grid exactly.
     """
-    first, second = ((unit["in-"], unit["in+"]) if invert_on_top
-                     else (unit["in+"], unit["in-"]))
+    first, second = (unit["in-"], unit["in+"]) if invert_on_top else (unit["in+"], unit["in-"])
     left = [first, second, *extra_left]
     y_top = 200
     y_bot = -(len(left) - 1) * 200 - 200
@@ -573,31 +621,45 @@ def _triangle_part(unit: dict, part: int, supply_pos: list[dict],
     if len(supply_pos) > len(slots) or len(supply_neg) > len(slots):
         raise ValueError(
             f"{max(len(supply_pos), len(supply_neg))} supply pins on one "
-            f"edge do not fit a triangle this size ({len(slots)} places)")
+            f"edge do not fit a triangle this size ({len(slots)} places)"
+        )
     # strict=False: an edge has more places than supply pins (checked above).
     for x, p in zip(slots, supply_pos, strict=False):
-        pins.append(_pin(p, x, y_top - (x - 200) // 2, 90, part,
-                         show_name=True))
+        pins.append(_pin(p, x, y_top - (x - 200) // 2, 90, part, show_name=True))
     for x, p in zip(slots, supply_neg, strict=False):
-        pins.append(_pin(p, x, y_bot + (x - 200) // 2, 270, part,
-                         show_name=True))
+        pins.append(_pin(p, x, y_bot + (x - 200) // 2, 270, part, show_name=True))
 
     # "+" and "-" just inside the base, beside each input.
     texts = []
     for i, p in enumerate((first, second)):
-        texts.append({"text": "+" if p is unit["in+"] else "-",
-                      "x": 230, "y": -i * 200 - 40, "font_size": 12,
-                      "owner_part_id": part})
+        texts.append(
+            {
+                "text": "+" if p is unit["in+"] else "-",
+                "x": 230,
+                "y": -i * 200 - 40,
+                "font_size": 12,
+                "owner_part_id": part,
+            }
+        )
     return {
         "part": part,
-        "polygons": [{"points": [(200, y_top), (200, y_bot), (apex_x, yc)],
-                      "fill_color": BODY_FILL, "owner_part_id": part}],
-        "rectangles": [], "lines": [], "texts": texts, "pins": pins,
+        "polygons": [
+            {
+                "points": [(200, y_top), (200, y_bot), (apex_x, yc)],
+                "fill_color": BODY_FILL,
+                "owner_part_id": part,
+            }
+        ],
+        "rectangles": [],
+        "lines": [],
+        "texts": texts,
+        "pins": pins,
     }
 
 
-def _power_part(part: int, supply_pos: list[dict], supply_neg: list[dict],
-                extra: list[dict]) -> dict:
+def _power_part(
+    part: int, supply_pos: list[dict], supply_neg: list[dict], extra: list[dict]
+) -> dict:
     """Power part of a multi-unit amplifier: a small block, supplies leaving
     the top and bottom, anything else on the left. The first supply's wire
     end is at the origin."""
@@ -611,15 +673,25 @@ def _power_part(part: int, supply_pos: list[dict], supply_neg: list[dict],
         pins.append(_pin(p, i * 200, body_bot, 270, part, show_name=True))
     for i, p in enumerate(extra):
         pins.append(_pin(p, -100, -400 - i * 200, 180, part, show_name=True))
-    rect = {"x1": -100, "y1": -200, "x2": width - 100, "y2": body_bot,
-            "fill_color": BODY_FILL, "owner_part_id": part}
-    return {"part": part, "polygons": [], "rectangles": [rect], "lines": [],
-            "texts": [], "pins": pins}
+    rect = {
+        "x1": -100,
+        "y1": -200,
+        "x2": width - 100,
+        "y2": body_bot,
+        "fill_color": BODY_FILL,
+        "owner_part_id": part,
+    }
+    return {
+        "part": part,
+        "polygons": [],
+        "rectangles": [rect],
+        "lines": [],
+        "texts": [],
+        "pins": pins,
+    }
 
 
-def generate_amplifier_symbol(pins: list[dict], *,
-                              invert_on_top: bool = False
-                              ) -> AmplifierSymbol:
+def generate_amplifier_symbol(pins: list[dict], *, invert_on_top: bool = False) -> AmplifierSymbol:
     """Triangle symbol for an op-amp, comparator, current-sense or
     instrumentation amplifier, from its pins (``designator`` + ``name``).
 
@@ -633,8 +705,7 @@ def generate_amplifier_symbol(pins: list[dict], *,
     """
     groups = classify_amplifier_pins(pins)
     if groups is None:
-        raise ValueError(
-            "no complete amplifier unit (IN+, IN- and OUT) in these pin names")
+        raise ValueError("no complete amplifier unit (IN+, IN- and OUT) in these pin names")
     designators = [str(p.get("designator", "")).strip() for p in pins]
     if not all(designators):
         raise ValueError("every pin needs a non-empty 'designator'")
@@ -643,14 +714,13 @@ def generate_amplifier_symbol(pins: list[dict], *,
         raise ValueError(f"duplicate pin designator(s): {dupes}")
     units = groups["units"]
     if len(units) == 1:
-        part = _triangle_part(units[0], 1, groups["v+"], groups["v-"],
-                              groups["extra"], invert_on_top)
+        part = _triangle_part(
+            units[0], 1, groups["v+"], groups["v-"], groups["extra"], invert_on_top
+        )
         return AmplifierSymbol(parts=(part,), part_count=1)
-    parts = [_triangle_part(u, i + 1, [], [], [], invert_on_top)
-             for i, u in enumerate(units)]
+    parts = [_triangle_part(u, i + 1, [], [], [], invert_on_top) for i, u in enumerate(units)]
     if groups["v+"] or groups["v-"] or groups["extra"]:
-        parts.append(_power_part(len(units) + 1, groups["v+"], groups["v-"],
-                                 groups["extra"]))
+        parts.append(_power_part(len(units) + 1, groups["v+"], groups["v-"], groups["extra"]))
     return AmplifierSymbol(parts=tuple(parts), part_count=len(parts))
 
 

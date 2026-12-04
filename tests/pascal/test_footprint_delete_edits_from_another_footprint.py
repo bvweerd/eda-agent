@@ -20,7 +20,7 @@ LIBRARY = REPO / "scripts" / "altium" / "Library.pas"
 def _body(name: str) -> str:
     text = LIBRARY.read_text(encoding="utf-8-sig")
     start = text.index(f"Function {name}(")
-    return text[start:text.index("\nEnd;\n", start)]
+    return text[start : text.index("\nEnd;\n", start)]
 
 
 def test_the_target_is_moved_off_screen_before_anything_is_removed():
@@ -40,12 +40,15 @@ def test_each_removed_primitive_is_freed_inside_its_open_iterator():
 
 def test_the_target_is_shown_again_and_a_temporary_holder_removed():
     body = _body("Lib_DeleteFootprintPrimitives")
-    tail = body[body.index("PcbEndEdit(0)"):]
+    tail = body[body.index("PcbEndEdit(0)") :]
     restore = tail.index("PcbLib.SetState_CurrentComponent(Target)")
     assert tail.index("If WasCurrent Then") < restore
     cleanup = tail[restore:]
-    for call in ("PcbLib.RemoveComponent(Holder)", "PcbLib.DeRegisterComponent(Holder)",
-                 "PCBServer.DestroyPCBLibComp(Holder)"):
+    for call in (
+        "PcbLib.RemoveComponent(Holder)",
+        "PcbLib.DeRegisterComponent(Holder)",
+        "PCBServer.DestroyPCBLibComp(Holder)",
+    ):
         assert call in cleanup, call
     assert '"was_current":' in body
 

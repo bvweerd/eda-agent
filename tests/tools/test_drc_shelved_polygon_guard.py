@@ -9,6 +9,7 @@ single-threaded DelphiScript polling loop across all sessions. Checking first
 returns SHELVED_POLYGONS immediately, and pcb_repour_polygons(restore_shelved=True)
 restores shelved polygons through PCB:ShelvePolygons before repouring.
 """
+
 from __future__ import annotations
 
 import asyncio

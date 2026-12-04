@@ -135,8 +135,9 @@ class Shapes:
         return list(self.by_ref[ref].pins)
 
 
-def compose(block: Block, sh: Shapes, grid: float, gap: float, head_rot: float = 0.0,
-            sides: str = "RTLB") -> Layout:
+def compose(
+    block: Block, sh: Shapes, grid: float, gap: float, head_rot: float = 0.0, sides: str = "RTLB"
+) -> Layout:
     """The block's parts in its frame. ``head_rot`` is the head's turn
     (a fixed head's own); ``sides`` the head's sides its columns may use
     (a fixed connector's that face into the board)."""
@@ -150,8 +151,12 @@ def compose(block: Block, sh: Shapes, grid: float, gap: float, head_rot: float =
 
 def _cover(poses, sh: Shapes) -> Box:
     boxes = [_at(sh.extent(r, rot), x, y) for r, (x, y, rot) in poses.items()]
-    return (min(b[0] for b in boxes), min(b[1] for b in boxes),
-            max(b[2] for b in boxes), max(b[3] for b in boxes))
+    return (
+        min(b[0] for b in boxes),
+        min(b[1] for b in boxes),
+        max(b[2] for b in boxes),
+        max(b[3] for b in boxes),
+    )
 
 
 def _at(e: Box, x: float, y: float) -> Box:
@@ -159,6 +164,7 @@ def _at(e: Box, x: float, y: float) -> Box:
 
 
 # -- blocks with a head ------------------------------------------------------
+
 
 def _compose_head(block: Block, sh: Shapes, grid, gap, head_rot, sides):
     h = block.head
@@ -302,7 +308,7 @@ def _lay_side(items, s: str, edge: float, offset: float, grid: float, gap: float
     """One side's columns: a lattice along the side, slots out from it.
     Returns ref -> (x, y, turn, box)."""
     sign = 1.0 if s in "RT" else -1.0
-    vertical = s in "RL"         # columns stand along y, parts go out in x
+    vertical = s in "RL"  # columns stand along y, parts go out in x
 
     def tan_w(e):
         return (e[3] - e[1]) if vertical else (e[2] - e[0])
@@ -313,8 +319,10 @@ def _lay_side(items, s: str, edge: float, offset: float, grid: float, gap: float
     widths = [tan_w(e) for _, parts in items for _, _, e in parts]
     typical = _typical(widths)
     pitch = _out(max(w for w in widths if w <= OUTLIER * typical) + gap, grid, 1.0)
-    spans = [max(1, math.ceil((max(tan_w(e) for _, _, e in parts) + gap) / pitch - 1e-9))
-             for _, parts in items]
+    spans = [
+        max(1, math.ceil((max(tan_w(e) for _, _, e in parts) + gap) / pitch - 1e-9))
+        for _, parts in items
+    ]
     centres, end = [], None
     for (tau, _), span in zip(items, spans, strict=True):
         k = int(round(tau / pitch - (span - 1) / 2))
@@ -322,7 +330,9 @@ def _lay_side(items, s: str, edge: float, offset: float, grid: float, gap: float
             k = max(k, end + 1)
         centres.append(k + (span - 1) / 2)
         end = k + span - 1
-    shift = int(round(sum(tau / pitch - c for (tau, _), c in zip(items, centres, strict=True)) / len(items)))
+    shift = int(
+        round(sum(tau / pitch - c for (tau, _), c in zip(items, centres, strict=True)) / len(items))
+    )
     centres = [c + shift for c in centres]
     # One line per rank, from the side's typical parts.
     depth = max(len(parts) for _, parts in items)
@@ -346,7 +356,7 @@ def _lay_side(items, s: str, edge: float, offset: float, grid: float, gap: float
             v = lines[j]
             need = inner + sign * (gap + ln / 2)
             if (need - v) * sign > 1e-9:
-                v = _out(need, grid, sign)      # a deep part: this column alone moves on
+                v = _out(need, grid, sign)  # a deep part: this column alone moves on
             inner = v + sign * ln / 2
             cx, cy = (v, t) if vertical else (t, v)
             x = snap(cx - (e[0] + e[2]) / 2, grid)
@@ -358,9 +368,9 @@ def _lay_side(items, s: str, edge: float, offset: float, grid: float, gap: float
 def _first_clash(placed, gap):
     keys = list(placed)
     for i, ka in enumerate(keys):
-        for kb in keys[i + 1:]:
+        for kb in keys[i + 1 :]:
             if ka[0] != kb[0]:
-                continue        # other side of the board
+                continue  # other side of the board
             for a in placed[ka].values():
                 for b in placed[kb].values():
                     if _closer(a[3], b[3], gap):
@@ -386,6 +396,7 @@ def _push(s: str, moving: Box, other: Box, gap: float) -> float:
 
 # -- passive blocks ----------------------------------------------------------
 
+
 def _compose_rows(block: Block, sh: Shapes, grid, gap):
     refs = _wiring_order(block.refs(), sh)
     rots = {r: _lengthwise(r, sh) for r in refs}
@@ -399,7 +410,7 @@ def _compose_rows(block: Block, sh: Shapes, grid, gap):
     for k in range(n):
         row, col = divmod(k, cols)
         if row % 2:
-            col = cols - 1 - col      # back and forth: neighbours stay neighbours
+            col = cols - 1 - col  # back and forth: neighbours stay neighbours
         cell.append((row, col))
     colw = [0.0] * cols
     rowh = [0.0] * rows
@@ -415,14 +426,17 @@ def _compose_rows(block: Block, sh: Shapes, grid, gap):
     poses = {}
     for r, (row, col) in zip(refs, cell, strict=True):
         e = ext[r]
-        poses[r] = (snap(xs[col] - (e[0] + e[2]) / 2, grid), snap(ys[row] - (e[1] + e[3]) / 2, grid),
-                    rots[r])
+        poses[r] = (
+            snap(xs[col] - (e[0] + e[2]) / 2, grid),
+            snap(ys[row] - (e[1] + e[3]) / 2, grid),
+            rots[r],
+        )
     # A two-pad part turned half round where that brings its pads nearer
     # the pads they connect to on its neighbours in the order.
     for k, r in enumerate(refs):
         if len(sh.pins(r)) != 2:
             continue
-        near = [q for q in refs[max(0, k - 1):k + 2] if q != r]
+        near = [q for q in refs[max(0, k - 1) : k + 2] if q != r]
         x, y, rot = poses[r]
         flip = (rot + 180.0) % 360.0
         if _link(r, x, y, flip, near, poses, sh) < _link(r, x, y, rot, near, poses, sh) - 1e-6:
@@ -442,8 +456,9 @@ def _lengthwise(ref: str, sh: Shapes) -> float:
     best = None
     for rot in (0.0, 90.0):
         pts = [sh.pin(ref, i, rot) for i in pins]
-        spread = (max(p[0] for p in pts) - min(p[0] for p in pts)) - \
-            (max(p[1] for p in pts) - min(p[1] for p in pts))
+        spread = (max(p[0] for p in pts) - min(p[0] for p in pts)) - (
+            max(p[1] for p in pts) - min(p[1] for p in pts)
+        )
         e = sh.extent(ref, rot)
         key = (round(spread, 6), -round(e[3] - e[1], 6), -rot)
         if best is None or key > best[0]:
@@ -475,7 +490,7 @@ def _wiring_order(refs: list[str], sh: Shapes) -> list[str]:
     big = _largest_nets(refs, nets)
     adj = {r: {} for r in refs}
     for i, a in enumerate(refs):
-        for b in refs[i + 1:]:
+        for b in refs[i + 1 :]:
             k = len((nets[a] & nets[b]) - big)
             if k:
                 adj[a][b] = k
@@ -490,7 +505,9 @@ def _wiring_order(refs: list[str], sh: Shapes) -> list[str]:
                 continue
             seen.add(r)
             order.append(r)
-            nxt = sorted((q for q in adj[r] if q not in seen), key=lambda q: (-adj[r][q], natural(q)))
+            nxt = sorted(
+                (q for q in adj[r] if q not in seen), key=lambda q: (-adj[r][q], natural(q))
+            )
             stack.extend(reversed(nxt))
     return order
 

@@ -50,14 +50,21 @@ from eda_agent.atomicfile import replace_with_retry
 #: Documents Altium itself writes into a checkpoint and back out of it, with
 #: the kind Altium opens each as where it is known; the rest Altium opens
 #: by its path.
-_DOCUMENT_KINDS = {".schdoc": "SCH", ".pcbdoc": "PCB", ".schlib": "SCHLIB",
-                   ".pcblib": "PCBLIB", ".outjob": "OUTPUTJOB",
-                   ".harness": "", ".pcbdwf": ""}
+_DOCUMENT_KINDS = {
+    ".schdoc": "SCH",
+    ".pcbdoc": "PCB",
+    ".schlib": "SCHLIB",
+    ".pcblib": "PCBLIB",
+    ".outjob": "OUTPUTJOB",
+    ".harness": "",
+    ".pcbdwf": "",
+}
 ALTIUM_DOCUMENTS = frozenset(_DOCUMENT_KINDS)
 
 
 def is_altium_document(path) -> bool:
     return Path(path).suffix.lower() in ALTIUM_DOCUMENTS
+
 
 # Directories never worth snapshotting: regenerable outputs, Altium's own
 # history/preview caches, VCS metadata. Matched case-insensitively against
@@ -80,9 +87,9 @@ _DEFAULT_MAX_FILE_BYTES = 256 * 1024 * 1024
 @dataclass
 class CheckpointInfo:
     id: str
-    created: str          # ISO-8601 local time
+    created: str  # ISO-8601 local time
     label: str
-    project_file: str     # relative to project_dir, "" if unknown
+    project_file: str  # relative to project_dir, "" if unknown
     file_count: int
     total_bytes: int
     files: dict = field(default_factory=dict)  # relpath -> {hash,size}
@@ -167,8 +174,11 @@ class CheckpointStore:
             st = path.stat()
         except OSError:
             return False
-        return (st.st_size == meta["size"] and st.st_mtime == meta["mtime"]
-                and self.blob_path(meta).is_file())
+        return (
+            st.st_size == meta["size"]
+            and st.st_mtime == meta["mtime"]
+            and self.blob_path(meta).is_file()
+        )
 
     def _store_blob(self, staged: Path, suffix: str) -> tuple[str, str]:
         """Move a staged file into the store under its hash."""
@@ -224,9 +234,13 @@ class CheckpointStore:
                 continue
             if rel in staged:
                 digest, name = self._store_blob(staged.pop(rel), path.suffix)
-                files[rel] = {"hash": digest, "blob": name, "mtime": st.st_mtime,
-                              "size": self.blob_path({"blob": name, "hash": digest}).stat().st_size,
-                              "written_by": "altium"}
+                files[rel] = {
+                    "hash": digest,
+                    "blob": name,
+                    "mtime": st.st_mtime,
+                    "size": self.blob_path({"blob": name, "hash": digest}).stat().st_size,
+                    "written_by": "altium",
+                }
                 total += files[rel]["size"]
                 continue
             if self.unchanged(path, previous.get(rel)):
@@ -290,9 +304,7 @@ class CheckpointStore:
         out.sort(key=lambda c: c.id, reverse=True)
         return out
 
-    def restore(
-        self, checkpoint_id: str, project_dir: Path, *, prune_added: bool = False
-    ) -> dict:
+    def restore(self, checkpoint_id: str, project_dir: Path, *, prune_added: bool = False) -> dict:
         """Restore a checkpoint's files into ``project_dir``.
 
         Files present in the checkpoint are overwritten with the snapshot
@@ -352,8 +364,7 @@ class CheckpointStore:
         self._gc_blobs()
         return removed_ids
 
-    def prune_aged(self, keep: int, max_age_days: float,
-                   keep_per_project: int = 3) -> list[str]:
+    def prune_aged(self, keep: int, max_age_days: float, keep_per_project: int = 3) -> list[str]:
         """Delete checkpoints that are past the ``keep`` newest overall,
         older than ``max_age_days`` AND past the ``keep_per_project``
         newest of their own project; then collect orphan blobs.
@@ -427,8 +438,11 @@ async def _open_documents(bridge) -> dict[str, str]:
     """The documents open in Altium: compared key -> path as Altium says it."""
     reply = await bridge.send_command_async("application.get_open_documents", {})
     rows = reply.get("result", reply) if isinstance(reply, dict) else reply
-    return {_key(r["file_path"]): str(r["file_path"]) for r in rows or []
-            if isinstance(r, dict) and r.get("file_path")}
+    return {
+        _key(r["file_path"]): str(r["file_path"])
+        for r in rows or []
+        if isinstance(r, dict) and r.get("file_path")
+    }
 
 
 async def _altium_copy(bridge, source: Path, target: Path) -> str:
@@ -437,20 +451,25 @@ async def _altium_copy(bridge, source: Path, target: Path) -> str:
     try:
         reply = await bridge.send_command_async(
             "application.save_document_copy",
-            {"file_path": str(source), "copy_path": str(target),
-             "kind": _DOCUMENT_KINDS.get(target.suffix.lower(), "")}, timeout=180.0)
+            {
+                "file_path": str(source),
+                "copy_path": str(target),
+                "kind": _DOCUMENT_KINDS.get(target.suffix.lower(), ""),
+            },
+            timeout=180.0,
+        )
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
         return str(exc) or type(exc).__name__
     if isinstance(reply, dict) and reply.get("written") and target.is_file():
         return ""
     if isinstance(reply, dict):
-        return str(reply.get("error") or reply.get("message")
-                   or "Altium did not write the copy")
+        return str(reply.get("error") or reply.get("message") or "Altium did not write the copy")
     return "Altium did not write the copy"
 
 
-async def take(bridge, store: CheckpointStore, project_dir: Path, *,
-               project_file: str = "", label: str = "") -> CheckpointInfo:
+async def take(
+    bridge, store: CheckpointStore, project_dir: Path, *, project_file: str = "", label: str = ""
+) -> CheckpointInfo:
     """A checkpoint whose design documents Altium wrote.
 
     A document open in Altium is copied as it is in the editor, unsaved
@@ -478,13 +497,25 @@ async def take(bridge, store: CheckpointStore, project_dir: Path, *,
             not_written[rel] = why
         else:
             staged[rel] = target
-    return store.create(project_dir, project_file=project_file, label=label,
-                        staged=staged, not_written=not_written, altium_writes=True)
+    return store.create(
+        project_dir,
+        project_file=project_file,
+        label=label,
+        staged=staged,
+        not_written=not_written,
+        altium_writes=True,
+    )
 
 
-async def put_back(bridge, store: CheckpointStore, checkpoint_id: str,
-                   project_dir: Path, *, project_path: str = "",
-                   prune_added: bool = False) -> dict[str, Any]:
+async def put_back(
+    bridge,
+    store: CheckpointStore,
+    checkpoint_id: str,
+    project_dir: Path,
+    *,
+    project_path: str = "",
+    prune_added: bool = False,
+) -> dict[str, Any]:
     """Restore a checkpoint with Altium writing every design document.
 
     Only files that differ from the checkpoint are restored. The project
@@ -497,26 +528,34 @@ async def put_back(bridge, store: CheckpointStore, checkpoint_id: str,
     """
     info = store._load(checkpoint_id)
     project_dir = Path(project_dir)
-    todo = {rel: meta for rel, meta in info.files.items()
-            if not store.unchanged(project_dir / rel, meta)}
-    out: dict[str, Any] = {"checkpoint_id": checkpoint_id, "restored": 0,
-                           "unchanged": len(info.files) - len(todo), "removed": [],
-                           "missing_blobs": [], "not_restored": {},
-                           "not_in_checkpoint": dict(info.not_written)}
+    todo = {
+        rel: meta
+        for rel, meta in info.files.items()
+        if not store.unchanged(project_dir / rel, meta)
+    }
+    out: dict[str, Any] = {
+        "checkpoint_id": checkpoint_id,
+        "restored": 0,
+        "unchanged": len(info.files) - len(todo),
+        "removed": [],
+        "missing_blobs": [],
+        "not_restored": {},
+        "not_in_checkpoint": dict(info.not_written),
+    }
     if not todo and not prune_added:
         return out
     closed = False
     inside = _key(project_dir) + os.sep
-    out["were_open"] = sorted(path for key, path in (await _open_documents(bridge)).items()
-                              if key.startswith(inside))
+    out["were_open"] = sorted(
+        path for key, path in (await _open_documents(bridge)).items() if key.startswith(inside)
+    )
     if project_path:
         reply = await bridge.send_command_async(
-            "project.close", {"project_path": project_path, "save": "false"},
-            timeout=180.0)
+            "project.close", {"project_path": project_path, "save": "false"}, timeout=180.0
+        )
         closed = isinstance(reply, dict) and bool(reply.get("closed"))
         if not closed:
-            out["error"] = ("the project could not be closed without saving, so "
-                            "nothing was restored")
+            out["error"] = "the project could not be closed without saving, so nothing was restored"
             out["close"] = reply
             return out
     open_now = await _open_documents(bridge)
@@ -527,8 +566,9 @@ async def put_back(bridge, store: CheckpointStore, checkpoint_id: str,
             out["missing_blobs"].append(rel)
             continue
         if _key(dest) in open_now:
-            out["not_restored"][rel] = ("it is open in Altium outside the project; "
-                                        "close it and restore again")
+            out["not_restored"][rel] = (
+                "it is open in Altium outside the project; close it and restore again"
+            )
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         if not is_altium_document(dest):
@@ -560,7 +600,7 @@ async def put_back(bridge, store: CheckpointStore, checkpoint_id: str,
         out["removed"] = store._prune_added(info, project_dir)
     if closed:
         reopened = await bridge.send_command_async(
-            "project.open", {"project_path": project_path}, timeout=180.0)
-        out["reopened"] = not (isinstance(reopened, dict)
-                               and reopened.get("success") is False)
+            "project.open", {"project_path": project_path}, timeout=180.0
+        )
+        out["reopened"] = not (isinstance(reopened, dict) and reopened.get("success") is False)
     return out

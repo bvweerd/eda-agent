@@ -26,6 +26,7 @@ _FakeMcp = FakeMcp
 @pytest.fixture
 def tools(monkeypatch):
     from eda_agent.tools import uiauto
+
     monkeypatch.setattr(uiauto, "_altium_pid", lambda: (4242, None))
     mcp = _FakeMcp()
     uiauto.register_uiauto_tools(mcp)
@@ -36,8 +37,11 @@ def test_no_dialog_title_means_the_frontmost_dialog(tools, monkeypatch):
     registered, uiauto = tools
     seen = {}
     monkeypatch.setattr(uia, "available", lambda: True)
-    monkeypatch.setattr(uiauto.windows, "dialogs",
-                        lambda pid: [SimpleNamespace(hwnd=77, title="Silkscreen Preparation")])
+    monkeypatch.setattr(
+        uiauto.windows,
+        "dialogs",
+        lambda pid: [SimpleNamespace(hwnd=77, title="Silkscreen Preparation")],
+    )
     monkeypatch.setattr(uiauto.windows, "wait_for_close", lambda hwnd, timeout=5.0: True)
 
     def invoke(hwnd, name):
@@ -52,16 +56,20 @@ def test_no_dialog_title_means_the_frontmost_dialog(tools, monkeypatch):
 
 def test_a_handleless_button_is_pressed_by_name_before_any_key(tools, monkeypatch):
     registered, uiauto = tools
-    dialog = SimpleNamespace(hwnd=88, title="Silkscreen Preparation",
-                             find_button=lambda caption: None, buttons=list)
+    dialog = SimpleNamespace(
+        hwnd=88, title="Silkscreen Preparation", find_button=lambda caption: None, buttons=list
+    )
     monkeypatch.setattr(uiauto.windows, "dialogs", lambda pid: [dialog])
     monkeypatch.setattr(uiauto.windows, "wait_for_close", lambda hwnd, timeout=5.0: True)
     keys = []
     monkeypatch.setattr(uiauto.windows, "press_key", lambda hwnd, key: keys.append(key))
     monkeypatch.setattr(uia, "available", lambda: True)
     monkeypatch.setattr(uia, "invoke", lambda hwnd, name: {"ok": True, "element": name})
-    out = asyncio.run(registered["app_press_dialog_button"](
-        button_caption="OK", dialog_title="Silkscreen", allow_irreversible=True))
+    out = asyncio.run(
+        registered["app_press_dialog_button"](
+            button_caption="OK", dialog_title="Silkscreen", allow_irreversible=True
+        )
+    )
     assert out["ok"] and out["method"] == "uia" and keys == []
 
 

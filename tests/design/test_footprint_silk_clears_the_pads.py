@@ -6,14 +6,21 @@
 drawn across all twelve pads, no pin 1 mark, and a courtyard on a layer
 the renderer did not take for one.
 """
+
 from __future__ import annotations
 
 import pytest
 
 from eda_agent.design.footprint_gen import SILK_CLEARANCE, generate_footprint
 
-TDFN12 = {"pitch": 19.685, "pad_w": 27.559, "pad_h": 9.843, "row_span": 62.992,
-              "body_w": 78.74, "body_h": 118.11}
+TDFN12 = {
+    "pitch": 19.685,
+    "pad_w": 27.559,
+    "pad_h": 9.843,
+    "row_span": 62.992,
+    "body_w": 78.74,
+    "body_h": 118.11,
+}
 
 
 def _gap(track, pad):
@@ -30,17 +37,44 @@ def _gap(track, pad):
     return (dx * dx + dy * dy) ** 0.5
 
 
-@pytest.mark.parametrize("family,n,kw", [
-    ("dual", 12, TDFN12),
-    ("dual", 8, {"pitch": 50, "pad_w": 60, "pad_h": 24, "row_span": 210, "body_w": 154,
-                     "body_h": 193}),
-    ("quad", 32, {"pitch": 19.685, "pad_w": 11, "pad_h": 30, "row_span": 180,
-                      "body_w": 197, "body_h": 197}),
-    ("header", 10, {"pitch": 100, "pad_w": 60, "pad_h": 60, "row_span": 100,
-                        "hole": 40, "body_w": 600, "body_h": 200}),
-    ("sip", 4, {"pitch": 100, "pad_w": 60, "pad_h": 60, "hole": 40}),
-    ("chip", 2, {"pitch": 60, "pad_w": 30, "pad_h": 40}),
-])
+@pytest.mark.parametrize(
+    "family,n,kw",
+    [
+        ("dual", 12, TDFN12),
+        (
+            "dual",
+            8,
+            {"pitch": 50, "pad_w": 60, "pad_h": 24, "row_span": 210, "body_w": 154, "body_h": 193},
+        ),
+        (
+            "quad",
+            32,
+            {
+                "pitch": 19.685,
+                "pad_w": 11,
+                "pad_h": 30,
+                "row_span": 180,
+                "body_w": 197,
+                "body_h": 197,
+            },
+        ),
+        (
+            "header",
+            10,
+            {
+                "pitch": 100,
+                "pad_w": 60,
+                "pad_h": 60,
+                "row_span": 100,
+                "hole": 40,
+                "body_w": 600,
+                "body_h": 200,
+            },
+        ),
+        ("sip", 4, {"pitch": 100, "pad_w": 60, "pad_h": 60, "hole": 40}),
+        ("chip", 2, {"pitch": 60, "pad_w": 30, "pad_h": 40}),
+    ],
+)
 def test_no_ink_comes_near_a_pad(family, n, kw):
     g = generate_footprint(family, n, **kw)
     for t in g.silk_tracks:
@@ -68,24 +102,23 @@ def test_the_courtyard_holds_everything():
 
 
 def test_a_sot23_3_and_a_chip_carry_no_pin1_mark():
-    sot = generate_footprint("dual", 3, pitch=37.4, pad_w=40, pad_h=24,
-                             row_span=90, body_w=55, body_h=115)
+    sot = generate_footprint(
+        "dual", 3, pitch=37.4, pad_w=40, pad_h=24, row_span=90, body_w=55, body_h=115
+    )
     assert all(t["y1"] <= 115 / 2 + 3 + 1e-6 for t in sot.silk_tracks)
 
 
 def test_a_quad_leaves_its_pin1_corner_open():
-    g = generate_footprint("quad", 32, pitch=19.685, pad_w=11, pad_h=30,
-                           row_span=180, body_w=197, body_h=197)
+    g = generate_footprint(
+        "quad", 32, pitch=19.685, pad_w=11, pad_h=30, row_span=180, body_w=197, body_h=197
+    )
     h = 197 / 2 + 3
-    ends = [(t["x1"], t["y1"]) for t in g.silk_tracks] + \
-           [(t["x2"], t["y2"]) for t in g.silk_tracks]
+    ends = [(t["x1"], t["y1"]) for t in g.silk_tracks] + [(t["x2"], t["y2"]) for t in g.silk_tracks]
     assert not any(abs(x + h) < 1e-6 and abs(y - h) < 1e-6 for x, y in ends)
     for corner in ((h, h), (h, -h), (-h, -h)):
-        assert any(abs(x - corner[0]) < 1e-6 and abs(y - corner[1]) < 1e-6
-                   for x, y in ends)
+        assert any(abs(x - corner[0]) < 1e-6 and abs(y - corner[1]) < 1e-6 for x, y in ends)
 
 
 def test_a_bga_marks_three_corners():
-    g = generate_footprint("bga", 0, rows=4, cols=4, pitch=31.5, pad_w=16,
-                           body_w=200, body_h=200)
+    g = generate_footprint("bga", 0, rows=4, cols=4, pitch=31.5, pad_w=16, body_w=200, body_h=200)
     assert len(g.silk_tracks) == 6

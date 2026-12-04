@@ -13,6 +13,7 @@ again (RegisterSchObjectInContainer) drew it over the rectangle at once and
 kept it over save and reopen, with the object count unchanged. Front moves
 the matches; back moves every other object, so the matches end up first.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,14 +29,13 @@ def _function(name: str) -> str:
     code = (SCRIPTS / "Generic.pas").read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^Function {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def test_the_command_is_dispatched():
     code = (SCRIPTS / "Generic.pas").read_text(encoding="utf-8", errors="replace")
-    assert re.search(r"'set_draw_order':\s*Result := Gen_SetDrawOrder\(Params, RequestId\);",
-                     code)
+    assert re.search(r"'set_draw_order':\s*Result := Gen_SetDrawOrder\(Params, RequestId\);", code)
 
 
 def test_only_objects_on_the_sheet_itself_are_walked():
@@ -119,10 +119,11 @@ def _tool(monkeypatch, log):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Mcp())
     return tools["sch_set_draw_order"]
@@ -133,8 +134,10 @@ def test_the_tool_sends_type_filter_and_side(monkeypatch):
     tool = _tool(monkeypatch, log)
     asyncio.run(tool(object_type="eBlanket", to="back"))
     asyncio.run(tool(object_type="eNetLabel", filter="Text=SWCLK"))
-    assert log[0] == ("generic.set_draw_order",
-                      {"object_type": "eBlanket", "filter": "", "to": "back"})
+    assert log[0] == (
+        "generic.set_draw_order",
+        {"object_type": "eBlanket", "filter": "", "to": "back"},
+    )
     assert log[1][1]["to"] == "front"
     assert log[1][1]["filter"] == "Text=SWCLK"
 

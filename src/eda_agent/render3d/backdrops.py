@@ -38,16 +38,39 @@ class Backdrop:
 
 
 BACKDROPS = {
-    "studio": Backdrop("studio", ((0.26, 0.27, 0.29), (0.32, 0.32, 0.32), (0.16, 0.16, 0.16)),
-                       0.0, 0.0),
-    "charcoal": Backdrop("charcoal", ((0.10, 0.10, 0.11), (0.07, 0.07, 0.07), (0.03, 0.03, 0.03)),
-                         0.06, 0.35, roughness=0.92),
-    "desk": Backdrop("desk", ((0.30, 0.29, 0.27), (0.24, 0.23, 0.21), (0.10, 0.09, 0.08)),
-                     0.01, 0.15, roughness=0.5, coat=0.3),
-    "esd_mat": Backdrop("esd_mat", ((0.20, 0.21, 0.22), (0.17, 0.17, 0.17), (0.06, 0.06, 0.06)),
-                        0.02, 0.25, roughness=0.85),
-    "black": Backdrop("black", ((0.10, 0.10, 0.11), (0.06, 0.06, 0.06), (0.02, 0.02, 0.02)),
-                      0.0, 0.3, base=(0.006, 0.006, 0.007), roughness=0.95),
+    "studio": Backdrop(
+        "studio", ((0.26, 0.27, 0.29), (0.32, 0.32, 0.32), (0.16, 0.16, 0.16)), 0.0, 0.0
+    ),
+    "charcoal": Backdrop(
+        "charcoal",
+        ((0.10, 0.10, 0.11), (0.07, 0.07, 0.07), (0.03, 0.03, 0.03)),
+        0.06,
+        0.35,
+        roughness=0.92,
+    ),
+    "desk": Backdrop(
+        "desk",
+        ((0.30, 0.29, 0.27), (0.24, 0.23, 0.21), (0.10, 0.09, 0.08)),
+        0.01,
+        0.15,
+        roughness=0.5,
+        coat=0.3,
+    ),
+    "esd_mat": Backdrop(
+        "esd_mat",
+        ((0.20, 0.21, 0.22), (0.17, 0.17, 0.17), (0.06, 0.06, 0.06)),
+        0.02,
+        0.25,
+        roughness=0.85,
+    ),
+    "black": Backdrop(
+        "black",
+        ((0.10, 0.10, 0.11), (0.06, 0.06, 0.06), (0.02, 0.02, 0.02)),
+        0.0,
+        0.3,
+        base=(0.006, 0.006, 0.007),
+        roughness=0.95,
+    ),
 }
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 
@@ -55,8 +78,16 @@ IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 def image_backdrop(path: str, width_mm: float) -> Backdrop:
     """A user's photo of a surface as the backdrop: ``width_mm`` is how
     wide the area it shows is, so its grain comes out at its real size."""
-    return Backdrop("image", ((0.24, 0.24, 0.24), (0.22, 0.22, 0.22), (0.08, 0.08, 0.08)),
-                    0.004, 0.15, roughness=0.6, coat=0.15, image=path, image_mm=float(width_mm))
+    return Backdrop(
+        "image",
+        ((0.24, 0.24, 0.24), (0.22, 0.22, 0.22), (0.08, 0.08, 0.08)),
+        0.004,
+        0.15,
+        roughness=0.6,
+        coat=0.15,
+        image=path,
+        image_mm=float(width_mm),
+    )
 
 
 def _soften(a: np.ndarray) -> np.ndarray:
@@ -73,7 +104,9 @@ GRAIN_SCALE = {"desk": 1.8}
 def _noise(shape: tuple[int, int], cells: tuple[int, int], rng: np.random.Generator) -> np.ndarray:
     """Smooth value noise: random cells, resized up bicubically; unit spread."""
     small = rng.standard_normal((max(2, cells[0]), max(2, cells[1]))).astype(np.float32)
-    big = np.asarray(Image.fromarray(small, "F").resize((shape[1], shape[0]), Image.Resampling.BICUBIC))
+    big = np.asarray(
+        Image.fromarray(small, "F").resize((shape[1], shape[0]), Image.Resampling.BICUBIC)
+    )
     return big / (float(big.std()) or 1.0)
 
 
@@ -81,7 +114,7 @@ def _fbm(shape, cells, rng, octaves=4) -> np.ndarray:
     out = np.zeros(shape, np.float32)
     amp, total = 1.0, 0.0
     for o in range(octaves):
-        out += amp * _noise(shape, (cells[0] * 2 ** o, cells[1] * 2 ** o), rng)
+        out += amp * _noise(shape, (cells[0] * 2**o, cells[1] * 2**o), rng)
         total += amp
         amp *= 0.5
     return out / total
@@ -106,9 +139,15 @@ def _charcoal(n: int, size_mm: float, rng) -> tuple[np.ndarray, np.ndarray]:
     for i in range(count):
         x0, y0, a0, half = xs[i], ys[i], ang[i], length[i] / 2
         mx, my = x0 + np.cos(a0 + bend[i]) * half * 0.2, y0 + np.sin(a0 + bend[i]) * half * 0.2
-        draw.line([(x0 - np.cos(a0) * half, y0 - np.sin(a0) * half), (mx, my),
-                   (x0 + np.cos(a0 + bend[i]) * half, y0 + np.sin(a0 + bend[i]) * half)],
-                  fill=int(shade[i]), width=int(width[i]))
+        draw.line(
+            [
+                (x0 - np.cos(a0) * half, y0 - np.sin(a0) * half),
+                (mx, my),
+                (x0 + np.cos(a0 + bend[i]) * half, y0 + np.sin(a0 + bend[i]) * half),
+            ],
+            fill=int(shade[i]),
+            width=int(width[i]),
+        )
     fibres = (np.asarray(canvas, np.float32) - 128) / 38
     clumps = _fbm((n, n), (max(2, int(size_mm / 9)), max(2, int(size_mm / 9))), rng, 4)
     mottle = _fbm((n, n), (max(2, int(size_mm / 70)), max(2, int(size_mm / 55))), rng, 3)
@@ -141,8 +180,9 @@ def _photo(n: int, size_mm: float, b: Backdrop) -> tuple[np.ndarray, np.ndarray]
     other tile mirrored so no seam shows; its relief from its shading."""
     img = Image.open(b.image).convert("RGB")
     tile_px = max(8, int(round(n * b.image_mm / size_mm)))
-    img = img.resize((tile_px, max(8, int(round(tile_px * img.height / img.width)))),
-                     Image.Resampling.LANCZOS)
+    img = img.resize(
+        (tile_px, max(8, int(round(tile_px * img.height / img.width)))), Image.Resampling.LANCZOS
+    )
     t = np.asarray(img, np.float32)
     row = np.concatenate([t, t[:, ::-1]], axis=1)
     block = np.concatenate([row, row[::-1]], axis=0)
@@ -160,8 +200,10 @@ def _desk(n: int, size_mm: float, rng) -> tuple[np.ndarray, np.ndarray]:
     from PIL import ImageDraw
 
     px = n / size_mm
+
     def cells(along, across):
         return (max(2, int(size_mm / across)), max(2, int(size_mm / along)))
+
     pores = Image.new("L", (n, n), 0)
     draw = ImageDraw.Draw(pores)
     # Rows of pores across the grain, unevenly spaced.
@@ -171,14 +213,17 @@ def _desk(n: int, size_mm: float, rng) -> tuple[np.ndarray, np.ndarray]:
         row_dark = rng.uniform(0.3, 1.0)
         x = rng.uniform(-30, 0)
         while x < size_mm:
-            x += rng.lognormal(np.log(3.5), 0.9)            # the gap before a dash
+            x += rng.lognormal(np.log(3.5), 0.9)  # the gap before a dash
             length = rng.lognormal(np.log(6.5), 0.75)
             if rng.uniform() < 0.6 * row_dark + 0.25:
                 yy = (y + rng.normal(0, 0.12)) * px
                 shade = int(np.clip(rng.normal(190, 45) * row_dark, 40, 255))
                 width = int(rng.choice([1, 2, 2, 3]))
-                draw.line([(x * px, yy), ((x + length) * px, yy + rng.normal(0, 0.15) * px)],
-                          fill=shade, width=width)
+                draw.line(
+                    [(x * px, yy), ((x + length) * px, yy + rng.normal(0, 0.15) * px)],
+                    fill=shade,
+                    width=width,
+                )
             x += length
     dash = _soften(np.asarray(pores, np.float32) / 255.0)
     # Oak's rays: short pale flecks between the pores.
@@ -187,12 +232,16 @@ def _desk(n: int, size_mm: float, rng) -> tuple[np.ndarray, np.ndarray]:
     for _ in range(int(size_mm * size_mm / 10)):
         x, yy = rng.uniform(0, n), rng.uniform(0, n)
         length = rng.lognormal(np.log(2.5), 0.5) * px
-        draw.line([(x, yy), (x + length, yy)], fill=int(rng.uniform(80, 255)),
-                  width=int(rng.choice([2, 3, 4])))
+        draw.line(
+            [(x, yy), (x + length, yy)],
+            fill=int(rng.uniform(80, 255)),
+            width=int(rng.choice([2, 3, 4])),
+        )
     ray = _soften(_soften(np.asarray(rays, np.float32) / 255.0))
     # The grain sways: shift each column's rows by a slow wander.
-    wander = (_fbm((n, n), cells(300, 80), rng, 3) * 6.0
-              + _fbm((n, n), cells(60, 15), rng, 2) * 1.2) * px
+    wander = (
+        _fbm((n, n), cells(300, 80), rng, 3) * 6.0 + _fbm((n, n), cells(60, 15), rng, 2) * 1.2
+    ) * px
     rows = np.clip((np.arange(n)[:, None] + wander).astype(np.int64), 0, n - 1)
     dash = dash[rows, np.arange(n)[None, :]]
     ray = ray[rows, np.arange(n)[None, :]]
@@ -202,7 +251,7 @@ def _desk(n: int, size_mm: float, rng) -> tuple[np.ndarray, np.ndarray]:
     tone = 1.0 + 0.05 * drift + 0.025 * flecks + 0.012 * fine - 0.5 * dash + 0.05 * ray
     base = np.array([194, 176, 154], np.float32)
     rgb = base[None, None, :] * tone[..., None]
-    rgb[..., 2] *= 1 - 0.08 * dash                          # pores are a warm grey-brown
+    rgb[..., 2] *= 1 - 0.08 * dash  # pores are a warm grey-brown
     height = 128 + 6 * drift + 4 * fine - 60 * dash
     return rgb, height
 

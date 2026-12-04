@@ -6,6 +6,7 @@ The footprint the editor shows is the one scope "active_doc" and an
 authoring call given no footprint name act on. lib_set_current_footprint
 switches it by name, reads the switch back, and writes nothing.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -48,14 +49,16 @@ def test_the_tool_sends_the_name_and_the_library(monkeypatch):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     library.register_library_tools(_Mcp())
     asyncio.run(captured["lib_set_current_footprint"]("SOT23", library_path=r" C:\l\L.PcbLib "))
     asyncio.run(captured["lib_set_current_footprint"]("SOT23"))
-    assert sent == [("library.set_current_footprint",
-                     {"name": "SOT23", "library_path": r"C:\l\L.PcbLib"}),
-                    ("library.set_current_footprint", {"name": "SOT23"})]
+    assert sent == [
+        ("library.set_current_footprint", {"name": "SOT23", "library_path": r"C:\l\L.PcbLib"}),
+        ("library.set_current_footprint", {"name": "SOT23"}),
+    ]

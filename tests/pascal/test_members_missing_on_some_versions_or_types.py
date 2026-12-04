@@ -8,6 +8,7 @@ or type check has to come before it. The name of a parameter set or probe
 goes through the generic layer, and obj_copy runs a command the schematic
 editor has.
 """
+
 from __future__ import annotations
 
 import subprocess
@@ -24,13 +25,24 @@ def _fn(unit: str, func: str) -> str:
     return _decommented(_body(_src(unit), func))
 
 
-@pytest.mark.parametrize("unit, func, gate, member", [
-    ("Project.pas", "Proj_GetCompileFreshness", "If AltiumVersionCode(0) >= 2600 Then",
-     "DM_ExistingViolationCount"),
-    ("Utils.pas", "ViaStructureSet", "If AltiumVersionCode(0) < 2600 Then Exit;",
-     "ViaStructureType :="),
-    ("Utils.pas", "ViaStructureOf", "(Code < 2500) Then Exit;", "Via.ViaStructure"),
-])
+@pytest.mark.parametrize(
+    "unit, func, gate, member",
+    [
+        (
+            "Project.pas",
+            "Proj_GetCompileFreshness",
+            "If AltiumVersionCode(0) >= 2600 Then",
+            "DM_ExistingViolationCount",
+        ),
+        (
+            "Utils.pas",
+            "ViaStructureSet",
+            "If AltiumVersionCode(0) < 2600 Then Exit;",
+            "ViaStructureType :=",
+        ),
+        ("Utils.pas", "ViaStructureOf", "(Code < 2500) Then Exit;", "Via.ViaStructure"),
+    ],
+)
 def test_the_version_is_checked_before_the_member(unit, func, gate, member):
     body = _fn(unit, func)
     assert gate in body

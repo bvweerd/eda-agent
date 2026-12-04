@@ -11,6 +11,7 @@ nothing, only closing and reopening the sheet did. With it, the same
 steps gave the pin alone on the label's net and the rail with its other
 eight pins. Altium's own delete example sends the same message.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import functions, strip_comments
@@ -21,8 +22,11 @@ _PAS = REPO / "scripts" / "altium" / "Generic.pas"
 
 def _delete_branch() -> str:
     fns = functions(strip_comments(_PAS.read_text(encoding="utf-8")))
-    body = next(b for b in fns.values()
-                if "If Mode = 'delete' Then" in b and "RemoveFromComponents(SchDoc, FoundObj);" in b)
+    body = next(
+        b
+        for b in fns.values()
+        if "If Mode = 'delete' Then" in b and "RemoveFromComponents(SchDoc, FoundObj);" in b
+    )
     return body.split("If Mode = 'delete' Then", 1)[1].split("If Mode = 'modify' Then", 1)[0]
 
 
@@ -36,5 +40,6 @@ def test_each_removal_from_the_sheet_is_announced():
 def test_a_sheet_entry_is_announced_to_its_symbol():
     branch = _delete_branch()
     remove = branch.index("Sym.RemoveSchObject(FoundObj);")
-    assert branch.index("SchRegisterObject(Sym, FoundObj);", remove) \
-        < branch.index("Break;", remove)
+    assert branch.index("SchRegisterObject(Sym, FoundObj);", remove) < branch.index(
+        "Break;", remove
+    )

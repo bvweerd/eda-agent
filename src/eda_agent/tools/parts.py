@@ -14,7 +14,6 @@ from typing import Any
 __all__ = ["register_parts_tools"]
 
 
-
 #: Above this many characters the provider's detail is written to the
 #: workspace and the reply carries its outline. An EasyEDA part's raw shapes
 #: came to 89 KB, which Claude Code set aside in a file under the user's
@@ -50,10 +49,15 @@ def _fit_detail(detail: Any, provider: str, part_id: str) -> dict[str, Any]:
     safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in f"{provider}_{part_id}")
     path = folder / f"{safe}.json"
     path.write_text(text, encoding="utf-8")
-    return {"detail": _outline(detail), "detail_trimmed": len(text),
-            "detail_path": str(path),
-            "detail_note": ("the provider's full detail is in detail_path; "
-                            "summary holds what a part choice needs")}
+    return {
+        "detail": _outline(detail),
+        "detail_trimmed": len(text),
+        "detail_path": str(path),
+        "detail_note": (
+            "the provider's full detail is in detail_path; summary holds what a part choice needs"
+        ),
+    }
+
 
 def register_parts_tools(mcp):
     """Register the provider-neutral part tools with the MCP server."""
@@ -104,8 +108,7 @@ def register_parts_tools(mcp):
                         # request and response shapes have never been
                         # exercised with a real credential. Stated, not
                         # assumed.
-                        "verified_live": bool(
-                            getattr(p, "verified_live", True)),
+                        "verified_live": bool(getattr(p, "verified_live", True)),
                         "formats": list(getattr(p, "formats", ())),
                         # Which EDA tool can actually consume a fetch.
                         # There is an EasyEDA->Altium converter here but
@@ -116,9 +119,11 @@ def register_parts_tools(mcp):
                     }
                     for p in available_providers()
                 ],
-                "note": ("No provider is a default; part_search queries "
-                         "all of them equally. Select a subset with "
-                         "EDA_AGENT_PART_PROVIDERS."),
+                "note": (
+                    "No provider is a default; part_search queries "
+                    "all of them equally. Select a subset with "
+                    "EDA_AGENT_PART_PROVIDERS."
+                ),
             }
 
         result = search_all(query, limit_per_provider)
@@ -126,13 +131,12 @@ def register_parts_tools(mcp):
         if not result["count"]:
             # Distinguish "everything answered and found nothing" from
             # "nothing could answer", which look identical otherwise.
-            reachable = [n for n, s in result["providers"].items()
-                         if s.get("ok")]
+            reachable = [n for n, s in result["providers"].items() if s.get("ok")]
             result["note"] = (
                 f"no matches from {len(reachable)} reachable provider(s)"
-                if reachable else
-                "NO provider could answer; this is not evidence the part "
-                "does not exist")
+                if reachable
+                else "NO provider could answer; this is not evidence the part does not exist"
+            )
         return result
 
     @mcp.tool()
@@ -195,8 +199,7 @@ def register_parts_tools(mcp):
         try:
             detail = source.fetch(part_id)
         except ProviderUnavailable as exc:
-            return {"ok": False, "unavailable": str(exc),
-                    "provider": source.name}
+            return {"ok": False, "unavailable": str(exc), "provider": source.name}
         except ProviderError as exc:
             return {"ok": False, "reason": str(exc), "provider": source.name}
 
@@ -221,8 +224,7 @@ def register_parts_tools(mcp):
             download = getattr(source, "download", None)
             if not callable(download):
                 result["files"] = {}
-                result["download_note"] = (
-                    f"{source.name} offers no downloadable files")
+                result["download_note"] = f"{source.name} offers no downloadable files"
             else:
                 try:
                     result["files"] = download(part_id, download_dir)

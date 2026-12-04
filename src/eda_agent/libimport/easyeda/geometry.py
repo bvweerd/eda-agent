@@ -48,8 +48,7 @@ class ArcGeometry(NamedTuple):
     def point_at(self, t: float) -> tuple[float, float]:
         """A point on the arc, ``t`` in 0..1 from start to end."""
         a = math.radians(self.start_angle + self.sweep_deg * t)
-        return (self.cx + self.rx * math.cos(a),
-                self.cy + self.ry * math.sin(a))
+        return (self.cx + self.rx * math.cos(a), self.cy + self.ry * math.sin(a))
 
     @property
     def midpoint(self) -> tuple[float, float]:
@@ -84,19 +83,29 @@ def parse_svg_arc(path: str) -> ArcGeometry | None:
     if not m:
         return None
     x1, y1, rx, ry, rot, large, sweep, x2, y2 = (
-        float(m.group(1)), float(m.group(2)),
-        float(m.group(3)), float(m.group(4)), float(m.group(5)),
-        int(m.group(6)), int(m.group(7)),
-        float(m.group(8)), float(m.group(9)),
+        float(m.group(1)),
+        float(m.group(2)),
+        float(m.group(3)),
+        float(m.group(4)),
+        float(m.group(5)),
+        int(m.group(6)),
+        int(m.group(7)),
+        float(m.group(8)),
+        float(m.group(9)),
     )
     return svg_arc_to_center(x1, y1, rx, ry, rot, large, sweep, x2, y2)
 
 
 def svg_arc_to_center(
-    x1: float, y1: float,
-    rx: float, ry: float, phi_deg: float,
-    large_arc: int, sweep: int,
-    x2: float, y2: float,
+    x1: float,
+    y1: float,
+    rx: float,
+    ry: float,
+    phi_deg: float,
+    large_arc: int,
+    sweep: int,
+    x2: float,
+    y2: float,
 ) -> ArcGeometry | None:
     """Endpoint to centre parameterization, per SVG 1.1 F.6.5.
 
@@ -126,8 +135,7 @@ def svg_arc_to_center(
         ry *= s
 
     # F.6.5.2 compute (cx', cy')
-    num = (rx * rx) * (ry * ry) - (rx * rx) * (y1p * y1p) \
-        - (ry * ry) * (x1p * x1p)
+    num = (rx * rx) * (ry * ry) - (rx * rx) * (y1p * y1p) - (ry * ry) * (x1p * x1p)
     den = (rx * rx) * (y1p * y1p) + (ry * ry) * (x1p * x1p)
     if den == 0:
         return None
@@ -155,7 +163,14 @@ def svg_arc_to_center(
         delta += 360.0
 
     return ArcGeometry(
-        cx=cx, cy=cy, rx=rx, ry=ry,
-        start_angle=theta1, end_angle=theta1 + delta,
-        x1=x1, y1=y1, x2=x2, y2=y2,
+        cx=cx,
+        cy=cy,
+        rx=rx,
+        ry=ry,
+        start_angle=theta1,
+        end_angle=theta1 + delta,
+        x1=x1,
+        y1=y1,
+        x2=x2,
+        y2=y2,
     )

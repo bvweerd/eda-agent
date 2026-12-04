@@ -7,6 +7,7 @@ three or four times, ran into the limit, and some pins read '?' while
 other copies named their net (#296). The BOM listed such a part once per
 copy too.
 """
+
 from __future__ import annotations
 
 import pytest

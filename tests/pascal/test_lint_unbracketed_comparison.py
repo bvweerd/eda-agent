@@ -32,24 +32,30 @@ def _rules(lint, text):
     return [f.line for f in lint._scan_unbracketed_comparison("x.pas", text)]
 
 
-@pytest.mark.parametrize("line", [
-    "    Result := (A = 1) Or\n        PropName = 'Opacity' Or\n        (B = 2);",
-    "    If Kind = 3 And Done Then Exit;",
-    "    If Ok Or Count > 0 Then Exit;",
-    "    If (A = 1) Or B.Name <> '' Then Exit;",
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "    Result := (A = 1) Or\n        PropName = 'Opacity' Or\n        (B = 2);",
+        "    If Kind = 3 And Done Then Exit;",
+        "    If Ok Or Count > 0 Then Exit;",
+        "    If (A = 1) Or B.Name <> '' Then Exit;",
+    ],
+)
 def test_an_unbracketed_comparison_is_flagged(lint, line):
     assert _rules(lint, line)
 
 
-@pytest.mark.parametrize("line", [
-    "    Result := (PropName = 'A') Or (PropName = 'B');",
-    "    If (Kind = 3) And Done Then Exit;",
-    "    If Ok Or Not (Count > 0) Then Exit;",
-    "    S := 'A = 1 Or B = 2';",
-    "    { width or height = a zero area } X := 1;",
-    "    { first line\n      prose where Action=Update Or B = 2 reads like code }\n    X := 1;",
-    "    // A = 1 Or B = 2",
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "    Result := (PropName = 'A') Or (PropName = 'B');",
+        "    If (Kind = 3) And Done Then Exit;",
+        "    If Ok Or Not (Count > 0) Then Exit;",
+        "    S := 'A = 1 Or B = 2';",
+        "    { width or height = a zero area } X := 1;",
+        "    { first line\n      prose where Action=Update Or B = 2 reads like code }\n    X := 1;",
+        "    // A = 1 Or B = 2",
+    ],
+)
 def test_bracketed_code_strings_and_comments_pass(lint, line):
     assert _rules(lint, line) == []

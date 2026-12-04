@@ -41,13 +41,13 @@ class Shape:
     def bbox(self) -> tuple[float, float, float, float]:
         xs = [p[0] for p in self.pts]
         ys = [p[1] for p in self.pts]
-        return (min(xs) - self.r, min(ys) - self.r,
-                max(xs) + self.r, max(ys) + self.r)
+        return (min(xs) - self.r, min(ys) - self.r, max(xs) + self.r, max(ys) + self.r)
 
 
 # ---------------------------------------------------------------------------
 # Constructors
 # ---------------------------------------------------------------------------
+
 
 def _rot(x: float, y: float, deg: float) -> Point:
     if not deg:
@@ -95,13 +95,19 @@ def polygon(pts, holes=()) -> Shape:
     pts = tuple((float(x), float(y)) for x, y in pts)
     if len(pts) >= 2 and pts[0] == pts[-1]:
         pts = pts[:-1]
-    return Shape("poly", pts, 0.0,
-                 tuple(tuple((float(x), float(y)) for x, y in h) for h in holes))
+    return Shape("poly", pts, 0.0, tuple(tuple((float(x), float(y)) for x, y in h) for h in holes))
 
 
-def pad_shape(cx: float, cy: float, w: float, h: float, shape: str,
-              rotation: float = 0.0, corner_pct: float = 0.0,
-              offset: Point = (0.0, 0.0)) -> Shape:
+def pad_shape(
+    cx: float,
+    cy: float,
+    w: float,
+    h: float,
+    shape: str,
+    rotation: float = 0.0,
+    corner_pct: float = 0.0,
+    offset: Point = (0.0, 0.0),
+) -> Shape:
     """One pad's copper on one layer, in world coordinates.
 
     ``shape`` is Altium's word for it: round (a circle when w == h, an
@@ -121,18 +127,24 @@ def pad_shape(cx: float, cy: float, w: float, h: float, shape: str,
             dx, dy = _rot(half_len, 0.0, rotation)
         else:
             dx, dy = _rot(0.0, half_len, rotation)
-        return Shape("segment", ((cx - dx, cy - dy), (cx + dx, cy + dy)),
-                     min(w, h) / 2.0)
-    if shape in ("roundrect", "roundedrect", "rounded_rectangle",
-                 "roundedrectangular"):
+        return Shape("segment", ((cx - dx, cy - dy), (cx + dx, cy + dy)), min(w, h) / 2.0)
+    if shape in ("roundrect", "roundedrect", "rounded_rectangle", "roundedrectangular"):
         cr = max(0.0, min(100.0, corner_pct)) / 100.0 * min(w, h) / 2.0
         return _rect(cx, cy, w - 2 * cr, h - 2 * cr, rotation, cr)
     if shape in ("octagon", "octagonal"):
         # Altium chamfers each corner by a quarter of the shorter side.
         c = min(w, h) / 4.0
         hw, hh = w / 2.0, h / 2.0
-        local = [(-hw + c, -hh), (hw - c, -hh), (hw, -hh + c), (hw, hh - c),
-                 (hw - c, hh), (-hw + c, hh), (-hw, hh - c), (-hw, -hh + c)]
+        local = [
+            (-hw + c, -hh),
+            (hw - c, -hh),
+            (hw, -hh + c),
+            (hw, hh - c),
+            (hw - c, hh),
+            (-hw + c, hh),
+            (-hw, hh - c),
+            (-hw, -hh + c),
+        ]
         pts = [_rot(x, y, rotation) for x, y in local]
         return Shape("poly", tuple((cx + x, cy + y) for x, y in pts), 0.0)
     return _rect(cx, cy, w, h, rotation, 0.0)
@@ -150,8 +162,9 @@ def _rect(cx, cy, w, h, rotation, r) -> Shape:
     return Shape("poly", tuple((cx + x, cy + y) for x, y in pts), r)
 
 
-def arc_points(cx: float, cy: float, radius: float, a1: float, a2: float,
-               tol: float = 0.05) -> list[Point]:
+def arc_points(
+    cx: float, cy: float, radius: float, a1: float, a2: float, tol: float = 0.05
+) -> list[Point]:
     """Vertices along an arc from ``a1`` to ``a2`` (degrees, CCW).
 
     Chords are short enough that no point of the true arc is further than
@@ -166,9 +179,13 @@ def arc_points(cx: float, cy: float, radius: float, a1: float, a2: float,
     else:
         step = 2.0 * math.degrees(math.acos(max(-1.0, 1.0 - tol / radius)))
         n = max(1, int(math.ceil(sweep / max(step, 1e-6))))
-    return [(cx + radius * math.cos(math.radians(a1 + sweep * i / n)),
-             cy + radius * math.sin(math.radians(a1 + sweep * i / n)))
-            for i in range(n + 1)]
+    return [
+        (
+            cx + radius * math.cos(math.radians(a1 + sweep * i / n)),
+            cy + radius * math.sin(math.radians(a1 + sweep * i / n)),
+        )
+        for i in range(n + 1)
+    ]
 
 
 def arc_track(cx, cy, radius, a1, a2, width, tol=0.05) -> list[Shape]:
@@ -179,6 +196,7 @@ def arc_track(cx, cy, radius, a1, a2, width, tol=0.05) -> list[Shape]:
 # ---------------------------------------------------------------------------
 # Distance
 # ---------------------------------------------------------------------------
+
 
 def _pt_seg(px, py, ax, ay, bx, by) -> float:
     dx, dy = bx - ax, by - ay
@@ -205,8 +223,7 @@ def _segs_cross(a, b, c, d) -> bool:
 def _seg_seg(a, b, c, d) -> float:
     if _segs_cross(a, b, c, d):
         return 0.0
-    return min(_pt_seg(*a, *c, *d), _pt_seg(*b, *c, *d),
-               _pt_seg(*c, *a, *b), _pt_seg(*d, *a, *b))
+    return min(_pt_seg(*a, *c, *d), _pt_seg(*b, *c, *d), _pt_seg(*c, *a, *b), _pt_seg(*d, *a, *b))
 
 
 def _inside_ring(px, py, ring) -> bool:
@@ -282,6 +299,7 @@ def clearance(a: Shape, b: Shape) -> float:
 # Large polygons
 # ---------------------------------------------------------------------------
 
+
 class PolyIndex:
     """A big polygon (a pour, a plane) indexed for fast queries.
 
@@ -323,7 +341,9 @@ class PolyIndex:
             bx = p[0] + (q[0] - p[0]) * (k + 1) / n
             by = p[1] + (q[1] - p[1]) * (k + 1) / n
             for gx in range(int(math.floor(min(ax, bx) / c)), int(math.floor(max(ax, bx) / c)) + 1):
-                for gy in range(int(math.floor(min(ay, by) / c)), int(math.floor(max(ay, by) / c)) + 1):
+                for gy in range(
+                    int(math.floor(min(ay, by) / c)), int(math.floor(max(ay, by) / c)) + 1
+                ):
                     keys.add((gx, gy))
         return keys
 
@@ -356,8 +376,7 @@ class PolyIndex:
             ay = p[1] + (q[1] - p[1]) * k / n
             bx = p[0] + (q[0] - p[0]) * (k + 1) / n
             by = p[1] + (q[1] - p[1]) * (k + 1) / n
-            for e in self._near_edges(min(ax, bx), min(ay, by),
-                                      max(ax, bx), max(ay, by), cutoff):
+            for e in self._near_edges(min(ax, bx), min(ay, by), max(ax, bx), max(ay, by), cutoff):
                 if n == 1:
                     yield e
                 elif e not in seen:
@@ -395,8 +414,7 @@ class PolyIndex:
 def bboxes_near(a: Shape, b: Shape, gap: float) -> bool:
     ax0, ay0, ax1, ay1 = a.bbox
     bx0, by0, bx1, by1 = b.bbox
-    return not (ax1 + gap < bx0 or bx1 + gap < ax0
-                or ay1 + gap < by0 or by1 + gap < ay0)
+    return not (ax1 + gap < bx0 or bx1 + gap < ax0 or ay1 + gap < by0 or by1 + gap < ay0)
 
 
 def shape_to_outline_clearance(s: Shape, outline: Shape) -> float:
@@ -417,11 +435,14 @@ def shape_to_outline_clearance(s: Shape, outline: Shape) -> float:
 # Areas
 # ---------------------------------------------------------------------------
 
+
 def ring_area(pts) -> float:
     """Unsigned shoelace area of a ring."""
     n = len(pts)
-    return abs(0.5 * sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1]
-                         for i in range(n)))
+    return abs(
+        0.5
+        * sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    )
 
 
 def convex_hull(pts) -> list[Point]:

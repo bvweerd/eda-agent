@@ -23,8 +23,12 @@ def standard_footprint_dirs(cli_path: str | None = None) -> list[str]:
     -> ``<root>/share/kicad/footprints``).
     """
     dirs: list[str] = []
-    for key in ("KICAD9_FOOTPRINT_DIR", "KICAD_FOOTPRINT_DIR",
-                "KICAD8_FOOTPRINT_DIR", "KICAD10_FOOTPRINT_DIR"):
+    for key in (
+        "KICAD9_FOOTPRINT_DIR",
+        "KICAD_FOOTPRINT_DIR",
+        "KICAD8_FOOTPRINT_DIR",
+        "KICAD10_FOOTPRINT_DIR",
+    ):
         v = os.environ.get(key)
         if v and os.path.isdir(v):
             dirs.append(v)
@@ -129,9 +133,16 @@ def _block_end(text: str, start: int) -> int:
     return -1
 
 
-def embed_footprint(mod_text: str, refdes: str, value: str,
-                    x_mm: float, y_mm: float, pad_nets: dict[str, str],
-                    net_num: dict[str, int], uid) -> str | None:
+def embed_footprint(
+    mod_text: str,
+    refdes: str,
+    value: str,
+    x_mm: float,
+    y_mm: float,
+    pad_nets: dict[str, str],
+    net_num: dict[str, int],
+    uid,
+) -> str | None:
     """Adapt a .kicad_mod footprint into a placed board footprint.
 
     Sets the position and uuid, overrides the Reference/Value, and injects
@@ -139,17 +150,24 @@ def embed_footprint(mod_text: str, refdes: str, value: str,
     None if the text is not a footprint.
     """
     import re
+
     t = mod_text.strip()
     m = re.match(r'\(footprint\s+"[^"]*"', t)
     if not m:
         return None
-    t = (t[:m.end()]
-         + f'\n\t(at {_num(x_mm)} {_num(y_mm)})\n\t(uuid "{uid()}")'
-         + t[m.end():])
-    t = re.sub(r'(\(property\s+"Reference"\s+")[^"]*(")',
-               lambda mm: mm.group(1) + _esc(refdes) + mm.group(2), t, count=1)
-    t = re.sub(r'(\(property\s+"Value"\s+")[^"]*(")',
-               lambda mm: mm.group(1) + _esc(value) + mm.group(2), t, count=1)
+    t = t[: m.end()] + f'\n\t(at {_num(x_mm)} {_num(y_mm)})\n\t(uuid "{uid()}")' + t[m.end() :]
+    t = re.sub(
+        r'(\(property\s+"Reference"\s+")[^"]*(")',
+        lambda mm: mm.group(1) + _esc(refdes) + mm.group(2),
+        t,
+        count=1,
+    )
+    t = re.sub(
+        r'(\(property\s+"Value"\s+")[^"]*(")',
+        lambda mm: mm.group(1) + _esc(value) + mm.group(2),
+        t,
+        count=1,
+    )
 
     out: list[str] = []
     i = 0
@@ -167,8 +185,7 @@ def embed_footprint(mod_text: str, refdes: str, value: str,
         block = t[j:end]
         name = pad_nets.get(num)
         if name and net_num.get(name):
-            block = (block[:-1].rstrip()
-                     + f'\n\t\t(net {net_num[name]} "{_esc(name)}")\n\t)')
+            block = block[:-1].rstrip() + f'\n\t\t(net {net_num[name]} "{_esc(name)}")\n\t)'
         out.append(t[i:j])
         out.append(block)
         i = end
@@ -193,16 +210,19 @@ def _pad_sexpr(p: dict[str, Any]) -> str:
     w, h = _num(p.get("w_mm", 1)), _num(p.get("h_mm", 1))
     if ptype in ("thru_hole", "th", "pth"):
         drill = _num(p.get("drill_mm", 0.8))
-        return (f'\t(pad "{number}" thru_hole {shape}\n'
-                f'\t\t(at {x} {y})\n\t\t(size {w} {h})\n'
-                f'\t\t(drill {drill})\n\t\t(layers "*.Cu" "*.Mask")\n\t)')
-    return (f'\t(pad "{number}" smd {shape}\n'
-            f'\t\t(at {x} {y})\n\t\t(size {w} {h})\n'
-            f'\t\t(layers "F.Cu" "F.Paste" "F.Mask")\n\t)')
+        return (
+            f'\t(pad "{number}" thru_hole {shape}\n'
+            f"\t\t(at {x} {y})\n\t\t(size {w} {h})\n"
+            f'\t\t(drill {drill})\n\t\t(layers "*.Cu" "*.Mask")\n\t)'
+        )
+    return (
+        f'\t(pad "{number}" smd {shape}\n'
+        f"\t\t(at {x} {y})\n\t\t(size {w} {h})\n"
+        f'\t\t(layers "F.Cu" "F.Paste" "F.Mask")\n\t)'
+    )
 
 
-def build_footprint(name: str, pads: list[dict[str, Any]],
-                    descr: str = "", tags: str = "") -> str:
+def build_footprint(name: str, pads: list[dict[str, Any]], descr: str = "", tags: str = "") -> str:
     """Build a valid .kicad_mod s-expression for a footprint with pads.
 
     Pads only: no silkscreen, courtyard or fabrication outline. A complete
@@ -221,11 +241,13 @@ def build_footprint(name: str, pads: list[dict[str, Any]],
     lines.append(
         '\t(property "Reference" "REF**"\n\t\t(at 0 -1 0)\n'
         '\t\t(layer "F.SilkS")\n'
-        '\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t)')
+        "\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t)"
+    )
     lines.append(
         f'\t(property "Value" "{_esc(name)}"\n\t\t(at 0 1 0)\n'
         '\t\t(layer "F.Fab")\n'
-        '\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t)')
+        "\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t)"
+    )
     for p in pads:
         lines.append(_pad_sexpr(p))
     lines.append(")")
@@ -236,18 +258,25 @@ def build_footprint(name: str, pads: list[dict[str, Any]],
 
 #: Graphic roles of the land pattern model -> KiCad layers, by the KiCad
 #: library convention: silkscreen, fabrication (assembly) and courtyard.
-KICAD_ROLE_LAYERS = {"silk": "F.SilkS", "assembly": "F.Fab",
-                     "courtyard": "F.CrtYd"}
+KICAD_ROLE_LAYERS = {"silk": "F.SilkS", "assembly": "F.Fab", "courtyard": "F.CrtYd"}
 
 #: Model pad shape -> KiCad pad shape.
-_KICAD_SHAPE = {"roundrect": "roundrect", "rect": "rect", "rectangle": "rect",
-                "rectangular": "rect", "circle": "circle", "round": "circle",
-                "oval": "oval", "ellipse": "oval"}
+_KICAD_SHAPE = {
+    "roundrect": "roundrect",
+    "rect": "rect",
+    "rectangle": "rect",
+    "rectangular": "rect",
+    "circle": "circle",
+    "round": "circle",
+    "oval": "oval",
+    "ellipse": "oval",
+}
 
 
 def _mm(v: Any) -> str:
     # Fixed point, never an exponent: the same formatter the bridge uses.
     from ..units import format_length
+
     return format_length(round(float(v), 6))
 
 
@@ -263,8 +292,7 @@ def _stroke(width: float) -> str:
 def _kicad_pad(p) -> str:
     shape = _KICAD_SHAPE.get(str(p.shape or "").strip().lower())
     if shape is None:
-        raise ValueError(f"pad {p.number} has shape {p.shape!r}, which KiCad "
-                         f"cannot draw")
+        raise ValueError(f"pad {p.number} has shape {p.shape!r}, which KiCad cannot draw")
     ratio = float(p.corner_ratio or 0.0)
     if shape == "roundrect" and ratio <= 0:
         shape = "rect"
@@ -301,42 +329,50 @@ def _kicad_pad(p) -> str:
 
 def _kicad_graphic(g, layer: str) -> list[str]:
     from ..design.landpattern.model import Arc, Circle, Line, Polygon, Text
+
     if isinstance(g, Line):
-        return [f"\t(fp_line (start {_xy(g.x1, g.y1)}) (end {_xy(g.x2, g.y2)}) "
-                f'{_stroke(g.width)} (layer "{layer}"))']
+        return [
+            f"\t(fp_line (start {_xy(g.x1, g.y1)}) (end {_xy(g.x2, g.y2)}) "
+            f'{_stroke(g.width)} (layer "{layer}"))'
+        ]
     if isinstance(g, Circle):
         fill = "solid" if g.filled else "none"
-        return [f"\t(fp_circle (center {_xy(g.x, g.y)}) "
-                f"(end {_xy(g.x + g.r, g.y)}) "
-                f'{_stroke(g.width)} (fill {fill}) (layer "{layer}"))']
+        return [
+            f"\t(fp_circle (center {_xy(g.x, g.y)}) "
+            f"(end {_xy(g.x + g.r, g.y)}) "
+            f'{_stroke(g.width)} (fill {fill}) (layer "{layer}"))'
+        ]
     if isinstance(g, Arc):
         a0 = math.radians(g.start)
         am = math.radians(g.start + g.sweep / 2.0)
         a1 = math.radians(g.start + g.sweep)
-        pts = [(g.x + g.r * math.cos(a), g.y + g.r * math.sin(a))
-               for a in (a0, am, a1)]
-        return [f"\t(fp_arc (start {_xy(*pts[0])}) (mid {_xy(*pts[1])}) "
-                f'(end {_xy(*pts[2])}) {_stroke(g.width)} (layer "{layer}"))']
+        pts = [(g.x + g.r * math.cos(a), g.y + g.r * math.sin(a)) for a in (a0, am, a1)]
+        return [
+            f"\t(fp_arc (start {_xy(*pts[0])}) (mid {_xy(*pts[1])}) "
+            f'(end {_xy(*pts[2])}) {_stroke(g.width)} (layer "{layer}"))'
+        ]
     if isinstance(g, Polygon):
         if g.closed or g.filled:
             pts = " ".join(f"(xy {_xy(x, y)})" for x, y in g.points)
             fill = "solid" if g.filled else "none"
-            return [f"\t(fp_poly (pts {pts}) {_stroke(g.width)} (fill {fill}) "
-                    f'(layer "{layer}"))']
+            return [f'\t(fp_poly (pts {pts}) {_stroke(g.width)} (fill {fill}) (layer "{layer}"))']
         out = []
         for (x1, y1), (x2, y2) in zip(g.points, g.points[1:], strict=False):
-            out.append(f"\t(fp_line (start {_xy(x1, y1)}) (end {_xy(x2, y2)}) "
-                       f'{_stroke(g.width)} (layer "{layer}"))')
+            out.append(
+                f"\t(fp_line (start {_xy(x1, y1)}) (end {_xy(x2, y2)}) "
+                f'{_stroke(g.width)} (layer "{layer}"))'
+            )
         return out
     if isinstance(g, Text):
-        return [f'\t(fp_text user "{_esc(g.text)}" (at {_xy(g.x, g.y)} 0) '
-                f'(layer "{layer}") (effects (font (size {_mm(g.height)} '
-                f"{_mm(g.height)}) (thickness {_mm(g.thickness)}))))"]
+        return [
+            f'\t(fp_text user "{_esc(g.text)}" (at {_xy(g.x, g.y)} 0) '
+            f'(layer "{layer}") (effects (font (size {_mm(g.height)} '
+            f"{_mm(g.height)}) (thickness {_mm(g.thickness)}))))"
+        ]
     raise ValueError(f"no KiCad form for {type(g).__name__}")
 
 
-def build_footprint_from_model(model, name: str = "", descr: str = "",
-                               tags: str = "") -> str:
+def build_footprint_from_model(model, name: str = "", descr: str = "", tags: str = "") -> str:
     """A complete .kicad_mod from a land pattern :class:`FootprintModel`.
 
     Pads with their shape, corner ratio, rotation, drill or slot and
@@ -371,12 +407,14 @@ def build_footprint_from_model(model, name: str = "", descr: str = "",
     lines.append(
         f'\t(property "Reference" "REF**"\n\t\t(at {_xy(cx, y1 + 1.0)} 0)\n'
         '\t\t(layer "F.SilkS")\n'
-        '\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t)')
+        "\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t)"
+    )
     lines.append(
         f'\t(property "Value" "{_esc(fp_name)}"\n'
-        f'\t\t(at {_xy(cx, y0 - 1.0)} 0)\n'
+        f"\t\t(at {_xy(cx, y0 - 1.0)} 0)\n"
         '\t\t(layer "F.Fab")\n'
-        '\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t)')
+        "\t\t(effects (font (size 1 1) (thickness 0.15)))\n\t)"
+    )
     kinds = {p.kind for p in model.pads}
     if "tht" in kinds:
         lines.append("\t(attr through_hole)")
@@ -386,9 +424,12 @@ def build_footprint_from_model(model, name: str = "", descr: str = "",
         lines.extend(_kicad_graphic(g, KICAD_ROLE_LAYERS[g.layer]))
     lines.extend(_kicad_graphic(model.courtyard, KICAD_ROLE_LAYERS["courtyard"]))
     ref = model.ref
-    lines.extend(_kicad_graphic(
-        Text(ref.layer, "${REFERENCE}", ref.x, ref.y, ref.height, ref.thickness),
-        KICAD_ROLE_LAYERS[ref.layer]))
+    lines.extend(
+        _kicad_graphic(
+            Text(ref.layer, "${REFERENCE}", ref.x, ref.y, ref.height, ref.thickness),
+            KICAD_ROLE_LAYERS[ref.layer],
+        )
+    )
     for p in model.pads:
         lines.append(_kicad_pad(p))
     for p in model.pads:
@@ -396,7 +437,8 @@ def build_footprint_from_model(model, name: str = "", descr: str = "",
             lines.append(
                 f'\t(pad "" smd rect\n\t\t(at {_xy(a.x, a.y)})\n'
                 f"\t\t(size {_mm(a.width)} {_mm(a.height)})\n"
-                '\t\t(layers "F.Paste")\n\t)')
+                '\t\t(layers "F.Paste")\n\t)'
+            )
     lines.append(")")
     return "\n".join(lines) + "\n"
 
@@ -440,14 +482,22 @@ def footprint_pads_mm(text: str) -> list[dict[str, Any]]:
             c = child(node, tag)
             return float(c[1]) if c and len(c) > 1 else 0.0
 
-        out.append({
-            "number": node[1], "type": node[2], "shape": node[3],
-            "x": float(at[1]), "y": -float(at[2]),
-            "rotation": float(at[3]) if len(at) > 3 else 0.0,
-            "w": float(size[1]), "h": float(size[2]),
-            "drill": d, "slot": slot, "layers": list(layers[1:]),
-            "roundrect_rratio": num("roundrect_rratio"),
-            "solder_mask_margin": num("solder_mask_margin"),
-            "solder_paste_margin": num("solder_paste_margin"),
-        })
+        out.append(
+            {
+                "number": node[1],
+                "type": node[2],
+                "shape": node[3],
+                "x": float(at[1]),
+                "y": -float(at[2]),
+                "rotation": float(at[3]) if len(at) > 3 else 0.0,
+                "w": float(size[1]),
+                "h": float(size[2]),
+                "drill": d,
+                "slot": slot,
+                "layers": list(layers[1:]),
+                "roundrect_rratio": num("roundrect_rratio"),
+                "solder_mask_margin": num("solder_mask_margin"),
+                "solder_paste_margin": num("solder_paste_margin"),
+            }
+        )
     return out

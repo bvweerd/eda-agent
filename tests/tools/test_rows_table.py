@@ -10,6 +10,7 @@ loads it with native list calls. The table it loads must be the table the
 old parse built from the same rows, and a table that is not one rows.py
 wrote must be refused, never half taken.
 """
+
 from __future__ import annotations
 
 import os
@@ -24,11 +25,27 @@ from tests.tools.test_rows_api import _routine
 SPEC = "id:s:r|footprint:s:r|layer:s:w|x1:l:w|width:l:w|keepout:b:r|text:s:w"
 
 _LIFTED = [
-    ("RowsCore.pas", n) for n in (
-        "RowsIntStr", "RowsPointListOk", "RowsOutlineOk", "RowsTypeWord", "RowsFieldAt", "RowsFieldType", "RowsFieldWritable",
-        "RowsSpecNames", "RowsSpecNameList", "RowsTypeProblem", "RowsSplit",
-        "RowsFlatAdd", "RowsFlatValue", "RowsParseFlat",
-        "RowsTableCut", "RowsDigitLines", "RowsTableTake")]
+    ("RowsCore.pas", n)
+    for n in (
+        "RowsIntStr",
+        "RowsPointListOk",
+        "RowsOutlineOk",
+        "RowsTypeWord",
+        "RowsFieldAt",
+        "RowsFieldType",
+        "RowsFieldWritable",
+        "RowsSpecNames",
+        "RowsSpecNameList",
+        "RowsTypeProblem",
+        "RowsSplit",
+        "RowsFlatAdd",
+        "RowsFlatValue",
+        "RowsParseFlat",
+        "RowsTableCut",
+        "RowsDigitLines",
+        "RowsTableTake",
+    )
+]
 
 _ALTIUM = r"""
 { Altium's StringReplace takes its flags as an integer (-1 = all). }
@@ -144,17 +161,17 @@ def _checks():
         # an empty value at the very end survives
         f"ValOf({_pas(_table([{'id': '1', '?footprint': 'A', 'text': ''}]))}, 2) = ''",
         # refusals: never half taken
-        f"TakeCode({_pas(_table([ROWS[0], ROWS[0]]))}) = 'BAD_ROWS'",           # id twice
+        f"TakeCode({_pas(_table([ROWS[0], ROWS[0]]))}) = 'BAD_ROWS'",  # id twice
         f"TakeCode({_pas(_table([{'id': '1', '?footprint': 'A', 'colour': '1'}]))}) = 'BAD_FIELD'",
         f"TakeCode({_pas(_table([{'id': '1', '?footprint': 'A', 'footprint': 'B'}]))}) "
         "= 'READ_ONLY_FIELD'",
         f"TakeCode({_pas(_swap(one, 'ROWSTABLE 1', 'ROWSTABLE 2'))}) = 'BAD_ROWS'",
-        f"TakeCode({_pas(_swap(one, chr(13) + chr(10) + '1' + chr(13) + chr(10), chr(13) + chr(10) + '2' + chr(13) + chr(10)))}) = 'BAD_ROWS'",   # count
-        f"TakeCode({_pas(_swap(one, chr(1) + chr(13) + chr(10) + '0' + chr(13), chr(1) + chr(13) + chr(10) + 'x' + chr(13)))}) = 'BAD_ROWS'",   # start
-        f"TakeCode({_pas(_swap(one, chr(1) + chr(13) + chr(10) + '0' + chr(13), chr(1) + chr(13) + chr(10) + '1' + chr(13)))}) = 'BAD_ROWS'",   # chain
+        f"TakeCode({_pas(_swap(one, chr(13) + chr(10) + '1' + chr(13) + chr(10), chr(13) + chr(10) + '2' + chr(13) + chr(10)))}) = 'BAD_ROWS'",  # count
+        f"TakeCode({_pas(_swap(one, chr(1) + chr(13) + chr(10) + '0' + chr(13), chr(1) + chr(13) + chr(10) + 'x' + chr(13)))}) = 'BAD_ROWS'",  # start
+        f"TakeCode({_pas(_swap(one, chr(1) + chr(13) + chr(10) + '0' + chr(13), chr(1) + chr(13) + chr(10) + '1' + chr(13)))}) = 'BAD_ROWS'",  # chain
         f"TakeCode({_pas(_swap(one, chr(1) + chr(13) + chr(10) + '3' + chr(13), chr(1) + chr(13) + chr(10) + '99999999999' + chr(13)))}) = 'BAD_ROWS'",
         f"TakeCode({_pas(_swap(one, '?footprint' + chr(13) + chr(10) + 'width' + chr(13) + chr(10) + chr(1), '?footprint' + chr(13) + chr(10) + chr(1)))}) = 'BAD_ROWS'",  # a key unnamed
-        f"TakeCode({_pas(_swap(one, chr(1) + chr(13) + chr(10) + '3' + chr(13), chr(1) + chr(13) + chr(10) + '2' + chr(13)))}) = 'BAD_ROWS'",   # end short of M
+        f"TakeCode({_pas(_swap(one, chr(1) + chr(13) + chr(10) + '3' + chr(13), chr(1) + chr(13) + chr(10) + '2' + chr(13)))}) = 'BAD_ROWS'",  # end short of M
         f"TakeCode({_pas(_swap(one, 'ROWSTABLE 1' + chr(13) + chr(10) + '1', 'ROWSTABLE 1' + chr(13) + chr(10) + '99999999999'))}) = 'BAD_ROWS'",  # never to StrToInt
         "TakeCode('') = 'BAD_ROWS'",
     ]
@@ -167,11 +184,20 @@ def test_the_table_file_is_the_old_parse_under_free_pascal(tmp_path):
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     checks = _checks()
     lines = [f"  if not ({c}) then Halt({i});" for i, c in enumerate(checks, 1)]
-    program = "\n".join([
-        "program rowstable;", "{$mode delphi}{$H+}", "uses SysUtils, Classes;",
-        _ALTIUM, f"const SPEC = '{SPEC}';",
-        *[_routine(u, n) for u, n in _LIFTED],
-        _HELPERS, "begin", *lines, "end."])
+    program = "\n".join(
+        [
+            "program rowstable;",
+            "{$mode delphi}{$H+}",
+            "uses SysUtils, Classes;",
+            _ALTIUM,
+            f"const SPEC = '{SPEC}';",
+            *[_routine(u, n) for u, n in _LIFTED],
+            _HELPERS,
+            "begin",
+            *lines,
+            "end.",
+        ]
+    )
     path = tmp_path / "rowstable.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
@@ -184,11 +210,15 @@ def test_the_table_file_is_the_old_parse_under_free_pascal(tmp_path):
 
 
 def test_the_table_text_rows_py_writes():
-    text = _table([{"id": "7", "?Footprint": " X ", "width": "100"},
-                   {"id": "8", "?footprint": "X", "text": "a\r\nb"}])
+    text = _table(
+        [
+            {"id": "7", "?Footprint": " X ", "width": "100"},
+            {"id": "8", "?footprint": "X", "text": "a\r\nb"},
+        ]
+    )
     secs = [s.split("\r\n") for s in text[:-2].split("\r\n\x01\r\n")]
     assert secs[0] == ["ROWSTABLE 1", "2", "6", "1"]
-    assert secs[1] == ["id", "?footprint", "width", "text"]     # distinct, first seen
+    assert secs[1] == ["id", "?footprint", "width", "text"]  # distinct, first seen
     assert secs[2:5] == [["7", "8"], ["0", "3"], ["3", "6"]]
     assert secs[5] == ["id", "?footprint", "width", "id", "?footprint", "text"]
     assert secs[6] == ["7", "X", "100", "8", "X", "a\x10\x11b"]
@@ -196,12 +226,15 @@ def test_the_table_text_rows_py_writes():
     assert _table([{"width": "1", "id": "9"}]).split("\r\n\x01\r\n")[5] == "id\r\nwidth"
 
 
-@pytest.mark.parametrize("rows", [
-    [{"id": "1", "width": "1", "WIDTH": "2"}],          # a key twice
-    [{"id": "1", "text": "a\x01b"}],                    # a reserved character
-    [{"id": "1\n2", "width": "1"}],                     # a line break in an id
-    [{"id": "", "width": "1"}],
-])
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [{"id": "1", "width": "1", "WIDTH": "2"}],  # a key twice
+        [{"id": "1", "text": "a\x01b"}],  # a reserved character
+        [{"id": "1\n2", "width": "1"}],  # a line break in an id
+        [{"id": "", "width": "1"}],
+    ],
+)
 def test_a_row_the_table_cannot_carry_is_refused(rows):
     with pytest.raises(ValueError):
         _table(rows)

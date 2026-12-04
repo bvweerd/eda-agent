@@ -9,6 +9,7 @@ focus back from each other, with a gap in which a write could land on the
 wrong document. Each server now sends the document its session last had in
 front, and the loop puts it back in the same turn as the command.
 """
+
 from __future__ import annotations
 
 import json
@@ -27,7 +28,7 @@ HARNESS = ROOT / "tests" / "cross_validate_pascal.pas"
 
 def _function(code: str, name: str) -> str:
     start = code.index(f"Function {name}(")
-    return code[start:code.index("\nEnd;", start) + 5]
+    return code[start : code.index("\nEnd;", start) + 5]
 
 
 def _norm(text: str) -> str:
@@ -36,9 +37,9 @@ def _norm(text: str) -> str:
 
 # ---- Pascal -------------------------------------------------------------
 
+
 def test_the_cross_checked_copy_is_the_shipped_function():
-    main = _function((_ALTIUM / "Main.pas").read_text(encoding="ascii"),
-                     "SessionFocusAction")
+    main = _function((_ALTIUM / "Main.pas").read_text(encoding="ascii"), "SessionFocusAction")
     copy = _function(HARNESS.read_text(encoding="ascii"), "SessionFocusAction")
     assert _norm(main) == _norm(copy)
 
@@ -59,16 +60,19 @@ def test_only_an_open_document_is_shown_never_reopened():
     assert "OpenObject" not in body, "reopening outside its project makes a free document"
     # What came of it is read back, not assumed.
     assert body.index("Client.ShowDocument(ServerDoc)") < body.index(
-        "After := CanonicalPathValue('file_path', CurrentFocusedDocPath(0));")
+        "After := CanonicalPathValue('file_path', CurrentFocusedDocPath(0));"
+    )
     for key in ("'missing'", "'not_restored'", "'restored'"):
         assert key in body
 
 
 # ---- Python -------------------------------------------------------------
 
+
 def test_the_pin_rides_ahead_of_params_and_only_when_there_is_one():
-    with_pin = ab.CommandRequest("pcb.get_nets", {"session_doc_path": "x"},
-                                 session_doc=r"C:\A\a.PcbDoc").to_dict()
+    with_pin = ab.CommandRequest(
+        "pcb.get_nets", {"session_doc_path": "x"}, session_doc=r"C:\A\a.PcbDoc"
+    ).to_dict()
     keys = list(with_pin)
     assert keys.index("session_doc_path") < keys.index("params")
     # Pascal's ExtractJsonValue takes the first match: the envelope's.
@@ -77,14 +81,17 @@ def test_the_pin_rides_ahead_of_params_and_only_when_there_is_one():
     assert "session_doc_path" not in ab.CommandRequest("pcb.get_nets").to_dict()
 
 
-@pytest.mark.parametrize("command,params,unpinned", [
-    ("application.ping", {}, True),
-    ("application.stop_server", {}, True),
-    ("application.get_unit_stamps", {}, True),
-    ("application.get_active_document", {"front": "true"}, True),
-    ("application.get_active_document", {}, False),
-    ("pcb.get_nets", {}, False),
-])
+@pytest.mark.parametrize(
+    "command,params,unpinned",
+    [
+        ("application.ping", {}, True),
+        ("application.stop_server", {}, True),
+        ("application.get_unit_stamps", {}, True),
+        ("application.get_active_document", {"front": "true"}, True),
+        ("application.get_active_document", {}, False),
+        ("pcb.get_nets", {}, False),
+    ],
+)
 def test_what_goes_without_the_pin(command, params, unpinned):
     assert ab._unpinned(command, params) is unpinned
 
@@ -103,20 +110,20 @@ def test_a_report_opened_in_altiums_browser_is_not_adopted():
     # call reopened it and Altium put another file:/// in front.
     page = r"file:///C:\out\IPC Compliant Footprint Wizard - Batch Report.html"
     r = _reply(active_document_changed={"from": r"C:\a\Pads.PcbLib", "to": page})
-    assert ab.next_session_doc(r"C:\a\Pads.PcbLib", "generic.run_process", {}, r) \
+    assert (
+        ab.next_session_doc(r"C:\a\Pads.PcbLib", "generic.run_process", {}, r)
         == r"C:\a\Pads.PcbLib"
+    )
 
 
 def test_focusing_what_is_already_in_front_still_chooses_it():
     r = _reply(data={"success": True, "file_path": "C"})
-    assert ab.next_session_doc("A", "application.set_active_document",
-                               {"file_path": "C"}, r) == "C"
+    assert ab.next_session_doc("A", "application.set_active_document", {"file_path": "C"}, r) == "C"
 
 
 def test_a_failed_focus_changes_nothing():
     r = _reply(success=False)
-    assert ab.next_session_doc("A", "application.set_active_document",
-                               {"file_path": "C"}, r) == "A"
+    assert ab.next_session_doc("A", "application.set_active_document", {"file_path": "C"}, r) == "A"
 
 
 def test_a_closed_document_is_forgotten():
@@ -182,16 +189,18 @@ def test_a_restarted_server_carries_on_with_the_sessions_document(wired, monkeyp
     # then ran on whatever another session had in front.
     bridge, box = wired
     box.replies = [_reply(data={"file_path": r"C:\A\a.PcbDoc"})]
-    bridge._execute_command("application.set_active_document",
-                            {"file_path": r"C:\A\a.PcbDoc"}, 5)
+    bridge._execute_command("application.set_active_document", {"file_path": r"C:\A\a.PcbDoc"}, 5)
     again = ab.AltiumBridge.__new__(ab.AltiumBridge)
     ab.AltiumBridge.__init__(again)
     monkeypatch.setattr(again.config, "workspace_dir", bridge.config.workspace_dir, raising=False)
     monkeypatch.setattr(again, "_publish_request", lambda r: box.sent.append(r.to_dict()))
     monkeypatch.setattr(again, "_poll_response", lambda i, t: box.replies.pop(0))
     monkeypatch.setattr(again, "_reshow_hidden_frame", lambda c, i: [])
-    box.replies = [_reply(data={}), _reply(data={}, session_document={"missing": r"C:\A\a.PcbDoc"}),
-                   _reply(data={})]
+    box.replies = [
+        _reply(data={}),
+        _reply(data={}, session_document={"missing": r"C:\A\a.PcbDoc"}),
+        _reply(data={}),
+    ]
     again._execute_command("pcb.unroute", {}, 5)
     assert box.sent[-1]["session_doc_path"] == r"C:\A\a.PcbDoc"
     # Closed: forgotten here and for the next server too.
@@ -214,6 +223,7 @@ def test_the_public_tool_asks_for_what_is_really_in_front(monkeypatch):
     _Mcp = FakeMcp
 
     import asyncio
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mcp = _Mcp()
     app_tools.register_application_tools(mcp)

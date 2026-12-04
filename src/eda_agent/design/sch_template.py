@@ -45,8 +45,7 @@ from typing import Any
 #: Direction of a pin's orientation code (0 right, 1 up, 2 left, 3 down).
 _DIRS = {0: (1, 0), 1: (0, 1), 2: (-1, 0), 3: (0, -1)}
 
-POWER_PORT_STYLES = ("circle", "arrow", "bar", "wave",
-                     "gnd_power", "gnd_signal", "gnd_earth")
+POWER_PORT_STYLES = ("circle", "arrow", "bar", "wave", "gnd_power", "gnd_signal", "gnd_earth")
 GROUND_STYLES = ("gnd_power", "gnd_signal", "gnd_earth")
 
 #: Half the body thickness assumed for a two-pin part (resistor, capacitor):
@@ -65,9 +64,9 @@ class PinEnd:
     designator: str
     number: str
     name: str
-    x: int          # electrical end, where a wire connects
+    x: int  # electrical end, where a wire connects
     y: int
-    root_x: int     # body side
+    root_x: int  # body side
     root_y: int
     orientation: int
     #: Which part of a multi-part symbol shows the pin (1 for most parts).
@@ -81,7 +80,7 @@ class Segment:
     x2: int
     y2: int
     net: str = ""
-    wire: int = -1          # index of the template wire it came from
+    wire: int = -1  # index of the template wire it came from
 
     @property
     def horizontal(self) -> bool:
@@ -147,9 +146,15 @@ def _rotate(x: int, y: int, rotation: int) -> tuple[int, int]:
     return y, -x
 
 
-def place_symbol_pins(designator: str, lib_pins: Iterable[dict], x: int, y: int,
-                      rotation: int = 0, part: int = 1,
-                      mirror: bool = False) -> list[PinEnd]:
+def place_symbol_pins(
+    designator: str,
+    lib_pins: Iterable[dict],
+    x: int,
+    y: int,
+    rotation: int = 0,
+    part: int = 1,
+    mirror: bool = False,
+) -> list[PinEnd]:
     """Sheet positions of a symbol's pins once placed at (x, y), rotated.
 
     ``lib_pins`` are rows as lib_get_pin_list returns them: designator,
@@ -179,10 +184,19 @@ def place_symbol_pins(designator: str, lib_pins: Iterable[dict], x: int, y: int,
             orient = {0: 2, 2: 0}.get(orient, orient)
         length = int(p.get("length", 0))
         dx, dy = _DIRS[orient]
-        out.append(PinEnd(designator, str(p.get("designator", "")),
-                          str(p.get("name", "")),
-                          x + rx + dx * length, y + ry + dy * length,
-                          x + rx, y + ry, orient, part))
+        out.append(
+            PinEnd(
+                designator,
+                str(p.get("designator", "")),
+                str(p.get("name", "")),
+                x + rx + dx * length,
+                y + ry + dy * length,
+                x + rx,
+                y + ry,
+                orient,
+                part,
+            )
+        )
     return out
 
 
@@ -200,10 +214,19 @@ def pins_from_sheet(rows: Iterable[dict]) -> dict[str, list[PinEnd]]:
         # part_id is the instance's part: generic.get_sch_doc_pins returns
         # only the pins that instance shows, so U2 placed as parts 1 to 3
         # gives each pin once, under the part that carries it.
-        out.setdefault(ref, []).append(PinEnd(
-            ref, str(r.get("pin_number", "")), str(r.get("pin_name", "")),
-            rx + dx * length, ry + dy * length, rx, ry, orient,
-            max(1, int(r.get("part_id", 1) or 1))))
+        out.setdefault(ref, []).append(
+            PinEnd(
+                ref,
+                str(r.get("pin_number", "")),
+                str(r.get("pin_name", "")),
+                rx + dx * length,
+                ry + dy * length,
+                rx,
+                ry,
+                orient,
+                max(1, int(r.get("part_id", 1) or 1)),
+            )
+        )
     return out
 
 
@@ -237,8 +260,7 @@ def body_box(pins: list[PinEnd]) -> tuple[int, int, int, int] | None:
     return x0, y0, x1, y1
 
 
-def _pin_lookup(pins: dict[str, list[PinEnd]], anchor: str
-                ) -> tuple[PinEnd | None, str]:
+def _pin_lookup(pins: dict[str, list[PinEnd]], anchor: str) -> tuple[PinEnd | None, str]:
     ref, _, key = anchor.partition(".")
     if not key:
         return None, f"pin anchor {anchor!r} must read DESIGNATOR.PIN, e.g. U1.11 or U1.EN"
@@ -260,8 +282,9 @@ def _pin_lookup(pins: dict[str, list[PinEnd]], anchor: str
 # --- building ---------------------------------------------------------------
 
 
-def _point(raw: Any, pins: dict[str, list[PinEnd]], where: str,
-           errors: list[dict]) -> tuple[int, int] | None:
+def _point(
+    raw: Any, pins: dict[str, list[PinEnd]], where: str, errors: list[dict]
+) -> tuple[int, int] | None:
     if isinstance(raw, str):
         pin, problem = _pin_lookup(pins, raw.strip())
         if pin is None:
@@ -275,14 +298,19 @@ def _point(raw: Any, pins: dict[str, list[PinEnd]], where: str,
             pass
     if isinstance(raw, dict) and "x" in raw and "y" in raw:
         return int(round(float(raw["x"]))), int(round(float(raw["y"])))
-    errors.append({"check": "anchor", "where": where,
-                   "detail": f"{raw!r} is neither [x, y] nor a pin anchor like U1.11"})
+    errors.append(
+        {
+            "check": "anchor",
+            "where": where,
+            "detail": f"{raw!r} is neither [x, y] nor a pin anchor like U1.11",
+        }
+    )
     return None
 
 
 def _orthogonal(points: list[tuple[int, int]], corner: str) -> list[tuple[int, int]]:
     out = [points[0]]
-    for (x, y) in points[1:]:
+    for x, y in points[1:]:
         px, py = out[-1]
         if x != px and y != py:
             out.append((x, py) if corner != "vh" else (px, y))
@@ -338,8 +366,7 @@ def body_name(ref: str, number: int) -> str:
     return ref if number == 1 else f"{ref}/{number}"
 
 
-def build(template: dict, pins: dict[str, list[PinEnd]], *,
-          grid: int = 100) -> Drawing:
+def build(template: dict, pins: dict[str, list[PinEnd]], *, grid: int = 100) -> Drawing:
     """Turn a template into segments, ports and labels, and check them.
 
     ``pins`` is every part's pins on the sheet, from place_symbol_pins (a
@@ -349,8 +376,10 @@ def build(template: dict, pins: dict[str, list[PinEnd]], *,
         raise TemplateError("the template must be an object with parts and wires")
     unknown = set(template) - {"parts", "wires", "ports", "labels", "nets"}
     if unknown:
-        raise TemplateError(f"unknown template keys: {', '.join(sorted(unknown))}; "
-                            "known: parts, wires, ports, labels, nets")
+        raise TemplateError(
+            f"unknown template keys: {', '.join(sorted(unknown))}; "
+            "known: parts, wires, ports, labels, nets"
+        )
     d = Drawing(parts=list(template.get("parts") or []), pins=pins)
     errors = d.errors
 
@@ -359,9 +388,14 @@ def build(template: dict, pins: dict[str, list[PinEnd]], *,
         number = part_number(part)
         mine = [p for p in pins.get(ref, []) if p.part == number]
         if not mine:
-            errors.append({"check": "part", "where": body_name(ref, number),
-                           "detail": f"no pins known for {ref}"
-                                     + (f" part {number}" if number > 1 else "")})
+            errors.append(
+                {
+                    "check": "part",
+                    "where": body_name(ref, number),
+                    "detail": f"no pins known for {ref}"
+                    + (f" part {number}" if number > 1 else ""),
+                }
+            )
         box = body_box(mine)
         if box:
             d.bodies[body_name(ref, number)] = box
@@ -372,13 +406,13 @@ def build(template: dict, pins: dict[str, list[PinEnd]], *,
         where = f"wires[{i}]" + (f" ({w.get('net')})" if w.get("net") else "")
         path = w.get("path") if isinstance(w, dict) else None
         if not isinstance(path, list) or len(path) < 2:
-            errors.append({"check": "wire", "where": where,
-                           "detail": "path needs at least two points"})
+            errors.append(
+                {"check": "wire", "where": where, "detail": "path needs at least two points"}
+            )
             continue
         corner = str(w.get("corner", "hv")).lower()
         if corner not in ("hv", "vh"):
-            errors.append({"check": "wire", "where": where,
-                           "detail": "corner must be hv or vh"})
+            errors.append({"check": "wire", "where": where, "detail": "corner must be hv or vh"})
             continue
         pts = [_point(p, pins, where, errors) for p in path]
         if any(p is None for p in pts):
@@ -389,8 +423,10 @@ def build(template: dict, pins: dict[str, list[PinEnd]], *,
                 raw.append(Segment(a[0], a[1], b[0], b[1], str(w.get("net", "")), i))
 
     # Ports and labels.
-    for kind, items in (("ports", template.get("ports") or []),
-                        ("labels", template.get("labels") or [])):
+    for kind, items in (
+        ("ports", template.get("ports") or []),
+        ("labels", template.get("labels") or []),
+    ):
         for i, item in enumerate(items):
             where = f"{kind}[{i}]"
             if not isinstance(item, dict) or not str(item.get("net", "")).strip():
@@ -402,17 +438,29 @@ def build(template: dict, pins: dict[str, list[PinEnd]], *,
             entry = {"net": str(item["net"]).strip(), "x": at[0], "y": at[1]}
             if kind == "ports":
                 style = str(item.get("style", "")).strip().lower() or (
-                    "gnd_power" if "GND" in entry["net"].upper() else "bar")
+                    "gnd_power" if "GND" in entry["net"].upper() else "bar"
+                )
                 if style not in POWER_PORT_STYLES:
-                    errors.append({"check": "ports", "where": where, "detail":
-                                   f"unknown style {style!r}; use one of "
-                                   + ", ".join(POWER_PORT_STYLES)})
+                    errors.append(
+                        {
+                            "check": "ports",
+                            "where": where,
+                            "detail": f"unknown style {style!r}; use one of "
+                            + ", ".join(POWER_PORT_STYLES),
+                        }
+                    )
                     continue
                 orient = item.get("orientation")
                 entry["style"] = style
-                entry["orientation"] = int(orient) if orient is not None else (
-                    3 if (style in GROUND_STYLES
-                          or "GND" in str(entry.get("net", "")).upper()) else 1)
+                entry["orientation"] = (
+                    int(orient)
+                    if orient is not None
+                    else (
+                        3
+                        if (style in GROUND_STYLES or "GND" in str(entry.get("net", "")).upper())
+                        else 1
+                    )
+                )
                 d.ports.append(entry)
             else:
                 entry["orientation"] = int(item.get("orientation", 0))
@@ -449,12 +497,22 @@ def _check_grid(d: Drawing, grid: int) -> None:
     for part in d.parts:
         p = (int(part.get("x", 0)), int(part.get("y", 0)))
         if p[0] % grid or p[1] % grid:
-            d.warnings.append({"check": "off_grid", "where": part.get("designator"),
-                               "detail": f"placed at {list(p)}, off the {grid} mil grid"})
+            d.warnings.append(
+                {
+                    "check": "off_grid",
+                    "where": part.get("designator"),
+                    "detail": f"placed at {list(p)}, off the {grid} mil grid",
+                }
+            )
     if seen:
-        d.warnings.append({"check": "off_grid", "where": "wires",
-                           "detail": f"{len(seen)} wire vertices off the {grid} mil grid",
-                           "points": sorted(list(p) for p in seen)[:20]})
+        d.warnings.append(
+            {
+                "check": "off_grid",
+                "where": "wires",
+                "detail": f"{len(seen)} wire vertices off the {grid} mil grid",
+                "points": sorted(list(p) for p in seen)[:20],
+            }
+        )
 
 
 def _check_overlaps(d: Drawing) -> None:
@@ -473,9 +531,14 @@ def _check_overlaps(d: Drawing) -> None:
             else:
                 continue
             if hi > lo:
-                d.errors.append({"check": "overlap", "where": f"wires[{a.wire}] and wires[{b.wire}]",
-                                 "detail": "two wires run on top of each other "
-                                           f"from {[a.x1, a.y1]} to {[a.x2, a.y2]}"})
+                d.errors.append(
+                    {
+                        "check": "overlap",
+                        "where": f"wires[{a.wire}] and wires[{b.wire}]",
+                        "detail": "two wires run on top of each other "
+                        f"from {[a.x1, a.y1]} to {[a.x2, a.y2]}",
+                    }
+                )
 
 
 def _check_crossings(d: Drawing) -> None:
@@ -488,9 +551,14 @@ def _check_crossings(d: Drawing) -> None:
             h, v = (a, b) if a.horizontal else (b, a)
             x, y = v.x1, h.y1
             if h.interior(x, y) and v.interior(x, y):
-                d.warnings.append({"check": "crossing", "where": f"{[x, y]}",
-                                   "detail": f"wires[{h.wire}] crosses wires[{v.wire}] "
-                                             "(not connected); route around it"})
+                d.warnings.append(
+                    {
+                        "check": "crossing",
+                        "where": f"{[x, y]}",
+                        "detail": f"wires[{h.wire}] crosses wires[{v.wire}] "
+                        "(not connected); route around it",
+                    }
+                )
 
 
 def _check_bodies(d: Drawing) -> None:
@@ -501,13 +569,23 @@ def _check_bodies(d: Drawing) -> None:
             else:
                 inside = x0 < s.x1 < x1 and min(s.y1, s.y2) < y1 and max(s.y1, s.y2) > y0
             if inside:
-                d.warnings.append({"check": "through_body", "where": ref,
-                                   "detail": f"wires[{s.wire}] runs through {ref}'s body"})
+                d.warnings.append(
+                    {
+                        "check": "through_body",
+                        "where": ref,
+                        "detail": f"wires[{s.wire}] runs through {ref}'s body",
+                    }
+                )
     for i, a in enumerate(d.ports + d.labels):
-        for b in (d.ports + d.labels)[i + 1:]:
+        for b in (d.ports + d.labels)[i + 1 :]:
             if (a["x"], a["y"]) == (b["x"], b["y"]):
-                d.warnings.append({"check": "stacked", "where": [a["x"], a["y"]],
-                                   "detail": f"{a['net']} and {b['net']} sit on the same point"})
+                d.warnings.append(
+                    {
+                        "check": "stacked",
+                        "where": [a["x"], a["y"]],
+                        "detail": f"{a['net']} and {b['net']} sit on the same point",
+                    }
+                )
 
 
 #: Text as the preview draws it, in mils: per character and line height.
@@ -517,32 +595,51 @@ _CHAR_W, _TEXT_H = 50, 100
 def text_boxes(d: Drawing) -> list[tuple[str, tuple[int, int, int, int]]]:
     """(what, box) for every designator, value, port and label text, and
     every power port's symbol, where the preview draws them."""
-    by_ref = {body_name(str(p.get("designator", "")), part_number(p)): p
-              for p in d.parts}
+    by_ref = {body_name(str(p.get("designator", "")), part_number(p)): p for p in d.parts}
     out: list[tuple[str, tuple[int, int, int, int]]] = []
     for ref, (_x0, y0, x1, y1) in d.bodies.items():
         part = by_ref.get(ref, {})
         name = str(part.get("designator", ref))
-        out.append((f"{ref} designator",
-                    (x1 + 20, y1, x1 + 20 + _CHAR_W * len(name), y1 + _TEXT_H)))
+        out.append(
+            (f"{ref} designator", (x1 + 20, y1, x1 + 20 + _CHAR_W * len(name), y1 + _TEXT_H))
+        )
         if part.get("value"):
             val = str(part["value"])
-            out.append((f"{ref} value",
-                        (x1 + 20, y0 - _TEXT_H, x1 + 20 + _CHAR_W * len(val), y0)))
+            out.append((f"{ref} value", (x1 + 20, y0 - _TEXT_H, x1 + 20 + _CHAR_W * len(val), y0)))
     for o in d.ports:
         dx, dy = _DIRS[o["orientation"] % 4]
         sx, sy = o["x"] + dx * 60, o["y"] + dy * 60
-        out.append((f"port {o['net']} symbol",
-                    (min(o["x"], sx) - 40, min(o["y"], sy) - 40,
-                     max(o["x"], sx) + 40, max(o["y"], sy) + 40)))
+        out.append(
+            (
+                f"port {o['net']} symbol",
+                (
+                    min(o["x"], sx) - 40,
+                    min(o["y"], sy) - 40,
+                    max(o["x"], sx) + 40,
+                    max(o["y"], sy) + 40,
+                ),
+            )
+        )
         tx, ty = o["x"] + dx * 80, o["y"] + dy * 80
         half = _CHAR_W * len(o["net"]) // 2
-        out.append((f"port {o['net']} text",
-                    (tx - half, ty if dy >= 0 else ty - _TEXT_H,
-                     tx + half, ty + _TEXT_H if dy >= 0 else ty)))
+        out.append(
+            (
+                f"port {o['net']} text",
+                (
+                    tx - half,
+                    ty if dy >= 0 else ty - _TEXT_H,
+                    tx + half,
+                    ty + _TEXT_H if dy >= 0 else ty,
+                ),
+            )
+        )
     for o in d.labels:
-        out.append((f"label {o['net']}",
-                    (o["x"], o["y"] + 15, o["x"] + _CHAR_W * len(o["net"]), o["y"] + 15 + _TEXT_H)))
+        out.append(
+            (
+                f"label {o['net']}",
+                (o["x"], o["y"] + 15, o["x"] + _CHAR_W * len(o["net"]), o["y"] + 15 + _TEXT_H),
+            )
+        )
     return out
 
 
@@ -557,23 +654,31 @@ def _check_text(d: Drawing) -> None:
 
     for i, (what, box) in enumerate(boxes):
         own = what.split(" ")[0]
-        for other, obox in boxes[i + 1:]:
+        for other, obox in boxes[i + 1 :]:
             if other.split(" ")[0] == own and not what.startswith(("port", "label")):
                 continue
             if what.endswith("symbol") and other.endswith("symbol"):
-                continue                       # stacked ports are their own check
+                continue  # stacked ports are their own check
             if hit(box, obox):
-                d.warnings.append({"check": "text_overlap",
-                                   "where": [box[0], box[1]],
-                                   "detail": f"{what} overlaps {other} (approximate: "
-                                             "Altium places texts from the symbol)"})
+                d.warnings.append(
+                    {
+                        "check": "text_overlap",
+                        "where": [box[0], box[1]],
+                        "detail": f"{what} overlaps {other} (approximate: "
+                        "Altium places texts from the symbol)",
+                    }
+                )
         if what.endswith("symbol"):
             continue
         for ref, body in d.bodies.items():
             if ref != own and hit(box, body):
-                d.warnings.append({"check": "text_overlap",
-                                   "where": [box[0], box[1]],
-                                   "detail": f"{what} lies on {ref}'s body (approximate)"})
+                d.warnings.append(
+                    {
+                        "check": "text_overlap",
+                        "where": [box[0], box[1]],
+                        "detail": f"{what} lies on {ref}'s body (approximate)",
+                    }
+                )
 
 
 def _connectivity(d: Drawing, expected: dict | None) -> None:
@@ -595,8 +700,9 @@ def _connectivity(d: Drawing, expected: dict | None) -> None:
                 u.join(("pin", p.designator, p.number), ("pt", pt))
         elif len(plist) > 1:
             for p in plist[1:]:
-                u.join(("pin", plist[0].designator, plist[0].number),
-                       ("pin", p.designator, p.number))
+                u.join(
+                    ("pin", plist[0].designator, plist[0].number), ("pin", p.designator, p.number)
+                )
     # Altium's own junctions: three or more branches at a wire vertex.
     for pt, n in degree.items():
         if n + len(pin_at.get(pt, [])) >= 3:
@@ -616,8 +722,13 @@ def _connectivity(d: Drawing, expected: dict | None) -> None:
             p = pin_at[pt][0]
             node = ("pin", p.designator, p.number)
         if node is None:
-            d.errors.append({"check": "floating", "where": o["net"],
-                             "detail": f"{o['net']} at {[o['x'], o['y']]} touches no wire or pin"})
+            d.errors.append(
+                {
+                    "check": "floating",
+                    "where": o["net"],
+                    "detail": f"{o['net']} at {[o['x'], o['y']]} touches no wire or pin",
+                }
+            )
             continue
         names.setdefault(node, set()).add(o["net"])
         by_name.setdefault(o["net"], []).append(node)
@@ -629,21 +740,28 @@ def _connectivity(d: Drawing, expected: dict | None) -> None:
         group_names.setdefault(u.find(node), set()).update(ns)
     for root, ns in group_names.items():
         if len(ns) > 1:
-            d.errors.append({"check": "short", "where": ", ".join(sorted(ns)),
-                             "detail": "these nets are joined on the sheet"})
+            d.errors.append(
+                {
+                    "check": "short",
+                    "where": ", ".join(sorted(ns)),
+                    "detail": "these nets are joined on the sheet",
+                }
+            )
 
     # Dangling wire ends.
     port_pts = {(o["x"], o["y"]) for o in d.ports + d.labels}
     for pt, n in degree.items():
         if n == 1 and pt not in pin_at and pt not in port_pts:
-            d.warnings.append({"check": "dangling", "where": list(pt),
-                               "detail": "a wire ends here on nothing"})
+            d.warnings.append(
+                {"check": "dangling", "where": list(pt), "detail": "a wire ends here on nothing"}
+            )
 
     # Netlist.
     groups: dict[Any, list[str]] = {}
     for p in all_pins:
         groups.setdefault(u.find(("pin", p.designator, p.number)), []).append(
-            f"{p.designator}.{p.number}")
+            f"{p.designator}.{p.number}"
+        )
     anon = 0
     for root, members in groups.items():
         ns = group_names.get(root)
@@ -686,12 +804,21 @@ def _compare_netlist(d: Drawing, expected: dict) -> None:
             key = by_anchor.get(str(m))
             if key is None:
                 if str(m).partition(".")[0] in split_symbols:
-                    d.warnings.append({"check": "netlist", "where": net,
-                                       "detail": f"{m} is on none of the parts of "
-                                                 "its symbol drawn here"})
+                    d.warnings.append(
+                        {
+                            "check": "netlist",
+                            "where": net,
+                            "detail": f"{m} is on none of the parts of its symbol drawn here",
+                        }
+                    )
                 else:
-                    d.errors.append({"check": "netlist", "where": net,
-                                     "detail": f"{m} is not a pin of the template"})
+                    d.errors.append(
+                        {
+                            "check": "netlist",
+                            "where": net,
+                            "detail": f"{m} is not a pin of the template",
+                        }
+                    )
                 continue
             resolved.append(key)
         if not resolved:
@@ -701,18 +828,26 @@ def _compare_netlist(d: Drawing, expected: dict) -> None:
             split = {}
             for k in resolved:
                 split.setdefault(pin_net.get(k) or "unconnected", []).append(k)
-            d.errors.append({"check": "netlist", "where": net,
-                             "detail": "these pins are not all joined", "drawn": split})
+            d.errors.append(
+                {
+                    "check": "netlist",
+                    "where": net,
+                    "detail": "these pins are not all joined",
+                    "drawn": split,
+                }
+            )
             continue
         got = drawn.pop()
         if got != net and got not in d.unnamed:
-            d.errors.append({"check": "netlist", "where": net,
-                             "detail": f"these pins are drawn as net {got}"})
+            d.errors.append(
+                {"check": "netlist", "where": net, "detail": f"these pins are drawn as net {got}"}
+            )
             continue
         extra = sorted(set(d.netlist.get(got, [])) - set(resolved))
         if extra:
-            d.errors.append({"check": "netlist", "where": net,
-                             "detail": f"also joined to {', '.join(extra)}"})
+            d.errors.append(
+                {"check": "netlist", "where": net, "detail": f"also joined to {', '.join(extra)}"}
+            )
 
 
 # --- preview ----------------------------------------------------------------
@@ -722,21 +857,31 @@ def render_png(d: Drawing, path: str, *, title: str = "") -> str:
     """Draw the template as Altium would show it, roughly: bodies, pins,
     wires, Altium's junction dots, ports and labels, problems in red."""
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
 
     fig, ax = plt.subplots(figsize=(11, 8))
-    by_ref = {body_name(str(p.get("designator", "")), part_number(p)): p
-              for p in d.parts}
+    by_ref = {body_name(str(p.get("designator", "")), part_number(p)): p for p in d.parts}
     for ref, (x0, y0, x1, y1) in d.bodies.items():
-        ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor="#fffde7",
-                               edgecolor="#8d6e63", linewidth=1.0, zorder=2))
+        ax.add_patch(
+            Rectangle(
+                (x0, y0),
+                x1 - x0,
+                y1 - y0,
+                facecolor="#fffde7",
+                edgecolor="#8d6e63",
+                linewidth=1.0,
+                zorder=2,
+            )
+        )
         part = by_ref.get(ref, {})
         ax.text(x1 + 20, y1, ref, fontsize=7, color="#263238", va="bottom", zorder=5)
         if part.get("value"):
-            ax.text(x1 + 20, y0, str(part["value"]), fontsize=6, color="#546e7a",
-                    va="top", zorder=5)
+            ax.text(
+                x1 + 20, y0, str(part["value"]), fontsize=6, color="#546e7a", va="top", zorder=5
+            )
     for plist in d.pins.values():
         for p in plist:
             ax.plot([p.root_x, p.x], [p.root_y, p.y], color="#455a64", linewidth=0.8, zorder=3)
@@ -744,14 +889,27 @@ def render_png(d: Drawing, path: str, *, title: str = "") -> str:
                 ax.text(p.root_x, p.root_y, p.number, fontsize=4, color="#78909c", zorder=4)
     for s in d.segments:
         ax.plot([s.x1, s.x2], [s.y1, s.y2], color="#1565c0", linewidth=1.3, zorder=4)
-    for (x, y) in d.auto_junctions:
+    for x, y in d.auto_junctions:
         ax.plot([x], [y], marker="o", markersize=4, color="#1565c0", zorder=6)
     for o in d.ports:
         dx, dy = _DIRS[o["orientation"] % 4]
-        ax.plot([o["x"], o["x"] + dx * 60], [o["y"], o["y"] + dy * 60],
-                color="#c62828", linewidth=1.2, zorder=5)
-        ax.text(o["x"] + dx * 80, o["y"] + dy * 80, o["net"], fontsize=6, color="#c62828",
-                ha="center", va="bottom" if dy >= 0 else "top", zorder=6)
+        ax.plot(
+            [o["x"], o["x"] + dx * 60],
+            [o["y"], o["y"] + dy * 60],
+            color="#c62828",
+            linewidth=1.2,
+            zorder=5,
+        )
+        ax.text(
+            o["x"] + dx * 80,
+            o["y"] + dy * 80,
+            o["net"],
+            fontsize=6,
+            color="#c62828",
+            ha="center",
+            va="bottom" if dy >= 0 else "top",
+            zorder=6,
+        )
     for o in d.labels:
         ax.text(o["x"], o["y"] + 15, o["net"], fontsize=6, color="#ef6c00", zorder=6)
     for w in d.warnings + d.errors:
@@ -795,8 +953,14 @@ def merge_plan(template: dict, plan: Any, sheet: str = "") -> tuple[dict, dict, 
         ref = str(part.get("designator", ""))
         pp = by_ref.get(ref)
         if pp is None:
-            notes.append({"level": "error", "check": "plan", "where": ref,
-                          "detail": f"{ref} is not a part of the plan"})
+            notes.append(
+                {
+                    "level": "error",
+                    "check": "plan",
+                    "where": ref,
+                    "detail": f"{ref} is not a part of the plan",
+                }
+            )
         else:
             part.setdefault("lib_reference", pp.lib_ref)
             if pp.lib_path:
@@ -809,8 +973,14 @@ def merge_plan(template: dict, plan: Any, sheet: str = "") -> tuple[dict, dict, 
     on_sheet = [p.refdes for p in plan.parts if not sheet or p.sheet == sheet]
     missing = sorted(set(on_sheet) - drawn)
     if missing:
-        notes.append({"level": "warning", "check": "plan", "where": ", ".join(missing),
-                      "detail": "plan parts this template does not draw"})
+        notes.append(
+            {
+                "level": "warning",
+                "check": "plan",
+                "where": ", ".join(missing),
+                "detail": "plan parts this template does not draw",
+            }
+        )
     nets = dict(template.get("nets") or {})
     for net in plan.nets:
         pins = [f"{r.refdes}.{r.pin}" for r in net.pins if r.refdes in drawn]

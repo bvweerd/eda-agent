@@ -52,8 +52,7 @@ def _docs() -> dict[str, str]:
 
     reg = ToolRegistry()
     register_tools(reg, "full")
-    return {t.name: (t.description or "")
-            for t in asyncio.run(reg.list_tools())}
+    return {t.name: (t.description or "") for t in asyncio.run(reg.list_tools())}
 
 
 @pytest.fixture(scope="module")
@@ -90,52 +89,50 @@ QUESTIONS = [
     ("delete a project variant", {"proj_delete_variant"}),
     ("repour polygons", {"pcb_repour_polygons"}),
     # The week of 2026-09-19.
-    ("place a component from a library onto a schematic sheet",
-     {"sch_place_components", "sch_draw_template"}),
-    ("place a part from an IntLib",
-     {"sch_place_components", "sch_draw_template"}),
+    (
+        "place a component from a library onto a schematic sheet",
+        {"sch_place_components", "sch_draw_template"},
+    ),
+    ("place a part from an IntLib", {"sch_place_components", "sch_draw_template"}),
     ("delete a text frame from a schematic", {"obj_delete"}),
     ("remove a note or text box from a sheet", {"obj_delete"}),
-    ("set the design item id on many library components",
-     {"lib_clear_source_library"}),
-    ("fix Not Found components after a library relink",
-     {"lib_clear_source_library", "sch_clear_source_library"}),
-    ("bulk change a property on every symbol in a schlib without renaming",
-     {"lib_clear_source_library", "lib_batch_set_params"}),
+    ("set the design item id on many library components", {"lib_clear_source_library"}),
+    (
+        "fix Not Found components after a library relink",
+        {"lib_clear_source_library", "sch_clear_source_library"},
+    ),
+    (
+        "bulk change a property on every symbol in a schlib without renaming",
+        {"lib_clear_source_library", "lib_batch_set_params"},
+    ),
     ("mirror a schematic component horizontally", {"sch_mirror_component"}),
     ("flip a part on the schematic", {"sch_mirror_component"}),
-    ("change pin electrical type on part 3 of a multi-part symbol",
-     {"obj_modify"}),
+    ("change pin electrical type on part 3 of a multi-part symbol", {"obj_modify"}),
     ("copy a library symbol to a new name", {"lib_copy_component"}),
     # The first held-out set. Seven passed untuned; the other three (put,
     # reflect, duplicate) were then fixed by adding those words, which
     # spent the set as a measure. All ten stay here as regressions.
-    ("put a resistor from my schlib on the sheet",
-     {"sch_place_components", "sch_draw_template"}),
+    ("put a resistor from my schlib on the sheet", {"sch_place_components", "sch_draw_template"}),
     ("how do I remove a text box I placed", {"obj_delete"}),
-    ("parts show Not Found in the properties panel",
-     {"lib_clear_source_library", "sch_clear_source_library"}),
+    (
+        "parts show Not Found in the properties panel",
+        {"lib_clear_source_library", "sch_clear_source_library"},
+    ),
     ("reflect a symbol left to right", {"sch_mirror_component"}),
     ("duplicate a library part under another name", {"lib_copy_component"}),
     ("edit a pin on the second gate of a quad opamp symbol", {"obj_modify"}),
-    ("update DesignItemId for all parts in the library",
-     {"lib_clear_source_library"}),
+    ("update DesignItemId for all parts in the library", {"lib_clear_source_library"}),
     ("delete a note from the schematic", {"obj_delete"}),
-    ("place a symbol from an integrated library",
-     {"sch_place_components", "sch_draw_template"}),
-    ("set the electrical type of a pin in section B of a multi part component",
-     {"obj_modify"}),
+    ("place a symbol from an integrated library", {"sch_place_components", "sch_draw_template"}),
+    ("set the electrical type of a pin in section B of a multi part component", {"obj_modify"}),
     ("copy a project variant", {"proj_copy_variant"}),
     ("rename a variant", {"proj_rename_variant"}),
-    ("give R5 a different value in one variant",
-     {"proj_set_parameter_variation"}),
+    ("give R5 a different value in one variant", {"proj_set_parameter_variation"}),
     ("the bom of one variant", {"proj_get_bom"}),
     ("make a pcb library from the board", {"pcb_make_library"}),
-    ("make an integrated library from the project",
-     {"proj_make_integrated_library"}),
+    ("make an integrated library from the project", {"proj_make_integrated_library"}),
     ("check a pcb library for shorted copper", {"lib_check_pcblib"}),
-    ("save the board's pad and via templates to a pvlib",
-     {"pcb_make_pad_via_library"}),
+    ("save the board's pad and via templates to a pvlib", {"pcb_make_pad_via_library"}),
     ("add supplier links to a symbol", {"lib_set_supplier_links"}),
     ("set a pin's package length", {"lib_set_pin_timing"}),
     ("write a library report", {"lib_library_report"}),
@@ -145,11 +142,12 @@ QUESTIONS = [
     ("resolve the special string .Layer_Count", {"pcb_special_strings"}),
     ("the layer stack manager shows old values", {"pcb_sync_stack_manager"}),
     ("find the copper connected to pad U1.3", {"pcb_connected_copper"}),
-    ("swap the designators R1 and R2 across the project",
-     {"sch_rename_designators"}),
+    ("swap the designators R1 and R2 across the project", {"sch_rename_designators"}),
     # AnnotationMatrix: numbering by the caller's own rules.
-    ("annotate with a different designator range on each sheet",
-     {"proj_annotation_matrix_get_state", "proj_annotation_matrix_set_state"}),
+    (
+        "annotate with a different designator range on each sheet",
+        {"proj_annotation_matrix_get_state", "proj_annotation_matrix_set_state"},
+    ),
     ("place several parts from a dblib", {"sch_place_dblib_rows"}),
     ("move the 3d body of a footprint", {"lib_set_3d_body"}),
     ("is this board ready for dvt", {"design_phase_gate", "design_phase_standing"}),
@@ -167,27 +165,21 @@ QUESTIONS = [
     ("find the via at a point", {"obj_query"}),
     ("turn off online drc", {"pcb_edit_options"}),
     ("save and restore the board view", {"pcb_view"}),
-    ("hide layers and show one layer",
-     {"pcb_layer_view", "pcb_set_layer_visibility"}),
-    ("set the size of all selected pads in a footprint",
-     {"lib_set_pad_properties"}),
-    ("get the internal layer id for a layer name",
-     {"pcb_get_layer_display", "pcb_layer_view"}),
+    ("hide layers and show one layer", {"pcb_layer_view", "pcb_set_layer_visibility"}),
+    ("set the size of all selected pads in a footprint", {"lib_set_pad_properties"}),
+    ("get the internal layer id for a layer name", {"pcb_get_layer_display", "pcb_layer_view"}),
     ("add teardrops", {"pcb_add_teardrops"}),
     ("place thieving copper", {"pcb_place_thieving_pads"}),
     ("delete all tracks on a mechanical layer", {"obj_delete"}),
     ("set via tenting on a net", {"pcb_set_via_tenting"}),
-    ("move the tracks of a net to the bottom layer",
-     {"pcb_move_tracks_to_layer"}),
+    ("move the tracks of a net to the bottom layer", {"pcb_move_tracks_to_layer"}),
     ("read a pour's copper", {"pcb_get_pour_copper"}),
-    ("change the background colour of a schematic sheet",
-     {"sch_set_sheet_options"}),
+    ("change the background colour of a schematic sheet", {"sch_set_sheet_options"}),
     ("set the document font of a schematic sheet", {"sch_set_sheet_options"}),
     # Sheet parameters and sheet-level rules.
     ("add a design rule to a schematic sheet", {"sch_sheet_parameters"}),
     ("remove a sheet parameter", {"sch_sheet_parameters"}),
-    ("fill in the title block author", {"sch_sheet_parameters",
-                                        "proj_set_document_parameter"}),
+    ("fill in the title block author", {"sch_sheet_parameters", "proj_set_document_parameter"}),
 ]
 
 #: The second held-out set, written 2026-09-23 BEFORE put, reflect and
@@ -196,21 +188,21 @@ QUESTIONS = [
 #: purpose. Fix them by adding those words and this set is spent too,
 #: and has to be replaced the same way.
 HELD_OUT = [
-    ("add a capacitor from the library to my schematic",
-     {"sch_place_components", "sch_draw_template"}),
+    (
+        "add a capacitor from the library to my schematic",
+        {"sch_place_components", "sch_draw_template"},
+    ),
     ("get rid of a text frame on the sheet", {"obj_delete"}),
-    ("symbols say not found after I moved the library",
-     {"lib_clear_source_library", "sch_clear_source_library"}),
-    ("turn a symbol around horizontally on the schematic",
-     {"sch_mirror_component"}),
+    (
+        "symbols say not found after I moved the library",
+        {"lib_clear_source_library", "sch_clear_source_library"},
+    ),
+    ("turn a symbol around horizontally on the schematic", {"sch_mirror_component"}),
     ("make a copy of a symbol in the same schlib", {"lib_copy_component"}),
-    ("change a pin type on the third unit of a multipart symbol",
-     {"obj_modify"}),
-    ("sync the design item id with the lib ref for every symbol",
-     {"lib_clear_source_library"}),
+    ("change a pin type on the third unit of a multipart symbol", {"obj_modify"}),
+    ("sync the design item id with the lib ref for every symbol", {"lib_clear_source_library"}),
     ("erase a note on a schematic sheet", {"obj_delete"}),
-    ("drop an opamp from an intlib onto the sheet",
-     {"sch_place_components", "sch_draw_template"}),
+    ("drop an opamp from an intlib onto the sheet", {"sch_place_components", "sch_draw_template"}),
     ("clone a schlib component with a new name", {"lib_copy_component"}),
 ]
 
@@ -225,7 +217,8 @@ def _a_question_that_cost_a_session_is_answered_case(question, wanted, docs):
         f"tool_guide({question!r}) did not put any of {sorted(wanted)} in "
         f"its top {TOP_N}. It returned {tools[:TOP_N]}. An agent reading "
         f"this concludes the capability does not exist, and the fallback "
-        f"it reaches for is driving Altium's dialogs by hand.")
+        f"it reaches for is driving Altium's dialogs by hand."
+    )
 
 
 def test_a_question_that_cost_a_session_is_answered(docs):
@@ -234,11 +227,13 @@ def test_a_question_that_cost_a_session_is_answered(docs):
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(QUESTIONS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         question, wanted = _v0
         try:
-            _a_question_that_cost_a_session_is_answered_case(question=question, wanted=wanted, docs=docs)
+            _a_question_that_cost_a_session_is_answered_case(
+                question=question, wanted=wanted, docs=docs
+            )
         except AssertionError as exc:
             failed.append(f"question={question!r} wanted={wanted!r}: {exc}")
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
@@ -255,7 +250,8 @@ def test_held_out_paraphrases_generalise(docs):
     assert score >= HELD_OUT_FLOOR, (
         f"held-out score {score:.0%} is below the {HELD_OUT_FLOOR:.0%} "
         f"floor, so the guide answers the questions it was tuned on and "
-        f"not the same questions reworded. Missed: {missed}")
+        f"not the same questions reworded. Missed: {missed}"
+    )
 
 
 def test_the_guide_never_confidently_names_an_unrelated_tool(docs):
@@ -265,10 +261,8 @@ def test_the_guide_never_confidently_names_an_unrelated_tool(docs):
     nothing to do with. They must not come back for the same questions.
     """
     wrong = [
-        ("set the design item id on many library components",
-         "lib_set_mech_layers"),
-        ("place a component from a library onto a schematic sheet",
-         "lib_set_mech_layers"),
+        ("set the design item id on many library components", "lib_set_mech_layers"),
+        ("place a component from a library onto a schematic sheet", "lib_set_mech_layers"),
         ("copy a library symbol to a new name", "lib_set_mech_layers"),
         ("place a 3d step model on the board", "pcb_set_mech_layers"),
         # The stencil-paste recipe, first, on the word "variant".
@@ -278,17 +272,15 @@ def test_the_guide_never_confidently_names_an_unrelated_tool(docs):
         tools = answer(question, docs)[:TOP_N]
         assert bad not in tools, (
             f"tool_guide({question!r}) still offers {bad}, which has "
-            f"nothing to do with the question: {tools}")
+            f"nothing to do with the question: {tools}"
+        )
 
 
 #: (the question, the tool the session reached for instead and should not have)
 TRAPS = [
-    ("set the design item id on many library components",
-     "app_set_dialog_control"),
-    ("set the design item id on many library components",
-     "lib_rename_component"),
-    ("place a component from a library onto a schematic sheet",
-     "app_run_ui_command"),
+    ("set the design item id on many library components", "app_set_dialog_control"),
+    ("set the design item id on many library components", "lib_rename_component"),
+    ("place a component from a library onto a schematic sheet", "app_run_ui_command"),
     ("delete a text frame from a schematic", "sch_place_text_frame"),
     ("mirror a schematic component horizontally", "obj_modify"),
 ]
@@ -310,7 +302,8 @@ def _the_trap_a_session_fell_into_is_named_case(question, trap, docs):
     assert trap in avoided, (
         f"tool_guide({question!r}) leads with "
         f"{out['recipes'][0].get('task')!r}, which does not warn off {trap}. "
-        f"It warns off {avoided}.")
+        f"It warns off {avoided}."
+    )
 
 
 def test_the_trap_a_session_fell_into_is_named(docs):
@@ -319,7 +312,7 @@ def test_the_trap_a_session_fell_into_is_named(docs):
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(TRAPS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         question, trap = _v0
         try:

@@ -34,19 +34,19 @@ MATERIALS: dict[str, dict[str, Any]] = {
     "body": {"base": (0.018, 0.018, 0.02), "roughness": 0.55, "coat": 0.25},
     "white": {"base": (0.82, 0.82, 0.78), "roughness": 0.45, "coat": 0.4},
     "lens": {"base": (0.97, 0.96, 0.9), "roughness": 0.05, "transmission": 1.0},
-    "ceramic": None,      # its own colour, matte
-    "pin1": None,         # its own colour, painted
+    "ceramic": None,  # its own colour, matte
+    "pin1": None,  # its own colour, painted
 }
 ROLE = re.compile(r"^([a-z0-9]+?)(?:_\d+)?$", re.IGNORECASE)
 
 
 @dataclass
 class PartsMesh:
-    positions: np.ndarray            # (n, 3) mm, Altium's frame
-    normals: np.ndarray              # (n, 3)
-    indices: np.ndarray              # (m, 3)
-    material_keys: list[str]         # one per triangle group, see groups
-    groups: np.ndarray               # (m,) index into material_keys
+    positions: np.ndarray  # (n, 3) mm, Altium's frame
+    normals: np.ndarray  # (n, 3)
+    indices: np.ndarray  # (m, 3)
+    material_keys: list[str]  # one per triangle group, see groups
+    groups: np.ndarray  # (m,) index into material_keys
     materials: dict[str, dict[str, Any]]
     designators: list[str] = field(default_factory=list)
     #: Per designator, in the same order: solids, triangles, materials.
@@ -101,8 +101,12 @@ def cache_path(step: Path, deflection: float = 0.01) -> Path:
     return step.with_name(step.stem + f".{h.hexdigest()[:16]}.mesh.npz")
 
 
-def load(step_path: str, deflection_mm: float = 0.01, skip: tuple[str, ...] = ("Board",),
-         cache: bool = True) -> PartsMesh:
+def load(
+    step_path: str,
+    deflection_mm: float = 0.01,
+    skip: tuple[str, ...] = ("Board",),
+    cache: bool = True,
+) -> PartsMesh:
     """Every part in the STEP as triangles, in Altium's frame (mm)."""
     step = Path(step_path)
     cpath = cache_path(step, deflection_mm) if cache else None
@@ -110,28 +114,51 @@ def load(step_path: str, deflection_mm: float = 0.01, skip: tuple[str, ...] = ("
         z = np.load(cpath, allow_pickle=False)
         keys = [str(k) for k in z["keys"]]
         mats = {k: _material_from_row(row) for k, row in zip(keys, z["mats"], strict=False)}
-        return PartsMesh(z["positions"], z["normals"], z["indices"], keys, z["groups"], mats,
-                         [str(d) for d in z["designators"]],
-                         [tuple(int(v) for v in row) for row in z["stats"]])
+        return PartsMesh(
+            z["positions"],
+            z["normals"],
+            z["indices"],
+            keys,
+            z["groups"],
+            mats,
+            [str(d) for d in z["designators"]],
+            [tuple(int(v) for v in row) for row in z["stats"]],
+        )
     mesh = _convert(step, deflection_mm, skip)
     if cpath:
         rows = np.array([_material_row(mesh.materials[k]) for k in mesh.material_keys], "<f4")
-        np.savez_compressed(cpath, positions=mesh.positions, normals=mesh.normals,
-                            indices=mesh.indices, groups=mesh.groups,
-                            keys=np.array(mesh.material_keys), mats=rows,
-                            designators=np.array(mesh.designators),
-                            stats=np.array(mesh.part_stats, np.int64).reshape(-1, 3))
+        np.savez_compressed(
+            cpath,
+            positions=mesh.positions,
+            normals=mesh.normals,
+            indices=mesh.indices,
+            groups=mesh.groups,
+            keys=np.array(mesh.material_keys),
+            mats=rows,
+            designators=np.array(mesh.designators),
+            stats=np.array(mesh.part_stats, np.int64).reshape(-1, 3),
+        )
     return mesh
 
 
 def _material_row(m: dict[str, Any]) -> list[float]:
-    return [*m.get("base", (0.5, 0.5, 0.5)), m.get("roughness", 0.5), m.get("metallic", 0.0),
-            m.get("coat", 0.0), m.get("transmission", 0.0)]
+    return [
+        *m.get("base", (0.5, 0.5, 0.5)),
+        m.get("roughness", 0.5),
+        m.get("metallic", 0.0),
+        m.get("coat", 0.0),
+        m.get("transmission", 0.0),
+    ]
 
 
 def _material_from_row(row) -> dict[str, Any]:
-    return {"base": tuple(float(v) for v in row[:3]), "roughness": float(row[3]),
-            "metallic": float(row[4]), "coat": float(row[5]), "transmission": float(row[6])}
+    return {
+        "base": tuple(float(v) for v in row[:3]),
+        "roughness": float(row[3]),
+        "metallic": float(row[4]),
+        "coat": float(row[5]),
+        "transmission": float(row[6]),
+    }
 
 
 def _convert(step: Path, deflection: float, skip: tuple[str, ...]) -> PartsMesh:
@@ -188,8 +215,10 @@ def _convert(step: Path, deflection: float, skip: tuple[str, ...]) -> PartsMesh:
 
     def key_for(role: str, col) -> str:
         m = material_for(role, col)
-        k = f"{role or '?'}:{','.join(f'{v:.3f}' for v in m['base'])}:{m.get('roughness')}:" \
+        k = (
+            f"{role or '?'}:{','.join(f'{v:.3f}' for v in m['base'])}:{m.get('roughness')}:"
             f"{m.get('metallic', 0)}:{m.get('coat', 0)}"
+        )
         if k not in mats:
             mats[k] = m
             keys.append(k)
@@ -294,14 +323,30 @@ def _convert(step: Path, deflection: float, skip: tuple[str, ...]) -> PartsMesh:
 
     if not pos:
         empty = np.zeros((0, 3))
-        return PartsMesh(empty, empty, np.zeros((0, 3), np.int64), [], np.zeros(0, np.int64), {},
-                         designators, stats)
+        return PartsMesh(
+            empty,
+            empty,
+            np.zeros((0, 3), np.int64),
+            [],
+            np.zeros(0, np.int64),
+            {},
+            designators,
+            stats,
+        )
     positions = np.vstack(pos).astype("<f4")
     normals = np.vstack(nrm)
     lengths = np.linalg.norm(normals, axis=1, keepdims=True)
     normals = (normals / np.where(lengths > 0, lengths, 1)).astype("<f4")
-    return PartsMesh(positions, normals, np.vstack(idx).astype("<u4"), keys,
-                     np.concatenate(grp), mats, designators, stats)
+    return PartsMesh(
+        positions,
+        normals,
+        np.vstack(idx).astype("<u4"),
+        keys,
+        np.concatenate(grp),
+        mats,
+        designators,
+        stats,
+    )
 
 
 def model_findings(mesh: PartsMesh | None, fitted: list[str]) -> dict[str, Any]:
@@ -322,9 +367,9 @@ def triangle_count(mesh: PartsMesh) -> int:
     return int(len(mesh.indices))
 
 
-
-def place(mesh: PartsMesh, centre_mils: tuple[float, float], thickness_mm: float,
-          first_material: int) -> tuple[dict[str, np.ndarray], list[dict[str, Any]]]:
+def place(
+    mesh: PartsMesh, centre_mils: tuple[float, float], thickness_mm: float, first_material: int
+) -> tuple[dict[str, np.ndarray], list[dict[str, Any]]]:
     """The parts in the board scene's frame: Altium's mm moved so the
     board's centre is the origin and its bottom face is z = 0."""
     mm = MM_PER_MIL

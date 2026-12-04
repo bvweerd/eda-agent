@@ -6,6 +6,7 @@
 find one, eHarnessEntry was no query type, and Location written on a
 connector read back moved while nothing moved on the sheet.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -66,28 +67,31 @@ def test_the_signal_harness_is_built_like_a_wire_and_read_back(fns):
     body = fns["Gen_PlaceSignalHarness"]
     assert "SchServer.SchObjectFactory(eSignalHarness, eCreate_Default)" in body
     assert "Harness.SetState_Vertex(I + 1," in body
-    assert 'BoolToJsonStr(Count = Xs.Count)' in body
+    assert "BoolToJsonStr(Count = Xs.Count)" in body
 
 
 def test_the_tools_send_entries_and_vertices(monkeypatch):
     tools, sent = _tools(monkeypatch)
-    asyncio.run(tools["sch_place_harness_connector"](
-        x=1000, y=2000, entries=["USB+", "USB-"], entry_side="right",
-        entry_pitch=98.425))
-    asyncio.run(tools["sch_place_signal_harness"](
-        vertices=[[1500, 2700], [2000.5, 2700]]))
+    asyncio.run(
+        tools["sch_place_harness_connector"](
+            x=1000, y=2000, entries=["USB+", "USB-"], entry_side="right", entry_pitch=98.425
+        )
+    )
+    asyncio.run(tools["sch_place_signal_harness"](vertices=[[1500, 2700], [2000.5, 2700]]))
     assert sent[0][1]["entries"] == "USB+;USB-"
     assert sent[0][1]["entry_side"] == "right"
     assert sent[0][1]["entry_pitch"] == "98.425"
-    assert sent[1] == ("generic.place_signal_harness",
-                       {"vertices": "1500,2700,2000.5,2700"})
+    assert sent[1] == ("generic.place_signal_harness", {"vertices": "1500,2700,2000.5,2700"})
 
 
-@pytest.mark.parametrize("kwargs,words", [
-    ({"entries": ["A;B"]}, "';'"),
-    ({"entries": ["A"], "entry_side": "up"}, "left, right"),
-    ({"entries": ["A"], "entry_pitch": 0}, "above 0"),
-])
+@pytest.mark.parametrize(
+    "kwargs,words",
+    [
+        ({"entries": ["A;B"]}, "';'"),
+        ({"entries": ["A"], "entry_side": "up"}, "left, right"),
+        ({"entries": ["A"], "entry_pitch": 0}, "above 0"),
+    ],
+)
 def test_a_bad_entry_request_is_refused_before_sending(monkeypatch, kwargs, words):
     tools, sent = _tools(monkeypatch)
     out = asyncio.run(tools["sch_place_harness_connector"](x=0, y=0, **kwargs))
@@ -105,7 +109,9 @@ def test_the_type_label_follows_the_connector(fns):
     move = body.index("Harness.MoveToXY(X, Y);")
     assert body.index("LabelWas := TypeLabel.Location;") < move
     after = body[move:]
-    assert "TypeLabel.Location := Point(X + (LabelWas.X - Was.X), Y + (LabelWas.Y - Was.Y));" in after
+    assert (
+        "TypeLabel.Location := Point(X + (LabelWas.X - Was.X), Y + (LabelWas.Y - Was.Y));" in after
+    )
     assert "LabelNow" not in body
     assert "MoveByXY" not in body
 
@@ -115,7 +121,9 @@ def test_each_entry_is_put_on_the_connector_edge(fns):
     # connector at 2000, 3000); the edge point is set from side and distance.
     body = fns["AddHarnessEntries"]
     add = body.index("Harness.AddAndPositionSchObject(Entry);")
-    assert body.index("Entry.Location := Point(MilsToCoordF(EdgeX), MilsToCoordF(EdgeY))", add) > add
+    assert (
+        body.index("Entry.Location := Point(MilsToCoordF(EdgeX), MilsToCoordF(EdgeY))", add) > add
+    )
     assert "If WantSide = eLeftSide Then EdgeY := EdgeY - Dist" in body
 
 

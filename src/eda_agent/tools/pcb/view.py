@@ -48,13 +48,10 @@ def register(mcp):
             Dict with ``focused`` and the resolved ``board`` file name.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "pcb.focus_board", {"board_path": board_path}
-        )
+        return await bridge.send_command_async("pcb.focus_board", {"board_path": board_path})
 
     @mcp.tool()
-    async def pcb_set_view_configuration(name: str = "",
-                                         board_path: str = "") -> dict[str, Any]:
+    async def pcb_set_view_configuration(name: str = "", board_path: str = "") -> dict[str, Any]:
         """Switch a board's view configuration, e.g. "Altium 3D Black".
 
         Sets the PCB Standard toolbar's view configuration combo (the one
@@ -78,20 +75,18 @@ def register(mcp):
             return problem
         bridge = get_bridge()
         if board_path:
-            focused = await bridge.send_command_async(
-                "pcb.focus_board", {"board_path": board_path})
+            focused = await bridge.send_command_async("pcb.focus_board", {"board_path": board_path})
             if not (focused or {}).get("focused", True):
-                return {"ok": False, "reason": "could not focus that board",
-                        "focus": focused}
+                return {"ok": False, "reason": "could not focus that board", "focus": focused}
 
         async def front() -> str:
             doc = await bridge.send_command_async(
-                "application.get_active_document", {"front": "true"})
+                "application.get_active_document", {"front": "true"}
+            )
             return (doc or {}).get("file_path") or ""
 
         def same(a: str, b: str) -> bool:
-            return (os.path.normcase(os.path.normpath(a))
-                    == os.path.normcase(os.path.normpath(b)))
+            return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
 
         # The combo belongs to whichever board is in front, and another
         # session can bring a different one forward between the focus and
@@ -100,9 +95,14 @@ def register(mcp):
         # before and named afterwards.
         before = await front()
         if board_path and not same(before, board_path):
-            return {"ok": False, "front_document": before, "reason": (
-                f"{board_path} is not the board in front, so the toolbar "
-                "would change another one. Nothing was changed")}
+            return {
+                "ok": False,
+                "front_document": before,
+                "reason": (
+                    f"{board_path} is not the board in front, so the toolbar "
+                    "would change another one. Nothing was changed"
+                ),
+            }
         result = menu.set_view_configuration(pid, name)
         after = await front()
         result["front_document"] = before
@@ -111,7 +111,8 @@ def register(mcp):
             result["warning"] = (
                 f"the board in front changed from {before} to {after} "
                 "during the switch, so the change may have landed on "
-                f"{after}. Read it with no name to see")
+                f"{after}. Read it with no name to see"
+            )
         return result
 
     @mcp.tool()
@@ -167,9 +168,14 @@ def register(mcp):
             ``coarse_style``, ``document`` and ``not_applied``.
         """
         params: dict[str, Any] = {}
-        for key, value in (("snap_x", snap_x), ("snap_y", snap_y),
-                           ("track", track), ("via", via), ("visible", visible),
-                           ("visible_big", visible_big)):
+        for key, value in (
+            ("snap_x", snap_x),
+            ("snap_y", snap_y),
+            ("track", track),
+            ("via", via),
+            ("visible", visible),
+            ("visible_big", visible_big),
+        ):
             if value is None:
                 continue
             if value <= 0:
@@ -181,8 +187,11 @@ def register(mcp):
             if visible_big_factor <= 0:
                 return {"ok": False, "reason": "visible_big_factor is more than 0"}
             params["visible_big_factor"] = repr(float(visible_big_factor))
-        for key, value in (("snap_unit", snap_unit), ("visible_unit", visible_unit),
-                           ("visible_big_unit", visible_big_unit)):
+        for key, value in (
+            ("snap_unit", snap_unit),
+            ("visible_unit", visible_unit),
+            ("visible_big_unit", visible_big_unit),
+        ):
             if value is None:
                 continue
             if value.strip().lower() not in ("mm", "mil"):
@@ -202,7 +211,10 @@ def register(mcp):
                 return {"ok": False, "reason": f"{key} is lines, dots or none"}
             params[key] = value.strip().lower()
         if dot_grid is not None and fine_style is not None:
-            return {"ok": False, "reason": "dot_grid sets the fine style: give fine_style or dot_grid"}
+            return {
+                "ok": False,
+                "reason": "dot_grid sets the fine style: give fine_style or dot_grid",
+            }
         if not params:
             # A read: said as one, so the bridge does not record the board
             # as edited by it.
@@ -300,44 +312,62 @@ def register(mcp):
         draw_values, refusal = _draw_mode_values(draw_modes)
         if refusal:
             return refusal
-        refusal = _option_number_refusal({
-            "text_as_box_below": text_as_box_below,
-            "pad_net_min_font_size": pad_net_min_font_size}, {
-            "pad_net_font_color": pad_net_font_color,
-            "pad_net_font_background": pad_net_font_background,
-            "board_area_color": board_area_color, "board_line_color": board_line_color,
-            "sheet_area_color": sheet_area_color, "sheet_line_color": sheet_line_color})
+        refusal = _option_number_refusal(
+            {
+                "text_as_box_below": text_as_box_below,
+                "pad_net_min_font_size": pad_net_min_font_size,
+            },
+            {
+                "pad_net_font_color": pad_net_font_color,
+                "pad_net_font_background": pad_net_font_background,
+                "board_area_color": board_area_color,
+                "board_line_color": board_line_color,
+                "sheet_area_color": sheet_area_color,
+                "sheet_line_color": sheet_line_color,
+            },
+        )
         if refusal:
             return refusal
         names = dict(_PCB_VIEW_OPTIONS)
-        names.update({_DRAW_MODE_ARG + kind: "DrawMode." + kind
-                      for kind in _PCB_DRAW_MODE_KINDS})
-        reply = await run_options("pcb.editor_options", names, {
-            "show_pad_nets": show_pad_nets, "show_pad_numbers": show_pad_numbers,
-            "show_via_nets": show_via_nets, "show_test_points": show_test_points,
-            "single_layer_mode": single_layer_mode,
-            "show_special_strings": show_special_strings,
-            "highlight_in_net_color": highlight_in_net_color,
-            "highlight_full": highlight_full,
-            "highlight_whole_net": highlight_whole_net,
-            "show_component_reference_point": show_component_reference_point,
-            "plane_draw_mode": plane_draw_mode,
-            "pad_types_display": pad_types_display,
-            "from_tos_display": from_tos_display,
-            "layer_name_display": layer_name_display,
-            "draft_track_threshold_mils": None if draft_track_threshold_mils is None
-            else float(draft_track_threshold_mils),
-            "show_invisible_objects": show_invisible_objects,
-            "transparent_layers": transparent_layers, "clean_redraw": clean_redraw,
-            "redraw_layer_on_toggle": redraw_layer_on_toggle,
-            "text_as_box_below": text_as_box_below, "pad_net_font": pad_net_font,
-            "pad_net_min_font_size": pad_net_min_font_size,
-            "pad_net_font_color": pad_net_font_color,
-            "pad_net_font_background": pad_net_font_background,
-            "default_truetype_font": default_truetype_font,
-            "board_area_color": board_area_color, "board_line_color": board_line_color,
-            "sheet_area_color": sheet_area_color, "sheet_line_color": sheet_line_color,
-            **draw_values})
+        names.update({_DRAW_MODE_ARG + kind: "DrawMode." + kind for kind in _PCB_DRAW_MODE_KINDS})
+        reply = await run_options(
+            "pcb.editor_options",
+            names,
+            {
+                "show_pad_nets": show_pad_nets,
+                "show_pad_numbers": show_pad_numbers,
+                "show_via_nets": show_via_nets,
+                "show_test_points": show_test_points,
+                "single_layer_mode": single_layer_mode,
+                "show_special_strings": show_special_strings,
+                "highlight_in_net_color": highlight_in_net_color,
+                "highlight_full": highlight_full,
+                "highlight_whole_net": highlight_whole_net,
+                "show_component_reference_point": show_component_reference_point,
+                "plane_draw_mode": plane_draw_mode,
+                "pad_types_display": pad_types_display,
+                "from_tos_display": from_tos_display,
+                "layer_name_display": layer_name_display,
+                "draft_track_threshold_mils": None
+                if draft_track_threshold_mils is None
+                else float(draft_track_threshold_mils),
+                "show_invisible_objects": show_invisible_objects,
+                "transparent_layers": transparent_layers,
+                "clean_redraw": clean_redraw,
+                "redraw_layer_on_toggle": redraw_layer_on_toggle,
+                "text_as_box_below": text_as_box_below,
+                "pad_net_font": pad_net_font,
+                "pad_net_min_font_size": pad_net_min_font_size,
+                "pad_net_font_color": pad_net_font_color,
+                "pad_net_font_background": pad_net_font_background,
+                "default_truetype_font": default_truetype_font,
+                "board_area_color": board_area_color,
+                "board_line_color": board_line_color,
+                "sheet_area_color": sheet_area_color,
+                "sheet_line_color": sheet_line_color,
+                **draw_values,
+            },
+        )
         return _draw_modes_out(reply)
 
     @mcp.tool()
@@ -423,39 +453,55 @@ def register(mcp):
         """
         if rotation_step is not None and rotation_step < 0:
             return {"ok": False, "reason": "rotation_step is 0 or more"}
-        refusal = _option_number_refusal({
-            "drag_mode": drag_mode, "component_move": component_move,
-            "auto_pan_mode": auto_pan_mode, "auto_pan_step": auto_pan_step,
-            "auto_pan_big_step": auto_pan_big_step, "auto_pan_speed": auto_pan_speed,
-            "pour_redraw_threshold": pour_redraw_threshold}, {})
+        refusal = _option_number_refusal(
+            {
+                "drag_mode": drag_mode,
+                "component_move": component_move,
+                "auto_pan_mode": auto_pan_mode,
+                "auto_pan_step": auto_pan_step,
+                "auto_pan_big_step": auto_pan_big_step,
+                "auto_pan_speed": auto_pan_speed,
+                "pour_redraw_threshold": pour_redraw_threshold,
+            },
+            {},
+        )
         if refusal:
             return refusal
-        return await run_options("pcb.editor_options", _PCB_EDIT_OPTIONS, {
-            "rotation_step": None if rotation_step is None else float(rotation_step),
-            "protect_locked": protect_locked,
-            "select_only_visible": select_only_visible,
-            "click_clears_selection": click_clears_selection,
-            "double_click_runs_inspector": double_click_runs_inspector,
-            "snap_to_centre": snap_to_centre,
-            "allow_duplicate_designators": allow_duplicate_designators,
-            "auto_pan": auto_pan, "drag_mode": drag_mode,
-            "component_move": component_move,
-            "confirm_delete": confirm_delete, "confirm_global_edit": confirm_global_edit,
-            "confirm_drag": confirm_drag,
-            "confirm_selection_memory_clear": confirm_selection_memory_clear,
-            "shift_to_select": shift_to_select,
-            "global_edit_includes_arcs": global_edit_includes_arcs,
-            "pick_nearest_component": pick_nearest_component,
-            "defaults_permanent": defaults_permanent,
-            "check_board_on_load": check_board_on_load,
-            "netlist_remove_unconnected_parts": netlist_remove_unconnected_parts,
-            "netlist_remove_unconnected_objects": netlist_remove_unconnected_objects,
-            "netlist_check_footprints": netlist_check_footprints,
-            "netlist_check_comments": netlist_check_comments,
-            "auto_pan_mode": auto_pan_mode, "auto_pan_step": auto_pan_step,
-            "auto_pan_big_step": auto_pan_big_step, "auto_pan_speed": auto_pan_speed,
-            "pour_redraw_threshold": pour_redraw_threshold,
-            "online_drc": online_drc})
+        return await run_options(
+            "pcb.editor_options",
+            _PCB_EDIT_OPTIONS,
+            {
+                "rotation_step": None if rotation_step is None else float(rotation_step),
+                "protect_locked": protect_locked,
+                "select_only_visible": select_only_visible,
+                "click_clears_selection": click_clears_selection,
+                "double_click_runs_inspector": double_click_runs_inspector,
+                "snap_to_centre": snap_to_centre,
+                "allow_duplicate_designators": allow_duplicate_designators,
+                "auto_pan": auto_pan,
+                "drag_mode": drag_mode,
+                "component_move": component_move,
+                "confirm_delete": confirm_delete,
+                "confirm_global_edit": confirm_global_edit,
+                "confirm_drag": confirm_drag,
+                "confirm_selection_memory_clear": confirm_selection_memory_clear,
+                "shift_to_select": shift_to_select,
+                "global_edit_includes_arcs": global_edit_includes_arcs,
+                "pick_nearest_component": pick_nearest_component,
+                "defaults_permanent": defaults_permanent,
+                "check_board_on_load": check_board_on_load,
+                "netlist_remove_unconnected_parts": netlist_remove_unconnected_parts,
+                "netlist_remove_unconnected_objects": netlist_remove_unconnected_objects,
+                "netlist_check_footprints": netlist_check_footprints,
+                "netlist_check_comments": netlist_check_comments,
+                "auto_pan_mode": auto_pan_mode,
+                "auto_pan_step": auto_pan_step,
+                "auto_pan_big_step": auto_pan_big_step,
+                "auto_pan_speed": auto_pan_speed,
+                "pour_redraw_threshold": pour_redraw_threshold,
+                "online_drc": online_drc,
+            },
+        )
 
     @mcp.tool()
     async def pcb_paste_options(
@@ -502,18 +548,25 @@ def register(mcp):
             return refusal
         if repeat_angle is not None and repeat_angle < 0:
             return {"ok": False, "reason": "repeat_angle is 0 or more"}
-        reply = await run_options("pcb.editor_options", _PCB_PASTE_OPTIONS, {
-            "paste_same_net": paste_same_net, "paste_same_class": paste_same_class,
-            "paste_same_layer": paste_same_layer,
-            "paste_same_designator": paste_same_designator,
-            "repeat_count": repeat_count, "repeat_increment": repeat_increment,
-            "repeat_circular": repeat_circular,
-            "repeat_angle": None if repeat_angle is None else float(repeat_angle),
-            "repeat_rotate": repeat_rotate,
-            # Altium keeps the steps at 10000 to the mil (measured: 1000 mils
-            # read 10000000).
-            "repeat_x_mils": None if repeat_x_mils is None else float(repeat_x_mils) * 10000,
-            "repeat_y_mils": None if repeat_y_mils is None else float(repeat_y_mils) * 10000})
+        reply = await run_options(
+            "pcb.editor_options",
+            _PCB_PASTE_OPTIONS,
+            {
+                "paste_same_net": paste_same_net,
+                "paste_same_class": paste_same_class,
+                "paste_same_layer": paste_same_layer,
+                "paste_same_designator": paste_same_designator,
+                "repeat_count": repeat_count,
+                "repeat_increment": repeat_increment,
+                "repeat_circular": repeat_circular,
+                "repeat_angle": None if repeat_angle is None else float(repeat_angle),
+                "repeat_rotate": repeat_rotate,
+                # Altium keeps the steps at 10000 to the mil (measured: 1000 mils
+                # read 10000000).
+                "repeat_x_mils": None if repeat_x_mils is None else float(repeat_x_mils) * 10000,
+                "repeat_y_mils": None if repeat_y_mils is None else float(repeat_y_mils) * 10000,
+            },
+        )
         options = reply.get("options") if isinstance(reply, dict) else None
         if isinstance(options, dict):
             for key in ("repeat_x_mils", "repeat_y_mils"):
@@ -554,12 +607,19 @@ def register(mcp):
         for key, value in (("route_mode", route_mode), ("shove_depth", shove_depth)):
             if value is not None and value < 0:
                 return {"ok": False, "reason": f"{key} is 0 or more"}
-        return await run_options("pcb.editor_options", _PCB_ROUTE_OPTIONS, {
-            "route_mode": route_mode, "plow_through_pours": plow_through_pours,
-            "auto_via": auto_via, "shove_depth": shove_depth,
-            "lock_pre_routes": lock_pre_routes,
-            "delete_dead_ends": delete_dead_ends,
-            "smart_track_ends": smart_track_ends})
+        return await run_options(
+            "pcb.editor_options",
+            _PCB_ROUTE_OPTIONS,
+            {
+                "route_mode": route_mode,
+                "plow_through_pours": plow_through_pours,
+                "auto_via": auto_via,
+                "shove_depth": shove_depth,
+                "lock_pre_routes": lock_pre_routes,
+                "delete_dead_ends": delete_dead_ends,
+                "smart_track_ends": smart_track_ends,
+            },
+        )
 
     @mcp.tool()
     async def pcb_board_options(
@@ -649,17 +709,23 @@ def register(mcp):
         return await get_bridge().send_command_async("pcb.guides", {"action": "delete_all"})
 
     @mcp.tool()
-    async def pcb_local_grid(action: str, x: float = 0, y: float = 0, name: str = "",
-                             step_x: float | None = None, step_y: float | None = None,
-                             rotation: float | None = None,
-                             angular_step: float | None = None,
-                             radial_step: float | None = None,
-                             min_radius: float | None = None,
-                             max_radius: float | None = None,
-                             start_angle: float | None = None,
-                             end_angle: float | None = None,
-                             width: float | None = None,
-                             height: float | None = None) -> dict[str, Any]:
+    async def pcb_local_grid(
+        action: str,
+        x: float = 0,
+        y: float = 0,
+        name: str = "",
+        step_x: float | None = None,
+        step_y: float | None = None,
+        rotation: float | None = None,
+        angular_step: float | None = None,
+        radial_step: float | None = None,
+        min_radius: float | None = None,
+        max_radius: float | None = None,
+        start_angle: float | None = None,
+        end_angle: float | None = None,
+        width: float | None = None,
+        height: float | None = None,
+    ) -> dict[str, Any]:
         """Add a cartesian or polar grid for one area, list or delete grids, or read the grid at a point.
 
         A polar grid places parts on circles and spokes about a centre, as
@@ -688,11 +754,19 @@ def register(mcp):
         if action == "delete" and not name.strip():
             return {"ok": False, "reason": "delete needs the grid's name; list names them"}
         params = {"action": action, "x": str(x), "y": str(y), "name": name}
-        for key, value in (("step_x", step_x), ("step_y", step_y), ("rotation", rotation),
-                           ("width", width), ("height", height),
-                           ("angular_step", angular_step), ("radial_step", radial_step),
-                           ("min_radius", min_radius), ("max_radius", max_radius),
-                           ("start_angle", start_angle), ("end_angle", end_angle)):
+        for key, value in (
+            ("step_x", step_x),
+            ("step_y", step_y),
+            ("rotation", rotation),
+            ("width", width),
+            ("height", height),
+            ("angular_step", angular_step),
+            ("radial_step", radial_step),
+            ("min_radius", min_radius),
+            ("max_radius", max_radius),
+            ("start_angle", start_angle),
+            ("end_angle", end_angle),
+        ):
             if value is not None:
                 params[key] = str(value)
         return await get_bridge().send_command_async("pcb.local_grid", params)
@@ -783,19 +857,23 @@ def register(mcp):
         """
         act = (action or "get").strip().lower()
         if act == "get":
-            return await get_bridge().send_command_async(
-                "pcb.view", {"action": "get"})
+            return await get_bridge().send_command_async("pcb.view", {"action": "get"})
         if act != "set":
-            return {"success": False, "error": "BAD_ACTION",
-                    "reason": 'action is "get" or "set"'}
+            return {"success": False, "error": "BAD_ACTION", "reason": 'action is "get" or "set"'}
         sides = {"left": left, "bottom": bottom, "right": right, "top": top}
         missing = [k for k, v in sides.items() if v is None]
         if missing:
-            return {"success": False, "error": "BAD_RECT",
-                    "reason": "set needs " + ", ".join(missing)}
+            return {
+                "success": False,
+                "error": "BAD_RECT",
+                "reason": "set needs " + ", ".join(missing),
+            }
         if right <= left or top <= bottom:
-            return {"success": False, "error": "BAD_RECT",
-                    "reason": "right must be above left and top above bottom"}
+            return {
+                "success": False,
+                "error": "BAD_RECT",
+                "reason": "right must be above left and top above bottom",
+            }
         params = {"action": "set"}
         params.update({k: f"{float(v):.4f}" for k, v in sides.items()})
         return await get_bridge().send_command_async("pcb.view", params)
@@ -849,15 +927,21 @@ def register(mcp):
         """
         act = (action or "object").strip().lower()
         if act not in ("location", "object", "object_at"):
-            return {"success": False, "error": "BAD_ACTION",
-                    "reason": 'action is "location", "object" or "object_at"'}
+            return {
+                "success": False,
+                "error": "BAD_ACTION",
+                "reason": 'action is "location", "object" or "object_at"',
+            }
         params: dict[str, str] = {"action": act}
         if prompt:
             params["prompt"] = prompt
         if act == "object_at":
             if x is None or y is None:
-                return {"success": False, "error": "MISSING_PARAM",
-                        "reason": "object_at needs x and y"}
+                return {
+                    "success": False,
+                    "error": "MISSING_PARAM",
+                    "reason": "object_at needs x and y",
+                }
             params["x"] = f"{float(x):.4f}"
             params["y"] = f"{float(y):.4f}"
         if isinstance(kinds, str):
@@ -869,5 +953,4 @@ def register(mcp):
             params["kinds"] = ",".join(names)
         # A person has to click: each wait is far longer than a read's.
         wait = max(1.0, float(timeout_s or 120.0))
-        return await get_bridge().send_command_async("pcb.pick", params,
-                                                     timeout=wait)
+        return await get_bridge().send_command_async("pcb.pick", params, timeout=wait)

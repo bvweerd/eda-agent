@@ -65,8 +65,10 @@ def _dialog_state(hwnd):
     window = windows.capture(hwnd)
     if window is None:
         return None
-    return (window.title, tuple(
-        (c.class_name, c.text, c.enabled, c.visible) for c in window.controls))
+    return (
+        window.title,
+        tuple((c.class_name, c.text, c.enabled, c.visible) for c in window.controls),
+    )
 
 
 def _altium_pid(reads_only: bool = False):
@@ -89,11 +91,15 @@ def _altium_pid(reads_only: bool = False):
     # calls this first, so one check covers the whole surface. The
     # primitives check again for anything reaching past the tools.
     if not reads_only and not _win.automation_enabled():
-        return None, {"ok": False, "reason": (
-            f"UI automation is disabled by {_win.UI_AUTOMATION_ENV}. It is "
-            f"on by default; unset that variable, or set it to 1, to allow "
-            f"it. See docs/ui-automation.md for what it is for and what it "
-            f"can do")}
+        return None, {
+            "ok": False,
+            "reason": (
+                f"UI automation is disabled by {_win.UI_AUTOMATION_ENV}. It is "
+                f"on by default; unset that variable, or set it to 1, to allow "
+                f"it. See docs/ui-automation.md for what it is for and what it "
+                f"can do"
+            ),
+        }
 
     # Before any rectangle is read: see windows._make_dpi_aware.
     if _win.available():
@@ -103,8 +109,11 @@ def _altium_pid(reads_only: bool = False):
     # Before the not-running check, because an ambiguous status also has
     # no pid, and "Altium is not running" would be false.
     if status.get("ambiguous"):
-        return None, {"ok": False, "reason": status.get("reason"),
-                      "candidate_pids": status.get("candidate_pids", [])}
+        return None, {
+            "ok": False,
+            "reason": status.get("reason"),
+            "candidate_pids": status.get("candidate_pids", []),
+        }
     if not status.get("running") or not status.get("pid"):
         return None, {"ok": False, "reason": "Altium is not running"}
     _trace_ui_call(sys._getframe(1).f_code.co_name)
@@ -133,17 +142,18 @@ def _resolve_dialog_control(pid, control_label: str, dialog_title: str):
     that cannot find a control another tool can see.
     """
     if not controls.available():
-        return None, {"ok": False, "reason": (
-            "reading dialog controls needs pywin32 and comtypes")}
+        return None, {"ok": False, "reason": ("reading dialog controls needs pywin32 and comtypes")}
 
     open_dialogs = windows.dialogs(pid)
     if dialog_title:
-        open_dialogs = [d for d in open_dialogs
-                        if dialog_title.lower() in (d.title or "").lower()]
+        open_dialogs = [d for d in open_dialogs if dialog_title.lower() in (d.title or "").lower()]
     if not open_dialogs:
-        return None, {"ok": False, "reason": (
-            "no matching dialog is open. Nothing can be set on a dialog "
-            "that is not on screen")}
+        return None, {
+            "ok": False,
+            "reason": (
+                "no matching dialog is open. Nothing can be set on a dialog that is not on screen"
+            ),
+        }
     dialog = open_dialogs[0]
 
     found = controls.find(dialog, control_label)
@@ -175,13 +185,17 @@ def _resolve_dialog_control(pid, control_label: str, dialog_title: str):
             return picked, None
 
         labels = [c["label"] or c["name"] for c in every]
-        return None, {"ok": False,
-                      "reason": f"{control_label!r} is not in {dialog.title!r}",
-                      "offered": [x for x in labels if x],
-                      "note": ("unlabelled controls can be addressed as "
-                               "'#N' for the Nth control or 'role#N' for "
-                               "the Nth of that role; app_set_dialog_control "
-                               "with list_only=true numbers them in order")}
+        return None, {
+            "ok": False,
+            "reason": f"{control_label!r} is not in {dialog.title!r}",
+            "offered": [x for x in labels if x],
+            "note": (
+                "unlabelled controls can be addressed as "
+                "'#N' for the Nth control or 'role#N' for "
+                "the Nth of that role; app_set_dialog_control "
+                "with list_only=true numbers them in order"
+            ),
+        }
     return found, None
 
 
@@ -229,25 +243,28 @@ def register_uiauto_tools(mcp):
             offered, what was pressed and why).
         """
         if target not in _MENUS:
-            return {"ok": False, "reason": (
-                f"target must be schematic or pcb, not {target!r}")}
+            return {"ok": False, "reason": (f"target must be schematic or pcb, not {target!r}")}
         if launch not in ("already_open", "menu"):
-            return {"ok": False, "reason": (
-                f"launch must be already_open or menu, not {launch!r}")}
+            return {"ok": False, "reason": (f"launch must be already_open or menu, not {launch!r}")}
         if launch == "menu" and not menu_may_steal_focus:
-            return {"ok": False, "reason": (
-                "launch='menu' drives Altium's menu bar with real "
-                "keyboard and mouse input, which brings Altium to the "
-                "front and briefly moves the pointer, so it is not done "
-                "unless asked. proj_update_from_libraries runs the same "
-                "update through the bridge without either. Pass "
-                "menu_may_steal_focus=True, or open Tools > "
-                + _MENUS[target].split("|", 1)[1] +
-                " yourself and use launch='already_open'.")}
+            return {
+                "ok": False,
+                "reason": (
+                    "launch='menu' drives Altium's menu bar with real "
+                    "keyboard and mouse input, which brings Altium to the "
+                    "front and briefly moves the pointer, so it is not done "
+                    "unless asked. proj_update_from_libraries runs the same "
+                    "update through the bridge without either. Pass "
+                    "menu_may_steal_focus=True, or open Tools > "
+                    + _MENUS[target].split("|", 1)[1]
+                    + " yourself and use launch='already_open'."
+                ),
+            }
         if not windows.available():
-            return {"ok": False, "reason": (
-                "pywin32 is not importable, so no dialog can be driven "
-                "from this host")}
+            return {
+                "ok": False,
+                "reason": ("pywin32 is not importable, so no dialog can be driven from this host"),
+            }
         # Deliberately NOT refusing a real run that lacks
         # confirm_execute_eco. That blanket refusal made the tool
         # useless in the most common case: with the design already in
@@ -272,24 +289,33 @@ def register_uiauto_tools(mcp):
             # keystroke and the click.
             loop = asyncio.get_running_loop()
             opened = await loop.run_in_executor(
-                None, lambda: menu.click_path(pid, _MENU_PATHS[target],
-                                              expect_dialog=_MENU_EXPECT[target]))
+                None,
+                lambda: menu.click_path(
+                    pid, _MENU_PATHS[target], expect_dialog=_MENU_EXPECT[target]
+                ),
+            )
             if not opened.get("ok"):
-                return {"ok": False, "launch": "menu",
-                        "reason": opened.get("reason"),
-                        "offered": opened.get("offered"),
-                        "opened_instead": opened.get("opened_instead"),
-                        "note": ("nothing was opened, so nothing was "
-                                 "driven and no dialog is waiting")}
+                return {
+                    "ok": False,
+                    "launch": "menu",
+                    "reason": opened.get("reason"),
+                    "offered": opened.get("offered"),
+                    "opened_instead": opened.get("opened_instead"),
+                    "note": ("nothing was opened, so nothing was driven and no dialog is waiting"),
+                }
 
         loop = asyncio.get_running_loop()
         report = await loop.run_in_executor(
-            None, lambda: dialog_driver.drive(
-                pid, intent="proceed",
+            None,
+            lambda: dialog_driver.drive(
+                pid,
+                intent="proceed",
                 allow_commit=bool(confirm_execute_eco),
                 allow_confirm=bool(answer_confirmations),
                 wait_first=float(first_step_timeout),
-                dry_run=dry_run))
+                dry_run=dry_run,
+            ),
+        )
 
         if opened is not None:
             report["opened_by_menu"] = opened
@@ -332,8 +358,7 @@ def register_uiauto_tools(mcp):
             ``changed`` and the state read back afterwards.
         """
         if not controls.available():
-            return {"ok": False, "reason": (
-                "reading dialog controls needs pywin32 and comtypes")}
+            return {"ok": False, "reason": ("reading dialog controls needs pywin32 and comtypes")}
 
         pid, problem = _altium_pid()
         if problem:
@@ -341,26 +366,30 @@ def register_uiauto_tools(mcp):
 
         open_dialogs = windows.dialogs(pid)
         if dialog_title:
-            open_dialogs = [d for d in open_dialogs
-                            if dialog_title.lower() in (d.title or "").lower()]
+            open_dialogs = [
+                d for d in open_dialogs if dialog_title.lower() in (d.title or "").lower()
+            ]
         if not open_dialogs:
-            return {"ok": False, "reason": (
-                "no matching dialog is open. Nothing can be set on a "
-                "dialog that is not on screen")}
+            return {
+                "ok": False,
+                "reason": (
+                    "no matching dialog is open. Nothing can be set on a "
+                    "dialog that is not on screen"
+                ),
+            }
         dialog = open_dialogs[0]
 
         if list_only:
-            return {"ok": True, "dialog": dialog.title,
-                    "controls": controls.describe_all(dialog)}
+            return {"ok": True, "dialog": dialog.title, "controls": controls.describe_all(dialog)}
 
         found = controls.find(dialog, control_label)
         if found is None:
-            labels = [c["label"] or c["name"]
-                      for c in controls.describe_all(dialog)]
-            return {"ok": False,
-                    "reason": (f"{control_label!r} is not in "
-                               f"{dialog.title!r}"),
-                    "offered": [x for x in labels if x]}
+            labels = [c["label"] or c["name"] for c in controls.describe_all(dialog)]
+            return {
+                "ok": False,
+                "reason": (f"{control_label!r} is not in {dialog.title!r}"),
+                "offered": [x for x in labels if x],
+            }
 
         if checked is not None:
             result = controls.set_checked(found["hwnd"], bool(checked))
@@ -372,18 +401,22 @@ def register_uiauto_tools(mcp):
             info = dict(found)
             if info["role"] in ("list", "outline", "table"):
                 info["rows"] = controls.list_items(found["hwnd"])
-            return {"ok": True, "control": info,
-                    "note": ("nothing to change; pass checked, text or "
-                             "select_row")}
+            return {
+                "ok": True,
+                "control": info,
+                "note": ("nothing to change; pass checked, text or select_row"),
+            }
         result["dialog"] = dialog.title
         result["control_label"] = control_label
         return result
 
     @mcp.tool()
-    async def app_click_menu(menu_path: str,
-                             may_steal_focus: bool = False,
-                             list_only: bool = False,
-                             expect_dialog: str = "") -> dict[str, Any]:
+    async def app_click_menu(
+        menu_path: str,
+        may_steal_focus: bool = False,
+        list_only: bool = False,
+        expect_dialog: str = "",
+    ) -> dict[str, Any]:
         """Invoke ANY Altium menu command by clicking the real menu. Unlike
         ``app_run_menu``, which can report success for commands it never
         ran, this either runs the command or says why not. A last resort:
@@ -415,8 +448,7 @@ def register_uiauto_tools(mcp):
         if not list_only and menu_saves(menu_path) and saving_off():
             return _saving_refused("This menu item saves.")
         if not menu.available():
-            return {"ok": False, "reason": (
-                "menu driving needs pywin32 and comtypes on Windows")}
+            return {"ok": False, "reason": ("menu driving needs pywin32 and comtypes on Windows")}
 
         pid, problem = _altium_pid()
         if problem:
@@ -430,23 +462,31 @@ def register_uiauto_tools(mcp):
             # not already foreground, which is precisely when a caller
             # needs to ask what the menus are.
             if not may_steal_focus:
-                return {"ok": False, "reason": (
-                    "reading the menu bar needs Altium activated, "
-                    "because it only lays its bars out then. Pass "
-                    "may_steal_focus=True.")}
-            return await loop.run_in_executor(
-                None, menu.list_path, pid, menu_path)
+                return {
+                    "ok": False,
+                    "reason": (
+                        "reading the menu bar needs Altium activated, "
+                        "because it only lays its bars out then. Pass "
+                        "may_steal_focus=True."
+                    ),
+                }
+            return await loop.run_in_executor(None, menu.list_path, pid, menu_path)
 
         if not may_steal_focus:
-            return {"ok": False, "reason": (
-                "clicking a menu needs real keyboard and mouse input, "
-                "because Altium exposes no scriptable or accessible way "
-                "to open one. That means bringing Altium to the front "
-                "and briefly moving the pointer. Pass "
-                "may_steal_focus=True if that is acceptable now.")}
+            return {
+                "ok": False,
+                "reason": (
+                    "clicking a menu needs real keyboard and mouse input, "
+                    "because Altium exposes no scriptable or accessible way "
+                    "to open one. That means bringing Altium to the front "
+                    "and briefly moving the pointer. Pass "
+                    "may_steal_focus=True if that is acceptable now."
+                ),
+            }
 
         out = await loop.run_in_executor(
-            None, lambda: menu.click_path(pid, menu_path, expect_dialog=expect_dialog))
+            None, lambda: menu.click_path(pid, menu_path, expect_dialog=expect_dialog)
+        )
         if isinstance(out, dict) and menu.ui_language():
             out["ui_language"] = menu.ui_language()
         return out
@@ -476,9 +516,12 @@ def register_uiauto_tools(mcp):
             ``needs_a_human``, and a one-sentence ``summary``.
         """
         if not windows.available():
-            return {"ok": False, "reason": (
-                "pywin32 is not importable, so no dialog can be inspected "
-                "from this host")}
+            return {
+                "ok": False,
+                "reason": (
+                    "pywin32 is not importable, so no dialog can be inspected from this host"
+                ),
+            }
 
         pid, problem = _altium_pid(reads_only=True)
         if problem:
@@ -487,11 +530,12 @@ def register_uiauto_tools(mcp):
         return dialog_report.report(pid)
 
     @mcp.tool()
-    async def app_press_dialog_button(button_caption: str = "",
-                                      dialog_title: str = "",
-                                      allow_irreversible: bool = False,
-                                      button: str = "",
-                                      ) -> dict[str, Any]:
+    async def app_press_dialog_button(
+        button_caption: str = "",
+        dialog_title: str = "",
+        allow_irreversible: bool = False,
+        button: str = "",
+    ) -> dict[str, Any]:
         """Press ONE named button in an open Altium dialog.
 
         By caption, ignoring ampersands and a trailing ellipsis ("Report
@@ -532,9 +576,11 @@ def register_uiauto_tools(mcp):
                     target = dialog
                     break
             if target is None:
-                return {"ok": False,
-                        "reason": f"no open dialog matches {dialog_title!r}",
-                        "open": [d.title for d in open_dialogs]}
+                return {
+                    "ok": False,
+                    "reason": f"no open dialog matches {dialog_title!r}",
+                    "open": [d.title for d in open_dialogs],
+                }
 
             button = target.find_button(button_caption)
             if button is None:
@@ -545,12 +591,17 @@ def register_uiauto_tools(mcp):
                     # and nothing to list, but they are UI Automation
                     # elements with names, so the named one is invoked.
                     role = dialog_driver.role_of(button_caption)
-                    if role in dialog_driver.COMMITTING \
-                            and not allow_irreversible:
-                        return {"ok": False, "role": role, "reason": (
-                            f"{button_caption!r} commits a change. Pass "
-                            f"allow_irreversible=True if that is intended.")}
+                    if role in dialog_driver.COMMITTING and not allow_irreversible:
+                        return {
+                            "ok": False,
+                            "role": role,
+                            "reason": (
+                                f"{button_caption!r} commits a change. Pass "
+                                f"allow_irreversible=True if that is intended."
+                            ),
+                        }
                     from ..ui import uia
+
                     pressed = {}
                     if uia.available():
                         pressed = uia.invoke(target.hwnd, button_caption)
@@ -560,13 +611,20 @@ def register_uiauto_tools(mcp):
                             # that leaves the dialog up did not take. No
                             # keyboard retry, which could press twice.
                             took = shut or role not in ("dismiss", "advance")
-                            return {"ok": took, "dialog": target.title,
-                                    "pressed": button_caption, "method": "uia",
-                                    "dialog_closed": shut,
-                                    "outcome_verified": shut,
-                                    "reason": None if took else (
-                                        f"{button_caption!r} was invoked and "
-                                        f"{target.title!r} is still open")}
+                            return {
+                                "ok": took,
+                                "dialog": target.title,
+                                "pressed": button_caption,
+                                "method": "uia",
+                                "dialog_closed": shut,
+                                "outcome_verified": shut,
+                                "reason": None
+                                if took
+                                else (
+                                    f"{button_caption!r} was invoked and "
+                                    f"{target.title!r} is still open"
+                                ),
+                            }
                     # NEVER ENTER. Enter presses the dialog's DEFAULT
                     # button, whatever was asked for. MEASURED on "Unsaved
                     # Changes": asked for "Don't Save", the name missed on
@@ -574,10 +632,10 @@ def register_uiauto_tools(mcp):
                     # said "Don't Save". Escape is kept for a dismiss,
                     # because Escape is what a dialog maps to its cancel.
                     if role != "dismiss":
-                        why = pressed.get("reason") or (
-                            "UI Automation is unavailable here")
+                        why = pressed.get("reason") or ("UI Automation is unavailable here")
                         return {
-                            "ok": False, "dialog": target.title,
+                            "ok": False,
+                            "dialog": target.title,
                             "pressed": None,
                             "offered": pressed.get("offered", []),
                             "reason": (
@@ -585,34 +643,51 @@ def register_uiauto_tools(mcp):
                                 f"{target.title!r}, which exposes no button "
                                 f"handles ({why}). Nothing was pressed: "
                                 f"Enter would press the dialog's default "
-                                f"button, which need not be this one."),
+                                f"button, which need not be this one."
+                            ),
                         }
                     windows.press_key(target.hwnd, "escape")
                     shut = windows.wait_for_close(target.hwnd, timeout=5.0)
                     return {
-                        "ok": shut, "dialog": target.title,
-                        "pressed": button_caption, "method": "keyboard",
-                        "key": "escape", "dialog_closed": shut,
+                        "ok": shut,
+                        "dialog": target.title,
+                        "pressed": button_caption,
+                        "method": "keyboard",
+                        "key": "escape",
+                        "dialog_closed": shut,
                         "outcome_verified": shut,
-                        "reason": None if shut else (
+                        "reason": None
+                        if shut
+                        else (
                             f"sent Escape for {button_caption!r} because "
                             f"{target.title!r} exposes no button handles, "
-                            f"and the dialog is still open."),
+                            f"and the dialog is still open."
+                        ),
                     }
-                return {"ok": False,
-                        "reason": (f"{button_caption!r} is not a button on "
-                                   f"{target.title!r}"),
-                        "offered": offered}
+                return {
+                    "ok": False,
+                    "reason": (f"{button_caption!r} is not a button on {target.title!r}"),
+                    "offered": offered,
+                }
             if not button.enabled:
-                return {"ok": False, "reason": (
-                    f"{button.text!r} is disabled, so the dialog is not in "
-                    f"the state this press assumed")}
+                return {
+                    "ok": False,
+                    "reason": (
+                        f"{button.text!r} is disabled, so the dialog is not in "
+                        f"the state this press assumed"
+                    ),
+                }
 
             role = dialog_driver.role_of(button.text)
             if role in dialog_driver.COMMITTING and not allow_irreversible:
-                return {"ok": False, "role": role, "reason": (
-                    f"{button.text!r} commits a change to the design. Pass "
-                    f"allow_irreversible=True if that is intended.")}
+                return {
+                    "ok": False,
+                    "role": role,
+                    "reason": (
+                        f"{button.text!r} commits a change to the design. Pass "
+                        f"allow_irreversible=True if that is intended."
+                    ),
+                }
 
             before = _dialog_state(target.hwnd)
             before_dialogs = {d.hwnd for d in open_dialogs}
@@ -638,8 +713,9 @@ def register_uiauto_tools(mcp):
             if not closed:
                 after = _dialog_state(target.hwnd)
                 closed = after is None
-                new_dialogs = [d.title for d in windows.dialogs(pid)
-                               if d.hwnd not in before_dialogs]
+                new_dialogs = [
+                    d.title for d in windows.dialogs(pid) if d.hwnd not in before_dialogs
+                ]
                 changed = after != before or bool(new_dialogs)
             dismissing = role in ("dismiss", "advance")
             if not closed and dismissing and not changed:
@@ -658,13 +734,17 @@ def register_uiauto_tools(mcp):
                         f"reported to ignore one while still answering "
                         f"other input. app_invoke_element presses the same "
                         f"caption through UI Automation instead, and is the "
-                        f"next thing to try."),
+                        f"next thing to try."
+                    ),
                 }
-            out = {"ok": True, "dialog": target.title,
-                   "pressed": button.text, "role": role,
-                   "dialog_closed": closed,
-                   "outcome_verified": bool(closed) or (
-                       role == "advance" and changed)}
+            out = {
+                "ok": True,
+                "dialog": target.title,
+                "pressed": button.text,
+                "role": role,
+                "dialog_closed": closed,
+                "outcome_verified": bool(closed) or (role == "advance" and changed),
+            }
             if not closed:
                 out["dialog_changed"] = changed
                 if new_dialogs:
@@ -675,12 +755,14 @@ def register_uiauto_tools(mcp):
         return await loop.run_in_executor(None, press)
 
     @mcp.tool()
-    async def app_drive_dialogs(intent: str = "proceed",
-                                allow_commit: bool = False,
-                                allow_confirm: bool = False,
-                                dry_run: bool = True,
-                                wait_first: float = 30.0,
-                                budget: float = 300.0) -> dict[str, Any]:
+    async def app_drive_dialogs(
+        intent: str = "proceed",
+        allow_commit: bool = False,
+        allow_confirm: bool = False,
+        dry_run: bool = True,
+        wait_first: float = 30.0,
+        budget: float = 300.0,
+    ) -> dict[str, Any]:
         """Answer dialogs reactively until none is left.
 
         Reads what is on screen, classifies it, decides a press and
@@ -714,21 +796,28 @@ def register_uiauto_tools(mcp):
 
         def run():
             return dialog_driver.drive(
-                pid, intent=intent, allow_commit=allow_commit,
-                allow_confirm=allow_confirm, dry_run=dry_run,
-                wait_first=wait_first, budget=budget)
+                pid,
+                intent=intent,
+                allow_commit=allow_commit,
+                allow_confirm=allow_confirm,
+                dry_run=dry_run,
+                wait_first=wait_first,
+                budget=budget,
+            )
 
         return await loop.run_in_executor(None, run)
 
     @mcp.tool()
-    async def app_run_ui_command(menu_path: str,
-                                 allow_commit: bool = False,
-                                 allow_confirm: bool = True,
-                                 dry_run: bool = False,
-                                 may_steal_focus: bool = True,
-                                 wait_first: float = 30.0,
-                                 budget: float = 300.0,
-                                 expect_dialog: str = "") -> dict[str, Any]:
+    async def app_run_ui_command(
+        menu_path: str,
+        allow_commit: bool = False,
+        allow_confirm: bool = True,
+        dry_run: bool = False,
+        may_steal_focus: bool = True,
+        wait_first: float = 30.0,
+        budget: float = 300.0,
+        expect_dialog: str = "",
+    ) -> dict[str, Any]:
         """Invoke a menu command and answer the dialogs it raises, in one
         call (a modal blocks the scripting engine, so the two cannot be
         separate bridge calls). Prefer an API tool when one exists.
@@ -763,28 +852,37 @@ def register_uiauto_tools(mcp):
         if problem:
             return problem
         if not may_steal_focus:
-            return {"ok": False, "reason": (
-                "opening a menu needs real keyboard and mouse input, so "
-                "Altium has to come to the front. Pass "
-                "may_steal_focus=True if that is acceptable now.")}
+            return {
+                "ok": False,
+                "reason": (
+                    "opening a menu needs real keyboard and mouse input, so "
+                    "Altium has to come to the front. Pass "
+                    "may_steal_focus=True if that is acceptable now."
+                ),
+            }
 
         loop = asyncio.get_running_loop()
         # With expect_dialog, a different dialog is a failure here and
         # nothing is driven: the driver answers whatever is in front.
         clicked = await loop.run_in_executor(
-            None, lambda: menu.click_path(pid, menu_path, expect_dialog=expect_dialog))
+            None, lambda: menu.click_path(pid, menu_path, expect_dialog=expect_dialog)
+        )
         if not clicked.get("ok"):
             return {"ok": False, "stage": "menu", "menu": clicked}
 
         def run():
             return dialog_driver.drive(
-                pid, intent="proceed", allow_commit=allow_commit,
-                allow_confirm=allow_confirm, dry_run=dry_run,
-                wait_first=wait_first, budget=budget)
+                pid,
+                intent="proceed",
+                allow_commit=allow_commit,
+                allow_confirm=allow_confirm,
+                dry_run=dry_run,
+                wait_first=wait_first,
+                budget=budget,
+            )
 
         driven = await loop.run_in_executor(None, run)
-        ok = bool(driven.get("ok", True)) and not driven.get(
-            "stopped_for_a_human")
+        ok = bool(driven.get("ok", True)) and not driven.get("stopped_for_a_human")
         return {"ok": ok, "menu": clicked, "dialogs": driven}
 
     @mcp.tool()
@@ -928,9 +1026,11 @@ def register_uiauto_tools(mcp):
         if problem is not None:
             return problem
         if list_only:
-            return {"ok": True, "control": control_label,
-                    "options": [c["name"] for c in
-                                controls.list_choices(target["hwnd"])]}
+            return {
+                "ok": True,
+                "control": control_label,
+                "options": [c["name"] for c in controls.list_choices(target["hwnd"])],
+            }
         return controls.select_item(target["hwnd"], option)
 
     @mcp.tool()
@@ -1047,8 +1147,7 @@ def register_uiauto_tools(mcp):
         # a stray keystroke cannot reach another application.
         target = menu.frame(pid)
         try:
-            return win.send_keys(
-                sequence, target=target.hwnd if target else None)
+            return win.send_keys(sequence, target=target.hwnd if target else None)
         except win.ForegroundLost as exc:
             return {"ok": False, "reason": str(exc)}
 
@@ -1079,9 +1178,9 @@ def register_uiauto_tools(mcp):
             return {"ok": False, "reason": str(exc)}
 
     @mcp.tool()
-    async def app_context_menu(x: int, y: int,
-                               item: str = "",
-                               relative_to: str = "screen") -> dict[str, Any]:
+    async def app_context_menu(
+        x: int, y: int, item: str = "", relative_to: str = "screen"
+    ) -> dict[str, Any]:
         """Right click at a point: read the context menu, or pick from it.
 
         CONTEXT MENUS WERE ENTIRELY UNREACHABLE, and Altium puts a great
@@ -1138,8 +1237,7 @@ def register_uiauto_tools(mcp):
         return menu.toolbars(pid)
 
     @mcp.tool()
-    async def app_dialog_tab(name: str = "",
-                             dialog_title: str = "") -> dict[str, Any]:
+    async def app_dialog_tab(name: str = "", dialog_title: str = "") -> dict[str, Any]:
         """List a dialog's tab pages, or switch to one.
 
         PROPERTY DIALOGS HIDE MOST OF THEMSELVES BEHIND TABS. Nothing
@@ -1156,21 +1254,25 @@ def register_uiauto_tools(mcp):
             return problem
         open_dialogs = windows.dialogs(pid)
         if dialog_title:
-            open_dialogs = [d for d in open_dialogs
-                            if dialog_title.lower() in (d.title or "").lower()]
+            open_dialogs = [
+                d for d in open_dialogs if dialog_title.lower() in (d.title or "").lower()
+            ]
         if not open_dialogs:
             return {"ok": False, "reason": "no matching dialog is open"}
         dialog = open_dialogs[0]
         if not name:
             tabs = ctl.list_tabs(dialog)
-            return {"ok": True, "dialog": dialog.title,
-                    "tabs": [{"name": t["name"], "selected": t["selected"]}
-                             for t in tabs]}
+            return {
+                "ok": True,
+                "dialog": dialog.title,
+                "tabs": [{"name": t["name"], "selected": t["selected"]} for t in tabs],
+            }
         return ctl.select_tab(dialog, name)
 
     @mcp.tool()
-    async def app_scroll_control(control_label: str, lines: int = 3,
-                                 dialog_title: str = "") -> dict[str, Any]:
+    async def app_scroll_control(
+        control_label: str, lines: int = 3, dialog_title: str = ""
+    ) -> dict[str, Any]:
         """Scroll a list, grid or tree so more of it comes into view.
 
         A LONG LIST HIDES ITS OWN CONTENTS. A virtualised DevExpress
@@ -1187,16 +1289,15 @@ def register_uiauto_tools(mcp):
         pid, problem = _altium_pid()
         if problem is not None:
             return problem
-        target, problem = _resolve_dialog_control(pid, control_label,
-                                                  dialog_title)
+        target, problem = _resolve_dialog_control(pid, control_label, dialog_title)
         if problem is not None:
             return problem
         return ctl.scroll(target["hwnd"], lines)
 
     @mcp.tool()
-    async def app_activate_row(control_label: str, row: str,
-                               double: bool = False,
-                               dialog_title: str = "") -> dict[str, Any]:
+    async def app_activate_row(
+        control_label: str, row: str, double: bool = False, dialog_title: str = ""
+    ) -> dict[str, Any]:
         """Invoke a row, rather than merely selecting it.
 
         ``app_set_dialog_control(select_row=...)`` highlights a row.
@@ -1211,16 +1312,13 @@ def register_uiauto_tools(mcp):
         pid, problem = _altium_pid()
         if problem is not None:
             return problem
-        target, problem = _resolve_dialog_control(pid, control_label,
-                                                  dialog_title)
+        target, problem = _resolve_dialog_control(pid, control_label, dialog_title)
         if problem is not None:
             return problem
         return ctl.activate_row(target["hwnd"], row, double=double)
 
     @mcp.tool()
-    async def app_screenshot(path: str = "",
-                             dialog_title: str = "",
-                             show: bool = True) -> Any:
+    async def app_screenshot(path: str = "", dialog_title: str = "", show: bool = True) -> Any:
         """Capture Altium, or one dialog, to a PNG, and show it.
 
         THE AGENT COULD NOT SEE THE UI. ui/ocr.py has been able to
@@ -1257,8 +1355,7 @@ def register_uiauto_tools(mcp):
         if problem is not None:
             return problem
         if not ocr.available():
-            return {"ok": False, "reason": (
-                "screen capture needs pywin32 and Pillow")}
+            return {"ok": False, "reason": ("screen capture needs pywin32 and Pillow")}
 
         target = None
         if dialog_title:
@@ -1267,8 +1364,7 @@ def register_uiauto_tools(mcp):
                     target = dialog.hwnd
                     break
             if target is None:
-                return {"ok": False,
-                        "reason": f"no dialog matching {dialog_title!r}"}
+                return {"ok": False, "reason": f"no dialog matching {dialog_title!r}"}
         else:
             frame = menu.frame(pid)
             if frame is None:
@@ -1277,8 +1373,8 @@ def register_uiauto_tools(mcp):
 
         if not path:
             from ..config import get_config
-            path = os.path.join(str(get_config().workspace_dir),
-                                f"altium_{int(_time.time())}.png")
+
+            path = os.path.join(str(get_config().workspace_dir), f"altium_{int(_time.time())}.png")
         folder = os.path.dirname(os.path.abspath(path))
         created_folder = not os.path.isdir(folder)
         os.makedirs(folder, exist_ok=True)
@@ -1287,20 +1383,28 @@ def register_uiauto_tools(mcp):
         pixels: dict[str, int] = {}
         try:
             from PIL import Image
+
             with Image.open(path) as picture:
                 pixels = dict(zip(("width", "height"), picture.size, strict=True))
         except Exception:  # noqa: BLE001 - the file is the answer; its size is a bonus
             pass
-        out: dict[str, Any] = {"ok": True, "path": path, "hwnd": target, **pixels,
-                               "created_folder": created_folder}
+        out: dict[str, Any] = {
+            "ok": True,
+            "path": path,
+            "hwnd": target,
+            **pixels,
+            "created_folder": created_folder,
+        }
         rect = windows.window_rect(target)
         if rect:
             out["window_left"], out["window_top"] = rect[0], rect[1]
             out["coordinates"] = (
                 "picture pixel (x, y) is screen point (window_left + x, "
                 "window_top + y); the click tools take screen points, or "
-                "relative_to='window' for the main window's pixels")
+                "relative_to='window' for the main window's pixels"
+            )
         from .images import with_picture
+
         return with_picture(out, path, show)
 
     @mcp.tool()
@@ -1339,15 +1443,22 @@ def register_uiauto_tools(mcp):
         # session's long call is not, and a restart would kill that call.
         dead = False
         if not force:
-            dead = (await asyncio.to_thread(bridge.ping_with_version) is None
-                    and not script_crash.another_call_running(workspace))
+            dead = await asyncio.to_thread(
+                bridge.ping_with_version
+            ) is None and not script_crash.another_call_running(workspace)
 
         def recover():
             report = dialog_report.report(pid)
             box = script_crash.script_error_dialog(report)
             return script_crash.recover(
-                workspace, pid, "app_recover_script",
-                "manual00", box, lambda seconds: False, force=force or dead)
+                workspace,
+                pid,
+                "app_recover_script",
+                "manual00",
+                box,
+                lambda seconds: False,
+                force=force or dead,
+            )
 
         outcome = await asyncio.to_thread(recover)
         if dead:
@@ -1356,7 +1467,8 @@ def register_uiauto_tools(mcp):
             outcome["reason"] = (
                 "no halt was seen: Altium's title does not name the script "
                 "project and the loop answers a ping, or another session's "
-                "call is running. Pass force=True to restart anyway.")
+                "call is running. Pass force=True to restart anyway."
+            )
         return outcome
 
     def _to_screen(pid: int, x: int, y: int, relative_to: str):
@@ -1366,8 +1478,7 @@ def register_uiauto_tools(mcp):
         if where == "screen":
             return x, y, None
         if where != "window":
-            return 0, 0, {"ok": False, "reason":
-                          "relative_to is 'screen' or 'window'"}
+            return 0, 0, {"ok": False, "reason": "relative_to is 'screen' or 'window'"}
         target = menu.frame(pid)
         rect = windows.window_rect(target.hwnd) if target else None
         if not rect:
@@ -1375,9 +1486,14 @@ def register_uiauto_tools(mcp):
         return rect[0] + x, rect[1] + y, None
 
     @mcp.tool()
-    async def app_canvas(x: int, y: int, to_x: int = 0, to_y: int = 0,
-                         double: bool = False,
-                         relative_to: str = "screen") -> dict[str, Any]:
+    async def app_canvas(
+        x: int,
+        y: int,
+        to_x: int = 0,
+        to_y: int = 0,
+        double: bool = False,
+        relative_to: str = "screen",
+    ) -> dict[str, Any]:
         """Click or drag on the editor canvas, at screen coordinates.
 
         THE CANVAS HAS NO NAMED CONTROLS, so every other tool here could
@@ -1417,8 +1533,7 @@ def register_uiauto_tools(mcp):
             return {"ok": False, "reason": str(exc)}
 
     @mcp.tool()
-    async def app_wait_for_dialog(title: str = "",
-                                  timeout: float = 30.0) -> dict[str, Any]:
+    async def app_wait_for_dialog(title: str = "", timeout: float = 30.0) -> dict[str, Any]:
         """Block until a dialog appears, and report which one.
 
         A COMMAND THAT RAISES A DIALOG RETURNS BEFORE THE DIALOG EXISTS.
@@ -1465,9 +1580,10 @@ def register_uiauto_tools(mcp):
             out["menu_bar_error"] = str(exc)
 
         open_dialogs = windows.dialogs(pid)
-        out["dialogs"] = [{"title": d.title, "class": d.class_name,
-                           "buttons": [b.text for b in d.buttons()]}
-                          for d in open_dialogs]
+        out["dialogs"] = [
+            {"title": d.title, "class": d.class_name, "buttons": [b.text for b in d.buttons()]}
+            for d in open_dialogs
+        ]
         out["dialog_count"] = len(open_dialogs)
 
         try:
@@ -1478,8 +1594,9 @@ def register_uiauto_tools(mcp):
 
         try:
             bar = menu.toolbars(pid)
-            out["toolbar_buttons"] = ([b["name"] for b in bar.get("buttons", [])]
-                                      if bar.get("ok") else [])
+            out["toolbar_buttons"] = (
+                [b["name"] for b in bar.get("buttons", [])] if bar.get("ok") else []
+            )
         except Exception as exc:  # noqa: BLE001 - the error goes into the result
             out["toolbar_buttons"] = []
             out["toolbar_error"] = str(exc)
@@ -1487,12 +1604,12 @@ def register_uiauto_tools(mcp):
         out["next_step"] = (
             "app_click_menu walks a menu, app_open_panel opens a panel, "
             "app_context_menu right clicks a point, app_screenshot shows "
-            "you what a tree cannot")
+            "you what a tree cannot"
+        )
         return out
 
     @mcp.tool()
-    async def app_read_window(dialog_title: str = "",
-                              with_text: bool = True) -> dict[str, Any]:
+    async def app_read_window(dialog_title: str = "", with_text: bool = True) -> dict[str, Any]:
         """Read a window through UI Automation, which sees what MSAA cannot.
 
         THE LAYER THAT WAS MISSING. This project read Altium three ways:
@@ -1523,9 +1640,12 @@ def register_uiauto_tools(mcp):
         if problem is not None:
             return problem
         if not uia.available():
-            return {"ok": False, "reason": (
-                "UI Automation is unavailable here; it needs comtypes and "
-                "UIAutomationCore")}
+            return {
+                "ok": False,
+                "reason": (
+                    "UI Automation is unavailable here; it needs comtypes and UIAutomationCore"
+                ),
+            }
 
         target = None
         if dialog_title:
@@ -1534,8 +1654,7 @@ def register_uiauto_tools(mcp):
                     target = dialog.hwnd
                     break
             if target is None:
-                return {"ok": False,
-                        "reason": f"no dialog matching {dialog_title!r}"}
+                return {"ok": False, "reason": f"no dialog matching {dialog_title!r}"}
         else:
             frame = menu.frame(pid)
             if frame is None:
@@ -1548,9 +1667,9 @@ def register_uiauto_tools(mcp):
         return out
 
     @mcp.tool()
-    async def app_invoke_element(name: str, dialog_title: str = "",
-                                 text: str = "",
-                                 expand: str = "") -> dict[str, Any]:
+    async def app_invoke_element(
+        name: str, dialog_title: str = "", text: str = "", expand: str = ""
+    ) -> dict[str, Any]:
         """Press, set or expand an element through UI Automation patterns.
 
         Not a simulated click: Invoke presses, Value sets text and
@@ -1590,9 +1709,11 @@ def register_uiauto_tools(mcp):
                     target = dialog.hwnd
                     break
             if target is None:
-                return {"ok": False,
-                        "reason": f"no dialog matching {dialog_title!r}",
-                        "open": [d.title for d in open_dialogs]}
+                return {
+                    "ok": False,
+                    "reason": f"no dialog matching {dialog_title!r}",
+                    "open": [d.title for d in open_dialogs],
+                }
             in_dialog = True
         elif open_dialogs:
             # A WPF dialog is a window of its own, so searching the main
@@ -1609,9 +1730,9 @@ def register_uiauto_tools(mcp):
         if text:
             return uia.set_value(target, name, text)
         if expand:
-            return uia.expand(target, name,
-                              want=str(expand).strip().lower()
-                              in ("1", "true", "yes"))
+            return uia.expand(
+                target, name, want=str(expand).strip().lower() in ("1", "true", "yes")
+            )
         done = uia.invoke(target, name)
         if done.get("ok") and in_dialog:
             # Reported, not required: Next or Apply leave a dialog open.

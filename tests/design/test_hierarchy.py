@@ -62,8 +62,10 @@ def _zoned_plan():
         Zone(name="supply", sheet="main", role="power_in"),
         Zone(name="mcu", sheet="main", role="mcu"),
     ]
-    parts = [Part(refdes="J1", lib_ref="CONN", zone="supply"),
-             Part(refdes="U1", lib_ref="MCU", zone="mcu")]
+    parts = [
+        Part(refdes="J1", lib_ref="CONN", zone="supply"),
+        Part(refdes="U1", lib_ref="MCU", zone="mcu"),
+    ]
     nets = []
     for i in range(1, 11):
         parts.append(Part(refdes=f"R{i}", lib_ref="RES", zone="supply"))
@@ -85,17 +87,24 @@ def _zoned_plan():
 def test_small_plan_stays_single_sheet():
     plan = _plan(
         parts=[Part(refdes="R1", lib_ref="RES"), Part(refdes="C1", lib_ref="CAP")],
-        nets=[_net("N1", [("R1", 1), ("C1", 1)]),
-              _net("GND", [("R1", 2), ("C1", 2)], is_ground=True)],
+        nets=[
+            _net("N1", [("R1", 1), ("C1", 1)]),
+            _net("GND", [("R1", 2), ("C1", 2)], is_ground=True),
+        ],
     )
     out = plan_hierarchy(plan, max_parts_per_sheet=20)
     assert out["ok"] is True
     assert out["split"] is False
     assert out["ports"] == []
     assert out["top_sheet_ops"] == []
-    assert out["sheets"] == [{
-        "name": "main", "refdes": ["C1", "R1"], "zones": [], "part_count": 2,
-    }]
+    assert out["sheets"] == [
+        {
+            "name": "main",
+            "refdes": ["C1", "R1"],
+            "zones": [],
+            "part_count": 2,
+        }
+    ]
 
 
 def test_threshold_is_inclusive():
@@ -164,8 +173,10 @@ def test_oversize_zone_accepted_not_split():
     zones = [Zone(name="big", sheet="main", role="analog")]
     parts = [Part(refdes=f"R{i}", lib_ref="RES", zone="big") for i in range(1, 9)]
     parts.append(Part(refdes="C1", lib_ref="CAP"))
-    nets = [_net("GND", [(p.refdes, 2) for p in parts], is_ground=True),
-            _net("S1", [("R1", 1), ("C1", 1)])]
+    nets = [
+        _net("GND", [(p.refdes, 2) for p in parts], is_ground=True),
+        _net("S1", [("R1", 1), ("C1", 1)]),
+    ]
     out = plan_hierarchy(_plan(parts, nets, zones), max_parts_per_sheet=4)
     assert out["ok"] is True and out["split"] is True
     sheet_of = {r: s["name"] for s in out["sheets"] for r in s["refdes"]}
@@ -200,17 +211,21 @@ def test_port_direction_inference():
     """The many-pinned MCU side drives SIG -> output from mcu, into power_in."""
     out = plan_hierarchy(_zoned_plan(), max_parts_per_sheet=15)
     sig = [p for p in out["ports"] if p["net"] == "SIG"]
-    assert sig == [{
-        "net": "SIG", "from_sheet": "mcu", "to_sheet": "power_in",
-        "io_type": "output",
-    }]
+    assert sig == [
+        {
+            "net": "SIG",
+            "from_sheet": "mcu",
+            "to_sheet": "power_in",
+            "io_type": "output",
+        }
+    ]
 
 
 def test_power_and_ground_nets_excluded_from_ports():
     out = plan_hierarchy(_zoned_plan(), max_parts_per_sheet=15)
     port_nets = {p["net"] for p in out["ports"]}
-    assert "GND" not in port_nets          # is_ground flag
-    assert "VCC" not in port_nets          # conventional rail name, no flag
+    assert "GND" not in port_nets  # is_ground flag
+    assert "VCC" not in port_nets  # conventional rail name, no flag
     assert port_nets == {"SIG"}
 
 
@@ -220,8 +235,7 @@ def test_symmetric_link_is_bidirectional():
     link = [p for p in out["ports"] if p["net"] == "LINK"]
     assert len(link) == 1
     assert link[0]["io_type"] == "bidirectional"
-    assert {link[0]["from_sheet"], link[0]["to_sheet"]} == \
-        {s["name"] for s in out["sheets"]}
+    assert {link[0]["from_sheet"], link[0]["to_sheet"]} == {s["name"] for s in out["sheets"]}
 
 
 def test_cut_nets_counts_rails_too():
@@ -256,16 +270,19 @@ def test_top_sheet_ops_shapes():
     assert {e["params"]["entry_name"] for e in entries} == {"SIG"}
     for e in entries:
         assert set(e["params"]) == {
-            "sheet_name", "entry_name", "io_type", "side", "distance_from_top"}
-        assert e["params"]["io_type"] in (
-            "input", "output", "bidirectional", "unspecified")
+            "sheet_name",
+            "entry_name",
+            "io_type",
+            "side",
+            "distance_from_top",
+        }
+        assert e["params"]["io_type"] in ("input", "output", "bidirectional", "unspecified")
         assert e["params"]["side"] in ("left", "right", "top", "bottom")
 
 
 def test_sheet_entries_match_ports_on_both_ends():
     out = plan_hierarchy(_zoned_plan(), max_parts_per_sheet=15)
-    entries = [o["params"] for o in out["top_sheet_ops"]
-               if o["tool"] == "sch_place_sheet_entry"]
+    entries = [o["params"] for o in out["top_sheet_ops"] if o["tool"] == "sch_place_sheet_entry"]
     by_sheet = {(e["sheet_name"], e["entry_name"]): e for e in entries}
     driver = by_sheet[("mcu", "SIG")]
     receiver = by_sheet[("power_in", "SIG")]
@@ -275,13 +292,13 @@ def test_sheet_entries_match_ports_on_both_ends():
 
 def test_symbol_boxes_do_not_overlap():
     out = plan_hierarchy(_two_block_plan(), max_parts_per_sheet=20)
-    boxes = [o["params"] for o in out["top_sheet_ops"]
-             if o["tool"] == "sch_place_sheet_symbol"]
+    boxes = [o["params"] for o in out["top_sheet_ops"] if o["tool"] == "sch_place_sheet_symbol"]
     for i in range(len(boxes)):
         for j in range(i + 1, len(boxes)):
             a, b = boxes[i], boxes[j]
-            disjoint = (a["x2"] <= b["x1"] or b["x2"] <= a["x1"]
-                        or a["y2"] <= b["y1"] or b["y2"] <= a["y1"])
+            disjoint = (
+                a["x2"] <= b["x1"] or b["x2"] <= a["x1"] or a["y2"] <= b["y1"] or b["y2"] <= a["y1"]
+            )
             assert disjoint
 
 

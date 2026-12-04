@@ -81,8 +81,9 @@ def register(mcp):
                 "part_count": str(max(1, int(part_count))),
             },
         )
-        _NEW_SYMBOL[:] = [name] if not (
-            isinstance(result, dict) and result.get("success") is False) else []
+        _NEW_SYMBOL[:] = (
+            [name] if not (isinstance(result, dict) and result.get("success") is False) else []
+        )
         return result
 
     @mcp.tool()
@@ -157,47 +158,47 @@ def register(mcp):
 
         wanted = (body or "auto").strip().lower()
         if wanted not in ("auto", "amplifier", "rectangle"):
-            return {"ok": False, "reason":
-                    "body must be 'auto', 'amplifier' or 'rectangle'"}
+            return {"ok": False, "reason": "body must be 'auto', 'amplifier' or 'rectangle'"}
         all_pins = [p for p in (*left_pins, *right_pins) if p is not None]
         refusal, table = await _pin_table_gate(datasheet, all_pins)
         if refusal:
             return refusal
         if wanted == "amplifier" or (
-                wanted == "auto" and looks_like_amplifier(all_pins,
-                                                          description)):
+            wanted == "auto" and looks_like_amplifier(all_pins, description)
+        ):
             try:
-                amp = generate_amplifier_symbol(all_pins,
-                                                invert_on_top=invert_on_top)
+                amp = generate_amplifier_symbol(all_pins, invert_on_top=invert_on_top)
             except ValueError as e:
                 if wanted == "amplifier":
                     return {"ok": False, "reason": str(e)}
                 amp = None
             if amp is not None:
-                made = await _emit_amplifier_symbol(
-                    name, amp, designator_prefix, description)
+                made = await _emit_amplifier_symbol(name, amp, designator_prefix, description)
                 return {**made, **table} if isinstance(made, dict) else made
 
         # The generator is a pure function and raises on bad geometry;
         # at the tool boundary that becomes a refusal, not a stack trace.
-        for label, colour in (("fill_color", fill_color),
-                              ("border_color", border_color)):
+        for label, colour in (("fill_color", fill_color), ("border_color", border_color)):
             if not 0 <= int(colour) <= 0xFFFFFF:
-                return {"ok": False, "reason":
-                        f"{label} must be an Altium colour number, 0 to 16777215"}
+                return {
+                    "ok": False,
+                    "reason": f"{label} must be an Altium colour number, 0 to 16777215",
+                }
         try:
-            geom = generate_ic_symbol(left_pins, right_pins,
-                                      pin_length=int(pin_length))
+            geom = generate_ic_symbol(left_pins, right_pins, pin_length=int(pin_length))
         except ValueError as e:
             return {"ok": False, "reason": str(e)}
 
         bridge = get_bridge()
-        created = await _create_symbol(bridge, {
-            "name": name,
-            "designator_prefix": designator_prefix,
-            "description": description,
-            "part_count": "1",
-        })
+        created = await _create_symbol(
+            bridge,
+            {
+                "name": name,
+                "designator_prefix": designator_prefix,
+                "description": description,
+                "part_count": "1",
+            },
+        )
 
         # Built by the shared payload helper rather than inline. The
         # inline copy interpolated designator, name and electrical_type
@@ -215,16 +216,17 @@ def register(mcp):
         rect_res = await bridge.send_command_async(
             "library.add_symbol_rectangle",
             {
-                "x1": body["x1"], "y1": body["y1"],
-                "x2": body["x2"], "y2": body["y2"],
+                "x1": body["x1"],
+                "y1": body["y1"],
+                "x2": body["x2"],
+                "y2": body["y2"],
                 "fill_color": int(fill_color),
                 "border_color": int(border_color),
             },
         )
 
         pins_payload, _ = _pins_payload(geom.pins)
-        pins_res = await bridge.send_command_async(
-            "library.add_pins", {"pins": pins_payload})
+        pins_res = await bridge.send_command_async("library.add_pins", {"pins": pins_payload})
         check = await _pin_check(bridge, name, geom.pins)
 
         shown = await _show_new_symbol(bridge)
@@ -289,31 +291,45 @@ def register(mcp):
         from ...design.symbol_gen import generate_ic_symbol
 
         if not isinstance(parts, list) or len(parts) < 2:
-            return {"ok": False, "reason": "give two parts or more; one part is "
-                    "lib_create_ic_symbol"}
+            return {
+                "ok": False,
+                "reason": "give two parts or more; one part is lib_create_ic_symbol",
+            }
         if shared_pins is not None and not isinstance(shared_pins, dict):
-            return {"ok": False, "reason": "shared_pins is an object with "
-                    "left_pins and right_pins"}
+            return {"ok": False, "reason": "shared_pins is an object with left_pins and right_pins"}
         shared_left = list((shared_pins or {}).get("left_pins") or [])
         shared_right = list((shared_pins or {}).get("right_pins") or [])
-        shared_ids = [str(p.get("designator", "")).strip().upper()
-                      for p in (*shared_left, *shared_right) if isinstance(p, dict)]
+        shared_ids = [
+            str(p.get("designator", "")).strip().upper()
+            for p in (*shared_left, *shared_right)
+            if isinstance(p, dict)
+        ]
         twice = sorted({d for d in shared_ids if shared_ids.count(d) > 1})
         if twice:
             return {"ok": False, "reason": "shared pin given twice: " + ", ".join(twice)}
         from ...design.pin_table import pins_from
-        refusal, table = await _pin_table_gate(datasheet, pins_from(
-            [shared_left, shared_right]
-            + [part.get(side) for part in parts if isinstance(part, dict)
-               for side in ("left_pins", "right_pins")]))
+
+        refusal, table = await _pin_table_gate(
+            datasheet,
+            pins_from(
+                [shared_left, shared_right]
+                + [
+                    part.get(side)
+                    for part in parts
+                    if isinstance(part, dict)
+                    for side in ("left_pins", "right_pins")
+                ]
+            ),
+        )
         if refusal:
             return refusal
 
         def lay_out(min_inner: int | None) -> list:
             # Shared rows go under the tallest part's pins on every part,
             # so each Part Zero pin has one place whatever part is shown.
-            rows = max(max(len(s.get("left_pins") or []), len(s.get("right_pins") or []))
-                       for s in parts)
+            rows = max(
+                max(len(s.get("left_pins") or []), len(s.get("right_pins") or [])) for s in parts
+            )
             out = []
             for number, spec in enumerate(parts, 1):
                 try:
@@ -322,15 +338,20 @@ def register(mcp):
                     left = list(spec.get("left_pins") or [])
                     right = list(spec.get("right_pins") or [])
                     for pin in (*left, *right):
-                        if isinstance(pin, dict) and str(pin.get(
-                                "designator", "")).strip().upper() in shared_ids:
+                        if (
+                            isinstance(pin, dict)
+                            and str(pin.get("designator", "")).strip().upper() in shared_ids
+                        ):
                             raise ValueError(f"pin {pin['designator']} is also shared")
                     if shared_ids:
                         left += [None] * (rows - len(left)) + [None] + shared_left
                         right += [None] * (rows - len(right)) + [None] + shared_right
                     extra = {} if min_inner is None else {"min_inner_width": min_inner}
-                    out.append(generate_ic_symbol(left, right, pin_length=pin_length,
-                                                  pin_pitch=pin_pitch, **extra))
+                    out.append(
+                        generate_ic_symbol(
+                            left, right, pin_length=pin_length, pin_pitch=pin_pitch, **extra
+                        )
+                    )
                 except ValueError as exc:
                     return [f"part {number}: {exc}"]
             return out
@@ -342,45 +363,82 @@ def register(mcp):
             # One width for every part, so a right-hand shared pin lines up too.
             geoms = lay_out(max(g.width_mils - 2 * pin_length for g in geoms))
         shared = [p for p in geoms[0].pins if p["designator"].upper() in shared_ids]
-        geom_pins = [[p for p in g.pins if p["designator"].upper() not in shared_ids]
-                     for g in geoms]
+        geom_pins = [
+            [p for p in g.pins if p["designator"].upper() not in shared_ids] for g in geoms
+        ]
         where: dict[str, int] = {}
         for number, pins in enumerate(geom_pins, 1):
             for pin in pins:
                 first = where.setdefault(pin["designator"].upper(), number)
                 if first != number:
-                    return {"ok": False, "reason": f"pin {pin['designator']} is on "
-                            f"parts {first} and {number}"}
+                    return {
+                        "ok": False,
+                        "reason": f"pin {pin['designator']} is on parts {first} and {number}",
+                    }
         grouped = _grouped_designators([p for g in geoms for p in g.pins])
         if grouped:
-            return {"ok": False, "reason": "one pin per designator; split these: "
-                    + ", ".join(grouped)}
+            return {
+                "ok": False,
+                "reason": "one pin per designator; split these: " + ", ".join(grouped),
+            }
         bridge = get_bridge()
-        created = await _create_symbol(bridge, {
-            "name": name, "designator_prefix": designator_prefix,
-            "description": description, "part_count": str(len(parts))})
+        created = await _create_symbol(
+            bridge,
+            {
+                "name": name,
+                "designator_prefix": designator_prefix,
+                "description": description,
+                "part_count": str(len(parts)),
+            },
+        )
         if not isinstance(created, dict) or created.get("success") is False:
             return {"ok": False, "stage": "create", "create": created}
         # Every body goes down before any pin: a filled rectangle drawn over
         # the pins hides their names, and nothing sends it back.
-        bodies = [await bridge.send_command_async("library.add_symbol_rectangle", {
-            **{corner: geom.body[corner] for corner in ("x1", "y1", "x2", "y2")},
-            "fill_color": 8454143, "border_color": 0, "owner_part_id": str(number)})
-            for number, geom in enumerate(geoms, 1)]
-        placed = [{**pin, "owner_part_id": number}
-                  for number, pins in enumerate(geom_pins, 1) for pin in pins]
+        bodies = [
+            await bridge.send_command_async(
+                "library.add_symbol_rectangle",
+                {
+                    **{corner: geom.body[corner] for corner in ("x1", "y1", "x2", "y2")},
+                    "fill_color": 8454143,
+                    "border_color": 0,
+                    "owner_part_id": str(number),
+                },
+            )
+            for number, geom in enumerate(geoms, 1)
+        ]
+        placed = [
+            {**pin, "owner_part_id": number}
+            for number, pins in enumerate(geom_pins, 1)
+            for pin in pins
+        ]
         placed += [{**pin, "owner_part_id": 0} for pin in shared]
         pins_reply = await bridge.send_command_async(
-            "library.add_pins", {"pins": _pins_payload(placed)[0]})
+            "library.add_pins", {"pins": _pins_payload(placed)[0]}
+        )
         done = isinstance(pins_reply, dict) and pins_reply.get("added") == len(placed)
         check = await _pin_check(bridge, name, placed)
         done = done and check.get("pins_verified") is not False
-        result = {**check, "ok": done, "symbol": name, "part_count": len(parts),
-                  "parts": [{"part": number, "pins": len(pins), "body": geom.body,
-                             "width_mils": geom.width_mils, "height_mils": geom.height_mils}
-                            for number, (geom, pins) in enumerate(zip(geoms, geom_pins, strict=True), 1)],
-                  "shared": [p["designator"] for p in shared],
-                  "create": created, "bodies": bodies, "pins_result": pins_reply}
+        result = {
+            **check,
+            "ok": done,
+            "symbol": name,
+            "part_count": len(parts),
+            "parts": [
+                {
+                    "part": number,
+                    "pins": len(pins),
+                    "body": geom.body,
+                    "width_mils": geom.width_mils,
+                    "height_mils": geom.height_mils,
+                }
+                for number, (geom, pins) in enumerate(zip(geoms, geom_pins, strict=True), 1)
+            ],
+            "shared": [p["designator"] for p in shared],
+            "create": created,
+            "bodies": bodies,
+            "pins_result": pins_reply,
+        }
         if done:
             result["shown_part"] = await _show_one_part(bridge, name)
         result = {**result, "shown": await _show_new_symbol(bridge)}
@@ -427,90 +485,164 @@ def register(mcp):
         )
 
         try:
-            if kind.strip().lower() in ("nmos", "pmos", "npn", "pnp",
-                                        "nfet", "pfet", "n_mosfet",
-                                        "p_mosfet", "mosfet_n", "mosfet_p",
-                                        "bjt_npn", "bjt_pnp"):
+            if kind.strip().lower() in (
+                "nmos",
+                "pmos",
+                "npn",
+                "pnp",
+                "nfet",
+                "pfet",
+                "n_mosfet",
+                "p_mosfet",
+                "mosfet_n",
+                "mosfet_p",
+                "bjt_npn",
+                "bjt_pnp",
+            ):
                 geom = generate_transistor_symbol(kind, pin_map)
             elif pin_map:
-                return {"ok": False, "reason":
-                        "pin_map applies to transistors only "
-                        f"({sorted(TRANSISTOR_DEFAULT_PINS)})"}
+                return {
+                    "ok": False,
+                    "reason": "pin_map applies to transistors only "
+                    f"({sorted(TRANSISTOR_DEFAULT_PINS)})",
+                }
             else:
                 geom = generate_passive_symbol(kind)
         except ValueError as e:
             return {"ok": False, "reason": str(e)}
         prefix = designator_prefix or {
-            "resistor": "R", "r": "R", "res": "R",
-            "capacitor": "C", "c": "C", "cap": "C",
-            "polarized_capacitor": "C", "cap_pol": "C",
-            "electrolytic": "C", "cp": "C",
-            "inductor": "L", "l": "L", "ind": "L",
-            "diode": "D", "d": "D",
-            "led": "D", "diode_led": "D",
-            "crystal": "Y", "xtal": "Y", "y": "Y",
-            "fuse": "F", "f": "F",
-            "zener": "D", "z": "D", "schottky": "D", "sd": "D",
-            "tvs": "D", "tvs_uni": "D", "tvs_bidirectional": "D",
-            "tvs_bi": "D", "bidirectional_tvs": "D",
-            "switch": "S", "spst": "S", "sw": "S", "push_button": "S",
-            "pushbutton": "S", "button": "S", "tactile": "S",
-            "nmos": "Q", "pmos": "Q", "npn": "Q", "pnp": "Q", "nfet": "Q",
-            "pfet": "Q", "n_mosfet": "Q", "p_mosfet": "Q", "mosfet_n": "Q",
-            "mosfet_p": "Q", "bjt_npn": "Q", "bjt_pnp": "Q",
+            "resistor": "R",
+            "r": "R",
+            "res": "R",
+            "capacitor": "C",
+            "c": "C",
+            "cap": "C",
+            "polarized_capacitor": "C",
+            "cap_pol": "C",
+            "electrolytic": "C",
+            "cp": "C",
+            "inductor": "L",
+            "l": "L",
+            "ind": "L",
+            "diode": "D",
+            "d": "D",
+            "led": "D",
+            "diode_led": "D",
+            "crystal": "Y",
+            "xtal": "Y",
+            "y": "Y",
+            "fuse": "F",
+            "f": "F",
+            "zener": "D",
+            "z": "D",
+            "schottky": "D",
+            "sd": "D",
+            "tvs": "D",
+            "tvs_uni": "D",
+            "tvs_bidirectional": "D",
+            "tvs_bi": "D",
+            "bidirectional_tvs": "D",
+            "switch": "S",
+            "spst": "S",
+            "sw": "S",
+            "push_button": "S",
+            "pushbutton": "S",
+            "button": "S",
+            "tactile": "S",
+            "nmos": "Q",
+            "pmos": "Q",
+            "npn": "Q",
+            "pnp": "Q",
+            "nfet": "Q",
+            "pfet": "Q",
+            "n_mosfet": "Q",
+            "p_mosfet": "Q",
+            "mosfet_n": "Q",
+            "mosfet_p": "Q",
+            "bjt_npn": "Q",
+            "bjt_pnp": "Q",
         }.get(kind.strip().lower(), "U")
 
         bridge = get_bridge()
-        created = await _create_symbol(bridge, {
-            "name": name, "designator_prefix": prefix,
-            "description": description, "part_count": "1"})
+        created = await _create_symbol(
+            bridge,
+            {
+                "name": name,
+                "designator_prefix": prefix,
+                "description": description,
+                "part_count": "1",
+            },
+        )
 
         # Third copy of this format, now the last: all three built the
         # payload inline and interpolated designator, name and
         # electrical_type raw, so a value carrying ";" or "~~" reshaped
         # it. One builder means one place to get the grammar right.
         pins_payload, _ = _pins_payload(geom.pins)
-        pins_res = await bridge.send_command_async(
-            "library.add_pins", {"pins": pins_payload})
+        pins_res = await bridge.send_command_async("library.add_pins", {"pins": pins_payload})
 
         steps: dict[str, Any] = {}
         for i, r in enumerate(geom.rectangles):
             steps[f"rect{i}"] = await bridge.send_command_async(
                 "library.add_symbol_rectangle",
-                {"x1": r["x1"], "y1": r["y1"], "x2": r["x2"], "y2": r["y2"],
-                 "fill_color": -1, "border_color": SYMBOL_LINE_COLOR})
+                {
+                    "x1": r["x1"],
+                    "y1": r["y1"],
+                    "x2": r["x2"],
+                    "y2": r["y2"],
+                    "fill_color": -1,
+                    "border_color": SYMBOL_LINE_COLOR,
+                },
+            )
         if geom.lines:
             # width is Altium's line-size code (0 smallest .. 3 large), not
             # mils: 10 drew every plate and lead as a fat bar, so a
             # capacitor read as a blue blob.
             line_ops = [
-                ";".join([f"x1={l['x1']}", f"y1={l['y1']}",
-                          f"x2={l['x2']}", f"y2={l['y2']}",
-                          f"width={SYMBOL_LINE_WIDTH}"])
+                ";".join(
+                    [
+                        f"x1={l['x1']}",
+                        f"y1={l['y1']}",
+                        f"x2={l['x2']}",
+                        f"y2={l['y2']}",
+                        f"width={SYMBOL_LINE_WIDTH}",
+                    ]
+                )
                 for l in geom.lines
             ]
             steps["lines"] = await bridge.send_command_async(
-                "library.add_symbol_lines", {"lines": "~~".join(line_ops)})
+                "library.add_symbol_lines", {"lines": "~~".join(line_ops)}
+            )
         for i, poly in enumerate(geom.polygons):
-            verts = ",".join(
-                str(v) for pt in poly["points"] for v in pt)
+            verts = ",".join(str(v) for pt in poly["points"] for v in pt)
             steps[f"poly{i}"] = await bridge.send_command_async(
-                "library.add_symbol_polygon", {"vertices": verts})
+                "library.add_symbol_polygon", {"vertices": verts}
+            )
         for i, arc in enumerate(geom.arcs):
             steps[f"arc{i}"] = await bridge.send_command_async(
                 "library.add_symbol_arc",
-                {"x_center": arc["x"], "y_center": arc["y"],
-                 "radius": arc["radius"], "start_angle": arc["start"],
-                 "end_angle": arc["end"], "width": 1})
+                {
+                    "x_center": arc["x"],
+                    "y_center": arc["y"],
+                    "radius": arc["radius"],
+                    "start_angle": arc["start"],
+                    "end_angle": arc["end"],
+                    "width": 1,
+                },
+            )
 
         check = await _pin_check(bridge, name, geom.pins)
         shown = await _show_new_symbol(bridge)
         return {
             **check,
-            "symbol": name, "kind": kind, "designator_prefix": prefix,
+            "symbol": name,
+            "kind": kind,
+            "designator_prefix": prefix,
             "shown": shown,
-            "pins": len(geom.pins), "create": created,
-            "pins_result": pins_res, "glyph": steps,
+            "pins": len(geom.pins),
+            "create": created,
+            "pins_result": pins_res,
+            "glyph": steps,
         }
 
     @mcp.tool()
@@ -551,8 +683,7 @@ def register(mcp):
             if part < 1:
                 return {"ok": False, "reason": "part starts at 1"}
             params["part"] = str(part)
-        return await bridge.send_command_async(
-            "library.set_current_component", params)
+        return await bridge.send_command_async("library.set_current_component", params)
 
     @mcp.tool()
     async def lib_add_pins(
@@ -609,18 +740,25 @@ def register(mcp):
             Dict with added, failed, total counts.
         """
         if pins_on_part is not None and (type(pins_on_part) is not int or pins_on_part < 0):
-            return {"ok": False, "reason": "pins_on_part is a part number, 0 or more",
-                    "added": 0, "total": len(pins)}
+            return {
+                "ok": False,
+                "reason": "pins_on_part is a part number, 0 or more",
+                "added": 0,
+                "total": len(pins),
+            }
         grouped = _grouped_designators(pins)
         if grouped:
-            return {"ok": False, "reason": "one pin per designator; split these: "
-                    + ", ".join(grouped), "added": 0, "total": len(pins)}
+            return {
+                "ok": False,
+                "reason": "one pin per designator; split these: " + ", ".join(grouped),
+                "added": 0,
+                "total": len(pins),
+            }
         table: dict[str, Any] = {}
         if _NEW_SYMBOL:
             refusal, table = await _pin_table_gate(datasheet, list(pins))
             if refusal:
-                return {**refusal, "added": 0, "total": len(pins),
-                        "symbol": _NEW_SYMBOL[0]}
+                return {**refusal, "added": 0, "total": len(pins), "symbol": _NEW_SYMBOL[0]}
         payload, skipped_invalid = _pins_payload(pins, pins_on_part, grid)
 
         if not payload:
@@ -704,8 +842,7 @@ def register(mcp):
         if owner_part_id is not None:
             params["owner_part_id"] = str(int(owner_part_id))
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "library.add_symbol_rectangle", params)
+        result = await bridge.send_command_async("library.add_symbol_rectangle", params)
         return result
 
     @mcp.tool()
@@ -851,8 +988,7 @@ def register(mcp):
         if owner_part_id is not None:
             params["owner_part_id"] = str(int(owner_part_id))
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "library.add_symbol_arc", params)
+        result = await bridge.send_command_async("library.add_symbol_arc", params)
         return result
 
     @mcp.tool()
@@ -902,7 +1038,8 @@ def register(mcp):
             if len(coords) >= 6 and len(coords) % 2 == 0:
                 vertices = ",".join(
                     str(_snap_grid(round(c), grid)) if grid > 1 else format_length(c)
-                    for c in coords)
+                    for c in coords
+                )
         except (ValueError, AttributeError):
             # Pass through; bridge will reject malformed vertices itself.
             pass
@@ -919,7 +1056,8 @@ def register(mcp):
             params["is_solid"] = "true" if is_solid else "false"
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "library.add_symbol_polygon", params,
+            "library.add_symbol_polygon",
+            params,
         )
         return result
 
@@ -948,15 +1086,17 @@ def register(mcp):
         """A list of named symbols, read one library at a time: each
         library is brought forward once and all of its symbols are read in
         one request. None leaves anything else to the item-by-item run."""
-        allowed = {"component_name", "library_path", "output_path",
-                   "inline_limit"}
+        allowed = {"component_name", "library_path", "output_path", "inline_limit"}
         merged = []
         for item in items if isinstance(items, list) else []:
             if not isinstance(item, dict):
                 return None
             m = {**shared, **item}
-            if set(m) - allowed or not str(m.get("component_name") or "").strip() \
-                    or not isinstance(m.get("inline_limit", 150), int):
+            if (
+                set(m) - allowed
+                or not str(m.get("component_name") or "").strip()
+                or not isinstance(m.get("inline_limit", 150), int)
+            ):
                 return None
             merged.append(m)
         if len(merged) < 2:
@@ -977,17 +1117,24 @@ def register(mcp):
                         out[i] = {"success": False, "error": problem}
                     continue
             replies = await read_pin_lists(
-                bridge, [str(merged[i]["component_name"]).strip() for i in idx])
+                bridge, [str(merged[i]["component_name"]).strip() for i in idx]
+            )
             for i in idx:
                 m = merged[i]
                 out[i] = _pin_list_reply(
                     dict(replies[str(m["component_name"]).strip()]),
-                    str(m.get("output_path") or ""), m.get("inline_limit", 150))
-        failed = sum(1 for r in out
-                     if isinstance(r, dict) and r.get("success") is False)
-        return {"bulk": True, "count": len(merged),
-                "succeeded": len(merged) - failed, "failed": failed,
-                "libraries": len(groups), "items": out}
+                    str(m.get("output_path") or ""),
+                    m.get("inline_limit", 150),
+                )
+        failed = sum(1 for r in out if isinstance(r, dict) and r.get("success") is False)
+        return {
+            "bulk": True,
+            "count": len(merged),
+            "succeeded": len(merged) - failed,
+            "failed": failed,
+            "libraries": len(groups),
+            "items": out,
+        }
 
     @mcp.tool()
     @bulk_items_by(_pin_lists_by_library)
@@ -1032,9 +1179,7 @@ def register(mcp):
         params: dict[str, Any] = {}
         if str(component_name).strip():
             params["component_name"] = component_name
-        result = await bridge.send_command_async(
-            "library.get_pin_list", params
-        )
+        result = await bridge.send_command_async("library.get_pin_list", params)
         return _pin_list_reply(result, output_path, inline_limit)
 
     @mcp.tool()
@@ -1070,9 +1215,7 @@ def register(mcp):
         }
         if str(component_name).strip():
             params["component_name"] = str(component_name).strip()
-        return await bridge.send_command_async(
-            "library.set_pin_owner_part", params
-        )
+        return await bridge.send_command_async("library.set_pin_owner_part", params)
 
     @mcp.tool()
     async def lib_export_kicad_symbol(
@@ -1120,12 +1263,20 @@ def register(mcp):
 
         # Altium electrical type -> KiCad pin electrical type.
         etype_map = {
-            "input": "input", "output": "output", "io": "bidirectional",
-            "bidirectional": "bidirectional", "opencollector": "open_collector",
-            "open_collector": "open_collector", "openemitter": "open_emitter",
-            "open_emitter": "open_emitter", "power": "power_in",
-            "power_in": "power_in", "power_out": "power_out",
-            "hiz": "tri_state", "tristate": "tri_state", "tri_state": "tri_state",
+            "input": "input",
+            "output": "output",
+            "io": "bidirectional",
+            "bidirectional": "bidirectional",
+            "opencollector": "open_collector",
+            "open_collector": "open_collector",
+            "openemitter": "open_emitter",
+            "open_emitter": "open_emitter",
+            "power": "power_in",
+            "power_in": "power_in",
+            "power_out": "power_out",
+            "hiz": "tri_state",
+            "tristate": "tri_state",
+            "tri_state": "tri_state",
             "passive": "passive",
         }
         # Altium orientation 0/1/2/3 (right/up/left/down) -> KiCad pin angle.
@@ -1154,8 +1305,8 @@ def register(mcp):
             number = esc(p.get("designator", ""))
             pname = esc(p.get("name", "") or "~")
             pin_lines.append(
-                f'        (pin {ktype} line (at {px * MM:.4f} {py * MM:.4f} '
-                f'{angle_map[orient]}) (length {PIN_LEN_MILS * MM:.4f})\n'
+                f"        (pin {ktype} line (at {px * MM:.4f} {py * MM:.4f} "
+                f"{angle_map[orient]}) (length {PIN_LEN_MILS * MM:.4f})\n"
                 f'          (name "{pname}" (effects (font (size 1.27 1.27))))\n'
                 f'          (number "{number}" (effects (font (size 1.27 1.27)))))'
             )
@@ -1172,30 +1323,31 @@ def register(mcp):
 
         nm = esc(name)
         body = (
-            f'(kicad_symbol_lib\n'
-            f'  (version 20211014)\n'
-            f'  (generator eda_agent)\n'
+            f"(kicad_symbol_lib\n"
+            f"  (version 20211014)\n"
+            f"  (generator eda_agent)\n"
             f'  (symbol "{nm}"\n'
-            f'    (in_bom yes)\n'
-            f'    (on_board yes)\n'
+            f"    (in_bom yes)\n"
+            f"    (on_board yes)\n"
             f'    (property "Reference" "{esc(reference)}" (at 0 {maxy + 2.54:.4f} 0)\n'
-            f'      (effects (font (size 1.27 1.27))))\n'
+            f"      (effects (font (size 1.27 1.27))))\n"
             f'    (property "Value" "{nm}" (at 0 {miny - 2.54:.4f} 0)\n'
-            f'      (effects (font (size 1.27 1.27))))\n'
+            f"      (effects (font (size 1.27 1.27))))\n"
             f'    (property "Footprint" "" (at 0 0 0)\n'
-            f'      (effects (font (size 1.27 1.27)) hide))\n'
+            f"      (effects (font (size 1.27 1.27)) hide))\n"
             f'    (property "Datasheet" "" (at 0 0 0)\n'
-            f'      (effects (font (size 1.27 1.27)) hide))\n'
+            f"      (effects (font (size 1.27 1.27)) hide))\n"
             f'    (symbol "{nm}_0_1"\n'
-            f'      (rectangle (start {minx:.4f} {maxy:.4f}) (end {maxx:.4f} {miny:.4f})\n'
-            f'        (stroke (width 0.254) (type default))\n'
-            f'        (fill (type background)))\n'
-            f'    )\n'
+            f"      (rectangle (start {minx:.4f} {maxy:.4f}) (end {maxx:.4f} {miny:.4f})\n"
+            f"        (stroke (width 0.254) (type default))\n"
+            f"        (fill (type background)))\n"
+            f"    )\n"
             f'    (symbol "{nm}_1_1"\n'
-            + "\n".join(pin_lines) + ("\n" if pin_lines else "")
-            + '    )\n'
-            '  )\n'
-            ')\n'
+            + "\n".join(pin_lines)
+            + ("\n" if pin_lines else "")
+            + "    )\n"
+            "  )\n"
+            ")\n"
         )
 
         if output_path:
@@ -1221,8 +1373,8 @@ def register(mcp):
         if component_name:
             result["current_component"] = name
             result["note"] = (
-                f"the library is now on '{name}'; tools that take no "
-                "component name will act on it")
+                f"the library is now on '{name}'; tools that take no component name will act on it"
+            )
         return result
 
     @mcp.tool()
@@ -1288,27 +1440,32 @@ def register(mcp):
             return {"ok": False, "reason": "name is required"}
         if remove_parts:
             if part_count is not None or display_mode_count is not None:
-                return {"ok": False, "reason": "give remove_parts alone, "
-                        "without part_count or display_mode_count"}
+                return {
+                    "ok": False,
+                    "reason": "give remove_parts alone, without part_count or display_mode_count",
+                }
             if any(int(p) < 1 for p in remove_parts):
                 return {"ok": False, "reason": "parts are numbered from 1"}
             params_rm: dict[str, Any] = {
                 "name": name.strip(),
                 "remove_parts": ",".join(str(int(p)) for p in remove_parts),
-                "allow_pins": "true" if allow_pins else "false"}
+                "allow_pins": "true" if allow_pins else "false",
+            }
             path = library_path.strip()
             if path:
                 if not Path(path).is_file():
                     return {"ok": False, "reason": f"{path} is not a file"}
                 params_rm["library_path"] = path
             return await get_bridge().send_command_async(
-                "library.set_symbol_parts", params_rm, timeout=60.0)
+                "library.set_symbol_parts", params_rm, timeout=60.0
+            )
         if part_count is None and display_mode_count is None:
-            return {"ok": False, "reason": "give part_count, display_mode_count, "
-                    "remove_parts, or both counts"}
+            return {
+                "ok": False,
+                "reason": "give part_count, display_mode_count, remove_parts, or both counts",
+            }
         params: dict[str, Any] = {"name": name.strip()}
-        for key, value in (("part_count", part_count),
-                           ("display_mode_count", display_mode_count)):
+        for key, value in (("part_count", part_count), ("display_mode_count", display_mode_count)):
             if value is None:
                 continue
             if value < 1:
@@ -1320,8 +1477,7 @@ def register(mcp):
                 return {"ok": False, "reason": f"{path} is not a file"}
             params["library_path"] = path
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "library.set_symbol_parts", params, timeout=60.0)
+        return await bridge.send_command_async("library.set_symbol_parts", params, timeout=60.0)
 
     @mcp.tool()
     async def lib_set_symbol_aliases(
@@ -1362,7 +1518,8 @@ def register(mcp):
                 return {"ok": False, "reason": f"{path} is not a file"}
             params["library_path"] = path
         return await get_bridge().send_command_async(
-            "library.set_symbol_aliases", params, timeout=60.0)
+            "library.set_symbol_aliases", params, timeout=60.0
+        )
 
     @mcp.tool()
     async def lib_set_pin_timing(
@@ -1398,14 +1555,19 @@ def register(mcp):
         for des, values in pins.items():
             des = str(des).strip()
             if not des or any(c in des for c in ("=", ",", "~~")):
-                return {"ok": False, "reason": f"pin designator {des!r} is empty or "
-                        "holds '=', ',' or '~~'"}
+                return {
+                    "ok": False,
+                    "reason": f"pin designator {des!r} is empty or holds '=', ',' or '~~'",
+                }
             if not isinstance(values, dict):
                 return {"ok": False, "reason": f"pin {des}: give a dict of values"}
             unknown = set(values) - {"package_length_mil", "propagation_delay_ps"}
             if unknown or not values:
-                return {"ok": False, "reason": f"pin {des}: the keys are "
-                        "package_length_mil and propagation_delay_ps"}
+                return {
+                    "ok": False,
+                    "reason": f"pin {des}: the keys are "
+                    "package_length_mil and propagation_delay_ps",
+                }
             fields = []
             for key in ("package_length_mil", "propagation_delay_ps"):
                 value = values.get(key)
@@ -1420,9 +1582,12 @@ def register(mcp):
                     return {"ok": False, "reason": f"pin {des}: {key} must be 0 or more"}
                 fields.append(repr(number))
             items.append(f"{des}={fields[0]},{fields[1]}")
-        params: dict[str, Any] = {"component_name": component_name.strip(),
-                                  "pins": "~~".join(items)}
+        params: dict[str, Any] = {
+            "component_name": component_name.strip(),
+            "pins": "~~".join(items),
+        }
         if library_path.strip():
             params["library_path"] = library_path.strip()
         return await get_bridge().send_command_async(
-            "library.set_pin_timing", params, timeout=120.0)
+            "library.set_pin_timing", params, timeout=120.0
+        )

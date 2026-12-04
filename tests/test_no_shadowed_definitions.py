@@ -44,8 +44,7 @@ def _redefinitions(path: pathlib.Path) -> list[tuple[str, int, int]]:
     seen: dict[str, int] = {}
     out: list[tuple[str, int, int]] = []
     for node in tree.body:
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
-                                 ast.ClassDef)):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             continue
         # A conditional or decorated redefinition can be deliberate
         # (typing overloads, platform branches). Those live inside an
@@ -69,12 +68,12 @@ def test_no_module_level_name_is_defined_twice():
     for path in _python_files():
         for name, first, again in _redefinitions(path):
             offenders.append(
-                f"{path.relative_to(_ROOT)}: {name!r} defined at line "
-                f"{first}, redefined at {again}")
+                f"{path.relative_to(_ROOT)}: {name!r} defined at line {first}, redefined at {again}"
+            )
 
-    assert not offenders, (
-        "a second definition silently replaces the first:\n  "
-        + "\n  ".join(offenders))
+    assert not offenders, "a second definition silently replaces the first:\n  " + "\n  ".join(
+        offenders
+    )
 
 
 def test_the_check_actually_detects_a_redefinition(tmp_path):
@@ -85,13 +84,11 @@ def test_the_check_actually_detects_a_redefinition(tmp_path):
     tests exists to prevent.
     """
     good = tmp_path / "good.py"
-    good.write_text("def a():\n    pass\n\n\ndef b():\n    pass\n",
-                    encoding="utf-8")
+    good.write_text("def a():\n    pass\n\n\ndef b():\n    pass\n", encoding="utf-8")
     assert _redefinitions(good) == []
 
     bad = tmp_path / "bad.py"
-    bad.write_text("def a():\n    pass\n\n\ndef a():\n    pass\n",
-                   encoding="utf-8")
+    bad.write_text("def a():\n    pass\n\n\ndef a():\n    pass\n", encoding="utf-8")
     found = _redefinitions(bad)
     assert found == [("a", 1, 5)], found
 
@@ -102,15 +99,17 @@ def test_a_name_reused_in_two_scopes_is_not_flagged(tmp_path):
     path.write_text(
         "class A:\n    def run(self):\n        pass\n\n\n"
         "class B:\n    def run(self):\n        pass\n",
-        encoding="utf-8")
+        encoding="utf-8",
+    )
     assert _redefinitions(path) == []
 
 
 @pytest.mark.parametrize("folder", ["src", "tests", "scripts"])
 def test_every_folder_is_actually_scanned(folder):
     """A path typo would empty the scan and pass silently."""
-    scanned = {p for p in _python_files()
-               if (_ROOT / folder) in p.parents or
-               str(p).startswith(str(_ROOT / folder))}
+    scanned = {
+        p
+        for p in _python_files()
+        if (_ROOT / folder) in p.parents or str(p).startswith(str(_ROOT / folder))
+    }
     assert scanned, f"{folder} contributed no files to the scan"
-

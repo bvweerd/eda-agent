@@ -47,8 +47,9 @@ SCREENSHOT_GLOB = "altium_*.png"
 SCREENSHOT_MAX_AGE_DAYS = 30
 
 
-def rotate_log(path: Path, max_bytes: int = LOG_MAX_BYTES,
-               keep_tail: int = LOG_KEEP_TAIL_BYTES) -> bool:
+def rotate_log(
+    path: Path, max_bytes: int = LOG_MAX_BYTES, keep_tail: int = LOG_KEEP_TAIL_BYTES
+) -> bool:
     """Move ``path`` to ``path.1`` when it is over ``max_bytes``, leaving
     its last ``keep_tail`` bytes (whole lines) in a fresh ``path``."""
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
@@ -60,7 +61,7 @@ def rotate_log(path: Path, max_bytes: int = LOG_MAX_BYTES,
             f.seek(max(0, size - keep_tail))
             tail = f.read()
         cut = tail.find(b"\n")
-        tail = tail[cut + 1:] if cut >= 0 else b""
+        tail = tail[cut + 1 :] if cut >= 0 else b""
         tmp.write_bytes(tail)
         if path.stat().st_size <= max_bytes:
             # another server rotated it while the tail was read
@@ -77,8 +78,7 @@ def rotate_log(path: Path, max_bytes: int = LOG_MAX_BYTES,
         return False
 
 
-def prune_screenshots(workspace: Path,
-                      max_age_days: float = SCREENSHOT_MAX_AGE_DAYS) -> int:
+def prune_screenshots(workspace: Path, max_age_days: float = SCREENSHOT_MAX_AGE_DAYS) -> int:
     cutoff = time.time() - max_age_days * 86400
     removed = 0
     for png in workspace.glob(SCREENSHOT_GLOB):
@@ -100,18 +100,26 @@ def run(workspace: Path) -> dict:
             report["rotated"].append(name)
     try:
         from .checkpoint import CheckpointStore
+
         report["checkpoints_removed"] = len(
             CheckpointStore(workspace / "checkpoints").prune_aged(
-                CHECKPOINT_KEEP, CHECKPOINT_MAX_AGE_DAYS))
+                CHECKPOINT_KEEP, CHECKPOINT_MAX_AGE_DAYS
+            )
+        )
     except Exception as e:  # noqa: BLE001 - housekeeping must not stop a server
         logger.debug("checkpoint prune failed: %s", e)
     report["screenshots_removed"] = prune_screenshots(workspace)
     try:
         from .server_log import prune
+
         report["server_logs_removed"] = prune(workspace)
     except Exception as e:  # noqa: BLE001 - housekeeping must not stop a server
         logger.debug("server log prune failed: %s", e)
-    if report["rotated"] or report["checkpoints_removed"] or report["screenshots_removed"] \
-            or report.get("server_logs_removed"):
+    if (
+        report["rotated"]
+        or report["checkpoints_removed"]
+        or report["screenshots_removed"]
+        or report.get("server_logs_removed")
+    ):
         logger.info("workspace housekeeping: %s", report)
     return report

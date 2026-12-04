@@ -20,6 +20,7 @@ reads back until the next rebuild, and is gone after it and after a save),
 so references made here are free and do not follow a pad that moves; a
 bound one is refused unless the caller asks to unbind it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -42,6 +43,7 @@ def _pcb():
 
 # --- the Pascal --------------------------------------------------------------
 
+
 def test_references_count_is_never_written():
     # Writing References_Count raised an access violation in Altium's
     # script engine on AD 25: references are only added and deleted.
@@ -55,7 +57,9 @@ def test_text_locations_are_asked_of_a_baseline_only():
     funcs = _pcb()
     body = funcs["DimSetTextLocations"]
     first_use = body.find("Dim.TextLocations")
-    assert re.search(r"If\s+Dim\.DimensionKind\s*<>\s*6\s+Then\s+Exit", body[:first_use], re.IGNORECASE)
+    assert re.search(
+        r"If\s+Dim\.DimensionKind\s*<>\s*6\s+Then\s+Exit", body[:first_use], re.IGNORECASE
+    )
     json = funcs["DimJson"]
     loop = json.lower().find("textlocationscount")
     assert re.search(r"If\s+K\s*=\s*6\s+Then", json[:loop], re.IGNORECASE)
@@ -64,8 +68,11 @@ def test_text_locations_are_asked_of_a_baseline_only():
 def test_a_point_is_placed_by_moving_from_the_fresh_x_and_y():
     funcs = _pcb()
     add = funcs["DimAddRefAt"]
-    assert add.index("DimMoveBy(Dim, -PX, -PY)") < add.index("References_Add") \
+    assert (
+        add.index("DimMoveBy(Dim, -PX, -PY)")
+        < add.index("References_Add")
         < add.index("DimMoveBy(Dim, PX, PY)")
+    )
     move = funcs["DimMoveBy"]
     # relative to where the dimension is now, never to a value kept from before
     assert "CoordToMilsF(Dim.X) + DX" in move and "CoordToMilsF(Dim.Y) + DY" in move
@@ -75,7 +82,9 @@ def test_a_bound_dimension_is_refused_unless_unbinding_is_asked():
     body = _pcb()["PCB_EditDimension"]
     assert re.search(r"Geometry\s+And\s+\(Bound\s*>\s*0\)\s+And\s+KeepBindings", body)
     assert "'BOUND|'" in body
-    assert re.search(r"\(Bound\s*>\s*0\)\s+And\s+Not\s+KeepBindings\s+Then\s+Begin\s+DimUnbindAll", body)
+    assert re.search(
+        r"\(Bound\s*>\s*0\)\s+And\s+Not\s+KeepBindings\s+Then\s+Begin\s+DimUnbindAll", body
+    )
     assert "'UNBIND_FAILED|'" in body
 
 
@@ -102,11 +111,18 @@ def test_a_reference_is_bound_only_by_an_anchor_above_zero():
 
 def test_a_create_or_edit_is_one_board_edit():
     create = _pcb()["PCB_CreateDimension"]
-    assert create.index("PcbBeginEdit(0);") < create.index("DimApplyGeometry(Dim, Params);") \
+    assert (
+        create.index("PcbBeginEdit(0);")
+        < create.index("DimApplyGeometry(Dim, Params);")
         < create.index("PcbEndEdit(0);")
+    )
     edit = _pcb()["PCB_EditDimension"]
-    assert edit.index("Board.BoardIterator_Destroy(Iter);") < edit.index("PcbBeginEdit(0);") \
-        < edit.index("DimApplyGeometry(Dim, Params);") < edit.index("PcbEndEdit(0);")
+    assert (
+        edit.index("Board.BoardIterator_Destroy(Iter);")
+        < edit.index("PcbBeginEdit(0);")
+        < edit.index("DimApplyGeometry(Dim, Params);")
+        < edit.index("PcbEndEdit(0);")
+    )
 
 
 def test_a_stale_index_is_refused():
@@ -123,12 +139,16 @@ def test_the_new_dimension_is_found_by_its_address_not_its_place():
 
 def test_kind_values_are_written_only_on_kinds_that_have_them():
     body = _pcb()["DimApplyValues"]
-    assert re.search(r"'angle'\);\s+If \(V <> ''\) And \(\(K = 1\) Or \(K = 5\) Or \(K = 6\) Or \(K = 7\) Or \(K = 9\)\)", body)
+    assert re.search(
+        r"'angle'\);\s+If \(V <> ''\) And \(\(K = 1\) Or \(K = 5\) Or \(K = 6\) Or \(K = 7\) Or \(K = 9\)\)",
+        body,
+    )
     assert re.search(r"'radius'\);\s+If \(V <> ''\) And \(K = 2\)", body)
     assert re.search(r"If K = 4 Then\s+Begin\s+If Pos\('\"label\"'", body)
 
 
 # --- the geometry ------------------------------------------------------------
+
 
 def test_an_angular_gets_altium_s_reference_order():
     p = dimensions.params_for("angular", [[0, 0], [100, 200], [-100, 200]])
@@ -172,8 +192,7 @@ def test_a_radius_is_drawn_as_a_leader_from_the_arc_labelled_with_it():
     tip = p["points"].split("/")[0].split(",")
     assert tip == ["70.7107", "70.7107"]
     # The label follows the unit and precision asked for.
-    p = dimensions.params_for("radial", [[0, 0]], radius=100, label_unit="mm",
-                              label_precision=3)
+    p = dimensions.params_for("radial", [[0, 0]], radius=100, label_unit="mm", label_precision=3)
     assert p["label"] == "R 2.540"
     with pytest.raises(ValueError, match="radius"):
         dimensions.params_for("radial", [[0, 0]])
@@ -210,27 +229,36 @@ def _tool(monkeypatch, name, dims=(), **kwargs):
 
 
 def test_bindings_count_the_bound_ends(monkeypatch):
-    dims = [{"index": 0, "kind": "linear", "x": 1.0, "y": 2.0,
-             "references": [{"anchor": 1, "bound": True}, {"anchor": -1, "bound": False}]}]
+    dims = [
+        {
+            "index": 0,
+            "kind": "linear",
+            "x": 1.0,
+            "y": 2.0,
+            "references": [{"anchor": 1, "bound": True}, {"anchor": -1, "bound": False}],
+        }
+    ]
     reply, sent = _tool(monkeypatch, "pcb_dimension_bindings", dims=dims)
     assert sent == [("pcb.get_dimensions", {"index": "-1", "bound_only": "true"})]
-    assert reply["bound"] == [{"index": 0, "kind": "linear", "x": 1.0, "y": 2.0,
-                               "bound_references": 1}]
+    assert reply["bound"] == [
+        {"index": 0, "kind": "linear", "x": 1.0, "y": 2.0, "bound_references": 1}
+    ]
 
 
 def test_edit_keeps_bindings_unless_told(monkeypatch):
     _, sent = _tool(monkeypatch, "pcb_edit_dimension", index=2, x=10, y=20, dx=5)
     assert "keep_bindings" not in sent[0][1]
-    _, sent = _tool(monkeypatch, "pcb_edit_dimension", index=2, x=10, y=20,
-                    keep_bindings=False)
-    assert sent == [("pcb.edit_dimension", {"index": "2", "x": "10", "y": "20",
-                                            "keep_bindings": "false"})]
+    _, sent = _tool(monkeypatch, "pcb_edit_dimension", index=2, x=10, y=20, keep_bindings=False)
+    assert sent == [
+        ("pcb.edit_dimension", {"index": "2", "x": "10", "y": "20", "keep_bindings": "false"})
+    ]
 
 
 def test_edit_points_take_the_kind_from_the_board(monkeypatch):
     dims = [{"index": 0, "kind": "baseline", "x": 0.0, "y": 0.0, "angle": 0}]
-    _, sent = _tool(monkeypatch, "pcb_edit_dimension", dims=dims, index=0, x=0, y=0,
-                    points=[[0, 0], [400, 0]])
+    _, sent = _tool(
+        monkeypatch, "pcb_edit_dimension", dims=dims, index=0, x=0, y=0, points=[[0, 0], [400, 0]]
+    )
     command, params = sent[-1]
     assert command == "pcb.edit_dimension"
     assert params["points"] == "0.0000,0.0000/400.0000,0.0000"
@@ -238,18 +266,24 @@ def test_edit_points_take_the_kind_from_the_board(monkeypatch):
 
 
 def test_create_sends_a_radial_as_a_leader_and_refuses_a_diameter(monkeypatch):
-    _, sent = _tool(monkeypatch, "pcb_create_dimension", kind="radial",
-                    points=[[0, 0], [10, 0]])
+    _, sent = _tool(monkeypatch, "pcb_create_dimension", kind="radial", points=[[0, 0], [10, 0]])
     assert sent[0][0] == "pcb.create_dimension"
     assert sent[0][1]["kind"] == "leader" and sent[0][1]["label"] == "R 10.00"
-    reply, sent = _tool(monkeypatch, "pcb_create_dimension", kind="radial_diameter",
-                        points=[[0, 0], [10, 0]])
+    reply, sent = _tool(
+        monkeypatch, "pcb_create_dimension", kind="radial_diameter", points=[[0, 0], [10, 0]]
+    )
     assert reply["ok"] is False and sent == []
 
 
 def test_create_sends_the_leader_label_and_frame(monkeypatch):
-    _, sent = _tool(monkeypatch, "pcb_create_dimension", kind="leader",
-                    points=[[0, 0], [200, 200], [500, 200]], label="PAD 20", shape="round")
+    _, sent = _tool(
+        monkeypatch,
+        "pcb_create_dimension",
+        kind="leader",
+        points=[[0, 0], [200, 200], [500, 200]],
+        label="PAD 20",
+        shape="round",
+    )
     params = sent[0][1]
     assert sent[0][0] == "pcb.create_dimension"
     assert (params["kind"], params["label"], params["shape"]) == ("leader", "PAD 20", "1")
@@ -261,8 +295,14 @@ def test_a_datum_baseline_leader_or_center_keeps_its_first_reference():
     # few (measured on AD 25.8.1); the first reference sits on X / Y on these
     # kinds, so it is kept and moved with them.
     funcs = _pcb()
-    assert re.search(r"DimSetPoints\(Dim, Pts, DimAnchorFor\(K, Pts, Params, AX, AY\), AX, AY,\s+"
-                     r"\(K = 4\) Or \(K = 5\) Or \(K = 6\) Or \(K = 7\)\)", funcs["DimApplyGeometry"])
+    assert re.search(
+        r"DimSetPoints\(Dim, Pts, DimAnchorFor\(K, Pts, Params, AX, AY\), AX, AY,\s+"
+        r"\(K = 4\) Or \(K = 5\) Or \(K = 6\) Or \(K = 7\)\)",
+        funcs["DimApplyGeometry"],
+    )
     body = funcs["DimSetPoints"]
-    assert re.search(r"If KeepFirst And \(Dim\.References_Count > 0\) Then\s+Begin\s+"
-                     r"While Dim\.References_Count > 1 Do DimDropLastRef", body)
+    assert re.search(
+        r"If KeepFirst And \(Dim\.References_Count > 0\) Then\s+Begin\s+"
+        r"While Dim\.References_Count > 1 Do DimDropLastRef",
+        body,
+    )

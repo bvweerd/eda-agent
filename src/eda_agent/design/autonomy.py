@@ -50,8 +50,7 @@ LOOP_PROTOCOL = [
     "design_session_log(event='resolved', text=<answer>) and continue.",
     "   - complete: the pipeline is done; write design_session_report into "
     "the project's docs and proceed to outputs review.",
-    "5. Checkpoint again before each high-risk mutating stage (sch_to_pcb, "
-    "routing, pours_tuning).",
+    "5. Checkpoint again before each high-risk mutating stage (sch_to_pcb, routing, pours_tuning).",
     "6. Long engine runs (routing a dense board) can exceed the tool "
     "timeout: start them with design_job_start and poll design_job_status.",
     f"Bounded retries: a stage that fails {MAX_STAGE_ATTEMPTS} times escalates "
@@ -64,8 +63,7 @@ HARD_CONSTRAINTS = [
     "datasheet; never fabricated.",
     "NDA isolation: never mine or reference other client designs.",
     "No third-party routing engines or account-gated APIs in the design loop.",
-    "Verify quality render-and-look, not by score alone; the visual rubric is "
-    "the shipping bar.",
+    "Verify quality render-and-look, not by score alone; the visual rubric is the shipping bar.",
     "No unverifiable safety tables: ship only sourced/verified values.",
 ]
 
@@ -73,6 +71,7 @@ HARD_CONSTRAINTS = [
 # ---------------------------------------------------------------------------
 # Measured exit gates
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class Criterion:
@@ -89,7 +88,7 @@ class Criterion:
 
     check: str
     metric: str
-    op: str = "=="               # "==" | "<=" | "listed"
+    op: str = "=="  # "==" | "<=" | "listed"
     want: Any = 0
     also: tuple = ()
 
@@ -103,21 +102,27 @@ class Criterion:
         return out
 
     def as_dict(self) -> dict:
-        return {"check": self.check, "metric": self.metric, "op": self.op,
-                "want": self.want}
+        return {"check": self.check, "metric": self.metric, "op": self.op, "want": self.want}
 
 
 #: The checks ``layout.audit.run_audits`` runs, which pcb_layout_audit
 #: serves. A test holds this to ``layout.audit.CHECKS``; it is spelled
 #: out here so the guide does not import the layout engine to print a
 #: sentence.
-AUDIT_CHECKS = ("placement_audit", "connectivity_summary", "drc",
-                "corner_audit", "track_shape_audit", "return_via_audit",
-                "plane_region_audit",
-                "loop_audit", "pad_entry_audit", "rotation_audit")
+AUDIT_CHECKS = (
+    "placement_audit",
+    "connectivity_summary",
+    "drc",
+    "corner_audit",
+    "track_shape_audit",
+    "return_via_audit",
+    "plane_region_audit",
+    "loop_audit",
+    "pad_entry_audit",
+    "rotation_audit",
+)
 
-_DRC = Criterion("drc", "violations", "==", 0,
-                 also=(("pcb_run_drc", "violation_count"),))
+_DRC = Criterion("drc", "violations", "==", 0, also=(("pcb_run_drc", "violation_count"),))
 _ERC = Criterion("proj_run_erc", "violation_count", "==", 0)
 _PLACEMENT = (
     Criterion("placement_audit", "overlaps"),
@@ -146,22 +151,29 @@ MEASURED_GATES: dict[str, tuple[Criterion, ...]] = {
     "placement": _PLACEMENT,
     "routing": _ROUTING,
     "pours_tuning": _POURS,
-    "verification": tuple(dict.fromkeys(
-        _PLACEMENT + _ROUTING + _POURS
-        + (_ERC, Criterion("return_via_audit", "exceptions", "listed")))),
+    "verification": tuple(
+        dict.fromkeys(
+            _PLACEMENT
+            + _ROUTING
+            + _POURS
+            + (_ERC, Criterion("return_via_audit", "exceptions", "listed"))
+        )
+    ),
 }
 
 #: What a gate asks that is not a number, said after the numbers.
 _GATE_EXTRA = {
     "placement": "Check the design_visual_review render by eye as well.",
     "pours_tuning": "Skew is the worst length-matched group's; a board with "
-                    "no matched group has none to measure.",
+    "no matched group has none to measure.",
     "verification": "The design_lint_report sweep is clean too.",
 }
 
-_GATE_LOG = ("Log the measured results as data on the stage_result; the "
-             "harness checks these numbers and sends the stage back if one "
-             "fails.")
+_GATE_LOG = (
+    "Log the measured results as data on the stage_result; the "
+    "harness checks these numbers and sends the stage back if one "
+    "fails."
+)
 
 
 def _measured_by(check: str) -> str:
@@ -178,11 +190,11 @@ def gate_text(stage: str) -> str:
     parts = []
     for tool, checks in by_tool.items():
         if tool == "pcb_layout_audit":
-            body = "; ".join(f"{check} " + ", ".join(c.text() for c in crits)
-                             for check, crits in checks.items())
+            body = "; ".join(
+                f"{check} " + ", ".join(c.text() for c in crits) for check, crits in checks.items()
+            )
         else:
-            body = "; ".join(", ".join(c.text() for c in crits)
-                             for crits in checks.values())
+            body = "; ".join(", ".join(c.text() for c in crits) for crits in checks.values())
         parts.append(f"{tool}: {body}.")
     if stage in _GATE_EXTRA:
         parts.append(_GATE_EXTRA[stage])
@@ -276,8 +288,15 @@ def evaluate_gate(stage: str, data: Any) -> dict:
         want = c.want
         if got is not _MISSING and isinstance(want, str):
             want = _find(data, src_check, want)
-        row = {"check": c.check, "metric": c.metric, "op": c.op, "want": c.want,
-               "got": None, "pass": None, "source": src}
+        row = {
+            "check": c.check,
+            "metric": c.metric,
+            "op": c.op,
+            "want": c.want,
+            "got": None,
+            "pass": None,
+            "source": src,
+        }
         rows.append(row)
         if got is _MISSING or (c.op != "listed" and want is _MISSING):
             missing.append(f"{c.check} {c.text()}")
@@ -287,8 +306,11 @@ def evaluate_gate(stage: str, data: Any) -> dict:
         if isinstance(c.want, str) and c.op != "listed":
             row["want_value"] = want
         if not ok:
-            target = (f"{c.op} {c.want} ({_show(want)})" if isinstance(c.want, str)
-                      else f"{c.op} {_show(c.want)}")
+            target = (
+                f"{c.op} {c.want} ({_show(want)})"
+                if isinstance(c.want, str)
+                else f"{c.op} {_show(c.want)}"
+            )
             failed.append(f"{src} = {_show(got)}, wants {target}")
     if not rows:
         verdict = "not_gated"
@@ -300,8 +322,13 @@ def evaluate_gate(stage: str, data: Any) -> dict:
         verdict = "incomplete"
     else:
         verdict = "pass"
-    return {"stage": stage, "verdict": verdict, "criteria": rows,
-            "failed": failed, "missing": missing}
+    return {
+        "stage": stage,
+        "verdict": verdict,
+        "criteria": rows,
+        "failed": failed,
+        "missing": missing,
+    }
 
 
 def stage_evidence(events) -> dict:
@@ -344,8 +371,7 @@ def apply_measured_gates(state, events) -> tuple:
     if status == state.stage_status:
         return state, verdicts
     nxt = next((s for s in STAGES if status.get(s) != STATUS_OK), None)
-    return replace(state, stage_status=status, next_stage=nxt,
-                   complete=nxt is None), verdicts
+    return replace(state, stage_status=status, next_stage=nxt, complete=nxt is None), verdicts
 
 
 def measured_next_action(state, events) -> dict:
@@ -362,15 +388,19 @@ def measured_next_action(state, events) -> dict:
     if stage in MEASURED_GATES and action.get("exit_gate"):
         action["exit_gate"] = gate_text(stage)
         action["gate"] = [c.as_dict() for c in MEASURED_GATES[stage]]
-        action["guidance"] += (" Pass the measured results as data on that "
-                               "stage_result so the harness can check them.")
+        action["guidance"] += (
+            " Pass the measured results as data on that stage_result so the harness can check them."
+        )
     verdict = verdicts.get(stage)
     if verdict is not None:
         action["last_gate"] = verdict
         if verdict["verdict"] == "fail" and action["status"] == RETRY:
             action["guidance"] = (
                 "The numbers logged for this stage fail its exit gate: "
-                + "; ".join(verdict["failed"]) + ". " + action["guidance"])
+                + "; ".join(verdict["failed"])
+                + ". "
+                + action["guidance"]
+            )
     return action
 
 

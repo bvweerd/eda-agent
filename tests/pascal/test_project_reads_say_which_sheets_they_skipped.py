@@ -9,6 +9,7 @@ and found nothing". The lookups now go through ProjectSheet, which counts,
 and the dispatcher puts the counts on the reply, so a loop added later is
 covered at the one place every reply passes.
 """
+
 from __future__ import annotations
 
 import json
@@ -49,7 +50,7 @@ def test_no_project_loop_looks_a_sheet_up_uncounted():
         for i, line in enumerate(lines):
             if "GetSchDocumentByPath(" not in line or line.lstrip().startswith("{"):
                 continue
-            above = "\n".join(lines[max(0, i - 30):i])
+            above = "\n".join(lines[max(0, i - 30) : i])
             if re.search(r"DM_LogicalDocuments\(|GetCompiledDoc\(", above):
                 offenders.append(f"{pas.name}:{i + 1}")
     # Two loops in Project.pas re-find sheets the same call already
@@ -68,20 +69,23 @@ def _coverage(response: str, seen: int, skipped: int) -> str:
     if p < 0:
         return response
     p += len(marker)
-    added = (f'"sheets_seen":{seen},"sheets_skipped":{skipped},'
-             f'"sheets_warning":"{skipped} of {seen} project sheets are not '
-             f'loaded in the editor and were NOT read, so counts and findings '
-             f'cover only the rest. Run proj_load_sheets and ask again."')
+    added = (
+        f'"sheets_seen":{seen},"sheets_skipped":{skipped},'
+        f'"sheets_warning":"{skipped} of {seen} project sheets are not '
+        f"loaded in the editor and were NOT read, so counts and findings "
+        f'cover only the rest. Run proj_load_sheets and ask again."'
+    )
     if response[p] != "}":
         added += ","
     return response[:p] + added + response[p:]
 
 
 def test_the_injected_fields_keep_the_reply_valid_json():
-    full = ('{"protocol_version":1,"id":"x","success":true,'
-            '"data":{"checked":0,"violations":[]},"error":null}')
-    empty = ('{"protocol_version":1,"id":"x","success":true,'
-             '"data":{},"error":null}')
+    full = (
+        '{"protocol_version":1,"id":"x","success":true,'
+        '"data":{"checked":0,"violations":[]},"error":null}'
+    )
+    empty = '{"protocol_version":1,"id":"x","success":true,"data":{},"error":null}'
     for reply in (full, empty):
         out = json.loads(_coverage(reply, 11, 10))
         assert out["data"]["sheets_skipped"] == 10
@@ -91,8 +95,11 @@ def test_the_injected_fields_keep_the_reply_valid_json():
 def test_the_python_mirror_matches_the_pascal():
     """The mirror above is only worth something while it says the same."""
     body = load(_SCRIPTS / "Main.pas")["SheetCoverage"]
-    for piece in ("'\"sheets_seen\":'", "',\"sheets_skipped\":'",
-                  "' project sheets are not loaded in the editor '",
-                  "'Run proj_load_sheets and ask again.\"'",
-                  "If Copy(Response, P, 1) <> Chr(125) Then Added := Added + ','"):
+    for piece in (
+        "'\"sheets_seen\":'",
+        "',\"sheets_skipped\":'",
+        "' project sheets are not loaded in the editor '",
+        "'Run proj_load_sheets and ask again.\"'",
+        "If Copy(Response, P, 1) <> Chr(125) Then Added := Added + ','",
+    ):
         assert piece in body, piece

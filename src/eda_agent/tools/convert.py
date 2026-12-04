@@ -22,18 +22,24 @@ async def _project_and_board(bridge, project_path: str, board_path: str) -> tupl
         reply = await bridge.send_command_async("project.get_project_path")
         project_path = str((reply or {}).get("project_path") or (reply or {}).get("path") or "")
     if not board_path and project_path:
-        docs = await bridge.send_command_async("project.get_documents",
-                                               {"project_path": project_path})
+        docs = await bridge.send_command_async(
+            "project.get_documents", {"project_path": project_path}
+        )
         rows = docs if isinstance(docs, list) else (docs or {}).get("documents") or []
-        boards = [d.get("file_path") for d in rows
-                  if str(d.get("file_path", "")).lower().endswith(".pcbdoc")]
+        boards = [
+            d.get("file_path")
+            for d in rows
+            if str(d.get("file_path", "")).lower().endswith(".pcbdoc")
+        ]
         board_path = boards[0] if len(boards) == 1 else ""
     return project_path, board_path
 
 
 def _kicad_nets(netlist: dict[str, Any]) -> dict[str, list[str]]:
-    return {n["name"]: [f"{d['reference']}.{d['pin']}" for d in n["nodes"]]
-            for n in netlist.get("nets") or []}
+    return {
+        n["name"]: [f"{d['reference']}.{d['pin']}" for d in n["nodes"]]
+        for n in netlist.get("nets") or []
+    }
 
 
 def _altium_nets(reply: Any) -> dict[str, list[str]]:
@@ -54,9 +60,15 @@ async def _unique_ids(mcp, documents: list[str]) -> dict[str, str]:
 
     out: dict[str, str] = {}
     for doc in documents:
-        reply = await call(mcp, "obj_query", {
-            "object_type": "eSchComponent", "properties": "Designator.Text,UniqueId",
-            "scope": f"doc:{doc}"})
+        reply = await call(
+            mcp,
+            "obj_query",
+            {
+                "object_type": "eSchComponent",
+                "properties": "Designator.Text,UniqueId",
+                "scope": f"doc:{doc}",
+            },
+        )
         for o in (reply or {}).get("objects", []) if isinstance(reply, dict) else []:
             ref, uid = str(o.get("Designator.Text", "")), str(o.get("UniqueId", ""))
             if ref and uid:
@@ -75,9 +87,11 @@ async def _check_pads(mcp, board: dict[str, Any], placed: list[str]) -> dict[str
     ours = set(placed)
     # Every pad on the board with its own position, in one read; a per-part
     # read by pad name gives every pad of a shared number the first one's.
-    reply = await call(mcp, "obj_query", {"object_type": "ePadObject",
-                                          "properties": "Name,X,Y,Component",
-                                          "length_units": "mil"})
+    reply = await call(
+        mcp,
+        "obj_query",
+        {"object_type": "ePadObject", "properties": "Name,X,Y,Component", "length_units": "mil"},
+    )
     for pad in (reply or {}).get("objects", []) if isinstance(reply, dict) else []:
         ref = str(pad.get("Component", ""))
         if ref not in ours:
@@ -93,13 +107,18 @@ async def _check_pads(mcp, board: dict[str, Any], placed: list[str]) -> dict[str
         want[key].remove(near)
         if math.dist(near, got) > PAD_TOLERANCE_MILS:
             off.append({"pad": key, "kicad": near, "altium": list(got)})
-    return {"checked": checked, "off": len(off), "examples": off[:10],
-            "parts_off": sorted({o["pad"].split(".")[0] for o in off}),
-            "same": checked > 0 and not off}
+    return {
+        "checked": checked,
+        "off": len(off),
+        "examples": off[:10],
+        "parts_off": sorted({o["pad"].split(".")[0] for o in off}),
+        "same": checked > 0 and not off,
+    }
 
 
-async def _check_libraries(mcp, project: dict[str, Any], lib: dict[str, Any],
-                           schlib: str, pcblib: str) -> dict[str, Any]:
+async def _check_libraries(
+    mcp, project: dict[str, Any], lib: dict[str, Any], schlib: str, pcblib: str
+) -> dict[str, Any]:
     """Every symbol and footprint read back from the new libraries and
     compared with KiCad's original (convert.kicad_altium.verify)."""
     from ..convert.kicad_altium import plan as kplan
@@ -117,25 +136,39 @@ async def _check_libraries(mcp, project: dict[str, Any], lib: dict[str, Any],
         except (KeyError, ValueError, IndexError) as exc:
             differences[f"symbol {altium_name}"] = [f"KiCad's symbol could not be read: {exc}"]
     names = list(wants)
-    details = await _each(mcp, "lib_get_component_details",
-                          [{"component_name": n} for n in names], {"length_units": "mil"})
+    details = await _each(
+        mcp,
+        "lib_get_component_details",
+        [{"component_name": n} for n in names],
+        {"length_units": "mil"},
+    )
     queries, owners = [], []
     for name in names:
         for part in range(1, wants[name]["parts"] + 1):
             scope = f"lib_component:{name}@{part}"
             queries += [
-                {"object_type": "eRectangle", "scope": scope,
-                 "properties": "Location.X,Location.Y,Corner.X,Corner.Y"},
-                {"object_type": "eLine", "scope": scope,
-                 "properties": "Location.X,Location.Y,Corner.X,Corner.Y"},
-                {"object_type": "sch_arc", "scope": scope,
-                 "properties": "Location.X,Location.Y,Radius,StartAngle,EndAngle"},
-                {"object_type": "eLabel", "scope": scope, "properties": "Text"}]
+                {
+                    "object_type": "eRectangle",
+                    "scope": scope,
+                    "properties": "Location.X,Location.Y,Corner.X,Corner.Y",
+                },
+                {
+                    "object_type": "eLine",
+                    "scope": scope,
+                    "properties": "Location.X,Location.Y,Corner.X,Corner.Y",
+                },
+                {
+                    "object_type": "sch_arc",
+                    "scope": scope,
+                    "properties": "Location.X,Location.Y,Radius,StartAngle,EndAngle",
+                },
+                {"object_type": "eLabel", "scope": scope, "properties": "Text"},
+            ]
             owners.append((name, part))
     rows = await _each(mcp, "obj_query", queries, {"length_units": "mil"})
     art: dict[str, dict[int, dict]] = {n: {} for n in names}
     for k, (name, part) in enumerate(owners):
-        objs = [(r or {}).get("objects") or [] for r in rows[4 * k:4 * k + 4]]
+        objs = [(r or {}).get("objects") or [] for r in rows[4 * k : 4 * k + 4]]
         art[name][part] = verify.symbol_art_from_rows(*objs)
     for name, got in zip(names, details, strict=False):
         if not isinstance(got, dict) or "pins" not in got:
@@ -154,30 +187,36 @@ async def _check_libraries(mcp, project: dict[str, Any], lib: dict[str, Any],
     each = [{"footprint_name": n} for _, n in footprints]
     shared = {"library_path": pcblib, "length_units": "mm"}
     pads_all = await _each(mcp, "lib_get_pad_geometry", each, shared)
-    prims_all = await _each(mcp, "lib_get_footprint_primitives", each,
-                            {**shared, "kinds": "track|arc|region|fill|text"})
+    prims_all = await _each(
+        mcp, "lib_get_footprint_primitives", each, {**shared, "kinds": "track|arc|region|fill|text"}
+    )
     for (fid, altium_name), pads, prims in zip(footprints, pads_all, prims_all, strict=False):
         want = verify.expected_footprint(kplan.library_footprint(first_fp[fid]))
         if not isinstance(pads, dict) or "pads" not in pads:
             differences[f"footprint {altium_name}"] = [f"could not be read back: {pads}"]
             continue
         checked["footprints"] += 1
-        found = verify.compare_footprint(want, pads["pads"], prims if isinstance(prims, dict) else {})
+        found = verify.compare_footprint(
+            want, pads["pads"], prims if isinstance(prims, dict) else {}
+        )
         if found:
             differences[f"footprint {altium_name}"] = found
-    return {"same": not differences, "checked": checked,
-            "differ": len(differences), "differences": differences}
+    return {
+        "same": not differences,
+        "checked": checked,
+        "differ": len(differences),
+        "differences": differences,
+    }
 
 
-async def _each(mcp, tool: str, items: list[dict[str, Any]],
-                shared: dict[str, Any]) -> list[Any]:
+async def _each(mcp, tool: str, items: list[dict[str, Any]], shared: dict[str, Any]) -> list[Any]:
     """``tool`` for every item, 200 to a call, each item's reply in order
     (an empty dict where a call gave no list back)."""
     from ..convert.kicad_altium.run import MAX_ITEMS, call
 
     out: list[Any] = []
     for i in range(0, len(items), MAX_ITEMS):
-        chunk = items[i:i + MAX_ITEMS]
+        chunk = items[i : i + MAX_ITEMS]
         reply = await call(mcp, tool, {**shared, "items": chunk})
         got = (reply or {}).get("items") if isinstance(reply, dict) else None
         if not isinstance(got, list) or len(got) != len(chunk):
@@ -198,22 +237,32 @@ async def _import_board(mcp, project, lib, sch, out_dir, name, prj, pcblib, alti
     nets = kboard.net_map(board, pin_net)
     sheets = [os.path.join(out_dir, d) for d in sch["documents"].values()]
     ids = await _unique_ids(mcp, sheets)
-    plan = kboard.board_plan(board, doc, pcblib, lib["footprints"], nets, ids,
-                             project.get("net_classes") or {})
-    steps = [{"tool": "app_create_document", "args": {"kind": "PCB", "file_path": doc,
-                                                      "project_path": prj}}] + plan["steps"]
+    plan = kboard.board_plan(
+        board, doc, pcblib, lib["footprints"], nets, ids, project.get("net_classes") or {}
+    )
+    steps = [
+        {
+            "tool": "app_create_document",
+            "args": {"kind": "PCB", "file_path": doc, "project_path": prj},
+        }
+    ] + plan["steps"]
     stage = await run_steps(mcp, steps, "board")
-    out: dict[str, Any] = {"ok": stage["ok"], "stage": stage, "document": doc,
-                           "warnings": plan["warnings"],
-                           "renamed_nets": {k: v for k, v in nets.items() if k != v}}
+    out: dict[str, Any] = {
+        "ok": stage["ok"],
+        "stage": stage,
+        "document": doc,
+        "warnings": plan["warnings"],
+        "renamed_nets": {k: v for k, v in nets.items() if k != v},
+    }
     if not stage["ok"]:
         return out
     placed = [p["designator"] for p in plan["placements"] if p.get("designator")]
     out["pads"] = await _check_pads(mcp, board, placed)
     drc = await call(mcp, "pcb_run_drc", {})
     if isinstance(drc, dict):
-        out["drc"] = {k: drc.get(k) for k in ("violation_count", "verdict", "report_rules")
-                      if k in drc}
+        out["drc"] = {
+            k: drc.get(k) for k in ("violation_count", "verdict", "report_rules") if k in drc
+        }
     out["ok"] = out["pads"]["same"]
     return out
 
@@ -291,30 +340,47 @@ def register_convert_tools(mcp):
         for s in project["sheets"]:
             doc = sch["documents"][s["file"]]
             d = st.build(sch["templates"][doc], kplan.preview_pins(s), grid=kplan.SHEET_GRID)
-            sheets.append({"document": doc, "parts": len(s["parts"]),
-                           "errors": [f"{e['check']}: {e['where']}: {e['detail']}"
-                                      for e in d.errors][:10]})
+            sheets.append(
+                {
+                    "document": doc,
+                    "parts": len(s["parts"]),
+                    "errors": [f"{e['check']}: {e['where']}: {e['detail']}" for e in d.errors][:10],
+                }
+            )
         report: dict[str, Any] = {
-            "ok": True, "project": prj, "dry_run": dry_run,
-            "symbols": len(lib["symbols"]), "footprints": len(lib["footprints"]),
+            "ok": True,
+            "project": prj,
+            "dry_run": dry_run,
+            "symbols": len(lib["symbols"]),
+            "footprints": len(lib["footprints"]),
             "steps": {"libraries": len(lib["steps"]), "schematic": len(sch["steps"])},
-            "sheets": sheets, "warnings": project["warnings"] + lib["warnings"] + sch["warnings"],
+            "sheets": sheets,
+            "warnings": project["warnings"] + lib["warnings"] + sch["warnings"],
         }
         if project.get("board"):
             from ..convert.kicad_altium import board as kboard
 
             b = project["board"]
-            preview = kboard.board_plan(b, os.path.join(out_dir, name + ".PcbDoc"), pcblib,
-                                        lib["footprints"], {n: n for n in b["nets"]}, {},
-                                        project.get("net_classes") or {})
+            preview = kboard.board_plan(
+                b,
+                os.path.join(out_dir, name + ".PcbDoc"),
+                pcblib,
+                lib["footprints"],
+                {n: n for n in b["nets"]},
+                {},
+                project.get("net_classes") or {},
+            )
             report["steps"]["board"] = len(preview["steps"]) + 1
-            report["board_counts"] = {k: len(b[k]) for k in (
-                "footprints", "tracks", "arcs", "vias", "zones")}
+            report["board_counts"] = {
+                k: len(b[k]) for k in ("footprints", "tracks", "arcs", "vias", "zones")
+            }
             report["warnings"] += preview["warnings"]
         if any(s["errors"] for s in sheets):
             report["ok"] = False
-            report["reason"] = ("a sheet's template does not hold together; nothing would "
-                                "be drawn on it (see sheets[].errors)")
+            report["reason"] = (
+                "a sheet's template does not hold together; nothing would "
+                "be drawn on it (see sheets[].errors)"
+            )
         if dry_run or not report["ok"]:
             return report
 
@@ -327,24 +393,43 @@ def register_convert_tools(mcp):
         ours |= {d.lower() for d in sch["documents"].values()}
         listed = await call(mcp, "app_list_documents", {})
         rows = listed.get("result", []) if isinstance(listed, dict) else listed or []
-        clash = sorted({r.get("file_path", "") for r in rows if isinstance(r, dict)
-                        and r.get("loaded") and str(r.get("file_name", "")).lower() in ours})
+        clash = sorted(
+            {
+                r.get("file_path", "")
+                for r in rows
+                if isinstance(r, dict)
+                and r.get("loaded")
+                and str(r.get("file_name", "")).lower() in ours
+            }
+        )
         if clash:
-            return {**report, "ok": False, "open_with_the_same_name": clash, "reason": (
-                "documents with the names this import creates are open; close them "
-                "first (app_close_document), or Altium takes them for the new ones")}
+            return {
+                **report,
+                "ok": False,
+                "open_with_the_same_name": clash,
+                "reason": (
+                    "documents with the names this import creates are open; close them "
+                    "first (app_close_document), or Altium takes them for the new ones"
+                ),
+            }
         os.makedirs(out_dir, exist_ok=True)
         stages = []
         setup = [
             {"tool": "proj_create", "args": {"project_path": prj}},
-            {"tool": "app_create_document", "args": {"kind": "SCHLIB", "file_path": schlib,
-                                                     "project_path": prj}},
-            {"tool": "app_create_document", "args": {"kind": "PCBLIB", "file_path": pcblib,
-                                                     "project_path": prj}},
+            {
+                "tool": "app_create_document",
+                "args": {"kind": "SCHLIB", "file_path": schlib, "project_path": prj},
+            },
+            {
+                "tool": "app_create_document",
+                "args": {"kind": "PCBLIB", "file_path": pcblib, "project_path": prj},
+            },
         ]
-        for stage, steps in (("project", setup),
-                             ("libraries", lib["steps"] + [{"tool": "app_save_all", "args": {}}]),
-                             ("schematic", sch["steps"])):
+        for stage, steps in (
+            ("project", setup),
+            ("libraries", lib["steps"] + [{"tool": "app_save_all", "args": {}}]),
+            ("schematic", sch["steps"]),
+        ):
             result = await run_steps(mcp, steps, stage)
             stages.append(result)
             if not result["ok"]:
@@ -353,17 +438,25 @@ def register_convert_tools(mcp):
                 # Nothing is drawn from a library that differs from KiCad's.
                 report["libraries"] = await _check_libraries(mcp, project, lib, schlib, pcblib)
                 if not report["libraries"]["same"]:
-                    return {**report, "ok": False, "stages": stages, "reason": (
-                        "symbols or footprints built in Altium differ from KiCad's "
-                        "(libraries.differences); nothing was drawn from them")}
+                    return {
+                        **report,
+                        "ok": False,
+                        "stages": stages,
+                        "reason": (
+                            "symbols or footprints built in Altium differ from KiCad's "
+                            "(libraries.differences); nothing was drawn from them"
+                        ),
+                    }
         report["stages"] = stages
 
         await call(mcp, "proj_compile", {"project_path": prj})
-        altium = _altium_nets(await get_bridge().send_command_async(
-            "project.get_nets", {"limit": "100000"}))
+        altium = _altium_nets(
+            await get_bridge().send_command_async("project.get_nets", {"limit": "100000"})
+        )
         if project.get("board"):
-            board_report = await _import_board(mcp, project, lib, sch, out_dir, name,
-                                               prj, pcblib, altium)
+            board_report = await _import_board(
+                mcp, project, lib, sch, out_dir, name, prj, pcblib, altium
+            )
             report["board"] = board_report
             stages.append(board_report["stage"])
             if not board_report["ok"]:
@@ -448,8 +541,12 @@ def register_convert_tools(mcp):
         if os.path.isdir(output_dir) and os.listdir(output_dir):
             return {"ok": False, "reason": f"{output_dir} is not empty"}
         facts = await altium_side.read_board(bridge, board_path, project_path)
-        report = await asyncio.to_thread(pipeline.convert, project_path, output_dir, facts,
-                                         kicad_cli, remove_title_block)
-        report["altium"] = {"project": project_path, "board": board_path,
-                            "pins_read": len(facts.get("pins") or [])}
+        report = await asyncio.to_thread(
+            pipeline.convert, project_path, output_dir, facts, kicad_cli, remove_title_block
+        )
+        report["altium"] = {
+            "project": project_path,
+            "board": board_path,
+            "pins_read": len(facts.get("pins") or []),
+        }
         return report

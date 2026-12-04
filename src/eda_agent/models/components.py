@@ -2,7 +2,6 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Component data models."""
 
-
 from pydantic import BaseModel, Field
 
 

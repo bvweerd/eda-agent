@@ -16,22 +16,48 @@ from eda_agent.layout.route import Router
 
 def _rules(gap=6.0, width=6.0, via=(20.0, 10.0)):
     return [
-        Rule("Clearance", "0", "All", "All", 1, True, {"gap": gap},
-             f"Clearance Constraint (Gap={gap}mil) (All),(All)"),
-        Rule("Width", "1", "All", "All", 1, True, {},
-             f"Width Constraint (Min={width}mil) (Max={width}mil) (Preferred={width}mil) (All)"),
-        Rule("RoutingVias", "2", "All", "All", 1, True, {},
-             f"Routing Via (MinHoleWidth={via[1]}mil) (MaxHoleWidth={via[1]}mil) "
-             f"(PreferredHoleWidth={via[1]}mil) (MinWidth={via[0]}mil) "
-             f"(MaxWidth={via[0]}mil) (PreferedWidth={via[0]}mil) (All)"),
+        Rule(
+            "Clearance",
+            "0",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": gap},
+            f"Clearance Constraint (Gap={gap}mil) (All),(All)",
+        ),
+        Rule(
+            "Width",
+            "1",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            f"Width Constraint (Min={width}mil) (Max={width}mil) (Preferred={width}mil) (All)",
+        ),
+        Rule(
+            "RoutingVias",
+            "2",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            f"Routing Via (MinHoleWidth={via[1]}mil) (MaxHoleWidth={via[1]}mil) "
+            f"(PreferredHoleWidth={via[1]}mil) (MinWidth={via[0]}mil) "
+            f"(MaxWidth={via[0]}mil) (PreferedWidth={via[0]}mil) (All)",
+        ),
     ]
 
 
 def _board(w=600, h=400, layers=("TopLayer", "BottomLayer"), **kw) -> LayoutBoard:
     return LayoutBoard(
-        name="t", outline=[(0, 0), (w, 0), (w, h), (0, h)],
+        name="t",
+        outline=[(0, 0), (w, 0), (w, h), (0, h)],
         layers=[Layer(n, "signal", i) for i, n in enumerate(layers)],
-        rules=_rules(**kw))
+        rules=_rules(**kw),
+    )
 
 
 def _pad(comp, name, x, y, net, size=20.0, layer="TopLayer"):
@@ -56,9 +82,12 @@ def test_two_pads_are_joined_by_clean_copper():
 
 def test_a_foreign_pad_in_the_way_is_passed_at_the_rule_clearance():
     b = _board()
-    b.pads = [_pad("R1", "1", 100, 200, "A"), _pad("R2", "1", 500, 200, "A"),
-              _pad("U1", "1", 300, 200, "B", size=60.0),
-              _pad("U1", "2", 300, 60, "B", size=10.0)]
+    b.pads = [
+        _pad("R1", "1", 100, 200, "A"),
+        _pad("R2", "1", 500, 200, "A"),
+        _pad("U1", "1", 300, 200, "B", size=60.0),
+        _pad("U1", "2", 300, 60, "B", size=10.0),
+    ]
     rep, out, drc = _route(b)
     assert drc.unrouted.get("A") is None and not drc.violations
 
@@ -76,16 +105,23 @@ def test_a_wall_on_one_layer_is_crossed_on_the_other_through_vias():
 
 def test_two_nets_that_must_cross_negotiate_a_layer_each():
     b = _board()
-    b.pads = [_pad("R1", "1", 100, 200, "A"), _pad("R2", "1", 500, 200, "A"),
-              _pad("R3", "1", 300, 50, "B"), _pad("R4", "1", 300, 350, "B")]
+    b.pads = [
+        _pad("R1", "1", 100, 200, "A"),
+        _pad("R2", "1", 500, 200, "A"),
+        _pad("R3", "1", 300, 50, "B"),
+        _pad("R4", "1", 300, 350, "B"),
+    ]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
 
 
 def test_a_plane_net_gets_a_via_into_its_plane_and_no_tracks_between_pads():
     b = _board()
-    b.layers = [Layer("TopLayer", "signal", 0), Layer("InternalPlane1", "plane", 1, "GND"),
-                Layer("BottomLayer", "signal", 2)]
+    b.layers = [
+        Layer("TopLayer", "signal", 0),
+        Layer("InternalPlane1", "plane", 1, "GND"),
+        Layer("BottomLayer", "signal", 2),
+    ]
     b.pads = [_pad("C1", "2", 100, 200, "GND"), _pad("C2", "2", 500, 200, "GND")]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
@@ -100,8 +136,11 @@ def test_what_cannot_be_routed_is_left_unrouted_not_shorted():
     ring = [(380, 120), (620, 120), (620, 280), (380, 280)]
     hole = [(420, 160), (580, 160), (580, 240), (420, 240)]
     b.outline = [(0, 0), (700, 0), (700, 400), (0, 400)]
-    b.pads = [_pad("R1", "1", 100, 200, "A"), _pad("R2", "1", 500, 200, "A"),
-              _pad("J1", "1", 500, 60, "B")]
+    b.pads = [
+        _pad("R1", "1", 100, 200, "A"),
+        _pad("R2", "1", 500, 200, "A"),
+        _pad("J1", "1", 500, 60, "B"),
+    ]
     b.regions = [Region("TopLayer", ring, [hole], "B", "copper")]
     rep, out, drc = _route(b)
     assert drc.unrouted.get("A") == 1
@@ -113,16 +152,22 @@ def test_a_bga_ball_too_close_for_the_preferred_via_takes_a_smaller_one():
     # The rule allows vias down to 12/6; balls on an 18 mil pitch leave no
     # room for a 20 mil via between or beside them on a one-sided board
     # where the only way out is down.
-    b.rules[2].descriptor = ("Routing Via (MinHoleWidth=6mil) (MaxHoleWidth=10mil) "
-                            "(PreferredHoleWidth=10mil) (MinWidth=12mil) (MaxWidth=20mil) "
-                            "(PreferedWidth=20mil) (All)")
+    b.rules[2].descriptor = (
+        "Routing Via (MinHoleWidth=6mil) (MaxHoleWidth=10mil) "
+        "(PreferredHoleWidth=10mil) (MinWidth=12mil) (MaxWidth=20mil) "
+        "(PreferedWidth=20mil) (All)"
+    )
     ring = []
     for i in range(5):
         for j in range(5):
             net = "S" if (i, j) == (2, 2) else f"N{i}{j}"
             ring.append(_pad("U1", f"{i}{j}", 264 + 18 * i, 164 + 18 * j, net, size=12.0))
-    ring = [Pad(p.comp, p.name, p.x, p.y, net=p.net,
-                copper=[PadCopper("TopLayer", "round", 12.0, 12.0)]) for p in ring]
+    ring = [
+        Pad(
+            p.comp, p.name, p.x, p.y, net=p.net, copper=[PadCopper("TopLayer", "round", 12.0, 12.0)]
+        )
+        for p in ring
+    ]
     b.pads = ring + [_pad("R1", "1", 300, 350, "S", layer="BottomLayer")]
     rep, out, drc = _route(b)
     assert drc.unrouted.get("S") is None and not drc.violations
@@ -132,12 +177,21 @@ def test_a_bga_ball_too_close_for_the_preferred_via_takes_a_smaller_one():
 def test_a_route_never_leaves_a_concave_board():
     b = _board()
     # A U: the direct line between the arms crosses the notch.
-    b.outline = [(0, 0), (600, 0), (600, 400), (400, 400), (400, 150),
-                 (200, 150), (200, 400), (0, 400)]
+    b.outline = [
+        (0, 0),
+        (600, 0),
+        (600, 400),
+        (400, 400),
+        (400, 150),
+        (200, 150),
+        (200, 400),
+        (0, 400),
+    ]
     b.pads = [_pad("R1", "1", 100, 350, "A"), _pad("R2", "1", 500, 350, "A")]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0
     from eda_agent.layout import geom
+
     board = b.outline_shape()
     for t in out.tracks:
         for x, y in ((t.x1, t.y1), (t.x2, t.y2), ((t.x1 + t.x2) / 2, (t.y1 + t.y2) / 2)):
@@ -146,6 +200,7 @@ def test_a_route_never_leaves_a_concave_board():
 
 def _random_board(seed: int) -> LayoutBoard:
     import random
+
     rng = random.Random(seed)
     b = _board(w=500, h=400)
     pads = []
@@ -153,8 +208,7 @@ def _random_board(seed: int) -> LayoutBoard:
         net = f"N{k % 4}"
         x, y = rng.uniform(40, 460), rng.uniform(40, 360)
         w, h = rng.choice([(12, 30), (30, 12), (20, 20), (15, 50)])
-        pads.append(Pad(f"U{k}", "1", x, y, net=net,
-                        copper=[PadCopper("TopLayer", "rect", w, h)]))
+        pads.append(Pad(f"U{k}", "1", x, y, net=net, copper=[PadCopper("TopLayer", "rect", w, h)]))
     # Drop pads that overlap another's clearance: a start the rules forbid.
     kept = []
     for p in pads:
@@ -167,6 +221,7 @@ def _random_board(seed: int) -> LayoutBoard:
 
 def geom_clear(a, b):
     from eda_agent.layout import geom
+
     return geom.clearance(a, b)
 
 
@@ -190,10 +245,15 @@ def test_every_step_between_two_open_cells_clears_a_pad_corner():
     import numpy as np
 
     from eda_agent.layout import geom
+
     b = _board(w=200, h=200)
-    b.pads = [_pad("R1", "1", 20, 20, "A"), _pad("R2", "1", 180, 180, "A"),
-              Pad("U6", "11", 100.5, 100.5, net="B",
-                  copper=[PadCopper("TopLayer", "rect", 14.76, 64.96)])]
+    b.pads = [
+        _pad("R1", "1", 20, 20, "A"),
+        _pad("R2", "1", 180, 180, "A"),
+        Pad(
+            "U6", "11", 100.5, 100.5, net="B", copper=[PadCopper("TopLayer", "rect", 14.76, 64.96)]
+        ),
+    ]
     r = Router(b)
     job = next(j for j in r.jobs if j.name == "A")
     row = r.rr.clearance_row(job.id)
@@ -201,7 +261,7 @@ def test_every_step_between_two_open_cells_clears_a_pad_corner():
     pad = b.pads[2].shape_on("TopLayer")
     spec = r.grid.spec
     worst = np.inf
-    for (dx, dy) in ((1, 0), (0, 1), (1, 1), (1, -1)):
+    for dx, dy in ((1, 0), (0, 1), (1, 1), (1, -1)):
         ys, xs = np.nonzero(ok)
         ny, nx = ys + dy, xs + dx
         inside = (ny >= 0) & (ny < spec.ny) & (nx >= 0) & (nx < spec.nx)
@@ -220,15 +280,20 @@ def _four_layer(*inner_pours):
     b = _board(layers=("TopLayer", "MidLayer1", "MidLayer2", "BottomLayer"))
     for layer, net, box in inner_pours:
         x0, y0, x1, y1 = box
-        b.regions.append(Region(layer, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], [],
-                                net, "pour_boundary"))
+        b.regions.append(
+            Region(layer, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], [], net, "pour_boundary")
+        )
     return b
 
 
 def test_an_inner_layer_a_pour_covers_is_a_plane_and_carries_no_tracks():
     b = _four_layer(("MidLayer1", "GND", (-10, -10, 610, 410)))
-    b.pads = [_pad("C1", "2", 100, 100, "GND"), _pad("C2", "2", 500, 300, "GND"),
-              _pad("R1", "1", 100, 300, "A"), _pad("R2", "1", 500, 100, "A")]
+    b.pads = [
+        _pad("C1", "2", 100, 100, "GND"),
+        _pad("C2", "2", 500, 300, "GND"),
+        _pad("R1", "1", 100, 300, "A"),
+        _pad("R2", "1", 500, 100, "A"),
+    ]
     r = Router(b)
     assert r.grid.layers == ["TopLayer", "MidLayer2", "BottomLayer"]
     r.run()
@@ -243,10 +308,15 @@ def test_an_inner_layer_a_pour_covers_is_a_plane_and_carries_no_tracks():
 
 
 def test_a_pour_nested_in_a_plane_is_a_split_of_its_own_net():
-    b = _four_layer(("MidLayer1", "+1V8", (-10, -10, 610, 410)),
-                    ("MidLayer1", "CORE", (350, 200, 590, 390)))
-    b.pads = [_pad("C1", "2", 100, 100, "+1V8"), _pad("C2", "2", 150, 350, "+1V8"),
-              _pad("C3", "2", 450, 300, "CORE"), _pad("C4", "2", 520, 250, "CORE")]
+    b = _four_layer(
+        ("MidLayer1", "+1V8", (-10, -10, 610, 410)), ("MidLayer1", "CORE", (350, 200, 590, 390))
+    )
+    b.pads = [
+        _pad("C1", "2", 100, 100, "+1V8"),
+        _pad("C2", "2", 150, 350, "+1V8"),
+        _pad("C3", "2", 450, 300, "CORE"),
+        _pad("C4", "2", 520, 250, "CORE"),
+    ]
     r = Router(b)
     planes = {(p.net, len(p.holes)) for p in r.pour_planes}
     assert planes == {("+1V8", 1), ("CORE", 0)}
@@ -257,31 +327,46 @@ def test_a_pour_nested_in_a_plane_is_a_split_of_its_own_net():
 
 def test_a_redundant_plane_between_two_others_is_released_first():
     from eda_agent.layout.route.router import releasable
+
     order = ("TopLayer", "MidLayer2", "MidLayer3", "MidLayer4", "MidLayer1", "BottomLayer")
     b = _board(layers=order)
     box = (-10, -10, 610, 410)
-    for layer, net in (("MidLayer2", "GND"), ("MidLayer3", "GND"),
-                       ("MidLayer4", "+3V3"), ("MidLayer1", "GND")):
+    for layer, net in (
+        ("MidLayer2", "GND"),
+        ("MidLayer3", "GND"),
+        ("MidLayer4", "+3V3"),
+        ("MidLayer1", "GND"),
+    ):
         x0, y0, x1, y1 = box
-        b.regions.append(Region(layer, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], [],
-                                net, "pour_boundary"))
-    b.pads = [_pad("C1", "2", 100, 100, "GND"), _pad("C2", "2", 500, 300, "GND"),
-              _pad("C3", "1", 100, 300, "+3V3"), _pad("C4", "1", 500, 100, "+3V3")]
+        b.regions.append(
+            Region(layer, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], [], net, "pour_boundary")
+        )
+    b.pads = [
+        _pad("C1", "2", 100, 100, "GND"),
+        _pad("C2", "2", 500, 300, "GND"),
+        _pad("C3", "1", 100, 300, "+3V3"),
+        _pad("C4", "1", 500, 100, "+3V3"),
+    ]
     r = Router(b)
     assert releasable(r) == "MidLayer3"
     r2 = Router(b, released=frozenset({"MidLayer3", "MidLayer2"}))
-    assert releasable(r2) in ("MidLayer4", "MidLayer1"),         "with none to spare, a net's only plane may become a shared layer"
+    assert releasable(r2) in ("MidLayer4", "MidLayer1"), (
+        "with none to spare, a net's only plane may become a shared layer"
+    )
     r3 = Router(b, released=frozenset({"MidLayer3", "MidLayer2", "MidLayer1"}))
     assert releasable(r3) is None, "the board keeps its last plane"
 
 
 def test_with_no_plane_to_spare_the_lightest_single_plane_goes_first():
     from eda_agent.layout.route.router import releasable
+
     order = ("TopLayer", "MidLayer1", "MidLayer2", "BottomLayer")
     b = _board(layers=order)
     box = [(-10, -10), (610, -10), (610, 410), (-10, 410)]
-    b.regions += [Region("MidLayer1", box, [], "GND", "pour_boundary"),
-                  Region("MidLayer2", box, [], "VCC", "pour_boundary")]
+    b.regions += [
+        Region("MidLayer1", box, [], "GND", "pour_boundary"),
+        Region("MidLayer2", box, [], "VCC", "pour_boundary"),
+    ]
     b.pads = [_pad(f"C{i}", "2", 60 + 40 * i, 100, "GND") for i in range(6)]
     b.pads += [_pad("U1", "1", 100, 300, "VCC"), _pad("U2", "1", 500, 300, "VCC")]
     assert releasable(Router(b)) == "MidLayer2", "VCC's two pads, not GND's six"
@@ -290,11 +375,14 @@ def test_with_no_plane_to_spare_the_lightest_single_plane_goes_first():
 def test_via_styles_run_from_preferred_to_the_smallest_real_via():
     from eda_agent.layout.route.params import RouteRules
     from eda_agent.layout.rules import RuleSet
+
     b = _board()
     # A rule whose minimum "via" is a 6 mil hole in 6 mil of copper.
-    b.rules[2].descriptor = ("Routing Via (MinHoleWidth=6mil) (MaxHoleWidth=50mil) "
-                            "(PreferredHoleWidth=12mil) (MinWidth=6mil) (MaxWidth=75mil) "
-                            "(PreferedWidth=26mil) (All)")
+    b.rules[2].descriptor = (
+        "Routing Via (MinHoleWidth=6mil) (MaxHoleWidth=50mil) "
+        "(PreferredHoleWidth=12mil) (MinWidth=6mil) (MaxWidth=75mil) "
+        "(PreferedWidth=26mil) (All)"
+    )
     b.pads = [_pad("R1", "1", 100, 200, "A"), _pad("R2", "1", 500, 200, "A")]
     rr = RouteRules(b, RuleSet.from_board(b), {"A": 1})
     styles = [(v.diameter, v.hole) for v in rr.vias("A")]
@@ -308,21 +396,32 @@ def test_a_via_in_a_ball_goes_in_at_the_balls_exact_centre():
     # Balls set off the grid by a fraction of a cell: a via at the nearest
     # cell would crowd one neighbour; at the centre it clears them all.
     b = _board(gap=4.0, width=4.0, via=(20.0, 10.0))
-    b.rules[2].descriptor = ("Routing Via (MinHoleWidth=6mil) (MaxHoleWidth=10mil) "
-                            "(PreferredHoleWidth=10mil) (MinWidth=12mil) (MaxWidth=20mil) "
-                            "(PreferedWidth=20mil) (All)")
+    b.rules[2].descriptor = (
+        "Routing Via (MinHoleWidth=6mil) (MaxHoleWidth=10mil) "
+        "(PreferredHoleWidth=10mil) (MinWidth=12mil) (MaxWidth=20mil) "
+        "(PreferedWidth=20mil) (All)"
+    )
     balls = []
     for i in range(5):
         for j in range(5):
             net = "S" if (i, j) == (2, 2) else f"N{i}{j}"
-            balls.append(Pad("U1", f"{i}{j}", 264.37 + 18 * i, 164.61 + 18 * j, net=net,
-                             copper=[PadCopper("TopLayer", "round", 12.0, 12.0)]))
+            balls.append(
+                Pad(
+                    "U1",
+                    f"{i}{j}",
+                    264.37 + 18 * i,
+                    164.61 + 18 * j,
+                    net=net,
+                    copper=[PadCopper("TopLayer", "round", 12.0, 12.0)],
+                )
+            )
     b.pads = balls + [_pad("R1", "1", 300, 350, "S", layer="BottomLayer")]
     rep, out, drc = _route(b)
     assert drc.unrouted.get("S") is None and not drc.violations
     s_vias = [v for v in out.vias if v.net == "S"]
-    assert any(abs(v.x - 300.37) < 1e-6 and abs(v.y - 200.61) < 1e-6 for v in s_vias), \
-        [(v.x, v.y) for v in s_vias]
+    assert any(abs(v.x - 300.37) < 1e-6 and abs(v.y - 200.61) < 1e-6 for v in s_vias), [
+        (v.x, v.y) for v in s_vias
+    ]
 
 
 def test_a_net_is_never_routed_wider_than_its_narrowest_pad():
@@ -341,8 +440,10 @@ def test_a_net_too_wide_for_the_only_way_through_is_necked_down():
     b.rules[1].descriptor = "Width Constraint (Min=6mil) (Max=40mil) (Preferred=40mil) (All)"
     b.pads = [_pad("R1", "1", 100, 200, "A", size=60.0), _pad("R2", "1", 500, 200, "A", size=60.0)]
     b.layers = [b.layers[0]]
-    b.tracks = [Track("TopLayer", 300, -10, 300, 185, 0.0, keepout=True),
-                Track("TopLayer", 300, 215, 300, 410, 0.0, keepout=True)]
+    b.tracks = [
+        Track("TopLayer", 300, -10, 300, 185, 0.0, keepout=True),
+        Track("TopLayer", 300, 215, 300, 410, 0.0, keepout=True),
+    ]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
     assert max(t.width for t in out.tracks) < 30.0
@@ -356,20 +457,46 @@ def test_two_wide_nets_keep_the_clearance_their_own_widths_need():
     # width 3 mil apart. One of them has to be necked down.
     b = _board(w=1000, h=500, gap=8.0, width=8.0)
     for net, w in (("A", 40.0), ("B", 34.0)):
-        b.rules.insert(0, Rule("Width", f"w{net}", f"InNet('{net}')", "All", 0, True, {},
-                               f"Width Constraint (Min=8mil) (Max={w}mil) "
-                               f"(Preferred={w}mil) (InNet('{net}'))"))
+        b.rules.insert(
+            0,
+            Rule(
+                "Width",
+                f"w{net}",
+                f"InNet('{net}')",
+                "All",
+                0,
+                True,
+                {},
+                f"Width Constraint (Min=8mil) (Max={w}mil) (Preferred={w}mil) (InNet('{net}'))",
+            ),
+        )
     b.layers = [b.layers[0]]
-    b.pads = [_pad("R1", "1", 100, 200, "A", size=44.0), _pad("R2", "1", 900, 200, "A", size=44.0),
-              _pad("R3", "1", 100, 330, "B", size=38.0), _pad("R4", "1", 900, 330, "B", size=38.0)]
+    b.pads = [
+        _pad("R1", "1", 100, 200, "A", size=44.0),
+        _pad("R2", "1", 900, 200, "A", size=44.0),
+        _pad("R3", "1", 100, 330, "B", size=38.0),
+        _pad("R4", "1", 900, 330, "B", size=38.0),
+    ]
     for i, (x, y) in enumerate(((50, 40), (50, 470), (800, 40), (800, 470))):
         net = "CDEF"[i]
-        b.pads += [_pad(f"S{i}", "1", x, y, net, size=12.0),
-                   _pad(f"T{i}", "1", x + 150, y, net, size=12.0)]
-    b.regions = [Region("TopLayer", [(250, -10), (750, -10), (750, 179), (250, 179)],
-                        kind="keepout", keepout=True),
-                 Region("TopLayer", [(250, 257.5), (750, 257.5), (750, 510), (250, 510)],
-                        kind="keepout", keepout=True)]
+        b.pads += [
+            _pad(f"S{i}", "1", x, y, net, size=12.0),
+            _pad(f"T{i}", "1", x + 150, y, net, size=12.0),
+        ]
+    b.regions = [
+        Region(
+            "TopLayer",
+            [(250, -10), (750, -10), (750, 179), (250, 179)],
+            kind="keepout",
+            keepout=True,
+        ),
+        Region(
+            "TopLayer",
+            [(250, 257.5), (750, 257.5), (750, 510), (250, 510)],
+            kind="keepout",
+            keepout=True,
+        ),
+    ]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
     widest = {n: max(t.width for t in out.tracks if t.net == n) for n in "AB"}
@@ -390,8 +517,12 @@ def test_a_stub_from_a_long_pads_centre_never_leaves_the_pad_into_a_clearance():
     def long_pad(name, y, net):
         return Pad("U1", name, 300, y, net=net, copper=[PadCopper("TopLayer", "round", 68.8976, w)])
 
-    b.pads = [long_pad("1", 202.5, "A"), long_pad("2", 233.9961, "B"),
-              long_pad("3", 171.0039, "C"), _pad("R1", "1", 600, 352.5, "A", size=30.0)]
+    b.pads = [
+        long_pad("1", 202.5, "A"),
+        long_pad("2", 233.9961, "B"),
+        long_pad("3", 171.0039, "C"),
+        _pad("R1", "1", 600, 352.5, "A", size=30.0),
+    ]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
 
@@ -403,14 +534,32 @@ def test_a_net_class_clearance_holds_between_two_routed_nets():
     b = _board(w=1000, h=600, gap=6.0, width=8.0)
     b.layers = [b.layers[0]]
     b.rules[0].priority = 2
-    b.rules.insert(0, Rule("Clearance", "hv", "InNetClass('HV')", "All", 1, True, {"gap": 30.0},
-                           "Clearance Constraint (Gap=30mil) (InNetClass('HV')),(All)"))
+    b.rules.insert(
+        0,
+        Rule(
+            "Clearance",
+            "hv",
+            "InNetClass('HV')",
+            "All",
+            1,
+            True,
+            {"gap": 30.0},
+            "Clearance Constraint (Gap=30mil) (InNetClass('HV')),(All)",
+        ),
+    )
     b.net_classes = {"HV": ["A"]}
-    b.pads = [_pad("R1", "1", 100, 250, "A", size=12.0), _pad("R2", "1", 900, 250, "A", size=12.0),
-              _pad("R3", "1", 100, 350, "B", size=12.0), _pad("R4", "1", 900, 350, "B", size=12.0)]
-    b.regions = [Region("TopLayer", [(490, y0), (510, y0), (510, y1), (490, y1)],
-                        kind="keepout", keepout=True)
-                 for y0, y1 in ((-10, 280), (320, 520), (560, 610))]
+    b.pads = [
+        _pad("R1", "1", 100, 250, "A", size=12.0),
+        _pad("R2", "1", 900, 250, "A", size=12.0),
+        _pad("R3", "1", 100, 350, "B", size=12.0),
+        _pad("R4", "1", 900, 350, "B", size=12.0),
+    ]
+    b.regions = [
+        Region(
+            "TopLayer", [(490, y0), (510, y0), (510, y1), (490, y1)], kind="keepout", keepout=True
+        )
+        for y0, y1 in ((-10, 280), (320, 520), (560, 610))
+    ]
     # Without the global stage, whose tile capacities alone sent one net
     # round: the detailed router must keep the rule by itself.
     r = Router(b, global_routing=False)
@@ -428,11 +577,25 @@ def test_a_net_class_clearance_holds_against_a_pad_beyond_the_default_reach():
     b = _board(w=1000, h=400, gap=6.0, width=8.0, via=(12.0, 6.0))
     b.layers = [b.layers[0]]
     b.rules[0].priority = 2
-    b.rules.insert(0, Rule("Clearance", "hv", "InNetClass('HV')", "All", 1, True, {"gap": 30.0},
-                           "Clearance Constraint (Gap=30mil) (InNetClass('HV')),(All)"))
+    b.rules.insert(
+        0,
+        Rule(
+            "Clearance",
+            "hv",
+            "InNetClass('HV')",
+            "All",
+            1,
+            True,
+            {"gap": 30.0},
+            "Clearance Constraint (Gap=30mil) (InNetClass('HV')),(All)",
+        ),
+    )
     b.net_classes = {"HV": ["A"]}
-    b.pads = [_pad("R1", "1", 100, 200, "A", size=12.0), _pad("R2", "1", 900, 200, "A", size=12.0),
-              _pad("U1", "1", 500, 232.7, "B", size=12.0)]
+    b.pads = [
+        _pad("R1", "1", 100, 200, "A", size=12.0),
+        _pad("R2", "1", 900, 200, "A", size=12.0),
+        _pad("U1", "1", 500, 232.7, "B", size=12.0),
+    ]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
 
@@ -446,15 +609,34 @@ def test_nets_of_a_metric_width_read_their_own_width_not_the_next_wider():
     mm = 1 / 0.0254
     b = _board(w=1000, h=600, gap=8.0, width=0.55 * mm)
     b.rules[1].descriptor = "Width Constraint (Min=0.55mm) (Max=0.55mm) (Preferred=0.55mm) (All)"
-    b.rules.insert(0, Rule("Width", "wC", "InNet('C')", "All", 0, True, {},
-                           "Width Constraint (Min=1mm) (Max=1mm) (Preferred=1mm) (InNet('C'))"))
+    b.rules.insert(
+        0,
+        Rule(
+            "Width",
+            "wC",
+            "InNet('C')",
+            "All",
+            0,
+            True,
+            {},
+            "Width Constraint (Min=1mm) (Max=1mm) (Preferred=1mm) (InNet('C'))",
+        ),
+    )
     b.layers = [b.layers[0]]
-    b.pads = [_pad("R1", "1", 100, 250, "A", size=30.0), _pad("R2", "1", 900, 250, "A", size=30.0),
-              _pad("R3", "1", 100, 350, "B", size=30.0), _pad("R4", "1", 900, 350, "B", size=30.0),
-              _pad("R5", "1", 100, 540, "C", size=45.0), _pad("R6", "1", 300, 540, "C", size=45.0)]
-    b.regions = [Region("TopLayer", [(490, y0), (510, y0), (510, y1), (490, y1)],
-                        kind="keepout", keepout=True)
-                 for y0, y1 in ((-10, 273), (327, 610))]
+    b.pads = [
+        _pad("R1", "1", 100, 250, "A", size=30.0),
+        _pad("R2", "1", 900, 250, "A", size=30.0),
+        _pad("R3", "1", 100, 350, "B", size=30.0),
+        _pad("R4", "1", 900, 350, "B", size=30.0),
+        _pad("R5", "1", 100, 540, "C", size=45.0),
+        _pad("R6", "1", 300, 540, "C", size=45.0),
+    ]
+    b.regions = [
+        Region(
+            "TopLayer", [(490, y0), (510, y0), (510, y1), (490, y1)], kind="keepout", keepout=True
+        )
+        for y0, y1 in ((-10, 273), (327, 610))
+    ]
     r = Router(b, global_routing=False)
     r.run()
     drc = run_drc(r.apply())
@@ -473,11 +655,22 @@ def test_a_track_leaves_a_pad_too_narrow_for_the_grid_along_the_pads_axis():
     b.layers = [b.layers[0]]
 
     def long_pad(name, x, net):
-        return Pad("U1", name, x, 400, net=net, rotation=180.0,
-                   copper=[PadCopper("TopLayer", "round", 21.6535, 64.9606)])
+        return Pad(
+            "U1",
+            name,
+            x,
+            400,
+            net=net,
+            rotation=180.0,
+            copper=[PadCopper("TopLayer", "round", 21.6535, 64.9606)],
+        )
 
-    b.pads = [long_pad("1", 301.0, ""), long_pad("2", 332.4961, "A"), long_pad("3", 363.9921, "B"),
-              _pad("R1", "1", 151.0, 150, "A", size=30.0)]
+    b.pads = [
+        long_pad("1", 301.0, ""),
+        long_pad("2", 332.4961, "A"),
+        long_pad("3", 363.9921, "B"),
+        _pad("R1", "1", 151.0, 150, "A", size=30.0),
+    ]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
 
@@ -490,8 +683,10 @@ def test_a_net_is_necked_down_to_the_rules_minimum_when_half_is_below_it():
     b.rules[1].descriptor = "Width Constraint (Min=8mil) (Max=12mil) (Preferred=12mil) (All)"
     b.pads = [_pad("R1", "1", 100, 200, "A", size=20.0), _pad("R2", "1", 500, 200, "A", size=20.0)]
     b.layers = [b.layers[0]]
-    b.tracks = [Track("TopLayer", 300, -10, 300, 194.5, 0.0, keepout=True),
-                Track("TopLayer", 300, 205.5, 300, 410, 0.0, keepout=True)]
+    b.tracks = [
+        Track("TopLayer", 300, -10, 300, 194.5, 0.0, keepout=True),
+        Track("TopLayer", 300, 205.5, 300, 410, 0.0, keepout=True),
+    ]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
     assert {t.width for t in out.tracks if t.net == "A"} == {8.0}
@@ -507,11 +702,28 @@ def test_a_fine_pitch_pad_as_wide_as_its_track_is_left_along_its_axis():
     b = _board(w=800, h=800, gap=5.9055, width=11.811)
     b.layers = [b.layers[0]]
     x0 = 303.0
-    b.pads = [Pad("U2", str(n + 1), x0 + n * 19.685, 400, net="A" if n == 2 else f"N{n}",
-                  copper=[PadCopper("TopLayer", "rect", 11.811, 29.528)]) for n in range(6)]
-    b.pads += [Pad("U2", "EP", x0 + 2.5 * 19.685, 400 - 14.764 - 7.5 - 32.5, net="G",
-                   copper=[PadCopper("TopLayer", "rect", 93.7, 65.0)]),
-               _pad("R1", "1", x0 + 2 * 19.685, 700, "A", size=30.0)]
+    b.pads = [
+        Pad(
+            "U2",
+            str(n + 1),
+            x0 + n * 19.685,
+            400,
+            net="A" if n == 2 else f"N{n}",
+            copper=[PadCopper("TopLayer", "rect", 11.811, 29.528)],
+        )
+        for n in range(6)
+    ]
+    b.pads += [
+        Pad(
+            "U2",
+            "EP",
+            x0 + 2.5 * 19.685,
+            400 - 14.764 - 7.5 - 32.5,
+            net="G",
+            copper=[PadCopper("TopLayer", "rect", 93.7, 65.0)],
+        ),
+        _pad("R1", "1", x0 + 2 * 19.685, 700, "A", size=30.0),
+    ]
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
 
@@ -525,9 +737,18 @@ def test_a_route_leaves_a_tqfp_pad_along_its_axis_and_then_across():
     # the pad's end and across to the first cell with room.
     b = _board(w=800, h=800, gap=7.874, width=11.811)
     b.layers = [b.layers[0]]
-    b.pads = [Pad("U4", str(n + 1), 500, 402.0 + (n - 2) * 19.685, net="A" if n == 2 else f"N{n}",
-                  rotation=270.0, copper=[PadCopper("TopLayer", "round", 11.811, 70.866)])
-              for n in range(5)]
+    b.pads = [
+        Pad(
+            "U4",
+            str(n + 1),
+            500,
+            402.0 + (n - 2) * 19.685,
+            net="A" if n == 2 else f"N{n}",
+            rotation=270.0,
+            copper=[PadCopper("TopLayer", "round", 11.811, 70.866)],
+        )
+        for n in range(5)
+    ]
     b.pads.append(_pad("R1", "1", 200, 552.0, "A", size=30.0))
     rep, out, drc = _route(b)
     assert drc.completion == 1.0 and not drc.violations
@@ -542,9 +763,12 @@ def test_a_stub_to_a_cell_the_track_overhangs_the_pad_at_stays_in_the_pad():
     import numpy as np
 
     from eda_agent.layout.route.grid import inner_depth
+
     b = _board(width=10.0)
-    b.pads = [Pad("U1", "1", 300, 200, net="A", copper=[PadCopper("TopLayer", "round", 80.0, 20.0)]),
-              _pad("R1", "1", 500, 200, "A")]
+    b.pads = [
+        Pad("U1", "1", 300, 200, net="A", copper=[PadCopper("TopLayer", "round", 80.0, 20.0)]),
+        _pad("R1", "1", 500, 200, "A"),
+    ]
     r = Router(b)
     job = next(j for j in r.jobs if j.name == "A")
     t = next(t for t in job.terminals if t.pad == 0)
@@ -565,9 +789,10 @@ def test_a_route_that_must_add_no_conflict_keeps_off_pad_cells_ruled_out():
     b = _board()
     for x_pad, x_other in ((100, 500), (500, 100)):
         # Once as the pad the route ends on, once as the one it starts from.
-        b.pads = [Pad("U1", "1", x_pad, 200, net="A",
-                      copper=[PadCopper("TopLayer", "rect", 5.0, 40.0)]),
-                  _pad("R1", "1", x_other, 200, "A")]
+        b.pads = [
+            Pad("U1", "1", x_pad, 200, net="A", copper=[PadCopper("TopLayer", "rect", 5.0, 40.0)]),
+            _pad("R1", "1", x_other, 200, "A"),
+        ]
         r = Router(b, global_routing=False)
         job = next(j for j in r.jobs if j.name == "A")
         t = next(t for t in job.terminals if t.pad == 0)
@@ -590,11 +815,26 @@ def test_a_net_that_needs_more_room_is_seen_behind_two_nearer_ones():
     b = _board(w=1000, h=400, gap=6.0, width=8.0)
     b.layers = [b.layers[0]]
     b.rules[0].priority = 2
-    b.rules.insert(0, Rule("Clearance", "ha", "InNet('H')", "InNet('A')", 1, True, {"gap": 30.0},
-                           "Clearance Constraint (Gap=30mil) (InNet('H')),(InNet('A'))"))
-    b.pads = [_pad("R1", "1", 100, 200, "A", size=12.0), _pad("R2", "1", 900, 200, "A", size=12.0),
-              _pad("U1", "1", 500, 218, "B", size=6.0), _pad("U1", "2", 500, 182, "C", size=6.0),
-              _pad("U2", "1", 500, 230, "H", size=6.0)]
+    b.rules.insert(
+        0,
+        Rule(
+            "Clearance",
+            "ha",
+            "InNet('H')",
+            "InNet('A')",
+            1,
+            True,
+            {"gap": 30.0},
+            "Clearance Constraint (Gap=30mil) (InNet('H')),(InNet('A'))",
+        ),
+    )
+    b.pads = [
+        _pad("R1", "1", 100, 200, "A", size=12.0),
+        _pad("R2", "1", 900, 200, "A", size=12.0),
+        _pad("U1", "1", 500, 218, "B", size=6.0),
+        _pad("U1", "2", 500, 182, "C", size=6.0),
+        _pad("U2", "1", 500, 230, "H", size=6.0),
+    ]
     r = Router(b, global_routing=False)
     r.run()
     drc = run_drc(r.apply())
@@ -606,19 +846,26 @@ def test_a_stub_is_checked_against_other_nets_routes_not_only_fixed_copper():
     # it; one passed another net's via at 7.63 mil where 7.874 was
     # required. Checked at output against the routes as they stand.
     b = _board(w=800, h=400, gap=6.0, width=8.0)
-    b.pads = [_pad("R1", "1", 100, 200, "A"), _pad("R2", "1", 700, 200, "A"),
-              _pad("R3", "1", 100, 50, "B"), _pad("R4", "1", 700, 50, "B")]
+    b.pads = [
+        _pad("R1", "1", 100, 200, "A"),
+        _pad("R2", "1", 700, 200, "A"),
+        _pad("R3", "1", 100, 50, "B"),
+        _pad("R4", "1", 700, 50, "B"),
+    ]
     r = Router(b, global_routing=False)
     r.run()
     a = next(j for j in r.jobs if j.name == "A")
     bj = next(j for j in r.jobs if j.name == "B")
     spec = r.grid.spec
     i, j = spec.cell(400, 300)
-    bj.paths.append([(0, j, i), (-1, j, i), (1, j, i)])       # a 20 mil via of B at (400, 300)
+    bj.paths.append([(0, j, i), (-1, j, i), (1, j, i)])  # a 20 mil via of B at (400, 300)
     r._routed = None
     y = float(spec.y(j))
-    near = (float(spec.x(i)) - 40, y - 18.0), (float(spec.x(i)) + 40, y - 18.0)   # 18 - 10 - 4 = 4 < 6
-    far = (float(spec.x(i)) - 40, y - 25.0), (float(spec.x(i)) + 40, y - 25.0)    # 25 - 10 - 4 = 11
+    near = (
+        (float(spec.x(i)) - 40, y - 18.0),
+        (float(spec.x(i)) + 40, y - 18.0),
+    )  # 18 - 10 - 4 = 4 < 6
+    far = (float(spec.x(i)) - 40, y - 25.0), (float(spec.x(i)) + 40, y - 25.0)  # 25 - 10 - 4 = 11
     assert not r._routed_clears(a.id, a.width, 0, *near)
     assert r._routed_clears(a.id, a.width, 0, *far)
     assert r._routed_clears(bj.id, bj.width, 0, *near), "a net's own via is its own"

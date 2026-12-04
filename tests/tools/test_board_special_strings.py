@@ -11,6 +11,7 @@ unplaced text's ConvertedString was empty and the project's DM_TryToResolve*
 answered False. So resolve places a temporary text per name, reads its
 ConvertedString and removes the text again in the same call.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -26,7 +27,7 @@ def _routine(name: str) -> str:
     text = (ALTIUM / "PCB.pas").read_text(encoding="utf-8-sig")
     head = f"Function {name}("
     at = text.index(head)
-    return text[at:text.index("\nEnd;", at)]
+    return text[at : text.index("\nEnd;", at)]
 
 
 _Bridge = RecordingBridge
@@ -40,10 +41,11 @@ class _Mcp:
         def keep(fn):
             self.tools[fn.__name__] = fn
             return fn
+
         return keep
 
     def __getattr__(self, name):
-        return lambda *a, **k: (lambda fn: fn)
+        return lambda *a, **k: lambda fn: fn
 
 
 def _tool(monkeypatch):
@@ -56,6 +58,7 @@ def _tool(monkeypatch):
 
 # ---- the MCP tool ----------------------------------------------------------
 
+
 def test_list_is_the_default_and_sends_no_names(monkeypatch):
     tool, bridge = _tool(monkeypatch)
     asyncio.run(tool())
@@ -66,10 +69,13 @@ def test_list_is_the_default_and_sends_no_names(monkeypatch):
 def test_resolve_sends_the_names_with_empty_items_dropped(monkeypatch):
     # Mixed text is sent as written: its spaces are part of what is drawn.
     tool, bridge = _tool(monkeypatch)
-    asyncio.run(tool(action="resolve",
-                     names=".Layer_Count||Rev .Layer_Count/.Via_Count| |"))
-    assert bridge.sent == [("pcb.special_strings", {
-        "action": "resolve", "names": ".Layer_Count|Rev .Layer_Count/.Via_Count"})]
+    asyncio.run(tool(action="resolve", names=".Layer_Count||Rev .Layer_Count/.Via_Count| |"))
+    assert bridge.sent == [
+        (
+            "pcb.special_strings",
+            {"action": "resolve", "names": ".Layer_Count|Rev .Layer_Count/.Via_Count"},
+        )
+    ]
 
 
 def test_text_beyond_latin1_goes_through_unchanged(monkeypatch):
@@ -77,18 +83,21 @@ def test_text_beyond_latin1_goes_through_unchanged(monkeypatch):
     # back exact from a placed text), so nothing is refused here.
     tool, bridge = _tool(monkeypatch)
     asyncio.run(tool(action="resolve", names=".Layer_Count Ω|中 .Via_Count"))
-    assert bridge.sent == [("pcb.special_strings", {
-        "action": "resolve", "names": ".Layer_Count Ω|中 .Via_Count"})]
+    assert bridge.sent == [
+        ("pcb.special_strings", {"action": "resolve", "names": ".Layer_Count Ω|中 .Via_Count"})
+    ]
 
 
 def test_bad_requests_are_refused_before_altium_is_asked(monkeypatch):
     tool, bridge = _tool(monkeypatch)
-    for kwargs in ({"action": "convert"},
-                   {"action": "convert", "names": ".Layer_Count"},
-                   {"action": ""},
-                   {"action": "resolve"},
-                   {"action": "resolve", "names": " | |"},
-                   {"action": "resolve", "names": "|".join([".X"] * 201)}):
+    for kwargs in (
+        {"action": "convert"},
+        {"action": "convert", "names": ".Layer_Count"},
+        {"action": ""},
+        {"action": "resolve"},
+        {"action": "resolve", "names": " | |"},
+        {"action": "resolve", "names": "|".join([".X"] * 201)},
+    ):
         assert asyncio.run(tool(**kwargs))["ok"] is False, kwargs
     assert bridge.sent == []
 
@@ -100,6 +109,7 @@ def test_two_hundred_names_go_through(monkeypatch):
 
 
 # ---- the Pascal handler ----------------------------------------------------
+
 
 def test_the_command_is_dispatched():
     dispatch = _routine("HandlePCBCommand")
@@ -124,8 +134,7 @@ def test_list_walks_the_converter_names_with_a_cap():
     assert re.search(r"\bConv, Wide\s*:\s*Variant;", body)
     assert "Conv := PCBServer.SpecialStringConverter;" in body
     assert "S := Conv.FirstSpecialStringName;" in body
-    loop = body[body.index("S := Conv.FirstSpecialStringName;"):
-                body.index("Capped := S <> '';")]
+    loop = body[body.index("S := Conv.FirstSpecialStringName;") : body.index("Capped := S <> '';")]
     assert "While (S <> '') And (N < 2000) Do" in loop
     assert "S := Conv.NextSpecialStringName;" in loop
     assert "Inc(N);" in loop
@@ -142,7 +151,7 @@ def test_list_adds_the_board_specific_names():
 
 def test_every_name_is_placed_on_the_board_and_read_through_convertedstring():
     body = _routine("PCB_SpecialStrings")
-    loop = body[body.index("For I := 0 To Asked.Count - 1 Do"):body.index("Finally")]
+    loop = body[body.index("For I := 0 To Asked.Count - 1 Do") : body.index("Finally")]
     assert "PCBServer.PCBObjectFactory(eTextObject, eNoDimension, eCreate_Default)" in loop
     assert "Txt.Text := One;" in loop
     assert "Txt.Layer := eTopOverlay;" in loop
@@ -164,10 +173,13 @@ def test_the_temporary_texts_are_removed_in_the_same_edit():
     end = body.index("PcbEndEdit(0);")
     assert begin < body.index("Board.AddPCBObject(Txt);") < fin < end
     cleanup = body[fin:end]
-    register = r"SendMessageToRobots\(Board\.I_ObjectAddress, c_Broadcast,\s+PCBM_BoardRegisteration, "
+    register = (
+        r"SendMessageToRobots\(Board\.I_ObjectAddress, c_Broadcast,\s+PCBM_BoardRegisteration, "
+    )
     assert "For I := 0 To Texts.Count - 1 Do" in cleanup
-    assert re.search(register + r"Txt\.I_ObjectAddress\);\s+Board\.RemovePCBObject\(Txt\);",
-                     cleanup)
+    assert re.search(
+        register + r"Txt\.I_ObjectAddress\);\s+Board\.RemovePCBObject\(Txt\);", cleanup
+    )
     assert "Inc(Removed);" in cleanup
     # Closed in the Finally, after the texts are gone.
     assert re.search(r"Inc\(Removed\);\s+End;\s+PcbEndEdit\(0\);\s+End;", body)

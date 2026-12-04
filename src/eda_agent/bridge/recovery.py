@@ -15,8 +15,8 @@ copy, consumed by the bridge exceptions.
 from __future__ import annotations
 
 # Fault kinds the bridge can distinguish.
-STUCK_HANDLER = "stuck_handler"      # heartbeat ticking, handler never returns
-DEAD_LOOP = "dead_loop"              # no heartbeat, no response
+STUCK_HANDLER = "stuck_handler"  # heartbeat ticking, handler never returns
+DEAD_LOOP = "dead_loop"  # no heartbeat, no response
 CORRUPT_RESPONSE = "corrupt_response"  # response file present but unparseable
 
 _STOP_STEP = (
@@ -52,8 +52,7 @@ _GUIDANCE = {
     },
     CORRUPT_RESPONSE: {
         "diagnosis": (
-            "The response file was present but unparseable: Altium likely "
-            "crashed mid-write."
+            "The response file was present but unparseable: Altium likely crashed mid-write."
         ),
         "steps": [
             "Retry the call once (the corrupt file was removed automatically).",

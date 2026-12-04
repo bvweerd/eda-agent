@@ -35,6 +35,7 @@ def _edit(bridge, gap):
         bridge.rules[0]["descriptor"] = f"Gap={gap}mil"
         await bridge.send_command_async("pcb.set_rule_properties")
         return {"success": True}
+
     return asyncio.run(drc_rules.logged_rule_edit(bridge, "t", {}, run))
 
 

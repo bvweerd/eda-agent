@@ -31,35 +31,36 @@ from eda_agent.tools.library import _pins_payload
 
 def _add_pins(bridge, pins):
     payload, skipped = _pins_payload(pins)
-    reply = bridge.send_command("library.add_pins", {"pins": payload},
-                                timeout=5.0)
+    reply = bridge.send_command("library.add_pins", {"pins": payload}, timeout=5.0)
     return reply, skipped
 
 
 def test_a_batch_of_pins_survives_the_round_trip(e2e_bridge, altium_sim):
-    reply, skipped = _add_pins(e2e_bridge, [
-        {"designator": "1", "name": "VCC", "x": 0, "y": 0,
-         "electrical_type": "power"},
-        {"designator": "2", "name": "GND", "x": 0, "y": -100,
-         "electrical_type": "power"},
-        {"designator": "3", "name": "IO", "x": 0, "y": -200},
-    ])
+    reply, skipped = _add_pins(
+        e2e_bridge,
+        [
+            {"designator": "1", "name": "VCC", "x": 0, "y": 0, "electrical_type": "power"},
+            {"designator": "2", "name": "GND", "x": 0, "y": -100, "electrical_type": "power"},
+            {"designator": "3", "name": "IO", "x": 0, "y": -200},
+        ],
+    )
     assert skipped == 0
     assert reply["added"] == 3 and reply["failed"] == 0
     assert [p["designator"] for p in altium_sim.lib_pins] == ["1", "2", "3"]
     assert [p["name"] for p in altium_sim.lib_pins] == ["VCC", "GND", "IO"]
 
 
-def test_a_pin_name_carrying_the_field_separator_arrives_intact(
-    e2e_bridge, altium_sim
-):
-    """";" ends a field, so an unescaped one would truncate the name AND
+def test_a_pin_name_carrying_the_field_separator_arrives_intact(e2e_bridge, altium_sim):
+    """ ";" ends a field, so an unescaped one would truncate the name AND
     turn the remainder into a bogus key=value pair. The sanitiser is the
     only thing standing between a pin called "A;B" and a corrupted
     operation."""
-    _add_pins(e2e_bridge, [
-        {"designator": "1", "name": "A;rotation=270", "x": 0, "y": 0},
-    ])
+    _add_pins(
+        e2e_bridge,
+        [
+            {"designator": "1", "name": "A;rotation=270", "x": 0, "y": 0},
+        ],
+    )
     assert len(altium_sim.lib_pins) == 1
     got = altium_sim.lib_pins[0]
     assert got["designator"] == "1"
@@ -76,35 +77,40 @@ def test_an_overbar_name_is_not_mangled(e2e_bridge, altium_sim):
     """A single "~" is DATA: it is KiCad's overbar syntax, so ~{RESET}
     names an active-low pin. Only a run of two collapses, because that
     is the operation separator."""
-    _add_pins(e2e_bridge, [
-        {"designator": "1", "name": "~{RESET}", "x": 0, "y": 0},
-    ])
+    _add_pins(
+        e2e_bridge,
+        [
+            {"designator": "1", "name": "~{RESET}", "x": 0, "y": 0},
+        ],
+    )
     assert altium_sim.lib_pins[0]["name"] == "~{RESET}"
 
 
-def test_a_name_containing_the_op_separator_cannot_forge_a_pin(
-    e2e_bridge, altium_sim
-):
-    """"~~" would end the operation and start another, inventing a pin
+def test_a_name_containing_the_op_separator_cannot_forge_a_pin(e2e_bridge, altium_sim):
+    """ "~~" would end the operation and start another, inventing a pin
     nobody asked for."""
-    reply, _ = _add_pins(e2e_bridge, [
-        {"designator": "1", "name": "A~~designator=9", "x": 0, "y": 0},
-    ])
+    reply, _ = _add_pins(
+        e2e_bridge,
+        [
+            {"designator": "1", "name": "A~~designator=9", "x": 0, "y": 0},
+        ],
+    )
     assert reply["total"] == 1, "the payload forged an extra operation"
     assert len(altium_sim.lib_pins) == 1
     assert altium_sim.lib_pins[0]["designator"] == "1"
 
 
-def test_a_blank_designator_is_dropped_before_it_reaches_the_bridge(
-    e2e_bridge, altium_sim
-):
+def test_a_blank_designator_is_dropped_before_it_reaches_the_bridge(e2e_bridge, altium_sim):
     """Altium discards a pin with no designator without failing the
     call, so the payload builder drops it first and REPORTS the count.
     Sending it would be a silent loss."""
-    reply, skipped = _add_pins(e2e_bridge, [
-        {"designator": "1", "name": "OK", "x": 0, "y": 0},
-        {"designator": "", "name": "LOST", "x": 0, "y": 0},
-    ])
+    reply, skipped = _add_pins(
+        e2e_bridge,
+        [
+            {"designator": "1", "name": "OK", "x": 0, "y": 0},
+            {"designator": "", "name": "LOST", "x": 0, "y": 0},
+        ],
+    )
     assert skipped == 1
     assert reply["total"] == 1 and reply["added"] == 1
     assert [p["name"] for p in altium_sim.lib_pins] == ["OK"]
@@ -113,12 +119,20 @@ def test_a_blank_designator_is_dropped_before_it_reaches_the_bridge(
 def test_the_new_pin_decorations_reach_the_far_end(e2e_bridge, altium_sim):
     """The IEEE markers and label visibility added this session ride the
     same payload; this is the first check that they survive the IPC."""
-    _add_pins(e2e_bridge, [
-        {"designator": "1", "name": "RESET", "x": 0, "y": 0,
-         "symbol_outer_edge": "dot", "show_name": False},
-        {"designator": "2", "name": "CLK", "x": 0, "y": -100,
-         "symbol_inner_edge": "clock"},
-    ])
+    _add_pins(
+        e2e_bridge,
+        [
+            {
+                "designator": "1",
+                "name": "RESET",
+                "x": 0,
+                "y": 0,
+                "symbol_outer_edge": "dot",
+                "show_name": False,
+            },
+            {"designator": "2", "name": "CLK", "x": 0, "y": -100, "symbol_inner_edge": "clock"},
+        ],
+    )
     first, second = altium_sim.lib_pins
     assert first["symbol_outer_edge"] == "dot"
     assert first["show_name"] == "false"
@@ -138,6 +152,7 @@ def test_an_empty_batch_is_refused_before_the_bridge(e2e_bridge):
 
 # ------------------- symbol text over the same grammar ---------------
 
+
 def _add_symbol_text(bridge, items):
     """Build the texts payload exactly as lib_add_symbol_text does."""
     from eda_agent.bridge.payload import payload_safe
@@ -148,21 +163,27 @@ def _add_symbol_text(bridge, items):
         content = payload_safe(str(item.get("text", "")).strip())
         if not content:
             continue
-        ops.append(";".join([
-            f"text={content}",
-            f"x={_snap(round(item.get('x', 0)))}",
-            f"y={_snap(round(item.get('y', 0)))}",
-            f"rotation={round(item.get('rotation', 0))}",
-        ]))
-    return bridge.send_command(
-        "library.add_symbol_text", {"texts": "~~".join(ops)}, timeout=5.0)
+        ops.append(
+            ";".join(
+                [
+                    f"text={content}",
+                    f"x={_snap(round(item.get('x', 0)))}",
+                    f"y={_snap(round(item.get('y', 0)))}",
+                    f"rotation={round(item.get('rotation', 0))}",
+                ]
+            )
+        )
+    return bridge.send_command("library.add_symbol_text", {"texts": "~~".join(ops)}, timeout=5.0)
 
 
 def test_symbol_text_survives_the_round_trip(e2e_bridge, altium_sim):
-    reply = _add_symbol_text(e2e_bridge, [
-        {"text": "POLARITY +", "x": 0, "y": 100},
-        {"text": "SIDE", "x": 0, "y": 50, "rotation": 90},
-    ])
+    reply = _add_symbol_text(
+        e2e_bridge,
+        [
+            {"text": "POLARITY +", "x": 0, "y": 100},
+            {"text": "SIDE", "x": 0, "y": 50, "rotation": 90},
+        ],
+    )
     assert reply["added"] == 2 and reply["failed"] == 0
     got = {t["text"]: t for t in altium_sim.lib_symbol_texts}
     # Spaces and a "+" must survive: neither is a grammar character, and
@@ -171,14 +192,15 @@ def test_symbol_text_survives_the_round_trip(e2e_bridge, altium_sim):
     assert got["SIDE"]["rotation"] == "90"
 
 
-def test_symbol_text_containing_a_separator_cannot_split_the_item(
-    e2e_bridge, altium_sim
-):
+def test_symbol_text_containing_a_separator_cannot_split_the_item(e2e_bridge, altium_sim):
     """A note is free text, so it is the field most likely to carry a
     ";" by accident. Truncating it would silently shorten a marking."""
-    _add_symbol_text(e2e_bridge, [
-        {"text": "A;rotation=270", "x": 0, "y": 0},
-    ])
+    _add_symbol_text(
+        e2e_bridge,
+        [
+            {"text": "A;rotation=270", "x": 0, "y": 0},
+        ],
+    )
     assert len(altium_sim.lib_symbol_texts) == 1
     got = altium_sim.lib_symbol_texts[0]
     assert got["text"] == "A,rotation=270"
@@ -187,12 +209,12 @@ def test_symbol_text_containing_a_separator_cannot_split_the_item(
 
 # --------------- footprint pads: the geometry that reaches fab -------
 
+
 def _add_pads(bridge, pads):
     from eda_agent.tools.library import _pads_payload
 
     payload, skipped = _pads_payload(pads)
-    reply = bridge.send_command("library.add_footprint_pads",
-                                {"pads": payload}, timeout=5.0)
+    reply = bridge.send_command("library.add_footprint_pads", {"pads": payload}, timeout=5.0)
     return reply, skipped
 
 
@@ -200,12 +222,30 @@ def test_pad_geometry_survives_the_round_trip(e2e_bridge, altium_sim):
     """Pad numbers are what the netlist binds to and the sizes are what
     the stencil is cut from, so a value mangled in transit is a board
     that cannot be assembled rather than a cosmetic defect."""
-    reply, skipped = _add_pads(e2e_bridge, [
-        {"designator": "1", "x": -50, "y": 0, "x_size": 60, "y_size": 40,
-         "shape": "roundrect", "corner_radius": 50, "layer": "TopLayer"},
-        {"designator": "2", "x": 50, "y": 0, "x_size": 60, "y_size": 40,
-         "shape": "rectangular", "layer": "TopLayer"},
-    ])
+    reply, skipped = _add_pads(
+        e2e_bridge,
+        [
+            {
+                "designator": "1",
+                "x": -50,
+                "y": 0,
+                "x_size": 60,
+                "y_size": 40,
+                "shape": "roundrect",
+                "corner_radius": 50,
+                "layer": "TopLayer",
+            },
+            {
+                "designator": "2",
+                "x": 50,
+                "y": 0,
+                "x_size": 60,
+                "y_size": 40,
+                "shape": "rectangular",
+                "layer": "TopLayer",
+            },
+        ],
+    )
     assert skipped == 0
     assert reply["added"] == 2 and reply["total"] == 2
 
@@ -220,34 +260,44 @@ def test_pad_geometry_survives_the_round_trip(e2e_bridge, altium_sim):
 def test_a_through_hole_pad_keeps_its_drill(e2e_bridge, altium_sim):
     """A through-hole pad that loses hole_size becomes an SMD pad: the
     drill file simply omits it and the part cannot be fitted."""
-    _add_pads(e2e_bridge, [
-        {"designator": "1", "x": 0, "y": 0, "x_size": 70, "y_size": 70,
-         "hole_size": 35, "shape": "round", "layer": "MultiLayer"},
-    ])
+    _add_pads(
+        e2e_bridge,
+        [
+            {
+                "designator": "1",
+                "x": 0,
+                "y": 0,
+                "x_size": 70,
+                "y_size": 70,
+                "hole_size": 35,
+                "shape": "round",
+                "layer": "MultiLayer",
+            },
+        ],
+    )
     got = altium_sim.lib_pads[0]
     assert got["hole_size"] == "35"
     assert got["layer"] == "MultiLayer"
 
 
-def test_a_blank_pad_designator_never_reaches_the_bridge(
-    e2e_bridge, altium_sim
-):
+def test_a_blank_pad_designator_never_reaches_the_bridge(e2e_bridge, altium_sim):
     """Lib_AddFootprintPads does NOT reject a blank designator, it
     creates a nameless pad. The filtering is the payload builder's job
     and it reports the count, so the drop is visible rather than a pad
     quietly appearing with no number."""
-    reply, skipped = _add_pads(e2e_bridge, [
-        {"designator": "1", "x": 0, "y": 0, "x_size": 60, "y_size": 60},
-        {"designator": "", "x": 100, "y": 0, "x_size": 60, "y_size": 60},
-    ])
+    reply, skipped = _add_pads(
+        e2e_bridge,
+        [
+            {"designator": "1", "x": 0, "y": 0, "x_size": 60, "y_size": 60},
+            {"designator": "", "x": 100, "y": 0, "x_size": 60, "y_size": 60},
+        ],
+    )
     assert skipped == 1
     assert reply["total"] == 1
     assert [p["designator"] for p in altium_sim.lib_pads] == ["1"]
 
 
-def test_an_imported_kicad_footprint_reaches_the_bridge_intact(
-    e2e_bridge, altium_sim
-):
+def test_an_imported_kicad_footprint_reaches_the_bridge_intact(e2e_bridge, altium_sim):
     """End to end from a real .kicad_mod: reader -> Altium plan ->
     payload -> IPC. Everything before this test checked those stages
     separately."""
@@ -255,17 +305,16 @@ def test_an_imported_kicad_footprint_reaches_the_bridge_intact(
     from eda_agent.libimport.easyeda.document import EasyEdaComponent
     from eda_agent.libimport.kicad.reader import read_kicad_footprint
 
-    mod = '''(footprint "FP" (version 20251024) (layer "F.Cu")
+    mod = """(footprint "FP" (version 20251024) (layer "F.Cu")
       (pad "1" smd roundrect (at -1 0) (size 1.5 1) (roundrect_rratio 0.25)
         (layers "F.Cu" "F.Paste" "F.Mask"))
       (pad "2" thru_hole circle (at 1 0) (size 1.6 1.6) (drill 0.8)
-        (layers "*.Cu" "*.Mask")))'''
+        (layers "*.Cu" "*.Mask")))"""
     comp = read_kicad_footprint(mod)
     plan = build_altium_plan(
-        EasyEdaComponent(mpn="FP", footprint=comp.footprint),
-        "T.SchLib", "T.PcbLib")
-    step = next(s for s in plan["steps"]
-                if s["tool"] == "lib_add_footprint_pads")
+        EasyEdaComponent(mpn="FP", footprint=comp.footprint), "T.SchLib", "T.PcbLib"
+    )
+    step = next(s for s in plan["steps"] if s["tool"] == "lib_add_footprint_pads")
 
     reply, skipped = _add_pads(e2e_bridge, step["args"]["pads"])
     assert skipped == 0 and reply["added"] == 2
@@ -287,17 +336,25 @@ def test_an_imported_kicad_footprint_reaches_the_bridge_intact(
 
 # ------------- outline geometry: the closing edge, end to end --------
 
+
 def _add_tracks(bridge, tracks):
     ops = []
     for t in tracks:
-        ops.append(";".join([
-            f"x1={t['x1']}", f"y1={t['y1']}",
-            f"x2={t['x2']}", f"y2={t['y2']}",
-            f"width={t.get('width', 6)}",
-            f"layer={t.get('layer', '')}",
-        ]))
-    return bridge.send_command("library.add_footprint_tracks",
-                               {"tracks": "~~".join(ops)}, timeout=5.0)
+        ops.append(
+            ";".join(
+                [
+                    f"x1={t['x1']}",
+                    f"y1={t['y1']}",
+                    f"x2={t['x2']}",
+                    f"y2={t['y2']}",
+                    f"width={t.get('width', 6)}",
+                    f"layer={t.get('layer', '')}",
+                ]
+            )
+        )
+    return bridge.send_command(
+        "library.add_footprint_tracks", {"tracks": "~~".join(ops)}, timeout=5.0
+    )
 
 
 def test_a_closed_polygon_arrives_sealed(e2e_bridge, altium_sim):
@@ -314,16 +371,15 @@ def test_a_closed_polygon_arrives_sealed(e2e_bridge, altium_sim):
     from eda_agent.libimport.easyeda.document import EasyEdaComponent
     from eda_agent.libimport.kicad.reader import read_kicad_footprint
 
-    mod = '''(footprint "TRI" (version 20251024) (layer "F.Cu")
+    mod = """(footprint "TRI" (version 20251024) (layer "F.Cu")
       (fp_poly (pts (xy 0 0) (xy 2 0) (xy 1 2) (xy 0 0))
         (stroke (width 0.12) (type solid)) (fill none) (layer "F.SilkS"))
-      (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu")))'''
+      (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu")))"""
     comp = read_kicad_footprint(mod)
     plan = build_altium_plan(
-        EasyEdaComponent(mpn="TRI", footprint=comp.footprint),
-        "T.SchLib", "T.PcbLib")
-    step = next(s for s in plan["steps"]
-                if s["tool"] == "lib_add_footprint_tracks")
+        EasyEdaComponent(mpn="TRI", footprint=comp.footprint), "T.SchLib", "T.PcbLib"
+    )
+    step = next(s for s in plan["steps"] if s["tool"] == "lib_add_footprint_tracks")
 
     reply = _add_tracks(e2e_bridge, step["args"]["tracks"])
     assert reply["added"] == 3, "a triangle needs three edges, not two"
@@ -342,14 +398,14 @@ def test_a_filled_polygon_arrives_as_a_region():
     from eda_agent.libimport.easyeda.document import EasyEdaComponent
     from eda_agent.libimport.kicad.reader import read_kicad_footprint
 
-    mod = '''(footprint "TRI" (version 20251024) (layer "F.Cu")
+    mod = """(footprint "TRI" (version 20251024) (layer "F.Cu")
       (fp_poly (pts (xy 0 0) (xy 2 0) (xy 1 2))
         (stroke (width 0.12) (type solid)) (fill solid) (layer "F.SilkS"))
-      (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu")))'''
+      (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu")))"""
     comp = read_kicad_footprint(mod)
     plan = build_altium_plan(
-        EasyEdaComponent(mpn="TRI", footprint=comp.footprint),
-        "T.SchLib", "T.PcbLib")
+        EasyEdaComponent(mpn="TRI", footprint=comp.footprint), "T.SchLib", "T.PcbLib"
+    )
     [step] = [s for s in plan["steps"] if s["tool"] == "lib_add_footprint_regions"]
     [region] = step["args"]["regions"]
     assert region["layer"] == "TopOverlay" and len(region["points"]) == 3
@@ -360,10 +416,13 @@ def test_silkscreen_art_does_not_land_on_copper(e2e_bridge, altium_sim):
     eTopLayer for an UNRECOGNISED name, so confusing the two would put
     outline art on copper, and the first symptom is a fabricated board.
     """
-    _add_tracks(e2e_bridge, [
-        {"x1": 0, "y1": 0, "x2": 100, "y2": 0},                    # no layer
-        {"x1": 0, "y1": 0, "x2": 0, "y2": 100, "layer": "Mechanical13"},
-    ])
+    _add_tracks(
+        e2e_bridge,
+        [
+            {"x1": 0, "y1": 0, "x2": 100, "y2": 0},  # no layer
+            {"x1": 0, "y1": 0, "x2": 0, "y2": 100, "layer": "Mechanical13"},
+        ],
+    )
     layers = [t["layer"] for t in altium_sim.lib_tracks]
     assert layers == ["TopOverlay", "Mechanical13"]
     assert "TopLayer" not in layers
@@ -376,13 +435,14 @@ def test_silkscreen_art_does_not_land_on_copper(e2e_bridge, altium_sim):
 # rather than only against a fake bridge -- this edits the board, and a
 # component wrongly included arrives from the fab unsoldered.
 
+
 def _exclude(bridge, designators, restore=False):
     safe = [str(d).replace("|", "") for d in designators]
     return bridge.send_command(
         "pcb.apply_dnp_paste_exclusion",
-        {"designators": "|".join(safe),
-         "restore": "true" if restore else "false"},
-        timeout=5.0)
+        {"designators": "|".join(safe), "restore": "true" if restore else "false"},
+        timeout=5.0,
+    )
 
 
 def test_only_the_named_components_are_excluded(e2e_bridge, altium_sim):
@@ -400,9 +460,7 @@ def test_restore_puts_the_paste_back(e2e_bridge, altium_sim):
     assert altium_sim.dnp_excluded == {"R1": False, "U1": False}
 
 
-def test_a_short_designator_does_not_match_a_longer_one(
-    e2e_bridge, altium_sim
-):
+def test_a_short_designator_does_not_match_a_longer_one(e2e_bridge, altium_sim):
     """Membership is anchored with the separators attached.
 
     The dangerous direction is asking for the LONGER name: an unanchored
@@ -412,11 +470,11 @@ def test_a_short_designator_does_not_match_a_longer_one(
     which is how this was first written.
     """
     altium_sim.board.components.append(
-        type(altium_sim.board.components[0])(designator="R10", x=0, y=0))
+        type(altium_sim.board.components[0])(designator="R10", x=0, y=0)
+    )
     reply = _exclude(e2e_bridge, ["R10"])
     assert reply["components_matched"] == 1
-    assert set(altium_sim.dnp_excluded) == {"R10"}, (
-        "a component nobody named was excluded")
+    assert set(altium_sim.dnp_excluded) == {"R10"}, "a component nobody named was excluded"
 
 
 def test_an_empty_selection_is_refused(e2e_bridge):
@@ -433,11 +491,19 @@ def test_corner_radius_length_becomes_the_percentage():
 
     # 0.3 x 0.8 mm pad, 0.05 mm radius: 0.05 / 0.15 is 33 %.
     assert corner_pct_from_radius(0.05, 0.3, 0.8) == 33
-    assert corner_pct_from_radius(1.0, 0.3, 0.8) == 100      # clamped
-    payload, _ = _pads_payload([
-        {"designator": "1", "x_size": 0.3, "y_size": 0.8, "shape": "roundrect",
-         "corner_radius_length": 0.05},
-        {"designator": "2", "shape": "roundrect", "corner_radius": 40},
-    ], "mm")
+    assert corner_pct_from_radius(1.0, 0.3, 0.8) == 100  # clamped
+    payload, _ = _pads_payload(
+        [
+            {
+                "designator": "1",
+                "x_size": 0.3,
+                "y_size": 0.8,
+                "shape": "roundrect",
+                "corner_radius_length": 0.05,
+            },
+            {"designator": "2", "shape": "roundrect", "corner_radius": 40},
+        ],
+        "mm",
+    )
     first, second = payload.split("~~")
     assert "corner_radius=33" in first and "corner_radius=40" in second

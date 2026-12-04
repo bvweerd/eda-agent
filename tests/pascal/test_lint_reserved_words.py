@@ -46,10 +46,34 @@ def test_reserved_set_matches_memory(lint):
     delphiscript_reserved_words.md. If memory documents more, sync them.
     """
     expected = {
-        "Label", "Type", "Class", "Object", "Record", "Array", "Set",
-        "String", "File", "Unit", "Function", "Procedure", "Const", "Var",
-        "End", "Begin", "If", "Then", "Else", "Goto", "With", "In", "Is",
-        "As", "Of", "Out", "Index", "Reference",
+        "Label",
+        "Type",
+        "Class",
+        "Object",
+        "Record",
+        "Array",
+        "Set",
+        "String",
+        "File",
+        "Unit",
+        "Function",
+        "Procedure",
+        "Const",
+        "Var",
+        "End",
+        "Begin",
+        "If",
+        "Then",
+        "Else",
+        "Goto",
+        "With",
+        "In",
+        "Is",
+        "As",
+        "Of",
+        "Out",
+        "Index",
+        "Reference",
         # Not a keyword: as a local name it stopped PCB.pas loading (AD 26.11).
         "DrcOn",
     }
@@ -84,8 +108,39 @@ def test_reserved_word_caught_in_parameter_list(lint):
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(sorted({'Label', 'Type', 'Class', 'Object', 'Record', 'Array', 'Set', 'String', 'File', 'Unit', 'Function', 'Procedure', 'Const', 'Var', 'End', 'Begin', 'If', 'Then', 'Else', 'Goto', 'With', 'In', 'Is', 'As', 'Of', 'Out'})):
-        if hasattr(_v0, 'marks'):
+    for _i, _v0 in enumerate(
+        sorted(
+            {
+                "Label",
+                "Type",
+                "Class",
+                "Object",
+                "Record",
+                "Array",
+                "Set",
+                "String",
+                "File",
+                "Unit",
+                "Function",
+                "Procedure",
+                "Const",
+                "Var",
+                "End",
+                "Begin",
+                "If",
+                "Then",
+                "Else",
+                "Goto",
+                "With",
+                "In",
+                "Is",
+                "As",
+                "Of",
+                "Out",
+            }
+        )
+    ):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         kw = _v0
         try:
@@ -102,10 +157,26 @@ def test_reserved_word_caught_in_parameter_list(lint):
 # behaviour). Their realistic misuse is in parameter lists, covered by
 # the single-line test above. Same reasoning for `If`/`Then`/`Else` --
 # they're control flow, not declarable.
-_VAR_BLOCK_REALISTIC = sorted({
-    "Label", "Class", "Object", "Record", "Array", "Set", "String", "File",
-    "Unit", "Goto", "With", "In", "Is", "As", "Of", "Out",
-})
+_VAR_BLOCK_REALISTIC = sorted(
+    {
+        "Label",
+        "Class",
+        "Object",
+        "Record",
+        "Array",
+        "Set",
+        "String",
+        "File",
+        "Unit",
+        "Goto",
+        "With",
+        "In",
+        "Is",
+        "As",
+        "Of",
+        "Out",
+    }
+)
 
 
 def _reserved_word_caught_in_var_block_case(lint, kw):
@@ -135,7 +206,7 @@ def test_reserved_word_caught_in_var_block(lint):
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_VAR_BLOCK_REALISTIC)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         kw = _v0
         try:
@@ -160,8 +231,7 @@ def test_a_reserved_word_later_in_the_name_list_is_caught(lint):
     ]
     findings = lint._scan_reserved_in_var_block("test.pas", lines)
     assert [f.line for f in findings] == [3]
-    assert lint.RULE_RESERVED_IDENT.pattern.search(
-        "Procedure F(A, Index : Integer);")
+    assert lint.RULE_RESERVED_IDENT.pattern.search("Procedure F(A, Index : Integer);")
 
 
 def test_casing_does_not_hide_a_reserved_word(lint):
@@ -172,11 +242,14 @@ def test_casing_does_not_hide_a_reserved_word(lint):
 
 
 def test_names_that_merely_contain_a_reserved_word_are_fine(lint):
-    lines = ["Var\n", "    Idx, IndexOf, ReIndex, Indexed : Integer;\n",
-             "    Labels, StringList : Integer;\n", "Begin\n"]
+    lines = [
+        "Var\n",
+        "    Idx, IndexOf, ReIndex, Indexed : Integer;\n",
+        "    Labels, StringList : Integer;\n",
+        "Begin\n",
+    ]
     assert not lint._scan_reserved_in_var_block("test.pas", lines)
-    assert not lint.RULE_RESERVED_IDENT.pattern.search(
-        "Procedure F(Idx, Labels : Integer);")
+    assert not lint.RULE_RESERVED_IDENT.pattern.search("Procedure F(Idx, Labels : Integer);")
 
 
 def test_safe_identifier_not_caught(lint):

@@ -56,21 +56,69 @@ _LAYER_ORDER_TOPVIEW = [
     "BottomSolder",
     "BottomLayer",
     # Internal copper / planes (also faded).
-    "InternalPlane1", "InternalPlane2", "InternalPlane3", "InternalPlane4",
-    "InternalPlane5", "InternalPlane6", "InternalPlane7", "InternalPlane8",
-    "InternalPlane9", "InternalPlane10", "InternalPlane11", "InternalPlane12",
-    "InternalPlane13", "InternalPlane14", "InternalPlane15", "InternalPlane16",
-    "MidLayer1", "MidLayer2", "MidLayer3", "MidLayer4", "MidLayer5",
-    "MidLayer6", "MidLayer7", "MidLayer8", "MidLayer9", "MidLayer10",
-    "MidLayer11", "MidLayer12", "MidLayer13", "MidLayer14", "MidLayer15",
-    "MidLayer16", "MidLayer17", "MidLayer18", "MidLayer19", "MidLayer20",
-    "MidLayer21", "MidLayer22", "MidLayer23", "MidLayer24", "MidLayer25",
-    "MidLayer26", "MidLayer27", "MidLayer28", "MidLayer29", "MidLayer30",
+    "InternalPlane1",
+    "InternalPlane2",
+    "InternalPlane3",
+    "InternalPlane4",
+    "InternalPlane5",
+    "InternalPlane6",
+    "InternalPlane7",
+    "InternalPlane8",
+    "InternalPlane9",
+    "InternalPlane10",
+    "InternalPlane11",
+    "InternalPlane12",
+    "InternalPlane13",
+    "InternalPlane14",
+    "InternalPlane15",
+    "InternalPlane16",
+    "MidLayer1",
+    "MidLayer2",
+    "MidLayer3",
+    "MidLayer4",
+    "MidLayer5",
+    "MidLayer6",
+    "MidLayer7",
+    "MidLayer8",
+    "MidLayer9",
+    "MidLayer10",
+    "MidLayer11",
+    "MidLayer12",
+    "MidLayer13",
+    "MidLayer14",
+    "MidLayer15",
+    "MidLayer16",
+    "MidLayer17",
+    "MidLayer18",
+    "MidLayer19",
+    "MidLayer20",
+    "MidLayer21",
+    "MidLayer22",
+    "MidLayer23",
+    "MidLayer24",
+    "MidLayer25",
+    "MidLayer26",
+    "MidLayer27",
+    "MidLayer28",
+    "MidLayer29",
+    "MidLayer30",
     # Mechanical drawing layers UNDER copper (subtle background reference).
-    "Mechanical1", "Mechanical2", "Mechanical3", "Mechanical4",
-    "Mechanical5", "Mechanical6", "Mechanical7", "Mechanical8",
-    "Mechanical9", "Mechanical10", "Mechanical11", "Mechanical12",
-    "Mechanical13", "Mechanical14", "Mechanical15", "Mechanical16",
+    "Mechanical1",
+    "Mechanical2",
+    "Mechanical3",
+    "Mechanical4",
+    "Mechanical5",
+    "Mechanical6",
+    "Mechanical7",
+    "Mechanical8",
+    "Mechanical9",
+    "Mechanical10",
+    "Mechanical11",
+    "Mechanical12",
+    "Mechanical13",
+    "Mechanical14",
+    "Mechanical15",
+    "Mechanical16",
     "KeepOutLayer",
     # Top-side auxiliary layers UNDER copper (faint references).
     "TopAssembly",
@@ -89,51 +137,58 @@ _LAYER_ORDER_TOPVIEW = [
 # colours, the same scheme the user sees in Altium itself so the dashboard
 # render matches the bench view. Overridable via PcbRenderOptions.layer_colors.
 _DEFAULT_COLORS: dict[str, str] = {
-    "TopLayer":         "#FF0000",  # red
-    "BottomLayer":      "#0000FF",  # blue
-    "TopOverlay":       "#FFFF00",  # yellow silkscreen
-    "BottomOverlay":    "#FFFF00",
-    "TopPaste":         "#A0A0A0",  # neutral grey stencil
-    "BottomPaste":      "#606060",
-    "TopSolder":        "#A020F0",  # violet mask
-    "BottomSolder":     "#8000B0",
-    "KeepOutLayer":     "#FF00FF",  # magenta routing keepout
-    "MultiLayer":       "#A0A0A0",  # through-hole pad copper
-    "DrillGuide":       "#3030FF",
-    "DrillDrawing":     "#000000",
-    "TopAssembly":      "#00C000",  # green assembly drawing
-    "BottomAssembly":   "#A00000",
+    "TopLayer": "#FF0000",  # red
+    "BottomLayer": "#0000FF",  # blue
+    "TopOverlay": "#FFFF00",  # yellow silkscreen
+    "BottomOverlay": "#FFFF00",
+    "TopPaste": "#A0A0A0",  # neutral grey stencil
+    "BottomPaste": "#606060",
+    "TopSolder": "#A020F0",  # violet mask
+    "BottomSolder": "#8000B0",
+    "KeepOutLayer": "#FF00FF",  # magenta routing keepout
+    "MultiLayer": "#A0A0A0",  # through-hole pad copper
+    "DrillGuide": "#3030FF",
+    "DrillDrawing": "#000000",
+    "TopAssembly": "#00C000",  # green assembly drawing
+    "BottomAssembly": "#A00000",
     # Internal copper layers: brown / brass family so they stay distinct
     # from top (red) and bottom (blue) when faded.
-    "MidLayer1":        "#FF8000",
-    "MidLayer2":        "#FFA050",
-    "MidLayer3":        "#A0A000",
-    "MidLayer4":        "#A0FF00",
-    "InternalPlane1":   "#FF80A0",
-    "InternalPlane2":   "#A080FF",
-    "InternalPlane3":   "#80A0FF",
-    "InternalPlane4":   "#80FFA0",
+    "MidLayer1": "#FF8000",
+    "MidLayer2": "#FFA050",
+    "MidLayer3": "#A0A000",
+    "MidLayer4": "#A0FF00",
+    "InternalPlane1": "#FF80A0",
+    "InternalPlane2": "#A080FF",
+    "InternalPlane3": "#80A0FF",
+    "InternalPlane4": "#80FFA0",
     # Mechanical layers: cyan / teal family.
-    "Mechanical1":      "#00FFFF",
-    "Mechanical2":      "#00C0C0",
-    "Mechanical3":      "#008080",
-    "Mechanical13":     "#80FFFF",
-    "Mechanical15":     "#60E0E0",
+    "Mechanical1": "#00FFFF",
+    "Mechanical2": "#00C0C0",
+    "Mechanical3": "#008080",
+    "Mechanical13": "#80FFFF",
+    "Mechanical15": "#60E0E0",
     # Renderer-internal pseudo-layers.
-    "Outline":          "#FFFFFF",
-    "ViaPlated":        "#A0A0A0",
-    "Drill":            "#000000",
+    "Outline": "#FFFFFF",
+    "ViaPlated": "#A0A0A0",
+    "Drill": "#000000",
 }
 
 # Subset of layers that get rendered at reduced opacity when they're "the
 # other side" of the board the user is looking at. Bottom-side layers
 # fade when viewing top, and vice-versa via the view_side reverse.
 _BOTTOM_SIDE_LAYERS = {
-    "BottomLayer", "BottomPaste", "BottomSolder", "BottomOverlay",
+    "BottomLayer",
+    "BottomPaste",
+    "BottomSolder",
+    "BottomOverlay",
     "BottomAssembly",
 }
 _TOP_SIDE_LAYERS = {
-    "TopLayer", "TopPaste", "TopSolder", "TopOverlay", "TopAssembly",
+    "TopLayer",
+    "TopPaste",
+    "TopSolder",
+    "TopOverlay",
+    "TopAssembly",
 }
 # Internal copper layers always fade -- they live inside the board.
 _INNER_LAYERS_PREFIX = ("InternalPlane", "MidLayer")
@@ -147,31 +202,32 @@ _INNER_LAYERS_PREFIX = ("InternalPlane", "MidLayer")
 # matching Altium. Tune via PcbRenderOptions if a design needs different
 # emphasis.
 _LAYER_BASE_OPACITY: dict[str, float] = {
-    "TopSolder":         0.45,
-    "BottomSolder":      0.45,
-    "TopPaste":          0.45,
-    "BottomPaste":       0.45,
-    "TopAssembly":       0.55,
-    "BottomAssembly":    0.55,
+    "TopSolder": 0.45,
+    "BottomSolder": 0.45,
+    "TopPaste": 0.45,
+    "BottomPaste": 0.45,
+    "TopAssembly": 0.55,
+    "BottomAssembly": 0.55,
 }
 
 
 @dataclass
 class PcbRenderOptions:
     """Tuning knobs for the PCB SVG output."""
+
     margin_mils: int = 250
     flip_y: bool = True
-    layers: list[str] | None = None        # None = render all known layers
-    background: str = "#0a0a0a"            # near-black to match Altium dark scheme
+    layers: list[str] | None = None  # None = render all known layers
+    background: str = "#0a0a0a"  # near-black to match Altium dark scheme
     outline_stroke_mils: float = 8.0
     layer_colors: dict[str, str] = field(default_factory=dict)
-    fade_others_opacity: float = 0.35      # unknown / mech layers when faded
+    fade_others_opacity: float = 0.35  # unknown / mech layers when faded
     show_drills: bool = True
     show_texts: bool = True
-    show_designators: bool = True          # render per-component designator labels
-    show_hidden_text: bool = False         # honour Text.IsHidden / Comp.NameOn
-    pad_label_min_mils: float = 30.0       # below this size pad numbers are hidden
-    interactive_legend: bool = True        # embed a click-to-toggle layer legend
+    show_designators: bool = True  # render per-component designator labels
+    show_hidden_text: bool = False  # honour Text.IsHidden / Comp.NameOn
+    pad_label_min_mils: float = 30.0  # below this size pad numbers are hidden
+    interactive_legend: bool = True  # embed a click-to-toggle layer legend
     # 'top' (default) draws bottom-side faded behind, top-side bright on top.
     # 'bottom' reverses: top-side fades behind, bottom-side bright on top
     # AND the X coordinate gets mirrored so the rendered board matches the
@@ -198,8 +254,7 @@ class PcbRenderOptions:
 # ---------------------------------------------------------------------------
 
 
-def render_pcb_svg(geometry: dict[str, Any],
-                   options: PcbRenderOptions | None = None) -> str:
+def render_pcb_svg(geometry: dict[str, Any], options: PcbRenderOptions | None = None) -> str:
     """Render the PCB geometry payload to a self-contained SVG string."""
     opt = options or PcbRenderOptions()
 
@@ -248,9 +303,7 @@ def render_pcb_svg(geometry: dict[str, Any],
         # that flung the flipped board off-screen.
         x1 = float(bbox.get("x1", 0) or 0)
         x2 = float(bbox.get("x2", 0) or 0)
-        pieces.append(
-            f'<g transform="translate({x1 + x2} 0) scale(-1 1)">'
-        )
+        pieces.append(f'<g transform="translate({x1 + x2} 0) scale(-1 1)">')
 
     # Bucket geometry by layer so we can z-order.
     by_layer = _bucket_by_layer(geometry, opt)
@@ -305,8 +358,7 @@ def render_pcb_svg(geometry: dict[str, Any],
 # ---------------------------------------------------------------------------
 
 
-def _compute_viewbox_and_root(geometry: dict[str, Any],
-                              opt: PcbRenderOptions) -> list[str]:
+def _compute_viewbox_and_root(geometry: dict[str, Any], opt: PcbRenderOptions) -> list[str]:
     bbox = geometry.get("bbox") or {}
     x1 = float(bbox.get("x1", 0))
     y1 = float(bbox.get("y1", 0))
@@ -351,7 +403,8 @@ def _color_for(layer: str, opt: PcbRenderOptions) -> str:
     if layer not in _color_fallbacks_logged:
         _color_fallbacks_logged.add(layer)
         logging.getLogger("eda_agent.render").debug(
-            "no Altium color for layer %r; using default palette", layer)
+            "no Altium color for layer %r; using default palette", layer
+        )
     return _DEFAULT_COLORS.get(layer, "#7f8c8d")
 
 
@@ -365,16 +418,14 @@ def _embedded_style(opt: PcbRenderOptions) -> str:
         "  .drill { fill: #000; }",
         "  .pad-num { font-family: 'JetBrains Mono', monospace; "
         "fill: rgba(255,255,255,0.85); pointer-events: none; }",
-        "  .pcb-text { font-family: 'JetBrains Mono', monospace; "
-        "pointer-events: none; }",
+        "  .pcb-text { font-family: 'JetBrains Mono', monospace; pointer-events: none; }",
         "  .track:hover, .arc:hover, .pad:hover, .via:hover { "
         "filter: brightness(1.6); cursor: pointer; }",
     ]
     return "<style>" + "\n".join(rules) + "</style>"
 
 
-def _render_background(geometry: dict[str, Any],
-                       opt: PcbRenderOptions) -> str:
+def _render_background(geometry: dict[str, Any], opt: PcbRenderOptions) -> str:
     bbox = geometry.get("bbox") or {}
     x1 = float(bbox.get("x1", 0)) - opt.margin_mils
     y1 = float(bbox.get("y1", 0)) - opt.margin_mils
@@ -392,9 +443,9 @@ def _render_background(geometry: dict[str, Any],
 # ---------------------------------------------------------------------------
 
 
-def _bucket_by_layer(geometry: dict[str, Any],
-                     opt: PcbRenderOptions
-                     ) -> dict[str, dict[str, list[dict[str, Any]]]]:
+def _bucket_by_layer(
+    geometry: dict[str, Any], opt: PcbRenderOptions
+) -> dict[str, dict[str, list[dict[str, Any]]]]:
     out: dict[str, dict[str, list[dict[str, Any]]]] = {}
 
     def _push(layer: str, kind: str, item: dict[str, Any]) -> None:
@@ -427,11 +478,11 @@ def _bucket_by_layer(geometry: dict[str, Any],
 
 def _layer_opacity(layer: str, opt: PcbRenderOptions) -> float:
     """Per-layer opacity. Combines three factors multiplicatively:
-        1. Base opacity for auxiliary layers (mask / paste / mech /
-           assembly / silk) so they stay subtle vs. copper.
-        2. View-side fade: the side the user is looking AT renders at
-           full side-opacity, the other side at other_side_opacity.
-        3. Internal copper always fades.
+    1. Base opacity for auxiliary layers (mask / paste / mech /
+       assembly / silk) so they stay subtle vs. copper.
+    2. View-side fade: the side the user is looking AT renders at
+       full side-opacity, the other side at other_side_opacity.
+    3. Internal copper always fades.
     """
     base = _LAYER_BASE_OPACITY.get(layer, 1.0)
     if layer.startswith(_INNER_LAYERS_PREFIX):
@@ -450,23 +501,24 @@ def _layer_opacity(layer: str, opt: PcbRenderOptions) -> float:
     return base
 
 
-def _render_layer(layer: str, bucket: dict[str, list[dict[str, Any]]],
-                  opt: PcbRenderOptions) -> str:
+def _render_layer(
+    layer: str, bucket: dict[str, list[dict[str, Any]]], opt: PcbRenderOptions
+) -> str:
     color = _color_for(layer, opt)
-    is_known = (layer in _LAYER_ORDER_TOPVIEW or layer == "MultiLayer")
+    is_known = layer in _LAYER_ORDER_TOPVIEW or layer == "MultiLayer"
     klass = "layer" if is_known else "layer layer-other"
     opacity = _layer_opacity(layer, opt)
     op_attr = f' opacity="{opacity:.2f}"' if opacity < 1.0 else ""
     # Start hidden if Altium isn't currently displaying this layer, so the
     # default view matches the bench. The legend checkbox can toggle it
     # back on (it flips this same group's display).
-    hidden = (opt.altium_visible is not None
-              and layer in _LAYER_ORDER_TOPVIEW
-              and layer not in opt.altium_visible)
+    hidden = (
+        opt.altium_visible is not None
+        and layer in _LAYER_ORDER_TOPVIEW
+        and layer not in opt.altium_visible
+    )
     style_attr = ' style="display:none"' if hidden else ""
-    out: list[str] = [
-        f'<g class="{klass}" data-layer="{_xml(layer)}"{op_attr}{style_attr}>'
-    ]
+    out: list[str] = [f'<g class="{klass}" data-layer="{_xml(layer)}"{op_attr}{style_attr}>']
 
     # Regions go first so tracks / pads / arcs paint over them.
     for r in bucket.get("regions", []):
@@ -535,10 +587,7 @@ def _render_pad(p: dict[str, Any], color: str, opt: PcbRenderOptions) -> str:
 
     if shape.startswith("round") and "rect" not in shape:
         # Round pad (XSize is the diameter).
-        body = (
-            f'<ellipse cx="{x}" cy="{y}" '
-            f'rx="{xs / 2}" ry="{ys / 2}" fill="{color}"/>'
-        )
+        body = f'<ellipse cx="{x}" cy="{y}" rx="{xs / 2}" ry="{ys / 2}" fill="{color}"/>'
     elif shape.startswith("oct"):
         # Regular octagon inscribed in the X/YSize rectangle.
         body = _octagon_path(x, y, xs, ys, color)
@@ -551,8 +600,7 @@ def _render_pad(p: dict[str, Any], color: str, opt: PcbRenderOptions) -> str:
         )
     else:  # Rectangular
         body = (
-            f'<rect x="{x - xs / 2}" y="{y - ys / 2}" '
-            f'width="{xs}" height="{ys}" fill="{color}"/>'
+            f'<rect x="{x - xs / 2}" y="{y - ys / 2}" width="{xs}" height="{ys}" fill="{color}"/>'
         )
 
     comp = p.get("comp", "") or ""
@@ -564,17 +612,17 @@ def _render_pad(p: dict[str, Any], color: str, opt: PcbRenderOptions) -> str:
     des_attr = f' data-designator="{_xml(comp)}"' if comp else ""
     out = (
         f'<g class="pad" data-net="{_xml(net)}" data-shape="{_xml(shape)}" '
-        f'data-name="{_xml(name)}"{des_attr}{transform}>'
-        + body
+        f'data-name="{_xml(name)}"{des_attr}{transform}>' + body
     )
     # Pad number label (only if pad is big enough to read).
     if name and min(xs, ys) >= opt.pad_label_min_mils:
         font = max(8.0, min(xs, ys) * 0.35)
         out += _flippable_text(
-            x, y,
-            f'class="pad-num" font-size="{font}" '
-            f'text-anchor="middle" dominant-baseline="middle"',
-            name, opt,
+            x,
+            y,
+            f'class="pad-num" font-size="{font}" text-anchor="middle" dominant-baseline="middle"',
+            name,
+            opt,
         )
     out += "</g>"
     return out
@@ -617,14 +665,12 @@ def _render_text(tx: dict[str, Any], color: str, opt: PcbRenderOptions) -> str:
             f'<g transform="translate({x},{y}) scale(1,-1) rotate({-rot})">'
             f'<text {attrs} x="0" y="0">{_xml(text)}</text></g>'
         )
-    return (
-        f'<text {attrs} x="{x}" y="{y}" '
-        f'transform="rotate({rot} {x} {y})">{_xml(text)}</text>'
-    )
+    return f'<text {attrs} x="{x}" y="{y}" transform="rotate({rot} {x} {y})">{_xml(text)}</text>'
 
 
-def _outline_arc(seg: dict[str, Any], start: tuple[float, float],
-                 end: tuple[float, float]) -> list[str]:
+def _outline_arc(
+    seg: dict[str, Any], start: tuple[float, float], end: tuple[float, float]
+) -> list[str]:
     """SVG arc commands for one outline arc segment, from start to end.
 
     Altium's arc runs counter-clockwise from angle1 to angle2 and does
@@ -649,14 +695,15 @@ def _outline_arc(seg: dict[str, Any], start: tuple[float, float],
             sweep = 0
         if full or math.dist(start, end) < 1e-6:
             far = (2 * cx - start[0], 2 * cy - start[1])
-            return [f"A {r} {r} 0 0 {sweep} {far[0]} {far[1]}",
-                    f"A {r} {r} 0 0 {sweep} {end[0]} {end[1]}"]
+            return [
+                f"A {r} {r} 0 0 {sweep} {far[0]} {far[1]}",
+                f"A {r} {r} 0 0 {sweep} {end[0]} {end[1]}",
+            ]
     large = 1 if sweep_deg > 180.0 else 0
     return [f"A {r} {r} 0 {large} {sweep} {end[0]} {end[1]}"]
 
 
-def _render_outline(outline: Iterable[dict[str, Any]],
-                    opt: PcbRenderOptions) -> str:
+def _render_outline(outline: Iterable[dict[str, Any]], opt: PcbRenderOptions) -> str:
     """Render the board outline as a path -- arc segments emit real SVG
     arc commands so curved board shapes (rounded corners, mounting
     cutouts) draw correctly instead of being flattened to chord lines.
@@ -691,8 +738,7 @@ def _render_outline(outline: Iterable[dict[str, Any]],
     )
 
 
-def _render_designators(components: Iterable[dict[str, Any]],
-                        opt: PcbRenderOptions) -> str:
+def _render_designators(components: Iterable[dict[str, Any]], opt: PcbRenderOptions) -> str:
     """Render per-component designator labels on a virtual 'Designators'
     pseudo-layer. The actual silkscreen art lives in each footprint's
     overlay primitives (already rendered); this adds the identifying
@@ -777,8 +823,7 @@ def _render_drills(geometry: dict[str, Any], opt: PcbRenderOptions) -> str:
             # its own hole rotation, which is relative to the pad.
             width = h
             length = max(float(p.get("hole_width", 0) or 0), h)
-            rot = (float(p.get("rotation", 0) or 0)
-                   + float(p.get("hole_rotation", 0) or 0))
+            rot = float(p.get("rotation", 0) or 0) + float(p.get("hole_rotation", 0) or 0)
             rx = width / 2.0
             transform = f' transform="rotate({rot} {x} {y})"' if rot else ""
             out.append(
@@ -787,17 +832,12 @@ def _render_drills(geometry: dict[str, Any], opt: PcbRenderOptions) -> str:
                 f'rx="{rx}" ry="{rx}"{transform}/>'
             )
         else:
-            out.append(
-                f'<circle class="drill" cx="{x}" cy="{y}" r="{h / 2}"/>'
-            )
+            out.append(f'<circle class="drill" cx="{x}" cy="{y}" r="{h / 2}"/>')
     for v in geometry.get("vias") or []:
         h = float(v.get("hole_size", 0) or 0)
         if h <= 0:
             continue
-        out.append(
-            f'<circle class="drill" '
-            f'cx="{v.get("x", 0)}" cy="{v.get("y", 0)}" r="{h / 2}"/>'
-        )
+        out.append(f'<circle class="drill" cx="{v.get("x", 0)}" cy="{v.get("y", 0)}" r="{h / 2}"/>')
     out.append("</g>")
     return "".join(out)
 
@@ -831,17 +871,12 @@ def _arc_path(a: dict[str, Any]) -> str:
     ey = cy + r * math.sin(ea_r)
     if full:
         # Full circle as two halves so SVG renders it.
-        return (
-            f"M {cx + r} {cy} "
-            f"A {r} {r} 0 1 1 {cx - r} {cy} "
-            f"A {r} {r} 0 1 1 {cx + r} {cy}"
-        )
+        return f"M {cx + r} {cy} A {r} {r} 0 1 1 {cx - r} {cy} A {r} {r} 0 1 1 {cx + r} {cy}"
     large = 1 if sweep > 180.0 else 0
     return f"M {sx} {sy} A {r} {r} 0 {large} 1 {ex} {ey}"
 
 
-def _octagon_path(cx: float, cy: float, xs: float, ys: float,
-                  color: str) -> str:
+def _octagon_path(cx: float, cy: float, xs: float, ys: float, color: str) -> str:
     # Octagon inscribed in the xs x ys rectangle; corners cut at 30% of
     # the half-size for a recognisable shape.
     hx = xs / 2.0
@@ -850,19 +885,18 @@ def _octagon_path(cx: float, cy: float, xs: float, ys: float,
     pts = [
         (cx - hx + cx_o, cy - hy),
         (cx + hx - cx_o, cy - hy),
-        (cx + hx,        cy - hy + cx_o),
-        (cx + hx,        cy + hy - cx_o),
+        (cx + hx, cy - hy + cx_o),
+        (cx + hx, cy + hy - cx_o),
         (cx + hx - cx_o, cy + hy),
         (cx - hx + cx_o, cy + hy),
-        (cx - hx,        cy + hy - cx_o),
-        (cx - hx,        cy - hy + cx_o),
+        (cx - hx, cy + hy - cx_o),
+        (cx - hx, cy - hy + cx_o),
     ]
     pts_str = " ".join(f"{p[0]},{p[1]}" for p in pts)
     return f'<polygon points="{pts_str}" fill="{color}"/>'
 
 
-def _flippable_text(x: float, y: float, attrs: str, text: Any,
-                    opt: PcbRenderOptions) -> str:
+def _flippable_text(x: float, y: float, attrs: str, text: Any, opt: PcbRenderOptions) -> str:
     safe = _xml(text)
     if opt.flip_y:
         return (
@@ -872,8 +906,7 @@ def _flippable_text(x: float, y: float, attrs: str, text: Any,
     return f'<text {attrs} x="{x}" y="{y}">{safe}</text>'
 
 
-def _render_layer_legend(geometry: dict[str, Any],
-                         opt: PcbRenderOptions) -> str:
+def _render_layer_legend(geometry: dict[str, Any], opt: PcbRenderOptions) -> str:
     """Embed an interactive layer-toggle legend.
 
     Built as a foreignObject containing HTML checkboxes (one per layer
@@ -900,7 +933,7 @@ def _render_layer_legend(geometry: dict[str, Any],
             seen.add(extra)
     # Order by the canonical layer z-order so the legend reads sensibly.
     ordered: list[str] = []
-    for lay in (_LAYER_ORDER_TOPVIEW + ["MultiLayer", "Outline", "Designators"]):
+    for lay in _LAYER_ORDER_TOPVIEW + ["MultiLayer", "Outline", "Designators"]:
         if lay in seen:
             ordered.append(lay)
     for lay in layers:
@@ -918,9 +951,11 @@ def _render_layer_legend(geometry: dict[str, Any],
         # unchecked (and their group starts display:none), so the legend
         # and the canvas agree on first paint. Pseudo-layers (Outline /
         # Designators / MultiLayer) and unknown layers default checked.
-        if (opt.altium_visible is not None
-                and lay in _LAYER_ORDER_TOPVIEW
-                and lay not in opt.altium_visible):
+        if (
+            opt.altium_visible is not None
+            and lay in _LAYER_ORDER_TOPVIEW
+            and lay not in opt.altium_visible
+        ):
             return ""
         return " checked"
 
@@ -930,9 +965,9 @@ def _render_layer_legend(geometry: dict[str, Any],
         f'<input type="checkbox" class="layer-cb" data-layer="{_xml(lay)}"'
         f'{_checked(lay)} style="margin-right:6px;">'
         f'<span style="display:inline-block; width:14px; height:14px; '
-        f'background:{_color_for(lay, opt)}; '
+        f"background:{_color_for(lay, opt)}; "
         f'vertical-align:-2px; margin-right:6px;"></span>'
-        f'{_xml(lay)}</label>'
+        f"{_xml(lay)}</label>"
         for lay in ordered
     )
 
@@ -954,17 +989,17 @@ def _render_layer_legend(geometry: dict[str, Any],
         f'padding:8px 10px; box-shadow:0 4px 12px rgba(0,0,0,0.4);">'
         f'<div style="color:#fff; font:700 22px monospace; '
         f'margin-bottom:4px; opacity:0.85;">LAYERS</div>'
-        f'{rows}'
-        f'</div></foreignObject>'
-        f'<script><![CDATA['
+        f"{rows}"
+        f"</div></foreignObject>"
+        f"<script><![CDATA["
         f'document.querySelectorAll(".layer-cb").forEach(function(cb){{'
         f'cb.addEventListener("change",function(){{'
         f'var name=cb.getAttribute("data-layer");'
-        f'document.querySelectorAll(\'g[data-layer="\'+name+\'"]\').forEach('
+        f"document.querySelectorAll('g[data-layer=\"'+name+'\"]').forEach("
         f'function(g){{g.style.display=cb.checked?"":"none";}});'
-        f'}});'
-        f'}});'
-        f']]></script>'
+        f"}});"
+        f"}});"
+        f"]]></script>"
     )
 
 

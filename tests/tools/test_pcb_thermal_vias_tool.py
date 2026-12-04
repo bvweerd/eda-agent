@@ -47,8 +47,7 @@ async def test_score_explicit_count(monkeypatch):
 @pytest.mark.asyncio
 async def test_copper_fill_needs_fewer_vias(monkeypatch):
     barrel = await _tool(monkeypatch)(0.3, 1.6, target_k_per_w=10.0)
-    filled = await _tool(monkeypatch)(0.3, 1.6, target_k_per_w=10.0,
-                                      filled_copper=True)
+    filled = await _tool(monkeypatch)(0.3, 1.6, target_k_per_w=10.0, filled_copper=True)
     assert filled["via_count"] < barrel["via_count"]
 
 

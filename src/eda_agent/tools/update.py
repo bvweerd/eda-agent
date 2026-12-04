@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """server_update: check for and apply an eda-agent update, with consent."""
+
 from __future__ import annotations
 
 import asyncio

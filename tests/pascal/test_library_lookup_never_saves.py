@@ -33,7 +33,7 @@ def test_the_in_memory_lookup_walks_the_live_library():
 def test_an_explicit_refresh_is_still_available():
     text = _decommented(_src("Library.pas"))
     at = text.index("ExtractJsonValue(Params, 'refresh')")
-    assert "RefreshSchLibFromDisk(LibPath)" in text[at:at + 300]
+    assert "RefreshSchLibFromDisk(LibPath)" in text[at : at + 300]
 
 
 def test_get_components_names_the_symbols_the_file_does_not_have():
@@ -46,4 +46,4 @@ def test_get_components_names_the_symbols_the_file_does_not_have():
 def test_an_unreachable_part_puts_the_editor_back_on_part_one():
     body = _lib("SelectLibComponentPart")
     failed = body.index("If Not StepLibComponentPartTo(SchLib, Component, Target) Then")
-    assert "ReachLibPartOne(SchLib, Component, Name)" in body[failed:failed + 2500]
+    assert "ReachLibPartOne(SchLib, Component, Name)" in body[failed : failed + 2500]

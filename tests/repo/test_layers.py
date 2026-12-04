@@ -31,8 +31,14 @@ ROOT = REPO / "src" / "eda_agent"
 
 #: Layer of each top-level name; a higher number may import a lower one.
 _ENTRY, _TOOLS, _BASE = 2, 1, 0
-LAYER = {"cli": _ENTRY, "server": _ENTRY, "devproxy": _ENTRY, "__main__": _ENTRY,
-         "web": _ENTRY, "tools": _TOOLS}
+LAYER = {
+    "cli": _ENTRY,
+    "server": _ENTRY,
+    "devproxy": _ENTRY,
+    "__main__": _ENTRY,
+    "web": _ENTRY,
+    "tools": _TOOLS,
+}
 
 
 def _layer(top: str) -> int:
@@ -47,7 +53,7 @@ def _imports(path: Path):
         targets: list[list[str]] = []
         if isinstance(node, ast.ImportFrom):
             if node.level:
-                base = package[:len(package) - (node.level - 1)]
+                base = package[: len(package) - (node.level - 1)]
                 if node.module:
                     targets = [base + node.module.split(".")]
                 else:
@@ -57,8 +63,7 @@ def _imports(path: Path):
             elif node.module and node.module.startswith("eda_agent."):
                 targets = [node.module.split(".")[1:]]
         elif isinstance(node, ast.Import):
-            targets = [a.name.split(".")[1:] for a in node.names
-                       if a.name.startswith("eda_agent.")]
+            targets = [a.name.split(".")[1:] for a in node.names if a.name.startswith("eda_agent.")]
         for t in targets:
             if t:
                 yield node.lineno, t[0]
@@ -73,11 +78,15 @@ def test_no_module_imports_a_layer_above_its_own():
     for path in _modules():
         rel = path.relative_to(ROOT)
         own = _layer(rel.parts[0].removesuffix(".py"))
-        upward += [f"{rel.as_posix()}:{line} imports {top}"
-                   for line, top in _imports(path) if _layer(top) > own]
+        upward += [
+            f"{rel.as_posix()}:{line} imports {top}"
+            for line, top in _imports(path)
+            if _layer(top) > own
+        ]
     assert not upward, (
         "imports from a layer above their own; hand the dependency in from "
-        "above instead (see this file's docstring):\n  " + "\n  ".join(upward))
+        "above instead (see this file's docstring):\n  " + "\n  ".join(upward)
+    )
 
 
 def test_the_catalog_stays_importable_without_the_tools():

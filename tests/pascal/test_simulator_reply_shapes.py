@@ -26,6 +26,7 @@ are invisible); Pascal keys come from literal fragments and Json*
 helper calls followed two levels deep; actions whose case arm inlines
 work instead of dispatching to a function are skipped.
 """
+
 from __future__ import annotations
 
 import ast
@@ -46,6 +47,7 @@ TOLERATED: dict[tuple[str, str], dict[str, str]] = {}
 
 # ---------------------------------------------------------------- simulator
 
+
 def _simulator_keys() -> dict[tuple[str, str], set[str]]:
     """Reply keys per (category, action), from string constants.
 
@@ -59,11 +61,13 @@ def _simulator_keys() -> dict[tuple[str, str], set[str]]:
     out: dict[tuple[str, str], set[str]] = {}
 
     def action_of(test) -> str | None:
-        if (isinstance(test, ast.Compare)
-                and isinstance(test.left, ast.Name)
-                and test.left.id == "action"
-                and len(test.comparators) == 1
-                and isinstance(test.comparators[0], ast.Constant)):
+        if (
+            isinstance(test, ast.Compare)
+            and isinstance(test.left, ast.Name)
+            and test.left.id == "action"
+            and len(test.comparators) == 1
+            and isinstance(test.comparators[0], ast.Constant)
+        ):
             return test.comparators[0].value
         return None
 
@@ -71,8 +75,7 @@ def _simulator_keys() -> dict[tuple[str, str], set[str]]:
         keys: set[str] = set()
         for node in nodes:
             for sub in ast.walk(node):
-                if (isinstance(sub, ast.Constant)
-                        and isinstance(sub.value, str)):
+                if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
                     keys |= set(re.findall(r'"(\w+)":', sub.value))
         return keys
 
@@ -80,10 +83,9 @@ def _simulator_keys() -> dict[tuple[str, str], set[str]]:
         if not isinstance(cls, ast.ClassDef):
             continue
         for method in cls.body:
-            if not (isinstance(method, ast.FunctionDef)
-                    and method.name.startswith("_handle_")):
+            if not (isinstance(method, ast.FunctionDef) and method.name.startswith("_handle_")):
                 continue
-            category = method.name[len("_handle_"):]
+            category = method.name[len("_handle_") :]
 
             def visit(stmts):
                 for stmt in stmts:
@@ -101,15 +103,17 @@ def _simulator_keys() -> dict[tuple[str, str], set[str]]:
 
 # ------------------------------------------------------------------ pascal
 
+
 def _pascal_bodies() -> dict[str, dict[str, str]]:
     bodies: dict[str, dict[str, str]] = {}
     for path in sorted(PASCAL_DIR.glob("*.pas")):
-        if path.name == "Altium_MCP.pas":     # generated bundle
+        if path.name == "Altium_MCP.pas":  # generated bundle
             continue
         text = path.read_text(encoding="latin-1")
-        starts = [(m.start(), m.group(1)) for m in
-                  re.finditer(r"^(?:Function|Procedure)\s+(\w+)", text,
-                              re.MULTILINE)]
+        starts = [
+            (m.start(), m.group(1))
+            for m in re.finditer(r"^(?:Function|Procedure)\s+(\w+)", text, re.MULTILINE)
+        ]
         table: dict[str, str] = {}
         for i, (pos, fname) in enumerate(starts):
             end = starts[i + 1][0] if i + 1 < len(starts) else len(text)
@@ -125,11 +129,13 @@ def _routing(bodies):
     # and a filename would pin this to where it happened to be.
     routes: dict[str, str] = {}
     for path in sorted(PASCAL_DIR.glob("*.pas")):
-        if path.name == "Altium_MCP.pas":     # generated bundle
+        if path.name == "Altium_MCP.pas":  # generated bundle
             continue
-        found = dict(re.findall(
-            r"'(\w+)':\s*Result\s*:=\s*(Handle\w+Command)",
-            path.read_text(encoding="latin-1")))
+        found = dict(
+            re.findall(
+                r"'(\w+)':\s*Result\s*:=\s*(Handle\w+Command)", path.read_text(encoding="latin-1")
+            )
+        )
         if found:
             routes = found
             break
@@ -142,8 +148,7 @@ def _routing(bodies):
     handler = {}
     for mod, table in bodies.items():
         for body in table.values():
-            for action, hfn in re.findall(
-                    r"'([a-z_0-9]+)'\s*:\s*Result\s*:=\s*(\w+)\(", body):
+            for action, hfn in re.findall(r"'([a-z_0-9]+)'\s*:\s*Result\s*:=\s*(\w+)\(", body):
                 handler[(mod, action)] = hfn
     return module_of, handler
 
@@ -151,8 +156,12 @@ def _routing(bodies):
 #: The envelope wrappers add their own keys; following INTO them would
 #: credit every handler with the envelope, hiding nothing but proving
 #: less.
-_SKIP_CALLEES = {"BuildSuccessResponse", "BuildErrorResponse",
-                 "EscapeJsonString", "ExtractJsonValue"}
+_SKIP_CALLEES = {
+    "BuildSuccessResponse",
+    "BuildErrorResponse",
+    "EscapeJsonString",
+    "ExtractJsonValue",
+}
 
 
 def _emitted_keys(bodies, module, fn, depth=2, seen=None) -> set[str]:
@@ -187,7 +196,7 @@ def _compare(depth: int = 2):
         mod = module_of.get(cat)
         hfn = handler.get((mod, action)) if mod else None
         if hfn is None:
-            continue        # inlined or simulator-only action: skipped
+            continue  # inlined or simulator-only action: skipped
         comparable += 1
         excess = skeys - _emitted_keys(bodies, mod, hfn, depth=depth)
         excess -= set(TOLERATED.get((cat, action), {}))
@@ -206,14 +215,16 @@ def test_the_simulator_promises_no_key_the_pascal_never_emits(comparison):
     assert not findings, (
         "the simulator answers with keys the Pascal handler never "
         "emits, so a test asserting them passes here and fails live: "
-        + "; ".join(f"{c}.{a}: {k}" for c, a, k in findings))
+        + "; ".join(f"{c}.{a}: {k}" for c, a, k in findings)
+    )
 
 
 def test_the_comparison_actually_covered_the_surface(comparison):
     _, comparable = comparison
     assert comparable >= 60, (
         f"only {comparable} actions were comparable; the routing or "
-        "extraction broke and this file is guarding a remnant")
+        "extraction broke and this file is guarding a remnant"
+    )
 
 
 def test_helper_following_is_doing_something():
@@ -228,7 +239,7 @@ def test_helper_following_is_doing_something():
     bodies = _pascal_bodies()
     module_of, handler = _routing(bodies)
     changed = shallow_total = deep_total = 0
-    for (cat, action) in sorted(sim):
+    for cat, action in sorted(sim):
         mod = module_of.get(cat)
         hfn = handler.get((mod, action)) if mod else None
         if hfn is None:
@@ -243,7 +254,8 @@ def test_helper_following_is_doing_something():
         f"helper following changed {changed} key sets "
         f"({shallow_total} keys shallow, {deep_total} deep); the "
         "traversal resolves nothing and a helper-emitted key would be "
-        "flagged as simulator excess")
+        "flagged as simulator excess"
+    )
 
 
 def test_the_tolerated_list_does_not_go_stale():
@@ -257,7 +269,8 @@ def test_the_tolerated_list_does_not_go_stale():
         sim = _simulator_keys().get(key, set())
         assert set(keys) <= sim, (
             f"TOLERATED entry {key} excuses keys {sorted(keys)} the "
-            "simulator no longer emits; delete the entry")
+            "simulator no longer emits; delete the entry"
+        )
     assert not flagged & set(TOLERATED), (
-        "an action is both flagged and tolerated; the tolerated keys "
-        "list is incomplete for it")
+        "an action is both flagged and tolerated; the tolerated keys list is incomplete for it"
+    )

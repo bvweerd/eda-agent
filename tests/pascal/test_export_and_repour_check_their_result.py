@@ -42,9 +42,14 @@ def test_step_export_claims_a_file_only_when_a_new_one_is_there():
 def test_repour_goes_through_the_api_and_counts_what_it_rebuilt():
     body = _routine("PCB.pas", "PCB_RepourPolygons")
     assert "RunProcess(" not in body
-    for step in ("Poly.SetState_CopperPourInvalid", "Poly.Rebuild",
-                 "PolygonCopper(Poly, AreaBefore, ExactBefore)", "PolygonCopper(Poly, AreaAfter, ExactAfter)",
-                 "If Not Poly.Poured Then", ".PourIndex >"):
+    for step in (
+        "Poly.SetState_CopperPourInvalid",
+        "Poly.Rebuild",
+        "PolygonCopper(Poly, AreaBefore, ExactBefore)",
+        "PolygonCopper(Poly, AreaAfter, ExactAfter)",
+        "If Not Poly.Poured Then",
+        ".PourIndex >",
+    ):
         assert step in body, step
     # The option is set for the repour and put back whatever happens.
     finally_at = body.index("Finally", body.index("PolygonRepour := eAlwaysRepour"))
@@ -76,7 +81,8 @@ def test_a_clean_repour_empties_every_pour_before_any_is_rebuilt():
     assert "MkSet(eRegionObject, eTrackObject, eArcObject)" in part
     # Collected first, removed after the walk, never freed.
     assert part.index("Poly.GroupIterator_Destroy(GIter)") < part.index(
-        "Board.RemovePCBObject(Kids[K])")
+        "Board.RemovePCBObject(Kids[K])"
+    )
     assert "Kids.Free" not in body
     assert "If Poly.Poured Then" in part
     assert "LowerCase(ExtractJsonValue(Params, 'clean')) = 'true'" in body
@@ -89,7 +95,7 @@ def test_an_empty_only_repour_clears_the_pours_and_rebuilds_none():
     assert "Clean := Empty Or (" in body, "empty runs the clean step"
     empty_arm = body.index("Else If Empty Then")
     assert empty_arm < body.index("Poly.Rebuild"), "it is checked before the rebuild arm"
-    arm = body[empty_arm:body.index("End", body.index("Begin", empty_arm))]
+    arm = body[empty_arm : body.index("End", body.index("Begin", empty_arm))]
     assert "Rebuild" not in arm and "SetState_CopperPourInvalid" not in arm
     assert "(Rebuilt > 0) Or (Cleared > 0)" in body, "an emptied board is marked changed"
 

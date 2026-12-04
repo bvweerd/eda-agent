@@ -20,6 +20,7 @@ engine behaviour defeated Try/Except around StrToFloat and around the
 response-file create. Guarding after the fact is not available here, so
 the access has to be gated before it happens.
 """
+
 from __future__ import annotations
 
 import os
@@ -47,15 +48,17 @@ def _decommented(text: str) -> str:
 def test_the_access_is_gated_by_type(prop):
     """Every read and write of these goes through a type check."""
     code = _decommented(_source())
-    guard = {"Text": "SchObjectHasText", "Orientation": "SchObjectHasOrientation",
-             "IsHidden": "SchObjectHasIsHidden"}[prop]
+    guard = {
+        "Text": "SchObjectHasText",
+        "Orientation": "SchObjectHasOrientation",
+        "IsHidden": "SchObjectHasIsHidden",
+    }[prop]
 
     # \bObj\. and not just Obj\. : PowerObj.Orientation is a TYPED local
     # where the access is already correct, and matching it flagged code
     # that was never in question. Same substring trap as the undeclared
     # local lint rule.
-    accesses = [m.start()
-                for m in re.finditer(r"\bObj\." + prop + r"\b", code)]
+    accesses = [m.start() for m in re.finditer(r"\bObj\." + prop + r"\b", code)]
     assert accesses, f"no Obj.{prop} access found; has the getter moved?"
 
     # SchQuickRead reads by a code, and its type check is where the code is
@@ -66,25 +69,28 @@ def test_the_access_is_gated_by_type(prop):
     for at in accesses:
         if quick < at < quick_end:
             continue
-        window = code[max(0, at - 400):at]
+        window = code[max(0, at - 400) : at]
         assert guard in window or "ObjectId" in window, (
             f"Obj.{prop} at offset {at} is reached without a type check. "
             f"On a type that lacks it this raises an undeclared identifier, "
             f"which is a modal that stalls the polling loop and which "
-            f"Try/Except cannot contain")
+            f"Try/Except cannot contain"
+        )
 
 
-_QUICK_GUARDS = {"110": ("Text", "If SchObjectHasText(Obj) Then"),
-                 "111": ("Name", "If SchObjectHasName(Obj) Then"),
-                 "112": ("Designator", "If Obj.ObjectId = ePin Then"),
-                 "120": ("IsHidden", "If SchObjectHasIsHidden(Obj) Then"),
-                 "121": ("Orientation", "If SchObjectHasOrientation(Obj) Then")}
+_QUICK_GUARDS = {
+    "110": ("Text", "If SchObjectHasText(Obj) Then"),
+    "111": ("Name", "If SchObjectHasName(Obj) Then"),
+    "112": ("Designator", "If Obj.ObjectId = ePin Then"),
+    "120": ("IsHidden", "If SchObjectHasIsHidden(Obj) Then"),
+    "121": ("Orientation", "If SchObjectHasOrientation(Obj) Then"),
+}
 
 
 def _quick(name: str) -> str:
     code = _decommented(_source())
     start = code.index(f"Function {name}(")
-    return code[start:code.index("\nEnd;", start)]
+    return code[start : code.index("\nEnd;", start)]
 
 
 def _a_quick_code_is_given_only_behind_its_type_check_case(number):
@@ -96,8 +102,9 @@ def _a_quick_code_is_given_only_behind_its_type_check_case(number):
     assert len(given) == 1, number
     assert re.search(re.escape(guard) + rf"\s+Result := {number};", giver), number
     reader = _quick("SchQuickRead")
-    assert re.search(rf"Code = {number} Then(?:\s+Begin\s+If|\s+Result :=)[^;]*\bObj\.{member}\b",
-                     reader), number
+    assert re.search(
+        rf"Code = {number} Then(?:\s+Begin\s+If|\s+Result :=)[^;]*\bObj\.{member}\b", reader
+    ), number
     # Each member is read under one code only.
     assert len(re.findall(rf"\bObj\.{member}\b", reader)) == 1, member
 
@@ -108,7 +115,7 @@ def test_a_quick_code_is_given_only_behind_its_type_check():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(_QUICK_GUARDS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         number = _v0
         try:
@@ -123,8 +130,11 @@ def test_the_quick_reader_is_handed_only_codes_the_giver_gave():
     object's own type, and that list is filled again when the type differs."""
     code = _decommented(_source())
     calls = re.findall(r"SchQuickRead\(([^)]*)\)", code)
-    assert sorted(calls) == ["Obj : ISch_GraphicalObject; Code : Integer",
-                             "Obj, Extra", "Obj, Extra"]
+    assert sorted(calls) == [
+        "Obj : ISch_GraphicalObject; Code : Integer",
+        "Obj, Extra",
+        "Obj, Extra",
+    ]
     for walk, kept in (("QueryObjectBody", "GateId"), ("MatchesSplitFilter", "FilterId")):
         body = _quick(walk)
         assert f"If (Id <> {kept}) Or (Gates.Count <> Names.Count) Then" in body, walk
@@ -139,21 +149,27 @@ def test_a_port_is_excluded():
     """The reported type. Text is absent on ISch_Port."""
     code = _source()
     start = code.index("Function SchObjectHasText")
-    body = code[start:code.index("\nEnd;", start)]
+    body = code[start : code.index("\nEnd;", start)]
     assert "ePort" in body, (
-        "SchObjectHasText does not exclude ePort, which is the type the "
-        "report reproduced against")
+        "SchObjectHasText does not exclude ePort, which is the type the report reproduced against"
+    )
 
 
 #: Object type constant -> the interface it is, for the Orientation list.
 _ORIENTATION_TYPES = {
-    "eSchComponent": "ISch_Component", "eNetLabel": "ISch_NetLabel",
+    "eSchComponent": "ISch_Component",
+    "eNetLabel": "ISch_NetLabel",
     "ePowerObject": "ISch_PowerObject",
-    "eCrossSheetConnector": "ISch_CrossSheetConnector", "ePin": "ISch_Pin",
-    "eParameter": "ISch_Parameter", "eDesignator": "ISch_Designator",
-    "eLabel": "ISch_Label", "eNoERC": "ISch_NoERC",
-    "eParameterSet": "ISch_ParameterSet", "eProbe": "ISch_Probe",
-    "eSheetName": "ISch_SheetName", "eSheetFileName": "ISch_SheetFileName",
+    "eCrossSheetConnector": "ISch_CrossSheetConnector",
+    "ePin": "ISch_Pin",
+    "eParameter": "ISch_Parameter",
+    "eDesignator": "ISch_Designator",
+    "eLabel": "ISch_Label",
+    "eNoERC": "ISch_NoERC",
+    "eParameterSet": "ISch_ParameterSet",
+    "eProbe": "ISch_Probe",
+    "eSheetName": "ISch_SheetName",
+    "eSheetFileName": "ISch_SheetFileName",
     "eSymbol": "ISch_Symbol",
 }
 
@@ -165,7 +181,7 @@ def test_orientation_is_allowed_only_on_types_whose_interface_has_it():
     checks each against the SDK."""
     code = _decommented(_source())
     start = code.index("Function SchObjectHasOrientation")
-    body = code[start:code.index("\nEnd;", start)]
+    body = code[start : code.index("\nEnd;", start)]
     allowed = set(re.findall(r"Id = (e\w+)", body))
     assert allowed == set(_ORIENTATION_TYPES), sorted(allowed ^ set(_ORIENTATION_TYPES))
     assert re.search(r"Result := False;\s*If Obj = Nil Then Exit;", body)
@@ -183,32 +199,35 @@ def test_the_connection_point_is_pin_only():
     code = _decommented(_source())
     for prop in ("ConnectionX", "ConnectionY"):
         at = code.index(f"PropName = '{prop}'")
-        window = code[at:at + 400]
+        window = code[at : at + 400]
         assert "ObjectId <> ePin" in window, (
-            f"{prop} does not restrict itself to pins before reading "
-            f"Orientation")
+            f"{prop} does not restrict itself to pins before reading Orientation"
+        )
 
 
 def test_the_net_highlight_path_uses_name_for_a_port():
     """It iterated ePort and read Obj.Text on everything but a sheet entry."""
     code = _decommented(_source())
     at = code.index("ObjNet :=")
-    window = code[max(0, at - 600):at + 400]
+    window = code[max(0, at - 600) : at + 400]
     assert "SchObjectHasText" in window, (
         "the net-highlight path still decides between Name and Text by "
-        "checking only for a sheet entry, so a Port takes the Text branch")
+        "checking only for a sheet entry, so a Port takes the Text branch"
+    )
 
 
 # ---------------------------------------------------------------------------
 # Fault 1: the constant AD25 refuses.
 # ---------------------------------------------------------------------------
 
+
 def test_the_sentinel_is_not_the_32_bit_boundary():
     """AD25 rejects 2147483647 outright with "Invalid constant"."""
     code = _decommented(MAIN.read_text(encoding="utf-8", errors="replace"))
     assert "2147483647" not in code, (
         "the 32-bit boundary literal is back. AD25 refuses it while "
-        "compiling and the loop never starts")
+        "compiling and the loop never starts"
+    )
 
     m = re.search(r"MAX_INT\s*=\s*(\d+)\s*;", code)
     assert m, "MAX_INT is gone; DelphiScript does not predefine MaxInt"
@@ -218,7 +237,8 @@ def test_the_sentinel_is_not_the_32_bit_boundary():
     # where 1 unit is 1/10000 mil. It has to clear a realistic board.
     assert value >= 1000000000, (
         f"MAX_INT is {value}, which is under 100 inches in internal units "
-        f"and could be reached by a real coordinate")
+        f"and could be reached by a real coordinate"
+    )
 
 
 def test_no_hardcoded_boundary_literals_elsewhere():
@@ -231,12 +251,11 @@ def test_no_hardcoded_boundary_literals_elsewhere():
         for i, line in enumerate(code.splitlines(), 1):
             if "2147483647" in line:
                 offenders.append(f"{path.name}:{i}")
-    assert not offenders, (
-        f"32-bit boundary literals outside the constant: {offenders}")
+    assert not offenders, f"32-bit boundary literals outside the constant: {offenders}"
+
 
 # AD21 property failures: inspect the real dispatcher, not a copied table.
-def _assert_property_contract(code: str, prop: str, guard: str, rejected: str,
-                              allowed: tuple = ()):
+def _assert_property_contract(code: str, prop: str, guard: str, rejected: str, allowed: tuple = ()):
     capability = _routine(code, guard)
     if allowed:
         # An allowlist: the types that declare it are named, and the one
@@ -247,18 +266,20 @@ def _assert_property_contract(code: str, prop: str, guard: str, rejected: str,
     else:
         assert re.search(rf"Obj\.ObjectId\s*(?:=|<>)\s*{rejected}\b", capability)
     assert "Result := False" in capability
-    for routine, diagnostic in (("GetSchPropertyGated", "unreadable"),
-                                ("SetSchProperty", "unknown")):
+    for routine, diagnostic in (
+        ("GetSchPropertyGated", "unreadable"),
+        ("SetSchProperty", "unknown"),
+    ):
         body = _routine(code, routine)
         start = re.search(rf"Else If PropName = '{prop}'\s+Then", body)
         assert start, f"missing {routine} {prop} dispatch"
-        tail = body[start.end():]
+        tail = body[start.end() :]
         branch = re.split(r"\bElse If PropName\b", tail, maxsplit=1)[0]
         assert f"If {guard}(Obj) Then" in branch
         assert branch.index(guard) < branch.index(f"Obj.{prop}")
         if routine == "GetSchPropertyGated":
             assert f"NotePropertyDiag('{diagnostic}', PropName)" in branch
-            assert "Result := ''" in body[:start.start()]
+            assert "Result := ''" in body[: start.start()]
         else:
             assert "Matched := False" in branch
             assert "If Not Matched Then Result := 0" in body
@@ -283,13 +304,17 @@ def test_ad21_unsupported_property_contract():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_UNSUPPORTED)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         prop, guard, rejected, allowed = _v0
         try:
-            _ad21_unsupported_property_contract_case(prop=prop, guard=guard, rejected=rejected, allowed=allowed)
+            _ad21_unsupported_property_contract_case(
+                prop=prop, guard=guard, rejected=rejected, allowed=allowed
+            )
         except AssertionError as exc:
-            failed.append(f"prop={prop!r} guard={guard!r} rejected={rejected!r} allowed={allowed!r}: {exc}")
+            failed.append(
+                f"prop={prop!r} guard={guard!r} rejected={rejected!r} allowed={allowed!r}: {exc}"
+            )
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
@@ -312,8 +337,7 @@ def _property_regression_detects_removed_guards_case(prop, guard, rejected, allo
         start = source.index(f"Function {guard}(")
         end = source.index("\nEnd;", start)
         first = f"(Obj.ObjectId = {allowed[0]})"
-        region = source[start:end].replace(
-            first, f"{first} Or (Obj.ObjectId = {rejected})", 1)
+        region = source[start:end].replace(first, f"{first} Or (Obj.ObjectId = {rejected})", 1)
         mutant = source[:start] + region + source[end:]
     else:
         mutant = re.sub(rf"(Obj\.ObjectId\s*(?:=|<>)\s*){rejected}\b", r"\1eDummy", source)
@@ -328,13 +352,17 @@ def test_property_regression_detects_removed_guards():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_UNSUPPORTED)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         prop, guard, rejected, allowed = _v0
         try:
-            _property_regression_detects_removed_guards_case(prop=prop, guard=guard, rejected=rejected, allowed=allowed)
+            _property_regression_detects_removed_guards_case(
+                prop=prop, guard=guard, rejected=rejected, allowed=allowed
+            )
         except AssertionError as exc:
-            failed.append(f"prop={prop!r} guard={guard!r} rejected={rejected!r} allowed={allowed!r}: {exc}")
+            failed.append(
+                f"prop={prop!r} guard={guard!r} rejected={rejected!r} allowed={allowed!r}: {exc}"
+            )
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
@@ -348,8 +376,10 @@ def test_create_preflights_before_writing_or_registering(name):
     assert "SchServer.DestroySchObject(NewObj)" in rejection
     assert "UNSUPPORTED_PROPERTY" in rejection
     assert "ResetPropertyDiag(0)" in body[:preflight]
-    for registration in ("AddLibSymbolPrim(SchLib, Component, NewObj)",
-                         "RegisterSchObjectInContainer(NewObj)"):
+    for registration in (
+        "AddLibSymbolPrim(SchLib, Component, NewObj)",
+        "RegisterSchObjectInContainer(NewObj)",
+    ):
         assert apply < body.index(registration)
     if name == "Gen_CreateObject":
         assert "BuildErrorResponse" in rejection and "Exit;" in rejection
@@ -373,16 +403,38 @@ def test_extracted_pascal_capabilities_and_creation_preflight(tmp_path):
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     source = _source()
-    routines = "\n".join(_routine(source, name) for name in
-                         ("SchObjectHasText", "SchObjectHasIsHidden", "SchObjectHasTextColor",
-                          "SchObjectHasFontId", "SchObjectHasTextFontId",
-                          "SchExtraOwner", "SchExtraFits", "SchShapeOwner",
-                          "SchMemberGate", "UnsupportedSchProperty"))
+    routines = "\n".join(
+        _routine(source, name)
+        for name in (
+            "SchObjectHasText",
+            "SchObjectHasIsHidden",
+            "SchObjectHasTextColor",
+            "SchObjectHasFontId",
+            "SchObjectHasTextFontId",
+            "SchExtraOwner",
+            "SchExtraFits",
+            "SchShapeOwner",
+            "SchMemberGate",
+            "UnsupportedSchProperty",
+        )
+    )
     # Match all identifiers used by the real guards, so existing denylist
     # exclusions remain part of the executable test.
-    types = sorted(set(re.findall(r"\be[A-Z]\w*", routines)) |
-                   {"eNetLabel", "eParameterSet", "eParameter", "ePowerObject", "ePort", "eSheetEntry",
-                    "eWire", "ePin", "eLabel", "eRectangle"})
+    types = sorted(
+        set(re.findall(r"\be[A-Z]\w*", routines))
+        | {
+            "eNetLabel",
+            "eParameterSet",
+            "eParameter",
+            "ePowerObject",
+            "ePort",
+            "eSheetEntry",
+            "eWire",
+            "ePin",
+            "eLabel",
+            "eRectangle",
+        }
+    )
     constants = "\n".join(f"  {name} = {i};" for i, name in enumerate(types))
     checks = [
         ("ePowerObject", "TextColor=128", "TextColor"),
@@ -420,18 +472,26 @@ def test_extracted_pascal_capabilities_and_creation_preflight(tmp_path):
     ]
     calls = "\n".join(
         f"  Obj.ObjectId := {kind}; if UnsupportedSchProperty(Obj, '{props}') <> '{expected}' then Halt({i});"
-        for i, (kind, props, expected) in enumerate(checks, 1))
-    program = ("program property_preflight;\n{$mode delphi}\nuses SysUtils;\nconst\n" + constants +
-               "\ntype ISch_GraphicalObject = class\n  ObjectId: Integer;\nend;\n" + routines +
-               "\nvar Obj: ISch_GraphicalObject;\nbegin\n  Obj := ISch_GraphicalObject.Create;\n" +
-               calls + "\n  Obj.Free;\nend.\n")
+        for i, (kind, props, expected) in enumerate(checks, 1)
+    )
+    program = (
+        "program property_preflight;\n{$mode delphi}\nuses SysUtils;\nconst\n"
+        + constants
+        + "\ntype ISch_GraphicalObject = class\n  ObjectId: Integer;\nend;\n"
+        + routines
+        + "\nvar Obj: ISch_GraphicalObject;\nbegin\n  Obj := ISch_GraphicalObject.Create;\n"
+        + calls
+        + "\n  Obj.Free;\nend.\n"
+    )
     path = tmp_path / "property_preflight.pas"
     path.write_text(program, encoding="utf-8")
     compiled = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert compiled.returncode == 0, compiled.stdout + compiled.stderr
     executable = tmp_path / ("property_preflight.exe" if os.name == "nt" else "property_preflight")
     result = subprocess.run([str(executable)], capture_output=True, text=True)
-    assert result.returncode == 0, f"production preflight failed case {result.returncode}: {result.stderr}"
+    assert result.returncode == 0, (
+        f"production preflight failed case {result.returncode}: {result.stderr}"
+    )
 
 
 def test_extracted_pascal_single_and_mixed_batch_creation(tmp_path):
@@ -450,21 +510,33 @@ def test_extracted_pascal_single_and_mixed_batch_creation(tmp_path):
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     source = _source()
     main = MAIN.read_text(encoding="utf-8")
-    guards = "\n".join(_routine(source, name) for name in
-                       ("SchObjectHasText", "SchObjectHasIsHidden", "SchObjectHasTextColor",
-                        "SchObjectHasFontId", "SchObjectHasTextFontId",
-                        "SchExtraOwner", "SchExtraFits", "SchShapeOwner",
-                        "SchMemberGate", "UnsupportedSchProperty"))
-    creators = "\n".join(_routine(source, name) for name in
-                         ("Gen_CreateObject", "Gen_BatchCreate"))
+    guards = "\n".join(
+        _routine(source, name)
+        for name in (
+            "SchObjectHasText",
+            "SchObjectHasIsHidden",
+            "SchObjectHasTextColor",
+            "SchObjectHasFontId",
+            "SchObjectHasTextFontId",
+            "SchExtraOwner",
+            "SchExtraFits",
+            "SchShapeOwner",
+            "SchMemberGate",
+            "UnsupportedSchProperty",
+        )
+    )
+    creators = "\n".join(_routine(source, name) for name in ("Gen_CreateObject", "Gen_BatchCreate"))
     parsers = "\n".join(_routine(main, name) for name in ("NextBatchOp", "GetBatchField"))
     # The real edit helpers the creators open and close their edit with.
-    parsers += ("\nvar SchEditOpen, SchHeldPath: String; SchBulkHold, SchHeld: Boolean;"
-                "\n    SchHeldDoc: TSchObject;\n"
-                + "\n".join(_routine(main, name) for name in (
-                    "SchDocPath", "SchReleaseHeld", "SchPopEdit",
-                    "SchBeginEdit", "SchEndEdit")))
-    stubs = r'''
+    parsers += (
+        "\nvar SchEditOpen, SchHeldPath: String; SchBulkHold, SchHeld: Boolean;"
+        "\n    SchHeldDoc: TSchObject;\n"
+        + "\n".join(
+            _routine(main, name)
+            for name in ("SchDocPath", "SchReleaseHeld", "SchPopEdit", "SchBeginEdit", "SchEndEdit")
+        )
+    )
+    stubs = r"""
 program creation_regression;
 {$mode delphi}
 uses SysUtils;
@@ -564,19 +636,29 @@ function BuildErrorResponse(Id, Code, Message: String): String;
 begin Result := '{"code":"'+Code+'","message":"'+Message+'"}'; end;
 function BuildSuccessResponse(Id, Payload: String): String;
 begin Result := Payload; end;
-'''
+"""
     # Every type the guards name, so a longer list still compiles.
-    kinds = sorted(set(re.findall(r"\be[A-Z]\w*", guards)) |
-                   {"ePort", "eSheetEntry", "eParameterSet", "eNetLabel", "eParameter", "ePowerObject", "eSchLib"})
+    kinds = sorted(
+        set(re.findall(r"\be[A-Z]\w*", guards))
+        | {
+            "ePort",
+            "eSheetEntry",
+            "eParameterSet",
+            "eNetLabel",
+            "eParameter",
+            "ePowerObject",
+            "eSchLib",
+        }
+    )
     stubs = stubs.replace("@@TYPES@@", " ".join(f"{k}={n};" for n, k in enumerate(kinds, 1)))
-    transport = r'''
+    transport = r"""
 function ExtractJsonValue(Params, Key: String): String;
 begin
   if Key='operations' then Result:=Params
   else Result:=GetBatchField(Params, Key);
 end;
-'''
-    application = r'''
+"""
+    application = r"""
 procedure ApplySetProperties(Obj: TSchObject; Props: String);
 begin
   if UnsupportedSchProperty(Obj, Props)<>'' then Halt(55);
@@ -584,8 +666,8 @@ begin
   Inc(AppliedCount);
   DiagDirty := True;
 end;
-'''
-    execution = r'''
+"""
+    execution = r"""
 procedure PrintCounts;
 begin
   WriteLn(RegisteredCount, ',', DestroyedCount, ',', AppliedCount, ',', ResetCount);
@@ -635,59 +717,108 @@ begin
   WriteLn(Gen_CreateObject('object_type=eNetLabel;container=component;properties=Text=GOOD|OwnerPartId=2', '10'));
   WriteLn(LibAdds, ',', OwnerSets);
 end.
-'''
+"""
     path = tmp_path / "creation_regression.pas"
-    path.write_text(stubs + parsers + transport + guards + application + creators + execution,
-                    encoding="utf-8")
+    path.write_text(
+        stubs + parsers + transport + guards + application + creators + execution, encoding="utf-8"
+    )
     compiled = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert compiled.returncode == 0, compiled.stdout + compiled.stderr
     executable = path.with_suffix(".exe" if os.name == "nt" else "")
     result = subprocess.run([str(executable)], capture_output=True, text=True)
-    assert result.returncode == 0, f"mock API invariant failed ({result.returncode}): {result.stdout} {result.stderr}"
+    assert result.returncode == 0, (
+        f"mock API invariant failed ({result.returncode}): {result.stdout} {result.stderr}"
+    )
     lines = result.stdout.splitlines()
-    assert json.loads(lines[0]) == {"code": "UNSUPPORTED_PROPERTY", "message": "Property IsHidden is not supported on eNetLabel"}
+    assert json.loads(lines[0]) == {
+        "code": "UNSUPPORTED_PROPERTY",
+        "message": "Property IsHidden is not supported on eNetLabel",
+    }
     assert lines[1] == "0,1,0,1"
-    assert json.loads(lines[2]) == {"code": "UNSUPPORTED_PROPERTY", "message": "Property Text is not supported on eParameterSet"}
+    assert json.loads(lines[2]) == {
+        "code": "UNSUPPORTED_PROPERTY",
+        "message": "Property Text is not supported on eParameterSet",
+    }
     assert lines[3] == "0,2,0,2"
-    zero = {"unknown_count": 0, "unknown": [], "failed_count": 0, "failed": [],
-            "unreadable_count": 0, "unreadable": []}
-    assert json.loads(lines[4]) == {"created": True, "object_type": "eNetLabel",
-                                    "properties": zero}
+    zero = {
+        "unknown_count": 0,
+        "unknown": [],
+        "failed_count": 0,
+        "failed": [],
+        "unreadable_count": 0,
+        "unreadable": [],
+    }
+    assert json.loads(lines[4]) == {"created": True, "object_type": "eNetLabel", "properties": zero}
     assert lines[5] == "1,2,1,3"
     assert json.loads(lines[6]) == {
-        "created": 2, "failed": 2, "total": 4,
+        "created": 2,
+        "failed": 2,
+        "total": 4,
         "failures": [
-            {"index": 0, "object_type": "eNetLabel", "reason": "UNSUPPORTED_PROPERTY", "property": "IsHidden"},
-            {"index": 2, "object_type": "eParameterSet", "reason": "UNSUPPORTED_PROPERTY", "property": "Text"},
+            {
+                "index": 0,
+                "object_type": "eNetLabel",
+                "reason": "UNSUPPORTED_PROPERTY",
+                "property": "IsHidden",
+            },
+            {
+                "index": 2,
+                "object_type": "eParameterSet",
+                "reason": "UNSUPPORTED_PROPERTY",
+                "property": "Text",
+            },
         ],
         "property_problems": [],
     }
     assert lines[7] == "2,2,2,5"
-    assert json.loads(lines[8]) == {"created": True, "object_type": "eParameter",
-                                    "properties": zero}
+    assert json.loads(lines[8]) == {
+        "created": True,
+        "object_type": "eParameter",
+        "properties": zero,
+    }
     assert lines[9] == "3,2,3,6"
-    assert json.loads(lines[10]) == {"code": "UNSUPPORTED_PROPERTY", "message": "Property TextColor is not supported on ePowerObject"}
+    assert json.loads(lines[10]) == {
+        "code": "UNSUPPORTED_PROPERTY",
+        "message": "Property TextColor is not supported on ePowerObject",
+    }
     assert lines[11] == "0,1,0,1"
     assert json.loads(lines[12]) == {
-        "created": 2, "failed": 2, "total": 4,
+        "created": 2,
+        "failed": 2,
+        "total": 4,
         "failures": [
-            {"index": 0, "object_type": "ePowerObject", "reason": "UNSUPPORTED_PROPERTY", "property": "TextColor"},
-            {"index": 2, "object_type": "ePowerObject", "reason": "UNSUPPORTED_PROPERTY", "property": "TextColor"},
+            {
+                "index": 0,
+                "object_type": "ePowerObject",
+                "reason": "UNSUPPORTED_PROPERTY",
+                "property": "TextColor",
+            },
+            {
+                "index": 2,
+                "object_type": "ePowerObject",
+                "reason": "UNSUPPORTED_PROPERTY",
+                "property": "TextColor",
+            },
         ],
         "property_problems": [],
     }
     assert lines[13] == "2,2,2,5"
     # A scope naming another document is refused before anything is made.
     assert json.loads(lines[14]) == {
-        "created": 1, "failed": 1, "total": 2,
+        "created": 1,
+        "failed": 1,
+        "total": 2,
         "failures": [{"index": 0, "object_type": "eNetLabel", "reason": "SCOPE_NOT_SUPPORTED"}],
         "property_problems": [],
     }
     assert lines[15] == "1,0,1,3"
     # container=component goes through the library, with the part set
     # unless OwnerPartId was given.
-    assert json.loads(lines[16]) == {"created": True, "object_type": "eNetLabel",
-                                     "properties": zero}
+    assert json.loads(lines[16]) == {
+        "created": True,
+        "object_type": "eNetLabel",
+        "properties": zero,
+    }
     assert lines[17] == "1,0,1,1"
     assert lines[18] == "1,1"
     assert json.loads(lines[19])["created"] is True

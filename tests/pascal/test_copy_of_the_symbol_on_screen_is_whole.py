@@ -11,6 +11,7 @@ stayed so after save and reopen; with another symbol shown first the copy
 was whole. The source is now taken off screen before Replicate, and a
 library with no other symbol says why its copy is short.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load

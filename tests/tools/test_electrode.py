@@ -9,6 +9,7 @@ the tool refuses a pattern whose sizes break either before anything is
 sent. The interdigitated estimate is checked against the conformal-mapping
 limits it rests on.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -22,15 +23,18 @@ from eda_agent.tools.registry import ToolRegistry
 from tests.support import RecordingBridge
 
 
-@pytest.mark.parametrize("pattern, kw", [
-    ("interdigitated", {}),
-    ("interdigitated", {"fingers": 12, "finger_width": 0.1, "gap": 0.1, "round_tips": False}),
-    ("slider", {}),
-    ("slider", {"segments": 7, "teeth": 3, "gap": 0.3}),
-    ("slider", {"teeth": 1}),
-    ("wheel", {}),
-    ("wheel", {"segments": 5, "gap": 0.8}),
-])
+@pytest.mark.parametrize(
+    "pattern, kw",
+    [
+        ("interdigitated", {}),
+        ("interdigitated", {"fingers": 12, "finger_width": 0.1, "gap": 0.1, "round_tips": False}),
+        ("slider", {}),
+        ("slider", {"segments": 7, "teeth": 3, "gap": 0.3}),
+        ("slider", {"teeth": 1}),
+        ("wheel", {}),
+        ("wheel", {"segments": 5, "gap": 0.8}),
+    ],
+)
 def test_every_pattern_keeps_its_gap_and_never_crosses_itself(pattern, kw):
     geom = e.build(pattern, **kw)
     got = e.check(geom)
@@ -78,7 +82,9 @@ def test_the_elliptic_integral_matches_known_values():
 
 
 def _Recorder():
-    return RecordingBridge(replies={'library.create_footprint': {'success': True}}, default={'added': 1})
+    return RecordingBridge(
+        replies={"library.create_footprint": {"success": True}}, default={"added": 1}
+    )
 
 
 @pytest.fixture()
@@ -97,8 +103,9 @@ def test_a_comb_is_made_as_two_custom_pads_with_paste_off(tool):
     commands = [c for c, _ in rec.sent]
     assert commands[:2] == ["library.create_footprint", "library.add_footprint_custom_pads"]
     assert commands.count("library.set_pad_properties") == 2
-    assert all(p["paste_top_enabled"] == "false" for c, p in rec.sent
-               if c == "library.set_pad_properties")
+    assert all(
+        p["paste_top_enabled"] == "false" for c, p in rec.sent if c == "library.set_pad_properties"
+    )
     assert out["pads"] == ["1", "2"] and out["capacitance_pf"] > 0
 
 
@@ -109,11 +116,14 @@ def test_lengths_in_mils_are_taken_to_mm(tool):
     assert out["length_units"] == "mil"
 
 
-@pytest.mark.parametrize("kw, says", [
-    ({"pattern": "spiral"}, "pattern is one of"),
-    ({"gap": -1}, "more than 0"),
-    ({"name": " "}, "name is required"),
-])
+@pytest.mark.parametrize(
+    "kw, says",
+    [
+        ({"pattern": "spiral"}, "pattern is one of"),
+        ({"gap": -1}, "more than 0"),
+        ({"name": " "}, "name is required"),
+    ],
+)
 def test_a_bad_request_sends_nothing(tool, kw, says):
     run, rec = tool
     out = run(**{"name": "X", "units": "mm", **kw})

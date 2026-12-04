@@ -18,8 +18,7 @@ import pytest
 from eda_agent.tools import project
 from tests.support import fake_mcp_into
 
-pytestmark = pytest.mark.skipif(sys.platform != "win32",
-                                reason="file sharing modes are Windows'")
+pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="file sharing modes are Windows'")
 
 
 def _tools(bridge, monkeypatch):
@@ -52,8 +51,9 @@ def test_a_pdf_held_open_stops_the_run_before_altium_does(tmp_path, monkeypatch)
     k.CreateFileW.restype = ctypes.c_void_p
     handle = k.CreateFileW(str(pdf), 0x80000000, 1, None, 3, 0x80, None)
     try:
-        got = asyncio.run(_tools(_B(), monkeypatch)["proj_run_outjob"](
-            "PDF", outjob_path=str(outjob)))
+        got = asyncio.run(
+            _tools(_B(), monkeypatch)["proj_run_outjob"]("PDF", outjob_path=str(outjob))
+        )
     finally:
         k.CloseHandle(ctypes.c_void_p(handle))
     assert got["success"] is False and got["files_in_use"] == [str(pdf)]

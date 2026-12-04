@@ -15,8 +15,11 @@ import tomllib
 from tests.support import REPO
 
 ROOT = REPO
-DOCS = [ROOT / "SECURITY.md", ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md",
-        *sorted((ROOT / ".github" / "ISSUE_TEMPLATE").glob("*.md"))]
+DOCS = [
+    ROOT / "SECURITY.md",
+    ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md",
+    *sorted((ROOT / ".github" / "ISSUE_TEMPLATE").glob("*.md")),
+]
 
 
 def _version() -> str:
@@ -29,7 +32,8 @@ def test_the_supported_version_is_the_current_one():
     policy = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
     supported = re.findall(r"\|\s*([\d.]+)\.x\s*\|\s*:white_check_mark:", policy)
     assert supported == [major_minor], (
-        f"SECURITY.md supports {supported}; the package is {_version()}")
+        f"SECURITY.md supports {supported}; the package is {_version()}"
+    )
     assert f"current version {major_minor}.x" in policy
 
 
@@ -38,7 +42,8 @@ def test_every_folder_named_exists():
         text = doc.read_text(encoding="utf-8")
         for folder in re.findall(r"`([\w.-]+(?:/[\w.-]+)*/)`", text):
             assert (ROOT / folder).is_dir(), (
-                f"{doc.name} names {folder}, which is not in the repository")
+                f"{doc.name} names {folder}, which is not in the repository"
+            )
 
 
 def test_no_template_asks_for_a_commit_style_contributing_forbids():

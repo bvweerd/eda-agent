@@ -11,6 +11,7 @@ engine's identifier table and must be held in Variants; the provider is
 cached and returns old values after a stack change unless it is dropped
 first; CreateDocument stops the script. The read must write nothing.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -39,8 +40,7 @@ def test_the_cached_provider_is_dropped_before_the_read():
     drop = body.index("LSM.RemoveLayerStackProvider(Board);")
     assert drop < body.index("GetLayerStackProvider(Board);", drop + 1)
     # and nothing before the drop reads the provider
-    assert "GetLayerStackProvider" not in body[:drop].replace(
-        "RemoveLayerStackProvider", "")
+    assert "GetLayerStackProvider" not in body[:drop].replace("RemoveLayerStackProvider", "")
 
 
 def test_nothing_is_written_and_no_document_is_created():
@@ -61,7 +61,10 @@ def test_custom_properties_are_read_by_name():
 def test_model_formats():
     body = _body()
     assert "If Model = 'xml' Then Extra := ',' + JsonStr('model', Doc.SerializeToString(1))" in body
-    assert "Else If Model = 'records' Then Extra := ',' + JsonStr('model', Doc.SerializeToString(0));" in body
+    assert (
+        "Else If Model = 'records' Then Extra := ',' + JsonStr('model', Doc.SerializeToString(0));"
+        in body
+    )
 
 
 def test_via_span_layers_are_matched_without_case():
@@ -78,19 +81,22 @@ def test_every_layer_type_of_a_stack_has_a_name():
     # A new board's dielectric is Altium's plain Dielectric type, neither
     # core nor prepreg; it read as "other" before it had a name.
     names = load(_PCB)["LsmTypeName"]
-    for guid, name in (("F4ECCD87-2CFB-4F37-BE50-4F3A272B4D01", "copper"),
-                       ("136C62EF-1FA6-4897-AE71-7E797B632B92", "core"),
-                       ("1A79611A-039D-4D40-A204-53C26C50F8B5", "prepreg"),
-                       ("92B02D5E-8D69-48A8-880E-AC4B77DB099D", "dielectric"),
-                       ("7B384237-13D8-4318-8BCB-ACCD8D9A51E7", "solder_mask"),
-                       ("C7EF040E-8D00-490B-B00C-A7E7823FF174", "overlay")):
+    for guid, name in (
+        ("F4ECCD87-2CFB-4F37-BE50-4F3A272B4D01", "copper"),
+        ("136C62EF-1FA6-4897-AE71-7E797B632B92", "core"),
+        ("1A79611A-039D-4D40-A204-53C26C50F8B5", "prepreg"),
+        ("92B02D5E-8D69-48A8-880E-AC4B77DB099D", "dielectric"),
+        ("7B384237-13D8-4318-8BCB-ACCD8D9A51E7", "solder_mask"),
+        ("C7EF040E-8D00-490B-B00C-A7E7823FF174", "overlay"),
+    ):
         assert f"T = '{{{guid}}}' Then Result := '{name}'" in names
 
 
 def test_the_command_is_routed():
     text = _PCB.read_text(encoding="utf-8")
-    assert re.search(r"'layer_stack_manager':\s+Result := PCB_LayerStackManager\(Params, RequestId\);",
-                     text)
+    assert re.search(
+        r"'layer_stack_manager':\s+Result := PCB_LayerStackManager\(Params, RequestId\);", text
+    )
 
 
 _Mcp = FakeMcp
@@ -133,6 +139,7 @@ def test_an_unknown_format_is_refused_before_sending(monkeypatch):
 
 def test_the_tool_is_classified_read_only():
     from eda_agent.catalog import metadata
+
     assert metadata.INTERACTION_OVERRIDES["pcb_layer_stack_manager"] == metadata.READONLY
 
 
@@ -142,21 +149,39 @@ def test_the_tool_is_classified_read_only():
 # pcb_modify_layer copper 1.4 -> 2.8 mil) does not reach it, and the
 # Layer Stack Manager window goes on showing the old values.
 
+
 def _manager(dk="4", thick=8.0, material="FR4", kind="core", copper=1.4):
-    return {"layers": [
-        {"name": "L1", "type": "copper", "thickness_mils": copper},
-        {"name": "D1", "type": kind, "thickness_mils": thick,
-         "dielectric_constant": dk, "material": material},
-        {"name": "Top Overlay", "type": "overlay", "thickness_mils": 0}]}
+    return {
+        "layers": [
+            {"name": "L1", "type": "copper", "thickness_mils": copper},
+            {
+                "name": "D1",
+                "type": kind,
+                "thickness_mils": thick,
+                "dielectric_constant": dk,
+                "material": material,
+            },
+            {"name": "Top Overlay", "type": "overlay", "thickness_mils": 0},
+        ]
+    }
 
 
 def _physical(dk=4.0, thick=8.0, material="FR4", dtype=1, copper=1.4):
-    return {"layers": [
-        {"name": "Top Paste", "kind": "paste", "thickness_mils": 0.25},
-        {"name": "Top Overlay", "kind": "overlay", "thickness_mils": 0.25},
-        {"name": "L1", "kind": "copper", "thickness_mils": copper},
-        {"name": "D1", "kind": "dielectric", "thickness_mils": thick,
-         "constant": dk, "material": material, "dielectric_type": dtype}]}
+    return {
+        "layers": [
+            {"name": "Top Paste", "kind": "paste", "thickness_mils": 0.25},
+            {"name": "Top Overlay", "kind": "overlay", "thickness_mils": 0.25},
+            {"name": "L1", "kind": "copper", "thickness_mils": copper},
+            {
+                "name": "D1",
+                "kind": "dielectric",
+                "thickness_mils": thick,
+                "constant": dk,
+                "material": material,
+                "dielectric_type": dtype,
+            },
+        ]
+    }
 
 
 def test_agreeing_stacks_give_no_difference():
@@ -166,6 +191,7 @@ def test_agreeing_stacks_give_no_difference():
 def test_each_field_that_differs_is_reported():
     def fields(m, p):
         return sorted(d["field"] for d in pcb_tools.stack_manager_out_of_step(m, p))
+
     assert fields(_manager(), _physical(dk=4.35)) == ["dielectric_constant"]
     assert fields(_manager(), _physical(thick=10.0)) == ["thickness_mils"]
     assert fields(_manager(), _physical(copper=2.8)) == ["thickness_mils"]

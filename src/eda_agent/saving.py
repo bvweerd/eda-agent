@@ -25,6 +25,7 @@ def saving_off(workspace: Path | None = None) -> bool:
     """True when the dashboard's Saving switch is off."""
     if workspace is None:
         from .config import get_config
+
         workspace = Path(get_config().workspace_dir)
     try:
         state = json.loads((Path(workspace) / SAVING_FILE).read_text(encoding="utf-8-sig"))
@@ -35,10 +36,13 @@ def saving_off(workspace: Path | None = None) -> bool:
 
 def refused(what: str) -> dict[str, Any]:
     """The reply for something that would write while saving is off."""
-    return {"success": False, "error": "SAVING_OFF",
-            "message": f"{what} Saving is switched off on the bridge dashboard, "
-                       "so nothing was written. Turn the Saving switch back on "
-                       "there to save."}
+    return {
+        "success": False,
+        "error": "SAVING_OFF",
+        "message": f"{what} Saving is switched off on the bridge dashboard, "
+        "so nothing was written. Turn the Saving switch back on "
+        "there to save.",
+    }
 
 
 def _words(text: str) -> str:

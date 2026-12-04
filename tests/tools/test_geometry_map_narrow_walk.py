@@ -10,6 +10,7 @@ dozen tracks on one mechanical layer. pcb.dump_free_primitives now takes
 edit file carries it, and pcb.apply_free_primitives walks the same set, so
 the ordinals the apply counts are the dump's.
 """
+
 from __future__ import annotations
 
 import json
@@ -28,8 +29,8 @@ C = 10000  # internal units per mil
 def _routine(name: str) -> str:
     code = _PCB.read_text(encoding="ascii")
     start = re.search(rf"(?m)^Function {name}\(", code)
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    body = code[start.start() : start.start() + end.end()]
     return re.sub(r"\{[^}]*\}", "", body)
 
 
@@ -37,18 +38,25 @@ def _routine(name: str) -> str:
 
 
 def test_a_narrowed_dump_is_read_with_its_walk():
-    dump = parse_dump("W\ttrack,arc\tMechanical21\n"
-                      f"T\t0\t57\t{10 * C}\t0\t0\t{50 * C}\t0\nL\t57\tMechanical21\n")
+    dump = parse_dump(
+        f"W\ttrack,arc\tMechanical21\nT\t0\t57\t{10 * C}\t0\t0\t{50 * C}\t0\nL\t57\tMechanical21\n"
+    )
     assert dump.walk == ("track,arc", "Mechanical21")
     assert len(dump.tracks) == 1
 
 
 def test_the_edit_file_walks_what_the_dump_walked():
-    dump = parse_dump("W\ttrack\tMechanical21\n"
-                      f"T\t3\t57\t{10 * C}\t0\t0\t{50 * C}\t0\nL\t57\tMechanical21\n")
-    lines, match = build_edits({"tracks": [{"layer": "Mechanical21", "width": 10,
-                                            "key": [0, 0, 50, 0],
-                                            "new": [1, 1, 51, 1]}]}, dump)
+    dump = parse_dump(
+        f"W\ttrack\tMechanical21\nT\t3\t57\t{10 * C}\t0\t0\t{50 * C}\t0\nL\t57\tMechanical21\n"
+    )
+    lines, match = build_edits(
+        {
+            "tracks": [
+                {"layer": "Mechanical21", "width": 10, "key": [0, 0, 50, 0], "new": [1, 1, 51, 1]}
+            ]
+        },
+        dump,
+    )
     assert match["tracks"]["matched"] == 1
     assert lines[0] == "W\ttrack\tMechanical21"
     assert lines[1].startswith("T\t3\t")
@@ -57,8 +65,14 @@ def test_the_edit_file_walks_what_the_dump_walked():
 def test_a_whole_board_dump_writes_no_walk():
     dump = parse_dump(f"T\t0\t1\t{10 * C}\t0\t0\t{50 * C}\t0\nL\t1\tTopLayer\n")
     assert dump.walk is None
-    lines, _ = build_edits({"tracks": [{"layer": "TopLayer", "width": 10,
-                                        "key": [0, 0, 50, 0], "new": [1, 1, 51, 1]}]}, dump)
+    lines, _ = build_edits(
+        {
+            "tracks": [
+                {"layer": "TopLayer", "width": 10, "key": [0, 0, 50, 0], "new": [1, 1, 51, 1]}
+            ]
+        },
+        dump,
+    )
     assert not any(l.startswith("W\t") for l in lines)
 
 
@@ -89,10 +103,11 @@ def _tools(monkeypatch, bridge):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(Mcp())
     return tools
@@ -100,14 +115,29 @@ def _tools(monkeypatch, bridge):
 
 @pytest.mark.asyncio
 async def test_the_tool_narrows_the_dump_and_the_apply_follows(tmp_path, monkeypatch):
-    bridge = _Bridge(tmp_path, "W\ttrack\tMechanical21\n"
-                               f"T\t0\t57\t{10 * C}\t0\t0\t{50 * C}\t0\nL\t57\tMechanical21\n")
+    bridge = _Bridge(
+        tmp_path,
+        f"W\ttrack\tMechanical21\nT\t0\t57\t{10 * C}\t0\t0\t{50 * C}\t0\nL\t57\tMechanical21\n",
+    )
     tools = _tools(monkeypatch, bridge)
     mp = tmp_path / "map.json"
-    mp.write_text(json.dumps({"tracks": [{"layer": "Mechanical21", "width": 10,
-                                          "key": [0, 0, 50, 0], "new": [1, 1, 51, 1]}]}))
-    out = await tools["pcb_apply_geometry_map"](str(mp), board_path="b",
-                                                kinds=" track ", layer="Mechanical21")
+    mp.write_text(
+        json.dumps(
+            {
+                "tracks": [
+                    {
+                        "layer": "Mechanical21",
+                        "width": 10,
+                        "key": [0, 0, 50, 0],
+                        "new": [1, 1, 51, 1],
+                    }
+                ]
+            }
+        )
+    )
+    out = await tools["pcb_apply_geometry_map"](
+        str(mp), board_path="b", kinds=" track ", layer="Mechanical21"
+    )
     command, params = bridge.sent[0]
     assert command == "pcb.dump_free_primitives"
     assert params["kinds"] == "track" and params["layer"] == "Mechanical21"
@@ -163,17 +193,17 @@ def test_the_apply_walks_the_dumps_set():
 
 def _fn(head):
     code = _PCB.read_text(encoding="ascii")
-    fn = code[code.index(head):]
-    return fn[:re.search(r"(?m)^End;", fn).end()]
+    fn = code[code.index(head) :]
+    return fn[: re.search(r"(?m)^End;", fn).end()]
 
 
 def test_the_listed_layers_are_one_v7_set():
     fn = _fn("Function GmWalkSet(Board : IPCB_Board; Layers : String; Var Bad : String)")
-    assert "If Rest = '' Then Exit;" in fn            # no layer: every layer
+    assert "If Rest = '' Then Exit;" in fn  # no layer: every layer
     assert "Result := LayerSet.CreateLayerSet;" in fn
     assert "OnLayer := ResolveLayerId(Board, Name);" in fn
     assert "Result.Include(OnLayer);" in fn
-    assert "Bad := Name;" in fn                        # an unknown one is named
+    assert "Bad := Name;" in fn  # an unknown one is named
 
 
 def test_every_kind_writes_through_the_filters_but_counts_every_walked_object():
@@ -194,7 +224,7 @@ def test_the_write_filters_are_read_and_bad_bounds_refused():
 
 def test_the_write_filters_say_what_they_keep():
     keep = _fn("Function GmKeep(")
-    assert "If NName = '' Then Exit;" in keep          # no net: not on a listed net
+    assert "If NName = '' Then Exit;" in keep  # no net: not on a listed net
     assert "Pos(',' + UpperCase(NName) + ',', ',' + UpperCase(Nets) + ',') = 0" in keep
     assert "If Not Sel Then Exit;" in keep
     assert "(BR.Right < BX1) Or (BR.Left > BX2) Or (BR.Top < BY1) Or (BR.Bottom > BY2)" in keep
@@ -208,10 +238,17 @@ async def test_the_tool_passes_every_write_filter(tmp_path, monkeypatch):
     tools = _tools(monkeypatch, bridge)
     mp = tmp_path / "map.json"
     mp.write_text(json.dumps({"tracks": []}))
-    await tools["pcb_apply_geometry_map"](str(mp), board_path="b", dry_run=True,
-                                          kinds="polygon", layer="Mechanical21,Mechanical22",
-                                          nets="GND,VCC", selected=True,
-                                          name="FLUIDGON*", bounds="0,0,100,100")
+    await tools["pcb_apply_geometry_map"](
+        str(mp),
+        board_path="b",
+        dry_run=True,
+        kinds="polygon",
+        layer="Mechanical21,Mechanical22",
+        nets="GND,VCC",
+        selected=True,
+        name="FLUIDGON*",
+        bounds="0,0,100,100",
+    )
     params = bridge.sent[0][1]
     assert params["layer"] == "Mechanical21,Mechanical22"
     assert params["nets"] == "GND,VCC" and params["selected"] == "true"

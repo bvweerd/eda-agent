@@ -30,16 +30,16 @@ from .session import SessionState
 MAX_STAGE_ATTEMPTS = 3
 
 # Verdicts a client acts on.
-PROCEED = "proceed"      # do this stage now
-RETRY = "retry"          # this stage failed; try again with the fix guidance
-BLOCKED = "blocked"      # stop and ask the human
-COMPLETE = "complete"    # all stages done
+PROCEED = "proceed"  # do this stage now
+RETRY = "retry"  # this stage failed; try again with the fix guidance
+BLOCKED = "blocked"  # stop and ask the human
+COMPLETE = "complete"  # all stages done
 
 
 @dataclass
 class NextAction:
     session_id: str
-    status: str                       # proceed | retry | blocked | complete
+    status: str  # proceed | retry | blocked | complete
     stage: str | None
     goal: str
     suggested_tools: list = field(default_factory=list)
@@ -56,65 +56,89 @@ STAGE_PLAYBOOKS = {
     "requirement": {
         "goal": "Capture the design requirement as structured, checkable facts.",
         "tools": ["design_validate_requirement"],
-        "exit_gate": "No unresolved open_questions; outputs, power source, and "
-                     "IO all specified.",
+        "exit_gate": "No unresolved open_questions; outputs, power source, and IO all specified.",
     },
     "architecture": {
         "goal": "Choose a topology with calculator-backed numbers; record the "
-                "decision and rationale in the plan.",
-        "tools": ["design_compute_component_value", "pcb_calc_impedance",
-                  "pcb_calc_trace_width_for_current"],
-        "exit_gate": "A topology is chosen and its key values are computed, not "
-                     "guessed.",
+        "decision and rationale in the plan.",
+        "tools": [
+            "design_compute_component_value",
+            "pcb_calc_impedance",
+            "pcb_calc_trace_width_for_current",
+        ],
+        "exit_gate": "A topology is chosen and its key values are computed, not guessed.",
     },
     "plan": {
         "goal": "Author the DesignPlan: parts wired to nets via blocks/buses.",
-        "tools": ["design_get_discipline", "design_snapshot_inventory",
-                  "design_add_part", "design_add_circuit_block",
-                  "design_connect_bus", "design_compose_netlist"],
+        "tools": [
+            "design_get_discipline",
+            "design_snapshot_inventory",
+            "design_add_part",
+            "design_add_circuit_block",
+            "design_connect_bus",
+            "design_compose_netlist",
+        ],
         "exit_gate": "A complete DesignPlan exists with every part and net.",
     },
     "plan_verification": {
         "goal": "Vet the plan offline, before anything reaches the editor.",
-        "tools": ["design_validate_plan", "design_review_plan",
-                  "design_describe_circuits", "design_generate_bom"],
-        "exit_gate": "design_validate_plan ok:true; ERC-lite clean; circuit "
-                     "values match intent.",
+        "tools": [
+            "design_validate_plan",
+            "design_review_plan",
+            "design_describe_circuits",
+            "design_generate_bom",
+        ],
+        "exit_gate": "design_validate_plan ok:true; ERC-lite clean; circuit values match intent.",
     },
     "library_readiness": {
         "goal": "Ensure every part has a verified symbol + footprint (+3D).",
-        "tools": ["design_snapshot_inventory", "lib_search",
-                  "lib_inspect_cse_zip", "lib_create_symbol",
-                  "lib_create_footprint"],
+        "tools": [
+            "design_snapshot_inventory",
+            "lib_search",
+            "lib_inspect_cse_zip",
+            "lib_create_symbol",
+            "lib_create_footprint",
+        ],
         "exit_gate": "No part is needs_creation; footprints checked against the "
-                     "datasheet land pattern.",
+        "datasheet land pattern.",
     },
     "schematic_emit": {
         "goal": "Draw the plan as a neat, ERC-clean schematic from a hand "
-                "template: plan every part, wire, port and label on the "
-                "grid, check it with sch_preview_template (read its PNG), "
-                "then draw it with sch_draw_template, passing the plan. "
-                "CHANGING a sheet: design_plan_from_sheet reads the plan "
-                "back off it; edit the plan and redraw the block on a "
-                "fresh sheet.",
-        "tools": ["lib_get_pin_list", "sch_preview_template",
-                  "sch_draw_template", "design_plan_from_sheet",
-                  "design_audit_schematic", "design_validate"],
+        "template: plan every part, wire, port and label on the "
+        "grid, check it with sch_preview_template (read its PNG), "
+        "then draw it with sch_draw_template, passing the plan. "
+        "CHANGING a sheet: design_plan_from_sheet reads the plan "
+        "back off it; edit the plan and redraw the block on a "
+        "fresh sheet.",
+        "tools": [
+            "lib_get_pin_list",
+            "sch_preview_template",
+            "sch_draw_template",
+            "design_plan_from_sheet",
+            "design_audit_schematic",
+            "design_validate",
+        ],
         "exit_gate": "ERC clean; visual-review rubric passes; no floating pins.",
     },
     "sch_to_pcb": {
-        "goal": "Transfer the netlist to a PCB without a dialog someone has "
-                "to click.",
-        "tools": ["pcb_place_components", "pcb_build_from_project",
-                  "proj_compare_sch_pcb", "obj_crossref_net"],
+        "goal": "Transfer the netlist to a PCB without a dialog someone has to click.",
+        "tools": [
+            "pcb_place_components",
+            "pcb_build_from_project",
+            "proj_compare_sch_pcb",
+            "obj_crossref_net",
+        ],
         "exit_gate": "proj_compare_sch_pcb reports in_sync:true.",
     },
     "rules_stackup": {
         "goal": "Set the layer stack and design rules from a fab profile.",
-        "tools": ["design_load_fab_profile", "design_synthesize_rules",
-                  "pcb_create_design_rule", "pcb_modify_layer"],
-        "exit_gate": "Rules + stackup applied; every value traces to the profile "
-                     "or a calculator.",
+        "tools": [
+            "design_load_fab_profile",
+            "design_synthesize_rules",
+            "pcb_create_design_rule",
+            "pcb_modify_layer",
+        ],
+        "exit_gate": "Rules + stackup applied; every value traces to the profile or a calculator.",
     },
     # The four measured gates below are summaries. The text a client is
     # served comes from autonomy.gate_text, built from the same criteria
@@ -122,47 +146,68 @@ STAGE_PLAYBOOKS = {
     # called from here); test_autonomy_gates keeps the two in step.
     "placement": {
         "goal": "Floorplan by sub-block (fixed skeleton, corridors, sections, "
-                "block rectangles in signal-flow order), then lay each block "
-                "out to a pattern; read the legaliser's moves.",
-        "tools": ["pcb_autoplace", "pcb_plan_placement", "pcb_move_components",
-                  "pcb_layout_audit", "design_visual_review"],
+        "block rectangles in signal-flow order), then lay each block "
+        "out to a pattern; read the legaliser's moves.",
+        "tools": [
+            "pcb_autoplace",
+            "pcb_plan_placement",
+            "pcb_move_components",
+            "pcb_layout_audit",
+            "design_visual_review",
+        ],
         "exit_gate": "Measured by pcb_layout_audit placement_audit: no "
-                     "overlaps, pad gaps, parts on keep-outs or holes, or "
-                     "parts off board; visual review by eye.",
+        "overlaps, pad gaps, parts on keep-outs or holes, or "
+        "parts off board; visual review by eye.",
     },
     "routing": {
         "goal": "Route in stages: differential pairs, plane fan-out, buses as "
-                "a whole, then the rest by class; copper of an earlier stage "
-                "is fixed for the later ones.",
-        "tools": ["pcb_autoroute", "route_plan", "pcb_place_tracks",
-                  "pcb_place_vias", "pcb_layout_audit", "pcb_run_drc",
-                  "route_plan_repairs"],
+        "a whole, then the rest by class; copper of an earlier stage "
+        "is fixed for the later ones.",
+        "tools": [
+            "pcb_autoroute",
+            "route_plan",
+            "pcb_place_tracks",
+            "pcb_place_vias",
+            "pcb_layout_audit",
+            "pcb_run_drc",
+            "route_plan_repairs",
+        ],
         "exit_gate": "Measured by pcb_layout_audit: every net routed, DRC "
-                     "clean, no corner sharper than 45 degrees.",
+        "clean, no corner sharper than 45 degrees.",
     },
     "pours_tuning": {
         "goal": "Add planes/pours, stitching, teardrops, length tuning.",
-        "tools": ["pcb_start_polygon_placement", "pcb_place_stitching_vias",
-                  "pcb_calc_length_match", "pcb_tune_length",
-                  "pcb_layout_audit"],
-        "exit_gate": "Measured: plane regions in one piece, skew within "
-                     "budget, DRC still clean.",
+        "tools": [
+            "pcb_start_polygon_placement",
+            "pcb_place_stitching_vias",
+            "pcb_calc_length_match",
+            "pcb_tune_length",
+            "pcb_layout_audit",
+        ],
+        "exit_gate": "Measured: plane regions in one piece, skew within budget, DRC still clean.",
     },
     "verification": {
         "goal": "Final closed-loop checks: DRC + ERC + audits + visual.",
-        "tools": ["pcb_layout_audit", "pcb_run_drc", "proj_run_erc",
-                  "design_lint_report", "design_visual_review"],
+        "tools": [
+            "pcb_layout_audit",
+            "pcb_run_drc",
+            "proj_run_erc",
+            "design_lint_report",
+            "design_visual_review",
+        ],
         "exit_gate": "Measured: every placement, routing and pour number "
-                     "above, ERC clean, return-via exceptions listed, lint "
-                     "sweep clean.",
+        "above, ERC clean, return-via exceptions listed, lint "
+        "sweep clean.",
     },
     "outputs": {
-        "goal": "Generate the fab package, BOM, assembly outputs and the "
-                "design report.",
-        "tools": ["proj_generate_fab_package", "design_generate_bom",
-                  "proj_export_step", "design_session_report"],
-        "exit_gate": "Fab package + BOM produced; manifest complete; design "
-                     "report written.",
+        "goal": "Generate the fab package, BOM, assembly outputs and the design report.",
+        "tools": [
+            "proj_generate_fab_package",
+            "design_generate_bom",
+            "proj_export_step",
+            "design_session_report",
+        ],
+        "exit_gate": "Fab package + BOM produced; manifest complete; design report written.",
     },
 }
 

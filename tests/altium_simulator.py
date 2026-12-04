@@ -38,6 +38,7 @@ def _is_valid_request_id(s: str) -> bool:
 # Mock data structures
 # ---------------------------------------------------------------------------
 
+
 class MockDocument:
     """Mirrors an Altium IDocument / SchDoc / PcbDoc."""
 
@@ -72,9 +73,19 @@ class MockComponent:
 class MockPcbComponent:
     """Mirrors an IPCB_Component (placed footprint on the board)."""
 
-    def __init__(self, designator: str, x: int, y: int, rotation: float = 0.0,
-                 layer: str = "Top Layer", footprint: str = "", comment: str = "",
-                 width: int = 100, height: int = 60, height_mils: int = 0):
+    def __init__(
+        self,
+        designator: str,
+        x: int,
+        y: int,
+        rotation: float = 0.0,
+        layer: str = "Top Layer",
+        footprint: str = "",
+        comment: str = "",
+        width: int = 100,
+        height: int = 60,
+        height_mils: int = 0,
+    ):
         self.designator = designator
         self.x = x
         self.y = y
@@ -90,9 +101,16 @@ class MockPcbComponent:
 class MockVia:
     """Mirrors an IPCB_Via (x/y mils, net, pad + hole size, layer span)."""
 
-    def __init__(self, x: int, y: int, net: str = "", size: int = 50,
-                 hole_size: int = 28, low_layer: str = "Top Layer",
-                 high_layer: str = "Bottom Layer"):
+    def __init__(
+        self,
+        x: int,
+        y: int,
+        net: str = "",
+        size: int = 50,
+        hole_size: int = 28,
+        low_layer: str = "Top Layer",
+        high_layer: str = "Bottom Layer",
+    ):
         self.x = x
         self.y = y
         self.net = net
@@ -105,11 +123,25 @@ class MockVia:
 class MockBoard:
     """Mirrors an IPCB_Board: placements, nets, outline, primitive counts."""
 
-    def __init__(self, name: str, components=None, nets=None, outline=None,
-                 track_count=0, via_count=0, pad_count=0, fill_count=0,
-                 text_count=0, polygon_count=0, layer_count=2,
-                 total_trace_length_mils=0, unrouted_connections=0,
-                 vias=None, unrouted=None, drc_violations=None):
+    def __init__(
+        self,
+        name: str,
+        components=None,
+        nets=None,
+        outline=None,
+        track_count=0,
+        via_count=0,
+        pad_count=0,
+        fill_count=0,
+        text_count=0,
+        polygon_count=0,
+        layer_count=2,
+        total_trace_length_mils=0,
+        unrouted_connections=0,
+        vias=None,
+        unrouted=None,
+        drc_violations=None,
+    ):
         self.name = name
         self.components: list[MockPcbComponent] = components or []
         self.nets: list[str] = nets or []
@@ -189,6 +221,7 @@ class MockLibComponent:
 # JSON helpers that mirror Main.pas exactly
 # ---------------------------------------------------------------------------
 
+
 def _escape_json_string(s: str) -> str:
     """Escape a string for JSON embedding -- mirrors EscapeJsonString in Altium."""
     s = s.replace("\\", "\\\\")
@@ -207,10 +240,10 @@ def _build_success_response(request_id: str, data_json: str) -> str:
     if not data_json:
         data_json = "null"
     return (
-        '{"protocol_version":' + str(SIM_PROTOCOL_VERSION) + ','
+        '{"protocol_version":' + str(SIM_PROTOCOL_VERSION) + ","
         '"id":"' + request_id + '",'
         '"success":true,'
-        '"data":' + data_json + ','
+        '"data":' + data_json + ","
         '"error":null}'
     )
 
@@ -229,13 +262,13 @@ def _build_error_response(
     error_msg = error_msg.replace("\t", "\\t")
     details_field = details_json or "null"
     return (
-        '{"protocol_version":' + str(SIM_PROTOCOL_VERSION) + ','
+        '{"protocol_version":' + str(SIM_PROTOCOL_VERSION) + ","
         '"id":"' + request_id + '",'
         '"success":false,'
         '"data":null,'
         '"error":{"code":"' + error_code + '",'
         '"message":"' + error_msg + '",'
-        '"details":' + details_field + '}}'
+        '"details":' + details_field + "}}"
     )
 
 
@@ -258,6 +291,7 @@ def _build_error_response(
 # real contract.
 # ---------------------------------------------------------------------------
 
+
 def _next_batch_op(remaining: str) -> tuple[str, str]:
     """(op, rest) for the next non-empty operation. Mirrors NextBatchOp."""
     while remaining:
@@ -265,9 +299,9 @@ def _next_batch_op(remaining: str) -> tuple[str, str]:
         if sep < 0:
             return remaining, ""
         # Exactly three tildes: a value ending in "~", then the separator.
-        if remaining[sep + 2:sep + 3] == "~" and remaining[sep + 3:sep + 4] != "~":
+        if remaining[sep + 2 : sep + 3] == "~" and remaining[sep + 3 : sep + 4] != "~":
             sep += 1
-        op, remaining = remaining[:sep], remaining[sep + 2:]
+        op, remaining = remaining[:sep], remaining[sep + 2 :]
         if op:
             return op, remaining
     return "", ""
@@ -283,7 +317,6 @@ def _iter_batch_ops(payload: str):
         yield op
         if not remaining:
             return
-
 
 
 _PAD_SHAPES = ("round", "rectangular", "octagonal", "roundrect")
@@ -302,8 +335,7 @@ def _pad_shape_word(raw: str) -> str:
 
 def _pad_shape_refusal(words: str) -> str:
     """Mirrors PadShapeRefusal."""
-    return ("shape must be round, rectangular, octagonal or roundrect "
-            f"(got: {words})")
+    return f"shape must be round, rectangular, octagonal or roundrect (got: {words})"
 
 
 def _int_or_zero(text: str) -> int:
@@ -312,6 +344,7 @@ def _int_or_zero(text: str) -> int:
         return int(str(text).strip())
     except (TypeError, ValueError):
         return 0
+
 
 def _get_batch_field(op: str, key: str) -> str:
     """One field's value. Mirrors GetBatchField.
@@ -327,10 +360,10 @@ def _get_batch_field(op: str, key: str) -> str:
         if sep < 0:
             field, remaining = remaining, ""
         else:
-            field, remaining = remaining[:sep], remaining[sep + 1:]
+            field, remaining = remaining[:sep], remaining[sep + 1 :]
         eq = field.find("=")
         if eq >= 0 and field[:eq].upper() == key.upper():
-            return field[eq + 1:]
+            return field[eq + 1 :]
     return ""
 
 
@@ -388,12 +421,9 @@ class AltiumSimulator:
 
         # Documents across all projects
         self.documents: list[MockDocument] = [
-            MockDocument("Sheet1.SchDoc",
-                         "C:\\Projects\\TestProject\\Sheet1.SchDoc", "SCH"),
-            MockDocument("Sheet2.SchDoc",
-                         "C:\\Projects\\TestProject\\Sheet2.SchDoc", "SCH"),
-            MockDocument("Board.PcbDoc",
-                         "C:\\Projects\\TestProject\\Board.PcbDoc", "PCB"),
+            MockDocument("Sheet1.SchDoc", "C:\\Projects\\TestProject\\Sheet1.SchDoc", "SCH"),
+            MockDocument("Sheet2.SchDoc", "C:\\Projects\\TestProject\\Sheet2.SchDoc", "SCH"),
+            MockDocument("Board.PcbDoc", "C:\\Projects\\TestProject\\Board.PcbDoc", "PCB"),
         ]
 
         # Projects
@@ -452,50 +482,93 @@ class AltiumSimulator:
         # Schematic objects on the active document (for generic primitives)
         self.sch_objects: list[MockSchObject] = [
             # eNetLabel = 25 (Altium constant)
-            MockSchObject(25, {
-                "Text": "VCC", "Location.X": "100", "Location.Y": "200",
-                "Orientation": "0", "FontId": "1", "Color": "128",
-            }),
-            MockSchObject(25, {
-                "Text": "GND", "Location.X": "100", "Location.Y": "100",
-                "Orientation": "0", "FontId": "1", "Color": "128",
-            }),
-            MockSchObject(25, {
-                "Text": "NET1", "Location.X": "300", "Location.Y": "200",
-                "Orientation": "0", "FontId": "1", "Color": "128",
-            }),
+            MockSchObject(
+                25,
+                {
+                    "Text": "VCC",
+                    "Location.X": "100",
+                    "Location.Y": "200",
+                    "Orientation": "0",
+                    "FontId": "1",
+                    "Color": "128",
+                },
+            ),
+            MockSchObject(
+                25,
+                {
+                    "Text": "GND",
+                    "Location.X": "100",
+                    "Location.Y": "100",
+                    "Orientation": "0",
+                    "FontId": "1",
+                    "Color": "128",
+                },
+            ),
+            MockSchObject(
+                25,
+                {
+                    "Text": "NET1",
+                    "Location.X": "300",
+                    "Location.Y": "200",
+                    "Orientation": "0",
+                    "FontId": "1",
+                    "Color": "128",
+                },
+            ),
             # eSchComponent = 1
-            MockSchObject(1, {
-                "Designator.Text": "R1", "Comment.Text": "10k",
-                "LibReference": "RES_0402",
-                "Location.X": "500", "Location.Y": "300",
-                "Orientation": "0",
-            }),
-            MockSchObject(1, {
-                "Designator.Text": "R2", "Comment.Text": "4.7k",
-                "LibReference": "RES_0402",
-                "Location.X": "500", "Location.Y": "100",
-                "Orientation": "0",
-            }),
-            MockSchObject(1, {
-                "Designator.Text": "U1", "Comment.Text": "STM32F405RGT6",
-                "LibReference": "STM32F405RGT6",
-                "Location.X": "800", "Location.Y": "400",
-                "Orientation": "0",
-            }),
+            MockSchObject(
+                1,
+                {
+                    "Designator.Text": "R1",
+                    "Comment.Text": "10k",
+                    "LibReference": "RES_0402",
+                    "Location.X": "500",
+                    "Location.Y": "300",
+                    "Orientation": "0",
+                },
+            ),
+            MockSchObject(
+                1,
+                {
+                    "Designator.Text": "R2",
+                    "Comment.Text": "4.7k",
+                    "LibReference": "RES_0402",
+                    "Location.X": "500",
+                    "Location.Y": "100",
+                    "Orientation": "0",
+                },
+            ),
+            MockSchObject(
+                1,
+                {
+                    "Designator.Text": "U1",
+                    "Comment.Text": "STM32F405RGT6",
+                    "LibReference": "STM32F405RGT6",
+                    "Location.X": "800",
+                    "Location.Y": "400",
+                    "Orientation": "0",
+                },
+            ),
             # eWire = 27
-            MockSchObject(27, {
-                "Location.X": "200", "Location.Y": "200",
-                "Corner.X": "400", "Corner.Y": "200",
-            }),
+            MockSchObject(
+                27,
+                {
+                    "Location.X": "200",
+                    "Location.Y": "200",
+                    "Corner.X": "400",
+                    "Corner.Y": "200",
+                },
+            ),
         ]
 
         # Library components (for library commands)
         self.lib_components: list[MockLibComponent] = [
-            MockLibComponent("RES_0402", "Standard 0402 Resistor",
-                             {"Partnumber": "", "Manufacturer": ""}),
-            MockLibComponent("CAP_0402", "Standard 0402 Capacitor",
-                             {"Partnumber": "", "Manufacturer": ""}),
+            MockLibComponent(
+                "RES_0402", "Standard 0402 Resistor", {"Partnumber": "", "Manufacturer": ""}
+            ),
+            MockLibComponent(
+                "CAP_0402", "Standard 0402 Capacitor", {"Partnumber": "", "Manufacturer": ""}
+            ),
         ]
         self.lib_has_schlib = True  # Simulate having an active SchLib
         # Lib_AddFootprintPads refuses with NO_PCBLIB when no PCB
@@ -507,19 +580,47 @@ class AltiumSimulator:
         self.board = MockBoard(
             name="Board.PcbDoc",
             components=[
-                MockPcbComponent("R1", x=500, y=400, rotation=0.0,
-                                 layer="Top Layer", footprint="0402",
-                                 comment="10k", width=60, height=30),
-                MockPcbComponent("R2", x=700, y=400, rotation=90.0,
-                                 layer="Top Layer", footprint="0402",
-                                 comment="4.7k", width=60, height=30),
-                MockPcbComponent("U1", x=1000, y=800, rotation=0.0,
-                                 layer="Top Layer", footprint="LQFP-64",
-                                 comment="STM32F405RGT6", width=400, height=400),
+                MockPcbComponent(
+                    "R1",
+                    x=500,
+                    y=400,
+                    rotation=0.0,
+                    layer="Top Layer",
+                    footprint="0402",
+                    comment="10k",
+                    width=60,
+                    height=30,
+                ),
+                MockPcbComponent(
+                    "R2",
+                    x=700,
+                    y=400,
+                    rotation=90.0,
+                    layer="Top Layer",
+                    footprint="0402",
+                    comment="4.7k",
+                    width=60,
+                    height=30,
+                ),
+                MockPcbComponent(
+                    "U1",
+                    x=1000,
+                    y=800,
+                    rotation=0.0,
+                    layer="Top Layer",
+                    footprint="LQFP-64",
+                    comment="STM32F405RGT6",
+                    width=400,
+                    height=400,
+                ),
             ],
             nets=["GND", "VCC", "NET1"],
-            track_count=12, via_count=4, pad_count=68, text_count=3,
-            layer_count=2, total_trace_length_mils=3200,
+            track_count=12,
+            via_count=4,
+            pad_count=68,
+            text_count=3,
+            layer_count=2,
+            total_trace_length_mils=3200,
             unrouted_connections=1,
             unrouted=[{"net": "NET1", "unrouted_connections": 1}],
             drc_violations=[],
@@ -532,13 +633,23 @@ class AltiumSimulator:
 
         # Object type string -> integer mapping (mirrors Generic.pas)
         self._sch_type_map = {
-            "eNetLabel": 25, "ePort": times_or_default(28),
-            "ePowerObject": 23, "eSchComponent": 1,
-            "eWire": 27, "eBus": 26, "eBusEntry": 24,
-            "eParameter": 41, "ePin": 2, "eLabel": 4,
-            "eLine": 13, "eRectangle": 14,
-            "eSheetSymbol": 47, "eSheetEntry": 48,
-            "eNoERC": 29, "eJunction": 30, "eImage": 31,
+            "eNetLabel": 25,
+            "ePort": times_or_default(28),
+            "ePowerObject": 23,
+            "eSchComponent": 1,
+            "eWire": 27,
+            "eBus": 26,
+            "eBusEntry": 24,
+            "eParameter": 41,
+            "ePin": 2,
+            "eLabel": 4,
+            "eLine": 13,
+            "eRectangle": 14,
+            "eSheetSymbol": 47,
+            "eSheetEntry": 48,
+            "eNoERC": 29,
+            "eJunction": 30,
+            "eImage": 31,
         }
 
     # ------------------------------------------------------------------
@@ -603,12 +714,11 @@ class AltiumSimulator:
                 self._trace(_did, _gap)
             except BaseException as exc:  # noqa: BLE001 - see docstring
                 self.errors.append(
-                    f"{type(exc).__name__}: {exc}\n"
-                    + "".join(traceback.format_exc()))
+                    f"{type(exc).__name__}: {exc}\n" + "".join(traceback.format_exc())
+                )
             time.sleep(self._poll_interval)
 
-    def _write_error_response(self, request_id: str, code: str,
-                              message: str) -> None:
+    def _write_error_response(self, request_id: str, code: str, message: str) -> None:
         """Answer a request that could not even be read.
 
         Written directly, with no tmp+rename, because that is what
@@ -619,9 +729,7 @@ class AltiumSimulator:
         """
         path = self.workspace_dir / f"response_{request_id}.json"
         try:
-            path.write_text(
-                _build_error_response(request_id, code, message),
-                encoding="utf-8")
+            path.write_text(_build_error_response(request_id, code, message), encoding="utf-8")
         except OSError:
             pass
 
@@ -644,8 +752,7 @@ class AltiumSimulator:
         if not did and gap_ms <= 50.0 and not beat:
             return
         try:
-            with open(self.workspace_dir / "sim_trace.log", "a",
-                      encoding="utf-8") as handle:
+            with open(self.workspace_dir / "sim_trace.log", "a", encoding="utf-8") as handle:
                 handle.write(f"{time.time():.3f} did={did} gap={gap_ms:.0f}ms\n")
         except Exception:  # noqa: BLE001 - the trace never fails the simulator
             pass
@@ -677,7 +784,7 @@ class AltiumSimulator:
         # demands the body's id field match; if it doesn't, we trust the
         # filename (mirroring Pascal's IsValidRequestId-on-filename pattern).
         stem = request_path.stem  # request_<id>
-        filename_id = stem[len("request_"):] if stem.startswith("request_") else ""
+        filename_id = stem[len("request_") :] if stem.startswith("request_") else ""
 
         # A read that fails here USED TO delete the request and return,
         # which destroyed the call: no response was ever written and the
@@ -701,7 +808,7 @@ class AltiumSimulator:
             attempts = self._read_failures.get(key, 0) + 1
             self._read_failures[key] = attempts
             if attempts < _MAX_REQUEST_READ_ATTEMPTS:
-                return False        # transient: try again next iteration
+                return False  # transient: try again next iteration
             self._read_failures.pop(key, None)
             try:
                 request_path.unlink()
@@ -709,11 +816,13 @@ class AltiumSimulator:
                 pass
             if filename_id and _is_valid_request_id(filename_id):
                 self._write_error_response(
-                    filename_id, "REQUEST_UNREADABLE",
+                    filename_id,
+                    "REQUEST_UNREADABLE",
                     f"Request file was unreadable after {attempts} "
                     f"attempts ({type(exc).__name__}: {exc}) and has been "
                     f"discarded. The polling loop is healthy; retry the "
-                    f"call.")
+                    f"call.",
+                )
             return False
 
         self._read_failures.pop(str(request_path), None)
@@ -751,7 +860,8 @@ class AltiumSimulator:
         try:
             if not command:
                 response_content = _build_error_response(
-                    request_id, "MALFORMED_REQUEST",
+                    request_id,
+                    "MALFORMED_REQUEST",
                     "Request missing required field: command",
                 )
             elif proto_ver is not None and proto_ver != SIM_PROTOCOL_VERSION:
@@ -768,7 +878,8 @@ class AltiumSimulator:
                     response_content = self._dispatch(command, params, request_id)
                 except Exception:  # noqa: BLE001 - the simulator answers every request
                     response_content = _build_error_response(
-                        request_id, "INTERNAL_ERROR",
+                        request_id,
+                        "INTERNAL_ERROR",
                         f"Unhandled exception processing: {command}",
                     )
 
@@ -812,7 +923,7 @@ class AltiumSimulator:
         dot_pos = command.find(".")
         if dot_pos > 0:
             category = command[:dot_pos]
-            action = command[dot_pos + 1:]
+            action = command[dot_pos + 1 :]
         else:
             category = command
             action = ""
@@ -831,8 +942,9 @@ class AltiumSimulator:
             return self._handle_audit(action, params, request_id)
         else:
             return _build_error_response(
-                request_id, "UNKNOWN_COMMAND",
-                f"Unknown command category: {category}. Use generic.* for object operations."
+                request_id,
+                "UNKNOWN_COMMAND",
+                f"Unknown command category: {category}. Use generic.* for object operations.",
             )
 
     # ------------------------------------------------------------------
@@ -844,16 +956,29 @@ class AltiumSimulator:
             return _build_success_response(rid, '"pong"')
 
         elif action == "get_version":
-            data = ('{"version":"' + _escape_json_string(self.version) +
-                    '","product_name":"' + _escape_json_string(self.product_name) + '"}')
+            data = (
+                '{"version":"'
+                + _escape_json_string(self.version)
+                + '","product_name":"'
+                + _escape_json_string(self.product_name)
+                + '"}'
+            )
             return _build_success_response(rid, data)
 
         elif action == "get_open_documents":
             items = []
             for doc in self.documents:
-                item = ('{"file_name":"' + _escape_json_string(doc.file_name) + '"' +
-                        ',"file_path":"' + _escape_json_string(doc.file_path) + '"' +
-                        ',"document_kind":"' + _escape_json_string(doc.document_kind) + '"}')
+                item = (
+                    '{"file_name":"'
+                    + _escape_json_string(doc.file_name)
+                    + '"'
+                    + ',"file_path":"'
+                    + _escape_json_string(doc.file_path)
+                    + '"'
+                    + ',"document_kind":"'
+                    + _escape_json_string(doc.document_kind)
+                    + '"}'
+                )
                 items.append(item)
             return _build_success_response(rid, "[" + ",".join(items) + "]")
 
@@ -861,9 +986,17 @@ class AltiumSimulator:
             if self.documents:
                 idx = min(self.active_document_index, len(self.documents) - 1)
                 doc = self.documents[idx]
-                data = ('{"file_name":"' + _escape_json_string(doc.file_name) + '"' +
-                        ',"file_path":"' + _escape_json_string(doc.file_path) + '"' +
-                        ',"document_kind":"' + _escape_json_string(doc.document_kind) + '"}')
+                data = (
+                    '{"file_name":"'
+                    + _escape_json_string(doc.file_name)
+                    + '"'
+                    + ',"file_path":"'
+                    + _escape_json_string(doc.file_path)
+                    + '"'
+                    + ',"document_kind":"'
+                    + _escape_json_string(doc.document_kind)
+                    + '"}'
+                )
             else:
                 data = "{}"
             return _build_success_response(rid, data)
@@ -890,8 +1023,7 @@ class AltiumSimulator:
 
         else:
             return _build_error_response(
-                rid, "UNKNOWN_ACTION",
-                f"Unknown application action: {action}"
+                rid, "UNKNOWN_ACTION", f"Unknown application action: {action}"
             )
 
     # ------------------------------------------------------------------
@@ -913,20 +1045,21 @@ class AltiumSimulator:
         if action == "create":
             project_path = params.get("project_path", "").replace("\\\\", "\\")
             return _build_success_response(
-                rid,
-                '{"success":true,"project_path":"' + _escape_json_string(project_path) + '"}'
+                rid, '{"success":true,"project_path":"' + _escape_json_string(project_path) + '"}'
             )
 
         elif action == "open":
             return _build_success_response(rid, '{"success":true}')
 
         elif action == "get_open_projects":
-            items = ['{"project_name":"' + _escape_json_string(p.project_name) + '"'
-                     ',"project_path":"' + _escape_json_string(p.project_path) + '"}'
-                     for p in self.projects]
+            items = [
+                '{"project_name":"' + _escape_json_string(p.project_name) + '"'
+                ',"project_path":"' + _escape_json_string(p.project_path) + '"}'
+                for p in self.projects
+            ]
             return _build_success_response(
-                rid, '{"projects":[' + ",".join(items) + '],"count":'
-                + str(len(items)) + '}')
+                rid, '{"projects":[' + ",".join(items) + '],"count":' + str(len(items)) + "}"
+            )
 
         elif action == "save" or action == "close":
             project = self._get_project(params)
@@ -940,16 +1073,23 @@ class AltiumSimulator:
                 return _build_error_response(rid, "PROJECT_NOT_FOUND", "Project not found")
             items = []
             for doc in project.documents:
-                item = ('{"file_name":"' + _escape_json_string(doc.file_name) + '"' +
-                        ',"file_path":"' + _escape_json_string(doc.file_path) + '"' +
-                        ',"document_kind":"' + _escape_json_string(doc.document_kind) + '"}')
+                item = (
+                    '{"file_name":"'
+                    + _escape_json_string(doc.file_name)
+                    + '"'
+                    + ',"file_path":"'
+                    + _escape_json_string(doc.file_path)
+                    + '"'
+                    + ',"document_kind":"'
+                    + _escape_json_string(doc.document_kind)
+                    + '"}'
+                )
                 items.append(item)
             return _build_success_response(rid, "[" + ",".join(items) + "]")
 
         elif action == "add_document":
             if not str(params.get("document_path") or "").strip():
-                return _build_error_response(rid, "MISSING_PARAM",
-                                             "document_path is required")
+                return _build_error_response(rid, "MISSING_PARAM", "document_path is required")
             project = self._get_project(params)
             if project is None:
                 return _build_error_response(rid, "PROJECT_NOT_FOUND", "Project not found")
@@ -967,8 +1107,14 @@ class AltiumSimulator:
                 return _build_error_response(rid, "PROJECT_NOT_FOUND", "Project not found")
             items = []
             for p in project.parameters:
-                item = ('{"name":"' + _escape_json_string(p["name"]) + '"' +
-                        ',"value":"' + _escape_json_string(p["value"]) + '"}')
+                item = (
+                    '{"name":"'
+                    + _escape_json_string(p["name"])
+                    + '"'
+                    + ',"value":"'
+                    + _escape_json_string(p["value"])
+                    + '"}'
+                )
                 items.append(item)
             return _build_success_response(rid, "[" + ",".join(items) + "]")
 
@@ -990,9 +1136,15 @@ class AltiumSimulator:
             if not found:
                 project.parameters.append({"name": param_name, "value": param_value})
             project_path = project.project_path
-            data = ('{"success":true,"name":"' + _escape_json_string(param_name) +
-                    '","value":"' + _escape_json_string(param_value) +
-                    '","project_path":"' + _escape_json_string(project_path) + '"}')
+            data = (
+                '{"success":true,"name":"'
+                + _escape_json_string(param_name)
+                + '","value":"'
+                + _escape_json_string(param_value)
+                + '","project_path":"'
+                + _escape_json_string(project_path)
+                + '"}'
+            )
             return _build_success_response(rid, data)
 
         elif action == "compile":
@@ -1004,11 +1156,19 @@ class AltiumSimulator:
         elif action == "get_focused":
             if self.projects:
                 proj = self.projects[0]
-                data = ('{"project_name":"' + _escape_json_string(proj.project_name) + '"' +
-                        ',"project_path":"' + _escape_json_string(proj.project_path) + '"' +
-                        ',"document_count":' + str(len(proj.documents)) + '}')
+                data = (
+                    '{"project_name":"'
+                    + _escape_json_string(proj.project_name)
+                    + '"'
+                    + ',"project_path":"'
+                    + _escape_json_string(proj.project_path)
+                    + '"'
+                    + ',"document_count":'
+                    + str(len(proj.documents))
+                    + "}"
+                )
                 return _build_success_response(rid, data)
-            return _build_success_response(rid, '{}')
+            return _build_success_response(rid, "{}")
 
         elif action == "get_nets":
             project = self._get_project(params)
@@ -1029,13 +1189,23 @@ class AltiumSimulator:
                         break
                     if filter_net and pin["net"] != filter_net:
                         continue
-                    item = ('{"component":"' + _escape_json_string(comp.designator) + '"' +
-                            ',"pin":"' + _escape_json_string(pin["pin"]) + '"' +
-                            ',"pin_name":"' + _escape_json_string(pin["name"]) + '"' +
-                            ',"net":"' + _escape_json_string(pin["net"]) + '"}')
+                    item = (
+                        '{"component":"'
+                        + _escape_json_string(comp.designator)
+                        + '"'
+                        + ',"pin":"'
+                        + _escape_json_string(pin["pin"])
+                        + '"'
+                        + ',"pin_name":"'
+                        + _escape_json_string(pin["name"])
+                        + '"'
+                        + ',"net":"'
+                        + _escape_json_string(pin["net"])
+                        + '"}'
+                    )
                     items.append(item)
                     count += 1
-            data = '{"pins":[' + ",".join(items) + '],"count":' + str(count) + '}'
+            data = '{"pins":[' + ",".join(items) + '],"count":' + str(count) + "}"
             return _build_success_response(rid, data)
 
         elif action == "get_bom":
@@ -1050,18 +1220,36 @@ class AltiumSimulator:
                     break
                 pin_items = []
                 for pin in comp.pins:
-                    pin_item = ('{"pin":"' + _escape_json_string(pin["pin"]) +
-                                '","name":"' + _escape_json_string(pin["name"]) +
-                                '","net":"' + _escape_json_string(pin["net"]) + '"}')
+                    pin_item = (
+                        '{"pin":"'
+                        + _escape_json_string(pin["pin"])
+                        + '","name":"'
+                        + _escape_json_string(pin["name"])
+                        + '","net":"'
+                        + _escape_json_string(pin["net"])
+                        + '"}'
+                    )
                     pin_items.append(pin_item)
-                item = ('{"designator":"' + _escape_json_string(comp.designator) + '"' +
-                        ',"comment":"' + _escape_json_string(comp.comment) + '"' +
-                        ',"footprint":"' + _escape_json_string(comp.footprint) + '"' +
-                        ',"lib_ref":"' + _escape_json_string(comp.lib_ref) + '"' +
-                        ',"pins":[' + ",".join(pin_items) + ']}')
+                item = (
+                    '{"designator":"'
+                    + _escape_json_string(comp.designator)
+                    + '"'
+                    + ',"comment":"'
+                    + _escape_json_string(comp.comment)
+                    + '"'
+                    + ',"footprint":"'
+                    + _escape_json_string(comp.footprint)
+                    + '"'
+                    + ',"lib_ref":"'
+                    + _escape_json_string(comp.lib_ref)
+                    + '"'
+                    + ',"pins":['
+                    + ",".join(pin_items)
+                    + "]}"
+                )
                 items.append(item)
                 count += 1
-            data = '{"components":[' + ",".join(items) + '],"count":' + str(count) + '}'
+            data = '{"components":[' + ",".join(items) + '],"count":' + str(count) + "}"
             return _build_success_response(rid, data)
 
         elif action == "get_variants":
@@ -1081,32 +1269,53 @@ class AltiumSimulator:
                 if comp.designator == designator:
                     pin_items = []
                     for pin in comp.pins:
-                        pin_item = ('{"pin":"' + _escape_json_string(pin["pin"]) +
-                                    '","name":"' + _escape_json_string(pin["name"]) +
-                                    '","net":"' + _escape_json_string(pin["net"]) + '"}')
+                        pin_item = (
+                            '{"pin":"'
+                            + _escape_json_string(pin["pin"])
+                            + '","name":"'
+                            + _escape_json_string(pin["name"])
+                            + '","net":"'
+                            + _escape_json_string(pin["net"])
+                            + '"}'
+                        )
                         pin_items.append(pin_item)
                     param_items = []
                     for k, v in comp.parameters.items():
-                        param_items.append('"' + _escape_json_string(k) +
-                                           '":"' + _escape_json_string(v) + '"')
-                    data = ('{"designator":"' + _escape_json_string(comp.designator) + '"' +
-                            ',"comment":"' + _escape_json_string(comp.comment) + '"' +
-                            ',"footprint":"' + _escape_json_string(comp.footprint) + '"' +
-                            ',"lib_ref":"' + _escape_json_string(comp.lib_ref) + '"' +
-                            ',"sheet":"' + _escape_json_string(comp.sheet) + '"' +
-                            ',"parameters":{' + ",".join(param_items) + '}' +
-                            ',"pins":[' + ",".join(pin_items) + ']}')
+                        param_items.append(
+                            '"' + _escape_json_string(k) + '":"' + _escape_json_string(v) + '"'
+                        )
+                    data = (
+                        '{"designator":"'
+                        + _escape_json_string(comp.designator)
+                        + '"'
+                        + ',"comment":"'
+                        + _escape_json_string(comp.comment)
+                        + '"'
+                        + ',"footprint":"'
+                        + _escape_json_string(comp.footprint)
+                        + '"'
+                        + ',"lib_ref":"'
+                        + _escape_json_string(comp.lib_ref)
+                        + '"'
+                        + ',"sheet":"'
+                        + _escape_json_string(comp.sheet)
+                        + '"'
+                        + ',"parameters":{'
+                        + ",".join(param_items)
+                        + "}"
+                        + ',"pins":['
+                        + ",".join(pin_items)
+                        + "]}"
+                    )
                     return _build_success_response(rid, data)
-            return _build_error_response(rid, "NOT_FOUND",
-                                         "Component not found: " + designator)
+            return _build_error_response(rid, "NOT_FOUND", "Component not found: " + designator)
 
         elif action == "export_pdf":
             output_path = params.get("output_path", "")
             if not output_path:
                 return _build_error_response(rid, "MISSING_PARAMS", "output_path is required")
             return _build_success_response(
-                rid, '{"success":true,"output_path":"' +
-                _escape_json_string(output_path) + '"}'
+                rid, '{"success":true,"output_path":"' + _escape_json_string(output_path) + '"}'
             )
 
         elif action == "cross_probe":
@@ -1114,8 +1323,13 @@ class AltiumSimulator:
             target = params.get("target", "schematic")
             if not designator:
                 return _build_error_response(rid, "MISSING_PARAMS", "designator is required")
-            data = ('{"success":true,"designator":"' + _escape_json_string(designator) +
-                    '","target":"' + target + '"}')
+            data = (
+                '{"success":true,"designator":"'
+                + _escape_json_string(designator)
+                + '","target":"'
+                + target
+                + '"}'
+            )
             return _build_success_response(rid, data)
 
         elif action == "get_design_stats":
@@ -1129,18 +1343,27 @@ class AltiumSimulator:
             # pins, and NOTHING else. This used to add a "nets" count the
             # Pascal never emits, so a test asserting nets passed here
             # and failed live (found by the shape comparison, task #39).
-            data = ('{"sheets":' + str(doc_count) +
-                    ',"documents":' + str(len(project.documents)) +
-                    ',"components":' + str(comp_count) +
-                    ',"pins":' + str(pin_count) + '}')
+            data = (
+                '{"sheets":'
+                + str(doc_count)
+                + ',"documents":'
+                + str(len(project.documents))
+                + ',"components":'
+                + str(comp_count)
+                + ',"pins":'
+                + str(pin_count)
+                + "}"
+            )
             return _build_success_response(rid, data)
 
         elif action == "get_board_info":
             # Simulate a PCB board -- simplified
-            data = ('{"origin_x":0,"origin_y":0,'
-                    '"outline":[{"x":0,"y":0},{"x":4000,"y":0},'
-                    '{"x":4000,"y":3000},{"x":0,"y":3000}],'
-                    '"layers":["Top Layer","Bottom Layer","Top Overlay"]}')
+            data = (
+                '{"origin_x":0,"origin_y":0,'
+                '"outline":[{"x":0,"y":0},{"x":4000,"y":0},'
+                '{"x":4000,"y":3000},{"x":0,"y":3000}],'
+                '"layers":["Top Layer","Bottom Layer","Top Overlay"]}'
+            )
             return _build_success_response(rid, data)
 
         elif action == "annotate":
@@ -1152,13 +1375,12 @@ class AltiumSimulator:
             sch_docs = 0
             project = self._get_project(params)
             if project is not None:
-                sch_docs = len([d for d in project.documents
-                                if d.document_kind == "SCH"])
+                sch_docs = len([d for d in project.documents if d.document_kind == "SCH"])
             return _build_success_response(
-                rid, '{"success":true,"order":"' + order + '"'
-                     ',"renamed":0,"skipped_locked":0'
-                     ',"documents_processed":' + str(sch_docs) +
-                     ',"programmatic":true}'
+                rid,
+                '{"success":true,"order":"' + order + '"'
+                ',"renamed":0,"skipped_locked":0'
+                ',"documents_processed":' + str(sch_docs) + ',"programmatic":true}',
             )
 
         elif action == "generate_output":
@@ -1168,18 +1390,18 @@ class AltiumSimulator:
             valid_types = {"gerber", "drill", "pick_place", "ipc_netlist"}
             if output_type not in valid_types:
                 return _build_error_response(
-                    rid, "INVALID_TYPE",
-                    "Unknown output type: " + output_type + ". Use: gerber, drill, pick_place, ipc_netlist"
+                    rid,
+                    "INVALID_TYPE",
+                    "Unknown output type: "
+                    + output_type
+                    + ". Use: gerber, drill, pick_place, ipc_netlist",
                 )
             return _build_success_response(
                 rid, '{"generated":true,"output_type":"' + output_type + '"}'
             )
 
         else:
-            return _build_error_response(
-                rid, "UNKNOWN_ACTION",
-                f"Unknown project action: {action}"
-            )
+            return _build_error_response(rid, "UNKNOWN_ACTION", f"Unknown project action: {action}")
 
     # ------------------------------------------------------------------
     # Library commands (mirrors Library.pas)
@@ -1189,8 +1411,7 @@ class AltiumSimulator:
         if action == "create_symbol":
             name = params.get("name", "")
             if not self.lib_has_schlib:
-                return _build_error_response(rid, "NO_SCHLIB",
-                                             "No schematic library is active")
+                return _build_error_response(rid, "NO_SCHLIB", "No schematic library is active")
             self.lib_components.append(MockLibComponent(name))
             self.lib_target = name
             return _build_success_response(
@@ -1203,20 +1424,22 @@ class AltiumSimulator:
             pins = [p for p in self.lib_pins if p.get("component") == name]
             body = ",".join(
                 '{{"designator":"{}","name":"{}"}}'.format(
-                    _escape_json_string(p["designator"]),
-                    _escape_json_string(p["name"])) for p in pins)
+                    _escape_json_string(p["designator"]), _escape_json_string(p["name"])
+                )
+                for p in pins
+            )
             return _build_success_response(
-                rid, '{"component":"%s","count":%d,"pins":[%s]}' % (
-                    _escape_json_string(name), len(pins), body))
+                rid,
+                '{"component":"%s","count":%d,"pins":[%s]}'
+                % (_escape_json_string(name), len(pins), body),
+            )
 
         elif action == "add_pin":
             designator = params.get("designator", "")
             if not self.lib_has_schlib:
-                return _build_error_response(rid, "NO_SCHLIB",
-                                             "No schematic library is active")
+                return _build_error_response(rid, "NO_SCHLIB", "No schematic library is active")
             return _build_success_response(
-                rid,
-                '{"success":true,"designator":"' + _escape_json_string(designator) + '"}'
+                rid, '{"success":true,"designator":"' + _escape_json_string(designator) + '"}'
             )
 
         elif action == "add_pins":
@@ -1226,36 +1449,33 @@ class AltiumSimulator:
             # blank-designator rule wrong here would let a payload that
             # silently loses pins in Altium look clean in a test.
             if not self.lib_has_schlib:
-                return _build_error_response(rid, "NO_SCHLIB",
-                                             "No schematic library is active")
+                return _build_error_response(rid, "NO_SCHLIB", "No schematic library is active")
             added = failed = total = 0
             for op in _iter_batch_ops(params.get("pins", "")):
                 total += 1
                 if _get_batch_field(op, "designator").strip():
                     added += 1
-                    self.lib_pins.append({
-                        "component": self.lib_target,
-                        "designator": _get_batch_field(op, "designator"),
-                        "name": _get_batch_field(op, "name"),
-                        "electrical_type": _get_batch_field(
-                            op, "electrical_type"),
-                        "symbol_outer_edge": _get_batch_field(
-                            op, "symbol_outer_edge"),
-                        "symbol_inner_edge": _get_batch_field(
-                            op, "symbol_inner_edge"),
-                        "show_name": _get_batch_field(op, "show_name"),
-                        "show_designator": _get_batch_field(
-                            op, "show_designator"),
-                        # Captured so an INJECTED field is observable: a
-                        # name carrying ";rotation=270" would otherwise
-                        # land silently.
-                        "rotation": _get_batch_field(op, "rotation"),
-                    })
+                    self.lib_pins.append(
+                        {
+                            "component": self.lib_target,
+                            "designator": _get_batch_field(op, "designator"),
+                            "name": _get_batch_field(op, "name"),
+                            "electrical_type": _get_batch_field(op, "electrical_type"),
+                            "symbol_outer_edge": _get_batch_field(op, "symbol_outer_edge"),
+                            "symbol_inner_edge": _get_batch_field(op, "symbol_inner_edge"),
+                            "show_name": _get_batch_field(op, "show_name"),
+                            "show_designator": _get_batch_field(op, "show_designator"),
+                            # Captured so an INJECTED field is observable: a
+                            # name carrying ";rotation=270" would otherwise
+                            # land silently.
+                            "rotation": _get_batch_field(op, "rotation"),
+                        }
+                    )
                 else:
                     failed += 1
             return _build_success_response(
-                rid, '{"added":%d,"failed":%d,"total":%d}' % (
-                    added, failed, total))
+                rid, '{"added":%d,"failed":%d,"total":%d}' % (added, failed, total)
+            )
 
         elif action == "add_footprint_pads":
             # Mirrors Lib_AddFootprintPads, which creates a pad for EVERY
@@ -1265,8 +1485,7 @@ class AltiumSimulator:
             # handler that rejected them here would disagree with Altium
             # and hide that split of responsibility.
             if not params.get("pads"):
-                return _build_error_response(rid, "MISSING_PARAM",
-                                             "pads is required")
+                return _build_error_response(rid, "MISSING_PARAM", "pads is required")
             # An unknown shape word refuses the whole batch before any pad
             # is made, as the Pascal does.
             bad: list[str] = []
@@ -1276,40 +1495,43 @@ class AltiumSimulator:
                     bad.append(word[1:])
             if bad:
                 return _build_error_response(
-                    rid, "INVALID_SHAPE",
-                    _pad_shape_refusal(", ".join(bad)) + "; no pad was added")
+                    rid, "INVALID_SHAPE", _pad_shape_refusal(", ".join(bad)) + "; no pad was added"
+                )
             if not self.lib_has_pcblib:
-                return _build_error_response(rid, "NO_PCBLIB",
-                                             "No PCB library is active")
+                return _build_error_response(rid, "NO_PCBLIB", "No PCB library is active")
             added = total = 0
             for op in _iter_batch_ops(params.get("pads", "")):
                 total += 1
                 added += 1
-                self.lib_pads.append({
-                    "designator": _get_batch_field(op, "designator"),
-                    "x": _get_batch_field(op, "x"),
-                    "y": _get_batch_field(op, "y"),
-                    "x_size": _get_batch_field(op, "x_size"),
-                    "y_size": _get_batch_field(op, "y_size"),
-                    "hole_size": _get_batch_field(op, "hole_size"),
-                    "shape": _get_batch_field(op, "shape"),
-                    "corner_radius": _get_batch_field(op, "corner_radius"),
-                    "rotation": _get_batch_field(op, "rotation"),
-                    # EFFECTIVE layer, not the one that was sent.
-                    # Lib_AddFootprintPads overrides it: a pad with a
-                    # drill is forced to MultiLayer regardless of what
-                    # the caller asked for, because a drilled pad on a
-                    # single copper layer is not a through-hole pad.
-                    # Recording the raw field would make a test assert a
-                    # value Altium discards.
-                    "layer": ("MultiLayer"
-                              if _int_or_zero(_get_batch_field(
-                                  op, "hole_size")) > 0
-                              else _get_batch_field(op, "layer")),
-                    "layer_requested": _get_batch_field(op, "layer"),
-                })
+                self.lib_pads.append(
+                    {
+                        "designator": _get_batch_field(op, "designator"),
+                        "x": _get_batch_field(op, "x"),
+                        "y": _get_batch_field(op, "y"),
+                        "x_size": _get_batch_field(op, "x_size"),
+                        "y_size": _get_batch_field(op, "y_size"),
+                        "hole_size": _get_batch_field(op, "hole_size"),
+                        "shape": _get_batch_field(op, "shape"),
+                        "corner_radius": _get_batch_field(op, "corner_radius"),
+                        "rotation": _get_batch_field(op, "rotation"),
+                        # EFFECTIVE layer, not the one that was sent.
+                        # Lib_AddFootprintPads overrides it: a pad with a
+                        # drill is forced to MultiLayer regardless of what
+                        # the caller asked for, because a drilled pad on a
+                        # single copper layer is not a through-hole pad.
+                        # Recording the raw field would make a test assert a
+                        # value Altium discards.
+                        "layer": (
+                            "MultiLayer"
+                            if _int_or_zero(_get_batch_field(op, "hole_size")) > 0
+                            else _get_batch_field(op, "layer")
+                        ),
+                        "layer_requested": _get_batch_field(op, "layer"),
+                    }
+                )
             return _build_success_response(
-                rid, '{"added":%d,"failed":0,"total":%d}' % (added, total))
+                rid, '{"added":%d,"failed":0,"total":%d}' % (added, total)
+            )
 
         elif action == "add_footprint_custom_pads":
             # Mirrors Lib_AddFootprintCustomPads: one pad per operation, SMD
@@ -1317,34 +1539,41 @@ class AltiumSimulator:
             # its copper the outline linked as the pad's custom shape, its
             # arc edges kept as arcs.
             if not params.get("pads"):
-                return _build_error_response(rid, "MISSING_PARAM",
-                                             "pads is required")
+                return _build_error_response(rid, "MISSING_PARAM", "pads is required")
             if not self.lib_has_pcblib:
-                return _build_error_response(rid, "NO_PCBLIB",
-                                             "No PCB library is active")
+                return _build_error_response(rid, "NO_PCBLIB", "No PCB library is active")
             made = []
             for op in _iter_batch_ops(params.get("pads", "")):
                 des = _get_batch_field(op, "designator")
                 hole = float(_get_batch_field(op, "hole_size") or 0)
                 layer = "MultiLayer" if hole > 0 else _get_batch_field(op, "layer")
-                self.lib_pads.append({
-                    "designator": des,
-                    "x": _get_batch_field(op, "x"),
-                    "y": _get_batch_field(op, "y"),
-                    "shape": "custom",
-                    "hole_size": hole,
-                    "layer": layer,
-                    "layer_requested": _get_batch_field(op, "layer"),
-                })
+                self.lib_pads.append(
+                    {
+                        "designator": des,
+                        "x": _get_batch_field(op, "x"),
+                        "y": _get_batch_field(op, "y"),
+                        "shape": "custom",
+                        "hole_size": hole,
+                        "layer": layer,
+                        "layer_requested": _get_batch_field(op, "layer"),
+                    }
+                )
                 arcs = _get_batch_field(op, "arcs")
-                made.append('{"designator":"%s","custom":true,"top_shape":10,'
-                            '"layer":"%s","hole":%s,"arc_edges":%d}' % (
-                                des, "Multi Layer" if hole > 0 else "Top Layer",
-                                format(hole, "g"),
-                                len(arcs.split("/")) if arcs else 0))
+                made.append(
+                    '{"designator":"%s","custom":true,"top_shape":10,'
+                    '"layer":"%s","hole":%s,"arc_edges":%d}'
+                    % (
+                        des,
+                        "Multi Layer" if hole > 0 else "Top Layer",
+                        format(hole, "g"),
+                        len(arcs.split("/")) if arcs else 0,
+                    )
+                )
             return _build_success_response(
-                rid, '{"added":%d,"failed":0,"custom":%d,"pads":[%s]}' % (
-                    len(made), len(made), ",".join(made)))
+                rid,
+                '{"added":%d,"failed":0,"custom":%d,"pads":[%s]}'
+                % (len(made), len(made), ",".join(made)),
+            )
 
         elif action == "add_footprint_tracks":
             # Mirrors Lib_AddFootprintTracks. Note the per-track layer
@@ -1354,71 +1583,71 @@ class AltiumSimulator:
             # default would put courtyard and outline art on copper here
             # and hide the distinction the handler is careful about.
             if not params.get("tracks"):
-                return _build_error_response(rid, "MISSING_PARAM",
-                                             "tracks is required")
+                return _build_error_response(rid, "MISSING_PARAM", "tracks is required")
             if not self.lib_has_pcblib:
-                return _build_error_response(rid, "NO_PCBLIB",
-                                             "No PCB library is active")
+                return _build_error_response(rid, "NO_PCBLIB", "No PCB library is active")
             added = total = 0
             for op in _iter_batch_ops(params.get("tracks", "")):
                 total += 1
                 added += 1
                 layer = _get_batch_field(op, "layer") or "TopOverlay"
-                self.lib_tracks.append({
-                    "x1": _get_batch_field(op, "x1"),
-                    "y1": _get_batch_field(op, "y1"),
-                    "x2": _get_batch_field(op, "x2"),
-                    "y2": _get_batch_field(op, "y2"),
-                    "width": _get_batch_field(op, "width") or "10",
-                    "layer": layer,
-                })
+                self.lib_tracks.append(
+                    {
+                        "x1": _get_batch_field(op, "x1"),
+                        "y1": _get_batch_field(op, "y1"),
+                        "x2": _get_batch_field(op, "x2"),
+                        "y2": _get_batch_field(op, "y2"),
+                        "width": _get_batch_field(op, "width") or "10",
+                        "layer": layer,
+                    }
+                )
             return _build_success_response(
-                rid, '{"added":%d,"failed":0,"total":%d}' % (added, total))
+                rid, '{"added":%d,"failed":0,"total":%d}' % (added, total)
+            )
 
         elif action == "add_symbol_text":
             # Mirrors Lib_AddSymbolText: empty text is refused per item.
             if not self.lib_has_schlib:
-                return _build_error_response(rid, "NO_SCHLIB",
-                                             "No schematic library is active")
+                return _build_error_response(rid, "NO_SCHLIB", "No schematic library is active")
             added = failed = total = 0
             for op in _iter_batch_ops(params.get("texts", "")):
                 total += 1
                 if _get_batch_field(op, "text").strip():
                     added += 1
-                    self.lib_symbol_texts.append({
-                        "text": _get_batch_field(op, "text"),
-                        "rotation": _get_batch_field(op, "rotation"),
-                    })
+                    self.lib_symbol_texts.append(
+                        {
+                            "text": _get_batch_field(op, "text"),
+                            "rotation": _get_batch_field(op, "rotation"),
+                        }
+                    )
                 else:
                     failed += 1
             return _build_success_response(
-                rid, '{"added":%d,"failed":%d,"total":%d}' % (
-                    added, failed, total))
+                rid, '{"added":%d,"failed":%d,"total":%d}' % (added, failed, total)
+            )
 
         elif action == "add_symbol_rectangle":
             if not self.lib_has_schlib:
-                return _build_error_response(rid, "NO_SCHLIB",
-                                             "No schematic library is active")
+                return _build_error_response(rid, "NO_SCHLIB", "No schematic library is active")
             return _build_success_response(rid, '{"success":true}')
 
         elif action == "add_symbol_polygon":
             # Mirrors Lib_AddSymbolPolygon: a library must be active and
             # the vertex list must hold at least three points.
             if not self.lib_has_schlib:
-                return _build_error_response(rid, "NO_SCHLIB",
-                                             "No schematic library is active")
-            coords = [c for c in str(params.get("vertices", "")).split(",")
-                      if c.strip()]
+                return _build_error_response(rid, "NO_SCHLIB", "No schematic library is active")
+            coords = [c for c in str(params.get("vertices", "")).split(",") if c.strip()]
             if len(coords) < 6:
                 return _build_error_response(
-                    rid, "INVALID_PARAMS", "At least 3 vertices are required")
+                    rid, "INVALID_PARAMS", "At least 3 vertices are required"
+                )
             return _build_success_response(
-                rid, '{"success":true,"vertices":%d}' % (len(coords) // 2))
+                rid, '{"success":true,"vertices":%d}' % (len(coords) // 2)
+            )
 
         elif action == "add_symbol_line":
             if not self.lib_has_schlib:
-                return _build_error_response(rid, "NO_SCHLIB",
-                                             "No schematic library is active")
+                return _build_error_response(rid, "NO_SCHLIB", "No schematic library is active")
             return _build_success_response(rid, '{"success":true}')
 
         elif action == "create_footprint":
@@ -1433,8 +1662,7 @@ class AltiumSimulator:
         elif action == "link_footprint":
             fp_name = params.get("footprint_name", "")
             return _build_success_response(
-                rid,
-                '{"success":true,"footprint":"' + _escape_json_string(fp_name) + '"}'
+                rid, '{"success":true,"footprint":"' + _escape_json_string(fp_name) + '"}'
             )
 
         elif action == "get_pad_geometry":
@@ -1445,31 +1673,46 @@ class AltiumSimulator:
                     return float(v or 0) * 0.0254
                 except ValueError:
                     return 0.0
+
             rows = []
             for p in self.lib_pads:
                 rows.append(
-                    '{"name":"' + _escape_json_string(p.get("designator", "")) + '",'
-                    '"x_mm":{:.6f},"y_mm":{:.6f},"w_mm":{:.6f},"h_mm":{:.6f},'.format(
-                        _mm(p.get("x")), _mm(p.get("y")),
-                        _mm(p.get("x_size")), _mm(p.get("y_size")))
-                    + '"shape":"' + _escape_json_string(p.get("shape", "")) + '",'
-                    + '"rotation":{:.3f}}}'.format(float(p.get("rotation") or 0)))
+                    '{"name":"'
+                    + _escape_json_string(p.get("designator", ""))
+                    + '","x_mm":{:.6f},"y_mm":{:.6f},"w_mm":{:.6f},"h_mm":{:.6f},'.format(
+                        _mm(p.get("x")), _mm(p.get("y")), _mm(p.get("x_size")), _mm(p.get("y_size"))
+                    )
+                    + '"shape":"'
+                    + _escape_json_string(p.get("shape", ""))
+                    + '",'
+                    + '"rotation":{:.3f}}}'.format(float(p.get("rotation") or 0))
+                )
             fp = params.get("footprint_name", "")
             return _build_success_response(
-                rid, '{"name":"' + _escape_json_string(fp) + '","pad_count":'
-                + str(len(rows)) + ',"pads":[' + ",".join(rows) + ']}')
+                rid,
+                '{"name":"'
+                + _escape_json_string(fp)
+                + '","pad_count":'
+                + str(len(rows))
+                + ',"pads":['
+                + ",".join(rows)
+                + "]}",
+            )
 
         elif action == "link_3d_model":
             model_name = params.get("model_name", "")
             if not model_name:
                 model_path = params.get("model_path", "")
-                model_name = model_path.rsplit("\\", 1)[-1] if "\\" in model_path else model_path.rsplit("/", 1)[-1]
+                model_name = (
+                    model_path.rsplit("\\", 1)[-1]
+                    if "\\" in model_path
+                    else model_path.rsplit("/", 1)[-1]
+                )
             bodies = self.__dict__.setdefault("lib_bodies", {})
             fp = params.get("component_name", "")
             bodies[fp] = bodies.get(fp, 0) + 1
             return _build_success_response(
-                rid,
-                '{"success":true,"model":"' + _escape_json_string(model_name) + '"}'
+                rid, '{"success":true,"model":"' + _escape_json_string(model_name) + '"}'
             )
 
         elif action == "delete_footprint_primitives":
@@ -1478,8 +1721,7 @@ class AltiumSimulator:
             # removed and leftover counted.
             fp = params.get("footprint_name", "")
             if str(params.get("confirm", "")).lower() != "true":
-                return _build_error_response(rid, "CONFIRM_REQUIRED",
-                                             "Pass confirm=true")
+                return _build_error_response(rid, "CONFIRM_REQUIRED", "Pass confirm=true")
             kind = str(params.get("object_type", "")).lower().replace("_", "")
             bodies = self.__dict__.setdefault("lib_bodies", {})
             matched = bodies.get(fp, 0) if kind in ("componentbody", "body") else 0
@@ -1488,9 +1730,9 @@ class AltiumSimulator:
             return _build_success_response(
                 rid,
                 '{"library":"","footprint":"' + _escape_json_string(fp) + '",'
-                '"matched":' + str(matched) + ',"removed":' + str(matched) + ','
-                '"leftover":0,"hint":"","examined":' + str(matched) + ','
-                '"layers":[],"pads_included":false,"was_current":false}'
+                '"matched":' + str(matched) + ',"removed":' + str(matched) + ","
+                '"leftover":0,"hint":"","examined":' + str(matched) + ","
+                '"layers":[],"pads_included":false,"was_current":false}',
             )
 
         elif action == "get_components":
@@ -1498,14 +1740,23 @@ class AltiumSimulator:
             for comp in self.lib_components:
                 param_items = []
                 for k, v in comp.parameters.items():
-                    param_items.append('"' + _escape_json_string(k) +
-                                       '":"' + _escape_json_string(v) + '"')
-                item = ('{"name":"' + _escape_json_string(comp.name) + '"' +
-                        ',"description":"' + _escape_json_string(comp.description) + '"' +
-                        ',"parameters":{' + ",".join(param_items) + '}}')
+                    param_items.append(
+                        '"' + _escape_json_string(k) + '":"' + _escape_json_string(v) + '"'
+                    )
+                item = (
+                    '{"name":"'
+                    + _escape_json_string(comp.name)
+                    + '"'
+                    + ',"description":"'
+                    + _escape_json_string(comp.description)
+                    + '"'
+                    + ',"parameters":{'
+                    + ",".join(param_items)
+                    + "}}"
+                )
                 items.append(item)
             count = len(self.lib_components)
-            data = '{"count":' + str(count) + ',"components":[' + ",".join(items) + ']}'
+            data = '{"count":' + str(count) + ',"components":[' + ",".join(items) + "]}"
             return _build_success_response(rid, data)
 
         elif action == "search":
@@ -1517,27 +1768,36 @@ class AltiumSimulator:
             limit = int(params.get("limit", "100") or "100")
             return _build_success_response(
                 rid,
-                '{"query":"' + _escape_json_string(query) +
-                '","search_type":"' + _escape_json_string(search_type) +
-                '","count":0,"limit":' + str(limit) +
-                ',"truncated":false,"results":[]}'
+                '{"query":"'
+                + _escape_json_string(query)
+                + '","search_type":"'
+                + _escape_json_string(search_type)
+                + '","count":0,"limit":'
+                + str(limit)
+                + ',"truncated":false,"results":[]}',
             )
 
         elif action == "get_component_details":
             comp_name = params.get("component_name", "")
             for comp in self.lib_components:
                 if comp.name == comp_name:
-                    data = ('{"name":"' + _escape_json_string(comp.name) + '"' +
-                            ',"description":"' + _escape_json_string(comp.description) + '"' +
-                            ',"part_count":1}')
+                    data = (
+                        '{"name":"'
+                        + _escape_json_string(comp.name)
+                        + '"'
+                        + ',"description":"'
+                        + _escape_json_string(comp.description)
+                        + '"'
+                        + ',"part_count":1}'
+                    )
                     return _build_success_response(rid, data)
-            return _build_error_response(rid, "COMPONENT_NOT_FOUND",
-                                         "Component not found: " + comp_name)
+            return _build_error_response(
+                rid, "COMPONENT_NOT_FOUND", "Component not found: " + comp_name
+            )
 
         elif action == "get_installed":
             return _build_success_response(
-                rid,
-                '{"message":"Library panel opened. Use search tools to find components."}'
+                rid, '{"message":"Library panel opened. Use search tools to find components."}'
             )
 
         elif action == "batch_set_params":
@@ -1545,8 +1805,9 @@ class AltiumSimulator:
             if not batch_path:
                 batch_path = str(self.workspace_dir / "batch_params.txt")
             if not os.path.isfile(batch_path):
-                return _build_error_response(rid, "NO_BATCH_FILE",
-                                             "Batch file not found: " + batch_path)
+                return _build_error_response(
+                    rid, "NO_BATCH_FILE", "Batch file not found: " + batch_path
+                )
             updated = 0
             created = 0
             failed = 0
@@ -1583,10 +1844,17 @@ class AltiumSimulator:
                             created += 1
             except OSError:
                 failed += 1
-            data = ('{"updated":' + str(updated) +
-                    ',"created":' + str(created) +
-                    ',"failed":' + str(failed) +
-                    ',"total_lines":' + str(line_num) + '}')
+            data = (
+                '{"updated":'
+                + str(updated)
+                + ',"created":'
+                + str(created)
+                + ',"failed":'
+                + str(failed)
+                + ',"total_lines":'
+                + str(line_num)
+                + "}"
+            )
             return _build_success_response(rid, data)
 
         elif action == "batch_rename":
@@ -1594,8 +1862,9 @@ class AltiumSimulator:
             if not batch_path:
                 batch_path = str(self.workspace_dir / "batch_rename.txt")
             if not os.path.isfile(batch_path):
-                return _build_error_response(rid, "NO_BATCH_FILE",
-                                             "Batch file not found: " + batch_path)
+                return _build_error_response(
+                    rid, "NO_BATCH_FILE", "Batch file not found: " + batch_path
+                )
             renamed = 0
             failed = 0
             line_num = 0
@@ -1623,9 +1892,15 @@ class AltiumSimulator:
                         renamed += 1
             except OSError:
                 failed += 1
-            data = ('{"renamed":' + str(renamed) +
-                    ',"failed":' + str(failed) +
-                    ',"total_lines":' + str(line_num) + '}')
+            data = (
+                '{"renamed":'
+                + str(renamed)
+                + ',"failed":'
+                + str(failed)
+                + ',"total_lines":'
+                + str(line_num)
+                + "}"
+            )
             return _build_success_response(rid, data)
 
         elif action == "diff_libraries":
@@ -1634,18 +1909,16 @@ class AltiumSimulator:
             path_b = params.get("library_b", "")
             if not path_a or not path_b:
                 return _build_error_response(
-                    rid, "MISSING_PARAMS",
-                    "library_a and library_b are required"
+                    rid, "MISSING_PARAMS", "library_a and library_b are required"
                 )
-            data = ('{"only_in_a":[],"only_in_b":[],"common":[],'
-                    '"count_a":0,"count_b":0,"only_a":0,"only_b":0,"shared":0}')
+            data = (
+                '{"only_in_a":[],"only_in_b":[],"common":[],'
+                '"count_a":0,"count_b":0,"only_a":0,"only_b":0,"shared":0}'
+            )
             return _build_success_response(rid, data)
 
         else:
-            return _build_error_response(
-                rid, "UNKNOWN_ACTION",
-                f"Unknown library action: {action}"
-            )
+            return _build_error_response(rid, "UNKNOWN_ACTION", f"Unknown library action: {action}")
 
     # ------------------------------------------------------------------
     # Generic commands (mirrors Generic.pas)
@@ -1655,23 +1928,38 @@ class AltiumSimulator:
         """Resolve object type string to integer ID."""
         # Schematic types
         sch_map = {
-            "eNetLabel": 25, "ePort": 28,
-            "ePowerObject": 23, "eSchComponent": 1,
-            "eWire": 27, "eBus": 26, "eBusEntry": 24,
-            "eParameter": 41, "ePin": 2, "eLabel": 4,
-            "eLine": 13, "eRectangle": 14,
-            "eSheetSymbol": 47, "eSheetEntry": 48,
-            "eNoERC": 29, "eJunction": 30, "eImage": 31,
+            "eNetLabel": 25,
+            "ePort": 28,
+            "ePowerObject": 23,
+            "eSchComponent": 1,
+            "eWire": 27,
+            "eBus": 26,
+            "eBusEntry": 24,
+            "eParameter": 41,
+            "ePin": 2,
+            "eLabel": 4,
+            "eLine": 13,
+            "eRectangle": 14,
+            "eSheetSymbol": 47,
+            "eSheetEntry": 48,
+            "eNoERC": 29,
+            "eJunction": 30,
+            "eImage": 31,
         }
         if type_str in sch_map:
             return sch_map[type_str]
         # PCB types
         pcb_map = {
-            "eTrackObject": 100, "ePadObject": 101,
-            "eViaObject": 102, "eComponentObject": 103,
-            "eArcObject": 104, "eFillObject": 105,
-            "eTextObject": 106, "ePolyObject": 107,
-            "eRegionObject": 108, "eRuleObject": 109,
+            "eTrackObject": 100,
+            "ePadObject": 101,
+            "eViaObject": 102,
+            "eComponentObject": 103,
+            "eArcObject": 104,
+            "eFillObject": 105,
+            "eTextObject": 106,
+            "ePolyObject": 107,
+            "eRegionObject": 108,
+            "eRuleObject": 109,
             "eDimensionObject": 110,
         }
         if type_str in pcb_map:
@@ -1688,7 +1976,7 @@ class AltiumSimulator:
             if eq_pos <= 0:
                 continue
             prop_name = cond[:eq_pos]
-            expected = cond[eq_pos + 1:]
+            expected = cond[eq_pos + 1 :]
             actual = obj.get_property(prop_name)
             if actual != expected:
                 return False
@@ -1702,8 +1990,9 @@ class AltiumSimulator:
             if not prop_name:
                 continue
             prop_value = obj.get_property(prop_name)
-            items.append('"' + _escape_json_string(prop_name) +
-                         '":"' + _escape_json_string(prop_value) + '"')
+            items.append(
+                '"' + _escape_json_string(prop_name) + '":"' + _escape_json_string(prop_value) + '"'
+            )
         # Prepend _doc if doc_path is given (mirrors ProcessSchDocObjects)
         if doc_path:
             doc_entry = '"_doc":"' + _escape_json_string(doc_path) + '"'
@@ -1722,35 +2011,35 @@ class AltiumSimulator:
         elif action == "run_process":
             process_name = params.get("process", "")
             if not process_name:
-                return _build_error_response(rid, "MISSING_PARAMS",
-                                             "process parameter is required")
+                return _build_error_response(rid, "MISSING_PARAMS", "process parameter is required")
             # DISPATCHED, not success, mirroring Gen_RunProcess. Altium
             # accepts an unknown process name without error, so the
             # handler can only report that the command was sent. A
             # simulator that answers "success" would teach a test to
             # assert a key the live bridge never emits.
             return _build_success_response(
-                rid,
-                '{"dispatched":true,"process":"'
-                + _escape_json_string(process_name) + '"}'
+                rid, '{"dispatched":true,"process":"' + _escape_json_string(process_name) + '"}'
             )
         elif action == "launch_command":
             # The same process through the command launcher (Gen_LaunchCommand):
             # dispatched, as above, naming the view it was launched in.
             command_name = params.get("command", "")
             if not command_name:
-                return _build_error_response(rid, "MISSING_PARAMS",
-                                             "command parameter is required")
+                return _build_error_response(rid, "MISSING_PARAMS", "command parameter is required")
             return _build_success_response(
                 rid,
                 '{"dispatched":true,"command":"'
-                + _escape_json_string(command_name) + '","view_document":""}'
+                + _escape_json_string(command_name)
+                + '","view_document":""}',
             )
         elif action == "get_font_spec":
             font_id = int(params.get("font_id", 1))
-            data = ('{"font_id":' + str(font_id) +
-                    ',"size":10,"rotation":0,"bold":false,"italic":false' +
-                    ',"underline":false,"strikeout":false,"font_name":"Arial"}')
+            data = (
+                '{"font_id":'
+                + str(font_id)
+                + ',"size":10,"rotation":0,"bold":false,"italic":false'
+                + ',"underline":false,"strikeout":false,"font_name":"Arial"}'
+            )
             return _build_success_response(rid, data)
         elif action == "get_font_id":
             return _build_success_response(rid, '{"font_id":1}')
@@ -1761,8 +2050,13 @@ class AltiumSimulator:
             obj_type_str = params.get("object_type", "")
             filter_str = params.get("filter", "")
             reply = self._gen_modify_objects(
-                {"scope": "active_doc", "object_type": obj_type_str,
-                 "filter": filter_str, "set": "Selection=true"}, rid
+                {
+                    "scope": "active_doc",
+                    "object_type": obj_type_str,
+                    "filter": filter_str,
+                    "set": "Selection=true",
+                },
+                rid,
             )
             parsed = json.loads(reply)
             if not parsed.get("success"):
@@ -1770,30 +2064,38 @@ class AltiumSimulator:
             matched = int(parsed["data"]["matched"])
             type_int = self._resolve_object_type(obj_type_str)
             selected = sum(
-                1 for obj in self.sch_objects
+                1
+                for obj in self.sch_objects
                 if obj.object_id == type_int
                 and self._matches_filter(obj, filter_str)
-                and obj.get_property("Selection").lower() == "true")
+                and obj.get_property("Selection").lower() == "true"
+            )
             ok = "true" if selected >= matched else "false"
             return _build_success_response(
-                rid, '{"matched":' + str(matched) + ',"selected":'
-                + str(selected) + ',"success":' + ok + '}')
+                rid,
+                '{"matched":'
+                + str(matched)
+                + ',"selected":'
+                + str(selected)
+                + ',"success":'
+                + ok
+                + "}",
+            )
         elif action == "deselect_all":
             return _build_success_response(rid, '{"deselected":true}')
         elif action == "zoom":
             zoom_action = params.get("action", "fit")
-            return _build_success_response(
-                rid, '{"action":"' + zoom_action + '"}'
-            )
+            return _build_success_response(rid, '{"action":"' + zoom_action + '"}')
         elif action == "zoom_to_xy":
             # Gen_ZoomToXY: x and y required; the reply echoes them.
             x, y = params.get("x", ""), params.get("y", "")
             if x == "" or y == "":
                 return _build_error_response(
-                    rid, "MISSING_PARAMS", "x and y parameters are required")
+                    rid, "MISSING_PARAMS", "x and y parameters are required"
+                )
             return _build_success_response(
-                rid, '{"success":true,"x":' + str(x) + ',"y":' + str(y)
-                + ',"context":"pcb"}')
+                rid, '{"success":true,"x":' + str(x) + ',"y":' + str(y) + ',"context":"pcb"}'
+            )
         elif action == "zoom_to_object":
             # Gen_ZoomToObject: the named object on the sheet, matched without
             # case. The mock sheet holds net labels (Text) and parts
@@ -1801,21 +2103,18 @@ class AltiumSimulator:
             # box is its location.
             name = str(params.get("name", "")).strip()
             if not name:
-                return _build_error_response(
-                    rid, "MISSING_PARAMS", "name is required")
+                return _build_error_response(rid, "MISSING_PARAMS", "name is required")
             scale_text = str(params.get("scale", "")).strip()
             try:
                 scale = float(scale_text) if scale_text else 50.0
             except ValueError:
                 scale = -1.0
             if not 0 < scale <= 100:
-                return _build_error_response(
-                    rid, "BAD_PARAMS", "scale is above 0 and up to 100")
+                return _build_error_response(rid, "BAD_PARAMS", "scale is above 0 and up to 100")
             index_text = str(params.get("index", "")).strip()
             want = int(index_text) if index_text.isdigit() else (1 if not index_text else 0)
             if want < 1:
-                return _build_error_response(
-                    rid, "BAD_PARAMS", "index counts the matches from 1")
+                return _build_error_response(rid, "BAD_PARAMS", "index counts the matches from 1")
             kinds = {25: ("net_label", "Text"), 1: ("part", "Designator.Text")}
             found = []
             for obj in self.sch_objects:
@@ -1825,27 +2124,45 @@ class AltiumSimulator:
                 text = obj.get_property(kind[1])
                 if text and text.upper() == name.upper():
                     x, y = obj.get_property("Location.X"), obj.get_property("Location.Y")
-                    found.append('{"kind":"' + kind[0] + '","name":"'
-                                 + _escape_json_string(text) + '","box":['
-                                 + ",".join((x, y, x, y)) + ']}')
+                    found.append(
+                        '{"kind":"'
+                        + kind[0]
+                        + '","name":"'
+                        + _escape_json_string(text)
+                        + '","box":['
+                        + ",".join((x, y, x, y))
+                        + "]}"
+                    )
             if not found:
                 return _build_error_response(
-                    rid, "NOT_FOUND", 'no object on this sheet is named "' + name + '"')
+                    rid, "NOT_FOUND", 'no object on this sheet is named "' + name + '"'
+                )
             if want > len(found):
                 return _build_error_response(
-                    rid, "BAD_PARAMS", "index " + str(want) + ", but "
-                    + str(len(found)) + " object(s) are named that")
+                    rid,
+                    "BAD_PARAMS",
+                    "index " + str(want) + ", but " + str(len(found)) + " object(s) are named that",
+                )
             return _build_success_response(
-                rid, '{"success":true,"context":"schematic","name":"'
-                + _escape_json_string(name) + '","scale":' + repr(scale)
-                + ',"index":' + str(want) + ',"count":' + str(len(found))
-                + ',"zoomed_to":' + found[want - 1] + ',"matches":['
-                + ",".join(found) + '],"listed":' + str(len(found)) + '}')
-        else:
-            return _build_error_response(
-                rid, "UNKNOWN_ACTION",
-                f"Unknown generic action: {action}"
+                rid,
+                '{"success":true,"context":"schematic","name":"'
+                + _escape_json_string(name)
+                + '","scale":'
+                + repr(scale)
+                + ',"index":'
+                + str(want)
+                + ',"count":'
+                + str(len(found))
+                + ',"zoomed_to":'
+                + found[want - 1]
+                + ',"matches":['
+                + ",".join(found)
+                + '],"listed":'
+                + str(len(found))
+                + "}",
             )
+        else:
+            return _build_error_response(rid, "UNKNOWN_ACTION", f"Unknown generic action: {action}")
 
     def _gen_query_objects(self, params: dict, rid: str) -> str:
         scope = params.get("scope", "active_doc")
@@ -1856,8 +2173,9 @@ class AltiumSimulator:
 
         obj_type_int = self._resolve_object_type(obj_type_str)
         if obj_type_int == -1:
-            return _build_error_response(rid, "INVALID_TYPE",
-                                         "Unknown object type: " + obj_type_str)
+            return _build_error_response(
+                rid, "INVALID_TYPE", "Unknown object type: " + obj_type_str
+            )
 
         # For project scope, add _doc and sheets_processed
         is_project = scope.startswith("project")
@@ -1873,22 +2191,25 @@ class AltiumSimulator:
                 continue
             if is_project:
                 json_item = self._build_object_json(
-                    obj, props_str,
-                    doc_path="C:\\Projects\\TestProject\\Sheet1.SchDoc"
+                    obj, props_str, doc_path="C:\\Projects\\TestProject\\Sheet1.SchDoc"
                 )
             else:
                 json_item = self._build_object_json(
-                    obj, props_str,
-                    doc_path="C:\\Projects\\TestProject\\Sheet1.SchDoc"
+                    obj, props_str, doc_path="C:\\Projects\\TestProject\\Sheet1.SchDoc"
                 )
             items.append(json_item)
             count += 1
 
         if is_project:
-            data = ('{"objects":[' + ",".join(items) + '],"count":' + str(count) +
-                    ',"sheets_processed":2}')
+            data = (
+                '{"objects":['
+                + ",".join(items)
+                + '],"count":'
+                + str(count)
+                + ',"sheets_processed":2}'
+            )
         else:
-            data = '{"objects":[' + ",".join(items) + '],"count":' + str(count) + '}'
+            data = '{"objects":[' + ",".join(items) + '],"count":' + str(count) + "}"
         return _build_success_response(rid, data)
 
     def _gen_modify_objects(self, params: dict, rid: str) -> str:
@@ -1898,13 +2219,13 @@ class AltiumSimulator:
         set_str = params.get("set", "")
 
         if not set_str:
-            return _build_error_response(rid, "MISSING_PARAMS",
-                                         "set parameter is required")
+            return _build_error_response(rid, "MISSING_PARAMS", "set parameter is required")
 
         obj_type_int = self._resolve_object_type(obj_type_str)
         if obj_type_int == -1:
-            return _build_error_response(rid, "INVALID_TYPE",
-                                         "Unknown object type: " + obj_type_str)
+            return _build_error_response(
+                rid, "INVALID_TYPE", "Unknown object type: " + obj_type_str
+            )
 
         is_project = scope.startswith("project")
 
@@ -1920,14 +2241,14 @@ class AltiumSimulator:
                 if eq_pos <= 0:
                     continue
                 prop_name = assignment[:eq_pos]
-                prop_value = assignment[eq_pos + 1:]
+                prop_value = assignment[eq_pos + 1 :]
                 obj.set_property(prop_name, prop_value)
             count += 1
 
         if is_project:
             data = '{"matched":' + str(count) + ',"sheets_processed":2}'
         else:
-            data = '{"matched":' + str(count) + '}'
+            data = '{"matched":' + str(count) + "}"
         return _build_success_response(rid, data)
 
     def _gen_create_object(self, params: dict, rid: str) -> str:
@@ -1937,8 +2258,9 @@ class AltiumSimulator:
 
         obj_type_int = self._resolve_object_type(obj_type_str)
         if obj_type_int == -1:
-            return _build_error_response(rid, "INVALID_TYPE",
-                                         "Unknown object type: " + obj_type_str)
+            return _build_error_response(
+                rid, "INVALID_TYPE", "Unknown object type: " + obj_type_str
+            )
 
         # Create mock object and add to state
         new_obj = MockSchObject(obj_type_int)
@@ -1948,15 +2270,12 @@ class AltiumSimulator:
                 if eq_pos <= 0:
                     continue
                 prop_name = assignment[:eq_pos]
-                prop_value = assignment[eq_pos + 1:]
+                prop_value = assignment[eq_pos + 1 :]
                 new_obj.set_property(prop_name, prop_value)
 
         self.sch_objects.append(new_obj)
 
-        return _build_success_response(
-            rid,
-            '{"created":true,"object_type":"' + obj_type_str + '"}'
-        )
+        return _build_success_response(rid, '{"created":true,"object_type":"' + obj_type_str + '"}')
 
     def _gen_delete_objects(self, params: dict, rid: str) -> str:
         scope = params.get("scope", "active_doc")
@@ -1965,8 +2284,9 @@ class AltiumSimulator:
 
         obj_type_int = self._resolve_object_type(obj_type_str)
         if obj_type_int == -1:
-            return _build_error_response(rid, "INVALID_TYPE",
-                                         "Unknown object type: " + obj_type_str)
+            return _build_error_response(
+                rid, "INVALID_TYPE", "Unknown object type: " + obj_type_str
+            )
 
         is_project = scope.startswith("project")
 
@@ -1985,7 +2305,7 @@ class AltiumSimulator:
         if is_project:
             data = '{"matched":' + str(count) + ',"sheets_processed":2}'
         else:
-            data = '{"matched":' + str(count) + '}'
+            data = '{"matched":' + str(count) + "}"
         return _build_success_response(rid, data)
 
     # ------------------------------------------------------------------
@@ -2006,8 +2326,7 @@ class AltiumSimulator:
             # wrong components on a real board.
             desigs = params.get("designators", "")
             if not desigs:
-                return _build_error_response(
-                    rid, "MISSING_PARAM", "designators is required")
+                return _build_error_response(rid, "MISSING_PARAM", "designators is required")
             restore = str(params.get("restore", "")).lower() in ("true", "1")
             wanted = "|" + desigs + "|"
             matched, pads_changed = [], 0
@@ -2018,21 +2337,31 @@ class AltiumSimulator:
                 # Two surface pads per component in the mock board.
                 pads_changed += 2
                 self.dnp_excluded[comp.designator] = not restore
-            return _build_success_response(rid, (
-                '{"restored":%s,"components_requested":%d,'
-                '"components_matched":%d,"pads_changed":%d,'
-                '"pads_skipped_through_hole":0,"items":[%s]}' % (
-                    "true" if restore else "false",
-                    len([d for d in desigs.split("|") if d]),
-                    len(matched), pads_changed,
-                    ",".join(f'{{"designator":"{_escape_json_string(d)}","pads_changed":2}}' for d in matched))))
+            return _build_success_response(
+                rid,
+                (
+                    '{"restored":%s,"components_requested":%d,'
+                    '"components_matched":%d,"pads_changed":%d,'
+                    '"pads_skipped_through_hole":0,"items":[%s]}'
+                    % (
+                        "true" if restore else "false",
+                        len([d for d in desigs.split("|") if d]),
+                        len(matched),
+                        pads_changed,
+                        ",".join(
+                            f'{{"designator":"{_escape_json_string(d)}","pads_changed":2}}'
+                            for d in matched
+                        ),
+                    )
+                ),
+            )
 
         if action == "get_components":
             mode = (params.get("body_heights") or "max").strip().lower()
             if mode not in ("max", "all"):
                 return _build_error_response(
-                    rid, "BAD_BODY_HEIGHTS",
-                    f'body_heights must be max or all, got "{mode}"')
+                    rid, "BAD_BODY_HEIGHTS", f'body_heights must be max or all, got "{mode}"'
+                )
             items = []
             for c in board.components:
                 x1, y1 = c.x - c.width // 2, c.y - c.height // 2
@@ -2040,40 +2369,70 @@ class AltiumSimulator:
                 items.append(
                     '{"designator":"' + _escape_json_string(c.designator) + '",'
                     '"comment":"' + _escape_json_string(c.comment) + '",'
-                    '"x":' + str(c.x) + ',"y":' + str(c.y) + ','
-                    '"rotation":' + _num(c.rotation) + ','
+                    '"x":' + str(c.x) + ',"y":' + str(c.y) + ","
+                    '"rotation":' + _num(c.rotation) + ","
                     '"layer":"' + _escape_json_string(c.layer) + '",'
                     '"footprint":"' + _escape_json_string(c.footprint) + '",'
                     '"source_designator":"' + _escape_json_string(c.designator) + '",'
-                    '"height_mils":' + str(c.height_mils) + ','
+                    '"height_mils":' + str(c.height_mils) + ","
                     # The simulated board carries no 3D bodies.
                     '"model_height_mils":null,"height_mismatch":false,'
-                    '"body_count":0,' + ('"bodies":[],' if mode == "all" else '') +
-                    '"bbox":{"x1":' + str(x1) + ',"y1":' + str(y1) +
-                    ',"x2":' + str(x2) + ',"y2":' + str(y2) +
-                    ',"width":' + str(c.width) + ',"height":' + str(c.height) + '}}'
+                    '"body_count":0,'
+                    + ('"bodies":[],' if mode == "all" else "")
+                    + '"bbox":{"x1":'
+                    + str(x1)
+                    + ',"y1":'
+                    + str(y1)
+                    + ',"x2":'
+                    + str(x2)
+                    + ',"y2":'
+                    + str(y2)
+                    + ',"width":'
+                    + str(c.width)
+                    + ',"height":'
+                    + str(c.height)
+                    + "}}"
                 )
-            data = '{"components":[' + ",".join(items) + '],"count":' + str(len(items)) + '}'
+            data = '{"components":[' + ",".join(items) + '],"count":' + str(len(items)) + "}"
             return _build_success_response(rid, data)
 
         elif action == "get_nets":
             items = ['"' + _escape_json_string(n) + '"' for n in board.nets]
-            data = '{"nets":[' + ",".join(items) + '],"count":' + str(len(items)) + '}'
+            data = '{"nets":[' + ",".join(items) + '],"count":' + str(len(items)) + "}"
             return _build_success_response(rid, data)
 
         elif action == "get_board_outline":
             verts = []
             for i, (x, y) in enumerate(board.outline):
-                verts.append('{"index":' + str(i) + ',"kind":"line","x":' + str(x) +
-                             ',"y":' + str(y) + ',"cx":0,"cy":0}')
+                verts.append(
+                    '{"index":'
+                    + str(i)
+                    + ',"kind":"line","x":'
+                    + str(x)
+                    + ',"y":'
+                    + str(y)
+                    + ',"cx":0,"cy":0}'
+                )
             xs = [x for x, _ in board.outline]
             ys = [y for _, y in board.outline]
             left, right = (min(xs), max(xs)) if xs else (0, 0)
             bottom, top = (min(ys), max(ys)) if ys else (0, 0)
-            data = ('{"point_count":' + str(len(board.outline)) +
-                    ',"vertices":[' + ",".join(verts) + '],'
-                    '"bounding_rect":{"left":' + str(left) + ',"bottom":' + str(bottom) +
-                    ',"right":' + str(right) + ',"top":' + str(top) + '}}')
+            data = (
+                '{"point_count":'
+                + str(len(board.outline))
+                + ',"vertices":['
+                + ",".join(verts)
+                + "],"
+                '"bounding_rect":{"left":'
+                + str(left)
+                + ',"bottom":'
+                + str(bottom)
+                + ',"right":'
+                + str(right)
+                + ',"top":'
+                + str(top)
+                + "}}"
+            )
             return _build_success_response(rid, data)
 
         elif action == "get_board_statistics":
@@ -2081,47 +2440,48 @@ class AltiumSimulator:
             ys = [y for _, y in board.outline] or [0]
             w = max(xs) - min(xs)
             h = max(ys) - min(ys)
-            data = ('{"board_name":"' + _escape_json_string(board.name) + '",'
-                    '"track_count":' + str(board.track_count) + ','
-                    '"via_count":' + str(board.via_count) + ','
-                    '"pad_count":' + str(board.pad_count) + ','
-                    '"component_count":' + str(len(board.components)) + ','
-                    '"fill_count":' + str(board.fill_count) + ','
-                    '"text_count":' + str(board.text_count) + ','
-                    '"polygon_count":' + str(board.polygon_count) + ','
-                    '"layer_count":' + str(board.layer_count) + ','
-                    '"total_trace_length_mils":' + str(board.total_trace_length_mils) + ','
-                    '"unrouted_connections":' + str(board.unrouted_connections) + ','
-                    '"board_width_mils":' + str(w) + ','
-                    '"board_height_mils":' + str(h) + ','
-                    '"board_area_sq_mils":' + str(w * h) + '}')
+            data = (
+                '{"board_name":"' + _escape_json_string(board.name) + '",'
+                '"track_count":' + str(board.track_count) + ","
+                '"via_count":' + str(board.via_count) + ","
+                '"pad_count":' + str(board.pad_count) + ","
+                '"component_count":' + str(len(board.components)) + ","
+                '"fill_count":' + str(board.fill_count) + ","
+                '"text_count":' + str(board.text_count) + ","
+                '"polygon_count":' + str(board.polygon_count) + ","
+                '"layer_count":' + str(board.layer_count) + ","
+                '"total_trace_length_mils":' + str(board.total_trace_length_mils) + ","
+                '"unrouted_connections":' + str(board.unrouted_connections) + ","
+                '"board_width_mils":' + str(w) + ","
+                '"board_height_mils":' + str(h) + ","
+                '"board_area_sq_mils":' + str(w * h) + "}"
+            )
             return _build_success_response(rid, data)
 
         elif action == "move_component":
             desig = params.get("designator", "")
             if not desig:
-                return _build_error_response(rid, "MISSING_PARAM",
-                                             'Missing "designator" parameter')
+                return _build_error_response(rid, "MISSING_PARAM", 'Missing "designator" parameter')
             comp = next((c for c in board.components if c.designator == desig), None)
             if comp is None:
-                return _build_error_response(rid, "NOT_FOUND",
-                                             "Component not found: " + desig)
+                return _build_error_response(rid, "NOT_FOUND", "Component not found: " + desig)
             if params.get("x", "") not in ("", None):
                 comp.x = int(float(params["x"]))
             if params.get("y", "") not in ("", None):
                 comp.y = int(float(params["y"]))
             if params.get("rotation", "") not in ("", None):
                 comp.rotation = float(params["rotation"])
-            data = ('{"designator":"' + _escape_json_string(desig) + '",'
-                    '"x":' + str(comp.x) + ',"y":' + str(comp.y) + ','
-                    '"rotation":' + _num(comp.rotation) + '}')
+            data = (
+                '{"designator":"' + _escape_json_string(desig) + '",'
+                '"x":' + str(comp.x) + ',"y":' + str(comp.y) + ","
+                '"rotation":' + _num(comp.rotation) + "}"
+            )
             return _build_success_response(rid, data)
 
         elif action == "place_tracks":
             tracks = params.get("tracks", "")
             if not tracks:
-                return _build_error_response(rid, "MISSING_PARAM",
-                                             "tracks parameter required")
+                return _build_error_response(rid, "MISSING_PARAM", "tracks parameter required")
             placed, failed = 0, 0
             for t in tracks.split("|"):
                 if not t:
@@ -2132,8 +2492,10 @@ class AltiumSimulator:
                     continue
                 try:
                     seg = {
-                        "x1": int(float(f[0])), "y1": int(float(f[1])),
-                        "x2": int(float(f[2])), "y2": int(float(f[3])),
+                        "x1": int(float(f[0])),
+                        "y1": int(float(f[1])),
+                        "x2": int(float(f[2])),
+                        "y2": int(float(f[3])),
                         "width": int(float(f[4])) if len(f) > 4 and f[4] else 10,
                         "layer": f[5] if len(f) > 5 and f[5] else "TopLayer",
                         "net": f[6] if len(f) > 6 else "",
@@ -2144,7 +2506,7 @@ class AltiumSimulator:
                 board.tracks.append(seg)
                 board.track_count += 1
                 placed += 1
-            data = '{"placed":' + str(placed) + ',"failed":' + str(failed) + '}'
+            data = '{"placed":' + str(placed) + ',"failed":' + str(failed) + "}"
             return _build_success_response(rid, data)
 
         elif action == "place_components":
@@ -2183,11 +2545,19 @@ class AltiumSimulator:
                             board.nets.append(net)
                         if comp.designator and pad and net:
                             board.pad_nets.append(
-                                {"designator": comp.designator, "pin": pad, "net": net})
+                                {"designator": comp.designator, "pin": pad, "net": net}
+                            )
                 placed += 1
-            data = ('{"placed":' + str(placed) + ',"failed":' + str(failed) +
-                    ',"label_layers_unknown":0' +
-                    ',"total":' + str(placed + failed) + '}')
+            data = (
+                '{"placed":'
+                + str(placed)
+                + ',"failed":'
+                + str(failed)
+                + ',"label_layers_unknown":0'
+                + ',"total":'
+                + str(placed + failed)
+                + "}"
+            )
             return _build_success_response(rid, data)
 
         elif action == "create_nets_from_list":
@@ -2202,14 +2572,13 @@ class AltiumSimulator:
                 else:
                     board.nets.append(name)
                     created += 1
-            data = '{"created":' + str(created) + ',"existing":' + str(existing) + '}'
+            data = '{"created":' + str(created) + ',"existing":' + str(existing) + "}"
             return _build_success_response(rid, data)
 
         elif action == "bind_pad_nets":
             bindings = params.get("bindings", "")
             if not bindings:
-                return _build_error_response(rid, "MISSING_PARAM",
-                                             "bindings parameter required")
+                return _build_error_response(rid, "MISSING_PARAM", "bindings parameter required")
             bound, failed = 0, 0
             missing_components, missing_nets = [], []
             comp_names = {c.designator for c in board.components}
@@ -2237,10 +2606,17 @@ class AltiumSimulator:
                     continue
                 board.pad_nets.append({"designator": desig, "pin": pin, "net": net})
                 bound += 1
-            data = ('{"bound":' + str(bound) + ',"failed":' + str(failed) +
-                    ',"missing_components":' + json.dumps(missing_components[:50]) +
-                    ',"missing_nets":' + json.dumps(missing_nets[:50]) +
-                    ',"missing_pads":[]}')
+            data = (
+                '{"bound":'
+                + str(bound)
+                + ',"failed":'
+                + str(failed)
+                + ',"missing_components":'
+                + json.dumps(missing_components[:50])
+                + ',"missing_nets":'
+                + json.dumps(missing_nets[:50])
+                + ',"missing_pads":[]}'
+            )
             return _build_success_response(rid, data)
 
         elif action == "get_unrouted_nets":
@@ -2249,45 +2625,55 @@ class AltiumSimulator:
             for u in board.unrouted:
                 n = int(u.get("unrouted_connections", 0))
                 total += n
-                items.append('{"net":"' + _escape_json_string(u.get("net", "")) +
-                             '","unrouted_connections":' + str(n) + '}')
-            data = ('{"unrouted_nets":[' + ",".join(items) + '],'
-                    '"net_count":' + str(len(board.unrouted)) + ','
-                    '"total_unrouted":' + str(total) + '}')
+                items.append(
+                    '{"net":"'
+                    + _escape_json_string(u.get("net", ""))
+                    + '","unrouted_connections":'
+                    + str(n)
+                    + "}"
+                )
+            data = (
+                '{"unrouted_nets":[' + ",".join(items) + "],"
+                '"net_count":' + str(len(board.unrouted)) + ","
+                '"total_unrouted":' + str(total) + "}"
+            )
             return _build_success_response(rid, data)
 
         elif action == "run_drc":
             viols = json.dumps(board.drc_violations)
-            data = ('{"violation_count":' + str(len(board.drc_violations)) +
-                    ',"violations":' + viols + '}')
+            data = (
+                '{"violation_count":'
+                + str(len(board.drc_violations))
+                + ',"violations":'
+                + viols
+                + "}"
+            )
             return _build_success_response(rid, data)
 
         elif action == "get_vias":
             items = []
             for v in board.vias:
                 items.append(
-                    '{"x":' + str(v.x) + ',"y":' + str(v.y) + ','
+                    '{"x":' + str(v.x) + ',"y":' + str(v.y) + ","
                     '"net":"' + _escape_json_string(v.net) + '",'
-                    '"size":' + str(v.size) + ',"hole_size":' + str(v.hole_size) + ','
+                    '"size":' + str(v.size) + ',"hole_size":' + str(v.hole_size) + ","
                     '"low_layer":"' + _escape_json_string(v.low_layer) + '",'
                     '"high_layer":"' + _escape_json_string(v.high_layer) + '"}'
                 )
-            data = '{"vias":[' + ",".join(items) + '],"count":' + str(len(items)) + '}'
+            data = '{"vias":[' + ",".join(items) + '],"count":' + str(len(items)) + "}"
             return _build_success_response(rid, data)
 
         elif action == "batch_move_components":
             moves = params.get("moves", "")
             if not moves:
-                return _build_error_response(rid, "MISSING_PARAM",
-                                             "moves parameter required")
+                return _build_error_response(rid, "MISSING_PARAM", "moves parameter required")
             applied, failed = 0, 0
             for op in moves.split("|"):
                 if not op:
                     continue
                 fields = op.split(",")
                 desig = fields[0].strip() if fields else ""
-                comp = next((c for c in board.components
-                             if c.designator == desig), None)
+                comp = next((c for c in board.components if c.designator == desig), None)
                 if comp is None:
                     failed += 1
                     continue
@@ -2298,14 +2684,11 @@ class AltiumSimulator:
                 if len(fields) > 3 and fields[3] != "":
                     comp.rotation = float(fields[3])
                 applied += 1
-            data = '{"moves_applied":' + str(applied) + ',"failed":' + str(failed) + '}'
+            data = '{"moves_applied":' + str(applied) + ',"failed":' + str(failed) + "}"
             return _build_success_response(rid, data)
 
         else:
-            return _build_error_response(
-                rid, "UNKNOWN_ACTION", f"Unknown pcb action: {action}"
-            )
-
+            return _build_error_response(rid, "UNKNOWN_ACTION", f"Unknown pcb action: {action}")
 
     # ------------------------------------------------------------------
     # Audit commands (SHAPE mirrors only -- canned {checked, violations,
@@ -2329,8 +2712,7 @@ class AltiumSimulator:
         claim inflates by 32 tools whose checks nothing implements.
         """
         if not action:
-            return _build_error_response(rid, "UNKNOWN_ACTION",
-                                         "Empty audit action")
+            return _build_error_response(rid, "UNKNOWN_ACTION", "Empty audit action")
         seeded = self.audit_results.get(action)
         if seeded is not None:
             checked = int(seeded.get("checked", 0))
@@ -2338,9 +2720,15 @@ class AltiumSimulator:
             items = seeded.get("items", [])
         else:
             checked, violations, items = 1, 0, []
-        data = ('{"checked":' + str(checked) +
-                ',"violations":' + str(violations) +
-                ',"items":' + json.dumps(items) + '}')
+        data = (
+            '{"checked":'
+            + str(checked)
+            + ',"violations":'
+            + str(violations)
+            + ',"items":'
+            + json.dumps(items)
+            + "}"
+        )
         return _build_success_response(rid, data)
 
 

@@ -8,6 +8,7 @@ and the restarted loop, pinged by nobody, shut itself down idle twenty
 minutes later (measured 2026-10-22). It now slows down instead and goes
 back to the normal interval on the first answer.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -30,9 +31,10 @@ class _Clock:
 @pytest.fixture
 def bridge(tmp_path, monkeypatch):
     from eda_agent import config as config_module
+
     monkeypatch.setattr(
-        config_module, "config",
-        config_module.config.model_copy(update={"workspace_dir": tmp_path}))
+        config_module, "config", config_module.config.model_copy(update={"workspace_dir": tmp_path})
+    )
     b = AltiumBridge()
     b.KEEPALIVE_INTERVAL = 1
     b.KEEPALIVE_SLOW_INTERVAL = 4
@@ -70,7 +72,8 @@ def test_pings_continue_through_an_outage_and_recover(bridge, monkeypatch):
     pings = _run(bridge, monkeypatch, 30, answers)
     assert len(pings) >= len(answers), (
         "the keep-alive stopped during the outage, so a restarted loop "
-        "would be left with nobody pinging it")
+        "would be left with nobody pinging it"
+    )
     gaps = [b - a for a, b in zip(pings, pings[1:])]
     # Normal while answered, slower once three in a row went unanswered,
     # normal again after the first answer.

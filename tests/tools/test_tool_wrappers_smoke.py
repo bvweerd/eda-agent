@@ -67,8 +67,7 @@ class FakeBridge:
         return {"ok": True, "pong": True}
 
     def ping_with_version(self, *_a, **_k) -> dict:
-        return {"ok": True, "altium_script_version": "0.0.0.0",
-                "version_match": True}
+        return {"ok": True, "altium_script_version": "0.0.0.0", "version_match": True}
 
     def get_altium_status(self) -> dict:
         return {"running": True, "attached": True, "responsive": True}
@@ -82,9 +81,18 @@ class FakeBridge:
     def send_command(self, command, params=None, timeout=None):
         self.calls.append((command, params or {}))
         return {
-            "success": True, "count": 0, "checked": 0, "violations": 0,
-            "items": [], "components": [], "nets": [], "documents": [],
-            "pins": [], "results": [], "pads": [], "layers": [],
+            "success": True,
+            "count": 0,
+            "checked": 0,
+            "violations": 0,
+            "items": [],
+            "components": [],
+            "nets": [],
+            "documents": [],
+            "pins": [],
+            "results": [],
+            "pads": [],
+            "layers": [],
         }
 
     async def send_command_async(self, command, params=None, timeout=None):
@@ -116,6 +124,7 @@ def test_the_tripwire_actually_trips(isolated_bridge):
     live session while still passing.
     """
     from eda_agent.bridge import altium_bridge as ab
+
     with pytest.raises(AssertionError, match="isolation leaked"):
         ab.AltiumBridge()
 
@@ -128,11 +137,13 @@ def test_the_fake_is_what_every_import_path_resolves(isolated_bridge):
     """
     import eda_agent.bridge as bridge_pkg
     from eda_agent.bridge import altium_bridge as ab
+
     assert bridge_pkg.get_bridge() is isolated_bridge
     assert ab.get_bridge() is isolated_bridge
 
     # Exactly how design/executor.py and core/backends.py reach it.
     from eda_agent.bridge import get_bridge as late_import
+
     assert late_import() is isolated_bridge
 
 
@@ -146,18 +157,26 @@ def test_the_workspace_sandbox_actually_redirects(isolated_bridge, tmp_path):
     overwrote bom.html.
     """
     from eda_agent.config import get_config
+
     resolved = get_config().workspace_dir
     assert resolved == tmp_path / "workspace", (
         f"workspace_dir resolved to {resolved}, not the sandbox. Tool "
-        f"output would land in the real workspace.")
+        f"output would land in the real workspace."
+    )
     assert resolved.is_dir()
 
 
 #: Faults that mean the WRAPPER is broken, as opposed to the call being
 #: refused for a reason. A tool that reports a missing argument is
 #: behaving correctly. A tool that raises on an unbound name is not.
-_WRAPPER_FAULTS = (TypeError, NameError, AttributeError, UnboundLocalError,
-                   IndexError, ZeroDivisionError)
+_WRAPPER_FAULTS = (
+    TypeError,
+    NameError,
+    AttributeError,
+    UnboundLocalError,
+    IndexError,
+    ZeroDivisionError,
+)
 
 
 def _no_argument_bridge_tools():
@@ -177,9 +196,12 @@ def _no_argument_bridge_tools():
     registry = ToolRegistry()
     register_tools(registry, "full")
     tools = asyncio.run(registry.list_tools())
-    names = [t.name for t in tools
-             if not (t.inputSchema or {}).get("required")
-             and tool_metadata(t.name)["maturity"] != "offline"]
+    names = [
+        t.name
+        for t in tools
+        if not (t.inputSchema or {}).get("required")
+        and tool_metadata(t.name)["maturity"] != "offline"
+    ]
     return registry, sorted(names)
 
 
@@ -193,7 +215,8 @@ def test_no_argument_tools_survive_being_called(isolated_bridge):
     assert len(names) > 150, (
         f"only {len(names)} no-argument bridge tools found; the registry "
         f"or the schema shape changed and this guard is not covering what "
-        f"it thinks")
+        f"it thinks"
+    )
 
     faults = []
 
@@ -204,16 +227,16 @@ def test_no_argument_tools_survive_being_called(isolated_bridge):
             except _WRAPPER_FAULTS as exc:
                 faults.append(f"{name}: {type(exc).__name__}: {exc}")
             except AssertionError:
-                raise            # the tripwire; never swallow it
+                raise  # the tripwire; never swallow it
             except Exception:  # noqa: BLE001 - only what reached the bridge matters
-                pass             # refusals and domain errors are fine
+                pass  # refusals and domain errors are fine
 
     asyncio.run(drive())
 
     assert not faults, (
         "these tools raise a Python-level fault when called with no "
-        "arguments, so they would fail the same way for a user:\n  "
-        + "\n  ".join(faults))
+        "arguments, so they would fail the same way for a user:\n  " + "\n  ".join(faults)
+    )
 
 
 def test_the_smoke_run_actually_reached_the_bridge(isolated_bridge):
@@ -235,4 +258,5 @@ def test_the_smoke_run_actually_reached_the_bridge(isolated_bridge):
     assert len(isolated_bridge.calls) > 10, (
         f"only {len(isolated_bridge.calls)} commands reached the fake; "
         f"the tools are failing before they dispatch, so the smoke test "
-        f"is not exercising the wrappers")
+        f"is not exercising the wrappers"
+    )

@@ -50,12 +50,12 @@ TAN_HALF = math.tan(math.radians(22.5))
 
 @dataclass
 class GroupPlan:
-    nets: list[str]                 # lane order, right to left seen from end A
+    nets: list[str]  # lane order, right to left seen from end A
     width: float
     pitch: float
     layer: str
     li: int
-    lines: list[list[tuple]]        # per net, pad A centre to pad B centre
+    lines: list[list[tuple]]  # per net, pad A centre to pad B centre
     centre: list[tuple] = field(default_factory=list)
 
 
@@ -115,8 +115,10 @@ def _row_half(pads, f) -> float:
 
 def _segments_cross(a, b, c, d) -> bool:
     """Whether segment a-b crosses segment c-d (touching is not crossing)."""
+
     def o(p, q, r):
         return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
     return o(a, b, c) * o(a, b, d) < 0 and o(c, d, a) * o(c, d, b) < 0
 
 
@@ -173,7 +175,7 @@ class _Room:
             a0, b0, a1, b1 = max(a0, i0), max(b0, j0), min(a1, i1), min(b1, j1)
             if a0 >= a1 or b0 >= b1:
                 continue
-            D = shape_distance(s, X[:, a0 - i0:a1 - i0], Y[b0 - j0:b1 - j0]) - cl[owner]
+            D = shape_distance(s, X[:, a0 - i0 : a1 - i0], Y[b0 - j0 : b1 - j0]) - cl[owner]
             sub = (slice(b0 - j0, b1 - j0), slice(a0 - i0, a1 - i0))
             target = soft_room if (tag is not None and tag in soft) else hard
             np.minimum(target[sub], D, out=target[sub])
@@ -219,8 +221,11 @@ def straighten(cells, ok, first=None, last=None):
     n = len(cells)
 
     def within(a, b):
-        return a is None or ((a[0] * b[0] + a[1] * b[1]) > 0 and \
-            2 * (a[0] * b[0] + a[1] * b[1]) ** 2 >= (a[0] ** 2 + a[1] ** 2) * (b[0] ** 2 + b[1] ** 2))
+        return a is None or (
+            (a[0] * b[0] + a[1] * b[1]) > 0
+            and 2 * (a[0] * b[0] + a[1] * b[1]) ** 2
+            >= (a[0] ** 2 + a[1] ** 2) * (b[0] ** 2 + b[1] ** 2)
+        )
 
     def path(i, j):
         for diag_first in (True, False):
@@ -317,16 +322,20 @@ def chamfer(cells, ok, min_run: float, pitch: float):
             (u, _nu), (v, nv) = runs[i], runs[i + 1]
             dot = u[0] * v[0] + u[1] * v[1]
             if dot < 0:
-                return None                         # a turn of 135 degrees or more
+                return None  # a turn of 135 degrees or more
             if dot == 0:
-                fix = (i, pts[i + 1], u, v, i + 1, i + 1)   # a right angle at pts[i + 1]
+                fix = (i, pts[i + 1], u, v, i + 1, i + 1)  # a right angle at pts[i + 1]
                 break
             if 0 < i + 1 < len(runs) - 1:
                 w, _ = runs[i + 2] if i + 2 < len(runs) else ((0, 0), 0)
                 cross1 = u[0] * v[1] - u[1] * v[0]
                 cross2 = v[0] * w[1] - v[1] * w[0]
-                if cross1 and cross1 == cross2 and length(v, nv) < min_run - 1e-9 \
-                        and (u[0] * w[0] + u[1] * w[1]) == 0:
+                if (
+                    cross1
+                    and cross1 == cross2
+                    and length(v, nv) < min_run - 1e-9
+                    and (u[0] * w[0] + u[1] * w[1]) == 0
+                ):
                     # Two turns the same way round a run too short: cut the
                     # corner where runs i and i + 2 would meet.
                     x = _meet(pts[i], u, pts[i + 3], w)
@@ -339,7 +348,7 @@ def chamfer(cells, ok, min_run: float, pitch: float):
         i, x, u, v, first, last = fix
         (su, back), (sv, ahead) = _step(pts[i], x), _step(x, pts[last + 1])
         if (back and su != u) or (ahead and sv != v):
-            return None                 # the two runs would meet behind their ends
+            return None  # the two runs would meet behind their ends
         diag = (u[0] + v[0], u[1] + v[1])
         unit = math.sqrt(2.0) if diag[0] and diag[1] else 2.0
         k_min = int(math.ceil(min_run / (unit * pitch) - 1e-9))
@@ -353,8 +362,11 @@ def chamfer(cells, ok, min_run: float, pitch: float):
             q = (x[0] + k * v[0], x[1] + k * v[1])
             run = _octi(p, q, True) + _octi(pts[i], p, True) + _octi(q, pts[last + 1], True)
             if all(ok(cc) for cc in run):
-                pts = pts[:i + 1] + [c for c in (p, q) if c != pts[i] and c != pts[last + 1]] \
-                    + pts[last + 1:]
+                pts = (
+                    pts[: i + 1]
+                    + [c for c in (p, q) if c != pts[i] and c != pts[last + 1]]
+                    + pts[last + 1 :]
+                )
                 done = True
                 break
         if not done:
@@ -395,8 +407,8 @@ def plan_group(ctx, ends, width: float, pitch: float, li: int, soft=frozenset())
     fb, mb = end_frame(pb, ma, _body(b, pb))
     if fa is None or fb is None:
         return "the pins at an end are not in a row"
-    na = _rot90(fa)                         # left of travel, leaving A
-    nb = _rot90((-fb[0], -fb[1]))           # left of travel, arriving at B
+    na = _rot90(fa)  # left of travel, leaving A
+    nb = _rot90((-fb[0], -fb[1]))  # left of travel, arriving at B
     order_a = sorted(range(n), key=lambda k: _dot((pa[k].x - ma[0], pa[k].y - ma[1]), na))
     order_b = sorted(range(n), key=lambda k: _dot((pb[k].x - mb[0], pb[k].y - mb[1]), nb))
     if order_a != order_b:
@@ -415,8 +427,9 @@ def plan_group(ctx, ends, width: float, pitch: float, li: int, soft=frozenset())
         nl = _rot90(f)
         pos = [_dot((p.x - m[0], p.y - m[1]), nl) for p in pads]
         lat = [lefts[k] - pos[k] for k in range(n)]
-        lead = leads(pos, lat, {k: lefts[k] for k in range(n)}, pitch,
-                     clear_of_row(pads, f, row_gap))
+        lead = leads(
+            pos, lat, {k: lefts[k] for k in range(n)}, pitch, clear_of_row(pads, f, row_gap)
+        )
         far = 0.0
         for k, p in enumerate(pads):
             fwd = _dot((p.x - m[0], p.y - m[1]), f)
@@ -425,21 +438,30 @@ def plan_group(ctx, ends, width: float, pitch: float, li: int, soft=frozenset())
         return spec.cell(m[0] + f[0] * far, m[1] + f[1] * far)
 
     lat_a = [offs[k] for k in range(n)]
-    lat_b = [-offs[k] for k in range(n)]    # B's outward frame is mirrored
+    lat_b = [-offs[k] for k in range(n)]  # B's outward frame is mirrored
     ca = start(ma, fa, pa, lat_a)
     cb = start(mb, fb, pb, lat_b)
+
     def pt(c):
         return (float(spec.x(c[0])), float(spec.y(c[1])))
+
     pa_, pb_ = pt(ca), pt(cb)
     # The leads out of the two ends must not meet or pass each other. Two
     # ends that face each other pass when either start is beyond the other;
     # ends that do not face each other (a pair into the far side of a part
     # goes round it) pass only where their leads cross.
     facing = _dot(fa, fb) < -0.5
-    if (math.hypot(pb_[0] - pa_[0], pb_[1] - pa_[1]) < 2 * half_w
-            or _segments_cross(ma, pa_, mb, pb_)
-            or (facing and (_dot((pb_[0] - pa_[0], pb_[1] - pa_[1]), fa) <= 0
-                            or _dot((pa_[0] - pb_[0], pa_[1] - pb_[1]), fb) <= 0))):
+    if (
+        math.hypot(pb_[0] - pa_[0], pb_[1] - pa_[1]) < 2 * half_w
+        or _segments_cross(ma, pa_, mb, pb_)
+        or (
+            facing
+            and (
+                _dot((pb_[0] - pa_[0], pb_[1] - pa_[1]), fa) <= 0
+                or _dot((pa_[0] - pb_[0], pa_[1] - pb_[1]), fb) <= 0
+            )
+        )
+    ):
         return "the two ends are too close for the lanes to fan in"
     reach = cmax + width + pitch
     min_run = 2.0 * TAN_HALF * max(abs(o) for o in offs.values()) + 0.5
@@ -447,46 +469,71 @@ def plan_group(ctx, ends, width: float, pitch: float, li: int, soft=frozenset())
     path = None
     for half in (max(30.0, 0.15 * span), max(90.0, 0.5 * span), max(250.0, 1.5 * span)):
         half += half_w
-        path, room = _search(ctx, li, pa_, pb_, ca, cb, fa, fb, half, nids, soft, need, reach, m,
-                             mids=(ma, mb), rows=(_row_half(pa, fa), _row_half(pb, fb)))
+        path, room = _search(
+            ctx,
+            li,
+            pa_,
+            pb_,
+            ca,
+            cb,
+            fa,
+            fb,
+            half,
+            nids,
+            soft,
+            need,
+            reach,
+            m,
+            mids=(ma, mb),
+            rows=(_row_half(pa, fa), _row_half(pb, fb)),
+        )
         if path is not None:
             break
     if path is None:
         return "no room for the lanes on this layer"
+
     def ok(c):
         return np.isfinite(room.cost(np.array([c[0]]), np.array([c[1]]))[0])
+
     # Pulled straight, the route keeps out of the way back along a lead
     # (_search); a corner cut at a lead's tip may use it.
     fenced = getattr(room, "fenced", set())
+
     def ok_ahead(c):
         return c not in fenced and ok(c)
+
     def step(f):
         return (int(round(f[1])), int(round(f[0])))
+
     # The straight leads at either end stay as they are; the route between
     # them is pulled straight.
     na_, nb_ = room.leads
     if len(set(path)) != len(path):
         # The leads from the two ends ran into each other.
         return "the two ends are too close for the lanes to fan in"
-    middle = straighten(path[na_ - 1:len(path) - nb_ + 1], ok_ahead, step(fa),
-                        step((-fb[0], -fb[1])))
-    cells = chamfer(path[:na_ - 1] + middle + path[len(path) - nb_ + 1:], ok, min_run, r.pitch)
+    middle = straighten(
+        path[na_ - 1 : len(path) - nb_ + 1], ok_ahead, step(fa), step((-fb[0], -fb[1]))
+    )
+    cells = chamfer(path[: na_ - 1] + middle + path[len(path) - nb_ + 1 :], ok, min_run, r.pitch)
     if cells is None:
         return "a corner has no room for the lanes to turn together"
     cpts = [pt((x, y)) for y, x in corners(cells)]
     return _offset_lanes(ctx, cpts, fa, fb, pa, pb, offs, width, pitch, nets, li, row_gap)
 
 
-def _search(ctx, li, pa_, pb_, ca, cb, fa, fb, half, nids, soft, need, reach, m=0,
-            mids=None, rows=None):
+def _search(
+    ctx, li, pa_, pb_, ca, cb, fa, fb, half, nids, soft, need, reach, m=0, mids=None, rows=None
+):
     r = ctx.r
     spec = r.grid.spec
     (x0, y0), (x1, y1) = pa_, pb_
-    i0, j0, i1, j1 = spec.window(min(x0, x1) - half, min(y0, y1) - half,
-                                 max(x0, x1) + half, max(y0, y1) + half)
+    i0, j0, i1, j1 = spec.window(
+        min(x0, x1) - half, min(y0, y1) - half, max(x0, x1) + half, max(y0, y1) + half
+    )
     if i0 >= i1 or j0 >= j1:
         return None, None
     from .grid import _seg_dist
+
     X = spec.x(np.arange(i0, i1))[None, :]
     Y = spec.y(np.arange(j0, j1))[:, None]
     mask = _seg_dist(X, Y, x0, y0, x1, y1) <= half
@@ -496,8 +543,9 @@ def _search(ctx, li, pa_, pb_, ca, cb, fa, fb, half, nids, soft, need, reach, m=
     cost = room.cost(gy, gx)[None, :]
     if not win.contains(ca[1], ca[0]) or not win.contains(cb[1], cb[0]):
         return None, room
-    if not np.isfinite(room.cost(np.array([ca[1]]), np.array([ca[0]]))[0]) or \
-            not np.isfinite(room.cost(np.array([cb[1]]), np.array([cb[0]]))[0]):
+    if not np.isfinite(room.cost(np.array([ca[1]]), np.array([ca[0]]))[0]) or not np.isfinite(
+        room.cost(np.array([cb[1]]), np.array([cb[0]]))[0]
+    ):
         return None, room
 
     def free(q):
@@ -532,16 +580,20 @@ def _search(ctx, li, pa_, pb_, ca, cb, fa, fb, half, nids, soft, need, reach, m=
     # to the search, the way in is from ahead of the tip, as a person
     # leaves the pins and then turns.
     behind = np.zeros(cost.shape[1], dtype=bool)
-    for ext, f, mid, row in ((ext_a, fa, (mids or (None, None))[0], (rows or (0.0, 0.0))[0]),
-                             (ext_b, fb, (mids or (None, None))[1], (rows or (0.0, 0.0))[1])):
+    for ext, f, mid, row in (
+        (ext_a, fa, (mids or (None, None))[0], (rows or (0.0, 0.0))[0]),
+        (ext_b, fb, (mids or (None, None))[1], (rows or (0.0, 0.0))[1]),
+    ):
         # As wide as the row of pins and the group's own half width.
         wide = (need + row) / r.pitch + 1.0
         ty, tx = ext[-1]
         # Back past the pins: from the tip to the middle of their row.
         depth = len(ext) + wide + 1.0
         if mid is not None:
-            depth = max(depth, math.hypot(float(spec.x(tx)) - mid[0],
-                                          float(spec.y(ty)) - mid[1]) / r.pitch + wide)
+            depth = max(
+                depth,
+                math.hypot(float(spec.x(tx)) - mid[0], float(spec.y(ty)) - mid[1]) / r.pitch + wide,
+            )
         dx, dy = gx - tx, gy - ty
         along = dx * f[0] + dy * f[1]
         lat = np.abs(-dx * f[1] + dy * f[0])
@@ -556,8 +608,17 @@ def _search(ctx, li, pa_, pb_, ca, cb, fa, fb, half, nids, soft, need, reach, m=
     targets = np.array([win.node(0, y, x) for y, x in dst], dtype=np.int64)
     h = r._potential(win, targets)
     span = math.hypot(x1 - x0, y1 - y0)
-    p = find_path(win, cost, np.full(win.M, np.inf), r.move_factor[li:li + 1], r.pitch, h,
-                  sources, targets, tuple(a * span + b for a, b in r.DETOURS))
+    p = find_path(
+        win,
+        cost,
+        np.full(win.M, np.inf),
+        r.move_factor[li : li + 1],
+        r.pitch,
+        h,
+        sources,
+        targets,
+        tuple(a * span + b for a, b in r.DETOURS),
+    )
     if p is not None:
         room.leads = (len(ext_a), len(ext_b))
         cells = ext_a + [win.decode(k)[1:] for k in p] + ext_b[::-1]
@@ -596,8 +657,9 @@ def _offset_lanes(ctx, cpts, fa, fb, pa, pb, offs, width, pitch, nets, li, row_g
                 return "a centreline run is too short for the outer lanes"
         lines.append(mid)
     fan_a = _fan(pa, fa, [ln[0] for ln in lines], offs, pitch, width, row_gap)
-    fan_b = _fan(pb, fb, [ln[-1] for ln in lines], {k: -offs[k] for k in offs}, pitch,
-                 width, row_gap)
+    fan_b = _fan(
+        pb, fb, [ln[-1] for ln in lines], {k: -offs[k] for k in offs}, pitch, width, row_gap
+    )
     if isinstance(fan_a, str):
         return fan_a
     if isinstance(fan_b, str):
@@ -609,8 +671,17 @@ def _offset_lanes(ctx, cpts, fa, fb, pa, pb, offs, width, pitch, nets, li, row_g
         for p in pts[1:]:
             if math.hypot(p[0] - clean[-1][0], p[1] - clean[-1][1]) > 1e-6:
                 clean.append(p)
-        pts = [clean[0]] + [q for p, q, s in zip(clean, clean[1:], clean[2:], strict=False)
-                            if turn(p, q, s) > 1e-6] + [clean[-1]] if len(clean) > 2 else clean
+        pts = (
+            [clean[0]]
+            + [
+                q
+                for p, q, s in zip(clean, clean[1:], clean[2:], strict=False)
+                if turn(p, q, s) > 1e-6
+            ]
+            + [clean[-1]]
+            if len(clean) > 2
+            else clean
+        )
         full.append(pts)
     plan = GroupPlan(nets, width, pitch, r.grid.layers[li], li, full, cpts)
     why = check_lanes(ctx, plan)
@@ -639,8 +710,9 @@ def _fan(pads, f, firsts, offs, pitch, width, row_gap):
         if a > EPS:
             pts.append((p[0] + a * f[0], p[1] + a * f[1]))
         if jog > EPS:
-            pts.append((p[0] + (a + jog) * f[0] + lat[k] * nl[0],
-                        p[1] + (a + jog) * f[1] + lat[k] * nl[1]))
+            pts.append(
+                (p[0] + (a + jog) * f[0] + lat[k] * nl[0], p[1] + (a + jog) * f[1] + lat[k] * nl[1])
+            )
         out.append(pts)
     return out
 
@@ -675,7 +747,7 @@ def leads(pos, lat, offs, pitch, base=None) -> list[float]:
         changed = False
         for j, k in zip(order, order[1:], strict=False):
             if lat[j] * lat[k] <= 0:
-                continue        # moving apart, or one not moving
+                continue  # moving apart, or one not moving
             s = abs(pos[k] - pos[j])
             need = max(0.0, pitch * math.sqrt(2) - s)
             if need <= 0:
@@ -703,7 +775,10 @@ def check_lanes(ctx, plan: GroupPlan, ignore_tags=()) -> str | None:
     shapes = []
     for net, pts in zip(plan.nets, plan.lines, strict=True):
         nid = r.grid.net_id[net]
-        segs = [geom.capsule(a[0], a[1], b[0], b[1], plan.width) for a, b in zip(pts, pts[1:], strict=False)]
+        segs = [
+            geom.capsule(a[0], a[1], b[0], b[1], plan.width)
+            for a, b in zip(pts, pts[1:], strict=False)
+        ]
         for s in segs:
             if not ctx.clears(nid, s, li, ignore_tags=ignore_tags or ctx.soft_tags):
                 return "a lane comes too close to copper already there"
@@ -748,6 +823,7 @@ def lane_length(pts) -> float:
 # ---------------------------------------------------------------------------
 # Buses
 # ---------------------------------------------------------------------------
+
 
 def find_buses(ctx) -> list[dict]:
     """Groups of ``bus_min`` or more two-pad nets between the same two
@@ -797,8 +873,7 @@ def _runs(ctx, comp, ends, side, toward):
         return [ends]
     c = ctx.comp_centre(comp)
     face = snap8(toward[0] - c[0], toward[1] - c[1])
-    dirs = {i: (outward(b.pads[i], c) if _long_axis(b.pads[i]) is not None else face)
-            for i in pins}
+    dirs = {i: (outward(b.pads[i], c) if _long_axis(b.pads[i]) is not None else face) for i in pins}
     groups: dict[tuple, list] = {}
     for i in mine:
         groups.setdefault(tuple(round(v, 3) for v in dirs[i]), []).append(i)
@@ -842,8 +917,14 @@ def route_buses(ctx) -> None:
         nids = [r.grid.net_id[nt] for nt in nets]
         gap = max(r.rr.pair_clearance(a, c) for a in nids for c in nids if a != c)
         pitch = width + gap + 0.01
-        entry = {"parts": list(bus["parts"]), "nets": nets, "lanes": 0, "ripped_up": [],
-                 "layer": None, "reason": ""}
+        entry = {
+            "parts": list(bus["parts"]),
+            "nets": nets,
+            "lanes": 0,
+            "ripped_up": [],
+            "layer": None,
+            "reason": "",
+        }
         layers = _common_layers(r, [b.pads[e[1]] for e in ends] + [b.pads[e[2]] for e in ends])
         if not layers:
             entry["reason"] = "the two parts share no routing layer"
@@ -884,8 +965,12 @@ def route_buses(ctx) -> None:
         for tag, _ in undo:
             again = _dogbone(ctx, tag[1])
             moved.append({"pad": b.pads[tag[1]].key, "replanned": bool(again)})
-        entry.update(lanes=len(nets), layer=plan.layer, ripped_up=moved,
-                     lengths=[round(lane_length(p), 1) for p in plan.lines])
+        entry.update(
+            lanes=len(nets),
+            layer=plan.layer,
+            ripped_up=moved,
+            lengths=[round(lane_length(p), 1) for p in plan.lines],
+        )
         rep.buses.append(entry)
 
 
@@ -905,8 +990,14 @@ def _crossed_tags(ctx, plan: GroupPlan, soft) -> list:
         nid = r.grid.net_id[net]
         for a, b in zip(pts, pts[1:], strict=False):
             s = geom.capsule(a[0], a[1], b[0], b[1], plan.width)
-            for _owner, tag in ctx.index.blockers(s, plan.li, {nid}, ctx.clearance(nid),
-                                                 edge=r.rr.edge_clearance, reach=ctx.reach(nid)):
+            for _owner, tag in ctx.index.blockers(
+                s,
+                plan.li,
+                {nid},
+                ctx.clearance(nid),
+                edge=r.rr.edge_clearance,
+                reach=ctx.reach(nid),
+            ):
                 if tag in soft and tag not in out:
                     out.append(tag)
     return out

@@ -9,6 +9,7 @@ The rules live in src/eda_agent/safety.py. StatusForm.pas carries a
 generated copy between PASCAL_RULES_BEGIN and PASCAL_RULES_END; nothing
 else in the file is touched.
 """
+
 from __future__ import annotations
 
 import sys
@@ -36,8 +37,10 @@ def main(argv: list[str]) -> int:
     if want == text:
         return 0
     if "--check" in argv:
-        print("StatusForm.pas command rules are stale; run "
-              "python scripts/altium/sync_rules.py", file=sys.stderr)
+        print(
+            "StatusForm.pas command rules are stale; run python scripts/altium/sync_rules.py",
+            file=sys.stderr,
+        )
         return 1
     STATUS_FORM.write_bytes(want.replace("\n", newline).encode("utf-8"))
     print("StatusForm.pas command rules rewritten from safety.py")

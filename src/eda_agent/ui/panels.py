@@ -29,6 +29,7 @@ WHAT IS READ. Once located, a panel is an ordinary accessible subtree, so
 text all behave as they do in a dialog. Nothing new was needed for the
 contents, only for finding the container.
 """
+
 from __future__ import annotations
 
 from . import controls, menu
@@ -52,8 +53,7 @@ _PANEL_BUTTON = "tpopuppanelbutton"
 #: holds its grid or tree in one of these, and that is what
 #: ui/controls reads. TdxTreeList is what the Projects panel uses, and
 #: its grids name themselves (MainGrid, StructureGrid, SubProjectsGrid).
-_PANEL_CONTENT = ("tdxtreelist", "tdxdbgrid", "tlistview", "ttreeview",
-                  "tpanelframesection")
+_PANEL_CONTENT = ("tdxtreelist", "tdxdbgrid", "tlistview", "ttreeview", "tpanelframesection")
 
 #: The View submenu that lists panels. Altium groups them under
 #: View > Panels, and the group is stable across editors even though the
@@ -88,8 +88,7 @@ def _frame_controls(pid: int) -> list:
     if captured is not None:
         every.extend(captured.controls)
     try:
-        floating = [w for w in win.enumerate_windows(pid=pid)
-                    if w.class_name == _FLOATING_PANEL]
+        floating = [w for w in win.enumerate_windows(pid=pid) if w.class_name == _FLOATING_PANEL]
     except Exception:  # noqa: BLE001 - floating is extra
         floating = []
     for window in floating:
@@ -101,8 +100,7 @@ def _frame_controls(pid: int) -> list:
 
 def _is_panel_title(control, views: set) -> bool:
     kind = control.class_name.lower()
-    return _PANEL_BUTTON in kind or (kind == _PANEL_CAPTION
-                                     and control.text in views)
+    return _PANEL_BUTTON in kind or (kind == _PANEL_CAPTION and control.text in views)
 
 
 def list_open(pid: int) -> list:
@@ -114,8 +112,7 @@ def list_open(pid: int) -> list:
     names it.
     """
     every = _frame_controls(pid)
-    views = {c.text for c in every
-             if c.text and c.class_name.lower() == _PANEL_VIEW}
+    views = {c.text for c in every if c.text and c.class_name.lower() == _PANEL_VIEW}
     seen = {}
     for control in every:
         if not _is_panel_title(control, views):
@@ -123,7 +120,7 @@ def list_open(pid: int) -> list:
         if not control.text or control.text in seen:
             continue
         x, y, width, height = control.rect
-        if x < -10000:                           # parked off screen
+        if x < -10000:  # parked off screen
             continue
         seen[control.text] = {
             "name": control.text,
@@ -138,7 +135,8 @@ def list_open(pid: int) -> list:
 EMPTY_SCAN_NOTE = (
     "no panel tabs were found. Panels are found by the tab each one "
     "carries, and this has been reported empty on AD 25 while the "
-    "Properties panel was open, so it does not prove no panel is open")
+    "Properties panel was open, so it does not prove no panel is open"
+)
 
 
 def describe(panel: dict) -> dict:
@@ -149,10 +147,12 @@ def describe(panel: dict) -> dict:
     app_list_panels once read a 'holder_class' the scan no longer
     produced and answered every call with a KeyError.
     """
-    return {"name": panel.get("name", ""),
-            "rect": panel.get("rect"),
-            "button_hwnd": panel.get("button_hwnd"),
-            "content_count": len(panel.get("content") or [])}
+    return {
+        "name": panel.get("name", ""),
+        "rect": panel.get("rect"),
+        "button_hwnd": panel.get("button_hwnd"),
+        "content_count": len(panel.get("content") or []),
+    }
 
 
 def _content_for(every: list, button) -> list:
@@ -172,8 +172,9 @@ def _content_for(every: list, button) -> list:
         if x < -10000 or width < 40 or height < 40:
             continue
         if bx - 40 <= x <= bx + max(bw, 400):
-            out.append({"hwnd": control.hwnd, "class": control.class_name,
-                        "rect": [x, y, width, height]})
+            out.append(
+                {"hwnd": control.hwnd, "class": control.class_name, "rect": [x, y, width, height]}
+            )
     return out
 
 
@@ -215,14 +216,22 @@ def open_panel(pid: int, name: str, settle: float = 1.2) -> dict:
 
     existing = find(pid, name)
     if existing is not None:
-        return {"ok": True, "name": existing["name"], "opened": False,
-                "note": "already open", "rect": existing["rect"]}
+        return {
+            "ok": True,
+            "name": existing["name"],
+            "opened": False,
+            "note": "already open",
+            "rect": existing["rect"],
+        }
 
     path = f"{_PANELS_MENU}|{name}"
     result = menu.click_path(pid, path, settle=settle)
     if not result.get("ok"):
-        return {"ok": False, "reason": result.get("reason", "menu click failed"),
-                "offered": result.get("offered", [])}
+        return {
+            "ok": False,
+            "reason": result.get("reason", "menu click failed"),
+            "offered": result.get("offered", []),
+        }
 
     win.wait_until(lambda: find(pid, name) is not None, settle * 2)
     panel = find(pid, name)
@@ -232,19 +241,28 @@ def open_panel(pid: int, name: str, settle: float = 1.2) -> dict:
         reason = (
             "the menu entry was clicked and no panel by that name could be "
             "seen afterwards. The entry is a toggle and the panel may "
-            "already have been open with no tab the scan could read, so ")
+            "already have been open with no tab the scan could read, so "
+        )
         if restored:
-            reason += ("it was clicked a second time, which puts a toggle "
-                       "back where it started. Whether the panel is open "
-                       "could not be read either way.")
+            reason += (
+                "it was clicked a second time, which puts a toggle "
+                "back where it started. Whether the panel is open "
+                "could not be read either way."
+            )
         else:
-            reason += (f"it was clicked again to put it back, and that click "
-                       f"failed ({back.get('reason', 'menu click failed')}). "
-                       f"Check View > Panels: the panel may now be closed.")
-        return {"ok": False, "name": name, "opened": False,
-                "toggled_back": restored, "reason": reason}
-    return {"ok": True, "name": panel["name"], "opened": True,
-            "rect": panel["rect"]}
+            reason += (
+                f"it was clicked again to put it back, and that click "
+                f"failed ({back.get('reason', 'menu click failed')}). "
+                f"Check View > Panels: the panel may now be closed."
+            )
+        return {
+            "ok": False,
+            "name": name,
+            "opened": False,
+            "toggled_back": restored,
+            "reason": reason,
+        }
+    return {"ok": True, "name": panel["name"], "opened": True, "rect": panel["rect"]}
 
 
 def read_panel(pid: int, name: str) -> dict:
@@ -269,10 +287,14 @@ def read_panel(pid: int, name: str) -> dict:
     """
     panel = find(pid, name)
     if panel is None:
-        return {"ok": False, "reason": (
-            f"no panel named {name!r}. app_list_panels shows what is on "
-            f"screen, and app_open_panel opens one"),
-            "offered": [p["name"] for p in list_open(pid)]}
+        return {
+            "ok": False,
+            "reason": (
+                f"no panel named {name!r}. app_list_panels shows what is on "
+                f"screen, and app_open_panel opens one"
+            ),
+            "offered": [p["name"] for p in list_open(pid)],
+        }
 
     grids = []
     total = 0
@@ -291,17 +313,27 @@ def read_panel(pid: int, name: str) -> dict:
             except Exception:  # noqa: BLE001 - the node may have no name
                 label = ""
         total += len(rows)
-        grids.append({
-            "control": label or content["class"],
-            "hwnd": content["hwnd"],
-            "row_count": len(rows),
-            "rows": [r["name"] for r in rows],
-        })
+        grids.append(
+            {
+                "control": label or content["class"],
+                "hwnd": content["hwnd"],
+                "row_count": len(rows),
+                "rows": [r["name"] for r in rows],
+            }
+        )
 
-    return {"ok": True, "name": panel["name"], "rect": panel["rect"],
-            "grids": grids, "row_total": total,
-            "note": ("rows come from the panel's own grids; pass a grid "
-                     "hwnd to app_scroll_control or app_activate_row to "
-                     "act on one" if grids else
-                     "the panel is on screen and exposes no rows, which "
-                     "is normal for a collapsed tab: open it first")}
+    return {
+        "ok": True,
+        "name": panel["name"],
+        "rect": panel["rect"],
+        "grids": grids,
+        "row_total": total,
+        "note": (
+            "rows come from the panel's own grids; pass a grid "
+            "hwnd to app_scroll_control or app_activate_row to "
+            "act on one"
+            if grids
+            else "the panel is on screen and exposes no rows, which "
+            "is normal for a collapsed tab: open it first"
+        ),
+    }

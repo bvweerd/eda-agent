@@ -50,7 +50,7 @@ FOUR = np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], dtype=bool)
 
 @dataclass
 class Pour:
-    li: int                        # routing layer index
+    li: int  # routing layer index
     net: str
     nid: int
     outline: list
@@ -79,9 +79,15 @@ def pour(router) -> list[Pour]:
     with their masks set, smallest first (a smaller pour inside a larger
     one of another net keeps its copper, and the larger pours round it)."""
     out = router.apply(pours=False)
-    g = RouteGrid(out, router.pitch, router.grid.reach, layers=router.grid.layers,
-                  grow=router.object_grow, field_of=router.field_of,
-                  n_fields=router.n_fields).build()
+    g = RouteGrid(
+        out,
+        router.pitch,
+        router.grid.reach,
+        layers=router.grid.layers,
+        grow=router.object_grow,
+        field_of=router.field_of,
+        n_fields=router.n_fields,
+    ).build()
     spec = g.spec
     p = router.pitch
     margin = HALF_DIAGONAL * p
@@ -90,8 +96,13 @@ def pour(router) -> list[Pour]:
     for pr in sorted(router.pours, key=lambda x: x.area):
         inside = fill_polygon(spec, [pr.outline])
         row = rr.clearance_row(pr.nid, polygon=True)
-        slack = g.slack(pr.nid, pr.li, (slice(None), slice(None)),
-                        lambda who: RouteRules.lookup(row, who), rr.edge_clearance)
+        slack = g.slack(
+            pr.nid,
+            pr.li,
+            (slice(None), slice(None)),
+            lambda who: RouteRules.lookup(row, who),
+            rr.edge_clearance,
+        )
         ok = inside & (slack >= margin)
         for other in done.get(pr.li, []):
             if other.nid == pr.nid:
@@ -121,9 +132,14 @@ def _own_cells(board, g, pr: Pour, within: float) -> np.ndarray:
     spec = g.spec
     own = np.zeros((spec.ny, spec.nx), dtype=bool)
     shapes = [p.shape_on(layer) for p in board.pads if p.net == pr.net and layer in p.layers()]
-    shapes += [t.shape() for t in board.tracks if t.net == pr.net and t.layer == layer and not t.keepout]
-    shapes += [v.shape_on(layer) for v in board.vias
-               if v.net == pr.net and layer in board.layers_between(v.low_layer, v.high_layer)]
+    shapes += [
+        t.shape() for t in board.tracks if t.net == pr.net and t.layer == layer and not t.keepout
+    ]
+    shapes += [
+        v.shape_on(layer)
+        for v in board.vias
+        if v.net == pr.net and layer in board.layers_between(v.low_layer, v.high_layer)
+    ]
     for s in shapes:
         x0, y0, x1, y1 = s.bbox
         i0, j0, i1, j1 = spec.window(x0 - within, y0 - within, x1 + within, y1 + within)
@@ -192,8 +208,10 @@ def groups(router, job) -> list[dict]:
         r = find(n_t + k)
         if r in out:
             out[r]["cells"].append(np.column_stack([np.full(len(cells), li), cells]))
-    return [{"terminals": g["terminals"], "cells": np.concatenate(g["cells"]).astype(np.int64)}
-            for g in out.values()]
+    return [
+        {"terminals": g["terminals"], "cells": np.concatenate(g["cells"]).astype(np.int64)}
+        for g in out.values()
+    ]
 
 
 def stitch(router, job, pres: float = 1.0, hard: bool = True) -> int:
@@ -300,7 +318,7 @@ def _components(router, gs, owner, paths) -> int:
                 union(me, seen[key])
             else:
                 seen[key] = me
-            for li in (range(router.L) if l < 0 else (l,)):
+            for li in range(router.L) if l < 0 else (l,):
                 k = owner.get((li, y, x))
                 if k is not None:
                     union(me, k)
@@ -349,6 +367,14 @@ def regions(router) -> list[Region]:
         for j0, j1, i0, i1 in rects:
             x0, x1 = float(spec.x(i0)) - p / 2, float(spec.x(i1 - 1)) + p / 2
             y0, y1 = float(spec.y(j0)) - p / 2, float(spec.y(j1 - 1)) + p / 2
-            out.append(Region(layer, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], [], pr.net,
-                              "pour", source=f"pour:{pr.net}"))
+            out.append(
+                Region(
+                    layer,
+                    [(x0, y0), (x1, y0), (x1, y1), (x0, y1)],
+                    [],
+                    pr.net,
+                    "pour",
+                    source=f"pour:{pr.net}",
+                )
+            )
     return out

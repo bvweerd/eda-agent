@@ -77,8 +77,7 @@ def menu_command(hwnd: int, path: list[str]) -> int | None:
                 found = i
                 break
         if found is None:
-            found = next((i for i, text in enumerate(texts)
-                          if text.startswith(want.lower())), None)
+            found = next((i for i, text in enumerate(texts) if text.startswith(want.lower())), None)
         if found is None:
             return None
         if depth == len(path) - 1:
@@ -93,6 +92,7 @@ def _menu_text(menu: int, index: int) -> str:
     import win32con
     import win32gui
     import win32gui_struct
+
     try:
         buf, _extras = win32gui_struct.EmptyMENUITEMINFO(win32con.MIIM_STRING | win32con.MIIM_FTYPE)
         win32gui.GetMenuItemInfo(menu, index, True, buf)
@@ -104,11 +104,13 @@ def _menu_text(menu: int, index: int) -> str:
 def _post_command(hwnd: int, command: int) -> None:
     import win32con
     import win32gui
+
     win32gui.PostMessage(hwnd, win32con.WM_COMMAND, command, 0)
 
 
 def _children(hwnd: int, class_name: str) -> list[int]:
     import win32gui
+
     out = []
 
     def visit(child, _):
@@ -126,12 +128,14 @@ def _children(hwnd: int, class_name: str) -> list[int]:
 def _set_text(hwnd: int, text: str) -> None:
     import win32con
     import win32gui
+
     win32gui.SendMessage(hwnd, win32con.WM_SETTEXT, 0, text)
 
 
 def _press(dialog: int, caption: str) -> bool:
     import win32con
     import win32gui
+
     want = caption.replace("&", "").lower()
     for button in _children(dialog, "Button"):
         if win32gui.GetWindowText(button).replace("&", "").lower() == want:
@@ -142,6 +146,7 @@ def _press(dialog: int, caption: str) -> bool:
 
 def _windows(pid: int) -> list:
     from ...ui import windows
+
     return windows.enumerate_windows(pid=pid)
 
 
@@ -154,6 +159,7 @@ def _dialog(pid: int, title: str):
 
 def _text_of(hwnd: int) -> list[str]:
     from ...ui import windows
+
     out = []
     for cls in ("Static", "Edit"):
         for child in _children(hwnd, cls):
@@ -166,6 +172,7 @@ def _text_of(hwnd: int) -> list[str]:
 def _answer_message_boxes(pid: int, expected: set[str], seen: list) -> None:
     """Answer an OK-only message box and record it; refuse anything else."""
     import win32gui
+
     for w in _windows(pid):
         if w.class_name != "#32770" or w.title in expected:
             continue
@@ -173,32 +180,38 @@ def _answer_message_boxes(pid: int, expected: set[str], seen: list) -> None:
             continue
         if w.title == LAYER_MAP_DIALOG:
             if sum(1 for r in seen if r.get("title") == LAYER_MAP_DIALOG) >= 2:
-                raise ImportFailed("layers", "KiCad's automatic layer match left "
-                                             "layers it will not import without "
-                                             "them", seen)
+                raise ImportFailed(
+                    "layers",
+                    "KiCad's automatic layer match left layers it will not import without them",
+                    seen,
+                )
             _press(w.hwnd, "Auto-Match Layers")
             time.sleep(0.5)
             if _press(w.hwnd, "OK"):
                 seen.append({"title": w.title, "answered": "Auto-Match Layers, OK"})
                 continue
-        buttons = [win32gui.GetWindowText(b).replace("&", "")
-                   for b in _children(w.hwnd, "Button")]
+        buttons = [win32gui.GetWindowText(b).replace("&", "") for b in _children(w.hwnd, "Button")]
         record = {"title": w.title, "text": _text_of(w.hwnd), "buttons": buttons}
         # A progress window: elapsed time and only Cancel. Left to finish.
         if [b.lower() for b in buttons] == ["cancel"] and any(
-                t.startswith("Elapsed time") for t in record["text"]):
+            t.startswith("Elapsed time") for t in record["text"]
+        ):
             continue
         if [b.lower() for b in buttons] in (["ok"], ["close"]):
             _press(w.hwnd, buttons[0])
             record["answered"] = buttons[0]
             seen.append(record)
             continue
-        raise ImportFailed("dialog", f"KiCad asked something the import does not "
-                                     f"answer: {w.title!r}", seen + [record])
+        raise ImportFailed(
+            "dialog",
+            f"KiCad asked something the import does not answer: {w.title!r}",
+            seen + [record],
+        )
 
 
-def import_project(cli_path: str, prjpcb: str, out_dir: str,
-                   timeout: float = 240.0) -> dict[str, Any]:
+def import_project(
+    cli_path: str, prjpcb: str, out_dir: str, timeout: float = 240.0
+) -> dict[str, Any]:
     """Import ``prjpcb`` into the empty folder ``out_dir`` and save it.
 
     Returns the files written and the message boxes answered on the way.
@@ -215,18 +228,32 @@ def import_project(cli_path: str, prjpcb: str, out_dir: str,
         raise ImportFailed("destination", f"{out_dir} is not empty")
     seen: list = []
     from ...noconsole import no_window
+
     proc = subprocess.Popen([exe], **no_window())
     try:
-        main = _wait(lambda: next((w for w in _windows(proc.pid)
-                                   if MAIN_TITLE in w.title and w.class_name != "#32770"
-                                   and win32gui.GetMenu(w.hwnd)), None), 60)
+        main = _wait(
+            lambda: next(
+                (
+                    w
+                    for w in _windows(proc.pid)
+                    if MAIN_TITLE in w.title
+                    and w.class_name != "#32770"
+                    and win32gui.GetMenu(w.hwnd)
+                ),
+                None,
+            ),
+            60,
+        )
         if main is None:
             raise ImportFailed("launch", "KiCad's main window did not appear")
-        command = _wait(lambda: menu_command(main.hwnd, ["file", "import non-kicad project",
-                                                         "altium project"]), 15)
+        command = _wait(
+            lambda: menu_command(main.hwnd, ["file", "import non-kicad project", "altium project"]),
+            15,
+        )
         if not command:
-            raise ImportFailed("menu", "File > Import Non-KiCad Project > Altium Project "
-                                       "is not in KiCad's menu")
+            raise ImportFailed(
+                "menu", "File > Import Non-KiCad Project > Altium Project is not in KiCad's menu"
+            )
         _post_command(main.hwnd, command)
 
         dlg = _wait(lambda: _dialog(proc.pid, FILE_DIALOG), 30)
@@ -269,12 +296,13 @@ def import_project(cli_path: str, prjpcb: str, out_dir: str,
 
         found = _wait(editors, timeout, poll=1.0)
         if not found:
-            raise ImportFailed("import", "the schematic and PCB editors did not both open",
-                               seen)
+            raise ImportFailed("import", "the schematic and PCB editors did not both open", seen)
 
         name = os.path.splitext(os.path.basename(prjpcb))[0]
-        targets = {"sch": os.path.join(out_dir, name + ".kicad_sch"),
-                   "pcb": os.path.join(out_dir, name + ".kicad_pcb")}
+        targets = {
+            "sch": os.path.join(out_dir, name + ".kicad_sch"),
+            "pcb": os.path.join(out_dir, name + ".kicad_pcb"),
+        }
         written = {}
         for key in ("sch", "pcb"):
             w = found[key]
@@ -283,15 +311,16 @@ def import_project(cli_path: str, prjpcb: str, out_dir: str,
             if not save:
                 raise ImportFailed("save", f"no File > Save in the {w.title!r} window", seen)
             _post_command(w.hwnd, save)
-            ok = _wait(lambda: os.path.exists(targets[key])
-                       and os.path.getmtime(targets[key]) > before, 60)
+            ok = _wait(
+                lambda: os.path.exists(targets[key]) and os.path.getmtime(targets[key]) > before, 60
+            )
             _answer_message_boxes(proc.pid, {FILE_DIALOG, FOLDER_DIALOG}, seen)
             if not ok:
-                raise ImportFailed("save", f"{os.path.basename(targets[key])} was not written",
-                                   seen)
+                raise ImportFailed(
+                    "save", f"{os.path.basename(targets[key])} was not written", seen
+                )
             written[key] = targets[key]
-        return {"files": sorted(os.listdir(out_dir)), "written": written,
-                "message_boxes": seen}
+        return {"files": sorted(os.listdir(out_dir)), "written": written, "message_boxes": seen}
     finally:
         for w in _windows(proc.pid):
             try:

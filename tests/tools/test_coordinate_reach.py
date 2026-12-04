@@ -12,6 +12,7 @@ WRAP_MILS, BOARD_REACH_MILS). A sheet has no edge short of the wrap.
 The calls go through the server's own call_tool, the boundary a client
 meets, with stand-in tools named like the real ones.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -25,6 +26,7 @@ from eda_agent import lengths
 @pytest.fixture
 def workspace(monkeypatch, tmp_path):
     from eda_agent.config import get_config
+
     monkeypatch.setattr(get_config(), "workspace_dir", tmp_path, raising=False)
     return tmp_path
 
@@ -32,6 +34,7 @@ def workspace(monkeypatch, tmp_path):
 @pytest.fixture
 def families():
     from eda_agent.tools import folds
+
     saved = dict(folds._BUILT)
     yield
     folds._BUILT.clear()
@@ -43,6 +46,7 @@ def _server():
     from eda_agent.tools import register_meta_tools
     from eda_agent.tools.folds import FoldingServer
     from eda_agent.tools.length_units import register_length_units_tools
+
     server = _CompactFastMCP("reach-test")
     seen: dict = {}
     mcp = FoldingServer(server)
@@ -58,9 +62,9 @@ def _server():
         return {"placed": len(tracks or [])}
 
     @mcp.tool()
-    async def pcb_put_outline(points: list | None = None,
-                              bounds: list | None = None,
-                              width: float = 10) -> dict:
+    async def pcb_put_outline(
+        points: list | None = None, bounds: list | None = None, width: float = 10
+    ) -> dict:
         seen["outline"] = (points, bounds, width)
         return {"placed": 1}
 
@@ -109,8 +113,15 @@ def test_a_place_that_would_wrap_is_refused_and_nothing_is_sent(workspace, famil
     server, seen = _server()
     _call(server, "length_units", {"to": "mm"})
     # The issue's marker: 5,600 mm is 220,472 mil.
-    text = _refused(server, "sch_put_marker", {"x": 5600, "y": 104.14},
-                    "x = 5600 mm", "wraps", "Nothing was sent", "in mm")
+    text = _refused(
+        server,
+        "sch_put_marker",
+        {"x": 5600, "y": 104.14},
+        "x = 5600 mm",
+        "wraps",
+        "Nothing was sent",
+        "in mm",
+    )
     assert "y =" not in text
     assert "marker" not in seen
 
@@ -130,11 +141,19 @@ def test_a_board_place_off_the_editors_area_is_refused(workspace, families):
     _call(server, "pcb_put_tracks", {"tracks": ok})
     assert seen["tracks"][0]["x1"] == 99999
     seen.clear()
-    far = [{"x1": 1000, "y1": 1000, "x2": 1100, "y2": 1000, "width": 10},
-           {"x1": 100500, "y1": 1000, "x2": 100600, "y2": -100000, "width": 10}]
-    text = _refused(server, "pcb_put_tracks", {"tracks": far},
-                    "tracks[1].x1 = 100500 mil", "tracks[1].x2 = 100600 mil",
-                    "tracks[1].y2 = -100000 mil", "neither seen nor picked")
+    far = [
+        {"x1": 1000, "y1": 1000, "x2": 1100, "y2": 1000, "width": 10},
+        {"x1": 100500, "y1": 1000, "x2": 100600, "y2": -100000, "width": 10},
+    ]
+    text = _refused(
+        server,
+        "pcb_put_tracks",
+        {"tracks": far},
+        "tracks[1].x1 = 100500 mil",
+        "tracks[1].x2 = 100600 mil",
+        "tracks[1].y2 = -100000 mil",
+        "neither seen nor picked",
+    )
     assert "tracks[0]" not in text
     assert "tracks" not in seen
 
@@ -142,36 +161,52 @@ def test_a_board_place_off_the_editors_area_is_refused(workspace, families):
 def test_a_board_limit_is_met_in_the_calls_own_unit(workspace, families):
     server, seen = _server()
     _call(server, "length_units", {"to": "mm"})
-    _call(server, "pcb_put_tracks", {"tracks": [
-        {"x1": 2539, "y1": 0, "x2": 2539, "y2": 10, "width": 0.2}]})
-    _refused(server, "pcb_put_tracks", {"tracks": [
-        {"x1": 2540, "y1": 0, "x2": 2540, "y2": 10, "width": 0.2}]}, "x1 = 2540 mm")
+    _call(
+        server,
+        "pcb_put_tracks",
+        {"tracks": [{"x1": 2539, "y1": 0, "x2": 2539, "y2": 10, "width": 0.2}]},
+    )
+    _refused(
+        server,
+        "pcb_put_tracks",
+        {"tracks": [{"x1": 2540, "y1": 0, "x2": 2540, "y2": 10, "width": 0.2}]},
+        "x1 = 2540 mm",
+    )
     # A name with a unit means it, whatever the session's.
     _call(server, "pcb_put_via", {"x_mm": 2539, "y_mm": 0})
     _refused(server, "pcb_put_via", {"x_mm": 2541, "y_mm": 0}, "x_mils = 100039 mil")
-    _refused(server, "pcb_put_via", {"x_mils": 100001, "y_mils": 0},
-             "x_mils = 100001 mil")
+    _refused(server, "pcb_put_via", {"x_mils": 100001, "y_mils": 0}, "x_mils = 100001 mil")
 
 
 def test_vertices_are_places_and_a_search_box_is_not(workspace, families):
     server, seen = _server()
-    _refused(server, "pcb_put_outline",
-             {"points": [[0, 0], [1000, 0, 90], [150000, 1000]]}, "points[2]")
-    _refused(server, "pcb_put_outline",
-             {"points": [{"x": 0, "y": 0}, {"x": 0, "y": 120000, "sweep": 90}]},
-             "points[1].y")
+    _refused(
+        server, "pcb_put_outline", {"points": [[0, 0], [1000, 0, 90], [150000, 1000]]}, "points[2]"
+    )
+    _refused(
+        server,
+        "pcb_put_outline",
+        {"points": [{"x": 0, "y": 0}, {"x": 0, "y": 120000, "sweep": 90}]},
+        "points[1].y",
+    )
     # A box larger than the board is a way to say all; a size is no place,
     # nor is a vertex's index.
-    _call(server, "pcb_put_outline", {"points": [[0, 0], {"x": 1000, "y": 0,
-                                                          "index": 250000}],
-                                      "bounds": [-1e6, -1e6, 1e6, 1e6],
-                                      "width": 150000})
+    _call(
+        server,
+        "pcb_put_outline",
+        {
+            "points": [[0, 0], {"x": 1000, "y": 0, "index": 250000}],
+            "bounds": [-1e6, -1e6, 1e6, 1e6],
+            "width": 150000,
+        },
+    )
     assert seen["outline"][1] == [-1e6, -1e6, 1e6, 1e6]
 
 
 def test_a_footprint_is_a_board_and_a_symbol_is_a_sheet(workspace, families, monkeypatch):
-    monkeypatch.setattr(lengths, "SELF_CONVERTING",
-                        lengths.SELF_CONVERTING | {"lib_add_footprint_dot"})
+    monkeypatch.setattr(
+        lengths, "SELF_CONVERTING", lengths.SELF_CONVERTING | {"lib_add_footprint_dot"}
+    )
     server, seen = _server()
     _call(server, "lib_add_symbol_dot", {"x": 150000, "y": 0})
     assert seen["symbol"] == (150000, 0)
@@ -179,42 +214,54 @@ def test_a_footprint_is_a_board_and_a_symbol_is_a_sheet(workspace, families, mon
     # A tool that converts itself is checked in the unit it is handed.
     _call(server, "lib_add_footprint_dot", {"x": 2500, "y": 0, "units": "mm"})
     assert seen["footprint"] == (2500, 0, "mm")
-    _refused(server, "lib_add_footprint_dot", {"x": 2600, "y": 0, "units": "mm"},
-             "x = 2600 mm")
+    _refused(server, "lib_add_footprint_dot", {"x": 2600, "y": 0, "units": "mm"}, "x = 2600 mm")
 
 
 def test_one_item_out_of_reach_refuses_the_whole_list(workspace, families):
     server, seen = _server()
-    _refused(server, "sch_put_marker",
-             {"items": [{"x": 100, "y": 100}, {"x": 300000, "y": 100}]},
-             "items[1].x = 300000 mil")
+    _refused(
+        server,
+        "sch_put_marker",
+        {"items": [{"x": 100, "y": 100}, {"x": 300000, "y": 100}]},
+        "items[1].x = 300000 mil",
+    )
     assert "marker" not in seen
 
 
 def test_a_tool_run_through_tool_invoke_is_checked_as_itself(workspace, families):
     server, seen = _server()
-    _refused(server, "tool_invoke",
-             {"name": "pcb_put_tracks",
-              "arguments": {"tracks": [{"x1": 0, "y1": 0, "x2": 0, "y2": -150000}]}},
-             "tracks[0].y2")
+    _refused(
+        server,
+        "tool_invoke",
+        {
+            "name": "pcb_put_tracks",
+            "arguments": {"tracks": [{"x1": 0, "y1": 0, "x2": 0, "y2": -150000}]},
+        },
+        "tracks[0].y2",
+    )
     assert "tracks" not in seen
 
 
 def test_the_issues_calls_on_the_real_tools(workspace):
     from eda_agent.server import _lengths_in, mcp
+
     mm = {"length_units": "mm"}
     # sch_place_no_erc at 5,600 mm landed at -209,024 mil.
     with pytest.raises(ValueError, match=r"x = 5600 mm .*wraps"):
         _lengths_in(mcp, "sch_place_no_erc", {"x": 5600, "y": 104.14, **mm})
     # A wire at 3,400 mm is far off the sheet but within reach: the unit
     # mix-up itself is not this check's to catch.
-    args, _ = _lengths_in(mcp, "sch_place_wires", {"wires": [
-        {"x1": 3400, "y1": 5100, "x2": 4100, "y2": 5100}], **mm})
+    args, _ = _lengths_in(
+        mcp, "sch_place_wires", {"wires": [{"x1": 3400, "y1": 5100, "x2": 4100, "y2": 5100}], **mm}
+    )
     assert args["wires"][0]["x1"] == pytest.approx(133858.267717)
     # On a board 2,540 mm is 100,000 mil, past the editor's area.
     with pytest.raises(ValueError, match=r"tracks\[0\]\.x2 = 2540 mm"):
-        _lengths_in(mcp, "pcb_place_tracks", {"tracks": [
-            {"x1": 2500, "y1": 10, "x2": 2540, "y2": 10, "width": 0.2}], **mm})
+        _lengths_in(
+            mcp,
+            "pcb_place_tracks",
+            {"tracks": [{"x1": 2500, "y1": 10, "x2": 2540, "y2": 10, "width": 0.2}], **mm},
+        )
 
 
 def test_another_backends_tools_are_left_alone(workspace, families):

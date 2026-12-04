@@ -37,6 +37,7 @@ def _r(v: float, nd: int = 2) -> float:
 # Routing angles
 # ---------------------------------------------------------------------------
 
+
 def _off_grid(dx: float, dy: float) -> float:
     """Degrees from the nearest multiple of 45."""
     a = math.degrees(math.atan2(dy, dx)) % 45.0
@@ -52,8 +53,7 @@ def _pad_holds(pads: list[Pad], x: float, y: float) -> bool:
     return False
 
 
-def check_routing(board: LayoutBoard, angle_tol: float = 0.5,
-                  limit: int = 200) -> dict[str, Any]:
+def check_routing(board: LayoutBoard, angle_tol: float = 0.5, limit: int = 200) -> dict[str, Any]:
     """Off-angle segments and right-angle/acute corners of routed tracks.
 
     Only routing counts: tracks that belong to a footprint, keepouts and
@@ -62,16 +62,24 @@ def check_routing(board: LayoutBoard, angle_tol: float = 0.5,
     T or a star, not a corner. A joint inside a pad or a via is left out,
     since the copper there covers the corner.
     """
-    tracks = [t for t in board.tracks
-              if not t.comp and not t.keepout
-              and math.hypot(t.x2 - t.x1, t.y2 - t.y1) > JOIN_TOL]
+    tracks = [
+        t
+        for t in board.tracks
+        if not t.comp and not t.keepout and math.hypot(t.x2 - t.x1, t.y2 - t.y1) > JOIN_TOL
+    ]
     off: list[dict[str, Any]] = []
     for t in tracks:
         dev = _off_grid(t.x2 - t.x1, t.y2 - t.y1)
         if dev > angle_tol:
-            off.append({"net": t.net, "layer": t.layer,
-                        "from": [_r(t.x1), _r(t.y1)], "to": [_r(t.x2), _r(t.y2)],
-                        "degrees_off": _r(dev)})
+            off.append(
+                {
+                    "net": t.net,
+                    "layer": t.layer,
+                    "from": [_r(t.x1), _r(t.y1)],
+                    "to": [_r(t.x2), _r(t.y2)],
+                    "degrees_off": _r(dev),
+                }
+            )
 
     ends: dict[tuple, list[tuple[float, float, float, float]]] = defaultdict(list)
     for t in tracks:
@@ -103,8 +111,15 @@ def check_routing(board: LayoutBoard, angle_tol: float = 0.5,
             kind = "right_angle"
         else:
             continue
-        corners.append({"net": net, "layer": layer, "at": [_r(x), _r(y)],
-                        "angle_deg": _r(angle, 1), "kind": kind})
+        corners.append(
+            {
+                "net": net,
+                "layer": layer,
+                "at": [_r(x), _r(y)],
+                "angle_deg": _r(angle, 1),
+                "kind": kind,
+            }
+        )
 
     corners.sort(key=lambda c: c["angle_deg"])
     off.sort(key=lambda o: -o["degrees_off"])
@@ -123,14 +138,17 @@ def check_routing(board: LayoutBoard, angle_tol: float = 0.5,
 # Pours
 # ---------------------------------------------------------------------------
 
+
 def _mean_width(outline, holes) -> float:
     """Twice the area over the perimeter: a strip's width, a disc's radius."""
     area = geom.ring_area(outline) - sum(geom.ring_area(h) for h in holes)
     perim = 0.0
     for ring in [outline, *holes]:
         n = len(ring)
-        perim += sum(math.hypot(ring[(i + 1) % n][0] - ring[i][0],
-                                ring[(i + 1) % n][1] - ring[i][1]) for i in range(n))
+        perim += sum(
+            math.hypot(ring[(i + 1) % n][0] - ring[i][0], ring[(i + 1) % n][1] - ring[i][1])
+            for i in range(n)
+        )
     return 2 * area / perim if perim else 0.0
 
 
@@ -150,8 +168,11 @@ def _net_copper(board: LayoutBoard, layer: str, net: str) -> list[geom.Shape]:
         if c is None and p.hole and p.copper:
             c = p.copper[0]
         if c is not None:
-            shapes.append(geom.pad_shape(p.x, p.y, c.w, c.h, c.shape, p.rotation,
-                                         c.corner_pct, (c.offset_x, c.offset_y)))
+            shapes.append(
+                geom.pad_shape(
+                    p.x, p.y, c.w, c.h, c.shape, p.rotation, c.corner_pct, (c.offset_x, c.offset_y)
+                )
+            )
     for v in board.vias:
         if v.net == net:
             shapes.append(geom.circle(v.x, v.y, v.layer_diameters.get(layer, v.diameter)))
@@ -159,15 +180,18 @@ def _net_copper(board: LayoutBoard, layer: str, net: str) -> list[geom.Shape]:
         if t.net == net and t.layer == layer and not t.keepout:
             shapes.append(geom.capsule(t.x1, t.y1, t.x2, t.y2, t.width))
     for r in board.regions:
-        if (r.net == net and r.layer == layer and r.kind == "copper"
-                and len(r.outline) >= 3):
+        if r.net == net and r.layer == layer and r.kind == "copper" and len(r.outline) >= 3:
             shapes.append(geom.polygon(r.outline, r.holes))
     return shapes
 
 
-def pour_report(board: LayoutBoard, hatch: dict[str, str] | None = None,
-                min_area_sq_mils: float = 400.0, min_width_mils: float = 8.0,
-                limit: int = 100) -> dict[str, Any]:
+def pour_report(
+    board: LayoutBoard,
+    hatch: dict[str, str] | None = None,
+    min_area_sq_mils: float = 400.0,
+    min_width_mils: float = 8.0,
+    limit: int = 100,
+) -> dict[str, Any]:
     """What each pour poured, and the problems in it.
 
     Pours are matched by name (the ``polygon:<name>`` source). ``hatch``
@@ -186,9 +210,10 @@ def pour_report(board: LayoutBoard, hatch: dict[str, str] | None = None,
     for r in board.regions:
         if not r.source.startswith("polygon:"):
             continue
-        name = r.source[len("polygon:"):]
-        entry = pours.setdefault(name, {"name": name, "net": r.net, "layer": r.layer,
-                                        "defined": False, "pieces": []})
+        name = r.source[len("polygon:") :]
+        entry = pours.setdefault(
+            name, {"name": name, "net": r.net, "layer": r.layer, "defined": False, "pieces": []}
+        )
         if r.kind == "pour_boundary":
             entry["defined"] = True
             entry["net"] = r.net or entry["net"]
@@ -200,16 +225,23 @@ def pour_report(board: LayoutBoard, hatch: dict[str, str] | None = None,
     for name, e in sorted(pours.items()):
         style = (hatch.get(name) or "").lower()
         solid = style in ("", "solid", "none")
-        row: dict[str, Any] = {"name": name, "net": e["net"], "layer": e["layer"],
-                               "hatch_style": style or None,
-                               "pieces": len(e["pieces"]), "problems": []}
+        row: dict[str, Any] = {
+            "name": name,
+            "net": e["net"],
+            "layer": e["layer"],
+            "hatch_style": style or None,
+            "pieces": len(e["pieces"]),
+            "problems": [],
+        }
         if not e["net"]:
             row["problems"].append("no_net")
         if not e["pieces"]:
             row["problems"].append("no_copper")
         if e["pieces"] and solid:
-            area = sum(geom.ring_area(p.outline) - sum(geom.ring_area(h) for h in p.holes)
-                       for p in e["pieces"])
+            area = sum(
+                geom.ring_area(p.outline) - sum(geom.ring_area(h) for h in p.holes)
+                for p in e["pieces"]
+            )
             row["copper_sq_mils"] = _r(area, 0)
             own = _net_copper(board, e["layer"], e["net"]) if e["net"] else []
             islands, slivers = [], []
@@ -220,10 +252,10 @@ def pour_report(board: LayoutBoard, hatch: dict[str, str] | None = None,
                 w = _mean_width(p.outline, p.holes)
                 at = [_r((box[0] + box[2]) / 2), _r((box[1] + box[3]) / 2)]
                 if a < min_area_sq_mils or w < min_width_mils:
-                    slivers.append({"at": at, "area_sq_mils": _r(a, 0),
-                                    "mean_width_mils": _r(w)})
-                if e["net"] and not any(_bbox_overlap(box, s.bbox)
-                                        and geom.clearance(piece, s) <= 0 for s in own):
+                    slivers.append({"at": at, "area_sq_mils": _r(a, 0), "mean_width_mils": _r(w)})
+                if e["net"] and not any(
+                    _bbox_overlap(box, s.bbox) and geom.clearance(piece, s) <= 0 for s in own
+                ):
                     islands.append({"at": at, "area_sq_mils": _r(a, 0)})
             if islands:
                 row["problems"].append("islands")
@@ -232,14 +264,19 @@ def pour_report(board: LayoutBoard, hatch: dict[str, str] | None = None,
                 row["problems"].append("slivers")
                 row["slivers"] = slivers[:limit]
         out.append(row)
-    return {"pours": out, "count": len(out),
-            "with_problems": sum(bool(r["problems"]) for r in out),
-            "min_area_sq_mils": min_area_sq_mils, "min_width_mils": min_width_mils}
+    return {
+        "pours": out,
+        "count": len(out),
+        "with_problems": sum(bool(r["problems"]) for r in out),
+        "min_area_sq_mils": min_area_sq_mils,
+        "min_width_mils": min_width_mils,
+    }
 
 
 # ---------------------------------------------------------------------------
 # Two-pad part orientation
 # ---------------------------------------------------------------------------
+
 
 def _nearest(by_net: dict[str, list[Pad]], net: str, ref: str, x: float, y: float) -> float:
     best = math.inf
@@ -249,8 +286,12 @@ def _nearest(by_net: dict[str, list[Pad]], net: str, ref: str, x: float, y: floa
     return best
 
 
-def check_orientation(board: LayoutBoard, min_saving_mils: float = 20.0,
-                      min_saving_pct: float = 15.0, limit: int = 100) -> dict[str, Any]:
+def check_orientation(
+    board: LayoutBoard,
+    min_saving_mils: float = 20.0,
+    min_saving_pct: float = 15.0,
+    limit: int = 100,
+) -> dict[str, Any]:
     """Two-pad parts that would have shorter airlines turned 90 or 180 degrees.
 
     Advisory: an airline is the straight line from each pad to the nearest
@@ -302,22 +343,33 @@ def check_orientation(board: LayoutBoard, min_saving_mils: float = 20.0,
                 best_turn, best = turn, t
         saving = now - best
         if best_turn and saving >= min_saving_mils and 100 * saving / now >= min_saving_pct:
-            turns.append({"designator": c.ref, "rotation": _r(rot, 1),
-                          "turn_by": best_turn,
-                          "suggested_rotation": _r((rot + best_turn) % 360.0, 1),
-                          "airline_mils": _r(now, 1), "after_mils": _r(best, 1),
-                          "saving_mils": _r(saving, 1)})
+            turns.append(
+                {
+                    "designator": c.ref,
+                    "rotation": _r(rot, 1),
+                    "turn_by": best_turn,
+                    "suggested_rotation": _r((rot + best_turn) % 360.0, 1),
+                    "airline_mils": _r(now, 1),
+                    "after_mils": _r(best, 1),
+                    "saving_mils": _r(saving, 1),
+                }
+            )
     turns.sort(key=lambda t: -t["saving_mils"])
-    return {"checked": checked, "suggestions": turns[:limit],
-            "suggestion_count": len(turns), "off_90": skewed[:limit],
-            "off_90_count": len(skewed),
-            "note": "Advisory: airlines are straight lines to the nearest pad "
-                    "of the net, not routed lengths."}
+    return {
+        "checked": checked,
+        "suggestions": turns[:limit],
+        "suggestion_count": len(turns),
+        "off_90": skewed[:limit],
+        "off_90_count": len(skewed),
+        "note": "Advisory: airlines are straight lines to the nearest pad "
+        "of the net, not routed lengths.",
+    }
 
 
 # ---------------------------------------------------------------------------
 # Netlist diff
 # ---------------------------------------------------------------------------
+
 
 def nets_from_nodes(nodes: Iterable[tuple[str, str, str, str]]) -> dict[str, list[str]]:
     """{net: sorted ["U1.3", ...]} from (component, pin, pin_name, net) rows."""
@@ -327,8 +379,9 @@ def nets_from_nodes(nodes: Iterable[tuple[str, str, str, str]]) -> dict[str, lis
     return {n: sorted(p) for n, p in sorted(nets.items())}
 
 
-def netlist_diff(before: dict[str, list[str]], after: dict[str, list[str]],
-                 limit: int = 200) -> dict[str, Any]:
+def netlist_diff(
+    before: dict[str, list[str]], after: dict[str, list[str]], limit: int = 200
+) -> dict[str, Any]:
     """What changed between two netlists.
 
     ``renamed``: a net whose pins are exactly another's before, under a new
@@ -368,8 +421,15 @@ def netlist_diff(before: dict[str, list[str]], after: dict[str, list[str]],
     added = sorted(only_a - renamed_to)
     removed = sorted(only_b - renamed_from)
     same = not (renamed or moved or disconnected or connected or changed or added or removed)
-    return {"same": same,
-            "nets_before": len(before), "nets_after": len(after),
-            "renamed": renamed[:limit], "moved": moved[:limit],
-            "changed": changed[:limit], "added": added[:limit], "removed": removed[:limit],
-            "connected": connected[:limit], "disconnected": disconnected[:limit]}
+    return {
+        "same": same,
+        "nets_before": len(before),
+        "nets_after": len(after),
+        "renamed": renamed[:limit],
+        "moved": moved[:limit],
+        "changed": changed[:limit],
+        "added": added[:limit],
+        "removed": removed[:limit],
+        "connected": connected[:limit],
+        "disconnected": disconnected[:limit],
+    }

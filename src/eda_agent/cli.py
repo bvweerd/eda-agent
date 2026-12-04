@@ -11,6 +11,7 @@ Other subcommands:
   - install-scripts   : copy bundled scripts to a user-chosen directory
                         (default: %USERPROFILE%\EDA Agent\scripts\)
 """
+
 from __future__ import annotations
 
 import os
@@ -23,6 +24,7 @@ from . import script_paths
 # --------------------------------------------------------------------------
 # scripts-path
 # --------------------------------------------------------------------------
+
 
 def cmd_scripts_path() -> int:
     """Print the path to the bundled DelphiScript sources."""
@@ -39,6 +41,7 @@ def cmd_scripts_path() -> int:
 # relaunch
 # --------------------------------------------------------------------------
 
+
 def relaunch_command(exe: str, prjscr: str) -> list[str]:
     """The command that asks a running Altium to start the bridge script.
 
@@ -46,8 +49,10 @@ def relaunch_command(exe: str, prjscr: str) -> list[str]:
     already running, the way Altium's own menu entries run a script.
     Passed as a list, so the | needs no shell escaping.
     """
-    return [exe, f"-RScriptingSystem:RunScript(ProjectName={prjscr}"
-                 f"|ProcName=Dispatcher.pas>StartMCPServer)"]
+    return [
+        exe,
+        f"-RScriptingSystem:RunScript(ProjectName={prjscr}|ProcName=Dispatcher.pas>StartMCPServer)",
+    ]
 
 
 #: How long --restart waits for the running loop to finish its command and
@@ -65,8 +70,9 @@ RESTART_PING_WAIT_S = 90.0
 RESTART_DIALOG_GIVE_UP_S = 10.0
 
 
-def _wait_for_loop_to_stop(workspace: Path, trust_progress: bool = True,
-                           idle_wait: float | None = None) -> str:
+def _wait_for_loop_to_stop(
+    workspace: Path, trust_progress: bool = True, idle_wait: float | None = None
+) -> str:
     """Drop the stop file and wait for the loop to take it.
 
     The loop deletes it between commands, so a command in flight always
@@ -87,8 +93,8 @@ def _wait_for_loop_to_stop(workspace: Path, trust_progress: bool = True,
         waited = time.monotonic() - start
         busy = trust_progress and any(workspace.glob("progress_*.json"))
         if waited > RESTART_STOP_WAIT_S or (
-                not busy and waited > (RESTART_IDLE_STOP_WAIT_S
-                                       if idle_wait is None else idle_wait)):
+            not busy and waited > (RESTART_IDLE_STOP_WAIT_S if idle_wait is None else idle_wait)
+        ):
             try:
                 stop.unlink()
             except OSError:
@@ -111,8 +117,7 @@ def _stop_halted_script(command: list) -> None:
     import subprocess
 
     try:
-        subprocess.Popen([command[0], "-REditScript:Stop"],
-                         close_fds=True).wait(timeout=30)
+        subprocess.Popen([command[0], "-REditScript:Stop"], close_fds=True).wait(timeout=30)
     except Exception:  # noqa: BLE001 - stopping a halted script is best effort
         pass
 
@@ -132,8 +137,11 @@ def _blocked_by_dialog(pid: int, consequence: str) -> bool:
         return False
     report = dialog_report.report(pid)
     if report.get("blocked"):
-        print(f"ERROR: Altium has a dialog open, so {consequence}: "
-              f"{report.get('summary')}. Close it first.", file=sys.stderr)
+        print(
+            f"ERROR: Altium has a dialog open, so {consequence}: "
+            f"{report.get('summary')}. Close it first.",
+            file=sys.stderr,
+        )
         return True
     return False
 
@@ -168,8 +176,7 @@ def _restart(command: list, frames_pid: int) -> int:
         found = clear_error_boxes(frames_pid)
         for box in found["cleared"]:
             said = "; ".join(box["said"][:2]) if box["said"] else "no readable text"
-            print(f"{stage}: Altium showed {box['title']!r} ({said}); "
-                  f"OK {box['pressed']}.")
+            print(f"{stage}: Altium showed {box['title']!r} ({said}); OK {box['pressed']}.")
         return found["blocking"]
 
     from .bridge.altium_bridge import _trace_log
@@ -198,6 +205,7 @@ def _restart(command: list, frames_pid: int) -> int:
     # Capped: with the loop dead the bridge's own wait ran 267 s before
     # the restart even began.
     import concurrent.futures
+
     pool = concurrent.futures.ThreadPoolExecutor(1)
     try:
         ping = pool.submit(_ping_altium).result(timeout=5.0)
@@ -206,15 +214,19 @@ def _restart(command: list, frames_pid: int) -> int:
     finally:
         pool.shutdown(wait=False)
     running = Path(str((ping or {}).get("workspace_dir") or "")) if ping else None
-    if running and str(running) not in ("", ".") and running.is_dir() \
-            and running.resolve() != workspace.resolve():
-        print(f"The running loop serves {running}, not {workspace}; "
-              f"stopping that one.")
+    if (
+        running
+        and str(running) not in ("", ".")
+        and running.is_dir()
+        and running.resolve() != workspace.resolve()
+    ):
+        print(f"The running loop serves {running}, not {workspace}; stopping that one.")
         workspace = running
     marker = workspace / MAINTENANCE_FILE
-    marker.write_text(json.dumps({"reason": "relaunch --restart",
-                                  "started": time.time(), "pid": os.getpid()}),
-                      encoding="utf-8")
+    marker.write_text(
+        json.dumps({"reason": "relaunch --restart", "started": time.time(), "pid": os.getpid()}),
+        encoding="utf-8",
+    )
     try:
         # Nothing answers: the script may be parked at a breakpoint after a
         # handler crashed. Run > Stop it first, so the stop file waits only
@@ -224,18 +236,24 @@ def _restart(command: list, frames_pid: int) -> int:
             _stop_halted_script(command)
             phase("Run > Stop sent to a halted script")
             clear("After stopping the halted script")
-        state = _wait_for_loop_to_stop(workspace, trust_progress=ping is not None,
-                                       idle_wait=(RESTART_DEAD_STOP_WAIT_S
-                                                  if ping is None else None))
+        state = _wait_for_loop_to_stop(
+            workspace,
+            trust_progress=ping is not None,
+            idle_wait=(RESTART_DEAD_STOP_WAIT_S if ping is None else None),
+        )
         phase(f"stop file: {state}")
-        print(f"The loop {'stopped' if state == 'stopped' else 'was not running'}; "
-              f"other sessions' calls are waiting for the new one.")
+        print(
+            f"The loop {'stopped' if state == 'stopped' else 'was not running'}; "
+            f"other sessions' calls are waiting for the new one."
+        )
         if state != "stopped" and ping is None:
-            print(f"Nothing answered a ping through {workspace}, so any script "
-                  f"left halted in Altium was stopped first. If Altium still "
-                  f"says \"Another script executing now\", a loop is serving "
-                  f"another workspace: put an empty file named stop in that "
-                  f"workspace and run this again.")
+            print(
+                f"Nothing answered a ping through {workspace}, so any script "
+                f"left halted in Altium was stopped first. If Altium still "
+                f'says "Another script executing now", a loop is serving '
+                f"another workspace: put an empty file named stop in that "
+                f"workspace and run this again."
+            )
         frames = windows.visible_main_frames(frames_pid)
         launcher = subprocess.Popen(command, close_fds=True)
         phase("StartMCPServer handed to Altium")
@@ -255,22 +273,29 @@ def _restart(command: list, frames_pid: int) -> int:
                 elif blocked_since is None:
                     blocked_since = time.monotonic()
                 elif time.monotonic() - blocked_since > RESTART_DIALOG_GIVE_UP_S:
-                    print(f"ERROR: Altium has a dialog open, so the new loop "
-                          f"cannot start: {blocking}. Answer it, then run "
-                          f"`eda-agent relaunch --restart` again.",
-                          file=sys.stderr)
+                    print(
+                        f"ERROR: Altium has a dialog open, so the new loop "
+                        f"cannot start: {blocking}. Answer it, then run "
+                        f"`eda-agent relaunch --restart` again.",
+                        file=sys.stderr,
+                    )
                     return 1
             if ping is not None:
                 phase("the new loop answers")
                 waiting = len(list(workspace.glob("request_*.json")))
-                print(f"The bridge answers again (version "
-                      f"{ping.get('script_version', '?')}); {waiting} waiting "
-                      f"call{'' if waiting == 1 else 's'} now being served.")
+                print(
+                    f"The bridge answers again (version "
+                    f"{ping.get('script_version', '?')}); {waiting} waiting "
+                    f"call{'' if waiting == 1 else 's'} now being served."
+                )
                 return 0
             time.sleep(1.0)
-        print("ERROR: the new loop did not answer within "
-              f"{RESTART_PING_WAIT_S:.0f}s. Check Altium's status window, or "
-              "run `eda-agent doctor`.", file=sys.stderr)
+        print(
+            "ERROR: the new loop did not answer within "
+            f"{RESTART_PING_WAIT_S:.0f}s. Check Altium's status window, or "
+            "run `eda-agent doctor`.",
+            file=sys.stderr,
+        )
         return 1
     finally:
         try:
@@ -279,8 +304,7 @@ def _restart(command: list, frames_pid: int) -> int:
             pass
 
 
-def cmd_update(check_only: bool = False, assume_yes: bool = False,
-               relaunch: bool = True) -> int:
+def cmd_update(check_only: bool = False, assume_yes: bool = False, relaunch: bool = True) -> int:
     """Show what a newer eda-agent brings, and install it once agreed."""
     from . import updates
 
@@ -309,8 +333,7 @@ def cmd_update(check_only: bool = False, assume_yes: bool = False,
             return 1
     out = updates.apply(relaunch=relaunch)
     if not out.get("updated"):
-        print(f"Not updated: {out.get('reason') or out.get('error') or out}",
-              file=sys.stderr)
+        print(f"Not updated: {out.get('reason') or out.get('error') or out}", file=sys.stderr)
         return 1
     print(f"Updated {out['from']} -> {out['to']}.")
     for step in out.get("steps", []):
@@ -321,8 +344,9 @@ def cmd_update(check_only: bool = False, assume_yes: bool = False,
     return 1 if out.get("failed_steps") else 0
 
 
-def cmd_relaunch(prjscr: str | None = None, dry_run: bool = False,
-                 force: bool = False, restart: bool = False) -> int:
+def cmd_relaunch(
+    prjscr: str | None = None, dry_run: bool = False, force: bool = False, restart: bool = False
+) -> int:
     """Start the bridge script in the running Altium, when you ask for it.
 
     Nothing runs this on its own: starting a script inside someone's
@@ -337,25 +361,31 @@ def cmd_relaunch(prjscr: str | None = None, dry_run: bool = False,
     if sys.platform != "win32":
         print("ERROR: relaunch runs on Windows, where Altium is", file=sys.stderr)
         return 1
-    project = (Path(prjscr).expanduser() if prjscr
-               else script_paths.get_default_scripts_dest() / "Altium_API.PrjScr")
+    project = (
+        Path(prjscr).expanduser()
+        if prjscr
+        else script_paths.get_default_scripts_dest() / "Altium_API.PrjScr"
+    )
     if not project.is_file():
-        print(f"ERROR: no script project at {project}. Run "
-              f"`eda-agent install-scripts` first, or pass --prjscr.",
-              file=sys.stderr)
+        print(
+            f"ERROR: no script project at {project}. Run "
+            f"`eda-agent install-scripts` first, or pass --prjscr.",
+            file=sys.stderr,
+        )
         return 1
 
     from .bridge.process_manager import AltiumProcessManager
 
     selection = AltiumProcessManager().select_altium_process()
     if selection.process is None:
-        print("ERROR: " + (selection.reason or "Altium is not running"),
-              file=sys.stderr)
+        print("ERROR: " + (selection.reason or "Altium is not running"), file=sys.stderr)
         return 1
     exe = selection.process.exe_path
     if not exe or not Path(exe).is_file():
-        print(f"ERROR: could not read the path of Altium's executable "
-              f"(pid {selection.process.pid})", file=sys.stderr)
+        print(
+            f"ERROR: could not read the path of Altium's executable (pid {selection.process.pid})",
+            file=sys.stderr,
+        )
         return 1
 
     command = relaunch_command(exe, str(project))
@@ -364,15 +394,18 @@ def cmd_relaunch(prjscr: str | None = None, dry_run: bool = False,
         return 0
     if restart:
         return _restart(command, selection.process.pid)
-    if _blocked_by_dialog(selection.process.pid,
-                          "a script started now would go to a second Altium"):
+    if _blocked_by_dialog(
+        selection.process.pid, "a script started now would go to a second Altium"
+    ):
         return 1
     if not force:
         from .diag.doctor import _ping_altium
 
         if _ping_altium() is not None:
-            print("The bridge already answers a ping; nothing was started. "
-                  "Pass --force to run StartMCPServer anyway.")
+            print(
+                "The bridge already answers a ping; nothing was started. "
+                "Pass --force to run StartMCPServer anyway."
+            )
             return 0
         _stop_halted_script(command)
 
@@ -382,14 +415,18 @@ def cmd_relaunch(prjscr: str | None = None, dry_run: bool = False,
 
     frames = windows.visible_main_frames(selection.process.pid)
     launcher = subprocess.Popen(command, close_fds=True)
-    print(f"Asked Altium (pid {selection.process.pid}) to run "
-          f"StartMCPServer from {project}. Check the status window, or run "
-          f"`eda-agent doctor`.")
+    print(
+        f"Asked Altium (pid {selection.process.pid}) to run "
+        f"StartMCPServer from {project}. Check the status window, or run "
+        f"`eda-agent doctor`."
+    )
     shown = _reshow_hidden_frames(launcher, frames)
     if shown:
-        print(f"Altium's main window was hidden after the hand-off and has "
-              f"been shown again ({len(shown)} window"
-              f"{'' if len(shown) == 1 else 's'}).")
+        print(
+            f"Altium's main window was hidden after the hand-off and has "
+            f"been shown again ({len(shown)} window"
+            f"{'' if len(shown) == 1 else 's'})."
+        )
     return 0
 
 
@@ -453,7 +490,7 @@ def _stamp_deployed_unit(path: Path) -> None:
     if has_stamp(text):
         path.write_bytes(stamp_source(text).encode("utf-8"))
     elif bom:
-        path.write_bytes(raw[len(_UTF8_BOM):])
+        path.write_bytes(raw[len(_UTF8_BOM) :])
 
 
 def cmd_install_scripts(dest: str | None = None, force: bool = False) -> int:
@@ -471,13 +508,17 @@ def cmd_install_scripts(dest: str | None = None, force: bool = False) -> int:
     if dest:
         targets = [Path(dest).expanduser().resolve()]
     else:
-        targets = script_paths.get_registered_scripts_dirs() or [script_paths.get_fallback_scripts_dest()]
+        targets = script_paths.get_registered_scripts_dirs() or [
+            script_paths.get_fallback_scripts_dest()
+        ]
     status = 0
     for target in targets:
         status = max(status, _install_scripts_into(target, force))
     if len(targets) > 1:
-        print(f"Installed into {len(targets)} folders that Altium installs "
-              f"register: {', '.join(map(str, targets))}")
+        print(
+            f"Installed into {len(targets)} folders that Altium installs "
+            f"register: {', '.join(map(str, targets))}"
+        )
     return status
 
 
@@ -511,6 +552,7 @@ def _install_scripts_into(dst: Path, force: bool) -> int:
     # Windows, and stamping them would leave the clone with changes.
     if _same_dir(src, dst):
         from .config import get_config, write_workspace_pointer
+
         workspace_dir = Path(get_config().workspace_dir)
         workspace_dir.mkdir(parents=True, exist_ok=True)
         write_workspace_pointer(workspace_dir)
@@ -571,6 +613,7 @@ def _install_scripts_into(dst: Path, force: bool) -> int:
     # Altium at a folder no request is written to whenever --dest or a
     # registered folder was not the default.
     from .config import get_config, write_workspace_pointer
+
     workspace_dir = Path(get_config().workspace_dir)
     workspace_dir.mkdir(parents=True, exist_ok=True)
     write_workspace_pointer(workspace_dir)
@@ -588,8 +631,10 @@ def _install_scripts_into(dst: Path, force: bool) -> int:
         print("  Install from file -> select:")
         print(f"  {prjscr}")
         if registered:
-            print("  (Altium currently loads it from elsewhere: "
-                  f"{', '.join(map(str, script_paths.get_registered_scripts_dirs()))})")
+            print(
+                "  (Altium currently loads it from elsewhere: "
+                f"{', '.join(map(str, script_paths.get_registered_scripts_dirs()))})"
+            )
     print()
     print("Each Altium session, start the polling loop via:")
     print("  File -> Run Script... -> Altium_API -> Dispatcher.pas -> StartMCPServer -> Run")

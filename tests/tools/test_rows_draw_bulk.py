@@ -4,6 +4,7 @@
 """Drawings made and removed in bulk: rows.create_rows and rows.delete_rows
 for the line, polyline, arc, polygon, rectangle and text of a sheet or a
 symbol. A table or a piece of artwork is erased and drawn again, not edited."""
+
 import asyncio
 
 from eda_agent.tools import rows as rows_tools
@@ -11,32 +12,64 @@ from tests.support import REPO, FakeMcp
 
 SCRIPTS = REPO / "scripts" / "altium"
 
-_STYLE = [{"name": "width", "type": "i", "writable": True},
-          {"name": "color", "type": "i", "writable": True}]
-_LIB = [{"name": "id", "type": "s"}, {"name": "symbol", "type": "s"},
-        {"name": "part", "type": "i"}, {"name": "mode", "type": "i"}]
+_STYLE = [
+    {"name": "width", "type": "i", "writable": True},
+    {"name": "color", "type": "i", "writable": True},
+]
+_LIB = [
+    {"name": "id", "type": "s"},
+    {"name": "symbol", "type": "s"},
+    {"name": "part", "type": "i"},
+    {"name": "mode", "type": "i"},
+]
 _LINE = [{"name": n, "type": "l", "writable": True} for n in ("x1", "y1", "x2", "y2")]
-_TEXT = [{"name": "x", "type": "l", "writable": True}, {"name": "y", "type": "l", "writable": True},
-         {"name": "text", "type": "s", "writable": True},
-         {"name": "font_id", "type": "i", "writable": True},
-         {"name": "color", "type": "i", "writable": True}]
+_TEXT = [
+    {"name": "x", "type": "l", "writable": True},
+    {"name": "y", "type": "l", "writable": True},
+    {"name": "text", "type": "s", "writable": True},
+    {"name": "font_id", "type": "i", "writable": True},
+    {"name": "color", "type": "i", "writable": True},
+]
 
 
 _Mcp = FakeMcp
 
 
 class _Bridge:
-    KINDS = {"kinds": [
-        {"doc": "sch", "kind": "line", "container_guard": "",
-         "fields": [{"name": "id", "type": "s"}] + _LINE + _STYLE},
-        {"doc": "sch", "kind": "text", "container_guard": "",
-         "fields": [{"name": "id", "type": "s"}] + _TEXT},
-        {"doc": "schlib", "kind": "line", "container_guard": "symbol",
-         "fields": _LIB + _LINE + _STYLE},
-        {"doc": "schlib", "kind": "polygon", "container_guard": "symbol", "fields": _LIB + [
-            {"name": "vertices", "type": "v", "writable": True},
-            {"name": "fill", "type": "i", "writable": True},
-            {"name": "solid", "type": "b", "writable": True}] + _STYLE}]}
+    KINDS = {
+        "kinds": [
+            {
+                "doc": "sch",
+                "kind": "line",
+                "container_guard": "",
+                "fields": [{"name": "id", "type": "s"}] + _LINE + _STYLE,
+            },
+            {
+                "doc": "sch",
+                "kind": "text",
+                "container_guard": "",
+                "fields": [{"name": "id", "type": "s"}] + _TEXT,
+            },
+            {
+                "doc": "schlib",
+                "kind": "line",
+                "container_guard": "symbol",
+                "fields": _LIB + _LINE + _STYLE,
+            },
+            {
+                "doc": "schlib",
+                "kind": "polygon",
+                "container_guard": "symbol",
+                "fields": _LIB
+                + [
+                    {"name": "vertices", "type": "v", "writable": True},
+                    {"name": "fill", "type": "i", "writable": True},
+                    {"name": "solid", "type": "b", "writable": True},
+                ]
+                + _STYLE,
+            },
+        ]
+    }
 
     def __init__(self):
         self.sent = []
@@ -69,8 +102,11 @@ def test_a_drawing_goes_on_the_sheet_unless_a_symbol_is_named(monkeypatch):
     assert "document_path" in params and "part" not in params
     sent = _rows(params["rows"])
     assert sent[0]["id"] == "1" and not any(k.startswith("?") for k in sent[0])
-    asyncio.run(tools["rows_create"](kind="line", symbol="IC-X", part=2, units="mil",
-                                     rows=[dict(row, part=0)]))
+    asyncio.run(
+        tools["rows_create"](
+            kind="line", symbol="IC-X", part=2, units="mil", rows=[dict(row, part=0)]
+        )
+    )
     params = bridge.sent[-1][1]
     assert (params["doc"], params["part"]) == ("schlib", "2")
     sent = _rows(params["rows"])
@@ -79,11 +115,13 @@ def test_a_drawing_goes_on_the_sheet_unless_a_symbol_is_named(monkeypatch):
 
 def test_a_drawing_create_refuses_before_sending(monkeypatch):
     tools, bridge = _tools(monkeypatch)
-    for kw in ({"kind": "line", "rows": []},
-               {"kind": "line", "like": "3@0,0", "rows": [{"x1": 0}]},
-               {"kind": "line", "rows": [{"x1": 0, "part": 2}]},          # no part on a sheet
-               {"kind": "text", "rows": [{"x": 0, "y": 0, "text": "A", "font_id": 0}]},
-               {"kind": "line", "rows": [{"x1": 0, "width": 9}]}):
+    for kw in (
+        {"kind": "line", "rows": []},
+        {"kind": "line", "like": "3@0,0", "rows": [{"x1": 0}]},
+        {"kind": "line", "rows": [{"x1": 0, "part": 2}]},  # no part on a sheet
+        {"kind": "text", "rows": [{"x": 0, "y": 0, "text": "A", "font_id": 0}]},
+        {"kind": "line", "rows": [{"x1": 0, "width": 9}]},
+    ):
         out = asyncio.run(tools["rows_create"](**kw))
         assert out["success"] is False, kw
     assert bridge.sent == []
@@ -120,12 +158,13 @@ def test_the_bridge_routes_every_drawing_kind():
 
 def test_a_drawing_is_added_by_the_container_its_document_draws_from():
     src = (SCRIPTS / "RowsCreate.pas").read_text(encoding="utf-8")
-    body = src[src.index("Function RowsSGCreate("):src.index("Function RowsSGFind")]
+    body = src[src.index("Function RowsSGCreate(") : src.index("Function RowsSGFind")]
     # a sheet registers with the sheet; a symbol goes by the bridge's own route,
     # its part set first
     assert "Sheet.RegisterSchObjectInContainer(Obj)" in body
     assert body.index("Obj.OwnerPartId := RowPart;") < body.index(
-        "AddLibSymbolPrim(SchLib, Comp, Obj);")
+        "AddLibSymbolPrim(SchLib, Comp, Obj);"
+    )
     assert "RowsCreateSymbol(SchLib, SymName, SymPos, Problem)" in body
     # a point is written whole, once
     assert body.count("Obj.Location := Point(XA, YA);") == 1
@@ -133,11 +172,11 @@ def test_a_drawing_is_added_by_the_container_its_document_draws_from():
 
 def test_a_sheet_removal_needs_a_condition_and_counts_by_a_fresh_walk():
     src = (SCRIPTS / "RowsCreate.pas").read_text(encoding="utf-8")
-    body = src[src.index("Function RowsSGDelete"):src.index("{ UnitStamp_RowsCreate")]
+    body = src[src.index("Function RowsSGDelete") : src.index("{ UnitStamp_RowsCreate")]
     assert "If OnSheet And (NConds = 0) And (Everything <> 'true') Then" in body
     assert body.index("Comp.RemoveSchObject(Obj);") < body.index("SchLib.RemoveSchObject(Obj);")
     assert body.count("RowsSGFind(Container, ObjId, OnSheet, Kind, SymName, WantPart") == 4
     assert "IntToStr(Before - Remain)" in body
-    find = src[src.index("Function RowsSGFind"):src.index("Function RowsSGDelete")]
+    find = src[src.index("Function RowsSGFind") : src.index("Function RowsSGDelete")]
     # first level only on a sheet: a template's and a part's children are not reached
     assert "RowsSGIter(Container, ObjId, OnSheet)" in find

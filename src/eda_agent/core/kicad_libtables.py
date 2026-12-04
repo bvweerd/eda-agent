@@ -57,6 +57,7 @@ def env_vars(project_dir: str = "", cli_path: str | None = None) -> dict[str, st
 def expand(uri: str, variables: dict[str, str]) -> str:
     def sub(m):
         return variables.get(m.group(1), m.group(0))
+
     return os.path.normpath(re.sub(r"\$\{([^}]+)\}", sub, uri))
 
 
@@ -69,8 +70,9 @@ def table_path(kind: str, scope: str, project_dir: str = "") -> str:
     return os.path.join(settings_dir(), name)
 
 
-def read_table(path: str, variables: dict[str, str], scope: str,
-               depth: int = 0) -> list[dict[str, str]]:
+def read_table(
+    path: str, variables: dict[str, str], scope: str, depth: int = 0
+) -> list[dict[str, str]]:
     if not os.path.isfile(path) or depth > 3:
         return []
     tree = loads(read_file(path))
@@ -83,15 +85,23 @@ def read_table(path: str, variables: dict[str, str], scope: str,
         if row.get("type") == "Table":
             rows += read_table(uri, variables, scope, depth + 1)
             continue
-        rows.append({"nickname": row.get("name", ""), "uri": row.get("uri", ""), "path": uri,
-                     "type": row.get("type", ""), "description": row.get("descr", ""),
-                     "scope": scope, "disabled": any(isinstance(k, list) and k[0] == "disabled"
-                                                     for k in lib[1:])})
+        rows.append(
+            {
+                "nickname": row.get("name", ""),
+                "uri": row.get("uri", ""),
+                "path": uri,
+                "type": row.get("type", ""),
+                "description": row.get("descr", ""),
+                "scope": scope,
+                "disabled": any(isinstance(k, list) and k[0] == "disabled" for k in lib[1:]),
+            }
+        )
     return rows
 
 
-def libraries(kind: str, project_dir: str = "", cli_path: str | None = None
-              ) -> list[dict[str, str]]:
+def libraries(
+    kind: str, project_dir: str = "", cli_path: str | None = None
+) -> list[dict[str, str]]:
     """Every library of a kind the project sees; project rows first, as
     KiCad resolves a nickname found in both from the project."""
     variables = env_vars(project_dir, cli_path)
@@ -102,16 +112,18 @@ def libraries(kind: str, project_dir: str = "", cli_path: str | None = None
     return rows
 
 
-def resolve(kind: str, nickname: str, project_dir: str = "",
-            cli_path: str | None = None) -> str | None:
+def resolve(
+    kind: str, nickname: str, project_dir: str = "", cli_path: str | None = None
+) -> str | None:
     for row in libraries(kind, project_dir, cli_path):
         if row["nickname"] == nickname and not row["disabled"]:
             return row["path"]
     return None
 
 
-def add_row(kind: str, scope: str, nickname: str, uri: str, project_dir: str = "",
-            description: str = "") -> str:
+def add_row(
+    kind: str, scope: str, nickname: str, uri: str, project_dir: str = "", description: str = ""
+) -> str:
     """Add a library row to a table (made if missing). Returns the table path."""
     path = table_path(kind, scope, project_dir)
     root = "sym_lib_table" if kind == "symbol" else "fp_lib_table"
@@ -125,8 +137,10 @@ def add_row(kind: str, scope: str, nickname: str, uri: str, project_dir: str = "
         if name == nickname:
             raise ValueError(f"{nickname} is already in {path}")
     lib_type = "KiCad"
-    row = (f"(lib (name {q(nickname)}) (type {q(lib_type)}) (uri {q(uri)}) "
-           f"(options \"\") (descr {q(description)}))")
+    row = (
+        f"(lib (name {q(nickname)}) (type {q(lib_type)}) (uri {q(uri)}) "
+        f'(options "") (descr {q(description)}))'
+    )
     write_file(path, insert_before_close(text, span, row))
     return path
 

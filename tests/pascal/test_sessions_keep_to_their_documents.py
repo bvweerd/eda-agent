@@ -10,6 +10,7 @@ acts on to that session and refuses another session's writes to it while
 the owner is active. Reads are never refused, and neither is the person
 at the dashboard. A call blocked by a dialog says whose call raised it.
 """
+
 from __future__ import annotations
 
 import re
@@ -23,12 +24,13 @@ SCRIPTS = REPO / "scripts" / "altium"
 
 # -- what the server sends --------------------------------------------------
 
+
 def test_a_writing_tool_marks_its_commands_and_a_read_does_not():
     with ab.tool_call("pcb_place_tracks"):
         assert ab._call_writes() is True
     with ab.tool_call("pcb_get_components"):
         assert ab._call_writes() is False
-    assert ab._call_writes() is False          # outside a tool call
+    assert ab._call_writes() is False  # outside a tool call
 
 
 def test_a_proxy_marks_its_commands_by_the_tool_it_runs():
@@ -40,9 +42,9 @@ def test_a_proxy_marks_its_commands_by_the_tool_it_runs():
 
 
 def test_the_marks_ride_ahead_of_the_params():
-    req = ab.CommandRequest(command="pcb.place_tracks",
-                            params={"writes": "0", "actor": "x"},
-                            writes=True, actor="user")
+    req = ab.CommandRequest(
+        command="pcb.place_tracks", params={"writes": "0", "actor": "x"}, writes=True, actor="user"
+    )
     keys = list(req.to_dict())
     assert keys.index("actor") < keys.index("params")
     assert keys.index("writes") < keys.index("params")
@@ -59,19 +61,21 @@ def test_the_dashboard_acts_as_the_user():
 
 # -- whose dialog --------------------------------------------------------------
 
+
 def _workspace(tmp_path, tag, command):
     (tmp_path / f"progress_{tag}-00000012-k1a2b.json").write_text('{"started_ms":1}')
     (tmp_path / "bridge_trace.log").write_text(
         f"1.0 SEND cmd=application.ping id={tag}\n"
         f"2.0 SEND cmd={command} id={tag}\n"
-        f"3.0 SEND cmd=application.ping id={tag}\n", encoding="utf-8")
+        f"3.0 SEND cmd=application.ping id={tag}\n",
+        encoding="utf-8",
+    )
 
 
 def test_a_dialog_raised_by_another_session_is_named_and_left_alone(tmp_path):
     _workspace(tmp_path, "deadbeef", "library.compile_package")
     owner = ab.dialog_owner(tmp_path)
-    assert owner == {"session": "deadbeef", "yours": False,
-                     "command": "library.compile_package"}
+    assert owner == {"session": "deadbeef", "yours": False, "command": "library.compile_package"}
     text = ab.AltiumBridge._dialog_suffix({"summary": "Save all?"}, owner)
     assert "ANOTHER CLAUDE SESSION" in text and "library.compile_package" in text
     assert "press a button" not in text
@@ -92,19 +96,30 @@ def test_no_marker_says_nothing(tmp_path):
 
 # -- what Altium does ----------------------------------------------------------
 
+
 def _refusal_rule(body: str) -> bool:
     """Refused only for a marked write, not from the dashboard, not a read
     verb, and never the hand-over itself."""
-    gate = body[body.index("OwnRefused := False;"):body.index("ProcessCommand(Command, Params, RequestId)")]
-    return all(x in gate for x in ("Writes", "(Actor <> 'user')",
-                                   "Not CommandOnlyLooks(Command)",
-                                   "OwnerRefusal(OwnTarget, RequestId, Command)"))
+    gate = body[
+        body.index("OwnRefused := False;") : body.index(
+            "ProcessCommand(Command, Params, RequestId)"
+        )
+    ]
+    return all(
+        x in gate
+        for x in (
+            "Writes",
+            "(Actor <> 'user')",
+            "Not CommandOnlyLooks(Command)",
+            "OwnerRefusal(OwnTarget, RequestId, Command)",
+        )
+    )
 
 
 def test_dispatch_refuses_another_sessions_write_before_the_handler():
     body = _routine("StatusForm.pas", "ProcessSingleRequest")
     assert _refusal_rule(body)
-    after = body[body.index("ProcessCommand(Command, Params, RequestId)"):]
+    after = body[body.index("ProcessCommand(Command, Params, RequestId)") :]
     assert "OwnerSet(OwnerKey(OwnTarget), RequestTag(RequestId), Command)" in after
     assert "(Not OwnRefused)" in after and "Not CommandOnlyLooks(Command)" in after
     # The target is a path the command names, else the document in front
@@ -149,6 +164,7 @@ def test_bringing_a_document_forward_neither_claims_nor_is_refused():
 
 # -- one tag per Claude session ------------------------------------------------
 
+
 class _Proc:
     def __init__(self, pid, name, cmd=(), parents=(), env=None):
         self.pid, self._name, self._cmd, self._parents = pid, name, list(cmd), list(parents)
@@ -174,6 +190,7 @@ class _Proc:
 
 def _tag_under(monkeypatch, chain):
     import psutil
+
     monkeypatch.delenv(ab.CLAUDE_SOCKET_ENV, raising=False)
     monkeypatch.delenv(ab.SESSION_ENV, raising=False)
     monkeypatch.setattr(psutil, "Process", lambda: _Proc(1, "python.exe", parents=chain))
@@ -185,8 +202,7 @@ def test_every_server_of_one_claude_session_shares_its_tag(monkeypatch):
     With a random tag each, Altium refused the session's own write."""
     claude = _Proc(500, "claude.exe")
     full = _tag_under(monkeypatch, [_Proc(2, "eda-agent.exe"), claude])
-    proxied = _tag_under(monkeypatch, [_Proc(3, "python.exe"),
-                                       _Proc(4, "eda-agent.exe"), claude])
+    proxied = _tag_under(monkeypatch, [_Proc(3, "python.exe"), _Proc(4, "eda-agent.exe"), claude])
     other = _tag_under(monkeypatch, [_Proc(5, "eda-agent.exe"), _Proc(600, "claude.exe")])
     assert full == proxied != other
     assert re.fullmatch(r"[0-9a-f]{8}", full)
@@ -198,12 +214,19 @@ def test_a_server_whose_launcher_exited_keeps_its_sessions_tag(monkeypatch):
     refused as another session's. The variable Claude Code passes down
     names the session wherever the server sits."""
     import psutil
-    monkeypatch.setattr(psutil, "Process", lambda: _Proc(1, "python.exe",
-                                                         parents=[_Proc(7, "bash.exe")]))
+
+    monkeypatch.setattr(
+        psutil, "Process", lambda: _Proc(1, "python.exe", parents=[_Proc(7, "bash.exe")])
+    )
     monkeypatch.setenv(ab.CLAUDE_SOCKET_ENV, r"\\.\pipe\LOCAL\cc-msg-1")
     orphan = ab._claude_session_tag()
-    monkeypatch.setattr(psutil, "Process", lambda: _Proc(1, "python.exe", parents=[
-        _Proc(2, "eda-agent.exe"), _Proc(500, "claude.exe")]))
+    monkeypatch.setattr(
+        psutil,
+        "Process",
+        lambda: _Proc(
+            1, "python.exe", parents=[_Proc(2, "eda-agent.exe"), _Proc(500, "claude.exe")]
+        ),
+    )
     attached = ab._claude_session_tag()
     monkeypatch.setenv(ab.CLAUDE_SOCKET_ENV, r"\\.\pipe\LOCAL\cc-msg-2")
     other = ab._claude_session_tag()
@@ -218,10 +241,10 @@ def test_a_server_started_with_a_cut_down_environment_finds_its_session(monkeypa
     wrote. The script above still has the variable."""
     one = {ab.CLAUDE_SOCKET_ENV: r"\\.\pipe\LOCAL\cc-msg-1"}
     two = {ab.CLAUDE_SOCKET_ENV: r"\\.\pipe\LOCAL\cc-msg-2"}
-    run_a = _tag_under(monkeypatch, [_Proc(10, "python.exe", env=one),
-                                     _Proc(7, "bash.exe", env={})])
-    run_b = _tag_under(monkeypatch, [_Proc(11, "python.exe", env=one),
-                                     _Proc(8, "bash.exe")])
+    run_a = _tag_under(
+        monkeypatch, [_Proc(10, "python.exe", env=one), _Proc(7, "bash.exe", env={})]
+    )
+    run_b = _tag_under(monkeypatch, [_Proc(11, "python.exe", env=one), _Proc(8, "bash.exe")])
     other = _tag_under(monkeypatch, [_Proc(12, "python.exe", env=two)])
     monkeypatch.setenv(ab.CLAUDE_SOCKET_ENV, one[ab.CLAUDE_SOCKET_ENV])
     in_shell = ab._claude_session_tag()
@@ -230,6 +253,7 @@ def test_a_server_started_with_a_cut_down_environment_finds_its_session(monkeypa
 
 def test_the_tag_is_handed_down_to_the_processes_a_server_starts(monkeypatch):
     import os
+
     assert os.environ[ab.SESSION_ENV] == ab._SESSION_TAG
     handed = {ab.SESSION_ENV: "0a1b2c3d"}
     assert _tag_under(monkeypatch, [_Proc(10, "python.exe", env=handed)]) == "0a1b2c3d"

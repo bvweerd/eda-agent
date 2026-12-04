@@ -57,20 +57,30 @@ def suggest_diff_pair_traces(
     from eda_agent.design.impedance_sizing import trace_width_for_impedance
 
     if not geometry.strip().lower().endswith("_diff"):
-        raise ValueError("geometry must be a differential geometry "
-                         "(microstrip_diff / stripline_diff)")
+        raise ValueError(
+            "geometry must be a differential geometry (microstrip_diff / stripline_diff)"
+        )
     out: list[DiffPairTrace] = []
     for dp in detect_diff_pairs(plan):
         r = trace_width_for_impedance(
-            target_ohms, geometry, dielectric_height_mils,
-            dielectric_constant=dielectric_constant, copper_oz=copper_oz,
-            spacing_mils=spacing_mils)
-        out.append(DiffPairTrace(
-            nets=dp.nets, endpoints=tuple(sorted(dp.endpoints)),
-            width_mils=round(r.width_mils, 2), spacing_mils=spacing_mils,
-            target_ohms=target_ohms,
-            single_ended_z0_ohms=round(r.single_ended_z0_ohms, 1),
-            feasible=r.feasible))
+            target_ohms,
+            geometry,
+            dielectric_height_mils,
+            dielectric_constant=dielectric_constant,
+            copper_oz=copper_oz,
+            spacing_mils=spacing_mils,
+        )
+        out.append(
+            DiffPairTrace(
+                nets=dp.nets,
+                endpoints=tuple(sorted(dp.endpoints)),
+                width_mils=round(r.width_mils, 2),
+                spacing_mils=spacing_mils,
+                target_ohms=target_ohms,
+                single_ended_z0_ohms=round(r.single_ended_z0_ohms, 1),
+                feasible=r.feasible,
+            )
+        )
     out.sort(key=lambda t: t.nets)
     return out
 
@@ -117,24 +127,32 @@ def assess_diff_pair_skew(
     from eda_agent.design.signal_integrity import effective_dielectric_constant
 
     er_eff = effective_dielectric_constant(
-        dielectric_constant, geometry,
-        width_mils=width_mils, height_mils=dielectric_height_mils)
+        dielectric_constant, geometry, width_mils=width_mils, height_mils=dielectric_height_mils
+    )
 
     out: list[DiffPairSkew] = []
     for dp in detect_diff_pairs(plan):
         ips = intra_pair_skew(
-            dp.legs, segment_lengths, er_eff,
-            tolerance_mils=tolerance_mils, skew_budget_ps=skew_budget_ps)
-        out.append(DiffPairSkew(
-            nets=dp.nets, endpoints=tuple(sorted(dp.endpoints)),
-            leg_lengths=(round(ips.leg_lengths[0], 2),
-                         round(ips.leg_lengths[1], 2)),
-            mismatch_mils=round(ips.mismatch_mils, 2),
-            skew_ps=round(ips.skew_ps, 3),
-            compensation_mils=round(ips.compensation_mils, 2),
-            tolerance_mils=(round(ips.tolerance_mils, 2)
-                            if ips.tolerance_mils is not None else None),
-            within_tolerance=ips.within_tolerance))
+            dp.legs,
+            segment_lengths,
+            er_eff,
+            tolerance_mils=tolerance_mils,
+            skew_budget_ps=skew_budget_ps,
+        )
+        out.append(
+            DiffPairSkew(
+                nets=dp.nets,
+                endpoints=tuple(sorted(dp.endpoints)),
+                leg_lengths=(round(ips.leg_lengths[0], 2), round(ips.leg_lengths[1], 2)),
+                mismatch_mils=round(ips.mismatch_mils, 2),
+                skew_ps=round(ips.skew_ps, 3),
+                compensation_mils=round(ips.compensation_mils, 2),
+                tolerance_mils=(
+                    round(ips.tolerance_mils, 2) if ips.tolerance_mils is not None else None
+                ),
+                within_tolerance=ips.within_tolerance,
+            )
+        )
     out.sort(key=lambda s: s.nets)
     return out
 

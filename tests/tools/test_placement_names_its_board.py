@@ -3,6 +3,7 @@
 """Bulk placement can name its board, so a focus change by another
 session between a focus and a placement cannot land copper on the wrong
 board (measured 2026-11-05: 17 tracks went onto another session's board)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -14,12 +15,17 @@ from eda_agent.tools import pcb
 from tests.support import REPO, RecordingBridge
 
 _PCB = REPO / "scripts" / "altium" / "PCB.pas"
-_HANDLERS = ("PCB_PlaceTracks", "PCB_PlaceVias", "PCB_PlaceArcs", "PCB_PlacePads",
-             "PCB_PlaceCustomPads")
+_HANDLERS = (
+    "PCB_PlaceTracks",
+    "PCB_PlaceVias",
+    "PCB_PlaceArcs",
+    "PCB_PlacePads",
+    "PCB_PlaceCustomPads",
+)
 
 
 def _Bridge():
-    return RecordingBridge(default={'placed': 1})
+    return RecordingBridge(default={"placed": 1})
 
 
 def _tools(monkeypatch):
@@ -32,10 +38,11 @@ def _tools(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(_Mcp())
     return tools, bridge
@@ -65,7 +72,7 @@ def test_the_board_is_sent_only_when_named():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(CALLS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -79,7 +86,7 @@ def test_the_board_is_sent_only_when_named():
 def _each_handler_takes_its_board_by_that_path_case(handler):
     text = _PCB.read_text(encoding="utf-8", errors="replace")
     start = text.index(f"Function {handler}(")
-    body = re.sub(r"\{[^}]*\}", "", text[start:text.index("\nEnd;", start)])
+    body = re.sub(r"\{[^}]*\}", "", text[start : text.index("\nEnd;", start)])
     # Through StackBoard, which resolves board_path: a direct call into
     # Main from these handlers stopped the whole PCB unit loading.
     assert "StackBoard(Params, RequestId" in body
@@ -92,7 +99,7 @@ def test_each_handler_takes_its_board_by_that_path():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_HANDLERS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         handler = _v0
         try:

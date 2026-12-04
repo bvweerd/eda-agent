@@ -44,18 +44,39 @@ _SETTING_PARENTS = ("ProjectConfig", "DocumentConfig")
 _SWEEPS = {"dec": "DEC", "oct": "OCT", "lin": "LIN"}
 
 #: The analyses a run can be limited to, by the name a caller gives.
-ANALYSES = {"op": "OP_Analysis", "dc": "DC_Analysis",
-            "transient": "TRAN_Analysis", "ac": "AC_Analysis"}
-_ANALYSIS_ALIASES = {"operating_point": "op", "operating point": "op",
-                     "dc_sweep": "dc", "dc sweep": "dc", "tran": "transient",
-                     "ac_sweep": "ac", "ac sweep": "ac"}
+ANALYSES = {
+    "op": "OP_Analysis",
+    "dc": "DC_Analysis",
+    "transient": "TRAN_Analysis",
+    "ac": "AC_Analysis",
+}
+_ANALYSIS_ALIASES = {
+    "operating_point": "op",
+    "operating point": "op",
+    "dc_sweep": "dc",
+    "dc sweep": "dc",
+    "tran": "transient",
+    "ac_sweep": "ac",
+    "ac sweep": "ac",
+}
 
 #: Every on/off flag the dashboard clears before it switches one analysis
 #: on (read from the dashboard), so nothing else rides along.
-_ALL_FLAGS = ("OP_Analysis", "TRAN_Analysis", "DC_Analysis", "AC_Analysis",
-              "TF_Analysis", "PZ_Analysis", "Noise_Analysis", "SP_Analysis",
-              "TRAN_FourierAnalysis", "TRAN_StressAnalysis", "TempSweep_Analysis",
-              "ParamSweep_Analysis", "MonteCarlo_Analysis")
+_ALL_FLAGS = (
+    "OP_Analysis",
+    "TRAN_Analysis",
+    "DC_Analysis",
+    "AC_Analysis",
+    "TF_Analysis",
+    "PZ_Analysis",
+    "Noise_Analysis",
+    "SP_Analysis",
+    "TRAN_FourierAnalysis",
+    "TRAN_StressAnalysis",
+    "TempSweep_Analysis",
+    "ParamSweep_Analysis",
+    "MonteCarlo_Analysis",
+)
 
 #: The settings reported for each analysis that is switched on.
 _REPORTED = {
@@ -94,19 +115,24 @@ def parse_simcfg(text: str) -> SimCfg:
     sheets = re.findall(r"<DocumentConfig>.*?<Name>(.*?)</Name>", text, re.DOTALL)
     if not _config_spans(text):
         raise SimCfgError("the settings file holds no project or sheet Config")
-    return SimCfg(text=text, affect=(affect.group(1).strip() if affect else ""),
-                  sheets=[unescape(s.strip()) for s in sheets])
+    return SimCfg(
+        text=text,
+        affect=(affect.group(1).strip() if affect else ""),
+        sheets=[unescape(s.strip()) for s in sheets],
+    )
 
 
 def new_simcfg() -> SimCfg:
     """A settings file with an empty project Config, for a project without one."""
-    text = ('<?xml version="1.0"?>\r\n'
-            '<ProjectConfig xmlns:xsd="http://www.w3.org/2001/XMLSchema" '
-            'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\r\n'
-            '  <Settings>\r\n    <Version>1.1</Version>\r\n'
-            '    <Affect>Project</Affect>\r\n  </Settings>\r\n'
-            '  <Config>OP_Analysis=True</Config>\r\n'
-            '  <Documents />\r\n  <Results />\r\n</ProjectConfig>\r\n')
+    text = (
+        '<?xml version="1.0"?>\r\n'
+        '<ProjectConfig xmlns:xsd="http://www.w3.org/2001/XMLSchema" '
+        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\r\n'
+        "  <Settings>\r\n    <Version>1.1</Version>\r\n"
+        "    <Affect>Project</Affect>\r\n  </Settings>\r\n"
+        "  <Config>OP_Analysis=True</Config>\r\n"
+        "  <Documents />\r\n  <Results />\r\n</ProjectConfig>\r\n"
+    )
     return parse_simcfg(text)
 
 
@@ -140,8 +166,7 @@ def only_analyses(names) -> dict:
         key = str(name).strip().lower()
         key = _ANALYSIS_ALIASES.get(key, key)
         if key not in ANALYSES:
-            raise SimCfgError(f"unknown analysis {name!r}; use one of "
-                              + ", ".join(ANALYSES))
+            raise SimCfgError(f"unknown analysis {name!r}; use one of " + ", ".join(ANALYSES))
         if key not in chosen:
             chosen.append(key)
     if not chosen:
@@ -168,12 +193,12 @@ def describe(cfg: SimCfg, sheet: str = "") -> dict:
             if o.lower() == name:
                 owner, settings = o, s
                 break
+
     def on(key):
         return settings.get(key, "").strip().lower() == "true"
 
     enabled = [k for k, flag in ANALYSES.items() if on(flag)]
-    others = sorted(f for f in _ALL_FLAGS
-                    if f not in ANALYSES.values() and on(f))
+    others = sorted(f for f in _ALL_FLAGS if f not in ANALYSES.values() and on(f))
     detail = {}
     for key in enabled:
         entry = {k: settings[k] for k in _REPORTED[key] if k in settings}
@@ -181,9 +206,15 @@ def describe(cfg: SimCfg, sheet: str = "") -> dict:
         if prefix:
             entry["outputs"] = _enabled_outputs(settings, prefix)
         detail[key] = entry
-    return {"affect": cfg.affect, "source": owner, "enabled": enabled,
-            "other_enabled": others, "settings": detail,
-            "sheets": list(cfg.sheets), "results": _results_history(cfg.text)}
+    return {
+        "affect": cfg.affect,
+        "source": owner,
+        "enabled": enabled,
+        "other_enabled": others,
+        "settings": detail,
+        "sheets": list(cfg.sheets),
+        "results": _results_history(cfg.text),
+    }
 
 
 def _enabled_outputs(settings: dict, prefix: str) -> list:
@@ -201,8 +232,12 @@ def _results_history(text: str) -> list:
     out = []
     for block in re.findall(r"<ResultConfig>(.*?)</ResultConfig>", text, re.DOTALL):
         row = {}
-        for tag, key in (("Name", "name"), ("Type", "type"), ("Date", "date"),
-                         ("IsLocked", "locked")):
+        for tag, key in (
+            ("Name", "name"),
+            ("Type", "type"),
+            ("Date", "date"),
+            ("IsLocked", "locked"),
+        ):
             m = re.search(rf"<{tag}>(.*?)</{tag}>", block, re.DOTALL)
             if m:
                 row[key] = unescape(m.group(1).strip())
@@ -240,9 +275,14 @@ def analysis_changes(*, transient=None, ac=None, dc=None, outputs=None) -> dict:
         changes.update(_pair("TRAN_StartTime", _given(transient, "start", start)))
         changes.update(_pair("TRAN_StopTime", _given(transient, "stop", stop)))
         changes.update(_pair("TRAN_StepTime", _given(transient, "step", step)))
-        changes.update(_pair("TRAN_MaxStepTime",
-                             _given(transient, "max_step", max_step) if max_step is not None
-                             else _given(transient, "step", step)))
+        changes.update(
+            _pair(
+                "TRAN_MaxStepTime",
+                _given(transient, "max_step", max_step)
+                if max_step is not None
+                else _given(transient, "step", step),
+            )
+        )
         changes["TRAN_Analysis"] = "True"
         changes.update(_outputs("TRAN", exprs))
     if ac is not None:
@@ -273,8 +313,11 @@ def analysis_changes(*, transient=None, ac=None, dc=None, outputs=None) -> dict:
         _positive(abs(step), "DC step")
         if (stop - start) * step < 0:
             raise SimCfgError("the DC step points away from the stop value")
-        start, stop, step = (_given(dc, "start", start), _given(dc, "stop", stop),
-                             _given(dc, "step", step))
+        start, stop, step = (
+            _given(dc, "start", start),
+            _given(dc, "stop", stop),
+            _given(dc, "step", step),
+        )
         changes["DC_PrimarySource"] = source
         changes.update(_pair("DC_PrimaryStart", start))
         changes.update(_pair("DC_PrimaryStop", stop))
@@ -313,14 +356,13 @@ def _config_spans(text: str) -> list:
             continue
         if name == "Name" and stack and stack[-1] == "DocumentConfig":
             close = text.find("</Name>", m.end())
-            sheet = unescape(text[m.end():close].strip())
-        if name == "Config" and stack and stack[-1] in _SETTING_PARENTS \
-                and "Results" not in stack:
+            sheet = unescape(text[m.end() : close].strip())
+        if name == "Config" and stack and stack[-1] in _SETTING_PARENTS and "Results" not in stack:
             close = text.find("</Config>", m.end())
             if close < 0:
                 raise SimCfgError("a Config element is not closed")
             owner = "project" if stack[-1] == "ProjectConfig" else (sheet or "")
-            spans.append((owner, text[m.end():close], m.end(), close))
+            spans.append((owner, text[m.end() : close], m.end(), close))
         stack.append(name)
     return spans
 
@@ -354,10 +396,20 @@ def _pair(key: str, value) -> dict:
     return {key: text, f"{key}_UserValue": text}
 
 
-_SUFFIX = {"f": 1e-15, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3,
-           "k": 1e3, "meg": 1e6, "g": 1e9, "t": 1e12}
-_NUMBER = re.compile(r"^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(meg|[fpnumkgt])?[a-z]*\s*$",
-                     re.IGNORECASE)
+_SUFFIX = {
+    "f": 1e-15,
+    "p": 1e-12,
+    "n": 1e-9,
+    "u": 1e-6,
+    "m": 1e-3,
+    "k": 1e3,
+    "meg": 1e6,
+    "g": 1e9,
+    "t": 1e12,
+}
+_NUMBER = re.compile(
+    r"^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(meg|[fpnumkgt])?[a-z]*\s*$", re.IGNORECASE
+)
 
 
 def spice_number(value) -> float:

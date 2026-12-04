@@ -49,11 +49,7 @@ class _FakeBridge:
     ) -> Any:
         self.calls.append((command, params or {}))
         if command == "project.get_documents":
-            return {
-                "documents": [
-                    {"file_path": s, "kind": "SCH"} for s in self.sheets
-                ]
-            }
+            return {"documents": [{"file_path": s, "kind": "SCH"} for s in self.sheets]}
         if command == "generic.query_objects":
             p = params or {}
             scope = p.get("scope", "")
@@ -394,9 +390,7 @@ def test_audit_falls_back_to_location_when_bbox_missing() -> None:
     )
     report = audit_schematic(bridge=bridge)
     assert len(report.overlaps) == 1
-    assert any(
-        "BoundingRectangle.* not exposed" in n for n in report.notes
-    )
+    assert any("BoundingRectangle.* not exposed" in n for n in report.notes)
 
 
 # --------------------------------------------------------------------
@@ -483,9 +477,7 @@ def test_audit_handles_missing_sheet_enumeration() -> None:
             if command == "generic.query_objects":
                 obj_type = (params or {}).get("object_type", "")
                 if obj_type == "eSchComponent":
-                    return {
-                        "objects": [_comp_row("U1", 1000, 1000, 2000, 2000)]
-                    }
+                    return {"objects": [_comp_row("U1", 1000, 1000, 2000, 2000)]}
                 return {"objects": []}
             return {}
 
@@ -495,11 +487,7 @@ def test_audit_handles_missing_sheet_enumeration() -> None:
     assert report.ok is False
     assert "only the active sheet" in report.unread[0]
     # Falls back to active_doc scope when sheet list is unavailable.
-    scopes = [
-        p.get("scope", "")
-        for c, p in bridge.calls
-        if c == "generic.query_objects"
-    ]
+    scopes = [p.get("scope", "") for c, p in bridge.calls if c == "generic.query_objects"]
     assert "active_doc" in scopes
 
 

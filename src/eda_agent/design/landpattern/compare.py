@@ -18,8 +18,7 @@ from typing import Any
 from eda_agent.design.landpattern.model import FootprintModel, Pad
 from eda_agent.design.landpattern.spec import VendorLandPattern
 
-__all__ = ["CROSS_CHECK_TOL", "compare_to_vendor", "cross_check",
-           "pattern_metrics"]
+__all__ = ["CROSS_CHECK_TOL", "compare_to_vendor", "cross_check", "pattern_metrics"]
 
 
 def _signal(model: FootprintModel) -> list[Pad]:
@@ -41,8 +40,10 @@ def pattern_metrics(model: FootprintModel) -> dict[str, Any]:
     top = [p for p in sig if p.group == "top"]
     bottom = [p for p in sig if p.group == "bottom"]
     grid = [p for p in sig if p.group == "grid"]
-    out: dict[str, Any] = {"pad_count": len([p for p in model.pads if p.number]),
-                           "signal_count": len(sig)}
+    out: dict[str, Any] = {
+        "pad_count": len([p for p in model.pads if p.number]),
+        "signal_count": len(sig),
+    }
     if grid:
         out["pitch"] = _pitch(grid, "x")
         out["land_diameter"] = grid[0].width
@@ -82,6 +83,7 @@ def pattern_metrics(model: FootprintModel) -> dict[str, Any]:
 def _match(model_pads: list[Pad], vendor_pads: list) -> dict[str, Any]:
     """Centre both patterns, pair pads nearest-first (rotation 0 or 180,
     whichever fits better), and report the worst position and size error."""
+
     def centred(pts):
         cx = sum(p[0] for p in pts) / len(pts)
         cy = sum(p[1] for p in pts) / len(pts)
@@ -92,8 +94,11 @@ def _match(model_pads: list[Pad], vendor_pads: list) -> dict[str, Any]:
     for flip in (1.0, -1.0):
         v = centred([(flip * q.x, flip * q.y, q.width, q.height) for q in vendor_pads])
         pairs = []
-        cand = sorted((math.hypot(a[0] - b[0], a[1] - b[1]), i, j)
-                      for i, a in enumerate(m) for j, b in enumerate(v))
+        cand = sorted(
+            (math.hypot(a[0] - b[0], a[1] - b[1]), i, j)
+            for i, a in enumerate(m)
+            for j, b in enumerate(v)
+        )
         used_m, used_v = set(), set()
         for d, i, j in cand:
             if i in used_m or j in used_v:
@@ -106,18 +111,28 @@ def _match(model_pads: list[Pad], vendor_pads: list) -> dict[str, Any]:
             best = (cost, pairs, v)
     _, pairs, v = best
     pos = max((d for d, _, _ in pairs), default=0.0)
-    size = max((max(abs(m[i][2] - v[j][2]), abs(m[i][3] - v[j][3]))
-                for _, i, j in pairs), default=0.0)
-    return {"max_position_error": round(pos, 4), "max_size_error": round(size, 4),
-            "pairs": len(pairs)}
+    size = max(
+        (max(abs(m[i][2] - v[j][2]), abs(m[i][3] - v[j][3])) for _, i, j in pairs), default=0.0
+    )
+    return {
+        "max_position_error": round(pos, 4),
+        "max_size_error": round(size, 4),
+        "pairs": len(pairs),
+    }
 
 
-def compare_to_vendor(model: FootprintModel, vendor: VendorLandPattern, *,
-                      span_tol: float = 0.5, length_tol: float = 0.5,
-                      width_tol: float = 0.3, ep_tol: float = 0.2,
-                      pitch_tol: float = 1e-6,
-                      tab_tol: float | None = None,
-                      land_tol: float | None = None) -> dict[str, Any]:
+def compare_to_vendor(
+    model: FootprintModel,
+    vendor: VendorLandPattern,
+    *,
+    span_tol: float = 0.5,
+    length_tol: float = 0.5,
+    width_tol: float = 0.3,
+    ep_tol: float = 0.2,
+    pitch_tol: float = 1e-6,
+    tab_tol: float | None = None,
+    land_tol: float | None = None,
+) -> dict[str, Any]:
     """Compare a model with the vendor pattern; every check carries both
     numbers, the difference and the tolerance it was held to.
 
@@ -127,43 +142,86 @@ def compare_to_vendor(model: FootprintModel, vendor: VendorLandPattern, *,
     met = pattern_metrics(model)
     checks: list[dict[str, Any]] = []
 
-    def check(name: str, ours: float | None, theirs: float | None,
-              tol: float) -> None:
+    def check(name: str, ours: float | None, theirs: float | None, tol: float) -> None:
         if ours is None or theirs is None:
             return
         diff = round(ours - theirs, 4)
-        checks.append({"check": name, "ipc": ours, "vendor": theirs,
-                       "diff": diff, "tol": tol, "ok": abs(diff) <= tol + 1e-9})
+        checks.append(
+            {
+                "check": name,
+                "ipc": ours,
+                "vendor": theirs,
+                "diff": diff,
+                "tol": tol,
+                "ok": abs(diff) <= tol + 1e-9,
+            }
+        )
 
     if vendor.pads:
         named = [p for p in model.pads if p.number]
-        checks.append({"check": "pad_count", "ipc": len(named),
-                       "vendor": len(vendor.pads), "diff": len(named) - len(vendor.pads),
-                       "tol": 0, "ok": len(named) == len(vendor.pads)})
+        checks.append(
+            {
+                "check": "pad_count",
+                "ipc": len(named),
+                "vendor": len(vendor.pads),
+                "diff": len(named) - len(vendor.pads),
+                "tol": 0,
+                "ok": len(named) == len(vendor.pads),
+            }
+        )
         if len(named) == len(vendor.pads):
             mm = _match(named, list(vendor.pads))
-            checks.append({"check": "position", "ipc": mm["max_position_error"],
-                           "vendor": 0.0, "diff": mm["max_position_error"],
-                           "tol": span_tol / 2, "ok": mm["max_position_error"] <= span_tol / 2})
-            checks.append({"check": "size", "ipc": mm["max_size_error"],
-                           "vendor": 0.0, "diff": mm["max_size_error"],
-                           "tol": length_tol, "ok": mm["max_size_error"] <= length_tol})
+            checks.append(
+                {
+                    "check": "position",
+                    "ipc": mm["max_position_error"],
+                    "vendor": 0.0,
+                    "diff": mm["max_position_error"],
+                    "tol": span_tol / 2,
+                    "ok": mm["max_position_error"] <= span_tol / 2,
+                }
+            )
+            checks.append(
+                {
+                    "check": "size",
+                    "ipc": mm["max_size_error"],
+                    "vendor": 0.0,
+                    "diff": mm["max_size_error"],
+                    "tol": length_tol,
+                    "ok": mm["max_size_error"] <= length_tol,
+                }
+            )
     check("pitch", met.get("pitch"), vendor.pitch, pitch_tol)
     check("span", met.get("span"), vendor.span, span_tol)
     check("span_y", met.get("span_y"), vendor.span_y, span_tol)
     check("pad_length", met.get("pad_length"), vendor.pad_length, length_tol)
     check("pad_width", met.get("pad_width"), vendor.pad_width, width_tol)
-    check("tab_length", met.get("tab_length"), vendor.tab_length,
-          length_tol if tab_tol is None else tab_tol)
-    check("tab_width", met.get("tab_width"), vendor.tab_width,
-          width_tol if tab_tol is None else tab_tol)
+    check(
+        "tab_length",
+        met.get("tab_length"),
+        vendor.tab_length,
+        length_tol if tab_tol is None else tab_tol,
+    )
+    check(
+        "tab_width",
+        met.get("tab_width"),
+        vendor.tab_width,
+        width_tol if tab_tol is None else tab_tol,
+    )
     check("ep_x", met.get("ep_x"), vendor.ep_x, ep_tol)
     check("ep_y", met.get("ep_y"), vendor.ep_y, ep_tol)
-    check("land_diameter", met.get("land_diameter"), vendor.land_diameter,
-          width_tol if land_tol is None else land_tol)
-    return {"ok": all(c["ok"] for c in checks), "checks": checks,
-            "metrics": met,
-            "vendor_cite": vendor.cite.to_dict() if vendor.cite else {}}
+    check(
+        "land_diameter",
+        met.get("land_diameter"),
+        vendor.land_diameter,
+        width_tol if land_tol is None else land_tol,
+    )
+    return {
+        "ok": all(c["ok"] for c in checks),
+        "checks": checks,
+        "metrics": met,
+        "vendor_cite": vendor.cite.to_dict() if vendor.cite else {},
+    }
 
 
 # --- cross-check: two sources from one datasheet ---------------------------------
@@ -219,16 +277,17 @@ def _ipc_sources(spec: Any, quantity: str) -> list[str]:
     if quantity == "pitch":
         return ["pitch"]
     if quantity in ("span", "pad_length", "position", "size"):
-        return [_span_dim(spec, "x"), "lead_length", "lead_width"] \
-            if quantity in ("position", "size") else \
-            [_span_dim(spec, "x"), "lead_length"]
+        return (
+            [_span_dim(spec, "x"), "lead_length", "lead_width"]
+            if quantity in ("position", "size")
+            else [_span_dim(spec, "x"), "lead_length"]
+        )
     if quantity == "span_y":
         return [_span_dim(spec, "y"), "lead_length"]
     if quantity == "pad_width":
         return ["lead_width"]
     if quantity == "tab_length":
-        return ["tab_length" if spec.tab_length is not None else "lead_length",
-                "lead_span_x"]
+        return ["tab_length" if spec.tab_length is not None else "lead_length", "lead_span_x"]
     if quantity == "tab_width":
         return ["tab_width"]
     if quantity in ("ep_x", "ep_y"):
@@ -238,9 +297,13 @@ def _ipc_sources(spec: Any, quantity: str) -> list[str]:
     return []
 
 
-def cross_check(spec: Any, *, model: FootprintModel | None = None,
-                density: str = "N",
-                tolerances: dict[str, float] | None = None) -> dict[str, Any]:
+def cross_check(
+    spec: Any,
+    *,
+    model: FootprintModel | None = None,
+    density: str = "N",
+    tolerances: dict[str, float] | None = None,
+) -> dict[str, Any]:
     """The IPC pattern from the package drawing against the vendor's own
     recommended pattern from the same datasheet.
 
@@ -257,69 +320,89 @@ def cross_check(spec: Any, *, model: FootprintModel | None = None,
 
     v = spec.vendor
     if v is None:
-        return {"ran": False, "ok": True, "checks": [],
-                "reason": "the package carries no vendor land pattern "
-                          "(``vendor``); nothing to cross-check"}
+        return {
+            "ran": False,
+            "ok": True,
+            "checks": [],
+            "reason": "the package carries no vendor land pattern "
+            "(``vendor``); nothing to cross-check",
+        }
     tol = dict(CROSS_CHECK_TOL)
     tol.update(tolerances or {})
     if model is None:
         model = build_footprint(spec, density)
-    pitch_tol = tol["span"] if spec.family in _LANDS_OFF_TERMINAL_PITCH \
-        else tol["pitch"]
-    base = compare_to_vendor(model, v, span_tol=tol["span"],
-                             length_tol=tol["pad_length"],
-                             width_tol=tol["pad_width"], ep_tol=tol["ep"],
-                             pitch_tol=pitch_tol, tab_tol=tol["tab"],
-                             land_tol=tol["land_diameter"])
-    vcite = v.cite.short() if v.cite is not None and v.cite.short() else \
-        "no citation"
+    pitch_tol = tol["span"] if spec.family in _LANDS_OFF_TERMINAL_PITCH else tol["pitch"]
+    base = compare_to_vendor(
+        model,
+        v,
+        span_tol=tol["span"],
+        length_tol=tol["pad_length"],
+        width_tol=tol["pad_width"],
+        ep_tol=tol["ep"],
+        pitch_tol=pitch_tol,
+        tab_tol=tol["tab"],
+        land_tol=tol["land_diameter"],
+    )
+    vcite = v.cite.short() if v.cite is not None and v.cite.short() else "no citation"
     out: list[dict[str, Any]] = []
     for c in base["checks"]:
         q = c["check"]
         names = _ipc_sources(spec, q)
-        sources = [describe_dim(n, getattr(spec, n, None), spec)
-                   for n in names if getattr(spec, n, None) is not None]
+        sources = [
+            describe_dim(n, getattr(spec, n, None), spec)
+            for n in names
+            if getattr(spec, n, None) is not None
+        ]
         ipc_v, ven_v, diff, t = c["ipc"], c["vendor"], c["diff"], c["tol"]
         ok = bool(c["ok"])
         ratio = None
-        if q not in ("pad_count", "position", "size") and \
-                isinstance(ipc_v, (int, float)) and isinstance(ven_v, (int, float)) \
-                and ipc_v > 0 and ven_v > 0:
+        if (
+            q not in ("pad_count", "position", "size")
+            and isinstance(ipc_v, (int, float))
+            and isinstance(ven_v, (int, float))
+            and ipc_v > 0
+            and ven_v > 0
+        ):
             ratio = round(max(ipc_v, ven_v) / min(ipc_v, ven_v), 4)
             if ratio >= RATIO_LIMIT:
                 ok = False
         rec = dict(c)
-        rec.update({"quantity": q, "ok": ok, "ratio": ratio,
-                    "ipc_from": sources, "vendor_cite": vcite})
+        rec.update(
+            {"quantity": q, "ok": ok, "ratio": ratio, "ipc_from": sources, "vendor_cite": vcite}
+        )
         if q in ("position", "size"):
-            what = ("the worst land centre" if q == "position"
-                    else "the worst land size")
+            what = "the worst land centre" if q == "position" else "the worst land size"
             if ok:
                 rec["verdict"] = "agree"
-                rec["message"] = (f"{what} differs by {ipc_v} mm, within "
-                                  f"{t} mm")
+                rec["message"] = f"{what} differs by {ipc_v} mm, within {t} mm"
             else:
                 rec["verdict"] = "likely transcription error"
                 rec["message"] = (
                     f"{what} differs by {ipc_v} mm between the IPC pattern "
                     f"(from {'; '.join(sources) or 'the package'}) and the "
                     f"vendor's lands ({vcite}), beyond {t} mm; one of the two "
-                    "sources is probably mistyped")
+                    "sources is probably mistyped"
+                )
         elif q == "pad_count":
             rec["verdict"] = "agree" if ok else "likely transcription error"
             rec["message"] = (
                 f"{ipc_v} lands from the package against {ven_v} vendor lands "
-                f"({vcite})" + ("" if ok else "; a land is missing from one "
-                                "of the two, or the pin count is wrong"))
+                f"({vcite})"
+                + (
+                    ""
+                    if ok
+                    else "; a land is missing from one of the two, or the pin count is wrong"
+                )
+            )
         elif ok:
             rec["verdict"] = "agree"
-            rec["message"] = (f"{q}: IPC {ipc_v} mm and the vendor's {ven_v} "
-                              f"mm agree within {t} mm")
+            rec["message"] = f"{q}: IPC {ipc_v} mm and the vendor's {ven_v} mm agree within {t} mm"
         else:
-            why = (f"a factor of {ratio} apart" if ratio is not None and
-                   ratio >= RATIO_LIMIT else
-                   f"{abs(diff)} mm apart, beyond the {t} mm real vendor "
-                   "patterns stay within")
+            why = (
+                f"a factor of {ratio} apart"
+                if ratio is not None and ratio >= RATIO_LIMIT
+                else f"{abs(diff)} mm apart, beyond the {t} mm real vendor patterns stay within"
+            )
             rec["verdict"] = "likely transcription error"
             rec["message"] = (
                 f"{q}: the IPC pattern gives {ipc_v} mm (from "
@@ -327,13 +410,18 @@ def cross_check(spec: Any, *, model: FootprintModel | None = None,
                 f"land pattern gives {ven_v} mm ({vcite}), {why}. One of the "
                 f"two numbers is probably mistyped: check "
                 f"{', '.join(names) or 'the package'} against the package "
-                f"drawing and the vendor {q} against {vcite}")
+                f"drawing and the vendor {q} against {vcite}"
+            )
         out.append(rec)
-    return {"ran": True, "ok": all(r["ok"] for r in out), "checks": out,
-            "density": model.density, "metrics": base["metrics"],
-            "vendor_cite": vcite,
-            "tolerances": {"pitch": pitch_tol, **{k: v_ for k, v_ in tol.items()
-                                                  if k != "pitch"}},
-            "tolerance_source": "CROSS_CHECK_TOL in design/landpattern/"
-                                "compare.py: the largest deviations measured "
-                                "across the case file's vendor patterns"}
+    return {
+        "ran": True,
+        "ok": all(r["ok"] for r in out),
+        "checks": out,
+        "density": model.density,
+        "metrics": base["metrics"],
+        "vendor_cite": vcite,
+        "tolerances": {"pitch": pitch_tol, **{k: v_ for k, v_ in tol.items() if k != "pitch"}},
+        "tolerance_source": "CROSS_CHECK_TOL in design/landpattern/"
+        "compare.py: the largest deviations measured "
+        "across the case file's vendor patterns",
+    }

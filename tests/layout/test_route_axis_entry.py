@@ -3,6 +3,7 @@
 """With axis_entry a route reaches a surface pad straight out of its
 centre along one of its axes, turns only once clear of its copper, never
 crosses it, and leaves an IC's elongated pin through its short ends."""
+
 from __future__ import annotations
 
 from eda_agent.layout import geom
@@ -17,26 +18,63 @@ WIDTH = 6.0
 
 def _board() -> LayoutBoard:
     rules = [
-        Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-             "Clearance Constraint (Gap=6mil) (All),(All)"),
-        Rule("Width", "1", "All", "All", 1, True, {},
-             f"Width Constraint (Min={WIDTH}mil) (Max={WIDTH}mil) (Preferred={WIDTH}mil) (All)"),
-        Rule("RoutingVias", "2", "All", "All", 1, True, {},
-             "Routing Via (MinHoleWidth=10mil) (MaxHoleWidth=10mil) (PreferredHoleWidth=10mil) "
-             "(MinWidth=20mil) (MaxWidth=20mil) (PreferedWidth=20mil) (All)"),
+        Rule(
+            "Clearance",
+            "0",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": 6.0},
+            "Clearance Constraint (Gap=6mil) (All),(All)",
+        ),
+        Rule(
+            "Width",
+            "1",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            f"Width Constraint (Min={WIDTH}mil) (Max={WIDTH}mil) (Preferred={WIDTH}mil) (All)",
+        ),
+        Rule(
+            "RoutingVias",
+            "2",
+            "All",
+            "All",
+            1,
+            True,
+            {},
+            "Routing Via (MinHoleWidth=10mil) (MaxHoleWidth=10mil) (PreferredHoleWidth=10mil) "
+            "(MinWidth=20mil) (MaxWidth=20mil) (PreferedWidth=20mil) (All)",
+        ),
     ]
-    b = LayoutBoard(name="t", outline=[(0, 0), (700, 0), (700, 500), (0, 500)],
-                    layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                    rules=rules)
+    b = LayoutBoard(
+        name="t",
+        outline=[(0, 0), (700, 0), (700, 500), (0, 500)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=rules,
+    )
     # An IC's row of tall pins, and a part beside it: the shortest way from
     # pin 2 leaves it through its long side, between the pins.
     for k, x in enumerate((200, 250, 300, 350), 1):
-        b.pads.append(Pad("U1", str(k), x, 250, net="A" if k == 2 else f"N{k}",
-                          copper=[PadCopper("TopLayer", "rect", 14.0, 60.0)]))
-    b.pads.append(Pad("R1", "1", 520, 250, net="A",
-                      copper=[PadCopper("TopLayer", "rect", 24.0, 24.0)]))
-    b.pads.append(Pad("R1", "2", 580, 250, net="N9",
-                      copper=[PadCopper("TopLayer", "rect", 24.0, 24.0)]))
+        b.pads.append(
+            Pad(
+                "U1",
+                str(k),
+                x,
+                250,
+                net="A" if k == 2 else f"N{k}",
+                copper=[PadCopper("TopLayer", "rect", 14.0, 60.0)],
+            )
+        )
+    b.pads.append(
+        Pad("R1", "1", 520, 250, net="A", copper=[PadCopper("TopLayer", "rect", 24.0, 24.0)])
+    )
+    b.pads.append(
+        Pad("R1", "2", 580, 250, net="N9", copper=[PadCopper("TopLayer", "rect", 24.0, 24.0)])
+    )
     return b
 
 
@@ -50,8 +88,10 @@ def _entries(out: LayoutBoard, pad: Pad):
     """(inside end, outside end) of each track of the pad's net that
     starts in its copper and leaves it."""
     s = pad.shape_on("TopLayer")
+
     def inside(x, y):
         return geom.clearance(geom.circle(x, y, 0.0), s) <= 1e-3
+
     for t in out.tracks:
         if t.net != pad.net:
             continue
@@ -67,10 +107,10 @@ def test_an_ic_pin_is_left_through_its_short_end_and_the_turn_clears_it():
     entries = list(_entries(out, pin))
     assert entries
     for (ix, iy), (ox, oy) in entries:
-        assert abs(ix - pin.x) < 1e-6 and abs(iy - pin.y) < 1e-6     # from the centre
-        assert abs(ox - ix) < 1e-6                                   # along the long axis
+        assert abs(ix - pin.x) < 1e-6 and abs(iy - pin.y) < 1e-6  # from the centre
+        assert abs(ox - ix) < 1e-6  # along the long axis
         turn = geom.circle(ox, oy, WIDTH)
-        assert geom.clearance(turn, pin.shape_on("TopLayer")) >= 0   # turns clear of it
+        assert geom.clearance(turn, pin.shape_on("TopLayer")) >= 0  # turns clear of it
 
 
 def test_no_pad_is_entered_slantwise_or_crossed():
@@ -82,21 +122,28 @@ def test_no_pad_is_entered_slantwise_or_crossed():
 def test_without_it_the_router_keeps_its_old_entries():
     on, off = _routed(True), _routed(False)
     assert run_drc(off).completion == 1.0
-    assert [(t.x1, t.y1, t.x2, t.y2) for t in on.tracks] != \
-        [(t.x1, t.y1, t.x2, t.y2) for t in off.tracks]
+    assert [(t.x1, t.y1, t.x2, t.y2) for t in on.tracks] != [
+        (t.x1, t.y1, t.x2, t.y2) for t in off.tracks
+    ]
 
 
 def _scattered(seed: int) -> LayoutBoard:
     import random
+
     rng = random.Random(seed)
     b = _board()
     b.pads = []
     for k in range(14):
         w, h = rng.choice([(12, 30), (30, 12), (20, 20), (15, 50), (40, 16)])
-        p = Pad(f"P{k}", "1", rng.uniform(60, 640), rng.uniform(60, 440), net=f"N{k % 5}",
-                copper=[PadCopper("TopLayer", "rect", w, h)])
-        if all(geom.clearance(p.shape_on("TopLayer"), q.shape_on("TopLayer")) > 25
-               for q in b.pads):
+        p = Pad(
+            f"P{k}",
+            "1",
+            rng.uniform(60, 640),
+            rng.uniform(60, 440),
+            net=f"N{k % 5}",
+            copper=[PadCopper("TopLayer", "rect", w, h)],
+        )
+        if all(geom.clearance(p.shape_on("TopLayer"), q.shape_on("TopLayer")) > 25 for q in b.pads):
             b.pads.append(p)
     return b
 

@@ -38,8 +38,18 @@ _NET_NAME_RE = re.compile(_NET_PATTERN)
 
 # Part fields a set_part op may change (refdes is the key, not editable).
 _SETTABLE_PART_FIELDS = (
-    "lib_ref", "lib_path", "value", "footprint", "manufacturer", "mpn",
-    "status", "sheet", "zone", "role", "datasheet_url", "rationale",
+    "lib_ref",
+    "lib_path",
+    "value",
+    "footprint",
+    "manufacturer",
+    "mpn",
+    "status",
+    "sheet",
+    "zone",
+    "role",
+    "datasheet_url",
+    "rationale",
 )
 
 
@@ -67,16 +77,13 @@ def _scrub_bom(bom: list, refdes: str, notes: list) -> None:
             continue
         remaining = [rd for rd in line.refdes_list if rd != refdes]
         if not remaining:
-            notes.append(
-                f"dropped BOM line {line.refdes_list} (all parts deleted)")
+            notes.append(f"dropped BOM line {line.refdes_list} (all parts deleted)")
             continue
-        kept.append(line.model_copy(update={
-            "refdes_list": remaining, "qty": len(remaining)}))
+        kept.append(line.model_copy(update={"refdes_list": remaining, "qty": len(remaining)}))
     bom[:] = kept
 
 
-def _delete_part(parts: dict, nets: dict, bom: list, notes: list,
-                 op: dict) -> None:
+def _delete_part(parts: dict, nets: dict, bom: list, notes: list, op: dict) -> None:
     refdes = op["refdes"]
     if refdes not in parts:
         raise ValueError(f"no part {refdes!r} in the plan")
@@ -92,56 +99,48 @@ def _delete_part(parts: dict, nets: dict, bom: list, notes: list,
         else:
             nets[name] = net.model_construct(**{**net.__dict__, "pins": kept})
             if len(kept) < 2:
-                notes.append(
-                    f"net {name!r} now has one pin (floating) after "
-                    f"deleting {refdes}")
+                notes.append(f"net {name!r} now has one pin (floating) after deleting {refdes}")
     # Scrub the deleted part from the BOM too, or it dangles (the BOM keeps
     # listing a refdes the plan no longer has -- cross_check won't catch it).
     _scrub_bom(bom, refdes, notes)
     notes.append(f"deleted part {refdes}")
 
 
-def _set_part(parts: dict, nets: dict, bom: list, notes: list,
-              op: dict) -> None:
+def _set_part(parts: dict, nets: dict, bom: list, notes: list, op: dict) -> None:
     refdes = op["refdes"]
     if refdes not in parts:
         raise ValueError(f"no part {refdes!r} in the plan")
     updates = {k: op[k] for k in _SETTABLE_PART_FIELDS if k in op}
     if not updates:
         raise ValueError(
-            f"set_part for {refdes} lists no settable field "
-            f"({', '.join(_SETTABLE_PART_FIELDS)})")
+            f"set_part for {refdes} lists no settable field ({', '.join(_SETTABLE_PART_FIELDS)})"
+        )
     # Re-validate the part through the model so e.g. a bad status is caught.
-    parts[refdes] = Part.model_validate(
-        {**parts[refdes].model_dump(), **updates})
+    parts[refdes] = Part.model_validate({**parts[refdes].model_dump(), **updates})
     notes.append(f"set {refdes}: {', '.join(sorted(updates))}")
     if bom and any(k in updates for k in _BOM_IDENTITY_FIELDS):
-        notes.append(
-            "BOM may be stale after this change -- regenerate with "
-            "design_generate_bom")
+        notes.append("BOM may be stale after this change -- regenerate with design_generate_bom")
 
 
-def _rename_net(parts: dict, nets: dict, bom: list, notes: list,
-                op: dict) -> None:
+def _rename_net(parts: dict, nets: dict, bom: list, notes: list, op: dict) -> None:
     old, new = op["old"], op["new"]
     if old not in nets:
         raise ValueError(f"no net {old!r} in the plan")
     if new == old:
         return
     if new in nets:
-        raise ValueError(
-            f"net {new!r} already exists (use merge_nets to combine)")
+        raise ValueError(f"net {new!r} already exists (use merge_nets to combine)")
     if not _NET_NAME_RE.match(new):
         raise ValueError(
             f"invalid net name {new!r}: must start with a letter or "
-            f"underscore, then letters, digits, or _ + - /")
+            f"underscore, then letters, digits, or _ + - /"
+        )
     net = nets.pop(old)
     nets[new] = net.model_construct(**{**net.__dict__, "name": new})
     notes.append(f"renamed net {old} -> {new}")
 
 
-def _merge_nets(parts: dict, nets: dict, bom: list, notes: list,
-                op: dict) -> None:
+def _merge_nets(parts: dict, nets: dict, bom: list, notes: list, op: dict) -> None:
     into, frm = op["into"], op["from"]
     if into not in nets:
         raise ValueError(f"no net {into!r} (merge target) in the plan")
@@ -164,52 +163,59 @@ def _merge_nets(parts: dict, nets: dict, bom: list, notes: list,
 
 # Net fields a set_net op may change (name is changed via rename_net).
 _SETTABLE_NET_FIELDS = (
-    "is_power", "is_ground", "role", "force_label", "force_wires",
+    "is_power",
+    "is_ground",
+    "role",
+    "force_label",
+    "force_wires",
 )
 
 
-def _set_net(parts: dict, nets: dict, bom: list, notes: list,
-             op: dict) -> None:
+def _set_net(parts: dict, nets: dict, bom: list, notes: list, op: dict) -> None:
     name = op["net"]
     if name not in nets:
         raise ValueError(f"no net {name!r} in the plan")
     updates = {k: op[k] for k in _SETTABLE_NET_FIELDS if k in op}
     if not updates:
         raise ValueError(
-            f"set_net for {name} lists no settable field "
-            f"({', '.join(_SETTABLE_NET_FIELDS)})")
+            f"set_net for {name} lists no settable field ({', '.join(_SETTABLE_NET_FIELDS)})"
+        )
     # Re-validate through the model so e.g. force_label + force_wires (which
     # are mutually exclusive) is caught here rather than at emit.
     nets[name] = Net.model_validate({**nets[name].model_dump(), **updates})
     notes.append(f"set net {name}: {', '.join(sorted(updates))}")
 
 
-def _connect_pin(parts: dict, nets: dict, bom: list, notes: list,
-                 op: dict) -> None:
+def _connect_pin(parts: dict, nets: dict, bom: list, notes: list, op: dict) -> None:
     name, refdes, pin = op["net"], op["refdes"], str(op["pin"])
     if refdes not in parts:
         raise ValueError(f"no part {refdes!r} in the plan")
     if name not in nets and not _NET_NAME_RE.match(name):
         raise ValueError(
             f"invalid net name {name!r}: must start with a letter or "
-            f"underscore, then letters, digits, or _ + - /")
+            f"underscore, then letters, digits, or _ + - /"
+        )
     ref = PinRef(refdes=refdes, pin=pin)
     if name in nets:
         net = nets[name]
         if any(p.refdes == refdes and p.pin == pin for p in net.pins):
-            return     # already connected -- idempotent
-        nets[name] = net.model_construct(
-            **{**net.__dict__, "pins": [*net.pins, ref]})
+            return  # already connected -- idempotent
+        nets[name] = net.model_construct(**{**net.__dict__, "pins": [*net.pins, ref]})
     else:
         nets[name] = Net.model_construct(
-            name=name, pins=[ref], is_power=False, is_ground=False,
-            role=None, force_label=False, force_wires=False)
+            name=name,
+            pins=[ref],
+            is_power=False,
+            is_ground=False,
+            role=None,
+            force_label=False,
+            force_wires=False,
+        )
         notes.append(f"created net {name!r}")
     notes.append(f"connected {refdes}.{pin} to {name}")
 
 
-def _disconnect_pin(parts: dict, nets: dict, bom: list, notes: list,
-                    op: dict) -> None:
+def _disconnect_pin(parts: dict, nets: dict, bom: list, notes: list, op: dict) -> None:
     name, refdes, pin = op["net"], op["refdes"], str(op["pin"])
     if name not in nets:
         raise ValueError(f"no net {name!r} in the plan")
@@ -270,17 +276,19 @@ def edit_plan(plan: DesignPlan, operations: list[dict]) -> EditResult:
         fn = _EDIT_OPS.get(kind)
         if fn is None:
             raise ValueError(
-                f"operation {idx}: unknown op {op.get('op')!r}; use "
-                f"{sorted(_EDIT_OPS)}")
+                f"operation {idx}: unknown op {op.get('op')!r}; use {sorted(_EDIT_OPS)}"
+            )
         try:
             fn(parts, nets, bom, notes, op)
         except (KeyError, ValueError) as exc:
             raise ValueError(f"operation {idx} ({kind}): {exc}") from exc
-    new_plan = plan.model_copy(update={
-        "parts": list(parts.values()),
-        "nets": list(nets.values()),
-        "bom": bom,
-    })
+    new_plan = plan.model_copy(
+        update={
+            "parts": list(parts.values()),
+            "nets": list(nets.values()),
+            "bom": bom,
+        }
+    )
     return EditResult(plan=new_plan, notes=notes)
 
 

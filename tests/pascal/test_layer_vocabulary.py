@@ -26,8 +26,7 @@ import pytest
 
 from tests.support import REPO
 
-_UTILS = (REPO
-          / "scripts" / "altium" / "Utils.pas")
+_UTILS = REPO / "scripts" / "altium" / "Utils.pas"
 
 
 def _accepted_layer_names() -> set[str]:
@@ -38,7 +37,8 @@ def _accepted_layer_names() -> set[str]:
     names = set(re.findall(r"^\s*'([A-Za-z0-9_]+)'\s*:", text[start:end], re.MULTILINE))
     assert len(names) > 40, (
         f"only parsed {len(names)} layer names; the Pascal shape changed "
-        f"and this test is no longer reading what it thinks it is")
+        f"and this test is no longer reading what it thinks it is"
+    )
     return names
 
 
@@ -47,10 +47,11 @@ def test_the_pascal_still_falls_back_silently():
     test guards against is gone and the test can go with it."""
     text = _UTILS.read_text(encoding="utf-8", errors="replace")
     start = text.index("Function GetLayerFromString")
-    body = text[start:text.index("\nEnd;", start)]
+    body = text[start : text.index("\nEnd;", start)]
     assert re.search(r"Else\s+Result\s*:=\s*eTopLayer", body), (
         "GetLayerFromString no longer defaults to eTopLayer; re-read this "
-        "test's premise before trusting it")
+        "test's premise before trusting it"
+    )
 
 
 def test_every_altium_emitter_layer_is_known_to_the_bridge():
@@ -61,7 +62,8 @@ def test_every_altium_emitter_layer_is_known_to_the_bridge():
     unknown = sorted(n for n in _ALTIUM_LAYER.values() if n not in accepted)
     assert not unknown, (
         f"these layer names are not in GetLayerFromString, so anything "
-        f"drawn on them lands on TOP COPPER instead: {unknown}")
+        f"drawn on them lands on TOP COPPER instead: {unknown}"
+    )
 
 
 def test_the_bottom_side_layer_ids_all_resolve_to_bottom_layers():
@@ -73,10 +75,10 @@ def test_the_bottom_side_layer_ids_all_resolve_to_bottom_layers():
     for layer_id in _BOTTOM_SIDE_LAYERS:
         name = _ALTIUM_LAYER.get(layer_id)
         if name is None:
-            continue        # id with no Altium destination, nothing drawn
+            continue  # id with no Altium destination, nothing drawn
         assert "Bottom" in name or name == "Mechanical14", (
-            f"neutral id {layer_id} is treated as bottom-side but maps to "
-            f"{name!r}")
+            f"neutral id {layer_id} is treated as bottom-side but maps to {name!r}"
+        )
 
 
 def test_no_top_layer_id_is_marked_bottom_side():
@@ -87,12 +89,14 @@ def test_no_top_layer_id_is_marked_bottom_side():
         if name.startswith("Top"):
             assert layer_id not in _BOTTOM_SIDE_LAYERS, (
                 f"{name} (id {layer_id}) is marked bottom-side, so text on "
-                f"it would be mirrored and read backwards")
+                f"it would be mirrored and read backwards"
+            )
 
 
-@pytest.mark.parametrize("name", ["TopOverlay", "BottomOverlay", "MultiLayer",
-                                  "KeepOutLayer", "Mechanical13",
-                                  "Mechanical14"])
+@pytest.mark.parametrize(
+    "name",
+    ["TopOverlay", "BottomOverlay", "MultiLayer", "KeepOutLayer", "Mechanical13", "Mechanical14"],
+)
 def test_the_names_this_project_relies_on_are_present(name):
     """Spot-checks with a reason: these are the destinations the importer
     picks for silkscreen, assembly art, keepout and through-hole pads."""
@@ -105,4 +109,5 @@ def test_multilayer_capitalisation_is_exact():
     accepted = _accepted_layer_names()
     assert "MultiLayer" in accepted
     assert "Multilayer" not in accepted, (
-        "if the Pascal ever accepts both, the note in this test is stale")
+        "if the Pascal ever accepts both, the note in this test is stale"
+    )

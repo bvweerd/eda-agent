@@ -8,6 +8,7 @@ The query gate and the advertised list name them too, or a query would be
 told they do not exist. On the schematic: DescriptionString,
 IdentifierString and ErrorString, off ISch_GraphicalObject.
 """
+
 from __future__ import annotations
 
 import re

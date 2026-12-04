@@ -5,6 +5,7 @@
 A demo run asked for ``work\\screenshots\\sheet.png`` before anything had
 made ``screenshots``, and the tool answered with a bare Errno 2.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -25,10 +26,11 @@ def test_a_missing_folder_is_created(monkeypatch, tmp_path):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     def _capture(hwnd, path):
         assert os.path.isdir(os.path.dirname(path)), "folder not made first"

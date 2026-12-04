@@ -41,6 +41,7 @@ class _CaptureMCP:
         def deco(fn):
             self.tools[fn.__name__] = fn
             return fn
+
         return deco
 
 
@@ -65,8 +66,7 @@ def _requirement_dict(**overrides) -> dict:
     d = {
         "function": "USB-powered LED blinker",
         "inputs": [
-            {"name": "VBUS", "kind": "power", "voltage_v": 5.0,
-             "current_a": 0.5},
+            {"name": "VBUS", "kind": "power", "voltage_v": 5.0, "current_a": 0.5},
         ],
         "outputs": [
             {"name": "LED1", "kind": "digital"},
@@ -97,12 +97,9 @@ def _profile_dict(**overrides) -> dict:
             {
                 "name": "test-2L",
                 "layers": [
-                    {"name": "Top", "kind": "copper",
-                     "thickness_mils": 1.4, "copper_oz": 1.0},
-                    {"name": "Core", "kind": "core",
-                     "thickness_mils": 6.0, "er": 4.0},
-                    {"name": "Bottom", "kind": "copper",
-                     "thickness_mils": 1.4, "copper_oz": 1.0},
+                    {"name": "Top", "kind": "copper", "thickness_mils": 1.4, "copper_oz": 1.0},
+                    {"name": "Core", "kind": "core", "thickness_mils": 6.0, "er": 4.0},
+                    {"name": "Bottom", "kind": "copper", "thickness_mils": 1.4, "copper_oz": 1.0},
                 ],
             },
         ],
@@ -124,39 +121,66 @@ def _small_plan_dict() -> dict:
             {"refdes": "J1", "lib_ref": "CONN"},
         ],
         "nets": [
-            {"name": "VCC", "is_power": True, "pins": [
-                {"refdes": "J1", "pin": "1"}, {"refdes": "U1", "pin": "8"},
-                {"refdes": "C1", "pin": "1"}]},
-            {"name": "GND", "is_ground": True, "pins": [
-                {"refdes": "J1", "pin": "2"}, {"refdes": "U1", "pin": "4"},
-                {"refdes": "C1", "pin": "2"}]},
-            {"name": "SIG", "pins": [
-                {"refdes": "U1", "pin": "1"}, {"refdes": "R1", "pin": "1"}]},
+            {
+                "name": "VCC",
+                "is_power": True,
+                "pins": [
+                    {"refdes": "J1", "pin": "1"},
+                    {"refdes": "U1", "pin": "8"},
+                    {"refdes": "C1", "pin": "1"},
+                ],
+            },
+            {
+                "name": "GND",
+                "is_ground": True,
+                "pins": [
+                    {"refdes": "J1", "pin": "2"},
+                    {"refdes": "U1", "pin": "4"},
+                    {"refdes": "C1", "pin": "2"},
+                ],
+            },
+            {"name": "SIG", "pins": [{"refdes": "U1", "pin": "1"}, {"refdes": "R1", "pin": "1"}]},
         ],
     }
 
 
 def _dense_plan_dict() -> dict:
     """30 parts in two star-connected blocks; the min-cut split is clean."""
-    parts = [{"refdes": "U1", "lib_ref": "MCU"},
-             {"refdes": "U2", "lib_ref": "PHY"}]
+    parts = [{"refdes": "U1", "lib_ref": "MCU"}, {"refdes": "U2", "lib_ref": "PHY"}]
     nets = []
     for i in range(1, 15):
         parts.append({"refdes": f"R{i}", "lib_ref": "RES"})
-        nets.append({"name": f"NA{i}", "pins": [
-            {"refdes": "U1", "pin": str(i)},
-            {"refdes": f"R{i}", "pin": "1"}]})
+        nets.append(
+            {
+                "name": f"NA{i}",
+                "pins": [{"refdes": "U1", "pin": str(i)}, {"refdes": f"R{i}", "pin": "1"}],
+            }
+        )
     for i in range(1, 15):
         parts.append({"refdes": f"C{i}", "lib_ref": "CAP"})
-        nets.append({"name": f"NB{i}", "pins": [
-            {"refdes": "U2", "pin": str(i)},
-            {"refdes": f"C{i}", "pin": "1"}]})
-    nets.append({"name": "LINK", "pins": [
-        {"refdes": "U1", "pin": "20"}, {"refdes": "U2", "pin": "20"}]})
-    nets.append({"name": "GND", "is_ground": True, "pins": [
-        {"refdes": p["refdes"], "pin": "99"} for p in parts]})
-    nets.append({"name": "VCC", "is_power": True, "pins": [
-        {"refdes": "U1", "pin": "98"}, {"refdes": "U2", "pin": "98"}]})
+        nets.append(
+            {
+                "name": f"NB{i}",
+                "pins": [{"refdes": "U2", "pin": str(i)}, {"refdes": f"C{i}", "pin": "1"}],
+            }
+        )
+    nets.append(
+        {"name": "LINK", "pins": [{"refdes": "U1", "pin": "20"}, {"refdes": "U2", "pin": "20"}]}
+    )
+    nets.append(
+        {
+            "name": "GND",
+            "is_ground": True,
+            "pins": [{"refdes": p["refdes"], "pin": "99"} for p in parts],
+        }
+    )
+    nets.append(
+        {
+            "name": "VCC",
+            "is_power": True,
+            "pins": [{"refdes": "U1", "pin": "98"}, {"refdes": "U2", "pin": "98"}],
+        }
+    )
     return {
         "spec": "autonomy tool test",
         "summary": "dense plan",
@@ -166,8 +190,7 @@ def _dense_plan_dict() -> dict:
     }
 
 
-def _make_cse_zip(path: Path, mpn: str = "STM32F103C8T6",
-                  members: dict | None = None) -> Path:
+def _make_cse_zip(path: Path, mpn: str = "STM32F103C8T6", members: dict | None = None) -> Path:
     if members is None:
         members = {
             f"{mpn}.SchLib": b"schlib-bytes",
@@ -196,8 +219,7 @@ async def test_validate_requirement_ok():
 
 async def test_validate_requirement_open_questions_block():
     tool = _design_tool("design_validate_requirement")
-    out = await tool(_requirement_dict(
-        open_questions=["operating temperature range?"]))
+    out = await tool(_requirement_dict(open_questions=["operating temperature range?"]))
     assert out["ok"] is False
     assert any("unresolved open question" in i for i in out["issues"])
     # The summary is still produced so the planner can show the user context.
@@ -216,8 +238,7 @@ async def test_validate_requirement_schema_error_shape():
     tool = _design_tool("design_validate_requirement")
     # Duplicate IO names violate the model validator; extra keys are
     # forbidden by the schema. Both land in "errors" (not "issues").
-    out = await tool(_requirement_dict(outputs=[
-        {"name": "VBUS", "kind": "digital"}]))
+    out = await tool(_requirement_dict(outputs=[{"name": "VBUS", "kind": "digital"}]))
     assert out["ok"] is False
     assert "errors" in out
     assert any("duplicate IO name" in e for e in out["errors"])
@@ -254,8 +275,7 @@ async def test_load_fab_profile_rejects_bad_stackup():
     tool = _design_tool("design_load_fab_profile")
     bad = _profile_dict()
     # Dielectric outer layer violates the Stackup validator.
-    bad["stackups"][0]["layers"] = list(
-        reversed(bad["stackups"][0]["layers"][:2]))
+    bad["stackups"][0]["layers"] = list(reversed(bad["stackups"][0]["layers"][:2]))
     out = await tool(bad)
     assert out["ok"] is False
 
@@ -267,12 +287,10 @@ async def test_load_fab_profile_rejects_bad_stackup():
 
 async def test_synthesize_rules_explicit_map():
     tool = _design_tool("design_synthesize_rules")
-    out = await tool(_profile_dict(),
-                     net_class_map={"VCC": "power", "GND": "ground"})
+    out = await tool(_profile_dict(), net_class_map={"VCC": "power", "GND": "ground"})
     assert out["ok"] is True
     names = {r["name"] for r in out["rules"]}
-    assert {"Clearance_Fab_Min", "Width_Fab_Min",
-            "Via_Fab_Min_Drill"} <= names
+    assert {"Clearance_Fab_Min", "Width_Fab_Min", "Via_Fab_Min_Drill"} <= names
     for r in out["rules"]:
         assert isinstance(r["value"], int)
     assert out["net_classes"] == {"VCC": "power", "GND": "ground"}
@@ -280,8 +298,7 @@ async def test_synthesize_rules_explicit_map():
 
 async def test_synthesize_rules_derives_classes_from_plan():
     tool = _design_tool("design_synthesize_rules")
-    out = await tool(_profile_dict(),
-                     plan_json=json.dumps(_small_plan_dict()))
+    out = await tool(_profile_dict(), plan_json=json.dumps(_small_plan_dict()))
     assert out["ok"] is True
     assert out["net_classes"]["VCC"] == "power"
     assert out["net_classes"]["GND"] == "ground"
@@ -290,22 +307,26 @@ async def test_synthesize_rules_derives_classes_from_plan():
 
 async def test_synthesize_rules_explicit_map_wins_over_plan():
     tool = _design_tool("design_synthesize_rules")
-    out = await tool(_profile_dict(),
-                     plan_json=json.dumps(_small_plan_dict()),
-                     net_class_map={"ONLY": "signal"})
+    out = await tool(
+        _profile_dict(), plan_json=json.dumps(_small_plan_dict()), net_class_map={"ONLY": "signal"}
+    )
     assert out["ok"] is True
     assert out["net_classes"] == {"ONLY": "signal"}
 
 
 async def test_synthesize_rules_class_current_option():
     tool = _design_tool("design_synthesize_rules")
-    out = await tool(_profile_dict(),
-                     net_class_map={"VCC": "power", "GND": "ground"},
-                     options={"class_current_a": {"power": 2.0}})
+    out = await tool(
+        _profile_dict(),
+        net_class_map={"VCC": "power", "GND": "ground"},
+        options={"class_current_a": {"power": 2.0}},
+    )
     assert out["ok"] is True
-    width_rules = [r for r in out["rules"]
-                   if r["rule_type"] == "width"
-                   and r.get("scope") == "InNetClass('power')"]
+    width_rules = [
+        r
+        for r in out["rules"]
+        if r["rule_type"] == "width" and r.get("scope") == "InNetClass('power')"
+    ]
     assert len(width_rules) == 1
     assert width_rules[0]["name"] == "Width_power"
     assert width_rules[0]["value"] >= 6  # never below the fab floor
@@ -325,13 +346,11 @@ async def test_synthesize_rules_bad_inputs():
     assert out["ok"] is False
     assert "invalid plan JSON" in out["reason"]
 
-    out2 = await tool(_profile_dict(),
-                      plan_json=json.dumps({"spec": "x"}))
+    out2 = await tool(_profile_dict(), plan_json=json.dumps({"spec": "x"}))
     assert out2["ok"] is False
     assert "invalid plan" in out2["reason"]
 
-    out3 = await tool(_profile_dict(), net_class_map={},
-                      options={"bogus_option": 1})
+    out3 = await tool(_profile_dict(), net_class_map={}, options={"bogus_option": 1})
     assert out3["ok"] is False
     assert "bogus_option" in out3["reason"]
 
@@ -358,12 +377,10 @@ async def test_plan_hierarchy_dense_plan_splits():
     assert len(out["sheets"]) >= 2
     # Every part lands on exactly one sheet.
     all_refdes = [r for s in out["sheets"] for r in s["refdes"]]
-    assert sorted(all_refdes) == sorted(
-        p["refdes"] for p in _dense_plan_dict()["parts"])
+    assert sorted(all_refdes) == sorted(p["refdes"] for p in _dense_plan_dict()["parts"])
     # Top-sheet ops use only the three known tools, coords are ints (mils).
     op_tools = {op["tool"] for op in out["top_sheet_ops"]}
-    assert op_tools <= {"sch_generate_toc", "sch_place_sheet_symbol",
-                        "sch_place_sheet_entry"}
+    assert op_tools <= {"sch_generate_toc", "sch_place_sheet_symbol", "sch_place_sheet_entry"}
     assert "sch_place_sheet_symbol" in op_tools
     # Rails never become ports.
     port_nets = {p["net"] for p in out["ports"]}
@@ -403,8 +420,7 @@ async def test_apply_hierarchy_round_trip():
     child_names = [s["name"] for s in hierarchy["sheets"]]
     assert out["sheets"] == [hierarchy["top_sheet"], *child_names]
     # Every part re-homed onto its hierarchy sheet.
-    sheet_of = {r: s["name"] for s in hierarchy["sheets"]
-                for r in s["refdes"]}
+    sheet_of = {r: s["name"] for s in hierarchy["sheets"] for r in s["refdes"]}
     for part in out["plan"]["parts"]:
         assert part["sheet"] == sheet_of[part["refdes"]]
     assert "part(s)" in out["summary"]
@@ -418,8 +434,7 @@ async def test_apply_hierarchy_non_split_unchanged():
     assert hierarchy["split"] is False
     out = await apply_tool(plan, hierarchy)
     assert out["ok"] is True
-    assert [p["refdes"] for p in out["plan"]["parts"]] == [
-        p["refdes"] for p in plan["parts"]]
+    assert [p["refdes"] for p in out["plan"]["parts"]] == [p["refdes"] for p in plan["parts"]]
 
 
 async def test_apply_hierarchy_malformed_hierarchy():
@@ -462,8 +477,7 @@ async def test_inspect_cse_zip_missing_file(tmp_path):
 
 async def test_inspect_cse_zip_no_libs(tmp_path):
     tool = _library_tool("lib_inspect_cse_zip")
-    zp = _make_cse_zip(tmp_path / "junk.zip",
-                       members={"readme.txt": b"hello"})
+    zp = _make_cse_zip(tmp_path / "junk.zip", members={"readme.txt": b"hello"})
     out = await tool(str(zp))
     assert out["ok"] is False
 
@@ -486,14 +500,12 @@ async def test_extract_cse_zip_explicit_dest(tmp_path):
         assert p.parent == dest
     # Install plan: both libraries first, then the links.
     tools_in_order = [step["tool"] for step in out["install_plan"]]
-    assert tools_in_order[:2] == ["lib_install_library",
-                                  "lib_install_library"]
+    assert tools_in_order[:2] == ["lib_install_library", "lib_install_library"]
     assert "lib_link_footprint" in tools_in_order
     assert "lib_link_3d_model" in tools_in_order
 
 
-async def test_extract_cse_zip_default_dest_under_workspace(
-        tmp_path, monkeypatch):
+async def test_extract_cse_zip_default_dest_under_workspace(tmp_path, monkeypatch):
     class _Cfg:
         workspace_dir = tmp_path / "workspace"
 
@@ -509,10 +521,13 @@ async def test_extract_cse_zip_default_dest_under_workspace(
 
 async def test_extract_cse_zip_rejects_zip_slip(tmp_path):
     tool = _library_tool("lib_extract_cse_zip")
-    zp = _make_cse_zip(tmp_path / "evil.zip", members={
-        "OK.SchLib": b"x",
-        "../escape.PcbLib": b"y",
-    })
+    zp = _make_cse_zip(
+        tmp_path / "evil.zip",
+        members={
+            "OK.SchLib": b"x",
+            "../escape.PcbLib": b"y",
+        },
+    )
     dest = tmp_path / "staged"
     out = await tool(str(zp), dest_dir=str(dest))
     assert out["ok"] is False

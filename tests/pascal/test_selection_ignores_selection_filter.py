@@ -17,6 +17,7 @@ off first (``PcbSelectFilterOff``) and puts it back from a Finally
 (``PcbSelectFilterRestore``), or is only reached from a function that
 does so around the call.
 """
+
 from __future__ import annotations
 
 import re
@@ -25,17 +26,27 @@ from tests.pascal_source import functions, strip_comments
 from tests.support import REPO
 
 ROOT = REPO / "scripts" / "altium"
-UNIT_ORDER = ["Main", "Utils", "Application", "Project", "Library",
-              "PCBGeneric", "PCB", "Generic", "StatusForm", "Dispatcher",
-              "SelfTest", "Audit"]
+UNIT_ORDER = [
+    "Main",
+    "Utils",
+    "Application",
+    "Project",
+    "Library",
+    "PCBGeneric",
+    "PCB",
+    "Generic",
+    "StatusForm",
+    "Dispatcher",
+    "SelfTest",
+    "Audit",
+]
 
 OFF = "PcbSelectFilterOff"
 RESTORE = "PcbSelectFilterRestore"
 
 # A selection flag set to anything but a literal False. Schematic objects
 # use .Selection, not .Selected, so this only matches PCB primitives.
-SELECTS = re.compile(r"\.Selected\s*:=\s*(?!False\b)|\bSelectedObjects_Add\s*\(",
-                     re.IGNORECASE)
+SELECTS = re.compile(r"\.Selected\s*:=\s*(?!False\b)|\bSelectedObjects_Add\s*\(", re.IGNORECASE)
 
 
 def _units() -> dict[str, dict[str, str]]:
@@ -86,15 +97,14 @@ def _restore_in_finally(body: str) -> list[str]:
     """Every Restore call must sit inside a Finally block that is still open."""
     problems = []
     for m in re.finditer(re.escape(RESTORE) + r"\s*\(", body):
-        before = body[:m.start()]
+        before = body[: m.start()]
         fin = [f.end() for f in re.finditer(r"\bFinally\b", before, re.IGNORECASE)]
         if not fin:
             problems.append("no Finally before it")
             continue
         depth = 0
         closed = False
-        for tok in re.finditer(r"\b(Try|Begin|Case|End)\b", before[fin[-1]:],
-                               re.IGNORECASE):
+        for tok in re.finditer(r"\b(Try|Begin|Case|End)\b", before[fin[-1] :], re.IGNORECASE):
             depth += -1 if tok.group(1).lower() == "end" else 1
             if depth < 0:
                 closed = True
@@ -135,9 +145,15 @@ def _reached_only_covered(funcs, name, seen) -> list[str]:
 
 def test_the_scan_finds_the_known_selecting_paths():
     sel = _selecting(_all_functions())
-    for name in ("Lib_SelectFootprintPrimitives", "PCB_Gloss", "PCB_Panelize",
-                 "PCB_AutoSizeBoardOutline", "PCB_FilterVariantComponents",
-                 "Proj_CrossProbe", "SetPCBProperty"):
+    for name in (
+        "Lib_SelectFootprintPrimitives",
+        "PCB_Gloss",
+        "PCB_Panelize",
+        "PCB_AutoSizeBoardOutline",
+        "PCB_FilterVariantComponents",
+        "Proj_CrossProbe",
+        "SetPCBProperty",
+    ):
         assert name in sel, f"{name} no longer reads as selecting: the scan is broken"
 
 

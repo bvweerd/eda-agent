@@ -61,8 +61,7 @@ def stub_drive(monkeypatch):
     def fake(pid, **kwargs):
         seen.update(kwargs)
         seen["pid"] = pid
-        return {"ok": True, "committed": False, "steps": [],
-                "finished": "stub"}
+        return {"ok": True, "committed": False, "steps": [], "finished": "stub"}
 
     monkeypatch.setattr(dialog_driver, "drive", fake)
     return seen
@@ -70,7 +69,8 @@ def stub_drive(monkeypatch):
 
 @windows_only("pywin32 drives the dialogs")
 def test_a_real_run_without_the_eco_confirmation_is_allowed_but_cannot_commit(
-        update_tool, stub_drive):
+    update_tool, stub_drive
+):
     """The gate sits where the commit happens, and that is better.
 
     A blanket refusal of every real run made the tool useless in the
@@ -86,12 +86,12 @@ def test_a_real_run_without_the_eco_confirmation_is_allowed_but_cannot_commit(
     assert out["ok"] is True, "a real run must not be refused outright"
     assert stub_drive["allow_commit"] is False, (
         "without confirm_execute_eco the driver must be told it may not "
-        "commit, which is what actually protects the design")
+        "commit, which is what actually protects the design"
+    )
 
 
 @windows_only("pywin32 drives the dialogs")
-def test_confirm_execute_eco_is_what_authorises_the_commit(update_tool,
-                                                           stub_drive):
+def test_confirm_execute_eco_is_what_authorises_the_commit(update_tool, stub_drive):
     asyncio.run(update_tool(dry_run=False, confirm_execute_eco=True))
     assert stub_drive["allow_commit"] is True
 
@@ -100,7 +100,8 @@ def test_confirm_execute_eco_is_what_authorises_the_commit(update_tool,
 def test_a_dry_run_never_authorises_a_commit(update_tool, stub_drive):
     asyncio.run(update_tool(dry_run=True, confirm_execute_eco=True))
     assert stub_drive["dry_run"] is True, (
-        "a dry run must stay dry even when the commit was authorised")
+        "a dry run must stay dry even when the commit was authorised"
+    )
 
 
 @windows_only("pywin32 drives the dialogs")
@@ -130,8 +131,7 @@ def test_an_unknown_launch_mode_is_refused(update_tool):
 
 
 @pytest.mark.parametrize("target", ["schematic", "pcb"])
-def test_launching_by_menu_needs_explicit_consent_to_steal_focus(update_tool,
-                                                                 target):
+def test_launching_by_menu_needs_explicit_consent_to_steal_focus(update_tool, target):
     """Opening the wizard is possible, but only with real input.
 
     MEASURED, each fallback because the safer one did nothing: the
@@ -147,8 +147,7 @@ def test_launching_by_menu_needs_explicit_consent_to_steal_focus(update_tool,
     out = asyncio.run(update_tool(launch="menu", target=target))
 
     assert out["ok"] is False
-    assert "menu_may_steal_focus" in out["reason"], (
-        "must name the flag that enables it")
+    assert "menu_may_steal_focus" in out["reason"], "must name the flag that enables it"
     assert "already_open" in out["reason"], "must offer the quiet route too"
     assert "Update From" in out["reason"], "must name the wizard to open"
 
@@ -174,34 +173,29 @@ def stub_menu(monkeypatch):
 
 
 @windows_only("pywin32 drives the dialogs")
-def test_menu_launch_is_attempted_once_consent_is_given(update_tool,
-                                                        stub_drive,
-                                                        stub_menu):
+def test_menu_launch_is_attempted_once_consent_is_given(update_tool, stub_drive, stub_menu):
     """With consent, it drives the menu bar rather than the bridge.
 
     The bridge is deliberately not used: its menu call reports success
     and opens nothing (#83).
     """
-    out = asyncio.run(update_tool(launch="menu", menu_may_steal_focus=True,
-                                  dry_run=True))
+    out = asyncio.run(update_tool(launch="menu", menu_may_steal_focus=True, dry_run=True))
 
     assert out["ok"] is True
     assert stub_menu["path"] == "Tools|Update From Libraries...", (
         "the caption must match Altium's menu exactly, ellipsis included: "
-        "the Tools menu carries several entries starting 'Update'")
+        "the Tools menu carries several entries starting 'Update'"
+    )
 
 
 @windows_only("pywin32 drives the dialogs")
-def test_the_pcb_target_uses_its_own_menu_path(update_tool, stub_drive,
-                                               stub_menu):
-    asyncio.run(update_tool(target="pcb", launch="menu",
-                            menu_may_steal_focus=True, dry_run=True))
+def test_the_pcb_target_uses_its_own_menu_path(update_tool, stub_drive, stub_menu):
+    asyncio.run(update_tool(target="pcb", launch="menu", menu_may_steal_focus=True, dry_run=True))
     assert stub_menu["path"] == "Tools|Update From PCB Libraries..."
 
 
 @windows_only("pywin32 drives the dialogs")
-def test_a_menu_that_does_not_open_reports_it_and_drives_nothing(
-        update_tool, monkeypatch):
+def test_a_menu_that_does_not_open_reports_it_and_drives_nothing(update_tool, monkeypatch):
     """No wizard means no driving, and the reply must say so.
 
     Otherwise the run waits out its whole timeout for a dialog that was
@@ -209,16 +203,22 @@ def test_a_menu_that_does_not_open_reports_it_and_drives_nothing(
     """
     from eda_agent.ui import menu
 
-    monkeypatch.setattr(menu, "click_path", lambda *a, **k: {
-        "ok": False, "reason": "'Tools' is not on the menu bar",
-        "offered": ["File", "Help"]})
+    monkeypatch.setattr(
+        menu,
+        "click_path",
+        lambda *a, **k: {
+            "ok": False,
+            "reason": "'Tools' is not on the menu bar",
+            "offered": ["File", "Help"],
+        },
+    )
 
-    out = asyncio.run(update_tool(launch="menu", menu_may_steal_focus=True,
-                                  dry_run=True))
+    out = asyncio.run(update_tool(launch="menu", menu_may_steal_focus=True, dry_run=True))
 
     assert out["ok"] is False
     assert "not on the menu bar" in out["reason"]
     assert out["offered"] == ["File", "Help"], (
-        "what the menu actually held is what makes this fixable")
+        "what the menu actually held is what makes this fixable"
+    )
     assert "nothing was driven" in out["note"]
     assert "steps" not in out

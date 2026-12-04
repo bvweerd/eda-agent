@@ -14,6 +14,7 @@ JSON with literals full of ``{`` and ``}``; a stripper that counts them
 loses track of comment depth and eats most of the file, which then reads
 as "no functions found" at best and a silently empty scan at worst.
 """
+
 from __future__ import annotations
 
 import re
@@ -91,7 +92,8 @@ def load(path, minimum: int = 40) -> dict[str, str]:
         f"{path.name}: only {len(found)} functions parsed, expected at "
         f"least {minimum}; the comment stripper or the splitter has "
         f"stopped working and every check built on this would pass "
-        f"over nothing")
+        f"over nothing"
+    )
     return found
 
 
@@ -112,6 +114,6 @@ def routine(source: str, name: str) -> str:
     code = unit_code(source) if source.endswith(".pas") and "\n" not in source else source
     start = re.search(rf"(?mi)^(?:Function|Procedure)\s+{re.escape(name)}\b", code)
     assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
+    end = re.search(r"(?m)^End;", code[start.start() :])
     assert end, f"routine {name} has no End; at the margin"
-    return strip_comments(code[start.start():start.start() + end.end()])
+    return strip_comments(code[start.start() : start.start() + end.end()])

@@ -68,6 +68,7 @@ class BlockResult:
 
 # --- shared mechanics ---------------------------------------------------
 
+
 class _Builder:
     """Mutable view over a plan's parts/nets while a block is folded in.
 
@@ -83,8 +84,7 @@ class _Builder:
         # model forbids <2 pins, so a net being built one endpoint at a
         # time can't be a live Net until it is complete. Materialized in
         # result().
-        self.nets: dict[str, dict] = {
-            n.name: n.model_dump() for n in plan.nets}
+        self.nets: dict[str, dict] = {n.name: n.model_dump() for n in plan.nets}
         self.added_refdes: list[str] = []
         self.added_nets: list[str] = []
         self.extended_nets: list[str] = []
@@ -99,8 +99,8 @@ class _Builder:
         used = set()
         for p in self.parts:
             rd = p.refdes
-            if rd.startswith(prefix) and rd[len(prefix):].isdigit():
-                used.add(int(rd[len(prefix):]))
+            if rd.startswith(prefix) and rd[len(prefix) :].isdigit():
+                used.add(int(rd[len(prefix) :]))
         n = 1
         while n in used:
             n += 1
@@ -123,9 +123,16 @@ class _Builder:
         self.added_refdes.append(part.refdes)
         return part
 
-    def connect(self, net_name: str, refdes: str, pin: str, *,
-                is_power: bool = False, is_ground: bool = False,
-                role: str | None = None) -> None:
+    def connect(
+        self,
+        net_name: str,
+        refdes: str,
+        pin: str,
+        *,
+        is_power: bool = False,
+        is_ground: bool = False,
+        role: str | None = None,
+    ) -> None:
         """Tie ``refdes.pin`` to ``net_name``, creating the net if new.
 
         Power/ground flags and ``role`` apply only when the net is
@@ -139,19 +146,23 @@ class _Builder:
                 raise ValueError(
                     f"invalid net name {net_name!r}: a net name must start "
                     f"with a letter or underscore, then letters, digits, or "
-                    f"_ + - /")
+                    f"_ + - /"
+                )
             self.nets[net_name] = {
-                "name": net_name, "pins": [ref], "is_power": is_power,
-                "is_ground": is_ground, "role": role,
-                "force_label": False, "force_wires": False}
+                "name": net_name,
+                "pins": [ref],
+                "is_power": is_power,
+                "is_ground": is_ground,
+                "role": role,
+                "force_label": False,
+                "force_wires": False,
+            }
             self.added_nets.append(net_name)
         else:
-            if any(p["refdes"] == ref["refdes"] and p["pin"] == ref["pin"]
-                   for p in net["pins"]):
+            if any(p["refdes"] == ref["refdes"] and p["pin"] == ref["pin"] for p in net["pins"]):
                 return
             net["pins"].append(ref)
-            if net_name not in self.added_nets \
-                    and net_name not in self.extended_nets:
+            if net_name not in self.added_nets and net_name not in self.extended_nets:
                 self.extended_nets.append(net_name)
 
     def result(self) -> BlockResult:
@@ -162,17 +173,21 @@ class _Builder:
         # floating-net error the caller must resolve.
         nets = []
         for n in self.nets.values():
-            pins = [PinRef(refdes=p["refdes"], pin=p["pin"])
-                    for p in n["pins"]]
+            pins = [PinRef(refdes=p["refdes"], pin=p["pin"]) for p in n["pins"]]
             nets.append(Net.model_construct(**{**n, "pins": pins}))
-        plan = self._plan.model_copy(update={
-            "parts": self.parts,
-            "nets": nets,
-        })
+        plan = self._plan.model_copy(
+            update={
+                "parts": self.parts,
+                "nets": nets,
+            }
+        )
         return BlockResult(
-            plan=plan, added_refdes=self.added_refdes,
-            added_nets=self.added_nets, extended_nets=self.extended_nets,
-            notes=self.notes)
+            plan=plan,
+            added_refdes=self.added_refdes,
+            added_nets=self.added_nets,
+            extended_nets=self.extended_nets,
+            notes=self.notes,
+        )
 
 
 def _pins(params: dict, default: tuple[str, str]) -> tuple[str, str]:
@@ -188,29 +203,43 @@ def _pins(params: dict, default: tuple[str, str]) -> tuple[str, str]:
 def _require(params: dict, *keys: str) -> None:
     missing = [k for k in keys if not params.get(k)]
     if missing:
-        raise ValueError(
-            f"block needs {', '.join(missing)} in params")
+        raise ValueError(f"block needs {', '.join(missing)} in params")
 
 
-def _two_pin(b: _Builder, params: dict, prefix: str,
-             net_a: str, net_b: str, *,
-             a_power=False, a_ground=False, b_power=False, b_ground=False,
-             role: str | None = None) -> str:
+def _two_pin(
+    b: _Builder,
+    params: dict,
+    prefix: str,
+    net_a: str,
+    net_b: str,
+    *,
+    a_power=False,
+    a_ground=False,
+    b_power=False,
+    b_ground=False,
+    role: str | None = None,
+) -> str:
     """Place one 2-pin part (R/C/L/D) bridging net_a (pin1) and net_b."""
     p1, p2 = _pins(params, ("1", "2"))
     rd = b.next_refdes(prefix)
     b.add_part(
-        refdes=rd, lib_ref=params["lib_ref"], value=params.get("value"),
+        refdes=rd,
+        lib_ref=params["lib_ref"],
+        value=params.get("value"),
         footprint=params.get("footprint"),
-        manufacturer=params.get("manufacturer"), mpn=params.get("mpn"),
+        manufacturer=params.get("manufacturer"),
+        mpn=params.get("mpn"),
         datasheet_url=params.get("datasheet_url"),
-        sheet=params.get("sheet", "main"), role=role)
+        sheet=params.get("sheet", "main"),
+        role=role,
+    )
     b.connect(net_a, rd, p1, is_power=a_power, is_ground=a_ground)
     b.connect(net_b, rd, p2, is_power=b_power, is_ground=b_ground)
     return rd
 
 
 # --- blocks -------------------------------------------------------------
+
 
 def _decoupling(b: _Builder, params: dict) -> None:
     _require(params, "power_net", "ground_net", "lib_ref")
@@ -221,54 +250,79 @@ def _decoupling(b: _Builder, params: dict) -> None:
     for _ in range(count):
         rd = b.next_refdes(params.get("refdes_prefix", "C"))
         b.add_part(
-            refdes=rd, lib_ref=params["lib_ref"], value=params.get("value"),
+            refdes=rd,
+            lib_ref=params["lib_ref"],
+            value=params.get("value"),
             footprint=params.get("footprint"),
-            manufacturer=params.get("manufacturer"), mpn=params.get("mpn"),
+            manufacturer=params.get("manufacturer"),
+            mpn=params.get("mpn"),
             datasheet_url=params.get("datasheet_url"),
-            sheet=params.get("sheet", "main"), role="decoup_cap")
+            sheet=params.get("sheet", "main"),
+            role="decoup_cap",
+        )
         b.connect(params["power_net"], rd, p1, is_power=True)
         b.connect(params["ground_net"], rd, p2, is_ground=True)
 
 
 def _pullup(b: _Builder, params: dict) -> None:
     _require(params, "signal_net", "rail_net", "lib_ref")
-    _two_pin(b, params, params.get("refdes_prefix", "R"),
-             params["rail_net"], params["signal_net"],
-             a_power=True, role="pullup")
+    _two_pin(
+        b,
+        params,
+        params.get("refdes_prefix", "R"),
+        params["rail_net"],
+        params["signal_net"],
+        a_power=True,
+        role="pullup",
+    )
 
 
 def _pulldown(b: _Builder, params: dict) -> None:
     _require(params, "signal_net", "ground_net", "lib_ref")
-    _two_pin(b, params, params.get("refdes_prefix", "R"),
-             params["signal_net"], params["ground_net"],
-             b_ground=True, role="pulldown")
+    _two_pin(
+        b,
+        params,
+        params.get("refdes_prefix", "R"),
+        params["signal_net"],
+        params["ground_net"],
+        b_ground=True,
+        role="pulldown",
+    )
 
 
 def _series_resistor(b: _Builder, params: dict) -> None:
     _require(params, "net_a", "net_b", "lib_ref")
-    _two_pin(b, params, params.get("refdes_prefix", "R"),
-             params["net_a"], params["net_b"], role="series")
+    _two_pin(
+        b, params, params.get("refdes_prefix", "R"), params["net_a"], params["net_b"], role="series"
+    )
 
 
 def _voltage_divider(b: _Builder, params: dict) -> None:
-    _require(params, "rail_net", "ground_net", "lib_ref_top",
-             "lib_ref_bottom")
+    _require(params, "rail_net", "ground_net", "lib_ref_top", "lib_ref_bottom")
     out = params.get("output_net") or b.fresh_net_name("VDIV_OUT")
     p1, p2 = _pins(params, ("1", "2"))
     # top: rail -> output
     rt = b.next_refdes(params.get("refdes_prefix", "R"))
-    b.add_part(refdes=rt, lib_ref=params["lib_ref_top"],
-               value=params.get("value_top"),
-               footprint=params.get("footprint_top"),
-               sheet=params.get("sheet", "main"), role="rdiv_top")
+    b.add_part(
+        refdes=rt,
+        lib_ref=params["lib_ref_top"],
+        value=params.get("value_top"),
+        footprint=params.get("footprint_top"),
+        sheet=params.get("sheet", "main"),
+        role="rdiv_top",
+    )
     b.connect(params["rail_net"], rt, p1, is_power=True)
     b.connect(out, rt, p2, role="feedback")
     # bottom: output -> ground
     rb = b.next_refdes(params.get("refdes_prefix", "R"))
-    b.add_part(refdes=rb, lib_ref=params["lib_ref_bottom"],
-               value=params.get("value_bottom"),
-               footprint=params.get("footprint_bottom"),
-               sheet=params.get("sheet", "main"), role="rdiv_bot")
+    b.add_part(
+        refdes=rb,
+        lib_ref=params["lib_ref_bottom"],
+        value=params.get("value_bottom"),
+        footprint=params.get("footprint_bottom"),
+        sheet=params.get("sheet", "main"),
+        role="rdiv_bot",
+    )
     b.connect(out, rb, p1)
     b.connect(params["ground_net"], rb, p2, is_ground=True)
     b.notes.append(f"divider output net = {out}")
@@ -280,18 +334,26 @@ def _rc_lowpass(b: _Builder, params: dict) -> None:
     rp1, rp2 = _pins(params, ("1", "2"))
     # series R: input -> output
     rd = b.next_refdes(params.get("r_prefix", "R"))
-    b.add_part(refdes=rd, lib_ref=params["lib_ref_r"],
-               value=params.get("value_r"),
-               footprint=params.get("footprint_r"),
-               sheet=params.get("sheet", "main"), role="filter_r")
+    b.add_part(
+        refdes=rd,
+        lib_ref=params["lib_ref_r"],
+        value=params.get("value_r"),
+        footprint=params.get("footprint_r"),
+        sheet=params.get("sheet", "main"),
+        role="filter_r",
+    )
     b.connect(params["input_net"], rd, rp1)
     b.connect(out, rd, rp2)
     # shunt C: output -> ground
     cd = b.next_refdes(params.get("c_prefix", "C"))
-    b.add_part(refdes=cd, lib_ref=params["lib_ref_c"],
-               value=params.get("value_c"),
-               footprint=params.get("footprint_c"),
-               sheet=params.get("sheet", "main"), role="filter_c")
+    b.add_part(
+        refdes=cd,
+        lib_ref=params["lib_ref_c"],
+        value=params.get("value_c"),
+        footprint=params.get("footprint_c"),
+        sheet=params.get("sheet", "main"),
+        role="filter_c",
+    )
     b.connect(out, cd, "1")
     b.connect(params["ground_net"], cd, "2", is_ground=True)
     b.notes.append(f"filter output net = {out}")
@@ -304,18 +366,26 @@ def _rc_highpass(b: _Builder, params: dict) -> None:
     # series C: input -> output (blocks DC, passes AC -- the high-pass /
     # AC-coupling element).
     cd = b.next_refdes(params.get("c_prefix", "C"))
-    b.add_part(refdes=cd, lib_ref=params["lib_ref_c"],
-               value=params.get("value_c"),
-               footprint=params.get("footprint_c"),
-               sheet=params.get("sheet", "main"), role="filter_c")
+    b.add_part(
+        refdes=cd,
+        lib_ref=params["lib_ref_c"],
+        value=params.get("value_c"),
+        footprint=params.get("footprint_c"),
+        sheet=params.get("sheet", "main"),
+        role="filter_c",
+    )
     b.connect(params["input_net"], cd, cp1)
     b.connect(out, cd, cp2)
     # shunt R: output -> ground (sets the corner / provides a DC path).
     rd = b.next_refdes(params.get("r_prefix", "R"))
-    b.add_part(refdes=rd, lib_ref=params["lib_ref_r"],
-               value=params.get("value_r"),
-               footprint=params.get("footprint_r"),
-               sheet=params.get("sheet", "main"), role="filter_r")
+    b.add_part(
+        refdes=rd,
+        lib_ref=params["lib_ref_r"],
+        value=params.get("value_r"),
+        footprint=params.get("footprint_r"),
+        sheet=params.get("sheet", "main"),
+        role="filter_r",
+    )
     b.connect(out, rd, "1")
     b.connect(params["ground_net"], rd, "2", is_ground=True)
     b.notes.append(f"filter output net = {out}")
@@ -326,36 +396,47 @@ def _led_indicator(b: _Builder, params: dict) -> None:
     mid = params.get("mid_net") or b.fresh_net_name("LED_A")
     # series R: anode_net -> mid
     rd = b.next_refdes(params.get("r_prefix", "R"))
-    b.add_part(refdes=rd, lib_ref=params["lib_ref_r"],
-               value=params.get("value_r"),
-               footprint=params.get("footprint_r"),
-               sheet=params.get("sheet", "main"), role="led_limit")
+    b.add_part(
+        refdes=rd,
+        lib_ref=params["lib_ref_r"],
+        value=params.get("value_r"),
+        footprint=params.get("footprint_r"),
+        sheet=params.get("sheet", "main"),
+        role="led_limit",
+    )
     b.connect(params["anode_net"], rd, "1")
     b.connect(mid, rd, "2")
     # LED: mid (anode) -> cathode_net
     ap, kp = _pins(params, ("A", "K"))
     dd = b.next_refdes(params.get("led_prefix", "D"))
-    b.add_part(refdes=dd, lib_ref=params["lib_ref_led"],
-               value=params.get("value_led"),
-               footprint=params.get("footprint_led"),
-               sheet=params.get("sheet", "main"), role="indicator")
+    b.add_part(
+        refdes=dd,
+        lib_ref=params["lib_ref_led"],
+        value=params.get("value_led"),
+        footprint=params.get("footprint_led"),
+        sheet=params.get("sheet", "main"),
+        role="indicator",
+    )
     b.connect(mid, dd, ap)
     b.connect(params["cathode_net"], dd, kp)
 
 
 def _crystal(b: _Builder, params: dict) -> None:
-    _require(params, "xin_net", "xout_net", "ground_net", "lib_ref",
-             "cap_lib_ref")
+    _require(params, "xin_net", "xout_net", "ground_net", "lib_ref", "cap_lib_ref")
     xp1, xp2 = _pins(params, ("1", "2"))
     # The crystal across the two oscillator nets.
     yd = b.next_refdes(params.get("refdes_prefix", "Y"))
-    b.add_part(refdes=yd, lib_ref=params["lib_ref"],
-               value=params.get("value"),
-               footprint=params.get("footprint"),
-               manufacturer=params.get("manufacturer"),
-               mpn=params.get("mpn"),
-               datasheet_url=params.get("datasheet_url"),
-               sheet=params.get("sheet", "main"), role="crystal")
+    b.add_part(
+        refdes=yd,
+        lib_ref=params["lib_ref"],
+        value=params.get("value"),
+        footprint=params.get("footprint"),
+        manufacturer=params.get("manufacturer"),
+        mpn=params.get("mpn"),
+        datasheet_url=params.get("datasheet_url"),
+        sheet=params.get("sheet", "main"),
+        role="crystal",
+    )
     b.connect(params["xin_net"], yd, xp1)
     b.connect(params["xout_net"], yd, xp2)
     # Two load caps, ONE shared value so the pair stays matched (the
@@ -364,12 +445,16 @@ def _crystal(b: _Builder, params: dict) -> None:
     cval = params.get("cap_value")
     cfp = params.get("cap_footprint")
     cprefix = params.get("cap_prefix", "C")
-    for net, role in ((params["xin_net"], "crystal_cap_l"),
-                      (params["xout_net"], "crystal_cap_r")):
+    for net, role in ((params["xin_net"], "crystal_cap_l"), (params["xout_net"], "crystal_cap_r")):
         cd = b.next_refdes(cprefix)
-        b.add_part(refdes=cd, lib_ref=params["cap_lib_ref"], value=cval,
-                   footprint=cfp, sheet=params.get("sheet", "main"),
-                   role=role)
+        b.add_part(
+            refdes=cd,
+            lib_ref=params["cap_lib_ref"],
+            value=cval,
+            footprint=cfp,
+            sheet=params.get("sheet", "main"),
+            role=role,
+        )
         b.connect(net, cd, cp1)
         b.connect(params["ground_net"], cd, cp2, is_ground=True)
 
@@ -382,32 +467,45 @@ def _pi_filter(b: _Builder, params: dict) -> None:
     cprefix = params.get("c_prefix", "C")
     # input shunt cap -> ground
     cin = b.next_refdes(cprefix)
-    b.add_part(refdes=cin, lib_ref=params["lib_ref_c"], value=cval,
-               footprint=cfp, sheet=params.get("sheet", "main"),
-               role="pi_cap_in")
+    b.add_part(
+        refdes=cin,
+        lib_ref=params["lib_ref_c"],
+        value=cval,
+        footprint=cfp,
+        sheet=params.get("sheet", "main"),
+        role="pi_cap_in",
+    )
     b.connect(params["input_net"], cin, "1")
     b.connect(params["ground_net"], cin, "2", is_ground=True)
     # series L / ferrite: input -> output
     ld = b.next_refdes(params.get("l_prefix", "L"))
-    b.add_part(refdes=ld, lib_ref=params["lib_ref_l"],
-               value=params.get("value_l"),
-               footprint=params.get("footprint_l"),
-               sheet=params.get("sheet", "main"), role="pi_series")
+    b.add_part(
+        refdes=ld,
+        lib_ref=params["lib_ref_l"],
+        value=params.get("value_l"),
+        footprint=params.get("footprint_l"),
+        sheet=params.get("sheet", "main"),
+        role="pi_series",
+    )
     b.connect(params["input_net"], ld, "1")
     b.connect(out, ld, "2")
     # output shunt cap -> ground
     cout = b.next_refdes(cprefix)
-    b.add_part(refdes=cout, lib_ref=params["lib_ref_c"], value=cval,
-               footprint=cfp, sheet=params.get("sheet", "main"),
-               role="pi_cap_out")
+    b.add_part(
+        refdes=cout,
+        lib_ref=params["lib_ref_c"],
+        value=cval,
+        footprint=cfp,
+        sheet=params.get("sheet", "main"),
+        role="pi_cap_out",
+    )
     b.connect(out, cout, "1")
     b.connect(params["ground_net"], cout, "2", is_ground=True)
     b.notes.append(f"pi-filter output net = {out}")
 
 
 def _mosfet_low_side(b: _Builder, params: dict) -> None:
-    _require(params, "control_net", "load_net", "ground_net", "lib_ref_r",
-             "lib_ref_fet")
+    _require(params, "control_net", "load_net", "ground_net", "lib_ref_r", "lib_ref_fet")
     gate = params.get("gate_net") or b.fresh_net_name("GATE")
     gp = params.get("fet_pins") or ("G", "D", "S")
     if len(gp) < 3:
@@ -417,20 +515,29 @@ def _mosfet_low_side(b: _Builder, params: dict) -> None:
     # Gate series resistor: control signal -> gate (damps ringing / limits
     # the MCU pin's drive into the gate charge).
     rg = b.next_refdes(params.get("r_prefix", "R"))
-    b.add_part(refdes=rg, lib_ref=params["lib_ref_r"],
-               value=params.get("value_r_gate"),
-               footprint=params.get("footprint_r"), sheet=sheet,
-               role="gate_series")
+    b.add_part(
+        refdes=rg,
+        lib_ref=params["lib_ref_r"],
+        value=params.get("value_r_gate"),
+        footprint=params.get("footprint_r"),
+        sheet=sheet,
+        role="gate_series",
+    )
     b.connect(params["control_net"], rg, "1")
     b.connect(gate, rg, "2")
     # The FET: drain switches the load, source to ground.
     q = b.next_refdes(params.get("fet_prefix", "Q"))
-    b.add_part(refdes=q, lib_ref=params["lib_ref_fet"],
-               value=params.get("value_fet"),
-               footprint=params.get("footprint_fet"),
-               manufacturer=params.get("manufacturer"), mpn=params.get("mpn"),
-               datasheet_url=params.get("datasheet_url"), sheet=sheet,
-               role="switch")
+    b.add_part(
+        refdes=q,
+        lib_ref=params["lib_ref_fet"],
+        value=params.get("value_fet"),
+        footprint=params.get("footprint_fet"),
+        manufacturer=params.get("manufacturer"),
+        mpn=params.get("mpn"),
+        datasheet_url=params.get("datasheet_url"),
+        sheet=sheet,
+        role="switch",
+    )
     b.connect(gate, q, g_pin)
     b.connect(params["load_net"], q, d_pin)
     b.connect(params["ground_net"], q, s_pin, is_ground=True)
@@ -438,20 +545,21 @@ def _mosfet_low_side(b: _Builder, params: dict) -> None:
     # boot). On by default -- the safe choice for a switch.
     if params.get("pulldown", True):
         rpd = b.next_refdes(params.get("r_prefix", "R"))
-        b.add_part(refdes=rpd,
-                   lib_ref=params.get("lib_ref_r_pulldown")
-                   or params["lib_ref_r"],
-                   value=params.get("value_r_pulldown"),
-                   footprint=params.get("footprint_r"), sheet=sheet,
-                   role="gate_pulldown")
+        b.add_part(
+            refdes=rpd,
+            lib_ref=params.get("lib_ref_r_pulldown") or params["lib_ref_r"],
+            value=params.get("value_r_pulldown"),
+            footprint=params.get("footprint_r"),
+            sheet=sheet,
+            role="gate_pulldown",
+        )
         b.connect(gate, rpd, "1")
         b.connect(params["ground_net"], rpd, "2", is_ground=True)
     b.notes.append(f"gate net = {gate}")
 
 
 def _mosfet_high_side(b: _Builder, params: dict) -> None:
-    _require(params, "control_net", "load_net", "rail_net", "lib_ref_r",
-             "lib_ref_fet")
+    _require(params, "control_net", "load_net", "rail_net", "lib_ref_r", "lib_ref_fet")
     gate = params.get("gate_net") or b.fresh_net_name("GATE")
     # PMOS pin order is gate, SOURCE, drain -- the source sits at the high
     # rail (the mirror of the low-side NMOS whose source is at ground).
@@ -462,20 +570,29 @@ def _mosfet_high_side(b: _Builder, params: dict) -> None:
     sheet = params.get("sheet", "main")
     # Gate series resistor: control signal -> gate.
     rg = b.next_refdes(params.get("r_prefix", "R"))
-    b.add_part(refdes=rg, lib_ref=params["lib_ref_r"],
-               value=params.get("value_r_gate"),
-               footprint=params.get("footprint_r"), sheet=sheet,
-               role="gate_series")
+    b.add_part(
+        refdes=rg,
+        lib_ref=params["lib_ref_r"],
+        value=params.get("value_r_gate"),
+        footprint=params.get("footprint_r"),
+        sheet=sheet,
+        role="gate_series",
+    )
     b.connect(params["control_net"], rg, "1")
     b.connect(gate, rg, "2")
     # The PMOS: source to the rail (V+), drain switches the load.
     q = b.next_refdes(params.get("fet_prefix", "Q"))
-    b.add_part(refdes=q, lib_ref=params["lib_ref_fet"],
-               value=params.get("value_fet"),
-               footprint=params.get("footprint_fet"),
-               manufacturer=params.get("manufacturer"), mpn=params.get("mpn"),
-               datasheet_url=params.get("datasheet_url"), sheet=sheet,
-               role="switch")
+    b.add_part(
+        refdes=q,
+        lib_ref=params["lib_ref_fet"],
+        value=params.get("value_fet"),
+        footprint=params.get("footprint_fet"),
+        manufacturer=params.get("manufacturer"),
+        mpn=params.get("mpn"),
+        datasheet_url=params.get("datasheet_url"),
+        sheet=sheet,
+        role="switch",
+    )
     b.connect(gate, q, g_pin)
     b.connect(params["rail_net"], q, s_pin, is_power=True)
     b.connect(params["load_net"], q, d_pin)
@@ -484,12 +601,14 @@ def _mosfet_high_side(b: _Builder, params: dict) -> None:
     # pull-down to ground).
     if params.get("pullup", True):
         rpu = b.next_refdes(params.get("r_prefix", "R"))
-        b.add_part(refdes=rpu,
-                   lib_ref=params.get("lib_ref_r_pullup")
-                   or params["lib_ref_r"],
-                   value=params.get("value_r_pullup"),
-                   footprint=params.get("footprint_r"), sheet=sheet,
-                   role="gate_pullup")
+        b.add_part(
+            refdes=rpu,
+            lib_ref=params.get("lib_ref_r_pullup") or params["lib_ref_r"],
+            value=params.get("value_r_pullup"),
+            footprint=params.get("footprint_r"),
+            sheet=sheet,
+            role="gate_pullup",
+        )
         b.connect(gate, rpu, "1")
         b.connect(params["rail_net"], rpu, "2", is_power=True)
     b.notes.append(f"gate net = {gate}")
@@ -523,98 +642,162 @@ BLOCK_SPECS: dict[str, dict] = {
     "decoupling": {
         "summary": "N bypass caps across a power rail and ground.",
         "required": ["power_net", "ground_net", "lib_ref"],
-        "optional": ["count", "value", "footprint", "manufacturer", "mpn",
-                     "datasheet_url", "refdes_prefix"],
+        "optional": [
+            "count",
+            "value",
+            "footprint",
+            "manufacturer",
+            "mpn",
+            "datasheet_url",
+            "refdes_prefix",
+        ],
         "creates_nets": [],
     },
     "pullup": {
         "summary": "A resistor from a signal up to a rail.",
         "required": ["signal_net", "rail_net", "lib_ref"],
-        "optional": ["value", "footprint", "refdes_prefix", "manufacturer",
-                     "mpn", "datasheet_url"],
+        "optional": ["value", "footprint", "refdes_prefix", "manufacturer", "mpn", "datasheet_url"],
         "creates_nets": [],
     },
     "pulldown": {
         "summary": "A resistor from a signal down to ground.",
         "required": ["signal_net", "ground_net", "lib_ref"],
-        "optional": ["value", "footprint", "refdes_prefix", "manufacturer",
-                     "mpn", "datasheet_url"],
+        "optional": ["value", "footprint", "refdes_prefix", "manufacturer", "mpn", "datasheet_url"],
         "creates_nets": [],
     },
     "series_resistor": {
         "summary": "A resistor bridging two nets (termination / limit).",
         "required": ["net_a", "net_b", "lib_ref"],
-        "optional": ["value", "footprint", "refdes_prefix", "manufacturer",
-                     "mpn", "datasheet_url"],
+        "optional": ["value", "footprint", "refdes_prefix", "manufacturer", "mpn", "datasheet_url"],
         "creates_nets": [],
     },
     "voltage_divider": {
         "summary": "Top/bottom resistors with a fresh midpoint output net.",
-        "required": ["rail_net", "ground_net", "lib_ref_top",
-                     "lib_ref_bottom"],
-        "optional": ["value_top", "value_bottom", "footprint_top",
-                     "footprint_bottom", "output_net", "refdes_prefix"],
+        "required": ["rail_net", "ground_net", "lib_ref_top", "lib_ref_bottom"],
+        "optional": [
+            "value_top",
+            "value_bottom",
+            "footprint_top",
+            "footprint_bottom",
+            "output_net",
+            "refdes_prefix",
+        ],
         "creates_nets": ["output_net (default VDIV_OUT)"],
     },
     "rc_lowpass": {
         "summary": "Series R + shunt C to ground (fresh output net).",
         "required": ["input_net", "ground_net", "lib_ref_r", "lib_ref_c"],
-        "optional": ["value_r", "value_c", "footprint_r", "footprint_c",
-                     "output_net", "r_prefix", "c_prefix"],
+        "optional": [
+            "value_r",
+            "value_c",
+            "footprint_r",
+            "footprint_c",
+            "output_net",
+            "r_prefix",
+            "c_prefix",
+        ],
         "creates_nets": ["output_net (default RC_OUT)"],
     },
     "rc_highpass": {
-        "summary": "Series C + shunt R to ground -- high-pass / AC "
-                   "coupling (fresh output net).",
+        "summary": "Series C + shunt R to ground -- high-pass / AC coupling (fresh output net).",
         "required": ["input_net", "ground_net", "lib_ref_r", "lib_ref_c"],
-        "optional": ["value_r", "value_c", "footprint_r", "footprint_c",
-                     "output_net", "r_prefix", "c_prefix"],
+        "optional": [
+            "value_r",
+            "value_c",
+            "footprint_r",
+            "footprint_c",
+            "output_net",
+            "r_prefix",
+            "c_prefix",
+        ],
         "creates_nets": ["output_net (default RC_OUT)"],
     },
     "led_indicator": {
         "summary": "Series R + LED between two nets (fresh mid node).",
         "required": ["anode_net", "cathode_net", "lib_ref_r", "lib_ref_led"],
-        "optional": ["value_r", "value_led", "footprint_r", "footprint_led",
-                     "mid_net", "r_prefix", "led_prefix"],
+        "optional": [
+            "value_r",
+            "value_led",
+            "footprint_r",
+            "footprint_led",
+            "mid_net",
+            "r_prefix",
+            "led_prefix",
+        ],
         "creates_nets": ["mid_net (default LED_A)"],
     },
     "crystal": {
-        "summary": "Crystal across two oscillator nets + a matched pair of "
-                   "load caps to ground.",
-        "required": ["xin_net", "xout_net", "ground_net", "lib_ref",
-                     "cap_lib_ref"],
-        "optional": ["value", "cap_value", "footprint", "cap_footprint",
-                     "refdes_prefix", "cap_prefix", "manufacturer", "mpn",
-                     "datasheet_url"],
+        "summary": "Crystal across two oscillator nets + a matched pair of load caps to ground.",
+        "required": ["xin_net", "xout_net", "ground_net", "lib_ref", "cap_lib_ref"],
+        "optional": [
+            "value",
+            "cap_value",
+            "footprint",
+            "cap_footprint",
+            "refdes_prefix",
+            "cap_prefix",
+            "manufacturer",
+            "mpn",
+            "datasheet_url",
+        ],
         "creates_nets": [],
     },
     "pi_filter": {
         "summary": "Shunt C, series L/ferrite, shunt C (fresh output net).",
         "required": ["input_net", "ground_net", "lib_ref_l", "lib_ref_c"],
-        "optional": ["value_l", "value_c", "footprint_l", "footprint_c",
-                     "output_net", "l_prefix", "c_prefix"],
+        "optional": [
+            "value_l",
+            "value_c",
+            "footprint_l",
+            "footprint_c",
+            "output_net",
+            "l_prefix",
+            "c_prefix",
+        ],
         "creates_nets": ["output_net (default PI_OUT)"],
     },
     "mosfet_low_side": {
         "summary": "Gate series R + gate pull-down + FET driving a load "
-                   "low-side from a control signal.",
-        "required": ["control_net", "load_net", "ground_net", "lib_ref_r",
-                     "lib_ref_fet"],
-        "optional": ["value_r_gate", "value_r_pulldown", "lib_ref_r_pulldown",
-                     "value_fet", "footprint_r", "footprint_fet", "gate_net",
-                     "fet_pins", "pulldown", "r_prefix", "fet_prefix",
-                     "manufacturer", "mpn", "datasheet_url"],
+        "low-side from a control signal.",
+        "required": ["control_net", "load_net", "ground_net", "lib_ref_r", "lib_ref_fet"],
+        "optional": [
+            "value_r_gate",
+            "value_r_pulldown",
+            "lib_ref_r_pulldown",
+            "value_fet",
+            "footprint_r",
+            "footprint_fet",
+            "gate_net",
+            "fet_pins",
+            "pulldown",
+            "r_prefix",
+            "fet_prefix",
+            "manufacturer",
+            "mpn",
+            "datasheet_url",
+        ],
         "creates_nets": ["gate_net (default GATE)"],
     },
     "mosfet_high_side": {
         "summary": "Gate series R + gate pull-up + PMOS driving a load "
-                   "high-side from a control signal (source at the rail).",
-        "required": ["control_net", "load_net", "rail_net", "lib_ref_r",
-                     "lib_ref_fet"],
-        "optional": ["value_r_gate", "value_r_pullup", "lib_ref_r_pullup",
-                     "value_fet", "footprint_r", "footprint_fet", "gate_net",
-                     "fet_pins", "pullup", "r_prefix", "fet_prefix",
-                     "manufacturer", "mpn", "datasheet_url"],
+        "high-side from a control signal (source at the rail).",
+        "required": ["control_net", "load_net", "rail_net", "lib_ref_r", "lib_ref_fet"],
+        "optional": [
+            "value_r_gate",
+            "value_r_pullup",
+            "lib_ref_r_pullup",
+            "value_fet",
+            "footprint_r",
+            "footprint_fet",
+            "gate_net",
+            "fet_pins",
+            "pullup",
+            "r_prefix",
+            "fet_prefix",
+            "manufacturer",
+            "mpn",
+            "datasheet_url",
+        ],
         "creates_nets": ["gate_net (default GATE)"],
     },
 }
@@ -631,13 +814,15 @@ def describe_blocks() -> list[dict]:
     out: list[dict] = []
     for name in _BLOCKS:
         spec = BLOCK_SPECS[name]
-        out.append({
-            "name": name,
-            "summary": spec["summary"],
-            "required": list(spec["required"]),
-            "optional": list(spec["optional"]) + list(_COMMON_OPTIONAL),
-            "creates_nets": list(spec["creates_nets"]),
-        })
+        out.append(
+            {
+                "name": name,
+                "summary": spec["summary"],
+                "required": list(spec["required"]),
+                "optional": list(spec["optional"]) + list(_COMMON_OPTIONAL),
+                "creates_nets": list(spec["creates_nets"]),
+            }
+        )
     return out
 
 
@@ -646,8 +831,7 @@ def _unknown_params(block: str, params: dict) -> list[str]:
     spec = BLOCK_SPECS.get(block)
     if not spec:
         return []
-    known = set(spec["required"]) | set(spec["optional"]) \
-        | set(_COMMON_OPTIONAL)
+    known = set(spec["required"]) | set(spec["optional"]) | set(_COMMON_OPTIONAL)
     return sorted(k for k in params if k not in known)
 
 
@@ -681,8 +865,7 @@ def add_block(plan: DesignPlan, block: str, params: dict) -> BlockResult:
     key = block.strip().lower()
     fn = _BLOCKS.get(key)
     if fn is None:
-        raise ValueError(
-            f"unknown block {block!r}; use one of {sorted(_BLOCKS)}")
+        raise ValueError(f"unknown block {block!r}; use one of {sorted(_BLOCKS)}")
     params = params or {}
     b = _Builder(plan)
     b.default_lib_path = params.get("lib_path")
@@ -760,12 +943,26 @@ def add_component(
     roles = net_roles or {}
     b = _Builder(plan)
     b.default_lib_path = lib_path
-    b.add_part(refdes=refdes, lib_ref=lib_ref, value=value,
-               footprint=footprint, manufacturer=manufacturer, mpn=mpn,
-               datasheet_url=datasheet_url, sheet=sheet, role=role)
+    b.add_part(
+        refdes=refdes,
+        lib_ref=lib_ref,
+        value=value,
+        footprint=footprint,
+        manufacturer=manufacturer,
+        mpn=mpn,
+        datasheet_url=datasheet_url,
+        sheet=sheet,
+        role=role,
+    )
     for pin, net in connections.items():
-        b.connect(net, refdes, str(pin), is_power=net in power,
-                  is_ground=net in ground, role=roles.get(net))
+        b.connect(
+            net,
+            refdes,
+            str(pin),
+            is_power=net in power,
+            is_ground=net in ground,
+            role=roles.get(net),
+        )
     return b.result()
 
 
@@ -816,15 +1013,12 @@ def connect_bus(
         raise ValueError("a bus needs >= 2 endpoints")
     widths = {len(ep.get("pins", [])) for ep in endpoints}
     if len(widths) != 1:
-        raise ValueError(
-            "every endpoint must list the same number of pins (bus width)")
+        raise ValueError("every endpoint must list the same number of pins (bus width)")
     width = widths.pop()
     if width < 1:
         raise ValueError("bus needs >= 1 bit")
     if net_names is not None and len(net_names) != width:
-        raise ValueError(
-            f"net_names has {len(net_names)} names but the bus is "
-            f"{width} bits wide")
+        raise ValueError(f"net_names has {len(net_names)} names but the bus is {width} bits wide")
     existing = {p.refdes for p in plan.parts}
     for ep in endpoints:
         if ep.get("refdes") not in existing:
@@ -835,15 +1029,23 @@ def connect_bus(
         name = net_names[i] if net_names else f"{net_prefix}{start_index + i}"
         for ep in endpoints:
             b.connect(name, ep["refdes"], str(ep["pins"][i]))
-    b.notes.append(
-        f"bus: {width} bits across {[ep['refdes'] for ep in endpoints]}")
+    b.notes.append(f"bus: {width} bits across {[ep['refdes'] for ep in endpoints]}")
     return b.result()
 
 
 # Param keys an add_part operation forwards to add_component.
 _ADD_PART_KEYS = (
-    "value", "footprint", "lib_path", "sheet", "manufacturer", "mpn",
-    "datasheet_url", "role", "power_nets", "ground_nets", "net_roles",
+    "value",
+    "footprint",
+    "lib_path",
+    "sheet",
+    "manufacturer",
+    "mpn",
+    "datasheet_url",
+    "role",
+    "power_nets",
+    "ground_nets",
+    "net_roles",
 )
 
 
@@ -890,20 +1092,26 @@ def compose_netlist(plan: DesignPlan, operations: list[dict]) -> BlockResult:
             if kind == "add_part":
                 extra = {k: op[k] for k in _ADD_PART_KEYS if k in op}
                 res = add_component(
-                    current, refdes=op["refdes"], lib_ref=op["lib_ref"],
-                    connections=op["connections"], **extra)
+                    current,
+                    refdes=op["refdes"],
+                    lib_ref=op["lib_ref"],
+                    connections=op["connections"],
+                    **extra,
+                )
             elif kind == "add_block":
                 res = add_block(current, op["block"], op.get("params", {}))
             elif kind == "connect_bus":
                 res = connect_bus(
-                    current, op["endpoints"],
+                    current,
+                    op["endpoints"],
                     net_names=op.get("net_names"),
                     net_prefix=op.get("net_prefix", "D"),
-                    start_index=op.get("start_index", 0))
+                    start_index=op.get("start_index", 0),
+                )
             else:
                 raise ValueError(
-                    f"unknown op {op.get('op')!r}; use add_part / add_block "
-                    f"/ connect_bus")
+                    f"unknown op {op.get('op')!r}; use add_part / add_block / connect_bus"
+                )
         except (ValueError, KeyError, TypeError) as exc:
             label = kind or "?"
             raise ValueError(f"operation {idx} ({label}): {exc}") from exc
@@ -919,8 +1127,12 @@ def compose_netlist(plan: DesignPlan, operations: list[dict]) -> BlockResult:
                 extended_nets.append(n)
         notes.extend(res.notes)
     return BlockResult(
-        plan=current, added_refdes=added_refdes, added_nets=added_nets,
-        extended_nets=extended_nets, notes=notes)
+        plan=current,
+        added_refdes=added_refdes,
+        added_nets=added_nets,
+        extended_nets=extended_nets,
+        notes=notes,
+    )
 
 
 __all__ = [

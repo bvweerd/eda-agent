@@ -78,7 +78,8 @@ def _outline_points(raw: list, tol: float = 0.05) -> list[tuple[float, float]]:
         cx, cy, r = _m(entry[2]), _m(entry[3]), _m(entry[4])
         arc = geom.arc_points(cx, cy, r, float(entry[5]), float(entry[6]), tol)
         if math.hypot(arc[-1][0] - vx, arc[-1][1] - vy) < math.hypot(
-                arc[0][0] - vx, arc[0][1] - vy):
+            arc[0][0] - vx, arc[0][1] - vy
+        ):
             arc.reverse()
         pts.append((vx, vy))
         pts.extend(arc[1:])
@@ -96,8 +97,9 @@ def _paged(send: Send, section: str, key: str, page: int, **extra: str) -> list[
     items: list[dict] = []
     offset = 0
     while True:
-        reply = send(COMMAND, {"section": section, "offset": str(offset),
-                               "limit": str(page), **extra})
+        reply = send(
+            COMMAND, {"section": section, "offset": str(offset), "limit": str(page), **extra}
+        )
         chunk = reply.get(key) or []
         items.extend(chunk)
         if not reply.get("more"):
@@ -109,14 +111,20 @@ def _paged(send: Send, section: str, key: str, page: int, **extra: str) -> list[
 # Sections
 # ---------------------------------------------------------------------------
 
+
 def _layers(board_reply: dict) -> list[Layer]:
     out = []
     for i, l in enumerate(board_reply.get("layers") or []):
-        out.append(Layer(name=l["id"], kind=l.get("kind", "signal"),
-                         order=int(l.get("order", i)),
-                         plane_net=l.get("plane_net", ""),
-                         copper_mils=_m(l.get("copper", 0)),
-                         label=str(l.get("name") or "")))
+        out.append(
+            Layer(
+                name=l["id"],
+                kind=l.get("kind", "signal"),
+                order=int(l.get("order", i)),
+                plane_net=l.get("plane_net", ""),
+                copper_mils=_m(l.get("copper", 0)),
+                label=str(l.get("name") or ""),
+            )
+        )
     return out
 
 
@@ -136,8 +144,9 @@ def _split_planes(board_reply: dict, board: LayoutBoard) -> None:
             if len(outline) < 3:
                 continue
             holes = [[_pt(v) for v in h] for h in reg.get("holes") or [] if len(h) >= 3]
-            board.regions.append(Region(layer, outline, holes, net, "plane",
-                                        False, "", "split_plane"))
+            board.regions.append(
+                Region(layer, outline, holes, net, "plane", False, "", "split_plane")
+            )
     for layer in board.layers:
         nets = {n for n in nets_on.get(layer.name, set()) if n}
         if layer.kind == "plane" and len(nets) == 1:
@@ -146,16 +155,23 @@ def _split_planes(board_reply: dict, board: LayoutBoard) -> None:
 
 def _courtyard_layers(board_reply: dict) -> set[str]:
     """Mechanical layers that carry courtyards: by kind, else by name."""
-    by_kind = {m["id"] for m in board_reply.get("mech_layers") or []
-               if "courtyard" in (m.get("kind") or "").lower()}
+    by_kind = {
+        m["id"]
+        for m in board_reply.get("mech_layers") or []
+        if "courtyard" in (m.get("kind") or "").lower()
+    }
     if by_kind:
         return by_kind
-    return {m["id"] for m in board_reply.get("mech_layers") or []
-            if "courtyard" in (m.get("name") or "").lower()}
+    return {
+        m["id"]
+        for m in board_reply.get("mech_layers") or []
+        if "courtyard" in (m.get("name") or "").lower()
+    }
 
 
-def _courtyard_polygon(prims: list[dict], cx: float = 0.0, cy: float = 0.0,
-                       rotation: float = 0.0) -> list[tuple[float, float]]:
+def _courtyard_polygon(
+    prims: list[dict], cx: float = 0.0, cy: float = 0.0, rotation: float = 0.0
+) -> list[tuple[float, float]]:
     """A courtyard outline from the primitives drawn on its layer.
 
     A region is taken as it is. Line and arc work is reduced to the extent
@@ -171,11 +187,12 @@ def _courtyard_polygon(prims: list[dict], cx: float = 0.0, cy: float = 0.0,
             return [_pt(v) for v in p["pts"]]
     turn = math.radians(rotation % 360.0)
     if abs(math.sin(2 * turn)) > 1e-9 or abs(math.cos(turn)) < 1e-9:
-        local = _courtyard_polygon(
-            [_turned(p, cx, cy, -turn) for p in prims])
+        local = _courtyard_polygon([_turned(p, cx, cy, -turn) for p in prims])
         cos_t, sin_t = math.cos(turn), math.sin(turn)
-        return [(cx + (x - cx) * cos_t - (y - cy) * sin_t,
-                 cy + (x - cx) * sin_t + (y - cy) * cos_t) for x, y in local]
+        return [
+            (cx + (x - cx) * cos_t - (y - cy) * sin_t, cy + (x - cx) * sin_t + (y - cy) * cos_t)
+            for x, y in local
+        ]
     xs: list[float] = []
     ys: list[float] = []
     for p in prims:
@@ -219,19 +236,25 @@ def _box(x1, y1, x2, y2) -> list[tuple[float, float]]:
     return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
 
 
-def _components(reply: dict, courtyard_ids: set[str],
-                pads_by_comp: dict[str, list[Pad]]) -> list[Component]:
+def _components(
+    reply: dict, courtyard_ids: set[str], pads_by_comp: dict[str, list[Pad]]
+) -> list[Component]:
     out = []
     for c in reply.get("components") or []:
         side = BOTTOM if c.get("layer") == "BottomLayer" else TOP
-        bodies = [{"outline": _box(*(_m(v) for v in b["bbox"])),
-                   "height": _m(b.get("height", 0)),
-                   "standoff": _m(b.get("standoff", 0)),
-                   "layer": b.get("layer", "")}
-                  for b in c.get("bodies") or []]
+        bodies = [
+            {
+                "outline": _box(*(_m(v) for v in b["bbox"])),
+                "height": _m(b.get("height", 0)),
+                "standoff": _m(b.get("standoff", 0)),
+                "layer": b.get("layer", ""),
+            }
+            for b in c.get("bodies") or []
+        ]
         yard_prims = [p for p in c.get("mech") or [] if p.get("layer") in courtyard_ids]
-        courtyard = _courtyard_polygon(yard_prims, _m(c["x"]), _m(c["y"]),
-                                       float(c.get("rotation", 0.0)))
+        courtyard = _courtyard_polygon(
+            yard_prims, _m(c["x"]), _m(c["y"]), float(c.get("rotation", 0.0))
+        )
         source = "courtyard" if courtyard else ""
         if not courtyard and bodies:
             xs = [x for b in bodies for x, _ in b["outline"]]
@@ -251,12 +274,22 @@ def _components(reply: dict, courtyard_ids: set[str],
         height = _m(c.get("height", 0))
         if not height and bodies:
             height = max(b["height"] for b in bodies)
-        out.append(Component(
-            ref=c["ref"], footprint=c.get("footprint", ""),
-            x=_m(c["x"]), y=_m(c["y"]), rotation=float(c.get("rotation", 0.0)),
-            side=side, locked=bool(c.get("locked")), height=height,
-            comment=c.get("comment", ""), courtyard=courtyard,
-            courtyard_source=source, bodies=bodies))
+        out.append(
+            Component(
+                ref=c["ref"],
+                footprint=c.get("footprint", ""),
+                x=_m(c["x"]),
+                y=_m(c["y"]),
+                rotation=float(c.get("rotation", 0.0)),
+                side=side,
+                locked=bool(c.get("locked")),
+                height=height,
+                comment=c.get("comment", ""),
+                courtyard=courtyard,
+                courtyard_source=source,
+                bodies=bodies,
+            )
+        )
     return out
 
 
@@ -280,16 +313,34 @@ def _pad(p: dict) -> Pad:
                 shape, w, h = alt[0], alt[1], alt[2]
         if not w and not h:
             continue
-        copper.append(PadCopper(layer=layer, shape=shape, w=_m(w), h=_m(h),
-                                corner_pct=float(cr or 0), offset_x=_m(ox),
-                                offset_y=_m(oy)))
-    return _mask(p, Pad(comp=p.get("comp", ""), name=p.get("name", ""),
-               x=_m(p["x"]), y=_m(p["y"]), rotation=float(p.get("rotation", 0.0)),
-               net=p.get("net", ""), copper=copper, hole=_m(p.get("hole", 0)),
-               hole_type=p.get("hole_type", "round"),
-               hole_width=_m(p.get("hole_width", 0)),
-               hole_rotation=float(p.get("hole_rotation", 0.0)),
-               plated=bool(p.get("plated", True))))
+        copper.append(
+            PadCopper(
+                layer=layer,
+                shape=shape,
+                w=_m(w),
+                h=_m(h),
+                corner_pct=float(cr or 0),
+                offset_x=_m(ox),
+                offset_y=_m(oy),
+            )
+        )
+    return _mask(
+        p,
+        Pad(
+            comp=p.get("comp", ""),
+            name=p.get("name", ""),
+            x=_m(p["x"]),
+            y=_m(p["y"]),
+            rotation=float(p.get("rotation", 0.0)),
+            net=p.get("net", ""),
+            copper=copper,
+            hole=_m(p.get("hole", 0)),
+            hole_type=p.get("hole_type", "round"),
+            hole_width=_m(p.get("hole_width", 0)),
+            hole_rotation=float(p.get("hole_rotation", 0.0)),
+            plated=bool(p.get("plated", True)),
+        ),
+    )
 
 
 def _mask(o: dict, obj):
@@ -324,26 +375,62 @@ def _copper(items: list[dict], board: LayoutBoard) -> None:
                 strokes = [(v[0], v[1], v[2], v[3], v[4])]
             else:
                 pts = geom.arc_points(v[0], v[1], v[2], float(o["v"][3]), float(o["v"][4]))
-                strokes = [(a[0], a[1], b[0], b[1], v[5]) for a, b in zip(pts, pts[1:], strict=False)]
+                strokes = [
+                    (a[0], a[1], b[0], b[1], v[5]) for a, b in zip(pts, pts[1:], strict=False)
+                ]
             for s in strokes:
-                board.regions.append(Region(layer, geom.stroke_outline(*s), [], net, "pour",
-                                            False, comp,
-                                            f"polygon:{o.get('pour', '')}"))
+                board.regions.append(
+                    Region(
+                        layer,
+                        geom.stroke_outline(*s),
+                        [],
+                        net,
+                        "pour",
+                        False,
+                        comp,
+                        f"polygon:{o.get('pour', '')}",
+                    )
+                )
         elif k == "track":
             x1, y1, x2, y2, w = (_m(v) for v in o["v"])
             board.tracks.append(Track(layer, x1, y1, x2, y2, w, net, comp, keepout))
         elif k == "arc":
             v = o["v"]
-            board.arcs.append(Arc(layer, _m(v[0]), _m(v[1]), _m(v[2]),
-                                  float(v[3]), float(v[4]), _m(v[5]), net, comp, keepout))
+            board.arcs.append(
+                Arc(
+                    layer,
+                    _m(v[0]),
+                    _m(v[1]),
+                    _m(v[2]),
+                    float(v[3]),
+                    float(v[4]),
+                    _m(v[5]),
+                    net,
+                    comp,
+                    keepout,
+                )
+            )
         elif k == "via":
             v = o["v"]
             diameter = _m(v[2])
             # Only the layers that differ: a removed pad falls to the hole.
-            sizes = {lay: _m(d) for lay, d in o.get("sizes") or []
-                     if abs(_m(d) - diameter) > 1e-6}
-            board.vias.append(_mask(o, Via(_m(v[0]), _m(v[1]), diameter, _m(v[3]),
-                                  o.get("low", ""), o.get("high", ""), net, sizes, comp)))
+            sizes = {lay: _m(d) for lay, d in o.get("sizes") or [] if abs(_m(d) - diameter) > 1e-6}
+            board.vias.append(
+                _mask(
+                    o,
+                    Via(
+                        _m(v[0]),
+                        _m(v[1]),
+                        diameter,
+                        _m(v[3]),
+                        o.get("low", ""),
+                        o.get("high", ""),
+                        net,
+                        sizes,
+                        comp,
+                    ),
+                )
+            )
         elif k == "region":
             outline = [_pt(v) for v in o.get("pts") or []]
             if len(outline) < 3:
@@ -371,24 +458,43 @@ def _copper(items: list[dict], board: LayoutBoard) -> None:
             # pour again from the outline. Unnamed, it was read as a fixed
             # region: routing +3V3 after the GND pours took 8 minutes and
             # failed, until the agent emptied the pours by hand.
-            source = (f"polygon:{o.get('pour', '')}" if o.get("in_polygon") or o.get("pour")
-                      else "region")
-            board.regions.append(Region(layer, outline, holes, net, kind,
-                                        keepout, comp, source))
+            source = (
+                f"polygon:{o.get('pour', '')}" if o.get("in_polygon") or o.get("pour") else "region"
+            )
+            board.regions.append(Region(layer, outline, holes, net, kind, keepout, comp, source))
         elif k == "fill":
             x1, y1, x2, y2 = (_m(v) for v in o["v"][:4])
             rot = float(o["v"][4])
             cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
             shape = geom.pad_shape(cx, cy, abs(x2 - x1), abs(y2 - y1), "rect", rot)
             kind = "keepout" if keepout else ("pour" if o.get("in_polygon") else "copper")
-            board.regions.append(Region(layer, list(shape.pts), [], net, kind, keepout, comp,
-                                        f"polygon:{o.get('pour', '')}" if o.get("in_polygon")
-                                        else "fill"))
+            board.regions.append(
+                Region(
+                    layer,
+                    list(shape.pts),
+                    [],
+                    net,
+                    kind,
+                    keepout,
+                    comp,
+                    f"polygon:{o.get('pour', '')}" if o.get("in_polygon") else "fill",
+                )
+            )
         elif k == "polygon":
             outline = _outline_points(o.get("pts") or [])
             if len(outline) >= 3:
-                board.regions.append(Region(layer, outline, [], net, "pour_boundary",
-                                            False, "", f"polygon:{o.get('name', '')}"))
+                board.regions.append(
+                    Region(
+                        layer,
+                        outline,
+                        [],
+                        net,
+                        "pour_boundary",
+                        False,
+                        "",
+                        f"polygon:{o.get('name', '')}",
+                    )
+                )
 
 
 def clean_cutouts(board: LayoutBoard) -> int:
@@ -405,8 +511,9 @@ def clean_cutouts(board: LayoutBoard) -> int:
         return 0
     area = abs(_area(board.outline)) if len(board.outline) >= 3 else 0.0
     rings = [r for r in board.cutouts if len(r) >= 3]
-    holds_pad = [any(geom.point_in_poly(p.x, p.y, geom.polygon(r)) for p in board.pads)
-                 for r in rings]
+    holds_pad = [
+        any(geom.point_in_poly(p.x, p.y, geom.polygon(r)) for p in board.pads) for r in rings
+    ]
     total = sum(abs(_area(r)) for r in rings)
     if any(holds_pad) or (area and total >= 0.5 * area):
         # On this board the kind names regions: the ones without a pad
@@ -419,14 +526,17 @@ def clean_cutouts(board: LayoutBoard) -> int:
     # it; a ring drawn wholly on the board's edge is a piece of the board.
     # A rigid-flex outline can come back as several such rings, which
     # taken as holes cut the parts on them off from everything.
-    keep = [r for r in rings if not (area and abs(_area(r)) >= 0.5 * area)
-            and not _on_edge(r, board.outline)]
+    keep = [
+        r
+        for r in rings
+        if not (area and abs(_area(r)) >= 0.5 * area) and not _on_edge(r, board.outline)
+    ]
     dropped = len(board.cutouts) - len(keep)
     board.cutouts = keep
     return dropped
 
 
-EDGE_TOL = 2.0   # mils: the edge and a region are sampled from arcs apart
+EDGE_TOL = 2.0  # mils: the edge and a region are sampled from arcs apart
 
 
 def _on_edge(ring, outline, tol: float = EDGE_TOL) -> bool:
@@ -458,8 +568,9 @@ def _is_board_shape(ring, outline) -> bool:
 def _area(pts) -> float:
     """Signed shoelace area of a closed ring."""
     n = len(pts)
-    return 0.5 * sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1]
-                     for i in range(n))
+    return 0.5 * sum(
+        pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n)
+    )
 
 
 #: How far outside a pour boundary a pour vertex may sit and still count as
@@ -492,8 +603,11 @@ def _pour_nets(board: LayoutBoard) -> None:
     nested pair read scored fewer hits in its own boundary than in the
     board-sized one around it.
     """
-    bounds = [(r, r.shape(), abs(_area(r.outline)))
-              for r in board.regions if r.kind == "pour_boundary" and r.net]
+    bounds = [
+        (r, r.shape(), abs(_area(r.outline)))
+        for r in board.regions
+        if r.kind == "pour_boundary" and r.net
+    ]
     if not bounds:
         return
     for r in board.regions:
@@ -539,18 +653,22 @@ class _CopperPoints:
 
     def foreign(self, region: Region, net: str) -> bool:
         import bisect
+
         body = region.shape()
         x0, y0, x1, y1 = body.bbox
-        for pts, xs in ((self._per.get(region.layer, ()), self._per_x.get(region.layer, ())),
-                        (self._every, self._every_x)):
-            for x, y, n in pts[bisect.bisect_left(xs, x0):bisect.bisect_right(xs, x1)]:
+        for pts, xs in (
+            (self._per.get(region.layer, ()), self._per_x.get(region.layer, ())),
+            (self._every, self._every_x),
+        ):
+            for x, y, n in pts[bisect.bisect_left(xs, x0) : bisect.bisect_right(xs, x1)]:
                 if n != net and y0 <= y <= y1 and geom.point_in_poly(x, y, body):
                     return True
         return False
 
 
-def _foreign_copper(board: LayoutBoard, region: Region, net: str,
-                    points: _CopperPoints | None = None) -> bool:
+def _foreign_copper(
+    board: LayoutBoard, region: Region, net: str, points: _CopperPoints | None = None
+) -> bool:
     """Whether copper of a net other than ``net`` (or of none) sits in the
     body of ``region``: a via spanning its layer, a pad on it (a plated
     hole counts on every layer) or a track on it, by its midpoint."""
@@ -571,8 +689,11 @@ def repair_pour_nets(board: LayoutBoard) -> int:
     holds all of it and whose net leaves no foreign copper in it, when
     exactly one net's boundaries do; else it stays as read."""
     signal = set(board.signal_layers())
-    bounds = [(b, b.shape(), abs(_area(b.outline))) for b in board.regions
-              if b.kind == "pour_boundary" and b.net]
+    bounds = [
+        (b, b.shape(), abs(_area(b.outline)))
+        for b in board.regions
+        if b.kind == "pour_boundary" and b.net
+    ]
     changed = 0
     points = _CopperPoints(board)
     for r in board.regions:
@@ -584,8 +705,9 @@ def repair_pour_nets(board: LayoutBoard) -> int:
         for b, shape, area in bounds:
             if b.layer != r.layer or b.net == r.net:
                 continue
-            if all(_on_or_in(x, y, shape) for x, y in r.outline) \
-                    and (b.net not in fits or area < fits[b.net][1]):
+            if all(_on_or_in(x, y, shape) for x, y in r.outline) and (
+                b.net not in fits or area < fits[b.net][1]
+            ):
                 fits[b.net] = (b, area)
         good = [b for b, _ in fits.values() if not _foreign_copper(board, r, b.net, points)]
         if len(good) == 1:
@@ -597,22 +719,30 @@ def repair_pour_nets(board: LayoutBoard) -> int:
 def _rules(reply: dict) -> tuple[list[Rule], list[Room]]:
     typed: dict[str, dict] = {}
     for t in reply.get("typed") or []:
-        typed.setdefault(t["name"], {}).update(
-            {k: _m(v) for k, v in t.items() if k != "name"})
+        typed.setdefault(t["name"], {}).update({k: _m(v) for k, v in t.items() if k != "name"})
     rules = []
     for r in reply.get("rules") or []:
-        rules.append(Rule(
-            name=r["name"], kind=str(r.get("kind", "")),
-            scope1=r.get("scope1", "All"), scope2=r.get("scope2", "All"),
-            priority=int(r.get("priority", 1)), enabled=bool(r.get("enabled", True)),
-            values=typed.get(r["name"], {}), descriptor=r.get("descriptor", "")))
-    rooms = [Room(name=r["name"], outline=_box(*(_m(v) for v in r["bbox"])),
-                  scope=r.get("scope", ""))
-             for r in reply.get("rooms") or []]
+        rules.append(
+            Rule(
+                name=r["name"],
+                kind=str(r.get("kind", "")),
+                scope1=r.get("scope1", "All"),
+                scope2=r.get("scope2", "All"),
+                priority=int(r.get("priority", 1)),
+                enabled=bool(r.get("enabled", True)),
+                values=typed.get(r["name"], {}),
+                descriptor=r.get("descriptor", ""),
+            )
+        )
+    rooms = [
+        Room(name=r["name"], outline=_box(*(_m(v) for v in r["bbox"])), scope=r.get("scope", ""))
+        for r in reply.get("rooms") or []
+    ]
     return rules, rooms
 
 
 # ---------------------------------------------------------------------------
+
 
 class WrongBoard(RuntimeError):
     """The board Altium answered from is not the one that was asked for."""
@@ -621,11 +751,11 @@ class WrongBoard(RuntimeError):
 def _same_file(a: str, b: str) -> bool:
     def norm(s):
         return s.replace("\\", "/").rstrip("/").lower()
+
     return bool(a) and bool(b) and norm(a) == norm(b)
 
 
-def read_board(send: Send, page: int = PAGE,
-               expect_file: str = "") -> LayoutBoard:
+def read_board(send: Send, page: int = PAGE, expect_file: str = "") -> LayoutBoard:
     """Every section of the active board, as one LayoutBoard.
 
     ``expect_file`` names the board this read is for. The Pascal side reads
@@ -638,9 +768,12 @@ def read_board(send: Send, page: int = PAGE,
     if expect_file and not _same_file(str(head.get("file", "")), expect_file):
         raise WrongBoard(
             f"asked to read {expect_file} but the focused board is "
-            f"{head.get('file', '(none)')}; nothing further was read")
-    board = LayoutBoard(name=str(head.get("file", "")).replace("\\", "/").rsplit("/", 1)[-1],
-                        source=head.get("file", ""))
+            f"{head.get('file', '(none)')}; nothing further was read"
+        )
+    board = LayoutBoard(
+        name=str(head.get("file", "")).replace("\\", "/").rsplit("/", 1)[-1],
+        source=head.get("file", ""),
+    )
     board.outline = _outline_points(head.get("outline") or [])
     board.layers = _layers(head)
     _split_planes(head, board)
@@ -662,8 +795,9 @@ def read_board(send: Send, page: int = PAGE,
     # A script older than the mask read sends no tenting: the sliver check
     # then says it did not run rather than take every via as open. Pads or
     # vias, whichever the board has: a board of vias alone read as unread.
-    board.meta["mask_read"] = (any("tent" in p for p in raw_pads)
-                               or any("tent" in o for o in raw_copper if o.get("k") == "via"))
+    board.meta["mask_read"] = any("tent" in p for p in raw_pads) or any(
+        "tent" in o for o in raw_copper if o.get("k") == "via"
+    )
     _pour_nets(board)
     repair_pour_nets(board)
     clean_cutouts(board)
@@ -671,10 +805,13 @@ def read_board(send: Send, page: int = PAGE,
     board.rules, board.rooms = _rules(send(COMMAND, {"section": "rules"}))
 
     classes = send(COMMAND, {"section": "classes"})
-    board.net_classes = {c["name"]: list(c.get("nets") or [])
-                         for c in classes.get("net_classes") or []}
-    board.diff_pairs = [DiffPair(d["name"], d.get("positive", ""), d.get("negative", ""))
-                        for d in classes.get("diff_pairs") or []]
+    board.net_classes = {
+        c["name"]: list(c.get("nets") or []) for c in classes.get("net_classes") or []
+    }
+    board.diff_pairs = [
+        DiffPair(d["name"], d.get("positive", ""), d.get("negative", ""))
+        for d in classes.get("diff_pairs") or []
+    ]
     board.meta["stack"] = _physical_stack(send)
     return board
 
@@ -717,8 +854,11 @@ def _copper_items(send: Send, page: int, layers: list[str]) -> tuple[list[dict],
         lines = read_altium_text.tracks_and_arcs(text, mechanical=False)
         size = max(page, COPPER_PAGE)
         unplaced = read_altium_text.text_cannot_place
-        rest = [o for o in _paged(send, "copper", "copper", size, kinds=_SCRIPT_KINDS)
-                if not (o.get("k") in ("track", "arc") and unplaced(str(o.get("layer", ""))))]
+        rest = [
+            o
+            for o in _paged(send, "copper", "copper", size, kinds=_SCRIPT_KINDS)
+            if not (o.get("k") in ("track", "arc") and unplaced(str(o.get("layer", ""))))
+        ]
         for layer in dict.fromkeys(m for m in layers if m and unplaced(m)):
             rest += _paged(send, "copper", "copper", size, kinds="track,arc", layer=layer)
         return rest + lines, "text"
@@ -745,9 +885,14 @@ def _physical_stack(send: Send) -> list[dict]:
     for l in got.get("layers") or []:
         if l.get("kind") not in ("copper", "dielectric"):
             continue
-        out.append({"kind": l["kind"], "name": str(l.get("name", "")),
-                    "thickness": float(l.get("thickness_mils") or 0.0),
-                    "er": float(l.get("constant") or 0.0)})
+        out.append(
+            {
+                "kind": l["kind"],
+                "name": str(l.get("name", "")),
+                "thickness": float(l.get("thickness_mils") or 0.0),
+                "er": float(l.get("constant") or 0.0),
+            }
+        )
     return out
 
 
@@ -772,6 +917,7 @@ def board_stamp(send: Send) -> dict | None:
     if not isinstance(got, dict) or "serial" not in got:
         return None
     import copy
+
     return copy.deepcopy({k: got.get(k) for k in ("file", "loop", "serial", "counts", "parts")})
 
 
@@ -800,7 +946,8 @@ def read_live_board(expect_file: str, page: int = PAGE, fresh: bool = False) -> 
         if not _same_file(str(stamp.get("file", "")), expect_file):
             raise WrongBoard(
                 f"asked to read {expect_file} but the focused board is "
-                f"{stamp.get('file') or '(none)'}; nothing further was read")
+                f"{stamp.get('file') or '(none)'}; nothing further was read"
+            )
         kept = _READS.get(key)
         if kept is not None and not fresh and kept[0] == stamp:
             board = pickle.loads(kept[1])

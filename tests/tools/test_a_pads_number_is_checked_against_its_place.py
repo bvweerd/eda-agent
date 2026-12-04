@@ -6,6 +6,7 @@ Nothing tied a pad's NUMBER to its POSITION: the pin table gives number and
 name, the land-pattern drawing sizes and gaps. A footprint with one side
 numbered the other way round passed every check.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -18,10 +19,10 @@ def _part():
     as seen from above, and a centre pad 17 drawn as four lands."""
     pads = []
     for i in range(4):
-        pads.append({"designator": str(1 + i), "x": -3.0, "y": 1.5 - i})            # left, downwards
-        pads.append({"designator": str(5 + i), "x": -1.5 + i, "y": -3.0})           # bottom, rightwards
-        pads.append({"designator": str(9 + i), "x": 3.0, "y": -1.5 + i})            # right, upwards
-        pads.append({"designator": str(13 + i), "x": 1.5 - i, "y": 3.0})            # top, leftwards
+        pads.append({"designator": str(1 + i), "x": -3.0, "y": 1.5 - i})  # left, downwards
+        pads.append({"designator": str(5 + i), "x": -1.5 + i, "y": -3.0})  # bottom, rightwards
+        pads.append({"designator": str(9 + i), "x": 3.0, "y": -1.5 + i})  # right, upwards
+        pads.append({"designator": str(13 + i), "x": 1.5 - i, "y": 3.0})  # top, leftwards
     for x in (-0.5, 0.5):
         for y in (-0.5, 0.5):
             pads.append({"designator": "17", "x": x, "y": y})
@@ -40,7 +41,7 @@ def _figure(pads, bottom=False, extra=()):
         group = [p for p in pads if p["designator"] == name]
         x = sum(p["x"] for p in group) / len(group)
         y = sum(p["y"] for p in group) / len(group)
-        x, y = x * 1.08, y * 1.08                       # printed beside the pin, not on it
+        x, y = x * 1.08, y * 1.08  # printed beside the pin, not on it
         u = 0.5 + (-x if bottom else x) * 0.1
         labels.append({"value": name, "at": [round(u, 4), round(0.5 - y * 0.07, 4)]})
     return labels + list(extra)
@@ -82,8 +83,11 @@ def test_a_mirrored_footprint_is_refused_though_every_label_finds_its_pad():
 
 def test_stray_numbers_on_the_page_do_not_disturb_it():
     pads = _part()
-    stray = [{"value": "3", "at": [0.05, 0.02]}, {"value": "17", "at": [0.95, 0.97]},
-             {"value": "Figure", "at": [0.5, 0.9]}]
+    stray = [
+        {"value": "3", "at": [0.05, 0.02]},
+        {"value": "17", "at": [0.95, 0.97]},
+        {"value": "Figure", "at": [0.5, 0.9]},
+    ]
     out = check_pinout(pads, _figure(pads, extra=stray), "top")
     assert out["ok"], out
 

@@ -21,8 +21,9 @@ def register(mcp):
     """Register these 16 generic tools."""
 
     @mcp.tool()
-    async def sch_place_comment(text: str, x: float, y: float,
-                                document: str = "") -> dict[str, Any]:
+    async def sch_place_comment(
+        text: str, x: float, y: float, document: str = ""
+    ) -> dict[str, Any]:
         """Post an Altium 365 review comment at a point on a schematic.
 
         A comment is kept only on a project saved to an Altium 365
@@ -61,38 +62,51 @@ def register(mcp):
         if problem is not None:
             return problem
         if not uia.available() or not menu.available():
-            return {"ok": False, "reason": (
-                "placing a comment needs UI Automation, pywin32 and comtypes")}
+            return {
+                "ok": False,
+                "reason": ("placing a comment needs UI Automation, pywin32 and comtypes"),
+            }
 
         bridge = get_bridge()
         if document:
             try:
                 await bridge.send_command_async(
-                    "application.set_active_document", {"file_path": document})
+                    "application.set_active_document", {"file_path": document}
+                )
             except AltiumError as exc:
                 # A project's sheet can be listed but not loaded yet; open
                 # it as app_set_active_document does.
                 if "not loaded" not in str(exc).lower() or not os.path.isfile(document):
                     raise
-                await bridge.send_command_async("application.run_process", {
-                    "process_name": "WorkspaceManager:OpenObject",
-                    "parameters": f"ObjectKind=Document|FileName={document}"})
                 await bridge.send_command_async(
-                    "application.set_active_document", {"file_path": document})
-        active = await bridge.send_command_async(
-            "application.get_active_document", {}) or {}
+                    "application.run_process",
+                    {
+                        "process_name": "WorkspaceManager:OpenObject",
+                        "parameters": f"ObjectKind=Document|FileName={document}",
+                    },
+                )
+                await bridge.send_command_async(
+                    "application.set_active_document", {"file_path": document}
+                )
+        active = await bridge.send_command_async("application.get_active_document", {}) or {}
         path = str(active.get("file_path") or "")
         kind = str(active.get("document_kind") or "").upper()
         if kind not in ("SCH", "SCHDOC") and not path.lower().endswith(".schdoc"):
-            return {"ok": False, "document": path, "reason": (
-                f"the focused document is {kind or 'none'}, not a schematic. "
-                f"Pass document= with the sheet's path")}
+            return {
+                "ok": False,
+                "document": path,
+                "reason": (
+                    f"the focused document is {kind or 'none'}, not a schematic. "
+                    f"Pass document= with the sheet's path"
+                ),
+            }
         if not menu.bring_to_front(pid):
             return {"ok": False, "reason": "could not focus Altium"}
 
         loop = asyncio.get_running_loop()
         out = await loop.run_in_executor(
-            None, lambda: comments.place(pid, float(x), float(y), str(text)))
+            None, lambda: comments.place(pid, float(x), float(y), str(text))
+        )
         out["document"] = path
         return out
 
@@ -116,9 +130,7 @@ def register(mcp):
             that was acted on
         """
         bridge = get_bridge()
-        floating = await bridge.send_command_async(
-            "generic.get_unconnected_pins", {}, timeout=60.0
-        )
+        floating = await bridge.send_command_async("generic.get_unconnected_pins", {}, timeout=60.0)
         pins = floating.get("unconnected_pins", []) if isinstance(floating, dict) else []
         if only_designators:
             wanted = {d.upper() for d in only_designators}
@@ -275,8 +287,8 @@ def register(mcp):
         if method not in ("rotate", "move", "modify"):
             return {"ok": False, "reason": "method is rotate, move or modify"}
         return await get_bridge().send_command_async(
-            "generic.autoposition_labels",
-            {"names": "|".join(names), "method": method})
+            "generic.autoposition_labels", {"names": "|".join(names), "method": method}
+        )
 
     @mcp.tool()
     async def sch_place_bus_entry(
@@ -437,37 +449,58 @@ def register(mcp):
         scope = scope_to_wire(f"doc:{sheet_path}")
 
         async def query(kind: str, fields: str, where: str = "") -> list:
-            reply = await bridge.send_command_async("generic.query_objects", {
-                "scope": scope, "object_type": kind, "filter": where,
-                "properties": fields})
+            reply = await bridge.send_command_async(
+                "generic.query_objects",
+                {"scope": scope, "object_type": kind, "filter": where, "properties": fields},
+            )
             return (reply.get("objects") or []) if isinstance(reply, dict) else []
 
         ports = await query("ePort", "Name,Location.X,Location.Y,Width,Style,ConnectedEnd")
         references = await query(
-            "eParameter", "Name,Text,Location.X,Location.Y,Justification", "Name=CrossRef")
+            "eParameter", "Name,Text,Location.X,Location.Y,Justification", "Name=CrossRef"
+        )
         result = place_references(
-            ports, await query("eWire", "Vertices"), references,
-            await query("ePin", "ConnectionX,ConnectionY"))
-        result.update(sheet_path=sheet_path, dry_run=dry_run,
-                      ports=len(ports), references=len(references))
+            ports,
+            await query("eWire", "Vertices"),
+            references,
+            await query("ePin", "ConnectionX,ConnectionY"),
+        )
+        result.update(
+            sheet_path=sheet_path, dry_run=dry_run, ports=len(ports), references=len(references)
+        )
         if not references:
-            result["note"] = ("The sheet has no CrossRef parameters: Port Cross "
-                              "References is off, or the project was not compiled "
-                              "after turning it on.")
+            result["note"] = (
+                "The sheet has no CrossRef parameters: Port Cross "
+                "References is off, or the project was not compiled "
+                "after turning it on."
+            )
         if dry_run:
             return result
         moved: list[dict] = []
         not_moved: list[dict] = []
         for entry in result["to_move"]:
-            reply = await bridge.send_command_async("generic.modify_objects", {
-                "scope": scope, "object_type": "eParameter",
-                "filter": "|".join(["Name=CrossRef", f"Location.X={_mils(entry['x'])}",
-                                    f"Location.Y={_mils(entry['y'])}"]),
-                "set": "|".join([f"Location.X={_mils(entry['new_x'])}",
-                                 f"Justification={entry['new_justification']}"])})
+            reply = await bridge.send_command_async(
+                "generic.modify_objects",
+                {
+                    "scope": scope,
+                    "object_type": "eParameter",
+                    "filter": "|".join(
+                        [
+                            "Name=CrossRef",
+                            f"Location.X={_mils(entry['x'])}",
+                            f"Location.Y={_mils(entry['y'])}",
+                        ]
+                    ),
+                    "set": "|".join(
+                        [
+                            f"Location.X={_mils(entry['new_x'])}",
+                            f"Justification={entry['new_justification']}",
+                        ]
+                    ),
+                },
+            )
             matched = reply.get("matched", 0) if isinstance(reply, dict) else 0
-            (moved if matched == 1 else not_moved).append(
-                {"port": entry["port"], "reply": reply})
+            (moved if matched == 1 else not_moved).append({"port": entry["port"], "reply": reply})
         result.update(moved=moved, not_moved=not_moved)
         return result
 
@@ -510,7 +543,7 @@ def register(mcp):
             return {
                 "success": False,
                 "error": f"Unknown power port style {style!r}. Use one of: "
-                         + ", ".join(POWER_PORT_STYLES),
+                + ", ".join(POWER_PORT_STYLES),
             }
         bridge = get_bridge()
         result = await bridge.send_command_async(

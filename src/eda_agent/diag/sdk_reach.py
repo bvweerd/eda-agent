@@ -13,6 +13,7 @@ ones too) and counts how many the chains name.
 A dotted chain name counts for its first part (``Location.X`` reaches
 ``Location``), which can only overstate the reach slightly.
 """
+
 from __future__ import annotations
 
 import json
@@ -27,10 +28,22 @@ INDEX = _ROOT / "reference" / "altium_sdk" / "altium_sdk_index.json"
 
 #: Domain: (unit, read chain, write chain, interface prefix, type-word routine, its unit)
 DOMAINS = {
-    "SCH": ("Generic.pas", "GetSchProperty", "SetSchProperty", "ISch_",
-            "ObjectTypeFromString", "Generic.pas"),
-    "PCB": ("PCBGeneric.pas", "GetPCBProperty", "SetPCBProperty", "IPCB_",
-            "ObjectTypeFromStringPCB", "Utils.pas"),
+    "SCH": (
+        "Generic.pas",
+        "GetSchProperty",
+        "SetSchProperty",
+        "ISch_",
+        "ObjectTypeFromString",
+        "Generic.pas",
+    ),
+    "PCB": (
+        "PCBGeneric.pas",
+        "GetPCBProperty",
+        "SetPCBProperty",
+        "IPCB_",
+        "ObjectTypeFromStringPCB",
+        "Utils.pas",
+    ),
 }
 
 _HEADER = re.compile(r"^(?:Function|Procedure) (\w+)\(", re.MULTILINE)
@@ -43,9 +56,10 @@ def routines_of(unit: str) -> dict[str, str]:
     """Each top-level routine of a Pascal unit, by name."""
     text = (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
     marks = list(_HEADER.finditer(text))
-    return {m.group(1): text[m.start():(marks[n + 1].start() if n + 1 < len(marks)
-                                        else len(text))]
-            for n, m in enumerate(marks)}
+    return {
+        m.group(1): text[m.start() : (marks[n + 1].start() if n + 1 < len(marks) else len(text))]
+        for n, m in enumerate(marks)
+    }
 
 
 def names_tested(unit: str, chain: str) -> set[str]:
@@ -144,35 +158,49 @@ def _share(got: int, of: int) -> str:
 
 def report(rows: list[Reach], detail: int = 0) -> str:
     known = [r for r in rows if r.interface]
-    out = [_share(sum(len(r.reached) for r in known), sum(len(r.declared) for r in known))
-           + f" declared properties reached, over {len(known)} object types"]
+    out = [
+        _share(sum(len(r.reached) for r in known), sum(len(r.declared) for r in known))
+        + f" declared properties reached, over {len(known)} object types"
+    ]
     for prefix, title in (("ISch_", "Schematic"), ("IPCB_", "Board")):
         group = [r for r in known if r.interface.startswith(prefix)]
         if not group:
             continue
         group.sort(key=lambda r: len(r.reached) - len(r.declared))
-        out.append(f"\n{title}: " + _share(sum(len(r.reached) for r in group),
-                                           sum(len(r.declared) for r in group)))
+        out.append(
+            f"\n{title}: "
+            + _share(sum(len(r.reached) for r in group), sum(len(r.declared) for r in group))
+        )
         for r in group:
-            out.append(f"  {r.word:<18} {r.interface:<26} "
-                       f"{len(r.reached):>3}/{len(r.declared)}")
+            out.append(f"  {r.word:<18} {r.interface:<26} {len(r.reached):>3}/{len(r.declared)}")
             unreached = sorted(r.declared - r.reached)
             if detail and unreached:
                 more = " ..." if len(unreached) > detail else ""
                 out.append("      not reached: " + ", ".join(unreached[:detail]) + more)
     unknown = [r for r in rows if not r.interface]
     if unknown:
-        out.append("\nNo interface found in the index for: "
-                   + ", ".join(f"{r.word} ({r.constant})" for r in unknown))
+        out.append(
+            "\nNo interface found in the index for: "
+            + ", ".join(f"{r.word} ({r.constant})" for r in unknown)
+        )
     return "\n".join(out)
 
 
 def as_dict(rows: list[Reach]) -> dict:
     known = [r for r in rows if r.interface]
-    return {"reached": sum(len(r.reached) for r in known),
-            "declared": sum(len(r.declared) for r in known),
-            "types": [{"type": r.word, "constant": r.constant, "interface": r.interface,
-                       "declared": len(r.declared), "reached": len(r.reached),
-                       "reads_not_reached": sorted(r.readable - r.reads_named),
-                       "writes_not_reached": sorted(r.writable - r.writes_named)}
-                      for r in rows]}
+    return {
+        "reached": sum(len(r.reached) for r in known),
+        "declared": sum(len(r.declared) for r in known),
+        "types": [
+            {
+                "type": r.word,
+                "constant": r.constant,
+                "interface": r.interface,
+                "declared": len(r.declared),
+                "reached": len(r.reached),
+                "reads_not_reached": sorted(r.readable - r.reads_named),
+                "writes_not_reached": sorted(r.writable - r.writes_named),
+            }
+            for r in rows
+        ],
+    }

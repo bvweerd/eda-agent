@@ -8,6 +8,7 @@ string and asks for all of them back, then renames Altium's answer to the
 argument names. Altium reads every written option back; the reply lists
 any that read otherwise in ``not_applied``.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -23,9 +24,9 @@ def _text(value: Any) -> str:
     return str(value)
 
 
-async def run_options(command: str, names: dict[str, str],
-                      values: dict[str, Any],
-                      extra: dict[str, str] | None = None) -> dict[str, Any]:
+async def run_options(
+    command: str, names: dict[str, str], values: dict[str, Any], extra: dict[str, str] | None = None
+) -> dict[str, Any]:
     """Read every option in ``names`` and write the ``values`` given.
 
     ``names`` maps an argument name to Altium's; ``values`` holds the

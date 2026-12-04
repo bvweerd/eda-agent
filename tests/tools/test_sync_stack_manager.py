@@ -15,6 +15,7 @@ mirrors one half of the stack over the other, so it is loaded
 non-symmetric and symmetry asked back afterwards. The board's own stack is
 compared before and after: the apply writes into the board.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -26,14 +27,16 @@ from tests.support import REPO, FakeMcp, tool_module_text
 
 _PCB = REPO / "scripts" / "altium" / "PCB.pas"
 
-_MODEL = ("\ufeff|STACKUPVERSION=1|LAYERSUBSTACK_V8_0ID={S}|LAYERSUBSTACK_V8_0SYMMETRIC=True"
-          "|LAYER_V8_0NAME=Top Layer|LAYER_V8_0COPTHICK=1.4mil"
-          "|LAYER_V8_0$LSM$Thickness=1.4mil|LAYER_V8_0$LSM$Weight=1oz"
-          "|LAYER_V8_0_{S}NAME=Top Layer"
-          "|LAYER_V8_1NAME=Dielectric 1|LAYER_V8_1DIELTYPE=0|LAYER_V8_1DIELHEIGHT=12.6mil"
-          "|LAYER_V8_1DIELCONST=4.8|LAYER_V8_1DIELMATERIAL=FR-4"
-          "|LAYER_V8_1$LSM$Thickness=12.6mil|LAYER_V8_1$LSM$Material=FR-4"
-          "|LAYER_V8_1_{S}NAME=Dielectric 1")
+_MODEL = (
+    "\ufeff|STACKUPVERSION=1|LAYERSUBSTACK_V8_0ID={S}|LAYERSUBSTACK_V8_0SYMMETRIC=True"
+    "|LAYER_V8_0NAME=Top Layer|LAYER_V8_0COPTHICK=1.4mil"
+    "|LAYER_V8_0$LSM$Thickness=1.4mil|LAYER_V8_0$LSM$Weight=1oz"
+    "|LAYER_V8_0_{S}NAME=Top Layer"
+    "|LAYER_V8_1NAME=Dielectric 1|LAYER_V8_1DIELTYPE=0|LAYER_V8_1DIELHEIGHT=12.6mil"
+    "|LAYER_V8_1DIELCONST=4.8|LAYER_V8_1DIELMATERIAL=FR-4"
+    "|LAYER_V8_1$LSM$Thickness=12.6mil|LAYER_V8_1$LSM$Material=FR-4"
+    "|LAYER_V8_1_{S}NAME=Dielectric 1"
+)
 _KINDS = {"Top Layer": "copper", "Dielectric 1": "dielectric"}
 
 
@@ -43,9 +46,11 @@ def _records(model):
 
 # ---- the model edits --------------------------------------------------------
 
+
 def test_copper_thickness_writes_both_records_and_the_weight():
     model, changes = stack_model_edits(
-        _MODEL, [{"layer": "Top Layer", "field": "thickness_mils", "board": 2.8}], _KINDS)
+        _MODEL, [{"layer": "Top Layer", "field": "thickness_mils", "board": 2.8}], _KINDS
+    )
     rec = _records(model)
     assert rec["LAYER_V8_0COPTHICK"] == "2.8mil"
     assert rec["LAYER_V8_0$LSM$Thickness"] == "2.8mil"
@@ -54,12 +59,16 @@ def test_copper_thickness_writes_both_records_and_the_weight():
 
 
 def test_dielectric_values_write_their_records():
-    model, changes = stack_model_edits(_MODEL, [
-        {"layer": "Dielectric 1", "field": "thickness_mils", "board": 5},
-        {"layer": "Dielectric 1", "field": "dielectric_constant", "board": 4.35},
-        {"layer": "Dielectric 1", "field": "material", "board": "PP-1080"},
-        {"layer": "Dielectric 1", "field": "type", "board": "prepreg"},
-    ], _KINDS)
+    model, changes = stack_model_edits(
+        _MODEL,
+        [
+            {"layer": "Dielectric 1", "field": "thickness_mils", "board": 5},
+            {"layer": "Dielectric 1", "field": "dielectric_constant", "board": 4.35},
+            {"layer": "Dielectric 1", "field": "material", "board": "PP-1080"},
+            {"layer": "Dielectric 1", "field": "type", "board": "prepreg"},
+        ],
+        _KINDS,
+    )
     rec = _records(model)
     assert rec["LAYER_V8_1DIELHEIGHT"] == rec["LAYER_V8_1$LSM$Thickness"] == "5mil"
     assert "LAYER_V8_1$LSM$Weight" not in rec
@@ -72,8 +81,8 @@ def test_dielectric_values_write_their_records():
 
 def test_a_missing_record_goes_before_the_layers_per_stack_records():
     model, _ = stack_model_edits(
-        _MODEL, [{"layer": "Dielectric 1", "field": "dielectric_constant", "board": 4.2}],
-        _KINDS)
+        _MODEL, [{"layer": "Dielectric 1", "field": "dielectric_constant", "board": 4.2}], _KINDS
+    )
     recs = model.split("|")
     added = recs.index("LAYER_V8_1$LSM$DielectricConstant=4.2")
     assert recs[added + 1] == "LAYER_V8_1_{S}NAME=Dielectric 1"
@@ -81,29 +90,41 @@ def test_a_missing_record_goes_before_the_layers_per_stack_records():
 
 def test_a_changed_model_is_loaded_non_symmetric():
     model, _ = stack_model_edits(
-        _MODEL, [{"layer": "Top Layer", "field": "thickness_mils", "board": 2.8}], _KINDS)
+        _MODEL, [{"layer": "Top Layer", "field": "thickness_mils", "board": 2.8}], _KINDS
+    )
     assert _records(model)["LAYERSUBSTACK_V8_0SYMMETRIC"] == "False"
     assert not model.startswith("\ufeff")
 
 
 def test_nothing_to_write_leaves_the_model_as_it_was():
-    model, changes = stack_model_edits(_MODEL, [
-        {"layer": "Nowhere", "field": "thickness_mils", "board": 1},
-        {"layer": "Top Layer", "field": "layer", "board": None},
-    ], _KINDS)
+    model, changes = stack_model_edits(
+        _MODEL,
+        [
+            {"layer": "Nowhere", "field": "thickness_mils", "board": 1},
+            {"layer": "Top Layer", "field": "layer", "board": None},
+        ],
+        _KINDS,
+    )
     assert changes == []
     assert model == _MODEL.lstrip("\ufeff")
 
 
 def test_board_stack_changes_names_each_value_that_moved():
-    before = {"layers": [{"name": "L1", "kind": "copper", "thickness_mils": 2.8},
-                         {"name": "D1", "kind": "dielectric", "constant": 4.35,
-                          "material": "FR-4"}]}
-    after = {"layers": [{"name": "L1", "kind": "copper", "thickness_mils": 1.4},
-                        {"name": "D1", "kind": "dielectric", "constant": 4.35,
-                         "material": "FR-4"}]}
+    before = {
+        "layers": [
+            {"name": "L1", "kind": "copper", "thickness_mils": 2.8},
+            {"name": "D1", "kind": "dielectric", "constant": 4.35, "material": "FR-4"},
+        ]
+    }
+    after = {
+        "layers": [
+            {"name": "L1", "kind": "copper", "thickness_mils": 1.4},
+            {"name": "D1", "kind": "dielectric", "constant": 4.35, "material": "FR-4"},
+        ]
+    }
     assert board_stack_changes(before, after) == [
-        {"layer": "L1", "field": "thickness_mils", "before": 2.8, "after": 1.4}]
+        {"layer": "L1", "field": "thickness_mils", "before": 2.8, "after": 1.4}
+    ]
     assert board_stack_changes(before, before) == []
 
 
@@ -112,14 +133,31 @@ def test_board_stack_changes_names_each_value_that_moved():
 _Mcp = FakeMcp
 
 
-_MANAGER = {"layers": [{"name": "Top Layer", "type": "copper", "thickness_mils": 1.4},
-                       {"name": "Dielectric 1", "type": "dielectric",
-                        "thickness_mils": 12.6, "dielectric_constant": "4.8",
-                        "material": "FR-4"}],
-            "model": _MODEL}
-_BOARD = {"layers": [{"name": "Top Layer", "kind": "copper", "thickness_mils": 2.8},
-                     {"name": "Dielectric 1", "kind": "dielectric", "thickness_mils": 12.6,
-                      "constant": 4.8, "material": "FR-4"}]}
+_MANAGER = {
+    "layers": [
+        {"name": "Top Layer", "type": "copper", "thickness_mils": 1.4},
+        {
+            "name": "Dielectric 1",
+            "type": "dielectric",
+            "thickness_mils": 12.6,
+            "dielectric_constant": "4.8",
+            "material": "FR-4",
+        },
+    ],
+    "model": _MODEL,
+}
+_BOARD = {
+    "layers": [
+        {"name": "Top Layer", "kind": "copper", "thickness_mils": 2.8},
+        {
+            "name": "Dielectric 1",
+            "kind": "dielectric",
+            "thickness_mils": 12.6,
+            "constant": 4.8,
+            "material": "FR-4",
+        },
+    ]
+}
 
 
 class _Bridge:
@@ -134,8 +172,12 @@ class _Bridge:
         self.sent.append((command, dict(params or {})))
         if command == "pcb.layer_stack_manager":
             if self.loaded and self.in_step_after:
-                return {"layers": [dict(l, thickness_mils=2.8) if l["name"] == "Top Layer"
-                                   else l for l in self.manager["layers"]]}
+                return {
+                    "layers": [
+                        dict(l, thickness_mils=2.8) if l["name"] == "Top Layer" else l
+                        for l in self.manager["layers"]
+                    ]
+                }
             return self.manager
         if command == "pcb.physical_stack":
             return self.board_after if self.loaded else self.board
@@ -165,8 +207,7 @@ def test_the_model_is_read_as_records(monkeypatch):
 def test_a_dry_run_lists_the_changes_and_loads_nothing(monkeypatch):
     bridge = _Bridge()
     out = asyncio.run(_tool(monkeypatch, bridge)())
-    assert out["changes"] == [{"layer": "Top Layer", "field": "thickness_mils",
-                               "value": "2.8mil"}]
+    assert out["changes"] == [{"layer": "Top Layer", "field": "thickness_mils", "value": "2.8mil"}]
     assert out["dry_run"] is True
     assert _loads(bridge) == []
 
@@ -185,8 +226,9 @@ def test_a_board_changed_by_the_apply_is_reported_and_not_in_step(monkeypatch):
     moved = {"layers": [dict(_BOARD["layers"][0], thickness_mils=1.4), _BOARD["layers"][1]]}
     bridge = _Bridge(board_after=moved, in_step_after=False)
     out = asyncio.run(_tool(monkeypatch, bridge)(dry_run=False))
-    assert out["board_changed"] == [{"layer": "Top Layer", "field": "thickness_mils",
-                                     "before": 2.8, "after": 1.4}]
+    assert out["board_changed"] == [
+        {"layer": "Top Layer", "field": "thickness_mils", "before": 2.8, "after": 1.4}
+    ]
     assert out["in_step_after"] is False
 
 
@@ -199,20 +241,24 @@ def test_in_step_loads_nothing(monkeypatch):
 
 
 def test_layers_only_one_side_has_are_refused(monkeypatch):
-    board = {"layers": _BOARD["layers"] + [{"name": "GND", "kind": "copper",
-                                            "thickness_mils": 1.2}]}
+    board = {
+        "layers": _BOARD["layers"] + [{"name": "GND", "kind": "copper", "thickness_mils": 1.2}]
+    }
     bridge = _Bridge(board=board)
     out = asyncio.run(_tool(monkeypatch, bridge)(dry_run=False))
     assert out["ok"] is False
-    assert out["layers_differ"] == [{"layer": "GND", "field": "layer",
-                                     "board": "copper", "stack_manager": None}]
+    assert out["layers_differ"] == [
+        {"layer": "GND", "field": "layer", "board": "copper", "stack_manager": None}
+    ]
     assert _loads(bridge) == []
 
 
 # ---- the tools that change the stack sync after the change -----------------------
 
+
 class _WriteBridge(_Bridge):
     """A stack write recorded, then the sync's reads answered as above."""
+
     async def send_command_async(self, command, params=None, timeout=None):
         if command in ("pcb.set_dielectric", "pcb.modify_layer"):
             self.sent.append((command, dict(params or {})))
@@ -246,8 +292,9 @@ def test_modify_layer_brings_the_manager_in_step_after_the_write(monkeypatch):
 
 def test_a_rebuild_that_matches_brings_the_manager_in_step():
     text = tool_module_text("pcb")
-    body = text[text.index("async def pcb_make_layer_stack("):
-                text.index("async def pcb_set_dielectric(")]
+    body = text[
+        text.index("async def pcb_make_layer_stack(") : text.index("async def pcb_set_dielectric(")
+    ]
     done = body.index('result["done"] = trouble is None and not result["mismatches"]')
     sync = body.index('result["stack_manager"] = await sync_stack_manager(bridge)')
     assert done < sync < body.index('result["restored"] = True')
@@ -255,6 +302,7 @@ def test_a_rebuild_that_matches_brings_the_manager_in_step():
 
 
 # ---- the handler ----------------------------------------------------------------
+
 
 def _handler():
     return load(_PCB)["PCB_LoadStackManagerModel"]
@@ -264,8 +312,11 @@ def test_the_model_goes_through_one_workspace_file_that_is_deleted():
     body = _handler()
     assert "Path := WorkspaceDir + 'stack_model_' + RequestId + '.txt';" in body
     load_at = body.index("Doc.LoadFromFile(Path, 0);")
-    assert body.index("SL.SaveToFile(Path);") < load_at < body.index(
-        "Doc.ApplyToPcb(Board.FileName);", load_at)
+    assert (
+        body.index("SL.SaveToFile(Path);")
+        < load_at
+        < body.index("Doc.ApplyToPcb(Board.FileName);", load_at)
+    )
     finally_at = body.index("Finally", load_at)
     assert "If FileExists(Path) Then DeleteFile(Path);" in body[finally_at:]
 
@@ -274,7 +325,7 @@ def test_only_a_records_model_is_loaded():
     body = _handler()
     refuse = body.index("If Pos('|LAYER_V8_', Model) = 0 Then")
     assert refuse < body.index("Doc.LoadFromFile(Path, 0);")
-    assert "'BAD_PARAM'" in body[refuse:body.index("Doc.LoadFromFile(Path, 0);")]
+    assert "'BAD_PARAM'" in body[refuse : body.index("Doc.LoadFromFile(Path, 0);")]
 
 
 def test_symmetry_is_asked_back_only_when_the_stack_had_it():
@@ -287,5 +338,6 @@ def test_symmetry_is_asked_back_only_when_the_stack_had_it():
 
 def test_the_command_is_dispatched():
     text = _PCB.read_text(encoding="utf-8-sig")
-    assert ("'load_stack_manager_model': Result := "
-            "PCB_LoadStackManagerModel(Params, RequestId);") in text
+    assert (
+        "'load_stack_manager_model': Result := PCB_LoadStackManagerModel(Params, RequestId);"
+    ) in text

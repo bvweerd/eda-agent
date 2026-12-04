@@ -48,8 +48,9 @@ def _declared_version() -> str:
 def _git(*args) -> subprocess.CompletedProcess:
     # encoding is explicit: text=True would decode with the locale codec,
     # which is cp1252 here and dies on bytes it cannot map.
-    return subprocess.run(["git", *args], cwd=str(REPO), capture_output=True,
-                          encoding="utf-8", errors="replace")
+    return subprocess.run(
+        ["git", *args], cwd=str(REPO), capture_output=True, encoding="utf-8", errors="replace"
+    )
 
 
 def _tags() -> list[str]:
@@ -79,7 +80,8 @@ def test_the_declared_version_was_not_already_tagged():
         "already tagged, so this tree calls itself a version that has "
         "already shipped. Bump the version in pyproject.toml AND "
         "src/eda_agent/__init__.py before releasing. Commits since that "
-        f"tag: {len(_commits_since(clashing[0]))}.")
+        f"tag: {len(_commits_since(clashing[0]))}."
+    )
 
 
 def test_ci_fetches_the_tags_this_check_needs():
@@ -100,23 +102,25 @@ def test_ci_fetches_the_tags_this_check_needs():
         pytest.skip("no tests.yml workflow in this checkout")
     text = workflow.read_text(encoding="utf-8")
     assert "actions/checkout" in text, (
-        "the workflow no longer checks out the repo; this test is reading "
-        "the wrong file")
+        "the workflow no longer checks out the repo; this test is reading the wrong file"
+    )
     # Comments do not count. The comment above the checkout step explains
     # why fetch-depth is set and therefore contains the literal string, so
     # a substring search over the whole file stays green after the actual
     # setting is deleted. Verified by mutation: it did.
-    settings = {line.split("#", 1)[0].strip()
-                for line in text.splitlines()
-                if not line.lstrip().startswith("#")}
-    fetches_tags = ("fetch-depth: 0" in settings) or \
-                   ("fetch-tags: true" in settings)
+    settings = {
+        line.split("#", 1)[0].strip()
+        for line in text.splitlines()
+        if not line.lstrip().startswith("#")
+    }
+    fetches_tags = ("fetch-depth: 0" in settings) or ("fetch-tags: true" in settings)
     assert fetches_tags, (
         "the CI checkout does not fetch tags (needs 'fetch-depth: 0' or "
         "'fetch-tags: true'), so test_the_declared_version_was_not_already"
         "_tagged sees an empty tag list and passes without checking "
         "anything. A version that has already shipped would reach a "
-        "release unnoticed.")
+        "release unnoticed."
+    )
 
 
 def _commits_since(tag: str) -> list[str]:
@@ -142,8 +146,8 @@ def test_the_version_is_ahead_of_every_tag_that_parses():
     mine = parts(version)
     if mine is None:
         pytest.skip(f"declared version {version!r} is not plain numeric")
-    higher = [t for t in tags
-              if (p := parts(t)) is not None and p >= mine]
+    higher = [t for t in tags if (p := parts(t)) is not None and p >= mine]
     assert not higher, (
         f"declared version {version} is not ahead of existing tag(s) "
-        f"{sorted(higher)[:3]}. A release number must move forwards.")
+        f"{sorted(higher)[:3]}. A release number must move forwards."
+    )

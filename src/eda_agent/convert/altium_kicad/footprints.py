@@ -29,11 +29,16 @@ from .tree import blocks, replace_in_blocks, strip_blocks
 
 #: Altium mechanical layer kinds to KiCad layers.
 KIND_TO_LAYER = {
-    "courtyard top": "F.CrtYd", "courtyard bottom": "B.CrtYd",
-    "assembly top": "F.Fab", "assembly bottom": "B.Fab",
-    "designator top": "F.Fab", "designator bottom": "B.Fab",
-    "component center top": "F.Fab", "component center bottom": "B.Fab",
-    "component outline top": "F.Fab", "component outline bottom": "B.Fab",
+    "courtyard top": "F.CrtYd",
+    "courtyard bottom": "B.CrtYd",
+    "assembly top": "F.Fab",
+    "assembly bottom": "B.Fab",
+    "designator top": "F.Fab",
+    "designator bottom": "B.Fab",
+    "component center top": "F.Fab",
+    "component center bottom": "B.Fab",
+    "component outline top": "F.Fab",
+    "component outline bottom": "B.Fab",
 }
 
 _KEEP_LIBRARY_FIELDS = {"Reference", "Value", "Datasheet", "Description"}
@@ -46,6 +51,7 @@ def read(path: str) -> str:
 
 def write(path: str, text: str) -> None:
     from ...atomicfile import replace_with_retry
+
     tmp = path + ".eda-tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
@@ -54,6 +60,7 @@ def write(path: str, text: str) -> None:
 
 def npth_sizes(text: str) -> tuple[str, int]:
     """Zero-size non-plated pads take their drill size."""
+
     def fix(pad: str) -> str:
         if "np_thru_hole" not in pad:
             return pad
@@ -63,14 +70,21 @@ def npth_sizes(text: str) -> tuple[str, int]:
             return pad
         d1 = drill.group(1)
         d2 = drill.group(2) or d1
-        return pad[:size.start()] + f"(size {d1} {d2})" + pad[size.end():]
+        return pad[: size.start()] + f"(size {d1} {d2})" + pad[size.end() :]
+
     return replace_in_blocks(text, "pad", fix)
 
 
 #: Words in an Altium layer NAME that say what the layer is for, used when
 #: its kind is not set.
-_NAME_HINTS = (("courtyard", "CrtYd"), ("assembly", "Fab"), ("assy", "Fab"),
-               ("fabrication", "Fab"), ("designator", "Fab"), ("component center", "Fab"))
+_NAME_HINTS = (
+    ("courtyard", "CrtYd"),
+    ("assembly", "Fab"),
+    ("assy", "Fab"),
+    ("fabrication", "Fab"),
+    ("designator", "Fab"),
+    ("component center", "Fab"),
+)
 
 
 def _side(name: str) -> str:
@@ -119,14 +133,18 @@ def _is_centre_cross(line: str) -> bool:
         return False
     x1, y1, x2, y2 = map(float, m.groups())
     flat = abs(y1) < 1e-6 and abs(y2) < 1e-6 and abs(x1 + x2) < 1e-6 and abs(x1 - x2) <= 1.0 + 1e-6
-    upright = abs(x1) < 1e-6 and abs(x2) < 1e-6 and abs(y1 + y2) < 1e-6 and abs(y1 - y2) <= 1.0 + 1e-6
+    upright = (
+        abs(x1) < 1e-6 and abs(x2) < 1e-6 and abs(y1 + y2) < 1e-6 and abs(y1 - y2) <= 1.0 + 1e-6
+    )
     return flat or upright
 
 
-def _map_footprint(fp: str, mapping: dict[str, str], counts: dict[str, int],
-                   by_content: frozenset = frozenset()) -> str:
+def _map_footprint(
+    fp: str, mapping: dict[str, str], counts: dict[str, int], by_content: frozenset = frozenset()
+) -> str:
     gets_courtyard = any(v in ("F.CrtYd", "B.CrtYd") for v in mapping.values())
     if gets_courtyard:
+
         def cross(line: str) -> str:
             for side in ("F", "B"):
                 tag = f'(layer "{side}.CrtYd")'
@@ -134,10 +152,13 @@ def _map_footprint(fp: str, mapping: dict[str, str], counts: dict[str, int],
                     counts["crosses_to_fab"] += 1
                     return line.replace(tag, f'(layer "{side}.Fab")')
             return line
+
         fp, _ = replace_in_blocks(fp, "fp_line", cross)
     # A user layer has no back twin, so on a part placed on the back a
     # layer found by its content goes to the back's Fab layer.
-    on_back = re.search(r'^\(footprint\s+"[^"]*"\s*(?:\([^()]*\)\s*)*?\(layer "B\.Cu"\)', fp) is not None
+    on_back = (
+        re.search(r'^\(footprint\s+"[^"]*"\s*(?:\([^()]*\)\s*)*?\(layer "B\.Cu"\)', fp) is not None
+    )
     for src, dst in mapping.items():
         if on_back and src in by_content and dst.startswith("F."):
             dst = "B." + dst[2:]
@@ -161,22 +182,29 @@ def fields_off_silk(fp: str, counts: dict[str, int]) -> str:
                 counts["fields_to_fab"] += 1
                 return block.replace(tag, f'(layer "{side}.Fab")')
         return block
+
     out, _ = replace_in_blocks(fp, "property", move)
     return out
 
 
-def map_layers(project_dir: str, board_path: str,
-               mech_layers: list[dict[str, Any]]) -> dict[str, Any]:
+def map_layers(
+    project_dir: str, board_path: str, mech_layers: list[dict[str, Any]]
+) -> dict[str, Any]:
     """The board and every project library footprint, layers by kind and
     hidden fields off the silkscreen."""
     mapping = layer_map(mech_layers)
     counts = {"remapped": 0, "crosses_to_fab": 0, "fields_to_fab": 0}
     text = read(board_path)
-    by_content = frozenset(layer for layer, target in designator_layers(text).items()
-                           if mapping.setdefault(layer, target) == target)
+    by_content = frozenset(
+        layer
+        for layer, target in designator_layers(text).items()
+        if mapping.setdefault(layer, target) == target
+    )
     text, _ = replace_in_blocks(
-        text, "footprint",
-        lambda fp: fields_off_silk(_map_footprint(fp, mapping, counts, by_content), counts))
+        text,
+        "footprint",
+        lambda fp: fields_off_silk(_map_footprint(fp, mapping, counts, by_content), counts),
+    )
     write(board_path, text)
     for path in glob.glob(os.path.join(project_dir, "*.pretty", "*.kicad_mod")):
         fp = read(path)
@@ -193,8 +221,12 @@ def library_fields(project_dir: str) -> int:
     for path in glob.glob(os.path.join(project_dir, "*.pretty", "*.kicad_mod")):
         text = read(path)
         new, _ = strip_blocks(
-            text, "property",
-            keep=lambda b: (re.match(r'\(property\s+"([^"]*)"', b) or [None, ""])[1] in _KEEP_LIBRARY_FIELDS)
+            text,
+            "property",
+            keep=lambda b: (
+                (re.match(r'\(property\s+"([^"]*)"', b) or [None, ""])[1] in _KEEP_LIBRARY_FIELDS
+            ),
+        )
         for head in ("path", "sheetname", "sheetfile"):
             new, _ = strip_blocks(new, head)
         if new != text:
@@ -250,10 +282,14 @@ def tidy_outline(board_text: str) -> tuple[str, int]:
         def move(m):
             point = (float(m.group(2)), float(m.group(3)))
             for gone, keep in moves.items():
-                if (m.group(1) != "mid" and abs(point[0] - float(gone[0])) < 1e-9
-                        and abs(point[1] - float(gone[1])) < 1e-9):
+                if (
+                    m.group(1) != "mid"
+                    and abs(point[0] - float(gone[0])) < 1e-9
+                    and abs(point[1] - float(gone[1])) < 1e-9
+                ):
                     return f"({m.group(1)} {keep[0]} {keep[1]})"
             return m.group(0)
+
         return re.sub(_POINT, move, item)
 
     for head in ("gr_line", "gr_arc"):

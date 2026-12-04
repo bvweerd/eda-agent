@@ -16,6 +16,7 @@ The pure routines are lifted out of RowsPcb.pas (with the core they call)
 and run under Free Pascal; the walks need Altium, so their shape is checked
 in the source.
 """
+
 from __future__ import annotations
 
 import os
@@ -37,8 +38,12 @@ def _code(unit: str) -> str:
 
 
 def _strip(body: str) -> str:
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
+    return re.sub(
+        r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
+        lambda m: m[0] if m[0].startswith("'") else " ",
+        body,
+        flags=re.DOTALL,
+    )
 
 
 def _routines(unit: str) -> list[str]:
@@ -47,14 +52,15 @@ def _routines(unit: str) -> list[str]:
 
 # --- the unit's shape ---------------------------------------------------------
 
+
 def test_every_routine_takes_a_parameter_and_comes_before_its_callers():
     code = _code(UNIT)
     names = _routines(UNIT)
     for n in names:
-        assert re.search(rf"(?m)^(?:Function|Procedure) {n}\(", code), \
+        assert re.search(rf"(?m)^(?:Function|Procedure) {n}\(", code), (
             f"{n} has no parameter (it would show in Run Script)"
-    starts = {n: re.search(rf"(?m)^(?:Function|Procedure) {n}\b", code).start()
-              for n in names}
+        )
+    starts = {n: re.search(rf"(?m)^(?:Function|Procedure) {n}\b", code).start() for n in names}
     for n in names:
         body = _routine(UNIT, n)
         for callee in names:
@@ -64,8 +70,14 @@ def test_every_routine_takes_a_parameter_and_comes_before_its_callers():
 
 def test_the_unit_adds_no_object_and_never_wanders_to_another_board():
     code = _strip(_code(UNIT))
-    for call in ("AddPCBObject", "RemovePCBObject", "DestroyPCBObject",
-                 "PCBObjectFactory", "GetPCBBoardAnywhere", "GetCurrentPCBBoard"):
+    for call in (
+        "AddPCBObject",
+        "RemovePCBObject",
+        "DestroyPCBObject",
+        "PCBObjectFactory",
+        "GetPCBBoardAnywhere",
+        "GetCurrentPCBBoard",
+    ):
         assert call not in code, f"{UNIT} calls {call}"
     # the board comes from the shared focused-board helper only
     assert code.count("RowsFocusedBoard(") == 2
@@ -82,6 +94,7 @@ def test_the_unit_is_stamped():
 
 # --- the read -----------------------------------------------------------------
 
+
 def test_the_read_compiles_everything_before_touching_altium():
     body = _routine(UNIT, "RowsPcbRead")
     assert body.index("RowsCompileWhere") < body.index("RowsFocusedBoard")
@@ -95,25 +108,26 @@ def test_the_read_compiles_everything_before_touching_altium():
 def test_every_route_narrows_inside_altium():
     walk = _routine(UNIT, "RowsPcbWalk")
     # net: the net own group, filtered to the kind
-    net = walk[walk.index("If Route = 'net' Then"):walk.index("Else If Route = 'component'")]
+    net = walk[walk.index("If Route = 'net' Then") : walk.index("Else If Route = 'component'")]
     assert "Group := Net.GroupIterator_Create;" in net
     assert "Group.AddFilter_ObjectSet(MkSet(ObjType));" in net
-    assert "If (PouredWant <> 'exclude') And (Not Stop) Then" in net   # pours only when asked
+    assert "If (PouredWant <> 'exclude') And (Not Stop) Then" in net  # pours only when asked
     # component: the component own group
-    comp = walk[walk.index("Else If Route = 'component'"):walk.index("Else If Route = 'spatial'")]
+    comp = walk[walk.index("Else If Route = 'component'") : walk.index("Else If Route = 'spatial'")]
     assert "Group := Comp.GroupIterator_Create;" in comp
     assert "FilterWildMatch(Value, PatWant)" in comp
     # spatial: the box
-    spat = walk[walk.index("Else If Route = 'spatial'"):]
+    spat = walk[walk.index("Else If Route = 'spatial'") :]
     assert "Spatial.AddFilter_Area(BL, BB, BR, BT);" in spat
     # board: one layer (V7 set past Mechanical16), free primitives when the scope allows
     assert "If GetLayerString(LayerId) = 'Unknown' Then" in walk
     assert "Iterator.AddFilter_LayerSet(MkSet(LayerId));" in walk
-    assert ("If (OwnerWant = 'free') And (PouredWant = 'exclude') Then\n"
-            in walk.replace("\r\n", "\n"))
+    assert "If (OwnerWant = 'free') And (PouredWant = 'exclude') Then\n" in walk.replace(
+        "\r\n", "\n"
+    )
     assert "Iterator.AddFilter_Method(eProcessFree)" in walk
     # every route visits through the one scope check
-    assert walk.count("Stop := RowsPcbVisit(") == 8   # + the part, its designator, its comment
+    assert walk.count("Stop := RowsPcbVisit(") == 8  # + the part, its designator, its comment
     visit = _routine(UNIT, "RowsPcbVisit")
     assert visit.index("RowsPcbInScope(") < visit.index("K := Ids.IndexOf(Addr);")
     assert visit.index("RowsPcbInScope(") < visit.index("Inc(Matched);")
@@ -121,6 +135,7 @@ def test_every_route_narrows_inside_altium():
 
 
 # --- the write ----------------------------------------------------------------
+
 
 def test_the_writer_guards_every_row_before_it_writes():
     body = _routine(UNIT, "RowsPcbWrite")
@@ -134,7 +149,7 @@ def test_the_writer_guards_every_row_before_it_writes():
     assert "Finally\n            PcbEndEdit(0);" in body.replace("\r\n", "\n")
     # a failed guard refuses after the guard loop and before the edit
     guards = body.index("Else If Not RowsPcbFieldSame(Spec, Name, Have, Value) Then")
-    assert "ROWS_REFUSED" in body[guards:body.index("PcbBeginEdit(0)")]
+    assert "ROWS_REFUSED" in body[guards : body.index("PcbBeginEdit(0)")]
     # guards compared with the angle-aware compare
     assert "Else If Not RowsPcbFieldSame(Spec, Name, Have, Value) Then" in body
 
@@ -160,10 +175,10 @@ def test_the_setter_writes_only_writable_fields():
         spec = re.findall(r"'([^']*)'", _routine(UNIT, fn))
         entries = "".join(spec).split("|")
         from_spec[kind] = {e.split(":")[0] for e in entries if e.endswith(":w")}
-    setter = _code(UNIT)[_code(UNIT).index("Function RowsPcbSet("):]
-    setter = setter[:setter.index("\nEnd;")]
-    arc_part = setter[setter.index("Arc := Obj;"):setter.index("Track := Obj;")]
-    track_part = setter[setter.index("Track := Obj;"):]
+    setter = _code(UNIT)[_code(UNIT).index("Function RowsPcbSet(") :]
+    setter = setter[: setter.index("\nEnd;")]
+    arc_part = setter[setter.index("Arc := Obj;") : setter.index("Track := Obj;")]
+    track_part = setter[setter.index("Track := Obj;") :]
     assert set(re.findall(r"'(\w+)':", arc_part)) == from_spec["arc"]
     assert set(re.findall(r"'(\w+)':", track_part)) == from_spec["track"]
     assert "net" not in from_spec["track"] | from_spec["arc"]
@@ -172,29 +187,59 @@ def test_the_setter_writes_only_writable_fields():
 # --- the pure routines under Free Pascal ---------------------------------------
 
 _LIFTED = [
-    ("Utils.pas", "IsFloatStr"), ("Utils.pas", "StrToFloatDef"),
-    ("Utils.pas", "BoolToJsonStr"), ("Utils.pas", "FloatToJsonStr"),
-    ("Main.pas", "NextBatchOp"), ("Main.pas", "GetBatchField"),
-    ("Utils.pas", "FilterOpPos"), ("Utils.pas", "FilterOpText"),
-    ("Utils.pas", "FilterWildMatch"), ("Utils.pas", "FilterOpHolds"),
-    ("RowsCore.pas", "RowsIntStr"), ("RowsCore.pas", "RowsIntOf"),
+    ("Utils.pas", "IsFloatStr"),
+    ("Utils.pas", "StrToFloatDef"),
+    ("Utils.pas", "BoolToJsonStr"),
+    ("Utils.pas", "FloatToJsonStr"),
+    ("Main.pas", "NextBatchOp"),
+    ("Main.pas", "GetBatchField"),
+    ("Utils.pas", "FilterOpPos"),
+    ("Utils.pas", "FilterOpText"),
+    ("Utils.pas", "FilterWildMatch"),
+    ("Utils.pas", "FilterOpHolds"),
+    ("RowsCore.pas", "RowsIntStr"),
+    ("RowsCore.pas", "RowsIntOf"),
     ("RowsCore.pas", "RowsAngleDeg"),
-    ("RowsCore.pas", "RowsPointListOk"), ("RowsCore.pas", "RowsOutlineOk"), ("RowsCore.pas", "RowsTypeWord"), ("RowsCore.pas", "RowsLen"),
-    ("RowsCore.pas", "RowsCoord"), ("RowsCore.pas", "RowsAngle"),
+    ("RowsCore.pas", "RowsPointListOk"),
+    ("RowsCore.pas", "RowsOutlineOk"),
+    ("RowsCore.pas", "RowsTypeWord"),
+    ("RowsCore.pas", "RowsLen"),
+    ("RowsCore.pas", "RowsCoord"),
+    ("RowsCore.pas", "RowsAngle"),
     ("RowsCore.pas", "RowsFieldAt"),
-    ("RowsCore.pas", "RowsFieldType"), ("RowsCore.pas", "RowsFieldWritable"),
-    ("RowsCore.pas", "RowsSpecNames"), ("RowsCore.pas", "RowsSpecNameList"),
-    ("RowsCore.pas", "RowsTypeProblem"), ("RowsCore.pas", "RowsValueProblem"), ("RowsCore.pas", "RowsPart"),
+    ("RowsCore.pas", "RowsFieldType"),
+    ("RowsCore.pas", "RowsFieldWritable"),
+    ("RowsCore.pas", "RowsSpecNames"),
+    ("RowsCore.pas", "RowsSpecNameList"),
+    ("RowsCore.pas", "RowsTypeProblem"),
+    ("RowsCore.pas", "RowsValueProblem"),
+    ("RowsCore.pas", "RowsPart"),
     ("RowsCore.pas", "RowsCondHolds"),
-    ("RowsCore.pas", "RowsSplit"), ("RowsCore.pas", "RowsPairs"), ("RowsCore.pas", "RowsRowField"),
+    ("RowsCore.pas", "RowsSplit"),
+    ("RowsCore.pas", "RowsPairs"),
+    ("RowsCore.pas", "RowsRowField"),
     ("RowsCore.pas", "RowsRowGuard"),
-    ("RowsCore.pas", "RowsFlatAdd"), ("RowsCore.pas", "RowsFlatValue"),
-    ("RowsCore.pas", "RowsFlatWrites"), ("RowsCore.pas", "RowsFlatKept"),
-    ("RowsCore.pas", "RowsParseFlat"), ("RowsCore.pas", "RowsParseRows"),
-    (UNIT, "RowsPcbTrackSpec"), (UNIT, "RowsPcbArcSpec"), (UNIT, "RowsPcbTextSpec"), (UNIT, "RowsPcbPartSpec"), (UNIT, "RowsPcbRegionSpec"), (UNIT, "RowsPcbSpec"),
-    ("RowsCore.pas", "RowsArcSweep"), (UNIT, "RowsArcEnd"), (UNIT, "RowsAngleSame"),
-    (UNIT, "RowsBoxesTouch"), (UNIT, "RowsParseBounds"), (UNIT, "RowsSplitNames"),
-    (UNIT, "RowsPcbScopeProblem"), (UNIT, "RowsPcbRoute"), (UNIT, "RowsPcbOwnerKeeps"),
+    ("RowsCore.pas", "RowsFlatAdd"),
+    ("RowsCore.pas", "RowsFlatValue"),
+    ("RowsCore.pas", "RowsFlatWrites"),
+    ("RowsCore.pas", "RowsFlatKept"),
+    ("RowsCore.pas", "RowsParseFlat"),
+    ("RowsCore.pas", "RowsParseRows"),
+    (UNIT, "RowsPcbTrackSpec"),
+    (UNIT, "RowsPcbArcSpec"),
+    (UNIT, "RowsPcbTextSpec"),
+    (UNIT, "RowsPcbPartSpec"),
+    (UNIT, "RowsPcbRegionSpec"),
+    (UNIT, "RowsPcbSpec"),
+    ("RowsCore.pas", "RowsArcSweep"),
+    (UNIT, "RowsArcEnd"),
+    (UNIT, "RowsAngleSame"),
+    (UNIT, "RowsBoxesTouch"),
+    (UNIT, "RowsParseBounds"),
+    (UNIT, "RowsSplitNames"),
+    (UNIT, "RowsPcbScopeProblem"),
+    (UNIT, "RowsPcbRoute"),
+    (UNIT, "RowsPcbOwnerKeeps"),
     (UNIT, "RowsPcbFieldSame"),
 ]
 
@@ -208,7 +253,7 @@ CHECKS = [
     "not RowsFieldWritable(RowsPcbTrackSpec(0), 'net')",
     "not RowsFieldWritable(RowsPcbTrackSpec(0), 'length')",
     "RowsFieldWritable(RowsPcbArcSpec(0), 'end_angle')",
-    "not RowsFieldWritable(RowsPcbArcSpec(0), 'x1')",      # an arc end is worked out
+    "not RowsFieldWritable(RowsPcbArcSpec(0), 'x1')",  # an arc end is worked out
     "RowsFieldType(RowsPcbArcSpec(0), 'poured') = 'b'",
     "RowsPcbSpec('arc') = RowsPcbArcSpec(0)",
     "RowsPcbSpec('track') = RowsPcbTrackSpec(0)",
@@ -222,11 +267,11 @@ CHECKS = [
     "Abs(RowsArcEnd(100, 10, 90, False) - 100) < 1e-6",
     "Abs(RowsArcEnd(5, 10, 180, False) + 5) < 1e-6",
     "RowsAngleSame('3600000', '0')",
-    "RowsAngleSame('-900000', '2700000')",                    # the same point on the circle
+    "RowsAngleSame('-900000', '2700000')",  # the same point on the circle
     "RowsAngleSame('900000', '900000')",
-    "not RowsAngleSame('900000', '900001')",                  # exact, no tolerance
+    "not RowsAngleSame('900000', '900001')",  # exact, no tolerance
     "not RowsAngleSame('', '0')",
-    "not RowsAngleSame('90.5', '90.5')",                      # integers only
+    "not RowsAngleSame('90.5', '90.5')",  # integers only
     "RowsPcbFieldSame(RowsPcbArcSpec(0), 'end_angle', '0', '3600000')",
     "not RowsPcbFieldSame(RowsPcbArcSpec(0), 'radius', '0', '3600000')",
     "RowsPcbFieldSame(RowsPcbTrackSpec(0), 'width', '59055', '59055')",
@@ -239,11 +284,11 @@ CHECKS = [
     "not RowsBoxesTouch(0, 0, 10, 10, 11, 0, 20, 10)",
     "not RowsBoxesTouch(0, 0, 10, 10, 0, 11, 10, 20)",
     "RowsBoxesTouch(0, 0, 100, 100, 40, 40, 60, 60)",
-    "RowsBoxesTouch(10, 0, 20, 10, 0, 0, 10, 10)",            # touching edges count
+    "RowsBoxesTouch(10, 0, 20, 10, 0, 0, 10, 10)",  # touching edges count
     "RowsBoxesTouch(0, 10, 10, 20, 0, 0, 10, 10)",
     "BoundsOf('10000,20000,30000,40000', 'coord') = '10000,20000,30000,40000'",
-    "BoundsOf('30000,40000,10000,20000', 'coord') = '10000,20000,30000,40000'",   # any order
-    "BoundsOf('0,0,0.0254,1', 'coord') = 'PROBLEM'",           # whole numbers only
+    "BoundsOf('30000,40000,10000,20000', 'coord') = '10000,20000,30000,40000'",  # any order
+    "BoundsOf('0,0,0.0254,1', 'coord') = 'PROBLEM'",  # whole numbers only
     "BoundsOf('1,2,3', 'mm') = 'PROBLEM'",
     "BoundsOf('1,2,3,4,5', 'mm') = 'PROBLEM'",
     "BoundsOf('1,a,3,4', 'mm') = 'PROBLEM'",
@@ -265,7 +310,7 @@ CHECKS = [
     "RowsPcbRoute(' ', 0, '', 'all', False) = 'board'",
     # ownership
     "RowsPcbOwnerKeeps('all', 'exclude', False, False)",
-    "not RowsPcbOwnerKeeps('all', 'exclude', False, True)",      # pour copper left out
+    "not RowsPcbOwnerKeeps('all', 'exclude', False, True)",  # pour copper left out
     "RowsPcbOwnerKeeps('all', 'include', False, True)",
     "not RowsPcbOwnerKeeps('all', 'only', False, False)",
     "RowsPcbOwnerKeeps('component', 'exclude', True, False)",
@@ -342,13 +387,19 @@ def test_the_pure_routines_under_free_pascal(tmp_path):
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     checks = [f"  if not ({c}) then Halt({i});" for i, c in enumerate(CHECKS, 1)]
-    program = "\n".join([
-        "program rowspcb;", "{$mode delphi}", "uses SysUtils, Classes;",
-        _ESCAPE,
-        *[_routine(u, n) for u, n in _LIFTED],
-        _HELPERS,
-        "begin", *checks, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program rowspcb;",
+            "{$mode delphi}",
+            "uses SysUtils, Classes;",
+            _ESCAPE,
+            *[_routine(u, n) for u, n in _LIFTED],
+            _HELPERS,
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     path = tmp_path / "rowspcb.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)

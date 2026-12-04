@@ -16,6 +16,7 @@ The kind vocabulary is lifted out of the scripts and run under Free Pascal,
 so what the tool documents is what the handler takes, and the type name a
 reply gives resolves back to the same object kind in obj_query.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -43,9 +44,11 @@ def _fn(name):
 
 # ---------------------------------------------------------------- routing ---
 
+
 def test_the_command_is_routed():
-    assert "'pick':                    Result := PCB_Pick(Params, RequestId);" in \
-        _PCB.read_text(encoding="utf-8")
+    assert "'pick':                    Result := PCB_Pick(Params, RequestId);" in _PCB.read_text(
+        encoding="utf-8"
+    )
 
 
 def test_a_pick_changes_nothing_and_claims_no_document():
@@ -60,12 +63,15 @@ def test_a_pick_changes_nothing_and_claims_no_document():
 
 def test_a_pick_is_never_gathered_into_a_bulk_request():
     """Each pick waits for its own click."""
+
     async def pcb_pick(action: str = "object"):
         return {}
+
     assert not bulk.takes_items("pcb_pick", pcb_pick)
 
 
 # ------------------------------------------------- the document in front ---
+
 
 def test_only_the_document_in_front_is_asked():
     body = _fn("PCB_Pick")
@@ -76,13 +82,15 @@ def test_only_the_document_in_front_is_asked():
     assert kind < lib < own < board
     assert body.index("IsLib := Kind = 'PCBLIB';") < lib
     # the board lookup runs only while a board is focused ...
-    assert re.search(r"Else If Kind = 'PCB' Then\s+Begin\s+Board := GetPCBBoardAnywhere\(0\);",
-                     body)
+    assert re.search(
+        r"Else If Kind = 'PCB' Then\s+Begin\s+Board := GetPCBBoardAnywhere\(0\);", body
+    )
     assert body.count("GetPCBBoardAnywhere") == 1
     # ... and a board it hands back that is not the focused document is no
     # board at all: its fallback can answer from one that is not in front
-    same = body.index("If UpperCase(DocPath) <> UpperCase(CurrentFocusedDocPath(0)) "
-                      "Then Board := Nil;")
+    same = body.index(
+        "If UpperCase(DocPath) <> UpperCase(CurrentFocusedDocPath(0)) Then Board := Nil;"
+    )
     assert board < body.index("Try DocPath := Board.FileName;", board) < same
     refuse = body.index("If Board = Nil Then", same)
     assert body.index("'NO_PCB'", refuse) > refuse
@@ -101,11 +109,14 @@ def test_the_kind_is_read_without_a_server():
 
 # ---------------------------------------------- checked before the wait ---
 
+
 def test_every_refusal_comes_before_anything_waits_for_the_user():
     body = _fn("PCB_Pick")
-    first_wait = min(body.index("Board.ChooseLocation("),
-                     body.index("Board.GetObjectAtCursor("),
-                     body.index("Board.GetObjectAtXYAskUserIfAmbiguous("))
+    first_wait = min(
+        body.index("Board.ChooseLocation("),
+        body.index("Board.GetObjectAtCursor("),
+        body.index("Board.GetObjectAtXYAskUserIfAmbiguous("),
+    )
     for code in ("'BAD_ACTION'", "'NO_PCB'", "'BAD_KINDS'", "'MISSING_PARAM'"):
         assert body.index(code) < first_wait, code
 
@@ -129,11 +140,15 @@ def test_the_object_set_is_built_from_the_kinds_asked():
     assert "If Started Then ObjSet := SetUnion(ObjSet, MkSet(Oid))" in body
     assert "Else ObjSet := MkSet(Oid);" in body
     assert "Board.GetObjectAtCursor(ObjSet, AllLayers, Prompt)" in body
-    assert re.search(r"GetObjectAtXYAskUserIfAmbiguous\(X, Y, ObjSet, AllLayers,\s+"
-                     r"eEditAction_Select\)", body)
+    assert re.search(
+        r"GetObjectAtXYAskUserIfAmbiguous\(X, Y, ObjSet, AllLayers,\s+"
+        r"eEditAction_Select\)",
+        body,
+    )
 
 
 # --------------------------------------------------- a picked object ---
+
 
 def test_a_picked_object_is_used_only_after_the_nil_test():
     body = _fn("PCB_Pick")
@@ -161,8 +176,11 @@ def test_the_owner_flags_are_not_read_of_a_component():
 
 def test_a_net_is_read_only_of_a_kind_that_carries_one():
     body = _fn("PkObjectJson")
-    assert re.search(r"If PkHasNet\(Oid\) Then\s+S := S \+ ',' \+ "
-                     r"JsonStr\('net', GetPCBProperty\(Prim, 'Net'\)\);", body)
+    assert re.search(
+        r"If PkHasNet\(Oid\) Then\s+S := S \+ ',' \+ "
+        r"JsonStr\('net', GetPCBProperty\(Prim, 'Net'\)\);",
+        body,
+    )
 
 
 def test_the_filter_is_the_box_as_the_generic_query_prints_it():
@@ -175,29 +193,48 @@ def test_the_filter_is_the_box_as_the_generic_query_prints_it():
 
 # ------------------------------------------- the vocabulary, run in fpc ---
 
-_TYPES = ["eTrackObject", "ePadObject", "eViaObject", "eComponentObject",
-          "eArcObject", "eFillObject", "eTextObject", "ePolyObject",
-          "eRegionObject", "eRuleObject", "eDimensionObject",
-          "eConnectionObject", "eComponentBodyObject", "eSplitPlaneObject",
-          "eEmbeddedBoardObject"]
+_TYPES = [
+    "eTrackObject",
+    "ePadObject",
+    "eViaObject",
+    "eComponentObject",
+    "eArcObject",
+    "eFillObject",
+    "eTextObject",
+    "ePolyObject",
+    "eRegionObject",
+    "eRuleObject",
+    "eDimensionObject",
+    "eConnectionObject",
+    "eComponentBodyObject",
+    "eSplitPlaneObject",
+    "eEmbeddedBoardObject",
+]
 
 
 def _routine(name: str, unit: str) -> str:
     code = (SCRIPTS / unit).read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^Function {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    body = code[start.start() : start.start() + end.end()]
+    return re.sub(
+        r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
+        lambda m: m[0] if m[0].startswith("'") else " ",
+        body,
+        flags=re.DOTALL,
+    )
 
 
 def _documented_kinds() -> list[str]:
     src = tool_module_text("pcb")
     start = src.index("async def pcb_pick(")
-    text = src[start:src.index('"""', src.index('"""', start) + 3)]
-    listed = text[text.index("text with commas:") + len("text with commas:"):
-                  text.index("Default:", text.index("text with commas:"))]
+    text = src[start : src.index('"""', src.index('"""', start) + 3)]
+    listed = text[
+        text.index("text with commas:") + len("text with commas:") : text.index(
+            "Default:", text.index("text with commas:")
+        )
+    ]
     return [k.strip(" .\n") for k in re.split(r",\s*", listed.strip()) if k.strip(" .\n")]
 
 
@@ -212,21 +249,30 @@ def _run(tmp_path, names):
             f"  o := ObjectTypeFromStringPCB('{n}');"
             f" WriteLn('{n}|', o, '|', PkKindAllowed(o), '|', PkTypeName(o), '|',"
             f" ObjectTypeFromStringPCB(PkTypeName(o)), '|',"
-            f" ObjectTypeFromStringPCB(ObjectIDToObjectName(o)), '|', PkHasNet(o));")
+            f" ObjectTypeFromStringPCB(ObjectIDToObjectName(o)), '|', PkHasNet(o));"
+        )
     for i in range(1, len(_TYPES) + 1):
         lines.append(f"  WriteLn('#{i}|', PkKindAllowed({i}), '|', PkHasNet({i}));")
-    program = "\n".join([
-        "program pickkinds;", "{$mode delphi}", "uses SysUtils;", consts,
-        "function StringReplace(S, Old, New : String; Flags : Integer) : String;",
-        "begin Result := SysUtils.StringReplace(S, Old, New, [rfReplaceAll]); end;",
-        _routine("NormalizeTypeName", "Utils.pas"),
-        _routine("ObjectTypeFromStringPCB", "Utils.pas"),
-        _routine("ObjectIDToObjectName", "Utils.pas"),
-        _routine("PkKindAllowed", "PCB.pas"),
-        _routine("PkHasNet", "PCB.pas"),
-        _routine("PkTypeName", "PCB.pas"),
-        "var o : Integer;", "begin", *lines, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program pickkinds;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            consts,
+            "function StringReplace(S, Old, New : String; Flags : Integer) : String;",
+            "begin Result := SysUtils.StringReplace(S, Old, New, [rfReplaceAll]); end;",
+            _routine("NormalizeTypeName", "Utils.pas"),
+            _routine("ObjectTypeFromStringPCB", "Utils.pas"),
+            _routine("ObjectIDToObjectName", "Utils.pas"),
+            _routine("PkKindAllowed", "PCB.pas"),
+            _routine("PkHasNet", "PCB.pas"),
+            _routine("PkTypeName", "PCB.pas"),
+            "var o : Integer;",
+            "begin",
+            *lines,
+            "end.",
+        ]
+    )
     path = tmp_path / "pickkinds.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
@@ -265,7 +311,9 @@ def test_only_a_pickable_kind_carries_a_net(tmp_path):
 
 def test_the_refusal_lists_the_kinds_the_tool_documents():
     body = _fn("PCB_Pick")
-    msg = body[body.index("'Not a kind a pick returns: '"):body.index("Exit;", body.index("'BAD_KINDS'"))]
+    msg = body[
+        body.index("'Not a kind a pick returns: '") : body.index("Exit;", body.index("'BAD_KINDS'"))
+    ]
     listed = re.findall(r"[a-z_]+", "".join(re.findall(r"'([^']*)'", msg)).split("Kinds:", 1)[1])
     assert listed == _documented_kinds()
 
@@ -281,6 +329,7 @@ def test_the_default_set_is_every_kind_but_ratsnest_and_planes():
 
 # --------------------------------------------------------------- the tool ---
 
+
 def _register(monkeypatch, sent):
     tools = {}
 
@@ -289,10 +338,11 @@ def _register(monkeypatch, sent):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     class _Bridge:
         async def send_command_async(self, command, params=None, timeout=None):
@@ -308,8 +358,7 @@ def test_a_location_pick_waits_long_for_the_click(monkeypatch):
     sent = []
     tools = _register(monkeypatch, sent)
     asyncio.run(tools["pcb_pick"](action="location", prompt="Click the corner"))
-    assert sent == [("pcb.pick", {"action": "location", "prompt": "Click the corner"},
-                     120.0)]
+    assert sent == [("pcb.pick", {"action": "location", "prompt": "Click the corner"}, 120.0)]
 
 
 def test_the_wait_is_the_one_asked_for(monkeypatch):

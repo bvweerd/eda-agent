@@ -15,18 +15,21 @@ import pytest
 from eda_agent.tools.audit import _component_class_from_designator
 
 
-@pytest.mark.parametrize("designator,expected", [
-    ("A1", "ic"),
-    ("CN1", "connector"),
-    ("SW1", "connector"),
-    ("S1", "connector"),
-    ("LED1", "semi"),
-    ("T1", "semi"),
-    ("VR1", "semi"),
-    ("TVS1", "semi"),
-    ("Y1", "passive"),
-    ("XTAL1", "passive"),
-])
+@pytest.mark.parametrize(
+    "designator,expected",
+    [
+        ("A1", "ic"),
+        ("CN1", "connector"),
+        ("SW1", "connector"),
+        ("S1", "connector"),
+        ("LED1", "semi"),
+        ("T1", "semi"),
+        ("VR1", "semi"),
+        ("TVS1", "semi"),
+        ("Y1", "passive"),
+        ("XTAL1", "passive"),
+    ],
+)
 def test_the_previously_wrong_ones(designator, expected):
     assert _component_class_from_designator(designator) == expected
 

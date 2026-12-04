@@ -6,15 +6,26 @@ A FontId read on a sheet entry raised an undeclared-identifier modal and
 stopped the polling loop. FontId belongs to ISch_Label and its descendants,
 ISch_Port and ISch_TextFrame; an entry's label font is TextFontID.
 """
+
 from __future__ import annotations
 
 import re
 
 from tests.pascal.test_sch_properties_match_their_interface import _routine, _source
 
-_HAS_FONT = {"eLabel", "eNetLabel", "ePowerObject", "eCrossSheetConnector",
-             "eParameter", "eDesignator", "eSheetName", "eSheetFileName",
-             "ePort", "eTextFrame", "eNote"}
+_HAS_FONT = {
+    "eLabel",
+    "eNetLabel",
+    "ePowerObject",
+    "eCrossSheetConnector",
+    "eParameter",
+    "eDesignator",
+    "eSheetName",
+    "eSheetFileName",
+    "ePort",
+    "eTextFrame",
+    "eNote",
+}
 
 
 def _types(routine: str) -> set[str]:

@@ -5,6 +5,7 @@
 The colour used to follow the majority of the sheet's labels, and fell
 back to 0 (black) on a sheet with none. The font still follows the sheet.
 """
+
 from __future__ import annotations
 
 import re
@@ -40,8 +41,10 @@ def test_every_net_label_writer_sets_it_unconditionally():
         assert writes == ["NET_LABEL_COLOR"], (name, writes)
         # Not inside the font branch: a sheet with no labels still gets it.
         lines = body.splitlines()
-        indent = {key: next(len(ln) - len(ln.lstrip()) for ln in lines if key in ln)
-                  for key in ("If StyleFound Then", "NetLabel.Color := NET_LABEL_COLOR;")}
+        indent = {
+            key: next(len(ln) - len(ln.lstrip()) for ln in lines if key in ln)
+            for key in ("If StyleFound Then", "NetLabel.Color := NET_LABEL_COLOR;")
+        }
         assert len(set(indent.values())) == 1, (name, indent)
 
 

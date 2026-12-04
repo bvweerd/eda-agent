@@ -52,6 +52,7 @@ class _Capture:
         def deco(fn):
             self.fns[fn.__name__] = fn
             return fn
+
         return deco
 
     # Newer registrations may also declare prompts/resources; accept and
@@ -90,7 +91,8 @@ def signatures() -> dict:
     # what is really a registration failure, so say which one broke.
     assert len(cap.fns) > 300, (
         f"only {len(cap.fns)} tools registered; registration broke, so "
-        f"any plan mismatch reported below is misleading")
+        f"any plan mismatch reported below is misleading"
+    )
     return {n: inspect.signature(f) for n, f in cap.fns.items()}
 
 
@@ -100,14 +102,14 @@ def _check(name: str, keys, signatures: dict, where: str) -> list[str]:
         return [f"{where}: no such tool {name!r}"]
     unknown = sorted(set(keys) - set(sig.parameters))
     if unknown:
-        return [f"{where}: {name} got unknown args {unknown}; "
-                f"valid: {sorted(sig.parameters)}"]
+        return [f"{where}: {name} got unknown args {unknown}; valid: {sorted(sig.parameters)}"]
     return []
 
 
 # --------------------------------------------------------------------
 # Dynamic: build a real plan and validate every step.
 # --------------------------------------------------------------------
+
 
 def test_easyeda_altium_plan_matches_tool_signatures(signatures):
     from eda_agent.libimport.easyeda import parse_component
@@ -123,8 +125,9 @@ def test_easyeda_altium_plan_matches_tool_signatures(signatures):
         problems += _check(name, args, signatures, "altium plan")
         sig = signatures.get(name)
         if sig is not None:
-            required = {n for n, p in sig.parameters.items()
-                        if p.default is inspect.Parameter.empty}
+            required = {
+                n for n, p in sig.parameters.items() if p.default is inspect.Parameter.empty
+            }
             missing = sorted(required - set(args))
             if missing:
                 problems.append(f"altium plan: {name} missing {missing}")
@@ -135,6 +138,7 @@ def test_easyeda_altium_plan_matches_tool_signatures(signatures):
 # Static: scan every module for step dicts.
 # --------------------------------------------------------------------
 
+
 def _arg_keys(node: ast.AST):
     """Literal keys of a step's argument mapping, or None if unresolvable.
 
@@ -144,14 +148,14 @@ def _arg_keys(node: ast.AST):
     rather than inventing keys.
     """
     if isinstance(node, ast.Dict):
-        keys = [k.value for k in node.keys
-                if isinstance(k, ast.Constant) and isinstance(k.value, str)]
+        keys = [
+            k.value for k in node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)
+        ]
         # A ``**spread`` shows up as a None key; the mapping is partial.
         if any(k is None for k in node.keys):
             return None
         return keys
-    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-            and node.func.id == "dict"):
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "dict":
         return [kw.arg for kw in node.keywords if kw.arg]
     return None
 
@@ -160,18 +164,15 @@ def _iter_step_dicts(tree: ast.AST):
     for node in ast.walk(tree):
         if not isinstance(node, ast.Dict):
             continue
-        keys = [k.value if isinstance(k, ast.Constant) else None
-                for k in node.keys]
+        keys = [k.value if isinstance(k, ast.Constant) else None for k in node.keys]
         if "tool" not in keys:
             continue
         tool_node = node.values[keys.index("tool")]
-        if not (isinstance(tool_node, ast.Constant)
-                and isinstance(tool_node.value, str)):
+        if not (isinstance(tool_node, ast.Constant) and isinstance(tool_node.value, str)):
             continue
         for holder in ("params", "args"):
             if holder in keys:
-                yield node.lineno, tool_node.value, node.values[
-                    keys.index(holder)]
+                yield node.lineno, tool_node.value, node.values[keys.index(holder)]
                 break
 
 
@@ -200,8 +201,8 @@ def test_no_module_emits_a_step_with_invented_arguments(signatures):
             scanned += 1
             seen_modules.add(path.relative_to(SRC).as_posix())
             problems += _check(
-                name, keys, signatures,
-                f"{path.relative_to(SRC.parent.parent)}:{lineno}")
+                name, keys, signatures, f"{path.relative_to(SRC.parent.parent)}:{lineno}"
+            )
 
     # 22 today across three modules. A bare "> 0" would still pass if a
     # refactor changed the step shape and coverage collapsed to one, so
@@ -210,11 +211,13 @@ def test_no_module_emits_a_step_with_invented_arguments(signatures):
     # looks covered.
     assert scanned >= 18, (
         f"static scanner inspected only {scanned} step dicts; the step "
-        f"shape probably changed and this guard has gone blind")
+        f"shape probably changed and this guard has gone blind"
+    )
     missing = _EMITTER_MODULES - seen_modules
     assert not missing, (
         f"no step dicts found in {sorted(missing)}; either the module "
-        f"stopped emitting plans or the scanner stopped matching it")
+        f"stopped emitting plans or the scanner stopped matching it"
+    )
     assert not problems, "\n".join(problems)
 
 
@@ -224,17 +227,13 @@ def test_the_static_scanner_actually_catches_a_bad_step(signatures):
     This pins the two shapes it must understand, including the
     ``dict(base, ...)`` form that the real bug used.
     """
-    literal = ast.parse(
-        'x = {"tool": "lib_add_pins", "args": {"library_path": 1}}')
-    call = ast.parse(
-        'y = {"tool": "lib_add_pins", "args": dict(base, component_name=1)}')
+    literal = ast.parse('x = {"tool": "lib_add_pins", "args": {"library_path": 1}}')
+    call = ast.parse('y = {"tool": "lib_add_pins", "args": dict(base, component_name=1)}')
 
-    for tree, expected in ((literal, "library_path"),
-                           (call, "component_name")):
+    for tree, expected in ((literal, "library_path"), (call, "component_name")):
         found = list(_iter_step_dicts(tree))
         assert found, "scanner failed to see the step dict"
         _, name, holder = found[0]
         keys = _arg_keys(holder)
         assert expected in keys
-        assert _check(name, keys, signatures, "probe"), \
-            f"scanner did not flag {expected}"
+        assert _check(name, keys, signatures, "probe"), f"scanner did not flag {expected}"

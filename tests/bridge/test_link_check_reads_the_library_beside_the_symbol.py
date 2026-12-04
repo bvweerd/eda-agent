@@ -6,6 +6,7 @@ Live, with the user's own libraries open beside a scratch pair, the check
 read every open PcbLib in name order, bringing each forward, and left the
 last one in front, so the link that followed found no SchLib.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -52,8 +53,9 @@ class _Bridge:
 @windows_only("Windows paths")
 def test_the_library_beside_the_symbol_is_read_and_the_schlib_put_back(monkeypatch):
     b = _Bridge()
-    out = asyncio.run(_tools(monkeypatch, b)["lib_link_footprint"](
-        component_name="U1", footprint_name="FP1"))
+    out = asyncio.run(
+        _tools(monkeypatch, b)["lib_link_footprint"](component_name="U1", footprint_name="FP1")
+    )
     assert out["success"] and out["pin_pad_parity"]["ok"]
     assert b.read == [_MINE]
     assert out["pin_pad_parity"]["footprint_library"] == _MINE

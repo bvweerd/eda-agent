@@ -15,6 +15,7 @@ published independently of this code:
 - wire gauge: the AWG table (Wikipedia's, from the ASTM law);
 - the exact ones: identities with round numbers.
 """
+
 from __future__ import annotations
 
 import math
@@ -80,17 +81,23 @@ def test_spiral_inductance_errs_as_the_paper_says():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_TABLE_IV)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         n, dout, w, s, l_meas, e_whe, e_gmd = _v0
         try:
-            _spiral_inductance_errs_as_the_paper_says_case(n=n, dout=dout, w=w, s=s, l_meas=l_meas, e_whe=e_whe, e_gmd=e_gmd)
+            _spiral_inductance_errs_as_the_paper_says_case(
+                n=n, dout=dout, w=w, s=s, l_meas=l_meas, e_whe=e_whe, e_gmd=e_gmd
+            )
         except AssertionError as exc:
-            failed.append(f"n={n!r} dout={dout!r} w={w!r} s={s!r} l_meas={l_meas!r} e_whe={e_whe!r} e_gmd={e_gmd!r}: {exc}")
+            failed.append(
+                f"n={n!r} dout={dout!r} w={w!r} s={s!r} l_meas={l_meas!r} e_whe={e_whe!r} e_gmd={e_gmd!r}: {exc}"
+            )
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
-@pytest.mark.parametrize("awg, mm", [(24, 0.511), (-3, 11.684), (40, 0.0799), (10, 2.588), (0, 8.251)])
+@pytest.mark.parametrize(
+    "awg, mm", [(24, 0.511), (-3, 11.684), (40, 0.0799), (10, 2.588), (0, 8.251)]
+)
 def test_wire_gauge_matches_the_awg_table(awg, mm):
     assert c.wire_gauge(awg)["diameter_mm"] == pytest.approx(mm, abs=0.001)
 
@@ -103,7 +110,9 @@ def test_wire_gauge_names_and_finds_the_nearest():
 
 def test_the_exact_ones():
     assert c.reactance(1e9, inductance_h=1e-9)["inductive_ohms"] == pytest.approx(2 * math.pi)
-    assert c.reactance(1e6, capacitance_f=1e-9)["capacitive_ohms"] == pytest.approx(159.155, abs=0.001)
+    assert c.reactance(1e6, capacitance_f=1e-9)["capacitive_ohms"] == pytest.approx(
+        159.155, abs=0.001
+    )
     assert c.resonance(1e-6, 1e-6)["frequency_hz"] == pytest.approx(159154.9, abs=0.1)
     assert c.wavelength(1e9)["wavelength_mm"] == pytest.approx(299.792458)
     assert c.wavelength(1e9, er_eff=4)["wavelength_mm"] == pytest.approx(299.792458 / 2)
@@ -127,7 +136,7 @@ def test_padstack_says_what_the_fab_does_not_publish():
     got = c.padstack("PCBWay", 4, 12, kind="pth")
     assert "pad_missing" in got and "min_pad_mils" not in got
     tiered = c.padstack("PCBWay", 6, 12, tier="advanced_normal")
-    assert tiered["min_inner_clearance_mils"] == 12 + 2 * 8      # '6L >=8MIL'
+    assert tiered["min_inner_clearance_mils"] == 12 + 2 * 8  # '6L >=8MIL'
 
 
 def test_padstack_flags_a_hole_below_the_fabs_minimum():

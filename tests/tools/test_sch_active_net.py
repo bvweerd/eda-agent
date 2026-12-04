@@ -11,6 +11,7 @@ sends, what it refuses before Altium sees it, and the Pascal shapes that
 keep the read from writing, from walking the whole sheet, or from using
 the member that stops the script.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -27,7 +28,7 @@ ALTIUM = REPO / "scripts" / "altium"
 def _body(name: str) -> str:
     text = (ALTIUM / "Generic.pas").read_text(encoding="utf-8-sig")
     start = text.index(f"Function {name}(")
-    return text[start:text.index("\nEnd;\n", start)]
+    return text[start : text.index("\nEnd;\n", start)]
 
 
 _Bridge = RecordingBridge
@@ -43,10 +44,11 @@ def _tool(monkeypatch):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Mcp())
     return captured["sch_get_active_net"], bridge
@@ -58,9 +60,9 @@ def test_sends_route_path_and_compile(monkeypatch):
     assert bridge.sent == [("generic.get_active_net", {"route": "auto"})]
     tool, bridge = _tool(monkeypatch)
     asyncio.run(tool(document_path=" C:/p/A.SchDoc ", route="Lines", compile=True))
-    assert bridge.sent == [("generic.get_active_net",
-                            {"route": "lines", "path": "C:/p/A.SchDoc",
-                             "compile": "true"})]
+    assert bridge.sent == [
+        ("generic.get_active_net", {"route": "lines", "path": "C:/p/A.SchDoc", "compile": "true"})
+    ]
 
 
 @pytest.mark.parametrize("route", ["wire", "all", "net"])
@@ -72,15 +74,14 @@ def test_unknown_route_refused_before_altium(monkeypatch, route):
 
 def test_dispatched():
     text = (ALTIUM / "Generic.pas").read_text(encoding="utf-8-sig")
-    assert re.search(r"'get_active_net':\s+Result := Gen_GetActiveNet\(Params, RequestId\);",
-                     text)
+    assert re.search(r"'get_active_net':\s+Result := Gen_GetActiveNet\(Params, RequestId\);", text)
 
 
 def test_one_filtered_walk_stopping_at_the_first_selected():
     body = _body("Gen_GetActiveNet")
     assert "AddFilter_ObjectSet(MkSet(eNetLabel, ePort, ePowerObject, eWire))" in body
     assert "SetState_IterationDepth(eIterateFirstLevel)" in body
-    walk = body[body.index("If Obj.Selection Then"):body.index("SchIterator_Destroy(It)")]
+    walk = body[body.index("If Obj.Selection Then") : body.index("SchIterator_Destroy(It)")]
     assert "Break;" in walk
     # The netlist is asked only after the walk is closed.
     assert body.index("SchIterator_Destroy(It)") < body.index("DM_GetNet(Handle)")
@@ -89,11 +90,20 @@ def test_one_filtered_walk_stopping_at_the_first_selected():
 
 def test_read_only_and_compiles_only_when_asked():
     body = _body("Gen_GetActiveNet")
-    for writer in ("SchBeginEdit", "SCHM_BeginModify", "PreProcess", "AddSchObject",
-                   "RemoveSchObject", "MarkDocDirty"):
+    for writer in (
+        "SchBeginEdit",
+        "SCHM_BeginModify",
+        "PreProcess",
+        "AddSchObject",
+        "RemoveSchObject",
+        "MarkDocDirty",
+    ):
         assert writer not in body, writer
-    assert re.search(r"If ExtractJsonValue\(Params, 'compile'\) = 'true' Then\s+Begin\s+"
-                     r"SmartCompile\(Project\);", body)
+    assert re.search(
+        r"If ExtractJsonValue\(Params, 'compile'\) = 'true' Then\s+Begin\s+"
+        r"SmartCompile\(Project\);",
+        body,
+    )
 
 
 def test_routes():
@@ -101,8 +111,9 @@ def test_routes():
     assert "'BAD_ROUTE'" in body
     # auto tries the one lookup first and walks the nets only when it found nothing.
     assert re.search(r"If \(Route = 'auto'\) Or \(Route = 'getnet'\) Then", body)
-    assert re.search(r"If \(Net = ''\) And \(\(Route = 'auto'\) Or \(Route = 'lines'\)\) Then",
-                     body)
+    assert re.search(
+        r"If \(Net = ''\) And \(\(Route = 'auto'\) Or \(Route = 'lines'\)\) Then", body
+    )
     walk = _body("GanNetByHandle")
     # A wire is found among the net's lines, anything else among its items.
     assert "If IsWire Then Item := Net.DM_Lines(J) Else Item := Net.DM_AllNetItems(J);" in walk
@@ -120,6 +131,6 @@ def test_nothing_selected_and_no_net_are_told_apart():
     body = _body("Gen_GetActiveNet")
     assert "Net := '<none>';" in body
     # Found: the net starts empty, so "" means the netlist had none.
-    found = body[body.index("If Found Then"):]
+    found = body[body.index("If Found Then") :]
     assert found.index("Net := '';") < found.index("DM_GetNet(Handle)")
     assert "'found'" in body or '"found"' in body

@@ -72,10 +72,10 @@ def _ldo_plan(flag_power: bool):
     ]
     nets = [
         _net("VIN", [("J1", "1"), ("C1", "1"), ("U1", "1")], **extra_vin),
-        _net("GND", [("J1", "2"), ("C1", "2"), ("U1", "2"), ("C2", "2"),
-                     ("D1", "2")], is_ground=True),
-        _net("VOUT", [("U1", "3"), ("C2", "1"), ("R1", "1"), ("J2", "1")],
-             **extra_vout),
+        _net(
+            "GND", [("J1", "2"), ("C1", "2"), ("U1", "2"), ("C2", "2"), ("D1", "2")], is_ground=True
+        ),
+        _net("VOUT", [("U1", "3"), ("C2", "1"), ("R1", "1"), ("J2", "1")], **extra_vout),
         _net("LEDK", [("R1", "2"), ("D1", "1")]),
     ]
     return _plan(parts, nets)
@@ -108,21 +108,25 @@ def test_infer_power_ignores_filter_node():
     plan = _plan(parts, nets)
     assert "FILT" not in _infer_power_nets(plan)
     names = {m.motif_name for m in recognize_motifs(plan)}
-    assert "rc_lowpass" in names      # real filter still recognised
+    assert "rc_lowpass" in names  # real filter still recognised
 
 
 def test_unflagged_ldo_recognises_bypass_not_false_filter():
     """End to end: with VIN/VOUT unflagged, the structural inference still makes
     both decoupling caps read as bypass_cap and suppresses the rc_lowpass false
     positive that C2 + the LED resistor would otherwise trigger."""
-    got = {(m.motif_name, frozenset(m.components))
-           for m in recognize_motifs(_ldo_plan(flag_power=False))}
+    got = {
+        (m.motif_name, frozenset(m.components))
+        for m in recognize_motifs(_ldo_plan(flag_power=False))
+    }
     assert ("bypass_cap", frozenset({"C1"})) in got
     assert ("bypass_cap", frozenset({"C2"})) in got
     assert not any(name == "rc_lowpass" for name, _ in got)
     # And it matches what explicitly flagging the rails would have produced.
-    flagged = {(m.motif_name, frozenset(m.components))
-               for m in recognize_motifs(_ldo_plan(flag_power=True))}
+    flagged = {
+        (m.motif_name, frozenset(m.components))
+        for m in recognize_motifs(_ldo_plan(flag_power=True))
+    }
     assert got == flagged
 
 
@@ -226,9 +230,7 @@ def test_bypass_cap_matches_cap_between_rail_and_ground() -> None:
             _net("GND", [("C1", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), BYPASS_CAP)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), BYPASS_CAP))
     assert len(matches) == 1
     assert matches[0].components == {"C1"}
 
@@ -245,9 +247,7 @@ def test_bypass_cap_does_not_match_cap_between_signals() -> None:
             _net("SIG_B", [("C1", "2"), ("R2", "1")]),
         ],
     )
-    assert list(
-        find_motif_matches(build_circuit_graph(plan), BYPASS_CAP)
-    ) == []
+    assert list(find_motif_matches(build_circuit_graph(plan), BYPASS_CAP)) == []
 
 
 def test_voltage_divider_matches_pure_r_r_mid_tap() -> None:
@@ -265,9 +265,7 @@ def test_voltage_divider_matches_pure_r_r_mid_tap() -> None:
             _net("GND", [("R2", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), VOLTAGE_DIVIDER)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), VOLTAGE_DIVIDER))
     assert len(matches) == 1
     assert matches[0].components == {"R1", "R2"}
 
@@ -288,9 +286,7 @@ def test_voltage_divider_rejects_external_fanout_on_mid() -> None:
             _net("GND", [("R2", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), VOLTAGE_DIVIDER)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), VOLTAGE_DIVIDER))
     assert matches == []
 
 
@@ -305,9 +301,7 @@ def test_pull_up_r_matches_r_between_power_and_signal() -> None:
             _net("RESET_N", [("R1", "2"), ("U1", "10")]),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), PULL_UP_R)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), PULL_UP_R))
     assert len(matches) == 1
     assert matches[0].components == {"R1"}
 
@@ -323,9 +317,7 @@ def test_pull_down_r_matches_r_between_signal_and_ground() -> None:
             _net("GND", [("R1", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), PULL_DOWN_R)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), PULL_DOWN_R))
     assert len(matches) == 1
     assert matches[0].components == {"R1"}
 
@@ -343,9 +335,7 @@ def test_rc_snubber_matches_rc_series_between_two_signals() -> None:
             _net("RTN", [("C1", "2"), ("U1", "2")]),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), RC_SNUBBER)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), RC_SNUBBER))
     assert len(matches) == 1
     assert matches[0].components == {"R1", "C1"}
 
@@ -371,9 +361,7 @@ def test_zone_coherence_rejects_cross_zone_match() -> None:
         ],
         zones=[Zone(name="buck", sheet="main"), Zone(name="amp", sheet="main")],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), VOLTAGE_DIVIDER)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), VOLTAGE_DIVIDER))
     assert matches == []
 
 
@@ -391,9 +379,7 @@ def test_zone_coherence_allows_same_zone_match() -> None:
         ],
         zones=[Zone(name="buck", sheet="main")],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), VOLTAGE_DIVIDER)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), VOLTAGE_DIVIDER))
     assert len(matches) == 1
     assert matches[0].components == {"R1", "R2"}
 
@@ -414,7 +400,9 @@ def test_zone_coherence_can_be_disabled() -> None:
     )
     matches = list(
         find_motif_matches(
-            build_circuit_graph(plan), VOLTAGE_DIVIDER, require_same_zone=False,
+            build_circuit_graph(plan),
+            VOLTAGE_DIVIDER,
+            require_same_zone=False,
         )
     )
     assert len(matches) == 1
@@ -497,9 +485,7 @@ def test_splat_motif_resolves_canonical_offsets_to_absolute_positions() -> None:
             _net("GND", [("R7", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), VOLTAGE_DIVIDER)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), VOLTAGE_DIVIDER))
     assert len(matches) == 1
     placement = splat_motif(matches[0], VOLTAGE_DIVIDER, anchor=(5000, 4000))
 
@@ -560,15 +546,10 @@ def test_recognize_motifs_end_to_end() -> None:
 def _each_catalogue_motif_has_canonical_for_every_pattern_component_case(motif: Motif) -> None:
     """canonical positions every pattern component EXCEPT the
     ``ic_anchor`` U (which keeps its placed position from FD)."""
-    pattern_components = {
-        n[1] for n in motif.pattern.nodes if n[0] == "C"
-    }
-    expected = pattern_components - (
-        {motif.ic_anchor} if motif.ic_anchor is not None else set()
-    )
+    pattern_components = {n[1] for n in motif.pattern.nodes if n[0] == "C"}
+    expected = pattern_components - ({motif.ic_anchor} if motif.ic_anchor is not None else set())
     assert set(motif.canonical) == expected, (
-        f"{motif.name}: canonical={set(motif.canonical)} "
-        f"vs expected={expected}"
+        f"{motif.name}: canonical={set(motif.canonical)} vs expected={expected}"
     )
 
 
@@ -578,7 +559,7 @@ def test_each_catalogue_motif_has_canonical_for_every_pattern_component():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(MOTIF_CATALOGUE)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         motif = _v0
         try:
@@ -608,9 +589,7 @@ def test_fb_divider_matches_regulator_feedback_divider() -> None:
             _net("GND", [("R2", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), FB_DIVIDER)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), FB_DIVIDER))
     assert len(matches) == 1
     assert matches[0].components == {"R1", "R2", "U1"}
 
@@ -630,9 +609,7 @@ def test_fb_divider_does_not_match_pure_divider_without_u() -> None:
             _net("GND", [("R2", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), FB_DIVIDER)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), FB_DIVIDER))
     assert matches == []
 
 
@@ -673,10 +650,8 @@ def _diode_bridge_plan():
     nets = [
         _net("AC1", [("J1", "1"), ("D1", "1"), ("D3", "2")]),
         _net("AC2", [("J1", "2"), ("D2", "1"), ("D4", "2")]),
-        _net("VPLUS", [("D1", "2"), ("D2", "2"), ("C1", "1"), ("U1", "1")],
-             is_power=True),
-        _net("VMINUS", [("D3", "1"), ("D4", "1"), ("C1", "2"), ("U1", "2")],
-             is_ground=True),
+        _net("VPLUS", [("D1", "2"), ("D2", "2"), ("C1", "1"), ("U1", "1")], is_power=True),
+        _net("VMINUS", [("D3", "1"), ("D4", "1"), ("C1", "2"), ("U1", "2")], is_ground=True),
     ]
     return _plan(parts, nets)
 
@@ -708,8 +683,11 @@ def test_diode_bridge_rejects_esd_diode_array() -> None:
             _net("SIG2", [("U1", "2"), ("D2", "1")]),
             _net("SIG3", [("U1", "3"), ("D3", "1")]),
             _net("SIG4", [("U1", "4"), ("D4", "1")]),
-            _net("GND", [("D1", "2"), ("D2", "2"), ("D3", "2"),
-                         ("D4", "2"), ("U1", "5")], is_ground=True),
+            _net(
+                "GND",
+                [("D1", "2"), ("D2", "2"), ("D3", "2"), ("D4", "2"), ("U1", "5")],
+                is_ground=True,
+            ),
         ],
     )
     matches = list(find_motif_matches(build_circuit_graph(plan), DIODE_BRIDGE))
@@ -734,8 +712,11 @@ def _pi_filter_plan(with_output_cap: bool = True, stray_decap: bool = False):
         Part(refdes="U1", lib_ref="LOAD"),
     ]
     nets = [
-        _net("VIN", [("J1", "1"), ("L1", "1")]
-             + ([] if stray_decap else [("C1", "1")]), is_power=True),
+        _net(
+            "VIN",
+            [("J1", "1"), ("L1", "1")] + ([] if stray_decap else [("C1", "1")]),
+            is_power=True,
+        ),
         _net("VFILT", [("L1", "2"), ("U1", "1")], is_power=True),
         _net("GND", [("J1", "2"), ("C1", "2"), ("U1", "2")], is_ground=True),
     ]
@@ -796,8 +777,8 @@ def _inverting_amp_plan():
     virtual-ground inverting input -- degree-3 (Rin + Rf + U1)."""
     parts = [
         Part(refdes="J1", lib_ref="HDR"),
-        Part(refdes="R1", lib_ref="RES"),   # input resistor (Rin)
-        Part(refdes="R2", lib_ref="RES"),   # feedback resistor (Rf)
+        Part(refdes="R1", lib_ref="RES"),  # input resistor (Rin)
+        Part(refdes="R2", lib_ref="RES"),  # feedback resistor (Rf)
         Part(refdes="U1", lib_ref="OPAMP"),
         Part(refdes="J2", lib_ref="HDR"),
     ]
@@ -813,9 +794,7 @@ def _inverting_amp_plan():
 def test_opamp_inverting_matches_inverting_amp() -> None:
     """Rin-Rf around an op-amp with the summing node degree-3 internal."""
     plan = _inverting_amp_plan()
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), OPAMP_INVERTING)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), OPAMP_INVERTING))
     assert len(matches) == 1
     assert matches[0].components == {"R1", "R2", "U1"}
 
@@ -826,20 +805,20 @@ def test_opamp_inverting_matches_when_output_has_a_signal_subtype_role() -> None
     op-amp output analog_sensitive (a documented role hint) must NOT break
     opamp_inverting recognition."""
     parts = [
-        Part(refdes="J1", lib_ref="HDR"), Part(refdes="R1", lib_ref="RES"),
-        Part(refdes="R2", lib_ref="RES"), Part(refdes="U1", lib_ref="OPAMP"),
+        Part(refdes="J1", lib_ref="HDR"),
+        Part(refdes="R1", lib_ref="RES"),
+        Part(refdes="R2", lib_ref="RES"),
+        Part(refdes="U1", lib_ref="OPAMP"),
         Part(refdes="J2", lib_ref="HDR"),
     ]
     nets = [
         _net("VIN", [("J1", "1"), ("R1", "1")], role="analog_sensitive"),
         _net("SUMMING", [("R1", "2"), ("R2", "1"), ("U1", "2")]),
         # Output carries a specific signal subtype, not the bare "signal" role.
-        _net("VOUT", [("R2", "2"), ("U1", "1"), ("J2", "1")],
-             role="analog_sensitive"),
+        _net("VOUT", [("R2", "2"), ("U1", "1"), ("J2", "1")], role="analog_sensitive"),
         _net("GND", [("U1", "3"), ("J1", "2"), ("J2", "2")], is_ground=True),
     ]
-    matches = list(find_motif_matches(
-        build_circuit_graph(_plan(parts, nets)), OPAMP_INVERTING))
+    matches = list(find_motif_matches(build_circuit_graph(_plan(parts, nets)), OPAMP_INVERTING))
     assert len(matches) == 1
     assert matches[0].components == {"R1", "R2", "U1"}
 
@@ -848,6 +827,7 @@ def test_signal_motif_still_rejects_power_and_ground() -> None:
     """The signal-family widening must NOT let a "signal" net match power or
     ground -- those are not signals."""
     from eda_agent.design.motifs import _node_match
+
     sig = {"bipartite": "net", "role": "signal"}
     assert _node_match({"bipartite": "net", "role": "clock"}, sig) is True
     assert _node_match({"bipartite": "net", "role": "analog_sensitive"}, sig)
@@ -871,9 +851,7 @@ def test_opamp_inverting_does_not_match_feedback_divider() -> None:
             _net("GND", [("R2", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), OPAMP_INVERTING)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), OPAMP_INVERTING))
     assert matches == []
 
 
@@ -881,9 +859,7 @@ def test_fb_divider_does_not_match_inverting_amp() -> None:
     """Symmetric guard: the inverting amp has no resistor to ground and a
     signal (not power) output, so fb_divider cannot claim it."""
     plan = _inverting_amp_plan()
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), FB_DIVIDER)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), FB_DIVIDER))
     assert matches == []
 
 
@@ -918,9 +894,7 @@ def test_boot_cap_matches_cap_between_two_u_pins() -> None:
             ),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), BOOT_CAP)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), BOOT_CAP))
     assert len(matches) == 1
     assert matches[0].components == {"C1", "U1"}
 
@@ -938,9 +912,7 @@ def test_lc_output_matches_inductor_and_cap_at_switch_node() -> None:
             _net("GND", [("C1", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), LC_OUTPUT)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), LC_OUTPUT))
     assert len(matches) == 1
     assert matches[0].components == {"L1", "C1", "U1"}
 
@@ -963,9 +935,7 @@ def test_crystal_load_matches_xtal_with_two_caps() -> None:
             ),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), CRYSTAL_LOAD)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), CRYSTAL_LOAD))
     # Y has 2 pins (symmetric) -- pattern might find both (Cx,Cy) and
     # (Cy,Cx) labelings. Both label the same set of 4 components.
     assert len(matches) >= 1
@@ -986,9 +956,7 @@ def test_rc_compensation_matches_r_c_chain_from_u_pin_to_gnd() -> None:
             _net("GND", [("C1", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), RC_COMPENSATION)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), RC_COMPENSATION))
     assert len(matches) == 1
     assert matches[0].components == {"R1", "C1", "U1"}
 
@@ -1035,9 +1003,7 @@ def test_multiple_ic_anchored_motifs_share_same_u() -> None:
     for m in kept:
         motif = next(mm for mm in MOTIF_CATALOGUE if mm.name == m.motif_name)
         # IC isn't claimed exclusively; passives are.
-        passives = m.components - (
-            {m.host_refdes(motif.ic_anchor)} if motif.ic_anchor else set()
-        )
+        passives = m.components - ({m.host_refdes(motif.ic_anchor)} if motif.ic_anchor else set())
         assert not (passives & claimed), (
             f"motif {m.motif_name} claims {passives}, overlapping {claimed}"
         )
@@ -1059,9 +1025,7 @@ def test_ic_anchored_splat_uses_u_position_as_origin() -> None:
             _net("GND", [("R2", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), FB_DIVIDER)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), FB_DIVIDER))
     assert len(matches) == 1
     # U1's "placed" position (say, (4000, 5000)): splat puts Rtop at
     # (4000 + 1500, 5000) = (5500, 5000) and Rbot at (5500, 4000).
@@ -1084,9 +1048,7 @@ def test_match_components_and_nets_helpers() -> None:
             _net("GND", [("C1", "2"), ("U1", "2")], is_ground=True),
         ],
     )
-    matches = list(
-        find_motif_matches(build_circuit_graph(plan), BYPASS_CAP)
-    )
+    matches = list(find_motif_matches(build_circuit_graph(plan), BYPASS_CAP))
     assert len(matches) == 1
     m = matches[0]
     assert m.components == {"C1"}

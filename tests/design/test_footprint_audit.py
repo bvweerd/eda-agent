@@ -38,8 +38,12 @@ def _soic8_spec(**overrides) -> LandPatternSpec:
     body = {
         "source": _SRC,
         "dual_row": {
-            "count": 8, "pitch": 1.27, "span": 5.4,
-            "pad_w": 2.0, "pad_h": 0.6, "shape": "rectangular",
+            "count": 8,
+            "pitch": 1.27,
+            "span": 5.4,
+            "pad_w": 2.0,
+            "pad_h": 0.6,
+            "shape": "rectangular",
         },
     }
     body.update(overrides)
@@ -48,12 +52,23 @@ def _soic8_spec(**overrides) -> LandPatternSpec:
 
 def _pad(name, x, y, w, h, shape="rectangular", **extra) -> dict:
     d = {
-        "name": str(name), "x_mm": x, "y_mm": y, "w_mm": w, "h_mm": h,
-        "shape": shape, "corner_pct": 0, "rotation": 0.0,
-        "hole_mm": 0.0, "hole_w_mm": 0.0, "hole_type": "round",
-        "plated": True, "layer": "top",
-        "paste_expansion_mm": 0.0, "paste_expansion_source": "rule",
-        "mask_expansion_mm": 0.0, "mask_expansion_source": "rule",
+        "name": str(name),
+        "x_mm": x,
+        "y_mm": y,
+        "w_mm": w,
+        "h_mm": h,
+        "shape": shape,
+        "corner_pct": 0,
+        "rotation": 0.0,
+        "hole_mm": 0.0,
+        "hole_w_mm": 0.0,
+        "hole_type": "round",
+        "plated": True,
+        "layer": "top",
+        "paste_expansion_mm": 0.0,
+        "paste_expansion_source": "rule",
+        "mask_expansion_mm": 0.0,
+        "mask_expansion_source": "rule",
     }
     d.update(extra)
     return d
@@ -68,8 +83,7 @@ def _soic8_pads(dx=0.0, dy=0.0, mirror=False):
 
 
 def _fp(pads) -> dict:
-    return {"name": "FP", "description": "", "pad_count": len(pads),
-            "pads": pads}
+    return {"name": "FP", "description": "", "pad_count": len(pads), "pads": pads}
 
 
 def test_dual_row_expansion_is_soic_ccw():
@@ -87,8 +101,7 @@ def test_dual_row_expansion_is_soic_ccw():
 
 
 def test_faithful_footprint_passes_with_offset_origin():
-    report = audit_footprint_against_spec(
-        _soic8_spec(), _fp(_soic8_pads(dx=13.7, dy=-4.2)))
+    report = audit_footprint_against_spec(_soic8_spec(), _fp(_soic8_pads(dx=13.7, dy=-4.2)))
     assert report["ok"], report["findings"]
     assert report["findings"] == []
 
@@ -106,8 +119,7 @@ def test_faithful_footprint_passes_rotated_90():
 
 
 def test_mirrored_pattern_fails():
-    report = audit_footprint_against_spec(
-        _soic8_spec(), _fp(_soic8_pads(mirror=True)))
+    report = audit_footprint_against_spec(_soic8_spec(), _fp(_soic8_pads(mirror=True)))
     assert not report["ok"]
     checks = {f["check"] for f in report["findings"]}
     assert "pad_sequence" in checks or "pad_position" in checks
@@ -128,15 +140,13 @@ def test_missing_pad_reports_count():
     report = audit_footprint_against_spec(_soic8_spec(), _fp(pads))
     assert not report["ok"]
     counts = [f for f in report["findings"] if f["check"] == "pad_count"]
-    assert counts and counts[0]["expected"] == "8" \
-        and counts[0]["actual"] == "7"
+    assert counts and counts[0]["expected"] == "8" and counts[0]["actual"] == "7"
 
 
 def test_extra_pad_reported():
     pads = _soic8_pads() + [_pad("9", 9.9, 9.9, 0.6, 0.6)]
     report = audit_footprint_against_spec(_soic8_spec(), _fp(pads))
-    assert any(f["check"] == "pad_extra" and f["pad"] == "9"
-               for f in report["findings"])
+    assert any(f["check"] == "pad_extra" and f["pad"] == "9" for f in report["findings"])
 
 
 def test_pad_size_out_of_tolerance():
@@ -180,18 +190,30 @@ def test_unexpected_drill_on_smd_pad():
 
 
 def test_thermal_pad_windowed_paste_policy():
-    spec = LandPatternSpec.model_validate({
-        "source": _SRC,
-        "quad": {"count": 20, "pitch": 0.5, "span_x": 4.8, "span_y": 4.8,
-                 "pad_w": 0.25, "pad_h": 0.8, "shape": "rectangular"},
-        "thermal_pad": {"name": "21", "x": 0.0, "y": 0.0,
-                        "w": 3.2, "h": 3.2, "shape": "rectangular"},
-        "thermal_paste": "windowed",
-    })
-    pads = [
-        _pad(p.name, p.x, p.y, p.w, p.h)
-        for p in expand_spec_pads(spec)
-    ]
+    spec = LandPatternSpec.model_validate(
+        {
+            "source": _SRC,
+            "quad": {
+                "count": 20,
+                "pitch": 0.5,
+                "span_x": 4.8,
+                "span_y": 4.8,
+                "pad_w": 0.25,
+                "pad_h": 0.8,
+                "shape": "rectangular",
+            },
+            "thermal_pad": {
+                "name": "21",
+                "x": 0.0,
+                "y": 0.0,
+                "w": 3.2,
+                "h": 3.2,
+                "shape": "rectangular",
+            },
+            "thermal_paste": "windowed",
+        }
+    )
+    pads = [_pad(p.name, p.x, p.y, p.w, p.h) for p in expand_spec_pads(spec)]
     # Full-face rule paste on the EP: must warn.
     report = audit_footprint_against_spec(spec, _fp(pads))
     assert any(f["check"] == "thermal_paste" for f in report["findings"])
@@ -200,23 +222,30 @@ def test_thermal_pad_windowed_paste_policy():
     pads[-1]["paste_expansion_source"] = "manual"
     pads[-1]["paste_expansion_mm"] = -3.2
     report2 = audit_footprint_against_spec(spec, _fp(pads))
-    assert not any(f["check"] == "thermal_paste"
-                   for f in report2["findings"])
+    assert not any(f["check"] == "thermal_paste" for f in report2["findings"])
 
 
 def test_quad_expansion_count_and_ccw():
-    spec = LandPatternSpec.model_validate({
-        "source": _SRC,
-        "quad": {"count": 16, "pitch": 0.65, "span_x": 4.6, "span_y": 4.6,
-                 "pad_w": 0.35, "pad_h": 1.0},
-    })
+    spec = LandPatternSpec.model_validate(
+        {
+            "source": _SRC,
+            "quad": {
+                "count": 16,
+                "pitch": 0.65,
+                "span_x": 4.6,
+                "span_y": 4.6,
+                "pad_w": 0.35,
+                "pad_h": 1.0,
+            },
+        }
+    )
     pads = expand_spec_pads(spec)
     by_name = {p.name: p for p in pads}
     assert len(pads) == 16
-    assert by_name["1"].x < 0 and by_name["1"].y > 0      # left side top
-    assert by_name["5"].y < 0 and by_name["5"].x < 0      # bottom left
-    assert by_name["9"].x > 0 and by_name["9"].y < 0      # right bottom
-    assert by_name["13"].y > 0 and by_name["13"].x > 0    # top right
+    assert by_name["1"].x < 0 and by_name["1"].y > 0  # left side top
+    assert by_name["5"].y < 0 and by_name["5"].x < 0  # bottom left
+    assert by_name["9"].x > 0 and by_name["9"].y < 0  # right bottom
+    assert by_name["13"].y > 0 and by_name["13"].x > 0  # top right
     # Left-side pads are wide along X (rotated relative to bottom row).
     assert by_name["1"].w == pytest.approx(1.0)
     assert by_name["5"].w == pytest.approx(0.35)
@@ -224,28 +253,47 @@ def test_quad_expansion_count_and_ccw():
 
 def test_spec_requires_source_citation():
     with pytest.raises(Exception):
-        LandPatternSpec.model_validate({
-            "dual_row": {"count": 8, "pitch": 1.27, "span": 5.4,
-                         "pad_w": 2.0, "pad_h": 0.6},
-        })
+        LandPatternSpec.model_validate(
+            {
+                "dual_row": {"count": 8, "pitch": 1.27, "span": 5.4, "pad_w": 2.0, "pad_h": 0.6},
+            }
+        )
 
 
 # --- copper clearance, independent of the spec ------------------------------
 
+
 def _qfn16_spec(span: float) -> LandPatternSpec:
     return LandPatternSpec(
         source=_SRC,
-        quad={"count": 16, "pitch": 0.5, "span_x": span, "span_y": span,
-              "pad_w": 0.24, "pad_h": 0.6},
+        quad={
+            "count": 16,
+            "pitch": 0.5,
+            "span_x": span,
+            "span_y": span,
+            "pad_w": 0.24,
+            "pad_h": 0.6,
+        },
         thermal_pad={"name": "17", "x": 0.0, "y": 0.0, "w": 1.68, "h": 1.68},
     )
 
 
 def _as_footprint(spec: LandPatternSpec) -> dict:
-    return {"pads": [
-        {"name": p.name, "x_mm": p.x, "y_mm": p.y, "w_mm": p.w, "h_mm": p.h,
-         "rotation": 0, "shape": "rectangular", "hole_mm": 0}
-        for p in expand_spec_pads(spec)]}
+    return {
+        "pads": [
+            {
+                "name": p.name,
+                "x_mm": p.x,
+                "y_mm": p.y,
+                "w_mm": p.w,
+                "h_mm": p.h,
+                "rotation": 0,
+                "shape": "rectangular",
+                "hole_mm": 0,
+            }
+            for p in expand_spec_pads(spec)
+        ]
+    }
 
 
 def test_lands_shorted_to_the_exposed_pad_fail_even_when_they_match_the_spec():
@@ -254,8 +302,9 @@ def test_lands_shorted_to_the_exposed_pad_fail_even_when_they_match_the_spec():
     # only the copper check can catch it.
     spec = _qfn16_spec(span=2.2)
     report = audit_footprint_against_spec(spec, _as_footprint(spec))
-    shorts = [f for f in report["findings"] if f["check"] == "pad_clearance"
-              and f["severity"] == "error"]
+    shorts = [
+        f for f in report["findings"] if f["check"] == "pad_clearance" and f["severity"] == "error"
+    ]
     assert not report["ok"]
     shorted_to_ep = {f["pad"] for f in shorts if "pad 17" in f["message"]}
     assert shorted_to_ep == {str(n) for n in range(1, 17)}

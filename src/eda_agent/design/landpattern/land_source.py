@@ -11,6 +11,7 @@ a source page that is none of them is refused, unless the citation says
 the datasheet has none for this package (a datasheet covering several
 packages often gives a pattern for some and not others).
 """
+
 from __future__ import annotations
 
 import os
@@ -27,8 +28,9 @@ def cited_pages(page: str) -> set[int]:
     """1-based pages a citation names: "33", "26-27", "p. 33, 58"."""
     out: set[int] = set()
     for m in re.finditer(r"(\d+)\s*(?:-|\u2013|to)\s*(\d+)|(\d+)", page or ""):
-        lo, hi = (int(m.group(1)), int(m.group(2))) if m.group(1) else (
-            int(m.group(3)), int(m.group(3)))
+        lo, hi = (
+            (int(m.group(1)), int(m.group(2))) if m.group(1) else (int(m.group(3)), int(m.group(3)))
+        )
         if lo <= hi and hi - lo < 50:
             out.update(range(lo, hi + 1))
     return out
@@ -53,13 +55,21 @@ def check_land_source(source: Any) -> dict[str, Any] | None:
     if cited & set(numbers):
         return {"ok": True, "checked": True, "land_pattern_pages": numbers}
     if NO_PATTERN in str(getattr(source, "ref", "") or "").lower():
-        return {"ok": True, "checked": True, "land_pattern_pages": numbers,
-                "note": "source.ref says the datasheet has no land pattern "
-                        "for this package"}
+        return {
+            "ok": True,
+            "checked": True,
+            "land_pattern_pages": numbers,
+            "note": "source.ref says the datasheet has no land pattern for this package",
+        }
     shown = "; ".join(f"p. {p['page']}: {' / '.join(p['lines'])}" for p in pages[:6])
-    return {"ok": False, "land_pattern_pages": numbers, "reason": (
-        f"the datasheet publishes a land pattern on p. {', '.join(map(str, numbers))}"
-        f" and source.page is {getattr(source, 'page', '') or 'empty'}: build the "
-        f"lands from that drawing and cite its page, or, if none of these is "
-        f"this package's, say \"{NO_PATTERN} for this package\" in source.ref. "
-        f"Found: {shown}")}
+    return {
+        "ok": False,
+        "land_pattern_pages": numbers,
+        "reason": (
+            f"the datasheet publishes a land pattern on p. {', '.join(map(str, numbers))}"
+            f" and source.page is {getattr(source, 'page', '') or 'empty'}: build the "
+            f"lands from that drawing and cite its page, or, if none of these is "
+            f'this package\'s, say "{NO_PATTERN} for this package" in source.ref. '
+            f"Found: {shown}"
+        ),
+    }

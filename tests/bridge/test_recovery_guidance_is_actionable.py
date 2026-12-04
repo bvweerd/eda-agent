@@ -41,8 +41,7 @@ _PAS_REF = re.compile(r"(\w+\.pas)\s*>\s*(\w+)")
 # "README 'Known limitations' > 'Altium DelphiScript engine can crash'"
 _QUOTED = re.compile(r"'([^']+)'")
 
-_FAULTS = (recovery.STUCK_HANDLER, recovery.DEAD_LOOP,
-           recovery.CORRUPT_RESPONSE)
+_FAULTS = (recovery.STUCK_HANDLER, recovery.DEAD_LOOP, recovery.CORRUPT_RESPONSE)
 
 
 def _all_steps() -> list[str]:
@@ -69,20 +68,24 @@ def test_the_relaunch_step_names_a_procedure_that_exists():
     assert refs, (
         "no '<file>.pas > <Procedure>' reference found in any recovery "
         "step. Either the relaunch instruction was reworded and this test "
-        "now checks nothing, or the instruction lost its entry point.")
+        "now checks nothing, or the instruction lost its entry point."
+    )
     for filename, proc in refs:
         path = _PAS_DIR / filename
         assert path.exists(), (
-            f"recovery tells the user to run {proc} from {filename}, which "
-            f"is not in {_PAS_DIR}")
+            f"recovery tells the user to run {proc} from {filename}, which is not in {_PAS_DIR}"
+        )
         text = path.read_text(encoding="utf-8", errors="replace")
         declared = re.search(
             r"^\s*(?:Procedure|Function)\s+" + re.escape(proc) + r"\b",
-            text, re.MULTILINE | re.IGNORECASE)
+            text,
+            re.MULTILINE | re.IGNORECASE,
+        )
         assert declared, (
             f"recovery tells the user to run {proc} from {filename}, but "
             f"{filename} declares no such routine. Someone renamed the "
-            "entry point and left the instructions behind.")
+            "entry point and left the instructions behind."
+        )
 
 
 def test_the_docs_hint_points_at_real_readme_sections():
@@ -94,18 +97,21 @@ def test_the_docs_hint_points_at_real_readme_sections():
         sections = _QUOTED.findall(hint)
         assert sections, (
             f"docs hint {hint!r} names no quoted section, so nothing here "
-            "can verify it still resolves")
+            "can verify it still resolves"
+        )
         for section in sections:
             checked += 1
             assert section in headings, (
                 f"recovery points the user at README section {section!r}, "
                 "which is not a heading in README.md. Closest headings: "
-                + ", ".join(sorted(
-                    h for h in headings
-                    if h and section.split()[0].lower() in h.lower())[:3]))
+                + ", ".join(
+                    sorted(h for h in headings if h and section.split()[0].lower() in h.lower())[:3]
+                )
+            )
     assert checked >= 2, (
         f"only {checked} README section(s) checked; the hint format "
-        "changed and this test is reading less than it thinks")
+        "changed and this test is reading less than it thinks"
+    )
 
 
 def test_every_fault_kind_gets_steps_and_a_diagnosis():

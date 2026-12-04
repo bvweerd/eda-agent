@@ -6,6 +6,7 @@ A demo run started the router, said it would "check the result when it
 finishes" and ended its turn; nothing notifies a session when a job
 ends, so it was never woken and the run stopped half routed.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -24,10 +25,11 @@ def _tools():
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     design_tools.register_design_tools(_Mcp())
     return tools
@@ -37,6 +39,7 @@ def _slow(gate):
     def run(params):
         gate.wait(5)
         return {"routed": 1}
+
     return run
 
 

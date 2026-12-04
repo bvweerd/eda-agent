@@ -72,7 +72,7 @@ def test_the_scan_picks_through_pick_session_and_notes_only_contention():
 
 def test_ids_carry_the_session_and_its_order():
     ids = [ab._short_id() for _ in range(3)]
-    shape = re.compile(r"^[0-9a-f]{8}-\d{8}-[0-9a-f]{12}$")   # outside a tool call
+    shape = re.compile(r"^[0-9a-f]{8}-\d{8}-[0-9a-f]{12}$")  # outside a tool call
     assert all(shape.match(i) for i in ids)
     assert len({i[:8] for i in ids}) == 1 and ids[0][:8] == ab._SESSION_TAG
     seqs = [int(i[9:17]) for i in ids]
@@ -88,6 +88,7 @@ def test_a_live_queue_is_told_from_a_leftover(tmp_path):
     assert ab._queue_is_alive(tmp_path)
     old = time.time() - 60
     import os
+
     os.utime(q, (old, old))
     assert not ab._queue_is_alive(tmp_path)
     # This session's own marker is a leftover; another session's is work.
@@ -108,6 +109,7 @@ def test_a_halted_handlers_marker_is_not_a_queue(tmp_path):
     import os
 
     from eda_agent.bridge import script_crash
+
     marker = tmp_path / "progress_ffff0000-00000007-abc.json"
     marker.write_text("{}")
     assert ab._queue_is_alive(tmp_path)
@@ -119,6 +121,7 @@ def test_a_halted_handlers_marker_is_not_a_queue(tmp_path):
 @pytest.fixture
 def bridge(tmp_path):
     from eda_agent.config import configure
+
     configure(workspace_dir=tmp_path)
     b = ab.AltiumBridge()
     yield b
@@ -139,7 +142,8 @@ def test_a_queued_request_waits_past_its_window(bridge, tmp_path):
         (tmp_path / f"request_{rid}.json").unlink()
         (tmp_path / f"response_{rid}.json").write_text(
             f'{{"protocol_version": 2, "id": "{rid}", "success": true, '
-            '"data": {"ok": 1}, "error": null}')
+            '"data": {"ok": 1}, "error": null}'
+        )
         stop.set()
 
     t = threading.Thread(target=altium_busy_with_another_session)
@@ -164,6 +168,7 @@ def test_a_session_alone_still_times_out_on_a_dead_loop(bridge, tmp_path):
 
 def test_ids_carry_their_tool_call_or_background_mark(tmp_path):
     from eda_agent.config import configure
+
     configure(workspace_dir=tmp_path)
     with ab.tool_call() as call:
         a, b = ab._short_id(), ab._short_id()
@@ -184,6 +189,7 @@ def test_ids_carry_their_tool_call_or_background_mark(tmp_path):
 
 def test_a_tool_call_that_sent_nothing_leaves_no_flag(tmp_path):
     from eda_agent.config import configure
+
     configure(workspace_dir=tmp_path)
     with ab.tool_call():
         pass
@@ -196,6 +202,7 @@ def test_the_mark_reaches_the_thread_the_call_runs_on(tmp_path):
     import asyncio
 
     from eda_agent.config import configure
+
     configure(workspace_dir=tmp_path)
     seen = []
 
@@ -228,6 +235,7 @@ def test_a_page_action_follows_the_front_on_the_executor_thread(tmp_path):
     import asyncio
 
     from eda_agent.config import configure
+
     configure(workspace_dir=tmp_path)
     seen = []
 
@@ -250,7 +258,7 @@ def test_a_page_action_follows_the_front_on_the_executor_thread(tmp_path):
     t.start()
     t.join()
     assert seen and seen[0][0] is True
-    assert seen[0][1] not in "qk"          # a page action is not background
+    assert seen[0][1] not in "qk"  # a page action is not background
     # Outside it, the session's document is put back as before.
     seen.clear()
     asyncio.run(Probe().send_command_direct("pcb.teardrops", {}, 1.0))

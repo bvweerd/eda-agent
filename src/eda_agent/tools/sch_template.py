@@ -22,9 +22,21 @@ from ..config import get_config
 from ..design import sch_template as st
 
 #: Keys a template part may carry.
-PART_KEYS = frozenset({"designator", "lib_reference", "library_path", "x", "y",
-                       "rotation", "mirror", "value", "footprint", "part",
-                       "unique_id"})
+PART_KEYS = frozenset(
+    {
+        "designator",
+        "lib_reference",
+        "library_path",
+        "x",
+        "y",
+        "rotation",
+        "mirror",
+        "value",
+        "footprint",
+        "part",
+        "unique_id",
+    }
+)
 
 
 async def _keep_unique_ids(bridge, ids: dict[str, str], document_path: str) -> dict:
@@ -37,15 +49,22 @@ async def _keep_unique_ids(bridge, ids: dict[str, str], document_path: str) -> d
     checked, a redraw never unlinks the board.
     """
     for ref, uid in ids.items():
-        await _send(bridge, "generic.set_component_unique_id",
-                    {"designator": ref, "unique_id": uid})
-    read = await _send(bridge, "generic.query_objects", {
-        "scope": f"doc:{document_path}", "object_type": "eSchComponent",
-        "filter": "", "properties": "Designator.Text,UniqueId"})
+        await _send(
+            bridge, "generic.set_component_unique_id", {"designator": ref, "unique_id": uid}
+        )
+    read = await _send(
+        bridge,
+        "generic.query_objects",
+        {
+            "scope": f"doc:{document_path}",
+            "object_type": "eSchComponent",
+            "filter": "",
+            "properties": "Designator.Text,UniqueId",
+        },
+    )
     got: dict[str, set] = {}
     for o in (read or {}).get("objects", []) if isinstance(read, dict) else []:
-        got.setdefault(str(o.get("Designator.Text", "")), set()).add(
-            str(o.get("UniqueId", "")))
+        got.setdefault(str(o.get("Designator.Text", "")), set()).add(str(o.get("UniqueId", "")))
     wrong = sorted(ref for ref, uid in ids.items() if got.get(ref) != {uid})
     out: dict[str, Any] = {"set": len(ids) - len(wrong), "failed": len(wrong)}
     if wrong:
@@ -99,16 +118,21 @@ async def _focus(bridge, path: str) -> dict:
         # Open under another spelling (a second drive letter mapped to the
         # same share): focus that copy rather than open a second one.
         listed = await _send(bridge, "application.get_open_documents", {})
-        docs = listed.get("reply", listed.get("documents", [])) \
-            if isinstance(listed, dict) else listed
+        docs = (
+            listed.get("reply", listed.get("documents", [])) if isinstance(listed, dict) else listed
+        )
         for doc in docs if isinstance(docs, list) else []:
             other = doc.get("file_path", "") if isinstance(doc, dict) else ""
             if other and other != path and same_file(other, path):
-                return await _send(bridge, "application.set_active_document",
-                                   {"file_path": other})
-        await _send(bridge, "application.run_process", {
-            "process_name": "WorkspaceManager:OpenObject",
-            "parameters": f"ObjectKind=Document|FileName={path}"})
+                return await _send(bridge, "application.set_active_document", {"file_path": other})
+        await _send(
+            bridge,
+            "application.run_process",
+            {
+                "process_name": "WorkspaceManager:OpenObject",
+                "parameters": f"ObjectKind=Document|FileName={path}",
+            },
+        )
         reply = await _send(bridge, "application.set_active_document", {"file_path": path})
     return reply
 
@@ -125,33 +149,43 @@ def _part_problems(template: Any) -> list[str]:
             continue
         extra = set(p) - PART_KEYS
         if extra:
-            problems.append(f"parts[{i}]: unknown keys {sorted(extra)}; "
-                            f"known: {sorted(PART_KEYS)}")
+            problems.append(f"parts[{i}]: unknown keys {sorted(extra)}; known: {sorted(PART_KEYS)}")
         ref = str(p.get("designator", "")).strip()
         raw_part = p.get("part", 1)
         if not isinstance(raw_part, int) or isinstance(raw_part, bool) or raw_part < 1:
             problems.append(f"parts[{i}]: part must be a whole number from 1")
             raw_part = 1
-        symbol = (str(p.get("library_path", "")).strip(),
-                  str(p.get("lib_reference", "")).strip())
+        symbol = (str(p.get("library_path", "")).strip(), str(p.get("lib_reference", "")).strip())
         if not ref or not symbol[1]:
             problems.append(f"parts[{i}]: designator and lib_reference are required")
         elif (ref, raw_part) in seen:
-            problems.append(f"parts[{i}]: {ref} part {raw_part} is placed twice; "
-                            "one designator appears once per part of its symbol")
+            problems.append(
+                f"parts[{i}]: {ref} part {raw_part} is placed twice; "
+                "one designator appears once per part of its symbol"
+            )
         elif symbol_of.setdefault(ref, symbol) != symbol:
-            problems.append(f"parts[{i}]: the parts of {ref} must all be the same "
-                            "symbol from the same library")
+            problems.append(
+                f"parts[{i}]: the parts of {ref} must all be the same symbol from the same library"
+            )
         seen.add((ref, raw_part))
         if int(p.get("rotation", 0) or 0) % 90:
             problems.append(f"parts[{i}]: rotation must be 0, 90, 180 or 270")
         if not isinstance(p.get("mirror", False), bool):
             problems.append(f"parts[{i}]: mirror must be true or false")
-        elif p.get("mirror") and len([q for q in template.get("parts") or []
-                                      if isinstance(q, dict)
-                                      and str(q.get("designator", "")).strip() == ref]) > 1:
-            problems.append(f"parts[{i}]: {ref} is a multi-part symbol; a mirrored "
-                            "part of one is not supported")
+        elif (
+            p.get("mirror")
+            and len(
+                [
+                    q
+                    for q in template.get("parts") or []
+                    if isinstance(q, dict) and str(q.get("designator", "")).strip() == ref
+                ]
+            )
+            > 1
+        ):
+            problems.append(
+                f"parts[{i}]: {ref} is a multi-part symbol; a mirrored part of one is not supported"
+            )
     return problems
 
 
@@ -184,9 +218,11 @@ async def _symbol_pins(bridge, parts: list[dict]) -> tuple[dict, list[str]]:
             reply = replies.get(ref)
             pins = reply.get("pins") if isinstance(reply, dict) else None
             if not isinstance(pins, list):
-                problems.append(f"no pins read for {ref}"
-                                + ("" if lib else " (give library_path)")
-                                + f": {reply}")
+                problems.append(
+                    f"no pins read for {ref}"
+                    + ("" if lib else " (give library_path)")
+                    + f": {reply}"
+                )
                 pins = []
             cache[(lib, ref)] = pins
     out: dict[str, list] = {}
@@ -194,15 +230,23 @@ async def _symbol_pins(bridge, parts: list[dict]) -> tuple[dict, list[str]]:
         key = (str(p.get("library_path", "")).strip(), str(p["lib_reference"]).strip())
         # Every part of a multi-part symbol under its one designator, so an
         # anchor like U2.B22 finds the pin on whichever part shows it.
-        out.setdefault(str(p["designator"]), []).extend(st.place_symbol_pins(
-            str(p["designator"]), cache[key], int(p.get("x", 0)), int(p.get("y", 0)),
-            int(p.get("rotation", 0) or 0), st.part_number(p),
-            mirror=bool(p.get("mirror", False))))
+        out.setdefault(str(p["designator"]), []).extend(
+            st.place_symbol_pins(
+                str(p["designator"]),
+                cache[key],
+                int(p.get("x", 0)),
+                int(p.get("y", 0)),
+                int(p.get("rotation", 0) or 0),
+                st.part_number(p),
+                mirror=bool(p.get("mirror", False)),
+            )
+        )
     return out, problems
 
 
-def _with_plan(template: Any, plan_json: str, sheet: str
-               ) -> tuple[Any, dict, list[dict], list[str]]:
+def _with_plan(
+    template: Any, plan_json: str, sheet: str
+) -> tuple[Any, dict, list[dict], list[str]]:
     """The template with the plan's parts and nets merged in; stamps per
     designator; notes; and problems that stop the call."""
     if not plan_json.strip():
@@ -212,12 +256,18 @@ def _with_plan(template: Any, plan_json: str, sheet: str
     from pydantic import ValidationError
 
     from ..design.plan import DesignPlan
+
     try:
         plan = DesignPlan.model_validate_json(plan_json)
     except ValidationError as exc:
-        return template, {}, [], [
-            f"plan_json: {'.'.join(str(x) for x in e['loc'])}: {e['msg']}"
-            for e in exc.errors()][:10]
+        return (
+            template,
+            {},
+            [],
+            [f"plan_json: {'.'.join(str(x) for x in e['loc'])}: {e['msg']}" for e in exc.errors()][
+                :10
+            ],
+        )
     merged, stamps, notes = st.merge_plan(template, plan, sheet)
     errors = [f"{n['where']}: {n['detail']}" for n in notes if n["level"] == "error"]
     return merged, stamps, [n for n in notes if n["level"] != "error"], errors
@@ -237,8 +287,7 @@ def _footprint_errors(issues: Any, parts: list[dict]) -> list[str]:
     """One line per part whose template footprint was not chosen, from the
     placement's ``footprint_issues``: the name asked for, the model the
     part stayed on, and the models its symbol has."""
-    asked = {str(p.get("designator", "")): str(p.get("footprint", "") or "")
-             for p in parts}
+    asked = {str(p.get("designator", "")): str(p.get("footprint", "") or "") for p in parts}
     out = []
     for issue in issues if isinstance(issues, list) else []:
         if not isinstance(issue, dict):
@@ -247,13 +296,17 @@ def _footprint_errors(issues: Any, parts: list[dict]) -> list[str]:
         kept = str(issue.get("kept", "")) or "no model"
         want = asked.get(ref, "")
         if issue.get("issue") == "FOOTPRINT_NOT_ON_SYMBOL":
-            out.append(f"{ref}: its symbol has no footprint model {want!r} "
-                       f"(it has: {issue.get('models') or 'none'}); the part "
-                       f"stayed on {kept}")
+            out.append(
+                f"{ref}: its symbol has no footprint model {want!r} "
+                f"(it has: {issue.get('models') or 'none'}); the part "
+                f"stayed on {kept}"
+            )
         else:
-            out.append(f"{ref}: footprint {want!r} did not become the current "
-                       f"model ({issue.get('issue', 'unknown')}); the part "
-                       f"stayed on {kept}")
+            out.append(
+                f"{ref}: footprint {want!r} did not become the current "
+                f"model ({issue.get('issue', 'unknown')}); the part "
+                f"stayed on {kept}"
+            )
     return out
 
 
@@ -403,10 +456,12 @@ def register_sch_template_tools(mcp):
         """
         template, problem = _load_template(template, template_path)
         if problem or not document_path:
-            return {"ok": False, "stage": "template",
-                    "errors": [problem or "document_path is required"]}
-        template, plan_stamps, plan_notes, problems = _with_plan(
-            template, plan_json, sheet)
+            return {
+                "ok": False,
+                "stage": "template",
+                "errors": [problem or "document_path is required"],
+            }
+        template, plan_stamps, plan_notes, problems = _with_plan(template, plan_json, sheet)
         problems = problems or _part_problems(template)
         if problems:
             return {"ok": False, "stage": "template", "errors": problems}
@@ -421,70 +476,112 @@ def register_sch_template_tools(mcp):
         except st.TemplateError as exc:
             return {"ok": False, "stage": "template", "errors": [str(exc)]}
         if not preview.ok:
-            return {**preview.report(), "stage": "template",
-                    **_render(preview, png_path, "template (not drawn)")}
+            return {
+                **preview.report(),
+                "stage": "template",
+                **_render(preview, png_path, "template (not drawn)"),
+            }
 
         focus = await _focus(bridge, document_path)
         if _failed(focus):
-            return {"ok": False, "stage": "focus",
-                    "errors": [f"could not focus {document_path}: {focus.get('error')}"]}
+            return {
+                "ok": False,
+                "stage": "focus",
+                "errors": [f"could not focus {document_path}: {focus.get('error')}"],
+            }
         before = await _send(bridge, "generic.get_sch_doc_pins", {"sheet_path": document_path})
         if _failed(before):
             return {"ok": False, "stage": "sheet", "errors": [before.get("error")]}
         on_sheet = {str(r.get("refdes", "")) for r in (before or {}).get("pins", [])}
         clash = sorted(on_sheet & {str(p["designator"]) for p in parts})
         if clash:
-            return {"ok": False, "stage": "sheet", "errors": [
-                f"already on the sheet: {', '.join(clash)}; draw on a fresh sheet "
-                "or delete them first"]}
+            return {
+                "ok": False,
+                "stage": "sheet",
+                "errors": [
+                    f"already on the sheet: {', '.join(clash)}; draw on a fresh sheet "
+                    "or delete them first"
+                ],
+            }
 
         ops = []
         for p in parts:
-            fields = [f"library_path={payload_safe(p.get('library_path', ''))}",
-                      f"lib_reference={payload_safe(p['lib_reference'])}",
-                      f"x={int(p.get('x', 0))}", f"y={int(p.get('y', 0))}",
-                      f"rotation={int(p.get('rotation', 0) or 0)}",
-                      f"designator={payload_safe(p['designator'])}"]
+            fields = [
+                f"library_path={payload_safe(p.get('library_path', ''))}",
+                f"lib_reference={payload_safe(p['lib_reference'])}",
+                f"x={int(p.get('x', 0))}",
+                f"y={int(p.get('y', 0))}",
+                f"rotation={int(p.get('rotation', 0) or 0)}",
+                f"designator={payload_safe(p['designator'])}",
+            ]
             if p.get("footprint"):
                 fields.append(f"footprint={payload_safe(p['footprint'])}")
             # Always, part 1 included: a loaded symbol can arrive showing
             # another part, and a part left to chance lands wrong.
             fields.append(f"part_id={st.part_number(p)}")
             ops.append(";".join(fields))
-        placed = await _send(bridge, "generic.place_sch_components_from_library",
-                             {"placements": "~~".join(ops)})
+        placed = await _send(
+            bridge, "generic.place_sch_components_from_library", {"placements": "~~".join(ops)}
+        )
         if _failed(placed):
             return {"ok": False, "stage": "placement", "errors": [placed.get("error")]}
         if placed.get("failed"):
             # Named per part: U2:PART_REFUSED is a part id the symbol lacks.
-            return {"ok": False, "stage": "placement", "placed": placed, "errors": [
-                f"not every part was placed ({placed.get('failed_refdes', '')}); "
-                "nothing was wired. Check the parts on the sheet."]}
+            return {
+                "ok": False,
+                "stage": "placement",
+                "placed": placed,
+                "errors": [
+                    f"not every part was placed ({placed.get('failed_refdes', '')}); "
+                    "nothing was wired. Check the parts on the sheet."
+                ],
+            }
         unchosen = _footprint_errors(placed.get("footprint_issues"), parts)
         if unchosen:
             # The placement keeps such a part on its library's model and
             # says so beside placed: N. A draw that went on answered ok
             # and saved a sheet whose part carried another footprint.
-            return {"ok": False, "stage": "placement", "placed": placed,
-                    "errors": unchosen + [
-                        "nothing was wired or saved. Give the symbol that model "
-                        "(lib_link_footprint) or name one it has, then draw "
-                        "again on a fresh sheet."]}
+            return {
+                "ok": False,
+                "stage": "placement",
+                "placed": placed,
+                "errors": unchosen
+                + [
+                    "nothing was wired or saved. Give the symbol that model "
+                    "(lib_link_footprint) or name one it has, then draw "
+                    "again on a fresh sheet."
+                ],
+            }
         # Every mirror in one request (one edit), each part's reply its own.
         to_mirror = [str(p["designator"]) for p in parts if p.get("mirror")]
         if to_mirror:
             from ..bridge import bulk as bridge_bulk
-            replies, _ = await bridge_bulk.run_items(bridge, [
-                functools.partial(_send, bridge, "generic.mirror_component", {
-                    "designator": ref, "doc_path": document_path, "mirrored": "true"})
-                for ref in to_mirror])
+
+            replies, _ = await bridge_bulk.run_items(
+                bridge,
+                [
+                    functools.partial(
+                        _send,
+                        bridge,
+                        "generic.mirror_component",
+                        {"designator": ref, "doc_path": document_path, "mirrored": "true"},
+                    )
+                    for ref in to_mirror
+                ],
+            )
             for ref, mirrored in zip(to_mirror, replies, strict=False):
                 if isinstance(mirrored, BaseException):
                     mirrored = {"success": False, "error": str(mirrored)}
                 if _failed(mirrored):
-                    return {"ok": False, "stage": "placement", "placed": placed, "errors": [
-                        f"{ref} could not be mirrored: {mirrored.get('error')}; "
-                        "nothing was wired."]}
+                    return {
+                        "ok": False,
+                        "stage": "placement",
+                        "placed": placed,
+                        "errors": [
+                            f"{ref} could not be mirrored: {mirrored.get('error')}; "
+                            "nothing was wired."
+                        ],
+                    }
 
         after = await _send(bridge, "generic.get_sch_doc_pins", {"sheet_path": document_path})
         real = st.pins_from_sheet((after or {}).get("pins", []))
@@ -495,37 +592,66 @@ def register_sch_template_tools(mcp):
             if want - got:
                 moved.append(ref)
         if moved:
-            return {"ok": False, "stage": "placement", "placed": placed, "errors": [
-                f"{', '.join(moved)} did not land where the template put "
-                "their pins; nothing was wired. Check the parts on the sheet."]}
+            return {
+                "ok": False,
+                "stage": "placement",
+                "placed": placed,
+                "errors": [
+                    f"{', '.join(moved)} did not land where the template put "
+                    "their pins; nothing was wired. Check the parts on the sheet."
+                ],
+            }
 
         d = st.build(template, real, grid=grid)
         if not d.ok:
-            return {**d.report(), "stage": "wiring", "placed": placed,
-                    **_render(d, png_path, "placed, not wired")}
+            return {
+                **d.report(),
+                "stage": "wiring",
+                "placed": placed,
+                **_render(d, png_path, "placed, not wired"),
+            }
 
         counts: dict[str, Any] = {"placed": placed}
         if d.segments:
-            counts["wires"] = await _send(bridge,
-                "generic.place_wires", {"wires": "~~".join(
-                    f"x1={s.x1};y1={s.y1};x2={s.x2};y2={s.y2}" for s in d.segments)})
+            counts["wires"] = await _send(
+                bridge,
+                "generic.place_wires",
+                {
+                    "wires": "~~".join(
+                        f"x1={s.x1};y1={s.y1};x2={s.x2};y2={s.y2}" for s in d.segments
+                    )
+                },
+            )
         if d.ports:
-            counts["ports"] = await _send(bridge,
-                "generic.place_power_ports", {"ports": "~~".join(
-                    f"text={payload_safe(o['net'])};x={o['x']};y={o['y']};"
-                    f"style={o['style']};orientation={o['orientation']}"
-                    for o in d.ports)})
+            counts["ports"] = await _send(
+                bridge,
+                "generic.place_power_ports",
+                {
+                    "ports": "~~".join(
+                        f"text={payload_safe(o['net'])};x={o['x']};y={o['y']};"
+                        f"style={o['style']};orientation={o['orientation']}"
+                        for o in d.ports
+                    )
+                },
+            )
         if d.labels:
-            counts["labels"] = await _send(bridge,
-                "generic.place_net_labels", {"labels": "~~".join(
-                    f"text={payload_safe(o['net'])};x={o['x']};y={o['y']};"
-                    f"orientation={o['orientation']}" for o in d.labels)})
+            counts["labels"] = await _send(
+                bridge,
+                "generic.place_net_labels",
+                {
+                    "labels": "~~".join(
+                        f"text={payload_safe(o['net'])};x={o['x']};y={o['y']};"
+                        f"orientation={o['orientation']}"
+                        for o in d.labels
+                    )
+                },
+            )
         stamps = []
         stamped: set[str] = set()
         for p in parts:
             ref = str(p["designator"])
             if ref in stamped:
-                continue        # one stamp per designator, not per part
+                continue  # one stamp per designator, not per part
             stamped.add(ref)
             fields = dict(plan_stamps.get(ref, {}))
             if str(p.get("value", "")).strip():
@@ -534,25 +660,33 @@ def register_sch_template_tools(mcp):
                 # library's placeholder.
                 fields["Value"] = str(p["value"])
             if fields:
-                stamps.append(";".join([f"designator={payload_safe(ref)}"] + [
-                    f"{k}={payload_safe(v)}" for k, v in fields.items()]))
+                stamps.append(
+                    ";".join(
+                        [f"designator={payload_safe(ref)}"]
+                        + [f"{k}={payload_safe(v)}" for k, v in fields.items()]
+                    )
+                )
         if stamps:
             counts["values"] = await _send(
-                bridge, "generic.set_sch_components_parameters",
+                bridge,
+                "generic.set_sch_components_parameters",
                 {"stamps": "~~".join(stamps), "sheet_path": document_path},
-                timeout=60.0)
-        ids = {str(p["designator"]): str(p["unique_id"]).strip() for p in parts
-               if str(p.get("unique_id", "")).strip()}
+                timeout=60.0,
+            )
+        ids = {
+            str(p["designator"]): str(p["unique_id"]).strip()
+            for p in parts
+            if str(p.get("unique_id", "")).strip()
+        }
         if ids:
             counts["unique_ids"] = await _keep_unique_ids(bridge, ids, document_path)
-        failed = [k for k, v in counts.items()
-                  if isinstance(v, dict) and (_failed(v) or v.get("failed"))]
-        out = {**d.report(), **counts, "stage": "done",
-               **_render(d, png_path, "drawn")}
+        failed = [
+            k for k, v in counts.items() if isinstance(v, dict) and (_failed(v) or v.get("failed"))
+        ]
+        out = {**d.report(), **counts, "stage": "done", **_render(d, png_path, "drawn")}
         if failed:
             out["ok"] = False
-            out["errors"] = out["errors"] + [
-                f"{k}: not all placed ({counts[k]})" for k in failed]
+            out["errors"] = out["errors"] + [f"{k}: not all placed ({counts[k]})" for k in failed]
         if plan_notes:
             out["plan_notes"] = plan_notes
         if not failed:
@@ -561,6 +695,6 @@ def register_sch_template_tools(mcp):
             # duplicate designators that were not on it, until the sheet
             # was closed and opened again.
             from .generic import _NOT_REOPENED, _reopen_sheet
-            out["reopened"] = (await _reopen_sheet(bridge) if reopen
-                               else dict(_NOT_REOPENED))
+
+            out["reopened"] = await _reopen_sheet(bridge) if reopen else dict(_NOT_REOPENED)
         return out

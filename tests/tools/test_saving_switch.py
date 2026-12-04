@@ -11,6 +11,7 @@ workspace, so a restart keeps it; no file means saving is allowed.
 The Pascal routines are copied out of the shipped units by name and run
 under Free Pascal, so what is tested is what Altium runs.
 """
+
 from __future__ import annotations
 
 import json
@@ -83,21 +84,27 @@ def _run(tmp_path: Path, body: list[str]) -> list[str]:
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     main, form = _code("Main.pas"), _code("StatusForm.pas")
-    routines = [_routine(main, n) for n in
-                ("SaveHeldBack", "SavingOffError", "LoadSavingSwitch", "StoreSavingSwitch")]
+    routines = [
+        _routine(main, n)
+        for n in ("SaveHeldBack", "SavingOffError", "LoadSavingSwitch", "StoreSavingSwitch")
+    ]
     routines += [_routine(form, n) for n in ("SavingRefusal", "SavingNote")]
-    program = "\n".join([
-        "program saving;", "{$mode delphi}{$H+}", "uses SysUtils, Classes;",
-        _STUBS, *routines,
-        "begin",
-        f"  WorkspaceDir := '{tmp_path}' + PathDelim;",
-        *body,
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program saving;",
+            "{$mode delphi}{$H+}",
+            "uses SysUtils, Classes;",
+            _STUBS,
+            *routines,
+            "begin",
+            f"  WorkspaceDir := '{tmp_path}' + PathDelim;",
+            *body,
+            "end.",
+        ]
+    )
     path = tmp_path / "saving.pas"
     path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path,
-                           capture_output=True, text=True)
+    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout[-3000:] + built.stderr[-2000:]
     exe = tmp_path / ("saving.exe" if os.name == "nt" else "saving")
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
@@ -147,52 +154,57 @@ def test_off_refuses_what_writes_and_lets_the_rest_run(tmp_path):
     for (cmd, params), line in zip(REFUSED, out):
         assert '"code":"SAVING_OFF"' in line, (cmd, params, line)
         assert "nothing was written" in line
-    for (cmd, params), line in zip(ALLOWED, out[len(REFUSED):]):
+    for (cmd, params), line in zip(ALLOWED, out[len(REFUSED) :]):
         assert line == "", (cmd, params, line)
 
 
 def test_on_refuses_nothing(tmp_path):
     body = ["  SavingOff := False;"]
-    body += [f"  WriteLn('[' + SavingRefusal({_p(c)}, {_p(p)}, 'r1') + ']');"
-             for c, p in REFUSED]
+    body += [f"  WriteLn('[' + SavingRefusal({_p(c)}, {_p(p)}, 'r1') + ']');" for c, p in REFUSED]
     assert set(_run(tmp_path, body)) == {"[]"}
 
 
 def test_a_save_held_back_is_named_once_in_the_reply(tmp_path):
     ok = '{"id":"r1","success":true,"data":{"moved":3}}'
     err = '{"id":"r1","success":false,"error":{"code":"X"}}'
-    out = _run(tmp_path, [
-        "  SavingOff := False; SavesHeld := 0; HeldFiles := '';",
-        "  WriteLn(SaveHeldBack('C:\\p\\A.SchDoc'));",
-        "  WriteLn(SavingNote(" + _p(ok) + "));",
-        "  SavingOff := True;",
-        "  WriteLn(SaveHeldBack('C:\\p\\A.SchDoc'));",
-        "  WriteLn(SaveHeldBack('C:\\p\\A.SchDoc'));",
-        "  WriteLn(SaveHeldBack('C:\\p\\Board.PcbDoc'));",
-        "  WriteLn(SavesHeld, ' ', HeldFiles);",
-        "  WriteLn(SavingNote(" + _p(ok) + "));",
-        "  WriteLn(SavingNote(" + _p(err) + "));",
-        "  WriteLn(SavingNote('{\"id\":\"r1\",\"success\":true,\"data\":{}}'));",
-    ])
-    assert out[0] == "FALSE" and out[1] == ok          # on: nothing held, reply as it was
+    out = _run(
+        tmp_path,
+        [
+            "  SavingOff := False; SavesHeld := 0; HeldFiles := '';",
+            "  WriteLn(SaveHeldBack('C:\\p\\A.SchDoc'));",
+            "  WriteLn(SavingNote(" + _p(ok) + "));",
+            "  SavingOff := True;",
+            "  WriteLn(SaveHeldBack('C:\\p\\A.SchDoc'));",
+            "  WriteLn(SaveHeldBack('C:\\p\\A.SchDoc'));",
+            "  WriteLn(SaveHeldBack('C:\\p\\Board.PcbDoc'));",
+            "  WriteLn(SavesHeld, ' ', HeldFiles);",
+            "  WriteLn(SavingNote(" + _p(ok) + "));",
+            "  WriteLn(SavingNote(" + _p(err) + "));",
+            '  WriteLn(SavingNote(\'{"id":"r1","success":true,"data":{}}\'));',
+        ],
+    )
+    assert out[0] == "FALSE" and out[1] == ok  # on: nothing held, reply as it was
     assert out[2:5] == ["TRUE", "TRUE", "TRUE"]
     assert out[5] == "3 A.SchDoc|Board.PcbDoc"
     reply = json.loads(out[6])
     assert reply["data"]["saving_off"] is True
     assert reply["data"]["not_saved"] == ["A.SchDoc", "Board.PcbDoc"]
     assert reply["data"]["moved"] == 3
-    assert out[7] == err                               # a failure is left alone
+    assert out[7] == err  # a failure is left alone
     assert json.loads(out[8])["data"]["not_saved"] == ["A.SchDoc", "Board.PcbDoc"]
 
 
 def test_the_switch_is_kept_across_a_restart_and_defaults_to_allowed(tmp_path):
-    out = _run(tmp_path, [
-        "  SavingOff := True; LoadSavingSwitch(0); WriteLn(SavingOff);",
-        "  SavingOff := True; StoreSavingSwitch(0);",
-        "  SavingOff := False; LoadSavingSwitch(0); WriteLn(SavingOff);",
-        "  SavingOff := False; StoreSavingSwitch(0);",
-        "  SavingOff := True; LoadSavingSwitch(0); WriteLn(SavingOff);",
-    ])
+    out = _run(
+        tmp_path,
+        [
+            "  SavingOff := True; LoadSavingSwitch(0); WriteLn(SavingOff);",
+            "  SavingOff := True; StoreSavingSwitch(0);",
+            "  SavingOff := False; LoadSavingSwitch(0); WriteLn(SavingOff);",
+            "  SavingOff := False; StoreSavingSwitch(0);",
+            "  SavingOff := True; LoadSavingSwitch(0); WriteLn(SavingOff);",
+        ],
+    )
     assert out == ["FALSE", "TRUE", "FALSE"]
     # The file the script writes is the one the Python side reads.
     assert saving.saving_off(tmp_path) is False
@@ -200,9 +212,14 @@ def test_the_switch_is_kept_across_a_restart_and_defaults_to_allowed(tmp_path):
 
 def _dispatch_names() -> dict[str, str]:
     """{handler function: 'category.action'} from every unit's dispatch table."""
-    categories = {"Application.pas": "application", "Project.pas": "project",
-                  "Library.pas": "library", "Generic.pas": "generic",
-                  "PCB.pas": "pcb", "Audit.pas": "audit"}
+    categories = {
+        "Application.pas": "application",
+        "Project.pas": "project",
+        "Library.pas": "library",
+        "Generic.pas": "generic",
+        "PCB.pas": "pcb",
+        "Audit.pas": "audit",
+    }
     found: dict[str, str] = {}
     for unit, cat in categories.items():
         for action, fn in re.findall(r"'(\w+)':\s*Result := (\w+)\(", _code(unit)):
@@ -220,8 +237,9 @@ def test_every_save_in_the_script_asks_the_switch_first():
     unguarded = []
     seen = 0
     for path in SOURCES:
-        for name, body in functions(strip_comments(path.read_text(
-                encoding="utf-8", errors="replace"))).items():
+        for name, body in functions(
+            strip_comments(path.read_text(encoding="utf-8", errors="replace"))
+        ).items():
             if not re.search(r"\.DoFileSave\(|RunProcess\('WorkspaceManager:Save", body):
                 continue
             seen += 1
@@ -248,8 +266,9 @@ def test_the_dashboard_button_is_wired_and_painted_at_start():
 
 # ---- the Python side -------------------------------------------------------
 
+
 def test_python_reads_the_same_file(tmp_path):
-    assert saving.saving_off(tmp_path) is False                     # no file
+    assert saving.saving_off(tmp_path) is False  # no file
     (tmp_path / "saving.json").write_text('{"saving":"off"}')
     assert saving.saving_off(tmp_path) is True
     (tmp_path / "saving.json").write_text('{"saving":"on"}')
@@ -258,26 +277,48 @@ def test_python_reads_the_same_file(tmp_path):
     assert saving.saving_off(tmp_path) is False
 
 
-@pytest.mark.parametrize("path, saves", [
-    ("File|Save", True), ("File|Save &All", True), ("File|Save As...", True),
-    ("File|Save Copy As...", True), ("Design|Rules", False), ("View|Fit All", False),
-])
+@pytest.mark.parametrize(
+    "path, saves",
+    [
+        ("File|Save", True),
+        ("File|Save &All", True),
+        ("File|Save As...", True),
+        ("File|Save Copy As...", True),
+        ("Design|Rules", False),
+        ("View|Fit All", False),
+    ],
+)
 def test_menu_paths_that_save(path, saves):
     assert saving.menu_saves(path) is saves
 
 
-@pytest.mark.parametrize("caption, saves", [
-    ("Save", True), ("&Save", True), ("Save All", True),
-    ("Don't Save", False), ("Don\u2019t Save", False), ("Discard", False), ("OK", False),
-])
+@pytest.mark.parametrize(
+    "caption, saves",
+    [
+        ("Save", True),
+        ("&Save", True),
+        ("Save All", True),
+        ("Don't Save", False),
+        ("Don\u2019t Save", False),
+        ("Discard", False),
+        ("OK", False),
+    ],
+)
 def test_buttons_that_save(caption, saves):
     assert saving.button_saves(caption) is saves
 
 
-@pytest.mark.parametrize("keys, saves", [
-    ("ctrl+s", True), ("escape ctrl+shift+s", True), ("CTRL+S", True),
-    ("s", False), ("ctrl+a", False), ("alt+s", False),
-])
+@pytest.mark.parametrize(
+    "keys, saves",
+    [
+        ("ctrl+s", True),
+        ("escape ctrl+shift+s", True),
+        ("CTRL+S", True),
+        ("s", False),
+        ("ctrl+a", False),
+        ("alt+s", False),
+    ],
+)
 def test_keys_that_save(keys, saves):
     assert saving.keys_save(keys) is saves
 
@@ -290,9 +331,15 @@ def test_the_project_file_is_not_rewritten_while_saving_is_off(tmp_path, monkeyp
         async def send_command_async(self, command, params=None, timeout=None):
             called.append(command)
             return {}
-    reply = {"removed": True, "project_path": str(tmp_path / "x.PrjPcb"),
-             "members": [], "file_documents": ["Gone.SchDoc"]}
+
+    reply = {
+        "removed": True,
+        "project_path": str(tmp_path / "x.PrjPcb"),
+        "members": [],
+        "file_documents": ["Gone.SchDoc"],
+    }
     import asyncio
+
     out = asyncio.run(prjpcb.finish_removal(Bridge(), reply))
     assert called == []
     assert out["stale_sections"]["rewritten"] is False
@@ -302,15 +349,17 @@ def test_the_project_file_is_not_rewritten_while_saving_is_off(tmp_path, monkeyp
 def test_every_python_write_path_asks_the_switch():
     src = REPO / "src" / "eda_agent"
     ui = (src / "tools" / "uiauto.py").read_text(encoding="utf-8")
-    for tool, check in (("app_click_menu", "menu_saves(menu_path)"),
-                        ("app_run_ui_command", "menu_saves(menu_path)"),
-                        ("app_press_dialog_button", "button_saves(button_caption)"),
-                        ("app_send_keys", "keys_save(sequence)")):
+    for tool, check in (
+        ("app_click_menu", "menu_saves(menu_path)"),
+        ("app_run_ui_command", "menu_saves(menu_path)"),
+        ("app_press_dialog_button", "button_saves(button_caption)"),
+        ("app_send_keys", "keys_save(sequence)"),
+    ):
         body = ui.split(f"async def {tool}(", 1)[1].split("\n    async def ", 1)[0]
         assert check in body and "saving_off()" in body, tool
     app = (src / "tools" / "application.py").read_text(encoding="utf-8")
     detach = app.split("async def app_detach(", 1)[1].split("@mcp.tool()", 1)[0]
-    assert '"not_saved"' in detach          # a stop that held edits back says so
+    assert '"not_saved"' in detach  # a stop that held edits back says so
     restore = app.split("async def app_restore_checkpoint(", 1)[1].split("@mcp.tool()", 1)[0]
     assert restore.index("saving_off()") < restore.index("await put_back(")
     sim = (src / "tools" / "sim.py").read_text(encoding="utf-8")
@@ -336,14 +385,19 @@ def test_no_outjob_is_written_while_saving_is_off(tmp_path, monkeypatch):
         async def send_command_async(self, command, params=None, timeout=None):
             called.append(command)
             return {}
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
     Mcp = fake_mcp_into(tools)
     project_tools.register_project_tools(Mcp())
     import asyncio
-    out = asyncio.run(tools["proj_create_outjob"](
-        str(tmp_path / "Board.PrjPcb"), source_outjob=str(source), outjob_name="New"))
+
+    out = asyncio.run(
+        tools["proj_create_outjob"](
+            str(tmp_path / "Board.PrjPcb"), source_outjob=str(source), outjob_name="New"
+        )
+    )
     assert out["error"] == "SAVING_OFF" and "nothing was written" in out["message"]
     assert called == []
     assert sorted(p.name for p in tmp_path.iterdir()) == ["Mine.OutJob"]

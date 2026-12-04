@@ -11,6 +11,7 @@ on ISch_TextFrame (Gen_PlaceTextFrame sets it), and a note is a text
 frame; both now narrow to a typed ISch_TextFrame local, never through
 Obj.Corner on the base interface, which does not compile.
 """
+
 from __future__ import annotations
 
 import re
@@ -71,9 +72,16 @@ def test_other_types_stay_outside_the_corner_branch():
     # is read and written here too, through its own typed local.
     for name in ("GetSchPropertyGated", "SetSchProperty"):
         branch = _corner_branch(_units()[name])
-        for t in ("eRectangle", "eRoundRectangle", "eLine", "eTextFrame", "eNote",
-                  "eImage"):
+        for t in ("eRectangle", "eRoundRectangle", "eLine", "eTextFrame", "eNote", "eImage"):
             assert f"Obj.ObjectId = {t}" in branch, (name, t)
-        for t in ("eLabel", "ePin", "eWire", "eSheetSymbol", "eHarnessConnector",
-                  "ePolygon", "eEllipse", "eArc"):
+        for t in (
+            "eLabel",
+            "ePin",
+            "eWire",
+            "eSheetSymbol",
+            "eHarnessConnector",
+            "ePolygon",
+            "eEllipse",
+            "eArc",
+        ):
             assert f"Obj.ObjectId = {t}" not in branch, (name, t)

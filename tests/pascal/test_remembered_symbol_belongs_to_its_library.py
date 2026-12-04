@@ -15,6 +15,7 @@ Now the symbol is remembered with its document's object address, and handed
 out only while the current library is that same document object. The
 stale reference is never read to decide.
 """
+
 from __future__ import annotations
 
 import re
@@ -48,7 +49,8 @@ def test_the_symbol_is_handed_out_only_for_its_own_document():
     assert "If (Addr = 0) Or (Addr <> LastCreatedLibDocAddr) Then Exit;" in body
     # Decided before the reference is handed out, and nothing is read off it.
     assert body.index("Addr <> LastCreatedLibDocAddr") < body.index(
-        "Result := LastCreatedLibComponent;")
+        "Result := LastCreatedLibComponent;"
+    )
     assert "LastCreatedLibComponent." not in body
 
 
@@ -85,7 +87,7 @@ def test_no_unguarded_read_of_the_remembered_symbol():
             for i, line in enumerate(lines):
                 if not re.search(r"\bLastCreatedLibComponent\b", line) or ":= Nil" in line:
                     continue
-                window = "\n".join(lines[max(0, i - 3):i + 1])
+                window = "\n".join(lines[max(0, i - 3) : i + 1])
                 assert "RememberedLibComponent(" in window, (unit, name, line.strip())
 
 

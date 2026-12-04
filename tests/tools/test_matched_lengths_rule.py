@@ -17,6 +17,7 @@ other three off; off turns all three on; a write to one of the other
 three changes nothing. Hence one mode, written through that flag alone.
 Issue #381.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -73,8 +74,7 @@ def tools(monkeypatch):
 
 def test_the_helper_narrows_to_the_matched_lengths_interface(fns):
     body = fns["RuleExtrasMatched"]
-    decl = next(ln for ln in body.split("Begin", 1)[0].splitlines()
-                if ln.strip().startswith("R :"))
+    decl = next(ln for ln in body.split("Begin", 1)[0].splitlines() if ln.strip().startswith("R :"))
     assert "IPCB_MatchedNetLengthsConstraint" in decl
     assert "R := Iter.FirstPCBObject;" in body
     assert "AddFilter_ObjectSet(MkSet(eRuleObject))" in body
@@ -84,10 +84,15 @@ def test_the_helper_narrows_to_the_matched_lengths_interface(fns):
 def test_tolerance_and_mode_are_written_as_asked_and_read_back(fns):
     body = fns["RuleExtrasMatched"]
     assert "R.Tolerance := MilsToCoordF(StrToFloatDef(TolS, 0));" in body
-    assert "If Not RuleMilsTook(R.Tolerance, TolS) Then Missed := Missed + '\"matched_tolerance_mils\",';" in body
+    assert (
+        "If Not RuleMilsTook(R.Tolerance, TolS) Then Missed := Missed + '\"matched_tolerance_mils\",';"
+        in body
+    )
     assert "R.CheckNetsInDiffPair := (ModeS = 'within_pair');" in body
-    assert ("If R.CheckNetsInDiffPair <> (ModeS = 'within_pair') Then "
-            "Missed := Missed + '\"matched_mode\",';") in body
+    assert (
+        "If R.CheckNetsInDiffPair <> (ModeS = 'within_pair') Then "
+        "Missed := Missed + '\"matched_mode\",';"
+    ) in body
     assert "ExtractJsonValue(Params, 'matched_tolerance_mils')" in body
     assert "ExtractJsonValue(Params, 'matched_mode')" in body
 
@@ -95,15 +100,15 @@ def test_tolerance_and_mode_are_written_as_asked_and_read_back(fns):
 def test_only_the_deciding_flag_is_written(fns):
     """The other three follow it in Altium; writing them changes nothing."""
     body = fns["RuleExtrasMatched"]
-    for prop in ("CheckDiffPairVsDiffPair", "CheckBetweenXSignals",
-                 "CheckOtherElectricalObjects"):
+    for prop in ("CheckDiffPairVsDiffPair", "CheckBetweenXSignals", "CheckOtherElectricalObjects"):
         assert f"R.{prop} :=" not in body
 
 
 def test_the_mode_and_every_check_are_reported(fns):
     body = fns["RuleExtrasMatched"]
-    assert ("If R.CheckNetsInDiffPair Then ModeNow := 'within_pair' "
-            "Else ModeNow := 'group';") in body
+    assert (
+        "If R.CheckNetsInDiffPair Then ModeNow := 'within_pair' Else ModeNow := 'group';"
+    ) in body
     assert '"matched_mode":"\' + ModeNow' in body
     for prop, key in _CHECKS.items():
         assert f'"{key}":\' + BoolToJsonStr(R.{prop})' in body
@@ -139,23 +144,32 @@ def test_get_reads_the_settings_without_writing(fns):
 
 
 def test_create_sends_the_tolerance_and_the_mode_given(tools):
-    _, (command, params) = tools("pcb_create_design_rule", name="ML",
-                                 rule_type="matched_lengths", value=25,
-                                 scope="InNetClass('DDR')", match_mode="within_pair")
+    _, (command, params) = tools(
+        "pcb_create_design_rule",
+        name="ML",
+        rule_type="matched_lengths",
+        value=25,
+        scope="InNetClass('DDR')",
+        match_mode="within_pair",
+    )
     assert command == "pcb.create_design_rule"
     assert params["rule_type"] == "matched_lengths"
     assert params["matched_tolerance_mils"] == "25"
     assert params["matched_mode"] == "within_pair"
-    _, (_, params) = tools("pcb_create_design_rule", name="ML2",
-                           rule_type="matched_lengths", value=10)
+    _, (_, params) = tools(
+        "pcb_create_design_rule", name="ML2", rule_type="matched_lengths", value=10
+    )
     assert "matched_mode" not in params
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"rule_type": "matched_lengths", "value": 0},
-    {"rule_type": "matched_lengths", "value": 10, "match_mode": "pairs"},
-    {"rule_type": "width", "value": 10, "match_mode": "group"},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"rule_type": "matched_lengths", "value": 0},
+        {"rule_type": "matched_lengths", "value": 10, "match_mode": "pairs"},
+        {"rule_type": "width", "value": 10, "match_mode": "group"},
+    ],
+)
 def test_create_refuses_before_altium(tools, kwargs):
     out, sent = tools("pcb_create_design_rule", name="ML", **kwargs)
     assert out["ok"] is False and sent is None
@@ -169,7 +183,8 @@ def test_set_refuses_before_altium(tools):
 
 
 def test_set_rule_properties_passes_the_settings(tools):
-    _, (_, params) = tools("pcb_set_rule_properties", name="ML",
-                           matched_tolerance_mils=7.874, matched_mode="group")
+    _, (_, params) = tools(
+        "pcb_set_rule_properties", name="ML", matched_tolerance_mils=7.874, matched_mode="group"
+    )
     assert params["matched_tolerance_mils"] == "7.874"
     assert params["matched_mode"] == "group"

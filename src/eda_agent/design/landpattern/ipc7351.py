@@ -188,12 +188,10 @@ class GoalTable:
 
 def normalise_density(density: str | None) -> str:
     d = str(density or "N").strip().upper()
-    aliases = {"LEAST": "L", "C": "L", "NOMINAL": "N", "B": "N",
-               "MOST": "M", "A": "M"}
+    aliases = {"LEAST": "L", "C": "L", "NOMINAL": "N", "B": "N", "MOST": "M", "A": "M"}
     d = aliases.get(d, d)
     if d not in DENSITIES:
-        raise ValueError(
-            f"density must be L, N or M (least, nominal, most); got {density!r}")
+        raise ValueError(f"density must be L, N or M (least, nominal, most); got {density!r}")
     return d
 
 
@@ -208,52 +206,70 @@ GOAL_TABLES: dict[str, GoalTable] = {
     # 0.35 / 0.55, heel 0.25 / 0.35 / 0.45, side 0.01 / 0.03 / 0.05,
     # courtyard 0.1 / 0.25 / 0.5. Same as IPC-7351:2005 Table 3-2.
     "gullwing": GoalTable(
-        "gullwing", "Flat ribbon L and gull-wing leads, pitch > 0.625 mm",
+        "gullwing",
+        "Flat ribbon L and gull-wing leads, pitch > 0.625 mm",
         "IPC-7351B Table 3-2 (Hausherr CADlib p. 52)",
-        _g(0.15, 0.25, 0.01, 0.10), _g(0.35, 0.35, 0.03, 0.25),
-        _g(0.55, 0.45, 0.05, 0.50)),
+        _g(0.15, 0.25, 0.01, 0.10),
+        _g(0.35, 0.35, 0.03, 0.25),
+        _g(0.55, 0.45, 0.05, 0.50),
+    ),
     # IPC-7351B Table 3-3, pitch 0.625 mm or less. Side goals -0.04 /
     # -0.02 / 0.01 from IPC-7351:2005 Table 3-3 (p. 12); the nominal side
     # goal -0.02 is confirmed for B by Hausherr CADlib p. 23. Toe, heel and
     # courtyard as Table 3-2.
     "gullwing_fine": GoalTable(
-        "gullwing_fine", "Flat ribbon L and gull-wing leads, pitch <= 0.625 mm",
+        "gullwing_fine",
+        "Flat ribbon L and gull-wing leads, pitch <= 0.625 mm",
         "IPC-7351B Table 3-3 (IPC-7351:2005 p. 12; Hausherr CADlib p. 23)",
-        _g(0.15, 0.25, -0.04, 0.10), _g(0.35, 0.35, -0.02, 0.25),
-        _g(0.55, 0.45, 0.01, 0.50)),
+        _g(0.15, 0.25, -0.04, 0.10),
+        _g(0.35, 0.35, -0.02, 0.25),
+        _g(0.55, 0.45, 0.01, 0.50),
+    ),
     # Outward L-bend leads (SOT-23, SOD-123 style): the heel goal drops to
     # 0.05 / 0.15 / 0.25 when Smin <= Amax and Tmax - Tmin < 0.5 mm.
     # IPC-7351:2005 Table 3-2 and 3-3 note 1 (p. 12); the B nominal 0.15
     # and the rule are in Hausherr CADlib p. 23 (Figure 8).
     "outward_l": GoalTable(
-        "outward_l", "Outward L-bend (flat ribbon) leads, pitch > 0.625 mm",
+        "outward_l",
+        "Outward L-bend (flat ribbon) leads, pitch > 0.625 mm",
         "IPC-7351B Table 3-2 note (IPC-7351:2005 p. 12; Hausherr CADlib p. 23)",
-        _g(0.15, 0.05, 0.01, 0.10), _g(0.35, 0.15, 0.03, 0.25),
-        _g(0.55, 0.25, 0.05, 0.50)),
+        _g(0.15, 0.05, 0.01, 0.10),
+        _g(0.35, 0.15, 0.03, 0.25),
+        _g(0.55, 0.25, 0.05, 0.50),
+    ),
     "outward_l_fine": GoalTable(
-        "outward_l_fine", "Outward L-bend leads, pitch <= 0.625 mm",
+        "outward_l_fine",
+        "Outward L-bend leads, pitch <= 0.625 mm",
         "IPC-7351B Table 3-3 note (IPC-7351:2005 p. 12; Hausherr CADlib p. 23)",
-        _g(0.15, 0.05, -0.04, 0.10), _g(0.35, 0.15, -0.02, 0.25),
-        _g(0.55, 0.25, 0.01, 0.50)),
+        _g(0.15, 0.05, -0.04, 0.10),
+        _g(0.35, 0.15, -0.02, 0.25),
+        _g(0.55, 0.25, 0.01, 0.50),
+    ),
     # J leads. IPC-7351B Table 3-4 could not be checked publicly; these
     # are IPC-7351:2005 Table 3-4 (p. 13): "Heel (to find Z dim)" 0.15 /
     # 0.35 / 0.55, "Toe (to find G dim)" -0.30 / -0.20 / -0.10, side 0.01 /
     # 0.03 / 0.05, courtyard 0.1 / 0.25 / 0.5.
     "jlead": GoalTable(
-        "jlead", "J leads",
+        "jlead",
+        "J leads",
         "IPC-7351:2005 Table 3-4 p. 13 (B Table 3-4 not publicly checkable)",
-        _g(0.15, -0.30, 0.01, 0.10), _g(0.35, -0.20, 0.03, 0.25),
-        _g(0.55, -0.10, 0.05, 0.50)),
+        _g(0.15, -0.30, 0.01, 0.10),
+        _g(0.35, -0.20, 0.03, 0.25),
+        _g(0.55, -0.10, 0.05, 0.50),
+    ),
     # Rectangular or square-end chips, 1608 (0603) and larger. IPC-7351B
     # Table 3-5. Toe 0.15 / 0.35 / 0.55, side -0.05 / 0.00 / 0.05 and
     # courtyard 0.1 / 0.25 / 0.5 as IPC-7351:2005 Table 3-5 (p. 13). The
     # heel is 0.00, where the 2005 table had -0.05: KEMET C1002 Table 3
     # only fits heel 0.00 (0603 B: Y = 0.95 with 0.00, 0.85 with -0.05).
     "chip": GoalTable(
-        "chip", "Rectangular or square-end chips, 1608 and larger",
+        "chip",
+        "Rectangular or square-end chips, 1608 and larger",
         "IPC-7351B Table 3-5 (IPC-7351:2005 p. 13; heel per KEMET C1002 Table 3)",
-        _g(0.15, 0.00, -0.05, 0.10), _g(0.35, 0.00, 0.00, 0.25),
-        _g(0.55, 0.00, 0.05, 0.50)),
+        _g(0.15, 0.00, -0.05, 0.10),
+        _g(0.35, 0.00, 0.00, 0.25),
+        _g(0.55, 0.00, 0.05, 0.50),
+    ),
     # Chips smaller than 1608. IPC-7351B Table 3-6. Nominal toe 0.20 and
     # nominal courtyard 0.15 per Hausherr IPC paper (rule changes 3 and 5).
     # Least/most toe 0.10 / 0.30, side -0.05 / 0.00 / 0.05 and heel 0.00
@@ -261,17 +277,23 @@ GOAL_TABLES: dict[str, GoalTable] = {
     # differ from IPC-7351:2005 Table 3-6 (toe 0.00 / 0.10 / 0.20, heel
     # -0.05, side 0.00 / 0.00 / 0.05), which is superseded.
     "chip_small": GoalTable(
-        "chip_small", "Rectangular or square-end chips smaller than 1608",
+        "chip_small",
+        "Rectangular or square-end chips smaller than 1608",
         "IPC-7351B Table 3-6 (Hausherr IPC paper; KEMET C1002 Table 3, 0402)",
-        _g(0.10, 0.00, -0.05, 0.10), _g(0.20, 0.00, 0.00, 0.15),
-        _g(0.30, 0.00, 0.05, 0.20)),
+        _g(0.10, 0.00, -0.05, 0.10),
+        _g(0.20, 0.00, 0.00, 0.15),
+        _g(0.30, 0.00, 0.05, 0.20),
+    ),
     # Cylindrical end cap (MELF). IPC-7351:2005 Table 3-7 (p. 13); the B
     # table (also 3-7) could not be checked publicly.
     "melf": GoalTable(
-        "melf", "Cylindrical end cap terminations (MELF)",
+        "melf",
+        "Cylindrical end cap terminations (MELF)",
         "IPC-7351:2005 Table 3-7 p. 13 (B Table 3-7 not publicly checkable)",
-        _g(0.20, 0.02, 0.01, 0.10), _g(0.40, 0.10, 0.05, 0.25),
-        _g(0.60, 0.20, 0.10, 0.50)),
+        _g(0.20, 0.02, 0.01, 0.10),
+        _g(0.40, 0.10, 0.05, 0.25),
+        _g(0.60, 0.20, 0.10, 0.50),
+    ),
     # Inward flat ribbon L leads (molded diodes, tantalum, molded
     # inductors). IPC-7351B Table 3-13 per the B table of contents; values
     # from IPC-7351:2005 Table 3-11 (p. 14): "Heel (to find Z)" 0.2 / 0.5 /
@@ -280,32 +302,44 @@ GOAL_TABLES: dict[str, GoalTable] = {
     # (3.82 / 4.42 / 5.02), widths (1.13 / 1.23 / 1.35) and the steps in
     # its gap (0.98 / 0.82 / 0.62) follow exactly from these goals.
     "inward_l": GoalTable(
-        "inward_l", "Inward flat ribbon L leads (molded body)",
+        "inward_l",
+        "Inward flat ribbon L leads (molded body)",
         "IPC-7351:2005 Table 3-11 p. 14, matching KEMET T491 Table 2",
-        _g(0.20, 0.07, -0.10, 0.10), _g(0.50, 0.15, -0.05, 0.25),
-        _g(0.80, 0.25, 0.01, 0.50)),
+        _g(0.20, 0.07, -0.10, 0.10),
+        _g(0.50, 0.15, -0.05, 0.25),
+        _g(0.80, 0.25, 0.01, 0.50),
+    ),
     # Flat lug leads (DPAK tab, SOT-89). IPC-7351B Table 3-14; values from
     # IPC-7351:2005 Table 3-12 (p. 14). The 2005 table marks the courtyard
     # "depends on thermal requirements".
     "flat_lug": GoalTable(
-        "flat_lug", "Flat lug leads",
+        "flat_lug",
+        "Flat lug leads",
         "IPC-7351:2005 Table 3-12 p. 14 (B Table 3-14 not publicly checkable)",
-        _g(0.15, 0.25, -0.04, 0.10), _g(0.35, 0.35, 0.01, 0.25),
-        _g(0.55, 0.45, 0.05, 0.50)),
+        _g(0.15, 0.25, -0.04, 0.10),
+        _g(0.35, 0.35, 0.01, 0.25),
+        _g(0.55, 0.45, 0.05, 0.50),
+    ),
     # Quad flat no-lead. IPC-7351B Table 3-15; values from IPC-7351:2005
     # Table 3-13 (p. 14): toe 0.20 / 0.30 / 0.40, heel 0.00, side -0.04.
     "nolead": GoalTable(
-        "nolead", "Quad flat no-lead (QFN)",
+        "nolead",
+        "Quad flat no-lead (QFN)",
         "IPC-7351:2005 Table 3-13 p. 14 (B Table 3-15 not publicly checkable)",
-        _g(0.20, 0.00, -0.04, 0.10), _g(0.30, 0.00, -0.04, 0.25),
-        _g(0.40, 0.00, -0.04, 0.50)),
+        _g(0.20, 0.00, -0.04, 0.10),
+        _g(0.30, 0.00, -0.04, 0.25),
+        _g(0.40, 0.00, -0.04, 0.50),
+    ),
     # Small outline no-lead (SON/DFN). IPC-7351B Table 3-16; values from
     # IPC-7351:2005 Table 3-14 (p. 14), the same numbers as QFN.
     "son": GoalTable(
-        "son", "Small outline no-lead (SON, DFN)",
+        "son",
+        "Small outline no-lead (SON, DFN)",
         "IPC-7351:2005 Table 3-14 p. 14 (B Table 3-16 not publicly checkable)",
-        _g(0.20, 0.00, -0.04, 0.10), _g(0.30, 0.00, -0.04, 0.25),
-        _g(0.40, 0.00, -0.04, 0.50)),
+        _g(0.20, 0.00, -0.04, 0.10),
+        _g(0.30, 0.00, -0.04, 0.25),
+        _g(0.40, 0.00, -0.04, 0.50),
+    ),
 }
 
 
@@ -327,12 +361,16 @@ FINE_PITCH = 0.625
 OUTWARD_L_TTOL = 0.5
 
 
-def gullwing_form(*, pitch: float | None, s_min: float,
-                  body_across_max: float | None, t_tol: float) -> str:
+def gullwing_form(
+    *, pitch: float | None, s_min: float, body_across_max: float | None, t_tol: float
+) -> str:
     """The gull-wing goal table key for one row of leads."""
     fine = pitch is not None and pitch <= FINE_PITCH + _EPS
-    outward = (body_across_max is not None and s_min <= body_across_max + _EPS
-               and t_tol < OUTWARD_L_TTOL - _EPS)
+    outward = (
+        body_across_max is not None
+        and s_min <= body_across_max + _EPS
+        and t_tol < OUTWARD_L_TTOL - _EPS
+    )
     if outward:
         return "outward_l_fine" if fine else "outward_l"
     return "gullwing_fine" if fine else "gullwing"
@@ -394,13 +432,21 @@ class LandCalc:
         return d
 
 
-def land_calc(L: tuple[float, float], T: tuple[float, float],
-              W: tuple[float, float], goals: Goals, *,
-              F: float = FAB_TOL, P: float = PLACE_TOL,
-              size_round: float = LAND_SIZE_ROUND,
-              span_round: float = LAND_SPAN_ROUND,
-              nominal_terminal: bool = False, t_nom: float | None = None,
-              lead_form: str = "", density: str = "N") -> LandCalc:
+def land_calc(
+    L: tuple[float, float],
+    T: tuple[float, float],
+    W: tuple[float, float],
+    goals: Goals,
+    *,
+    F: float = FAB_TOL,
+    P: float = PLACE_TOL,
+    size_round: float = LAND_SIZE_ROUND,
+    span_round: float = LAND_SPAN_ROUND,
+    nominal_terminal: bool = False,
+    t_nom: float | None = None,
+    lead_form: str = "",
+    density: str = "N",
+) -> LandCalc:
     """Z, G and X for two opposed terminals, then the rounded lands.
 
     The equations (IPC-7351:2005 section 3.1.5, p. 10, kept in IPC-7351B):
@@ -438,13 +484,13 @@ def land_calc(L: tuple[float, float], T: tuple[float, float],
     s_min = l_min - 2.0 * t_max
     s_max = l_max - 2.0 * t_min
     s_tol = s_max - s_min
-    s_tol_rms = math.sqrt(l_tol ** 2 + 2.0 * t_tol ** 2)
+    s_tol_rms = math.sqrt(l_tol**2 + 2.0 * t_tol**2)
     s_max_rms = s_max - (s_tol - s_tol_rms) / 2.0
 
-    fp2 = F ** 2 + P ** 2
-    z = l_min + 2.0 * goals.outer + math.sqrt(l_tol ** 2 + fp2)
-    g = s_max_rms - 2.0 * goals.inner - math.sqrt(s_tol_rms ** 2 + fp2)
-    x = w_min + 2.0 * goals.side + math.sqrt(w_tol ** 2 + fp2)
+    fp2 = F**2 + P**2
+    z = l_min + 2.0 * goals.outer + math.sqrt(l_tol**2 + fp2)
+    g = s_max_rms - 2.0 * goals.inner - math.sqrt(s_tol_rms**2 + fp2)
+    x = w_min + 2.0 * goals.side + math.sqrt(w_tol**2 + fp2)
 
     pad_length_raw = (z - g) / 2.0
     span_raw = (z + g) / 2.0
@@ -454,16 +500,36 @@ def land_calc(L: tuple[float, float], T: tuple[float, float],
     if span - pad_length <= 0:
         notes.append(
             f"lands meet or overlap across the gap (G = {g:.3f} mm): the "
-            "terminal tolerances leave no room between them")
+            "terminal tolerances leave no room between them"
+        )
     return LandCalc(
-        L=(l_min, l_max), T=(t_min, t_max), W=(w_min, w_max), goals=goals,
-        F=F, P=P, s_min=s_min, s_max=s_max, s_tol=s_tol,
-        s_tol_rms=s_tol_rms, s_max_rms=s_max_rms, Z=z, G=g, X=x,
-        pad_length_raw=pad_length_raw, span_raw=span_raw,
-        pad_width_raw=x, size_round=size_round, span_round=span_round,
-        pad_length=pad_length, span=span, pad_width=pad_width,
-        nominal_terminal=nominal_terminal, lead_form=lead_form,
-        density=density, notes=tuple(notes))
+        L=(l_min, l_max),
+        T=(t_min, t_max),
+        W=(w_min, w_max),
+        goals=goals,
+        F=F,
+        P=P,
+        s_min=s_min,
+        s_max=s_max,
+        s_tol=s_tol,
+        s_tol_rms=s_tol_rms,
+        s_max_rms=s_max_rms,
+        Z=z,
+        G=g,
+        X=x,
+        pad_length_raw=pad_length_raw,
+        span_raw=span_raw,
+        pad_width_raw=x,
+        size_round=size_round,
+        span_round=span_round,
+        pad_length=pad_length,
+        span=span,
+        pad_width=pad_width,
+        nominal_terminal=nominal_terminal,
+        lead_form=lead_form,
+        density=density,
+        notes=tuple(notes),
+    )
 
 
 @dataclass(frozen=True)
@@ -519,25 +585,32 @@ class AsymLandCalc:
         return d
 
 
-def land_calc_asym(L: tuple[float, float], T1: tuple[float, float],
-                   T2: tuple[float, float], goals1: Goals, goals2: Goals, *,
-                   F: float = FAB_TOL, P: float = PLACE_TOL,
-                   size_round: float = LAND_SIZE_ROUND,
-                   centre_round: float = LAND_SPAN_ROUND / 2.0,
-                   t1_nom: float | None = None,
-                   t2_nom: float | None = None) -> AsymLandCalc:
+def land_calc_asym(
+    L: tuple[float, float],
+    T1: tuple[float, float],
+    T2: tuple[float, float],
+    goals1: Goals,
+    goals2: Goals,
+    *,
+    F: float = FAB_TOL,
+    P: float = PLACE_TOL,
+    size_round: float = LAND_SIZE_ROUND,
+    centre_round: float = LAND_SPAN_ROUND / 2.0,
+    t1_nom: float | None = None,
+    t2_nom: float | None = None,
+) -> AsymLandCalc:
     l_min, l_max = float(L[0]), float(L[1])
     a_min, a_max = float(T1[0]), float(T1[1])
     b_min, b_max = float(T2[0]), float(T2[1])
     l_tol = l_max - l_min
-    fp2 = F ** 2 + P ** 2
-    z = l_min + goals1.outer + goals2.outer + math.sqrt(l_tol ** 2 + fp2)
+    fp2 = F**2 + P**2
+    z = l_min + goals1.outer + goals2.outer + math.sqrt(l_tol**2 + fp2)
     s_min = l_min - a_max - b_max
     s_max = l_max - a_min - b_min
     s_tol = s_max - s_min
-    s_tol_rms = math.sqrt(l_tol ** 2 + (a_max - a_min) ** 2 + (b_max - b_min) ** 2)
+    s_tol_rms = math.sqrt(l_tol**2 + (a_max - a_min) ** 2 + (b_max - b_min) ** 2)
     s_max_rms = s_max - (s_tol - s_tol_rms) / 2.0
-    g = s_max_rms - goals1.inner - goals2.inner - math.sqrt(s_tol_rms ** 2 + fp2)
+    g = s_max_rms - goals1.inner - goals2.inner - math.sqrt(s_tol_rms**2 + fp2)
     t1n = (a_min + a_max) / 2.0 if t1_nom is None else float(t1_nom)
     t2n = (b_min + b_max) / 2.0 if t2_nom is None else float(t2_nom)
     c = (t1n - t2n) / 2.0
@@ -546,23 +619,45 @@ def land_calc_asym(L: tuple[float, float], T1: tuple[float, float],
     len1, cen1 = x1b - x1a, (x1a + x1b) / 2.0
     len2, cen2 = x2b - x2a, (x2a + x2b) / 2.0
     return AsymLandCalc(
-        L=(l_min, l_max), T1=(a_min, a_max), T2=(b_min, b_max),
-        goals1=goals1, goals2=goals2, F=F, P=P, s_min=s_min, s_max=s_max,
-        s_tol=s_tol, s_tol_rms=s_tol_rms, s_max_rms=s_max_rms, Z=z, G=g,
-        gap_centre=c, length1_raw=len1, centre1_raw=cen1, length2_raw=len2,
-        centre2_raw=cen2, size_round=size_round, centre_round=centre_round,
+        L=(l_min, l_max),
+        T1=(a_min, a_max),
+        T2=(b_min, b_max),
+        goals1=goals1,
+        goals2=goals2,
+        F=F,
+        P=P,
+        s_min=s_min,
+        s_max=s_max,
+        s_tol=s_tol,
+        s_tol_rms=s_tol_rms,
+        s_max_rms=s_max_rms,
+        Z=z,
+        G=g,
+        gap_centre=c,
+        length1_raw=len1,
+        centre1_raw=cen1,
+        length2_raw=len2,
+        centre2_raw=cen2,
+        size_round=size_round,
+        centre_round=centre_round,
         length1=round_nearest(len1, size_round),
         centre1=round_nearest(cen1, centre_round),
         length2=round_nearest(len2, size_round),
-        centre2=round_nearest(cen2, centre_round))
+        centre2=round_nearest(cen2, centre_round),
+    )
 
 
-def width_calc(W: tuple[float, float], side: float, *, F: float = FAB_TOL,
-               P: float = PLACE_TOL, size_round: float = LAND_SIZE_ROUND
-               ) -> tuple[float, float]:
+def width_calc(
+    W: tuple[float, float],
+    side: float,
+    *,
+    F: float = FAB_TOL,
+    P: float = PLACE_TOL,
+    size_round: float = LAND_SIZE_ROUND,
+) -> tuple[float, float]:
     """Xmax for a terminal width alone: (raw, rounded)."""
     w_min, w_max = float(W[0]), float(W[1])
-    x = w_min + 2.0 * side + math.sqrt((w_max - w_min) ** 2 + F ** 2 + P ** 2)
+    x = w_min + 2.0 * side + math.sqrt((w_max - w_min) ** 2 + F**2 + P**2)
     return x, round_nearest(x, size_round)
 
 
@@ -615,8 +710,7 @@ NON_COLLAPSING_BALL_LANDS: tuple[tuple[float, float, float, float, float], ...] 
 BGA_COURTYARD = {"L": 0.50, "N": 1.00, "M": 2.00}
 
 
-def bga_land(ball_nom: float, *, collapsing: bool = True,
-             use_mmc: bool = True) -> dict[str, Any]:
+def bga_land(ball_nom: float, *, collapsing: bool = True, use_mmc: bool = True) -> dict[str, Any]:
     """Land diameter for a BGA ball (nominal diameter ``ball_nom``, mm).
 
     A ball in the IPC table gets the table's maximum land variation (MMC),
@@ -628,9 +722,16 @@ def bga_land(ball_nom: float, *, collapsing: bool = True,
     rows = COLLAPSING_BALL_LANDS if collapsing else NON_COLLAPSING_BALL_LANDS
     for ball, pct, nom, mx, mn in rows:
         if abs(ball - ball_nom) < 0.005:
-            return {"land": mx if use_mmc else nom, "nominal": nom,
-                    "max": mx, "min": mn, "percent": pct, "ball": ball,
-                    "collapsing": collapsing, "in_table": True}
+            return {
+                "land": mx if use_mmc else nom,
+                "nominal": nom,
+                "max": mx,
+                "min": mn,
+                "percent": pct,
+                "ball": ball,
+                "collapsing": collapsing,
+                "in_table": True,
+            }
     if ball_nom >= 0.55:
         pct = 0.25 if collapsing else 0.15
     elif ball_nom >= 0.25:
@@ -640,11 +741,18 @@ def bga_land(ball_nom: float, *, collapsing: bool = True,
     raw = ball_nom * (1.0 - pct) if collapsing else ball_nom * (1.0 + pct)
     step = 0.05 if ball_nom >= 0.25 else 0.01
     nom = round_nearest(raw, step)
-    return {"land": nom, "nominal": nom, "max": None, "min": None,
-            "percent": pct, "ball": ball_nom, "collapsing": collapsing,
-            "in_table": False,
-            "note": "ball not in the IPC-7351B land table; band percentage "
-                    "applied to the nominal ball, no MMC step"}
+    return {
+        "land": nom,
+        "nominal": nom,
+        "max": None,
+        "min": None,
+        "percent": pct,
+        "ball": ball_nom,
+        "collapsing": collapsing,
+        "in_table": False,
+        "note": "ball not in the IPC-7351B land table; band percentage "
+        "applied to the nominal ball, no MMC step",
+    }
 
 
 # --- through-hole -------------------------------------------------------
@@ -676,8 +784,13 @@ def pth_padstack(lead_max: float, density: str = "N") -> dict[str, float]:
     hole = round_up(hole_raw, PTH_ROUND)
     pad_raw = hole + 2.0 * PTH_ANNULAR_RING + PTH_FAB_ALLOWANCE[d]
     pad = round_up(pad_raw, PTH_ROUND)
-    return {"hole": hole, "pad": pad, "hole_raw": hole_raw, "pad_raw": pad_raw,
-            "lead_max": lead_max}
+    return {
+        "hole": hole,
+        "pad": pad,
+        "hole_raw": hole_raw,
+        "pad_raw": pad_raw,
+        "lead_max": lead_max,
+    }
 
 
 # --- exposed pads and drafting constants ---------------------------------

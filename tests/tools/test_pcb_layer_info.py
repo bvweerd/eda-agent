@@ -12,6 +12,7 @@ or a PcbLib in front (its own board, as pcb.layer_view). The pure helpers
 run under Free Pascal with stand-ins for the Altium calls; the handler is
 checked for where it takes each fact from.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -43,8 +44,8 @@ def _source(path: Path, name: str) -> str:
     code = path.read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^Function {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def _fpc() -> str:
@@ -55,6 +56,7 @@ def _fpc() -> str:
 
 
 # --- the handler, read from the source -----------------------------------------
+
 
 def test_the_command_is_routed_beside_layer_view():
     text = _PCB.read_text(encoding="latin-1")
@@ -71,7 +73,7 @@ def test_a_pcblib_in_front_gives_its_own_board_and_never_another():
     other = body.index("Else", own)
     anywhere = body.index("Board := GetPCBBoardAnywhere(0);")
     assert lib < get < own < other < anywhere
-    assert body[other + len("Else"):anywhere].strip() == ""
+    assert body[other + len("Else") : anywhere].strip() == ""
     assert body.count("GetPCBBoardAnywhere") == 1
     # PCBServer is not named before a PCB library is known to be in front.
     assert body.index("If LvPcbLibInFront(0) Then") < body.index("PCBServer.")
@@ -131,7 +133,7 @@ def test_names_go_through_string2layer_and_an_unknown_one_is_not_refused():
     names = body.index("Rest := ExtractJsonValue(Params, 'names');")
     loop = body.index("Item := LvNextItem(Rest);", names)
     assert body.index("Named := Named + LiNameJson(Board, LayerStack, Item);", loop) > loop
-    assert body.count("BuildErrorResponse") == 1      # NO_PCB only
+    assert body.count("BuildErrorResponse") == 1  # NO_PCB only
     one = _fn("LiNameJson")
     assert "Try Lyr := String2Layer(Name); Except Lyr := eNoLayer; End;" in one
     unknown = one.index("If Lyr = eNoLayer Then")
@@ -165,11 +167,24 @@ def test_the_layer_names_come_from_proven_routes():
 
 
 def test_nothing_is_written():
-    for name in ("PCB_LayerInfo", "LiNameJson", "LiLayerFields", "LiUsed",
-                 "LiUserName", "LiIsPlane"):
+    for name in (
+        "PCB_LayerInfo",
+        "LiNameJson",
+        "LiLayerFields",
+        "LiUsed",
+        "LiUserName",
+        "LiIsPlane",
+    ):
         body = _fn(name)
-        for write in ("PreProcess", "PostProcess", "BeginModify", "MarkDocDirty",
-                      "LayerIsUsed[Lyr] :=", "SendMessage", "ViewManager_"):
+        for write in (
+            "PreProcess",
+            "PostProcess",
+            "BeginModify",
+            "MarkDocDirty",
+            "LayerIsUsed[Lyr] :=",
+            "SendMessage",
+            "ViewManager_",
+        ):
             assert write not in body, (name, write)
 
 
@@ -251,11 +266,23 @@ end;
 
 def _run(tmp_path, body_lines):
     fpc = _fpc()
-    lines = (["program layerinfo;", "{$mode delphi}", "uses SysUtils;", _STANDINS,
-              _source(_UTILS, "StripChar"), _source(_UTILS, "NormalizeLayerName"),
-              _source(_UTILS, "BoolToJsonStr"),
-              _source(_PCB, "LiIsPlane"), _source(_PCB, "LiLayerFields"),
-              _source(_PCB, "LiNameJson"), "begin"] + body_lines + ["end."])
+    lines = (
+        [
+            "program layerinfo;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            _STANDINS,
+            _source(_UTILS, "StripChar"),
+            _source(_UTILS, "NormalizeLayerName"),
+            _source(_UTILS, "BoolToJsonStr"),
+            _source(_PCB, "LiIsPlane"),
+            _source(_PCB, "LiLayerFields"),
+            _source(_PCB, "LiNameJson"),
+            "begin",
+        ]
+        + body_lines
+        + ["end."]
+    )
     path = tmp_path / "layerinfo.pas"
     path.write_text("\n".join(lines), encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
@@ -265,37 +292,63 @@ def _run(tmp_path, body_lines):
 
 
 def test_a_plane_is_an_internal_plane_layer_and_nothing_else(tmp_path):
-    cases = [(1, False), (2, False), (32, False), (38, False), (39, True),
-             (45, True), (54, True), (55, False), (57, False), (0, False)]
+    cases = [
+        (1, False),
+        (2, False),
+        (32, False),
+        (38, False),
+        (39, True),
+        (45, True),
+        (54, True),
+        (55, False),
+        (57, False),
+        (0, False),
+    ]
     got = _run(tmp_path, [f"  WriteLn(BoolToJsonStr(LiIsPlane({n})));" for n, _ in cases])
     assert got == ["true" if p else "false" for _, p in cases]
 
 
 def test_each_layer_carries_its_number_names_plane_and_used(tmp_path):
-    got = _run(tmp_path, ["  WriteLn('{' + LiLayerFields(0, 0, 1) + '}');",
-                          "  WriteLn('{' + LiLayerFields(0, 0, 39) + '}');"])
+    got = _run(
+        tmp_path,
+        [
+            "  WriteLn('{' + LiLayerFields(0, 0, 1) + '}');",
+            "  WriteLn('{' + LiLayerFields(0, 0, 39) + '}');",
+        ],
+    )
     top, plane = (json.loads(line) for line in got)
-    assert top == {"id": 1, "token": "Top Layer", "layer": "TopLayer",
-                   "name": "L1 (TOP)", "plane": False, "used": True}
-    assert plane == {"id": 39, "token": "Internal Plane 1", "layer": "InternalPlane1",
-                     "name": "GND plane", "plane": True, "used": False}
+    assert top == {
+        "id": 1,
+        "token": "Top Layer",
+        "layer": "TopLayer",
+        "name": "L1 (TOP)",
+        "plane": False,
+        "used": True,
+    }
+    assert plane == {
+        "id": 39,
+        "token": "Internal Plane 1",
+        "layer": "InternalPlane1",
+        "name": "GND plane",
+        "plane": True,
+        "used": False,
+    }
 
 
 NAMES = [
     # asked, unknown, matches
-    ("Top Layer", False, True),       # the token
-    ("TopLayer", False, True),        # the bridge name, spaces aside
-    ("L1 (TOP)", False, True),        # the user name
-    ("TOP", False, False),            # Altium took it for a layer named otherwise
+    ("Top Layer", False, True),  # the token
+    ("TopLayer", False, True),  # the bridge name, spaces aside
+    ("L1 (TOP)", False, True),  # the user name
+    ("TOP", False, False),  # Altium took it for a layer named otherwise
     ("Internal Plane 1", False, True),
-    ("Nonsense", True, None),         # eNoLayer
-    ("Boom", True, None),             # String2Layer raised
+    ("Nonsense", True, None),  # eNoLayer
+    ("Boom", True, None),  # String2Layer raised
 ]
 
 
 def test_a_name_is_converted_or_reported_unknown(tmp_path):
-    got = _run(tmp_path, [f"  WriteLn(LiNameJson(0, 0, '{asked}'));"
-                          for asked, _, _ in NAMES])
+    got = _run(tmp_path, [f"  WriteLn(LiNameJson(0, 0, '{asked}'));" for asked, _, _ in NAMES])
     assert len(got) == len(NAMES)
     for line, (asked, unknown, matches) in zip(got, NAMES):
         entry = json.loads(line)
@@ -306,11 +359,21 @@ def test_a_name_is_converted_or_reported_unknown(tmp_path):
         else:
             assert entry["matches"] is matches, line
             assert entry["id"] in (1, 39)
-            assert set(entry) == {"asked", "unknown", "matches", "id", "token",
-                                  "layer", "name", "plane", "used"}
+            assert set(entry) == {
+                "asked",
+                "unknown",
+                "matches",
+                "id",
+                "token",
+                "layer",
+                "name",
+                "plane",
+                "used",
+            }
 
 
 # --- the tool --------------------------------------------------------------------
+
 
 def _register(monkeypatch, sent):
     tools = {}
@@ -320,10 +383,11 @@ def _register(monkeypatch, sent):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     class _Bridge:
         async def send_command_async(self, command, params=None, timeout=None):
@@ -360,5 +424,4 @@ def test_used_layers_is_asked_for_only_when_wanted(monkeypatch):
     tools = _register(monkeypatch, sent)
     asyncio.run(tools["pcb_layer_info"](used_layers=True))
     asyncio.run(tools["pcb_layer_info"](used_layers=False))
-    assert sent == [("pcb.layer_info", {"used_layers": "true"}),
-                    ("pcb.layer_info", {})]
+    assert sent == [("pcb.layer_info", {"used_layers": "true"}), ("pcb.layer_info", {})]

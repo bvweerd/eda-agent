@@ -41,8 +41,10 @@ ScopeInput = Scope | dict | str | None
 # A bare path is taken as the document or project it names, by extension.
 _PROJECT_SUFFIXES = (".prjpcb", ".prjhar", ".prjmbd", ".prjscr", ".libpkg")
 
-ACCEPTED = ('"active_doc", "project", "doc:PATH", "project:PATH", '
-            '"lib_component:NAME", or the path of a document or project')
+ACCEPTED = (
+    '"active_doc", "project", "doc:PATH", "project:PATH", '
+    '"lib_component:NAME", or the path of a document or project'
+)
 
 
 class ScopeError(ValueError):
@@ -72,14 +74,12 @@ def to_compact(scope: str | None) -> str:
 
 def _looks_like_drive(text: str) -> bool:
     """A drive-letter path, such as C:/Designs/Board.SchDoc."""
-    return (len(text) > 2 and text[0].isalpha() and text[1] == ":"
-            and text[2] in "/\\")
+    return len(text) > 2 and text[0].isalpha() and text[1] == ":" and text[2] in "/\\"
 
 
 def refusal(exc: ScopeError, **extra) -> dict:
     """The reply for a scope that names nothing; nothing was sent."""
-    return {"ok": False, "success": False, "error": "INVALID_SCOPE",
-            "reason": str(exc), **extra}
+    return {"ok": False, "success": False, "error": "INVALID_SCOPE", "reason": str(exc), **extra}
 
 
 def to_wire(scope: ScopeInput) -> dict:
@@ -99,11 +99,13 @@ def to_wire(scope: ScopeInput) -> dict:
 
     if isinstance(scope, str):
         text = to_compact(scope)
-        for prefix, kind in (("doc:", "doc"), ("project:", "project"),
-                             ("lib_component:", "lib_component")):
+        for prefix, kind in (
+            ("doc:", "doc"),
+            ("project:", "project"),
+            ("lib_component:", "lib_component"),
+        ):
             if text.startswith(prefix):
-                return Scope(type=kind, file_path=text[len(prefix):]
-                             ).model_dump(exclude_none=True)
+                return Scope(type=kind, file_path=text[len(prefix) :]).model_dump(exclude_none=True)
         return Scope(type=text).model_dump(exclude_none=True)
 
     raise TypeError(f"Unsupported scope value: {scope!r}")

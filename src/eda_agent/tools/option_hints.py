@@ -18,6 +18,7 @@ That is the same shape as the pin root-versus-connection trap in
 ``pin_hints``: a plausible reply to a question the caller did not mean to
 ask. The fix is the same, say so on the reply.
 """
+
 from __future__ import annotations
 
 #: Names that are project OPTIONS rather than parameters, with what to do
@@ -28,20 +29,25 @@ _OPTIONS = {
         "the project's Net Identifier Scope, read by proj_get_options as "
         "hierarchy_mode. Set it with proj_project_setup hierarchy_mode "
         "(automatic, flat, hierarchical, global, strict_hierarchical), "
-        "then proj_save"),
+        "then proj_save"
+    ),
     "output_path": (
         "the project's output path, read by proj_get_options. Setting a "
         "parameter of this name does not move the output directory; "
-        "proj_project_setup output_path does"),
+        "proj_project_setup output_path does"
+    ),
     "single_pin_nets": (
         "the project option Allow Single Pin Nets. Set it with "
-        "proj_project_setup single_pin_nets, then proj_save"),
+        "proj_project_setup single_pin_nets, then proj_save"
+    ),
     "auto_sheet_numbering": (
         "the project option that has Altium number the sheets. Set it with "
-        "proj_project_setup auto_sheet_numbering, then proj_save"),
+        "proj_project_setup auto_sheet_numbering, then proj_save"
+    ),
     "project_name": (
         "read by proj_get_options and derived from the file name. A "
-        "parameter of this name does not rename the project"),
+        "parameter of this name does not rename the project"
+    ),
 }
 
 

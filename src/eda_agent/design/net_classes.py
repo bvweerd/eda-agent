@@ -35,8 +35,8 @@ _ROLE_CLASS = {
 class NetClassReport:
     """Per-net class plus the inverse grouping."""
 
-    by_net: dict[str, str]                 # net name -> class
-    groups: dict[str, tuple[str, ...]]     # class -> sorted net names
+    by_net: dict[str, str]  # net name -> class
+    groups: dict[str, tuple[str, ...]]  # class -> sorted net names
 
 
 def net_class_of(net) -> str:
@@ -64,7 +64,8 @@ def classify_nets(plan: DesignPlan) -> NetClassReport:
         groups.setdefault(cls, []).append(net.name)
     return NetClassReport(
         by_net=dict(sorted(by_net.items())),
-        groups={c: tuple(sorted(n)) for c, n in sorted(groups.items())})
+        groups={c: tuple(sorted(n)) for c, n in sorted(groups.items())},
+    )
 
 
 __all__ = ["NetClassReport", "classify_nets", "net_class_of"]

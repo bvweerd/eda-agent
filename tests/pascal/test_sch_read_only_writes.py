@@ -29,9 +29,9 @@ def _source() -> str:
 def _branch(body: str, prop: str) -> str:
     """The setter's branch for one property name, up to the next name."""
     start = body.index(f"Else If PropName = '{prop}'")
-    rest = body[start + 10:]
+    rest = body[start + 10 :]
     nxt = re.search(r"\n\s*Else If PropName = '", rest)
-    return body[start:start + 10 + (nxt.start() if nxt else len(rest))]
+    return body[start : start + 10 + (nxt.start() if nxt else len(rest))]
 
 
 def test_altium_flags_decide_which_parameter_fields_are_kept():
@@ -48,7 +48,9 @@ def test_text_and_name_writes_honour_the_flags_before_writing():
     for prop, flag in (("Text", "True"), ("Name", "False")):
         branch = _branch(setter, prop)
         # The type guard first (the bridge stops on a member a type lacks).
-        assert branch.index(f"If SchObjectHas{prop}(Obj) Then") < branch.index("SchParamKeptByAltium")
+        assert branch.index(f"If SchObjectHas{prop}(Obj) Then") < branch.index(
+            "SchParamKeptByAltium"
+        )
         guard = branch.index(f"SchParamKeptByAltium(Obj, {flag})")
         refused = branch.index(f"WroteOK := NoteKeptByAltium({flag})", guard)
         assert guard < refused < branch.index(f"Obj.{prop} := Value")

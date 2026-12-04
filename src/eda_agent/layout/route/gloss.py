@@ -69,15 +69,22 @@ FAULTS_LISTED = 30
 
 
 #: Why a run was kept, by the furthest check a shorter path got past.
-KEPT_BECAUSE = ("already_shortest", "pad_entry", "end_angle", "clearance",
-                "would_lose_a_join", "would_cross_a_pad")
+KEPT_BECAUSE = (
+    "already_shortest",
+    "pad_entry",
+    "end_angle",
+    "clearance",
+    "would_lose_a_join",
+    "would_cross_a_pad",
+)
 #: Why a run that breaks the house rules was kept: no clean path from its
 #: start to its end is near as short. The rest are KEPT_BECAUSE's.
 NO_CLEAN_PATH = "no_clean_path_near_as_short"
 
 
-def house_faults(pts, a_pad, b_pad, layer: str, width: float,
-                 angle_a: float, angle_b: float) -> list[str]:
+def house_faults(
+    pts, a_pad, b_pad, layer: str, width: float, angle_a: float, angle_b: float
+) -> list[str]:
     """What in a run breaks the house rules: ``off_grid`` (a piece off the
     45 degree grid), ``short_piece`` (shorter than the track is wide, in a
     run of more than one), ``acute_corner`` (a turn of more than 90
@@ -88,8 +95,7 @@ def house_faults(pts, a_pad, b_pad, layer: str, width: float,
     segs = list(zip(pts, pts[1:], strict=False))
     if any(not _octilinear(a, b) for a, b in segs):
         out.append("off_grid")
-    if len(segs) > 1 and any(math.hypot(b[0] - a[0], b[1] - a[1]) < width - SNAP
-                             for a, b in segs):
+    if len(segs) > 1 and any(math.hypot(b[0] - a[0], b[1] - a[1]) < width - SNAP for a, b in segs):
         out.append("short_piece")
     for a, b, c in zip(pts, pts[1:], pts[2:], strict=False):
         u, v = _dir(a, b), _dir(b, c)
@@ -103,8 +109,9 @@ def house_faults(pts, a_pad, b_pad, layer: str, width: float,
         if not centred or not _leaves_pad(pad, layer, end, nxt, width):
             out.append("pad_entry")
             break
-    if ((a_pad is None and angle_a < 90.0 - TURN_SLACK)
-            or (b_pad is None and angle_b < 90.0 - TURN_SLACK)):
+    if (a_pad is None and angle_a < 90.0 - TURN_SLACK) or (
+        b_pad is None and angle_b < 90.0 - TURN_SLACK
+    ):
         out.append("acute_join")
     return out
 
@@ -134,19 +141,25 @@ class GlossReport:
     staircase_count: int = 0
 
     def as_dict(self) -> dict:
-        return {"runs": self.runs, "relaid": self.relaid, "kept": dict(self.kept),
-                "simplified": self.simplified, "segments_before": self.segments_before,
-                "segments_after": self.segments_after,
-                "staircase_count": self.staircase_count,
-                "staircases_left": list(self.staircases_left),
-                "blocked_by": dict(self.blocked_by),
-                "length_before": round(self.length_before, 3),
-                "length_after": round(self.length_after, 3),
-                "bends_before": self.bends_before, "bends_after": self.bends_after,
-                "nets": sorted(set(self.nets)),
-                "relaid_clean": self.relaid_clean,
-                "faults_kept": len(self.faults_kept),
-                "faults_kept_listed": self.faults_kept[:FAULTS_LISTED]}
+        return {
+            "runs": self.runs,
+            "relaid": self.relaid,
+            "kept": dict(self.kept),
+            "simplified": self.simplified,
+            "segments_before": self.segments_before,
+            "segments_after": self.segments_after,
+            "staircase_count": self.staircase_count,
+            "staircases_left": list(self.staircases_left),
+            "blocked_by": dict(self.blocked_by),
+            "length_before": round(self.length_before, 3),
+            "length_after": round(self.length_after, 3),
+            "bends_before": self.bends_before,
+            "bends_after": self.bends_after,
+            "nets": sorted(set(self.nets)),
+            "relaid_clean": self.relaid_clean,
+            "faults_kept": len(self.faults_kept),
+            "faults_kept_listed": self.faults_kept[:FAULTS_LISTED],
+        }
 
 
 def _key(x: float, y: float) -> tuple[int, int]:
@@ -216,10 +229,18 @@ def _forms(p, q):
     out = [
         [p, (p[0] + rest[0], p[1] + rest[1]), q],
         [p, (p[0] + diag[0], p[1] + diag[1]), q],
-        [p, (p[0] + rest[0] / 2, p[1] + rest[1] / 2),
-         (p[0] + rest[0] / 2 + diag[0], p[1] + rest[1] / 2 + diag[1]), q],
-        [p, (p[0] + diag[0] / 2, p[1] + diag[1] / 2),
-         (p[0] + diag[0] / 2 + rest[0], p[1] + diag[1] / 2 + rest[1]), q],
+        [
+            p,
+            (p[0] + rest[0] / 2, p[1] + rest[1] / 2),
+            (p[0] + rest[0] / 2 + diag[0], p[1] + rest[1] / 2 + diag[1]),
+            q,
+        ],
+        [
+            p,
+            (p[0] + diag[0] / 2, p[1] + diag[1] / 2),
+            (p[0] + diag[0] / 2 + rest[0], p[1] + diag[1] / 2 + rest[1]),
+            q,
+        ],
         [p, (q[0], p[1]), q],
         [p, (p[0], q[1]), q],
     ]
@@ -328,8 +349,9 @@ def _edge_gap(rules: RuleSet) -> float:
 
 
 class _Gloss:
-    def __init__(self, board: LayoutBoard, rules: RuleSet, spacing=None, barriers=(),
-                 areas=(), fences=None):
+    def __init__(
+        self, board: LayoutBoard, rules: RuleSet, spacing=None, barriers=(), areas=(), fences=None
+    ):
         self.board = board
         self.rules = rules
         self.copper = _Copper(board, rules, spacing, barriers)
@@ -341,18 +363,31 @@ class _Gloss:
         self.fences = dict(fences or {})
         self.edge_gap = _edge_gap(rules)
         self.outline = board.outline_shape() if len(board.outline) >= 3 else None
-        self.reach = max(rules.max_clearance(), self.edge_gap, 1.0,
-                         *self.copper.spacing.values(),
-                         *(b[2] for b in self.copper.barriers)) + 1.0
+        self.reach = (
+            max(
+                rules.max_clearance(),
+                self.edge_gap,
+                1.0,
+                *self.copper.spacing.values(),
+                *(b[2] for b in self.copper.barriers),
+            )
+            + 1.0
+        )
         self.report = GlossReport()
         self.blocker = ""
 
     # -- runs ---------------------------------------------------------------
 
     def _free(self, net: str, layer: str) -> list[Track]:
-        return [t for t in self.board.tracks
-                if t.net == net and t.layer == layer and not t.comp and not t.keepout
-                and math.hypot(t.x2 - t.x1, t.y2 - t.y1) > SNAP]
+        return [
+            t
+            for t in self.board.tracks
+            if t.net == net
+            and t.layer == layer
+            and not t.comp
+            and not t.keepout
+            and math.hypot(t.x2 - t.x1, t.y2 - t.y1) > SNAP
+        ]
 
     @staticmethod
     def _next_but_one(it: Item, here, ends) -> bool:
@@ -370,8 +405,9 @@ class _Gloss:
             if _key(*end) in ends:
                 other = b if end is a else a
                 # Running on past ``here`` it would lie over the run.
-                along = ((here[0] - end[0]) * (other[0] - end[0])
-                         + (here[1] - end[1]) * (other[1] - end[1]))
+                along = (here[0] - end[0]) * (other[0] - end[0]) + (here[1] - end[1]) * (
+                    other[1] - end[1]
+                )
                 if along <= TOUCH:
                     return True
         return False
@@ -398,8 +434,11 @@ class _Gloss:
             here = (k[0] * SNAP, k[1] * SNAP)
             probe = geom.circle(here[0], here[1], 0.0)
             for k_, it in self.copper.near(at[0].layer, probe, TOUCH):
-                if it.net == at[0].net and k_ not in own \
-                        and self.copper.gap(probe, k_, TOUCH) <= TOUCH:
+                if (
+                    it.net == at[0].net
+                    and k_ not in own
+                    and self.copper.gap(probe, k_, TOUCH) <= TOUCH
+                ):
                     if it.kind == "track" and self._next_but_one(it, here, ends):
                         continue
                     # A bend inside a pad, off its centre, is the run's
@@ -451,9 +490,11 @@ class _Gloss:
     def _pads_at(self, net: str, layer: str, pt) -> set[int]:
         """The net's pads (item ids) the point lies in."""
         probe = geom.circle(pt[0], pt[1], 0.0)
-        return {k for k, it in self.copper.near(layer, probe, TOUCH)
-                if it.kind == "pad" and it.net == net
-                and self.copper.gap(probe, k, TOUCH) <= TOUCH}
+        return {
+            k
+            for k, it in self.copper.near(layer, probe, TOUCH)
+            if it.kind == "pad" and it.net == net and self.copper.gap(probe, k, TOUCH) <= TOUCH
+        }
 
     # -- checks ---------------------------------------------------------------
 
@@ -492,8 +533,10 @@ class _Gloss:
         if fence and not _within_fence(s, *fence):
             self.blocker = "the net's region or keep-out"
             return False
-        if self.outline is not None and \
-                geom.shape_to_outline_clearance(s, self.outline) < self.edge_gap - 1e-3:
+        if (
+            self.outline is not None
+            and geom.shape_to_outline_clearance(s, self.outline) < self.edge_gap - 1e-3
+        ):
             self.blocker = "board edge"
             return False
         return True
@@ -551,7 +594,11 @@ class _Gloss:
         furthest = -1
         self.blocker = ""
         for form in _forms(p, q):
-            form = [form[0]] + [x for x, y in zip(form[1:], form, strict=False) if math.hypot(x[0] - y[0], x[1] - y[1]) > SNAP]
+            form = [form[0]] + [
+                x
+                for x, y in zip(form[1:], form, strict=False)
+                if math.hypot(x[0] - y[0], x[1] - y[1]) > SNAP
+            ]
             if len(form) < 2:
                 continue
             new_len = _length(form)
@@ -559,12 +606,17 @@ class _Gloss:
             if faults:
                 # Clean is the gain: any path near as short, with no piece
                 # shorter than the track is wide.
-                if new_len > reach or (len(form) > 2 and any(
+                if new_len > reach or (
+                    len(form) > 2
+                    and any(
                         math.hypot(b[0] - a[0], b[1] - a[1]) < width - SNAP
-                        for a, b in zip(form, form[1:], strict=False))):
+                        for a, b in zip(form, form[1:], strict=False)
+                    )
+                ):
                     continue
-            elif not (new_len < old_len - GAIN
-                      or (new_len <= old_len + SNAP and new_bends < old_bends)):
+            elif not (
+                new_len < old_len - GAIN or (new_len <= old_len + SNAP and new_bends < old_bends)
+            ):
                 continue
             furthest = max(furthest, 0)
             if a_pad and not _leaves_pad(a_pad, layer, form[0], form[1], width):
@@ -586,7 +638,10 @@ class _Gloss:
                 if nb < floor_b - TURN_SLACK:
                     continue
             furthest = max(furthest, 2)
-            shapes = [geom.capsule(a[0], a[1], b[0], b[1], width) for a, b in zip(form, form[1:], strict=False)]
+            shapes = [
+                geom.capsule(a[0], a[1], b[0], b[1], width)
+                for a, b in zip(form, form[1:], strict=False)
+            ]
             if not all(self._clears(net, layer, s) for s in shapes):
                 continue
             furthest = max(furthest, 3)
@@ -608,11 +663,18 @@ class _Gloss:
             if faults:
                 # Named, so a tidy that leaves them says which and why.
                 self.report.faults_kept.append(
-                    {"net": net, "layer": layer, "faults": faults, "kept_because": why,
-                     "at": [round(pts[0][0], 1), round(pts[0][1], 1)]})
+                    {
+                        "net": net,
+                        "layer": layer,
+                        "faults": faults,
+                        "kept_because": why,
+                        "at": [round(pts[0][0], 1), round(pts[0][1], 1)],
+                    }
+                )
             if why == "clearance" and self.blocker:
-                self.report.blocked_by[self.blocker] = \
+                self.report.blocked_by[self.blocker] = (
                     self.report.blocked_by.get(self.blocker, 0) + 1
+                )
             return False
         form = best[1]
         # By identity: two tracks can be equal, and only these go.
@@ -695,11 +757,17 @@ class _Gloss:
                 return False
             if b_ok and not _leaves_pad(b_pad, layer, cand[-1], cand[-2], width):
                 return False
-            if not a_pad and self._end_angles(net, layer, cand[0], cand[1], mine) \
-                    < min(old_a, 90.0) - TURN_SLACK:
+            if (
+                not a_pad
+                and self._end_angles(net, layer, cand[0], cand[1], mine)
+                < min(old_a, 90.0) - TURN_SLACK
+            ):
                 return False
-            if not b_pad and self._end_angles(net, layer, cand[-1], cand[-2], mine) \
-                    < min(old_b, 90.0) - TURN_SLACK:
+            if (
+                not b_pad
+                and self._end_angles(net, layer, cand[-1], cand[-2], mine)
+                < min(old_b, 90.0) - TURN_SLACK
+            ):
                 return False
             had = {(_key(*a), _key(*b)) for a, b in zip(laid, laid[1:], strict=False)}
             shapes = []
@@ -711,8 +779,9 @@ class _Gloss:
             touched = self._joins(net, layer, shapes, mine)
             if not joins <= touched:
                 return False
-            return not any(self.copper.items[k].kind == "pad" and k not in allowed_pads
-                           for k in touched)
+            return not any(
+                self.copper.items[k].kind == "pad" and k not in allowed_pads for k in touched
+            )
 
         cur = self._merged(pts)
         again = True
@@ -722,7 +791,7 @@ class _Gloss:
             for i in range(n - 2):
                 for j in range(min(n - 1, i + SPAN), i + 1, -1):
                     for form in _forms(cur[i], cur[j])[:4]:
-                        cand = self._merged(cur[:i] + list(form) + cur[j + 1:])
+                        cand = self._merged(cur[:i] + list(form) + cur[j + 1 :])
                         if len(cand) >= len(cur) and self._odd(cand) >= self._odd(cur):
                             continue
                         if len(cand) > len(cur) or _length(cand) > _length(cur) + SNAP:
@@ -799,10 +868,16 @@ class _Gloss:
                         continue
                     self.relay(net, layer, pts, seq, clean=True)
         from ..staircase import find as find_staircases
+
         left = find_staircases(
-            t for t in self.board.tracks if not t.comp and not t.keepout
-            and (wanted is None or t.net in wanted) and (not layers or t.layer in layers)
-            and (self.only is None or id(t) in self.only))
+            t
+            for t in self.board.tracks
+            if not t.comp
+            and not t.keepout
+            and (wanted is None or t.net in wanted)
+            and (not layers or t.layer in layers)
+            and (self.only is None or id(t) in self.only)
+        )
         self.report.staircases_left = left["staircases"]
         self.report.staircase_count = left["staircase_count"]
         return self.report
@@ -816,6 +891,7 @@ def _within_fence(s: geom.Shape, region, keep_out) -> bool:
     and out of ``keep_out``, tested every FENCE_STEP mils along it, the
     ends included: as the brief judges a route (brief.broken), and finer."""
     from .brief import _inside
+
     a, b = s.pts[0], s.pts[-1]
     n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / FENCE_STEP))
     for i in range(n + 1):
@@ -825,9 +901,18 @@ def _within_fence(s: geom.Shape, region, keep_out) -> bool:
     return True
 
 
-def gloss(board: LayoutBoard, rules: RuleSet | None = None, nets=None, layers=None,
-          passes: int = 3, tracks=None, spacing=None, barriers=(),
-          areas=(), fences=None) -> GlossReport:
+def gloss(
+    board: LayoutBoard,
+    rules: RuleSet | None = None,
+    nets=None,
+    layers=None,
+    passes: int = 3,
+    tracks=None,
+    spacing=None,
+    barriers=(),
+    areas=(),
+    fences=None,
+) -> GlossReport:
     """Lay the board's free tracks again as the shortest clean 45/90 runs,
     in place. See the module docstring for what a run may become.
     ``tracks`` limits it to runs made only of those Track objects (a
@@ -838,6 +923,6 @@ def gloss(board: LayoutBoard, rules: RuleSet | None = None, nets=None, layers=No
     ``fences``: net -> (region rings or None, keep-out rings), from the
     brief's entries: a net's track stays inside its region and out of its
     keep-outs."""
-    return _Gloss(board, rules or RuleSet.from_board(board), spacing, barriers, areas,
-                  fences).run(
-        nets, layers, passes, tracks)
+    return _Gloss(board, rules or RuleSet.from_board(board), spacing, barriers, areas, fences).run(
+        nets, layers, passes, tracks
+    )

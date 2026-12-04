@@ -30,7 +30,7 @@ from .model import LayoutBoard, Pad
 class _Obstacle:
     shape: geom.Shape
     net: str
-    layers: frozenset | None     # None: every copper layer (a via, a hole)
+    layers: frozenset | None  # None: every copper layer (a via, a hole)
 
 
 def _pad_copper(p: Pad, layer: str | None = None):
@@ -44,8 +44,9 @@ def _pad_shape(p: Pad, layer: str | None = None) -> geom.Shape | None:
     c = _pad_copper(p, layer)
     if c is None:
         return None
-    return geom.pad_shape(p.x, p.y, c.w, c.h, c.shape, p.rotation, c.corner_pct,
-                          (c.offset_x, c.offset_y))
+    return geom.pad_shape(
+        p.x, p.y, c.w, c.h, c.shape, p.rotation, c.corner_pct, (c.offset_x, c.offset_y)
+    )
 
 
 def _obstacles(board: LayoutBoard) -> list[_Obstacle]:
@@ -59,29 +60,56 @@ def _obstacles(board: LayoutBoard) -> list[_Obstacle]:
             out.append(_Obstacle(geom.circle(p.x, p.y, p.hole), p.net, None))
         else:
             for c in p.copper:
-                out.append(_Obstacle(geom.pad_shape(p.x, p.y, c.w, c.h, c.shape, p.rotation,
-                                                    c.corner_pct, (c.offset_x, c.offset_y)),
-                                     p.net, frozenset({c.layer})))
+                out.append(
+                    _Obstacle(
+                        geom.pad_shape(
+                            p.x,
+                            p.y,
+                            c.w,
+                            c.h,
+                            c.shape,
+                            p.rotation,
+                            c.corner_pct,
+                            (c.offset_x, c.offset_y),
+                        ),
+                        p.net,
+                        frozenset({c.layer}),
+                    )
+                )
     for t in board.tracks:
         if not t.keepout:
-            out.append(_Obstacle(geom.capsule(t.x1, t.y1, t.x2, t.y2, t.width), t.net,
-                                 frozenset({t.layer})))
+            out.append(
+                _Obstacle(
+                    geom.capsule(t.x1, t.y1, t.x2, t.y2, t.width), t.net, frozenset({t.layer})
+                )
+            )
         else:
-            out.append(_Obstacle(geom.capsule(t.x1, t.y1, t.x2, t.y2, t.width), "\0keepout",
-                                 None if t.layer == "KeepOutLayer" else frozenset({t.layer})))
+            out.append(
+                _Obstacle(
+                    geom.capsule(t.x1, t.y1, t.x2, t.y2, t.width),
+                    "\0keepout",
+                    None if t.layer == "KeepOutLayer" else frozenset({t.layer}),
+                )
+            )
     for a in board.arcs:
         net = "\0keepout" if a.keepout else a.net
         for seg in geom.arc_track(a.cx, a.cy, a.radius, a.a1, a.a2, a.width):
-            out.append(_Obstacle(seg, net, None if a.layer == "KeepOutLayer"
-                                 else frozenset({a.layer})))
+            out.append(
+                _Obstacle(seg, net, None if a.layer == "KeepOutLayer" else frozenset({a.layer}))
+            )
     for v in board.vias:
         out.append(_Obstacle(geom.circle(v.x, v.y, v.diameter), v.net, None))
     for r in board.regions:
         if len(r.outline) < 3 or r.kind in ("pour", "pour_boundary", "cutout"):
             continue
         net = "\0keepout" if r.kind == "keepout" else r.net
-        out.append(_Obstacle(geom.polygon(r.outline, r.holes), net,
-                             None if r.layer == "KeepOutLayer" else frozenset({r.layer})))
+        out.append(
+            _Obstacle(
+                geom.polygon(r.outline, r.holes),
+                net,
+                None if r.layer == "KeepOutLayer" else frozenset({r.layer}),
+            )
+        )
     return out
 
 
@@ -101,8 +129,9 @@ def _connected(p: Pad, layer: str, board: LayoutBoard) -> bool:
     return False
 
 
-def _clear(shape: geom.Shape, layer: str | None, net: str, obstacles: Iterable[_Obstacle],
-           gap: float) -> bool:
+def _clear(
+    shape: geom.Shape, layer: str | None, net: str, obstacles: Iterable[_Obstacle], gap: float
+) -> bool:
     box = shape.bbox
     for o in obstacles:
         if o.net == net and net:
@@ -110,21 +139,34 @@ def _clear(shape: geom.Shape, layer: str | None, net: str, obstacles: Iterable[_
         if layer is not None and o.layers is not None and layer not in o.layers:
             continue
         ob = o.shape.bbox
-        if ob[0] > box[2] + gap or box[0] > ob[2] + gap or ob[1] > box[3] + gap or box[1] > ob[3] + gap:
+        if (
+            ob[0] > box[2] + gap
+            or box[0] > ob[2] + gap
+            or ob[1] > box[3] + gap
+            or box[1] > ob[3] + gap
+        ):
             continue
         if geom.clearance(shape, o.shape) < gap - 1e-6:
             return False
     return True
 
 
-def plan_fanout(board: LayoutBoard, designators: list[str], nets: list[str] | None = None,
-                pads: list[str] | None = None, width: float = 8.0,
-                clearance: float | None = None, via_diameter: float = 24.0,
-                via_hole: float = 12.0, max_distance: float = 80.0,
-                step: float = 1.0) -> dict[str, Any]:
+def plan_fanout(
+    board: LayoutBoard,
+    designators: list[str],
+    nets: list[str] | None = None,
+    pads: list[str] | None = None,
+    width: float = 8.0,
+    clearance: float | None = None,
+    via_diameter: float = 24.0,
+    via_hole: float = 12.0,
+    max_distance: float = 80.0,
+    step: float = 1.0,
+) -> dict[str, Any]:
     """The vias and tracks that fan out the chosen pads; see the module."""
     if clearance is None:
         from .rules import RuleSet
+
         rs = RuleSet.from_board(board)
         clearance = rs.default_clearance() or rs.max_clearance() or 8.0
     want_comps = {d.upper() for d in designators}
@@ -139,18 +181,30 @@ def plan_fanout(board: LayoutBoard, designators: list[str], nets: list[str] | No
     fanned: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
 
-    chosen = [p for p in board.pads
-              if p.comp.upper() in want_comps and p.net
-              and (not want_nets or p.net.upper() in want_nets)
-              and (not want_pads or p.name.upper() in want_pads
-                   or f"{p.comp}-{p.name}".upper() in want_pads)]
+    chosen = [
+        p
+        for p in board.pads
+        if p.comp.upper() in want_comps
+        and p.net
+        and (not want_nets or p.net.upper() in want_nets)
+        and (
+            not want_pads
+            or p.name.upper() in want_pads
+            or f"{p.comp}-{p.name}".upper() in want_pads
+        )
+    ]
     chosen.sort(key=lambda p: (p.net, p.comp, _natural(p.name)))
 
     for p in chosen:
         label = f"{p.comp}-{p.name}"
         if p.hole:
-            skipped.append({"pad": label, "net": p.net,
-                            "why": "through-hole pad: it reaches every layer already"})
+            skipped.append(
+                {
+                    "pad": label,
+                    "net": p.net,
+                    "why": "through-hole pad: it reaches every layer already",
+                }
+            )
             continue
         c = _pad_copper(p)
         if c is None:
@@ -158,8 +212,9 @@ def plan_fanout(board: LayoutBoard, designators: list[str], nets: list[str] | No
             continue
         layer = c.layer
         if _connected(p, layer, board):
-            skipped.append({"pad": label, "net": p.net,
-                            "why": "a track or via of its net is on it already"})
+            skipped.append(
+                {"pad": label, "net": p.net, "why": "a track or via of its net is on it already"}
+            )
             continue
         comp = comps[p.comp.upper()]
         dx, dy = p.x - comp.x, p.y - comp.y
@@ -180,33 +235,60 @@ def plan_fanout(board: LayoutBoard, designators: list[str], nets: list[str] | No
                     d += step
                     continue
                 track = geom.capsule(p.x, p.y, vx, vy, width)
-                if (_clear(via, None, p.net, obstacles, clearance)
-                        and _clear(track, layer, p.net, obstacles, clearance)
-                        and (outline is None or (geom.point_in_poly(vx, vy, outline)
-                             and geom.shape_to_outline_clearance(via, outline) >= clearance))):
+                if (
+                    _clear(via, None, p.net, obstacles, clearance)
+                    and _clear(track, layer, p.net, obstacles, clearance)
+                    and (
+                        outline is None
+                        or (
+                            geom.point_in_poly(vx, vy, outline)
+                            and geom.shape_to_outline_clearance(via, outline) >= clearance
+                        )
+                    )
+                ):
                     found = (vx, vy, d, ang % 360)
                     break
                 d += step
             if found:
                 break
         if not found:
-            skipped.append({"pad": label, "net": p.net,
-                            "why": f"no spot within {max_distance:g} mil keeps "
-                                   f"{clearance:g} mil from other nets' copper"})
+            skipped.append(
+                {
+                    "pad": label,
+                    "net": p.net,
+                    "why": f"no spot within {max_distance:g} mil keeps "
+                    f"{clearance:g} mil from other nets' copper",
+                }
+            )
             continue
         vx, vy, d, ang = found
         obstacles.append(_Obstacle(geom.circle(vx, vy, via_diameter), p.net, None))
-        obstacles.append(_Obstacle(geom.capsule(p.x, p.y, vx, vy, width), p.net,
-                                   frozenset({layer})))
-        fanned.append({"pad": label, "net": p.net, "layer": layer,
-                       "via": [round(vx, 3), round(vy, 3)],
-                       "track": [round(p.x, 3), round(p.y, 3), round(vx, 3), round(vy, 3)],
-                       "distance": round(d, 2), "direction_deg": ang})
-    return {"fanned": fanned, "skipped": skipped, "missing_components": missing,
-            "width": width, "clearance": clearance, "via_diameter": via_diameter,
-            "via_hole": via_hole}
+        obstacles.append(
+            _Obstacle(geom.capsule(p.x, p.y, vx, vy, width), p.net, frozenset({layer}))
+        )
+        fanned.append(
+            {
+                "pad": label,
+                "net": p.net,
+                "layer": layer,
+                "via": [round(vx, 3), round(vy, 3)],
+                "track": [round(p.x, 3), round(p.y, 3), round(vx, 3), round(vy, 3)],
+                "distance": round(d, 2),
+                "direction_deg": ang,
+            }
+        )
+    return {
+        "fanned": fanned,
+        "skipped": skipped,
+        "missing_components": missing,
+        "width": width,
+        "clearance": clearance,
+        "via_diameter": via_diameter,
+        "via_hole": via_hole,
+    }
 
 
 def _natural(name: str):
     import re
+
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", name)]

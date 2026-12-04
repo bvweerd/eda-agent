@@ -34,11 +34,11 @@ def hand(L, T, W, toe, heel, side, F=0.10, P=0.05):
     cl, ct, cw = L[1] - L[0], T[1] - T[0], W[1] - W[0]
     s_min = L[0] - 2 * T[1]
     s_max = L[1] - 2 * T[0]
-    cs = math.sqrt(cl ** 2 + 2 * ct ** 2)
+    cs = math.sqrt(cl**2 + 2 * ct**2)
     s_max_rms = s_max - (s_max - s_min - cs) / 2
-    z = L[0] + 2 * toe + math.sqrt(cl ** 2 + F ** 2 + P ** 2)
-    g = s_max_rms - 2 * heel - math.sqrt(cs ** 2 + F ** 2 + P ** 2)
-    x = W[0] + 2 * side + math.sqrt(cw ** 2 + F ** 2 + P ** 2)
+    z = L[0] + 2 * toe + math.sqrt(cl**2 + F**2 + P**2)
+    g = s_max_rms - 2 * heel - math.sqrt(cs**2 + F**2 + P**2)
+    x = W[0] + 2 * side + math.sqrt(cw**2 + F**2 + P**2)
     return z, g, x
 
 
@@ -54,8 +54,16 @@ def test_pcb_libraries_calculator_cells_reproduced():
     Gmin 3.01053, Yref 0.59913; rounded on its 0.02 place and 0.01 size
     grid: C 4.96, X 1.95, Y 0.60."""
     goals = ipc.Goals(0.35, 0.35, 0.03, 0.25)
-    c = ipc.land_calc((5.85, 6.20), (0.40, 1.27), (0.31, 0.51), goals,
-                      F=0.10, P=0.05, size_round=0.01, span_round=0.02)
+    c = ipc.land_calc(
+        (5.85, 6.20),
+        (0.40, 1.27),
+        (0.31, 0.51),
+        goals,
+        F=0.10,
+        P=0.05,
+        size_round=0.01,
+        span_round=0.02,
+    )
     assert c.s_tol_rms == pytest.approx(1.279179, abs=1e-6)
     assert c.s_max_rms == pytest.approx(4.99459, abs=1e-5)
     assert pytest.approx(6.91742, abs=1e-5) == c.Z
@@ -67,8 +75,7 @@ def test_pcb_libraries_calculator_cells_reproduced():
 def test_ipc7351_2005_worked_example_stol_rms():
     """IPC-7351:2005 p. 9: L 5.8-6.2, T 0.4-1.27 give Stol 2.14 worst
     case and Stol(RMS) 1.29."""
-    c = ipc.land_calc((5.8, 6.2), (0.4, 1.27), (0.3, 0.5),
-                      ipc.Goals(0.35, 0.35, 0.03, 0.25))
+    c = ipc.land_calc((5.8, 6.2), (0.4, 1.27), (0.3, 0.5), ipc.Goals(0.35, 0.35, 0.03, 0.25))
     assert c.s_min == pytest.approx(3.26)
     assert c.s_max == pytest.approx(5.40)
     assert c.s_tol == pytest.approx(2.14)
@@ -96,8 +103,7 @@ def test_rms_form_is_the_symmetric_b_form_not_the_2005_one():
     """IPC-7351:2005 p. 9 took Smax(RMS) = Smin + Stol(RMS); IPC-7351B
     (and the PCBL calculator) shrink the S range about its middle. The two
     differ by half the difference, which this pins."""
-    c = ipc.land_calc((5.80, 6.19), (0.41, 1.27), (0.31, 0.51),
-                      ipc.Goals(0.35, 0.35, 0.03, 0.25))
+    c = ipc.land_calc((5.80, 6.19), (0.41, 1.27), (0.31, 0.51), ipc.Goals(0.35, 0.35, 0.03, 0.25))
     old = c.s_min + c.s_tol_rms
     assert c.s_max_rms == pytest.approx(c.s_max - (c.s_tol - c.s_tol_rms) / 2)
     assert c.s_max_rms - old == pytest.approx((c.s_tol - c.s_tol_rms) / 2)
@@ -219,8 +225,10 @@ def test_goal_table_values():
     """Spot values with their sources (see ipc7351 comments)."""
     gw = ipc.goal_table("gullwing")
     assert (gw.least, gw.nominal, gw.most) == (
-        ipc.Goals(0.15, 0.25, 0.01, 0.10), ipc.Goals(0.35, 0.35, 0.03, 0.25),
-        ipc.Goals(0.55, 0.45, 0.05, 0.50))
+        ipc.Goals(0.15, 0.25, 0.01, 0.10),
+        ipc.Goals(0.35, 0.35, 0.03, 0.25),
+        ipc.Goals(0.55, 0.45, 0.05, 0.50),
+    )
     assert ipc.goal_table("gullwing_fine").nominal.side == -0.02
     assert ipc.goal_table("outward_l").nominal.inner == 0.15
     assert ipc.goal_table("chip").nominal == ipc.Goals(0.35, 0.0, 0.0, 0.25)
@@ -306,24 +314,34 @@ def test_dim_forms():
 
 
 def _soic(**kw):
-    base = {"family": "soic", "pins": 8, "pitch": 1.27, "lead_span_x": (5.80, 6.19),
-                "lead_length": (0.41, 1.27), "lead_width": (0.31, 0.51),
-                "body_x": (3.81, 3.98), "body_y": (4.81, 5.00)}
+    base = {
+        "family": "soic",
+        "pins": 8,
+        "pitch": 1.27,
+        "lead_span_x": (5.80, 6.19),
+        "lead_length": (0.41, 1.27),
+        "lead_width": (0.31, 0.51),
+        "body_x": (3.81, 3.98),
+        "body_y": (4.81, 5.00),
+    }
     base.update(kw)
     return PackageSpec(**base)
 
 
-@pytest.mark.parametrize("kw,needle", [
-    ({"lead_span_x": (6.19, 5.80)}, "min <= nom <= max"),
-    ({"lead_span_x": None}, "needs lead_span_x"),
-    ({"lead_width": (0.3, 1.3)}, "not below the pitch"),
-    ({"body_x": (6.5, 6.6)}, "wider than lead_span_x"),
-    ({"pins": 7}, "even pin count"),
-    ({"ep_x": (2.0, 2.2)}, "both ep_x and ep_y"),
-    ({"ep_x": (2.0, 2.2), "ep_y": (6.0, 6.2)}, "larger than the body"),
-    ({"lead_length": (3.0, 3.2)}, "do not fit"),
-    ({"family": "nonsense"}, "unknown family"),
-])
+@pytest.mark.parametrize(
+    "kw,needle",
+    [
+        ({"lead_span_x": (6.19, 5.80)}, "min <= nom <= max"),
+        ({"lead_span_x": None}, "needs lead_span_x"),
+        ({"lead_width": (0.3, 1.3)}, "not below the pitch"),
+        ({"body_x": (6.5, 6.6)}, "wider than lead_span_x"),
+        ({"pins": 7}, "even pin count"),
+        ({"ep_x": (2.0, 2.2)}, "both ep_x and ep_y"),
+        ({"ep_x": (2.0, 2.2), "ep_y": (6.0, 6.2)}, "larger than the body"),
+        ({"lead_length": (3.0, 3.2)}, "do not fit"),
+        ({"family": "nonsense"}, "unknown family"),
+    ],
+)
 def test_bad_specs_are_refused_with_a_reason(kw, needle):
     with pytest.raises(SpecError) as e:
         build_footprint(_soic(**kw))

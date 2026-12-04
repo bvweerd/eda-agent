@@ -57,9 +57,7 @@ def register(mcp):
             params["doc_path"] = doc_path
         if mirrored is not None:
             params["mirrored"] = "true" if mirrored else "false"
-        return await bridge.send_command_async(
-            "generic.mirror_component", params
-        )
+        return await bridge.send_command_async("generic.mirror_component", params)
 
     @mcp.tool()
     async def sch_rename_designators(
@@ -110,44 +108,60 @@ def register(mcp):
         import secrets
 
         if not os.path.isabs(project_path) or not project_path.lower().endswith(
-                (".prjpcb", ".prjpcbm")):
+            (".prjpcb", ".prjpcbm")
+        ):
             return {"ok": False, "reason": "project_path is the full path of a .PrjPcb"}
+
         def field(change: Any, key: str) -> str:
             return str(change.get(key) or "").strip() if isinstance(change, dict) else ""
 
-        asked = [(field(c, "unique_id"), field(c, "designator"), field(c, "sheet"),
-                  field(c, "to")) for c in (changes if isinstance(changes, list) else [])]
+        asked = [
+            (field(c, "unique_id"), field(c, "designator"), field(c, "sheet"), field(c, "to"))
+            for c in (changes if isinstance(changes, list) else [])
+        ]
         if not asked:
-            return {"ok": False, "reason": "changes is a list of {designator or "
-                    "unique_id, to}"}
+            return {"ok": False, "reason": "changes is a list of {designator or unique_id, to}"}
         for n, (uid, des, _sheet, to) in enumerate(asked):
             if not to or bool(uid) == bool(des):
-                return {"ok": False, "reason": f"changes[{n}] needs ``to`` and exactly one "
-                        "of designator or unique_id"}
+                return {
+                    "ok": False,
+                    "reason": f"changes[{n}] needs ``to`` and exactly one "
+                    "of designator or unique_id",
+                }
             if set(des + to) & set("|;~=\r\n"):
-                return {"ok": False, "reason": f"changes[{n}] holds | ; ~ = or a line "
-                        "break, which the batch format cannot carry"}
+                return {
+                    "ok": False,
+                    "reason": f"changes[{n}] holds | ; ~ = or a line "
+                    "break, which the batch format cannot carry",
+                }
 
         bridge = get_bridge()
         loaded = await bridge.send_command_async(
-            "project.load_project_sheets", {"project_path": project_path}, timeout=300.0)
+            "project.load_project_sheets", {"project_path": project_path}, timeout=300.0
+        )
         total = loaded.get("total_sheets") if isinstance(loaded, dict) else None
         if not isinstance(total, int) or total < 1 or (loaded.get("failed") or []):
-            return {"ok": False, "reason": "not every sheet of the project loaded",
-                    "load": loaded}
+            return {"ok": False, "reason": "not every sheet of the project loaded", "load": loaded}
 
         Key = tuple[str, str, str]
 
         async def read() -> dict[Key, dict[str, Any]]:
             """(sheet, designator, library reference), folded -> the part."""
-            reply = await bridge.send_command_async("generic.query_objects", {
-                "scope": "project:" + project_path, "object_type": "eSchComponent",
-                "filter": "", "properties": "UniqueId,Designator,LibReference,CurrentPartID"},
-                timeout=300.0)
+            reply = await bridge.send_command_async(
+                "generic.query_objects",
+                {
+                    "scope": "project:" + project_path,
+                    "object_type": "eSchComponent",
+                    "filter": "",
+                    "properties": "UniqueId,Designator,LibReference,CurrentPartID",
+                },
+                timeout=300.0,
+            )
             rows = reply.get("objects") if isinstance(reply, dict) else None
             if not isinstance(rows, list) or reply.get("sheets_processed") != total:
-                raise RuntimeError("the parts of every sheet could not be read: "
-                                   + str(reply)[:300])
+                raise RuntimeError(
+                    "the parts of every sheet could not be read: " + str(reply)[:300]
+                )
             parts: dict[Key, dict[str, Any]] = {}
             for row in rows:
                 doc = str(row.get("_doc") or "")
@@ -158,15 +172,16 @@ def register(mcp):
                 # no symbols together, so each such symbol is a part of its
                 # own (two "U?" sub-parts may be of two different chips).
                 shown = name.upper() + ("#" + uid if "?" in name else "")
-                part = parts.setdefault((doc.upper(), shown, lib.upper()), {
-                    "doc": doc, "name": name, "lib": lib, "uids": [], "part_ids": []})
+                part = parts.setdefault(
+                    (doc.upper(), shown, lib.upper()),
+                    {"doc": doc, "name": name, "lib": lib, "uids": [], "part_ids": []},
+                )
                 part["uids"].append(uid)
                 part["part_ids"].append(str(row.get("CurrentPartID") or ""))
             return parts
 
         def key_for(doc: str, name: str, lib: str, uids: list[str]) -> Key:
-            return (doc.upper(), name.upper() + ("#" + uids[0] if "?" in name else ""),
-                    lib.upper())
+            return (doc.upper(), name.upper() + ("#" + uids[0] if "?" in name else ""), lib.upper())
 
         try:
             parts = await read()
@@ -182,22 +197,31 @@ def register(mcp):
                 found = [k for k, p in parts.items() if uid.upper() in p["uids"]]
                 label = f"UniqueId {uid}"
             else:
-                found = [k for k, p in parts.items() if p["name"].upper() == des.upper()
-                         and (not sheet or sheet.upper() in (p["doc"].upper(),
-                                                             sheet_of(k).upper()))]
+                found = [
+                    k
+                    for k, p in parts.items()
+                    if p["name"].upper() == des.upper()
+                    and (not sheet or sheet.upper() in (p["doc"].upper(), sheet_of(k).upper()))
+                ]
                 label = des + (f" on {sheet}" if sheet else "")
             if len(found) != 1:
-                how = ("name each by its unique_id" if "?" in des
-                       else "add its sheet")
-                return {"ok": False, "reason": (f"{label} names {len(found)} parts; "
-                        + how) if found else f"no part is {label}",
-                        "sheets": sorted(sheet_of(k) for k in found),
-                        "unique_ids": sorted(u for k in found for u in parts[k]["uids"])}
+                how = "name each by its unique_id" if "?" in des else "add its sheet"
+                return {
+                    "ok": False,
+                    "reason": (f"{label} names {len(found)} parts; " + how)
+                    if found
+                    else f"no part is {label}",
+                    "sheets": sorted(sheet_of(k) for k in found),
+                    "unique_ids": sorted(u for k in found for u in parts[k]["uids"]),
+                }
             key = found[0]
             ids = parts[key]["part_ids"]
             if len(set(ids)) != len(ids):
-                return {"ok": False, "reason": f"{label} is more than one part on "
-                        f"{sheet_of(key)} (part {', '.join(ids)}): annotate first"}
+                return {
+                    "ok": False,
+                    "reason": f"{label} is more than one part on "
+                    f"{sheet_of(key)} (part {', '.join(ids)}): annotate first",
+                }
             if key in wanted:
                 return {"ok": False, "reason": f"{label} is renamed twice"}
             wanted[key] = to
@@ -206,6 +230,7 @@ def register(mcp):
         owners_after: dict[str, list[Key]] = {}
         for key, name in final.items():
             owners_after.setdefault(name.upper(), []).append(key)
+
         # A name the batch hands out must end on one part. Duplicates it does
         # not touch (copied sheets not yet annotated) are reported, not refused.
         def one_package(holders: list[Key]) -> bool:
@@ -214,27 +239,44 @@ def register(mcp):
             number twice: one chip (a sub-part joining an annotated one
             included)."""
             ids = [i for k in holders for i in parts[k]["part_ids"]]
-            return (any(k in wanted for k in holders)
-                    and len({(k[0], k[2]) for k in holders}) == 1
-                    and len(set(ids)) == len(ids))
+            return (
+                any(k in wanted for k in holders)
+                and len({(k[0], k[2]) for k in holders}) == 1
+                and len(set(ids)) == len(ids)
+            )
 
         for key, to in wanted.items():
             holders = owners_after[to.upper()]
             if len(holders) > 1 and not one_package(holders):
-                return {"ok": False, "reason": f"{to} would name {len(holders)} parts",
-                        "designator": to,
-                        "on": sorted(f"{parts[k]['name']} on {sheet_of(k)}" for k in holders)}
-        duplicates = sorted(n for n, keys in owners_after.items()
-                            if len(keys) > 1 and not one_package(keys))
+                return {
+                    "ok": False,
+                    "reason": f"{to} would name {len(holders)} parts",
+                    "designator": to,
+                    "on": sorted(f"{parts[k]['name']} on {sheet_of(k)}" for k in holders),
+                }
+        duplicates = sorted(
+            n for n, keys in owners_after.items() if len(keys) > 1 and not one_package(keys)
+        )
 
         changed = [k for k, to in wanted.items() if to != parts[k]["name"]]
-        plan = {"ok": True, "dry_run": dry_run, "sheets": total,
-                "components": len(parts), "duplicates_left": duplicates,
-                "changes": [{"sheet": sheet_of(k), "from": parts[k]["name"],
-                             "to": wanted[k], "parts": len(parts[k]["uids"]),
-                             "unique_ids": parts[k]["uids"],
-                             "part_ids": parts[k]["part_ids"]}
-                            for k in changed]}
+        plan = {
+            "ok": True,
+            "dry_run": dry_run,
+            "sheets": total,
+            "components": len(parts),
+            "duplicates_left": duplicates,
+            "changes": [
+                {
+                    "sheet": sheet_of(k),
+                    "from": parts[k]["name"],
+                    "to": wanted[k],
+                    "parts": len(parts[k]["uids"]),
+                    "unique_ids": parts[k]["uids"],
+                    "part_ids": parts[k]["part_ids"],
+                }
+                for k in changed
+            ],
+        }
         if dry_run or not changed:
             return plan
 
@@ -257,28 +299,34 @@ def register(mcp):
                 f"scope=doc:{parts[k]['doc']};object_type=eSchComponent;"
                 f"filter=UniqueId={uid}|Designator={old[k]}|LibReference={parts[k]['lib']};"
                 f"set=Designator={new[k]}"
-                for k in changed for uid in dict.fromkeys(parts[k]["uids"]))
+                for k in changed
+                for uid in dict.fromkeys(parts[k]["uids"])
+            )
             reply: Any = None
             try:
                 reply = await bridge.send_command_async(
-                    "generic.batch_modify", {"operations": ops}, timeout=300.0)
+                    "generic.batch_modify", {"operations": ops}, timeout=300.0
+                )
             except Exception as exc:  # noqa: BLE001 - the write may have landed; the read says
                 reply = {"error": str(exc)}
             after = await read()
             expected: dict[Key, list[str]] = {}
             for key, p in parts.items():
                 want = new[key] if key in new else p["name"]
-                expected.setdefault(key_for(p["doc"], want, p["lib"], p["uids"]),
-                                    []).extend(p["uids"])
+                expected.setdefault(key_for(p["doc"], want, p["lib"], p["uids"]), []).extend(
+                    p["uids"]
+                )
             good = len(after) == len(expected) and all(
                 k in after and sorted(after[k]["uids"]) == sorted(uids)
-                for k, uids in expected.items())
+                for k, uids in expected.items()
+            )
             now: dict[str, list[str]] = {}
             for key, p in parts.items():
                 if key in new:
                     label = p["name"] + (f" ({p['uids'][0]})" if "?" in p["name"] else "")
                     now[f"{label} on {sheet_of(key)}"] = sorted(
-                        q["name"] for q in after.values() if set(q["uids"]) & set(p["uids"]))
+                        q["name"] for q in after.values() if set(q["uids"]) & set(p["uids"])
+                    )
             return {"verified": good, "now": now, "reply": reply}
 
         original = {k: parts[k]["name"] for k in changed}
@@ -288,11 +336,23 @@ def register(mcp):
                 return {**plan, "ok": False, "stage": "temporary", "temporary": first}
             second = await step(temporary, {k: wanted[k] for k in changed})
         except RuntimeError as exc:
-            return {**plan, "ok": False, "stage": "read back", "reason": str(exc),
-                    "temporary_names": {f"{parts[k]['name']} on {sheet_of(k)}": t
-                                        for k, t in temporary.items()}}
-        out = {**plan, "ok": second["verified"], "verified": second["verified"],
-               "temporary": first, "final": second, "saved": False}
+            return {
+                **plan,
+                "ok": False,
+                "stage": "read back",
+                "reason": str(exc),
+                "temporary_names": {
+                    f"{parts[k]['name']} on {sheet_of(k)}": t for k, t in temporary.items()
+                },
+            }
+        out = {
+            **plan,
+            "ok": second["verified"],
+            "verified": second["verified"],
+            "temporary": first,
+            "final": second,
+            "saved": False,
+        }
         if not second["verified"]:
             out["stage"] = "final"
         return out
@@ -331,8 +391,7 @@ def register(mcp):
         encoded_stamps = []
         for stamp in stamps:
             if "designator" not in stamp:
-                return {"ok": False,
-                        "reason": f"stamp missing 'designator': {stamp}"}
+                return {"ok": False, "reason": f"stamp missing 'designator': {stamp}"}
             # The designator was interpolated RAW here while every other
             # value was escaped, so the one field guaranteed to come
             # from the caller was the one that could reshape the
@@ -351,7 +410,8 @@ def register(mcp):
             params["sheet_path"] = sheet_path
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "generic.set_sch_components_parameters", params, timeout=60.0)
+            "generic.set_sch_components_parameters", params, timeout=60.0
+        )
 
     @mcp.tool()
     async def proj_replace_component(
@@ -405,11 +465,16 @@ def register(mcp):
             ``revision_guid`` and ``linked``.
         """
         if not new_lib_ref and not design_item_id:
-            return {"ok": False, "reason": "give new_lib_ref, or design_item_id "
-                    "for a Workspace item; nothing was changed"}
+            return {
+                "ok": False,
+                "reason": "give new_lib_ref, or design_item_id "
+                "for a Workspace item; nothing was changed",
+            }
         if design_item_id and library_path:
-            return {"ok": False, "reason": "give library_path or design_item_id, "
-                    "not both; nothing was changed"}
+            return {
+                "ok": False,
+                "reason": "give library_path or design_item_id, not both; nothing was changed",
+            }
         bridge = get_bridge()
         params: dict[str, Any] = {"designator": designator}
         if new_lib_ref:
@@ -426,9 +491,7 @@ def register(mcp):
         if library_path:
             params["library_path"] = library_path
             params["allow_pin_changes"] = "true" if allow_pin_changes else "false"
-        result = await bridge.send_command_async(
-            "generic.replace_component", params
-        )
+        result = await bridge.send_command_async("generic.replace_component", params)
         return result
 
     @mcp.tool()
@@ -483,12 +546,15 @@ def register(mcp):
 
         names = [d.strip() for d in (designators or []) if str(d).strip()]
         if not names:
-            return {"success": False, "error": "MISSING_PARAM",
-                    "reason": "designators is required"}
+            return {"success": False, "error": "MISSING_PARAM", "reason": "designators is required"}
         if any("," in d for d in names):
-            return {"success": False, "error": "BAD_PARAM",
-                    "reason": "a designator cannot contain a comma"}
+            return {
+                "success": False,
+                "error": "BAD_PARAM",
+                "reason": "a designator cannot contain a comma",
+            }
         from ...library_db import is_dblib_path
+
         ext = os.path.splitext(library_path)[1].lower()
         kind = {".schlib": "schlib", ".intlib": "intlib"}.get(ext, "")
         if is_dblib_path(library_path):
@@ -496,51 +562,71 @@ def register(mcp):
             # library, a table and a row key name the part.
             kind = "dblib"
         if library_path and not kind:
-            return {"success": False, "error": "BAD_PARAM",
-                    "reason": "library_path must be a .SchLib, .IntLib, "
-                              ".DbLib or .SVNDbLib"}
+            return {
+                "success": False,
+                "error": "BAD_PARAM",
+                "reason": "library_path must be a .SchLib, .IntLib, .DbLib or .SVNDbLib",
+            }
         if kind == "dblib" and not (dblib_table and dblib_key):
-            return {"success": False, "error": "MISSING_PARAM",
-                    "reason": "a .DbLib or .SVNDbLib link needs dblib_table "
-                              "and dblib_key"}
+            return {
+                "success": False,
+                "error": "MISSING_PARAM",
+                "reason": "a .DbLib or .SVNDbLib link needs dblib_table and dblib_key",
+            }
         bridge = get_bridge()
         row = None
         if kind == "dblib" and verify and os.path.isabs(library_path):
             from ... import dblib_direct
-            row = await dblib_direct.answer(dblib_direct.get_record, library_path,
-                                            dblib_table, dblib_key)
+
+            row = await dblib_direct.answer(
+                dblib_direct.get_record, library_path, dblib_table, dblib_key
+            )
             if row is None:
                 row = await bridge.send_command_async(
                     "library.get_dblib_record",
-                    {"library_path": library_path, "table": dblib_table,
-                     "key": dblib_key}, timeout=120.0)
+                    {"library_path": library_path, "table": dblib_table, "key": dblib_key},
+                    timeout=120.0,
+                )
             if not (isinstance(row, dict) and row.get("found")):
-                return {"success": False, "error": "DBLIB_ROW_NOT_FOUND",
-                        "reason": (f"{dblib_key!r} is not a row of "
-                                   f"{dblib_table!r} in {library_path}; "
-                                   f"nothing was changed"),
-                        "lookup": row}
+                return {
+                    "success": False,
+                    "error": "DBLIB_ROW_NOT_FOUND",
+                    "reason": (
+                        f"{dblib_key!r} is not a row of "
+                        f"{dblib_table!r} in {library_path}; "
+                        f"nothing was changed"
+                    ),
+                    "lookup": row,
+                }
             # The part would link to whichever row Altium found first: with
             # the key on several rows, or the table not read to its end,
             # that row is not known.
             rows_found, read_all = row.get("match_count"), row.get("scan_capped") is not True
             if rows_found != 1 or not read_all:
-                why = (f"{rows_found} rows have it" if read_all
-                       else "the lookup stopped before the end of the table")
-                return {"success": False, "error": "DBLIB_KEY_NOT_UNIQUE",
-                        "reason": f"{dblib_key!r} in {dblib_table!r}: {why}; nothing "
-                                  "was changed", "lookup": row}
+                why = (
+                    f"{rows_found} rows have it"
+                    if read_all
+                    else "the lookup stopped before the end of the table"
+                )
+                return {
+                    "success": False,
+                    "error": "DBLIB_KEY_NOT_UNIQUE",
+                    "reason": f"{dblib_key!r} in {dblib_table!r}: {why}; nothing was changed",
+                    "lookup": row,
+                }
             lib_ref = lib_ref or str(row.get("symbol_ref") or "")
             prints = row.get("footprints") or []
             if not footprint and prints:
                 footprint = str(prints[0].get("ref") or "")
-                footprint_library = footprint_library or str(
-                    prints[0].get("library") or "")
+                footprint_library = footprint_library or str(prints[0].get("library") or "")
         params = {
-            "designators": ",".join(names), "kind": kind,
-            "library": library_path, "lib_ref": lib_ref,
+            "designators": ",".join(names),
+            "kind": kind,
+            "library": library_path,
+            "lib_ref": lib_ref,
             "design_item_id": dblib_key if kind == "dblib" else "",
-            "table": dblib_table, "footprint": footprint,
+            "table": dblib_table,
+            "footprint": footprint,
             "footprint_library": footprint_library,
             "verify": "true" if verify else "false",
             "dry_run": "true" if dry_run else "false",
@@ -549,44 +635,53 @@ def register(mcp):
         if all_sheets:
             docs = await bridge.send_command_async("project.get_documents", {})
             docs = docs.get("documents", docs) if isinstance(docs, dict) else docs
-            sheets = [d.get("file_path") for d in (docs or [])
-                      if isinstance(d, dict)
-                      and str(d.get("document_kind", "")).upper() == "SCH"]
+            sheets = [
+                d.get("file_path")
+                for d in (docs or [])
+                if isinstance(d, dict) and str(d.get("document_kind", "")).upper() == "SCH"
+            ]
         replies, found = [], set()
         for sheet in sheets:
             try:
                 reply = await bridge.send_command_async(
-                    "generic.relink_components",
-                    {**params, "sheet_path": sheet or ""})
+                    "generic.relink_components", {**params, "sheet_path": sheet or ""}
+                )
             except Exception as exc:  # the error goes into the result
                 if not all_sheets:
                     raise
-                reply = {"success": False, "sheet_path": sheet,
-                         "error": getattr(exc, "code", type(exc).__name__),
-                         "reason": str(exc)}
+                reply = {
+                    "success": False,
+                    "sheet_path": sheet,
+                    "error": getattr(exc, "code", type(exc).__name__),
+                    "reason": str(exc),
+                }
             replies.append(reply)
             for part in (reply or {}).get("parts", []) or []:
                 found.add(part.get("designator"))
         out = {
             "success": all(r.get("success") for r in replies) and bool(found),
-            "dry_run": dry_run, "kind": kind or None,
-            "lib_ref": lib_ref or None, "footprint": footprint or None,
+            "dry_run": dry_run,
+            "kind": kind or None,
+            "lib_ref": lib_ref or None,
+            "footprint": footprint or None,
             "matched": sum(int(r.get("matched", 0)) for r in replies),
             "changed": sum(int(r.get("changed", 0)) for r in replies),
             "failed": sum(int(r.get("failed", 0)) for r in replies),
-            "footprint_models_added": sum(
-                int(r.get("footprint_models_added", 0)) for r in replies),
+            "footprint_models_added": sum(int(r.get("footprint_models_added", 0)) for r in replies),
             "not_found": [d for d in names if d not in found],
             "sheets": replies if all_sheets else None,
             "parts": [p for r in replies for p in (r.get("parts") or [])],
         }
         if row is not None:
-            out["dblib_row"] = {k: row.get(k) for k in
-                                ("symbol_ref", "symbol_library", "footprints")}
+            out["dblib_row"] = {
+                k: row.get(k) for k in ("symbol_ref", "symbol_library", "footprints")
+            }
         if not dry_run and out["changed"]:
-            out["next_step"] = ("the link changed; app_update_from_libraries "
-                                "brings the sheet's symbol and parameters "
-                                "in line with it")
+            out["next_step"] = (
+                "the link changed; app_update_from_libraries "
+                "brings the sheet's symbol and parameters "
+                "in line with it"
+            )
         return out
 
     @mcp.tool()
@@ -633,14 +728,14 @@ def register(mcp):
             # valid designator.
             bad = [d for d in designators if "," in str(d)]
             if bad:
-                return {"ok": False, "reason":
-                        f"designators {bad} contain a comma, which is "
-                        "the wire-format separator; fragments could "
-                        "match other components, so the call is refused"}
+                return {
+                    "ok": False,
+                    "reason": f"designators {bad} contain a comma, which is "
+                    "the wire-format separator; fragments could "
+                    "match other components, so the call is refused",
+                }
             params["designators"] = ",".join(designators)
-        return await bridge.send_command_async(
-            "generic.clear_sch_source_library", params
-        )
+        return await bridge.send_command_async("generic.clear_sch_source_library", params)
 
     @mcp.tool()
     async def sch_increment_designators(
@@ -665,9 +760,7 @@ def register(mcp):
         params: dict[str, Any] = {"delta": str(delta)}
         if prefix:
             params["prefix"] = prefix
-        return await bridge.send_command_async(
-            "generic.increment_designators", params
-        )
+        return await bridge.send_command_async("generic.increment_designators", params)
 
     @mcp.tool()
     async def sch_toggle_pin_visibility(
@@ -698,9 +791,7 @@ def register(mcp):
             params["show_name"] = "true" if show_name else "false"
         if show_designator is not None:
             params["show_designator"] = "true" if show_designator else "false"
-        return await bridge.send_command_async(
-            "generic.toggle_pin_visibility", params
-        )
+        return await bridge.send_command_async("generic.toggle_pin_visibility", params)
 
     @mcp.tool()
     async def sch_set_component_part_id(
@@ -732,14 +823,14 @@ def register(mcp):
             an AMBIGUOUS_DESIGNATOR error carrying `candidates`.
         """
         bridge = get_bridge()
-        params: dict[str, str] = {
-            "designator": designator, "part_id": str(part_id)}
+        params: dict[str, str] = {"designator": designator, "part_id": str(part_id)}
         if location_x is not None:
             params["location_x"] = format_length(location_x)
         if location_y is not None:
             params["location_y"] = format_length(location_y)
         return await bridge.send_command_async(
-            "generic.set_component_part_id", params,
+            "generic.set_component_part_id",
+            params,
         )
 
     @mcp.tool()
@@ -836,9 +927,7 @@ def register(mcp):
         }
         if kind:
             params["kind"] = kind
-        return await bridge.send_command_async(
-            "generic.add_datafile_link", params
-        )
+        return await bridge.send_command_async("generic.add_datafile_link", params)
 
     @mcp.tool()
     async def sch_place_components(
@@ -878,8 +967,8 @@ def register(mcp):
             take. Such a part is placed on its library's model.
         """
         refusal = _unknown_keys_refusal(
-            placements, PLACEMENT_KEYS,
-            "place parts from a library path that never arrived")
+            placements, PLACEMENT_KEYS, "place parts from a library path that never arrived"
+        )
         if refusal is not None:
             return refusal
 
@@ -909,14 +998,14 @@ def register(mcp):
 
         bridge = get_bridge()
         refusal = await _refuse_manual_sheet_layout(
-            bridge, len(op_strs), document_path, allow_manual_layout)
+            bridge, len(op_strs), document_path, allow_manual_layout
+        )
         if refusal is None:
             refusal = await _focus_sheet(bridge, document_path)
         if refusal is not None:
             return refusal
         batch = {"placements": "~~".join(op_strs), "tidy": str(bool(tidy)).lower()}
-        return await bridge.send_command_async(
-            "generic.place_sch_components_from_library", batch)
+        return await bridge.send_command_async("generic.place_sch_components_from_library", batch)
 
     @mcp.tool()
     async def sch_place_vault_components(
@@ -952,8 +1041,10 @@ def register(mcp):
             sheet as another part), NOT_FOUND_IN_VAULT or LOAD_RAISED).
         """
         refusal = _unknown_keys_refusal(
-            placements, MANAGED_PLACEMENT_KEYS,
-            "place parts without what those keys were meant to say")
+            placements,
+            MANAGED_PLACEMENT_KEYS,
+            "place parts without what those keys were meant to say",
+        )
         if refusal is not None:
             return refusal
         op_strs: list[str] = []
@@ -973,16 +1064,20 @@ def register(mcp):
                 try:
                     fields.append(f"part_id={int(p['part_id'])}")
                 except (TypeError, ValueError):
-                    return {"error": "BAD_PART_ID", "reason":
-                            f"part_id {p['part_id']!r} is not a whole number; "
-                            "nothing was placed", "placed": 0}
+                    return {
+                        "error": "BAD_PART_ID",
+                        "reason": f"part_id {p['part_id']!r} is not a whole number; "
+                        "nothing was placed",
+                        "placed": 0,
+                    }
             op_strs.append(";".join(fields))
         if not op_strs:
             return {"error": "No valid placements", "placed": 0}
 
         bridge = get_bridge()
         refusal = await _refuse_manual_sheet_layout(
-            bridge, len(op_strs), document_path, allow_manual_layout)
+            bridge, len(op_strs), document_path, allow_manual_layout
+        )
         if refusal is None:
             refusal = await _focus_sheet(bridge, document_path)
         if refusal is not None:
@@ -992,8 +1087,7 @@ def register(mcp):
             params["vault"] = vault
         if lib_identifier_kind is not None:
             params["lib_identifier_kind"] = int(lib_identifier_kind)
-        return await bridge.send_command_async(
-            "generic.place_sch_vault_components", params)
+        return await bridge.send_command_async("generic.place_sch_vault_components", params)
 
     @mcp.tool()
     async def sim_attach_primitives(

@@ -34,6 +34,7 @@ U1,8,VCC,VCC
 # parse_tabular_netlist
 # ---------------------------------------------------------------------------
 
+
 class TestParseTabularNetlist:
     def test_happy_path(self):
         out = parse_tabular_netlist(CSV_555)
@@ -87,29 +88,32 @@ class TestParseTabularNetlist:
         assert out["skipped_rows"] == 0
 
     def test_wrong_field_count_skipped(self):
-        text = ("component,pin,pin_name,net\n"
-                "U1,1,VCC,VCC\n"
-                "U1,2\n"                  # 2 fields
-                "U1,3,A,B,EXTRA\n")       # 5 fields
+        text = (
+            "component,pin,pin_name,net\n"
+            "U1,1,VCC,VCC\n"
+            "U1,2\n"  # 2 fields
+            "U1,3,A,B,EXTRA\n"
+        )  # 5 fields
         out = parse_tabular_netlist(text)
         assert out["ok"] is True
         assert len(out["nodes"]) == 1
         assert out["skipped_rows"] == 2
 
     def test_missing_required_fields_skipped(self):
-        text = ("component,pin,pin_name,net\n"
-                ",1,VCC,VCC\n"            # no component
-                "U1,,VCC,VCC\n"           # no pin
-                "U1,1,VCC,\n"             # no net
-                "U1,1,,VCC\n")            # empty pin_name is allowed
+        text = (
+            "component,pin,pin_name,net\n"
+            ",1,VCC,VCC\n"  # no component
+            "U1,,VCC,VCC\n"  # no pin
+            "U1,1,VCC,\n"  # no net
+            "U1,1,,VCC\n"
+        )  # empty pin_name is allowed
         out = parse_tabular_netlist(text)
         assert out["nodes"] == [("U1", "1", "", "VCC")]
         assert out["skipped_rows"] == 3
 
     def test_quoted_fields_with_comma(self):
         # csv-quoted pin_name carrying a comma parses as 4 fields.
-        text = ('component,pin,pin_name,net\n'
-                'U1,5,"CTRL,V",N_CTRL\n')
+        text = 'component,pin,pin_name,net\nU1,5,"CTRL,V",N_CTRL\n'
         out = parse_tabular_netlist(text)
         assert out["nodes"] == [("U1", "5", "CTRL,V", "N_CTRL")]
 
@@ -126,6 +130,7 @@ class TestParseTabularNetlist:
 # ---------------------------------------------------------------------------
 # derive_netlist_build
 # ---------------------------------------------------------------------------
+
 
 class TestDeriveNetlistBuild:
     def test_happy_path(self):
@@ -150,9 +155,7 @@ class TestDeriveNetlistBuild:
 
     def test_binding_shape(self):
         work = derive_netlist_build([("U1", "A1", "VDD", "3V3")])
-        assert work["bindings"] == [
-            {"designator": "U1", "pin": "A1", "net": "3V3"}
-        ]
+        assert work["bindings"] == [{"designator": "U1", "pin": "A1", "net": "3V3"}]
 
     def test_duplicate_pad_rows_collapse_to_first(self):
         nodes = [
@@ -172,8 +175,10 @@ class TestDeriveNetlistBuild:
     def test_deterministic(self):
         nodes = parse_tabular_netlist(CSV_555)["nodes"]
         assert derive_netlist_build(nodes) == derive_netlist_build(nodes)
-        assert (derive_netlist_build(list(reversed(nodes)))["nets"]
-                == derive_netlist_build(nodes)["nets"])
+        assert (
+            derive_netlist_build(list(reversed(nodes)))["nets"]
+            == derive_netlist_build(nodes)["nets"]
+        )
 
     def test_shared_net_counted_once(self):
         nodes = [
@@ -188,13 +193,14 @@ class TestDeriveNetlistBuild:
 # _encode_bindings_param + round-trip against the Pascal wire grammar
 # ---------------------------------------------------------------------------
 
+
 def _next_batch_op(remaining: str) -> tuple[str, str]:
     """Python mirror of Main.pas NextBatchOp ('~~' op separator)."""
     while remaining:
         sep = remaining.find("~~")
         if sep < 0:
             return remaining, ""
-        op, remaining = remaining[:sep], remaining[sep + 2:]
+        op, remaining = remaining[:sep], remaining[sep + 2 :]
         if op:
             return op, remaining
     return "", ""
@@ -205,7 +211,7 @@ def _get_batch_field(op: str, key: str) -> str:
     for field in op.split(";"):
         eq = field.find("=")
         if eq > 0 and field[:eq].upper() == key.upper():
-            return field[eq + 1:]
+            return field[eq + 1 :]
     return ""
 
 
@@ -216,46 +222,47 @@ def _decode_bindings(wire: str) -> list[dict[str, str]]:
         op, remaining = _next_batch_op(remaining)
         if not op:
             break
-        out.append({
-            "designator": _get_batch_field(op, "designator"),
-            "pin": _get_batch_field(op, "pin"),
-            "net": _get_batch_field(op, "net"),
-        })
+        out.append(
+            {
+                "designator": _get_batch_field(op, "designator"),
+                "pin": _get_batch_field(op, "pin"),
+                "net": _get_batch_field(op, "net"),
+            }
+        )
     return out
 
 
 class TestEncodeBindingsParam:
     def test_single(self):
-        wire = _encode_bindings_param(
-            [{"designator": "U1", "pin": "3", "net": "VCC"}]
-        )
+        wire = _encode_bindings_param([{"designator": "U1", "pin": "3", "net": "VCC"}])
         assert wire == "designator=U1;pin=3;net=VCC"
 
     def test_multiple_joined_with_double_tilde(self):
-        wire = _encode_bindings_param([
-            {"designator": "U1", "pin": "1", "net": "GND"},
-            {"designator": "U1", "pin": "8", "net": "VCC"},
-        ])
-        assert wire == ("designator=U1;pin=1;net=GND"
-                        "~~designator=U1;pin=8;net=VCC")
+        wire = _encode_bindings_param(
+            [
+                {"designator": "U1", "pin": "1", "net": "GND"},
+                {"designator": "U1", "pin": "8", "net": "VCC"},
+            ]
+        )
+        assert wire == ("designator=U1;pin=1;net=GND~~designator=U1;pin=8;net=VCC")
 
     def test_invalid_entries_dropped(self):
-        wire = _encode_bindings_param([
-            {"designator": "", "pin": "1", "net": "GND"},
-            {"designator": "U1", "pin": "", "net": "GND"},
-            {"designator": "U1", "pin": "1", "net": ""},
-            {"pin": "1", "net": "GND"},
-            {"designator": "U1", "pin": "2", "net": "VCC"},
-        ])
+        wire = _encode_bindings_param(
+            [
+                {"designator": "", "pin": "1", "net": "GND"},
+                {"designator": "U1", "pin": "", "net": "GND"},
+                {"designator": "U1", "pin": "1", "net": ""},
+                {"pin": "1", "net": "GND"},
+                {"designator": "U1", "pin": "2", "net": "VCC"},
+            ]
+        )
         assert wire == "designator=U1;pin=2;net=VCC"
 
     def test_empty_list(self):
         assert _encode_bindings_param([]) == ""
 
     def test_values_stringified_and_stripped(self):
-        wire = _encode_bindings_param(
-            [{"designator": " U1 ", "pin": 3, "net": " VCC "}]
-        )
+        wire = _encode_bindings_param([{"designator": " U1 ", "pin": 3, "net": " VCC "}])
         assert wire == "designator=U1;pin=3;net=VCC"
 
     def test_round_trip_through_pascal_grammar(self):

@@ -10,6 +10,7 @@ scripts set it, and SheetSizeX/Y only follow after UpdateDocumentProperties.
 pcb_modify_layer took whole mils, so 1 oz copper (1.378 mil) could not be
 set. Both verified live on AD 26.11.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -27,16 +28,14 @@ def _sheet():
 
 def test_a_custom_sheet_is_the_flag_not_a_style():
     body = _sheet()
-    assert "eSheetCustom" not in body.replace(
-        "There is no eSheetCustom", "")
+    assert "eSheetCustom" not in body.replace("There is no eSheetCustom", "")
     assert "SchDoc.UseCustomSheet := True;" in body
     assert "If StyleStr <> 'CUSTOM' Then SchDoc.UseCustomSheet := False;" in body
 
 
 def test_the_frame_is_refreshed_before_it_is_read_back():
     body = _sheet()
-    assert body.index("SchDoc.UpdateDocumentProperties;") < \
-        body.index('"frame_x"')
+    assert body.index("SchDoc.UpdateDocumentProperties;") < body.index('"frame_x"')
     assert '"use_custom"' in body and '"custom_x"' in body
 
 
@@ -62,8 +61,10 @@ def test_one_ounce_copper_reaches_the_script(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mcp = _Mcp()
     pcb_tools.register_pcb_tools(mcp)
-    asyncio.run(mcp.tools["pcb_modify_layer"](
-        layer="TopLayer", copper_thickness_mils=1.378,
-        dielectric_height_mils=4.33))
+    asyncio.run(
+        mcp.tools["pcb_modify_layer"](
+            layer="TopLayer", copper_thickness_mils=1.378, dielectric_height_mils=4.33
+        )
+    )
     assert sent[0]["copper_thickness_mils"] == "1.378"
     assert sent[0]["dielectric_height_mils"] == "4.33"

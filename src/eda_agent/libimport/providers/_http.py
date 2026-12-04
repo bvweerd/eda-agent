@@ -67,14 +67,14 @@ def _check(url: str, allowed_hosts: set[str]) -> None:
     if not ok:
         raise FetchError(
             f"host {host!r} is not in this provider's allowlist "
-            f"({sorted(allowed_hosts)}); refusing to fetch {url}")
+            f"({sorted(allowed_hosts)}); refusing to fetch {url}"
+        )
 
 
 def get_bytes(url: str, allowed_hosts: set[str]) -> bytes:
     """Fetch a URL with every protection applied."""
     _check(url, allowed_hosts)
-    request = urllib.request.Request(
-        url, headers={"User-Agent": _UA, "Accept": "*/*"})
+    request = urllib.request.Request(url, headers={"User-Agent": _UA, "Accept": "*/*"})
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
             # Read one byte past the cap so truncation is detectable
@@ -87,14 +87,11 @@ def get_bytes(url: str, allowed_hosts: set[str]) -> bytes:
     except OSError as exc:
         raise FetchError(f"cannot reach {url}: {exc}") from exc
     if len(data) > MAX_BYTES:
-        raise FetchError(
-            f"response from {url} exceeds {MAX_BYTES} bytes; refusing to "
-            f"buffer it")
+        raise FetchError(f"response from {url} exceeds {MAX_BYTES} bytes; refusing to buffer it")
     return data
 
 
-def get_json_cached(url: str, allowed_hosts: set[str],
-                    ttl_s: float = 86400.0) -> Any:
+def get_json_cached(url: str, allowed_hosts: set[str], ttl_s: float = 86400.0) -> Any:
     """Fetch JSON, reusing a cached copy within ``ttl_s``.
 
     A stale-but-readable cache is preferred to a hard failure when the

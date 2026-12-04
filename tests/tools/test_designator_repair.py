@@ -19,16 +19,30 @@ LAYER_ID = 67108882
 OTHER_ID = 67108886
 
 
-def _fp(name, *, dx=0, dy=0, cx=0, cy=0, layer=LAYER, layer_id=LAYER_ID,
-        height=20, designator=True):
+def _fp(
+    name, *, dx=0, dy=0, cx=0, cy=0, layer=LAYER, layer_id=LAYER_ID, height=20, designator=True
+):
     texts = []
     if designator:
-        texts.append({"text": ".Designator", "kind": "designator",
-                      "layer": layer, "layer_id": layer_id,
-                      "height": height, "x": dx, "y": dy})
-    return {"name": name, "texts": texts, "primitives": [],
-            "pad_center": {"x": cx, "y": cy}, "bodies": 1,
-            "pads": [{"name": "1", "shape": "round"}]}
+        texts.append(
+            {
+                "text": ".Designator",
+                "kind": "designator",
+                "layer": layer,
+                "layer_id": layer_id,
+                "height": height,
+                "x": dx,
+                "y": dy,
+            }
+        )
+    return {
+        "name": name,
+        "texts": texts,
+        "primitives": [],
+        "pad_center": {"x": cx, "y": cy},
+        "bodies": 1,
+        "pads": [{"name": "1", "shape": "round"}],
+    }
 
 
 def _clean(n=6):
@@ -130,9 +144,17 @@ def test_duplicate_designators_are_never_repaired_only_reported():
     """A footprint with two .Designator strings must not be 'fixed': moving or
     creating on top of it compounds the damage. It is skipped and reported."""
     fp = _fp("DUPE")
-    fp["texts"].append({"text": ".Designator", "kind": "designator",
-                        "layer": LAYER, "layer_id": LAYER_ID, "height": 20,
-                        "x": 900, "y": 900})
+    fp["texts"].append(
+        {
+            "text": ".Designator",
+            "kind": "designator",
+            "layer": LAYER,
+            "layer_id": LAYER_ID,
+            "height": 20,
+            "x": 900,
+            "y": 900,
+        }
+    )
     fp["designator_count"] = 2
     plan = plan_designator_repairs(_clean() + [fp], add_missing=True)
     assert [a["footprint"] for a in plan["actions"]] == []
@@ -142,11 +164,11 @@ def test_duplicate_designators_are_never_repaired_only_reported():
 
 def test_duplicate_designator_is_an_error_finding():
     from eda_agent.design.footprint_policy import ERROR, audit_footprint_library
+
     fp = _fp("DUPE")
     fp["designator_count"] = 2
     report = audit_footprint_library(_clean() + [fp])
-    dupes = [f for f in report["findings"]
-             if f["dimension"] == "duplicate_designator"]
+    dupes = [f for f in report["findings"] if f["dimension"] == "duplicate_designator"]
     assert len(dupes) == 1
     assert dupes[0]["footprint"] == "DUPE"
     assert dupes[0]["severity"] == ERROR
@@ -155,6 +177,7 @@ def test_duplicate_designator_is_an_error_finding():
 
 def test_designator_count_falls_back_to_counting_texts():
     from eda_agent.design.footprint_policy import _designator_count
+
     fp = _fp("A")  # no designator_count key
     assert _designator_count(fp) == 1
     fp["texts"].append(dict(fp["texts"][0]))
@@ -174,6 +197,7 @@ def test_anchor_is_offset_so_the_bbox_centre_lands_on_target():
     """XLocation is a corner. Sending the pad centre as the anchor leaves the
     string hanging half its width off the part."""
     from eda_agent.design.footprint_policy import _anchor_for_center
+
     # bbox centre sits 300 right and 100 above the anchor
     d = {"anchor_x": 1000, "anchor_y": 2000, "coord_x": 1300, "coord_y": 2100}
     assert _anchor_for_center(d, (0, 0)) == (-300, -100)
@@ -182,14 +206,14 @@ def test_anchor_is_offset_so_the_bbox_centre_lands_on_target():
 
 def test_anchor_falls_back_to_target_without_anchor_data():
     from eda_agent.design.footprint_policy import _anchor_for_center
+
     assert _anchor_for_center({"coord_x": 5, "coord_y": 5}, (9, 9)) == (9, 9)
 
 
 def test_plan_sends_the_anchor_not_the_pad_centre():
     fp = _fp("OFF", dx=0, dy=0, cx=500, cy=300)
     fp["pad_center"] = {"x": 500, "y": 300, "coord_x": 500, "coord_y": 300}
-    fp["texts"][0].update({"coord_x": 0, "coord_y": 0,
-                           "anchor_x": -60, "anchor_y": -10})
+    fp["texts"][0].update({"coord_x": 0, "coord_y": 0, "anchor_x": -60, "anchor_y": -10})
     acts = plan_designator_repairs(_clean() + [fp])["actions"]
     # anchor = -60 + (500 - 0) = 440 ; -10 + (300 - 0) = 290
     assert (acts[0]["x"], acts[0]["y"]) == (440, 290)
@@ -198,8 +222,7 @@ def test_plan_sends_the_anchor_not_the_pad_centre():
 # --- exact coordinates ------------------------------------------------------
 def test_writer_uses_native_coords_when_available():
     fp = _fp("OFF", dx=0, dy=0, cx=500, cy=300)
-    fp["pad_center"] = {"x": 500, "y": 300, "coord_x": 5_000_000,
-                        "coord_y": 3_000_000}
+    fp["pad_center"] = {"x": 500, "y": 300, "coord_x": 5_000_000, "coord_y": 3_000_000}
     acts = plan_designator_repairs(_clean() + [fp])["actions"]
     assert (acts[0]["x"], acts[0]["y"]) == (5_000_000, 3_000_000)
 
@@ -219,10 +242,8 @@ def test_offset_is_frame_independent():
     coordinates were in a meaningless frame.
     """
     for shift in (0, -50000, 96063):
-        lib_ = [_fp(f"OK{i}", dx=shift + i, dy=shift, cx=shift + i, cy=shift)
-                for i in range(6)]
-        lib_.append(_fp("OFF", dx=shift, dy=shift, cx=shift + 500,
-                        cy=shift + 300))
+        lib_ = [_fp(f"OK{i}", dx=shift + i, dy=shift, cx=shift + i, cy=shift) for i in range(6)]
+        lib_.append(_fp("OFF", dx=shift, dy=shift, cx=shift + 500, cy=shift + 300))
         acts = plan_designator_repairs(lib_)["actions"]
         assert [a["footprint"] for a in acts] == ["OFF"]
         # the target is the pad centre expressed in whatever frame came in
@@ -232,21 +253,24 @@ def test_offset_is_frame_independent():
 # --- the edits file ---------------------------------------------------------
 def test_edit_line_leaves_absent_fields_empty():
     from eda_agent.tools.library import _edit_line
-    assert _edit_line({"footprint": "R1", "x": 5, "y": -6}) == \
-        "R1\t\t5\t-6\t\t0"
-    assert _edit_line({"footprint": "C1", "layer_id": 7, "create": True,
-                       "height": 20, "x": 0, "y": 0}) == "C1\t7\t0\t0\t20\t1"
+
+    assert _edit_line({"footprint": "R1", "x": 5, "y": -6}) == "R1\t\t5\t-6\t\t0"
+    assert (
+        _edit_line({"footprint": "C1", "layer_id": 7, "create": True, "height": 20, "x": 0, "y": 0})
+        == "C1\t7\t0\t0\t20\t1"
+    )
 
 
 def test_edits_file_is_written_and_parsed_back(tmp_path):
     from eda_agent.tools.library import write_designator_edits
-    acts = [{"footprint": "A", "x": 1, "y": 2},
-            {"footprint": "B", "create": True, "layer_id": 9, "x": 0, "y": 0,
-             "height": 20}]
+
+    acts = [
+        {"footprint": "A", "x": 1, "y": 2},
+        {"footprint": "B", "create": True, "layer_id": 9, "x": 0, "y": 0, "height": 20},
+    ]
     path, written, rejected = write_designator_edits(tmp_path, acts)
     assert rejected == [] and len(written) == 2
-    rows = [ln.split("\t") for ln in
-            path.read_text(encoding="utf-8").splitlines()]
+    rows = [ln.split("\t") for ln in path.read_text(encoding="utf-8").splitlines()]
     assert rows[0] == ["A", "", "1", "2", "", "0"]
     assert rows[1] == ["B", "9", "0", "0", "20", "1"]
 
@@ -254,8 +278,8 @@ def test_edits_file_is_written_and_parsed_back(tmp_path):
 def test_a_name_with_a_tab_is_rejected_not_corrupted(tmp_path):
     # A tab in a name would shift every later field by one column.
     from eda_agent.tools.library import write_designator_edits
-    acts = [{"footprint": "GOOD", "x": 1, "y": 2},
-            {"footprint": "BA\tD", "x": 3, "y": 4}]
+
+    acts = [{"footprint": "GOOD", "x": 1, "y": 2}, {"footprint": "BA\tD", "x": 3, "y": 4}]
     path, written, rejected = write_designator_edits(tmp_path, acts)
     assert [w["footprint"] for w in written] == ["GOOD"]
     assert rejected[0]["footprint"] == "BA\tD"
@@ -277,8 +301,7 @@ class _FakeBridge:
         self.calls = []
         self.config = _Cfg(workspace)
         self._geometry = geometry
-        self._bulk = bulk or {"applied": 2, "created": 0, "failed": 0,
-                              "missing": []}
+        self._bulk = bulk or {"applied": 2, "created": 0, "failed": 0, "missing": []}
         self._raise_bulk = raise_bulk
         self.reloaded = False
 
@@ -293,8 +316,13 @@ class _FakeBridge:
                         _fp("ODD", layer="Mechanical7", layer_id=OTHER_ID),
                         _fp("OFF", dx=0, dy=0, cx=500, cy=300),
                     ]
-            return {"library_path": "Demo.PcbLib", "total": len(fps),
-                    "offset": 0, "count": len(fps), "footprints": fps}
+            return {
+                "library_path": "Demo.PcbLib",
+                "total": len(fps),
+                "offset": 0,
+                "count": len(fps),
+                "footprints": fps,
+            }
         if command == "library.set_designators":
             if self._raise_bulk:
                 raise RuntimeError("boom")
@@ -354,24 +382,25 @@ def test_apply_sends_one_bulk_call_then_saves_once(monkeypatch, tmp_path):
 
 def test_edits_file_contains_exactly_the_planned_actions(monkeypatch, tmp_path):
     _call({"dry_run": False}, monkeypatch, tmp_path)
-    rows = [ln.split("\t") for ln in
-            (tmp_path / "designator_edits.tsv").read_text(
-                encoding="utf-8").splitlines()]
+    rows = [
+        ln.split("\t")
+        for ln in (tmp_path / "designator_edits.tsv").read_text(encoding="utf-8").splitlines()
+    ]
     by_name = {r[0]: r for r in rows}
     assert set(by_name) == {"ODD", "OFF"}
-    assert by_name["ODD"][1] == str(LAYER_ID)   # layer move
-    assert by_name["ODD"][2] == ""              # no reposition
+    assert by_name["ODD"][1] == str(LAYER_ID)  # layer move
+    assert by_name["ODD"][2] == ""  # no reposition
     assert by_name["OFF"][2:4] == ["500", "300"]  # reposition
-    assert by_name["OFF"][1] == ""              # no layer move
+    assert by_name["OFF"][1] == ""  # no layer move
 
 
 def test_missing_footprints_reported_as_failures(monkeypatch, tmp_path):
-    bridge = _FakeBridge(tmp_path, bulk={"applied": 1, "created": 0,
-                                         "failed": 0, "missing": ["ODD"]})
+    bridge = _FakeBridge(
+        tmp_path, bulk={"applied": 1, "created": 0, "failed": 0, "missing": ["ODD"]}
+    )
     res, _ = _call({"dry_run": False}, monkeypatch, tmp_path, bridge=bridge)
     assert res["applied"] == 1
-    assert res["failed"][0] == {"footprint": "ODD",
-                                "error": "not found in library"}
+    assert res["failed"][0] == {"footprint": "ODD", "error": "not found in library"}
 
 
 def test_bulk_failure_does_not_save(monkeypatch, tmp_path):
@@ -384,6 +413,7 @@ def test_bulk_failure_does_not_save(monkeypatch, tmp_path):
 def test_post_write_verification_catches_duplicates(monkeypatch, tmp_path):
     """A create that lands on the wrong component is invisible to the writer.
     The tool must re-read the library and shout, not report success."""
+
     class _DupeBridge(_FakeBridge):
         def __init__(self, ws):
             super().__init__(ws)
@@ -399,15 +429,18 @@ def test_post_write_verification_catches_duplicates(monkeypatch, tmp_path):
                 ]
                 if self.reads > 1:  # the read-back, after writing
                     fps[0]["designator_count"] = 18
-                return {"library_path": "Demo.PcbLib", "total": len(fps),
-                        "offset": 0, "count": len(fps), "footprints": fps}
+                return {
+                    "library_path": "Demo.PcbLib",
+                    "total": len(fps),
+                    "offset": 0,
+                    "count": len(fps),
+                    "footprints": fps,
+                }
             if command == "library.set_designators":
-                return {"applied": 2, "created": 1, "failed": 0, "refused": 0,
-                        "missing": []}
+                return {"applied": 2, "created": 1, "failed": 0, "refused": 0, "missing": []}
             return {}
 
-    res, _ = _call({"dry_run": False}, monkeypatch, tmp_path,
-                   bridge=_DupeBridge(tmp_path))
+    res, _ = _call({"dry_run": False}, monkeypatch, tmp_path, bridge=_DupeBridge(tmp_path))
     assert res["verified_no_duplicates"] is False
     assert res["duplicates_created"] == ["OK0"]
     assert any("RESTORE FROM BACKUP" in f["error"] for f in res["failed"])
@@ -416,6 +449,7 @@ def test_post_write_verification_catches_duplicates(monkeypatch, tmp_path):
 def test_preexisting_duplicates_do_not_trip_the_guard(monkeypatch, tmp_path):
     """A library that ALREADY has duplicates must not make a clean write look
     like a corrupting one. The guard compares against the pre-write baseline."""
+
     class _PreDupeBridge(_FakeBridge):
         async def send_command_async(self, command, params=None, timeout=None):
             if command == "library.get_library_geometry":
@@ -424,16 +458,19 @@ def test_preexisting_duplicates_do_not_trip_the_guard(monkeypatch, tmp_path):
                 if not self.reloaded:
                     fps.insert(-1, _fp("OFF", dx=0, dy=0, cx=500, cy=300))
                 fps[-1]["designator_count"] = 2  # before AND after
-                return {"library_path": "Demo.PcbLib", "total": len(fps),
-                        "offset": 0, "count": len(fps), "footprints": fps}
+                return {
+                    "library_path": "Demo.PcbLib",
+                    "total": len(fps),
+                    "offset": 0,
+                    "count": len(fps),
+                    "footprints": fps,
+                }
             if command == "library.set_designators":
                 self.calls.append((command, dict(params or {})))
-                return {"applied": 1, "created": 0, "failed": 0, "refused": 0,
-                        "missing": []}
+                return {"applied": 1, "created": 0, "failed": 0, "refused": 0, "missing": []}
             return await super().send_command_async(command, params, timeout)
 
-    res, _ = _call({"dry_run": False}, monkeypatch, tmp_path,
-                   bridge=_PreDupeBridge(tmp_path))
+    res, _ = _call({"dry_run": False}, monkeypatch, tmp_path, bridge=_PreDupeBridge(tmp_path))
     assert res["verified_no_duplicates"] is True
     assert res["preexisting_duplicates"] == ["ALREADY_DUPED"]
     assert res["failed"] == []
@@ -444,6 +481,7 @@ def test_preexisting_duplicates_do_not_trip_the_guard(monkeypatch, tmp_path):
 def test_post_write_verification_catches_strays(monkeypatch, tmp_path):
     """A designator left at the board origin sits ~50000 mils from its pads.
     The read-back must catch that, not report success."""
+
     class _StrayBridge(_FakeBridge):
         def __init__(self, ws):
             super().__init__(ws)
@@ -460,15 +498,18 @@ def test_post_write_verification_catches_strays(monkeypatch, tmp_path):
                 if self.reads > 1:  # after writing: OFF landed at the origin
                     fps[-1]["texts"][0]["x"] = -50000
                     fps[-1]["texts"][0]["y"] = -50000
-                return {"library_path": "Demo.PcbLib", "total": len(fps),
-                        "offset": 0, "count": len(fps), "footprints": fps}
+                return {
+                    "library_path": "Demo.PcbLib",
+                    "total": len(fps),
+                    "offset": 0,
+                    "count": len(fps),
+                    "footprints": fps,
+                }
             if command == "library.set_designators":
-                return {"applied": 2, "created": 0, "failed": 0, "refused": 0,
-                        "missing": []}
+                return {"applied": 2, "created": 0, "failed": 0, "refused": 0, "missing": []}
             return {}
 
-    res, _ = _call({"dry_run": False}, monkeypatch, tmp_path,
-                   bridge=_StrayBridge(tmp_path))
+    res, _ = _call({"dry_run": False}, monkeypatch, tmp_path, bridge=_StrayBridge(tmp_path))
     assert res["verified_no_stray_designators"] is False
     assert res["strays_created"] == ["OFF"]
     assert any("RESTORE FROM BACKUP" in f["error"] for f in res["failed"])
@@ -509,15 +550,20 @@ class _ConvergingBridge(_FakeBridge):
                 off = _fp("OFF", dx=0, dy=0, cx=500, cy=300)
                 # anchor moves each pass -> the computed anchor differs -> the
                 # plan differs, which is what "progress" looks like.
-                off["texts"][0].update({"coord_x": 0, "coord_y": 0,
-                                        "anchor_x": shift, "anchor_y": 0})
+                off["texts"][0].update(
+                    {"coord_x": 0, "coord_y": 0, "anchor_x": shift, "anchor_y": 0}
+                )
                 fps.append(off)
-            return {"library_path": "Demo.PcbLib", "total": len(fps),
-                    "offset": 0, "count": len(fps), "footprints": fps}
+            return {
+                "library_path": "Demo.PcbLib",
+                "total": len(fps),
+                "offset": 0,
+                "count": len(fps),
+                "footprints": fps,
+            }
         if command == "library.set_designators":
             self.writes += 1
-            return {"applied": 1, "created": 0, "failed": 0, "refused": 0,
-                    "missing": []}
+            return {"applied": 1, "created": 0, "failed": 0, "refused": 0, "missing": []}
         if command == "application.save_document":
             self.saves += 1
             return {"saved": True}
@@ -557,7 +603,7 @@ def test_reload_failure_stops_after_one_pass(monkeypatch, tmp_path):
 
     bridge = _NoReload(tmp_path, passes_needed=3)
     res, bridge = _call({"dry_run": False}, monkeypatch, tmp_path, bridge=bridge)
-    assert bridge.writes == 1              # did NOT keep writing blind
+    assert bridge.writes == 1  # did NOT keep writing blind
     assert res["converged"] is False
     assert any("reload failed" in f["error"] for f in res["failed"])
 
@@ -568,20 +614,27 @@ def test_loop_stops_when_a_pass_changes_nothing(monkeypatch, tmp_path):
     bridge = _ConvergingBridge(tmp_path, passes_needed=99, stuck=True)
     res, bridge = _call({"dry_run": False}, monkeypatch, tmp_path, bridge=bridge)
     assert res["converged"] is False
-    assert res["passes"] == 1          # bailed the moment a pass showed no progress
+    assert res["passes"] == 1  # bailed the moment a pass showed no progress
     assert bridge.writes == 1
     assert res["unrepairable"] == ["OFF"]
     assert any("would not move" in f["error"] for f in res["failed"])
 
 
 def test_immovable_designators_are_reported_not_counted(monkeypatch, tmp_path):
-    bridge = _FakeBridge(tmp_path, bulk={"applied": 0, "created": 0, "failed": 1,
-                                         "refused": 0, "missing": [],
-                                         "immovable": ["OFF"]})
+    bridge = _FakeBridge(
+        tmp_path,
+        bulk={
+            "applied": 0,
+            "created": 0,
+            "failed": 1,
+            "refused": 0,
+            "missing": [],
+            "immovable": ["OFF"],
+        },
+    )
     res, _ = _call({"dry_run": False}, monkeypatch, tmp_path, bridge=bridge)
     assert res["applied"] == 0
-    assert any(f["footprint"] == "OFF" and "did not move" in f["error"]
-               for f in res["failed"])
+    assert any(f["footprint"] == "OFF" and "did not move" in f["error"] for f in res["failed"])
 
 
 def test_pass_count_is_bounded(monkeypatch, tmp_path):
@@ -600,8 +653,7 @@ def test_dry_run_never_reloads(monkeypatch, tmp_path):
 
 
 # --- TrueType -> stroke conversion ------------------------------------------
-def test_convert_to_stroke_saves_and_reloads_when_something_changed(
-        monkeypatch, tmp_path):
+def test_convert_to_stroke_saves_and_reloads_when_something_changed(monkeypatch, tmp_path):
     calls = []
 
     class _Bridge:
@@ -610,8 +662,12 @@ def test_convert_to_stroke_saves_and_reloads_when_something_changed(
         async def send_command_async(self, command, params=None, timeout=None):
             calls.append(command)
             if command == "library.convert_designators_to_stroke":
-                return {"library_path": "Demo.PcbLib", "designators": 44,
-                        "converted": 3, "names": ["A", "B", "C"]}
+                return {
+                    "library_path": "Demo.PcbLib",
+                    "designators": 44,
+                    "converted": 3,
+                    "names": ["A", "B", "C"],
+                }
             if command == "application.save_document":
                 return {"saved": True}
             return {}
@@ -638,8 +694,12 @@ def test_convert_to_stroke_no_save_when_nothing_to_convert(monkeypatch, tmp_path
         async def send_command_async(self, command, params=None, timeout=None):
             calls.append(command)
             if command == "library.convert_designators_to_stroke":
-                return {"library_path": "Demo.PcbLib", "designators": 44,
-                        "converted": 0, "names": []}
+                return {
+                    "library_path": "Demo.PcbLib",
+                    "designators": 44,
+                    "converted": 0,
+                    "names": [],
+                }
             return {}
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
@@ -655,16 +715,15 @@ def test_convert_to_stroke_no_save_when_nothing_to_convert(monkeypatch, tmp_path
 
 def test_refused_creates_are_surfaced_as_failures(monkeypatch, tmp_path):
     # The script's duplicate guard firing must never look like success.
-    bridge = _FakeBridge(tmp_path, bulk={"applied": 1, "created": 0,
-                                         "failed": 0, "refused": 2,
-                                         "missing": []})
+    bridge = _FakeBridge(
+        tmp_path, bulk={"applied": 1, "created": 0, "failed": 0, "refused": 2, "missing": []}
+    )
     res, _ = _call({"dry_run": False}, monkeypatch, tmp_path, bridge=bridge)
     assert any("2 creates refused" in f["error"] for f in res["failed"])
 
 
 def test_script_side_failures_are_surfaced(monkeypatch, tmp_path):
-    bridge = _FakeBridge(tmp_path, bulk={"applied": 1, "created": 1,
-                                         "failed": 1, "missing": []})
+    bridge = _FakeBridge(tmp_path, bulk={"applied": 1, "created": 1, "failed": 1, "missing": []})
     res, _ = _call({"dry_run": False}, monkeypatch, tmp_path, bridge=bridge)
     assert res["created"] == 1
     assert any("1 edits failed" in f["error"] for f in res["failed"])

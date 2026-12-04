@@ -34,16 +34,19 @@ async def run_kicad_cli_drc(cli_path: str, board_path: str) -> dict[str, Any]:
     if not os.path.exists(cli_path):
         raise RuntimeError(f"kicad-cli not found at {cli_path}")
     if not os.path.exists(board_path):
-        raise RuntimeError(
-            f"board file not found at {board_path}; save the board first")
+        raise RuntimeError(f"board file not found at {board_path}; save the board first")
 
     fd, report_path = tempfile.mkstemp(suffix=".drc.json", prefix="eda_agent_")
     os.close(fd)
     try:
         proc = await asyncio.create_subprocess_exec(
-            cli_path, "pcb", "drc",
-            "--output", report_path,
-            "--format", "json",
+            cli_path,
+            "pcb",
+            "drc",
+            "--output",
+            report_path,
+            "--format",
+            "json",
             "--exit-code-violations",
             board_path,
             stdout=asyncio.subprocess.PIPE,
@@ -51,8 +54,7 @@ async def run_kicad_cli_drc(cli_path: str, board_path: str) -> dict[str, Any]:
             **no_window(),
         )
         try:
-            stdout, stderr = await asyncio.wait_for(
-                proc.communicate(), timeout=_DRC_TIMEOUT)
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=_DRC_TIMEOUT)
         except TimeoutError:
             proc.kill()
             raise RuntimeError("kicad-cli DRC timed out") from None
@@ -61,8 +63,7 @@ async def run_kicad_cli_drc(cli_path: str, board_path: str) -> dict[str, Any]:
         # other code is a real failure.
         if proc.returncode not in (0, 5):
             msg = (stderr or stdout or b"").decode(errors="replace").strip()
-            raise RuntimeError(
-                f"kicad-cli DRC failed (exit {proc.returncode}): {msg}")
+            raise RuntimeError(f"kicad-cli DRC failed (exit {proc.returncode}): {msg}")
 
         with open(report_path, encoding="utf-8") as fh:
             report = json.load(fh)
@@ -84,16 +85,19 @@ async def run_kicad_cli_erc(cli_path: str, sch_path: str) -> dict[str, Any]:
     if not os.path.exists(cli_path):
         raise RuntimeError(f"kicad-cli not found at {cli_path}")
     if not os.path.exists(sch_path):
-        raise RuntimeError(
-            f"schematic not found at {sch_path}; save the schematic first")
+        raise RuntimeError(f"schematic not found at {sch_path}; save the schematic first")
 
     fd, report_path = tempfile.mkstemp(suffix=".erc.json", prefix="eda_agent_")
     os.close(fd)
     try:
         proc = await asyncio.create_subprocess_exec(
-            cli_path, "sch", "erc",
-            "--output", report_path,
-            "--format", "json",
+            cli_path,
+            "sch",
+            "erc",
+            "--output",
+            report_path,
+            "--format",
+            "json",
             "--severity-all",
             "--exit-code-violations",
             sch_path,
@@ -102,15 +106,13 @@ async def run_kicad_cli_erc(cli_path: str, sch_path: str) -> dict[str, Any]:
             **no_window(),
         )
         try:
-            stdout, stderr = await asyncio.wait_for(
-                proc.communicate(), timeout=_DRC_TIMEOUT)
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=_DRC_TIMEOUT)
         except TimeoutError:
             proc.kill()
             raise RuntimeError("kicad-cli ERC timed out") from None
         if proc.returncode not in (0, 5):
             msg = (stderr or stdout or b"").decode(errors="replace").strip()
-            raise RuntimeError(
-                f"kicad-cli ERC failed (exit {proc.returncode}): {msg}")
+            raise RuntimeError(f"kicad-cli ERC failed (exit {proc.returncode}): {msg}")
         with open(report_path, encoding="utf-8") as fh:
             report = json.load(fh)
     finally:
@@ -131,9 +133,14 @@ def _normalize_erc(report: dict[str, Any], sch_path: str) -> dict[str, Any]:
     summary = {"error": 0, "warning": 0}
     for v in flat:
         sev = (v.get("severity", "") or "").lower()
-        rows.append({"type": v.get("type", ""), "severity": sev,
-                     "description": v.get("description", ""),
-                     "item_count": len(v.get("items", []) or [])})
+        rows.append(
+            {
+                "type": v.get("type", ""),
+                "severity": sev,
+                "description": v.get("description", ""),
+                "item_count": len(v.get("items", []) or []),
+            }
+        )
         summary[sev] = summary.get(sev, 0) + 1
     return {
         "ok": True,
@@ -180,6 +187,8 @@ def _normalize(report: dict[str, Any], board_path: str) -> dict[str, Any]:
         "summary": summary,
         "violations": rows[:200],
         "coordinate_units": report.get("coordinate_units", ""),
-        "note": ("DRC runs on the board file on disk; save pending edits for "
-                 "current results. Schematic-parity requires the schematic."),
+        "note": (
+            "DRC runs on the board file on disk; save pending edits for "
+            "current results. Schematic-parity requires the schematic."
+        ),
     }

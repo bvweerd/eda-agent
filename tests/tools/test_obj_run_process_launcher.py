@@ -10,6 +10,7 @@ The process policy (no scripting system, the autorouter only when the user
 allowed it) is the tool's, so it holds for both routes; and a launched
 process can change the design, so the command is no read in read-only mode.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -51,6 +52,7 @@ class _Bridge:
 def _quiet_hints(monkeypatch):
     """The undeclared-name hint reads the Altium install; none here."""
     from eda_agent.ui import altium_processes
+
     monkeypatch.setattr(altium_processes, "unlisted", lambda *a, **k: None)
 
 
@@ -59,18 +61,17 @@ def test_the_default_route_is_unchanged(monkeypatch):
     sent = []
     tools = _tools(monkeypatch, sent)
     asyncio.run(tools["obj_run_process"]("PCB:Zoom", "Action=Redraw"))
-    assert sent == [("generic.run_process", {"process": "PCB:Zoom",
-                                             "params": "Action=Redraw"})]
+    assert sent == [("generic.run_process", {"process": "PCB:Zoom", "params": "Action=Redraw"})]
 
 
 def test_launcher_sends_the_launch_command(monkeypatch):
     _quiet_hints(monkeypatch)
     sent = []
     tools = _tools(monkeypatch, sent)
-    out = asyncio.run(tools["obj_run_process"]("PCB:Zoom", "Action=Redraw",
-                                               launcher=True))
-    assert sent == [("generic.launch_command", {"command": "PCB:Zoom",
-                                                "parameters": "Action=Redraw"})]
+    out = asyncio.run(tools["obj_run_process"]("PCB:Zoom", "Action=Redraw", launcher=True))
+    assert sent == [
+        ("generic.launch_command", {"command": "PCB:Zoom", "parameters": "Action=Redraw"})
+    ]
     assert out["success"] and out["dispatched"]
 
 
@@ -79,8 +80,9 @@ def test_the_scripting_system_is_refused_on_either_route(monkeypatch):
     sent = []
     tools = _tools(monkeypatch, sent)
     for launcher in (False, True):
-        out = asyncio.run(tools["obj_run_process"](
-            "ScriptingSystem:RunScriptText", "Text=x", launcher=launcher))
+        out = asyncio.run(
+            tools["obj_run_process"]("ScriptingSystem:RunScriptText", "Text=x", launcher=launcher)
+        )
         assert out["error"] == "REFUSED_BY_POLICY", launcher
     assert sent == []
 
@@ -88,12 +90,12 @@ def test_the_scripting_system_is_refused_on_either_route(monkeypatch):
 def test_the_autorouter_is_refused_on_either_route(monkeypatch):
     _quiet_hints(monkeypatch)
     from eda_agent import preferences
+
     monkeypatch.setattr(preferences, "altium_autorouter_allowed", lambda: False)
     sent = []
     tools = _tools(monkeypatch, sent)
     for launcher in (False, True):
-        out = asyncio.run(tools["obj_run_process"]("PCB:AutoRoute", "",
-                                                   launcher=launcher))
+        out = asyncio.run(tools["obj_run_process"]("PCB:AutoRoute", "", launcher=launcher))
         assert out["error"] == "AUTOROUTER_NOT_ALLOWED", launcher
     assert sent == []
 
@@ -106,13 +108,16 @@ def test_a_launched_process_is_no_read():
 
 # ---------------------------------------------------------- the Pascal ---
 
+
 def _fn(name):
     return load(_GENERIC)[name]
 
 
 def test_the_command_is_routed():
-    assert "'launch_command':   Result := Gen_LaunchCommand(Params, RequestId);" in \
-        _GENERIC.read_text(encoding="utf-8")
+    assert (
+        "'launch_command':   Result := Gen_LaunchCommand(Params, RequestId);"
+        in _GENERIC.read_text(encoding="utf-8")
+    )
 
 
 def test_launcher_and_view_go_through_typed_locals():
@@ -147,10 +152,14 @@ def _routine(name: str) -> str:
     code = _GENERIC.read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^Function {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    body = code[start.start() : start.start() + end.end()]
+    return re.sub(
+        r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
+        lambda m: m[0] if m[0].startswith("'") else " ",
+        body,
+        flags=re.DOTALL,
+    )
 
 
 def test_the_parameter_size_is_255_or_the_text_and_its_end(tmp_path):
@@ -158,13 +167,17 @@ def test_the_parameter_size_is_255_or_the_text_and_its_end(tmp_path):
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     lengths = [0, 13, 253, 254, 255, 256, 1000]
-    program = "\n".join([
-        "program launchsize;", "{$mode delphi}", "uses SysUtils;",
-        _routine("LaunchParamSize"),
-        "begin",
-        *[f"  WriteLn(LaunchParamSize(StringOfChar('a', {n})));" for n in lengths],
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program launchsize;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            _routine("LaunchParamSize"),
+            "begin",
+            *[f"  WriteLn(LaunchParamSize(StringOfChar('a', {n})));" for n in lengths],
+            "end.",
+        ]
+    )
     path = tmp_path / "launchsize.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)

@@ -84,19 +84,19 @@ def prefix(ref: str) -> str:
 @dataclass
 class Member:
     ref: str
-    role: str                 # head | decap | bridge | pull | signal | chain | row
-    rank: int = 0             # 0 the head, 1 on a head pin, 2.. chained further out
-    anchor: int = -1          # board pad index of the head pin its column hangs from
-    anchor2: int = -1         # a bridge's second head pin
-    parent: str = ""          # the member it is chained to, else the head
-    net: str = ""             # the net it reaches its parent by
+    role: str  # head | decap | bridge | pull | signal | chain | row
+    rank: int = 0  # 0 the head, 1 on a head pin, 2.. chained further out
+    anchor: int = -1  # board pad index of the head pin its column hangs from
+    anchor2: int = -1  # a bridge's second head pin
+    parent: str = ""  # the member it is chained to, else the head
+    net: str = ""  # the net it reaches its parent by
 
 
 @dataclass
 class Block:
     name: str
     head: str = ""
-    kind: str = "passive"     # ic | power | anchor | minor | passive
+    kind: str = "passive"  # ic | power | anchor | minor | passive
     members: list[Member] = field(default_factory=list)
     # The head is fixed: the block is built round it where it stands.
     anchored: bool = False
@@ -126,11 +126,15 @@ class Netlist:
                 self.pads_of.setdefault(p.comp, []).append(i)
             if p.net:
                 self.by_net.setdefault(p.net, []).append(i)
-        self.nets_of = {r: {board.pads[i].net for i in ps if board.pads[i].net}
-                        for r, ps in self.pads_of.items()}
+        self.nets_of = {
+            r: {board.pads[i].net for i in ps if board.pads[i].net}
+            for r, ps in self.pads_of.items()
+        }
 
     def refs_on(self, net: str) -> set[str]:
-        return {self.board.pads[i].comp for i in self.by_net.get(net, ()) if self.board.pads[i].comp}
+        return {
+            self.board.pads[i].comp for i in self.by_net.get(net, ()) if self.board.pads[i].comp
+        }
 
 
 def supply_nets(nl: Netlist) -> set[str]:
@@ -208,7 +212,7 @@ def find_blocks(board: LayoutBoard, movable: set[str]) -> list[Block]:
             heads[r] = kind
     free = sorted((r for r in movable if r in nl.pads_of and r not in heads), key=natural)
     member: dict[str, Member] = {}
-    owner: dict[str, str] = {}          # member -> head
+    owner: dict[str, str] = {}  # member -> head
 
     # Decoupling first: it is the one membership supplies decide.
     rail_caps: dict[str, list[str]] = {}
@@ -233,8 +237,16 @@ def find_blocks(board: LayoutBoard, movable: set[str]) -> list[Block]:
     # out as channels.
     rest = [r for r in free if r not in member]
     minor = {r: "minor" for r in rest if len(nl.pads_of[r]) >= 3 and signal[r]}
-    _attach([r for r in rest if r not in minor], minor, nl, signal, power, member, owner,
-            grow=lambda h: True)
+    _attach(
+        [r for r in rest if r not in minor],
+        minor,
+        nl,
+        signal,
+        power,
+        member,
+        owner,
+        grow=lambda h: True,
+    )
     led = {owner[r] for r in owner}
     heads.update({h: k for h, k in minor.items() if h in led})
 
@@ -255,8 +267,14 @@ def find_blocks(board: LayoutBoard, movable: set[str]) -> list[Block]:
     return blocks
 
 
-def _spread_decaps(rail: str, caps: list[str], heads: dict[str, str], nl: Netlist,
-                   member: dict[str, Member], owner: dict[str, str]) -> None:
+def _spread_decaps(
+    rail: str,
+    caps: list[str],
+    heads: dict[str, str],
+    nl: Netlist,
+    member: dict[str, Member],
+    owner: dict[str, str],
+) -> None:
     """Give a supply's capacitors to the ICs on it: one each first, then
     by supply pins, and on each IC over its pins on the supply. With no IC
     on the supply, a regulator-like head takes them, then a connector.
@@ -277,11 +295,13 @@ def _spread_decaps(rail: str, caps: list[str], heads: dict[str, str], nl: Netlis
     cands.sort(key=lambda h: (-weight[h], natural(h)))
     alike: dict[tuple, list[str]] = {}
     for h in cands:
-        alike.setdefault((comp[h].footprint if h in comp else h, len(pins[h]), heads[h]), []).append(h)
+        alike.setdefault(
+            (comp[h].footprint if h in comp else h, len(pins[h]), heads[h]), []
+        ).append(h)
     classes = sorted(alike.values(), key=lambda g: cands.index(g[0]))
     given = dict.fromkeys(cands, 0)
     plan: list[str] = []
-    for h in cands[:len(caps)]:
+    for h in cands[: len(caps)]:
         plan.append(h)
         given[h] += 1
     while len(plan) < len(caps):
@@ -306,8 +326,16 @@ _PREF = {"ic": 0, "power": 1, "minor": 1, "anchor": 2}
 _DIODE_PREF = {"anchor": 0, "ic": 1, "power": 2, "minor": 2}
 
 
-def _attach(pool: list[str], heads: dict[str, str], nl: Netlist, signal, power,
-            member: dict[str, Member], owner: dict[str, str], grow) -> None:
+def _attach(
+    pool: list[str],
+    heads: dict[str, str],
+    nl: Netlist,
+    signal,
+    power,
+    member: dict[str, Member],
+    owner: dict[str, str],
+    grow,
+) -> None:
     """Parts of ``pool`` to the head they share the most ordinary nets
     with; then the parts of ``pool`` reached only through those members'
     nets, one rank further out per net. ``grow(head)`` says whether a
@@ -343,8 +371,7 @@ def _attach(pool: list[str], heads: dict[str, str], nl: Netlist, signal, power,
         for q in sorted(reach, key=natural):
             par = min(reach[q], key=lambda m: (-reach[q][m], natural(m)))
             link = min(signal[q] & signal[par])
-            member[q] = Member(q, "chain", rank, member[par].anchor, member[par].anchor2,
-                               par, link)
+            member[q] = Member(q, "chain", rank, member[par].anchor, member[par].anchor2, par, link)
             owner[q] = owner[par]
             nxt.append(q)
         frontier = nxt
@@ -408,7 +435,10 @@ def _passive_blocks(rest: list[str], nl: Netlist, signal, power) -> list[Block]:
 
 # -- channels ----------------------------------------------------------------
 
-def _signature(block: Block, board: LayoutBoard, nl: Netlist, power: set[str]) -> tuple[str, list[str]]:
+
+def _signature(
+    block: Block, board: LayoutBoard, nl: Netlist, power: set[str]
+) -> tuple[str, list[str]]:
     """A hash of the block's footprints and wiring that copies of one
     circuit share, and each member's label (members of two copies with
     the same label correspond). Weisfeiler-Lehman refinement over the
@@ -445,8 +475,10 @@ def _signature(block: Block, board: LayoutBoard, nl: Netlist, power: set[str]) -
                 if q in refs and q != r:
                     edges[r].append((pads[i].name, pads[j].name, q))
     for _ in range(3):
-        label = {r: _h(label[r] + "#" + ";".join(sorted(f"{a}>{b}>{label[q]}" for a, b, q in edges[r])))
-                 for r in refs}
+        label = {
+            r: _h(label[r] + "#" + ";".join(sorted(f"{a}>{b}>{label[q]}" for a, b, q in edges[r])))
+            for r in refs
+        }
     return _h("|".join(sorted(label.values()))), [label[r] for r in block.refs()]
 
 
@@ -473,8 +505,10 @@ def _channels(blocks: list[Block], board: LayoutBoard, nl: Netlist, power: set[s
             continue
         group.sort(key=lambda bl: natural(bl[0].head or bl[0].members[0].ref))
         for idx, (b, labels) in enumerate(group):
-            order = sorted(range(len(b.members)),
-                           key=lambda j: (b.members[j].role != "head", labels[j], natural(b.members[j].ref)))
+            order = sorted(
+                range(len(b.members)),
+                key=lambda j: (b.members[j].role != "head", labels[j], natural(b.members[j].ref)),
+            )
             b.members = [b.members[j] for j in order]
             b.channel_set, b.channel_index = k, idx
         k += 1

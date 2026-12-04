@@ -7,6 +7,7 @@ bring the Layer Stack Manager's copy in step afterwards. Below AD 22 the
 script refuses the manager with UNSUPPORTED_VERSION; that refusal used to
 propagate, so a write that had landed was reported as a failure.
 """
+
 from __future__ import annotations
 
 import asyncio

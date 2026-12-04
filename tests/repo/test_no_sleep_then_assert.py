@@ -47,8 +47,7 @@ def _is_sleep_call(node: ast.AST) -> bool:
     if not isinstance(node, ast.Expr) or not isinstance(node.value, ast.Call):
         return False
     func = node.value.func
-    name = (func.attr if isinstance(func, ast.Attribute)
-            else getattr(func, "id", ""))
+    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
     return name == "sleep"
 
 
@@ -70,13 +69,12 @@ def _offenders_in(tree: ast.AST) -> list[int]:
             statements = [s for s in value if isinstance(s, ast.stmt)]
             for index, stmt in enumerate(statements):
                 if not in_loop and _is_sleep_call(stmt):
-                    ahead = statements[index + 1:index + 1 + _LOOKAHEAD]
+                    ahead = statements[index + 1 : index + 1 + _LOOKAHEAD]
                     if any(isinstance(s, ast.Assert) for s in ahead):
                         found.append(stmt.lineno)
             for item in value:
                 if isinstance(item, ast.AST):
-                    visit(item, in_loop or isinstance(node, (ast.For,
-                                                             ast.While)))
+                    visit(item, in_loop or isinstance(node, (ast.For, ast.While)))
 
     visit(tree, False)
     return found
@@ -86,8 +84,7 @@ def _scan() -> tuple[list[str], int]:
     offenders, scanned = [], 0
     for path in sorted(TESTS.rglob("*.py")):
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8",
-                                            errors="replace"))
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except SyntaxError:
             continue
         scanned += 1
@@ -100,21 +97,19 @@ def test_no_test_sleeps_then_asserts():
     offenders, scanned = _scan()
     assert scanned > 50, (
         f"only parsed {scanned} test modules; the scan is not seeing the "
-        f"suite and this guard proves nothing")
+        f"suite and this guard proves nothing"
+    )
     assert not offenders, (
         "these sleep for a fixed time and then assert, which races "
-        "whatever they are waiting for:\n  " + "\n  ".join(offenders)
-        + "\nReplace the sleep with wait_until() from tests/conftest.py.")
+        "whatever they are waiting for:\n  "
+        + "\n  ".join(offenders)
+        + "\nReplace the sleep with wait_until() from tests/conftest.py."
+    )
 
 
 def test_the_scan_finds_a_planted_offender():
     """A detector that matches nothing would pass forever."""
-    tree = ast.parse(
-        "import time\n"
-        "def t():\n"
-        "    time.sleep(0.1)\n"
-        "    assert True\n"
-    )
+    tree = ast.parse("import time\ndef t():\n    time.sleep(0.1)\n    assert True\n")
     assert _offenders_in(tree) == [3]
 
 
@@ -125,11 +120,7 @@ def test_a_sleep_inside_a_poll_loop_is_allowed():
     it is trying to encourage.
     """
     tree = ast.parse(
-        "import time\n"
-        "def t():\n"
-        "    while cond():\n"
-        "        time.sleep(0.01)\n"
-        "    assert done()\n"
+        "import time\ndef t():\n    while cond():\n        time.sleep(0.01)\n    assert done()\n"
     )
     assert _offenders_in(tree) == []
 

@@ -31,8 +31,8 @@ def _routine(name: str) -> str:
     code = (SCRIPTS / "Generic.pas").read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?mi)^(?:Function|Procedure) {name}\b", code)
     assert start, f"missing routine {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    return code[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
 
 
 def test_the_trigger_is_the_rotation_and_its_reverse_in_one_modify():
@@ -46,16 +46,19 @@ def test_the_trigger_is_the_rotation_and_its_reverse_in_one_modify():
     assert re.search(r"If Force Then\s*Begin", body)
 
 
-@pytest.mark.parametrize("routine,after", [
-    ("PutLoadedComponent", "SchRegisterObject(SchDoc, Comp);"),
-    ("Gen_PlaceSchComponentFromLibrary", "SchRegisterObject(SchDoc, Comp);"),
-    ("Gen_PlaceSheetSymbol", "NMObj.SetState_Text(NameStr);"),
-])
+@pytest.mark.parametrize(
+    "routine,after",
+    [
+        ("PutLoadedComponent", "SchRegisterObject(SchDoc, Comp);"),
+        ("Gen_PlaceSchComponentFromLibrary", "SchRegisterObject(SchDoc, Comp);"),
+        ("Gen_PlaceSheetSymbol", "NMObj.SetState_Text(NameStr);"),
+    ],
+)
 def test_every_placement_positions_the_labels_once_they_exist(routine, after):
     body = _routine(routine)
     call = body.index("SchAutopositionLabels(")
     assert body.index(after) < call
-    assert "'rotate', False)" in body[call:call + 60], "a placement must not force"
+    assert "'rotate', False)" in body[call : call + 60], "a placement must not force"
 
 
 def test_the_action_forces_and_reports_before_and_after():
@@ -93,9 +96,18 @@ def test_the_label_property_names_parse(tmp_path):
         checks.append(f"  if SchLabelPropWhich('{name}') <> '{which}' then Halt({i});")
         if field:
             checks.append(f"  if SchLabelPropField('{name}') <> '{field}' then Halt({i});")
-    program = "\n".join(["program labels;", "{$mode delphi}", "uses SysUtils;",
-                         _routine("SchLabelPropWhich"), _routine("SchLabelPropField"),
-                         "begin", *checks, "end."])
+    program = "\n".join(
+        [
+            "program labels;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            _routine("SchLabelPropWhich"),
+            _routine("SchLabelPropField"),
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     src = tmp_path / "labels.pas"
     src.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(src)], cwd=tmp_path, capture_output=True, text=True)

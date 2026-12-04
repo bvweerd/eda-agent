@@ -48,8 +48,7 @@ class _Bridge:
         return [c for c, _ in self.calls]
 
 
-_TWO_DNP = {"variant": "Assembly-A",
-            "items": [{"designator": "R5"}, {"designator": "C12"}]}
+_TWO_DNP = {"variant": "Assembly-A", "items": [{"designator": "R5"}, {"designator": "C12"}]}
 
 
 @pytest.mark.asyncio
@@ -133,10 +132,12 @@ async def test_restore_refuses_to_guess_the_list(monkeypatch):
     assert out["ok"] is False
     assert "designators" in out["reason"]
     assert "use_current_variant" in out["reason"], (
-        "a refusal must name the way forward, or it is just a wall")
+        "a refusal must name the way forward, or it is just a wall"
+    )
     assert bridge.commands() == [], (
         "the refusal must come before any bridge traffic; asking the "
-        "variant and then refusing still reads the live project")
+        "variant and then refusing still reads the live project"
+    )
 
 
 @pytest.mark.asyncio
@@ -149,8 +150,7 @@ async def test_restore_can_still_use_the_variant_when_asked(monkeypatch):
 
     assert out.get("ok") is not False
     assert bridge.sent("pcb.apply_dnp_paste_exclusion")["restore"] == "true"
-    assert bridge.sent("pcb.apply_dnp_paste_exclusion")["designators"] == \
-        "R5|C12"
+    assert bridge.sent("pcb.apply_dnp_paste_exclusion")["designators"] == "R5|C12"
     assert out["source"] == "variant_not_fitted"
 
 
@@ -168,8 +168,7 @@ async def test_applying_is_unaffected_by_the_restore_rule(monkeypatch):
     out = await tool()
 
     assert out.get("ok") is not False
-    assert bridge.sent("pcb.apply_dnp_paste_exclusion")["designators"] == \
-        "R5|C12"
+    assert bridge.sent("pcb.apply_dnp_paste_exclusion")["designators"] == "R5|C12"
 
 
 @pytest.mark.asyncio
@@ -185,9 +184,7 @@ async def test_a_restore_dry_run_is_refused_the_same_way(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_a_separator_in_a_designator_is_refused_not_stripped(
-    monkeypatch
-):
+async def test_a_separator_in_a_designator_is_refused_not_stripped(monkeypatch):
     """The list rides ONE field, pipe-delimited. A designator carrying a
     pipe would split into two names and strip paste off a component
     nobody selected. The first fix STRIPPED the pipe, which prevents
@@ -200,8 +197,7 @@ async def test_a_separator_in_a_designator_is_refused_not_stripped(
 
     assert result["ok"] is False
     assert "R5|U1" in result["reason"]
-    assert bridge.commands() == [], (
-        "the bridge was called despite the refusal")
+    assert bridge.commands() == [], "the bridge was called despite the refusal"
 
 
 @pytest.mark.asyncio
@@ -211,8 +207,7 @@ async def test_blank_designators_are_dropped_not_sent(monkeypatch):
     bridge = _Bridge()
     tool = _capture_tool(monkeypatch, bridge)
     await tool(designators=["R5", "  ", "", "C12"])
-    assert bridge.sent(
-        "pcb.apply_dnp_paste_exclusion")["designators"] == "R5|C12"
+    assert bridge.sent("pcb.apply_dnp_paste_exclusion")["designators"] == "R5|C12"
 
 
 @pytest.mark.asyncio
@@ -254,8 +249,7 @@ async def test_the_bridge_reply_is_not_overwritten(monkeypatch):
     setdefault, not assignment: if the Pascal ever reports a variant of
     its own, that one is authoritative and this must not clobber it.
     """
-    bridge = _Bridge(not_fitted=_TWO_DNP,
-                     reply={"pads_changed": 2, "variant": "FromPascal"})
+    bridge = _Bridge(not_fitted=_TWO_DNP, reply={"pads_changed": 2, "variant": "FromPascal"})
     tool = _capture_tool(monkeypatch, bridge)
     result = await tool()
 
@@ -273,5 +267,4 @@ async def test_a_name_that_is_only_separators_is_refused(monkeypatch):
     result = await tool(designators=["R5", "||", "C12"])
 
     assert result["ok"] is False
-    assert bridge.commands() == [], (
-        "the bridge was called despite the refusal")
+    assert bridge.commands() == [], "the bridge was called despite the refusal"

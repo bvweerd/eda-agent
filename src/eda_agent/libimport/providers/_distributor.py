@@ -116,7 +116,8 @@ class DistributorProvider:
             raise ProviderUnavailable(
                 f"{self.name} needs {' and '.join(missing)}; set "
                 f"{'them' if len(missing) > 1 else 'it'} to enable this "
-                f"source. No credential ships with this project.")
+                f"source. No credential ships with this project."
+            )
         return found
 
     # ---- transport ---------------------------------------------------
@@ -138,8 +139,8 @@ class DistributorProvider:
         might still exist elsewhere.
         """
         request = urllib.request.Request(
-            url, data=body, method=method,
-            headers={"User-Agent": "eda-agent", **(headers or {})})
+            url, data=body, method=method, headers={"User-Agent": "eda-agent", **(headers or {})}
+        )
         try:
             with urllib.request.urlopen(request, timeout=_TIMEOUT) as response:
                 raw = response.read()
@@ -149,23 +150,22 @@ class DistributorProvider:
                     f"{self.name} rejected the credential in "
                     f"{' / '.join(self.env_vars)} (HTTP {exc.code}). The "
                     f"endpoint is reachable, so this is a key problem, "
-                    f"not an outage.") from exc
+                    f"not an outage."
+                ) from exc
             if exc.code == 429:
                 raise ProviderUnavailable(
-                    f"{self.name} rate-limited this client (HTTP 429); "
-                    f"the part may still exist.") from exc
-            raise ProviderError(
-                f"{self.name} returned HTTP {exc.code}") from exc
+                    f"{self.name} rate-limited this client (HTTP 429); the part may still exist."
+                ) from exc
+            raise ProviderError(f"{self.name} returned HTTP {exc.code}") from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise ProviderUnavailable(
-                f"{self.name} unreachable: {exc}. This is not evidence "
-                f"the part does not exist.") from exc
+                f"{self.name} unreachable: {exc}. This is not evidence the part does not exist."
+            ) from exc
 
         try:
             payload = json.loads(raw.decode("utf-8", "replace"))
         except ValueError as exc:
-            raise ProviderError(
-                f"{self.name} returned a body that is not JSON") from exc
+            raise ProviderError(f"{self.name} returned a body that is not JSON") from exc
 
         self._reject_error_payload(payload)
         return payload
@@ -190,7 +190,8 @@ class DistributorProvider:
             raise ProviderUnavailable(
                 f"{self.name} returned an error under HTTP 200: {detail}. "
                 f"This is usually a rejected or missing credential; it is "
-                f"NOT an empty result.")
+                f"NOT an empty result."
+            )
 
     # ---- helpers for subclasses --------------------------------------
 
@@ -206,8 +207,8 @@ class DistributorProvider:
         """
         fields.setdefault(
             "provenance",
-            f"{self.name} catalogue entry; identity and datasheet only, "
-            f"no symbol or footprint")
+            f"{self.name} catalogue entry; identity and datasheet only, no symbol or footprint",
+        )
         return PartHit(provider=self.name, part_id=str(part_id), **fields)
 
     # ---- contract ----------------------------------------------------
@@ -230,7 +231,8 @@ class DistributorProvider:
                     f"{self.name} supplies part identity and a datasheet, "
                     f"NOT a symbol or footprint. Build the part from the "
                     f"datasheet, or find geometry through a library "
-                    f"provider.")
+                    f"provider."
+                )
                 return detail
         raise ProviderError(f"{self.name} has no part {part_id!r}")
 

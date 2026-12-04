@@ -25,42 +25,73 @@ from pydantic import Field
 
 #: Tools that do one whole-design thing per call, or drive the interface,
 #: or describe the tool surface: a list of them is never what is meant.
-NO_BULK_PREFIXES = ("app_", "tool_", "server_", "design_session_",
-                    "design_job_", "altium365_")
-NO_BULK = frozenset({
-    "pcb_run_drc", "pcb_smart_drc", "proj_run_erc",
-    "proj_run_outjob", "proj_run_outjob_all", "proj_run_output",
-    "proj_generate_fab_package", "proj_open", "proj_close", "proj_save",
-    "proj_create", "proj_compile", "proj_force_recompile", "proj_sync_pcb",
-    "proj_sync_schematic", "proj_annotate", "pcb_autoroute",
-    "pcb_autoroute_apply", "pcb_autoplace", "pcb_autoplace_apply",
-    "pcb_repour_polygons", "pcb_save_copy_as", "pcb_build_from_project",
-    "sim_run", "sim_run_deck", "review_design", "proj_convert_to_kicad",
-    "proj_import_from_kicad",
-    "length_units",
-    # Each pick waits for the person at Altium to click.
-    "pcb_pick",
-})
+NO_BULK_PREFIXES = ("app_", "tool_", "server_", "design_session_", "design_job_", "altium365_")
+NO_BULK = frozenset(
+    {
+        "pcb_run_drc",
+        "pcb_smart_drc",
+        "proj_run_erc",
+        "proj_run_outjob",
+        "proj_run_outjob_all",
+        "proj_run_output",
+        "proj_generate_fab_package",
+        "proj_open",
+        "proj_close",
+        "proj_save",
+        "proj_create",
+        "proj_compile",
+        "proj_force_recompile",
+        "proj_sync_pcb",
+        "proj_sync_schematic",
+        "proj_annotate",
+        "pcb_autoroute",
+        "pcb_autoroute_apply",
+        "pcb_autoplace",
+        "pcb_autoplace_apply",
+        "pcb_repour_polygons",
+        "pcb_save_copy_as",
+        "pcb_build_from_project",
+        "sim_run",
+        "sim_run_deck",
+        "review_design",
+        "proj_convert_to_kicad",
+        "proj_import_from_kicad",
+        "length_units",
+        # Each pick waits for the person at Altium to click.
+        "pcb_pick",
+    }
+)
 
 #: Tools that take their list as their own argument and run it as one
 #: batch in Altium already; a second list on top would only be a second
 #: spelling of the same call.
-LIST_NATIVE = frozenset({
-    "pcb_place_vias", "pcb_place_tracks", "pcb_place_arcs", "pcb_place_pads",
-    "pcb_place_custom_pads", "lib_add_footprint_pads",
-    "lib_add_footprint_tracks", "lib_add_footprint_vias",
-    "proj_get_component_info_many", "proj_get_connectivity_many",
-    "lib_batch_set_params",
-})
+LIST_NATIVE = frozenset(
+    {
+        "pcb_place_vias",
+        "pcb_place_tracks",
+        "pcb_place_arcs",
+        "pcb_place_pads",
+        "pcb_place_custom_pads",
+        "lib_add_footprint_pads",
+        "lib_add_footprint_tracks",
+        "lib_add_footprint_vias",
+        "proj_get_component_info_many",
+        "proj_get_connectivity_many",
+        "lib_batch_set_params",
+    }
+)
 
 #: Tools that create a symbol and then add its body and pins to "the symbol
 #: just created": the symbol writers take no symbol name. Gathered, every
 #: item's create ran before any item's pins, so all the pins landed on the
 #: last symbol (#263). Their items run one after another.
-SEQUENTIAL_TOOLS = frozenset({
-    "lib_create_ic_symbol", "lib_create_symbol_in_parts",
-    "lib_create_passive_symbol",
-})
+SEQUENTIAL_TOOLS = frozenset(
+    {
+        "lib_create_ic_symbol",
+        "lib_create_symbol_in_parts",
+        "lib_create_passive_symbol",
+    }
+)
 
 #: Arguments that say which document an item acts on. A tool that brings
 #: its document forward and then sends its commands has them run on
@@ -68,15 +99,25 @@ SEQUENTIAL_TOOLS = frozenset({
 #: command then went to the last document focused (a pin list read from
 #: two libraries in one call found nothing in either). Items that name
 #: different documents run one after another.
-DOCUMENT_ARGS = frozenset({
-    "library_path", "project_path", "board_path", "document_path",
-    "sheet_path", "sheet", "sheet_name", "schlib_path", "pcblib_path",
-})
+DOCUMENT_ARGS = frozenset(
+    {
+        "library_path",
+        "project_path",
+        "board_path",
+        "document_path",
+        "sheet_path",
+        "sheet",
+        "sheet_name",
+        "schlib_path",
+        "pcblib_path",
+    }
+)
 
 ITEMS_DESCRIPTION = (
     "Several at once: a list of this tool's arguments, one dict per item. "
     "Altium runs up to 200 as one edit (one undo step). Other arguments given "
-    "apply to every item.")
+    "apply to every item."
+)
 
 
 def takes_items(name: str, fn: Callable) -> bool:
@@ -88,8 +129,7 @@ def takes_items(name: str, fn: Callable) -> bool:
     params = inspect.signature(fn).parameters
     if "items" in params:
         return False
-    return not any(p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD)
-                   for p in params.values())
+    return not any(p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD) for p in params.values())
 
 
 def _resolved_signature(fn: Callable) -> inspect.Signature:
@@ -100,11 +140,12 @@ def _resolved_signature(fn: Callable) -> inspect.Signature:
         hints = typing.get_type_hints(fn, include_extras=True)
     except Exception:  # noqa: BLE001 - unresolvable hints: the raw annotations are used
         hints = {}
-    params = [p.replace(annotation=hints.get(p.name, p.annotation))
-              for p in sig.parameters.values()]
-    return sig.replace(parameters=params,
-                       return_annotation=hints.get("return",
-                                                   sig.return_annotation))
+    params = [
+        p.replace(annotation=hints.get(p.name, p.annotation)) for p in sig.parameters.values()
+    ]
+    return sig.replace(
+        parameters=params, return_annotation=hints.get("return", sig.return_annotation)
+    )
 
 
 def with_items(fn: Callable, name: str) -> Callable:
@@ -113,48 +154,56 @@ def with_items(fn: Callable, name: str) -> Callable:
     if not takes_items(name, fn):
         return fn
     sig = _resolved_signature(fn)
-    defaults = {p.name: p.default for p in sig.parameters.values()
-                if p.default is not p.empty}
+    defaults = {p.name: p.default for p in sig.parameters.values() if p.default is not p.empty}
     # A required argument cannot stay required in the schema, or a call
     # with items would have to give it too. It is checked here instead.
     required = [p.name for p in sig.parameters.values() if p.default is p.empty]
-    advertised = [p if p.default is not p.empty else
-                  p.replace(default=None,
-                            annotation=Optional[p.annotation]  # noqa: UP045 -- may be a string
-                            if p.annotation is not p.empty else Any)
-                  for p in sig.parameters.values()]
+    advertised = [
+        p
+        if p.default is not p.empty
+        else p.replace(
+            default=None,
+            annotation=Optional[p.annotation]  # noqa: UP045 -- may be a string
+            if p.annotation is not p.empty
+            else Any,
+        )
+        for p in sig.parameters.values()
+    ]
     # After keyword-only arguments (a family tool's) it must be one too.
-    kind = (inspect.Parameter.KEYWORD_ONLY
-            if any(p.kind is p.KEYWORD_ONLY for p in advertised)
-            else inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    kind = (
+        inspect.Parameter.KEYWORD_ONLY
+        if any(p.kind is p.KEYWORD_ONLY for p in advertised)
+        else inspect.Parameter.POSITIONAL_OR_KEYWORD
+    )
     items_param = inspect.Parameter(
-        "items", kind, default=None,
-        annotation=Annotated[list[dict[str, Any]] | None,
-                             Field(description=ITEMS_DESCRIPTION)])
+        "items",
+        kind,
+        default=None,
+        annotation=Annotated[list[dict[str, Any]] | None, Field(description=ITEMS_DESCRIPTION)],
+    )
 
     @functools.wraps(fn)
-    async def wrapper(*args: Any, items: list | None = None,
-                      **kwargs: Any) -> Any:
+    async def wrapper(*args: Any, items: list | None = None, **kwargs: Any) -> Any:
         if items is None:
-            missing = [n for n in required[len(args):]
-                       if kwargs.get(n) is None]
+            missing = [n for n in required[len(args) :] if kwargs.get(n) is None]
             if missing:
                 # Raised, as the server's own check raised before the
                 # argument became optional.
                 raise ValueError(
                     f"{name} needs {', '.join(missing)}; give "
-                    f"{'it' if len(missing) == 1 else 'them'}, or give items")
+                    f"{'it' if len(missing) == 1 else 'them'}, or give items"
+                )
             result = await fn(*args, **kwargs)
             # A loop of single calls is told about items once it repeats.
             # A tool with its own entry in the tracker counts itself.
             from .bulk_hints import BulkHintTracker
+
             if name not in BulkHintTracker.BULK_EQUIVALENTS:
                 hint = BulkHintTracker.record_and_hint(name, takes_items=True)
                 if hint and isinstance(result, dict):
                     result["_hint_bulk"] = hint
             return result
-        shared = {k: v for k, v in kwargs.items()
-                  if not (k in required and v is None)}
+        shared = {k: v for k, v in kwargs.items() if not (k in required and v is None)}
         # A tool can write some lists as one call of its own; it answers
         # None for a list it leaves to the item-by-item run.
         by_list = getattr(fn, "bulk_items", None)
@@ -168,11 +217,16 @@ def with_items(fn: Callable, name: str) -> Callable:
     # single call with a list (proj_list_documents) declared only the list,
     # so the server refused every items reply as not a valid list.
     returns = sig.return_annotation
-    if returns is not sig.empty and returns is not Any \
-            and typing.get_origin(returns) is not dict and returns is not dict:
+    if (
+        returns is not sig.empty
+        and returns is not Any
+        and typing.get_origin(returns) is not dict
+        and returns is not dict
+    ):
         returns = typing.Union[returns, dict[str, Any]]  # noqa: UP007 -- may be a string
-    wrapper.__signature__ = sig.replace(parameters=[*advertised, items_param],
-                                        return_annotation=returns)
+    wrapper.__signature__ = sig.replace(
+        parameters=[*advertised, items_param], return_annotation=returns
+    )
     # inspect.signature follows __wrapped__ and would hide ``items``.
     del wrapper.__wrapped__
     # The tool as written, for anything that reads its real defaults.
@@ -186,9 +240,11 @@ def bulk_items_by(handler: Callable) -> Callable:
     ``handler(items, shared)`` answers the whole call, or None to run the
     items one by one as usual. Put it under ``@mcp.tool()``.
     """
+
     def deco(fn: Callable) -> Callable:
         fn.bulk_items = handler
         return fn
+
     return deco
 
 
@@ -197,14 +253,11 @@ def single(fn: Callable) -> Callable:
     return getattr(fn, "single", fn)
 
 
-async def run_bulk(fn: Callable, name: str, items: list, shared: dict,
-                   defaults: dict) -> dict:
+async def run_bulk(fn: Callable, name: str, items: list, shared: dict, defaults: dict) -> dict:
     """Run ``fn`` once per item and say how each went."""
     if not isinstance(items, list) or not items:
-        return {"ok": False, "reason": "items must be a non-empty list of "
-                                       "argument dicts"}
-    common = {k: v for k, v in shared.items()
-              if k not in defaults or v != defaults[k]}
+        return {"ok": False, "reason": "items must be a non-empty list of argument dicts"}
+    common = {k: v for k, v in shared.items() if k not in defaults or v != defaults[k]}
     calls = []
     for item in items:
         if not isinstance(item, dict):
@@ -222,13 +275,18 @@ async def run_bulk(fn: Callable, name: str, items: list, shared: dict,
         requests = None
     else:
         from ..bridge import bulk, get_bridge
+
         results, requests = await bulk.run_items(get_bridge(), calls)
 
     out = [_item_result(r) for r in results]
     failed = sum(1 for r in out if _failed(r))
-    reply = {"bulk": True, "count": len(items),
-             "succeeded": len(items) - failed, "failed": failed,
-             "items": out}
+    reply = {
+        "bulk": True,
+        "count": len(items),
+        "succeeded": len(items) - failed,
+        "failed": failed,
+        "items": out,
+    }
     if requests is not None:
         reply["altium_requests"] = requests
     return reply
@@ -237,8 +295,11 @@ async def run_bulk(fn: Callable, name: str, items: list, shared: dict,
 def _several_documents(items: list, common: dict) -> bool:
     """Whether the items name more than one document between them."""
     for key in DOCUMENT_ARGS:
-        named = {str({**common, **i}.get(key) or "").strip().lower()
-                 for i in items if isinstance(i, dict)}
+        named = {
+            str({**common, **i}.get(key) or "").strip().lower()
+            for i in items
+            if isinstance(i, dict)
+        }
         if len(named) > 1:
             return True
     return False
@@ -246,12 +307,14 @@ def _several_documents(items: list, common: dict) -> bool:
 
 async def _call_item(fn: Callable, args: dict) -> Any:
     from .folds import _call_validated
+
     return await _call_validated(fn, args)
 
 
 def _refusal(reason: str):
     async def refuse():
         return {"ok": False, "reason": reason}
+
     return refuse
 
 
@@ -274,8 +337,7 @@ def _failed(result: Any) -> bool:
     # sch_place_components answered placed 0, failed 1 and was counted a
     # success.
     placed, failed = result.get("placed"), result.get("failed")
-    return (isinstance(placed, int) and isinstance(failed, int)
-            and placed == 0 and failed > 0)
+    return isinstance(placed, int) and isinstance(failed, int) and placed == 0 and failed > 0
 
 
 def removals_together(command: str, params_of):
@@ -285,9 +347,11 @@ def removals_together(command: str, params_of):
     ``params_of(args)`` gives one item's bridge parameters, or None for an
     item that must run on its own (then the whole list does).
     """
+
     async def handler(items: list, shared: dict) -> dict[str, Any] | None:
         from ..bridge import get_bridge
         from ..prjpcb import finish_removals
+
         calls = [{**shared, **i} for i in items if isinstance(i, dict)]
         params = [params_of(c) for c in calls]
         if len(calls) != len(items) or any(p is None for p in params):
@@ -301,6 +365,12 @@ def removals_together(command: str, params_of):
                 replies.append({"success": False, "error": str(exc)})
         out = [_item_result(r) for r in await finish_removals(bridge, replies)]
         failed = sum(1 for r in out if _failed(r))
-        return {"bulk": True, "count": len(items), "succeeded": len(items) - failed,
-                "failed": failed, "items": out}
+        return {
+            "bulk": True,
+            "count": len(items),
+            "succeeded": len(items) - failed,
+            "failed": failed,
+            "items": out,
+        }
+
     return handler

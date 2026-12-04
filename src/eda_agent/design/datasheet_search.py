@@ -7,6 +7,7 @@ A manufacturer's land pattern is often far from the package outline (under
 reader who opens the pin table and the outline concludes there is none.
 This lists the pages that mention it, so the drawing can be read there.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -15,10 +16,22 @@ from typing import Any
 
 #: Phrases a manufacturer's recommended land pattern is published under.
 LAND_PATTERN_TERMS = (
-    "land pattern", "landing pattern", "recommended footprint", "footprint", "pad layout",
-    "pcb layout", "solder pad", "pcb pad", "mounting pad", "solder land",
-    "layout recommendation", "design recommendation", "stencil",
-    "recommended pad", "pad dimension", "board layout",
+    "land pattern",
+    "landing pattern",
+    "recommended footprint",
+    "footprint",
+    "pad layout",
+    "pcb layout",
+    "solder pad",
+    "pcb pad",
+    "mounting pad",
+    "solder land",
+    "layout recommendation",
+    "design recommendation",
+    "stencil",
+    "recommended pad",
+    "pad dimension",
+    "board layout",
 )
 
 #: Lines quoted per page, so a long table cannot flood the reply.
@@ -37,8 +50,7 @@ def find_pages(path: str, terms: Iterable[str] = LAND_PATTERN_TERMS) -> dict[str
     try:
         from pypdf import PdfReader
     except ImportError:
-        return {"ok": False, "reason": "searching a PDF needs pypdf "
-                                       "(pip install pypdf)"}
+        return {"ok": False, "reason": "searching a PDF needs pypdf (pip install pypdf)"}
     try:
         reader = PdfReader(str(pdf))
     except Exception as e:  # noqa: BLE001 - a damaged or encrypted file: say which
@@ -51,19 +63,23 @@ def find_pages(path: str, terms: Iterable[str] = LAND_PATTERN_TERMS) -> dict[str
         except Exception:  # noqa: BLE001 - one bad page does not end the search
             unreadable.append(number)
             continue
-        lines = [ln.strip() for ln in text.splitlines()
-                 if any(w in ln.lower() for w in words)]
+        lines = [ln.strip() for ln in text.splitlines() if any(w in ln.lower() for w in words)]
         if lines:
-            found.append({"page": number,
-                          "lines": [ln[:160] for ln in lines[:_LINES_PER_PAGE]]})
-    out: dict[str, Any] = {"ok": True, "path": str(pdf),
-                           "pages_searched": len(reader.pages),
-                           "terms": words, "pages": found}
+            found.append({"page": number, "lines": [ln[:160] for ln in lines[:_LINES_PER_PAGE]]})
+    out: dict[str, Any] = {
+        "ok": True,
+        "path": str(pdf),
+        "pages_searched": len(reader.pages),
+        "terms": words,
+        "pages": found,
+    }
     if unreadable:
         out["unreadable_pages"] = unreadable
     if not found:
-        out["note"] = ("no page mentions these words; a scanned page has no "
-                       "text to search, so look at the drawings too")
+        out["note"] = (
+            "no page mentions these words; a scanned page has no "
+            "text to search, so look at the drawings too"
+        )
     return out
 
 

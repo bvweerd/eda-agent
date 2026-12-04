@@ -55,9 +55,12 @@ class _RoutingBridge:
 
 def _bbox(cx, cy, w, h):
     return {
-        "x1": cx - w / 2, "y1": cy - h / 2,
-        "x2": cx + w / 2, "y2": cy + h / 2,
-        "width": w, "height": h,
+        "x1": cx - w / 2,
+        "y1": cy - h / 2,
+        "x2": cx + w / 2,
+        "y2": cy + h / 2,
+        "width": w,
+        "height": h,
     }
 
 
@@ -65,12 +68,30 @@ def _scenario():
     """A horizontal 2-pin R1 between an anchor above (net A) and below
     (net B). Rotating R1 90 deg aligns its pins with the anchors."""
     components = [
-        {"designator": "R1", "x": 1000, "y": 1000, "rotation": 0,
-         "layer": "TopLayer", "bbox": _bbox(1000, 1000, 700, 200)},
-        {"designator": "A1", "x": 1000, "y": 2000, "rotation": 0,
-         "layer": "TopLayer", "bbox": _bbox(1000, 2000, 100, 100)},
-        {"designator": "A2", "x": 1000, "y": 0, "rotation": 0,
-         "layer": "TopLayer", "bbox": _bbox(1000, 0, 100, 100)},
+        {
+            "designator": "R1",
+            "x": 1000,
+            "y": 1000,
+            "rotation": 0,
+            "layer": "TopLayer",
+            "bbox": _bbox(1000, 1000, 700, 200),
+        },
+        {
+            "designator": "A1",
+            "x": 1000,
+            "y": 2000,
+            "rotation": 0,
+            "layer": "TopLayer",
+            "bbox": _bbox(1000, 2000, 100, 100),
+        },
+        {
+            "designator": "A2",
+            "x": 1000,
+            "y": 0,
+            "rotation": 0,
+            "layer": "TopLayer",
+            "bbox": _bbox(1000, 0, 100, 100),
+        },
     ]
     outline = {"left": 0, "bottom": -500, "right": 2000, "top": 2500}
     connectivity = [
@@ -79,10 +100,10 @@ def _scenario():
         {"designator": "A2", "pins": [{"net": "B"}]},
     ]
     pads = [
-        {"X": "1300", "Y": "1000", "Net": "A"},   # R1 pin A (right end)
-        {"X": "700", "Y": "1000", "Net": "B"},    # R1 pin B (left end)
-        {"X": "1000", "Y": "2000", "Net": "A"},   # A1
-        {"X": "1000", "Y": "0", "Net": "B"},      # A2
+        {"X": "1300", "Y": "1000", "Net": "A"},  # R1 pin A (right end)
+        {"X": "700", "Y": "1000", "Net": "B"},  # R1 pin B (left end)
+        {"X": "1000", "Y": "2000", "Net": "A"},  # A1
+        {"X": "1000", "Y": "0", "Net": "B"},  # A2
     ]
     return _RoutingBridge(components, outline, connectivity, pads)
 
@@ -94,7 +115,7 @@ async def test_dry_run_rotates_two_pin_part(monkeypatch):
     out = await tool(designators=["R1"])  # only R1 movable; anchors fixed
 
     assert out["dry_run"] is True
-    assert out["pin_count"] == 4          # 2 (R1) + 1 (A1) + 1 (A2)
+    assert out["pin_count"] == 4  # 2 (R1) + 1 (A1) + 1 (A2)
     assert out["movable_count"] == 1
     assert out["fixed_count"] == 2
     # R1 should be re-oriented to point its pins at the anchors.
@@ -163,8 +184,19 @@ async def test_refine_engine_reports_objective(monkeypatch):
     assert out["engine"] == "refine"
     report = out["objective_report"]
     # Every un-weighted term plus the aggregate is present.
-    for key in ("hpwl", "via", "cong", "clear", "edge", "decap",
-                "conn", "therm", "weighted_total", "legal", "utilization"):
+    for key in (
+        "hpwl",
+        "via",
+        "cong",
+        "clear",
+        "edge",
+        "decap",
+        "conn",
+        "therm",
+        "weighted_total",
+        "legal",
+        "utilization",
+    ):
         assert key in report
     # Single-layer top-side placement: the via term is structurally zero.
     assert report["via"] == 0
@@ -178,8 +210,7 @@ async def test_construct_engine_places_and_reports(monkeypatch):
     assert out["engine"] == "construct"
     assert out["dry_run"] is True
     # Same back-compatible contract shape as the refine path.
-    for key in ("hpwl_before", "hpwl_after", "overlap_pairs_after",
-                "moves", "objective_report"):
+    for key in ("hpwl_before", "hpwl_after", "overlap_pairs_after", "moves", "objective_report"):
         assert key in out
     assert "weighted_total" in out["objective_report"]
 
@@ -193,11 +224,12 @@ async def test_construct_engine_restarts_keeps_contract(monkeypatch):
     single = await tool(engine="construct", restarts=1)
     multi = await tool(engine="construct", restarts=3)
     assert multi["engine"] == "construct"
-    for key in ("hpwl_before", "hpwl_after", "overlap_pairs_after",
-                "moves", "objective_report"):
+    for key in ("hpwl_before", "hpwl_after", "overlap_pairs_after", "moves", "objective_report"):
         assert key in multi
-    assert (multi["objective_report"]["weighted_total"]
-            <= single["objective_report"]["weighted_total"] + 1e-6)
+    assert (
+        multi["objective_report"]["weighted_total"]
+        <= single["objective_report"]["weighted_total"] + 1e-6
+    )
 
 
 @pytest.mark.asyncio
@@ -211,8 +243,7 @@ async def test_critical_nets_weight_reaches_the_objective(monkeypatch):
     )
     assert weighted["objective_report"]["legal"] is True
     # Net A's wirelength now counts 8x, so the weighted HPWL is strictly higher.
-    assert (weighted["objective_report"]["hpwl"]
-            > base["objective_report"]["hpwl"] + 1e-6)
+    assert weighted["objective_report"]["hpwl"] > base["objective_report"]["hpwl"] + 1e-6
 
 
 @pytest.mark.asyncio
@@ -220,12 +251,10 @@ async def test_net_length_report_lists_longest_and_critical(monkeypatch):
     """The placement result carries a per-net wirelength diagnostic: the
     longest nets (sorted, descending span) and the achieved span of any net
     the caller flagged critical."""
-    out = await _capture_tool(monkeypatch, _scenario())(
-        engine="construct", critical_nets=["A"]
-    )
+    out = await _capture_tool(monkeypatch, _scenario())(engine="construct", critical_nets=["A"])
     rep = out["net_length_report"]
     spans = [n["span_mils"] for n in rep["longest_nets"]]
-    assert spans == sorted(spans, reverse=True)          # descending
+    assert spans == sorted(spans, reverse=True)  # descending
     assert all("net" in n and "span_mils" in n for n in rep["longest_nets"])
     # The flagged critical net's achieved span is echoed back.
     assert "A" in rep["critical_net_spans"]
@@ -246,8 +275,7 @@ async def test_summary_synthesises_the_reports(monkeypatch):
     assert "ratsnest" in low or "crossing" in low
     # construct sizes a board -> the summary names it; refine does not.
     assert "suggested board" in low
-    ref = await _capture_tool(monkeypatch, _scenario())(
-        designators=["R1"], engine="refine")
+    ref = await _capture_tool(monkeypatch, _scenario())(designators=["R1"], engine="refine")
     assert "suggested board" not in ref["summary"].lower()
 
 
@@ -258,7 +286,8 @@ async def test_edge_parts_seats_part_on_specified_edge(monkeypatch):
     it the part is interior and the connector term is zero."""
     base = await _capture_tool(monkeypatch, _scenario())(engine="construct")
     edged = await _capture_tool(monkeypatch, _scenario())(
-        engine="construct", edge_parts={"A1": "L"})
+        engine="construct", edge_parts={"A1": "L"}
+    )
 
     assert edged["objective_report"]["legal"] is True
     # A1 was not a connector before -> conn term zero; tagging activates it.
@@ -280,9 +309,10 @@ async def test_edge_parts_seats_part_on_specified_edge(monkeypatch):
 async def test_edge_parts_invalid_band_ignored(monkeypatch):
     """An unrecognised band string is ignored (no crash, part stays free)."""
     out = await _capture_tool(monkeypatch, _scenario())(
-        engine="construct", edge_parts={"A1": "diagonal"})
+        engine="construct", edge_parts={"A1": "diagonal"}
+    )
     assert out["objective_report"]["legal"] is True
-    assert out["objective_report"]["conn"] == 0.0   # not tagged -> no edge part
+    assert out["objective_report"]["conn"] == 0.0  # not tagged -> no edge part
 
 
 @pytest.mark.asyncio
@@ -324,9 +354,7 @@ async def test_construct_engine_suggests_a_board_size(monkeypatch):
 async def test_refine_engine_has_no_suggested_board(monkeypatch):
     """The refine engine works inside the existing outline and proposes no
     new board size."""
-    out = await _capture_tool(monkeypatch, _scenario())(
-        designators=["R1"], engine="refine"
-    )
+    out = await _capture_tool(monkeypatch, _scenario())(designators=["R1"], engine="refine")
     assert out["suggested_board"] is None
 
 
@@ -356,11 +384,8 @@ async def test_no_critical_nets_is_a_noop(monkeypatch):
     """Omitting critical_nets leaves every net at weight 1.0 -- the result
     matches the plain run exactly (determinism preserved)."""
     plain = await _capture_tool(monkeypatch, _scenario())(engine="construct")
-    none = await _capture_tool(monkeypatch, _scenario())(
-        engine="construct", critical_nets=None
-    )
-    assert (plain["objective_report"]["weighted_total"]
-            == none["objective_report"]["weighted_total"])
+    none = await _capture_tool(monkeypatch, _scenario())(engine="construct", critical_nets=None)
+    assert plain["objective_report"]["weighted_total"] == none["objective_report"]["weighted_total"]
 
 
 @pytest.mark.asyncio
@@ -381,6 +406,7 @@ async def test_construct_engine_render_png_writes_preview(tmp_path, monkeypatch)
     assert out.get("preview_png") == str(out_png)
     assert "preview_error" not in out
     from PIL import Image
+
     assert out_png.exists() and out_png.stat().st_size > 1000
     with Image.open(out_png) as im:
         im.verify()
@@ -390,7 +416,7 @@ async def test_construct_engine_render_png_writes_preview(tmp_path, monkeypatch)
 async def test_render_png_failure_keeps_move_data(tmp_path, monkeypatch):
     bridge = _scenario()
     tool = _capture_tool(monkeypatch, bridge)
-    bad = tmp_path / "no\x00dir" / "x.png"   # NUL -> OSError on write
+    bad = tmp_path / "no\x00dir" / "x.png"  # NUL -> OSError on write
     out = await tool(engine="construct", render_png=str(bad))
     assert "objective_report" in out and "moves" in out
     assert "preview_error" in out and "preview_png" not in out
@@ -400,7 +426,8 @@ def _scenario_plan() -> dict:
     """A DesignPlan matching _scenario()'s refdes: A1 on a sensitive analog
     net, A2 on a digital clock net, R1 bridging both (the boundary)."""
     return {
-        "spec": "mixed", "summary": "analog A1, digital A2, R1 bridges",
+        "spec": "mixed",
+        "summary": "analog A1, digital A2, R1 bridges",
         "sheets": [{"name": "main"}],
         "parts": [
             {"refdes": "R1", "lib_ref": "RES"},
@@ -408,10 +435,16 @@ def _scenario_plan() -> dict:
             {"refdes": "A2", "lib_ref": "LOG"},
         ],
         "nets": [
-            {"name": "A", "role": "analog_sensitive",
-             "pins": [{"refdes": "R1", "pin": "1"}, {"refdes": "A1", "pin": "1"}]},
-            {"name": "B", "role": "clock",
-             "pins": [{"refdes": "R1", "pin": "2"}, {"refdes": "A2", "pin": "1"}]},
+            {
+                "name": "A",
+                "role": "analog_sensitive",
+                "pins": [{"refdes": "R1", "pin": "1"}, {"refdes": "A1", "pin": "1"}],
+            },
+            {
+                "name": "B",
+                "role": "clock",
+                "pins": [{"refdes": "R1", "pin": "2"}, {"refdes": "A2", "pin": "1"}],
+            },
         ],
     }
 
@@ -420,11 +453,10 @@ def _scenario_plan() -> dict:
 async def test_plan_json_infers_mixed_signal_keepout(monkeypatch):
     bridge = _scenario()
     tool = _capture_tool(monkeypatch, bridge)
-    out = await tool(designators=["R1"], engine="construct",
-                     plan_json=_scenario_plan())
+    out = await tool(designators=["R1"], engine="construct", plan_json=_scenario_plan())
     assert "auto_constraints" in out
     inferred = out["auto_constraints"]["keepout_groups_inferred"]
-    assert inferred == {"A1": "analog", "A2": "digital"}   # R1 boundary, untagged
+    assert inferred == {"A1": "analog", "A2": "digital"}  # R1 boundary, untagged
 
 
 @pytest.mark.asyncio

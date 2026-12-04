@@ -10,6 +10,7 @@ name, which can never resolve, so it read False for a sheet the editor
 showed as modified. And proj_close cannot tell which documents belong to a
 project from names alone.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -41,8 +42,10 @@ def test_the_helper_prefers_the_full_path_and_resolves_a_bare_one():
     main = load(_ALTIUM / "Main.pas", minimum=50)
     helper = main["DocFullPath"]
     assert helper.index("DM_FullPath") < helper.index("DM_FileName"), (
-        "the file name must be the last resort, not the first choice")
+        "the file name must be the last resort, not the first choice"
+    )
     assert "ResolveLoadedDocPath(P)" in helper
     raw = (_ALTIUM / "Main.pas").read_text(encoding="utf-8")
-    assert raw.index("Function ResolveLoadedDocPath(") < raw.index(
-        "Function DocFullPath("), "no forward declarations in DelphiScript"
+    assert raw.index("Function ResolveLoadedDocPath(") < raw.index("Function DocFullPath("), (
+        "no forward declarations in DelphiScript"
+    )

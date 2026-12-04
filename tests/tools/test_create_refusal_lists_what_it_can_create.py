@@ -12,6 +12,7 @@ The message function and the real resolvers it calls are lifted out of the
 scripts and run under Free Pascal; only NormalizeTypeName and the enum
 values are stand-ins.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -27,11 +28,23 @@ from tests.support import REPO
 
 SCRIPTS = REPO / "scripts" / "altium"
 
-_PCB_TYPES = ["eTrackObject", "ePadObject", "eViaObject", "eComponentObject",
-              "eArcObject", "eFillObject", "eTextObject", "ePolyObject",
-              "eRegionObject", "eRuleObject", "eDimensionObject",
-              "eComponentBodyObject", "eConnectionObject", "eSplitPlaneObject",
-              "eEmbeddedBoardObject"]
+_PCB_TYPES = [
+    "eTrackObject",
+    "ePadObject",
+    "eViaObject",
+    "eComponentObject",
+    "eArcObject",
+    "eFillObject",
+    "eTextObject",
+    "ePolyObject",
+    "eRegionObject",
+    "eRuleObject",
+    "eDimensionObject",
+    "eComponentBodyObject",
+    "eConnectionObject",
+    "eSplitPlaneObject",
+    "eEmbeddedBoardObject",
+]
 
 
 def _code(name: str) -> str:
@@ -45,20 +58,28 @@ def _messages(tmp_path, cases):
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     utils, generic = _code("Utils.pas"), _code("Generic.pas")
     consts = "const " + " ".join(f"{t} = {i};" for i, t in enumerate(_PCB_TYPES, 1))
-    lines = [f"  Writeln('{t}|{tool}|' + SchOnlyTypeMessage('{t}', '{tool}'));"
-             for t, tool in cases]
-    program = "\n".join([
-        "program createmsg;", "{$mode delphi}", "uses SysUtils;", consts,
-        "function NormalizeTypeName(S: String): String;",
-        "begin Result := LowerCase(StringReplace(StringReplace(S, ' ', '', [rfReplaceAll]),"
-        " '_', '', [rfReplaceAll]));",
-        "  if (Length(Result) > 1) and (Result[1] = 'e') then Result := Copy(Result, 2, Length(Result)); end;",
-        _routine(utils, "ObjectTypeFromStringPCB"),
-        _routine(utils, "PCBObjectTypeNames"),
-        _routine(generic, "SchObjectTypeNames"),
-        _routine(generic, "SchOnlyTypeMessage"),
-        "begin", *lines, "end.",
-    ])
+    lines = [
+        f"  Writeln('{t}|{tool}|' + SchOnlyTypeMessage('{t}', '{tool}'));" for t, tool in cases
+    ]
+    program = "\n".join(
+        [
+            "program createmsg;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            consts,
+            "function NormalizeTypeName(S: String): String;",
+            "begin Result := LowerCase(StringReplace(StringReplace(S, ' ', '', [rfReplaceAll]),"
+            " '_', '', [rfReplaceAll]));",
+            "  if (Length(Result) > 1) and (Result[1] = 'e') then Result := Copy(Result, 2, Length(Result)); end;",
+            _routine(utils, "ObjectTypeFromStringPCB"),
+            _routine(utils, "PCBObjectTypeNames"),
+            _routine(generic, "SchObjectTypeNames"),
+            _routine(generic, "SchOnlyTypeMessage"),
+            "begin",
+            *lines,
+            "end.",
+        ]
+    )
     path = tmp_path / "createmsg.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
@@ -74,8 +95,10 @@ def _messages(tmp_path, cases):
 
 
 def test_a_pcb_type_is_named_and_the_list_is_schematic_only(tmp_path):
-    cases = [(t, "obj_create") for t in _PCB_TYPES] + [("Sheet", "obj_create"),
-                                                       ("eComponentBodyObject", "obj_copy")]
+    cases = [(t, "obj_create") for t in _PCB_TYPES] + [
+        ("Sheet", "obj_create"),
+        ("eComponentBodyObject", "obj_copy"),
+    ]
     msgs = _messages(tmp_path, cases)
     for t in _PCB_TYPES:
         msg = msgs[(t, "obj_create")]

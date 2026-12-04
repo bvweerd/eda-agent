@@ -8,6 +8,7 @@ walk, and once after hours of nothing but keep-alive pings. Every reply,
 pings included, now checks it, shows it without taking the focus, and
 leaves a trace line naming what ran before.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -22,10 +23,10 @@ _OWNER = "EDA Agent MCP"
 
 def _desktop(monkeypatch, wins, visible):
     shown = []
-    monkeypatch.setattr(windows, "enumerate_windows",
-                        lambda pid=None, visible_only=True: list(wins))
-    monkeypatch.setattr(windows.win32gui, "IsWindowVisible",
-                        lambda h: h in visible)
+    monkeypatch.setattr(
+        windows, "enumerate_windows", lambda pid=None, visible_only=True: list(wins)
+    )
+    monkeypatch.setattr(windows.win32gui, "IsWindowVisible", lambda h: h in visible)
     monkeypatch.setattr(windows, "_show_without_focus", shown.append)
     return shown
 
@@ -36,28 +37,32 @@ def needs_win32():
         pytest.skip("pywin32 not importable")
 
 
-def test_only_the_scripted_altiums_hidden_frame_is_shown(monkeypatch,
-                                                         needs_win32):
-    wins = [Window(1, "TScriptForm", _OWNER, 100),
-            Window(2, "TDocumentForm", "a - Altium Designer", 100),
-            Window(3, "TDocumentForm", "b - Altium Designer", 200),
-            Window(4, "TXPForm", "Some dialog", 100)]
+def test_only_the_scripted_altiums_hidden_frame_is_shown(monkeypatch, needs_win32):
+    wins = [
+        Window(1, "TScriptForm", _OWNER, 100),
+        Window(2, "TDocumentForm", "a - Altium Designer", 100),
+        Window(3, "TDocumentForm", "b - Altium Designer", 200),
+        Window(4, "TXPForm", "Some dialog", 100),
+    ]
     shown = _desktop(monkeypatch, wins, visible={1})
     assert windows.reshow_hidden_frames_of(_OWNER) == [2]
     assert shown == [2], "a second Altium or a hidden dialog was shown"
 
 
 def test_a_visible_frame_is_left_alone(monkeypatch, needs_win32):
-    wins = [Window(1, "TScriptForm", _OWNER, 100),
-            Window(2, "TDocumentForm", "a - Altium Designer", 100)]
+    wins = [
+        Window(1, "TScriptForm", _OWNER, 100),
+        Window(2, "TDocumentForm", "a - Altium Designer", 100),
+    ]
     assert _desktop(monkeypatch, wins, visible={1, 2}) == []
     assert windows.reshow_hidden_frames_of(_OWNER) == []
 
 
-def test_nothing_is_shown_without_a_visible_status_window(monkeypatch,
-                                                          needs_win32):
-    wins = [Window(1, "TScriptForm", _OWNER, 100),
-            Window(2, "TDocumentForm", "a - Altium Designer", 100)]
+def test_nothing_is_shown_without_a_visible_status_window(monkeypatch, needs_win32):
+    wins = [
+        Window(1, "TScriptForm", _OWNER, 100),
+        Window(2, "TDocumentForm", "a - Altium Designer", 100),
+    ]
     shown = _desktop(monkeypatch, wins, visible=set())
     assert windows.reshow_hidden_frames_of(_OWNER) == [] and shown == []
 
@@ -69,9 +74,10 @@ def test_the_show_keeps_the_users_focus():
 @pytest.fixture
 def bridge(tmp_path, monkeypatch):
     from eda_agent import config as config_module
+
     monkeypatch.setattr(
-        config_module, "config",
-        config_module.config.model_copy(update={"workspace_dir": tmp_path}))
+        config_module, "config", config_module.config.model_copy(update={"workspace_dir": tmp_path})
+    )
     b = AltiumBridge()
     yield b
     b.detach()
@@ -79,23 +85,25 @@ def bridge(tmp_path, monkeypatch):
 
 def _reply(bridge, monkeypatch, command, hidden):
     monkeypatch.setattr(
-        bridge, "_poll_response",
-        lambda request_id, timeout: CommandResponse(
-            id=request_id, success=True, data={"ok": True}))
-    monkeypatch.setattr(windows, "reshow_hidden_frames_of",
-                        lambda title: [0x2b0780] if hidden else [])
+        bridge,
+        "_poll_response",
+        lambda request_id, timeout: CommandResponse(id=request_id, success=True, data={"ok": True}),
+    )
+    monkeypatch.setattr(
+        windows, "reshow_hidden_frames_of", lambda title: [0x2B0780] if hidden else []
+    )
     return bridge._execute_command(command, {}, 1.0)
 
 
-def test_a_ping_finds_and_reports_the_hidden_window(bridge, monkeypatch,
-                                                    tmp_path):
+def test_a_ping_finds_and_reports_the_hidden_window(bridge, monkeypatch, tmp_path):
     _reply(bridge, monkeypatch, "project.run_outjob", hidden=False)
     _reply(bridge, monkeypatch, "application.ping", hidden=True)
     trace = (tmp_path / "bridge_trace.log").read_text(encoding="utf-8")
     line = next(x for x in trace.splitlines() if "FRAME_SHOWN" in x)
     assert "cmd=application.ping" in line and "hwnd=0x2b0780" in line
     assert "last_cmd=project.run_outjob" in line, (
-        "the ping must not overwrite the command that ran before it")
+        "the ping must not overwrite the command that ran before it"
+    )
 
 
 def test_a_tool_reply_says_the_window_was_shown(bridge, monkeypatch):
@@ -108,10 +116,12 @@ def test_a_tool_reply_says_the_window_was_shown(bridge, monkeypatch):
 def test_a_failing_check_never_fails_the_call(bridge, monkeypatch):
     def broken(title):
         raise OSError("no desktop")
+
     monkeypatch.setattr(
-        bridge, "_poll_response",
-        lambda request_id, timeout: CommandResponse(
-            id=request_id, success=True, data={"ok": True}))
+        bridge,
+        "_poll_response",
+        lambda request_id, timeout: CommandResponse(id=request_id, success=True, data={"ok": True}),
+    )
     monkeypatch.setattr(windows, "reshow_hidden_frames_of", broken)
     assert bridge._execute_command("pcb.focus_board", {}, 1.0) == {"ok": True}
 
@@ -120,9 +130,10 @@ def test_ui_tools_name_themselves_in_the_trace(monkeypatch, tmp_path):
     from eda_agent import config as config_module
     from eda_agent.bridge import altium_bridge
     from eda_agent.tools import uiauto
+
     monkeypatch.setattr(
-        config_module, "config",
-        config_module.config.model_copy(update={"workspace_dir": tmp_path}))
+        config_module, "config", config_module.config.model_copy(update={"workspace_dir": tmp_path})
+    )
 
     class _Bridge:
         config = config_module.config
@@ -151,9 +162,12 @@ def test_a_menu_walk_finds_a_hidden_frame_and_shows_it(monkeypatch, needs_win32)
     visible: set = set()
     shown = []
     monkeypatch.setattr(
-        menu.win, "enumerate_windows",
-        lambda pid=None, visible_only=True:
-            [w for w in [frame] if not visible_only or w.hwnd in visible])
+        menu.win,
+        "enumerate_windows",
+        lambda pid=None, visible_only=True: [
+            w for w in [frame] if not visible_only or w.hwnd in visible
+        ],
+    )
     monkeypatch.setattr(menu.win32gui, "IsWindowVisible", lambda h: h in visible)
 
     def show(hwnd):

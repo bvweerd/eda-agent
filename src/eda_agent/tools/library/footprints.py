@@ -184,6 +184,7 @@ def register(mcp):
         """
         from ...design import electrode as electrode_geom
         from ...lengths import session_unit
+
         unit = normalise_units(units) if units else session_unit()
         refusal = _units_refusal(unit)
         if refusal:
@@ -191,18 +192,30 @@ def register(mcp):
         if not name.strip():
             return {"ok": False, "reason": "name is required"}
         scale = 1.0 if unit == "mm" else MILS_PER_MM
-        given = {"fingers": fingers, "finger_width": finger_width, "gap": gap,
-                 "finger_length": finger_length, "bus_width": bus_width,
-                 "round_tips": round_tips, "segments": segments,
-                 "segment_width": segment_width, "height": height, "teeth": teeth,
-                 "outer_diameter": outer_diameter, "inner_diameter": inner_diameter,
-                 "turns": turns, "trace_width": trace_width,
-                 "run_length": run_length, "pad_size": pad_size}
+        given = {
+            "fingers": fingers,
+            "finger_width": finger_width,
+            "gap": gap,
+            "finger_length": finger_length,
+            "bus_width": bus_width,
+            "round_tips": round_tips,
+            "segments": segments,
+            "segment_width": segment_width,
+            "height": height,
+            "teeth": teeth,
+            "outer_diameter": outer_diameter,
+            "inner_diameter": inner_diameter,
+            "turns": turns,
+            "trace_width": trace_width,
+            "run_length": run_length,
+            "pad_size": pad_size,
+        }
         # Defaults are mm; a length given in mils is taken to mm here and
         # the geometry is built in mm, then sent in mm.
         counts = ("fingers", "segments", "teeth", "turns", "round_tips")
-        params = {k: (v if k in counts else float(v) / scale)
-                  for k, v in given.items() if v is not None}
+        params = {
+            k: (v if k in counts else float(v) / scale) for k, v in given.items() if v is not None
+        }
         for k, v in params.items():
             if isinstance(v, (int, float)) and not isinstance(v, bool) and v <= 0:
                 return {"ok": False, "reason": f"{k} is more than 0"}
@@ -211,59 +224,90 @@ def register(mcp):
             return {"ok": False, "reason": geom["error"]}
         checked = electrode_geom.check(geom)
         if checked["self_crossing"]:
-            return {"ok": False, "reason": "these outlines cross themselves with "
-                    "these sizes: " + ", ".join(checked["self_crossing"])}
+            return {
+                "ok": False,
+                "reason": "these outlines cross themselves with "
+                "these sizes: " + ", ".join(checked["self_crossing"]),
+            }
         measured = checked["measured_min_gap"]
-        if geom["pattern"] != "meander" and measured is not None \
-                and measured < geom["min_gap"] * 0.999:
-            return {"ok": False, "reason": f"copper comes {measured} mm close, under "
-                    f"the gap of {geom['min_gap']} mm; make the parts larger"}
-        pads = [{"designator": e["designator"], "x": e["anchor"][0],
-                 "y": e["anchor"][1], "layer": layer, "outline": e["outline"]}
-                for e in geom["electrodes"]]
+        if (
+            geom["pattern"] != "meander"
+            and measured is not None
+            and measured < geom["min_gap"] * 0.999
+        ):
+            return {
+                "ok": False,
+                "reason": f"copper comes {measured} mm close, under "
+                f"the gap of {geom['min_gap']} mm; make the parts larger",
+            }
+        pads = [
+            {
+                "designator": e["designator"],
+                "x": e["anchor"][0],
+                "y": e["anchor"][1],
+                "layer": layer,
+                "outline": e["outline"],
+            }
+            for e in geom["electrodes"]
+        ]
         payload, problems = _custom_pads_payload(pads)
         if problems:
             return {"ok": False, "reason": "; ".join(problems)}
         bridge = get_bridge()
         made = await bridge.send_command_async(
-            "library.create_footprint", {"name": name.strip(),
-                                         "description": description or
-                                         f"{geom['pattern']} electrode"})
+            "library.create_footprint",
+            {"name": name.strip(), "description": description or f"{geom['pattern']} electrode"},
+        )
         if not (isinstance(made, dict) and made.get("success")):
             return {"ok": False, "stage": "create_footprint", "reply": made}
         custom = await bridge.send_command_async(
             "library.add_footprint_custom_pads",
-            _with_units({"pads": payload, "footprint_name": name.strip()}, "mm"))
+            _with_units({"pads": payload, "footprint_name": name.strip()}, "mm"),
+        )
         tracks_reply = None
         if geom["tracks"]:
             tracks_payload, _ = _tracks_payload(
-                [{**t, "layer": layer} for t in geom["tracks"]], "mm")
+                [{**t, "layer": layer} for t in geom["tracks"]], "mm"
+            )
             tracks_reply = await bridge.send_command_async(
-                "library.add_footprint_tracks", _with_units(
-                    {"tracks": tracks_payload, "footprint_name": name.strip()}, "mm"))
+                "library.add_footprint_tracks",
+                _with_units({"tracks": tracks_payload, "footprint_name": name.strip()}, "mm"),
+            )
         paste_off = 0
         for e in geom["electrodes"]:
-            pad_params: dict[str, Any] = {"footprint_name": name.strip(),
-                                          "pad_name": e["designator"]}
+            pad_params: dict[str, Any] = {
+                "footprint_name": name.strip(),
+                "pad_name": e["designator"],
+            }
             pad_params["paste_top_enabled"] = "false"
             r = await bridge.send_command_async("library.set_pad_properties", pad_params)
             if isinstance(r, dict) and not r.get("error"):
                 paste_off += 1
         out: dict[str, Any] = {
-            "footprint": name.strip(), "pattern": geom["pattern"],
+            "footprint": name.strip(),
+            "pattern": geom["pattern"],
             "pads": [e["designator"] for e in geom["electrodes"]],
             "size": [round(v * scale, 4) for v in geom["size"]],
             "min_gap": round(geom["min_gap"] * scale, 4),
             "measured_min_gap": None if measured is None else round(measured * scale, 4),
-            "custom_pads": custom, "paste_off": paste_off,
-            "length_units": unit}
+            "custom_pads": custom,
+            "paste_off": paste_off,
+            "length_units": unit,
+        }
         if tracks_reply is not None:
             out["tracks"] = tracks_reply
         if geom["pattern"] == "interdigitated":
-            out["capacitance_pf"] = round(electrode_geom.idc_capacitance(
-                geom["gaps_between_fingers"] + 1, geom["overlap"] * 1e-3,
-                params.get("finger_width", 0.2) * 1e-3, params.get("gap", 0.2) * 1e-3,
-                dielectric_constant) * 1e12, 4)
+            out["capacitance_pf"] = round(
+                electrode_geom.idc_capacitance(
+                    geom["gaps_between_fingers"] + 1,
+                    geom["overlap"] * 1e-3,
+                    params.get("finger_width", 0.2) * 1e-3,
+                    params.get("gap", 0.2) * 1e-3,
+                    dielectric_constant,
+                )
+                * 1e12,
+                4,
+            )
         if "squares" in geom:
             out["squares"] = round(geom["squares"], 2)
         return out
@@ -335,11 +379,25 @@ def register(mcp):
 
         try:
             geom = generate_footprint(
-                family, pin_count, pitch=pitch, pad_w=pad_w, pad_h=pad_h,
-                row_span=row_span, shape=shape, silk=silk,
-                courtyard=courtyard, body_w=body_w, body_h=body_h,
-                hole=hole, rows=rows, cols=cols, exposed_pad=exposed_pad,
-                skip=skip, tab_w=tab_w, tab_h=tab_h)
+                family,
+                pin_count,
+                pitch=pitch,
+                pad_w=pad_w,
+                pad_h=pad_h,
+                row_span=row_span,
+                shape=shape,
+                silk=silk,
+                courtyard=courtyard,
+                body_w=body_w,
+                body_h=body_h,
+                hole=hole,
+                rows=rows,
+                cols=cols,
+                exposed_pad=exposed_pad,
+                skip=skip,
+                tab_w=tab_w,
+                tab_h=tab_h,
+            )
         except ValueError as e:
             return {"ok": False, "reason": str(e)}
 
@@ -354,37 +412,49 @@ def register(mcp):
 
         # Shared helper, same reasoning as the pins above: designator
         # and shape were interpolated raw here.
-        pads_payload, _ = _pads_payload([
-            {**pad, "shape": pad.get("shape", shape),
-             "corner_radius": corner_radius, "rotation": 0,
-             "layer": "TopLayer"}
-            for pad in geom.pads
-        ])
+        pads_payload, _ = _pads_payload(
+            [
+                {
+                    **pad,
+                    "shape": pad.get("shape", shape),
+                    "corner_radius": corner_radius,
+                    "rotation": 0,
+                    "layer": "TopLayer",
+                }
+                for pad in geom.pads
+            ]
+        )
         # Named, not "the current footprint": in a batch every item's
         # create ran before any item's pads, which then all went to the
         # last footprint made (#263).
         pads_res = await bridge.send_command_async(
-            "library.add_footprint_pads",
-            {"pads": pads_payload, "footprint_name": name})
+            "library.add_footprint_pads", {"pads": pads_payload, "footprint_name": name}
+        )
 
         tracks = list(geom.silk_tracks) + [
-            {**t, "layer": cy_layer or t["layer"]} for t in geom.courtyard_tracks]
+            {**t, "layer": cy_layer or t["layer"]} for t in geom.courtyard_tracks
+        ]
         tracks_res: dict[str, Any] = {}
         if tracks:
             # Unrounded, like the pads: round() moved every fractional mil,
             # so a 1 mm body (39.37 mil) came out 39 mil wide.
             track_ops = [
-                ";".join([
-                    f"x1={format_length(t['x1'])}", f"y1={format_length(t['y1'])}",
-                    f"x2={format_length(t['x2'])}", f"y2={format_length(t['y2'])}",
-                    f"width={format_length(t['width'])}",
-                    f"layer={_payload_safe(t['layer'])}",
-                ])
+                ";".join(
+                    [
+                        f"x1={format_length(t['x1'])}",
+                        f"y1={format_length(t['y1'])}",
+                        f"x2={format_length(t['x2'])}",
+                        f"y2={format_length(t['y2'])}",
+                        f"width={format_length(t['width'])}",
+                        f"layer={_payload_safe(t['layer'])}",
+                    ]
+                )
                 for t in tracks
             ]
             tracks_res = await bridge.send_command_async(
                 "library.add_footprint_tracks",
-                {"tracks": "~~".join(track_ops), "footprint_name": name})
+                {"tracks": "~~".join(track_ops), "footprint_name": name},
+            )
 
         return {
             "footprint": name,
@@ -392,8 +462,7 @@ def register(mcp):
             "pin_count": pin_count,
             "pads": len(geom.pads),
             "tracks": len(tracks),
-            **({"courtyard_layer": cy_layer or "Mechanical1"}
-               if geom.courtyard_tracks else {}),
+            **({"courtyard_layer": cy_layer or "Mechanical1"} if geom.courtyard_tracks else {}),
             **({"courtyard_note": cy_note} if cy_note else {}),
             "width_mils": geom.width_mils,
             "height_mils": geom.height_mils,
@@ -481,8 +550,11 @@ def register(mcp):
         from ...design.landpattern.spec import SpecError
 
         if model_3d not in ("auto", "step", "extruded", "none"):
-            return {"ok": False, "created": False,
-                    "reason": "model_3d is auto, step, extruded or none"}
+            return {
+                "ok": False,
+                "created": False,
+                "reason": "model_3d is auto, step, extruded or none",
+            }
         from ...design.landpattern.drawing_dims import (
             body_box,
             check_dims,
@@ -493,18 +565,18 @@ def register(mcp):
             read_not_built,
             read_numbers,
         )
+
         if isinstance(package, str):
             try:
                 package = json.loads(package)
             except ValueError as e:
-                return {"ok": False, "created": False,
-                        "reason": f"package is not valid JSON: {e}"}
+                return {"ok": False, "created": False, "reason": f"package is not valid JSON: {e}"}
         compared = package.get("compared") if isinstance(package, dict) else None
         package, raw_dims, raw_numbers = pop_drawing(package)
         try:
-            model = model_from_package(package, density=density, name=name,
-                                       description=description,
-                                       drafting=drafting)
+            model = model_from_package(
+                package, density=density, name=name, description=description, drafting=drafting
+            )
             spec = package_spec(package)
             dims = read_dims(raw_dims)
             numbers = read_numbers(raw_numbers)
@@ -512,45 +584,73 @@ def register(mcp):
         except SpecError as e:
             return {"ok": False, "reason": str(e), "created": False}
         from ...preferences import check_on, check_skipped
+
         checking = check_on("footprint_drawing")
         from ...design.landpattern.land_source import check_land_source
-        land = (await asyncio.to_thread(check_land_source, spec.source)
-                if checking else None)
+
+        land = await asyncio.to_thread(check_land_source, spec.source) if checking else None
         if land and not land["ok"]:
-            return {"ok": False, "created": False, "check": "footprint_drawing", "if_the_user_insists": if_the_user_insists("footprint_drawing"),
-                    "reason": land["reason"],
-                    "land_pattern_pages": land.get("land_pattern_pages")}
+            return {
+                "ok": False,
+                "created": False,
+                "check": "footprint_drawing",
+                "if_the_user_insists": if_the_user_insists("footprint_drawing"),
+                "reason": land["reason"],
+                "land_pattern_pages": land.get("land_pattern_pages"),
+            }
         why = drawing_refusal(bool(spec.custom_pads), dims, numbers) if checking else None
         if why:
-            return {"ok": False, "created": False, "check": "footprint_drawing", "if_the_user_insists": if_the_user_insists("footprint_drawing"),
-                    "reason": why}
-        dim_rows = (check_dims(dims, model.pads, body_box(spec, model),
-                               outlines_of(spec)) if dims else [])
+            return {
+                "ok": False,
+                "created": False,
+                "check": "footprint_drawing",
+                "if_the_user_insists": if_the_user_insists("footprint_drawing"),
+                "reason": why,
+            }
+        dim_rows = (
+            check_dims(dims, model.pads, body_box(spec, model), outlines_of(spec)) if dims else []
+        )
         if checking and any(not r["ok"] for r in dim_rows):
-            return {"ok": False, "created": False, "drawing_dims": dim_rows,
-                    "check": "footprint_drawing", "if_the_user_insists": if_the_user_insists("footprint_drawing"),
-                    "reason": "the pads do not match the drawing: " + "; ".join(
-                        f"{r['from']}" + ("" if r["to"] == r["from"] else f" to {r['to']}")
-                        + f": {r['why']}"
-                        for r in dim_rows if not r["ok"])}
+            return {
+                "ok": False,
+                "created": False,
+                "drawing_dims": dim_rows,
+                "check": "footprint_drawing",
+                "if_the_user_insists": if_the_user_insists("footprint_drawing"),
+                "reason": "the pads do not match the drawing: "
+                + "; ".join(
+                    f"{r['from']}"
+                    + ("" if r["to"] == r["from"] else f" to {r['to']}")
+                    + f": {r['why']}"
+                    for r in dim_rows
+                    if not r["ok"]
+                ),
+            }
         if checking and spec.custom_pads:
             from ...design.landpattern.compare_figure import compared_id, land_outlines
-            looked = {compared_id(model.pads, v, land_outlines(model))
-                      for v in ("top", "bottom")}
+
+            looked = {compared_id(model.pads, v, land_outlines(model)) for v in ("top", "bottom")}
             if compared not in looked:
-                return {"ok": False, "created": False, "check": "footprint_drawing", "if_the_user_insists": if_the_user_insists("footprint_drawing"),
+                return {
+                    "ok": False,
+                    "created": False,
+                    "check": "footprint_drawing",
+                    "if_the_user_insists": if_the_user_insists("footprint_drawing"),
                     "reason": (
-                    "custom_pads are drawn only after they are set beside the "
-                    "datasheet figure: call footprint_compare_drawing with this "
-                    "package, read the image, correct any land, gap, size or "
-                    "shape that differs, and pass the compared id it returns"
-                    + ("; these lands differ from the ones compared"
-                       if compared else ""))}
+                        "custom_pads are drawn only after they are set beside the "
+                        "datasheet figure: call footprint_compare_drawing with this "
+                        "package, read the image, correct any land, gap, size or "
+                        "shape that differs, and pass the compared id it returns"
+                        + ("; these lands differ from the ones compared" if compared else "")
+                    ),
+                }
         fp_name = model.name
         if any(ord(ch) < 32 for ch in fp_name) or not fp_name.strip():
-            return {"ok": False, "created": False,
-                    "reason": f"footprint name {fp_name!r} is empty or has a "
-                              "control character"}
+            return {
+                "ok": False,
+                "created": False,
+                "reason": f"footprint name {fp_name!r} is empty or has a control character",
+            }
 
         bridge = get_bridge()
         steps: dict[str, Any] = {}
@@ -566,13 +666,19 @@ def register(mcp):
 
         def failed(label: str, why: str, created: bool) -> dict[str, Any]:
             out: dict[str, Any] = {
-                "ok": False, "footprint": fp_name, "created": created,
-                "reason": f"{label}: {why}", "steps": steps,
-                "warnings": model.warnings}
+                "ok": False,
+                "footprint": fp_name,
+                "created": created,
+                "reason": f"{label}: {why}",
+                "steps": steps,
+                "warnings": model.warnings,
+            }
             if created:
-                out["note"] = (f"footprint {fp_name!r} exists and is "
-                               "incomplete; remove it with lib_delete_footprint "
-                               "before trying again")
+                out["note"] = (
+                    f"footprint {fp_name!r} exists and is "
+                    "incomplete; remove it with lib_delete_footprint "
+                    "before trying again"
+                )
             return out
 
         # A PcbLib not in front gets the new footprint BEFORE anything brings
@@ -580,70 +686,95 @@ def register(mcp):
         # shows its last footprint (often in 3D) until the new one exists.
         early = await _unfocused_pcblib(bridge, library_path)
         if early:
-            pre = await step("create", bridge.send_command_async(
-                "library.create_footprint",
-                {"name": fp_name, "description": model.description,
-                 "library_path": early}))
+            pre = await step(
+                "create",
+                bridge.send_command_async(
+                    "library.create_footprint",
+                    {"name": fp_name, "description": model.description, "library_path": early},
+                ),
+            )
             if pre is None:
                 return failed("create", "the footprint was not created", False)
 
         async def undo_early(label: str, why: str) -> dict[str, Any]:
             """A step before the pads failed: the empty footprint goes again."""
-            gone = await step("removed", bridge.send_command_async(
-                "library.delete_footprint",
-                {"footprint_name": fp_name, "library_path": early}))
+            gone = await step(
+                "removed",
+                bridge.send_command_async(
+                    "library.delete_footprint", {"footprint_name": fp_name, "library_path": early}
+                ),
+            )
             return failed(label, why, gone is None)
 
         # The library the writes go to: GetCurrentPCBLibrary, the same one
         # create_footprint uses. Its path keeps the reads on that library.
-        mech = await step("mech_layers", bridge.send_command_async(
-            "library.get_mech_layers",
-            {"library_path": library_path} if library_path else {}))
+        mech = await step(
+            "mech_layers",
+            bridge.send_command_async(
+                "library.get_mech_layers", {"library_path": library_path} if library_path else {}
+            ),
+        )
         if mech is None and not library_path:
             # The focused document is not a PcbLib: write to the only open one.
             only = await _only_open_pcblib(bridge)
             if only:
                 steps.pop("mech_layers", None)
-                mech = await step("mech_layers", bridge.send_command_async(
-                    "library.get_mech_layers", {"library_path": only}))
+                mech = await step(
+                    "mech_layers",
+                    bridge.send_command_async("library.get_mech_layers", {"library_path": only}),
+                )
         if mech is None and not (assembly_layer and courtyard_layer):
-            why = ("could not read the library's mechanical layers; pass "
-                   "assembly_layer and courtyard_layer")
-            return (await undo_early("mech_layers", why) if early
-                    else failed("mech_layers", why, False))
+            why = (
+                "could not read the library's mechanical layers; pass "
+                "assembly_layer and courtyard_layer"
+            )
+            return (
+                await undo_early("mech_layers", why) if early else failed("mech_layers", why, False)
+            )
         lib_path = str((mech or {}).get("library_path") or "")
         try:
             layers = resolve_altium_layers(
-                (mech or {}).get("layers") or [], assembly_layer=assembly_layer,
-                courtyard_layer=courtyard_layer)
+                (mech or {}).get("layers") or [],
+                assembly_layer=assembly_layer,
+                courtyard_layer=courtyard_layer,
+            )
             plan = altium_plan(model, layers)
         except (LayerRoleError, SpecError) as e:
             if early:
                 return await undo_early("layers", str(e))
-            return {"ok": False, "created": False, "reason": str(e),
-                    "steps": steps}
+            return {"ok": False, "created": False, "reason": str(e), "steps": steps}
 
         if early:
-            listing: Any = {"footprints": []}   # create refused a clash itself
+            listing: Any = {"footprints": []}  # create refused a clash itself
         else:
-            listing = await step("existing", bridge.send_command_async(
-                "library.get_footprints", {"library_path": lib_path}))
+            listing = await step(
+                "existing",
+                bridge.send_command_async("library.get_footprints", {"library_path": lib_path}),
+            )
         if listing is None:
-            return failed("existing", "could not list the library, so a "
-                          "footprint of the same name cannot be ruled out", False)
+            return failed(
+                "existing",
+                "could not list the library, so a footprint of the same name cannot be ruled out",
+                False,
+            )
         rows = listing.get("footprints") if isinstance(listing, dict) else None
         if not isinstance(rows, list):
-            return failed("existing", "the library listing carried no "
-                          "footprint list", False)
+            return failed("existing", "the library listing carried no footprint list", False)
         names = {str(f.get("name")).upper() for f in rows if isinstance(f, dict)}
         if fp_name.upper() in names:
-            return failed("existing", f"a footprint named {fp_name!r} is "
-                          "already in the library; pass another name", False)
+            return failed(
+                "existing",
+                f"a footprint named {fp_name!r} is already in the library; pass another name",
+                False,
+            )
 
         if not early:
-            created = await step("create", bridge.send_command_async(
-                "library.create_footprint",
-                {"name": fp_name, "description": model.description}))
+            created = await step(
+                "create",
+                bridge.send_command_async(
+                    "library.create_footprint", {"name": fp_name, "description": model.description}
+                ),
+            )
             if created is None:
                 return failed("create", "the footprint was not created", False)
         # Show the new footprint as it is built, in 2D: bringing the library
@@ -653,33 +784,41 @@ def register(mcp):
         def batch_ok(reply: Any, want: int) -> str:
             if not isinstance(reply, dict):
                 return "no reply"
-            if int(reply.get("added") or 0) != want or int(
-                    reply.get("failed") or 0):
-                return (f"added {reply.get('added')} of {want}, failed "
-                        f"{reply.get('failed')}, unknown layers "
-                        f"{reply.get('unknown_layers')!r}")
+            if int(reply.get("added") or 0) != want or int(reply.get("failed") or 0):
+                return (
+                    f"added {reply.get('added')} of {want}, failed "
+                    f"{reply.get('failed')}, unknown layers "
+                    f"{reply.get('unknown_layers')!r}"
+                )
             if int(reply.get("property_failures") or 0):
-                return (f"Altium refused {reply.get('property_failures')} "
-                        "pad property writes (slot, plating or expansion)")
+                return (
+                    f"Altium refused {reply.get('property_failures')} "
+                    "pad property writes (slot, plating or expansion)"
+                )
             return ""
 
         pads_payload, _ = _pads_payload(plan["pads"], "mm")
-        reply = await step("pads", bridge.send_command_async(
-            "library.add_footprint_pads", _with_units(
-                {"pads": pads_payload, "footprint_name": fp_name}, "mm")))
-        problem = "the call failed" if reply is None else batch_ok(
-            reply, len(plan["pads"]))
+        reply = await step(
+            "pads",
+            bridge.send_command_async(
+                "library.add_footprint_pads",
+                _with_units({"pads": pads_payload, "footprint_name": fp_name}, "mm"),
+            ),
+        )
+        problem = "the call failed" if reply is None else batch_ok(reply, len(plan["pads"]))
         if problem:
             return failed("pads", problem, True)
 
         tracks_payload, _ = _tracks_payload(plan["tracks"], "mm")
         if tracks_payload:
-            reply = await step("tracks", bridge.send_command_async(
-                "library.add_footprint_tracks", _with_units(
-                    {"tracks": tracks_payload, "footprint_name": fp_name},
-                    "mm")))
-            problem = "the call failed" if reply is None else batch_ok(
-                reply, len(plan["tracks"]))
+            reply = await step(
+                "tracks",
+                bridge.send_command_async(
+                    "library.add_footprint_tracks",
+                    _with_units({"tracks": tracks_payload, "footprint_name": fp_name}, "mm"),
+                ),
+            )
+            problem = "the call failed" if reply is None else batch_ok(reply, len(plan["tracks"]))
             if problem:
                 return failed("tracks", problem, True)
 
@@ -687,75 +826,112 @@ def register(mcp):
             regions_payload, refused = _regions_payload(plan["regions"])
             if refused:
                 return failed("regions", "; ".join(refused), True)
-            reply = await step("regions", bridge.send_command_async(
-                "library.add_footprint_regions", _with_units(
-                    {"regions": regions_payload, "footprint_name": fp_name},
-                    "mm")))
-            problem = "the call failed" if reply is None else batch_ok(
-                reply, len(plan["regions"]))
+            reply = await step(
+                "regions",
+                bridge.send_command_async(
+                    "library.add_footprint_regions",
+                    _with_units({"regions": regions_payload, "footprint_name": fp_name}, "mm"),
+                ),
+            )
+            problem = "the call failed" if reply is None else batch_ok(reply, len(plan["regions"]))
             if problem:
                 return failed("regions", problem, True)
 
         for i, arc in enumerate(plan["arcs"]):
-            reply = await step(f"arc_{i}", bridge.send_command_async(
-                "library.add_footprint_arc", _with_units({
-                    "x_center": format_length(arc["x_center"]),
-                    "y_center": format_length(arc["y_center"]),
-                    "radius": format_length(arc["radius"]),
-                    "start_angle": arc["start_angle"],
-                    "end_angle": arc["end_angle"],
-                    "width": format_length(arc["width"]),
-                    "layer": arc["layer"], "footprint_name": fp_name}, "mm")))
+            reply = await step(
+                f"arc_{i}",
+                bridge.send_command_async(
+                    "library.add_footprint_arc",
+                    _with_units(
+                        {
+                            "x_center": format_length(arc["x_center"]),
+                            "y_center": format_length(arc["y_center"]),
+                            "radius": format_length(arc["radius"]),
+                            "start_angle": arc["start_angle"],
+                            "end_angle": arc["end_angle"],
+                            "width": format_length(arc["width"]),
+                            "layer": arc["layer"],
+                            "footprint_name": fp_name,
+                        },
+                        "mm",
+                    ),
+                ),
+            )
             if reply is None:
                 return failed(f"arc_{i}", "the call failed", True)
 
         for i, text in enumerate(plan["texts"]):
-            reply = await step(f"text_{i}", bridge.send_command_async(
-                "library.add_footprint_text", _with_units({
-                    "text": text["text"],
-                    "x": format_length(text["x"]),
-                    "y": format_length(text["y"]),
-                    "size": format_length(text["size"]),
-                    "width": format_length(text["width"]),
-                    "rotation": 0, "layer": text["layer"],
-                    "component_name": fp_name}, "mm")))
+            reply = await step(
+                f"text_{i}",
+                bridge.send_command_async(
+                    "library.add_footprint_text",
+                    _with_units(
+                        {
+                            "text": text["text"],
+                            "x": format_length(text["x"]),
+                            "y": format_length(text["y"]),
+                            "size": format_length(text["size"]),
+                            "width": format_length(text["width"]),
+                            "rotation": 0,
+                            "layer": text["layer"],
+                            "component_name": fp_name,
+                        },
+                        "mm",
+                    ),
+                ),
+            )
             if reply is None:
                 return failed(f"text_{i}", "the call failed", True)
 
         height = float(plan["height_mm"] or 0.0)
         if set_height and height > 0:
-            reply = await step("height", bridge.send_command_async(
-                "library.set_footprint_height",
-                {"footprint_name": fp_name,
-                 "height_mm": format_length(height)}))
+            reply = await step(
+                "height",
+                bridge.send_command_async(
+                    "library.set_footprint_height",
+                    {"footprint_name": fp_name, "height_mm": format_length(height)},
+                ),
+            )
             if reply is None:
                 return failed("height", "the call failed", True)
 
-        readback = await step("readback", bridge.send_command_async(
-            "library.get_pad_geometry",
-            {"footprint_name": fp_name, "library_path": lib_path}))
+        readback = await step(
+            "readback",
+            bridge.send_command_async(
+                "library.get_pad_geometry", {"footprint_name": fp_name, "library_path": lib_path}
+            ),
+        )
         verdict = verify_altium_readback(plan, readback)
         notes = list(plan["notes"])
         if not (set_height and height > 0):
-            notes.append("height: not written (set_height false, or the "
-                         "package gives no height)")
+            notes.append("height: not written (set_height false, or the package gives no height)")
         # Framed in 2D now that it is drawn: shown before its pads existed,
         # it stayed small while the next steps ran.
         steps["fitted"] = await _fit_footprint_2d(bridge, fp_name)
-        body = await _footprint_3d_body(bridge, step, spec, model, fp_name,
-                                        model_3d, lib_path=lib_path)
+        body = await _footprint_3d_body(
+            bridge, step, spec, model, fp_name, model_3d, lib_path=lib_path
+        )
         notes.append(body["note"])
-        pads_out: Any = [{"number": p.number, "x": p.x, "y": p.y,
-                          "width": p.width, "height": p.height, "shape": p.shape,
-                          "rotation": p.rotation, "hole": p.hole,
-                          "kind": p.kind} for p in model.pads]
+        pads_out: Any = [
+            {
+                "number": p.number,
+                "x": p.x,
+                "y": p.y,
+                "width": p.width,
+                "height": p.height,
+                "shape": p.shape,
+                "rotation": p.rotation,
+                "hole": p.hole,
+                "kind": p.kind,
+            }
+            for p in model.pads
+        ]
         if len(model.pads) > _PAD_LIST_LIMIT:
             # A large array listed pad by pad outgrew what a caller can read
             # (165 balls); the counts, sizes and extents carry the check.
             pads_out = _pad_summary(model.pads)
             if isinstance(steps.get("readback"), dict):
-                steps["readback"] = {"pads": len(model.pads),
-                                     "listed_by": "lib_get_pad_geometry"}
+                steps["readback"] = {"pads": len(model.pads), "listed_by": "lib_get_pad_geometry"}
         return {
             "ok": bool(verdict.get("ok")),
             "footprint": fp_name,
@@ -765,12 +941,14 @@ def register(mcp):
             "family": model.family,
             "density": model.density,
             "description": model.description,
-            "created": {"pads": len(plan["pads"]),
-                        "tracks": len(plan["tracks"]),
-                        "regions": len(plan["regions"]),
-                        "arcs": len(plan["arcs"]),
-                        "texts": len(plan["texts"]),
-                        "height_mm": height if set_height else 0.0},
+            "created": {
+                "pads": len(plan["pads"]),
+                "tracks": len(plan["tracks"]),
+                "regions": len(plan["regions"]),
+                "arcs": len(plan["arcs"]),
+                "texts": len(plan["texts"]),
+                "height_mm": height if set_height else 0.0,
+            },
             "layers": layers,
             "readback": verdict,
             "pads": pads_out,
@@ -830,8 +1008,12 @@ def register(mcp):
             return refusal
         payload, problems = _vias_payload(vias, size, hole_size)
         if not payload:
-            return {"error": "No valid vias", "added": 0,
-                    "total": len(vias or []), "refused": problems}
+            return {
+                "error": "No valid vias",
+                "added": 0,
+                "total": len(vias or []),
+                "refused": problems,
+            }
         params: dict[str, Any] = {"vias": payload}
         if footprint_name:
             params["footprint_name"] = footprint_name
@@ -839,8 +1021,8 @@ def register(mcp):
             params["library_path"] = library_path
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "library.add_footprint_vias", _with_units(params, units),
-            timeout=60.0)
+            "library.add_footprint_vias", _with_units(params, units), timeout=60.0
+        )
         if isinstance(result, dict) and problems:
             result["refused"] = problems
         return result
@@ -916,20 +1098,21 @@ def register(mcp):
             ``structure_label``. A field this build cannot read comes back
             null.
         """
-        if stack_mode is not None and stack_mode not in ("simple",
-                                                         "top-middle-bottom"):
-            return {"success": False,
-                    "error": "stack_mode must be simple or top-middle-bottom"}
-        if stack_mode == "simple" and (dia_mid is not None
-                                       or dia_bottom is not None):
-            return {"success": False,
-                    "error": "a simple via has one size; dia_mid and "
-                             "dia_bottom need top-middle-bottom"}
-        if mask_manual is False and (mask_expansion is not None
-                                     or mask_bottom_expansion is not None):
-            return {"success": False,
-                    "error": "mask_manual=False hands the mask to the rule; "
-                             "a mask value with it would be ignored"}
+        if stack_mode is not None and stack_mode not in ("simple", "top-middle-bottom"):
+            return {"success": False, "error": "stack_mode must be simple or top-middle-bottom"}
+        if stack_mode == "simple" and (dia_mid is not None or dia_bottom is not None):
+            return {
+                "success": False,
+                "error": "a simple via has one size; dia_mid and dia_bottom need top-middle-bottom",
+            }
+        if mask_manual is False and (
+            mask_expansion is not None or mask_bottom_expansion is not None
+        ):
+            return {
+                "success": False,
+                "error": "mask_manual=False hands the mask to the rule; "
+                "a mask value with it would be ignored",
+            }
         refusal = _units_refusal(units)
         if refusal:
             return refusal
@@ -948,24 +1131,33 @@ def register(mcp):
             params["footprint_name"] = footprint_name
         if stack_mode is not None:
             params["stack_mode"] = stack_mode
-        for key, value in (("hole_size", hole_size), ("size", size),
-                           ("dia_mid", dia_mid), ("dia_bottom", dia_bottom)):
+        for key, value in (
+            ("hole_size", hole_size),
+            ("size", size),
+            ("dia_mid", dia_mid),
+            ("dia_bottom", dia_bottom),
+        ):
             if value is not None:
                 params[key] = format_length(value)
-        for key, value in (("tenting_top", tenting_top),
-                           ("tenting_bottom", tenting_bottom),
-                           ("mask_separate", mask_separate),
-                           ("mask_manual", mask_manual),
-                           ("mask_from_hole_edge", mask_from_hole_edge)):
+        for key, value in (
+            ("tenting_top", tenting_top),
+            ("tenting_bottom", tenting_bottom),
+            ("mask_separate", mask_separate),
+            ("mask_manual", mask_manual),
+            ("mask_from_hole_edge", mask_from_hole_edge),
+        ):
             if value is not None:
                 params[key] = "true" if value else "false"
-        for key, value in (("mask_expansion", mask_expansion),
-                           ("mask_bottom_expansion", mask_bottom_expansion)):
+        for key, value in (
+            ("mask_expansion", mask_expansion),
+            ("mask_bottom_expansion", mask_bottom_expansion),
+        ):
             if value is not None:
                 params[key] = format_length(value)
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "library.set_via_properties", _with_units(params, units))
+            "library.set_via_properties", _with_units(params, units)
+        )
 
     @mcp.tool()
     async def lib_set_footprint_mask(
@@ -1015,21 +1207,26 @@ def register(mcp):
                 continue
             word = str(value).strip().lower()
             if word not in modes:
-                return {"success": False,
-                        "error": f"{key} is none, rule or manual; nothing was changed"}
+                return {
+                    "success": False,
+                    "error": f"{key} is none, rule or manual; nothing was changed",
+                }
             params[key] = modes[word]
-        for key, value in (("solder_expansion_mils", solder_expansion),
-                           ("paste_expansion_mils", paste_expansion)):
+        for key, value in (
+            ("solder_expansion_mils", solder_expansion),
+            ("paste_expansion_mils", paste_expansion),
+        ):
             if value is not None:
                 params[key] = format_length(value)
         if not params:
-            return {"success": False,
-                    "error": "give solder_mode, solder_expansion, paste_mode or "
-                             "paste_expansion; nothing was changed"}
+            return {
+                "success": False,
+                "error": "give solder_mode, solder_expansion, paste_mode or "
+                "paste_expansion; nothing was changed",
+            }
         kind_word = (kind or "both").strip().lower()
         if kind_word not in ("fill", "region", "both"):
-            return {"success": False,
-                    "error": "kind is fill, region or both; nothing was changed"}
+            return {"success": False, "error": "kind is fill, region or both; nothing was changed"}
         params["kind"] = kind_word
         if footprint_name:
             params["footprint_name"] = footprint_name
@@ -1064,8 +1261,7 @@ def register(mcp):
         """
         bridge = get_bridge()
         params = {"library_path": library_path} if library_path else {}
-        return await bridge.send_command_async(
-            "library.count_layer_objects", params, timeout=60.0)
+        return await bridge.send_command_async("library.count_layer_objects", params, timeout=60.0)
 
     @mcp.tool()
     async def lib_get_library_origin(library_path: str) -> dict[str, Any]:
@@ -1087,7 +1283,8 @@ def register(mcp):
         """
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "library.get_library_origin", {"library_path": library_path})
+            "library.get_library_origin", {"library_path": library_path}
+        )
 
     @mcp.tool()
     async def lib_add_footprint_pads(
@@ -1145,26 +1342,33 @@ def register(mcp):
             return refusal
         grouped = _grouped_designators(pads)
         if grouped:
-            return {"ok": False, "reason": "one pad per designator; split these: "
-                    + ", ".join(grouped), "added": 0, "total": len(pads)}
+            return {
+                "ok": False,
+                "reason": "one pad per designator; split these: " + ", ".join(grouped),
+                "added": 0,
+                "total": len(pads),
+            }
         unchecked = _unchecked_lands(footprint_name, len(pads), compared)
         if unchecked:
             return {**unchecked, "total": len(pads)}
         skipped = _lands_skipped(footprint_name)
-        custom = [p for p in pads if isinstance(p, dict)
-                  and str(p.get("shape") or "").strip().lower() == "custom"]
+        custom = [
+            p
+            for p in pads
+            if isinstance(p, dict) and str(p.get("shape") or "").strip().lower() == "custom"
+        ]
         plain = [p for p in pads if p not in custom]
         custom_result: dict[str, Any] = {}
         if custom:
             custom_payload, problems = _custom_pads_payload(custom)
             if problems:
-                return {"ok": False, "reason": "; ".join(problems), "added": 0,
-                        "total": len(pads)}
+                return {"ok": False, "reason": "; ".join(problems), "added": 0, "total": len(pads)}
             params_c: dict[str, Any] = {"pads": custom_payload}
             if footprint_name:
                 params_c["footprint_name"] = footprint_name
             custom_result = await get_bridge().send_command_async(
-                "library.add_footprint_custom_pads", _with_units(params_c, units))
+                "library.add_footprint_custom_pads", _with_units(params_c, units)
+            )
             if not plain:
                 return custom_result
         payload, skipped_invalid = _pads_payload(plain, units)
@@ -1182,7 +1386,8 @@ def register(mcp):
         if footprint_name:
             params["footprint_name"] = footprint_name
         result = await bridge.send_command_async(
-            "library.add_footprint_pads", _with_units(params, units))
+            "library.add_footprint_pads", _with_units(params, units)
+        )
         if isinstance(result, dict) and skipped_invalid:
             result["skipped_invalid"] = skipped_invalid
         if skipped and isinstance(result, dict):
@@ -1237,7 +1442,8 @@ def register(mcp):
         if footprint_name:
             params["footprint_name"] = footprint_name
         result = await bridge.send_command_async(
-            "library.add_footprint_tracks", _with_units(params, units))
+            "library.add_footprint_tracks", _with_units(params, units)
+        )
         if isinstance(result, dict) and skipped_invalid:
             result["skipped_invalid"] = skipped_invalid
         if isinstance(result, dict) and refused:
@@ -1289,14 +1495,19 @@ def register(mcp):
             return refusal
         payload, problems = _regions_payload(regions)
         if not payload:
-            return {"error": "No valid regions", "added": 0,
-                    "total": len(regions or []), "refused": problems}
+            return {
+                "error": "No valid regions",
+                "added": 0,
+                "total": len(regions or []),
+                "refused": problems,
+            }
         bridge = get_bridge()
         params: dict[str, Any] = {"regions": payload}
         if footprint_name:
             params["footprint_name"] = footprint_name
         result = await bridge.send_command_async(
-            "library.add_footprint_regions", _with_units(params, units))
+            "library.add_footprint_regions", _with_units(params, units)
+        )
         if isinstance(result, dict) and problems:
             result["refused"] = problems
         return result
@@ -1338,14 +1549,19 @@ def register(mcp):
             return refusal
         payload, problems = _fills_payload(fills)
         if not payload:
-            return {"error": "No valid fills", "added": 0,
-                    "total": len(fills or []), "refused": problems}
+            return {
+                "error": "No valid fills",
+                "added": 0,
+                "total": len(fills or []),
+                "refused": problems,
+            }
         bridge = get_bridge()
         params: dict[str, Any] = {"fills": payload}
         if footprint_name:
             params["footprint_name"] = footprint_name
         result = await bridge.send_command_async(
-            "library.add_footprint_fills", _with_units(params, units))
+            "library.add_footprint_fills", _with_units(params, units)
+        )
         if isinstance(result, dict) and problems:
             result["refused"] = problems
         return result
@@ -1393,19 +1609,16 @@ def register(mcp):
         refusal = _units_refusal(units)
         if refusal:
             return refusal
-        keep = _keepout_restrictions(
-            {"keepout": keepout, "keepout_for": keepout_for})
+        keep = _keepout_restrictions({"keepout": keepout, "keepout_for": keepout_for})
         if isinstance(keep, str):
-            return {"success": False, "error": keep,
-                    "error_code": "BAD_KEEPOUT"}
+            return {"success": False, "error": keep, "error_code": "BAD_KEEPOUT"}
         params: dict[str, Any] = {
             "x_center": format_length(x_center),
             "y_center": format_length(y_center),
             "radius": format_length(radius),
             "start_angle": start_angle,
             "end_angle": end_angle,
-            "width": format_length(
-                length_in(units, 10) if width is None else width),
+            "width": format_length(length_in(units, 10) if width is None else width),
             "layer": layer,
         }
         if keep:
@@ -1414,7 +1627,8 @@ def register(mcp):
         if footprint_name:
             params["footprint_name"] = footprint_name
         result = await bridge.send_command_async(
-            "library.add_footprint_arc", _with_units(params, units))
+            "library.add_footprint_arc", _with_units(params, units)
+        )
         return result
 
     @mcp.tool()
@@ -1453,19 +1667,23 @@ def register(mcp):
             ``success``, ``footprint``, ``text``, ``layer``, ``x``, ``y``.
         """
         if not text:
-            return {"ok": False,
-                    "reason": "text is required: pass the string to place"}
+            return {"ok": False, "reason": "text is required: pass the string to place"}
         refusal = _units_refusal(units)
         if refusal:
             return refusal
         bridge = get_bridge()
-        params: dict[str, Any] = _with_units({
-            "text": text,
-            "x": format_length(x), "y": format_length(y),
-            "size": format_length(length_in(units, 50) if size is None else size),
-            "width": format_length(length_in(units, 8) if width is None else width),
-            "rotation": rotation, "layer": layer,
-        }, units)
+        params: dict[str, Any] = _with_units(
+            {
+                "text": text,
+                "x": format_length(x),
+                "y": format_length(y),
+                "size": format_length(length_in(units, 50) if size is None else size),
+                "width": format_length(length_in(units, 8) if width is None else width),
+                "rotation": rotation,
+                "layer": layer,
+            },
+            units,
+        )
         if use_ttfont:
             params["use_ttfont"] = "true"
         if mirror:
@@ -1475,7 +1693,8 @@ def register(mcp):
         if component_name:
             params["component_name"] = component_name
         result = await bridge.send_command_async(
-            "library.add_footprint_text", params,
+            "library.add_footprint_text",
+            params,
         )
         return result
 
@@ -1504,7 +1723,8 @@ def register(mcp):
         if library_path:
             params["library_path"] = library_path
         result = await bridge.send_command_async(
-            "library.get_footprints", params,
+            "library.get_footprints",
+            params,
         )
         return result
 
@@ -1539,16 +1759,22 @@ def register(mcp):
         from ...preferences import basic_3d_models_report, is_basic_3d_model
 
         bridge = get_bridge()
-        footprints, resolved_path = await _read_library_geometry(
-            bridge, library_path)
+        footprints, resolved_path = await _read_library_geometry(bridge, library_path)
         report = audit_footprint_library(footprints, policy=policy)
         report["fixes"] = plan_footprint_fixes(report)
         report["library_path"] = resolved_path
-        report.update(basic_3d_models_report([
-            str(fp.get("name") or "") for fp in footprints
-            if "step_bodies" in fp
-            and is_basic_3d_model(int(fp.get("bodies") or 0),
-                                  int(fp.get("step_bodies") or 0))]))
+        report.update(
+            basic_3d_models_report(
+                [
+                    str(fp.get("name") or "")
+                    for fp in footprints
+                    if "step_bodies" in fp
+                    and is_basic_3d_model(
+                        int(fp.get("bodies") or 0), int(fp.get("step_bodies") or 0)
+                    )
+                ]
+            )
+        )
         return report
 
     @mcp.tool()
@@ -1569,8 +1795,8 @@ def register(mcp):
         if library_path:
             params["library_path"] = library_path
         res = await bridge.send_command_async(
-            "library.convert_designators_to_stroke", params,
-            timeout=_GEOMETRY_TIMEOUT)
+            "library.convert_designators_to_stroke", params, timeout=_GEOMETRY_TIMEOUT
+        )
         res = res if isinstance(res, dict) else {}
         saved = False
         if res.get("converted"):
@@ -1583,7 +1809,8 @@ def register(mcp):
                 res.setdefault("errors", []).append(f"save failed: {e}")
             if not await _reload_library(bridge, resolved):
                 res.setdefault("errors", []).append(
-                    "reload failed: reads may show the library as it was")
+                    "reload failed: reads may show the library as it was"
+                )
         res["saved"] = saved
         return res
 
@@ -1606,7 +1833,8 @@ def register(mcp):
         if library_path:
             params["library_path"] = library_path
         return await bridge.send_command_async(
-            "library.probe_designator", params, timeout=_GEOMETRY_TIMEOUT)
+            "library.probe_designator", params, timeout=_GEOMETRY_TIMEOUT
+        )
 
     @mcp.tool()
     async def lib_fix_designators(
@@ -1646,15 +1874,18 @@ def register(mcp):
         from ...design.footprint_policy import plan_designator_repairs
 
         bridge = get_bridge()
-        footprints, resolved_path = await _read_library_geometry(
-            bridge, library_path)
+        footprints, resolved_path = await _read_library_geometry(bridge, library_path)
         if not footprints:
-            return {"success": False,
-                    "error": "no footprints (open the PcbLib)"}
+            return {"success": False, "error": "no footprints (open the PcbLib)"}
 
         plan = plan_designator_repairs(
-            footprints, fix_layer=fix_layer, fix_center=fix_center,
-            fix_height=fix_height, add_missing=add_missing, policy=policy)
+            footprints,
+            fix_layer=fix_layer,
+            fix_center=fix_center,
+            fix_height=fix_height,
+            add_missing=add_missing,
+            policy=policy,
+        )
         actions = plan["actions"]
 
         result: dict[str, Any] = {
@@ -1674,8 +1905,8 @@ def register(mcp):
         # and blaming a write for duplicates that were already there makes the
         # guard cry wolf and stop being believed.
         from ...design.footprint_policy import _designator_count
-        before_dupes = {fp.get("name") for fp in footprints
-                        if _designator_count(fp) > 1}
+
+        before_dupes = {fp.get("name") for fp in footprints if _designator_count(fp) > 1}
 
         # Apply, save, RELOAD, re-plan -- until nothing is left to do.
         #
@@ -1708,28 +1939,38 @@ def register(mcp):
                 break
 
             if not await _reload_library(bridge, resolved_path):
-                failed.append({
-                    "footprint": "*",
-                    "error": "library reload failed; stopping after one pass "
-                             "(further passes would read a stale bounding-box "
-                             "cache and misplace designators)"})
+                failed.append(
+                    {
+                        "footprint": "*",
+                        "error": "library reload failed; stopping after one pass "
+                        "(further passes would read a stale bounding-box "
+                        "cache and misplace designators)",
+                    }
+                )
                 break
 
             footprints, _ = await _read_library_geometry(bridge, resolved_path)
             next_actions = plan_designator_repairs(
-                footprints, fix_layer=fix_layer, fix_center=fix_center,
-                fix_height=fix_height, add_missing=add_missing,
-                policy=policy)["actions"]
+                footprints,
+                fix_layer=fix_layer,
+                fix_center=fix_center,
+                fix_height=fix_height,
+                add_missing=add_missing,
+                policy=policy,
+            )["actions"]
 
             # A pass that changes nothing will never change anything. Repeating
             # it burns passes and, worse, reports a growing `applied` count for
             # edits that are not landing.
             if _same_plan(actions, next_actions):
                 stuck = [a["footprint"] for a in next_actions]
-                failed.append({
-                    "footprint": "*",
-                    "error": f"{len(stuck)} designators would not move; "
-                             f"stopping (no progress): {', '.join(stuck[:10])}"})
+                failed.append(
+                    {
+                        "footprint": "*",
+                        "error": f"{len(stuck)} designators would not move; "
+                        f"stopping (no progress): {', '.join(stuck[:10])}",
+                    }
+                )
                 actions = next_actions
                 break
             actions = next_actions
@@ -1747,30 +1988,40 @@ def register(mcp):
             from ...design.footprint_policy import _designator_offsets
 
             after, _ = await _read_library_geometry(bridge, resolved_path)
-            dupes = [fp.get("name") for fp in after
-                     if _designator_count(fp) > 1
-                     and fp.get("name") not in before_dupes]
+            dupes = [
+                fp.get("name")
+                for fp in after
+                if _designator_count(fp) > 1 and fp.get("name") not in before_dupes
+            ]
             result["verified_no_duplicates"] = not dupes
             result["preexisting_duplicates"] = sorted(before_dupes)
             if dupes:
                 result["duplicates_created"] = dupes[:25]
-                failed.append({
-                    "footprint": "*",
-                    "error": f"{len(dupes)} footprints now have duplicate "
-                             f".Designator strings: RESTORE FROM BACKUP"})
+                failed.append(
+                    {
+                        "footprint": "*",
+                        "error": f"{len(dupes)} footprints now have duplicate "
+                        f".Designator strings: RESTORE FROM BACKUP",
+                    }
+                )
 
             # A designator left at the board origin instead of on its part sits
             # tens of thousands of mils away. Nothing legitimate does that.
-            stray = [fp.get("name") for fp, off, _, _ in
-                     _designator_offsets(after)
-                     if fp.get("name") in touched and off > _STRAY_MILS]
+            stray = [
+                fp.get("name")
+                for fp, off, _, _ in _designator_offsets(after)
+                if fp.get("name") in touched and off > _STRAY_MILS
+            ]
             result["verified_no_stray_designators"] = not stray
             if stray:
                 result["strays_created"] = stray[:25]
-                failed.append({
-                    "footprint": "*",
-                    "error": f"{len(stray)} designators landed >{_STRAY_MILS} "
-                             f"mils from their pads: RESTORE FROM BACKUP"})
+                failed.append(
+                    {
+                        "footprint": "*",
+                        "error": f"{len(stray)} designators landed >{_STRAY_MILS} "
+                        f"mils from their pads: RESTORE FROM BACKUP",
+                    }
+                )
 
         result["applied"] = applied
         result["created"] = created
@@ -1857,7 +2108,9 @@ def register(mcp):
 
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "library.set_mech_layers", params, timeout=timeout,
+            "library.set_mech_layers",
+            params,
+            timeout=timeout,
         )
         return result or {}
 
@@ -1888,16 +2141,12 @@ def register(mcp):
         args: dict[str, Any] = {}
         if footprint_name:
             args["footprint_name"] = footprint_name
-        data = await bridge.send_command_async(
-            "library.get_footprint_pads", args
-        )
+        data = await bridge.send_command_async("library.get_footprint_pads", args)
         if not isinstance(data, dict) or "pads" not in data:
-            return {"success": False,
-                    "error": "could not read footprint pads (open the PcbLib)"}
+            return {"success": False, "error": "could not read footprint pads (open the PcbLib)"}
         name = footprint_name or str(data.get("name") or "").strip()
         if not name:
-            return {"success": False,
-                    "error": "no footprint selected and none named"}
+            return {"success": False, "error": "no footprint selected and none named"}
         pads = data.get("pads", []) or []
         # Pascal returns x/y/size_x/size_y/hole in mils; map to the writer's
         # mil-suffixed keys.
@@ -1931,13 +2180,13 @@ def register(mcp):
             "footprint": name,
             "pad_count": len(norm),
         }
-        custom = [p["name"] for p in norm
-                  if str(p["shape"]).strip().lower() == "custom"]
+        custom = [p["name"] for p in norm if str(p["shape"]).strip().lower() == "custom"]
         if custom:
             result["custom_pads"] = custom
             result["warning"] = (
                 "Custom-shaped pads were written as rectangles of their "
-                "bounding box, not their outline: " + ", ".join(custom))
+                "bounding box, not their outline: " + ", ".join(custom)
+            )
         return result
 
     @mcp.tool()
@@ -2021,8 +2270,10 @@ def register(mcp):
             ``bodies_with_models`` and ``saved``.
         """
         if angle not in (90, 180, 270, -90):
-            return {"success": False,
-                    "error": "angle must be 90, 180, 270 or -90 (counter-clockwise)"}
+            return {
+                "success": False,
+                "error": "angle must be 90, 180, 270 or -90 (counter-clockwise)",
+            }
         bridge = get_bridge()
         if not dry_run:
             # A library Altium has not opened as a document is loaded off
@@ -2033,9 +2284,13 @@ def register(mcp):
                 return {"success": False, "saved": False, "error": opened}
         result = await bridge.send_command_async(
             "library.rotate_footprint",
-            {"library_path": library_path, "footprint": footprint,
-             "angle": str(angle), "dry_run": "true" if dry_run else "false",
-             "show": "true" if show else "false"},
+            {
+                "library_path": library_path,
+                "footprint": footprint,
+                "angle": str(angle),
+                "dry_run": "true" if dry_run else "false",
+                "show": "true" if show else "false",
+            },
             timeout=60.0,
         )
         if not isinstance(result, dict) or dry_run:
@@ -2045,8 +2300,10 @@ def register(mcp):
         if not save:
             out["next_step"] = "Not saved (save=False). app_save_document on the library writes it."
         elif out.get("mismatches"):
-            out["next_step"] = ("Not saved: something did not turn as expected. Inspect it, "
-                                "or turn the footprint back with the opposite angle.")
+            out["next_step"] = (
+                "Not saved: something did not turn as expected. Inspect it, "
+                "or turn the footprint back with the opposite angle."
+            )
         else:
             out["saved"], reason = await _save_library(bridge, library_path)
             if not out["saved"]:
@@ -2122,10 +2379,12 @@ def register(mcp):
         # lib_move_components; same refusal.
         bad = [n for n in resolved if "~~" in n]
         if bad:
-            return {"ok": False, "reason":
-                    f"footprint names {bad} contain '~~', which is the "
-                    "wire-format separator; fragments could match other "
-                    "footprints, so the call is refused"}
+            return {
+                "ok": False,
+                "reason": f"footprint names {bad} contain '~~', which is the "
+                "wire-format separator; fragments could match other "
+                "footprints, so the call is refused",
+            }
         bridge = get_bridge()
         return await bridge.send_command_async(
             "library.move_footprints",
@@ -2189,15 +2448,17 @@ def register(mcp):
         """
         if not footprint_name.strip():
             return {"ok": False, "reason": "footprint_name is required"}
-        if not (object_type.strip() or layer.strip() or identifier.strip()
-                or pad_name.strip()):
-            return {"ok": False, "reason": (
-                "give object_type, layer, identifier or pad_name. Emptying a "
-                "whole footprint is not something to reach by leaving them off")}
+        if not (object_type.strip() or layer.strip() or identifier.strip() or pad_name.strip()):
+            return {
+                "ok": False,
+                "reason": (
+                    "give object_type, layer, identifier or pad_name. Emptying a "
+                    "whole footprint is not something to reach by leaving them off"
+                ),
+            }
         if identifier.strip() and object_type.strip() not in ("", "body"):
             return {"ok": False, "reason": "identifier picks 3D bodies; object_type is body"}
-        if pad_name.strip() and (object_type.strip() not in ("", "pad")
-                                 or identifier.strip()):
+        if pad_name.strip() and (object_type.strip() not in ("", "pad") or identifier.strip()):
             return {"ok": False, "reason": "pad_name picks pads; object_type is pad"}
 
         params: dict[str, Any] = {"footprint_name": footprint_name}
@@ -2217,8 +2478,7 @@ def register(mcp):
             params["pad_name"] = pad_name.strip()
 
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "library.delete_footprint_primitives", params)
+        return await bridge.send_command_async("library.delete_footprint_primitives", params)
 
     @mcp.tool()
     async def lib_save_footprint_library(
@@ -2253,12 +2513,12 @@ def register(mcp):
                 return {"ok": False, "reason": "out_path is the source library"}
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
         before = _file_stamps(Path(out_path).parent).get(str(Path(out_path)))
-        params: dict[str, Any] = {"footprint_name": footprint_name.strip(),
-                                  "out_path": out_path}
+        params: dict[str, Any] = {"footprint_name": footprint_name.strip(), "out_path": out_path}
         if path:
             params["library_path"] = path
         reply = await get_bridge().send_command_async(
-            "library.save_footprint_library", params, timeout=120.0)
+            "library.save_footprint_library", params, timeout=120.0
+        )
         if isinstance(reply, dict) and "reported" in reply:
             after = _file_stamps(Path(out_path).parent).get(str(Path(out_path)))
             reply["written"] = after is not None and after != before
@@ -2315,15 +2575,16 @@ def register(mcp):
             return {"ok": False, "reason": "layer is required"}
         source = (outline_from or "auto").strip().lower()
         if source not in ("auto", "body", "pads", "courtyard"):
-            return {"ok": False, "reason": (
-                f"outline_from must be auto, body, pads or courtyard; "
-                f"got {outline_from!r}")}
+            return {
+                "ok": False,
+                "reason": (
+                    f"outline_from must be auto, body, pads or courtyard; got {outline_from!r}"
+                ),
+            }
         if source == "courtyard" and not courtyard_layer.strip():
-            return {"ok": False,
-                    "reason": "outline_from courtyard needs courtyard_layer"}
+            return {"ok": False, "reason": "outline_from courtyard needs courtyard_layer"}
         if text_height < 0 or (width is not None and width <= 0):
-            return {"ok": False,
-                    "reason": "width must be above 0 and text_height 0 or more"}
+            return {"ok": False, "reason": "width must be above 0 and text_height 0 or more"}
         params: dict[str, Any] = {
             "layer": layer.strip(),
             "outline_from": source,
@@ -2342,7 +2603,8 @@ def register(mcp):
             params["confirm"] = "true"
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "library.redraw_assembly", _with_units(params, units), timeout=120.0)
+            "library.redraw_assembly", _with_units(params, units), timeout=120.0
+        )
 
     @mcp.tool()
     async def lib_delete_footprint(
@@ -2424,8 +2686,12 @@ def register(mcp):
         """
         return await get_bridge().send_command_async(
             "library.set_footprint_description",
-            {"footprint_name": footprint_name, "description": description,
-             "library_path": library_path})
+            {
+                "footprint_name": footprint_name,
+                "description": description,
+                "library_path": library_path,
+            },
+        )
 
     @mcp.tool()
     async def lib_probe_footprint(
@@ -2496,8 +2762,11 @@ def register(mcp):
             {"footprint_name": footprint_name, "library_path": library_path},
         )
         if compact and isinstance(reply, dict) and isinstance(reply.get("pads"), list):
-            rows = [[p.get("name"), p.get("x_mm"), p.get("y_mm")]
-                    for p in reply["pads"] if isinstance(p, dict)]
+            rows = [
+                [p.get("name"), p.get("x_mm"), p.get("y_mm")]
+                for p in reply["pads"]
+                if isinstance(p, dict)
+            ]
             reply = {k: v for k, v in reply.items() if k != "pads"}
             reply.update(columns=["name", "x_mm", "y_mm"], pads=rows)
         return reply
@@ -2507,41 +2776,49 @@ def register(mcp):
         one call: every row checked first, one walk, all or nothing.
         Items by ``pad_name`` / ``selected`` return None and run one
         by one as before."""
-        if not isinstance(items, list) or not items \
-                or not all(isinstance(i, dict) for i in items):
+        if not isinstance(items, list) or not items or not all(isinstance(i, dict) for i in items):
             return None
-        by_id = [bool(str({**shared, **i}.get("id") or "").strip())
-                 for i in items]
+        by_id = [bool(str({**shared, **i}.get("id") or "").strip()) for i in items]
         if not any(by_id):
             return None
         if not all(by_id):
-            return {"success": False,
-                    "error": "give every item an id, or none: pads named "
-                             "by id are written together, all or nothing"}
-        calls = [{k: v for k, v in {**shared, **i}.items() if v is not None}
-                 for i in items]
+            return {
+                "success": False,
+                "error": "give every item an id, or none: pads named "
+                "by id are written together, all or nothing",
+            }
+        calls = [{k: v for k, v in {**shared, **i}.items() if v is not None} for i in items]
         for key in ("footprint_name", "library_path", "units"):
             if len({str(c.get(key, "")) for c in calls}) > 1:
-                return {"success": False,
-                        "error": f"items by id write one footprint in one "
-                                 f"call; {key} differs between items"}
+                return {
+                    "success": False,
+                    "error": f"items by id write one footprint in one "
+                    f"call; {key} differs between items",
+                }
         first = calls[0]
         if not first.get("footprint_name"):
             return {"success": False, "error": "footprint_name is required"}
         rows = []
         for c in calls:
             if c.get("pad_name") or c.get("selected"):
-                return {"success": False,
-                        "error": "an item names its pad by id, or by "
-                                 "pad_name / selected, not both"}
-            rows.append({k: v for k, v in c.items()
-                         if k not in ("footprint_name", "library_path", "units",
-                                      "pad_name", "selected")
-                         and not (k == "new_name" and v == "")})
+                return {
+                    "success": False,
+                    "error": "an item names its pad by id, or by pad_name / selected, not both",
+                }
+            rows.append(
+                {
+                    k: v
+                    for k, v in c.items()
+                    if k not in ("footprint_name", "library_path", "units", "pad_name", "selected")
+                    and not (k == "new_name" and v == "")
+                }
+            )
         return await lib_set_pad_geometry(
-            footprint_name=first["footprint_name"], rows=rows,
+            footprint_name=first["footprint_name"],
+            rows=rows,
             library_path=first.get("library_path", ""),
-            units=first.get("units", "mil"))
+            units=first.get("units", "mil"),
+        )
 
     @mcp.tool()
     @bulk_items_by(_pad_rows_by_id)
@@ -2648,67 +2925,78 @@ def register(mcp):
             return refusal
         if id.strip():
             given = locals()
-            return await _pad_rows_by_id(
-                [{k: given[k] for k in _PAD_CALL_FIELDS}], {})
+            return await _pad_rows_by_id([{k: given[k] for k in _PAD_CALL_FIELDS}], {})
         if not pad_name and not selected:
-            return {"success": False,
-                    "error": "give pad_name, selected=True for the pads "
-                             "selected in the editor, or id"}
+            return {
+                "success": False,
+                "error": "give pad_name, selected=True for the pads selected in the editor, or id",
+            }
         if x_mm is not None or y_mm is not None:
-            return {"success": False,
-                    "error": "x_mm / y_mm guard a pad named by id; to move "
-                             "a pad give x / y"}
+            return {
+                "success": False,
+                "error": "x_mm / y_mm guard a pad named by id; to move a pad give x / y",
+            }
         if hole_type is not None and hole_type not in ("round", "square", "slot"):
-            return {"success": False,
-                    "error": "hole_type must be round, square or slot"}
+            return {"success": False, "error": "hole_type must be round, square or slot"}
         if hole_type in ("round", "square") and hole_width is not None:
-            return {"success": False,
-                    "error": "hole_width makes a slot; leave it out for a "
-                             "round or square hole"}
-        if stack_mode is not None and stack_mode not in ("simple",
-                                                         "top-middle-bottom"):
-            return {"success": False,
-                    "error": "stack_mode must be simple or top-middle-bottom"}
+            return {
+                "success": False,
+                "error": "hole_width makes a slot; leave it out for a round or square hole",
+            }
+        if stack_mode is not None and stack_mode not in ("simple", "top-middle-bottom"):
+            return {"success": False, "error": "stack_mode must be simple or top-middle-bottom"}
         if corner_radius_pct is not None and not 0 <= corner_radius_pct <= 100:
-            return {"success": False,
-                    "error": "corner_radius_pct is 0 to 100"}
-        if mask_manual is False and (mask_expansion is not None
-                                     or mask_bottom_expansion is not None):
-            return {"success": False,
-                    "error": "mask_manual=False hands the mask to the rule; "
-                             "a mask value with it would be ignored"}
+            return {"success": False, "error": "corner_radius_pct is 0 to 100"}
+        if mask_manual is False and (
+            mask_expansion is not None or mask_bottom_expansion is not None
+        ):
+            return {
+                "success": False,
+                "error": "mask_manual=False hands the mask to the rule; "
+                "a mask value with it would be ignored",
+            }
         if paste_manual is False and paste_expansion is not None:
-            return {"success": False,
-                    "error": "paste_manual=False hands the paste to the rule; "
-                             "a paste value with it would be ignored"}
+            return {
+                "success": False,
+                "error": "paste_manual=False hands the paste to the rule; "
+                "a paste value with it would be ignored",
+            }
         if clear_name and new_name.strip():
-            return {"success": False,
-                    "error": "clear_name leaves the pad without a name, new_name "
-                             "gives it one: give one of them"}
-        params: dict[str, Any] = {"footprint_name": footprint_name,
-                                  "pad_name": pad_name,
-                                  "library_path": library_path}
+            return {
+                "success": False,
+                "error": "clear_name leaves the pad without a name, new_name "
+                "gives it one: give one of them",
+            }
+        params: dict[str, Any] = {
+            "footprint_name": footprint_name,
+            "pad_name": pad_name,
+            "library_path": library_path,
+        }
         if selected:
             params["selected"] = "true"
         base = len(params)
         if hole_type is not None:
             params["hole_type"] = hole_type
-        for key, value in (("x_size", x_size), ("y_size", y_size),
-                           ("bottom_x_size", bottom_x_size),
-                           ("bottom_y_size", bottom_y_size),
-                           ("hole_size", hole_size), ("hole_width", hole_width),
-                           ("paste_expansion", paste_expansion),
-                           ("mask_expansion", mask_expansion),
-                           ("mask_bottom_expansion", mask_bottom_expansion),
-                           ("x", x), ("y", y)):
+        for key, value in (
+            ("x_size", x_size),
+            ("y_size", y_size),
+            ("bottom_x_size", bottom_x_size),
+            ("bottom_y_size", bottom_y_size),
+            ("hole_size", hole_size),
+            ("hole_width", hole_width),
+            ("paste_expansion", paste_expansion),
+            ("mask_expansion", mask_expansion),
+            ("mask_bottom_expansion", mask_bottom_expansion),
+            ("x", x),
+            ("y", y),
+        ):
             if value is not None:
                 params[key] = format_length(value)
         if new_name.strip():
             params["new_name"] = new_name.strip()
         if clear_name:
             params["clear_name"] = "true"
-        for key, value in (("rotation", rotation),
-                           ("hole_rotation", hole_rotation)):
+        for key, value in (("rotation", rotation), ("hole_rotation", hole_rotation)):
             if value is not None:
                 params[key] = float(value)
         if shape is not None:
@@ -2719,21 +3007,23 @@ def register(mcp):
             params["stack_mode"] = stack_mode
         if plated is not None:
             params["plated"] = bool(plated)
-        for key, value in (("mask_separate", mask_separate),
-                           ("mask_manual", mask_manual),
-                           ("paste_manual", paste_manual),
-                           ("mask_from_hole_edge", mask_from_hole_edge)):
+        for key, value in (
+            ("mask_separate", mask_separate),
+            ("mask_manual", mask_manual),
+            ("paste_manual", paste_manual),
+            ("mask_from_hole_edge", mask_from_hole_edge),
+        ):
             if value is not None:
                 params[key] = "true" if value else "false"
         if paste_top_enabled is not None:
             # The top paste opening itself, not its expansion (issue #80).
             params["paste_top_enabled"] = "true" if paste_top_enabled else "false"
         if len(params) == base:
-            return {"success": False,
-                    "error": "give at least one property to change"}
+            return {"success": False, "error": "give at least one property to change"}
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "library.set_pad_properties", _with_units(params, units))
+            "library.set_pad_properties", _with_units(params, units)
+        )
 
     async def lib_set_pad_geometry(
         footprint_name: str,
@@ -2778,21 +3068,36 @@ def register(mcp):
             return refusal
         if not rows:
             return {"success": False, "error": "rows is empty"}
-        lengths = {"x_size", "y_size", "bottom_x_size", "bottom_y_size",
-                   "hole_size", "hole_width", "paste_expansion",
-                   "mask_expansion", "mask_bottom_expansion", "x", "y"}
-        numbers = {"rotation", "hole_rotation", "corner_radius_pct",
-                   "x_mm", "y_mm"}
-        flags = {"plated", "paste_manual", "mask_separate", "mask_manual",
-                 "mask_from_hole_edge", "paste_top_enabled", "clear_name"}
+        lengths = {
+            "x_size",
+            "y_size",
+            "bottom_x_size",
+            "bottom_y_size",
+            "hole_size",
+            "hole_width",
+            "paste_expansion",
+            "mask_expansion",
+            "mask_bottom_expansion",
+            "x",
+            "y",
+        }
+        numbers = {"rotation", "hole_rotation", "corner_radius_pct", "x_mm", "y_mm"}
+        flags = {
+            "plated",
+            "paste_manual",
+            "mask_separate",
+            "mask_manual",
+            "mask_from_hole_edge",
+            "paste_top_enabled",
+            "clear_name",
+        }
         words = {"id", "shape", "stack_mode", "hole_type", "new_name"}
         known = lengths | numbers | flags | words
         ops = []
         for i, row in enumerate(rows):
             unknown = sorted(set(row) - known)
             if unknown:
-                return {"success": False,
-                        "error": f"row {i}: unknown field(s) {unknown}"}
+                return {"success": False, "error": f"row {i}: unknown field(s) {unknown}"}
             if not str(row.get("id") or "").strip():
                 return {"success": False, "error": f"row {i}: id is required"}
             fields = []
@@ -2807,11 +3112,15 @@ def register(mcp):
                     text = _payload_safe(str(value).strip())
                 fields.append(f"{key}={text}")
             ops.append(";".join(fields))
-        params = {"footprint_name": footprint_name, "rows": "~~".join(ops),
-                  "library_path": library_path}
+        params = {
+            "footprint_name": footprint_name,
+            "rows": "~~".join(ops),
+            "library_path": library_path,
+        }
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "library.set_pad_geometry", _with_units(params, units))
+            "library.set_pad_geometry", _with_units(params, units)
+        )
 
     @mcp.tool()
     async def lib_get_footprint_primitives(
@@ -2868,33 +3177,36 @@ def register(mcp):
             restrictions act (a keepout, or KeepOutLayer). A text's box
             is Altium's cached one and can lag an edit made this session.
         """
-        params: dict[str, Any] = {"footprint_name": footprint_name,
-                                  "library_path": library_path}
+        params: dict[str, Any] = {"footprint_name": footprint_name, "library_path": library_path}
         if kinds and str(kinds).strip():
             wanted, unknown = _primitive_kinds(kinds)
             if unknown or not wanted:
-                return {"ok": False, "reason": (
-                    f"kinds {kinds!r} names "
-                    + (", ".join(repr(w) for w in unknown) or "nothing")
-                    + ", which this read does not know; it reads "
-                    + ", ".join(_PRIMITIVE_KINDS) + " (a | list, or empty "
-                    "for all). Nothing was read: an unknown kind would have "
-                    "come back as an empty list")}
+                return {
+                    "ok": False,
+                    "reason": (
+                        f"kinds {kinds!r} names "
+                        + (", ".join(repr(w) for w in unknown) or "nothing")
+                        + ", which this read does not know; it reads "
+                        + ", ".join(_PRIMITIVE_KINDS)
+                        + " (a | list, or empty "
+                        "for all). Nothing was read: an unknown kind would have "
+                        "come back as an empty list"
+                    ),
+                }
             params["kinds"] = wanted
         if mask:
             params["mask"] = "true"
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "library.get_footprint_primitives", params)
+        result = await bridge.send_command_async("library.get_footprint_primitives", params)
         # ONE BODY IS NOT ONE BLOCK. A STEP model is a single body however
         # detailed it is; a take read "bodies": 1 on every footprint as
         # "single plain blocks" and rebuilt eleven models that already had
         # their terminations and leads. The file says how many solids.
-        for model in (result.get("body_models") or []
-                      if isinstance(result, dict) else []):
+        for model in result.get("body_models") or [] if isinstance(result, dict) else []:
             if isinstance(model, dict) and model.get("model_file"):
                 model["step_solids"] = await asyncio.to_thread(
-                    _step_solid_count, str(model["model_file"]))
+                    _step_solid_count, str(model["model_file"])
+                )
         return result
 
     @mcp.tool()
@@ -2949,24 +3261,29 @@ def register(mcp):
                 try:
                     x1, y1, x2, y2 = (float(v) for v in box)
                 except (TypeError, ValueError):
-                    return {"ok": False,
-                            "reason": f"set {i}: box is [x1, y1, x2, y2]"}
-                fields.append("box=" + ",".join(
-                    format_length(v) for v in (x1, y1, x2, y2)))
+                    return {"ok": False, "reason": f"set {i}: box is [x1, y1, x2, y2]"}
+                fields.append("box=" + ",".join(format_length(v) for v in (x1, y1, x2, y2)))
             if not fields:
-                return {"ok": False, "reason": f"set {i} has no filter; it "
-                        "would select the whole footprint"}
+                return {
+                    "ok": False,
+                    "reason": f"set {i} has no filter; it would select the whole footprint",
+                }
             sets.append(";".join(fields))
         if not sets:
             return {"ok": False, "reason": "objects needs at least one set"}
         bridge = get_bridge()
         return await bridge.send_command_async(
             "library.select_footprint_primitives",
-            {"footprint_name": footprint_name, "objects": "~~".join(sets),
-             "clear": "true" if clear else "false"})
+            {
+                "footprint_name": footprint_name,
+                "objects": "~~".join(sets),
+                "clear": "true" if clear else "false",
+            },
+        )
 
-    async def _live_footprint(footprint_name: str, library_path: str,
-                              courtyard_layer: str, assembly_layer: str):
+    async def _live_footprint(
+        footprint_name: str, library_path: str, courtyard_layer: str, assembly_layer: str
+    ):
         """(model, notes) for one footprint, read from the library live:
         pads, every other primitive, and the library's layer kinds."""
         from ...bridge.exceptions import AltiumCommandError
@@ -2975,32 +3292,37 @@ def register(mcp):
         bridge = get_bridge()
         args = {"footprint_name": footprint_name, "library_path": library_path}
         pads = await bridge.send_command_async("library.get_pad_geometry", args)
-        prims = await bridge.send_command_async(
-            "library.get_footprint_primitives", args)
+        prims = await bridge.send_command_async("library.get_footprint_primitives", args)
         notes: list[str] = []
         mech = None
         want = str((prims or {}).get("library_path") or library_path)
         try:
             reply = await bridge.send_command_async(
-                "library.get_mech_layers", {"library_path": want})
+                "library.get_mech_layers", {"library_path": want}
+            )
             got = str((reply or {}).get("library_path") or "")
             if got and want and got.lower() != want.lower():
-                notes.append(f"layer kinds were read from {got}, not {want}; "
-                             f"layers are matched by the names given only")
+                notes.append(
+                    f"layer kinds were read from {got}, not {want}; "
+                    f"layers are matched by the names given only"
+                )
             else:
                 mech = (reply or {}).get("layers") or []
         except AltiumCommandError as e:
-            notes.append(f"layer kinds not read ({e.code or e}); courtyard "
-                         f"and assembly come from the names given only")
-        model = model_from_live(pads, prims, mech,
-                                courtyard_layer=courtyard_layer,
-                                assembly_layer=assembly_layer)
+            notes.append(
+                f"layer kinds not read ({e.code or e}); courtyard "
+                f"and assembly come from the names given only"
+            )
+        model = model_from_live(
+            pads, prims, mech, courtyard_layer=courtyard_layer, assembly_layer=assembly_layer
+        )
         if not model.pads and not model.graphics:
-            notes.append(f"{footprint_name} is empty: no pads and no "
-                         f"primitives")
+            notes.append(f"{footprint_name} is empty: no pads and no primitives")
         elif not any(g.layer == "courtyard" for g in model.graphics):
-            notes.append("no courtyard found: no mechanical layer has the "
-                         "Courtyard kind and courtyard_layer was not given")
+            notes.append(
+                "no courtyard found: no mechanical layer has the "
+                "Courtyard kind and courtyard_layer was not given"
+            )
         return model, notes
 
     @mcp.tool()
@@ -3040,18 +3362,20 @@ def register(mcp):
         from ...design.landpattern.svg import render_svg
 
         model, notes = await _live_footprint(
-            footprint_name, library_path, courtyard_layer, assembly_layer)
+            footprint_name, library_path, courtyard_layer, assembly_layer
+        )
         on_copper = silk_over_copper(model)
         if on_copper:
-            notes.insert(0, f"silkscreen over copper on pad(s) "
-                            f"{', '.join(sorted({h['pad'] for h in on_copper}))}")
-        svg = render_svg(model, notes=[f"{len(model.pads)} pads, read live",
-                                       *notes[:2]])
+            notes.insert(
+                0,
+                f"silkscreen over copper on pad(s) "
+                f"{', '.join(sorted({h['pad'] for h in on_copper}))}",
+            )
+        svg = render_svg(model, notes=[f"{len(model.pads)} pads, read live", *notes[:2]])
         if path:
             target = Path(path).with_suffix(".svg")
         else:
-            safe = re.sub(r"[^A-Za-z0-9._-]+", "_", model.name).strip("._") \
-                or "footprint"
+            safe = re.sub(r"[^A-Za-z0-9._-]+", "_", model.name).strip("._") or "footprint"
             target = get_config().workspace_dir / "renders" / f"{safe}_live.svg"
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -3059,13 +3383,24 @@ def register(mcp):
         except OSError as exc:
             return {"ok": False, "reason": f"could not write {target}: {exc}"}
         out: dict[str, Any] = {
-            "ok": True, "svg_path": str(target), "png_path": None,
-            "name": model.name, "pads": len(model.pads),
-            "roles": role_summary(model), "height_mm": model.body.z1,
-            "silk_over_copper": on_copper, "notes": notes,
-            "legend": {"copper": "pads", "dark": "paste", "black": "silkscreen",
-                       "blue dashed": "assembly", "magenta": "courtyard",
-                       "grey dashed": "other layers"}}
+            "ok": True,
+            "svg_path": str(target),
+            "png_path": None,
+            "name": model.name,
+            "pads": len(model.pads),
+            "roles": role_summary(model),
+            "height_mm": model.body.z1,
+            "silk_over_copper": on_copper,
+            "notes": notes,
+            "legend": {
+                "copper": "pads",
+                "dark": "paste",
+                "black": "silkscreen",
+                "blue dashed": "assembly",
+                "magenta": "courtyard",
+                "grey dashed": "other layers",
+            },
+        }
         if png:
             from ...render import rasterize_svg, size_svg_for_raster
 
@@ -3074,8 +3409,8 @@ def register(mcp):
             try:
                 raster.write_text(sized, encoding="utf-8")
                 rr = await asyncio.to_thread(
-                    rasterize_svg, str(raster),
-                    str(target.with_suffix(".png")), w_px, h_px)
+                    rasterize_svg, str(raster), str(target.with_suffix(".png")), w_px, h_px
+                )
             finally:
                 try:
                     raster.unlink()
@@ -3118,16 +3453,19 @@ def register(mcp):
         from ...design.landpattern.live import compare_live
 
         model_a, notes_a = await _live_footprint(
-            footprint_a, library_a, courtyard_layer, assembly_layer)
+            footprint_a, library_a, courtyard_layer, assembly_layer
+        )
         model_b, notes_b = await _live_footprint(
-            footprint_b, library_b or library_a, courtyard_layer,
-            assembly_layer)
+            footprint_b, library_b or library_a, courtyard_layer, assembly_layer
+        )
         out = compare_live(model_a, model_b, tol=max(0.0, tolerance_mm))
-        out.update({"a": {"footprint": footprint_a,
-                          "library": model_a.source.get("library_path")},
-                    "b": {"footprint": footprint_b,
-                          "library": model_b.source.get("library_path")},
-                    "notes": sorted(set(notes_a + notes_b))})
+        out.update(
+            {
+                "a": {"footprint": footprint_a, "library": model_a.source.get("library_path")},
+                "b": {"footprint": footprint_b, "library": model_b.source.get("library_path")},
+                "notes": sorted(set(notes_a + notes_b)),
+            }
+        )
         return out
 
     @mcp.tool()
@@ -3178,15 +3516,18 @@ def register(mcp):
             try:
                 spec_json = _json.loads(spec_json)
             except _json.JSONDecodeError as e:
-                return {"ok": False, "reason":
-                        f"spec_json is not valid JSON ({e}); pass the "
-                        "land-pattern spec object or its JSON text"}
+                return {
+                    "ok": False,
+                    "reason": f"spec_json is not valid JSON ({e}); pass the "
+                    "land-pattern spec object or its JSON text",
+                }
         try:
             spec = LandPatternSpec.model_validate(spec_json)
         except Exception as e:  # noqa: BLE001 - pydantic ValidationError
-            return {"ok": False, "reason":
-                    f"spec_json does not match the land-pattern spec "
-                    f"schema: {e}"}
+            return {
+                "ok": False,
+                "reason": f"spec_json does not match the land-pattern spec schema: {e}",
+            }
 
         from ...bridge.exceptions import AltiumCommandError
 
@@ -3277,15 +3618,18 @@ def register(mcp):
         try:
             reply = await bridge.send_command_async(
                 "library.get_footprint_primitives",
-                {"footprint_name": footprint_name, "library_path": lib_path})
+                {"footprint_name": footprint_name, "library_path": lib_path},
+            )
             if isinstance(reply, dict) and isinstance(reply.get("tracks"), list):
                 prims = reply
             else:
                 prims_reason = "the primitives read carried no track list"
         except AltiumCommandError as e:
-            prims_reason = (f"the primitives read failed ({e.code or e}); a "
-                            "deployed script older than this tool has no "
-                            "get_footprint_primitives handler")
+            prims_reason = (
+                f"the primitives read failed ({e.code or e}); a "
+                "deployed script older than this tool has no "
+                "get_footprint_primitives handler"
+            )
 
         mech: list[dict[str, Any]] | None = None
         notes: list[str] = []
@@ -3293,39 +3637,50 @@ def register(mcp):
             # Named, so the kinds come from the library being audited, not
             # whichever one has focus.
             reply = await bridge.send_command_async(
-                "library.get_mech_layers",
-                {"library_path": lib_path} if lib_path else {})
+                "library.get_mech_layers", {"library_path": lib_path} if lib_path else {}
+            )
             mpath = str((reply or {}).get("library_path") or "")
             if mpath and lib_path and not same_file(mpath, lib_path):
-                notes.append(f"the mechanical layer kinds come from {mpath}, "
-                             f"not {lib_path}; layers were matched by name only")
+                notes.append(
+                    f"the mechanical layer kinds come from {mpath}, "
+                    f"not {lib_path}; layers were matched by name only"
+                )
             else:
                 mech = list((reply or {}).get("layers") or [])
         except AltiumCommandError as e:
-            notes.append(f"mechanical layer kinds not read ({e.code or e}); "
-                         "layers were matched by name only")
+            notes.append(
+                f"mechanical layer kinds not read ({e.code or e}); layers were matched by name only"
+            )
 
         report = audit_footprint_vs_package(
-            spec, footprint["pads"], model=model, primitives=prims,
-            mech_layers=mech, courtyard_layer=courtyard_layer,
-            assembly_layer=assembly_layer, primitives_reason=prims_reason)
+            spec,
+            footprint["pads"],
+            model=model,
+            primitives=prims,
+            mech_layers=mech,
+            courtyard_layer=courtyard_layer,
+            assembly_layer=assembly_layer,
+            primitives_reason=prims_reason,
+        )
         report["notes"] = notes + list(report.get("notes") or [])
         if prims is not None:
             report["primitives_read"] = {
-                k: len(prims.get(k) or [])
-                for k in ("tracks", "arcs", "regions", "fills", "texts")}
+                k: len(prims.get(k) or []) for k in ("tracks", "arcs", "regions", "fills", "texts")
+            }
             report["primitives_read"]["height_mm"] = prims.get("height_mm")
         sanity = check_package(spec)
         report["package_check"] = {
-            "ok": sanity["ok"], "errors": sanity["errors"],
+            "ok": sanity["ok"],
+            "errors": sanity["errors"],
             "warnings": sanity["warnings"],
-            "findings": [f for f in sanity["findings"]
-                         if f["severity"] == "error"]}
+            "findings": [f for f in sanity["findings"] if f["severity"] == "error"],
+        }
         if not sanity["ok"]:
             report["notes"].append(
                 "the package itself fails its sanity checks "
                 "(package_check); the footprint was audited against a "
-                "package that cannot be right")
+                "package that cannot be right"
+            )
         report["footprint"] = footprint_name
         report["library_path"] = lib_path
         return report

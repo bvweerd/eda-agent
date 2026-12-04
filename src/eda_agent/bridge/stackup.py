@@ -35,13 +35,16 @@ async def fill_dielectrics(bridge, result: Any) -> Any:
         phys = await bridge.send_command_async("pcb.physical_stack", {})
     except Exception:  # noqa: BLE001 - the reply stands as read
         return result
-    stack = [l for l in (phys or {}).get("layers") or []
-             if l.get("kind") in ("copper", "dielectric")]
+    stack = [
+        l for l in (phys or {}).get("layers") or [] if l.get("kind") in ("copper", "dielectric")
+    ]
     copper = [i for i, l in enumerate(stack) if l["kind"] == "copper"]
     if len(copper) != len(layers):
         return result
     for layer, i in zip(sorted(layers, key=lambda l: l.get("order", 0)), copper, strict=True):
-        below = stack[i + 1] if i + 1 < len(stack) and stack[i + 1]["kind"] == "dielectric" else None
+        below = (
+            stack[i + 1] if i + 1 < len(stack) and stack[i + 1]["kind"] == "dielectric" else None
+        )
         if below:
             layer["dielectric_type"] = below.get("material") or "dielectric"
             layer["dielectric_height_mils"] = below.get("thickness_mils", 0)

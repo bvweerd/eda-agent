@@ -19,12 +19,13 @@ import pytest
 from eda_agent.ui import uia
 
 pytestmark = pytest.mark.skipif(
-    sys.platform != "win32" or not uia.available(),
-    reason="UI Automation is Windows only")
+    sys.platform != "win32" or not uia.available(), reason="UI Automation is Windows only"
+)
 
 
 def _taskbar() -> int:
     import ctypes
+
     hwnd = ctypes.windll.user32.FindWindowW("Shell_TrayWnd", None)
     if not hwnd:
         pytest.skip("no taskbar window on this desktop")
@@ -39,7 +40,9 @@ def test_a_worker_thread_sees_what_the_main_thread_sees():
         worker = pool.submit(uia.text_of, hwnd).result()
     main = uia.text_of(hwnd)
     assert main, "the taskbar shows no UIA text even on the main thread"
+
     # The clock can turn over between the two reads.
     def steady(texts):
         return [t for t in texts if not str(t).startswith("Clock")]
+
     assert steady(worker) == steady(main)

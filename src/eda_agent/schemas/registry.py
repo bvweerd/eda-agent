@@ -98,10 +98,13 @@ def write_schemas_to(workspace_dir: Path) -> Path:
     schemas_dir.mkdir(parents=True, exist_ok=True)
     (schemas_dir / "commands").mkdir(parents=True, exist_ok=True)
 
-    _write_json(schemas_dir / "envelope.json", {
-        "request": IPCRequest.model_json_schema(),
-        "response": IPCResponse.model_json_schema(),
-    })
+    _write_json(
+        schemas_dir / "envelope.json",
+        {
+            "request": IPCRequest.model_json_schema(),
+            "response": IPCResponse.model_json_schema(),
+        },
+    )
 
     _write_json(schemas_dir / "scope.json", ScopeSchema.model_json_schema())
 
@@ -117,9 +120,12 @@ def write_schemas_to(workspace_dir: Path) -> Path:
         safe = cmd.replace(".", "_")
         _write_json(schemas_dir / "commands" / f"{safe}.json", bundle)
 
-    _write_json(schemas_dir / "index.json", {
-        "commands": sorted(_registry.keys()),
-    })
+    _write_json(
+        schemas_dir / "index.json",
+        {
+            "commands": sorted(_registry.keys()),
+        },
+    )
 
     return schemas_dir
 

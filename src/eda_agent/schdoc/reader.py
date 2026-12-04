@@ -13,6 +13,7 @@ designator, parameter, body graphic) to the record of its component.
 Only the standard library is used, so the check can run anywhere and needs no
 running Altium.
 """
+
 import struct
 from pathlib import Path
 
@@ -28,8 +29,9 @@ class CompoundFile:
         self.data = data
         self.sector_size = 1 << struct.unpack_from("<H", data, 30)[0]
         self.mini_size = 1 << struct.unpack_from("<H", data, 32)[0]
-        n_fat, first_dir, _, self.mini_cutoff, first_minifat, n_minifat, first_difat, n_difat = \
+        n_fat, first_dir, _, self.mini_cutoff, first_minifat, n_minifat, first_difat, n_difat = (
             struct.unpack_from("<IIIIIIII", data, 44)
+        )
 
         difat = list(struct.unpack_from("<109I", data, 76))
         sect = first_difat
@@ -46,15 +48,15 @@ class CompoundFile:
         dir_data = self._chain(first_dir)
         self.entries = []
         for off in range(0, len(dir_data), 128):
-            e = dir_data[off:off + 128]
+            e = dir_data[off : off + 128]
             name_len = struct.unpack_from("<H", e, 64)[0]
-            name = e[:max(name_len - 2, 0)].decode("utf-16-le", "replace")
+            name = e[: max(name_len - 2, 0)].decode("utf-16-le", "replace")
             obj_type = e[66]
             start, size = struct.unpack_from("<IQ", e, 116)
             self.entries.append((name, obj_type, start, size))
 
         root = self.entries[0]
-        self.ministream = self._chain(root[2])[:root[3]] if root[3] else b""
+        self.ministream = self._chain(root[2])[: root[3]] if root[3] else b""
         self.minifat = []
         if n_minifat:
             raw = self._chain(first_minifat)
@@ -62,7 +64,7 @@ class CompoundFile:
 
     def _sector(self, s: int) -> bytes:
         off = (s + 1) * self.sector_size
-        return self.data[off:off + self.sector_size]
+        return self.data[off : off + self.sector_size]
 
     def _chain(self, start: int) -> bytes:
         out, s, seen = [], start, 0
@@ -75,7 +77,7 @@ class CompoundFile:
     def _mini_chain(self, start: int) -> bytes:
         out, s, seen = [], start, 0
         while s not in (_ENDOFCHAIN, _FREESECT) and seen <= len(self.minifat):
-            out.append(self.ministream[s * self.mini_size:(s + 1) * self.mini_size])
+            out.append(self.ministream[s * self.mini_size : (s + 1) * self.mini_size])
             s = self.minifat[s]
             seen += 1
         return b"".join(out)
@@ -96,7 +98,7 @@ def parse_records(stream: bytes) -> list:
     while off + 4 <= len(stream):
         header = struct.unpack_from("<I", stream, off)[0]
         length, kind = header & 0xFFFFFF, header >> 24
-        body = stream[off + 4:off + 4 + length]
+        body = stream[off + 4 : off + 4 + length]
         off += 4 + length
         if kind != 0:
             records.append(None)

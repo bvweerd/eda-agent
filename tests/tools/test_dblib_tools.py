@@ -23,28 +23,52 @@ DBLIB = r"C:\libs\Company.DbLib"
 DBLIB2 = r"C:\libs\Second.DbLib"
 INTLIB = r"C:\libs\Vendor.IntLib"
 
-_HIT = {"library_path": DBLIB, "table": "Opamps", "key": "OP-0001",
-        "key_field": "Part Number", "symbol_ref": "OPAMP",
-        "symbol_library": "Opamps.SchLib",
-        "footprints": [{"ref": "SOIC8", "library": "IC.PcbLib"}],
-        "description": "LM358 dual op-amp", "matched_field": "Description",
-        "matched_value": "LM358 dual op-amp"}
+_HIT = {
+    "library_path": DBLIB,
+    "table": "Opamps",
+    "key": "OP-0001",
+    "key_field": "Part Number",
+    "symbol_ref": "OPAMP",
+    "symbol_library": "Opamps.SchLib",
+    "footprints": [{"ref": "SOIC8", "library": "IC.PcbLib"}],
+    "description": "LM358 dual op-amp",
+    "matched_field": "Description",
+    "matched_value": "LM358 dual op-amp",
+}
 
 
 def _dblib_reply(hits=(), searched=True, error=None, scan_capped=False):
-    return {"query": "x", "count": len(hits), "truncated": False,
-            "rows_scanned": 40, "scan_capped": scan_capped,
-            "libraries": [{"library_path": DBLIB, "searched": searched,
-                           "error": error, "tables_searched": ["Opamps"],
-                           "tables_failed": []}],
-            "results": list(hits)}
+    return {
+        "query": "x",
+        "count": len(hits),
+        "truncated": False,
+        "rows_scanned": 40,
+        "scan_capped": scan_capped,
+        "libraries": [
+            {
+                "library_path": DBLIB,
+                "searched": searched,
+                "error": error,
+                "tables_searched": ["Opamps"],
+                "tables_failed": [],
+            }
+        ],
+        "results": list(hits),
+    }
 
 
 class _Bridge:
     """Answers the commands lib_search and the DbLib tools send."""
 
-    def __init__(self, schlib_hits=0, dblibs=(DBLIB,), dblib_reply=None,
-                 fail=(), reply=None, dblib_type="database"):
+    def __init__(
+        self,
+        schlib_hits=0,
+        dblibs=(DBLIB,),
+        dblib_reply=None,
+        fail=(),
+        reply=None,
+        dblib_type="database",
+    ):
         self.calls: list[tuple[str, dict]] = []
         self.schlib_hits = schlib_hits
         self.dblibs = list(dblibs)
@@ -61,18 +85,31 @@ class _Bridge:
             return self.reply
         if command == "library.search":
             n = self.schlib_hits
-            return {"query": "x", "count": n, "truncated": False, "results": [
-                {"name": f"R{i}", "alias_name": "", "description": "",
-                 "library_path": OPEN_LIB, "part_count": 1} for i in range(n)]}
+            return {
+                "query": "x",
+                "count": n,
+                "truncated": False,
+                "results": [
+                    {
+                        "name": f"R{i}",
+                        "alias_name": "",
+                        "description": "",
+                        "library_path": OPEN_LIB,
+                        "part_count": 1,
+                    }
+                    for i in range(n)
+                ],
+            }
         if command == "application.get_open_documents":
             return [{"file_path": OPEN_LIB, "document_kind": "SCHLIB"}]
         if command == "library.get_installed_libraries":
-            return {"libraries": [
-                {"library_path": OPEN_LIB, "library_type": "source"},
-                {"library_path": INTLIB, "library_type": "integrated"},
-                *({"library_path": p, "library_type": self.dblib_type}
-                  for p in self.dblibs),
-            ]}
+            return {
+                "libraries": [
+                    {"library_path": OPEN_LIB, "library_type": "source"},
+                    {"library_path": INTLIB, "library_type": "integrated"},
+                    *({"library_path": p, "library_type": self.dblib_type} for p in self.dblibs),
+                ]
+            }
         if command == "library.query_dblib":
             return self.dblib_reply
         raise AssertionError(command)
@@ -94,6 +131,7 @@ def _tools(monkeypatch, bridge):
 # ---------------------------------------------------------------------------
 # lib_search folds the installed DbLibs in
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_an_installed_dblib_is_searched_and_its_rows_join_the_results(monkeypatch):
@@ -163,8 +201,9 @@ async def test_a_dblib_search_that_raises_never_fails_the_search_or_leaks(monkey
 
 @pytest.mark.asyncio
 async def test_the_limit_is_shared_across_dblibs(monkeypatch):
-    bridge = _Bridge(dblibs=(DBLIB, DBLIB2),
-                     dblib_reply=_dblib_reply([_HIT, dict(_HIT, key="OP-0002")]))
+    bridge = _Bridge(
+        dblibs=(DBLIB, DBLIB2), dblib_reply=_dblib_reply([_HIT, dict(_HIT, key="OP-0002")])
+    )
     out = await _tools(monkeypatch, bridge)["lib_search"](query="op", limit=3, include_dblibs=True)
 
     first, second = bridge.sent("library.query_dblib")
@@ -199,8 +238,11 @@ async def test_library_path_naming_a_dblib_searches_that_dblib_alone(monkeypatch
 
 _SECRET_REPLY = {
     "library_path": DBLIB,
-    "connection": {"provider": "SQLOLEDB", "kind": "sql_server",
-                   "redacted": "Provider=SQLOLEDB;User ID=sa;Password=s3cr3t"},
+    "connection": {
+        "provider": "SQLOLEDB",
+        "kind": "sql_server",
+        "redacted": "Provider=SQLOLEDB;User ID=sa;Password=s3cr3t",
+    },
     "tables": [{"name": "Opamps", "settings": {"Note": 'pwd="s3cr3t"'}}],
 }
 
@@ -218,11 +260,11 @@ async def test_info_refuses_what_is_not_a_dblib_and_sends_nothing(monkeypatch):
 @pytest.mark.asyncio
 async def test_info_sends_its_flag_and_never_returns_a_password(monkeypatch):
     bridge = _Bridge(reply=_SECRET_REPLY)
-    out = await _tools(monkeypatch, bridge)["lib_dblib_info"](
-        library_path=DBLIB, with_fields=False)
+    out = await _tools(monkeypatch, bridge)["lib_dblib_info"](library_path=DBLIB, with_fields=False)
 
-    assert bridge.calls == [("library.get_dblib_info",
-                             {"library_path": DBLIB, "with_fields": "false"})]
+    assert bridge.calls == [
+        ("library.get_dblib_info", {"library_path": DBLIB, "with_fields": "false"})
+    ]
     assert "s3cr3t" not in repr(out)
     assert out["connection"]["redacted"].endswith("Password=***")
     assert out["tables"][0]["name"] == "Opamps"
@@ -236,7 +278,8 @@ async def test_every_dblib_tool_redacts_its_reply(monkeypatch):
         await tools["lib_dblib_search"](query="x"),
         await tools["lib_dblib_get_record"](library_path=DBLIB, table="T", key="K"),
         await tools["sch_place_dblib_component"](
-            library_path=DBLIB, table="T", key="K", x=100, y=200),
+            library_path=DBLIB, table="T", key="K", x=100, y=200
+        ),
     ]
     for out in outs:
         assert "s3cr3t" not in repr(out)
@@ -247,11 +290,25 @@ async def test_search_sends_columns_and_refuses_what_it_cannot_send(monkeypatch)
     bridge = _Bridge(reply={"count": 0, "results": []})
     search = _tools(monkeypatch, bridge)["lib_dblib_search"]
 
-    await search(query="10k", library_path=DBLIB, table="Resistors",
-                 fields=["Value", "Manufacturer Part Number"], limit=7, max_rows=500)
-    assert bridge.calls[-1] == ("library.query_dblib", {
-        "query": "10k", "limit": "7", "max_rows": "500", "library_path": DBLIB,
-        "table": "Resistors", "fields": "Value|Manufacturer Part Number"})
+    await search(
+        query="10k",
+        library_path=DBLIB,
+        table="Resistors",
+        fields=["Value", "Manufacturer Part Number"],
+        limit=7,
+        max_rows=500,
+    )
+    assert bridge.calls[-1] == (
+        "library.query_dblib",
+        {
+            "query": "10k",
+            "limit": "7",
+            "max_rows": "500",
+            "library_path": DBLIB,
+            "table": "Resistors",
+            "fields": "Value|Manufacturer Part Number",
+        },
+    )
 
     n = len(bridge.calls)
     assert (await search(query=" "))["success"] is False
@@ -269,34 +326,57 @@ async def test_record_and_place_send_what_the_handlers_read(monkeypatch):
     bridge = _Bridge(reply={"found": True})
     tools = _tools(monkeypatch, bridge)
 
-    await tools["lib_dblib_get_record"](library_path=DBLIB, table="Opamps",
-                                        key="OP-0001", key_field="Corp PN")
-    assert bridge.calls[-1] == ("library.get_dblib_record", {
-        "library_path": DBLIB, "table": "Opamps", "key": "OP-0001",
-        "key_field": "Corp PN"})
+    await tools["lib_dblib_get_record"](
+        library_path=DBLIB, table="Opamps", key="OP-0001", key_field="Corp PN"
+    )
+    assert bridge.calls[-1] == (
+        "library.get_dblib_record",
+        {"library_path": DBLIB, "table": "Opamps", "key": "OP-0001", "key_field": "Corp PN"},
+    )
 
     await tools["sch_place_dblib_component"](
-        library_path=DBLIB, table="Opamps", key="OP-0001", x=1000, y=2000,
-        rotation=90, designator="U7", sheet_path=r"C:\p\main.SchDoc")
-    assert bridge.calls[-1] == ("library.place_dblib_component", {
-        "library_path": DBLIB, "table": "Opamps", "key": "OP-0001",
-        "x": "1000", "y": "2000", "rotation": "90", "designator": "U7",
-        "sheet_path": r"C:\p\main.SchDoc"})
+        library_path=DBLIB,
+        table="Opamps",
+        key="OP-0001",
+        x=1000,
+        y=2000,
+        rotation=90,
+        designator="U7",
+        sheet_path=r"C:\p\main.SchDoc",
+    )
+    assert bridge.calls[-1] == (
+        "library.place_dblib_component",
+        {
+            "library_path": DBLIB,
+            "table": "Opamps",
+            "key": "OP-0001",
+            "x": "1000",
+            "y": "2000",
+            "rotation": "90",
+            "designator": "U7",
+            "sheet_path": r"C:\p\main.SchDoc",
+        },
+    )
 
     n = len(bridge.calls)
-    assert (await tools["sch_place_dblib_component"](
-        library_path=DBLIB, table="Opamps", key="OP-0001", x=0, y=0,
-        rotation=45))["success"] is False
-    assert (await tools["lib_dblib_get_record"](
-        library_path=DBLIB, table="", key="K"))["success"] is False
-    assert (await tools["lib_dblib_get_record"](
-        library_path=DBLIB, table="T", key=" "))["success"] is False
+    assert (
+        await tools["sch_place_dblib_component"](
+            library_path=DBLIB, table="Opamps", key="OP-0001", x=0, y=0, rotation=45
+        )
+    )["success"] is False
+    assert (await tools["lib_dblib_get_record"](library_path=DBLIB, table="", key="K"))[
+        "success"
+    ] is False
+    assert (await tools["lib_dblib_get_record"](library_path=DBLIB, table="T", key=" "))[
+        "success"
+    ] is False
     assert len(bridge.calls) == n
 
 
 # ---------------------------------------------------------------------------
 # The Python redactor, on the strings the Pascal one faces
 # ---------------------------------------------------------------------------
+
 
 def _the_python_redactor_blanks_every_password_case(conn, gone, kept):
     out = redact_connection_text(conn)
@@ -312,7 +392,7 @@ def test_the_python_redactor_blanks_every_password():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(REDACTION_CASES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         conn, gone, kept = _v0
         try:
@@ -323,8 +403,7 @@ def test_the_python_redactor_blanks_every_password():
 
 
 def test_redaction_reaches_nested_values_and_leaves_keys_alone():
-    reply = {"a": ["x", {"b": "User=u;Pwd=hunter2;"}], "Password=k": 3,
-             "t": ("token = abc",)}
+    reply = {"a": ["x", {"b": "User=u;Pwd=hunter2;"}], "Password=k": 3, "t": ("token = abc",)}
     out = redact_reply(reply)
     assert "hunter2" not in repr(out) and "abc" not in repr(out)
     assert out["Password=k"] == 3
@@ -336,9 +415,17 @@ async def test_a_database_librarys_count_is_reported_unknown_not_as_altiums_numb
     # MEASURED: Altium counted a five-row DbLib as 0, then 1.
     class _B:
         async def send_command_async(self, command, params=None, timeout=None):
-            return {"libraries": [
-                {"library_path": DBLIB, "library_type": "database", "component_count": 1},
-                {"library_path": INTLIB_PATH, "library_type": "integrated", "component_count": 7}]}
+            return {
+                "libraries": [
+                    {"library_path": DBLIB, "library_type": "database", "component_count": 1},
+                    {
+                        "library_path": INTLIB_PATH,
+                        "library_type": "integrated",
+                        "component_count": 7,
+                    },
+                ]
+            }
+
     out = await _tools(monkeypatch, _B())["lib_get_installed_libraries"](with_counts=True)
     by = {lib["library_path"]: lib for lib in out["libraries"]}
     assert by[DBLIB]["component_count"] is None and "lib_dblib_search" in by[DBLIB]["count_note"]

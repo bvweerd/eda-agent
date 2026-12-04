@@ -24,10 +24,11 @@ def _install(tmp_path):
         "Server\n    EditorName        = 'PCB'\nEnd\n"
         "Command Name = 'ResetCamera'   LongSummary = 'ResetCamera' End\n"
         "Command Name = 'Zoom'          LongSummary = 'Zoom' End\n",
-        encoding="latin-1")
+        encoding="latin-1",
+    )
     (system / "AdvPcb.rcs").write_text(
-        "PL1 Command='PCB:SwitchTo3D' Caption='3D Layout Mode'\n",
-        encoding="latin-1")
+        "PL1 Command='PCB:SwitchTo3D' Caption='3D Layout Mode'\n", encoding="latin-1"
+    )
     altium_processes._declared.cache_clear()
     return tmp_path
 
@@ -50,8 +51,7 @@ def test_the_tool_still_runs_it_and_adds_the_warning(tmp_path, monkeypatch):
     from eda_agent.tools import generic
 
     install = _install(tmp_path)
-    monkeypatch.setattr(altium_processes.altium_locale, "install_dir",
-                        lambda: install)
+    monkeypatch.setattr(altium_processes.altium_locale, "install_dir", lambda: install)
     sent = []
 
     class _Bridge:

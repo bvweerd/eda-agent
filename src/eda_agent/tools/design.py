@@ -78,8 +78,10 @@ def _divider_payload(r, series: str, mode: str) -> dict[str, Any]:
         "v_out_ideal": r.v_out_ideal,
         "error_pct": r.error_pct,
         "series": series.upper(),
-        "summary": (f"Rtop={r.r_top:g} ohm, Rbot={r.r_bottom:g} ohm -> "
-                    f"{r.v_out:.4f} V ({r.error_pct:+.3f}%)"),
+        "summary": (
+            f"Rtop={r.r_top:g} ohm, Rbot={r.r_bottom:g} ohm -> "
+            f"{r.v_out:.4f} V ({r.error_pct:+.3f}%)"
+        ),
     }
 
 
@@ -107,8 +109,9 @@ def _trim_job_result(rec: dict, job_id: str) -> dict:
         safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in job_id)
         path = folder / f"{safe}.json"
         path.write_text(json.dumps(rec, default=str), encoding="utf-8")
-        out["trimmed"] = {k: f"{n} entries, first {_JOB_LIST_INLINE} shown"
-                          for k, n in trimmed.items()}
+        out["trimmed"] = {
+            k: f"{n} entries, first {_JOB_LIST_INLINE} shown" for k, n in trimmed.items()
+        }
         out["full_path"] = str(path)
     return out
 
@@ -148,6 +151,7 @@ def register_design_tools(mcp) -> None:
     def _session_store():
         from ..config import get_config
         from ..design.session import SessionStore
+
         return SessionStore(get_config().workspace_dir / "design_sessions")
 
     def _resolve_journal(session_id: str):
@@ -241,10 +245,10 @@ def register_design_tools(mcp) -> None:
                 return {"error": f"unknown event kind: {event!r}"}
         except ValueError as e:
             return {"error": str(e)}
-        out: dict[str, Any] = {"session_id": journal.session_id,
-                               "state": asdict(journal.state())}
+        out: dict[str, Any] = {"session_id": journal.session_id, "state": asdict(journal.state())}
         if event == "stage_result" and data:
             from ..design.autonomy import MEASURED_GATES, evaluate_gate
+
             if stage in MEASURED_GATES:
                 out["gate"] = evaluate_gate(stage, data)
         return out
@@ -273,6 +277,7 @@ def register_design_tools(mcp) -> None:
         if journal is None:
             return {"error": "no design sessions found; start one with design_session_start"}
         from ..design.autonomy import apply_measured_gates
+
         state, gates = apply_measured_gates(journal.state(), journal.events())
         if state.open_question:
             guidance = f"BLOCKED: ask the user: {state.open_question}"
@@ -282,8 +287,11 @@ def register_design_tools(mcp) -> None:
             guidance = f"Next stage: {state.next_stage}"
             sent_back = gates.get(state.next_stage)
             if sent_back and sent_back["verdict"] == "fail":
-                guidance += (" (its logged numbers fail the exit gate: "
-                             + "; ".join(sent_back["failed"]) + ")")
+                guidance += (
+                    " (its logged numbers fail the exit gate: "
+                    + "; ".join(sent_back["failed"])
+                    + ")"
+                )
         return {
             "session_id": journal.session_id,
             "guidance": guidance,
@@ -317,6 +325,7 @@ def register_design_tools(mcp) -> None:
         if journal is None:
             return {"error": "no design sessions found; start one with design_session_start"}
         from ..design.autonomy import measured_next_action
+
         return measured_next_action(journal.state(), journal.events())
 
     @mcp.tool()
@@ -330,11 +339,11 @@ def register_design_tools(mcp) -> None:
         before an autonomous run; `design_next_action` then guides each step.
         """
         from ..design.autonomy import autonomy_guide
+
         return autonomy_guide()
 
     @mcp.tool()
-    async def design_session_report(session_id: str = "",
-                                    output_path: str = "") -> dict[str, Any]:
+    async def design_session_report(session_id: str = "", output_path: str = "") -> dict[str, Any]:
         """Write up a design run from its session journal, as markdown.
 
         Assembled only from what the run recorded: the requirement, each
@@ -365,17 +374,20 @@ def register_design_tools(mcp) -> None:
         if session_id and not journal.path.exists():
             return {"error": f"no design session {session_id!r}"}
         from ..design.report import build_report
+
         markdown = build_report(journal)
-        out: dict[str, Any] = {"session_id": journal.session_id,
-                               "markdown": markdown, "path": ""}
+        out: dict[str, Any] = {"session_id": journal.session_id, "markdown": markdown, "path": ""}
         if not output_path:
             return out
         import eda_agent
+
         target = Path(output_path).expanduser().resolve()
         package = Path(eda_agent.__file__).resolve().parent
         if target == package or package in target.parents:
-            return {"error": f"refusing to write inside the installed package ({package}); "
-                             "choose a path outside it"}
+            return {
+                "error": f"refusing to write inside the installed package ({package}); "
+                "choose a path outside it"
+            }
         if target.is_dir():
             return {"error": f"{target} is a folder; give a file path"}
         if not target.parent.is_dir():
@@ -446,6 +458,7 @@ def register_design_tools(mcp) -> None:
             return {"error": f"unknown check(s) {unknown}; known: {list(CHECKS)}"}
         if board_json_path:
             from ..layout.model import LayoutBoard
+
             source_path = Path(board_json_path)
             if not source_path.is_file():
                 return {"error": f"no such file: {board_json_path}"}
@@ -456,6 +469,7 @@ def register_design_tools(mcp) -> None:
             source = "file"
         elif expect_file:
             from ..layout.read_altium import WrongBoard, read_live_board
+
             try:
                 board = await asyncio.to_thread(read_live_board, expect_file)
             except WrongBoard as exc:
@@ -464,20 +478,30 @@ def register_design_tools(mcp) -> None:
                 return {"error": f"board read failed: {exc}"}
             source = "live"
         else:
-            return {"error": "pass expect_file (the focused board's full path) to read "
-                             "it live, or board_json_path to audit a saved LayoutBoard"}
+            return {
+                "error": "pass expect_file (the focused board's full path) to read "
+                "it live, or board_json_path to audit a saved LayoutBoard"
+            }
         result = await asyncio.to_thread(
-            run_audits, board, names, nets=nets,
-            max_distance_mils=float(max_distance_mils), limit=max(1, int(limit)))
+            run_audits,
+            board,
+            names,
+            nets=nets,
+            max_distance_mils=float(max_distance_mils),
+            limit=max(1, int(limit)),
+        )
         result["source"] = source
-        result["next_step"] = ("log this result as data on the stage_result "
-                               "(design_session_log event='stage_result', data=...)")
+        result["next_step"] = (
+            "log this result as data on the stage_result "
+            "(design_session_log event='stage_result', data=...)"
+        )
         return result
 
     # Register the MCP prompt only on a real FastMCP; test harnesses that
     # register tools with a minimal fake mcp (``.tool()`` only, no
     # ``.prompt()``) must not break at registration time.
     if hasattr(mcp, "prompt"):
+
         @mcp.prompt(
             name="autonomous_design",
             description="Drive a full spec-to-board design run with the harness.",
@@ -486,6 +510,7 @@ def register_design_tools(mcp) -> None:
             """MCP prompt: the autonomous-design loop, optionally seeded with a
             requirement. Prompt-capable clients invoke this to start a run."""
             from ..design.autonomy import autonomy_prompt_text
+
             return autonomy_prompt_text(requirement)
 
     # --- async jobs (engine runs that outlive a tool timeout) ------------
@@ -512,6 +537,7 @@ def register_design_tools(mcp) -> None:
             unknown kind.
         """
         from ..design.jobs import JOB_KINDS, get_job_store
+
         if kind not in JOB_KINDS:
             return {"error": f"unknown job kind {kind!r}; known: {sorted(JOB_KINDS)}"}
         store = get_job_store()
@@ -538,6 +564,7 @@ def register_design_tools(mcp) -> None:
         import asyncio
 
         from ..design.jobs import get_job_store
+
         store = get_job_store()
         if not job_id:
             return {"jobs": store.list()}
@@ -562,6 +589,7 @@ def register_design_tools(mcp) -> None:
             job_id: the job.
         """
         from ..design.jobs import get_job_store
+
         rec = get_job_store().cancel(job_id)
         return rec or {"error": f"no such job: {job_id}"}
 
@@ -581,6 +609,7 @@ def register_design_tools(mcp) -> None:
             full: return every entry inline, however long.
         """
         from ..design.jobs import get_job_store
+
         rec = get_job_store().result(job_id)
         if not rec:
             return {"error": f"no such job: {job_id}"}
@@ -631,7 +660,8 @@ def register_design_tools(mcp) -> None:
             comps = lib.get("components") or []
             if needle:
                 comps = [
-                    c for c in comps
+                    c
+                    for c in comps
                     if needle in str(c.get("lib_ref") or "").lower()
                     or needle in str(c.get("description") or "").lower()
                 ]
@@ -639,16 +669,15 @@ def register_design_tools(mcp) -> None:
             if cap:
                 comps = comps[:cap]
             if not include_descriptions:
-                comps = [
-                    {k: v for k, v in c.items() if k != "description"}
-                    for c in comps
-                ]
-            out_libs.append({
-                "path": lib.get("path"),
-                "total": total,
-                "returned": len(comps),
-                "components": comps,
-            })
+                comps = [{k: v for k, v in c.items() if k != "description"} for c in comps]
+            out_libs.append(
+                {
+                    "path": lib.get("path"),
+                    "total": total,
+                    "returned": len(comps),
+                    "components": comps,
+                }
+            )
         return {"libraries": out_libs}
 
     @mcp.tool()
@@ -684,8 +713,7 @@ def register_design_tools(mcp) -> None:
             return {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
 
@@ -702,12 +730,10 @@ def register_design_tools(mcp) -> None:
         erc_payload = {
             "passed": erc.passed,
             "errors": [
-                {"code": i.code, "message": i.message, "refs": list(i.refs)}
-                for i in erc.errors
+                {"code": i.code, "message": i.message, "refs": list(i.refs)} for i in erc.errors
             ],
             "warnings": [
-                {"code": i.code, "message": i.message, "refs": list(i.refs)}
-                for i in erc.warnings
+                {"code": i.code, "message": i.message, "refs": list(i.refs)} for i in erc.warnings
             ],
         }
         if not erc.passed:
@@ -801,8 +827,7 @@ def register_design_tools(mcp) -> None:
             return {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
 
@@ -821,8 +846,7 @@ def register_design_tools(mcp) -> None:
             validation = {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
         else:
@@ -907,19 +931,28 @@ def register_design_tools(mcp) -> None:
             return {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
 
         try:
             res = add_component(
-                plan, refdes=refdes, lib_ref=lib_ref, connections=connections,
-                value=value, footprint=footprint, lib_path=lib_path,
-                sheet=sheet, manufacturer=manufacturer, mpn=mpn,
-                datasheet_url=datasheet_url, role=role,
+                plan,
+                refdes=refdes,
+                lib_ref=lib_ref,
+                connections=connections,
+                value=value,
+                footprint=footprint,
+                lib_path=lib_path,
+                sheet=sheet,
+                manufacturer=manufacturer,
+                mpn=mpn,
+                datasheet_url=datasheet_url,
+                role=role,
                 power_nets=tuple(power_nets or ()),
-                ground_nets=tuple(ground_nets or ()), net_roles=net_roles)
+                ground_nets=tuple(ground_nets or ()),
+                net_roles=net_roles,
+            )
         except (ValueError, ValidationError) as exc:
             return {"ok": False, "errors": [str(exc)]}
 
@@ -931,8 +964,7 @@ def register_design_tools(mcp) -> None:
             validation = {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
         else:
@@ -1003,15 +1035,14 @@ def register_design_tools(mcp) -> None:
             return {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
 
         try:
             res = connect_bus(
-                plan, endpoints, net_names=net_names,
-                net_prefix=net_prefix, start_index=start_index)
+                plan, endpoints, net_names=net_names, net_prefix=net_prefix, start_index=start_index
+            )
         except (ValueError, ValidationError) as exc:
             return {"ok": False, "errors": [str(exc)]}
 
@@ -1023,8 +1054,7 @@ def register_design_tools(mcp) -> None:
             validation = {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
         else:
@@ -1093,8 +1123,7 @@ def register_design_tools(mcp) -> None:
             return {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
 
@@ -1111,8 +1140,7 @@ def register_design_tools(mcp) -> None:
             validation = {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
         else:
@@ -1178,8 +1206,7 @@ def register_design_tools(mcp) -> None:
             return {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
 
@@ -1245,8 +1272,7 @@ def register_design_tools(mcp) -> None:
             return {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
 
@@ -1263,8 +1289,7 @@ def register_design_tools(mcp) -> None:
             validation = {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
         else:
@@ -1354,94 +1379,113 @@ def register_design_tools(mcp) -> None:
                     return {"ok": False, "error": "nearest needs 'value'"}
                 snapped = nearest_preferred(value, series)
                 return {
-                    "ok": True, "value": value, "snapped": snapped,
+                    "ok": True,
+                    "value": value,
+                    "snapped": snapped,
                     "series": series.upper(),
                     "error_pct": 100.0 * (snapped - value) / value,
                     "summary": f"{value:g} -> {snapped:g} ({series.upper()})",
                 }
             if k == "feedback_divider":
                 if v_out is None or v_ref is None:
-                    return {"ok": False,
-                            "error": "feedback_divider needs v_out and v_ref"}
-                r = feedback_divider(v_out, v_ref, series=series,
-                                     r_bottom=r_bottom_ohms)
+                    return {"ok": False, "error": "feedback_divider needs v_out and v_ref"}
+                r = feedback_divider(v_out, v_ref, series=series, r_bottom=r_bottom_ohms)
                 return _divider_payload(r, series, "feedback")
             if k == "resistor_divider":
                 if v_in is None or v_out is None:
-                    return {"ok": False,
-                            "error": "resistor_divider needs v_in and v_out"}
+                    return {"ok": False, "error": "resistor_divider needs v_in and v_out"}
                 r = resistor_divider(v_in, v_out, series=series)
                 return _divider_payload(r, series, "unloaded")
             if k == "led_resistor":
                 if v_supply is None or v_forward is None or i_led_ma is None:
-                    return {"ok": False, "error": "led_resistor needs "
-                            "v_supply, v_forward, i_led_ma"}
-                r = led_series_resistor(v_supply, v_forward, i_led_ma / 1000.0,
-                                        series=series)
+                    return {
+                        "ok": False,
+                        "error": "led_resistor needs v_supply, v_forward, i_led_ma",
+                    }
+                r = led_series_resistor(v_supply, v_forward, i_led_ma / 1000.0, series=series)
                 return {
-                    "ok": True, "resistor_ohms": r.resistor,
+                    "ok": True,
+                    "resistor_ohms": r.resistor,
                     "current_ma": r.current_a * 1000.0,
-                    "power_w": r.power_w, "error_pct": r.error_pct,
+                    "power_w": r.power_w,
+                    "error_pct": r.error_pct,
                     "series": series.upper(),
-                    "summary": (f"R={r.resistor:g} ohm, I={r.current_a*1000:.2f} "
-                                f"mA, P={r.power_w*1000:.1f} mW "
-                                f"({r.error_pct:+.2f}%)"),
+                    "summary": (
+                        f"R={r.resistor:g} ohm, I={r.current_a * 1000:.2f} "
+                        f"mA, P={r.power_w * 1000:.1f} mW "
+                        f"({r.error_pct:+.2f}%)"
+                    ),
                 }
             if k == "rc_lowpass":
                 if f_cutoff_hz is None:
                     return {"ok": False, "error": "rc_lowpass needs f_cutoff_hz"}
                 r = rc_lowpass(f_cutoff_hz, r=r_ohms, c=c_farads, series=series)
                 return {
-                    "ok": True, "r_ohms": r.r, "c_farads": r.c,
-                    "f_cutoff_hz": r.f_cutoff, "error_pct": r.error_pct,
+                    "ok": True,
+                    "r_ohms": r.r,
+                    "c_farads": r.c,
+                    "f_cutoff_hz": r.f_cutoff,
+                    "error_pct": r.error_pct,
                     "series": series.upper(),
-                    "summary": (f"R={r.r:g} ohm, C={r.c*1e9:g} nF, "
-                                f"fc={r.f_cutoff:.2f} Hz ({r.error_pct:+.2f}%)"),
+                    "summary": (
+                        f"R={r.r:g} ohm, C={r.c * 1e9:g} nF, "
+                        f"fc={r.f_cutoff:.2f} Hz ({r.error_pct:+.2f}%)"
+                    ),
                 }
             if k == "crystal_load_caps":
                 if c_load_pf is None:
-                    return {"ok": False,
-                            "error": "crystal_load_caps needs c_load_pf"}
-                r = crystal_load_caps(c_load_pf * 1e-12, c_stray_pf * 1e-12,
-                                      series=series)
+                    return {"ok": False, "error": "crystal_load_caps needs c_load_pf"}
+                r = crystal_load_caps(c_load_pf * 1e-12, c_stray_pf * 1e-12, series=series)
                 return {
-                    "ok": True, "cap_pf": r.cap * 1e12,
+                    "ok": True,
+                    "cap_pf": r.cap * 1e12,
                     "c_load_achieved_pf": r.c_load_achieved * 1e12,
                     "c_load_target_pf": r.c_load_target * 1e12,
-                    "error_pct": r.error_pct, "series": series.upper(),
-                    "summary": (f"C1 = C2 = {r.cap*1e12:g} pF -> CL "
-                                f"{r.c_load_achieved*1e12:.1f} pF "
-                                f"({r.error_pct:+.2f}%)"),
+                    "error_pct": r.error_pct,
+                    "series": series.upper(),
+                    "summary": (
+                        f"C1 = C2 = {r.cap * 1e12:g} pF -> CL "
+                        f"{r.c_load_achieved * 1e12:.1f} pF "
+                        f"({r.error_pct:+.2f}%)"
+                    ),
                 }
             if k == "i2c_pullup":
                 if v_bus is None or c_bus_pf is None or t_rise_ns is None:
-                    return {"ok": False, "error": "i2c_pullup needs v_bus, "
-                            "c_bus_pf, t_rise_ns"}
-                r = i2c_pullup(v_bus, c_bus_pf * 1e-12, t_rise_ns * 1e-9,
-                               series=series)
+                    return {"ok": False, "error": "i2c_pullup needs v_bus, c_bus_pf, t_rise_ns"}
+                r = i2c_pullup(v_bus, c_bus_pf * 1e-12, t_rise_ns * 1e-9, series=series)
                 return {
-                    "ok": True, "r_min_ohms": r.r_min, "r_max_ohms": r.r_max,
-                    "recommended_ohms": r.recommended, "feasible": r.feasible,
+                    "ok": True,
+                    "r_min_ohms": r.r_min,
+                    "r_max_ohms": r.r_max,
+                    "recommended_ohms": r.recommended,
+                    "feasible": r.feasible,
                     "series": series.upper(),
                     "summary": (
-                        f"R in [{r.r_min:.0f}, {r.r_max:.0f}] ohm -> "
-                        f"{r.recommended:g} ohm" if r.feasible else
-                        f"infeasible: no {series.upper()} value in "
+                        f"R in [{r.r_min:.0f}, {r.r_max:.0f}] ohm -> {r.recommended:g} ohm"
+                        if r.feasible
+                        else f"infeasible: no {series.upper()} value in "
                         f"[{r.r_min:.0f}, {r.r_max:.0f}] ohm (bus C too high "
-                        f"for the mode)"),
+                        f"for the mode)"
+                    ),
                 }
             if k == "divider_tolerance":
                 if v_in is None or r_top_ohms is None or r_bottom_ohms is None:
-                    return {"ok": False, "error": "divider_tolerance needs "
-                            "v_in, r_top_ohms, r_bottom_ohms"}
-                r = divider_tolerance(v_in, r_top_ohms, r_bottom_ohms,
-                                      tol_pct=tol_pct)
+                    return {
+                        "ok": False,
+                        "error": "divider_tolerance needs v_in, r_top_ohms, r_bottom_ohms",
+                    }
+                r = divider_tolerance(v_in, r_top_ohms, r_bottom_ohms, tol_pct=tol_pct)
                 return {
-                    "ok": True, "v_nominal": r.v_nominal, "v_min": r.v_min,
-                    "v_max": r.v_max, "spread_pct": r.spread_pct,
-                    "summary": (f"{r.v_nominal:.4f} V nominal, "
-                                f"[{r.v_min:.4f}, {r.v_max:.4f}] V at "
-                                f"{tol_pct:g}% (spread {r.spread_pct:.2f}%)"),
+                    "ok": True,
+                    "v_nominal": r.v_nominal,
+                    "v_min": r.v_min,
+                    "v_max": r.v_max,
+                    "spread_pct": r.spread_pct,
+                    "summary": (
+                        f"{r.v_nominal:.4f} V nominal, "
+                        f"[{r.v_min:.4f}, {r.v_max:.4f}] V at "
+                        f"{tol_pct:g}% (spread {r.spread_pct:.2f}%)"
+                    ),
                 }
             if k == "opamp_gain":
                 if gain is None:
@@ -1449,94 +1493,122 @@ def register_design_tools(mcp) -> None:
                 r = opamp_gain_resistors(gain, config=config, series=series)
                 sign = "-" if r.config == "inverting" else "+"
                 return {
-                    "ok": True, "config": r.config,
-                    "r_feedback_ohms": r.r_feedback, "r_input_ohms": r.r_input,
-                    "gain": r.gain, "error_pct": r.error_pct,
+                    "ok": True,
+                    "config": r.config,
+                    "r_feedback_ohms": r.r_feedback,
+                    "r_input_ohms": r.r_input,
+                    "gain": r.gain,
+                    "error_pct": r.error_pct,
                     "series": series.upper(),
-                    "summary": (f"{r.config}: Rf={r.r_feedback:g} ohm, "
-                                f"R{'in' if r.config=='inverting' else 'g'}="
-                                f"{r.r_input:g} ohm -> gain {sign}{r.gain:.3f} "
-                                f"({r.error_pct:+.2f}%)"),
+                    "summary": (
+                        f"{r.config}: Rf={r.r_feedback:g} ohm, "
+                        f"R{'in' if r.config == 'inverting' else 'g'}="
+                        f"{r.r_input:g} ohm -> gain {sign}{r.gain:.3f} "
+                        f"({r.error_pct:+.2f}%)"
+                    ),
                 }
             if k == "buck_inductor":
-                if (v_in is None or v_out is None or i_out_a is None
-                        or f_sw_khz is None):
-                    return {"ok": False, "error": "buck_inductor needs v_in, "
-                            "v_out, i_out_a, f_sw_khz"}
-                r = buck_inductor(v_in, v_out, i_out_a, f_sw_khz * 1e3,
-                                  ripple_fraction=ripple_pct / 100.0,
-                                  series=series)
+                if v_in is None or v_out is None or i_out_a is None or f_sw_khz is None:
+                    return {
+                        "ok": False,
+                        "error": "buck_inductor needs v_in, v_out, i_out_a, f_sw_khz",
+                    }
+                r = buck_inductor(
+                    v_in,
+                    v_out,
+                    i_out_a,
+                    f_sw_khz * 1e3,
+                    ripple_fraction=ripple_pct / 100.0,
+                    series=series,
+                )
                 return {
-                    "ok": True, "inductance_uh": r.inductance * 1e6,
+                    "ok": True,
+                    "inductance_uh": r.inductance * 1e6,
                     "ripple_current_a": r.ripple_current_a,
                     "peak_current_a": r.peak_current_a,
-                    "error_pct": r.error_pct, "series": series.upper(),
-                    "summary": (f"L={r.inductance*1e6:g} uH -> ripple "
-                                f"{r.ripple_current_a:.3f} A, peak "
-                                f"{r.peak_current_a:.3f} A ({r.error_pct:+.2f}%)"),
+                    "error_pct": r.error_pct,
+                    "series": series.upper(),
+                    "summary": (
+                        f"L={r.inductance * 1e6:g} uH -> ripple "
+                        f"{r.ripple_current_a:.3f} A, peak "
+                        f"{r.peak_current_a:.3f} A ({r.error_pct:+.2f}%)"
+                    ),
                 }
             if k == "capacitor_energy":
                 if c_farads is None or voltage is None:
-                    return {"ok": False,
-                            "error": "capacitor_energy needs c_farads, voltage"}
+                    return {"ok": False, "error": "capacitor_energy needs c_farads, voltage"}
                 e = capacitor_energy(c_farads, voltage)
                 return {
-                    "ok": True, "energy_j": e, "charge_c": c_farads * voltage,
-                    "summary": (f"{c_farads*1e6:g} uF @ {voltage:g} V stores "
-                                f"{e:.4g} J ({c_farads*voltage:.4g} C)"),
+                    "ok": True,
+                    "energy_j": e,
+                    "charge_c": c_farads * voltage,
+                    "summary": (
+                        f"{c_farads * 1e6:g} uF @ {voltage:g} V stores "
+                        f"{e:.4g} J ({c_farads * voltage:.4g} C)"
+                    ),
                 }
             if k == "holdup_cap":
                 if i_load_a is None or t_s is None or v_drop is None:
-                    return {"ok": False, "error": "holdup_cap needs i_load_a, "
-                            "t_s, v_drop"}
+                    return {"ok": False, "error": "holdup_cap needs i_load_a, t_s, v_drop"}
                 c = holdup_capacitance(i_load_a, t_s, v_drop)
                 return {
-                    "ok": True, "capacitance_f": c, "capacitance_uf": c * 1e6,
-                    "summary": (f"hold {i_load_a:g} A for {t_s*1e3:g} ms within "
-                                f"{v_drop:g} V sag -> {c*1e6:.4g} uF"),
+                    "ok": True,
+                    "capacitance_f": c,
+                    "capacitance_uf": c * 1e6,
+                    "summary": (
+                        f"hold {i_load_a:g} A for {t_s * 1e3:g} ms within "
+                        f"{v_drop:g} V sag -> {c * 1e6:.4g} uF"
+                    ),
                 }
             if k == "discharge_resistor":
-                if (c_farads is None or v_initial is None or v_final is None
-                        or t_s is None):
-                    return {"ok": False, "error": "discharge_resistor needs "
-                            "c_farads, v_initial, v_final, t_s"}
+                if c_farads is None or v_initial is None or v_final is None or t_s is None:
+                    return {
+                        "ok": False,
+                        "error": "discharge_resistor needs c_farads, v_initial, v_final, t_s",
+                    }
                 r = discharge_resistor(c_farads, v_initial, v_final, t_s)
                 return {
-                    "ok": True, "resistor_ohms": r,
+                    "ok": True,
+                    "resistor_ohms": r,
                     "power_w": v_initial * v_initial / r,
-                    "summary": (f"discharge {c_farads*1e6:g} uF "
-                                f"{v_initial:g}->{v_final:g} V in {t_s:g} s -> "
-                                f"{r:.4g} ohm"),
+                    "summary": (
+                        f"discharge {c_farads * 1e6:g} uF "
+                        f"{v_initial:g}->{v_final:g} V in {t_s:g} s -> "
+                        f"{r:.4g} ohm"
+                    ),
                 }
             if k == "junction_temp":
                 if power_w is None or theta_ja is None:
-                    return {"ok": False,
-                            "error": "junction_temp needs power_w, theta_ja"}
+                    return {"ok": False, "error": "junction_temp needs power_w, theta_ja"}
                 tj = junction_temperature(power_w, theta_ja, t_ambient)
                 return {
-                    "ok": True, "tj_c": tj, "rise_c": tj - t_ambient,
-                    "summary": (f"{power_w:g} W * {theta_ja:g} C/W + "
-                                f"{t_ambient:g} C -> Tj = {tj:.1f} C"),
+                    "ok": True,
+                    "tj_c": tj,
+                    "rise_c": tj - t_ambient,
+                    "summary": (
+                        f"{power_w:g} W * {theta_ja:g} C/W + {t_ambient:g} C -> Tj = {tj:.1f} C"
+                    ),
                 }
             if k == "max_power":
                 if tj_max is None or theta_ja is None:
-                    return {"ok": False,
-                            "error": "max_power needs tj_max, theta_ja"}
+                    return {"ok": False, "error": "max_power needs tj_max, theta_ja"}
                 p = max_power_dissipation(tj_max, theta_ja, t_ambient)
                 return {
-                    "ok": True, "power_w": p,
-                    "summary": (f"({tj_max:g}-{t_ambient:g}) / {theta_ja:g} C/W "
-                                f"-> max {p:.3f} W"),
+                    "ok": True,
+                    "power_w": p,
+                    "summary": (f"({tj_max:g}-{t_ambient:g}) / {theta_ja:g} C/W -> max {p:.3f} W"),
                 }
             if k == "required_theta_ja":
                 if power_w is None or tj_max is None:
-                    return {"ok": False, "error": "required_theta_ja needs "
-                            "power_w, tj_max"}
+                    return {"ok": False, "error": "required_theta_ja needs power_w, tj_max"}
                 th = required_theta_ja(power_w, tj_max, t_ambient)
                 return {
-                    "ok": True, "theta_ja_c_per_w": th,
-                    "summary": (f"({tj_max:g}-{t_ambient:g}) / {power_w:g} W -> "
-                                f"need theta_JA <= {th:.1f} C/W"),
+                    "ok": True,
+                    "theta_ja_c_per_w": th,
+                    "summary": (
+                        f"({tj_max:g}-{t_ambient:g}) / {power_w:g} W -> "
+                        f"need theta_JA <= {th:.1f} C/W"
+                    ),
                 }
             return {"ok": False, "error": f"unknown kind {kind!r}"}
         except (ValueError, ZeroDivisionError) as exc:
@@ -1573,8 +1645,12 @@ def register_design_tools(mcp) -> None:
         except ValidationError as exc:
             return {"ok": False, "error": str(exc)}
         circuits = [
-            {"motif": d.motif_name, "parts": list(d.parts),
-             "summary": d.summary, "params": d.params}
+            {
+                "motif": d.motif_name,
+                "parts": list(d.parts),
+                "summary": d.summary,
+                "params": d.params,
+            }
             for d in describe_motifs(plan)
         ]
         return {"ok": True, "circuits": circuits}
@@ -1604,6 +1680,7 @@ def register_design_tools(mcp) -> None:
         spacing_mils, target_ohms, feasible}]}`` or ``{"ok": False, ...}``.
         """
         from ..design.hsd_rules import suggest_diff_pair_traces
+
         payload = plan_json if isinstance(plan_json, dict) else None
         if payload is None:
             try:
@@ -1616,18 +1693,27 @@ def register_design_tools(mcp) -> None:
             return {"ok": False, "error": str(exc)}
         try:
             traces = suggest_diff_pair_traces(
-                plan, target_ohms=target_ohms, geometry=geometry,
+                plan,
+                target_ohms=target_ohms,
+                geometry=geometry,
                 dielectric_height_mils=dielectric_height_mils,
-                dielectric_constant=dielectric_constant, copper_oz=copper_oz,
-                spacing_mils=spacing_mils)
+                dielectric_constant=dielectric_constant,
+                copper_oz=copper_oz,
+                spacing_mils=spacing_mils,
+            )
         except ValueError as exc:
             return {"ok": False, "error": str(exc)}
         return {
             "ok": True,
             "pairs": [
-                {"nets": list(t.nets), "endpoints": list(t.endpoints),
-                 "width_mils": t.width_mils, "spacing_mils": t.spacing_mils,
-                 "target_ohms": t.target_ohms, "feasible": t.feasible}
+                {
+                    "nets": list(t.nets),
+                    "endpoints": list(t.endpoints),
+                    "width_mils": t.width_mils,
+                    "spacing_mils": t.spacing_mils,
+                    "target_ohms": t.target_ohms,
+                    "feasible": t.feasible,
+                }
                 for t in traces
             ],
         }
@@ -1675,8 +1761,10 @@ def register_design_tools(mcp) -> None:
 
         sources = [bool(plan_json), bool(board_json_path), bool(expect_file)]
         if sum(sources) != 1:
-            return {"ok": False, "reason": "give exactly one of plan_json, "
-                    "board_json_path or expect_file"}
+            return {
+                "ok": False,
+                "reason": "give exactly one of plan_json, board_json_path or expect_file",
+            }
         if plan_json:
             payload = plan_json
             if isinstance(payload, str):
@@ -1687,23 +1775,27 @@ def register_design_tools(mcp) -> None:
             try:
                 plan = DesignPlan.model_validate(payload)
             except ValidationError as exc:
-                return {"ok": False, "errors": [
-                    f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}"
-                    for e in exc.errors()]}
-            loops = [l.as_dict() for l in
-                     find_loops(graph_from_plan(plan, pin_names), kinds)]
+                return {
+                    "ok": False,
+                    "errors": [
+                        f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
+                    ],
+                }
+            loops = [l.as_dict() for l in find_loops(graph_from_plan(plan, pin_names), kinds)]
             source = "plan"
         else:
             from ..layout.loop_audit import analyze_loops
+
             if board_json_path:
                 from ..layout.model import LayoutBoard
+
                 if not Path(board_json_path).is_file():
                     return {"ok": False, "error": f"no such file: {board_json_path}"}
-                board = await asyncio.to_thread(LayoutBoard.load,
-                                                Path(board_json_path))
+                board = await asyncio.to_thread(LayoutBoard.load, Path(board_json_path))
                 source = "file"
             else:
                 from ..layout.read_altium import WrongBoard, read_live_board
+
                 try:
                     board = await asyncio.to_thread(read_live_board, expect_file)
                 except WrongBoard as exc:
@@ -1711,14 +1803,18 @@ def register_design_tools(mcp) -> None:
                 except Exception as exc:  # noqa: BLE001 - reported to the caller
                     return {"ok": False, "error": f"board read failed: {exc}"}
                 source = "live"
-            loops = await asyncio.to_thread(analyze_loops, board, pin_names,
-                                            kinds)
+            loops = await asyncio.to_thread(analyze_loops, board, pin_names, kinds)
         by_kind: dict[str, int] = {}
         for l in loops:
             by_kind[l["kind"]] = by_kind.get(l["kind"], 0) + 1
-        return {"ok": True, "source": source, "count": len(loops),
-                "by_kind": by_kind, "loops": loops[:limit],
-                "truncated": len(loops) > limit}
+        return {
+            "ok": True,
+            "source": source,
+            "count": len(loops),
+            "by_kind": by_kind,
+            "loops": loops[:limit],
+            "truncated": len(loops) > limit,
+        }
 
     @mcp.tool()
     async def design_simulators() -> dict[str, Any]:
@@ -1782,8 +1878,15 @@ def register_design_tools(mcp) -> None:
         from ..config import get_config
         from ..sim.deck_runner import simulate
 
-        return await asyncio.to_thread(simulate, deck, get_config().workspace_dir, engine,
-                                       timeout_s, waves, max(0, int(points)))
+        return await asyncio.to_thread(
+            simulate,
+            deck,
+            get_config().workspace_dir,
+            engine,
+            timeout_s,
+            waves,
+            max(0, int(points)),
+        )
 
     @mcp.tool()
     async def design_simulate_loops(
@@ -1834,16 +1937,23 @@ def register_design_tools(mcp) -> None:
         try:
             plan = DesignPlan.model_validate(payload)
         except ValidationError as exc:
-            return {"ok": False, "errors": [
-                f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}"
-                for e in exc.errors()]}
+            return {
+                "ok": False,
+                "errors": [
+                    f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
+                ],
+            }
         models = models or {}
         loops = find_loops(graph_from_plan(plan, pin_names), ["feedback"])
         if not loops:
             return {"ok": True, "loops": [], "note": "no feedback loop found"}
         if not find_ngspice():
-            return {"ok": True, "ran": False, "loops": [l.as_dict() for l in loops],
-                    "simulators": await asyncio.to_thread(simulator_backends)}
+            return {
+                "ok": True,
+                "ran": False,
+                "loops": [l.as_dict() for l in loops],
+                "simulators": await asyncio.to_thread(simulator_backends),
+            }
 
         results = []
         for loop in loops:
@@ -1851,9 +1961,13 @@ def register_design_tools(mcp) -> None:
             ic = loop.members[0][0]
             if "FB with divider" in loop.note:
                 if not models.get(ic, {}).get("averaged"):
-                    entry.update(status="not_run", reason=(
-                        "a switching regulator's loop gain needs the vendor's "
-                        "averaged (AC) model; mark it \"averaged\": true"))
+                    entry.update(
+                        status="not_run",
+                        reason=(
+                            "a switching regulator's loop gain needs the vendor's "
+                            'averaged (AC) model; mark it "averaged": true'
+                        ),
+                    )
                     results.append(entry)
                     continue
                 # Break between the output rail and the divider's top pin.
@@ -1862,43 +1976,53 @@ def register_design_tools(mcp) -> None:
                     entry.update(status="not_run", reason="no divider found")
                     results.append(entry)
                     continue
-                deck = deck_from_plan(plan, models, supplies, pin_names,
-                                      break_at=top)
+                deck = deck_from_plan(plan, models, supplies, pin_names, break_at=top)
                 drive, load = deck.get("load_node"), deck.get("driver_node")
             else:
-                deck = deck_from_plan(plan, models, supplies, pin_names,
-                                      break_at=loop.members[0])
+                deck = deck_from_plan(plan, models, supplies, pin_names, break_at=loop.members[0])
                 drive, load = deck.get("driver_node"), deck.get("load_node")
             if not deck.get("ok"):
-                entry.update(status="not_run", **{
-                    k: deck[k] for k in ("missing_models", "needs_pin_map",
-                                         "bad_values", "unknown_supplies",
-                                         "problems", "model_policy", "reason")
-                    if deck.get(k)})
+                entry.update(
+                    status="not_run",
+                    **{
+                        k: deck[k]
+                        for k in (
+                            "missing_models",
+                            "needs_pin_map",
+                            "bad_values",
+                            "unknown_supplies",
+                            "problems",
+                            "model_policy",
+                            "reason",
+                        )
+                        if deck.get(k)
+                    },
+                )
                 results.append(entry)
                 continue
-            run = await asyncio.to_thread(loop_gain, deck["netlist"], drive,
-                                          load, f_start, f_stop)
+            run = await asyncio.to_thread(loop_gain, deck["netlist"], drive, load, f_start, f_stop)
             if not run.get("ok"):
-                entry.update(status="failed", errors=run.get("errors"),
-                             log_tail=run.get("log_tail"))
+                entry.update(
+                    status="failed", errors=run.get("errors"), log_tail=run.get("log_tail")
+                )
                 results.append(entry)
                 continue
             pm = run.get("phase_margin_deg")
-            entry.update(status="ran", method=run["method"],
-                         dc_gain_db=run.get("dc_gain_db"),
-                         crossover_hz=run.get("crossover_hz"),
-                         phase_margin_deg=pm,
-                         gain_margin_db=run.get("gain_margin_db"),
-                         low=pm is not None and pm < 45)
+            entry.update(
+                status="ran",
+                method=run["method"],
+                dc_gain_db=run.get("dc_gain_db"),
+                crossover_hz=run.get("crossover_hz"),
+                phase_margin_deg=pm,
+                gain_margin_db=run.get("gain_margin_db"),
+                low=pm is not None and pm < 45,
+            )
             if run.get("note"):
                 entry["note_sim"] = run["note"]
             results.append(entry)
         ran = [r for r in results if r.get("status") == "ran"]
-        ran.sort(key=lambda r: (r.get("phase_margin_deg") is None,
-                                r.get("phase_margin_deg") or 0))
-        return {"ok": True, "ran": bool(ran), "worst_first": ran,
-                "loops": results}
+        ran.sort(key=lambda r: (r.get("phase_margin_deg") is None, r.get("phase_margin_deg") or 0))
+        return {"ok": True, "ran": bool(ran), "worst_first": ran, "loops": results}
 
     @mcp.tool()
     async def design_export_spice_deck(
@@ -1949,24 +2073,31 @@ def register_design_tools(mcp) -> None:
         try:
             plan = DesignPlan.model_validate(payload)
         except ValidationError as exc:
-            return {"ok": False, "errors": [
-                f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}"
-                for e in exc.errors()]}
-        deck = deck_from_plan(plan, models or {}, supplies, pin_names,
-                              title=plan.summary or "")
+            return {
+                "ok": False,
+                "errors": [
+                    f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
+                ],
+            }
+        deck = deck_from_plan(plan, models or {}, supplies, pin_names, title=plan.summary or "")
         gaps = deck_gaps(deck)
         out: dict[str, Any] = {
-            "ok": False, "dialect": dialect, "complete": not gaps,
-            "gaps": gaps, "rails": deck.get("rails"),
-            "missing_models": deck.get("missing_models")}
+            "ok": False,
+            "dialect": dialect,
+            "complete": not gaps,
+            "gaps": gaps,
+            "rails": deck.get("rails"),
+            "missing_models": deck.get("missing_models"),
+        }
         if gaps and not allow_partial:
-            out["reason"] = ("the deck is missing parts, so it was not "
-                             "written; give their models, or allow_partial "
-                             "to write it with the gaps listed")
+            out["reason"] = (
+                "the deck is missing parts, so it was not "
+                "written; give their models, or allow_partial "
+                "to write it with the gaps listed"
+            )
             return out
         try:
-            text = write_deck(deck["netlist"], dialect, analyses,
-                              gaps or None)
+            text = write_deck(deck["netlist"], dialect, analyses, gaps or None)
         except ValueError as exc:
             out["reason"] = str(exc)
             return out
@@ -1974,8 +2105,10 @@ def register_design_tools(mcp) -> None:
         if path:
             target = Path(path)
         else:
-            stem = _re.sub(r"[^A-Za-z0-9._-]+", "_",
-                           plan.summary or "design").strip("._")[:60] or "design"
+            stem = (
+                _re.sub(r"[^A-Za-z0-9._-]+", "_", plan.summary or "design").strip("._")[:60]
+                or "design"
+            )
             target = get_config().workspace_dir / "sim" / f"{stem}{ext}"
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -1985,8 +2118,10 @@ def register_design_tools(mcp) -> None:
             return out
         out.update(ok=True, path=str(target), deck=text)
         if dialect.lower() == "ltspice":
-            out["note"] = ("open it in LTspice (File > Open, then Run), or run it "
-                           "here with design_simulate_deck(engine='ltspice')")
+            out["note"] = (
+                "open it in LTspice (File > Open, then Run), or run it "
+                "here with design_simulate_deck(engine='ltspice')"
+            )
         return out
 
     @mcp.tool()
@@ -2024,16 +2159,17 @@ def register_design_tools(mcp) -> None:
         from ..layout.smart_drc import smart_drc
 
         if bool(board_json_path) == bool(expect_file):
-            return {"ok": False, "reason": "give exactly one of "
-                    "board_json_path or expect_file"}
+            return {"ok": False, "reason": "give exactly one of board_json_path or expect_file"}
         if board_json_path:
             from ..layout.model import LayoutBoard
+
             if not Path(board_json_path).is_file():
                 return {"ok": False, "error": f"no such file: {board_json_path}"}
             board = await asyncio.to_thread(LayoutBoard.load, Path(board_json_path))
             source = "file"
         else:
             from ..layout.read_altium import WrongBoard, read_live_board
+
             try:
                 board = await asyncio.to_thread(read_live_board, expect_file)
             except WrongBoard as exc:
@@ -2042,8 +2178,14 @@ def register_design_tools(mcp) -> None:
                 return {"ok": False, "error": f"board read failed: {exc}"}
             source = "live"
         result = await asyncio.to_thread(
-            smart_drc, board, spacing_mils=spacing_mils, probe_mils=probe_mils,
-            currents=currents, pin_names=pin_names, limit=limit)
+            smart_drc,
+            board,
+            spacing_mils=spacing_mils,
+            probe_mils=probe_mils,
+            currents=currents,
+            pin_names=pin_names,
+            limit=limit,
+        )
         return {"ok": True, "source": source, **result}
 
     @mcp.tool()
@@ -2082,9 +2224,12 @@ def register_design_tools(mcp) -> None:
         try:
             plan = DesignPlan.model_validate(payload)
         except ValidationError as exc:
-            return {"ok": False, "errors": [
-                f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}"
-                for e in exc.errors()]}
+            return {
+                "ok": False,
+                "errors": [
+                    f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
+                ],
+            }
 
         stats = summarize_plan(plan)
         erc = check_plan_erc(plan)
@@ -2102,28 +2247,33 @@ def register_design_tools(mcp) -> None:
                 "ground_nets": list(stats.ground_nets),
                 "avg_net_degree": round(stats.avg_net_degree, 2),
                 "highest_fanout_signal": list(stats.highest_fanout_signal)
-                if stats.highest_fanout_signal else None,
+                if stats.highest_fanout_signal
+                else None,
             },
             "erc": {
                 "passed": erc.passed,
-                "errors": [{"code": i.code, "message": i.message,
-                            "refs": list(i.refs)} for i in erc.errors],
-                "warnings": [{"code": i.code, "message": i.message,
-                              "refs": list(i.refs)} for i in erc.warnings],
+                "errors": [
+                    {"code": i.code, "message": i.message, "refs": list(i.refs)} for i in erc.errors
+                ],
+                "warnings": [
+                    {"code": i.code, "message": i.message, "refs": list(i.refs)}
+                    for i in erc.warnings
+                ],
             },
             "circuits": [
-                {"motif": d.motif_name, "parts": list(d.parts),
-                 "summary": d.summary, "params": d.params}
+                {
+                    "motif": d.motif_name,
+                    "parts": list(d.parts),
+                    "summary": d.summary,
+                    "params": d.params,
+                }
                 for d in describe_motifs(plan)
             ],
             "placement_constraints": {
                 "match_groups": constraints.match_groups,
                 "keepout_groups": constraints.keepout_groups,
             },
-            "net_classes": {
-                cls: list(nets)
-                for cls, nets in classify_nets(plan).groups.items()
-            },
+            "net_classes": {cls: list(nets) for cls, nets in classify_nets(plan).groups.items()},
         }
 
     @mcp.tool()
@@ -2163,15 +2313,18 @@ def register_design_tools(mcp) -> None:
         try:
             plan = DesignPlan.model_validate(payload)
         except ValidationError as exc:
-            return {"ok": False, "errors": [
-                f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                for err in exc.errors()]}
+            return {
+                "ok": False,
+                "errors": [
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
+                ],
+            }
 
         from ..design.partition import partition_netlist
+
         refdes = [p.refdes for p in plan.parts]
         nets = [[pr.refdes for pr in n.pins] for n in plan.nets]
-        res = partition_netlist(refdes, nets, n_groups=int(n_groups),
-                                max_fanout=int(max_fanout))
+        res = partition_netlist(refdes, nets, n_groups=int(n_groups), max_fanout=int(max_fanout))
         groups: dict[str, list[str]] = {}
         for r, g in res["group_of"].items():
             groups.setdefault(str(g), []).append(r)
@@ -2181,9 +2334,9 @@ def register_design_tools(mcp) -> None:
         # would have to carry across the boundary (labels / off-sheet conns).
         group_of = res["group_of"]
         boundary_nets = sorted(
-            n.name for n in plan.nets
-            if len({group_of.get(pr.refdes) for pr in n.pins
-                    if pr.refdes in group_of} - {None}) > 1
+            n.name
+            for n in plan.nets
+            if len({group_of.get(pr.refdes) for pr in n.pins if pr.refdes in group_of} - {None}) > 1
         )
         summary = (
             f"{res['n_groups']}-way split, group sizes {res['group_sizes']}, "
@@ -2329,8 +2482,7 @@ def register_design_tools(mcp) -> None:
             return {
                 "ok": False,
                 "errors": [
-                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-                    for err in exc.errors()
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
                 ],
             }
         result = validate_requirement(req)
@@ -2388,8 +2540,11 @@ def register_design_tools(mcp) -> None:
             ``{"ok": True, "vendors": [...], "laminates": [...]}``; each
             laminate with its design Dk.
         """
-        return {"ok": True, "vendors": fab_library.list_vendors(),
-                "laminates": fab_library.list_laminates()}
+        return {
+            "ok": True,
+            "vendors": fab_library.list_vendors(),
+            "laminates": fab_library.list_laminates(),
+        }
 
     @mcp.tool()
     async def design_fab_vendor_profile(
@@ -2430,15 +2585,17 @@ def register_design_tools(mcp) -> None:
         """
         if not copper_layers:
             return fab_library.vendor(vendor)
-        got = fab_library.fab_profile(vendor, copper_layers=copper_layers,
-                                      outer_oz=outer_oz, tier=tier, fill=fill)
+        got = fab_library.fab_profile(
+            vendor, copper_layers=copper_layers, outer_oz=outer_oz, tier=tier, fill=fill
+        )
         if got.get("ok"):
             got["profile"] = got["profile"].model_dump()
         return got
 
     @mcp.tool()
     async def design_list_stackups(
-        vendor: str = "", copper_layers: int = 0,
+        vendor: str = "",
+        copper_layers: int = 0,
     ) -> dict[str, Any]:
         """The fabs' own stack-ups that ship with this server.
 
@@ -2453,8 +2610,10 @@ def register_design_tools(mcp) -> None:
             ``{"ok": True, "stackups": [{name, vendor, copper_layers,
             total_mm, dielectrics}]}``.
         """
-        return {"ok": True, "stackups": fab_library.stackup_templates(
-            vendor or None, copper_layers or None)}
+        return {
+            "ok": True,
+            "stackups": fab_library.stackup_templates(vendor or None, copper_layers or None),
+        }
 
     @mcp.tool()
     async def design_get_stackup(
@@ -2495,7 +2654,8 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_get_laminate(
-        name: str, frequency_ghz: float = 0.0,
+        name: str,
+        frequency_ghz: float = 0.0,
     ) -> dict[str, Any]:
         """A laminate's datasheet figures and the Dk to design with.
 
@@ -2654,8 +2814,7 @@ def register_design_tools(mcp) -> None:
             return {"ok": False, "reason": str(exc)}
         sheet_names = [s.name for s in new_plan.sheets]
         per_sheet = {
-            name: sum(1 for p in new_plan.parts if p.sheet == name)
-            for name in sheet_names
+            name: sum(1 for p in new_plan.parts if p.sheet == name) for name in sheet_names
         }
         return {
             "ok": True,
@@ -2674,31 +2833,42 @@ def register_design_tools(mcp) -> None:
     def _ledger(product: str):
         from ..config import get_config
         from ..design.phase_gates import Ledger, ledger_name
+
         return Ledger(get_config().workspace_dir / "phase_gates" / ledger_name(product))
 
     def _line_json(line, with_reason: bool) -> dict[str, Any]:
         check = line.check
-        out: dict[str, Any] = {"key": check.key, "asks": check.asks,
-                               "outcome": line.outcome, "required": check.required,
-                               "done_when": check.done_when,
-                               "answered_by": "tools" if check.tools else "people"}
+        out: dict[str, Any] = {
+            "key": check.key,
+            "asks": check.asks,
+            "outcome": line.outcome,
+            "required": check.required,
+            "done_when": check.done_when,
+            "answered_by": "tools" if check.tools else "people",
+        }
         if check.tools:
             from .folds import call_form
+
             out["tools"] = list(dict.fromkeys(call_form(n) for n in check.tools))
         if with_reason:
             out["why_now"] = check.reason
         if line.answer is not None:
             a = line.answer
-            out["answer"] = {"outcome": a.outcome, "source": a.source, "detail": a.detail,
-                             "revision": a.revision,
-                             "when": a.when.isoformat(timespec="seconds")}
+            out["answer"] = {
+                "outcome": a.outcome,
+                "source": a.source,
+                "detail": a.detail,
+                "revision": a.revision,
+                "when": a.when.isoformat(timespec="seconds"),
+            }
         if line.ignored_because:
             out["ignored_because"] = line.ignored_because
         return out
 
     @mcp.tool()
-    async def design_phase_gate(stage: str, revision: str = "", product: str = "default",
-                                with_reasons: bool = True) -> dict[str, Any]:
+    async def design_phase_gate(
+        stage: str, revision: str = "", product: str = "default", with_reasons: bool = True
+    ) -> dict[str, Any]:
         """The checks that close one stage on the way to production, and how
         the product stands against them.
 
@@ -2722,22 +2892,34 @@ def register_design_tools(mcp) -> None:
             and ``for_people``.
         """
         from ..design.phase_gates import TITLES, review, stage_from
+
         try:
             name = stage_from(stage)
         except ValueError as exc:
             return {"ok": False, "reason": str(exc)}
         result = review(name, _ledger(product).answers(), revision)
-        return {"stage": name, "title": TITLES[name], "product": product,
-                "revision": revision, "cleared": result.cleared, "tally": result.tally(),
-                "checks": [_line_json(line, with_reasons) for line in result.lines],
-                "holding": [line.check.key for line in result.holding()],
-                "tools_to_run": result.tools_to_run(),
-                "for_people": result.for_people()}
+        return {
+            "stage": name,
+            "title": TITLES[name],
+            "product": product,
+            "revision": revision,
+            "cleared": result.cleared,
+            "tally": result.tally(),
+            "checks": [_line_json(line, with_reasons) for line in result.lines],
+            "holding": [line.check.key for line in result.holding()],
+            "tools_to_run": result.tools_to_run(),
+            "for_people": result.for_people(),
+        }
 
     @mcp.tool()
-    async def design_phase_answer(key: str, outcome: str, detail: str = "",
-                                  source: str = "", revision: str = "",
-                                  product: str = "default") -> dict[str, Any]:
+    async def design_phase_answer(
+        key: str,
+        outcome: str,
+        detail: str = "",
+        source: str = "",
+        revision: str = "",
+        product: str = "default",
+    ) -> dict[str, Any]:
         """Record the answer to one stage check in the product's ledger.
 
         The ledger is only appended to: a new answer replaces the old one in
@@ -2757,6 +2939,7 @@ def register_design_tools(mcp) -> None:
             and ``holding``.
         """
         from ..design.phase_gates import CHECKS, review
+
         ledger = _ledger(product)
         try:
             ledger.add(key, outcome, source=source, detail=detail, revision=revision)
@@ -2764,13 +2947,18 @@ def register_design_tools(mcp) -> None:
             return {"ok": False, "reason": str(exc)}
         stage = CHECKS[key].stage
         result = review(stage, ledger.answers(), revision)
-        return {"ok": True, "key": key, "outcome": outcome, "stage": stage,
-                "stage_cleared": result.cleared, "tally": result.tally(),
-                "holding": [line.check.key for line in result.holding()]}
+        return {
+            "ok": True,
+            "key": key,
+            "outcome": outcome,
+            "stage": stage,
+            "stage_cleared": result.cleared,
+            "tally": result.tally(),
+            "holding": [line.check.key for line in result.holding()],
+        }
 
     @mcp.tool()
-    async def design_phase_standing(revision: str = "",
-                                    product: str = "default") -> dict[str, Any]:
+    async def design_phase_standing(revision: str = "", product: str = "default") -> dict[str, Any]:
         """Which stage the product is in, and what that stage still needs.
 
         A product is in the FIRST stage that does not clear, however much
@@ -2783,12 +2971,24 @@ def register_design_tools(mcp) -> None:
             (each one's ``cleared``, ``tally`` and ``holding``).
         """
         from ..design.phase_gates import DONE, TITLES, standing
+
         stage, reviews = standing(_ledger(product).answers(), revision)
         current = next((r for r in reviews if r.stage == stage), None)
-        return {"product": product, "revision": revision, "stage": stage,
-                "title": TITLES[stage], "in_production": stage == DONE,
-                "holding": [line.check.key for line in current.holding()] if current else [],
-                "tools_to_run": current.tools_to_run() if current else [],
-                "stages": [{"stage": r.stage, "cleared": r.cleared, "tally": r.tally(),
-                            "holding": [line.check.key for line in r.holding()]}
-                           for r in reviews]}
+        return {
+            "product": product,
+            "revision": revision,
+            "stage": stage,
+            "title": TITLES[stage],
+            "in_production": stage == DONE,
+            "holding": [line.check.key for line in current.holding()] if current else [],
+            "tools_to_run": current.tools_to_run() if current else [],
+            "stages": [
+                {
+                    "stage": r.stage,
+                    "cleared": r.cleared,
+                    "tally": r.tally(),
+                    "holding": [line.check.key for line in r.holding()],
+                }
+                for r in reviews
+            ],
+        }

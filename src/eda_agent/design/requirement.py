@@ -26,11 +26,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 class IOKind(StrEnum):
     """Electrical/physical nature of an external interface."""
 
-    POWER = "power"            # supply input or regulated output rail
-    ANALOG = "analog"          # continuous signal (sensor, audio, DAC out)
-    DIGITAL = "digital"        # logic-level signal (GPIO, enable, PWM)
-    COMMS = "comms"            # protocol bus (UART, I2C, SPI, CAN, USB, ETH)
-    RF = "rf"                  # radio path (antenna, coax)
+    POWER = "power"  # supply input or regulated output rail
+    ANALOG = "analog"  # continuous signal (sensor, audio, DAC out)
+    DIGITAL = "digital"  # logic-level signal (GPIO, enable, PWM)
+    COMMS = "comms"  # protocol bus (UART, I2C, SPI, CAN, USB, ETH)
+    RF = "rf"  # radio path (antenna, coax)
     MECHANICAL = "mechanical"  # non-electrical interface (mounting, shaft)
 
 
@@ -96,12 +96,9 @@ class SupplyRail(BaseModel):
 
     name: str = Field(
         min_length=1,
-        description="Rail name, e.g. '3V3', '5V0', 'VANA'. Unique per "
-        "requirement.",
+        description="Rail name, e.g. '3V3', '5V0', 'VANA'. Unique per requirement.",
     )
-    voltage_v: float = Field(
-        description="Rail voltage in volts. Negative for negative rails."
-    )
+    voltage_v: float = Field(description="Rail voltage in volts. Negative for negative rails.")
     current_a: float | None = Field(
         default=None,
         ge=0.0,
@@ -163,8 +160,7 @@ class Constraints(BaseModel):
     height_max_mm: float | None = Field(
         default=None,
         gt=0.0,
-        description="Maximum assembled component height in MILLIMETRES "
-        "(enclosure clearance).",
+        description="Maximum assembled component height in MILLIMETRES (enclosure clearance).",
     )
     cost_ceiling_usd: float | None = Field(
         default=None,
@@ -179,9 +175,7 @@ class Constraints(BaseModel):
 
     @field_validator("board_size_mm")
     @classmethod
-    def _positive_board_size(
-        cls, v: tuple[float, float] | None
-    ) -> tuple[float, float] | None:
+    def _positive_board_size(cls, v: tuple[float, float] | None) -> tuple[float, float] | None:
         if v is not None and (v[0] <= 0.0 or v[1] <= 0.0):
             raise ValueError("board_size_mm dimensions must be positive")
         return v
@@ -220,8 +214,7 @@ class BoardIntent(BaseModel):
     )
     enclosure: str | None = Field(
         default=None,
-        description="Enclosure or mounting, e.g. 'DIN rail', 'Hammond "
-        "1591', 'none'. Free-form.",
+        description="Enclosure or mounting, e.g. 'DIN rail', 'Hammond 1591', 'none'. Free-form.",
     )
     assembly: str | None = Field(
         default=None,
@@ -355,8 +348,7 @@ def _power_input_max_v(req: DesignRequirement) -> float | None:
 
 
 #: Interfaces whose traces usually need a controlled impedance.
-_IMPEDANCE_PROTOCOLS = ("usb", "ethernet", "eth", "hdmi", "pcie", "lvds",
-                        "mipi", "sata", "can")
+_IMPEDANCE_PROTOCOLS = ("usb", "ethernet", "eth", "hdmi", "pcie", "lvds", "mipi", "sata", "can")
 
 
 def board_intent_questions(req: DesignRequirement) -> list[str]:
@@ -368,28 +360,39 @@ def board_intent_questions(req: DesignRequirement) -> list[str]:
     intent = req.board_intent
     ios = [*req.inputs, *req.outputs]
     questions: list[str] = []
-    fast = [io.name for io in ios if io.protocol and any(
-        p in io.protocol.lower() for p in _IMPEDANCE_PROTOCOLS)]
+    fast = [
+        io.name
+        for io in ios
+        if io.protocol and any(p in io.protocol.lower() for p in _IMPEDANCE_PROTOCOLS)
+    ]
     if fast and not intent.impedance_targets_ohm:
         questions.append(
             f"{', '.join(fast)} usually need controlled-impedance traces: "
-            f"what impedance targets apply, and is the stackup fixed?")
-    if (any(io.kind == IOKind.RF for io in ios)
-            and "RF" not in {k.upper() for k in intent.impedance_targets_ohm}):
+            f"what impedance targets apply, and is the stackup fixed?"
+        )
+    if any(io.kind == IOKind.RF for io in ios) and "RF" not in {
+        k.upper() for k in intent.impedance_targets_ohm
+    }:
         questions.append("What impedance do the RF traces need (usually 50 ohm)?")
-    heavy = [io.name for io in ios
-             if io.kind == IOKind.POWER and (io.current_a or 0) >= 2.0
-             and io.name not in intent.peak_currents_a]
+    heavy = [
+        io.name
+        for io in ios
+        if io.kind == IOKind.POWER
+        and (io.current_a or 0) >= 2.0
+        and io.name not in intent.peak_currents_a
+    ]
     if heavy:
         questions.append(
             f"{', '.join(heavy)} carry 2 A or more: what are their peak "
-            f"currents, which size the copper and vias?")
+            f"currents, which size the copper and vias?"
+        )
     if fast and intent.fastest_edge_ns is None:
         questions.append("What is the fastest edge rate on the board, in ns?")
     if req.quantities and max(req.quantities) >= 100 and not intent.test_strategy:
         questions.append(
             "At these quantities, how will boards be tested (flying probe, "
-            "bed of nails, functional)? It decides test points.")
+            "bed of nails, functional)? It decides test points."
+        )
     if req.constraints.height_max_mm is not None and not intent.enclosure:
         questions.append("What enclosure or mounting is the height limit for?")
     return questions
@@ -418,9 +421,7 @@ def validate_requirement(req: DesignRequirement) -> dict:
     # but are out of scope for an electrical planner.
     has_power_in = any(io.kind == IOKind.POWER for io in req.inputs)
     if not has_power_in and not req.supply:
-        issues.append(
-            "no power source: no power-kind input and no supply rails defined"
-        )
+        issues.append("no power source: no power-kind input and no supply rails defined")
 
     # Inverted environment temperature range.
     env = req.environment
@@ -430,8 +431,7 @@ def validate_requirement(req: DesignRequirement) -> dict:
         and env.temp_min_c > env.temp_max_c
     ):
         issues.append(
-            f"temperature range inverted: temp_min_c={env.temp_min_c} > "
-            f"temp_max_c={env.temp_max_c}"
+            f"temperature range inverted: temp_min_c={env.temp_min_c} > temp_max_c={env.temp_max_c}"
         )
 
     # Inverted voltage range on any IO.
@@ -442,8 +442,7 @@ def validate_requirement(req: DesignRequirement) -> dict:
             and io.voltage_min_v > io.voltage_max_v
         ):
             issues.append(
-                f"IO {io.name!r}: voltage range inverted "
-                f"({io.voltage_min_v} > {io.voltage_max_v})"
+                f"IO {io.name!r}: voltage range inverted ({io.voltage_min_v} > {io.voltage_max_v})"
             )
 
     # Comms IO without a protocol is a capture gap, not a guessable detail.
@@ -477,8 +476,7 @@ def validate_requirement(req: DesignRequirement) -> dict:
                     break
 
     # Board intent never blocks: its gaps are suggestions, not issues.
-    return {"ok": not issues, "issues": issues,
-            "notes": board_intent_questions(req)}
+    return {"ok": not issues, "issues": issues, "notes": board_intent_questions(req)}
 
 
 def _fmt_num(x: float) -> str:
@@ -540,8 +538,7 @@ def summarize_requirement(req: DesignRequirement) -> str:
     con_bits: list[str] = []
     if con.board_size_mm is not None:
         con_bits.append(
-            f"board <= {_fmt_num(con.board_size_mm[0])}x"
-            f"{_fmt_num(con.board_size_mm[1])}mm"
+            f"board <= {_fmt_num(con.board_size_mm[0])}x{_fmt_num(con.board_size_mm[1])}mm"
         )
     if con.layer_count_max is not None:
         con_bits.append(f"<= {con.layer_count_max} layers")
@@ -558,17 +555,24 @@ def summarize_requirement(req: DesignRequirement) -> str:
         lines.append("Quantities: " + ", ".join(str(q) for q in req.quantities))
 
     intent = req.board_intent
-    intent_bits = [text for text in (
-        intent.stackup,
-        ", ".join(f"{k} {_fmt_num(v)} ohm"
-                  for k, v in intent.impedance_targets_ohm.items()),
-        ", ".join(f"{k} {_fmt_num(v)}A peak"
-                  for k, v in intent.peak_currents_a.items()),
-        (f"edges {_fmt_num(intent.fastest_edge_ns)} ns"
-         if intent.fastest_edge_ns is not None else None),
-        intent.enclosure, intent.assembly, intent.surface_finish,
-        intent.test_strategy,
-    ) if text]
+    intent_bits = [
+        text
+        for text in (
+            intent.stackup,
+            ", ".join(f"{k} {_fmt_num(v)} ohm" for k, v in intent.impedance_targets_ohm.items()),
+            ", ".join(f"{k} {_fmt_num(v)}A peak" for k, v in intent.peak_currents_a.items()),
+            (
+                f"edges {_fmt_num(intent.fastest_edge_ns)} ns"
+                if intent.fastest_edge_ns is not None
+                else None
+            ),
+            intent.enclosure,
+            intent.assembly,
+            intent.surface_finish,
+            intent.test_strategy,
+        )
+        if text
+    ]
     if intent_bits:
         lines.append("Board intent: " + "; ".join(intent_bits))
     if req.open_questions:

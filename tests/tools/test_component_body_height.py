@@ -10,6 +10,7 @@ wrong one for a part, so both are given: height_mils, the Height field as
 entered, and model_height_mils, the tallest 3D body (STEP or extruded),
 with a mismatch flag. The generic properties are Height and ModelHeight.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -36,8 +37,13 @@ def test_the_scan_walks_only_bodies_and_keeps_the_tallest():
 
 def test_a_listed_body_names_its_kind_and_heights():
     body = _generic()["ComponentBodyScan"]
-    for key in ('"identifier":"', '","kind":"', '","layer":"',
-                '","standoff_mils":', ',"overall_mils":'):
+    for key in (
+        '"identifier":"',
+        '","kind":"',
+        '","layer":"',
+        '","standoff_mils":',
+        ',"overall_mils":',
+    ):
         assert key in body
 
 
@@ -58,9 +64,9 @@ def test_the_model_height_is_the_tallest_body_or_nothing():
 def test_the_generic_height_is_the_field_and_model_height_the_body():
     body = _generic()["GetPCBProperty"]
     at = body.index("Else If PropName = 'Height' Then")
-    assert "Result := FloatToJsonStr(CoordToMilsF(Comp.Height));" in body[at:at + 500]
+    assert "Result := FloatToJsonStr(CoordToMilsF(Comp.Height));" in body[at : at + 500]
     model = body.index("Else If PropName = 'ModelHeight' Then")
-    assert "ComponentModelHeightJson(Comp)" in body[model:model + 200]
+    assert "ComponentModelHeightJson(Comp)" in body[model : model + 200]
 
 
 def test_model_height_is_advertised_and_a_length():
@@ -75,8 +81,12 @@ def test_get_components_reports_both_heights_and_picks_neither():
     assert "ComponentBodyScan(Comp, WantList, MaxOverall, BodyCount, StepCount)" in body
     assert "HeightMils := ParamMils;" in body
     assert "HeightMils := MaxMils" not in body
-    for key in ('"model_height_mils":', '"model_height_mils":null', '"body_count":',
-                '"height_mismatch":'):
+    for key in (
+        '"model_height_mils":',
+        '"model_height_mils":null',
+        '"body_count":',
+        '"height_mismatch":',
+    ):
         assert key in body
     for gone in ("height_source", "component_height_mils", "max_body_height_mils"):
         assert gone not in body
@@ -93,7 +103,7 @@ _Mcp = FakeMcp
 
 
 def _Bridge():
-    return RecordingBridge(default={'success': True, 'components': [], 'count': 0})
+    return RecordingBridge(default={"success": True, "components": [], "count": 0})
 
 
 def _call(monkeypatch, **kw):

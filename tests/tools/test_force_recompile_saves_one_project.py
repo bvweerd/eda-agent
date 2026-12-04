@@ -13,6 +13,7 @@ The save routines are compiled with Free Pascal as they are in Main.pas,
 against stand-in documents whose save writes a real file; the file times
 are what the routines read, as in Altium.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -37,7 +38,7 @@ def _text(unit: str) -> str:
 def _routine(unit: str, head: str) -> str:
     text = _text(unit)
     start = text.index(head)
-    body = text[start:text.index("\nEnd;", start)]
+    body = text[start : text.index("\nEnd;", start)]
     # Whole comment lines out, so a word in a comment cannot pass a check.
     return re.sub(r"(?m)^\s*\{[^}]*\}\s*$", "", body)
 
@@ -46,8 +47,8 @@ def _whole(unit: str, name: str) -> str:
     text = _text(unit)
     start = re.search(rf"(?m)^(?:Function|Procedure) {name}\b", text)
     assert start, name
-    end = re.search(r"(?m)^End;", text[start.start():])
-    return text[start.start():start.start() + end.end()]
+    end = re.search(r"(?m)^End;", text[start.start() :])
+    return text[start.start() : start.start() + end.end()]
 
 
 # ---------------------------------------------------------------------------
@@ -232,23 +233,36 @@ def _run_save_pass(tmp_path: Path) -> dict[str, dict[str, str]]:
     fpc = shutil.which("fpc")
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
-    routines = [_whole("Main.pas", n) for n in (
-        "NoteWriteFailed", "SaveHeldBack", "SaveOneDocByDocRef", "SaveProjectSheets")]
+    routines = [
+        _whole("Main.pas", n)
+        for n in ("NoteWriteFailed", "SaveHeldBack", "SaveOneDocByDocRef", "SaveProjectSheets")
+    ]
     # DelphiScript builds a set with MkSet; Free Pascal writes it literally.
     routines = [r.replace("MkSet(rfReplaceAll)", "[rfReplaceAll]") for r in routines]
-    program = "\n".join(["program saves;", "{$mode delphi}{$H+}",
-                         "uses SysUtils, Classes;", _STANDINS, *routines, _DRIVER])
+    program = "\n".join(
+        [
+            "program saves;",
+            "{$mode delphi}{$H+}",
+            "uses SysUtils, Classes;",
+            _STANDINS,
+            *routines,
+            _DRIVER,
+        ]
+    )
     build = tmp_path / "build"
     build.mkdir()
     src = build / "saves.pas"
     src.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, "-v0", f"-FE{build}", str(src)],
-                           capture_output=True, text=True)
+    built = subprocess.run([fpc, "-v0", f"-FE{build}", str(src)], capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
     docs = tmp_path / "docs"
     docs.mkdir()
-    ran = subprocess.run([str(build / ("saves.exe" if os.name == "nt" else "saves")), str(docs) + "\\"],
-                         capture_output=True, text=True, timeout=60)
+    ran = subprocess.run(
+        [str(build / ("saves.exe" if os.name == "nt" else "saves")), str(docs) + "\\"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
     assert ran.returncode == 0, ran.stdout + ran.stderr
     out: dict[str, dict[str, str]] = {}
     for line in ran.stdout.splitlines():
@@ -298,16 +312,22 @@ def test_saving_off_writes_nothing_and_names_what_it_held(save_pass):
 # Wiring
 # ---------------------------------------------------------------------------
 
+
 def test_the_sheet_pass_opens_no_file_and_walks_no_other_project():
     body = _routine("Main.pas", "Procedure SaveProjectSheets(Project : IProject);")
-    for other in ("SaveAllDirty", "SaveProjectMembers", "SaveProjectFile",
-                  "DM_Projects", "DM_FreeDocumentsProject", "LoadTextFile"):
+    for other in (
+        "SaveAllDirty",
+        "SaveProjectMembers",
+        "SaveProjectFile",
+        "DM_Projects",
+        "DM_FreeDocumentsProject",
+        "LoadTextFile",
+    ):
         assert other not in body, other
 
 
 def test_both_forced_compiles_use_the_sheet_pass():
-    for head in ("Procedure ForceRecompileIfRequested(",
-                 "Function Proj_ForceRecompile("):
+    for head in ("Procedure ForceRecompileIfRequested(", "Function Proj_ForceRecompile("):
         body = _routine("Project.pas", head)
         assert "SaveProjectSheets(Project)" in body, head
         assert "SaveAllDirty" not in body, head
@@ -315,7 +335,7 @@ def test_both_forced_compiles_use_the_sheet_pass():
 
 
 def test_the_sheet_pass_is_built_before_its_callers():
-    order = re.findall(r"'(\w+\.pas)'", (_SCRIPTS / "build.py").read_text())
+    order = re.findall(r"[\"'](\w+\.pas)[\"']", (_SCRIPTS / "build.py").read_text())
     assert order.index("Main.pas") < order.index("Project.pas")
 
 
@@ -327,7 +347,7 @@ def test_proj_force_recompile_takes_a_project_and_reports_what_it_saved():
 
 
 def _Bridge():
-    return RecordingBridge(default={'recompiled': True, 'sheets_saved': 1})
+    return RecordingBridge(default={"recompiled": True, "sheets_saved": 1})
 
 
 def _tool(monkeypatch):
@@ -340,10 +360,11 @@ def _tool(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     project.register_project_tools(_Mcp())
     return tools["proj_force_recompile"], bridge

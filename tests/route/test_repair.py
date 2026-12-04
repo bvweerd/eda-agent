@@ -16,10 +16,15 @@ from eda_agent.route.repair import (
 # Synthetic violation builders, mirroring BuildViolationJson's shape.
 # ---------------------------------------------------------------------------
 
-def _prim(type_: str = "", net: str = "", x: int | None = None,
-          y: int | None = None, layer: str = "Top Layer") -> dict:
-    prim: dict = {"detail": f"{type_} detail", "type": type_, "net": net,
-                  "layer": layer}
+
+def _prim(
+    type_: str = "",
+    net: str = "",
+    x: int | None = None,
+    y: int | None = None,
+    layer: str = "Top Layer",
+) -> dict:
+    prim: dict = {"detail": f"{type_} detail", "type": type_, "net": net, "layer": layer}
     if x is not None:
         prim["x_mils"] = x
     if y is not None:
@@ -27,14 +32,22 @@ def _prim(type_: str = "", net: str = "", x: int | None = None,
     return prim
 
 
-def _violation(rule: str, name: str = "", description: str = "",
-               p1: dict | None = None, p2: dict | None = None,
-               x: int = 0, y: int = 0) -> dict:
+def _violation(
+    rule: str,
+    name: str = "",
+    description: str = "",
+    p1: dict | None = None,
+    p2: dict | None = None,
+    x: int = 0,
+    y: int = 0,
+) -> dict:
     return {
         "name": name or rule,
         "description": description,
         "rule": rule,
-        "x_mils": x, "y_mils": y, "layer": "Top Layer",
+        "x_mils": x,
+        "y_mils": y,
+        "layer": "Top Layer",
         "primitive1": p1 if p1 is not None else _prim(),
         "primitive2": p2 if p2 is not None else _prim(),
     }
@@ -45,14 +58,19 @@ def _net_clearance(net1: str, net2: str) -> dict:
         "Clearance",
         name="Clearance Constraint Violation",
         description=f"Clearance Constraint: Between Track on Top Layer and "
-                    f"Track on Top Layer Net {net1} and Net {net2}",
+        f"Track on Top Layer Net {net1} and Net {net2}",
         p1=_prim("Track", net1, 100, 100),
         p2=_prim("Track", net2, 105, 100),
     )
 
 
-def _pad_clearance(net: str, track_x: int = 110, track_y: int = 100,
-                   pad_x: int | None = 100, pad_y: int | None = 100) -> dict:
+def _pad_clearance(
+    net: str,
+    track_x: int = 110,
+    track_y: int = 100,
+    pad_x: int | None = 100,
+    pad_y: int | None = 100,
+) -> dict:
     return _violation(
         "Clearance",
         name="Clearance Constraint Violation",
@@ -106,6 +124,7 @@ def _unknown(rule: str = "Acute Angle") -> dict:
 # classify_violations
 # ---------------------------------------------------------------------------
 
+
 class TestClassify:
     def test_every_bucket_exists_and_total_matches(self):
         payload = {
@@ -123,8 +142,12 @@ class TestClassify:
         assert result["ok"] is True
         assert set(result["buckets"]) == set(BUCKETS)
         assert result["counts"] == {
-            "net_clearance": 1, "pad_clearance": 1, "unrouted": 1,
-            "antenna": 1, "width": 1, "other": 1,
+            "net_clearance": 1,
+            "pad_clearance": 1,
+            "unrouted": 1,
+            "antenna": 1,
+            "width": 1,
+            "other": 1,
         }
         assert result["total"] == 6
 
@@ -143,7 +166,8 @@ class TestClassify:
 
     def test_via_component_clearance_is_pad_clearance(self):
         v = _violation(
-            "Clearance", description="Clearance Constraint",
+            "Clearance",
+            description="Clearance Constraint",
             p1=_prim("Via", "SIG1", 10, 10),
             p2=_prim("Component", "", 20, 10),
         )
@@ -151,14 +175,15 @@ class TestClassify:
 
     def test_clearance_unknown_types_two_nets_is_net_clearance(self):
         v = _violation(
-            "Clearance", description="Clearance Constraint",
-            p1=_prim("", "A", 10, 10), p2=_prim("", "B", 20, 10),
+            "Clearance",
+            description="Clearance Constraint",
+            p1=_prim("", "A", 10, 10),
+            p2=_prim("", "B", 20, 10),
         )
         assert classify_violations([v])["counts"]["net_clearance"] == 1
 
     def test_clearance_no_nets_no_types_is_other(self):
-        v = _violation("Clearance", description="Clearance Constraint",
-                       p1=_prim(), p2=_prim())
+        v = _violation("Clearance", description="Clearance Constraint", p1=_prim(), p2=_prim())
         assert classify_violations([v])["counts"]["other"] == 1
 
     def test_unknown_rule_goes_to_other(self):
@@ -187,8 +212,11 @@ class TestClassify:
         assert result["total"] == 0
 
     def test_missing_primitives_does_not_crash(self):
-        v = {"name": "Clearance Constraint Violation", "rule": "Clearance",
-             "description": "Clearance Constraint"}
+        v = {
+            "name": "Clearance Constraint Violation",
+            "rule": "Clearance",
+            "description": "Clearance Constraint",
+        }
         result = classify_violations([v])
         assert result["ok"] is True
         assert result["counts"]["other"] == 1
@@ -197,6 +225,7 @@ class TestClassify:
 # ---------------------------------------------------------------------------
 # plan_repairs
 # ---------------------------------------------------------------------------
+
 
 def _plan(violations: list[dict], max_rounds: int = 5) -> dict:
     classified = classify_violations(violations)
@@ -218,11 +247,13 @@ class TestPlanRepairs:
     def test_worst_offender_ripped_first(self):
         # B touches 2 violations, D and E one each: rip B, then the D/E
         # conflict's worst (tie -> larger name, mirroring the pipeline cull).
-        plan = _plan([
-            _net_clearance("A", "B"),
-            _net_clearance("B", "C"),
-            _net_clearance("D", "E"),
-        ])
+        plan = _plan(
+            [
+                _net_clearance("A", "B"),
+                _net_clearance("B", "C"),
+                _net_clearance("D", "E"),
+            ]
+        )
         rips = [a for a in plan["actions"] if a["action"] == "rip_and_reroute"]
         assert [a["net"] for a in rips] == ["B", "E"]
         assert plan["rounds_used"] == 2
@@ -235,11 +266,14 @@ class TestPlanRepairs:
         assert rips[0]["net"] == "Y"
 
     def test_round_bounding_emits_escalate(self):
-        plan = _plan([
-            _net_clearance("A", "B"),
-            _net_clearance("B", "C"),
-            _net_clearance("D", "E"),
-        ], max_rounds=1)
+        plan = _plan(
+            [
+                _net_clearance("A", "B"),
+                _net_clearance("B", "C"),
+                _net_clearance("D", "E"),
+            ],
+            max_rounds=1,
+        )
         rips = [a for a in plan["actions"] if a["action"] == "rip_and_reroute"]
         assert [a["net"] for a in rips] == ["B"]
         assert plan["rounds_used"] == 1
@@ -255,11 +289,14 @@ class TestPlanRepairs:
 
     def test_one_rip_can_clear_many_violations(self):
         # B is on every violation: one round suffices.
-        plan = _plan([
-            _net_clearance("A", "B"),
-            _net_clearance("B", "C"),
-            _net_clearance("B", "D"),
-        ], max_rounds=1)
+        plan = _plan(
+            [
+                _net_clearance("A", "B"),
+                _net_clearance("B", "C"),
+                _net_clearance("B", "D"),
+            ],
+            max_rounds=1,
+        )
         assert plan["rounds_used"] == 1
         assert plan["ripped_nets"] == ["B"]
         assert not any(a["action"] == "escalate" for a in plan["actions"])
@@ -296,11 +333,12 @@ class TestPlanRepairs:
         assert (nudges[0]["dx"], nudges[0]["dy"]) == (0, -NUDGE_STEP_MILS)
 
     def test_repeated_pad_clearance_on_net_becomes_rip(self):
-        plan = _plan([
-            _pad_clearance("SIG", track_x=110),
-            _pad_clearance("SIG", track_x=300, track_y=300, pad_x=290,
-                           pad_y=300),
-        ])
+        plan = _plan(
+            [
+                _pad_clearance("SIG", track_x=110),
+                _pad_clearance("SIG", track_x=300, track_y=300, pad_x=290, pad_y=300),
+            ]
+        )
         assert plan["ripped_nets"] == ["SIG"]
         assert not any(a["action"] == "nudge" for a in plan["actions"])
 
@@ -309,14 +347,15 @@ class TestPlanRepairs:
         assert plan["ripped_nets"] == ["SIG"]
 
     def test_pad_clearance_coincident_geometry_falls_back_to_rip(self):
-        plan = _plan([_pad_clearance("SIG", track_x=100, track_y=100,
-                                     pad_x=100, pad_y=100)])
+        plan = _plan([_pad_clearance("SIG", track_x=100, track_y=100, pad_x=100, pad_y=100)])
         assert plan["ripped_nets"] == ["SIG"]
 
     def test_pad_vs_pad_clearance_escalates(self):
         v = _violation(
-            "Clearance", description="Clearance Constraint",
-            p1=_prim("Pad", "A", 10, 10), p2=_prim("Pad", "B", 12, 10),
+            "Clearance",
+            description="Clearance Constraint",
+            p1=_prim("Pad", "A", 10, 10),
+            p2=_prim("Pad", "B", 12, 10),
         )
         plan = _plan([v])
         escalates = [a for a in plan["actions"] if a["action"] == "escalate"]
@@ -326,54 +365,62 @@ class TestPlanRepairs:
     def test_ripped_net_suppresses_its_nudge(self):
         # SIG is the clearance worst offender AND has a pad conflict:
         # the rip supersedes the nudge.
-        plan = _plan([
-            _net_clearance("SIG", "A"),
-            _net_clearance("SIG", "B"),
-            _pad_clearance("SIG"),
-        ])
+        plan = _plan(
+            [
+                _net_clearance("SIG", "A"),
+                _net_clearance("SIG", "B"),
+                _pad_clearance("SIG"),
+            ]
+        )
         assert "SIG" in plan["ripped_nets"]
         assert not any(a["action"] == "nudge" for a in plan["actions"])
 
     def test_width_below_min_widens(self):
-        plan = _plan([_width(
-            "PWR", "Width Constraint: Actual Width = 8mil "
-                   "Acceptable Min = 10mil, Max = 50mil")])
-        widths = [a for a in plan["actions"] if a["action"] in ("widen",
-                                                                "narrow")]
-        assert widths == [{"action": "widen", "net": "PWR",
-                           "reason": "width constraint violation"}]
+        plan = _plan(
+            [
+                _width(
+                    "PWR",
+                    "Width Constraint: Actual Width = 8mil Acceptable Min = 10mil, Max = 50mil",
+                )
+            ]
+        )
+        widths = [a for a in plan["actions"] if a["action"] in ("widen", "narrow")]
+        assert widths == [{"action": "widen", "net": "PWR", "reason": "width constraint violation"}]
 
     def test_width_above_max_narrows(self):
-        plan = _plan([_width(
-            "PWR", "Width Constraint: Actual Width = 60mil "
-                   "Acceptable Min = 10mil, Max = 50mil")])
-        widths = [a for a in plan["actions"] if a["action"] in ("widen",
-                                                                "narrow")]
+        plan = _plan(
+            [
+                _width(
+                    "PWR",
+                    "Width Constraint: Actual Width = 60mil Acceptable Min = 10mil, Max = 50mil",
+                )
+            ]
+        )
+        widths = [a for a in plan["actions"] if a["action"] in ("widen", "narrow")]
         assert widths[0]["action"] == "narrow"
 
     def test_width_mm_units_parse(self):
-        plan = _plan([_width(
-            "PWR", "Width Constraint: Actual Width = 0.1mm "
-                   "Min = 0.2mm, Max = 5.08mm")])
-        widths = [a for a in plan["actions"] if a["action"] in ("widen",
-                                                                "narrow")]
+        plan = _plan(
+            [_width("PWR", "Width Constraint: Actual Width = 0.1mm Min = 0.2mm, Max = 5.08mm")]
+        )
+        widths = [a for a in plan["actions"] if a["action"] in ("widen", "narrow")]
         assert widths[0]["action"] == "widen"
 
     def test_width_unparsable_defaults_to_widen(self):
         plan = _plan([_width("PWR", "Width Constraint: out of bounds")])
-        widths = [a for a in plan["actions"] if a["action"] in ("widen",
-                                                                "narrow")]
+        widths = [a for a in plan["actions"] if a["action"] in ("widen", "narrow")]
         assert widths[0]["action"] == "widen"
 
     def test_width_skipped_for_ripped_net(self):
-        plan = _plan([
-            _net_clearance("PWR", "A"),
-            _net_clearance("PWR", "B"),
-            _width("PWR", "Actual Width = 8mil Min = 10mil"),
-        ])
+        plan = _plan(
+            [
+                _net_clearance("PWR", "A"),
+                _net_clearance("PWR", "B"),
+                _width("PWR", "Actual Width = 8mil Min = 10mil"),
+            ]
+        )
         assert "PWR" in plan["ripped_nets"]
-        assert not any(a["action"] in ("widen", "narrow")
-                       for a in plan["actions"])
+        assert not any(a["action"] in ("widen", "narrow") for a in plan["actions"])
 
     def test_other_bucket_escalates_with_rule_names(self):
         plan = _plan([_unknown("Acute Angle"), _unknown("Hole Size")])
@@ -383,11 +430,13 @@ class TestPlanRepairs:
         assert "Hole Size" in escalates[0]["reason"]
 
     def test_action_order_rips_before_nudges_before_width(self):
-        plan = _plan([
-            _net_clearance("A", "B"),
-            _pad_clearance("SIG"),
-            _width("PWR", "Actual Width = 8mil Min = 10mil"),
-        ])
+        plan = _plan(
+            [
+                _net_clearance("A", "B"),
+                _pad_clearance("SIG"),
+                _width("PWR", "Actual Width = 8mil Min = 10mil"),
+            ]
+        )
         kinds = [a["action"] for a in plan["actions"]]
         assert kinds.index("rip_and_reroute") < kinds.index("nudge")
         assert kinds.index("nudge") < kinds.index("widen")
@@ -404,8 +453,7 @@ class TestPlanRepairs:
         assert "reason" in result
 
     def test_failed_classification_propagates(self):
-        result = plan_repairs({"ok": False, "buckets": {},
-                               "reason": "upstream"})
+        result = plan_repairs({"ok": False, "buckets": {}, "reason": "upstream"})
         assert result["ok"] is False
 
     def test_negative_max_rounds_fails(self):
@@ -420,6 +468,7 @@ class TestPlanRepairs:
 # ---------------------------------------------------------------------------
 # plan_drc_repairs (one-call wrapper)
 # ---------------------------------------------------------------------------
+
 
 class TestPlanDrcRepairs:
     def test_end_to_end_payload(self):

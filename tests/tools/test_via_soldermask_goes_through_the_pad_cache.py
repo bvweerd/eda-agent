@@ -28,7 +28,7 @@ ALTIUM = REPO / "scripts" / "altium"
 
 
 def _Bridge():
-    return RecordingBridge(default={'vias_matched': 1, 'vias_verified': 1})
+    return RecordingBridge(default={"vias_matched": 1, "vias_verified": 1})
 
 
 @pytest.fixture()
@@ -44,8 +44,9 @@ def tool_and_bridge(monkeypatch):
 def test_the_tool_sends_the_value_and_the_net(tool_and_bridge):
     tool, bridge = tool_and_bridge
     asyncio.run(tool(expansion_mils=3.5, net=" GND "))
-    assert bridge.sent == [("pcb.set_via_soldermask_relief",
-                            {"expansion_mils": "3.5", "net": "GND"})]
+    assert bridge.sent == [
+        ("pcb.set_via_soldermask_relief", {"expansion_mils": "3.5", "net": "GND"})
+    ]
 
 
 def test_it_is_advertised_as_changing_the_board():
@@ -68,6 +69,6 @@ def test_both_sides_are_written_and_read_back():
     body = load(ALTIUM / "PCB.pas", minimum=100)["PCB_SetViaSoldermaskRelief"]
     assert "Cache.SolderMaskBottomExpansion := Exp;" in body
     assert "Cache.SolderMaskExpansionValid := eCacheManual;" in body
-    tail = body[body.index("Via.SetState_Cache := Cache;"):]
+    tail = body[body.index("Via.SetState_Cache := Cache;") :]
     assert "Cache := Via.GetState_Cache;" in tail
     assert "Verified := Verified + 1" in tail

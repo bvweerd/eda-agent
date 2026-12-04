@@ -57,8 +57,7 @@ def register(mcp):
             of False means that source did not appear.
         """
         if not intlib_path:
-            return {"ok": False, "reason":
-                    "intlib_path is required: absolute path to the .IntLib"}
+            return {"ok": False, "reason": "intlib_path is required: absolute path to the .IntLib"}
         bridge = get_bridge()
         result = await bridge.send_command_async(
             "library.extract_intlib",
@@ -120,9 +119,7 @@ def register(mcp):
             params["exact_part_counts"] = "true"
         result = await bridge.send_command_async("library.get_components", params)
         if isinstance(result, dict):
-            return tag_response(
-                result, components=result, context="lib_get_components"
-            )
+            return tag_response(result, components=result, context="lib_get_components")
         return result or {}
 
     @mcp.tool()
@@ -167,14 +164,11 @@ def register(mcp):
         """
         bridge = get_bridge()
         if library_path and is_dblib_path(library_path):
-            result = await _search_named_dblib(
-                bridge, library_path, query, search_type, limit)
+            result = await _search_named_dblib(bridge, library_path, query, search_type, limit)
             if result.get("success") is False:
                 return result
             synthetic = {"components": result.get("results") or []}
-            return tag_response(
-                result, components=synthetic, context="lib_search"
-            )
+            return tag_response(result, components=synthetic, context="lib_search")
         params: dict[str, Any] = {
             "query": query,
             "search_type": search_type,
@@ -193,12 +187,8 @@ def register(mcp):
             if not library_path:
                 await _search_dblibs(bridge, result, query, limit, include_dblibs)
         if isinstance(result, dict):
-            synthetic = {"components": (
-                result.get("results") or result.get("components") or []
-            )}
-            return tag_response(
-                result, components=synthetic, context="lib_search"
-            )
+            synthetic = {"components": (result.get("results") or result.get("components") or [])}
+            return tag_response(result, components=synthetic, context="lib_search")
         return result
 
     # =========================================================================
@@ -247,7 +237,8 @@ def register(mcp):
         if not with_fields:
             params["with_fields"] = "false"
         result = await bridge.send_command_async(
-            "library.get_dblib_info", params, timeout=_DBLIB_TIMEOUT)
+            "library.get_dblib_info", params, timeout=_DBLIB_TIMEOUT
+        )
         return redact_reply(result)
 
     @mcp.tool()
@@ -298,10 +289,14 @@ def register(mcp):
             return {"success": False, "error": "max_rows must be at least 1"}
         names = [str(f).strip() for f in (fields or [])]
         if any(not n or "|" in n for n in names):
-            return {"success": False,
-                    "error": ("each entry in fields must be a non-empty column "
-                              "name without '|', which separates them on the "
-                              "way to Altium")}
+            return {
+                "success": False,
+                "error": (
+                    "each entry in fields must be a non-empty column "
+                    "name without '|', which separates them on the "
+                    "way to Altium"
+                ),
+            }
         params: dict[str, Any] = {
             "query": query,
             "limit": str(int(limit)),
@@ -315,12 +310,13 @@ def register(mcp):
             params["fields"] = "|".join(names)
         bridge = get_bridge()
         direct = await _search_dblibs_direct(
-            bridge, query, library_path, table, tuple(names), int(limit),
-            int(max_rows))
+            bridge, query, library_path, table, tuple(names), int(limit), int(max_rows)
+        )
         if direct is not None:
             return redact_reply(direct)
         result = await bridge.send_command_async(
-            "library.query_dblib", params, timeout=_DBLIB_TIMEOUT)
+            "library.query_dblib", params, timeout=_DBLIB_TIMEOUT
+        )
         return redact_reply(result)
 
     @mcp.tool()
@@ -364,17 +360,21 @@ def register(mcp):
         if not isinstance(key, str) or not key.strip():
             return {"success": False, "error": "key is required"}
         params: dict[str, Any] = {
-            "library_path": library_path, "table": table, "key": key,
+            "library_path": library_path,
+            "table": table,
+            "key": key,
         }
         if key_field:
             params["key_field"] = key_field
-        direct = await dblib_direct.answer(dblib_direct.get_record, library_path,
-                                           table, key, key_field or "")
+        direct = await dblib_direct.answer(
+            dblib_direct.get_record, library_path, table, key, key_field or ""
+        )
         if direct is not None:
             return redact_reply(direct)
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "library.get_dblib_record", params, timeout=_DBLIB_TIMEOUT)
+            "library.get_dblib_record", params, timeout=_DBLIB_TIMEOUT
+        )
         return redact_reply(result)
 
     @mcp.tool()
@@ -428,8 +428,12 @@ def register(mcp):
         if part_id is not None and int(part_id) < 1:
             return {"success": False, "error": "part_id must be 1 or more"}
         params: dict[str, Any] = {
-            "library_path": library_path, "table": table, "key": key,
-            "x": _mils(x), "y": _mils(y), "rotation": str(int(rotation)),
+            "library_path": library_path,
+            "table": table,
+            "key": key,
+            "x": _mils(x),
+            "y": _mils(y),
+            "rotation": str(int(rotation)),
         }
         if designator:
             params["designator"] = designator
@@ -439,7 +443,8 @@ def register(mcp):
             params["part_id"] = str(int(part_id))
         bridge = get_bridge()
         result = await bridge.send_command_async(
-            "library.place_dblib_component", params, timeout=_DBLIB_TIMEOUT)
+            "library.place_dblib_component", params, timeout=_DBLIB_TIMEOUT
+        )
         return redact_reply(result)
 
     @mcp.tool()
@@ -470,8 +475,7 @@ def register(mcp):
             ``row`` number and what sch_place_dblib_component reads back,
             or ``placed`` false with the ``reason``.
         """
-        fields = ("key", "x", "y", "rotation", "designator", "part_id", "table",
-                  "library_path")
+        fields = ("key", "x", "y", "rotation", "designator", "part_id", "table", "library_path")
 
         def op_for(n: int, row: Any) -> tuple[str, str]:
             """The row as a batch op and its library; ValueError says why not."""
@@ -479,29 +483,39 @@ def register(mcp):
                 raise ValueError(f"rows[{n}] is not an object")
             extra = sorted(set(row) - set(fields))
             if extra:
-                raise ValueError(f"rows[{n}] has {', '.join(extra)}; the fields are "
-                                 + ", ".join(fields))
-            text = {k: str(row.get(k) or "").strip() for k in
-                    ("key", "designator", "table", "library_path")}
+                raise ValueError(
+                    f"rows[{n}] has {', '.join(extra)}; the fields are " + ", ".join(fields)
+                )
+            text = {
+                k: str(row.get(k) or "").strip()
+                for k in ("key", "designator", "table", "library_path")
+            }
             text["table"] = text["table"] or table.strip()
             text["library_path"] = text["library_path"] or library_path
             if not text["key"] or not text["table"]:
                 raise ValueError(f"rows[{n}] needs a key and a table (its own or the call's)")
             for k, v in text.items():
                 if ";" in v or "~~" in v:
-                    raise ValueError(f"rows[{n}].{k} holds ';' or '~~', which the batch "
-                                     "format cannot carry")
+                    raise ValueError(
+                        f"rows[{n}].{k} holds ';' or '~~', which the batch format cannot carry"
+                    )
             try:
                 at = (float(row.get("x", 0)), float(row.get("y", 0)))
                 turn, part = int(row.get("rotation", 0)), int(row.get("part_id") or 0)
             except (TypeError, ValueError):
                 raise ValueError(f"rows[{n}]: x, y, rotation and part_id are numbers") from None
             if turn not in (0, 90, 180, 270) or part < 0:
-                raise ValueError(f"rows[{n}]: rotation is 0, 90, 180 or 270 and part_id "
-                                 "counts from 1")
-            parts = [f"key={text['key']}", f"table={text['table']}",
-                     f"library_path={text['library_path']}",
-                     f"x={_mils(at[0])}", f"y={_mils(at[1])}", f"rotation={turn}"]
+                raise ValueError(
+                    f"rows[{n}]: rotation is 0, 90, 180 or 270 and part_id counts from 1"
+                )
+            parts = [
+                f"key={text['key']}",
+                f"table={text['table']}",
+                f"library_path={text['library_path']}",
+                f"x={_mils(at[0])}",
+                f"y={_mils(at[1])}",
+                f"rotation={turn}",
+            ]
             parts += [f"part_id={part}"] if part else []
             parts += [f"designator={text['designator']}"] if text["designator"] else []
             return ";".join(parts), text["library_path"]
@@ -520,8 +534,8 @@ def register(mcp):
         if sheet_path:
             params["sheet_path"] = sheet_path
         reply = await get_bridge().send_command_async(
-            "library.place_dblib_rows", params,
-            timeout=_DBLIB_TIMEOUT + 30.0 * len(built))
+            "library.place_dblib_rows", params, timeout=_DBLIB_TIMEOUT + 30.0 * len(built)
+        )
         return redact_reply(reply)
 
     @mcp.tool()
@@ -559,9 +573,10 @@ def register(mcp):
             ``_datasheet_guidance``.
         """
         if not component_name and component_index is None:
-            return {"ok": False, "reason":
-                    "provide component_name or component_index to pick "
-                    "the part"}
+            return {
+                "ok": False,
+                "reason": "provide component_name or component_index to pick the part",
+            }
         bridge = get_bridge()
         params: dict[str, Any] = {}
         if component_name:
@@ -571,18 +586,15 @@ def register(mcp):
         if library_path:
             params["library_path"] = library_path
         result = await bridge.send_command_async(
-            "library.get_component_details", params,
+            "library.get_component_details",
+            params,
         )
         if isinstance(result, dict):
             mfr = ""
             mpn = ""
             params = result.get("parameters") or {}
             if isinstance(params, dict):
-                mfr = str(
-                    params.get("Manufacturer")
-                    or params.get("manufacturer")
-                    or ""
-                ).strip()
+                mfr = str(params.get("Manufacturer") or params.get("manufacturer") or "").strip()
                 mpn = str(
                     params.get("ManufacturerPartNumber")
                     or params.get("Manufacturer Part Number")
@@ -593,11 +605,7 @@ def register(mcp):
                 ).strip()
             if not mpn:
                 mpn = str(result.get("name") or component_name or "").strip()
-            explicit = (
-                [{"manufacturer": mfr, "part_number": mpn, "designators": ""}]
-                if mpn
-                else []
-            )
+            explicit = [{"manufacturer": mfr, "part_number": mpn, "designators": ""}] if mpn else []
             return tag_response(
                 result,
                 explicit_parts=explicit,
@@ -636,9 +644,7 @@ def register(mcp):
         params: dict[str, Any] = {}
         if not with_counts:
             params["with_counts"] = "false"
-        result = await bridge.send_command_async(
-            "library.get_installed_libraries", params
-        )
+        result = await bridge.send_command_async("library.get_installed_libraries", params)
         # Altium's component count is not a database library's row count:
         # MEASURED on AD26, a DbLib of five rows read 0 while its connection
         # was unreadable and 1 once it worked. Reported as unknown, with
@@ -647,9 +653,11 @@ def register(mcp):
             for lib in result.get("libraries") or []:
                 if isinstance(lib, dict) and lib.get("library_type") in ("database", "query"):
                     lib["component_count"] = None
-                    lib["count_note"] = ("Altium's count does not reflect a database "
-                                         "library's rows; lib_dblib_info and "
-                                         "lib_dblib_search read the database.")
+                    lib["count_note"] = (
+                        "Altium's count does not reflect a database "
+                        "library's rows; lib_dblib_info and "
+                        "lib_dblib_search read the database."
+                    )
         return result
 
     @mcp.tool()
@@ -714,7 +722,8 @@ def register(mcp):
             return {"success": False, "error": "name is required"}
         bridge = get_bridge()
         return await bridge.send_command_async(
-            "library.find_vault_components", {"name": str(name).strip()})
+            "library.find_vault_components", {"name": str(name).strip()}
+        )
 
     @mcp.tool()
     async def lib_get_vault_component(
@@ -756,8 +765,7 @@ def register(mcp):
             params["vault"] = vault
         if lib_identifier_kind is not None:
             params["lib_identifier_kind"] = int(lib_identifier_kind)
-        return await bridge.send_command_async(
-            "library.get_vault_component", params)
+        return await bridge.send_command_async("library.get_vault_component", params)
 
     @mcp.tool()
     async def lib_uninstall_library(library_path: str) -> dict[str, Any]:
@@ -787,7 +795,8 @@ def register(mcp):
                 reply["reason"] = (
                     "the library is uninstalled but Altium still holds the "
                     "file open; no script call releases it. Build to another "
-                    "file name, or restart Altium to free it.")
+                    "file name, or restart Altium to free it."
+                )
         return reply
 
     def _supplier_links(reply: dict[str, Any]) -> list[dict[str, str]]:
@@ -831,21 +840,26 @@ def register(mcp):
                 return {"ok": False, "reason": f"link {i} is not a dict"}
             unknown = set(link) - set(_SUPPLIER_LINK_FIELDS)
             if unknown:
-                return {"ok": False, "reason": f"link {i}: unknown keys "
-                        f"{sorted(unknown)}; the keys are "
-                        + ", ".join(_SUPPLIER_LINK_FIELDS)}
+                return {
+                    "ok": False,
+                    "reason": f"link {i}: unknown keys "
+                    f"{sorted(unknown)}; the keys are " + ", ".join(_SUPPLIER_LINK_FIELDS),
+                }
             values = [str(link.get(k) or "").strip() for k in _SUPPLIER_LINK_FIELDS]
             if not any(values):
                 return {"ok": False, "reason": f"link {i} is empty"}
             if any("^^" in v or "~~" in v for v in values):
                 return {"ok": False, "reason": f"link {i}: a value holds '^^' or '~~'"}
             items.append("^^".join(values))
-        params: dict[str, Any] = {"component_name": component_name.strip(),
-                                  "links": "~~".join(items)}
+        params: dict[str, Any] = {
+            "component_name": component_name.strip(),
+            "links": "~~".join(items),
+        }
         if library_path.strip():
             params["library_path"] = library_path.strip()
         reply = await get_bridge().send_command_async(
-            "library.set_supplier_links", params, timeout=120.0)
+            "library.set_supplier_links", params, timeout=120.0
+        )
         if isinstance(reply, dict) and "parameters" in reply:
             reply["links"] = _supplier_links(reply)
         return reply
@@ -876,7 +890,8 @@ def register(mcp):
         if library_path.strip():
             params["library_path"] = library_path.strip()
         reply = await get_bridge().send_command_async(
-            "library.get_supplier_links", params, timeout=120.0)
+            "library.get_supplier_links", params, timeout=120.0
+        )
         if isinstance(reply, dict) and "parameters" in reply:
             reply["links"] = _supplier_links(reply)
         return reply
@@ -905,53 +920,71 @@ def register(mcp):
         import time as _time
 
         if Path(package_path).suffix.lower() != ".libpkg":
-            return {"success": False, "error": "BAD_PARAM",
-                    "reason": "package_path must be a .LibPkg"}
+            return {
+                "success": False,
+                "error": "BAD_PARAM",
+                "reason": "package_path must be a .LibPkg",
+            }
         sources = [str(s) for s in (source_libraries or []) if str(s).strip()]
         missing = [s for s in sources if not os.path.isfile(s)]
         if not sources or missing:
-            return {"success": False, "error": "MISSING_SOURCES",
-                    "reason": ("no source libraries given" if not sources
-                               else "not found: " + ", ".join(missing))}
+            return {
+                "success": False,
+                "error": "MISSING_SOURCES",
+                "reason": (
+                    "no source libraries given"
+                    if not sources
+                    else "not found: " + ", ".join(missing)
+                ),
+            }
         bridge = get_bridge()
         steps: dict[str, Any] = {}
         created = not os.path.isfile(package_path)
         if created:
             os.makedirs(os.path.dirname(package_path) or ".", exist_ok=True)
             steps["create"] = await bridge.send_command_async(
-                "project.create", {"project_path": package_path})
+                "project.create", {"project_path": package_path}
+            )
         else:
             steps["open"] = await bridge.send_command_async(
-                "project.open", {"project_path": package_path})
+                "project.open", {"project_path": package_path}
+            )
         added = []
         for src in sources:
             reply = await bridge.send_command_async(
-                "project.add_document",
-                {"document_path": src, "project_path": package_path})
-            added.append({"library": src,
-                          "ok": bool(isinstance(reply, dict)
-                                     and reply.get("success", True))})
-        out_dir = Path(package_path).parent / \
-            f"Project Outputs for {Path(package_path).stem}"
+                "project.add_document", {"document_path": src, "project_path": package_path}
+            )
+            added.append(
+                {"library": src, "ok": bool(isinstance(reply, dict) and reply.get("success", True))}
+            )
+        out_dir = Path(package_path).parent / f"Project Outputs for {Path(package_path).stem}"
         intlib = out_dir / f"{Path(package_path).stem}.IntLib"
         before = intlib.stat().st_mtime if intlib.is_file() else None
         started = _time.time()
         steps["compile"] = await bridge.send_command_async(
-            "project.compile", {"project_path": package_path}, timeout=300.0)
+            "project.compile", {"project_path": package_path}, timeout=300.0
+        )
         after = intlib.stat().st_mtime if intlib.is_file() else None
         built = after is not None and (before is None or after > before)
         out: dict[str, Any] = {
-            "success": built, "built": built, "created": created,
-            "package_path": package_path, "added": added,
+            "success": built,
+            "built": built,
+            "created": created,
+            "package_path": package_path,
+            "added": added,
             "intlib": str(intlib) if intlib.is_file() else None,
             "intlib_bytes": intlib.stat().st_size if intlib.is_file() else None,
-            "compile_seconds": round(_time.time() - started, 1)}
+            "compile_seconds": round(_time.time() - started, 1),
+        }
         if not built:
-            out["reason"] = (f"no new IntLib at {intlib} after the compile; "
-                             f"read Altium's Messages panel for the errors")
+            out["reason"] = (
+                f"no new IntLib at {intlib} after the compile; "
+                f"read Altium's Messages panel for the errors"
+            )
         elif install:
             out["install"] = await bridge.send_command_async(
-                "library.install_library", {"library_path": str(intlib)})
+                "library.install_library", {"library_path": str(intlib)}
+            )
         return out
 
     @mcp.tool()
@@ -972,6 +1005,7 @@ def register(mcp):
              manufacturer, package, description}]}.
         """
         from eda_agent.libimport.easyeda.fetch import EasyEdaFetchError, search_components
+
         try:
             rows = await asyncio.to_thread(search_components, query, limit)
         except EasyEdaFetchError as exc:
@@ -1022,19 +1056,19 @@ def register(mcp):
         from ...libimport.kicad.reader import read_kicad_files
 
         if not symbol_path and not footprint_path:
-            return {"ok": False,
-                    "reason": "give symbol_path, footprint_path, or both"}
+            return {"ok": False, "reason": "give symbol_path, footprint_path, or both"}
 
-        for label, path in (("symbol_path", symbol_path),
-                            ("footprint_path", footprint_path)):
+        for label, path in (("symbol_path", symbol_path), ("footprint_path", footprint_path)):
             if path and not Path(path).is_file():
                 return {"ok": False, "reason": f"{label} not found: {path}"}
 
         try:
             comp = read_kicad_files(
-                symbol_path or None, footprint_path or None,
+                symbol_path or None,
+                footprint_path or None,
                 symbol_name or None,
-                unit=(int(unit) if int(unit or 0) > 0 else None))
+                unit=(int(unit) if int(unit or 0) > 0 else None),
+            )
         except (TypeError, ValueError, OSError) as exc:
             return {"ok": False, "reason": f"cannot read KiCad files: {exc}"}
 
@@ -1044,9 +1078,7 @@ def register(mcp):
         # model_3d_path when the installed KiCad ships it.
         if model_3d_path and comp.footprint is not None:
             if not Path(model_3d_path).is_file():
-                return {"ok": False,
-                        "reason": f"model_3d_path not found: "
-                                  f"{model_3d_path}"}
+                return {"ok": False, "reason": f"model_3d_path not found: {model_3d_path}"}
             comp.footprint.model_3d_path = model_3d_path
 
         base: dict[str, Any] = {
@@ -1060,23 +1092,22 @@ def register(mcp):
             return base
 
         if mode != "altium":
-            return {"ok": False,
-                    "reason": f"unknown target {target!r}; use altium or "
-                              f"inspect"}
+            return {"ok": False, "reason": f"unknown target {target!r}; use altium or inspect"}
 
         if not schlib_path or not pcblib_path:
-            return {"ok": False,
-                    "reason": "schlib_path and pcblib_path are required "
-                              "for target=altium"}
+            return {
+                "ok": False,
+                "reason": "schlib_path and pcblib_path are required for target=altium",
+            }
 
-        plan = build_altium_plan(
-            comp, schlib_path, pcblib_path,
-            include_body_art=include_body_art)
+        plan = build_altium_plan(comp, schlib_path, pcblib_path, include_body_art=include_body_art)
         if not plan["steps"]:
-            return {"ok": False,
-                    "reason": "the KiCad files carried no usable geometry",
-                    "component": base["component"],
-                    "warnings": plan["warnings"]}
+            return {
+                "ok": False,
+                "reason": "the KiCad files carried no usable geometry",
+                "component": base["component"],
+                "warnings": plan["warnings"],
+            }
         base["steps"] = plan["steps"]
         base["summary"] = plan["summary"]
         base["warnings"] = plan["warnings"]
@@ -1135,23 +1166,19 @@ def register(mcp):
         from eda_agent.libimport.easyeda.fetch import EasyEdaFetchError, fetch_component_json
 
         if not lcsc_id and not payload_path:
-            return {"ok": False,
-                    "reason": "give lcsc_id (online) or payload_path (offline)"}
+            return {"ok": False, "reason": "give lcsc_id (online) or payload_path (offline)"}
         try:
             if payload_path:
-                payload = _json.loads(
-                    Path(payload_path).read_text(encoding="utf-8"))
+                payload = _json.loads(Path(payload_path).read_text(encoding="utf-8"))
             else:
-                payload = await asyncio.to_thread(
-                    fetch_component_json, lcsc_id)
+                payload = await asyncio.to_thread(fetch_component_json, lcsc_id)
         except EasyEdaFetchError as exc:
             return {"ok": False, "reason": str(exc)}
         except (OSError, ValueError) as exc:
             return {"ok": False, "reason": f"cannot read payload: {exc}"}
 
         comp = parse_component(payload)
-        base = {"ok": True, "component": comp.to_dict(),
-                "warnings": comp.warnings}
+        base = {"ok": True, "component": comp.to_dict(), "warnings": comp.warnings}
 
         mode = (target or "altium").strip().lower()
         if mode == "inspect":
@@ -1159,17 +1186,15 @@ def register(mcp):
 
         if mode == "kicad":
             if not output_dir:
-                return {"ok": False, "reason": "output_dir is required "
-                                               "for target=kicad"}
+                return {"ok": False, "reason": "output_dir is required for target=kicad"}
             out = Path(output_dir)
             try:
                 out.mkdir(parents=True, exist_ok=True)
             except OSError as exc:
-                return {"ok": False, "reason": f"cannot create "
-                                               f"{output_dir}: {exc}"}
+                return {"ok": False, "reason": f"cannot create {output_dir}: {exc}"}
             stem = _safe_filename(
-                symbol_name or comp.mpn or comp.lcsc_id or "easyeda_part",
-                "easyeda_part")
+                symbol_name or comp.mpn or comp.lcsc_id or "easyeda_part", "easyeda_part"
+            )
             files: dict[str, str] = {}
             if comp.symbol is not None:
                 p = out / f"{stem}.kicad_sym"
@@ -1187,43 +1212,40 @@ def register(mcp):
                             obj_to_wrl,
                             parse_easyeda_obj,
                         )
-                        raw3d = fetch_3d_model(
-                            comp.footprint.model_3d_uuid)
-                        mdl = parse_easyeda_obj(
-                            raw3d.decode("utf-8", "replace"))
-                        wrl_name = _safe_filename(
-                            comp.footprint.model_3d_name or stem, stem
-                        ) + ".wrl"
+
+                        raw3d = fetch_3d_model(comp.footprint.model_3d_uuid)
+                        mdl = parse_easyeda_obj(raw3d.decode("utf-8", "replace"))
+                        wrl_name = (
+                            _safe_filename(comp.footprint.model_3d_name or stem, stem) + ".wrl"
+                        )
                         wp = out / wrl_name
-                        wp.write_text(obj_to_wrl(
-                            mdl, name=comp.footprint.name), encoding="utf-8")
+                        wp.write_text(obj_to_wrl(mdl, name=comp.footprint.name), encoding="utf-8")
                         files["model_3d"] = str(wp)
                         model_ref = f"${{KIPRJMOD}}/{wrl_name}"
                         comp.warnings.extend(mdl.warnings)
                     except (EasyEdaFetchError, ValueError, OSError) as exc:
                         # A missing 3D model must not lose the symbol and
                         # footprint that already converted cleanly.
-                        comp.warnings.append(
-                            f"3D model could not be converted: {exc}")
-                fp_stem = _safe_filename(
-                    footprint_name or comp.footprint.name, stem)
+                        comp.warnings.append(f"3D model could not be converted: {exc}")
+                fp_stem = _safe_filename(footprint_name or comp.footprint.name, stem)
                 p = out / f"{fp_stem}.kicad_mod"
-                p.write_text(footprint_to_kicad_mod(
-                    comp, model_path=model_ref), encoding="utf-8")
+                p.write_text(footprint_to_kicad_mod(comp, model_path=model_ref), encoding="utf-8")
                 files["footprint"] = str(p)
             if not files:
-                return {"ok": False, "reason": "payload had no geometry",
-                        "warnings": comp.warnings}
+                return {"ok": False, "reason": "payload had no geometry", "warnings": comp.warnings}
             base["files"] = files
             return base
 
         if mode == "altium":
             if not schlib_path or not pcblib_path:
-                return {"ok": False,
-                        "reason": "schlib_path and pcblib_path are required "
-                                  "for target=altium"}
+                return {
+                    "ok": False,
+                    "reason": "schlib_path and pcblib_path are required for target=altium",
+                }
             plan = build_altium_plan(
-                comp, schlib_path, pcblib_path,
+                comp,
+                schlib_path,
+                pcblib_path,
                 symbol_name=symbol_name or None,
                 footprint_name=footprint_name or None,
                 include_body_art=include_body_art,
@@ -1233,11 +1255,13 @@ def register(mcp):
                 # caller then executes nothing and believes the part was
                 # imported. The kicad branch already refuses this; keep
                 # both targets honest about a payload with no geometry.
-                return {"ok": False,
-                        "reason": "payload had no symbol or footprint "
-                                  "geometry, so there is nothing to build",
-                        "component": base.get("component"),
-                        "warnings": plan["warnings"]}
+                return {
+                    "ok": False,
+                    "reason": "payload had no symbol or footprint "
+                    "geometry, so there is nothing to build",
+                    "component": base.get("component"),
+                    "warnings": plan["warnings"],
+                }
             base["steps"] = plan["steps"]
             base["summary"] = plan["summary"]
             # build_altium_plan already appends a warning for any text
@@ -1246,9 +1270,7 @@ def register(mcp):
             base["warnings"] = plan["warnings"]
             return base
 
-        return {"ok": False,
-                "reason": f"unknown target {target!r}; "
-                          f"use kicad, altium, or inspect"}
+        return {"ok": False, "reason": f"unknown target {target!r}; use kicad, altium, or inspect"}
 
     @mcp.tool()
     async def lib_inspect_cse_zip(zip_path: str) -> dict[str, Any]:
@@ -1296,7 +1318,6 @@ def register(mcp):
         dest = (
             Path(dest_dir)
             if dest_dir
-            else get_config().workspace_dir / "cse_imports"
-            / Path(zip_path).stem
+            else get_config().workspace_dir / "cse_imports" / Path(zip_path).stem
         )
         return extract_cse_zip(zip_path, dest)

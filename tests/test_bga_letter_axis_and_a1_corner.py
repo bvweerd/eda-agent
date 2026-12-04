@@ -7,6 +7,7 @@ its 11 rows upwards, with A1 bottom left in the top view. The generator
 only knew letters down the rows from A1 top left, so the pads had to be
 redrawn by hand to the ball map.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -16,10 +17,17 @@ from eda_agent.design.landpattern.spec import PackageSpec, SpecError
 
 
 def _bga(**options):
-    return PackageSpec(family="bga", rows=11, cols=15, pitch=1.0,
-                       ball_diameter=0.6, body_x=16.0, body_y=11.9,
-                       options=options,
-                       source={"document": "test", "page": "1"})
+    return PackageSpec(
+        family="bga",
+        rows=11,
+        cols=15,
+        pitch=1.0,
+        ball_diameter=0.6,
+        body_x=16.0,
+        body_y=11.9,
+        options=options,
+        source={"document": "test", "page": "1"},
+    )
 
 
 def _at(model, name):

@@ -10,6 +10,7 @@ the body because it compared the saved file name with the full path the
 body was loaded from. An uninstalled .IntLib stayed locked with nothing
 saying so.
 """
+
 from __future__ import annotations
 
 import os
@@ -25,6 +26,7 @@ SRC = REPO / "src" / "eda_agent"
 
 
 # -- recovery -------------------------------------------------------------
+
 
 def test_a_running_call_keeps_the_loop_from_being_restarted(tmp_path):
     assert not script_crash.another_call_running(tmp_path)
@@ -47,14 +49,15 @@ def test_a_fresh_queue_counts(tmp_path):
 
 def test_recovery_restarts_a_loop_that_does_not_answer():
     code = (SRC / "tools" / "uiauto.py").read_text(encoding="utf-8")
-    body = code[code.index("async def app_recover_script"):]
-    body = body[:body.index("@mcp.tool()")]
+    body = code[code.index("async def app_recover_script") :]
+    body = body[: body.index("@mcp.tool()")]
     assert "ping_with_version" in body
     assert "another_call_running(workspace)" in body
     assert "force=force or dead" in body
 
 
 # -- 3D models --------------------------------------------------------------
+
 
 def test_the_link_puts_the_standoff_on_the_model():
     body = _routine("Library.pas", "Lib_Link3DModel")
@@ -73,6 +76,7 @@ def test_set_3d_body_matches_the_model_by_file_name():
 
 # -- uninstall --------------------------------------------------------------
 
+
 def test_uninstall_is_checked_and_closes_an_open_intlib():
     body = _routine("Library.pas", "Lib_UninstallLibrary")
     assert "InstalledLibraryPath(I)" in body
@@ -88,5 +92,6 @@ def test_a_held_file_is_reported_locked(tmp_path, monkeypatch):
 
     def held(*a, **k):
         raise PermissionError("in use")
+
     monkeypatch.setattr("builtins.open", held)
     assert library._file_locked(str(lib)) is True

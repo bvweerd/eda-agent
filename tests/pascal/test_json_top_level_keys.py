@@ -8,6 +8,7 @@ object or array, or appearing as a string value, is never returned for a
 top-level key, and the per-document index stays right while more
 documents are read than it keeps.
 """
+
 from __future__ import annotations
 
 import json
@@ -22,9 +23,17 @@ from tests.pascal_source import functions, strip_comments
 from tests.support import REPO
 
 MAIN = REPO / "scripts" / "altium" / "Main.pas"
-NAMES = ("IsWhitespaceOrColon", "IsDelimiter", "HexDigitValue",
-         "UnescapeJsonString", "CanonicalPathValue", "JsonValueAnywhere",
-         "JsonBuildIndex", "JsonIndexOf", "ExtractJsonValue")
+NAMES = (
+    "IsWhitespaceOrColon",
+    "IsDelimiter",
+    "HexDigitValue",
+    "UnescapeJsonString",
+    "CanonicalPathValue",
+    "JsonValueAnywhere",
+    "JsonBuildIndex",
+    "JsonIndexOf",
+    "ExtractJsonValue",
+)
 
 PROGRAM = """program json_keys;
 {$mode delphi}{$H+}
@@ -69,20 +78,23 @@ def reader(tmp_path_factory):
     src = PROGRAM.replace("@@FUNCS@@", "\n".join(found[n] for n in NAMES))
     work = tmp_path_factory.mktemp("json_keys")
     (work / "json_keys.pas").write_text(src, encoding="latin-1")
-    built = subprocess.run(["fpc", "-Mdelphi", "json_keys.pas"], cwd=work,
-                           capture_output=True, text=True)
+    built = subprocess.run(
+        ["fpc", "-Mdelphi", "json_keys.pas"], cwd=work, capture_output=True, text=True
+    )
     assert built.returncode == 0, built.stdout[-3000:]
 
     def read(cases: list[tuple[str, str]]) -> list[str]:
         for key, doc in cases:
             assert "\t" not in key + doc and "\n" not in key + doc
         data = work / "cases.txt"
-        data.write_text("\n".join(f"{k}\t{d}" for k, d in cases) + "\n",
-                        encoding="latin-1")
-        out = subprocess.run([str(work / ("json_keys.exe" if os.name == "nt" else "json_keys")), str(data)],
-                             capture_output=True, text=True, check=True)
-        return [bytes.fromhex(line).decode("latin-1")
-                for line in out.stdout.splitlines()]
+        data.write_text("\n".join(f"{k}\t{d}" for k, d in cases) + "\n", encoding="latin-1")
+        out = subprocess.run(
+            [str(work / ("json_keys.exe" if os.name == "nt" else "json_keys")), str(data)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return [bytes.fromhex(line).decode("latin-1") for line in out.stdout.splitlines()]
 
     return read
 
@@ -131,9 +143,24 @@ def test_values_come_back_as_before(reader):
         ("first", '{"first":1,"first":2}'),
     ]
     assert reader(cases) == [
-        "hello", "world", "", "42", "true", "null", "-100",
-        '{"inner":"value"}', "[1,2,3]", "true", "", 'say "hi" \\ there',
-        "7", "x", '{ "k" : [ 1 , "}" ] }', "a}b]c,d:e{f[g", "1"]
+        "hello",
+        "world",
+        "",
+        "42",
+        "true",
+        "null",
+        "-100",
+        '{"inner":"value"}',
+        "[1,2,3]",
+        "true",
+        "",
+        'say "hi" \\ there',
+        "7",
+        "x",
+        '{ "k" : [ 1 , "}" ] }',
+        "a}b]c,d:e{f[g",
+        "1",
+    ]
 
 
 def test_library_and_file_keys_get_one_path_spelling(reader):
@@ -150,15 +177,21 @@ def test_library_and_file_keys_get_one_path_spelling(reader):
         ("menu_path", '{"menu_path":"File/Open"}'),
     ]
     assert reader(cases) == [
-        "C:\\x\\y.PcbLib", "\\\\srv\\x\\y.PcbLib", "C:\\x\\b.txt", "C:\\x\\out",
-        "C:\\x\\y.PcbLib", "Misc Devices", "C:/x/y", "File/Open"]
+        "C:\\x\\y.PcbLib",
+        "\\\\srv\\x\\y.PcbLib",
+        "C:\\x\\b.txt",
+        "C:\\x\\out",
+        "C:\\x\\y.PcbLib",
+        "Misc Devices",
+        "C:/x/y",
+        "File/Open",
+    ]
 
 
 def _random_value(rng: random.Random, keys: list[str], depth: int):
     pick = rng.random()
     if depth < 3 and pick < 0.25:
-        return {k: _random_value(rng, keys, depth + 1)
-                for k in rng.sample(keys, rng.randint(0, 3))}
+        return {k: _random_value(rng, keys, depth + 1) for k in rng.sample(keys, rng.randint(0, 3))}
     if depth < 3 and pick < 0.4:
         return [_random_value(rng, keys, depth + 1) for _ in range(rng.randint(0, 3))]
     if pick < 0.7:
@@ -174,14 +207,12 @@ def test_random_documents_agree_with_a_real_parser(reader):
     keys = ["layer", "net", "x", "items", "name"]
     cases = []
     for _ in range(300):
-        doc = {k: _random_value(rng, keys, 1)
-               for k in rng.sample(keys, rng.randint(0, len(keys)))}
+        doc = {k: _random_value(rng, keys, 1) for k in rng.sample(keys, rng.randint(0, len(keys)))}
         text = json.dumps(doc, separators=(",", ":"))
         for key in keys:
             cases.append((key, text))
     got = reader(cases)
-    wrong = [(k, d, g, _expected(d, k)) for (k, d), g in zip(cases, got)
-             if g != _expected(d, k)]
+    wrong = [(k, d, g, _expected(d, k)) for (k, d), g in zip(cases, got) if g != _expected(d, k)]
     assert not wrong, wrong[:5]
 
 
@@ -189,5 +220,4 @@ def test_reading_more_documents_than_the_index_keeps(reader):
     """Six documents read in turn, twice over, through a four-entry index."""
     docs = [json.dumps({"n": i, "k": f"v{i}"}) for i in range(6)]
     cases = [(key, d) for _ in range(2) for d in docs for key in ("n", "k")]
-    assert reader(cases) == [v for _ in range(2) for i in range(6)
-                             for v in (str(i), f"v{i}")]
+    assert reader(cases) == [v for _ in range(2) for i in range(6) for v in (str(i), f"v{i}")]

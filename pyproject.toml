@@ -180,8 +180,10 @@ target-version = "py311"
 line-length = 100
 extend-exclude = ["tests/fixtures"]
 
+[tool.ruff.format]
+# The formatter's defaults: double quotes, magic trailing commas.
+
 [tool.ruff.lint]
-# Linter only: `ruff format` would rewrite most files' hand-aligned layout.
 select = [
     "E", "W", "F", "I", "UP", "B", "C4", "PIE", "SIM", "RUF", "PERF",
     "PLE", "PLW", "FURB", "ISC", "T10", "LOG",
@@ -192,12 +194,11 @@ select = [
     "S314",
 ]
 ignore = [
-    "E501",     # long lines: no formatter, the layout is by hand
+    "E501",     # long lines: the formatter wraps code; long strings stay whole
     "E741",     # l / I / O names follow the geometry maths
     "B007",     # unpacking names every part of a row, used or not
     "B023",     # closures in loops here are all called within the iteration
     "B905",     # zip(strict=) on every call is noise
-    "ISC002",   # backslash-continued f-strings are the house style
     "ISC004",   # long strings split inside lists, on purpose
     "PERF101",  # list(x) copies a collection the loop body changes
     "PERF401",  # an explicit loop is sometimes the clearer form
@@ -224,10 +225,6 @@ ignore = [
 # S314: tests parse the XML and SVG this code writes.
 "tests/**" = ["E402", "SIM115", "B017", "F811", "S314"]
 "scripts/**" = ["E402"]
-
-[tool.ruff.lint.isort]
-# Keep wrapped imports packed, as the code writes them.
-split-on-trailing-comma = false
 
 [tool.mypy]
 # 3.12: numpy's stubs use the 3.12 type statement. The python-311 CI job

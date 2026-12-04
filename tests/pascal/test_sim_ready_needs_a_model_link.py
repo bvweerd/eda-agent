@@ -23,9 +23,8 @@ def test_ready_requires_the_model_link():
     ready = body.index("ReadyJson := ReadyJson")
     branch = body.rfind("SpicePrefix <> ''", 0, ready)
     assert branch > 0
-    line = body[body.rfind("If", 0, branch):body.index("Then", branch)]
-    assert re.search(r"SimModel\s*<>\s*''", line), (
-        "a part is called ready without a SIM model link")
+    line = body[body.rfind("If", 0, branch) : body.index("Then", branch)]
+    assert re.search(r"SimModel\s*<>\s*''", line), "a part is called ready without a SIM model link"
     assert "CompSimModelName(Comp)" in body
     assert '"no_sim_model":[' in body
 

@@ -29,8 +29,10 @@ def _mils(text: str, key: str) -> float | None:
 
 
 def _general(rule: dict) -> bool:
-    return (str(rule.get("scope_1", "")).strip().lower() in _ALL
-            and str(rule.get("scope_2", "All")).strip().lower() in _ALL)
+    return (
+        str(rule.get("scope_1", "")).strip().lower() in _ALL
+        and str(rule.get("scope_2", "All")).strip().lower() in _ALL
+    )
 
 
 def board_rules(rules: list[dict[str, Any]]) -> dict[str, float]:
@@ -91,9 +93,11 @@ def stackup_block(layers: list[dict[str, Any]]) -> tuple[str, float]:
     board thickness it adds up to (copper and dielectric, mm)."""
     ordered = sorted(layers or [], key=lambda l: l.get("order", 0))
     names = copper_names(len(ordered))
-    rows = ['(layer "F.SilkS" (type "Top Silk Screen"))',
-            '(layer "F.Paste" (type "Top Solder Paste"))',
-            '(layer "F.Mask" (type "Top Solder Mask") (thickness 0.01))']
+    rows = [
+        '(layer "F.SilkS" (type "Top Silk Screen"))',
+        '(layer "F.Paste" (type "Top Solder Paste"))',
+        '(layer "F.Mask" (type "Top Solder Mask") (thickness 0.01))',
+    ]
     total = 0.0
     dielectric = 0
     for layer, name in zip(ordered, names, strict=True):
@@ -106,30 +110,44 @@ def stackup_block(layers: list[dict[str, Any]]) -> tuple[str, float]:
             dielectric += 1
             total += height
             er = layer.get("dielectric_constant") or 4.5
-            rows.append(f'(layer "dielectric {dielectric}" (type "{kind}") (thickness {height}) '
-                        f'(material "FR4") (epsilon_r {er}) (loss_tangent 0.02))')
-    rows += ['(layer "B.Mask" (type "Bottom Solder Mask") (thickness 0.01))',
-             '(layer "B.Paste" (type "Bottom Solder Paste"))',
-             '(layer "B.SilkS" (type "Bottom Silk Screen"))',
-             '(copper_finish "None")', '(dielectric_constraints no)']
+            rows.append(
+                f'(layer "dielectric {dielectric}" (type "{kind}") (thickness {height}) '
+                f'(material "FR4") (epsilon_r {er}) (loss_tangent 0.02))'
+            )
+    rows += [
+        '(layer "B.Mask" (type "Bottom Solder Mask") (thickness 0.01))',
+        '(layer "B.Paste" (type "Bottom Solder Paste"))',
+        '(layer "B.SilkS" (type "Bottom Silk Screen"))',
+        '(copper_finish "None")',
+        "(dielectric_constraints no)",
+    ]
     body = "\n\t\t\t".join(rows)
     return f"(stackup\n\t\t\t{body}\n\t\t)", round(total + 0.02, 4)
 
 
 def net_classes(classes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The user net classes with their nets (Altium's built-in classes left out)."""
-    return [{"name": c["name"], "nets": list(c.get("nets") or [])}
-            for c in classes or [] if not c.get("super_class") and c.get("name")]
+    return [
+        {"name": c["name"], "nets": list(c.get("nets") or [])}
+        for c in classes or []
+        if not c.get("super_class") and c.get("name")
+    ]
 
 
 _TOKENS = re.compile(r"\s*(\(|\)|[A-Za-z_]\w*\s*\(\s*'[^']*'\s*\)|[A-Za-z_]\w*)", re.DOTALL)
 _CALL = re.compile(r"^([A-Za-z_]\w*)\s*\(\s*'([^']*)'\s*\)$")
 #: Altium object tests with a KiCad equivalent. Anything else (IsKeepOut,
 #: a query function with no counterpart) leaves the rule unported.
-_PLAIN = {"ispad": "{s}.Type == 'Pad'", "isvia": "{s}.Type == 'Via'",
-          "istrack": "{s}.Type == 'Track'", "isarc": "{s}.Type == 'Arc'",
-          "isregion": "{s}.Type == 'Zone'", "isfill": "{s}.Type == 'Zone'",
-          "inanynet": "{s}.NetName != ''", "all": "true"}
+_PLAIN = {
+    "ispad": "{s}.Type == 'Pad'",
+    "isvia": "{s}.Type == 'Via'",
+    "istrack": "{s}.Type == 'Track'",
+    "isarc": "{s}.Type == 'Arc'",
+    "isregion": "{s}.Type == 'Zone'",
+    "isfill": "{s}.Type == 'Zone'",
+    "inanynet": "{s}.NetName != ''",
+    "all": "true",
+}
 
 
 def kicad_condition(scope: str, net_names: dict[str, str], side: str = "A") -> str | None:
@@ -204,10 +222,16 @@ def _mm(v: float) -> str:
 
 def _rule_kind(descriptor: str) -> str | None:
     """Which ported rule an Altium rule description is, or None."""
-    for prefix, kind in (("Clearance Constraint", "clearance"), ("Width Constraint", "width"),
-                         ("Polygon Connect Rule", "connect"), ("Differential Pairs", "diffpair"),
-                         ("Solder Mask Expansion", "mask"), ("Paste Mask Expansion", "paste"),
-                         ("Silk To Solder Mask", "silk"), ("Hole Size Constraint", "hole")):
+    for prefix, kind in (
+        ("Clearance Constraint", "clearance"),
+        ("Width Constraint", "width"),
+        ("Polygon Connect Rule", "connect"),
+        ("Differential Pairs", "diffpair"),
+        ("Solder Mask Expansion", "mask"),
+        ("Paste Mask Expansion", "paste"),
+        ("Silk To Solder Mask", "silk"),
+        ("Hole Size Constraint", "hole"),
+    ):
         if descriptor.startswith(prefix):
             return kind
     return None
@@ -219,8 +243,9 @@ def _min_opt_max(text: str) -> str:
     lo, hi = _mils(text, "Min"), _mils(text, "Max")
     opt = _mils(text, "Preferred")
     opt = _mils(text, "Prefered") if opt is None else opt
-    return " ".join(f"({k} {_mm(v)})" for k, v in (("min", lo), ("opt", opt), ("max", hi))
-                    if v is not None)
+    return " ".join(
+        f"({k} {_mm(v)})" for k, v in (("min", lo), ("opt", opt), ("max", hi)) if v is not None
+    )
 
 
 def rules_file(rules: list[dict[str, Any]], net_names: dict[str, str]) -> tuple[str, list[str]]:
@@ -230,8 +255,10 @@ def rules_file(rules: list[dict[str, Any]], net_names: dict[str, str]) -> tuple[
     rule win, Altium the first); and the rules not ported, with why."""
     lines = ["(version 1)"]
     skipped = []
-    ordered = sorted([r for r in rules or [] if r.get("enabled", True)],
-                     key=lambda r: -int(r.get("priority") or 0))
+    ordered = sorted(
+        [r for r in rules or [] if r.get("enabled", True)],
+        key=lambda r: -int(r.get("priority") or 0),
+    )
     for r in ordered:
         d = str(r.get("descriptor") or "")
         name = str(r.get("name") or "rule").replace('"', "'")
@@ -242,8 +269,10 @@ def rules_file(rules: list[dict[str, Any]], net_names: dict[str, str]) -> tuple[
             continue  # in the board settings already
         cond = _condition(r, net_names)
         if cond is None:
-            skipped.append(f"{name}: scope {r.get('scope_1')!r} / {r.get('scope_2')!r} "
-                           "has no KiCad condition here")
+            skipped.append(
+                f"{name}: scope {r.get('scope_1')!r} / {r.get('scope_2')!r} "
+                "has no KiCad condition here"
+            )
             continue
         body = []
         if kind == "diffpair":
@@ -286,8 +315,11 @@ def rules_file(rules: list[dict[str, Any]], net_names: dict[str, str]) -> tuple[
             body.append(f"(constraint clearance (min {_mm(float(gap))}))")
         elif kind == "width":
             lo, opt, hi = _mils(d, "Min"), _mils(d, "Preferred"), _mils(d, "Max")
-            vals = " ".join(f"({k} {_mm(v)})" for k, v in (("min", lo), ("opt", opt), ("max", hi))
-                            if v is not None)
+            vals = " ".join(
+                f"({k} {_mm(v)})"
+                for k, v in (("min", lo), ("opt", opt), ("max", hi))
+                if v is not None
+            )
             body.append(f"(constraint track_width {vals})")
         else:
             if "Direct Connect" in d:
@@ -310,8 +342,9 @@ def rules_file(rules: list[dict[str, Any]], net_names: dict[str, str]) -> tuple[
     return "\n\n".join(lines) + "\n", skipped
 
 
-def net_name_map(altium: dict[tuple[str, str], str],
-                 kicad: dict[tuple[str, str], str]) -> dict[str, str]:
+def net_name_map(
+    altium: dict[tuple[str, str], str], kicad: dict[tuple[str, str], str]
+) -> dict[str, str]:
     """Altium net name to the KiCad name the same pins carry."""
     out: dict[str, str] = {}
     for pin, name in altium.items():
@@ -325,50 +358,65 @@ async def read_board(bridge, board_path: str, project_path: str) -> dict[str, An
     map, read from the open Altium design."""
     out: dict[str, Any] = {}
     await bridge.send_command_async("pcb.focus_board", {"board_path": board_path})
-    mech = await bridge.send_command_async("pcb.get_mech_layer_names",
-                                           {"count_primitives": "false"})
+    mech = await bridge.send_command_async(
+        "pcb.get_mech_layer_names", {"count_primitives": "false"}
+    )
     out["mech_layers"] = (mech or {}).get("mechanical_layers") or []
     from ...bridge.stackup import layer_stackup
+
     stack = await layer_stackup(bridge)
     out["stackup"] = (stack or {}).get("layers") or []
     rules = await bridge.send_command_async("pcb.get_design_rules", {})
     out["rules"] = (rules or {}).get("rules") or []
-    classes = await bridge.send_command_async("pcb.get_net_classes", {},
-                                              timeout=90.0)
+    classes = await bridge.send_command_async("pcb.get_net_classes", {}, timeout=90.0)
     out["net_classes"] = (classes or {}).get("net_classes") or []
     nets = await bridge.send_command_async(
-        "project.get_nets", {"project_path": project_path, "limit": "100000"}, timeout=120.0)
+        "project.get_nets", {"project_path": project_path, "limit": "100000"}, timeout=120.0
+    )
     out["pins"] = (nets or {}).get("pins") or []
-    params = await bridge.send_command_async("project.get_parameters",
-                                             {"project_path": project_path})
+    params = await bridge.send_command_async(
+        "project.get_parameters", {"project_path": project_path}
+    )
     rows = params if isinstance(params, list) else (params or {}).get("result") or []
-    out["project_parameters"] = {str(p.get("name")): str(p.get("value") or "")
-                                 for p in rows if isinstance(p, dict) and p.get("name")}
-    docs = await bridge.send_command_async("project.get_documents",
-                                           {"project_path": project_path})
+    out["project_parameters"] = {
+        str(p.get("name")): str(p.get("value") or "")
+        for p in rows
+        if isinstance(p, dict) and p.get("name")
+    }
+    docs = await bridge.send_command_async("project.get_documents", {"project_path": project_path})
     docs = docs if isinstance(docs, list) else (docs or {}).get("documents") or []
     sheets, boxes = {}, {}
     for d in docs:
         path = str(d.get("file_path") or "")
         if not path.lower().endswith(".schdoc"):
             continue
-        reply = await bridge.send_command_async("generic.get_sheet_parameters",
-                                                {"file_path": path})
+        reply = await bridge.send_command_async("generic.get_sheet_parameters", {"file_path": path})
         stem = path.replace("/", "\\").rsplit("\\", 1)[-1].rsplit(".", 1)[0]
-        sheets[stem] = {str(p.get("name")): str(p.get("value") or "")
-                        for p in (reply or {}).get("parameters") or [] if p.get("name")}
-        tpl = await bridge.send_command_async("generic.sheet_template",
-                                              {"action": "get", "boxes": "true", "file_path": path})
+        sheets[stem] = {
+            str(p.get("name")): str(p.get("value") or "")
+            for p in (reply or {}).get("parameters") or []
+            if p.get("name")
+        }
+        tpl = await bridge.send_command_async(
+            "generic.sheet_template", {"action": "get", "boxes": "true", "file_path": path}
+        )
         boxes[stem] = (tpl or {}).get("template_boxes")
     out["sheet_parameters"] = sheets
     out["template_boxes"] = boxes
-    pours = await bridge.send_command_async("generic.query_objects", {
-        "scope": "active_doc", "object_type": "polygon", "filter": "",
-        "properties": "Net,Layer,NeckWidthThreshold,RemoveNarrowNecks,"
-                      "IslandAreaThreshold,RemoveDead,RemoveIslandsByArea"})
+    pours = await bridge.send_command_async(
+        "generic.query_objects",
+        {
+            "scope": "active_doc",
+            "object_type": "polygon",
+            "filter": "",
+            "properties": "Net,Layer,NeckWidthThreshold,RemoveNarrowNecks,"
+            "IslandAreaThreshold,RemoveDead,RemoveIslandsByArea",
+        },
+    )
     out["pours"] = (pours or {}).get("objects") or []
-    variants = await bridge.send_command_async("project.get_variants",
-                                               {"project_path": project_path}, timeout=120.0)
+    variants = await bridge.send_command_async(
+        "project.get_variants", {"project_path": project_path}, timeout=120.0
+    )
     out["variants"] = (variants or {}).get("variants") or []
     return out
 
@@ -377,6 +425,7 @@ def pour_settings(pours: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Each Altium pour's fill settings in KiCad's terms: the narrowest
     copper kept (``min_width_mm``) and which islands go (``islands``:
     ``always``, ``area`` with ``min_island_mm2``, or ``never``)."""
+
     def num(v: Any) -> float:
         try:
             return float(str(v).replace(",", "."))
@@ -389,16 +438,20 @@ def pour_settings(pours: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
     for p in pours:
         neck = num(p.get("NeckWidthThreshold"))
-        row = {"net": str(p.get("Net") or ""), "layer": str(p.get("Layer") or ""),
-               # Necks are kept when Altium does not remove them; KiCad needs
-               # some width, so 1 mil stands for none.
-               "min_width_mm": round((neck if yes(p.get("RemoveNarrowNecks")) and neck > 0
-                                      else 1.0) * MIL, 4)}
+        row = {
+            "net": str(p.get("Net") or ""),
+            "layer": str(p.get("Layer") or ""),
+            # Necks are kept when Altium does not remove them; KiCad needs
+            # some width, so 1 mil stands for none.
+            "min_width_mm": round(
+                (neck if yes(p.get("RemoveNarrowNecks")) and neck > 0 else 1.0) * MIL, 4
+            ),
+        }
         if yes(p.get("RemoveDead")):
             row["islands"] = "always"
         elif yes(p.get("RemoveIslandsByArea")):
             row["islands"] = "area"
-            row["min_island_mm2"] = round(num(p.get("IslandAreaThreshold")) * MIL ** 2, 4)
+            row["min_island_mm2"] = round(num(p.get("IslandAreaThreshold")) * MIL**2, 4)
         else:
             row["islands"] = "never"
         out.append(row)

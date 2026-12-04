@@ -139,19 +139,20 @@ def register(mcp):
             refused or failed.
         """
         if (size_mils is None) != (hole_mils is None):
-            return {"ok": False,
-                    "reason": "give size_mils and hole_mils together, or neither"}
+            return {"ok": False, "reason": "give size_mils and hole_mils together, or neither"}
         params: dict[str, str] = {"dry_run": "true" if dry_run else "false"}
-        for key, val in (("size_mils", size_mils), ("hole_mils", hole_mils),
-                         ("from_size_mils", from_size_mils),
-                         ("from_hole_mils", from_hole_mils)):
+        for key, val in (
+            ("size_mils", size_mils),
+            ("hole_mils", hole_mils),
+            ("from_size_mils", from_size_mils),
+            ("from_hole_mils", from_hole_mils),
+        ):
             if val is not None:
                 if not val > 0:
                     return {"ok": False, "reason": f"{key} must be above zero"}
                 params[key] = str(float(val))
         if size_mils is not None and not size_mils > hole_mils:
-            return {"ok": False,
-                    "reason": "size_mils must be larger than hole_mils (annular ring)"}
+            return {"ok": False, "reason": "size_mils must be larger than hole_mils (annular ring)"}
         if net:
             params["net"] = net
         bridge = get_bridge()
@@ -192,8 +193,7 @@ def register(mcp):
             "source_y": str(float(source_y)),
             "dry_run": "true" if dry_run else "false",
         }
-        for key, val in (("from_size_mils", from_size_mils),
-                         ("from_hole_mils", from_hole_mils)):
+        for key, val in (("from_size_mils", from_size_mils), ("from_hole_mils", from_hole_mils)):
             if val is not None:
                 if not val > 0:
                     return {"ok": False, "reason": f"{key} must be above zero"}
@@ -288,7 +288,8 @@ def register(mcp):
             return {"success": False, "error": "mode is slivers, merge or both"}
         bridge = get_bridge()
         stamp = await asyncio.to_thread(
-            board_stamp, lambda cmd, params: bridge.send_command(cmd, params, timeout=60.0))
+            board_stamp, lambda cmd, params: bridge.send_command(cmd, params, timeout=60.0)
+        )
         board_path = str((stamp or {}).get("file") or "")
         if not board_path:
             return {"success": False, "error": "NO_PCB: no board is in front"}
@@ -297,12 +298,15 @@ def register(mcp):
         dumped = await bridge.send_command_async(
             "pcb.dump_free_primitives",
             {"out_path": str(dump_path), "board_path": board_path, "kinds": "track"},
-            timeout=_GEOMETRY_MAP_TIMEOUT)
+            timeout=_GEOMETRY_MAP_TIMEOUT,
+        )
         if not isinstance(dumped, dict) or "tracks" not in dumped:
             return dumped
         import locale
-        dump = parse_dump(dump_path.read_text(
-            encoding=locale.getpreferredencoding(False), errors="replace"))
+
+        dump = parse_dump(
+            dump_path.read_text(encoding=locale.getpreferredencoding(False), errors="replace")
+        )
 
         # A net is known for copper only, from the board read; a merge
         # needs it, a sliver does not.
@@ -318,18 +322,21 @@ def register(mcp):
             copper = {_norm_layer(n) for n in board.copper_layers()}
             for t in board.tracks:
                 if t.comp:
-                    others.append(cleanup.Piece(_norm_layer(t.layer), t.x1, t.y1,
-                                                t.x2, t.y2, t.width, t.net))
+                    others.append(
+                        cleanup.Piece(_norm_layer(t.layer), t.x1, t.y1, t.x2, t.y2, t.width, t.net)
+                    )
                     continue
-                key = (_norm_layer(t.layer),
-                       frozenset(((round(t.x1, 2), round(t.y1, 2)),
-                                  (round(t.x2, 2), round(t.y2, 2)))))
+                key = (
+                    _norm_layer(t.layer),
+                    frozenset(((round(t.x1, 2), round(t.y1, 2)), (round(t.x2, 2), round(t.y2, 2)))),
+                )
                 # Two tracks on the same ends with different nets: not known.
                 nets[key] = t.net if nets.get(key, t.net) == t.net else None
             found = cleanup.blockers(board)
 
             def block(layer, s):
                 return found(names.get(layer, layer), s)
+
             names = {_norm_layer(n): n for n in board.copper_layers()}
 
         pieces = []
@@ -338,28 +345,54 @@ def register(mcp):
             ends = [v / COORD_PER_MIL for v in (x1, y1, x2, y2)]
             net: str | None = ""
             if layer in copper:
-                net = nets.get((layer, frozenset(((round(ends[0], 2), round(ends[1], 2)),
-                                                  (round(ends[2], 2), round(ends[3], 2))))))
+                net = nets.get(
+                    (
+                        layer,
+                        frozenset(
+                            (
+                                (round(ends[0], 2), round(ends[1], 2)),
+                                (round(ends[2], 2), round(ends[3], 2)),
+                            )
+                        ),
+                    )
+                )
             pieces.append(cleanup.Piece(layer, *ends, w / COORD_PER_MIL, net))
         todo = cleanup.plan(pieces, mode, float(min_length_mils), block, others)
         out: dict[str, Any] = {
-            "slivers_deleted": len(todo.slivers), "merged": todo.merged, "mode": mode,
-            "tracks": len(pieces), "joints_kept": todo.kept_joints, "dry_run": dry_run}
+            "slivers_deleted": len(todo.slivers),
+            "merged": todo.merged,
+            "mode": mode,
+            "tracks": len(pieces),
+            "joints_kept": todo.kept_joints,
+            "dry_run": dry_run,
+        }
         if not todo.slivers and not todo.merges:
             return out
 
         def key(t):
             return [t.x1, t.y1, t.x2, t.y2]
+
         geometry_map = {
-            "tracks": [{"layer": t.layer, "width": t.width, "key": key(t), "new": new}
-                       for t, new, _gone in todo.merges],
-            "delete": [{"kind": "track", "layer": t.layer, "width": t.width, "key": key(t)}
-                       for t in todo.slivers + [g for _t, _n, gone in todo.merges for g in gone]]}
+            "tracks": [
+                {"layer": t.layer, "width": t.width, "key": key(t), "new": new}
+                for t, new, _gone in todo.merges
+            ],
+            "delete": [
+                {"kind": "track", "layer": t.layer, "width": t.width, "key": key(t)}
+                for t in todo.slivers + [g for _t, _n, gone in todo.merges for g in gone]
+            ],
+        }
         map_path = get_config().workspace_dir / "cleanup_tracks_map.json"
         map_path.write_text(json.dumps(geometry_map), encoding="utf-8")
-        out["map"] = _map_summary(await pcb_apply_geometry_map(
-            map_path=str(map_path), board_path=board_path, kinds="track",
-            dry_run=dry_run, repour=False))
+        out["map"] = _map_summary(
+            await pcb_apply_geometry_map(
+                map_path=str(map_path),
+                board_path=board_path,
+                kinds="track",
+                dry_run=dry_run,
+                repour=False,
+            )
+        )
         return out
 
     @mcp.tool()
@@ -413,16 +446,20 @@ def register(mcp):
         if bad:
             return {"error": f"a net name with a comma cannot be sent: {bad}"}
         bridge = get_bridge()
-        head = await bridge.send_command_async("pcb.get_layout_model", {"section": "board"},
-                                                timeout=120.0)
+        head = await bridge.send_command_async(
+            "pcb.get_layout_model", {"section": "board"}, timeout=120.0
+        )
         focused = str((head or {}).get("file", ""))
         if not _same_file(focused, expect_file):
-            return {"error": f"the focused board is {focused or '(none)'}, not {expect_file}; "
-                             "nothing was removed"}
+            return {
+                "error": f"the focused board is {focused or '(none)'}, not {expect_file}; "
+                "nothing was removed"
+            }
         out: dict[str, Any] = {}
         if checkpoint:
             from ...checkpoint import CheckpointStore, take
             from ...config import get_config
+
             cp = CheckpointStore(get_config().workspace_dir / "checkpoints")
             info = await take(bridge, cp, Path(expect_file).parent, label="before pcb_unroute")
             out["checkpoint"] = info.summary()
@@ -430,8 +467,11 @@ def register(mcp):
         # compares like with like.
         res = await bridge.send_command_async(
             "pcb.unroute",
-            {"expect_file": focused, "nets": ",".join(nets or []),
-             "include_locked": "true" if include_locked else "false"},
+            {
+                "expect_file": focused,
+                "nets": ",".join(nets or []),
+                "include_locked": "true" if include_locked else "false",
+            },
             timeout=600.0,
         )
         if isinstance(res, dict):
@@ -693,13 +733,21 @@ def register(mcp):
         # its spacings, barriers and areas, and each net's region and
         # keep-outs.
         from ...layout.route import brief as brief_mod
+
         brief = brief_mod.load(board_path)
-        fences = {n: (e.region, e.keep_out) for n, e in brief.of.items()
-                  if e.region or e.keep_out}
+        fences = {n: (e.region, e.keep_out) for n, e in brief.of.items() if e.region or e.keep_out}
         before = list(board.tracks)
         report = await asyncio.to_thread(
-            gloss, board, None, nets, layers, spacing=brief.spacing_pairs(board),
-            barriers=brief.barrier_sides(board), areas=brief.areas, fences=fences)
+            gloss,
+            board,
+            None,
+            nets,
+            layers,
+            spacing=brief.spacing_pairs(board),
+            barriers=brief.barrier_sides(board),
+            areas=brief.areas,
+            fences=fences,
+        )
         now = {id(t) for t in board.tracks}
         was = {id(t) for t in before}
         removed = [t for t in before if id(t) not in now]
@@ -708,29 +756,47 @@ def register(mcp):
         # A whole board's net names are a long list: the count and the first few.
         told["net_count"] = len(told["nets"])
         told["nets"] = told["nets"][:25]
-        out: dict[str, Any] = {"gloss": told, "removed": len(removed),
-                               "added": len(added)}
+        out: dict[str, Any] = {"gloss": told, "removed": len(removed), "added": len(added)}
         if not removed:
             return {**out, "dry_run": dry_run}
         from ...layout.staircase import landed_stubs
+
         stubs = landed_stubs(added, board.pads, board.vias)
         create_rows = []
         for idx, t in enumerate(added):
             row: dict[str, Any] = {
-                "kind": "track", "layer": t.layer, "width": t.width,
-                "geom": [t.x1, t.y1, t.x2, t.y2], "net": t.net}
+                "kind": "track",
+                "layer": t.layer,
+                "width": t.width,
+                "geom": [t.x1, t.y1, t.x2, t.y2],
+                "net": t.net,
+            }
             if idx in stubs:
                 row["stub"] = True
             create_rows.append(row)
         geometry_map = {
-            "delete": [{"kind": "track", "layer": t.layer, "width": t.width,
-                        "key": [t.x1, t.y1, t.x2, t.y2]} for t in removed],
-            "create": create_rows}
+            "delete": [
+                {
+                    "kind": "track",
+                    "layer": t.layer,
+                    "width": t.width,
+                    "key": [t.x1, t.y1, t.x2, t.y2],
+                }
+                for t in removed
+            ],
+            "create": create_rows,
+        }
         map_path = get_config().workspace_dir / "tidy_tracks_map.json"
         map_path.write_text(json.dumps(geometry_map), encoding="utf-8")
-        out["map"] = _map_summary(await pcb_apply_geometry_map(
-            map_path=str(map_path), board_path=board_path, kinds="track",
-            dry_run=dry_run, repour=False))
+        out["map"] = _map_summary(
+            await pcb_apply_geometry_map(
+                map_path=str(map_path),
+                board_path=board_path,
+                kinds="track",
+                dry_run=dry_run,
+                repour=False,
+            )
+        )
         return out
 
     @mcp.tool()
@@ -803,24 +869,33 @@ def register(mcp):
             outline = await bridge.send_command_async("pcb.get_board_outline", {})
             ring = _outline_ring(outline)
             if not ring:
-                return {"success": False,
-                        "error": "the board outline could not be read",
-                        "outline": outline}
+                return {
+                    "success": False,
+                    "error": "the board outline could not be read",
+                    "outline": outline,
+                }
             if no_rect:
                 xs = [p[0] for p in ring]
                 ys = [p[1] for p in ring]
                 x1_mils, y1_mils, x2_mils, y2_mils = min(xs), min(ys), max(xs), max(ys)
             grid = _grid_points(x1_mils, y1_mils, x2_mils, y2_mils, spacing_mils)
-            inside = ([p for p in grid if _inside_ring(p, ring, edge_clearance_mils)]
-                      if within_board else grid)
+            inside = (
+                [p for p in grid if _inside_ring(p, ring, edge_clearance_mils)]
+                if within_board
+                else grid
+            )
             outside = len(grid) - len(inside)
             if not inside:
-                return {"net": net, "dry_run": dry_run, "placed": 0, "skipped": 0,
-                        "outside_board": outside,
-                        "note": "no grid point lies inside the board"}
+                return {
+                    "net": net,
+                    "dry_run": dry_run,
+                    "placed": 0,
+                    "skipped": 0,
+                    "outside_board": outside,
+                    "note": "no grid point lies inside the board",
+                }
             params["points"] = ";".join(f"{x},{y}" for x, y in inside)
-        result = await bridge.send_command_async(
-            "pcb.place_stitching_vias", params, timeout=120.0)
+        result = await bridge.send_command_async("pcb.place_stitching_vias", params, timeout=120.0)
         if isinstance(result, dict):
             result["outside_board"] = outside
         return result
@@ -884,11 +959,9 @@ def register(mcp):
 
         if not names:
             source = "variant_not_fitted"
-            found = await bridge.send_command_async(
-                "audit.variant_not_fitted", {})
+            found = await bridge.send_command_async("audit.variant_not_fitted", {})
             items = (found or {}).get("items") or []
-            names = [str(i.get("designator", "")).strip()
-                     for i in items if isinstance(i, dict)]
+            names = [str(i.get("designator", "")).strip() for i in items if isinstance(i, dict)]
             names = [n for n in names if n]
             variant = str((found or {}).get("variant", ""))
             if not names:
@@ -898,8 +971,7 @@ def register(mcp):
                     "pads_changed": 0,
                     "source": source,
                     "variant": (found or {}).get("variant", ""),
-                    "note": "no Not-Fitted components in the current "
-                            "variant; nothing to exclude",
+                    "note": "no Not-Fitted components in the current variant; nothing to exclude",
                 }
 
         if dry_run:
@@ -910,8 +982,7 @@ def register(mcp):
                 "source": source,
                 "variant": variant,
                 "designators": names,
-                "note": "nothing was changed; re-run with dry_run=False "
-                        "to apply",
+                "note": "nothing was changed; re-run with dry_run=False to apply",
             }
 
         # The designator list rides ONE field, so a designator containing
@@ -922,10 +993,12 @@ def register(mcp):
         # tool then changes. Refusing tells the caller what happened.
         bad = [n for n in names if "|" in payload_safe(n)]
         if bad:
-            return {"ok": False, "reason":
-                    f"designators {bad} contain '|', which is the "
-                    "wire-format separator; stripping it could target a "
-                    "different real component, so the call is refused"}
+            return {
+                "ok": False,
+                "reason": f"designators {bad} contain '|', which is the "
+                "wire-format separator; stripping it could target a "
+                "different real component, so the call is refused",
+            }
         safe = [s for s in (payload_safe(n) for n in names) if s]
         result = await bridge.send_command_async(
             "pcb.apply_dnp_paste_exclusion",
@@ -1045,6 +1118,7 @@ def register(mcp):
         if refusal:
             return refusal
         from ...layout import staircase
+
         # Routing is judged by its shape; a drawing with no net (a curve
         # on the overlay, a dot) is not.
         routed = [t for t in tracks if str(t.get("net_name") or "").strip()]
@@ -1105,14 +1179,26 @@ def register(mcp):
         if refusal:
             return refusal
         parts = []
-        known = {"x", "y", "size", "hole_size", "size_mm", "hole_size_mm",
-                 "low_layer", "high_layer", "net"}
+        known = {
+            "x",
+            "y",
+            "size",
+            "hole_size",
+            "size_mm",
+            "hole_size_mm",
+            "low_layer",
+            "high_layer",
+            "net",
+        }
         for n, v in enumerate(vias):
             strange = sorted(set(v) - known)
             if strange:
-                return {"success": False, "error": "BAD_VIA",
-                        "reason": f"via {n} has {', '.join(strange)}, which is not read; a "
-                                  f"via takes {', '.join(sorted(known))}. Nothing was placed."}
+                return {
+                    "success": False,
+                    "error": "BAD_VIA",
+                    "reason": f"via {n} has {', '.join(strange)}, which is not read; a "
+                    f"via takes {', '.join(sorted(known))}. Nothing was placed.",
+                }
             size = v.get("size", 50)
             hole = v.get("hole_size", 28)
             if v.get("size_mm") is not None:
@@ -1124,16 +1210,25 @@ def register(mcp):
             except (TypeError, ValueError):
                 sized = False
             if not sized:
-                return {"success": False, "error": "BAD_VIA",
-                        "reason": f"via {n} has size {size} and hole {hole}: the hole must "
-                                  "be above 0 and smaller than the pad. Nothing was placed."}
-            parts.append(",".join([
-                _mils(v["x"]), _mils(v["y"]),
-                _mils(size), _mils(hole),
-                str(v.get("low_layer", "TopLayer")),
-                str(v.get("high_layer", "BottomLayer")),
-                str(v.get("net", "")),
-            ]))
+                return {
+                    "success": False,
+                    "error": "BAD_VIA",
+                    "reason": f"via {n} has size {size} and hole {hole}: the hole must "
+                    "be above 0 and smaller than the pad. Nothing was placed.",
+                }
+            parts.append(
+                ",".join(
+                    [
+                        _mils(v["x"]),
+                        _mils(v["y"]),
+                        _mils(size),
+                        _mils(hole),
+                        str(v.get("low_layer", "TopLayer")),
+                        str(v.get("high_layer", "BottomLayer")),
+                        str(v.get("net", "")),
+                    ]
+                )
+            )
         bridge = get_bridge()
         params = {"vias": "|".join(parts)}
         if board_path:
@@ -1229,17 +1324,22 @@ def register(mcp):
         parts = []
         for a in arcs:
             own_keep = a.get("keepout")
-            parts.append(",".join([
-                _mils(a["x_center"]), _mils(a["y_center"]), _mils(a["radius"]),
-                _angle_text(a.get("start_angle", 0)),
-                _angle_text(a.get("end_angle", 360)),
-                _mils(a["width"]) if a.get("width") is not None else "",
-                _list_field(a.get("layer", ""), "layer"),
-                _list_field(a.get("net", ""), "net"),
-                "" if own_keep is None else ("1" if own_keep else "0"),
-            ]))
-        params: dict[str, Any] = {"arcs": "|".join(parts),
-                                  "width": _mils(width)}
+            parts.append(
+                ",".join(
+                    [
+                        _mils(a["x_center"]),
+                        _mils(a["y_center"]),
+                        _mils(a["radius"]),
+                        _angle_text(a.get("start_angle", 0)),
+                        _angle_text(a.get("end_angle", 360)),
+                        _mils(a["width"]) if a.get("width") is not None else "",
+                        _list_field(a.get("layer", ""), "layer"),
+                        _list_field(a.get("net", ""), "net"),
+                        "" if own_keep is None else ("1" if own_keep else "0"),
+                    ]
+                )
+            )
+        params: dict[str, Any] = {"arcs": "|".join(parts), "width": _mils(width)}
         if layer:
             params["layer"] = _list_field(layer, "layer")
         if net:
@@ -1311,20 +1411,23 @@ def register(mcp):
             return {"error": f"units must be 'mil' or 'mm', not {units!r}"}
         rows = []
         for p in pads:
-            rows.append(",".join([
-                format_length(p["x"]), format_length(p["y"]),
-                _angle_text(p.get("rotation", 0)),
-                _list_field(p.get("name", ""), "name"),
-                _list_field(p.get("layer", ""), "layer"),
-                _list_field(p.get("net", ""), "net"),
-            ]))
+            rows.append(
+                ",".join(
+                    [
+                        format_length(p["x"]),
+                        format_length(p["y"]),
+                        _angle_text(p.get("rotation", 0)),
+                        _list_field(p.get("name", ""), "name"),
+                        _list_field(p.get("layer", ""), "layer"),
+                        _list_field(p.get("net", ""), "net"),
+                    ]
+                )
+            )
         params: dict[str, Any] = {
             "pads": "|".join(rows),
             "shape": shape,
-            "x_size": format_length(
-                length_in(units, 60) if x_size is None else x_size),
-            "y_size": format_length(
-                length_in(units, 60) if y_size is None else y_size),
+            "x_size": format_length(length_in(units, 60) if x_size is None else x_size),
+            "y_size": format_length(length_in(units, 60) if y_size is None else y_size),
             "corner_radius": str(int(corner_radius)),
             "hole_size": format_length(hole_size),
         }
@@ -1390,8 +1493,7 @@ def register(mcp):
             return {"ok": False, "reason": "pads is empty", "added": 0}
         payload, problems = _custom_pads_payload(pads, board=True)
         if problems:
-            return {"ok": False, "reason": "; ".join(problems), "added": 0,
-                    "total": len(pads)}
+            return {"ok": False, "reason": "; ".join(problems), "added": 0, "total": len(pads)}
         params: dict[str, Any] = {"pads": payload}
         if normalise_units(units) == "mm":
             params["units"] = "mm"
@@ -1466,8 +1568,7 @@ def register(mcp):
         params: dict[str, Any] = {}
         if points:
             try:
-                params["points"] = ";".join(
-                    f"{float(p['x'])},{float(p['y'])}" for p in points)
+                params["points"] = ";".join(f"{float(p['x'])},{float(p['y'])}" for p in points)
             except (KeyError, TypeError, ValueError):
                 return {"ok": False, "reason": "each point is {x, y}"}
         if net.strip():
@@ -1639,10 +1740,8 @@ def register(mcp):
             "name": name,
             "net": net,
             "shape": shape,
-            "x_size": format_length(
-                length_in(units, 60) if x_size is None else x_size),
-            "y_size": format_length(
-                length_in(units, 60) if y_size is None else y_size),
+            "x_size": format_length(length_in(units, 60) if x_size is None else x_size),
+            "y_size": format_length(length_in(units, 60) if y_size is None else y_size),
             "hole_size": format_length(hole_size),
             "layer": layer,
         }

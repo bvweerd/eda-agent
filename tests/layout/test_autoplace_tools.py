@@ -24,20 +24,40 @@ BOARD_FILE = r"C:\boards\demo\demo.PcbDoc"
 
 
 def _part(ref, x, y, a, b, locked=False):
-    comp = Component(ref, x=x, y=y, locked=locked,
-                     courtyard=[(x - 20, y - 10), (x + 20, y - 10), (x + 20, y + 10), (x - 20, y + 10)],
-                     courtyard_source="courtyard")
-    pads = [Pad(ref, "1", x - 10, y, net=a, copper=[PadCopper("TopLayer", "rect", 10, 12)]),
-            Pad(ref, "2", x + 10, y, net=b, copper=[PadCopper("TopLayer", "rect", 10, 12)])]
+    comp = Component(
+        ref,
+        x=x,
+        y=y,
+        locked=locked,
+        courtyard=[(x - 20, y - 10), (x + 20, y - 10), (x + 20, y + 10), (x - 20, y + 10)],
+        courtyard_source="courtyard",
+    )
+    pads = [
+        Pad(ref, "1", x - 10, y, net=a, copper=[PadCopper("TopLayer", "rect", 10, 12)]),
+        Pad(ref, "2", x + 10, y, net=b, copper=[PadCopper("TopLayer", "rect", 10, 12)]),
+    ]
     return comp, pads
 
 
 def _board() -> LayoutBoard:
     rng = random.Random(1)
-    b = LayoutBoard(name="demo.PcbDoc", outline=[(0, 0), (800, 0), (800, 500), (0, 500)],
-                    layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                    rules=[Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                                "Clearance Constraint (Gap=6mil) (All),(All)")])
+    b = LayoutBoard(
+        name="demo.PcbDoc",
+        outline=[(0, 0), (800, 0), (800, 500), (0, 500)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=[
+            Rule(
+                "Clearance",
+                "0",
+                "All",
+                "All",
+                1,
+                True,
+                {"gap": 6.0},
+                "Clearance Constraint (Gap=6mil) (All),(All)",
+            )
+        ],
+    )
     for ref, x, a, bb, locked in (("J1", 60, "N0", "X0", True), ("J2", 740, "N6", "X1", True)):
         c, p = _part(ref, x, 250, a, bb, locked)
         b.components.append(c)
@@ -63,6 +83,7 @@ def test_the_job_returns_whole_mil_moves_and_judges_them():
 
 def test_an_outline_is_not_reported_as_the_boards_routing():
     from eda_agent.layout.model import Track
+
     b = _board()
     b.tracks.append(Track("Mechanical1", 0, 0, 800, 0, 5.0))
     notes = place_job({"board": b})["notes"]
@@ -94,6 +115,7 @@ class _Bridge:
 def _tool(monkeypatch, tmp_path, bridge, name):
     install_bridge_fake(monkeypatch, tmp_path, bridge)
     from eda_agent.tools import route as route_module
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 

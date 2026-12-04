@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """The teardrop tools fill in and confirm Altium's Teardrops dialog."""
+
 from __future__ import annotations
 
 import asyncio
@@ -59,13 +60,18 @@ def _run(monkeypatch, tool, view="2d", appears=True, **kwargs):
 
 
 def test_add_sets_the_choices_given_and_presses_ok(monkeypatch):
-    out, seen = _run(monkeypatch, "pcb_add_teardrops", scope="selected",
-                     smd_pads=True, tracks=False)
+    out, seen = _run(
+        monkeypatch, "pcb_add_teardrops", scope="selected", smd_pads=True, tracks=False
+    )
     assert seen["title"] == "Teardrops"
     assert seen["steps"] == [
-        Check("Add"), Check("Selected only"), Check("SMD Pad", True),
-        Check("Tracks", False), Check("Generate report", False),
-        Press("OK", closes=True)]
+        Check("Add"),
+        Check("Selected only"),
+        Check("SMD Pad", True),
+        Check("Tracks", False),
+        Check("Generate report", False),
+        Press("OK", closes=True),
+    ]
     assert (out["teardrops_before"], out["teardrops_after"]) == (0, 4)
     assert out["dialog"]["closed"] is True and "note" not in out
 

@@ -14,11 +14,9 @@ from eda_agent.diag import health
 from eda_agent.diag.checks import Status
 
 
-def test_pointer_with_an_accented_path_is_read_not_crashed(tmp_path,
-                                                          monkeypatch):
+def test_pointer_with_an_accented_path_is_read_not_crashed(tmp_path, monkeypatch):
     pointer = tmp_path / "workspace.txt"
-    pointer.write_bytes("C:/Users/Jos\u00e9/EDA Agent/workspace".encode(
-        _pointer_encoding()))
+    pointer.write_bytes("C:/Users/Jos\u00e9/EDA Agent/workspace".encode(_pointer_encoding()))
     monkeypatch.setenv("EDA_AGENT_POINTER_FILE", str(pointer))
     check = health._check_pointer_file()
     # It may legitimately disagree with the configured workspace; what it
@@ -31,6 +29,7 @@ def test_an_undecodable_pointer_is_reported_not_raised(tmp_path, monkeypatch):
     pointer.write_bytes(b"\x81\x8d\x8f\x90\x9d")
     monkeypatch.setenv("EDA_AGENT_POINTER_FILE", str(pointer))
     import eda_agent.config as config
+
     monkeypatch.setattr(config, "_pointer_encoding", lambda: "utf-8")
     check = health._check_pointer_file()
     assert check.status == Status.FAIL
@@ -39,6 +38,7 @@ def test_an_undecodable_pointer_is_reported_not_raised(tmp_path, monkeypatch):
 
 def test_the_response_reader_tolerates_a_byte_order_mark():
     from eda_agent.bridge import altium_bridge
+
     src = inspect.getsource(altium_bridge)
     # The reply is read through _read_response_json, which decodes UTF-8
     # with the mark dropped before falling back to the Windows codepage.

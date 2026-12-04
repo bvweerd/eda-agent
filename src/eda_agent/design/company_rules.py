@@ -21,6 +21,7 @@ project and board:
 A check whose input could not be read is reported as not run, never as
 passed.
 """
+
 from __future__ import annotations
 
 import json
@@ -38,8 +39,8 @@ _NAME = r"[A-Za-z0-9_-]{1,64}"
 
 @dataclass(frozen=True)
 class Kind:
-    fields: tuple[str, ...]          # what a check of this kind must give
-    reads: frozenset[str]            # what it reads from the design
+    fields: tuple[str, ...]  # what a check of this kind must give
+    reads: frozenset[str]  # what it reads from the design
 
 
 KINDS: dict[str, Kind] = {
@@ -60,7 +61,7 @@ _STATED_LENGTH = re.compile(r"(\w+)\s*=\s*(\d*\.?\d+)\s*(mm|mil|um)\b", re.IGNOR
 
 
 def to_mm(text: str) -> float:
-    """"0.15mm", "6 mil" or "150um" in mm."""
+    """ "0.15mm", "6 mil" or "150um" in mm."""
     hit = re.fullmatch(r"\s*(\d*\.?\d+)\s*(mm|mil|um)\s*", text or "", re.IGNORECASE)
     if not hit:
         raise ValueError(f"{text!r} is not a length (a number then mm, mil or um)")
@@ -103,11 +104,15 @@ def problems_in(rules: Any) -> list[str]:
             found.append(f"{label}: level is error, warning or note")
         for key in ("pattern", "nets"):
             if key in check and _bad_pattern(check[key]):
-                found.append(f"{label}: {key} is not a regular expression: "
-                             f"{_bad_pattern(check[key])}")
+                found.append(
+                    f"{label}: {key} is not a regular expression: {_bad_pattern(check[key])}"
+                )
         for entry in check.get("map", []) if kind == "prefix_for_symbol" else []:
-            if not isinstance(entry, dict) or _bad_pattern(entry.get("symbol")) \
-                    or not isinstance(entry.get("prefixes"), list):
+            if (
+                not isinstance(entry, dict)
+                or _bad_pattern(entry.get("symbol"))
+                or not isinstance(entry.get("prefixes"), list)
+            ):
                 found.append(f"{label}: each map entry is {{symbol: pattern, prefixes: [..]}}")
         for key, length in (check.get("at_least") or {}).items():
             try:
@@ -119,8 +124,13 @@ def problems_in(rules: Any) -> list[str]:
 
 def inputs_of(rules: dict) -> set[str]:
     """The design data the enabled checks read."""
-    return set().union(*(KINDS[c["check"]].reads for c in rules["checks"]
-                         if not c.get("off") and c.get("check") in KINDS))
+    return set().union(
+        *(
+            KINDS[c["check"]].reads
+            for c in rules["checks"]
+            if not c.get("off") and c.get("check") in KINDS
+        )
+    )
 
 
 def rule_files(policy: Path | None) -> list[str]:
@@ -157,7 +167,7 @@ def _covers(check: dict, designator: str) -> bool:
     return not only.get("pattern") or bool(re.fullmatch(only["pattern"], designator))
 
 
-Hit = tuple[str, str]          # (object, message)
+Hit = tuple[str, str]  # (object, message)
 
 
 def _params_present(check: dict, data: dict) -> Iterator[Hit]:
@@ -174,8 +184,11 @@ def _param_matches(check: dict, data: dict) -> Iterator[Hit]:
     for part in data["symbols"]:
         ref = part["designator"]
         value = data["symbol_params"].get(ref, {}).get(check["parameter"])
-        if value is not None and _covers(check, ref) \
-                and not re.fullmatch(check["pattern"], str(value)):
+        if (
+            value is not None
+            and _covers(check, ref)
+            and not re.fullmatch(check["pattern"], str(value))
+        ):
             yield ref, f"{check['parameter']} {value!r} does not fit {check['pattern']}"
 
 
@@ -193,8 +206,7 @@ def _prefix_for_symbol(check: dict, data: dict) -> Iterator[Hit]:
         symbol = part.get("lib_ref", "")
         entry = next((e for e in check["map"] if re.search(e["symbol"], symbol)), None)
         if entry and _letters(part["designator"]) not in [p.upper() for p in entry["prefixes"]]:
-            yield part["designator"], (f"{symbol} is designated "
-                                       + " or ".join(entry["prefixes"]))
+            yield part["designator"], (f"{symbol} is designated " + " or ".join(entry["prefixes"]))
 
 
 def _net_names(check: dict, data: dict) -> Iterator[Hit]:
@@ -225,10 +237,13 @@ def _net_has_part(check: dict, data: dict) -> Iterator[Hit]:
 
 def _board_rule_present(check: dict, data: dict) -> Iterator[Hit]:
     word = check["kind"].lower()
-    present = [r for r in data["board_rules"]
-               if word in f"{r.get('descriptor', '')} {r.get('name', '')}".lower()
-               and str(r.get("enabled", True)).lower() in ("true", "1")
-               and (not check.get("name") or r.get("name") == check["name"])]
+    present = [
+        r
+        for r in data["board_rules"]
+        if word in f"{r.get('descriptor', '')} {r.get('name', '')}".lower()
+        and str(r.get("enabled", True)).lower() in ("true", "1")
+        and (not check.get("name") or r.get("name") == check["name"])
+    ]
     if not present:
         yield check["kind"], "no enabled board rule of this kind"
         return
@@ -239,13 +254,17 @@ def _board_rule_present(check: dict, data: dict) -> Iterator[Hit]:
         # applies to the rules that state this key.
         stating = 0
         for rule in present:
-            stated = {k.lower(): to_mm(v + u) for k, v, u in
-                      _STATED_LENGTH.findall(str(rule.get("descriptor", "")))}
+            stated = {
+                k.lower(): to_mm(v + u)
+                for k, v, u in _STATED_LENGTH.findall(str(rule.get("descriptor", "")))
+            }
             if key.lower() in stated:
                 stating += 1
                 if stated[key.lower()] + 1e-9 < floor:
-                    yield rule.get("name", ""), (f"{key} {stated[key.lower()]:.4f} mm, "
-                                                 f"below {floor:.4f} mm")
+                    yield (
+                        rule.get("name", ""),
+                        (f"{key} {stated[key.lower()]:.4f} mm, below {floor:.4f} mm"),
+                    )
         if not stating:
             yield check["kind"], f"none of these rules states {key}"
 
@@ -254,16 +273,21 @@ def _parts_on_side(check: dict, data: dict) -> Iterator[Hit]:
     prefixes = {p.upper() for p in check["prefixes"]}
     side = check["side"].lower()
     for part in data["placed"]:
-        if _letters(part["designator"]) in prefixes \
-                and not str(part.get("side", "")).lower().startswith(side):
+        if _letters(part["designator"]) in prefixes and not str(
+            part.get("side", "")
+        ).lower().startswith(side):
             yield part["designator"], f"placed on {part.get('side')}, belongs on {check['side']}"
 
 
 _RUNNERS: dict[str, Callable[[dict, dict], Iterator[Hit]]] = {
-    "params_present": _params_present, "param_matches": _param_matches,
-    "param_not_in": _param_not_in, "prefix_for_symbol": _prefix_for_symbol,
-    "net_names": _net_names, "no_lone_pins": _no_lone_pins,
-    "net_has_part": _net_has_part, "board_rule_present": _board_rule_present,
+    "params_present": _params_present,
+    "param_matches": _param_matches,
+    "param_not_in": _param_not_in,
+    "prefix_for_symbol": _prefix_for_symbol,
+    "net_names": _net_names,
+    "no_lone_pins": _no_lone_pins,
+    "net_has_part": _net_has_part,
+    "board_rule_present": _board_rule_present,
     "parts_on_side": _parts_on_side,
 }
 
@@ -276,18 +300,25 @@ def run_rules(rules: dict, data: dict) -> dict:
             continue
         absent = sorted(KINDS[check["check"]].reads - set(data))
         if absent:
-            not_run.append({"check": check["id"], "why": "could not read "
-                            + ", ".join(absent)})
+            not_run.append({"check": check["id"], "why": "could not read " + ", ".join(absent)})
             continue
         level = check.get("level", "note" if check["check"] == "note" else "warning")
         if check["check"] == "note":
             notes.append({"check": check["id"], "level": level, "text": check["text"]})
             continue
-        findings += [{"check": check["id"], "level": level, "object": obj, "message": msg}
-                     for obj, msg in _RUNNERS[check["check"]](check, data)]
+        findings += [
+            {"check": check["id"], "level": level, "object": obj, "message": msg}
+            for obj, msg in _RUNNERS[check["check"]](check, data)
+        ]
     tally = {lv: sum(1 for f in findings if f["level"] == lv) for lv in LEVELS}
-    return {"rules": rules["name"], "passed": not tally["error"], "tally": tally,
-            "findings": findings, "notes": notes, "not_run": not_run}
+    return {
+        "rules": rules["name"],
+        "passed": not tally["error"],
+        "tally": tally,
+        "findings": findings,
+        "notes": notes,
+        "not_run": not_run,
+    }
 
 
 def read_rules_export(text: str) -> list[dict[str, str]]:
@@ -296,8 +327,9 @@ def read_rules_export(text: str) -> list[dict[str, str]]:
     (they differ between rule kinds and Altium versions)."""
     records = []
     for line in (text or "").splitlines():
-        pairs = [chunk.split("=", 1) for chunk in line.strip().strip("|").split("|")
-                 if "=" in chunk]
+        pairs = [
+            chunk.split("=", 1) for chunk in line.strip().strip("|").split("|") if "=" in chunk
+        ]
         if pairs:
             records.append({k.strip().upper(): v.strip() for k, v in pairs})
     return records

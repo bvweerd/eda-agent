@@ -8,6 +8,7 @@ agreed by luck; nothing enforced it. The divergence, when it comes,
 lands as geometry 25.4x off in exactly one code path, which renders
 plausibly and fails at fabrication.
 """
+
 from __future__ import annotations
 
 import re
@@ -36,21 +37,20 @@ def test_no_second_definition_of_the_factor_exists():
     conversions, and do not match the assignment pattern here.
     """
     pattern = re.compile(
-        r"^\s*_?[A-Za-z_]*\s*=\s*(?:0\.0254|25\.4|1000\.0?\s*/\s*25\.4)\s*(?:#.*)?$",
-        re.MULTILINE)
+        r"^\s*_?[A-Za-z_]*\s*=\s*(?:0\.0254|25\.4|1000\.0?\s*/\s*25\.4)\s*(?:#.*)?$", re.MULTILINE
+    )
 
     offenders = []
     for path in _SRC.rglob("*.py"):
         if path.name == "units.py":
             continue
         for match in pattern.finditer(path.read_text(encoding="utf-8")):
-            offenders.append(f"{path.relative_to(_SRC)}: "
-                             f"{match.group(0).strip()}")
+            offenders.append(f"{path.relative_to(_SRC)}: {match.group(0).strip()}")
 
     assert not offenders, (
         "the conversion factor is defined outside eda_agent.units, "
-        "which is the fork this module exists to prevent:\n  "
-        + "\n  ".join(offenders))
+        "which is the fork this module exists to prevent:\n  " + "\n  ".join(offenders)
+    )
 
 
 def test_the_former_definition_sites_import_the_shared_one():
@@ -72,11 +72,10 @@ def test_the_former_definition_sites_import_the_shared_one():
     for rel, needle in expected.items():
         if rel.startswith("tools/"):
             from tests.support import tool_module_text
-            text = tool_module_text(rel[len("tools/"):-len(".py")])
+
+            text = tool_module_text(rel[len("tools/") : -len(".py")])
         else:
             text = (_SRC / "eda_agent" / rel).read_text(encoding="utf-8")
         if needle not in text:
             missing.append(rel)
-    assert not missing, (
-        f"these consolidated sites no longer import eda_agent.units: "
-        f"{missing}")
+    assert not missing, f"these consolidated sites no longer import eda_agent.units: {missing}"

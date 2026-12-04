@@ -29,7 +29,7 @@ LIBRARY = REPO / "scripts" / "altium" / "Library.pas"
 
 
 def _Bridge():
-    return RecordingBridge(default={'success': True, 'added': 1})
+    return RecordingBridge(default={"success": True, "added": 1})
 
 
 def _tool(monkeypatch):
@@ -44,25 +44,30 @@ def _tool(monkeypatch):
 
 
 def test_corners_go_out_exact_and_in_order():
-    payload, problems = library_module._fills_payload([
-        {"layer": "TopPaste", "x1": -1.2, "y1": -0.65, "x2": 1.625, "y2": 0.65},
-        {"layer": "Mechanical13", "x1": 0, "y1": 0, "x2": 2, "y2": 1, "rotation": 45},
-    ])
+    payload, problems = library_module._fills_payload(
+        [
+            {"layer": "TopPaste", "x1": -1.2, "y1": -0.65, "x2": 1.625, "y2": 0.65},
+            {"layer": "Mechanical13", "x1": 0, "y1": 0, "x2": 2, "y2": 1, "rotation": 45},
+        ]
+    )
     assert problems == []
     first, second = payload.split("~~")
     assert first == "layer=TopPaste;x1=-1.2;y1=-0.65;x2=1.625;y2=0.65"
     assert second == "layer=Mechanical13;x1=0;y1=0;x2=2;y2=1;rotation=45"
 
 
-@pytest.mark.parametrize("fill,reason", [
-    ({"x1": 0, "y1": 0, "x2": 1, "y2": 1}, "no layer"),
-    ({"layer": " ", "x1": 0, "y1": 0, "x2": 1, "y2": 1}, "no layer"),
-    ({"layer": "TopPaste", "x1": "a", "y1": 0, "x2": 1, "y2": 1}, "numeric"),
-    ({"layer": "TopPaste", "x1": 0, "y1": 0, "x2": 1}, "numeric"),
-    ({"layer": "TopPaste", "x1": 1, "y1": 0, "x2": 1, "y2": 1}, "no area"),
-    ({"layer": "TopPaste", "x1": 0, "y1": 2, "x2": 1, "y2": 2}, "no area"),
-    ("TopPaste", "not an object"),
-])
+@pytest.mark.parametrize(
+    "fill,reason",
+    [
+        ({"x1": 0, "y1": 0, "x2": 1, "y2": 1}, "no layer"),
+        ({"layer": " ", "x1": 0, "y1": 0, "x2": 1, "y2": 1}, "no layer"),
+        ({"layer": "TopPaste", "x1": "a", "y1": 0, "x2": 1, "y2": 1}, "numeric"),
+        ({"layer": "TopPaste", "x1": 0, "y1": 0, "x2": 1}, "numeric"),
+        ({"layer": "TopPaste", "x1": 1, "y1": 0, "x2": 1, "y2": 1}, "no area"),
+        ({"layer": "TopPaste", "x1": 0, "y1": 2, "x2": 1, "y2": 2}, "no area"),
+        ("TopPaste", "not an object"),
+    ],
+)
 def test_a_fill_that_cannot_be_drawn_is_named_and_left_out(fill, reason):
     good = {"layer": "TopPaste", "x1": 0, "y1": 0, "x2": 1, "y2": 1}
     payload, problems = library_module._fills_payload([good, fill])
@@ -81,10 +86,16 @@ def test_nothing_valid_is_refused_before_sending(monkeypatch):
 
 def test_the_call_names_the_command_footprint_and_refusals(monkeypatch):
     tool, bridge = _tool(monkeypatch)
-    out = asyncio.run(tool(
-        fills=[{"layer": "TopPaste", "x1": 0, "y1": 0, "x2": 1, "y2": 1},
-               {"layer": "TopPaste", "x1": 0, "y1": 0, "x2": 0, "y2": 1}],
-        footprint_name="QFN-56", units="mm"))
+    out = asyncio.run(
+        tool(
+            fills=[
+                {"layer": "TopPaste", "x1": 0, "y1": 0, "x2": 1, "y2": 1},
+                {"layer": "TopPaste", "x1": 0, "y1": 0, "x2": 0, "y2": 1},
+            ],
+            footprint_name="QFN-56",
+            units="mm",
+        )
+    )
     [(command, params)] = bridge.calls
     assert command == "library.add_footprint_fills"
     assert params["footprint_name"] == "QFN-56"
@@ -99,7 +110,7 @@ def test_the_handler_targets_by_name_and_refuses_a_missing_layer():
     text = LIBRARY.read_text(encoding="utf-8-sig")
     start = re.search(r"^Function Lib_AddFootprintFills\(", text, re.MULTILINE)
     assert start, "Lib_AddFootprintFills is missing from Library.pas"
-    body = text[start.start():text.index("\nEnd;", start.start())]
+    body = text[start.start() : text.index("\nEnd;", start.start())]
     assert "PcbLibTarget(" in body
     assert re.search(r"If LayerStr = '' Then Layer := eNoLayer", body)
     assert "PcbLib.Board.AddPCBObject(Fill)" in body

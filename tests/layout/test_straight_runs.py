@@ -65,8 +65,10 @@ def test_a_piece_that_would_clip_a_neighbour_is_refused():
     cells = _staircase(probe, 100, 100, 20)
     corner_low = _at(probe, (cells[0][0], cells[0][1] + 20))
     corner_high = _at(probe, (cells[-1][0], cells[0][1] + 20))
-    blockers = [_pad("U1", "1", *corner_low, "B", size=10.0),
-                _pad("U2", "1", *corner_high, "B", size=10.0)]
+    blockers = [
+        _pad("U1", "1", *corner_low, "B", size=10.0),
+        _pad("U2", "1", *corner_high, "B", size=10.0),
+    ]
     r = Router(_one_net_board(blockers))
     job = next(j for j in r.jobs if j.name == "A")
     assert r.grid.spec.cell(100, 100) == probe.grid.spec.cell(100, 100)
@@ -81,8 +83,10 @@ def test_a_piece_that_would_clip_a_neighbour_is_refused():
 
 
 def _on(pts, p) -> bool:
-    return any(geom.clearance(geom.circle(*p, 0.0), geom.capsule(*a, *b, 0.0)) <= 1e-6
-               for a, b in zip(pts, pts[1:]))
+    return any(
+        geom.clearance(geom.circle(*p, 0.0), geom.capsule(*a, *b, 0.0)) <= 1e-6
+        for a, b in zip(pts, pts[1:])
+    )
 
 
 def test_a_run_is_laid_through_the_cell_where_another_route_meets_it():
@@ -134,8 +138,11 @@ def _blocked_line_board():
     """A's two pads with a pad of B square on the straight line between
     them: the router goes round it."""
     b = _board(w=600, h=400, layers=("TopLayer",))
-    b.pads = [_pad("R1", "1", 100, 100, "A"), _pad("R2", "1", 500, 250, "A"),
-              _pad("U1", "1", 300, 175, "B", size=30.0)]
+    b.pads = [
+        _pad("R1", "1", 100, 100, "A"),
+        _pad("R2", "1", 500, 250, "A"),
+        _pad("U1", "1", 300, 175, "B", size=30.0),
+    ]
     return b
 
 
@@ -144,8 +151,10 @@ def test_a_line_whose_new_pieces_fail_keeps_the_first_pass_copper(monkeypatch):
     # through B's pad: the second pass must give it back exactly as the
     # first pass laid it.
     def tracks(out):
-        return sorted((t.net, t.layer, round(t.x1, 6), round(t.y1, 6), round(t.x2, 6),
-                       round(t.y2, 6)) for t in out.tracks)
+        return sorted(
+            (t.net, t.layer, round(t.x1, 6), round(t.y1, 6), round(t.x2, 6), round(t.y2, 6))
+            for t in out.tracks
+        )
 
     r = Router(_blocked_line_board(), stages={"straight": False})
     r.run()
@@ -176,7 +185,6 @@ def test_straight_runs_add_no_violation_and_lose_no_connection_on_random_boards(
             out = r.apply()
             drc = run_drc(out)
             assert not drc.violations, (seed, straight)
-            made[straight] = (drc.completion,
-                              sum(1 for t in out.tracks if t.net and not t.comp))
+            made[straight] = (drc.completion, sum(1 for t in out.tracks if t.net and not t.comp))
         assert made[True][0] == made[False][0], seed
         assert made[True][1] <= made[False][1], seed

@@ -11,6 +11,7 @@ vias, polygons, components and texts). A filter still needs every object
 looked at, so that keeps the query path, and so does a counter that
 raises or gives a negative number.
 """
+
 from __future__ import annotations
 
 import re
@@ -28,7 +29,7 @@ def _generic() -> dict[str, str]:
 def _pcb_branch() -> str:
     body = _generic()["Gen_GetObjectCount"]
     start = body.index("ObjTypeInt := ObjectTypeFromStringPCB(ObjTypeStr);")
-    return body[start:body.index("MatchCount := 0;", start)]
+    return body[start : body.index("MatchCount := 0;", start)]
 
 
 def test_the_counter_is_read_through_typed_locals():
@@ -50,7 +51,7 @@ def test_the_board_is_resolved_like_the_query_path():
 
 def test_the_reply_carries_the_count_and_says_how():
     body = _generic()["PCBCountFromCounter"]
-    reply = body[body.index("BuildSuccessResponse"):]
+    reply = body[body.index("BuildSuccessResponse") :]
     assert "'{\"count\":' + IntToStr(N)" in reply
     assert '"counted_by":"counter"' in reply
 
@@ -76,6 +77,6 @@ def test_only_an_empty_filter_uses_the_counter():
     assert gate < call < end
     # The query path is still there, after the gate, with the filter.
     query = branch.index(
-        "Result := ProcessActivePCBDoc(ObjTypeInt, FilterStr, '', '', 'query', "
-        "RequestId, 0);")
+        "Result := ProcessActivePCBDoc(ObjTypeInt, FilterStr, '', '', 'query', RequestId, 0);"
+    )
     assert query > end

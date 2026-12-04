@@ -39,8 +39,7 @@ from . import windows as win
 #: Every pattern here was measured on a real dialog during the session
 #: that motivated this module, except where noted as conventional.
 _KINDS = (
-    ("nothing_to_do", (r"no differences",
-                       r"nothing to (do|update)")),
+    ("nothing_to_do", (r"no differences", r"nothing to (do|update)")),
     ("engineering_change_order", (r"engineering change order",)),
     # The board wizard's OPTIONS page, matched before the results below
     # because both carry "Update From PCB Libraries" in the caption and
@@ -81,9 +80,7 @@ _KINDS = (
 #: above has failed. Keeping them separate is what makes the precedence
 #: safe: a box captioned "Information" whose message reports a failure
 #: matches ``error`` first and never reaches here.
-_TITLE_ONLY_KINDS = (
-    ("information", (r"^information\b",)),
-)
+_TITLE_ONLY_KINDS = (("information", (r"^information\b",)),)
 
 #: A dialog of one of these kinds must never be clicked past by an
 #: automation: it is either reporting a problem or asking a human to
@@ -169,8 +166,7 @@ def describe_dialog(window, use_ocr: bool = True) -> dict:
         "kind": kind,
         "message": message,
         "buttons": [
-            {"caption": b.text, "class": b.class_name, "enabled": b.enabled}
-            for b in buttons
+            {"caption": b.text, "class": b.class_name, "enabled": b.enabled} for b in buttons
         ],
         "needs_a_human": kind in NEEDS_A_HUMAN,
         "has_unreadable_content": unreadable,
@@ -187,8 +183,7 @@ def describe_dialog(window, use_ocr: bool = True) -> dict:
         # captions come from Win32 and do not need recognising, and
         # leaving them in invites a caller to trust an OCR copy of a
         # string it already had perfectly.
-        extra = [line for line in recognised
-                 if line not in captions and line != window.title]
+        extra = [line for line in recognised if line not in captions and line != window.title]
         if extra:
             out["ocr_text"] = extra
             out["message_source"] = "ocr"
@@ -198,7 +193,8 @@ def describe_dialog(window, use_ocr: bool = True) -> dict:
                 "window handle, so this is the only way to see it. "
                 "Treat it as a hint: OCR confuses 0 with O and 1 with l, "
                 "which matters most in part numbers. The title and the "
-                "button captions are exact and are not from OCR.")
+                "button captions are exact and are not from OCR."
+            )
         else:
             out["message_source"] = "none"
             out["message_note"] = (
@@ -206,7 +202,8 @@ def describe_dialog(window, use_ocr: bool = True) -> dict:
                 "nothing either. This is NOT evidence the dialog is "
                 "empty. The CAPTION is reliable and usually carries the "
                 "outcome; read the Messages panel, or look at the "
-                "screen, for the detail.")
+                "screen, for the detail."
+            )
     else:
         out["message_source"] = "window_text"
     return out
@@ -221,9 +218,10 @@ def report(pid: int) -> dict:
     whether Altium is showing a dialog, busy, or dead.
     """
     if not win.available():
-        return {"ok": False,
-                "reason": "pywin32 is not importable, so no window can be "
-                          "inspected from this host"}
+        return {
+            "ok": False,
+            "reason": "pywin32 is not importable, so no window can be inspected from this host",
+        }
 
     found = [describe_dialog(w) for w in win.dialogs(pid)]
     blocked = win.is_blocked(pid)
@@ -243,15 +241,19 @@ def report(pid: int) -> dict:
 def _summarise(found: list, blocked: bool) -> str:
     """One sentence a caller can act on without parsing the rest."""
     if not found:
-        return ("no dialog is open; a blocked main window here would mean "
-                "something else is holding it"
-                if blocked else "no dialog is open")
+        return (
+            "no dialog is open; a blocked main window here would mean something else is holding it"
+            if blocked
+            else "no dialog is open"
+        )
     parts = []
     for dialog in found:
         text = dialog["message"] or dialog.get("ocr_text") or []
         said = text[0] if text else "no readable text"
-        parts.append(f"{dialog['kind']}: {dialog['title']!r} says "
-                     f"{said!r}, offering "
-                     f"{[b['caption'] for b in dialog['buttons']]}")
+        parts.append(
+            f"{dialog['kind']}: {dialog['title']!r} says "
+            f"{said!r}, offering "
+            f"{[b['caption'] for b in dialog['buttons']]}"
+        )
     head = "Altium is BLOCKED by a modal. " if blocked else ""
     return head + "; ".join(parts)

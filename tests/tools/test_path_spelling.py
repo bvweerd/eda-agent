@@ -6,6 +6,7 @@ Altium keys an open document by the text it was opened with, so a
 forward-slash path inside a process string opened a second copy of a
 library already open with backslashes.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -23,18 +24,28 @@ def test_an_absolute_path_is_backslashed_and_nothing_else_is():
 
 
 def test_a_filename_inside_a_process_string_is_backslashed():
-    out = one_spelling({"process_name": "WorkspaceManager:OpenObject",
-                        "parameters": "ObjectKind=Document|FileName=R:/H/P.SchLib"})
+    out = one_spelling(
+        {
+            "process_name": "WorkspaceManager:OpenObject",
+            "parameters": "ObjectKind=Document|FileName=R:/H/P.SchLib",
+        }
+    )
     assert out["parameters"] == "ObjectKind=Document|FileName=R:\\H\\P.SchLib"
     # Leading, middle and lower-case fields; other fields untouched.
     assert one_spelling({"params": "filename=C:/x.PcbDoc|Kind=A/B"}) == {
-        "params": "filename=C:\\x.PcbDoc|Kind=A/B"}
+        "params": "filename=C:\\x.PcbDoc|Kind=A/B"
+    }
 
 
 def test_paths_lists_and_nested_parts_are_backslashed():
-    out = one_spelling({"file_paths": ["C:/a.SchDoc", "rel/b.SchDoc"],
-                        "parts": [{"library_path": "D:/L/x.SchLib"}],
-                        "menu_path": "File|Save", "note": "C:/left/alone"})
+    out = one_spelling(
+        {
+            "file_paths": ["C:/a.SchDoc", "rel/b.SchDoc"],
+            "parts": [{"library_path": "D:/L/x.SchLib"}],
+            "menu_path": "File|Save",
+            "note": "C:/left/alone",
+        }
+    )
     assert out["file_paths"] == ["C:\\a.SchDoc", "rel/b.SchDoc"]
     assert out["parts"][0]["library_path"] == "D:\\L\\x.SchLib"
     assert out["menu_path"] == "File|Save"
@@ -47,15 +58,17 @@ def test_the_bridge_writes_the_one_spelling(monkeypatch):
     monkeypatch.setattr(bridge, "is_altium_running", lambda: True, raising=False)
     monkeypatch.setattr(bridge, "_ensure_keepalive", lambda: None, raising=False)
     monkeypatch.setattr(bridge, "_refuse_near_limit", lambda command: None, raising=False)
-    monkeypatch.setattr(bridge, "_execute_command",
-                        lambda c, p, t: seen.append(p) or {}, raising=False)
+    monkeypatch.setattr(
+        bridge, "_execute_command", lambda c, p, t: seen.append(p) or {}, raising=False
+    )
 
     class _Cfg:
         poll_timeout = 1.0
 
     bridge.config = _Cfg()
-    bridge.send_command("application.run_process",
-                        {"parameters": "ObjectKind=Document|FileName=C:/a/b.SchLib"})
+    bridge.send_command(
+        "application.run_process", {"parameters": "ObjectKind=Document|FileName=C:/a/b.SchLib"}
+    )
     assert seen == [{"parameters": "ObjectKind=Document|FileName=C:\\a\\b.SchLib"}]
 
 

@@ -58,16 +58,14 @@ def _commands_sent() -> dict[str, str]:
     found: dict[str, str] = {}
     for path in sorted(INTEGRATION.rglob("*.py")):
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8",
-                                            errors="replace"))
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except SyntaxError:
             continue
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
             func = node.func
-            name = (func.attr if isinstance(func, ast.Attribute)
-                    else getattr(func, "id", ""))
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
             if name not in ("send_command", "send_command_async"):
                 continue
             if not node.args or not isinstance(node.args[0], ast.Constant):
@@ -75,8 +73,8 @@ def _commands_sent() -> dict[str, str]:
             command = node.args[0].value
             if isinstance(command, str) and "." in command:
                 found.setdefault(
-                    command,
-                    f"{path.relative_to(INTEGRATION).as_posix()}:{node.lineno}")
+                    command, f"{path.relative_to(INTEGRATION).as_posix()}:{node.lineno}"
+                )
     return found
 
 
@@ -90,22 +88,24 @@ def test_no_live_test_sends_a_design_mutating_command():
     assert sent, "no commands parsed out of tests/integration; scan broke"
 
     offenders = sorted(
-        f"{cmd}  ({where})" for cmd, where in sent.items()
-        if _is_mutating(cmd) and cmd not in _ALLOWED)
+        f"{cmd}  ({where})"
+        for cmd, where in sent.items()
+        if _is_mutating(cmd) and cmd not in _ALLOWED
+    )
     assert not offenders, (
         "these live-Altium tests send commands that modify the design, "
         "so running the suite would edit whatever session the developer "
-        "has open:\n  " + "\n  ".join(offenders)
-        + "\nPut verification that has to mutate in "
-          "docs/RELEASE_VERIFICATION.md instead.")
+        "has open:\n  " + "\n  ".join(offenders) + "\nPut verification that has to mutate in "
+        "docs/RELEASE_VERIFICATION.md instead."
+    )
 
 
 def test_the_scan_sees_the_commands_it_should():
     """A parse that found nothing would pass the check above."""
     sent = _commands_sent()
     assert "application.ping" in sent or "project.get_focused" in sent, (
-        f"the integration suite's known commands are missing from the "
-        f"scan; it found {sorted(sent)}")
+        f"the integration suite's known commands are missing from the scan; it found {sorted(sent)}"
+    )
     assert len(sent) >= 5, f"only {len(sent)} commands found: {sorted(sent)}"
 
 
@@ -123,5 +123,5 @@ def test_the_allowlist_entries_are_still_used():
     sent = _commands_sent()
     unused = sorted(cmd for cmd in _ALLOWED if cmd not in sent)
     assert not unused, (
-        f"these are exempted but no longer sent, so the exemption is "
-        f"dead and should go: {unused}")
+        f"these are exempted but no longer sent, so the exemption is dead and should go: {unused}"
+    )

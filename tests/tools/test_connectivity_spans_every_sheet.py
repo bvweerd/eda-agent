@@ -7,6 +7,7 @@ component of its own, and answers a net only for that part's pins ("?" for
 the rest). Connectivity used to read the first sheet only, so every pin of
 a part placed elsewhere came back "?", wired or not.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -25,7 +26,9 @@ def _units():
 def test_both_readers_share_one_walk():
     units = _units()
     assert "ConnectivityEntries(Project, Wanted, Matched)" in units["Proj_GetConnectivity"]
-    assert "ConnectivityEntries(Project, Wanted, MatchedDesigs)" in units["Proj_GetConnectivityBatch"]
+    assert (
+        "ConnectivityEntries(Project, Wanted, MatchedDesigs)" in units["Proj_GetConnectivityBatch"]
+    )
     for name in ("Proj_GetConnectivity", "Proj_GetConnectivityBatch"):
         assert "DM_FlattenedNetName" not in units[name], name
 
@@ -44,7 +47,7 @@ def test_an_unresolved_pin_takes_the_net_another_sheet_resolved():
 def test_the_reply_lists_every_sheet():
     body = _units()["ConnectivityEntries"]
     assert "',\"sheets\":[' + SheetsBy.Values[Desig] + ']'" in body
-    assert "',\"sheet\":\"' + EscapeJsonString(Doc.DM_FileName)" in body
+    assert '\',"sheet":"\' + EscapeJsonString(Doc.DM_FileName)' in body
 
 
 def test_the_entries_routine_is_defined_before_its_callers():
@@ -56,9 +59,11 @@ def test_the_entries_routine_is_defined_before_its_callers():
 
 # --- the filters a large module needs ----------------------------------------
 
-_PINS = [{"pin_number": "D10", "pin_name": "USB_C_D_P", "net": "EXT_USB1_D_P"},
-         {"pin_number": "D11", "pin_name": "USB_C_D_N", "net": "?"},
-         {"pin_number": "A1", "pin_name": "GND", "net": "GND"}]
+_PINS = [
+    {"pin_number": "D10", "pin_name": "USB_C_D_P", "net": "EXT_USB1_D_P"},
+    {"pin_number": "D11", "pin_name": "USB_C_D_N", "net": "?"},
+    {"pin_number": "A1", "pin_name": "GND", "net": "GND"},
+]
 
 
 _Mcp = FakeMcp
@@ -66,8 +71,14 @@ _Mcp = FakeMcp
 
 class _Bridge:
     async def send_command_async(self, command, params=None, timeout=None):
-        entry = {"designator": "U20", "comment": "", "sheet": "a", "sheets": ["a", "b"],
-                 "pin_count": 3, "pins": [dict(p) for p in _PINS]}
+        entry = {
+            "designator": "U20",
+            "comment": "",
+            "sheet": "a",
+            "sheets": ["a", "b"],
+            "pin_count": 3,
+            "pins": [dict(p) for p in _PINS],
+        }
         if command == "project.get_connectivity_batch":
             return {"components": [entry], "matched": 1, "requested": 1, "not_found": []}
         return entry
@@ -81,16 +92,14 @@ def _tool(monkeypatch, name, **kw):
 
 
 def test_pins_by_number_or_name(monkeypatch):
-    out = _tool(monkeypatch, "proj_get_connectivity_many", designators=["U20"],
-                pins=["d10", "GND"])
+    out = _tool(monkeypatch, "proj_get_connectivity_many", designators=["U20"], pins=["d10", "GND"])
     (comp,) = out["components"]
     assert [p["pin_number"] for p in comp["pins"]] == ["D10", "A1"]
     assert comp["pins_left_out"] == 1
 
 
 def test_connected_only_drops_pins_on_no_net(monkeypatch):
-    out = _tool(monkeypatch, "proj_get_connectivity_many", designators=["U20"],
-                connected_only=True)
+    out = _tool(monkeypatch, "proj_get_connectivity_many", designators=["U20"], connected_only=True)
     (comp,) = out["components"]
     assert [p["pin_number"] for p in comp["pins"]] == ["D10", "A1"]
     assert comp["pins_left_out"] == 1

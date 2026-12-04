@@ -13,6 +13,7 @@ back whole after a save, close and reopen; nothing showed on the canvas.
 IPCB_Embedded is not in the script engine's identifier table, so a record
 is held in a Variant.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -31,7 +32,7 @@ def _routine(name: str) -> str:
     text = (ALTIUM / "PCB.pas").read_text(encoding="utf-8-sig")
     head = f"Function {name}("
     at = text.index(head)
-    return text[at:text.index("\nEnd;", at)]
+    return text[at : text.index("\nEnd;", at)]
 
 
 _Bridge = RecordingBridge
@@ -45,10 +46,11 @@ class _Mcp:
         def keep(fn):
             self.tools[fn.__name__] = fn
             return fn
+
         return keep
 
     def __getattr__(self, name):
-        return lambda *a, **k: (lambda fn: fn)
+        return lambda *a, **k: lambda fn: fn
 
 
 def _tool(monkeypatch):
@@ -60,6 +62,7 @@ def _tool(monkeypatch):
 
 
 # ---- the MCP tool ----------------------------------------------------------
+
 
 def test_each_action_sends_only_what_it_needs(monkeypatch):
     tool, bridge = _tool(monkeypatch)
@@ -81,8 +84,9 @@ def test_name_and_text_go_unchanged(monkeypatch):
     tool, bridge = _tool(monkeypatch)
     text = ' {"a": "b\\\\c", "q": "say \\"hi\\""}\r\nline 2\ttab \n'
     asyncio.run(tool(action="write", name=" My Tool ", text=text))
-    assert bridge.sent == [("pcb.embedded_data",
-                            {"action": "write", "name": " My Tool ", "text": text})]
+    assert bridge.sent == [
+        ("pcb.embedded_data", {"action": "write", "name": " My Tool ", "text": text})
+    ]
 
 
 def test_text_is_offered_as_a_plain_string(monkeypatch):
@@ -110,15 +114,13 @@ def test_an_object_is_refused_not_rewritten(monkeypatch):
         with pytest.raises(ValidationError):
             model.model_validate({"action": "write", "name": "n", "text": value})
     payload = '{"a": 1, "µ": "±"}'
-    assert model.model_validate(
-        {"action": "write", "name": "n", "text": payload}).text == payload
+    assert model.model_validate({"action": "write", "name": "n", "text": payload}).text == payload
 
 
 def test_an_empty_text_is_a_write_and_a_missing_one_is_refused(monkeypatch):
     tool, bridge = _tool(monkeypatch)
     asyncio.run(tool(action="write", name="n", text=""))
-    assert bridge.sent == [("pcb.embedded_data",
-                            {"action": "write", "name": "n", "text": ""})]
+    assert bridge.sent == [("pcb.embedded_data", {"action": "write", "name": "n", "text": ""})]
     assert asyncio.run(tool(action="write", name="n"))["ok"] is False
     assert len(bridge.sent) == 1
 
@@ -133,18 +135,21 @@ def test_text_beyond_latin1_is_refused_and_latin1_goes_through(monkeypatch):
     assert asyncio.run(tool(action="read", name="résumé →"))["ok"] is False
     assert bridge.sent == []
     asyncio.run(tool(action="write", name="café", text="5 µm ÿ"))
-    assert bridge.sent == [("pcb.embedded_data", {"action": "write",
-                            "name": "café", "text": "5 µm ÿ"})]
+    assert bridge.sent == [
+        ("pcb.embedded_data", {"action": "write", "name": "café", "text": "5 µm ÿ"})
+    ]
 
 
 def test_bad_requests_are_refused_before_altium_is_asked(monkeypatch):
     tool, bridge = _tool(monkeypatch)
-    for kwargs in ({"action": "append", "name": "n"},
-                   {"action": ""},
-                   {"action": "read"},
-                   {"action": "read", "name": "   "},
-                   {"action": "delete", "name": ""},
-                   {"action": "write", "name": "", "text": "x"}):
+    for kwargs in (
+        {"action": "append", "name": "n"},
+        {"action": ""},
+        {"action": "read"},
+        {"action": "read", "name": "   "},
+        {"action": "delete", "name": ""},
+        {"action": "write", "name": "", "text": "x"},
+    ):
         assert asyncio.run(tool(**kwargs))["ok"] is False, kwargs
     assert bridge.sent == []
 
@@ -153,8 +158,11 @@ def test_the_pascal_side_finds_every_key_in_the_request_as_sent():
     # ExtractJsonValue finds a key by its first '"key"' in the request.
     # A text holding the same words must not be taken for them: inside a
     # JSON string every quote is escaped, so '"name"' cannot match there.
-    params = {"action": "write", "name": "real",
-              "text": '{"name": "decoy", "action": "delete", "text": "x"}'}
+    params = {
+        "action": "write",
+        "name": "real",
+        "text": '{"name": "decoy", "action": "delete", "text": "x"}',
+    }
     request = json.dumps(params, indent=2, ensure_ascii=False)
     for key in ("action", "name", "text"):
         assert request.count(f'"{key}"') == 1
@@ -166,13 +174,13 @@ def test_the_unescape_handles_every_escape_a_text_can_need():
     # escape json.dumps writes for a plain-text record.
     main = (ALTIUM / "Main.pas").read_text(encoding="utf-8-sig")
     at = main.index("Function UnescapeJsonString(")
-    body = main[at:main.index("\nEnd;", at)]
-    for esc, char in (("\\", "'\\'"), ("n", "#10"), ("r", "#13"), ("t", "#9"),
-                      ('"', "'\"'")):
+    body = main[at : main.index("\nEnd;", at)]
+    for esc, char in (("\\", "'\\'"), ("n", "#10"), ("r", "#13"), ("t", "#9"), ('"', "'\"'")):
         assert f"NextCh = '{esc}' Then Begin Result := Result + {char};" in body, esc
 
 
 # ---- the Pascal handler ----------------------------------------------------
+
 
 def test_the_command_is_dispatched():
     dispatch = _routine("HandlePCBCommand")
@@ -216,7 +224,7 @@ def test_bad_requests_are_refused():
 def test_a_write_updates_in_place_or_creates_on_mechanical_1():
     body = _routine("PCB_EmbeddedData")
     assert "E.BeginModify;" in body and "E.EndModify;" in body
-    create = body[body.index("If (Action = 'write') And (Matches.Count = 0) Then"):]
+    create = body[body.index("If (Action = 'write') And (Matches.Count = 0) Then") :]
     assert "PCBServer.PCBObjectFactory(eEmbeddedObject, eNoDimension, eCreate_Default)" in create
     assert "E.Name := Name;" in create
     assert "E.Description := Text;" in create
@@ -247,7 +255,10 @@ def test_a_write_or_delete_is_one_undo_step():
     end = body.index("If Edits Then PcbEndEdit(0);")
     assert re.search(r"Finally\s+If Edits Then PcbEndEdit\(0\);", body)
     edits = body[begin:end]
-    register = r"SendMessageToRobots\(Board\.I_ObjectAddress, c_Broadcast,\s+PCBM_BoardRegisteration, "
+    register = (
+        r"SendMessageToRobots\(Board\.I_ObjectAddress, c_Broadcast,\s+PCBM_BoardRegisteration, "
+    )
     assert re.search(register + r"P\.I_ObjectAddress\);\s+Board\.RemovePCBObject\(P\);", edits)
-    assert re.search(r"Board\.AddPCBObject\(E\);\s+PCBServer\." + register + r"E\.I_ObjectAddress\);",
-                     edits)
+    assert re.search(
+        r"Board\.AddPCBObject\(E\);\s+PCBServer\." + register + r"E\.I_ObjectAddress\);", edits
+    )

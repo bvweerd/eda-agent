@@ -103,8 +103,9 @@ class Pad:
 
     def to_dict(self) -> dict:
         d = asdict(self)
-        d["paste_apertures"] = [a.to_dict() if isinstance(a, Rect) else a
-                                for a in self.paste_apertures]
+        d["paste_apertures"] = [
+            a.to_dict() if isinstance(a, Rect) else a for a in self.paste_apertures
+        ]
         return d
 
     @classmethod
@@ -172,8 +173,7 @@ class Text:
 
 
 Graphic = Line | Circle | Arc | Polygon | Text
-_GRAPHIC_KINDS = {"line": Line, "circle": Circle, "arc": Arc,
-                  "polygon": Polygon, "text": Text}
+_GRAPHIC_KINDS = {"line": Line, "circle": Circle, "arc": Arc, "polygon": Polygon, "text": Text}
 
 
 def graphic_to_dict(g: Graphic) -> dict:
@@ -272,17 +272,22 @@ class FootprintModel:
         if not isinstance(court, Polygon) or not isinstance(ref, Text):
             raise ValueError("courtyard must be a polygon and ref a text")
         return cls(
-            name=d["name"], description=d["description"], family=d["family"],
+            name=d["name"],
+            description=d["description"],
+            family=d["family"],
             density=d["density"],
             pads=[Pad.from_dict(p) for p in d["pads"]],
             graphics=[graphic_from_dict(g) for g in d["graphics"]],
-            courtyard=court, ref=ref, body=Body3D(**d["body"]),
+            courtyard=court,
+            ref=ref,
+            body=Body3D(**d["body"]),
             pin1=(float(d["pin1"][0]), float(d["pin1"][1])),
             units=d.get("units", "mm"),
             origin=d.get("origin", "package centroid"),
-            source=dict(d.get("source") or {}), ipc=d.get("ipc") or {},
-            warnings=list(d.get("warnings") or []))
-
+            source=dict(d.get("source") or {}),
+            ipc=d.get("ipc") or {},
+            warnings=list(d.get("warnings") or []),
+        )
 
     @classmethod
     def from_json(cls, text: str) -> FootprintModel:

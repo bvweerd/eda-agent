@@ -27,8 +27,7 @@ def test_of_many_processes_one_takes_the_link(tmp_path):
     link.write_text("http://127.0.0.1:8766/", encoding="utf-8")
     ctx = multiprocessing.get_context("spawn")
     start, out = ctx.Event(), ctx.Queue()
-    procs = [ctx.Process(target=_race, args=(str(link), start, out))
-             for _ in range(12)]
+    procs = [ctx.Process(target=_race, args=(str(link), start, out)) for _ in range(12)]
     for p in procs:
         p.start()
     start.set()
@@ -52,4 +51,5 @@ def test_the_watcher_takes_the_link():
     assert "take_file_text(sentinel)" in src and "sentinel.unlink()" not in src
     assert "link_opener(" in inspect.getsource(ab.AltiumBridge._maybe_open_dashboard_sentinel)
     assert "link_opener = open_link_file" in inspect.getsource(
-        __import__("eda_agent.server", fromlist=["x"]).serve_mcp)
+        __import__("eda_agent.server", fromlist=["x"]).serve_mcp
+    )

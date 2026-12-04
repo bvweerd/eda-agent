@@ -7,6 +7,7 @@ the export options and a closing "Done!". Measured live: answered in that
 order it writes the file. A dialog that is not one of them may belong to
 another session, so nothing is pressed in it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -79,10 +80,11 @@ def _tool(monkeypatch, tmp_path, titles, writes=True, exporter_writes=False):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     project.register_project_tools(_Mcp())
     return tools["proj_export_step"], str(out), board, pressed
@@ -90,17 +92,16 @@ def _tool(monkeypatch, tmp_path, titles, writes=True, exporter_writes=False):
 
 def test_the_three_dialogs_are_answered_and_the_file_is_checked(monkeypatch, tmp_path):
     tool, out, board, pressed = _tool(
-        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"])
+        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"]
+    )
     result = asyncio.run(tool(out, board_path=board))
-    assert pressed == [("Export File", "Save"), ("Export Options", "OK"),
-                       ("Information", "OK")]
+    assert pressed == [("Export File", "Save"), ("Export Options", "OK"), ("Information", "OK")]
     assert result["ok"] is True and result["generated"] is True
     assert result["size_bytes"] > 0
 
 
 def test_a_strange_dialog_is_left_alone(monkeypatch, tmp_path):
-    tool, out, board, pressed = _tool(
-        monkeypatch, tmp_path, ["Export File", "Teardrops"])
+    tool, out, board, pressed = _tool(monkeypatch, tmp_path, ["Export File", "Teardrops"])
     result = asyncio.run(tool(out, board_path=board))
     assert pressed == [("Export File", "Save")]
     assert result["ok"] is False and "Teardrops" in result["reason"]
@@ -108,8 +109,8 @@ def test_a_strange_dialog_is_left_alone(monkeypatch, tmp_path):
 
 def test_answered_without_a_file_is_not_success(monkeypatch, tmp_path):
     tool, out, board, pressed = _tool(
-        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"],
-        writes=False)
+        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"], writes=False
+    )
     result = asyncio.run(tool(out, board_path=board))
     assert result["ok"] is False and result["generated"] is False
 
@@ -126,7 +127,8 @@ def test_an_overwrite_moves_the_old_file_aside_first(monkeypatch, tmp_path):
     the Save dialog and the export never ran. The old file is moved aside
     instead, so no confirmation comes, and dropped once the new one is in."""
     tool, out, board, pressed = _tool(
-        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"])
+        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"]
+    )
     (tmp_path / "Board.step").write_text("earlier")
     result = asyncio.run(tool(out, board_path=board, overwrite=True))
     assert result["ok"] is True
@@ -136,8 +138,8 @@ def test_an_overwrite_moves_the_old_file_aside_first(monkeypatch, tmp_path):
 
 def test_a_failed_overwrite_puts_the_old_file_back(monkeypatch, tmp_path):
     tool, out, board, pressed = _tool(
-        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"],
-        writes=False)
+        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"], writes=False
+    )
     (tmp_path / "Board.step").write_text("earlier")
     result = asyncio.run(tool(out, board_path=board, overwrite=True))
     assert result["ok"] is False and result["previous_file_kept"] is True
@@ -149,7 +151,8 @@ def test_done_is_answered_after_a_quiet_spell(monkeypatch, tmp_path):
     and its "Done!". Taken for the end, that gap left "Done!" open, which
     blocked the next call, and the file was checked before it was written."""
     tool, out, board, pressed = _tool(
-        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"])
+        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"]
+    )
     shown = windows.dialogs
     gap = {"left": 6}
 
@@ -171,7 +174,8 @@ def test_a_done_after_the_file_has_settled_is_answered_too(monkeypatch, tmp_path
     screen stayed empty past the quiet spell, the export was judged done,
     and "Done!" came after it; left open, it failed the next two calls."""
     tool, out, board, pressed = _tool(
-        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"])
+        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"]
+    )
     shown = windows.dialogs
     late = {"polls": 0}
     clock = {"t": 0.0}
@@ -202,8 +206,10 @@ def test_a_done_after_the_file_has_settled_is_answered_too(monkeypatch, tmp_path
 
 def test_a_missing_output_folder_is_made(monkeypatch, tmp_path):
     tool, out, board, pressed = _tool(
-        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"])
+        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"]
+    )
     import os
+
     nested = os.path.join(os.path.dirname(out), "STEP", "Board.step")
 
     async def _no_wait(_s):
@@ -215,8 +221,7 @@ def test_a_missing_output_folder_is_made(monkeypatch, tmp_path):
 
 
 def test_the_exporter_object_writes_with_no_dialog(monkeypatch, tmp_path):
-    tool, out, board, pressed = _tool(monkeypatch, tmp_path, ["Export File"],
-                                      exporter_writes=True)
+    tool, out, board, pressed = _tool(monkeypatch, tmp_path, ["Export File"], exporter_writes=True)
     (tmp_path / "Board.step").write_text("earlier")
     result = asyncio.run(tool(out, board_path=board, overwrite=True))
     assert result["ok"] is True and result["route"] == "exporter"
@@ -227,7 +232,8 @@ def test_the_exporter_object_writes_with_no_dialog(monkeypatch, tmp_path):
 
 def test_an_exporter_that_writes_nothing_falls_back_to_the_dialogs(monkeypatch, tmp_path):
     tool, out, board, pressed = _tool(
-        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"])
+        monkeypatch, tmp_path, ["Export File", "Export Options", "Information"]
+    )
     result = asyncio.run(tool(out, board_path=board))
     assert result["ok"] is True and result["route"] == "dialogs"
     assert result["exporter_reason"] == "no new file"

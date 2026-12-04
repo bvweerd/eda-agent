@@ -41,14 +41,25 @@ _MATURITY_NOTE = {
     # nothing about whether anyone has ever run it. Exactly the mistake
     # the simulator label above was already corrected for.
     "live_only": "needs a running editor; being listed here is not "
-                 "evidence that it has been run against one",
+    "evidence that it has been run against one",
 }
 
 _CATEGORY_ORDER = [
     # Unlisted categories are appended after these, so a new one is never
     # dropped, only badly placed.
-    "meta", "parts", "application", "project", "library", "schematic",
-    "generic", "pcb", "audit", "design", "simulation", "routing", "other",
+    "meta",
+    "parts",
+    "application",
+    "project",
+    "library",
+    "schematic",
+    "generic",
+    "pcb",
+    "audit",
+    "design",
+    "simulation",
+    "routing",
+    "other",
 ]
 
 
@@ -94,15 +105,11 @@ def build_reference() -> str:
         f"**{sum(1 for r in records if not r.get('hidden'))} tools "
         f"advertised** across {len(by_cat)} categories, and "
         f"{sum(1 for r in records if r.get('hidden'))} more reached through "
-        f"a family tool, a bulk tool or a tool's items (marked \"through\").",
+        f'a family tool, a bulk tool or a tool\'s items (marked "through").',
         "",
-        "**Maturity**: "
-        + "; ".join(f"`{k}` = {v}" for k, v in _MATURITY_NOTE.items())
-        + ".",
+        "**Maturity**: " + "; ".join(f"`{k}` = {v}" for k, v in _MATURITY_NOTE.items()) + ".",
         "",
-        "**Interaction**: "
-        + "; ".join(f"`{k}` = {v}" for k, v in _INTERACTION_NOTE.items())
-        + ".",
+        "**Interaction**: " + "; ".join(f"`{k}` = {v}" for k, v in _INTERACTION_NOTE.items()) + ".",
         "",
     ]
 
@@ -117,9 +124,7 @@ def build_reference() -> str:
         lines.append("|---|---|---|---|")
         for r in rows:
             summ = r["summary"].replace("|", "\\|")
-            lines.append(
-                f"| `{r['name']}` | {r['interaction']} | {r['maturity']} | {summ} |"
-            )
+            lines.append(f"| `{r['name']}` | {r['interaction']} | {r['maturity']} | {summ} |")
         lines.append("")
 
     return "\n".join(lines)

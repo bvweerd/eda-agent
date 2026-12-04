@@ -27,6 +27,7 @@ from tests.conftest import wait_until
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def run_async(coro):
     """Run an async coroutine synchronously."""
     return asyncio.get_event_loop().run_until_complete(coro)
@@ -57,6 +58,7 @@ def _event_loop():
 # BRIDGE INTEGRATION
 # =========================================================================
 
+
 class TestBridgeIntegration:
     """Test the bridge itself works correctly against a live simulator."""
 
@@ -67,9 +69,7 @@ class TestBridgeIntegration:
 
     def test_bridge_async_command(self, e2e_bridge):
         """send_command_async works end-to-end."""
-        result = run_async(
-            e2e_bridge.send_command_async("application.ping", timeout=5.0)
-        )
+        result = run_async(e2e_bridge.send_command_async("application.ping", timeout=5.0))
         assert result == "pong"
 
     def test_bridge_ping_method(self, e2e_bridge):
@@ -97,13 +97,15 @@ class TestBridgeIntegration:
         ws.mkdir(parents=True, exist_ok=True)
         foreign = ws / "response_foreigncaller.json"
         foreign.write_text(
-            json.dumps({
-                "protocol_version": PROTOCOL_VERSION,
-                "id": "foreigncaller",
-                "success": True,
-                "data": "stale",
-                "error": None,
-            }),
+            json.dumps(
+                {
+                    "protocol_version": PROTOCOL_VERSION,
+                    "id": "foreigncaller",
+                    "success": True,
+                    "data": "stale",
+                    "error": None,
+                }
+            ),
             encoding="utf-8",
         )
 
@@ -128,6 +130,7 @@ class TestBridgeIntegration:
 # =========================================================================
 # UTF-8 ENCODING AT THE IPC BOUNDARY
 # =========================================================================
+
 
 class TestEncoding:
     """Verify both sides write/read UTF-8 with no encoding ambiguity.
@@ -168,12 +171,11 @@ class TestEncoding:
                         data = json.load(f)
                     break
                 except (json.JSONDecodeError, UnicodeDecodeError):
-                    pass    # mid-write, look again
+                    pass  # mid-write, look again
             time.sleep(0.01)
 
         assert response_path.exists()
-        assert data is not None, (
-            "the response never became parseable within the deadline")
+        assert data is not None, "the response never became parseable within the deadline"
         assert data["id"] == rid
         assert data["success"] is True
         assert data["protocol_version"] == SIM_PROTOCOL_VERSION
@@ -182,6 +184,7 @@ class TestEncoding:
 # =========================================================================
 # SIMULATOR LIFECYCLE
 # =========================================================================
+
 
 class TestSimulatorLifecycle:
     """Test the simulator's own start/stop/cleanup behavior."""
@@ -202,8 +205,7 @@ class TestSimulatorLifecycle:
         assert sim.running is True
 
         (tmp_path / "stop").write_text("", encoding="utf-8")
-        wait_until(lambda: sim.running is False,
-                   message="the simulator loop should have stopped")
+        wait_until(lambda: sim.running is False, message="the simulator loop should have stopped")
         sim.stop()
 
     def test_cleanup_removes_ipc_files(self, tmp_path):
@@ -233,8 +235,10 @@ class TestSimulatorLifecycle:
         sim.start()
 
         (tmp_path / "request_malformed1.json").write_text("not json at all", encoding="utf-8")
-        wait_until(lambda: not (tmp_path / "request_malformed1.json").exists(),
-                   message="a malformed request must still be removed")
+        wait_until(
+            lambda: not (tmp_path / "request_malformed1.json").exists(),
+            message="a malformed request must still be removed",
+        )
         assert sim.running is True
         sim.stop()
 
@@ -244,8 +248,10 @@ class TestSimulatorLifecycle:
         sim.start()
 
         (tmp_path / "request_empty1.json").write_text("", encoding="utf-8")
-        wait_until(lambda: not (tmp_path / "request_empty1.json").exists(),
-                   message="an empty request must still be removed")
+        wait_until(
+            lambda: not (tmp_path / "request_empty1.json").exists(),
+            message="an empty request must still be removed",
+        )
         assert sim.running is True
         sim.stop()
 
@@ -254,13 +260,15 @@ class TestSimulatorLifecycle:
         assert altium_sim.running is True
         result = e2e_bridge.send_command("application.stop_server", timeout=5.0)
         assert result["stopped"] is True
-        wait_until(lambda: altium_sim.running is False,
-                   message="the simulator loop should have stopped")
+        wait_until(
+            lambda: altium_sim.running is False, message="the simulator loop should have stopped"
+        )
 
 
 # =========================================================================
 # UNREADABLE REQUESTS
 # =========================================================================
+
 
 class TestUnreadableRequestIsNotSilentlyDropped:
     """A request that cannot be read must never vanish without an answer.
@@ -280,12 +288,17 @@ class TestUnreadableRequestIsNotSilentlyDropped:
 
     def _send(self, sim, rid, command="application.ping"):
         path = sim.workspace_dir / f"request_{rid}.json"
-        path.write_text(json.dumps({
-            "protocol_version": SIM_PROTOCOL_VERSION,
-            "id": rid,
-            "command": command,
-            "params": {},
-        }), encoding="utf-8")
+        path.write_text(
+            json.dumps(
+                {
+                    "protocol_version": SIM_PROTOCOL_VERSION,
+                    "id": rid,
+                    "command": command,
+                    "params": {},
+                }
+            ),
+            encoding="utf-8",
+        )
         return sim.workspace_dir / f"response_{rid}.json"
 
     def _await_response(self, response_path, seconds=5.0):
@@ -293,16 +306,13 @@ class TestUnreadableRequestIsNotSilentlyDropped:
         while time.monotonic() < deadline:
             if response_path.exists():
                 try:
-                    return json.loads(
-                        response_path.read_text(encoding="utf-8"))
+                    return json.loads(response_path.read_text(encoding="utf-8"))
                 except (json.JSONDecodeError, UnicodeDecodeError):
-                    pass        # written directly, so a partial read is normal
+                    pass  # written directly, so a partial read is normal
             time.sleep(0.01)
         return None
 
-    def test_a_transient_read_failure_is_retried_not_destroyed(
-        self, altium_sim, monkeypatch
-    ):
+    def test_a_transient_read_failure_is_retried_not_destroyed(self, altium_sim, monkeypatch):
         """Three failed reads then success must still answer the call."""
         real_read_text = Path.read_text
         state = {"fails": 3}
@@ -319,13 +329,12 @@ class TestUnreadableRequestIsNotSilentlyDropped:
 
         assert data is not None, (
             "the request was dropped: a transient read failure must be "
-            "retried, not treated as a dead request")
+            "retried, not treated as a dead request"
+        )
         assert data["success"] is True
         assert state["fails"] == 0, "the failures were not actually injected"
 
-    def test_a_permanently_unreadable_request_gets_a_reason(
-        self, altium_sim, monkeypatch
-    ):
+    def test_a_permanently_unreadable_request_gets_a_reason(self, altium_sim, monkeypatch):
         """Giving up is fine. Giving up SILENTLY is not: the caller then
         waits out its whole deadline and reports a plain timeout, which
         reads like a wedged polling loop and points at the wrong fault."""
@@ -341,15 +350,13 @@ class TestUnreadableRequestIsNotSilentlyDropped:
         data = self._await_response(response_path)
 
         assert data is not None, (
-            "no response at all -- the caller can only time out and has "
-            "nothing to act on")
+            "no response at all -- the caller can only time out and has nothing to act on"
+        )
         assert data["success"] is False
         assert data["error"]["code"] == "REQUEST_UNREADABLE", data["error"]
         assert "retry" in data["error"]["message"].lower()
 
-    def test_the_request_file_does_not_survive_to_be_reprocessed(
-        self, altium_sim, monkeypatch
-    ):
+    def test_the_request_file_does_not_survive_to_be_reprocessed(self, altium_sim, monkeypatch):
         """Retrying must stay bounded. The original code deleted the file
         immediately precisely so a poisoned request could not be picked up
         forever; keeping it alive indefinitely would trade a dropped call
@@ -367,4 +374,5 @@ class TestUnreadableRequestIsNotSilentlyDropped:
         assert self._await_response(response_path) is not None
         assert not request_path.exists(), (
             "the unreadable request was left behind and will be retried "
-            "forever, blocking every later call")
+            "forever, blocking every later call"
+        )

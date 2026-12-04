@@ -8,6 +8,7 @@ footprint from elsewhere and the part "refreshed" to exactly what it was,
 reported as a success. So the library is checked to exist and hold the
 pattern before anything on the board changes.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -31,10 +32,18 @@ def _tool(monkeypatch, tmp_path, held):
                 return {"footprints": [{"name": n} for n in held]}
             if command == "pcb.update_footprints_from_library":
                 names = params["designators"].split("|")
-                return {"board": "B.PcbDoc", "items": [
-                    {"designator": d, "ok": True, "pattern": "P_" + d,
-                     "library": params["library_path"] or str(lib)}
-                    for d in names]}
+                return {
+                    "board": "B.PcbDoc",
+                    "items": [
+                        {
+                            "designator": d,
+                            "ok": True,
+                            "pattern": "P_" + d,
+                            "library": params["library_path"] or str(lib),
+                        }
+                        for d in names
+                    ],
+                }
             return {"focused": True}
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
@@ -45,19 +54,22 @@ def _tool(monkeypatch, tmp_path, held):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb_tools.register_pcb_tools(_Mcp())
     return tools["pcb_update_footprints_from_library"], sent, str(lib)
 
 
 def _real_runs(sent):
-    return [p["designators"] for c, p in sent
-            if c == "pcb.update_footprints_from_library"
-            and p["dry_run"] == "false"]
+    return [
+        p["designators"]
+        for c, p in sent
+        if c == "pcb.update_footprints_from_library" and p["dry_run"] == "false"
+    ]
 
 
 def test_a_pattern_the_library_lacks_is_never_swapped(monkeypatch, tmp_path):
@@ -81,8 +93,11 @@ def test_the_board_is_brought_back_after_reading_libraries(monkeypatch, tmp_path
     asyncio.run(tool(["C1"]))
     reads = [i for i, (c, _) in enumerate(sent) if c == "library.get_footprints"]
     focus = [i for i, (c, _) in enumerate(sent) if c == "pcb.focus_board"]
-    run = [i for i, (c, p) in enumerate(sent)
-           if c == "pcb.update_footprints_from_library" and p["dry_run"] == "false"]
+    run = [
+        i
+        for i, (c, p) in enumerate(sent)
+        if c == "pcb.update_footprints_from_library" and p["dry_run"] == "false"
+    ]
     assert reads and focus and focus[-1] > reads[-1] and run[0] > focus[-1]
 
 
@@ -104,9 +119,11 @@ def test_the_old_part_goes_only_after_the_new_one_passed():
     for field in ("SourceUniqueId", "SourceHierarchicalPath", "SourceDesignator"):
         assert f"NewC.{field} := " in body, field
     # Side, then turn, then origin, as every placement here.
-    assert (body.index("NewC.Layer := OldLayer;")
-            < body.index("NewC.Rotation := OldRot;")
-            < body.index("NewC.x := OldX;"))
+    assert (
+        body.index("NewC.Layer := OldLayer;")
+        < body.index("NewC.Rotation := OldRot;")
+        < body.index("NewC.x := OldX;")
+    )
 
 
 def test_the_copy_must_match_the_named_library():
@@ -121,7 +138,7 @@ def test_the_copy_must_match_the_named_library():
     back = body.index("Board := ResolvePCBBoard(BoardPath);")
     compare = body.index("NewSig := FootprintSignature(NewC);")
     assert read < back < compare
-    miss = body[compare:body.index("If Not Loaded Then", compare)]
+    miss = body[compare : body.index("If Not Loaded Then", compare)]
     assert "Board.RemovePCBObject(NewC);" in miss
     lib = funcs["LibraryFootprintSignature"]
     # Read from the library that is in front and is the one named.
@@ -138,8 +155,8 @@ def test_the_first_loader_names_the_library_file():
     body = load(_ALTIUM / "PCB.pas")["PCB_UpdateFootprintsFromLibrary"]
     first = body.index("If Attempt = 1 Then")
     assert body.index(
-        "NewC.LoadFromLibrary('FootPrint=' + Pattern + '|FileName=' + LibPath);") \
-        < body.index("If Attempt = 2 Then") and first < body.index("If Attempt = 2 Then")
+        "NewC.LoadFromLibrary('FootPrint=' + Pattern + '|FileName=' + LibPath);"
+    ) < body.index("If Attempt = 2 Then") and first < body.index("If Attempt = 2 Then")
 
 
 def _intlib_tool(monkeypatch, tmp_path, with_source=True):
@@ -161,10 +178,18 @@ def _intlib_tool(monkeypatch, tmp_path, with_source=True):
             if command == "library.get_footprints":
                 return {"footprints": [{"name": "P_C1"}]}
             if command == "pcb.update_footprints_from_library":
-                return {"board": "B.PcbDoc", "items": [
-                    {"designator": d, "ok": True, "pattern": "P_" + d,
-                     "library": params["library_path"] or str(intlib)}
-                    for d in params["designators"].split("|")]}
+                return {
+                    "board": "B.PcbDoc",
+                    "items": [
+                        {
+                            "designator": d,
+                            "ok": True,
+                            "pattern": "P_" + d,
+                            "library": params["library_path"] or str(intlib),
+                        }
+                        for d in params["designators"].split("|")
+                    ],
+                }
             return {"focused": True}
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
@@ -175,10 +200,11 @@ def _intlib_tool(monkeypatch, tmp_path, with_source=True):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb_tools.register_pcb_tools(_Mcp())
     return tools["pcb_update_footprints_from_library"], sent, str(intlib), str(source)
@@ -192,8 +218,9 @@ def test_an_integrated_library_is_never_opened(monkeypatch, tmp_path):
     touched = [p.get("library_path") for c, p in sent if "library_path" in p]
     assert intlib not in touched
     assert ("library.get_footprints", {"library_path": source}) in sent
-    real = [p for c, p in sent if c == "pcb.update_footprints_from_library"
-            and p["dry_run"] == "false"]
+    real = [
+        p for c, p in sent if c == "pcb.update_footprints_from_library" and p["dry_run"] == "false"
+    ]
     assert real and real[0]["library_path"] == source
     assert out["updated"] == 0 or out["items"]
 
@@ -217,9 +244,17 @@ def test_a_library_named_without_a_folder_is_found_beside_the_board(monkeypatch,
             if command == "library.get_footprints":
                 return {"footprints": [{"name": "P_C1"}]}
             if command == "pcb.update_footprints_from_library":
-                return {"board": str(board), "items": [
-                    {"designator": "C1", "ok": True, "pattern": "P_C1",
-                     "library": params["library_path"] or "Own.PcbLib"}]}
+                return {
+                    "board": str(board),
+                    "items": [
+                        {
+                            "designator": "C1",
+                            "ok": True,
+                            "pattern": "P_C1",
+                            "library": params["library_path"] or "Own.PcbLib",
+                        }
+                    ],
+                }
             return {"focused": True}
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
@@ -230,10 +265,11 @@ def test_a_library_named_without_a_folder_is_found_beside_the_board(monkeypatch,
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb_tools.register_pcb_tools(_Mcp())
     out = asyncio.run(tools["pcb_update_footprints_from_library"](["C1"], dry_run=True))

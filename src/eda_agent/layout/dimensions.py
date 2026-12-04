@@ -30,12 +30,19 @@ from typing import Any
 
 from ..units import MM_PER_MIL
 
-KINDS = ("linear", "angular", "radial", "leader", "datum", "baseline", "center",
-         "original")
+KINDS = ("linear", "angular", "radial", "leader", "datum", "baseline", "center", "original")
 
 #: Points each kind needs at least.
-MIN_POINTS = {"linear": 2, "angular": 3, "radial": 1, "leader": 2, "datum": 2,
-              "baseline": 2, "center": 1, "original": 2}
+MIN_POINTS = {
+    "linear": 2,
+    "angular": 3,
+    "radial": 1,
+    "leader": 2,
+    "datum": 2,
+    "baseline": 2,
+    "center": 1,
+    "original": 2,
+}
 
 #: A diameter takes its value from the arc it is bound to, so none is made
 #: here. A radial does too (made by script it draws "R 0.00"), so a radius
@@ -75,12 +82,17 @@ def angular_references(points: list[tuple[float, float]]) -> list[tuple[float, f
     the vertex out to the point given.
     """
     (vx, vy), (ax, ay), (bx, by) = points[:3]
-    return [(vx + (ax - vx) / 2, vy + (ay - vy) / 2), (ax, ay),
-            (vx + (bx - vx) / 2, vy + (by - vy) / 2), (bx, by)]
+    return [
+        (vx + (ax - vx) / 2, vy + (ay - vy) / 2),
+        (ax, ay),
+        (vx + (bx - vx) / 2, vy + (by - vy) / 2),
+        (bx, by),
+    ]
 
 
-def baseline_lines(points: list[tuple[float, float]], angle: float,
-                   offset: float, spacing: float) -> list[tuple[float, float]]:
+def baseline_lines(
+    points: list[tuple[float, float]], angle: float, offset: float, spacing: float
+) -> list[tuple[float, float]]:
     """One line position per measured point: stacked ``spacing`` apart from
     ``offset`` off the base, each just past its own point along the axis."""
     (u0, u1), (n0, n1) = _axes(angle)
@@ -93,10 +105,12 @@ def baseline_lines(points: list[tuple[float, float]], angle: float,
     return out
 
 
-def radial_callout(points: list[tuple[float, float]], radius: float | None,
-                   unit: str = "", precision: int | None = None
-                   ) -> tuple[tuple[float, float], tuple[float, float],
-                              tuple[float, float], str]:
+def radial_callout(
+    points: list[tuple[float, float]],
+    radius: float | None,
+    unit: str = "",
+    precision: int | None = None,
+) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float], str]:
     """A radius called out by a leader: its tip on the arc, a bend out along
     the radius, the end where the label sits, and the label ("R 250.00").
 
@@ -111,8 +125,9 @@ def radial_callout(points: list[tuple[float, float]], radius: float | None,
     if radius is None and len(points) > 1:
         radius = math.dist(points[0], points[1])
     if radius is None or float(radius) <= 0:
-        raise ValueError("radial needs the arc's centre and its radius, or a "
-                         "second point on the arc")
+        raise ValueError(
+            "radial needs the arc's centre and its radius, or a second point on the arc"
+        )
     r = float(radius)
     if len(points) > 1 and math.dist(points[0], points[1]) > 1e-9:
         d = math.dist(points[0], points[1])
@@ -128,10 +143,17 @@ def radial_callout(points: list[tuple[float, float]], radius: float | None,
     return tip, bend, end, f"R {shown:.{digits}f}"
 
 
-def params_for(kind: str, points: Any, *, angle: float = 0.0,
-               offset: float | None = 300.0, spacing: float | None = 300.0,
-               radius: float | None = None, label_unit: str = "",
-               label_precision: int | None = None) -> dict[str, str]:
+def params_for(
+    kind: str,
+    points: Any,
+    *,
+    angle: float = 0.0,
+    offset: float | None = 300.0,
+    spacing: float | None = 300.0,
+    radius: float | None = None,
+    label_unit: str = "",
+    label_precision: int | None = None,
+) -> dict[str, str]:
     """The geometry parameters of ``pcb.create_dimension`` / ``edit_dimension``.
 
     ``offset`` sets how far the line (linear), the callout row (datum) or the
@@ -140,9 +162,11 @@ def params_for(kind: str, points: Any, *, angle: float = 0.0,
     """
     kind = kind.strip().lower()
     if kind in BOUND_ONLY_KINDS:
-        raise ValueError(f"a {kind} takes its value from the arc it is bound to and "
-                         "reads 0 free: place it in Altium on the arc, or draw a "
-                         "leader labelled with the value")
+        raise ValueError(
+            f"a {kind} takes its value from the arc it is bound to and "
+            "reads 0 free: place it in Altium on the arc, or draw a "
+            "leader labelled with the value"
+        )
     if kind not in KINDS:
         raise ValueError(f"kind is one of {', '.join(KINDS)}")
     pts = _pts(points)
@@ -171,9 +195,14 @@ def params_for(kind: str, points: Any, *, angle: float = 0.0,
         out["text_x"] = f"{x + offset * n0:.4f}"
         out["text_y"] = f"{y + offset * n1:.4f}"
     if kind == "baseline":
-        out["text_locations"] = _text(baseline_lines(
-            pts, angle, 300.0 if offset is None else offset,
-            300.0 if spacing is None else spacing))
+        out["text_locations"] = _text(
+            baseline_lines(
+                pts,
+                angle,
+                300.0 if offset is None else offset,
+                300.0 if spacing is None else spacing,
+            )
+        )
     return out
 
 

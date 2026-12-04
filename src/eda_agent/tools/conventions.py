@@ -10,6 +10,7 @@ The conventions are the user's files in EDA_AGENT_POLICY_DIR (``naming.json``,
 enforce nothing. Designs are read, and policy rules and ERC levels applied,
 through the bridge like everywhere else.
 """
+
 from __future__ import annotations
 
 import csv
@@ -21,8 +22,11 @@ from ..bridge import get_bridge
 
 
 def _unset(what: str) -> dict[str, Any]:
-    return {"ok": False, "reason": f"there is no {what}: add it to EDA_AGENT_POLICY_DIR "
-            "(naming.json or rules/<name>.json)"}
+    return {
+        "ok": False,
+        "reason": f"there is no {what}: add it to EDA_AGENT_POLICY_DIR "
+        "(naming.json or rules/<name>.json)",
+    }
 
 
 async def _read_design(project_path: str, wanted: set[str]) -> tuple[dict, list[str]]:
@@ -35,19 +39,29 @@ async def _read_design(project_path: str, wanted: set[str]) -> tuple[dict, list[
     remarks: list[str] = []
     if wanted & {"symbols", "symbol_params"}:
         bom = await bridge.send_command_async("project.get_bom", scope, timeout=300.0) or {}
-        data["symbols"] = [{"designator": row["designator"], "lib_ref": row.get("lib_ref", "")}
-                           for row in bom.get("components", []) if row.get("designator")]
+        data["symbols"] = [
+            {"designator": row["designator"], "lib_ref": row.get("lib_ref", "")}
+            for row in bom.get("components", [])
+            if row.get("designator")
+        ]
     if "symbol_params" in wanted:
         data["symbol_params"] = {}
         if data["symbols"]:
             ask: dict[str, Any] = {
                 "designators": "~~".join(s["designator"] for s in data["symbols"]),
-                "with_pin_nets": "false", **({"project_path": project_path}
-                                            if project_path else {})}
-            info = await bridge.send_command_async(
-                "project.get_component_info_batch", ask, timeout=300.0) or {}
-            data["symbol_params"] = {row.get("designator"): row.get("parameters") or {}
-                                     for row in info.get("components", [])}
+                "with_pin_nets": "false",
+                **({"project_path": project_path} if project_path else {}),
+            }
+            info = (
+                await bridge.send_command_async(
+                    "project.get_component_info_batch", ask, timeout=300.0
+                )
+                or {}
+            )
+            data["symbol_params"] = {
+                row.get("designator"): row.get("parameters") or {}
+                for row in info.get("components", [])
+            }
     if "nets" in wanted:
         reply = await bridge.send_command_async("project.get_nets", scope, timeout=300.0) or {}
         if reply.get("limit_hit"):
@@ -61,14 +75,20 @@ async def _read_design(project_path: str, wanted: set[str]) -> tuple[dict, list[
     try:
         if "placed" in board_inputs:
             reply = await bridge.send_command_async("pcb.get_components", {}, timeout=120.0)
-            data["placed"] = [{"designator": c.get("designator", ""), "side": c.get("layer", "")}
-                              for c in (reply or {}).get("components", [])]
+            data["placed"] = [
+                {"designator": c.get("designator", ""), "side": c.get("layer", "")}
+                for c in (reply or {}).get("components", [])
+            ]
         if "board_rules" in board_inputs:
             reply = await bridge.send_command_async("pcb.get_design_rules", {}, timeout=120.0)
-            data["board_rules"] = [{"name": r.get("name", ""),
-                                    "descriptor": r.get("descriptor", ""),
-                                    "enabled": r.get("enabled", True)}
-                                   for r in (reply or {}).get("rules", [])]
+            data["board_rules"] = [
+                {
+                    "name": r.get("name", ""),
+                    "descriptor": r.get("descriptor", ""),
+                    "enabled": r.get("enabled", True),
+                }
+                for r in (reply or {}).get("rules", [])
+            ]
     except Exception as exc:  # noqa: BLE001 - no board open: its checks do not run
         remarks.append(f"the board could not be read ({exc}), so its checks did not run")
         for key in board_inputs:
@@ -80,17 +100,22 @@ async def _library_names(library_path: str) -> list[str]:
     bridge = get_bridge()
     if library_path.lower().endswith(".pcblib"):
         reply = await bridge.send_command_async(
-            "library.get_footprints", {"library_path": library_path}, timeout=120.0)
-        return [f["name"] if isinstance(f, dict) else str(f)
-                for f in (reply or {}).get("footprints", [])]
+            "library.get_footprints", {"library_path": library_path}, timeout=120.0
+        )
+        return [
+            f["name"] if isinstance(f, dict) else str(f)
+            for f in (reply or {}).get("footprints", [])
+        ]
     reply = await bridge.send_command_async(
-        "library.get_components", {"library_path": library_path}, timeout=120.0)
+        "library.get_components", {"library_path": library_path}, timeout=120.0
+    )
     return [c.get("name", "") for c in (reply or {}).get("components", [])]
 
 
 def _naming():
     """(policy or None, refusal or None)."""
     from ..design.library_conventions import NamingPolicy
+
     try:
         policy = NamingPolicy.load()
     except (OSError, ValueError) as exc:
@@ -106,6 +131,7 @@ async def _apply_board_rules(apply: bool) -> dict[str, Any]:
     """pcb_apply_policy_rules: plan, then on apply create and rewrite."""
     from ..design.library_conventions import policy_folder
     from ..design.policy_targets import load_board_rules, plan_board_rules
+
     try:
         targets = load_board_rules(policy_folder())
     except ValueError as exc:
@@ -115,8 +141,7 @@ async def _apply_board_rules(apply: bool) -> dict[str, Any]:
     bridge = get_bridge()
     board = await bridge.send_command_async("pcb.get_design_rules", {})
     if not isinstance(board, dict) or not isinstance(board.get("rules"), list):
-        return {"ok": False, "reason": "the board's rules could not be read",
-                "reply": board}
+        return {"ok": False, "reason": "the board's rules could not be read", "reply": board}
     plan = plan_board_rules(targets, board["rules"])
     out: dict[str, Any] = {"ok": True, "applied": False, **plan}
     if not apply:
@@ -132,38 +157,63 @@ async def _apply_board_rules(apply: bool) -> dict[str, Any]:
 async def _apply_rule_plan(bridge, plan, targets, out) -> dict[str, Any]:
     """Write the planned rule creations and updates."""
     from .pcb import create_rule_params
+
     results, failed = [], []
     by_name = {r["name"].lower(): r for r in targets}
     for args in plan["create"]:
         params = create_rule_params(**args)
-        reply = (await bridge.send_command_async("pcb.create_design_rule", params)
-                 if "name" in params else params)
+        reply = (
+            await bridge.send_command_async("pcb.create_design_rule", params)
+            if "name" in params
+            else params
+        )
         row: dict[str, Any] = {"name": args["name"], "action": "create", "reply": reply}
-        made = isinstance(reply, dict) and reply.get("success") is not False \
-            and not reply.get("error") and reply.get("ok") is not False
+        made = (
+            isinstance(reply, dict)
+            and reply.get("success") is not False
+            and not reply.get("error")
+            and reply.get("ok") is not False
+        )
         rule = by_name[args["name"].lower()]
         extra = {k: rule[k] for k in ("enabled", "comment") if k in rule}
         extra.update(rule.get("set") or {})
         if made and extra:
             row["set"] = await bridge.send_command_async(
                 "pcb.set_rule_properties",
-                {"name": args["name"], **{k: _wire(v) for k, v in extra.items()}})
+                {"name": args["name"], **{k: _wire(v) for k, v in extra.items()}},
+            )
         if not made:
             failed.append(args["name"])
         results.append(row)
     for item in plan["update"]:
         if not item["write"]:
-            results.append({"name": item["name"], "action": "none",
-                            "note": item.get("note", "nothing to write")})
+            results.append(
+                {
+                    "name": item["name"],
+                    "action": "none",
+                    "note": item.get("note", "nothing to write"),
+                }
+            )
             continue
         reply = await bridge.send_command_async(
             "pcb.set_rule_properties",
-            {"name": item["name"], **{k: _wire(v) for k, v in item["write"].items()}})
-        if not isinstance(reply, dict) or reply.get("success") is False or reply.get("error") \
-                or reply.get("ok") is False:
+            {"name": item["name"], **{k: _wire(v) for k, v in item["write"].items()}},
+        )
+        if (
+            not isinstance(reply, dict)
+            or reply.get("success") is False
+            or reply.get("error")
+            or reply.get("ok") is False
+        ):
             failed.append(item["name"])
-        results.append({"name": item["name"], "action": "update", "reply": reply,
-                        **({"note": item["note"]} if item.get("note") else {})})
+        results.append(
+            {
+                "name": item["name"],
+                "action": "update",
+                "reply": reply,
+                **({"note": item["note"]} if item.get("note") else {}),
+            }
+        )
     out.update(applied=True, results=results, failed=failed, ok=not failed)
     return out
 
@@ -172,6 +222,7 @@ async def _apply_erc(set_name: str, apply: bool, project_path: str) -> dict[str,
     """proj_apply_policy_erc: the differences, then on apply set them."""
     from ..design.library_conventions import policy_folder
     from ..design.policy_targets import load_erc_levels, plan_erc_levels
+
     try:
         wanted = load_erc_levels(policy_folder(), set_name)
     except (FileNotFoundError, ValueError) as exc:
@@ -182,14 +233,18 @@ async def _apply_erc(set_name: str, apply: bool, project_path: str) -> dict[str,
     bridge = get_bridge()
     current = await bridge.send_command_async("project.get_erc_levels", params, timeout=30.0)
     if not isinstance(current, dict) or not isinstance(current.get("levels"), list):
-        return {"ok": False, "reason": "the project's ERC levels could not be read",
-                "reply": current}
+        return {
+            "ok": False,
+            "reason": "the project's ERC levels could not be read",
+            "reply": current,
+        }
     plan = plan_erc_levels(wanted["levels"], current["levels"])
     out: dict[str, Any] = {"ok": True, "applied": False, "chain": wanted["chain"], **plan}
     if not apply or not plan["change"]:
         return out
-    request: dict[str, Any] = {"levels": "~~".join(
-        f"{row['violation']}={row['policy']}" for row in plan["change"])}
+    request: dict[str, Any] = {
+        "levels": "~~".join(f"{row['violation']}={row['policy']}" for row in plan["change"])
+    }
     if project_path:
         request["project_path"] = project_path
     reply = await bridge.send_command_async("project.set_erc_levels", request, timeout=30.0)
@@ -198,10 +253,12 @@ async def _apply_erc(set_name: str, apply: bool, project_path: str) -> dict[str,
     if isinstance(reply, dict) and reply.get("set"):
         target = project_path or reply.get("project", "")
         saved = await bridge.send_command_async(
-            "application.save_document", {"file_path": target}, timeout=60.0)
+            "application.save_document", {"file_path": target}, timeout=60.0
+        )
         out["saved"] = bool(isinstance(saved, dict) and saved.get("saved"))
-    out["ok"] = isinstance(reply, dict) and not reply.get("failed") \
-        and reply.get("success") is not False
+    out["ok"] = (
+        isinstance(reply, dict) and not reply.get("failed") and reply.get("success") is not False
+    )
     return out
 
 
@@ -221,12 +278,14 @@ def register_convention_tools(mcp) -> None:
             ``length``/``width``, ``height`` and ``density``.
         """
         from ..design.library_conventions import read_ipc_name
+
         decoded = read_ipc_name(name)
         return {"name": name, "ipc_name": decoded is not None, **(decoded or {})}
 
     @mcp.tool()
-    async def lib_verify_ipc_names(library_path: str, footprints: list[str] | None = None,
-                                   limit: int = 200) -> dict[str, Any]:
+    async def lib_verify_ipc_names(
+        library_path: str, footprints: list[str] | None = None, limit: int = 200
+    ) -> dict[str, Any]:
         """Check that every footprint with an IPC-7351 name has the pads the
         name claims: the pin count and, for leaded packages, the pitch.
 
@@ -243,15 +302,23 @@ def register_convention_tools(mcp) -> None:
             ``not_ipc_names`` and ``cut_short``.
         """
         from ..design.library_conventions import compare_ipc_name
+
         names = list(footprints or []) or await _library_names(library_path)
-        result: dict[str, Any] = {"library_path": library_path, "checked": 0, "matched": [],
-                                  "mismatched": [], "not_ipc_names": [],
-                                  "cut_short": len(names) > limit}
+        result: dict[str, Any] = {
+            "library_path": library_path,
+            "checked": 0,
+            "matched": [],
+            "mismatched": [],
+            "not_ipc_names": [],
+            "cut_short": len(names) > limit,
+        }
         bridge = get_bridge()
-        for name in names[:max(1, limit)]:
+        for name in names[: max(1, limit)]:
             pads = await bridge.send_command_async(
                 "library.get_pad_geometry",
-                {"footprint_name": name, "library_path": library_path}, timeout=120.0)
+                {"footprint_name": name, "library_path": library_path},
+                timeout=120.0,
+            )
             verdict = compare_ipc_name(name, (pads or {}).get("pads", []))
             result["checked"] += 1
             if not verdict["ipc_name"]:
@@ -263,8 +330,9 @@ def register_convention_tools(mcp) -> None:
         return result
 
     @mcp.tool()
-    async def lib_check_naming(kind: str, names: list[str] | None = None,
-                               library_path: str = "") -> dict[str, Any]:
+    async def lib_check_naming(
+        kind: str, names: list[str] | None = None, library_path: str = ""
+    ) -> dict[str, Any]:
         """Check names against the company naming policy (naming.json in
         EDA_AGENT_POLICY_DIR); without one nothing is enforced.
 
@@ -278,6 +346,7 @@ def register_convention_tools(mcp) -> None:
             ``checked``, ``off_policy`` ({name, why}) and the ``pattern``.
         """
         from ..design.library_conventions import NAME_KINDS
+
         if kind not in NAME_KINDS:
             return {"ok": False, "reason": f"kind is one of {', '.join(NAME_KINDS)}"}
         policy, refusal = _naming()
@@ -285,11 +354,15 @@ def register_convention_tools(mcp) -> None:
             return refusal
         if not policy.pattern(kind):
             return {"ok": True, "checked": 0, "note": f"the policy has no rule for {kind} names"}
-        found = list(names or []) or (await _library_names(library_path) if library_path
-                                      else [])
+        found = list(names or []) or (await _library_names(library_path) if library_path else [])
         off = [{"name": n, "why": why} for n in found if (why := policy.breach(kind, n))]
-        return {"ok": True, "kind": kind, "checked": len(found), "off_policy": off,
-                "pattern": policy.pattern(kind)}
+        return {
+            "ok": True,
+            "kind": kind,
+            "checked": len(found),
+            "off_policy": off,
+            "pattern": policy.pattern(kind),
+        }
 
     @mcp.tool()
     async def lib_make_name(kind: str, tokens: dict[str, str]) -> dict[str, Any]:
@@ -311,8 +384,7 @@ def register_convention_tools(mcp) -> None:
             return {"ok": False, "reason": str(exc)}
 
     @mcp.tool()
-    async def lib_read_pin_table(table_csv: str,
-                                 package_pins: int | None = None) -> dict[str, Any]:
+    async def lib_read_pin_table(table_csv: str, package_pins: int | None = None) -> dict[str, Any]:
         """Check a pin table copied from a datasheet and turn it into symbol pins.
 
         CSV with the header ``number,name,type``, optionally ``side``
@@ -331,20 +403,26 @@ def register_convention_tools(mcp) -> None:
             look), ``pins``, and ``left_pins`` / ``right_pins``.
         """
         from ..design.library_conventions import read_pin_table, review_pin_table, split_sides
+
         try:
             rows = read_pin_table(table_csv)
         except (ValueError, csv.Error) as exc:
             return {"ok": False, "errors": [str(exc)]}
         errors, warnings = review_pin_table(rows, package_pins)
-        result: dict[str, Any] = {"ok": not errors, "errors": errors, "warnings": warnings,
-                                  "pins": len(rows)}
+        result: dict[str, Any] = {
+            "ok": not errors,
+            "errors": errors,
+            "warnings": warnings,
+            "pins": len(rows),
+        }
         if not errors:
             result.update(split_sides(rows))
         return result
 
     @mcp.tool()
-    async def design_check_company_rules(rules: str | dict = "", project_path: str = "",
-                                         data: dict | None = None) -> dict[str, Any]:
+    async def design_check_company_rules(
+        rules: str | dict = "", project_path: str = "", data: dict | None = None
+    ) -> dict[str, Any]:
         """Check the open design against one of the company's rules files.
 
         Rules files are JSON in ``rules/`` under EDA_AGENT_POLICY_DIR; an
@@ -366,6 +444,7 @@ def register_convention_tools(mcp) -> None:
         """
         from ..design.company_rules import inputs_of, open_rules, problems_in, rule_files, run_rules
         from ..design.library_conventions import policy_folder
+
         folder = policy_folder()
         if isinstance(rules, dict):
             trouble = problems_in(rules)
@@ -373,8 +452,9 @@ def register_convention_tools(mcp) -> None:
                 return {"ok": False, "reason": "the rules have mistakes", "problems": trouble}
             loaded = rules
         elif not rules:
-            return {"ok": True, "rule_files": rule_files(folder)} if folder \
-                else _unset("rules file")
+            return (
+                {"ok": True, "rule_files": rule_files(folder)} if folder else _unset("rules file")
+            )
         else:
             try:
                 loaded = open_rules(folder, rules)
@@ -397,6 +477,7 @@ def register_convention_tools(mcp) -> None:
             return {"ok": False, "reason": "path names an existing .RUL file"}
         from ..design.company_rules import read_rules_export
         from ..sim.deck_runner import decode_output
+
         records = read_rules_export(decode_output(source))
         return {"ok": True, "path": str(source), "count": len(records), "rules": records}
 
@@ -421,8 +502,9 @@ def register_convention_tools(mcp) -> None:
         return await _apply_board_rules(apply)
 
     @mcp.tool()
-    async def proj_apply_policy_erc(set_name: str = "", apply: bool = False,
-                                    project_path: str = "") -> dict[str, Any]:
+    async def proj_apply_policy_erc(
+        set_name: str = "", apply: bool = False, project_path: str = ""
+    ) -> dict[str, Any]:
         """Bring a project's ERC levels to an ERC set in the policy
         folder: erc_levels.json, or erc_levels/<set_name>.json, with the
         sets it extends folded in.
@@ -440,8 +522,9 @@ def register_convention_tools(mcp) -> None:
         return await _apply_erc(set_name, apply, project_path)
 
     @mcp.tool()
-    async def design_apply_policy(apply: bool = False, erc_set: str = "",
-                                  project_path: str = "") -> dict[str, Any]:
+    async def design_apply_policy(
+        apply: bool = False, erc_set: str = "", project_path: str = ""
+    ) -> dict[str, Any]:
         """Run every part of the policy folder that can be applied: the
         board rules (needs a board open) and the ERC set (needs a project).
         A part the policy does not define is ``skipped``; one that fails
@@ -458,6 +541,7 @@ def register_convention_tools(mcp) -> None:
         """
         from ..design.library_conventions import policy_folder
         from ..design.policy_targets import erc_set_names
+
         folder = policy_folder()
         if folder is None:
             return _unset("policy folder")
@@ -478,8 +562,7 @@ def register_convention_tools(mcp) -> None:
         return out
 
     @mcp.tool()
-    async def design_compare_plans(before: str | dict,
-                                   after: str | dict) -> dict[str, Any]:
+    async def design_compare_plans(before: str | dict, after: str | dict) -> dict[str, Any]:
         """Compare two DesignPlans: parts new, dropped or edited (library
         reference, value, footprint, maker, part number, sheet), nets new,
         dropped or rewired, and pins that changed net.
@@ -491,11 +574,13 @@ def register_convention_tools(mcp) -> None:
 
         from ..design.plan import DesignPlan
         from ..design.plan_compare import compare_plans
+
         plans = {}
         for label, given in (("before", before), ("after", after)):
             try:
                 plans[label] = DesignPlan.model_validate(
-                    json.loads(given) if isinstance(given, str) else given)
+                    json.loads(given) if isinstance(given, str) else given
+                )
             except (json.JSONDecodeError, ValidationError) as exc:
                 return {"ok": False, "reason": f"{label}: {exc}"}
         return {"ok": True, **compare_plans(plans["before"], plans["after"])}

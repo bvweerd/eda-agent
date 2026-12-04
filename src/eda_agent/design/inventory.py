@@ -145,15 +145,11 @@ def _component_summary_from_raw(row: dict) -> ComponentSummary:
         "Part Number",
         "PartNumber",
     )
-    manufacturer = _get("manufacturer", "Manufacturer") or _param(
-        "Manufacturer", "Mfr", "Mfg"
-    )
+    manufacturer = _get("manufacturer", "Manufacturer") or _param("Manufacturer", "Mfr", "Mfg")
     datasheet = _get("datasheet", "Datasheet", "datasheet_url") or _param(
         "Datasheet", "DatasheetURL", "Datasheet URL", "ComponentLink1URL"
     )
-    footprint = _get("footprint", "Footprint", "DefaultFootprint") or _param(
-        "Footprint"
-    )
+    footprint = _get("footprint", "Footprint", "DefaultFootprint") or _param("Footprint")
 
     return ComponentSummary(
         lib_ref=_get("name", "lib_ref", "Name", "ComponentName") or "",

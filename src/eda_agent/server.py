@@ -88,9 +88,7 @@ def _install_stdio_guard() -> None:
 def setup_logging() -> None:
     """Configure logging for the MCP server."""
     handler = logging.StreamHandler(sys.stderr)
-    handler.setFormatter(
-        logging.Formatter("%(asctime)s [%(name)s] %(levelname)s: %(message)s")
-    )
+    handler.setFormatter(logging.Formatter("%(asctime)s [%(name)s] %(levelname)s: %(message)s"))
     root = logging.getLogger("eda_agent")
     root.addHandler(handler)
     root.setLevel(logging.INFO)
@@ -173,6 +171,7 @@ _UNITS = (
     "arguments sets the unit for that call alone.\n"
 )
 
+
 def build_server_instructions(toolset: str = DEFAULT_TOOLSET) -> str:
     """The preamble, worded for the surface the client will actually see.
 
@@ -186,21 +185,33 @@ def build_server_instructions(toolset: str = DEFAULT_TOOLSET) -> str:
     it for a document_kind (briefings.py).
     """
     from .briefings import KINDS, briefing
+
     toolset = (toolset or DEFAULT_TOOLSET).strip().lower()
     if toolset == "minimal":
-        reach = 'reach tool_guide through tool_invoke'
+        reach = "reach tool_guide through tool_invoke"
     else:
         reach = "call tool_guide"
-    listed = "" if toolset == "full" else (
-        "NOT EVERY TOOL IS LISTED. Hundreds more run through\n"
-        "tool_invoke(name, arguments); a tool named here or in a reply that\n"
-        "you do not see is one. Get its arguments first with\n"
-        "tool_catalog(query=\"<name>\", with_schema=True).\n"
-        "\n")
+    listed = (
+        ""
+        if toolset == "full"
+        else (
+            "NOT EVERY TOOL IS LISTED. Hundreds more run through\n"
+            "tool_invoke(name, arguments); a tool named here or in a reply that\n"
+            "you do not see is one. Get its arguments first with\n"
+            'tool_catalog(query="<name>", with_schema=True).\n'
+            "\n"
+        )
+    )
     kinds = [k for k in KINDS if briefing(k)]
-    briefed = (f"Before working on a document, {reach} with its\n"
-               f"document_kind and no task ({', '.join(kinds)}):\n"
-               "it gives what to know for that kind first.\n\n") if kinds else ""
+    briefed = (
+        (
+            f"Before working on a document, {reach} with its\n"
+            f"document_kind and no task ({', '.join(kinds)}):\n"
+            "it gives what to know for that kind first.\n\n"
+        )
+        if kinds
+        else ""
+    )
     ui = _UI_AUTOMATION_ALTIUM.replace("{reach}", reach)
     items = (
         "ONE CALL FOR MANY. Nearly every tool takes items: a list of its own\n"
@@ -214,7 +225,8 @@ def build_server_instructions(toolset: str = DEFAULT_TOOLSET) -> str:
         "NO SERVER OF YOUR OWN. Call these tools through this connection.\n"
         "A script that starts eda-agent as its own MCP server is refused;\n"
         "many objects go in one call's items.\n"
-        "\n")
+        "\n"
+    )
     return (
         "Tools are grouped by the DOCUMENT they act on, and mixing them up\n"
         "is the most common error: lib_ acts on a .PcbLib or .SchLib, pcb_\n"
@@ -228,14 +240,8 @@ def build_server_instructions(toolset: str = DEFAULT_TOOLSET) -> str:
         "meant and why it acts on another document, and what is impossible,\n"
         "with the reason. tool_catalog searches the surface by name or\n"
         "category.\n"
-        "\n"
-        + listed
-        + briefed
-        + ui
-        + items
-        + _UNITS
-        + "\n"
-        "A reply carrying \"update\" means a newer eda-agent is out. Tell\n"
+        "\n" + listed + briefed + ui + items + _UNITS + "\n"
+        'A reply carrying "update" means a newer eda-agent is out. Tell\n'
         "the user what is new and ask; call server_update(apply=True) only\n"
         "after they agree.\n"
     )
@@ -254,13 +260,13 @@ def compact_text_blocks(blocks):
     the data is unchanged; anything else passes through as it was.
     """
     import json
+
     out = []
     for block in blocks:
         text = getattr(block, "text", None)
         if isinstance(text, str) and text[:1] in ("{", "["):
             try:
-                compact = json.dumps(json.loads(text), separators=(",", ":"),
-                                     ensure_ascii=False)
+                compact = json.dumps(json.loads(text), separators=(",", ":"), ensure_ascii=False)
             except ValueError:
                 compact = None
             if compact is not None and len(compact) < len(text):
@@ -276,7 +282,8 @@ def add_update_notice(result, news):
     import json
 
     from mcp.types import TextContent
-    blocks, structured = (result if isinstance(result, tuple) else (result, None))
+
+    blocks, structured = result if isinstance(result, tuple) else (result, None)
     if not isinstance(blocks, list):
         return result
     if isinstance(structured, dict) and "update" not in structured:
@@ -315,6 +322,7 @@ def _tool_fn(server, name: str):
 def _tool_params(server, name: str) -> set | None:
     """The argument names ``name`` takes, or None for an unknown tool."""
     import inspect
+
     fn = _tool_fn(server, name)
     if fn is None:
         return None
@@ -327,10 +335,12 @@ def _tool_params(server, name: str) -> set | None:
 def _takes_any(server, name: str) -> bool:
     """Whether ``name`` takes keyword arguments of any name."""
     import inspect
+
     fn = _tool_fn(server, name)
     try:
-        return fn is None or any(p.kind is p.VAR_KEYWORD
-                                 for p in inspect.signature(fn).parameters.values())
+        return fn is None or any(
+            p.kind is p.VAR_KEYWORD for p in inspect.signature(fn).parameters.values()
+        )
     except (TypeError, ValueError):
         return True
 
@@ -340,13 +350,16 @@ def _unknown_names(args: dict, params: set) -> list[str]:
     drops them without a word, so a misspelt name, or a list given under
     the wrong key, ran as if it had not been given."""
     from . import lengths
+
     bad = []
     for key in args:
         if key in params or not isinstance(key, str):
             continue
         m = lengths._SUFFIX.match(key)
-        if m and any(f"{m.group('stem')}_{s}" in params or m.group("stem") in params
-                     for s in ("mils", "mil", "mm")):
+        if m and any(
+            f"{m.group('stem')}_{s}" in params or m.group("stem") in params
+            for s in ("mils", "mil", "mm")
+        ):
             continue
         bad.append(key)
     return bad
@@ -362,6 +375,7 @@ def _whole_params(server, name: str) -> set:
     not), which a converted length reaches rounded."""
     import inspect
     import re
+
     fn = _tool_fn(server, name)
     try:
         params = inspect.signature(fn).parameters.values() if fn else ()
@@ -370,8 +384,9 @@ def _whole_params(server, name: str) -> set:
     whole = set()
     for p in params:
         text = p.annotation if isinstance(p.annotation, str) else repr(p.annotation)
-        if re.search(r"\bint\b", text) \
-                and not re.search(r"float|bool|list|dict|tuple|Any|str", text):
+        if re.search(r"\bint\b", text) and not re.search(
+            r"float|bool|list|dict|tuple|Any|str", text
+        ):
             whole.add(p.name)
     return whole
 
@@ -391,6 +406,7 @@ def _text_as_values(server, name: str, args):
     import inspect
     import json
     import re
+
     fn = _tool_fn(server, name)
     if fn is None or not isinstance(args, dict):
         return args
@@ -413,8 +429,7 @@ def _text_as_values(server, name: str, args):
             continue
         if isinstance(read, bool) or read is None or isinstance(read, str):
             continue
-        if isinstance(read, (int, float)) and (
-                holds or not re.search(r"\b(float|int)\b", hint)):
+        if isinstance(read, (int, float)) and (holds or not re.search(r"\b(float|int)\b", hint)):
             continue
         if out is None:
             out = dict(args)
@@ -466,9 +481,11 @@ async def _ensure_target(target: dict) -> None:
     with the code, before the tool's first command."""
     from .bridge.altium_bridge import get_bridge
     from .bridge.exceptions import AltiumError
+
     try:
         await get_bridge().ensure_target_async(
-            target.get("target_document", ""), target.get("target_project", ""))
+            target.get("target_document", ""), target.get("target_project", "")
+        )
     except AltiumError as exc:
         code = getattr(exc, "code", "") or "TARGET_FAILED"
         raise ValueError(f"{code}: {exc}") from exc
@@ -480,6 +497,7 @@ def _lengths_in(server, name: str, arguments: dict):
     a family tool, a list of items) is converted as itself."""
     from . import lengths
     from .tools.folds import _BUILT, FOLDS
+
     arguments, unit = lengths.call_unit(arguments)
     # tool_invoke's arguments, a family tool's args, a list of items.
     arguments = _text_as_values(server, name, arguments)
@@ -494,19 +512,20 @@ def _lengths_in(server, name: str, arguments: dict):
             raise ValueError(f"{tool} takes no {', '.join(bad)}")
         bad = [] if _takes_any(server, tool) else _unknown_names(args, params)
         if bad:
-            raise ValueError(f"{tool} takes no argument {', '.join(bad)}; "
-                             f"it takes {_takes_line(params)}")
+            raise ValueError(
+                f"{tool} takes no argument {', '.join(bad)}; it takes {_takes_line(params)}"
+            )
         # A list given as a file is read here, so its lengths are
         # converted like the same list given inline.
         key = lengths.FILE_LISTS.get(tool)
         if key and args.get("file"):
             from .tools.pcb import items_from_file
+
             listed, refusal = items_from_file(args.get(key), args["file"], key)
             if refusal:
                 raise ValueError(refusal["error"])
             args = {**{k: v for k, v in args.items() if k != "file"}, key: listed}
-        converted = lengths.args_in(tool, args, unit, params,
-                                    whole=_whole_params(server, tool))
+        converted = lengths.args_in(tool, args, unit, params, whole=_whole_params(server, tool))
         # A place Altium cannot hold wraps to the other side of the origin,
         # and one off a board's area cannot be reached again.
         far = lengths.out_of_reach(tool, converted, unit)
@@ -520,7 +539,12 @@ def _lengths_in(server, name: str, arguments: dict):
             converted, plan = _lengths_in(server, inner, arguments["arguments"])
             return {**arguments, "arguments": converted}, ("invoke", unit, inner, plan)
         args = one(inner, arguments["arguments"])
-        return {**arguments, "arguments": args}, ("invoke", unit, inner, ("tool", unit, inner, args))
+        return {**arguments, "arguments": args}, (
+            "invoke",
+            unit,
+            inner,
+            ("tool", unit, inner, args),
+        )
     if name in _BUILT:
         key = FOLDS[name].key
 
@@ -532,10 +556,14 @@ def _lengths_in(server, name: str, arguments: dict):
             return {**call, "args": args}, ("tool", unit, tool, args)
 
         if isinstance(arguments.get("items"), list):
-            done = [member(c) if isinstance(c, dict) else (c, ("tool", unit, "", {}))
-                    for c in arguments["items"]]
-            return ({**arguments, "items": [c for c, _ in done]},
-                    ("items", unit, [p for _, p in done]))
+            done = [
+                member(c) if isinstance(c, dict) else (c, ("tool", unit, "", {}))
+                for c in arguments["items"]
+            ]
+            return (
+                {**arguments, "items": [c for c, _ in done]},
+                ("items", unit, [p for _, p in done]),
+            )
         call, plan = member(arguments)
         return call, plan
     args = one(name, arguments)
@@ -544,6 +572,7 @@ def _lengths_in(server, name: str, arguments: dict):
 
 def _reply_lengths(body, plan):
     from . import lengths
+
     kind, unit = plan[0], plan[1]
     if kind == "tool":
         tool, args = plan[2], plan[3]
@@ -552,13 +581,18 @@ def _reply_lengths(body, plan):
         return lengths.reply_in(tool, body, unit, args)
     if kind == "invoke":
         if isinstance(body, dict) and "result" in body:
-            return {**body, "result": _reply_lengths(body["result"], plan[3]),
-                    lengths.OVERRIDE: unit}
+            return {
+                **body,
+                "result": _reply_lengths(body["result"], plan[3]),
+                lengths.OVERRIDE: unit,
+            }
         return body
     if kind == "items":
         if isinstance(body, dict) and isinstance(body.get("items"), list):
-            items = [_reply_lengths(r, p) if i < len(plan[2]) else r
-                     for i, (r, p) in enumerate(zip(body["items"], plan[2], strict=False))]
+            items = [
+                _reply_lengths(r, p) if i < len(plan[2]) else r
+                for i, (r, p) in enumerate(zip(body["items"], plan[2], strict=False))
+            ]
             return {**body, "items": items, lengths.OVERRIDE: unit}
         return body
     return body
@@ -568,7 +602,8 @@ def _lengths_out(result, plan):
     """The tool's result with its lengths in the call's unit: the
     structured copy and the JSON text copy alike."""
     import json
-    blocks, structured = (result if isinstance(result, tuple) else (result, None))
+
+    blocks, structured = result if isinstance(result, tuple) else (result, None)
     if isinstance(structured, dict):
         if set(structured) == {"result"}:
             structured = {"result": _reply_lengths(structured["result"], plan)}
@@ -584,8 +619,9 @@ def _lengths_out(result, plan):
                 except ValueError:
                     body = None
                 if body is not None:
-                    block = block.model_copy(update={
-                        "text": json.dumps(_reply_lengths(body, plan), ensure_ascii=False)})
+                    block = block.model_copy(
+                        update={"text": json.dumps(_reply_lengths(body, plan), ensure_ascii=False)}
+                    )
             out.append(block)
         blocks = out
     return (blocks, structured) if isinstance(result, tuple) else blocks
@@ -607,9 +643,9 @@ class _CompactFastMCP(FastMCP):
         tool = self._tool_manager.get_tool(name) or self._unlisted_tool(name)
         if tool is None:
             from mcp.server.fastmcp.exceptions import ToolError
+
             raise ToolError(f"Unknown tool: {name}")
-        return await tool.run(arguments, context=self.get_context(),
-                              convert_result=True)
+        return await tool.run(arguments, context=self.get_context(), convert_result=True)
 
     def _unlisted_tool(self, name: str):
         spec = (getattr(self, "hidden", {}) or {}).get(name)
@@ -618,8 +654,8 @@ class _CompactFastMCP(FastMCP):
         cache = self.__dict__.setdefault("_unlisted", {})
         if name not in cache:
             from mcp.server.fastmcp.tools import Tool
-            cache[name] = Tool.from_function(spec.fn, name=name,
-                                             description=spec.description)
+
+            cache[name] = Tool.from_function(spec.fn, name=name, description=spec.description)
         return cache[name]
 
     async def run_stdio_async(self) -> None:
@@ -630,11 +666,11 @@ class _CompactFastMCP(FastMCP):
 
         from .stdin_handle import private_stdin
 
-        stdin = anyio.wrap_file(TextIOWrapper(private_stdin(), encoding="utf-8",
-                                              errors="replace"))
+        stdin = anyio.wrap_file(TextIOWrapper(private_stdin(), encoding="utf-8", errors="replace"))
         async with stdio_server(stdin=stdin) as (read_stream, write_stream):
-            await self._mcp_server.run(read_stream, write_stream,
-                                       self._mcp_server.create_initialization_options())
+            await self._mcp_server.run(
+                read_stream, write_stream, self._mcp_server.create_initialization_options()
+            )
 
     async def call_tool(self, name, arguments):
         logger.info("Tool call: %s", name)
@@ -642,6 +678,7 @@ class _CompactFastMCP(FastMCP):
         # work in their own (lengths.py). Only the outermost call converts:
         # tool_invoke and the family tools call others through here.
         from . import lengths
+
         target = None
         if lengths.inside():
             plan = None
@@ -652,6 +689,7 @@ class _CompactFastMCP(FastMCP):
         # Its commands to Altium take one turn together (Main.pas
         # ScanForRequestFile), and the turn passes on when it returns.
         from .bridge.altium_bridge import tool_call
+
         outermost = plan is not None
         given = arguments
         started = time.monotonic()
@@ -671,6 +709,7 @@ class _CompactFastMCP(FastMCP):
             result = _lengths_out(result, plan)
         try:
             from . import updates
+
             news = updates.notice_once()
         except Exception:  # noqa: BLE001 - news never breaks a tool
             news = None
@@ -685,20 +724,20 @@ class _CompactFastMCP(FastMCP):
         return result
 
 
-def _count_usage(name: str, arguments: Any, result: Any, seconds: float,
-                 ok: bool = True) -> None:
+def _count_usage(name: str, arguments: Any, result: Any, seconds: float, ok: bool = True) -> None:
     """One line of diag/usage for a call the client made. tool_invoke is
     counted under the tool it ran as well."""
     try:
         from .diag import usage
+
         if not usage.enabled():
             return
         from .bridge.altium_bridge import _SESSION_TAG
+
         member = ""
         if name == "tool_invoke" and isinstance(arguments, dict):
             member = str(arguments.get("name") or arguments.get("tool") or "")
-        usage.record(name, arguments, result, seconds, session=_SESSION_TAG,
-                     member=member, ok=ok)
+        usage.record(name, arguments, result, seconds, session=_SESSION_TAG, member=member, ok=ok)
     except Exception:  # noqa: BLE001 - a count never breaks a tool
         pass
 
@@ -720,6 +759,7 @@ def serve_mcp() -> int:
     sys.stdout.flush()
 
     from . import launch_guard
+
     launcher = launch_guard.script_launcher()
     if launcher:
         print(launch_guard.refusal(launcher), file=sys.stderr, flush=True)
@@ -738,20 +778,28 @@ def serve_mcp() -> int:
     # which it must not import itself.
     from .bridge import altium_bridge
     from .panel_help import open_link_file
+
     altium_bridge.link_opener = open_link_file
 
     from . import housekeeping
-    threading.Thread(target=housekeeping.run, args=(config.workspace_dir,),
-                     name="workspace-housekeeping", daemon=True).start()
+
+    threading.Thread(
+        target=housekeeping.run,
+        args=(config.workspace_dir,),
+        name="workspace-housekeeping",
+        daemon=True,
+    ).start()
 
     # The first 3D model would otherwise wait on a cold CadQuery import.
     from .design.models3d import warm_cadquery
+
     warm_cadquery()
 
     # Record this server and warn (stderr only) about others on the same
     # workspace. Never refuses and never stops anything: several sessions
     # at once are allowed. app_ping and app_get_status repeat the warning.
     from . import server_registry, updates
+
     server_registry.register(config.workspace_dir)
     # Once a day at most, in the background, while the server runs: a newer
     # eda-agent is then reported on the next tool reply and by app_ping and
@@ -760,9 +808,9 @@ def serve_mcp() -> int:
     # Altium never runs the panel's own wheel events, so the server scrolls
     # the Config tab while the cursor is over it.
     from .ui import panel_wheel
+
     panel_wheel.start()
-    duplicate = server_registry.duplicate_warning(
-        server_registry.others(config.workspace_dir))
+    duplicate = server_registry.duplicate_warning(server_registry.others(config.workspace_dir))
     if duplicate:
         logger.warning("%s", duplicate)
 
@@ -774,6 +822,7 @@ def serve_mcp() -> int:
         # removed by the next server that reads the folder.
         server_registry.unregister(config.workspace_dir)
         import os as _os
+
         _os._exit(code)
     return code
 
@@ -817,6 +866,7 @@ def _start_again(command: list[str]) -> int:
     import subprocess
 
     from .noconsole import no_window
+
     try:
         # No stdin, stdout or stderr given: the child reads and writes the
         # client's own pipes.
@@ -848,8 +898,10 @@ def main() -> int:
     # `eda-agent --version`. Without this the flag was an argparse error,
     # so the first thing a bug reporter was told to run did not work.
     from . import __version__ as _pkg_version
+
     parser.add_argument(
-        "--version", action="version",
+        "--version",
+        action="version",
         version=f"eda-agent {_pkg_version}",
     )
     # Accepted and ignored: client configs written for older versions
@@ -857,11 +909,15 @@ def main() -> int:
     for legacy in ("--no-dashboard", "--headless"):
         parser.add_argument(legacy, action="store_true", help=argparse.SUPPRESS)
     parser.add_argument(
-        "--toolset", choices=TOOLSETS, default=None,
-        help=("How many tools to advertise (default: core, the everyday "
-              "ones). 'full' lists every tool, 'minimal' only tool_catalog "
-              "and tool_invoke; whatever is not listed runs through "
-              "tool_invoke. Equivalent to setting EDA_AGENT_TOOLSET."),
+        "--toolset",
+        choices=TOOLSETS,
+        default=None,
+        help=(
+            "How many tools to advertise (default: core, the everyday "
+            "ones). 'full' lists every tool, 'minimal' only tool_catalog "
+            "and tool_invoke; whatever is not listed runs through "
+            "tool_invoke. Equivalent to setting EDA_AGENT_TOOLSET."
+        ),
     )
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
 
@@ -897,36 +953,49 @@ def main() -> int:
     # relaunch -- start the bridge script in the running Altium, on request
     relaunch_p = subparsers.add_parser(
         "relaunch",
-        help=("Ask the running Altium to run StartMCPServer from the "
-              "installed script project. Leaves pending requests alone and "
-              "does nothing if the bridge already answers."),
+        help=(
+            "Ask the running Altium to run StartMCPServer from the "
+            "installed script project. Leaves pending requests alone and "
+            "does nothing if the bridge already answers."
+        ),
     )
-    relaunch_p.add_argument("--prjscr", default=None, metavar="PATH",
-                            help="Script project to run (default: the "
-                                 "install-scripts destination).")
-    relaunch_p.add_argument("--dry-run", action="store_true",
-                            help="Print the command instead of running it.")
-    relaunch_p.add_argument("--force", action="store_true",
-                            help="Run it even when the bridge answers a ping.")
-    relaunch_p.add_argument("--restart", action="store_true",
-                            help="Stop the running loop after its current "
-                                 "command and start it again (after "
-                                 "install-scripts). Other sessions' calls "
-                                 "wait through it instead of failing.")
+    relaunch_p.add_argument(
+        "--prjscr",
+        default=None,
+        metavar="PATH",
+        help="Script project to run (default: the install-scripts destination).",
+    )
+    relaunch_p.add_argument(
+        "--dry-run", action="store_true", help="Print the command instead of running it."
+    )
+    relaunch_p.add_argument(
+        "--force", action="store_true", help="Run it even when the bridge answers a ping."
+    )
+    relaunch_p.add_argument(
+        "--restart",
+        action="store_true",
+        help="Stop the running loop after its current "
+        "command and start it again (after "
+        "install-scripts). Other sessions' calls "
+        "wait through it instead of failing.",
+    )
 
     # update -- pull a newer eda-agent into this clone, after asking
     update_p = subparsers.add_parser(
         "update",
-        help=("Show what a newer eda-agent brings and, once you agree, "
-              "fast-forward this clone, reinstall if needed, copy the "
-              "scripts and restart the Altium loop."),
+        help=(
+            "Show what a newer eda-agent brings and, once you agree, "
+            "fast-forward this clone, reinstall if needed, copy the "
+            "scripts and restart the Altium loop."
+        ),
     )
-    update_p.add_argument("--check", action="store_true",
-                          help="Only show what an update would bring.")
-    update_p.add_argument("--yes", action="store_true",
-                          help="Update without asking.")
-    update_p.add_argument("--no-relaunch", action="store_true",
-                          help="Leave the Altium loop running the old scripts.")
+    update_p.add_argument(
+        "--check", action="store_true", help="Only show what an update would bring."
+    )
+    update_p.add_argument("--yes", action="store_true", help="Update without asking.")
+    update_p.add_argument(
+        "--no-relaunch", action="store_true", help="Leave the Altium loop running the old scripts."
+    )
 
     # health -- offline, fast
     subparsers.add_parser(
@@ -959,9 +1028,11 @@ def main() -> int:
     # altium365-login -- sign in to Nexar once for the Altium 365 tools
     subparsers.add_parser(
         "altium365-login",
-        help=("Sign in to Nexar in the browser for the altium365_ tools "
-              "(needs EDA_AGENT_NEXAR_APP_ID). The workspace route needs no "
-              "sign-in: set EDA_AGENT_ALTIUM365_DOMAIN and EDA_AGENT_ALTIUM365_TOKEN."),
+        help=(
+            "Sign in to Nexar in the browser for the altium365_ tools "
+            "(needs EDA_AGENT_NEXAR_APP_ID). The workspace route needs no "
+            "sign-in: set EDA_AGENT_ALTIUM365_DOMAIN and EDA_AGENT_ALTIUM365_TOKEN."
+        ),
     )
     subparsers.add_parser(
         "altium365-logout",
@@ -971,37 +1042,54 @@ def main() -> int:
     # usage -- estimated tokens and time per tool
     usage_p = subparsers.add_parser(
         "usage",
-        help=("Estimated tokens and time per tool over the last days, "
-              "heaviest first (EDA_AGENT_USAGE_OFF=1 stops the recording)."),
+        help=(
+            "Estimated tokens and time per tool over the last days, "
+            "heaviest first (EDA_AGENT_USAGE_OFF=1 stops the recording)."
+        ),
     )
     usage_p.add_argument("--days", type=int, default=7)
     usage_p.add_argument("--top", type=int, default=25)
     usage_p.add_argument("--json", action="store_true")
-    usage_p.add_argument("--gaps", action="store_true",
-                         help="time in the server against time between calls")
+    usage_p.add_argument(
+        "--gaps", action="store_true", help="time in the server against time between calls"
+    )
 
     # sdk-reach -- how much of Altium's SDK the property tools reach
     sdk_p = subparsers.add_parser(
         "sdk-reach",
-        help=("Count the properties Altium's SDK declares on each object type "
-              "and the share obj_query/obj_modify reach. Reads the SDK index in "
-              "reference/altium_sdk (or EDA_AGENT_SDK_INDEX)."),
+        help=(
+            "Count the properties Altium's SDK declares on each object type "
+            "and the share obj_query/obj_modify reach. Reads the SDK index in "
+            "reference/altium_sdk (or EDA_AGENT_SDK_INDEX)."
+        ),
     )
-    sdk_p.add_argument("--detail", type=int, default=0, metavar="N",
-                       help="List up to N properties not reached, per type.")
-    sdk_p.add_argument("--json", action="store_true",
-                       help="Every type with every name not reached, as JSON.")
+    sdk_p.add_argument(
+        "--detail",
+        type=int,
+        default=0,
+        metavar="N",
+        help="List up to N properties not reached, per type.",
+    )
+    sdk_p.add_argument(
+        "--json", action="store_true", help="Every type with every name not reached, as JSON."
+    )
 
     # calc -- the offline engineering calculators, without an MCP client.
     calc_p = subparsers.add_parser(
         "calc",
-        help=("Run an engineering calculator: `eda-agent calc fusing-current "
-              "seconds=1 area_sq_mils=103`. `eda-agent calc` lists them; "
-              "`eda-agent calc NAME --help` shows a calculator's inputs."),
+        help=(
+            "Run an engineering calculator: `eda-agent calc fusing-current "
+            "seconds=1 area_sq_mils=103`. `eda-agent calc` lists them; "
+            "`eda-agent calc NAME --help` shows a calculator's inputs."
+        ),
     )
     calc_p.add_argument("name", nargs="?", help="Calculator name.")
-    calc_p.add_argument("inputs", nargs="*", metavar="KEY=VALUE",
-                        help="Inputs, named as the calculator's arguments.")
+    calc_p.add_argument(
+        "inputs",
+        nargs="*",
+        metavar="KEY=VALUE",
+        help="Inputs, named as the calculator's arguments.",
+    )
     calc_p.add_argument("--json", action="store_true", help="Emit JSON.")
 
     args = parser.parse_args()
@@ -1010,18 +1098,22 @@ def main() -> int:
     # --toolset asks for another, re-exec once with the variable set so the
     # child registers that surface. A sentinel prevents an exec loop.
     requested_toolset = getattr(args, "toolset", None)
-    if (requested_toolset and requested_toolset != ACTIVE_TOOLSET
-            and not os.environ.get("_EDA_AGENT_TOOLSET_REEXEC")):
+    if (
+        requested_toolset
+        and requested_toolset != ACTIVE_TOOLSET
+        and not os.environ.get("_EDA_AGENT_TOOLSET_REEXEC")
+    ):
         os.environ["EDA_AGENT_TOOLSET"] = requested_toolset
         os.environ["_EDA_AGENT_TOOLSET_REEXEC"] = "1"
-        return _start_again([sys.executable, "-m", "eda_agent.server",
-                             *sys.argv[1:]])
+        return _start_again([sys.executable, "-m", "eda_agent.server", *sys.argv[1:]])
 
-    if (args.command is None or args.command == "serve") \
-            and os.environ.get("EDA_AGENT_RELOAD") == "1":
+    if (args.command is None or args.command == "serve") and os.environ.get(
+        "EDA_AGENT_RELOAD"
+    ) == "1":
         # Development: a proxy runs the server as a child and restarts it
         # when the source changes, so the client never reconnects.
         from .devproxy import main as reload_main
+
         return reload_main(sys.argv[1:])
 
     if args.command is None or args.command == "serve":
@@ -1035,15 +1127,18 @@ def main() -> int:
     if args.command == "install-scripts":
         return cli.cmd_install_scripts(dest=args.dest, force=args.force)
     if args.command == "relaunch":
-        return cli.cmd_relaunch(prjscr=args.prjscr, dry_run=args.dry_run,
-                                force=args.force, restart=args.restart)
+        return cli.cmd_relaunch(
+            prjscr=args.prjscr, dry_run=args.dry_run, force=args.force, restart=args.restart
+        )
     if args.command == "update":
-        return cli.cmd_update(check_only=args.check, assume_yes=args.yes,
-                              relaunch=not args.no_relaunch)
+        return cli.cmd_update(
+            check_only=args.check, assume_yes=args.yes, relaunch=not args.no_relaunch
+        )
     if args.command == "altium365-login":
         import webbrowser
 
         from .altium365 import Altium365Error, browser_login, read_environment
+
         try:
             print(browser_login(read_environment(), webbrowser.open))
             return 0
@@ -1054,37 +1149,47 @@ def main() -> int:
         import json as _json
 
         from .diag import usage
+
         if args.gaps:
             g = usage.gaps(args.days, top=args.top)
             if args.json:
                 print(_json.dumps(g, indent=2))
                 return
-            print(f"Last {args.days} day(s): {g['calls']} calls; "
-                  f"{g['in_server_s']} s in the server, {g['between_calls_s']} s between "
-                  f"calls ({g['idle_s']} s idle left out)"
-                  + ("" if g["enabled"] else "  [recording is off]"))
+            print(
+                f"Last {args.days} day(s): {g['calls']} calls; "
+                f"{g['in_server_s']} s in the server, {g['between_calls_s']} s between "
+                f"calls ({g['idle_s']} s idle left out)"
+                + ("" if g["enabled"] else "  [recording is off]")
+            )
             print(f"{'gap s':>7}  {'after':40} {'its ms':>7} {'reply tok':>9}  before")
             for x in g["longest_gaps"]:
-                print(f"{x['gap_s']:>7}  {str(x['after'])[:40]:40} {x['after_ms'] or 0:>7} "
-                      f"{x['after_reply_tokens'] or 0:>9}  {x['before']}")
+                print(
+                    f"{x['gap_s']:>7}  {str(x['after'])[:40]:40} {x['after_ms'] or 0:>7} "
+                    f"{x['after_reply_tokens'] or 0:>9}  {x['before']}"
+                )
             return
         report = usage.summary(args.days, top=args.top)
         if args.json:
             print(_json.dumps(report, indent=2))
             return
         tot = report["total"]
-        print(f"Last {args.days} day(s): {tot['calls']} calls, about "
-              f"{tot['tokens']:,} tokens ({tot['in']:,} written, {tot['out']:,} read"
-              f"{', ' + format(tot['images'], ',') + ' in images' if tot['images'] else ''})"
-              + ("" if report["enabled"] else "  [recording is off]"))
+        print(
+            f"Last {args.days} day(s): {tot['calls']} calls, about "
+            f"{tot['tokens']:,} tokens ({tot['in']:,} written, {tot['out']:,} read"
+            f"{', ' + format(tot['images'], ',') + ' in images' if tot['images'] else ''})"
+            + ("" if report["enabled"] else "  [recording is off]")
+        )
         print(f"{'tool':44} {'calls':>6} {'tokens':>10} {'avg':>7} {'avg ms':>7}")
         for r in report["tools"]:
-            print(f"{r['tool'][:44]:44} {r['calls']:>6} {r['tokens']:>10,} "
-                  f"{r['avg_tokens']:>7,} {r['avg_ms']:>7,}")
+            print(
+                f"{r['tool'][:44]:44} {r['calls']:>6} {r['tokens']:>10,} "
+                f"{r['avg_tokens']:>7,} {r['avg_ms']:>7,}"
+            )
         return
 
     if args.command == "altium365-logout":
         from .altium365 import forget_login, read_environment
+
         path = read_environment().saved_login
         try:
             gone = forget_login(path)
@@ -1097,11 +1202,14 @@ def main() -> int:
         import json
 
         from .diag import sdk_reach
+
         path = sdk_reach.index_path()
         if not path.is_file():
-            print(f"No SDK index at {path}. It is made from an Altium install "
-                  "(reference/altium_sdk/dump_sdk.ps1); set EDA_AGENT_SDK_INDEX "
-                  "to point at one.")
+            print(
+                f"No SDK index at {path}. It is made from an Altium install "
+                "(reference/altium_sdk/dump_sdk.ps1); set EDA_AGENT_SDK_INDEX "
+                "to point at one."
+            )
             return 1
         rows = sdk_reach.measure(sdk_reach.SdkIndex(path))
         if args.json:
@@ -1113,18 +1221,22 @@ def main() -> int:
         return cli.cmd_calc(args.name, args.inputs, as_json=args.json)
     if args.command in ("health", "doctor"):
         from .diag.checks import format_report, overall_exit_code
+
         if args.command == "health":
             from .diag.health import run_health_checks
+
             checks = run_health_checks()
             title = "eda-agent health"
         else:
             from .diag.doctor import run_doctor_checks
+
             checks = run_doctor_checks(library_paths=args.library)
             title = "eda-agent doctor"
 
         emit_json = bool(getattr(args, "json", False))
         if emit_json:
             import json as _json
+
             payload = {
                 "title": title,
                 "checks": [

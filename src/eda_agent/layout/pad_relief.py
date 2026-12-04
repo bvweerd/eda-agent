@@ -26,6 +26,7 @@ arc's quarter turn can be had). A spoke on a CONCAVE corner is not poured
 as asked (measured on AD 25.8.1: it stands straight up), so it is
 refused.
 """
+
 from __future__ import annotations
 
 import math
@@ -89,8 +90,10 @@ def segments(outline: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def point_on(seg: dict[str, Any], fraction: float) -> tuple[float, float]:
     """The board point at ``fraction`` along one segment."""
     if seg["kind"] == "line":
-        return (seg["x"] + fraction * (seg["x2"] - seg["x"]),
-                seg["y"] + fraction * (seg["y2"] - seg["y"]))
+        return (
+            seg["x"] + fraction * (seg["x2"] - seg["x"]),
+            seg["y"] + fraction * (seg["y2"] - seg["y"]),
+        )
     a = math.radians(seg["a1"] + fraction * _span(seg))
     return seg["cx"] + seg["r"] * math.cos(a), seg["cy"] + seg["r"] * math.sin(a)
 
@@ -121,13 +124,18 @@ def _closest(cands: list[tuple[float, Any]], name: str) -> Any:
 
 
 def _side(segs, name, offset, d, frame_rot, cx, cy, width):
-    lines = [s for s in segs if s["kind"] == "line"
-             and math.hypot(s["x2"] - s["x"], s["y2"] - s["y"]) > _EPS]
+    lines = [
+        s
+        for s in segs
+        if s["kind"] == "line" and math.hypot(s["x2"] - s["x"], s["y2"] - s["y"]) > _EPS
+    ]
     cands = [(_diff(_normal(s, cx, cy), d), s) for s in lines]
     cands = [c for c in cands if c[0] < 45.0 - _EPS]
     if not cands:
-        raise SpokeError(f"{name}: no straight side of this outline faces that way "
-                         "(round and oblong ends are arcs: give the angle in degrees)")
+        raise SpokeError(
+            f"{name}: no straight side of this outline faces that way "
+            "(round and oblong ends are arcs: give the angle in degrees)"
+        )
     seg = _closest(cands, name)
     if offset == 0:
         return seg, 0.5
@@ -136,8 +144,10 @@ def _side(segs, name, offset, d, frame_rot, cx, cy, width):
     length = math.hypot(seg["x2"] - seg["x"], seg["y2"] - seg["y"])
     room = (length - width) / 2
     if room <= _EPS:
-        raise SpokeError(f"{name}: the side is {length:g} mil long; a {width:g} mil "
-                         "spoke has no room to move along it")
+        raise SpokeError(
+            f"{name}: the side is {length:g} mil long; a {width:g} mil "
+            "spoke has no room to move along it"
+        )
     # + is east on N / S and north on E / W, in the chosen frame.
     plus = math.radians((0.0 if name[0] in "NS" else 90.0) + frame_rot)
     ux, uy = (seg["x2"] - seg["x"]) / length, (seg["y2"] - seg["y"]) / length
@@ -147,22 +157,31 @@ def _side(segs, name, offset, d, frame_rot, cx, cy, width):
 
 def _corner(segs, name, d, cx, cy):
     # A rounded corner is an arc: its middle.
-    arcs = [(_diff(s["a1"] + _span(s) / 2, d), s) for s in segs
-            if s["kind"] != "line" and _span(s) < 180.0]
+    arcs = [
+        (_diff(s["a1"] + _span(s) / 2, d), s)
+        for s in segs
+        if s["kind"] != "line" and _span(s) < 180.0
+    ]
     arcs = [c for c in arcs if c[0] < 45.0 - _EPS]
     if arcs:
         return _closest(arcs, name), 0.5
     # A cut corner (octagon) is a side turning about 45 degrees to both of
     # its straight neighbours (a rectangle's sides turn 90).
     n = len(segs)
-    cut = [(_diff(_normal(s, cx, cy), d), s) for k, s in enumerate(segs)
-           if _is_cut(segs[k - 1 if k else n - 1], s, segs[(k + 1) % n], cx, cy)]
+    cut = [
+        (_diff(_normal(s, cx, cy), d), s)
+        for k, s in enumerate(segs)
+        if _is_cut(segs[k - 1 if k else n - 1], s, segs[(k + 1) % n], cx, cy)
+    ]
     cut = [c for c in cut if c[0] < 45.0 - _EPS]
     if cut:
         return _closest(cut, name), 0.5
     # A square corner is where two sides meet: the start of the next side.
-    joints = [(_diff(_angle(s["x"] - cx, s["y"] - cy), d), s) for k, s in enumerate(segs)
-              if s["kind"] == "line" and segs[k - 1 if k else n - 1]["kind"] == "line"]
+    joints = [
+        (_diff(_angle(s["x"] - cx, s["y"] - cy), d), s)
+        for k, s in enumerate(segs)
+        if s["kind"] == "line" and segs[k - 1 if k else n - 1]["kind"] == "line"
+    ]
     joints = [c for c in joints if c[0] < 45.0 - _EPS]
     if not joints:
         raise SpokeError(f"{name}: this outline has no corner that way")
@@ -215,8 +234,9 @@ def _ccw(seg: dict[str, Any]) -> bool:
     a1, a2 = math.radians(seg["a1"]), math.radians(seg["a2"])
     p1 = (seg["cx"] + seg["r"] * math.cos(a1), seg["cy"] + seg["r"] * math.sin(a1))
     p2 = (seg["cx"] + seg["r"] * math.cos(a2), seg["cy"] + seg["r"] * math.sin(a2))
-    return (math.hypot(seg["x"] - p1[0], seg["y"] - p1[1])
-            <= math.hypot(seg["x"] - p2[0], seg["y"] - p2[1]))
+    return math.hypot(seg["x"] - p1[0], seg["y"] - p1[1]) <= math.hypot(
+        seg["x"] - p2[0], seg["y"] - p2[1]
+    )
 
 
 def _ends(seg: dict[str, Any]):
@@ -272,8 +292,7 @@ def _segment(segs, token, index, frac):
         raise SpokeError(f"{token}: the fraction runs from 0 to 1")
     seg = segs[index]
     if _ends(seg) is None:
-        raise SpokeError(f"{token}: segment {index} has no length; "
-                         f"use the one before or after it")
+        raise SpokeError(f"{token}: segment {index} has no length; use the one before or after it")
     return seg, min(frac, 1.0)
 
 
@@ -291,12 +310,15 @@ def parse(token: str) -> tuple[str, float]:
             raise SpokeError(f"{token}: the offset is a number from -1 to +1") from None
     if name in SIDES or name in CORNERS or _NUMBER.match(name):
         return name, 0.0
-    raise SpokeError(f"{token}: a spoke is N / E / S / W (with :offset), "
-                     "NE / SE / SW / NW, an angle in degrees, or segment:fraction")
+    raise SpokeError(
+        f"{token}: a spoke is N / E / S / W (with :offset), "
+        "NE / SE / SW / NW, an angle in degrees, or segment:fraction"
+    )
 
 
-def resolve(pad: dict[str, Any], spokes: list[str], frame: str = "pad",
-            width: float | None = None) -> list[dict[str, Any]]:
+def resolve(
+    pad: dict[str, Any], spokes: list[str], frame: str = "pad", width: float | None = None
+) -> list[dict[str, Any]]:
     """Each spoke as ``segment``, ``fraction`` and the board point ``x`` / ``y``.
 
     ``pad`` is a ``pcb.pad_relief`` read: ``outline``, ``x`` / ``y`` (the
@@ -315,8 +337,10 @@ def resolve(pad: dict[str, Any], spokes: list[str], frame: str = "pad",
     sizes = [float(pad[k]) for k in ("size_x", "size_y") if pad.get(k) is not None]
     if sizes and w >= min(sizes):
         # A spoke as wide as the pad has no edge to leave from: a blob.
-        raise SpokeError(f"a spoke {w:g} mil wide is not narrower than the pad "
-                         f"({min(sizes):g} mil): give a smaller width")
+        raise SpokeError(
+            f"a spoke {w:g} mil wide is not narrower than the pad "
+            f"({min(sizes):g} mil): give a smaller width"
+        )
     concave = concave_corners(segs)
     out = []
     for token in spokes:
@@ -337,9 +361,17 @@ def resolve(pad: dict[str, Any], spokes: list[str], frame: str = "pad",
                 raise SpokeError(
                     f"{token}: ({x:g}, {y:g}) is a concave corner of the outline; "
                     "Altium does not pour a spoke there as asked (it stands straight "
-                    "up): put it on one of the sides beside the corner")
-        out.append({"spoke": str(token).strip(), "segment": seg["index"],
-                    "fraction": round(frac, 6), "x": round(x, 4), "y": round(y, 4)})
+                    "up): put it on one of the sides beside the corner"
+                )
+        out.append(
+            {
+                "spoke": str(token).strip(),
+                "segment": seg["index"],
+                "fraction": round(frac, 6),
+                "x": round(x, 4),
+                "y": round(y, 4),
+            }
+        )
     return out
 
 

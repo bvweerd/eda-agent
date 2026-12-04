@@ -47,8 +47,7 @@ _CONFTEST = _INTEGRATION / "conftest.py"
 
 
 def _load_conftest():
-    spec = importlib.util.spec_from_file_location(
-        "integration_conftest_under_test", _CONFTEST)
+    spec = importlib.util.spec_from_file_location("integration_conftest_under_test", _CONFTEST)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -77,33 +76,37 @@ def _run_hook(monkeypatch, env_value, paths):
 
 
 def test_integration_items_are_skipped_without_the_opt_in(monkeypatch):
-    items = _run_hook(monkeypatch, None,
-                      [_INTEGRATION / "test_round_trip.py"])
+    items = _run_hook(monkeypatch, None, [_INTEGRATION / "test_round_trip.py"])
     assert items[0].markers, (
         "an integration test was left runnable without "
         "EDA_AGENT_INTEGRATION=1, so its fixtures would contact a live "
-        "Altium session")
+        "Altium session"
+    )
 
 
 def test_the_opt_in_still_runs_them(monkeypatch):
     """The gate must not make the tests unrunnable in CI."""
-    items = _run_hook(monkeypatch, "1",
-                      [_INTEGRATION / "test_round_trip.py"])
+    items = _run_hook(monkeypatch, "1", [_INTEGRATION / "test_round_trip.py"])
     assert not items[0].markers, (
-        "EDA_AGENT_INTEGRATION=1 is the documented way to run these and "
-        "must not be skipped")
+        "EDA_AGENT_INTEGRATION=1 is the documented way to run these and must not be skipped"
+    )
 
 
 def test_ordinary_tests_are_left_alone(monkeypatch):
     """The hook may fire for the whole session, so it must filter."""
-    items = _run_hook(monkeypatch, None, [
-        _ROOT / "tests" / "test_regression.py",
-        _ROOT / "tests" / "unit" / "test_whatever.py",
-    ])
+    items = _run_hook(
+        monkeypatch,
+        None,
+        [
+            _ROOT / "tests" / "test_regression.py",
+            _ROOT / "tests" / "unit" / "test_whatever.py",
+        ],
+    )
     for item in items:
         assert not item.markers, (
             f"{item.fspath} is not an integration test but was skipped; "
-            "the path filter is too broad and is hiding real tests")
+            "the path filter is too broad and is hiding real tests"
+        )
 
 
 def test_running_the_directory_writes_no_request_file(tmp_path):
@@ -120,20 +123,33 @@ def test_running_the_directory_writes_no_request_file(tmp_path):
     env["EDA_AGENT_WORKSPACE"] = str(tmp_path)
 
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "tests/integration", "-q",
-         "--no-header", "-p", "no:cacheprovider"],
-        cwd=str(_ROOT), env=env, capture_output=True, text=True,
-        timeout=600)
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "tests/integration",
+            "-q",
+            "--no-header",
+            "-p",
+            "no:cacheprovider",
+        ],
+        cwd=str(_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
 
     leftovers = sorted(p.name for p in tmp_path.rglob("request_*.json"))
     assert not leftovers, (
         "running tests/integration without the opt-in contacted the "
         f"bridge and left {leftovers}. A live Altium session would have "
-        "received these.")
+        "received these."
+    )
 
     assert result.returncode == 0, (
-        "the integration directory should skip cleanly, not error:\n"
-        + result.stdout[-2000:])
+        "the integration directory should skip cleanly, not error:\n" + result.stdout[-2000:]
+    )
     assert "skipped" in result.stdout, (
-        "expected the integration tests to report as skipped:\n"
-        + result.stdout[-2000:])
+        "expected the integration tests to report as skipped:\n" + result.stdout[-2000:]
+    )

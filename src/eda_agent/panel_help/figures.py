@@ -41,11 +41,16 @@ FIGURES: dict[str, dict] = {
         "picture": "window-header.png",
         "alt": "The top of the window: its state, the update badge, the scripts' version and Help.",
         "labels": [
-            ("Status", "Green: idle. Amber: running a command. Grey: paused.",
-             32, 3, "above"),
+            ("Status", "Green: idle. Amber: running a command. Grey: paused.", 32, 3, "above"),
             ("Version", "The eda-agent scripts loaded in Altium.", 292, 3, "above"),
-            ("Update", "Shown when a newer eda-agent is out. Ask your AI "
-             "assistant to update it; it says what is new first.", 236, 25, "below"),
+            (
+                "Update",
+                "Shown when a newer eda-agent is out. Ask your AI "
+                "assistant to update it; it says what is new first.",
+                236,
+                25,
+                "below",
+            ),
             ("Help", "Opens this page.", 350, 25, "below"),
         ],
     },
@@ -54,11 +59,15 @@ FIGURES: dict[str, dict] = {
         "alt": "The four counters under the window's top.",
         "labels": [
             ("Uptime", "How long the bridge has run in this session.", 49, 10, "above"),
-            ("Requests", "Commands handled, keep-alive pings included.", 140, 64,
-             "below"),
+            ("Requests", "Commands handled, keep-alive pings included.", 140, 64, "below"),
             ("Busy time", "Time Altium spent on commands; the rest is yours.", 232, 10, "above"),
-            ("Auto-off in", "Time before the bridge stops when no command comes. "
-             "Double-click: always on.", 326, 64, "below"),
+            (
+                "Auto-off in",
+                "Time before the bridge stops when no command comes. Double-click: always on.",
+                326,
+                64,
+                "below",
+            ),
         ],
     },
     "buttons": {
@@ -68,10 +77,20 @@ FIGURES: dict[str, dict] = {
             ("Pause", "Holds the AI's commands until you resume.", 98, 4, "above"),
             ("Renew", "Starts the auto-off countdown again.", 282, 4, "above"),
             ("Clear log", "Empties the log. Nothing else changes.", 66, 56, "below"),
-            ("Saving", "On: saves when a command asks. Off: every save "
-             "refused; you save.", 189, 56, "below"),
-            ("Detach", "Disconnects the AI and closes this window. Nothing is "
-             "saved.", 312, 56, "below"),
+            (
+                "Saving",
+                "On: saves when a command asks. Off: every save refused; you save.",
+                189,
+                56,
+                "below",
+            ),
+            (
+                "Detach",
+                "Disconnects the AI and closes this window. Nothing is saved.",
+                312,
+                56,
+                "below",
+            ),
         ],
     },
     "filter": {
@@ -79,10 +98,8 @@ FIGURES: dict[str, dict] = {
         "alt": "The log's filter row.",
         "labels": [
             ("Filter", "Shows only new log lines with this text.", 92, 3, "above"),
-            ("Hide pings", "Leaves out the AI client's keep-alive pings.", 207, 25,
-             "below"),
-            ("Slow only", "Only commands of 100 ms or more, and errors.", 277, 3,
-             "above"),
+            ("Hide pings", "Leaves out the AI client's keep-alive pings.", 207, 25, "below"),
+            ("Slow only", "Only commands of 100 ms or more, and errors.", 277, 3, "above"),
             ("On top", "Keeps this window in front of Altium's.", 339, 25, "below"),
         ],
     },
@@ -92,8 +109,7 @@ FIGURES: dict[str, dict] = {
         "labels": [
             ("Tabs", "Log, Perf and Config, each shown below.", 97, 2, "above"),
             ("Order", "The log's newest line is at the top.", 290, 24, "below"),
-            ("Copy", "Copies the log or the timings, for a bug report.", 358, 23,
-             "below"),
+            ("Copy", "Copies the log or the timings, for a bug report.", 358, 23, "below"),
         ],
     },
     "log": {
@@ -101,8 +117,7 @@ FIGURES: dict[str, dict] = {
         "alt": "Lines of the Log tab.",
         "labels": [
             ("Time", "How long the command took, in ms.", 32, 4, "above"),
-            ("Request", "The id of the request, to find it in a report.", 92, 4,
-             "above"),
+            ("Request", "The id of the request, to find it in a report.", 92, 4, "above"),
             ("Command", "What the AI asked Altium to do.", 222, 4, "above"),
             ("Newest first", "Each command adds a line at the top.", 152, 40, "below"),
         ],
@@ -123,10 +138,20 @@ FIGURES: dict[str, dict] = {
             ("Group", "Settings of one kind.", 10, 14, "left"),
             ("Setting", "Hover over it for a short note.", 10, 40, "left"),
             ("What it does", "The lit choice, in a line.", 10, 64, "left"),
-            ("Lit choice", "The one in force. Amber: it holds the AI back or "
-             "skips a check.", 211, 29, "above"),
-            ("Other choice", "Click to change; it takes effect on the next "
-             "command.", 307, 29, "above"),
+            (
+                "Lit choice",
+                "The one in force. Amber: it holds the AI back or skips a check.",
+                211,
+                29,
+                "above",
+            ),
+            (
+                "Other choice",
+                "Click to change; it takes effect on the next command.",
+                307,
+                29,
+                "above",
+            ),
         ],
     },
 }
@@ -148,12 +173,12 @@ def _spread(want: Sequence[float], size: Sequence[float], low: float, high: floa
     order), none overlapping, each block of touching boxes placed where
     its boxes are on average nearest what they want, all within
     [low, high]."""
-    blocks: list[list] = []                       # [first, last, start]
+    blocks: list[list] = []  # [first, last, start]
     for k in range(len(want)):
         blocks.append([k, k, want[k]])
         while len(blocks) > 1:
             a, b = blocks[-2], blocks[-1]
-            if a[2] + sum(size[a[0]:a[1] + 1]) <= b[2]:
+            if a[2] + sum(size[a[0] : a[1] + 1]) <= b[2]:
                 break
             first, last = a[0], b[1]
             offsets = [sum(size[first:i]) for i in range(first, last + 1)]
@@ -162,7 +187,7 @@ def _spread(want: Sequence[float], size: Sequence[float], low: float, high: floa
     out = [0.0] * len(want)
     floor = low
     for first, last, start in blocks:
-        total = sum(size[first:last + 1])
+        total = sum(size[first : last + 1])
         x = min(max(start, floor), high - total)
         for i in range(first, last + 1):
             out[i] = x
@@ -172,11 +197,15 @@ def _spread(want: Sequence[float], size: Sequence[float], low: float, high: floa
 
 
 def _text(x: float, y: float, title: str, lines: list[str], anchor: str) -> list[str]:
-    out = [f'<text class="title" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">'
-           f'{html.escape(title)}</text>']
+    out = [
+        f'<text class="title" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">'
+        f"{html.escape(title)}</text>"
+    ]
     for k, line in enumerate(lines):
-        out.append(f'<text class="note" x="{x:.1f}" y="{y + LINE * (k + 1):.1f}" '
-                   f'text-anchor="{anchor}">{html.escape(line)}</text>')
+        out.append(
+            f'<text class="note" x="{x:.1f}" y="{y + LINE * (k + 1):.1f}" '
+            f'text-anchor="{anchor}">{html.escape(line)}</text>'
+        )
     return out
 
 
@@ -217,15 +246,18 @@ def svg(name: str) -> str | None:
         if mine:
             bottom = max(bottom, starts[-1] + LINE * (1 + len(lines[-1])) + 6)
     data = base64.b64encode(raw).decode("ascii")
-    parts = [f'<svg class="figure" viewBox="0 0 {width:.0f} {bottom:.0f}" '
-             f'style="max-width: {width:.0f}px" role="img" '
-             f'aria-label="{html.escape(fig["alt"])}">',
-             f'<image x="{side:.1f}" y="{top:.1f}" width="{W:.1f}" height="{H:.1f}" '
-             f'href="data:image/png;base64,{data}"/>']
+    parts = [
+        f'<svg class="figure" viewBox="0 0 {width:.0f} {bottom:.0f}" '
+        f'style="max-width: {width:.0f}px" role="img" '
+        f'aria-label="{html.escape(fig["alt"])}">',
+        f'<image x="{side:.1f}" y="{top:.1f}" width="{W:.1f}" height="{H:.1f}" '
+        f'href="data:image/png;base64,{data}"/>',
+    ]
 
     def leader(x1, y1, x2, y2):
-        parts.append(f'<line class="leader" x1="{x1:.1f}" y1="{y1:.1f}" '
-                     f'x2="{x2:.1f}" y2="{y2:.1f}"/>')
+        parts.append(
+            f'<line class="leader" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}"/>'
+        )
         parts.append(f'<circle class="dot" cx="{x2:.1f}" cy="{y2:.1f}" r="3.5"/>')
 
     for where, (mine, lines) in rows.items():

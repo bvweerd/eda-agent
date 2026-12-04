@@ -11,6 +11,7 @@ layer. A single kind was moved off its old layer before it was written; a
 pair kind was never moved off its old pair, so giving "Assembly" to a new
 pair while another pair held it read back unchanged and was refused.
 """
+
 from __future__ import annotations
 
 import re

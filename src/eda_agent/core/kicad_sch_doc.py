@@ -70,6 +70,7 @@ def symbol_transform(x: float, y: float, angle: float, mirror: str):
         elif mirror == "y":
             rx = -rx
         return round(x + rx, 4), round(y + ry, 4)
+
     return fn
 
 
@@ -86,16 +87,33 @@ def lib_pins(block: list) -> list[dict[str, Any]]:
             px, py, pa = _at(pin)
             nm = first(pin, "name")
             nb = first(pin, "number")
-            out.append({"number": nb[1] if nb else "", "name": nm[1] if nm else "",
-                        "type": pin[1] if len(pin) > 1 else "", "unit": unit,
-                        "body_style": style, "at": (px, py), "angle": pa,
-                        "length": float((first(pin, "length") or ["", "0"])[1])})
+            out.append(
+                {
+                    "number": nb[1] if nb else "",
+                    "name": nm[1] if nm else "",
+                    "type": pin[1] if len(pin) > 1 else "",
+                    "unit": unit,
+                    "body_style": style,
+                    "at": (px, py),
+                    "angle": pa,
+                    "length": float((first(pin, "length") or ["", "0"])[1]),
+                }
+            )
     for pin in all_of(block, "pin"):
         px, py, pa = _at(pin)
         nm, nb = first(pin, "name"), first(pin, "number")
-        out.append({"number": nb[1] if nb else "", "name": nm[1] if nm else "",
-                    "type": pin[1], "unit": 0, "body_style": 0, "at": (px, py), "angle": pa,
-                    "length": float((first(pin, "length") or ["", "0"])[1])})
+        out.append(
+            {
+                "number": nb[1] if nb else "",
+                "name": nm[1] if nm else "",
+                "type": pin[1],
+                "unit": 0,
+                "body_style": 0,
+                "at": (px, py),
+                "angle": pa,
+                "length": float((first(pin, "length") or ["", "0"])[1]),
+            }
+        )
     del name
     return out
 
@@ -137,7 +155,7 @@ class SchDoc:
             return None
         for s in find_children(self.text, spans[0], "symbol"):
             if parse(self.text, s)[1] == lib_id:
-                return self.text[s[0]:s[1]]
+                return self.text[s[0] : s[1]]
         return None
 
     # -- edits ------------------------------------------------------------------
@@ -148,8 +166,9 @@ class SchDoc:
     def append(self, block: str) -> None:
         """Add a top-level item before the trailing sheet_instances and
         embedded_fonts, where KiCad writes items."""
-        tail = [s for s in self.top() if head(self.text, s) in ("sheet_instances",
-                                                                  "embedded_fonts")]
+        tail = [
+            s for s in self.top() if head(self.text, s) in ("sheet_instances", "embedded_fonts")
+        ]
         if tail:
             at = self.text.rfind("\n", 0, tail[0][0]) + 1
             body = "".join("\t" + line + "\n" for line in block.rstrip("\n").split("\n"))
@@ -169,9 +188,9 @@ class SchDoc:
 
     def replace(self, span: Span, block: str) -> None:
         start = self.text.rfind("\n", 0, span[0]) + 1
-        indent = self.text[start:span[0]]
+        indent = self.text[start : span[0]]
         body = _reindent(block, 0).replace("\n", "\n" + indent)
-        self.changed(self.text[:span[0]] + body + self.text[span[1]:])
+        self.changed(self.text[: span[0]] + body + self.text[span[1] :])
 
     def save(self) -> None:
         write_file(self.path, self.text)
@@ -201,19 +220,33 @@ class SchDoc:
         props = {p[1]: p[2] for p in all_of(node, "property") if len(p) > 2}
         lib = self.lib_symbol_blocks().get(lib_id)
         info: dict[str, Any] = {
-            "uuid": (first(node, "uuid") or ["", ""])[1], "reference": reference,
-            "value": props.get("Value", ""), "lib_id": lib_id, "footprint": props.get("Footprint", ""),
-            "position_mm": [x, y], "angle_deg": a, "mirror": mirror, "unit": unit,
-            "in_bom": _yes(node, "in_bom"), "on_board": _yes(node, "on_board"),
-            "dnp": _yes(node, "dnp", False), "properties": props,
+            "uuid": (first(node, "uuid") or ["", ""])[1],
+            "reference": reference,
+            "value": props.get("Value", ""),
+            "lib_id": lib_id,
+            "footprint": props.get("Footprint", ""),
+            "position_mm": [x, y],
+            "angle_deg": a,
+            "mirror": mirror,
+            "unit": unit,
+            "in_bom": _yes(node, "in_bom"),
+            "on_board": _yes(node, "on_board"),
+            "dnp": _yes(node, "dnp", False),
+            "properties": props,
             "power": bool(lib is not None and first(lib, "power") is not None),
         }
         if lib is not None:
             fn = symbol_transform(x, y, a, mirror)
-            info["pins"] = [{"number": p["number"], "name": p["name"], "type": p["type"],
-                             "position_mm": list(fn(*p["at"]))}
-                            for p in lib_pins(lib) if p["unit"] in (0, unit)
-                            and p["body_style"] in (0, 1)]
+            info["pins"] = [
+                {
+                    "number": p["number"],
+                    "name": p["name"],
+                    "type": p["type"],
+                    "position_mm": list(fn(*p["at"])),
+                }
+                for p in lib_pins(lib)
+                if p["unit"] in (0, unit) and p["body_style"] in (0, 1)
+            ]
         return info
 
 
@@ -254,29 +287,46 @@ def effects(size: float = 1.27, justify: str = "", hide: bool = False) -> str:
 
 def wire_block(a, b, bus: bool = False) -> str:
     tag = "bus" if bus else "wire"
-    return (f"({tag}\n\t(pts\n\t\t(xy {num(a[0])} {num(a[1])}) (xy {num(b[0])} {num(b[1])})\n\t)\n"
-            f"\t(stroke\n\t\t(width 0)\n\t\t(type default)\n\t)\n\t(uuid {q(new_uuid())})\n)")
+    return (
+        f"({tag}\n\t(pts\n\t\t(xy {num(a[0])} {num(a[1])}) (xy {num(b[0])} {num(b[1])})\n\t)\n"
+        f"\t(stroke\n\t\t(width 0)\n\t\t(type default)\n\t)\n\t(uuid {q(new_uuid())})\n)"
+    )
 
 
-def label_block(kind: str, text: str, x: float, y: float, angle: float = 0.0,
-                shape: str = "bidirectional", size: float = 1.27) -> str:
+def label_block(
+    kind: str,
+    text: str,
+    x: float,
+    y: float,
+    angle: float = 0.0,
+    shape: str = "bidirectional",
+    size: float = 1.27,
+) -> str:
     justify = "left bottom" if angle in (0, 90) else "right bottom"
     if kind == "local":
-        return (f"(label {q(text)}\n\t(at {num(x)} {num(y)} {num(angle)})\n"
-                f"\t{effects(size, justify)}\n\t(uuid {q(new_uuid())})\n)")
+        return (
+            f"(label {q(text)}\n\t(at {num(x)} {num(y)} {num(angle)})\n"
+            f"\t{effects(size, justify)}\n\t(uuid {q(new_uuid())})\n)"
+        )
     tag = {"global": "global_label", "hierarchical": "hierarchical_label"}[kind]
     justify = "left" if angle in (0, 90) else "right"
     extra = ""
     if kind == "global":
-        extra = (f"\n\t(property \"Intersheetrefs\" \"${{INTERSHEET_REFS}}\"\n"
-                 f"\t\t(at {num(x)} {num(y)} 0)\n\t\t{effects(size, justify, hide=True)}\n\t)")
-    return (f"({tag} {q(text)}\n\t(shape {shape})\n\t(at {num(x)} {num(y)} {num(angle)})\n"
-            f"\t{effects(size, justify)}\n\t(uuid {q(new_uuid())}){extra}\n)")
+        extra = (
+            f'\n\t(property "Intersheetrefs" "${{INTERSHEET_REFS}}"\n'
+            f"\t\t(at {num(x)} {num(y)} 0)\n\t\t{effects(size, justify, hide=True)}\n\t)"
+        )
+    return (
+        f"({tag} {q(text)}\n\t(shape {shape})\n\t(at {num(x)} {num(y)} {num(angle)})\n"
+        f"\t{effects(size, justify)}\n\t(uuid {q(new_uuid())}){extra}\n)"
+    )
 
 
 def junction_block(x: float, y: float) -> str:
-    return (f"(junction\n\t(at {num(x)} {num(y)})\n\t(diameter 0)\n\t(color 0 0 0 0)\n"
-            f"\t(uuid {q(new_uuid())})\n)")
+    return (
+        f"(junction\n\t(at {num(x)} {num(y)})\n\t(diameter 0)\n\t(color 0 0 0 0)\n"
+        f"\t(uuid {q(new_uuid())})\n)"
+    )
 
 
 def no_connect_block(x: float, y: float) -> str:
@@ -284,8 +334,10 @@ def no_connect_block(x: float, y: float) -> str:
 
 
 def text_block(text: str, x: float, y: float, angle: float = 0.0, size: float = 1.27) -> str:
-    return (f"(text {q(text)}\n\t(exclude_from_sim no)\n\t(at {num(x)} {num(y)} {num(angle)})\n"
-            f"\t{effects(size, 'left bottom')}\n\t(uuid {q(new_uuid())})\n)")
+    return (
+        f"(text {q(text)}\n\t(exclude_from_sim no)\n\t(at {num(x)} {num(y)} {num(angle)})\n"
+        f"\t{effects(size, 'left bottom')}\n\t(uuid {q(new_uuid())})\n)"
+    )
 
 
 def project_of(sch_path: str) -> tuple[str, str]:

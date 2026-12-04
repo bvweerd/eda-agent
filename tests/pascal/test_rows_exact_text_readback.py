@@ -15,6 +15,7 @@ ignoring case, as the contract says.
 The two compares are pure routines, run here under Free Pascal with the
 core helpers they call; their use in the writers is checked in the source.
 """
+
 from __future__ import annotations
 
 import os
@@ -35,8 +36,12 @@ def _code(unit: str) -> str:
 
 
 def _strip(body: str) -> str:
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
+    return re.sub(
+        r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
+        lambda m: m[0] if m[0].startswith("'") else " ",
+        body,
+        flags=re.DOTALL,
+    )
 
 
 def _flat(text: str) -> str:
@@ -51,17 +56,23 @@ def test_the_pad_and_via_read_back_uses_the_exact_compare():
 
 def test_the_text_and_arc_read_back_uses_the_exact_compare():
     write = _flat(_routine("RowsPcbLibMore.pas", "RowsPcbLibMoreWrite"))
-    assert ("Else If Not RowsPcbLibMoreReadBackSame(Key, FTypes.Strings[F], Have, Value) Then"
-            in write)
+    assert (
+        "Else If Not RowsPcbLibMoreReadBackSame(Key, FTypes.Strings[F], Have, Value) Then" in write
+    )
     # the guard keeps ignoring case (the contract): it is the other compare
     assert write.count("RowsCondHolds(") == 1
     assert write.index("RowsCondHolds(") < write.index("RowsPcbLibMoreReadBackSame(")
 
 
 _LIFTED = [
-    ("Utils.pas", "IsFloatStr"), ("Utils.pas", "StrToFloatDef"), ("Utils.pas", "FilterOpPos"), ("Utils.pas", "FilterOpText"),
-    ("Utils.pas", "FilterWildMatch"), ("Utils.pas", "FilterOpHolds"),
-    ("RowsCore.pas", "RowsIntStr"), ("RowsCore.pas", "RowsCondHolds"),
+    ("Utils.pas", "IsFloatStr"),
+    ("Utils.pas", "StrToFloatDef"),
+    ("Utils.pas", "FilterOpPos"),
+    ("Utils.pas", "FilterOpText"),
+    ("Utils.pas", "FilterWildMatch"),
+    ("Utils.pas", "FilterOpHolds"),
+    ("RowsCore.pas", "RowsIntStr"),
+    ("RowsCore.pas", "RowsCondHolds"),
     ("RowsPadVia.pas", "RowsPVReadBackSame"),
     ("RowsPcbLibMore.pas", "RowsPcbLibMoreReadBackSame"),
 ]
@@ -69,7 +80,7 @@ _LIFTED = [
 CHECKS = [
     # pad name: exact
     "RowsPVReadBackSame('name', 's', 'A1', 'A1')",
-    "not RowsPVReadBackSame('name', 's', 'a1', 'A1')",       # a rename that did not take
+    "not RowsPVReadBackSame('name', 's', 'a1', 'A1')",  # a rename that did not take
     "not RowsPVReadBackSame('name', 's', 'A1', 'a1')",
     # words from a list and booleans: ignoring case, as written
     "RowsPVReadBackSame('shape', 's', 'Rectangular', 'rectangular')",
@@ -104,10 +115,18 @@ def test_the_compares_under_free_pascal(tmp_path):
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     lifted = [_routine(u, n) for u, n in _LIFTED]
     checks = [f"  if not ({c}) then Halt({i});" for i, c in enumerate(CHECKS, 1)]
-    program = "\n".join([
-        "program rowsreadback;", "{$mode delphi}", "uses SysUtils, Classes;",
-        _SHIM, *lifted, "begin", *checks, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program rowsreadback;",
+            "{$mode delphi}",
+            "uses SysUtils, Classes;",
+            _SHIM,
+            *lifted,
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     path = tmp_path / "rowsreadback.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)

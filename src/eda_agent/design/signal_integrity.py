@@ -96,7 +96,7 @@ class CriticalLength:
     er_eff: float
     t_pd_ns_per_inch: float
     fraction: float
-    length_mils: float       # critical length
+    length_mils: float  # critical length
     length_inch: float
     length_mm: float
 
@@ -120,9 +120,13 @@ def critical_length(
     t_pd = propagation_delay_ns_per_inch(er_eff)
     l_inch = fraction * rise_time_ns / t_pd
     return CriticalLength(
-        er_eff=er_eff, t_pd_ns_per_inch=t_pd, fraction=fraction,
-        length_mils=l_inch * 1000.0, length_inch=l_inch,
-        length_mm=l_inch * 25.4)
+        er_eff=er_eff,
+        t_pd_ns_per_inch=t_pd,
+        fraction=fraction,
+        length_mils=l_inch * 1000.0,
+        length_inch=l_inch,
+        length_mm=l_inch * 25.4,
+    )
 
 
 @dataclass(frozen=True)
@@ -132,8 +136,8 @@ class ElectricalLength:
     er_eff: float
     flight_time_ns: float
     critical_length_mils: float
-    electrically_long: bool   # net is a transmission line for this edge
-    delay_ratio: float        # flight_time / (fraction * rise_time); >1 == long
+    electrically_long: bool  # net is a transmission line for this edge
+    delay_ratio: float  # flight_time / (fraction * rise_time); >1 == long
 
 
 def is_electrically_long(
@@ -148,10 +152,14 @@ def is_electrically_long(
     tof = flight_time_ns(length_mils, er_eff)
     threshold = fraction * rise_time_ns
     return ElectricalLength(
-        length_mils=length_mils, rise_time_ns=rise_time_ns, er_eff=er_eff,
-        flight_time_ns=tof, critical_length_mils=cl.length_mils,
+        length_mils=length_mils,
+        rise_time_ns=rise_time_ns,
+        er_eff=er_eff,
+        flight_time_ns=tof,
+        critical_length_mils=cl.length_mils,
         electrically_long=length_mils > cl.length_mils,
-        delay_ratio=(tof / threshold) if threshold else math.inf)
+        delay_ratio=(tof / threshold) if threshold else math.inf,
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -159,14 +167,15 @@ def is_electrically_long(
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True)
 class SeriesTermination:
-    r_series: float           # ideal, ohms
-    r_series_e24: float       # nearest E24 preferred value
+    r_series: float  # ideal, ohms
+    r_series_e24: float  # nearest E24 preferred value
     driver_impedance: float
     z0: float
 
 
-def series_termination(z0: float, driver_impedance: float = 0.0,
-                       *, series: str = "E24") -> SeriesTermination:
+def series_termination(
+    z0: float, driver_impedance: float = 0.0, *, series: str = "E24"
+) -> SeriesTermination:
     """Source (series) termination ``Rs = Z0 - Rdriver``, placed at the driver.
 
     The driver's own output impedance is part of the match, so subtract it. The
@@ -174,14 +183,18 @@ def series_termination(z0: float, driver_impedance: float = 0.0,
     the launched amplitude (correct, since the far end sees the full step after
     the round trip)."""
     from eda_agent.design.component_values import nearest_preferred
+
     if z0 <= 0:
         raise ValueError("Z0 must be positive")
     if driver_impedance < 0:
         raise ValueError("driver impedance must be non-negative")
     rs = max(0.0, z0 - driver_impedance)
     return SeriesTermination(
-        r_series=rs, r_series_e24=nearest_preferred(rs, series) if rs > 0 else 0.0,
-        driver_impedance=driver_impedance, z0=z0)
+        r_series=rs,
+        r_series_e24=nearest_preferred(rs, series) if rs > 0 else 0.0,
+        driver_impedance=driver_impedance,
+        z0=z0,
+    )
 
 
 @dataclass(frozen=True)
@@ -194,26 +207,29 @@ class ParallelTermination:
 def parallel_termination(z0: float, *, series: str = "E24") -> ParallelTermination:
     """End (parallel) termination ``Rp = Z0`` to the reference rail."""
     from eda_agent.design.component_values import nearest_preferred
+
     if z0 <= 0:
         raise ValueError("Z0 must be positive")
-    return ParallelTermination(
-        r_parallel=z0, r_parallel_e24=nearest_preferred(z0, series), z0=z0)
+    return ParallelTermination(r_parallel=z0, r_parallel_e24=nearest_preferred(z0, series), z0=z0)
 
 
 @dataclass(frozen=True)
 class TheveninTermination:
-    r_pullup: float           # to Vcc
-    r_pulldown: float         # to GND
+    r_pullup: float  # to Vcc
+    r_pulldown: float  # to GND
     r_pullup_e24: float
     r_pulldown_e24: float
-    r_thevenin: float         # parallel combination == Z0
-    v_bias: float             # idle voltage the divider holds
-    static_power_w: float     # always-on draw through the divider
+    r_thevenin: float  # parallel combination == Z0
+    v_bias: float  # idle voltage the divider holds
+    static_power_w: float  # always-on draw through the divider
     z0: float
 
 
 def thevenin_termination(
-    z0: float, vcc: float, *, v_bias: float | None = None,
+    z0: float,
+    vcc: float,
+    *,
+    v_bias: float | None = None,
     series: str = "E24",
 ) -> TheveninTermination:
     """Split (Thevenin) termination: two resistors whose parallel value is Z0.
@@ -223,6 +239,7 @@ def thevenin_termination(
     (default mid-rail). Used on buses where a defined idle level helps; costs
     static power ``Vcc^2 / (R_pullup + R_pulldown)``."""
     from eda_agent.design.component_values import nearest_preferred
+
     if z0 <= 0 or vcc <= 0:
         raise ValueError("Z0 and Vcc must be positive")
     vb = vcc / 2.0 if v_bias is None else v_bias
@@ -232,11 +249,15 @@ def thevenin_termination(
     r_up = z0 / a
     r_dn = z0 / (1 - a)
     return TheveninTermination(
-        r_pullup=r_up, r_pulldown=r_dn,
+        r_pullup=r_up,
+        r_pulldown=r_dn,
         r_pullup_e24=nearest_preferred(r_up, series),
         r_pulldown_e24=nearest_preferred(r_dn, series),
-        r_thevenin=z0, v_bias=vb,
-        static_power_w=vcc * vcc / (r_up + r_dn), z0=z0)
+        r_thevenin=z0,
+        v_bias=vb,
+        static_power_w=vcc * vcc / (r_up + r_dn),
+        z0=z0,
+    )
 
 
 @dataclass(frozen=True)
@@ -244,13 +265,17 @@ class AcTermination:
     r_parallel: float
     r_parallel_e24: float
     capacitance_f: float
-    time_constants: float     # RC expressed in units of one-way flight time
+    time_constants: float  # RC expressed in units of one-way flight time
     z0: float
 
 
 def ac_termination(
-    z0: float, length_mils: float, er_eff: float,
-    *, time_constants: float = 3.0, series: str = "E24",
+    z0: float,
+    length_mils: float,
+    er_eff: float,
+    *,
+    time_constants: float = 3.0,
+    series: str = "E24",
 ) -> AcTermination:
     """AC (RC) termination: ``Rp = Z0`` in series with a blocking cap.
 
@@ -264,6 +289,7 @@ def ac_termination(
     value. The flight time itself comes from the length/Er arguments.
     """
     from eda_agent.design.component_values import nearest_preferred
+
     if z0 <= 0:
         raise ValueError("Z0 must be positive")
     if time_constants <= 0:
@@ -272,8 +298,12 @@ def ac_termination(
     # C [F] = time_constants * Td [s] / Z0 [ohm]; Td_ns * 1e-9 -> seconds.
     c_f = time_constants * (td_ns * 1e-9) / z0
     return AcTermination(
-        r_parallel=z0, r_parallel_e24=nearest_preferred(z0, series),
-        capacitance_f=c_f, time_constants=time_constants, z0=z0)
+        r_parallel=z0,
+        r_parallel_e24=nearest_preferred(z0, series),
+        capacitance_f=c_f,
+        time_constants=time_constants,
+        z0=z0,
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -283,7 +313,7 @@ def ac_termination(
 class TerminationAdvice:
     electrical: ElectricalLength
     needs_termination: bool
-    recommended: str                       # short name of the preferred scheme
+    recommended: str  # short name of the preferred scheme
     series: SeriesTermination | None
     parallel: ParallelTermination | None
     thevenin: TheveninTermination | None
@@ -314,33 +344,54 @@ def recommend_termination(
     can pick; the ``note`` explains the call.
     """
     er_eff = effective_dielectric_constant(
-        er, geometry, width_mils=width_mils, height_mils=height_mils)
+        er, geometry, width_mils=width_mils, height_mils=height_mils
+    )
     el = is_electrically_long(length_mils, rise_time_ns, er_eff, fraction=fraction)
     if not el.electrically_long:
         return TerminationAdvice(
-            electrical=el, needs_termination=False, recommended="none",
-            series=None, parallel=None, thevenin=None, ac=None,
-            note=(f"net {length_mils:.0f} mils < critical "
-                  f"{el.critical_length_mils:.0f} mils for a {rise_time_ns:.2f} ns "
-                  f"edge; treat as a lumped wire, no termination needed"))
+            electrical=el,
+            needs_termination=False,
+            recommended="none",
+            series=None,
+            parallel=None,
+            thevenin=None,
+            ac=None,
+            note=(
+                f"net {length_mils:.0f} mils < critical "
+                f"{el.critical_length_mils:.0f} mils for a {rise_time_ns:.2f} ns "
+                f"edge; treat as a lumped wire, no termination needed"
+            ),
+        )
     ser = series_termination(z0, driver_impedance or 0.0)
     par = parallel_termination(z0)
     thev = thevenin_termination(z0, vcc) if vcc else None
     act = ac_termination(z0, length_mils, er_eff)
     if multi_load:
         rec = "thevenin" if thev else "parallel"
-        why = ("multi-load net -- terminate at the far end; Thevenin sets a "
-               "defined idle level" if thev else
-               "multi-load net -- parallel terminate at the far end")
+        why = (
+            "multi-load net -- terminate at the far end; Thevenin sets a defined idle level"
+            if thev
+            else "multi-load net -- parallel terminate at the far end"
+        )
     else:
         rec = "series"
-        why = ("point-to-point net -- series (source) termination kills the "
-               "reflection with no static power")
+        why = (
+            "point-to-point net -- series (source) termination kills the "
+            "reflection with no static power"
+        )
     return TerminationAdvice(
-        electrical=el, needs_termination=True, recommended=rec,
-        series=ser, parallel=par, thevenin=thev, ac=act,
-        note=(f"net {length_mils:.0f} mils > critical "
-              f"{el.critical_length_mils:.0f} mils ({el.delay_ratio:.1f}x); {why}"))
+        electrical=el,
+        needs_termination=True,
+        recommended=rec,
+        series=ser,
+        parallel=par,
+        thevenin=thev,
+        ac=act,
+        note=(
+            f"net {length_mils:.0f} mils > critical "
+            f"{el.critical_length_mils:.0f} mils ({el.delay_ratio:.1f}x); {why}"
+        ),
+    )
 
 
 __all__ = [

@@ -31,45 +31,60 @@ from eda_agent.ui import dialog_driver as dd
 #: Recorded live. Altium asks this BEFORE every change order, and the
 #: scripted driver did not know it existed.
 CONFIRM_ECO = {
-    "kind": "confirm", "hwnd": 1,
+    "kind": "confirm",
+    "hwnd": 1,
     "title": "Comparator Results (2 Differences)",
     "message": [],
-    "ocr_text": ["1 of the 2 differences detected can be resolved by an "
-                 "automatically generated ECO.", "Continue and create ECO?"],
-    "buttons": [{"caption": "&Yes", "enabled": 1},
-                {"caption": "&No", "enabled": 1},
-                {"caption": "Cancel", "enabled": 1}],
+    "ocr_text": [
+        "1 of the 2 differences detected can be resolved by an automatically generated ECO.",
+        "Continue and create ECO?",
+    ],
+    "buttons": [
+        {"caption": "&Yes", "enabled": 1},
+        {"caption": "&No", "enabled": 1},
+        {"caption": "Cancel", "enabled": 1},
+    ],
     "needs_a_human": True,
 }
 
 ECO = {
-    "kind": "engineering_change_order", "hwnd": 2,
-    "title": "Engineering Change Order", "message": [],
-    "buttons": [{"caption": "Validate Changes", "enabled": 1},
-                {"caption": "Execute Changes", "enabled": 1},
-                {"caption": "&Report Changes...", "enabled": 1},
-                {"caption": "Close", "enabled": 1}],
+    "kind": "engineering_change_order",
+    "hwnd": 2,
+    "title": "Engineering Change Order",
+    "message": [],
+    "buttons": [
+        {"caption": "Validate Changes", "enabled": 1},
+        {"caption": "Execute Changes", "enabled": 1},
+        {"caption": "&Report Changes...", "enabled": 1},
+        {"caption": "Close", "enabled": 1},
+    ],
     "needs_a_human": False,
 }
 
 NOTHING_TO_DO = {
-    "kind": "nothing_to_do", "hwnd": 3,
-    "title": "Comparator Results (No Differences)", "message": [],
+    "kind": "nothing_to_do",
+    "hwnd": 3,
+    "title": "Comparator Results (No Differences)",
+    "message": [],
     "ocr_text": ["No Differences Detected"],
     "buttons": [{"caption": "OK", "enabled": 1}],
     "needs_a_human": False,
 }
 
 ERROR = {
-    "kind": "error", "hwnd": 4, "title": "Error",
-    "message": ["Cannot compare a source document against its owner "
-                "project SCH"],
+    "kind": "error",
+    "hwnd": 4,
+    "title": "Error",
+    "message": ["Cannot compare a source document against its owner project SCH"],
     "buttons": [{"caption": "OK", "enabled": 1}],
     "needs_a_human": True,
 }
 
 UNKNOWN = {
-    "kind": "unknown", "hwnd": 5, "title": "Something New", "message": [],
+    "kind": "unknown",
+    "hwnd": 5,
+    "title": "Something New",
+    "message": [],
     "buttons": [{"caption": "Frobnicate", "enabled": 1}],
     "needs_a_human": False,
 }
@@ -79,22 +94,35 @@ UNKNOWN = {
 # Reading a button's meaning.
 # --------------------------------------------------------------------
 
-@pytest.mark.parametrize("caption,role", [
-    ("Validate Changes", "validate"),
-    ("Execute Changes", "commit"),
-    ("Accept Changes (Create ECO)", "commit"),
-    ("Close", "dismiss"), ("Cancel", "dismiss"), ("&No", "dismiss"),
-    ("&Yes", "advance"), ("Next", "advance"), ("Finish", "advance"),
-    ("OK", "advance"),
-    ("&Report Changes...", "report"),
-    ("Frobnicate", None),
-    # A Spanish Altium: Aceptar had no role, and Aplicar passed the
-    # irreversible gate unrecognised.
-    ("&Aceptar", "advance"), ("Cancelar", "dismiss"), ("Cerrar", "dismiss"),
-    ("&Siguiente >", "advance"), ("Finalizar", "advance"),
-    ("Aplicar", "commit"), ("Ejecutar cambios", "commit"),
-    ("Aceptar cambios (crear ECO)", "commit"), ("Validar cambios", "validate"),
-])
+
+@pytest.mark.parametrize(
+    "caption,role",
+    [
+        ("Validate Changes", "validate"),
+        ("Execute Changes", "commit"),
+        ("Accept Changes (Create ECO)", "commit"),
+        ("Close", "dismiss"),
+        ("Cancel", "dismiss"),
+        ("&No", "dismiss"),
+        ("&Yes", "advance"),
+        ("Next", "advance"),
+        ("Finish", "advance"),
+        ("OK", "advance"),
+        ("&Report Changes...", "report"),
+        ("Frobnicate", None),
+        # A Spanish Altium: Aceptar had no role, and Aplicar passed the
+        # irreversible gate unrecognised.
+        ("&Aceptar", "advance"),
+        ("Cancelar", "dismiss"),
+        ("Cerrar", "dismiss"),
+        ("&Siguiente >", "advance"),
+        ("Finalizar", "advance"),
+        ("Aplicar", "commit"),
+        ("Ejecutar cambios", "commit"),
+        ("Aceptar cambios (crear ECO)", "commit"),
+        ("Validar cambios", "validate"),
+    ],
+)
 def test_button_meaning_is_read_from_the_caption(caption, role):
     assert dd.role_of(caption) == role
 
@@ -106,14 +134,19 @@ def test_validate_is_not_mistaken_for_a_plain_advance():
 
 
 def test_disabled_buttons_are_not_offered():
-    dialog = {"buttons": [{"caption": "Execute Changes", "enabled": 0},
-                          {"caption": "Close", "enabled": 1}]}
+    dialog = {
+        "buttons": [
+            {"caption": "Execute Changes", "enabled": 0},
+            {"caption": "Close", "enabled": 1},
+        ]
+    }
     assert dd.buttons_by_role(dialog) == {"dismiss": ["Close"]}
 
 
 # --------------------------------------------------------------------
 # The judgement.
 # --------------------------------------------------------------------
+
 
 def test_an_error_always_stops(monkeypatch):
     caption, why = dd.decide(ERROR, "proceed", True, set(), allow_confirm=True)
@@ -122,8 +155,7 @@ def test_an_error_always_stops(monkeypatch):
 
 
 def test_an_unrecognised_dialog_stops_rather_than_guessing():
-    caption, why = dd.decide(UNKNOWN, "proceed", True, set(),
-                             allow_confirm=True)
+    caption, why = dd.decide(UNKNOWN, "proceed", True, set(), allow_confirm=True)
     assert caption is None
     assert "refusing to guess" in why.lower()
 
@@ -139,21 +171,19 @@ def test_an_unrecognised_dialog_is_not_advanced_by_a_familiar_button(caption):
     an unrecognised dialog it is not: it could be a settings sheet, a
     licence prompt, or a destructive action wearing an ordinary button.
     """
-    dialog = dict(UNKNOWN,
-                  buttons=[{"caption": caption, "enabled": 1}])
+    dialog = dict(UNKNOWN, buttons=[{"caption": caption, "enabled": 1}])
 
-    chosen, why = dd.decide(dialog, "proceed", True, set(),
-                            allow_confirm=True)
+    chosen, why = dd.decide(dialog, "proceed", True, set(), allow_confirm=True)
 
-    assert chosen is None, (
-        f"pressed {caption!r} on a dialog it does not recognise")
+    assert chosen is None, f"pressed {caption!r} on a dialog it does not recognise"
     assert "not recognised" in why
 
 
 def test_an_unrecognised_dialog_still_reports_what_it_offered():
     """So a human can decide, without going to look at the screen."""
-    dialog = dict(UNKNOWN, buttons=[{"caption": "Rebuild", "enabled": 1},
-                                    {"caption": "Skip", "enabled": 1}])
+    dialog = dict(
+        UNKNOWN, buttons=[{"caption": "Rebuild", "enabled": 1}, {"caption": "Skip", "enabled": 1}]
+    )
     _caption, why = dd.decide(dialog, "proceed", True, set())
     assert "Rebuild" in why and "Skip" in why
 
@@ -174,12 +204,24 @@ def test_cancel_can_still_escape_an_unrecognised_dialog():
 #: Note Finish is listed BEFORE Next, which is what made the arbitrary
 #: choice the wrong one.
 UPDATE_WIZARD = {
-    "kind": "wizard", "hwnd": 11, "title": "Update From Library",
-    "message": [], "needs_a_human": False,
-    "buttons": [{"caption": c, "enabled": 1} for c in
-                ["&Advanced...", "&Choose Component...",
-                 "Return Selected to &Default", "&Parameters Changes...",
-                 "&Finish", "Cancel", "&Next >", "< &Back"]],
+    "kind": "wizard",
+    "hwnd": 11,
+    "title": "Update From Library",
+    "message": [],
+    "needs_a_human": False,
+    "buttons": [
+        {"caption": c, "enabled": 1}
+        for c in [
+            "&Advanced...",
+            "&Choose Component...",
+            "Return Selected to &Default",
+            "&Parameters Changes...",
+            "&Finish",
+            "Cancel",
+            "&Next >",
+            "< &Back",
+        ]
+    ],
 }
 
 
@@ -193,15 +235,16 @@ def test_a_wizard_is_stepped_through_not_short_circuited():
     """
     caption, _why = dd.decide(UPDATE_WIZARD, "proceed", False, set())
     assert caption == "&Next >", (
-        "pressing Finish while Next is offered abandons the pages in "
-        "between")
+        "pressing Finish while Next is offered abandons the pages in between"
+    )
 
 
 def test_finish_is_used_when_it_is_the_only_way_forward():
     """The preference must not deadlock the last page."""
-    last = dict(UPDATE_WIZARD,
-                buttons=[{"caption": "&Finish", "enabled": 1},
-                         {"caption": "Cancel", "enabled": 1}])
+    last = dict(
+        UPDATE_WIZARD,
+        buttons=[{"caption": "&Finish", "enabled": 1}, {"caption": "Cancel", "enabled": 1}],
+    )
     caption, _why = dd.decide(last, "proceed", False, set())
     assert caption == "&Finish"
 
@@ -221,9 +264,14 @@ def test_only_the_wizard_buttons_carry_a_role():
 
 def test_a_recognised_wizard_is_still_advanced():
     """The refusal must be scoped to UNKNOWN, not to everything."""
-    wizard = {"kind": "wizard", "hwnd": 9, "title": "Update From Libraries",
-              "message": [], "needs_a_human": False,
-              "buttons": [{"caption": "Next", "enabled": 1}]}
+    wizard = {
+        "kind": "wizard",
+        "hwnd": 9,
+        "title": "Update From Libraries",
+        "message": [],
+        "needs_a_human": False,
+        "buttons": [{"caption": "Next", "enabled": 1}],
+    }
     caption, _why = dd.decide(wizard, "proceed", False, set())
     assert caption == "Next"
 
@@ -248,8 +296,10 @@ def test_the_eco_order_is_derived_not_scripted():
 def test_an_eco_without_a_validate_button_still_commits():
     """The order is not a fixed list: a dialog that offers no Validate
     must not deadlock waiting to press one."""
-    eco = dict(ECO, buttons=[{"caption": "Execute Changes", "enabled": 1},
-                             {"caption": "Close", "enabled": 1}])
+    eco = dict(
+        ECO,
+        buttons=[{"caption": "Execute Changes", "enabled": 1}, {"caption": "Close", "enabled": 1}],
+    )
     caption, _ = dd.decide(eco, "proceed", True, set())
     assert caption == "Execute Changes"
 
@@ -261,26 +311,23 @@ def test_nothing_to_do_is_dismissed_and_is_not_a_failure():
 
 
 def test_a_routine_confirmation_is_answered_only_when_allowed():
-    assert dd.decide(CONFIRM_ECO, "proceed", True, set(),
-                     allow_confirm=False)[0] is None
-    assert dd.decide(CONFIRM_ECO, "proceed", True, set(),
-                     allow_confirm=True)[0] == "&Yes"
+    assert dd.decide(CONFIRM_ECO, "proceed", True, set(), allow_confirm=False)[0] is None
+    assert dd.decide(CONFIRM_ECO, "proceed", True, set(), allow_confirm=True)[0] == "&Yes"
 
 
 def test_an_irreversible_confirmation_is_never_answered():
     """No authorisation flag may answer this on a human's behalf."""
-    destructive = dict(CONFIRM_ECO, ocr_text=["Delete 12 objects?"],
-                       message=["This cannot be undone"])
-    caption, why = dd.decide(destructive, "proceed", True, set(),
-                             allow_confirm=True)
+    destructive = dict(
+        CONFIRM_ECO, ocr_text=["Delete 12 objects?"], message=["This cannot be undone"]
+    )
+    caption, why = dd.decide(destructive, "proceed", True, set(), allow_confirm=True)
     assert caption is None
     assert "irreversible" in why
 
 
 def test_the_destructive_check_reads_ocr_text_too():
     """The question is painted, so ignoring OCR would miss the warning."""
-    painted = dict(CONFIRM_ECO, message=[],
-                   ocr_text=["Permanently delete the selected nets?"])
+    painted = dict(CONFIRM_ECO, message=[], ocr_text=["Permanently delete the selected nets?"])
     assert dd.is_answerable_confirmation(painted) is False
 
 
@@ -294,6 +341,7 @@ def test_cancel_intent_backs_out_of_anything():
 # The loop.
 # --------------------------------------------------------------------
 
+
 class _Screen:
     """A scripted sequence of screens, standing in for the editor."""
 
@@ -303,10 +351,16 @@ class _Screen:
 
     def report(self, pid):
         frame = self.frames[0] if len(self.frames) == 1 else self.frames.pop(0)
-        return {"ok": True, "pid": pid, "blocked": bool(frame),
-                "dialog_count": len(frame), "dialogs": frame,
-                "needs_a_human": any(d["needs_a_human"] for d in frame),
-                "summary": "", "kinds": [d["kind"] for d in frame]}
+        return {
+            "ok": True,
+            "pid": pid,
+            "blocked": bool(frame),
+            "dialog_count": len(frame),
+            "dialogs": frame,
+            "needs_a_human": any(d["needs_a_human"] for d in frame),
+            "summary": "",
+            "kinds": [d["kind"] for d in frame],
+        }
 
 
 @pytest.fixture
@@ -328,11 +382,10 @@ def screen(monkeypatch):
                 return _Btn(caption)
 
         monkeypatch.setattr(dd.win, "capture", lambda hwnd: _Win())
-        monkeypatch.setattr(dd.win, "click",
-                            lambda b: scr.clicked.append(b.text))
-        monkeypatch.setattr(dd.win, "wait_for_close",
-                            lambda hwnd, timeout: True)
+        monkeypatch.setattr(dd.win, "click", lambda b: scr.clicked.append(b.text))
+        monkeypatch.setattr(dd.win, "wait_for_close", lambda hwnd, timeout: True)
         return scr
+
     return install
 
 
@@ -348,11 +401,9 @@ def test_the_full_live_sequence_is_driven_without_a_plan(screen):
     """The exact sequence measured on live Altium, decided step by step."""
     scr = screen([[CONFIRM_ECO], [ECO], [ECO], [ECO], []])
 
-    out = dd.drive(1, allow_commit=True, allow_confirm=True, dry_run=False,
-                   settle=0)
+    out = dd.drive(1, allow_commit=True, allow_confirm=True, dry_run=False, settle=0)
 
-    assert scr.clicked == ["&Yes", "Validate Changes", "Execute Changes",
-                           "Close"]
+    assert scr.clicked == ["&Yes", "Validate Changes", "Execute Changes", "Close"]
     assert out["committed"] is True
     assert out["ok"] is True
     assert out["finished"] == "no dialog is open"
@@ -388,8 +439,7 @@ def test_nothing_appearing_at_all_is_reported_as_such(screen):
 
 def test_an_error_stops_the_run_and_flags_a_human(screen):
     scr = screen([[ERROR]])
-    out = dd.drive(1, allow_commit=True, allow_confirm=True, dry_run=False,
-                   settle=0)
+    out = dd.drive(1, allow_commit=True, allow_confirm=True, dry_run=False, settle=0)
     assert scr.clicked == []
     assert out["stopped_for_a_human"] is True
     assert out["ok"] is False
@@ -410,8 +460,12 @@ def test_a_dialog_that_never_changes_cannot_loop_forever(screen):
 
 
 PROGRESS = {
-    "kind": "progress", "hwnd": 7, "title": "Compiling", "message": [],
-    "buttons": [], "needs_a_human": False,
+    "kind": "progress",
+    "hwnd": 7,
+    "title": "Compiling",
+    "message": [],
+    "buttons": [],
+    "needs_a_human": False,
 }
 
 
@@ -441,8 +495,7 @@ def test_waiting_cannot_outlast_the_budget(screen):
     assert "still" in out["finished"]
 
 
-def test_a_dialog_that_vanishes_mid_press_is_not_an_error(screen,
-                                                          monkeypatch):
+def test_a_dialog_that_vanishes_mid_press_is_not_an_error(screen, monkeypatch):
     """A race, and an ordinary one: dialogs close while being read.
 
     Between deciding and pressing, the window can go, because the
@@ -473,8 +526,7 @@ def test_every_step_records_what_was_seen_and_why(screen):
     screen([[CONFIRM_ECO], []])
     out = dd.drive(1, allow_confirm=True, dry_run=False, settle=0)
     step = out["steps"][0]
-    for field in ("title", "kind", "says", "offers", "decision", "why",
-                  "action"):
+    for field in ("title", "kind", "says", "offers", "decision", "why", "action"):
         assert field in step, field
     assert step["says"], "the recovered text must be recorded"
 
@@ -482,12 +534,15 @@ def test_every_step_records_what_was_seen_and_why(screen):
 #: The board wizard's RESULTS list, recorded live. Not a change order,
 #: but its forward action creates one, so it needs the same gate.
 CHANGE_PREVIEW = {
-    "kind": "change_preview", "hwnd": 21,
+    "kind": "change_preview",
+    "hwnd": 21,
     "title": "Update From PCB Libraries [Board.PcbDoc]",
-    "message": [], "needs_a_human": False,
-    "buttons": [{"caption": c, "enabled": 1} for c in
-                ["Update All", "Accept Changes (Create ECO)", "Close",
-                 "Create &Report"]],
+    "message": [],
+    "needs_a_human": False,
+    "buttons": [
+        {"caption": c, "enabled": 1}
+        for c in ["Update All", "Accept Changes (Create ECO)", "Close", "Create &Report"]
+    ],
 }
 
 

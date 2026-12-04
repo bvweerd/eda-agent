@@ -19,6 +19,7 @@ short one loads a second time beside the project's copy, and the compiler
 reports two documents of one name. So the short components of an absolute
 path are expanded to their long names too. Nothing else changes.
 """
+
 from __future__ import annotations
 
 import ntpath
@@ -83,15 +84,13 @@ def backslashed(value: Any) -> Any:
 
 
 def _process_string(text: str) -> str:
-    return _FILENAME.sub(
-        lambda m: m.group(1) + m.group(2) + backslashed(m.group(3)), text)
+    return _FILENAME.sub(lambda m: m.group(1) + m.group(2) + backslashed(m.group(3)), text)
 
 
 def _path_key(low: str) -> bool:
     """A key whose string value is a path: the keys CanonicalPathValue in
     Main.pas turns the slashes round in."""
-    return (low.endswith(("path", "library", "_file"))
-            or low == "destination")
+    return low.endswith(("path", "library", "_file")) or low == "destination"
 
 
 def _long_only(value: Any) -> Any:
@@ -132,5 +131,4 @@ def same_file(a: str, b: str) -> bool:
     try:
         return os.path.samefile(a, b)
     except (OSError, ValueError):
-        return (ntpath.normcase(ntpath.normpath(a))
-                == ntpath.normcase(ntpath.normpath(b)))
+        return ntpath.normcase(ntpath.normpath(a)) == ntpath.normcase(ntpath.normpath(b))

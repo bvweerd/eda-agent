@@ -58,13 +58,24 @@ _ASSEMBLY_HINTS = ("assembly", "assy", "fab")
 _COURTYARD_HINTS = ("courtyard", "court", "place bound", "placement")
 
 
-def _finding(footprint: str, dimension: str, severity: str, message: str,
-             expected: Any = None, actual: Any = None,
-             target: Any = None) -> dict:
-    return {"footprint": footprint, "dimension": dimension,
-            "severity": severity, "message": message,
-            "expected": expected, "actual": actual,
-            "target": target}  # the specific object (e.g. pad name), if any
+def _finding(
+    footprint: str,
+    dimension: str,
+    severity: str,
+    message: str,
+    expected: Any = None,
+    actual: Any = None,
+    target: Any = None,
+) -> dict:
+    return {
+        "footprint": footprint,
+        "dimension": dimension,
+        "severity": severity,
+        "message": message,
+        "expected": expected,
+        "actual": actual,
+        "target": target,
+    }  # the specific object (e.g. pad name), if any
 
 
 def _dominant(values) -> Any | None:
@@ -78,14 +89,23 @@ def _dominant(values) -> Any | None:
 # Altium's fixed layers. Everything else a footprint draws on is a mechanical
 # layer, whatever it has been renamed to. Compared with spaces stripped and
 # case folded, so "Top Overlay" and "TopOverlay" are the same layer.
-_STANDARD_LAYERS = frozenset({
-    # Altium's names.
-    "toplayer", "bottomlayer", "multilayer",
-    "topoverlay", "bottomoverlay",
-    "toppaste", "bottompaste",
-    "topsolder", "bottomsolder",
-    "keepoutlayer", "drillguide", "drilldrawing",
-})
+_STANDARD_LAYERS = frozenset(
+    {
+        # Altium's names.
+        "toplayer",
+        "bottomlayer",
+        "multilayer",
+        "topoverlay",
+        "bottomoverlay",
+        "toppaste",
+        "bottompaste",
+        "topsolder",
+        "bottomsolder",
+        "keepoutlayer",
+        "drillguide",
+        "drilldrawing",
+    }
+)
 _STANDARD_PREFIXES = ("midlayer", "internalplane")
 
 
@@ -138,8 +158,7 @@ def _designator_count(fp: dict) -> int:
     n = fp.get("designator_count")
     if isinstance(n, int):
         return n
-    return sum(1 for t in _texts(fp)
-               if (t.get("kind") or "").lower() == "designator")
+    return sum(1 for t in _texts(fp) if (t.get("kind") or "").lower() == "designator")
 
 
 def _check_duplicate_designators(footprints, policy):
@@ -147,11 +166,17 @@ def _check_duplicate_designators(footprints, policy):
     for fp in footprints:
         n = _designator_count(fp)
         if n > 1:
-            findings.append(_finding(
-                fp.get("name", "?"), "duplicate_designator", ERROR,
-                f"{n} .Designator strings: a footprint must have exactly one; "
-                f"the extras render on top of each other",
-                expected=1, actual=n))
+            findings.append(
+                _finding(
+                    fp.get("name", "?"),
+                    "duplicate_designator",
+                    ERROR,
+                    f"{n} .Designator strings: a footprint must have exactly one; "
+                    f"the extras render on top of each other",
+                    expected=1,
+                    actual=n,
+                )
+            )
     return None, findings
 
 
@@ -168,7 +193,7 @@ def _role_layers(fp: dict, role_name: str, hints) -> set:
     free_texts = [t for t in _texts(fp) if (t.get("kind") or "").lower() == "free"]
     for item in (fp.get("primitives") or []) + free_texts:
         role = (item.get("role") or "").lower()
-        name = (item.get("layer") or "")
+        name = item.get("layer") or ""
         if role == role_name or (not role and any(h in name.lower() for h in hints)):
             out.add(_layer_of(item))
     return out
@@ -222,12 +247,10 @@ def _check_layer_role(footprints, role_name, hints, policy):
       geometry on top of the good graphics, so this needs a human. It is
       tagged ``stray=True`` and the fix planner keeps it manual.
     """
-    per_fp = {fp.get("name", "?"): _role_layers(fp, role_name, hints)
-              for fp in footprints}
+    per_fp = {fp.get("name", "?"): _role_layers(fp, role_name, hints) for fp in footprints}
     inferred = policy.get(f"{role_name}_layer") if policy else None
     if inferred is None:
-        inferred = _dominant(
-            layer for layers in per_fp.values() for layer in layers)
+        inferred = _dominant(layer for layers in per_fp.values() for layer in layers)
     findings = []
     if inferred is None:
         return inferred, findings  # role not used anywhere → nothing to check
@@ -237,16 +260,25 @@ def _check_layer_role(footprints, role_name, hints, policy):
             continue
         stray = inferred in layers
         if stray:
-            message = (f"{role_name} is on {inferred!r} but ALSO on "
-                       f"{sorted(outliers)}: stray graphics, review before "
-                       f"moving (a move would duplicate the existing "
-                       f"{role_name})")
+            message = (
+                f"{role_name} is on {inferred!r} but ALSO on "
+                f"{sorted(outliers)}: stray graphics, review before "
+                f"moving (a move would duplicate the existing "
+                f"{role_name})"
+            )
         else:
-            message = (f"{role_name} on {sorted(outliers)} but the library "
-                       f"convention is {inferred!r}")
-        f = _finding(name, f"{role_name}_layer", WARNING, message,
-                     expected=inferred, actual=sorted(layers),
-                     target=sorted(outliers))
+            message = (
+                f"{role_name} on {sorted(outliers)} but the library convention is {inferred!r}"
+            )
+        f = _finding(
+            name,
+            f"{role_name}_layer",
+            WARNING,
+            message,
+            expected=inferred,
+            actual=sorted(layers),
+            target=sorted(outliers),
+        )
         f["stray"] = stray
         findings.append(f)
     return inferred, findings
@@ -258,17 +290,24 @@ def _check_presence(footprints, dimension, predicate, policy):
     findings (unless policy forces it)."""
     present = {fp.get("name", "?"): predicate(fp) for fp in footprints}
     forced = policy.get(dimension) if policy else None
-    require = forced if forced is not None else (
-        sum(present.values()) * 2 > len(present))  # strict majority
+    require = (
+        forced if forced is not None else (sum(present.values()) * 2 > len(present))
+    )  # strict majority
     findings = []
     if require:
         for name, ok in present.items():
             if not ok:
-                findings.append(_finding(
-                    name, dimension, WARNING,
-                    f"missing {dimension.replace('_', ' ')}: the library "
-                    f"applies it to most footprints",
-                    expected=True, actual=False))
+                findings.append(
+                    _finding(
+                        name,
+                        dimension,
+                        WARNING,
+                        f"missing {dimension.replace('_', ' ')}: the library "
+                        f"applies it to most footprints",
+                        expected=True,
+                        actual=False,
+                    )
+                )
     return require, findings
 
 
@@ -304,12 +343,14 @@ def _pad_schemes_of(fp: dict) -> set:
     raw = [_pad_scheme(n) for n in names]
     grid_like = [n for n, s in zip(names, raw, strict=True) if s == "grid"]
     rows = {n[0].upper() for n in grid_like}
-    is_array = (len(grid_like) * 2 > len(names)  # grid cells dominate the part
-                and len(rows) >= _GRID_MIN_ROWS)  # spread over several rows
+    is_array = (
+        len(grid_like) * 2 > len(names)  # grid cells dominate the part
+        and len(rows) >= _GRID_MIN_ROWS
+    )  # spread over several rows
     schemes = set()
     for _n, s in zip(names, raw, strict=True):
         if s == "grid" and not is_array:
-            schemes.add("named")   # mounting / shield / test pad
+            schemes.add("named")  # mounting / shield / test pad
         else:
             schemes.add(s)
     return schemes
@@ -326,11 +367,17 @@ def _check_pad_naming(footprints, policy):
     for fp in footprints:
         electrical = _pad_schemes_of(fp) - {"named"}
         if len(electrical) > 1:
-            findings.append(_finding(
-                fp.get("name", "?"), "pad_naming", WARNING,
-                f"pads mix numbering schemes {sorted(electrical)}: a single "
-                f"footprint should use one",
-                expected="one scheme", actual=sorted(electrical)))
+            findings.append(
+                _finding(
+                    fp.get("name", "?"),
+                    "pad_naming",
+                    WARNING,
+                    f"pads mix numbering schemes {sorted(electrical)}: a single "
+                    f"footprint should use one",
+                    expected="one scheme",
+                    actual=sorted(electrical),
+                )
+            )
     return None, findings
 
 
@@ -344,13 +391,19 @@ def _check_pad_drill(footprints, policy):
             hole = p.get("hole") or 0
             layer = (p.get("layer") or "").lower()
             if hole and hole > 0 and layer not in ("multi", "multilayer", ""):
-                findings.append(_finding(
-                    fp.get("name", "?"), "pad_drill", WARNING,
-                    f"pad {p.get('name')!r} has a {hole} drill but sits on "
-                    f"layer {p.get('layer')!r}: a drilled pad must be "
-                    f"multi-layer (through-hole)",
-                    expected="multi", actual=p.get("layer"),
-                    target=p.get("name")))
+                findings.append(
+                    _finding(
+                        fp.get("name", "?"),
+                        "pad_drill",
+                        WARNING,
+                        f"pad {p.get('name')!r} has a {hole} drill but sits on "
+                        f"layer {p.get('layer')!r}: a drilled pad must be "
+                        f"multi-layer (through-hole)",
+                        expected="multi",
+                        actual=p.get("layer"),
+                        target=p.get("name"),
+                    )
+                )
     return None, findings
 
 
@@ -388,18 +441,32 @@ def _check_mechanical_consistency(footprints, policy):
     findings = []
     for name, layers in per_fp.items():
         for miss in sorted(expected - layers):
-            findings.append(_finding(
-                name, "mechanical_layer", WARNING,
-                f"missing mechanical layer {miss!r}: {usage[miss]}/{n} "
-                f"footprints use it (likely the assembly / fab layer)",
-                expected=miss, actual=None, target=miss))
+            findings.append(
+                _finding(
+                    name,
+                    "mechanical_layer",
+                    WARNING,
+                    f"missing mechanical layer {miss!r}: {usage[miss]}/{n} "
+                    f"footprints use it (likely the assembly / fab layer)",
+                    expected=miss,
+                    actual=None,
+                    target=miss,
+                )
+            )
         for lyr in sorted(layers):
             if n >= 4 and usage[lyr] == 1:
-                findings.append(_finding(
-                    name, "mechanical_layer", WARNING,
-                    f"uses mechanical layer {lyr!r} that no other footprint "
-                    f"uses: likely graphics on the wrong layer",
-                    expected=None, actual=lyr, target=lyr))
+                findings.append(
+                    _finding(
+                        name,
+                        "mechanical_layer",
+                        WARNING,
+                        f"uses mechanical layer {lyr!r} that no other footprint "
+                        f"uses: likely graphics on the wrong layer",
+                        expected=None,
+                        actual=lyr,
+                        target=lyr,
+                    )
+                )
     return sorted(expected), findings
 
 
@@ -467,12 +534,18 @@ def _check_designator_centered(footprints, policy):
     for fp, off, (dx, dy), (cx, cy) in samples:
         if off <= tol:
             continue
-        findings.append(_finding(
-            fp.get("name", "?"), "designator_centered", INFO,
-            f"designator sits {off} mils from the average pad centre; this "
-            f"library's own tolerance is {tol:g}",
-            expected=f"within {tol:g} mils of ({cx},{cy})",
-            actual=f"({dx},{dy})", target={"x": cx, "y": cy}))
+        findings.append(
+            _finding(
+                fp.get("name", "?"),
+                "designator_centered",
+                INFO,
+                f"designator sits {off} mils from the average pad centre; this "
+                f"library's own tolerance is {tol:g}",
+                expected=f"within {tol:g} mils of ({cx},{cy})",
+                actual=f"({dx},{dy})",
+                target={"x": cx, "y": cy},
+            )
+        )
     return tol, findings
 
 
@@ -519,17 +592,13 @@ def designator_conventions(footprints, policy=None) -> dict:
     policy = policy or {}
     desigs = [d for d in (_designator_text(fp) for fp in footprints) if d]
     if not desigs:
-        return {"layer": None, "layer_id": None, "height": None,
-                "center_tol": None, "count": 0}
+        return {"layer": None, "layer_id": None, "height": None, "center_tol": None, "count": 0}
 
-    layer = policy.get("designator_layer") or _dominant(
-        _layer_of(d) for d in desigs)
+    layer = policy.get("designator_layer") or _dominant(_layer_of(d) for d in desigs)
     # The ordinal of that same layer, taken from the designators that sit on it,
     # never from a different layer that merely shares a name.
-    layer_id = _dominant(d.get("layer_id") for d in desigs
-                         if _layer_of(d) == layer)
-    height = policy.get("designator_height") or _dominant(
-        d.get("height") for d in desigs)
+    layer_id = _dominant(d.get("layer_id") for d in desigs if _layer_of(d) == layer)
+    height = policy.get("designator_height") or _dominant(d.get("height") for d in desigs)
 
     tol = policy.get("designator_center_tol")
     if tol is None:
@@ -537,8 +606,13 @@ def designator_conventions(footprints, policy=None) -> dict:
         if offsets:
             med = _median(offsets)
             tol = med + 3 * _median([abs(o - med) for o in offsets])
-    return {"layer": layer, "layer_id": layer_id, "height": height,
-            "center_tol": tol, "count": len(desigs)}
+    return {
+        "layer": layer,
+        "layer_id": layer_id,
+        "height": height,
+        "center_tol": tol,
+        "count": len(desigs),
+    }
 
 
 def plan_designator_repairs(
@@ -575,21 +649,34 @@ def plan_designator_repairs(
         wx, wy = _center_write_coords(center)
 
         if _designator_count(fp) > 1:
-            skipped.append({"footprint": name,
-                            "reason": "has duplicate .Designator strings: "
-                                      "remove the extras before repairing"})
+            skipped.append(
+                {
+                    "footprint": name,
+                    "reason": "has duplicate .Designator strings: "
+                    "remove the extras before repairing",
+                }
+            )
             continue
 
         if d is None:
             if not add_missing:
                 continue
             if cx is None or layer_id is None or not height:
-                skipped.append({"footprint": name,
-                                "reason": "no pad centre, target layer or height"})
+                skipped.append(
+                    {"footprint": name, "reason": "no pad centre, target layer or height"}
+                )
                 continue
-            actions.append({"footprint": name, "create": True,
-                            "layer_id": layer_id, "x": wx, "y": wy,
-                            "height": height, "reasons": ["missing"]})
+            actions.append(
+                {
+                    "footprint": name,
+                    "create": True,
+                    "layer_id": layer_id,
+                    "x": wx,
+                    "y": wy,
+                    "height": height,
+                    "reasons": ["missing"],
+                }
+            )
             continue
 
         reasons: list[str] = []
@@ -597,8 +684,7 @@ def plan_designator_repairs(
 
         if fix_layer and layer is not None and _layer_of(d) != layer:
             if layer_id is None:
-                skipped.append({"footprint": name,
-                                "reason": "target layer has no ordinal"})
+                skipped.append({"footprint": name, "reason": "target layer has no ordinal"})
             else:
                 act["layer_id"] = layer_id
                 reasons.append("layer")
@@ -636,10 +722,16 @@ def _check_designator_height(footprints, policy):
         return inferred, findings
     for name, h in heights.items():
         if h is not None and h != inferred:
-            findings.append(_finding(
-                name, "designator_height", INFO,
-                f"designator height {h} != library norm {inferred}",
-                expected=inferred, actual=h))
+            findings.append(
+                _finding(
+                    name,
+                    "designator_height",
+                    INFO,
+                    f"designator height {h} != library norm {inferred}",
+                    expected=inferred,
+                    actual=h,
+                )
+            )
     return inferred, findings
 
 
@@ -665,42 +757,38 @@ def audit_footprint_library(
     conventions: dict[str, Any] = {}
     findings: list[dict] = []
 
-    for role, hints in (("silk", _SILK_HINTS),
-                        ("assembly", _ASSEMBLY_HINTS)):
+    for role, hints in (("silk", _SILK_HINTS), ("assembly", _ASSEMBLY_HINTS)):
         conv, fs = _check_layer_role(footprints, role, hints, policy)
         conventions[f"{role}_layer"] = conv
         findings += fs
 
-    conventions["courtyard"], fs = _check_presence(
-        footprints, "courtyard", _has_courtyard, policy)
+    conventions["courtyard"], fs = _check_presence(footprints, "courtyard", _has_courtyard, policy)
     findings += fs
 
     conventions["three_d_model"], fs = _check_presence(
-        footprints, "three_d_model", lambda fp: _body_count(fp) > 0, policy)
+        footprints, "three_d_model", lambda fp: _body_count(fp) > 0, policy
+    )
     findings += fs
 
-    conventions["mechanical_layers"], fs = _check_mechanical_consistency(
-        footprints, policy)
+    conventions["mechanical_layers"], fs = _check_mechanical_consistency(footprints, policy)
     findings += fs
 
     conventions["pin1_marker"], fs = _check_presence(
-        footprints, "pin1_marker", _has_pin1_marker, policy)
+        footprints, "pin1_marker", _has_pin1_marker, policy
+    )
     findings += fs
 
     # Designator layer comes from the designator text specifically (not any
     # silk primitive), so it has its own precise check.
-    conventions["designator_layer"], fs = _check_designator_layer(
-        footprints, policy)
+    conventions["designator_layer"], fs = _check_designator_layer(footprints, policy)
     findings += fs
 
     # Pad rules (per-footprint / per-pad, not library-inferred).
-    for check in (_check_pad_naming, _check_pad_drill,
-                  _check_duplicate_designators):
+    for check in (_check_pad_naming, _check_pad_drill, _check_duplicate_designators):
         _, fs = check(footprints, policy)
         findings += fs
 
-    conventions["designator_height"], fs = _check_designator_height(
-        footprints, policy)
+    conventions["designator_height"], fs = _check_designator_height(footprints, policy)
     findings += fs
 
     # Every footprint should carry a designator string at all. Only meaningful
@@ -708,12 +796,11 @@ def audit_footprint_library(
     # didn't include them and flagging all 1000 would be noise.
     if any(_texts(fp) for fp in footprints):
         conventions["designator_present"], fs = _check_presence(
-            footprints, "designator_present",
-            lambda fp: _designator_text(fp) is not None, policy)
+            footprints, "designator_present", lambda fp: _designator_text(fp) is not None, policy
+        )
         findings += fs
 
-    conventions["designator_centered"], fs = _check_designator_centered(
-        footprints, policy)
+    conventions["designator_centered"], fs = _check_designator_centered(footprints, policy)
     findings += fs
 
     summary = {ERROR: 0, WARNING: 0, INFO: 0}
@@ -728,9 +815,11 @@ def audit_footprint_library(
         fp_name = f.get("footprint") or "?"
         counts[fp_name] = counts.get(fp_name, 0) + 1
     per_footprint = [
-        {"name": fp.get("name", "?"),
-         "issues": counts.get(fp.get("name", "?"), 0),
-         "ok": counts.get(fp.get("name", "?"), 0) == 0}
+        {
+            "name": fp.get("name", "?"),
+            "issues": counts.get(fp.get("name", "?"), 0),
+            "ok": counts.get(fp.get("name", "?"), 0) == 0,
+        }
         for fp in footprints
     ]
     per_footprint.sort(key=lambda r: (-r["issues"], r["name"]))
@@ -758,10 +847,10 @@ _AUTO_FIX = {
     "pad_drill": "set_pad_layer",
 }
 _MANUAL_FIX = {
-    "courtyard": "add_courtyard",           # needs a generated outline
-    "three_d_model": "attach_3d_model",     # needs a model to attach
-    "pin1_marker": "add_pin1_marker",       # needs a marker + placement
-    "pad_naming": "renumber_pads",          # ambiguous: which scheme is right
+    "courtyard": "add_courtyard",  # needs a generated outline
+    "three_d_model": "attach_3d_model",  # needs a model to attach
+    "pin1_marker": "add_pin1_marker",  # needs a marker + placement
+    "pad_naming": "renumber_pads",  # ambiguous: which scheme is right
     "mechanical_layer": "review_mechanical_layer",  # role unknown → human picks
     "designator_present": "add_designator",  # needs a text object placed
 }
@@ -787,12 +876,20 @@ def plan_footprint_fixes(report: dict[str, Any]) -> list[dict[str, Any]]:
             # Graphics exist on BOTH the convention layer and elsewhere. A
             # layer move would duplicate them onto the good geometry, so this
             # is never an auto fix regardless of dimension.
-            actions.append({
-                "footprint": fp, "dimension": dim,
-                "action": "review_stray_graphics", "auto": False,
-                "params": {"layers": f.get("target"), "keep": f.get("expected"),
-                           "role": (dim or "").replace("_layer", "")},
-                "description": f"{fp}: {f.get('message', dim)} (needs review)"})
+            actions.append(
+                {
+                    "footprint": fp,
+                    "dimension": dim,
+                    "action": "review_stray_graphics",
+                    "auto": False,
+                    "params": {
+                        "layers": f.get("target"),
+                        "keep": f.get("expected"),
+                        "role": (dim or "").replace("_layer", ""),
+                    },
+                    "description": f"{fp}: {f.get('message', dim)} (needs review)",
+                }
+            )
         elif dim in _AUTO_FIX:
             params: dict[str, Any] = {"to": f.get("expected")}
             if dim == "pad_drill":
@@ -802,21 +899,35 @@ def plan_footprint_fixes(report: dict[str, Any]) -> list[dict[str, Any]]:
             elif dim == "designator_centered":
                 params = {"to": f.get("target")}  # {x, y} average pad centre
             elif dim in ("silk_layer", "assembly_layer"):
-                params = {"from": f.get("target"), "to": f.get("expected"),
-                          "role": dim.replace("_layer", "")}
+                params = {
+                    "from": f.get("target"),
+                    "to": f.get("expected"),
+                    "role": dim.replace("_layer", ""),
+                }
             else:  # designator_layer
                 params = {"to": f.get("expected")}
-            actions.append({
-                "footprint": fp, "dimension": dim, "action": _AUTO_FIX[dim],
-                "auto": True, "params": params,
-                "description": f"{fp}: {f.get('message', dim)}"})
+            actions.append(
+                {
+                    "footprint": fp,
+                    "dimension": dim,
+                    "action": _AUTO_FIX[dim],
+                    "auto": True,
+                    "params": params,
+                    "description": f"{fp}: {f.get('message', dim)}",
+                }
+            )
         elif dim in _MANUAL_FIX:
-            actions.append({
-                "footprint": fp, "dimension": dim, "action": _MANUAL_FIX[dim],
-                "auto": False, "params": {"expected": f.get("expected")},
-                "description": f"{fp}: {f.get('message', dim)} (needs review)"})
-    actions.sort(key=lambda a: (not a["auto"], a["footprint"] or "",
-                                a["dimension"]))
+            actions.append(
+                {
+                    "footprint": fp,
+                    "dimension": dim,
+                    "action": _MANUAL_FIX[dim],
+                    "auto": False,
+                    "params": {"expected": f.get("expected")},
+                    "description": f"{fp}: {f.get('message', dim)} (needs review)",
+                }
+            )
+    actions.sort(key=lambda a: (not a["auto"], a["footprint"] or "", a["dimension"]))
     return actions
 
 
@@ -833,8 +944,14 @@ def _check_designator_layer(footprints, policy):
         return inferred, findings
     for name, layer in layers.items():
         if layer is not None and layer != inferred:
-            findings.append(_finding(
-                name, "designator_layer", WARNING,
-                f"designator on {layer!r} but the library convention is "
-                f"{inferred!r}", expected=inferred, actual=layer))
+            findings.append(
+                _finding(
+                    name,
+                    "designator_layer",
+                    WARNING,
+                    f"designator on {layer!r} but the library convention is {inferred!r}",
+                    expected=inferred,
+                    actual=layer,
+                )
+            )
     return inferred, findings

@@ -38,6 +38,7 @@ is built, so it is not a ``not_built`` number, and no pad box measures it:
 * ``{pad, mm, hole: true}``: that pad's drill diameter (a slot's width);
   ``hole: "length"`` a slot's length.
 """
+
 from __future__ import annotations
 
 import math
@@ -59,11 +60,16 @@ BODY = "BODY"
 #: A reason shorter than this says nothing about what the number measures.
 _MIN_REASON = 8
 
-_BETWEEN = {"centres": ("centre", "centre"), "outer": ("far", "far"),
-            "gap": ("near", "near")}
-_ALIASES = {"": "centres", "centre": "centres", "center": "centres",
-            "centers": "centres", "outer edges": "outer", "edges": "outer",
-            "near edges": "gap"}
+_BETWEEN = {"centres": ("centre", "centre"), "outer": ("far", "far"), "gap": ("near", "near")}
+_ALIASES = {
+    "": "centres",
+    "centre": "centres",
+    "center": "centres",
+    "centers": "centres",
+    "outer edges": "outer",
+    "edges": "outer",
+    "near edges": "gap",
+}
 _EDGES = ("centre", "near", "far")
 
 
@@ -74,22 +80,23 @@ class DrawingDim:
     start: str
     end: str
     mm: float
-    axis: str = ""          # "x", "y" or "" for the straight line
+    axis: str = ""  # "x", "y" or "" for the straight line
     tol: float = DEFAULT_TOL_MM
     cite: str = ""
-    kind: str = "centres"   # centres | outer | gap | size | edges | outline | hole
+    kind: str = "centres"  # centres | outer | gap | size | edges | outline | hole
     start_edge: str = "centre"
     end_edge: str = "centre"
-    edge: int = 0           # outline: which edge, 1 = first point to second
-    part: str = ""          # hole: diameter or length (of a slot)
+    edge: int = 0  # outline: which edge, 1 = first point to second
+    part: str = ""  # hole: diameter or length (of a slot)
 
     @classmethod
     def from_any(cls, value: Any) -> DrawingDim:
         if isinstance(value, DrawingDim):
             return value
         if not isinstance(value, Mapping):
-            raise SpecError("a drawing dimension is an object {from, to, mm, "
-                            "axis, between} or {pad, mm, axis}")
+            raise SpecError(
+                "a drawing dimension is an object {from, to, mm, axis, between} or {pad, mm, axis}"
+            )
         d = dict(value)
         axis = str(d.get("axis") or "").strip().lower()
         if axis not in ("", "x", "y"):
@@ -104,16 +111,20 @@ class DrawingDim:
             except (TypeError, ValueError):
                 edge = 0
             if edge < 1 or isinstance(d["edge"], bool):
-                raise SpecError("an outline edge {pad, edge, mm, axis} counts "
-                                f"edges from 1, not {d['edge']!r}")
+                raise SpecError(
+                    "an outline edge {pad, edge, mm, axis} counts "
+                    f"edges from 1, not {d['edge']!r}"
+                )
             pad = str(d["pad"]).strip().upper()
             return cls(pad, pad, float(mm), axis, tol, cite, "outline", edge=edge)
         if "pad" in d and d.get("hole") not in (None, False, ""):
             part = "diameter" if d["hole"] is True else str(d["hole"]).strip().lower()
             if part not in ("diameter", "length"):
-                raise SpecError("a hole {pad, mm, hole} is hole: true for the "
-                                "drill diameter (a slot's width) or hole: "
-                                f"\"length\" for a slot's length, not {d['hole']!r}")
+                raise SpecError(
+                    "a hole {pad, mm, hole} is hole: true for the "
+                    "drill diameter (a slot's width) or hole: "
+                    f'"length" for a slot\'s length, not {d["hole"]!r}'
+                )
             pad = str(d["pad"]).strip().upper()
             return cls(pad, pad, float(mm), "", tol, cite, "hole", part=part)
         if "pad" in d and not (d.get("between") or d.get("kind")):
@@ -123,8 +134,9 @@ class DrawingDim:
             return cls(pad, pad, float(mm), axis, tol, cite, "size")
         start, end = d.get("from", d.get("start")), d.get("to", d.get("end"))
         if start is None or end is None:
-            raise SpecError("a drawing dimension needs from and to (pad "
-                            f"numbers or ORIGIN); got {sorted(d)}")
+            raise SpecError(
+                f"a drawing dimension needs from and to (pad numbers or ORIGIN); got {sorted(d)}"
+            )
         kind = str(d.get("between") or d.get("kind") or "").strip().lower()
         kind = _ALIASES.get(kind, kind)
         if kind not in _BETWEEN:
@@ -138,8 +150,17 @@ class DrawingDim:
             kind = "edges"
         if (se, ee) != ("centre", "centre") and not axis:
             raise SpecError("a dimension to a land's edge needs axis x or y")
-        return cls(str(start).strip().upper(), str(end).strip().upper(),
-                   float(mm), axis, tol, cite, kind, se, ee)
+        return cls(
+            str(start).strip().upper(),
+            str(end).strip().upper(),
+            float(mm),
+            axis,
+            tol,
+            cite,
+            kind,
+            se,
+            ee,
+        )
 
 
 def read_dims(values: Iterable[Any] | None) -> tuple[DrawingDim, ...]:
@@ -159,7 +180,8 @@ def _not_built(value: Any) -> dict[str, Any] | None:
         raise SpecError(
             "a drawing number that measures nothing built is {mm, not_built: "
             "what it measures on the drawing (a keep-out line to the body "
-            f"edge, a view scale)}}; got {dict(value)!r}")
+            f"edge, a view scale)}}; got {dict(value)!r}"
+        )
     return {"mm": mm, "what": what}
 
 
@@ -179,17 +201,14 @@ def read_numbers(values: Iterable[Any] | None) -> tuple[float, ...]:
         try:
             out.append(float(v))
         except (TypeError, ValueError):
-            raise SpecError(f"drawing numbers are the printed values in mm, "
-                            f"not {v!r}") from None
+            raise SpecError(f"drawing numbers are the printed values in mm, not {v!r}") from None
     return tuple(out)
 
 
-def unplaced_numbers(numbers: Iterable[float],
-                     dims: Iterable[DrawingDim]) -> list[float]:
+def unplaced_numbers(numbers: Iterable[float], dims: Iterable[DrawingDim]) -> list[float]:
     """The printed numbers no dimension measures."""
     dims = tuple(dims)
-    return [n for n in numbers
-            if not any(abs(d.mm - n) <= max(d.tol, 1e-6) for d in dims)]
+    return [n for n in numbers if not any(abs(d.mm - n) <= max(d.tol, 1e-6) for d in dims)]
 
 
 def _extent(pad: Any) -> tuple[float, float]:
@@ -248,8 +267,7 @@ def outlines_of(spec: Any) -> dict[str, tuple]:
 def _edge(d: DrawingDim, pts: tuple) -> tuple[float, str]:
     """The built length of outline edge ``d.edge`` and where it runs."""
     (x1, y1), (x2, y2) = pts[d.edge - 1], pts[d.edge % len(pts)]
-    built = {"x": abs(x2 - x1), "y": abs(y2 - y1)}.get(
-        d.axis, math.hypot(x2 - x1, y2 - y1))
+    built = {"x": abs(x2 - x1), "y": abs(y2 - y1)}.get(d.axis, math.hypot(x2 - x1, y2 - y1))
     return built, f"({x1:g}, {y1:g}) to ({x2:g}, {y2:g})"
 
 
@@ -272,16 +290,20 @@ def _describe(d: DrawingDim) -> str:
     if d.kind == "size":
         return f"pad {d.start} is"
     if d.kind == "edges":
-        return (f"the {d.start_edge} of {d.start} to the {d.end_edge} of "
-                f"{d.end} is")
-    return {"centres": "the centres are", "outer": "the outer edges are",
-            "gap": "the facing edges are"}[d.kind]
+        return f"the {d.start_edge} of {d.start} to the {d.end_edge} of {d.end} is"
+    return {
+        "centres": "the centres are",
+        "outer": "the outer edges are",
+        "gap": "the facing edges are",
+    }[d.kind]
 
 
-def check_dims(dims: Iterable[DrawingDim], pads: Iterable[Any],
-               body: tuple[float, float, float, float] | None = None,
-               outlines: Mapping[str, tuple] | None = None
-               ) -> list[dict[str, Any]]:
+def check_dims(
+    dims: Iterable[DrawingDim],
+    pads: Iterable[Any],
+    body: tuple[float, float, float, float] | None = None,
+    outlines: Mapping[str, tuple] | None = None,
+) -> list[dict[str, Any]]:
     """One row per dimension: printed, built, ok. A pad named in a
     dimension and missing from the footprint is a failure, not a skip.
 
@@ -302,8 +324,13 @@ def check_dims(dims: Iterable[DrawingDim], pads: Iterable[Any],
     repeated = {n for n, c in count.items() if c > 1}
     rows: list[dict[str, Any]] = []
     for d in dims:
-        row: dict[str, Any] = {"from": d.start, "to": d.end, "between": d.kind,
-                               "axis": d.axis or "line", "drawing_mm": d.mm}
+        row: dict[str, Any] = {
+            "from": d.start,
+            "to": d.end,
+            "between": d.kind,
+            "axis": d.axis or "line",
+            "drawing_mm": d.mm,
+        }
         if d.kind == "edges":
             row["edges"] = f"{d.start_edge}-{d.end_edge}"
         if d.kind == "outline":
@@ -314,32 +341,48 @@ def check_dims(dims: Iterable[DrawingDim], pads: Iterable[Any],
             row["cite"] = d.cite
         twice = sorted({n for n in (d.start, d.end) if n in repeated})
         if twice:
-            row.update(ok=False, built_mm=None, why=(
-                f"{', '.join(twice)} names several lands: say which, "
-                f"{twice[0]}#1 for the first given in custom_pads, "
-                f"{twice[0]}#2 for the second"))
+            row.update(
+                ok=False,
+                built_mm=None,
+                why=(
+                    f"{', '.join(twice)} names several lands: say which, "
+                    f"{twice[0]}#1 for the first given in custom_pads, "
+                    f"{twice[0]}#2 for the second"
+                ),
+            )
             rows.append(row)
             continue
         missing = sorted({n for n in (d.start, d.end) if n not in at})
         if missing == [BODY]:
-            row.update(ok=False, built_mm=None, why=(
-                "the package gives no body_x and body_y, so BODY has "
-                "nothing to measure: give the body as the drawing prints it"))
+            row.update(
+                ok=False,
+                built_mm=None,
+                why=(
+                    "the package gives no body_x and body_y, so BODY has "
+                    "nothing to measure: give the body as the drawing prints it"
+                ),
+            )
             rows.append(row)
             continue
         if missing:
-            row.update(ok=False, built_mm=None,
-                       why=f"no pad named {', '.join(missing)} in the footprint")
+            row.update(
+                ok=False, built_mm=None, why=f"no pad named {', '.join(missing)} in the footprint"
+            )
             rows.append(row)
             continue
         if d.kind == "outline":
             pts = outlines.get(d.start)
             if not pts or d.edge > len(pts):
-                row.update(ok=False, built_mm=None, why=(
-                    f"the outline of pad {d.start} has {len(pts)} edges, no "
-                    f"edge {d.edge}" if pts else
-                    f"pad {d.start} is given without an outline, so it has "
-                    f"no edge {d.edge}: {{pad, mm, axis}} measures its box"))
+                row.update(
+                    ok=False,
+                    built_mm=None,
+                    why=(
+                        f"the outline of pad {d.start} has {len(pts)} edges, no edge {d.edge}"
+                        if pts
+                        else f"pad {d.start} is given without an outline, so it has "
+                        f"no edge {d.edge}: {{pad, mm, axis}} measures its box"
+                    ),
+                )
                 rows.append(row)
                 continue
             built, where = _edge(d, pts)
@@ -347,35 +390,47 @@ def check_dims(dims: Iterable[DrawingDim], pads: Iterable[Any],
             if not row["ok"]:
                 row["why"] = (
                     f"edge {d.edge} of pad {d.start}'s outline runs {where}: "
-                    f"{built:.3f} mm" + (f" along {d.axis}" if d.axis else "")
-                    + f", the drawing prints {d.mm:g} mm")
+                    f"{built:.3f} mm"
+                    + (f" along {d.axis}" if d.axis else "")
+                    + f", the drawing prints {d.mm:g} mm"
+                )
             rows.append(row)
             continue
         if d.kind == "hole":
             pad = at[d.start]
             drill = float(getattr(pad, "hole", 0.0) or 0.0)
-            built = drill if d.part == "diameter" else float(
-                getattr(pad, "hole_length", 0.0) or 0.0)
+            built = (
+                drill if d.part == "diameter" else float(getattr(pad, "hole_length", 0.0) or 0.0)
+            )
             if built <= 0:
-                row.update(ok=False, built_mm=None, why=(
-                    f"pad {d.start} has no hole: {{pad, mm, axis}} measures "
-                    f"a land's size" if drill <= 0 else
-                    f"the hole of pad {d.start} is round, {drill:g} mm, not "
-                    f"a slot: hole: true measures its diameter"))
+                row.update(
+                    ok=False,
+                    built_mm=None,
+                    why=(
+                        f"pad {d.start} has no hole: {{pad, mm, axis}} measures a land's size"
+                        if drill <= 0
+                        else f"the hole of pad {d.start} is round, {drill:g} mm, not "
+                        f"a slot: hole: true measures its diameter"
+                    ),
+                )
                 rows.append(row)
                 continue
             row.update(built_mm=round(built, 4), ok=abs(built - d.mm) <= d.tol)
             if not row["ok"]:
-                row["why"] = (f"the hole of pad {d.start} is {built:.3f} mm"
-                              + (" long" if d.part == "length" else "")
-                              + f", the drawing prints {d.mm:g} mm")
+                row["why"] = (
+                    f"the hole of pad {d.start} is {built:.3f} mm"
+                    + (" long" if d.part == "length" else "")
+                    + f", the drawing prints {d.mm:g} mm"
+                )
             rows.append(row)
             continue
         built = _measure(d, at[d.start], at[d.end])
         row.update(built_mm=round(built, 4), ok=abs(built - d.mm) <= d.tol)
         if not row["ok"]:
-            row["why"] = (f"{_describe(d)} {built:.3f} mm along "
-                          f"{d.axis or 'the line'}, the drawing prints {d.mm:g} mm")
+            row["why"] = (
+                f"{_describe(d)} {built:.3f} mm along "
+                f"{d.axis or 'the line'}, the drawing prints {d.mm:g} mm"
+            )
         rows.append(row)
     return rows
 
@@ -393,28 +448,33 @@ def pop_drawing(package: Any) -> tuple[Any, Any, Any]:
     return package, package.pop("drawing_dims", None), package.pop("drawing_numbers", None)
 
 
-def drawing_refusal(custom: bool, dims: tuple[DrawingDim, ...],
-                    numbers: tuple[float, ...]) -> str | None:
+def drawing_refusal(
+    custom: bool, dims: tuple[DrawingDim, ...], numbers: tuple[float, ...]
+) -> str | None:
     """Why custom pads cannot be checked as given, or None."""
     if not custom:
         return None
     if not dims or not numbers:
-        return ("custom_pads are a hand transcription: give drawing_numbers, "
-                "every number printed on the land drawing as read, and "
-                "drawing_dims placing each one: {from, to, mm, axis, between "
-                "centres|outer|gap} or from_edge/to_edge centre|near|far for "
-                "unlike edges, {pad, mm, axis} for a land's length or width, "
-                "{pad, edge, mm, axis} for an edge of its outline, "
-                "{pad, mm, hole: true} for its drill, "
-                "ORIGIN for the drawing's centre lines, BODY for the body")
+        return (
+            "custom_pads are a hand transcription: give drawing_numbers, "
+            "every number printed on the land drawing as read, and "
+            "drawing_dims placing each one: {from, to, mm, axis, between "
+            "centres|outer|gap} or from_edge/to_edge centre|near|far for "
+            "unlike edges, {pad, mm, axis} for a land's length or width, "
+            "{pad, edge, mm, axis} for an edge of its outline, "
+            "{pad, mm, hole: true} for its drill, "
+            "ORIGIN for the drawing's centre lines, BODY for the body"
+        )
     left = unplaced_numbers(numbers, dims)
     if left:
-        return (f"no drawing_dims entry measures {', '.join(f'{n:g}' for n in left)}"
-                f" printed on the drawing: work out what each spans on the "
-                f"drawing (a land's length, a span, a gap, an edge to a centre "
-                f"line; BODY is the body, {{pad, edge}} an edge of a land's "
-                f"outline, {{pad, hole: true}} its drill) and add it; lands "
-                f"built without it are not checked. "
-                f"A number that measures nothing built (a keep-out line) goes "
-                f"in drawing_numbers as {{mm, not_built: what it measures}}")
+        return (
+            f"no drawing_dims entry measures {', '.join(f'{n:g}' for n in left)}"
+            f" printed on the drawing: work out what each spans on the "
+            f"drawing (a land's length, a span, a gap, an edge to a centre "
+            f"line; BODY is the body, {{pad, edge}} an edge of a land's "
+            f"outline, {{pad, hole: true}} its drill) and add it; lands "
+            f"built without it are not checked. "
+            f"A number that measures nothing built (a keep-out line) goes "
+            f"in drawing_numbers as {{mm, not_built: what it measures}}"
+        )
     return None

@@ -6,6 +6,7 @@ Measured in a demo run: after opening a project, focusing its board
 failed with "Document not loaded" because opening a project does not
 load its members.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -24,10 +25,11 @@ def _tool(monkeypatch, sent, loaded):
             def reg(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return reg
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     class _Bridge:
         async def send_command_async(self, command, params=None, timeout=None):
@@ -50,8 +52,11 @@ def test_an_unloaded_file_is_opened_then_focused(monkeypatch, tmp_path):
     sent = []
     out = asyncio.run(_tool(monkeypatch, sent, [])(str(board)))
     assert out["success"] is True and out["opened"] is True
-    assert sent == ["application.set_active_document", "application.run_process",
-                    "application.set_active_document"]
+    assert sent == [
+        "application.set_active_document",
+        "application.run_process",
+        "application.set_active_document",
+    ]
 
 
 def test_a_loaded_file_is_only_focused(monkeypatch, tmp_path):

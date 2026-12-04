@@ -22,8 +22,15 @@ LAYERS = ("TopLayer", "MidLayer1", "MidLayer2", "BottomLayer")
 def _plane_board(w=600, h=400):
     """Four layers, a GND pour covering the first inner layer: a plane."""
     b = _board(w=w, h=h, layers=LAYERS)
-    b.regions.append(Region("MidLayer1", [(-5, -5), (w + 5, -5), (w + 5, h + 5), (-5, h + 5)],
-                            [], "GND", "pour_boundary"))
+    b.regions.append(
+        Region(
+            "MidLayer1",
+            [(-5, -5), (w + 5, -5), (w + 5, h + 5), (-5, h + 5)],
+            [],
+            "GND",
+            "pour_boundary",
+        )
+    )
     return b
 
 
@@ -48,8 +55,11 @@ def test_a_passives_plane_pad_gets_a_dog_bone_and_never_a_via_in_its_pad():
     # Pads a little longer across the part than along it, as a chip part's
     # are: out of the part is along the part, not along the pad's long
     # side, though a stub that way is a mil or two longer.
-    b.pads = [_pad("C1", "1", 200, 200, "VCC", size=30.0), _pad("C1", "2", 250, 200, "GND", size=30.0),
-              _pad("U1", "1", 500, 300, "VCC")]
+    b.pads = [
+        _pad("C1", "1", 200, 200, "VCC", size=30.0),
+        _pad("C1", "2", 250, 200, "GND", size=30.0),
+        _pad("U1", "1", 500, 300, "VCC"),
+    ]
     for p in b.pads[:2]:
         p.copper[0].w, p.copper[0].h = 30.0, 34.0
     r, out, drc, rep = _route(b)
@@ -74,8 +84,12 @@ def test_the_router_never_puts_a_via_in_a_passives_pad():
     # stage cannot lay a dog-bone, and the router must not take the pad:
     # better unreached (and reported) than a via that wicks the joint.
     b = _plane_board()
-    b.pads = [_pad("C1", "1", 200, 200, "VCC", size=30.0), _pad("C1", "2", 260, 200, "GND", size=30.0),
-              _pad("U1", "1", 500, 300, "VCC"), _pad("U1", "2", 500, 100, "GND")]
+    b.pads = [
+        _pad("C1", "1", 200, 200, "VCC", size=30.0),
+        _pad("C1", "2", 260, 200, "GND", size=30.0),
+        _pad("U1", "1", 500, 300, "VCC"),
+        _pad("U1", "2", 500, 100, "GND"),
+    ]
     outer = [(225, 165), (295, 165), (295, 235), (225, 235)]
     hole = [(238, 178), (282, 178), (282, 222), (238, 222)]
     b.regions.append(Region("TopLayer", outer, [hole], kind="keepout", keepout=True))
@@ -91,14 +105,34 @@ def test_the_router_never_puts_a_via_in_a_passives_pad():
 
 def _qfn(b, cx=300.0, cy=200.0, nets=None, ep="GND"):
     """Sixteen pins at 0.5 mm, four a side, and a 100 mil exposed pad."""
-    nets = nets or ["S1", "GND", "S2", "S3", "S4", "S5", "GND", "S6",
-                    "S7", "S8", "S9", "S10", "S11", "GND", "S12", "VCC"]
+    nets = nets or [
+        "S1",
+        "GND",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "GND",
+        "S6",
+        "S7",
+        "S8",
+        "S9",
+        "S10",
+        "S11",
+        "GND",
+        "S12",
+        "VCC",
+    ]
     k = 0
     for side in range(4):
         for j in range(4):
             t = (j - 1.5) * 19.685
-            x, y, w, h = [(cx + t, cy - 80, 9.8, 30), (cx + 80, cy + t, 30, 9.8),
-                          (cx - t, cy + 80, 9.8, 30), (cx - 80, cy - t, 30, 9.8)][side]
+            x, y, w, h = [
+                (cx + t, cy - 80, 9.8, 30),
+                (cx + 80, cy + t, 30, 9.8),
+                (cx - t, cy + 80, 9.8, 30),
+                (cx - 80, cy - t, 30, 9.8),
+            ][side]
             p = _pad("U1", str(k + 1), x, y, nets[k])
             p.copper[0].w, p.copper[0].h = w, h
             b.pads.append(p)
@@ -121,8 +155,11 @@ def test_an_exposed_pad_gets_a_via_array_listed_for_the_fab_notes():
     assert len(inside) >= 4, "an array, not a single via"
     for v in inside:
         assert geom.clearance(geom.circle(v.x, v.y, v.diameter), ep.shape_on("TopLayer")) < 0
-    listed = {(round(v["x"], 3), round(v["y"], 3)) for v in rep["via_in_pad"]
-              if v["kind"] == "exposed pad" and v["pad"] == "U1.17"}
+    listed = {
+        (round(v["x"], 3), round(v["y"], 3))
+        for v in rep["via_in_pad"]
+        if v["kind"] == "exposed pad" and v["pad"] == "U1.17"
+    }
     assert listed == {(round(v.x, 3), round(v.y, 3)) for v in inside}
     assert all("fill" in v["note"] for v in rep["via_in_pad"])
     # The QFN's GND pins beside the pad are joined to it by a stub inward.
@@ -140,9 +177,13 @@ def test_a_pad_already_joined_to_its_via_gets_no_second_dog_bone():
     """The final 07 take: every LED supply pad already had its via and
     stub, laid by the agent, and the plane fan-out added 303 more vias."""
     from eda_agent.layout.model import Track, Via
+
     b = _plane_board()
-    b.pads = [_pad("C1", "1", 200, 200, "VCC", size=30.0), _pad("C1", "2", 250, 200, "GND", size=30.0),
-              _pad("U1", "1", 500, 300, "VCC")]
+    b.pads = [
+        _pad("C1", "1", 200, 200, "VCC", size=30.0),
+        _pad("C1", "2", 250, 200, "GND", size=30.0),
+        _pad("U1", "1", 500, 300, "VCC"),
+    ]
     b.tracks.append(Track("TopLayer", 250, 200, 290, 200, 10.0, "GND"))
     b.vias.append(Via(290, 200, 24.0, 12.0, "TopLayer", "BottomLayer", "GND"))
     r, out, drc, rep = _route(b)

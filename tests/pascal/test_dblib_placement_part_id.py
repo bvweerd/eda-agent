@@ -10,6 +10,7 @@ written before the component reaches the sheet, written again on the
 sheet inside the modify bracket, read back, and named PART_REFUSED
 when it did not take.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import functions, strip_comments
@@ -27,7 +28,8 @@ def test_part_one_is_the_default():
     assert "If PartId < 1 Then PartId := 1;" in body
     # The default is set before anything is written.
     assert body.index("If PartId < 1 Then PartId := 1;") < body.index(
-        "Comp.CurrentPartID := PartId;")
+        "Comp.CurrentPartID := PartId;"
+    )
 
 
 def test_the_part_is_written_before_the_add_and_again_on_the_sheet():

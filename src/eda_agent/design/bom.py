@@ -49,11 +49,14 @@ def generate_bom(plan: DesignPlan) -> list[BomLine]:
     order: list[tuple] = []
     for part in plan.parts:
         if part.mpn and part.mpn.strip():
-            key = ("mpn", (part.manufacturer or "").strip(),
-                   part.mpn.strip())
+            key = ("mpn", (part.manufacturer or "").strip(), part.mpn.strip())
         else:
-            key = ("generic", part.lib_ref, (part.value or "").strip(),
-                   (part.footprint or "").strip())
+            key = (
+                "generic",
+                part.lib_ref,
+                (part.value or "").strip(),
+                (part.footprint or "").strip(),
+            )
         if key not in groups:
             groups[key] = []
             order.append(key)
@@ -65,13 +68,15 @@ def generate_bom(plan: DesignPlan) -> list[BomLine]:
         refdes_list = sorted((p.refdes for p in members), key=_natural_key)
         first = members[0]
         description = first.value or first.lib_ref
-        lines.append(BomLine(
-            refdes_list=refdes_list,
-            manufacturer=first.manufacturer,
-            mpn=first.mpn,
-            description=description,
-            qty=len(members),
-        ))
+        lines.append(
+            BomLine(
+                refdes_list=refdes_list,
+                manufacturer=first.manufacturer,
+                mpn=first.mpn,
+                description=description,
+                qty=len(members),
+            )
+        )
     lines.sort(key=lambda bl: _natural_key(bl.refdes_list[0]))
     return lines
 

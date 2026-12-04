@@ -109,8 +109,9 @@ def bar_cells(bars: list[tuple], spec, radius: float) -> np.ndarray:
     return np.unique(np.concatenate(out).astype(np.int64), axis=0)
 
 
-def via_misses(vias: Iterable, rule, board: LayoutBoard,
-               via_pads: Iterable[int] = ()) -> list[tuple]:
+def via_misses(
+    vias: Iterable, rule, board: LayoutBoard, via_pads: Iterable[int] = ()
+) -> list[tuple]:
     """(via, bar, gap) for each via that breaks the rule."""
     bars = via_bars(board, rule, via_pads)
     if not bars:
@@ -170,25 +171,50 @@ def orient_misses(board: LayoutBoard, rules: Iterable) -> list[tuple]:
         if r.rotation is not None:
             for c in placed:
                 if not _same(c.rotation, r.rotation) or (r.side and c.side != r.side):
-                    out.append((r, c.ref, "rotation",
-                                f"{c.ref} is at {_turn(c.rotation):g} degrees on {c.side}, "
-                                f"where it should be at {_turn(r.rotation):g}"
-                                + (f" on {r.side}" if r.side else "")))
+                    out.append(
+                        (
+                            r,
+                            c.ref,
+                            "rotation",
+                            f"{c.ref} is at {_turn(c.rotation):g} degrees on {c.side}, "
+                            f"where it should be at {_turn(r.rotation):g}"
+                            + (f" on {r.side}" if r.side else ""),
+                        )
+                    )
         elif len(placed) > 1:
             first = placed[0]
             for c in placed[1:]:
                 if c.side != first.side or not _same(c.rotation, first.rotation):
-                    out.append((r, c.ref, "rotation",
-                                f"{c.ref} is at {_turn(c.rotation):g} degrees on {c.side}, "
-                                f"{first.ref} at {_turn(first.rotation):g} on {first.side}; "
-                                "the rule wants them alike"))
+                    out.append(
+                        (
+                            r,
+                            c.ref,
+                            "rotation",
+                            f"{c.ref} is at {_turn(c.rotation):g} degrees on {c.side}, "
+                            f"{first.ref} at {_turn(first.rotation):g} on {first.side}; "
+                            "the rule wants them alike",
+                        )
+                    )
         for key, net in r.pins.items():
             p = pads.get(key)
             if p is not None and p.net != net:
-                out.append((r, p.comp, f"pin:{p.name}",
-                            f"{key} is on {p.net or 'no net'}, where it should be on {net}"))
+                out.append(
+                    (
+                        r,
+                        p.comp,
+                        f"pin:{p.name}",
+                        f"{key} is on {p.net or 'no net'}, where it should be on {net}",
+                    )
+                )
     return out
 
 
-__all__ = ["ANGLE_TOL", "bar_cells", "barred", "gap_misses", "orient_misses",
-           "via_bars", "via_misses"]
+__all__ = [
+    "ANGLE_TOL",
+    "bar_cells",
+    "barred",
+    "gap_misses",
+    "orient_misses",
+    "via_bars",
+    "via_misses",
+]

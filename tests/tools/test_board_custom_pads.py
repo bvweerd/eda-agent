@@ -7,6 +7,7 @@ drawn as a region and linked to the pad with LinkCustomShape.
 The outline, anchor, rounding and hole checks are the footprint's; a board
 pad may have no name and carries a net.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -20,7 +21,7 @@ _L = [[0, 0], [80, 0], [80, 20], [20, 20], [20, 60], [0, 60]]
 
 
 def _Bridge():
-    return RecordingBridge(default={'added': 1})
+    return RecordingBridge(default={"added": 1})
 
 
 def _tool(monkeypatch):
@@ -33,10 +34,11 @@ def _tool(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(_Mcp())
     return tools["pcb_place_custom_pads"], bridge
@@ -73,8 +75,9 @@ def test_refusals_send_nothing(monkeypatch):
     tool, bridge = _tool(monkeypatch)
     got = asyncio.run(tool(pads=[{"outline": _L, "x": 40, "y": 30}]))
     assert got["ok"] is False and "outside the outline" in got["reason"]
-    got = asyncio.run(tool(pads=[{"outline": [[0, 0], [10, 0], [10, 3], [0, 3]],
-                                  "corner_radius_length": 2}]))
+    got = asyncio.run(
+        tool(pads=[{"outline": [[0, 0], [10, 0], [10, 3], [0, 3]], "corner_radius_length": 2}])
+    )
     assert got["ok"] is False and "too short" in got["reason"]
     got = asyncio.run(tool(pads=[{"outline": _L, "hole_size": 30}]))
     assert got["ok"] is False and "hole" in got["reason"]
@@ -85,8 +88,14 @@ def test_refusals_send_nothing(monkeypatch):
 def test_rounded_corners_and_a_hole_go_out(monkeypatch):
     tool, bridge = _tool(monkeypatch)
     hexagon = [[1.5, 0], [0.75, 1.3], [-0.75, 1.3], [-1.5, 0], [-0.75, -1.3], [0.75, -1.3]]
-    asyncio.run(tool(pads=[{"outline": hexagon, "x": 0, "y": 0, "hole_size": 1.0,
-                            "corner_radius_length": 0.1}], units="mm"))
+    asyncio.run(
+        tool(
+            pads=[
+                {"outline": hexagon, "x": 0, "y": 0, "hole_size": 1.0, "corner_radius_length": 0.1}
+            ],
+            units="mm",
+        )
+    )
     f = _fields(bridge.sent[0][1]["pads"])
     assert f["hole_size"] == "1" and f["arcs"]
 
@@ -95,7 +104,7 @@ def _body(name: str) -> str:
     text = _PCB.read_text(encoding="utf-8", errors="replace")
     start = text.index(f"Function {name}(")
     # Comment lines out; braces inside the reply's JSON strings stay.
-    return re.sub(r"(?m)^\s*\{[^}]*\}\s*$", "", text[start:text.index("\nEnd;", start)])
+    return re.sub(r"(?m)^\s*\{[^}]*\}\s*$", "", text[start : text.index("\nEnd;", start)])
 
 
 def test_the_script_links_the_outline_as_the_pads_shape_and_binds_its_net():

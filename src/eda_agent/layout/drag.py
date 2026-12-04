@@ -45,20 +45,28 @@ def _find_track(board: LayoutBoard, key: list[float], layer: str) -> list[Track]
     for t in board.tracks:
         if t.comp or (layer and t.layer.lower() != layer.lower()):
             continue
-        if ((_at(t.x1, t.y1, x1, y1, 0.5) and _at(t.x2, t.y2, x2, y2, 0.5))
-                or (_at(t.x1, t.y1, x2, y2, 0.5) and _at(t.x2, t.y2, x1, y1, 0.5))):
+        if (_at(t.x1, t.y1, x1, y1, 0.5) and _at(t.x2, t.y2, x2, y2, 0.5)) or (
+            _at(t.x1, t.y1, x2, y2, 0.5) and _at(t.x2, t.y2, x1, y1, 0.5)
+        ):
             out.append(t)
     return out
 
 
-def plan_drag(board: LayoutBoard, dx: float, dy: float, via_at: list[float] | None = None,
-              track: list[float] | None = None, layer: str = "",
-              clearance: float | None = None) -> dict[str, Any]:
+def plan_drag(
+    board: LayoutBoard,
+    dx: float,
+    dy: float,
+    via_at: list[float] | None = None,
+    track: list[float] | None = None,
+    layer: str = "",
+    clearance: float | None = None,
+) -> dict[str, Any]:
     """The geometry map that moves a via or a track and keeps it connected."""
     if (via_at is None) == (track is None):
         return {"ok": False, "reason": "give exactly one of via_at or track"}
     if clearance is None:
         from .rules import RuleSet
+
         rs = RuleSet.from_board(board)
         clearance = rs.default_clearance() or rs.max_clearance() or 8.0
 
@@ -85,8 +93,9 @@ def plan_drag(board: LayoutBoard, dx: float, dy: float, via_at: list[float] | No
                 ex = a.cx + a.radius * math.cos(math.radians(ang))
                 ey = a.cy + a.radius * math.sin(math.radians(ang))
                 if _at(ex, ey, x, y):
-                    arcs_left.append({"layer": a.layer, "net": a.net,
-                                      "end": [round(ex, 3), round(ey, 3)]})
+                    arcs_left.append(
+                        {"layer": a.layer, "net": a.net, "end": [round(ex, 3), round(ey, 3)]}
+                    )
 
     def move_via(v: Via) -> None:
         if any(m is v for m in moved_vias):
@@ -103,10 +112,13 @@ def plan_drag(board: LayoutBoard, dx: float, dy: float, via_at: list[float] | No
     else:
         found = _find_track(board, [float(c) for c in track], layer)
         if len(found) != 1:
-            return {"ok": False, "reason": ("no free track matches " if not found else
-                                            f"{len(found)} tracks match ") + str(track)
-                    + (f" on {layer}" if layer else "")
-                    + (": give layer" if len(found) > 1 else "")}
+            return {
+                "ok": False,
+                "reason": ("no free track matches " if not found else f"{len(found)} tracks match ")
+                + str(track)
+                + (f" on {layer}" if layer else "")
+                + (": give layer" if len(found) > 1 else ""),
+            }
         t = found[0]
         i = index[id(t)]
         ends[i] = {0: (t.x1 + dx, t.y1 + dy), 1: (t.x2 + dx, t.y2 + dy)}
@@ -125,20 +137,27 @@ def plan_drag(board: LayoutBoard, dx: float, dy: float, via_at: list[float] | No
         for e, (nx, ny) in moved.items():
             new[2 * e], new[2 * e + 1] = nx, ny
         r = [round(c, 4) for c in new]
-        tracks_map.append({"layer": t.layer, "width": t.width,
-                           "key": [round(c, 4) for c in old], "new": r})
+        tracks_map.append(
+            {"layer": t.layer, "width": t.width, "key": [round(c, 4) for c in old], "new": r}
+        )
         new_tracks.append((t, r))
-    vias_map = [{"key": [round(v.x, 4), round(v.y, 4)],
-                 "new": [round(v.x + dx, 4), round(v.y + dy, 4)]} for v in moved_vias]
+    vias_map = [
+        {"key": [round(v.x, 4), round(v.y, 4)], "new": [round(v.x + dx, 4), round(v.y + dy, 4)]}
+        for v in moved_vias
+    ]
 
     # The gaps the moved copper would leave, against copper that stays put.
     from .fanout import _clear, _obstacles
 
     moving = {id(t) for t, _ in new_tracks} | {id(v) for v in moved_vias}
-    still = LayoutBoard(outline=board.outline, pads=board.pads,
-                        tracks=[t for t in board.tracks if id(t) not in moving],
-                        arcs=board.arcs, vias=[v for v in board.vias if id(v) not in moving],
-                        regions=board.regions)
+    still = LayoutBoard(
+        outline=board.outline,
+        pads=board.pads,
+        tracks=[t for t in board.tracks if id(t) not in moving],
+        arcs=board.arcs,
+        vias=[v for v in board.vias if id(v) not in moving],
+        regions=board.regions,
+    )
     obstacles = _obstacles(still)
     problems = []
     for t, r in new_tracks:
@@ -149,8 +168,15 @@ def plan_drag(board: LayoutBoard, dx: float, dy: float, via_at: list[float] | No
         if not _clear(geom.circle(nx, ny, v.diameter), None, v.net, obstacles, clearance):
             problems.append({"via": [round(nx, 4), round(ny, 4)], "net": v.net})
 
-    return {"ok": True, "moved": what, "dx": dx, "dy": dy,
-            "map": {"tracks": tracks_map, "vias": vias_map},
-            "tracks_moved": len(tracks_map), "vias_moved": len(vias_map),
-            "arcs_not_followed": arcs_left, "clearance": clearance,
-            "clearance_problems": problems}
+    return {
+        "ok": True,
+        "moved": what,
+        "dx": dx,
+        "dy": dy,
+        "map": {"tracks": tracks_map, "vias": vias_map},
+        "tracks_moved": len(tracks_map),
+        "vias_moved": len(vias_map),
+        "arcs_not_followed": arcs_left,
+        "clearance": clearance,
+        "clearance_problems": problems,
+    }

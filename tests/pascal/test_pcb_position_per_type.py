@@ -13,6 +13,7 @@ The schematic side has the same rule and the same shape already
 (SchObjectHasText / SchObjectHasOrientation): a type that lacks the
 member is told so, and the caller gets a reply.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -25,11 +26,10 @@ _PAS = REPO / "scripts" / "altium" / "PCBGeneric.pas"
 
 @pytest.fixture(scope="module")
 def source() -> str:
-    stripped = strip_comments(
-        _PAS.read_text(encoding="utf-8", errors="replace"))
+    stripped = strip_comments(_PAS.read_text(encoding="utf-8", errors="replace"))
     assert len(stripped) > 5000, (
-        "the comment stripper ate the file; every check below would pass "
-        "against nothing")
+        "the comment stripper ate the file; every check below would pass against nothing"
+    )
     assert "Function SetPCBProperty(" in stripped
     return stripped
 
@@ -39,7 +39,8 @@ def resolver(source: str) -> str:
     """The body of the one function that answers where a primitive is."""
     assert "Function PCBPrimitivePos(" in source, (
         "the per-type position resolver is gone; X and Y are back to being "
-        "read off whichever member the base interface happens to publish")
+        "read off whichever member the base interface happens to publish"
+    )
     # The function alone: slicing up to GetPCBProperty took in every
     # helper between the two, and a filter set naming eTrackObject in one
     # of them read as a position given to a track.
@@ -51,19 +52,22 @@ def test_the_base_interface_is_never_asked_for_a_position(source: str):
     for member in ("Obj.x", "Obj.y"):
         assert member not in source, (
             f"{member} is read off the base primitive again, which raises "
-            f"an uncatchable modal on every type that does not declare it")
+            f"an uncatchable modal on every type that does not declare it"
+        )
 
 
-@pytest.mark.parametrize("oid,member", [
-    ("ePadObject", "Pad."),
-    ("eViaObject", "Via."),
-    ("eComponentObject", "Comp."),
-    ("eTextObject", "Txt."),
-    ("eArcObject", "Arc."),
-    ("eFillObject", "Fill."),
-])
-def test_each_type_is_read_through_a_local_of_its_own_type(
-        resolver: str, oid: str, member: str):
+@pytest.mark.parametrize(
+    "oid,member",
+    [
+        ("ePadObject", "Pad."),
+        ("eViaObject", "Via."),
+        ("eComponentObject", "Comp."),
+        ("eTextObject", "Txt."),
+        ("eArcObject", "Arc."),
+        ("eFillObject", "Fill."),
+    ],
+)
+def test_each_type_is_read_through_a_local_of_its_own_type(resolver: str, oid: str, member: str):
     """DelphiScript resolves members against the DECLARED type, so the
     narrowing is what makes the read legal at all."""
     block = resolver.split(f"Oid = {oid} Then", 1)
@@ -72,13 +76,15 @@ def test_each_type_is_read_through_a_local_of_its_own_type(
     assert member in body, f"{oid} is not read through a {member} local"
 
 
-@pytest.mark.parametrize("oid,x_member,y_member", [
-    ("eTextObject", "XLocation", "YLocation"),
-    ("eArcObject", "XCenter", "YCenter"),
-    ("eFillObject", "X1Location", "Y1Location"),
-])
-def test_the_types_that_spell_it_differently(resolver: str, oid: str,
-                                             x_member: str, y_member: str):
+@pytest.mark.parametrize(
+    "oid,x_member,y_member",
+    [
+        ("eTextObject", "XLocation", "YLocation"),
+        ("eArcObject", "XCenter", "YCenter"),
+        ("eFillObject", "X1Location", "Y1Location"),
+    ],
+)
+def test_the_types_that_spell_it_differently(resolver: str, oid: str, x_member: str, y_member: str):
     """These three are the reason the bug existed.
 
     Every member named here is one this build already exercises: text in
@@ -88,16 +94,14 @@ def test_the_types_that_spell_it_differently(resolver: str, oid: str,
     assert x_member in body and y_member in body
 
 
-def test_a_shape_with_no_single_position_is_refused_not_guessed(
-        resolver: str, source: str):
+def test_a_shape_with_no_single_position_is_refused_not_guessed(resolver: str, source: str):
     """A track has two ends and a region has an outline.
 
     Answering with one of them returns a coordinate the caller then acts
     on, which is worse than saying the property is not on this type.
     """
     for oid in ("eTrackObject", "eRegionObject", "ePolyObject"):
-        assert oid not in resolver, (
-            f"{oid} was given a position; it does not have one")
+        assert oid not in resolver, f"{oid} was given a position; it does not have one"
     assert "Found := False" in resolver
     assert "NotePropertyDiag('unreadable'" in source
 
@@ -105,12 +109,12 @@ def test_a_shape_with_no_single_position_is_refused_not_guessed(
 def test_the_getter_returns_a_coordinate_only_when_it_found_one(source: str):
     """Reporting 0 mils for a type with no position is the worst answer
     available: it looks like the corner of the board and reads as data."""
-    getter = source.split("Function GetPCBProperty(", 1)[1].split(
-        "Function SetPCBProperty(", 1)[0]
+    getter = source.split("Function GetPCBProperty(", 1)[1].split("Function SetPCBProperty(", 1)[0]
     branch = getter.split("If (PropName = 'X') Or (PropName = 'Y') Then", 1)[1]
     body = branch.split("Else If PropName = 'Layer'", 1)[0]
     assert "If PosFound Then" in body, (
-        "the coordinate is returned without checking that the type had one")
+        "the coordinate is returned without checking that the type had one"
+    )
     refusal = body.split("Else", 1)[1]
     assert "NotePropertyDiag('unreadable'" in refusal
     assert "Result := '';" in refusal

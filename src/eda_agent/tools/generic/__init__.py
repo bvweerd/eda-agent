@@ -31,27 +31,31 @@ from ...units import MILS_PER_MM, MM_PER_MIL, format_length
 #: The tool's own arguments are already protected: an unknown top-level
 #: argument is rejected by the schema. Only the contents of these dicts
 #: were unchecked.
-PLACEMENT_KEYS = frozenset({
-    "library_path",
-    "lib_reference",
-    "x",
-    "y",
-    "rotation",
-    "designator",
-    "footprint",
-    "part_id",
-})
+PLACEMENT_KEYS = frozenset(
+    {
+        "library_path",
+        "lib_reference",
+        "x",
+        "y",
+        "rotation",
+        "designator",
+        "footprint",
+        "part_id",
+    }
+)
 
 
 #: The keys a managed placement dict is read for.
-MANAGED_PLACEMENT_KEYS = frozenset({
-    "design_item_id",
-    "part_id",
-    "x",
-    "y",
-    "rotation",
-    "designator",
-})
+MANAGED_PLACEMENT_KEYS = frozenset(
+    {
+        "design_item_id",
+        "part_id",
+        "x",
+        "y",
+        "rotation",
+        "designator",
+    }
+)
 
 
 def unknown_placement_keys(
@@ -71,27 +75,28 @@ def unknown_placement_keys(
         for key in item:
             if key in valid or key in found:
                 continue
-            near = difflib.get_close_matches(
-                str(key), sorted(valid), n=1, cutoff=0.5)
+            near = difflib.get_close_matches(str(key), sorted(valid), n=1, cutoff=0.5)
             found[key] = near[0] if near else None
     return found
 
 
-def _unknown_keys_refusal(placements: list[dict[str, Any]],
-                          valid: frozenset[str],
-                          consequence: str) -> dict[str, Any] | None:
+def _unknown_keys_refusal(
+    placements: list[dict[str, Any]], valid: frozenset[str], consequence: str
+) -> dict[str, Any] | None:
     """The reply for placement dicts with keys nothing reads, or None."""
     unknown = unknown_placement_keys(placements, valid)
     if not unknown:
         return None
     described = [
         f"{key!r}" + (f" (did you mean {near!r}?)" if near else "")
-        for key, near in sorted(unknown.items())]
+        for key, near in sorted(unknown.items())
+    ]
     return {
         "error": "UNKNOWN_PLACEMENT_KEYS",
         "reason": (
             "placement dicts carry keys this tool does not read, and acting "
-            f"on the rest would {consequence}: " + ", ".join(described)),
+            f"on the rest would {consequence}: " + ", ".join(described)
+        ),
         "valid_keys": sorted(valid),
         "placed": 0,
         "failed": 0,
@@ -99,8 +104,7 @@ def _unknown_keys_refusal(placements: list[dict[str, Any]],
     }
 
 
-async def _focus_sheet(bridge: Any,
-                       document_path: str | None) -> dict[str, Any] | None:
+async def _focus_sheet(bridge: Any, document_path: str | None) -> dict[str, Any] | None:
     """Make ``document_path`` the active sheet; the reply if that failed.
 
     Placement lands on the active schematic, and a sheet just created is
@@ -109,12 +113,13 @@ async def _focus_sheet(bridge: Any,
     if not document_path:
         return None
     focus = await bridge.send_command_async(
-        "application.set_active_document", {"file_path": document_path})
+        "application.set_active_document", {"file_path": document_path}
+    )
     if isinstance(focus, dict) and not focus.get("success", True):
         return {
             "error": "FOCUS_FAILED",
             "reason": f"could not focus {document_path} before placement; "
-                      "aborting to avoid placing on the wrong sheet",
+            "aborting to avoid placing on the wrong sheet",
             "focus_result": focus,
             "placed": 0,
         }
@@ -166,8 +171,7 @@ async def _refuse_manual_sheet_layout(
     try:
         counted = await bridge.send_command_async(
             "generic.get_object_count",
-            {"object_type": "eSchComponent",
-             "scope": scope_to_wire(scope), "filter": ""},
+            {"object_type": "eSchComponent", "scope": scope_to_wire(scope), "filter": ""},
         )
     except Exception:  # noqa: BLE001 - fail open
         return None
@@ -225,6 +229,7 @@ def _assignments(value: Any) -> Any:
     joined by ``|``. A dict or a list of pairs is accepted too. Names go
     to Altium as written: UseTTFonts on board text is written by the
     script, which reads each text's kind."""
+
     def text(v: Any) -> str:
         return ("true" if v else "false") if isinstance(v, bool) else str(v)
 
@@ -241,8 +246,10 @@ def _literal_wildcard_note(filt: str) -> str:
     for cond in str(filt or "").split("|"):
         m = re.match(r"\s*([A-Za-z0-9_.]+)\s*=\s*(.*)$", cond)
         if m and re.search(r"[*?]", m.group(2)):
-            return (f"{m.group(1)}={m.group(2)} matches that text exactly; "
-                    f"for a pattern write {m.group(1)}~{m.group(2)}")
+            return (
+                f"{m.group(1)}={m.group(2)} matches that text exactly; "
+                f"for a pattern write {m.group(1)}~{m.group(2)}"
+            )
     return ""
 
 
@@ -299,8 +306,10 @@ def _set_in_mils(set_str: str, object_type: str) -> tuple[str, str]:
         m = _LENGTH_WITH_UNIT.match(name.strip()) if eq else None
         prop = _BOARD_LENGTHS.get((m.group("stem") if m else name.strip()).lower())
         if m and prop is None:
-            return set_str, (f"{name.strip()}: {m.group('stem')} is not a board length "
-                             f"Altium takes in mils; give it by its own name")
+            return set_str, (
+                f"{name.strip()}: {m.group('stem')} is not a board length "
+                f"Altium takes in mils; give it by its own name"
+            )
         if m:
             try:
                 mils = float(value.strip())
@@ -322,12 +331,13 @@ def _merge_items(items: Any, shared: dict[str, Any]) -> Any:
     an item's own value wins. A refusal dict when items is not a list of
     dicts."""
     if not isinstance(items, list) or not items:
-        return {"ok": False, "reason": "items must be a non-empty list of "
-                                       "argument dicts"}
+        return {"ok": False, "reason": "items must be a non-empty list of argument dicts"}
     for i, item in enumerate(items):
         if not isinstance(item, dict):
-            return {"ok": False, "reason": f"items[{i}] is not a dict of "
-                                           "arguments; nothing was sent"}
+            return {
+                "ok": False,
+                "reason": f"items[{i}] is not a dict of arguments; nothing was sent",
+            }
     return [{**shared, **item} for item in items]
 
 
@@ -356,13 +366,16 @@ def bad_filter(cond: str, **extra: Any) -> dict[str, Any]:
     hint = ""
     if _FILTER_NAME.fullmatch(cond.strip()):
         hint = f" For a true/false property write {cond.strip()}=true."
-    return {"error": f'Filter condition "{cond}" is not Name=Value. A filter is '
-                     "Name=Value conditions joined by |, each matched exactly, "
-                     "a number property as a number "
-                     "(also Name!=Value, Name<Value, >, <=, >= on numbers, and "
-                     "Name~pattern / Name!~pattern with * and ? wildcards); Altium "
-                     "query expressions (OnLayer(...), Or, And) and bare names are "
-                     f"not understood.{hint} Nothing was sent.", **extra}
+    return {
+        "error": f'Filter condition "{cond}" is not Name=Value. A filter is '
+        "Name=Value conditions joined by |, each matched exactly, "
+        "a number property as a number "
+        "(also Name!=Value, Name<Value, >, <=, >= on numbers, and "
+        "Name~pattern / Name!~pattern with * and ? wildcards); Altium "
+        "query expressions (OnLayer(...), Or, And) and bare names are "
+        f"not understood.{hint} Nothing was sent.",
+        **extra,
+    }
 
 
 def _mark_erc_page(result: Any) -> Any:
@@ -385,18 +398,24 @@ def _mark_erc_page(result: Any) -> Any:
         result["warning"] = (
             f"{result['returned']} of {result['violation_count']} violations "
             "returned. Pass limit=0 for all of them, or offset=next_offset "
-            "for the next page.")
+            "for the next page."
+        )
     return result
 
 
 #: What a sheet left unsaved and open can still get wrong.
 _STALE_UNTIL_REOPENED = (
     "Until this sheet is saved, closed and opened again, a compile or ERC "
-    "can still judge it by what it held before.")
+    "can still judge it by what it held before."
+)
 
 #: The reply of a tool told not to save and reopen.
-_NOT_REOPENED = {"done": False, "saved": False, "reason": "reopen=False",
-                 "until_reopened": _STALE_UNTIL_REOPENED}
+_NOT_REOPENED = {
+    "done": False,
+    "saved": False,
+    "reason": "reopen=False",
+    "until_reopened": _STALE_UNTIL_REOPENED,
+}
 
 
 async def _reopen_sheet(bridge) -> dict[str, Any]:
@@ -421,19 +440,33 @@ async def _reopen_sheet(bridge) -> dict[str, Any]:
         if not path.lower().endswith(".schdoc"):
             return {"done": False, "reason": "the active document is not a saved sheet"}
         saved = await bridge.send_command_async(
-            "application.save_document", {"file_path": path}, timeout=60)
+            "application.save_document", {"file_path": path}, timeout=60
+        )
         if isinstance(saved, dict) and saved.get("saved") is False:
-            return {"done": False, "file_path": path, "saved": False,
-                    "reason": str(saved.get("reason") or "the sheet was not written"),
-                    "until_reopened": _STALE_UNTIL_REOPENED}
-        await bridge.send_command_async("application.close_document", {"file_path": path},
-                                        timeout=60)
-        await bridge.send_command_async("application.run_process", {
-            "process_name": "WorkspaceManager:OpenObject",
-            "parameters": f"ObjectKind=Document|FileName={path}"})
+            return {
+                "done": False,
+                "file_path": path,
+                "saved": False,
+                "reason": str(saved.get("reason") or "the sheet was not written"),
+                "until_reopened": _STALE_UNTIL_REOPENED,
+            }
+        await bridge.send_command_async(
+            "application.close_document", {"file_path": path}, timeout=60
+        )
+        await bridge.send_command_async(
+            "application.run_process",
+            {
+                "process_name": "WorkspaceManager:OpenObject",
+                "parameters": f"ObjectKind=Document|FileName={path}",
+            },
+        )
         await bridge.send_command_async("application.set_active_document", {"file_path": path})
-        return {"done": True, "file_path": path, "saved": True,
-                "why": "Altium's ERC keeps a sheet's old frame until it is reopened"}
+        return {
+            "done": True,
+            "file_path": path,
+            "saved": True,
+            "why": "Altium's ERC keeps a sheet's old frame until it is reopened",
+        }
     except AltiumError as exc:
         return {"done": False, "reason": str(exc)}
 
@@ -489,17 +522,18 @@ _SCH_MARGINS = ("pin_name_margin", "pin_number_margin", "cutter_fixed_length")
 #: empty and HarnessColor at its default; AutoSize kept.
 _PORT_FIELDS_DO_NOT_SAVE = (
     "OverrideDisplayString and HarnessColor read back on the port now, but do "
-    "not survive saving and reopening the sheet (AD 26.11). AutoSize does.")
+    "not survive saving and reopening the sheet (AD 26.11). AutoSize does."
+)
 
 #: Measured 2026-11-06 on a SchLib symbol and on a sheet.
 _PARAMETER_LOCK_DOES_NOT_SAVE = (
     "GraphicallyLocked reads back on the parameter now, but does not survive "
     "saving and reopening the document (AD 26.11). ShowName and Autoposition "
-    "do.")
+    "do."
+)
 
 
-async def _send_rule_aware(tool: str, object_types: list[str],
-                           params: dict[str, Any], run) -> Any:
+async def _send_rule_aware(tool: str, object_types: list[str], params: dict[str, Any], run) -> Any:
     """Run a generic write (``run()``); one that touches design rules logs
     what it changed, the same as the rule tools, so a DRC can list it."""
     from ...export.drc_rules import is_rule_type, logged_rule_edit
@@ -510,11 +544,11 @@ async def _send_rule_aware(tool: str, object_types: list[str],
 
 
 def _hex_to_bgr(colour: str) -> int | None:
-    """"#RRGGBB" as Altium's packed blue-green-red integer; None if malformed."""
+    """ "#RRGGBB" as Altium's packed blue-green-red integer; None if malformed."""
     hexpart = colour.strip().lstrip("#")
     if len(hexpart) != 6 or any(c not in "0123456789abcdefABCDEF" for c in hexpart):
         return None
-    r_, g_, b_ = (int(hexpart[i:i + 2], 16) for i in (0, 2, 4))
+    r_, g_, b_ = (int(hexpart[i : i + 2], 16) for i in (0, 2, 4))
     return r_ | (g_ << 8) | (b_ << 16)
 
 
@@ -588,18 +622,22 @@ def rule_text(rule: Any, label: str) -> tuple[str, str]:
         return "", f"{label} must be a non-empty object"
     keys = [str(k).strip().upper() for k in rule]
     if "RULEKIND" not in keys:
-        return "", (f"{label} needs RULEKIND, e.g. "
-                    "Length, MatchedLengths, Clearance or SupplyNets")
+        return "", (f"{label} needs RULEKIND, e.g. Length, MatchedLengths, Clearance or SupplyNets")
     if len(set(keys)) != len(keys):
         return "", f"{label} names a field twice"
     parts = []
     for key, (_, val) in zip(keys, rule.items(), strict=True):
         val = str(val)
-        if not key or any(c in key for c in "=|" + FILE_FIELD_SEPARATOR) \
-                or any(c in val for c in "|" + FILE_FIELD_SEPARATOR):
-            return "", (f"{label} {key!r}: a field name "
-                        "must be non-empty without '=', and neither may "
-                        "hold '|' or U+00A6, which separate the fields")
+        if (
+            not key
+            or any(c in key for c in "=|" + FILE_FIELD_SEPARATOR)
+            or any(c in val for c in "|" + FILE_FIELD_SEPARATOR)
+        ):
+            return "", (
+                f"{label} {key!r}: a field name "
+                "must be non-empty without '=', and neither may "
+                "hold '|' or U+00A6, which separate the fields"
+            )
         parts.append(f"{key}={val}")
     return RULE_FIELD_SEPARATOR.join(parts), ""
 
@@ -698,22 +736,63 @@ def template_guid(value: Any) -> str | None:
     return text if _TEMPLATE_GUID.fullmatch(text) else None
 
 
-_READONLY_PCB_PROPS = frozenset({
-    "Poured", "PourIndex", "ObjectId", "Descriptor", "DetailString",
-    "DRCError", "UniqueID", "UniqueId", "IsElectricalPrim", "InComponent",
-    "Component", "InPolygon", "IsRedundant", "TopShapeName",
-    "IsTestpoint_Top", "IsTestpoint_Bottom",
-    "IsAssyTestpoint_Top", "IsAssyTestpoint_Bottom",
-    "BoundsLeft", "BoundsBottom", "BoundsRight", "BoundsTop", "Identifier",
-})
+_READONLY_PCB_PROPS = frozenset(
+    {
+        "Poured",
+        "PourIndex",
+        "ObjectId",
+        "Descriptor",
+        "DetailString",
+        "DRCError",
+        "UniqueID",
+        "UniqueId",
+        "IsElectricalPrim",
+        "InComponent",
+        "Component",
+        "InPolygon",
+        "IsRedundant",
+        "TopShapeName",
+        "IsTestpoint_Top",
+        "IsTestpoint_Bottom",
+        "IsAssyTestpoint_Top",
+        "IsAssyTestpoint_Bottom",
+        "BoundsLeft",
+        "BoundsBottom",
+        "BoundsRight",
+        "BoundsTop",
+        "Identifier",
+    }
+)
 
-_PCB_OBJECT_TYPES = frozenset({
-    "etrackobject", "track", "epadobject", "pad", "eviaobject", "via",
-    "earcobject", "arc", "efillobject", "fill", "epolyobject", "poly",
-    "polygon", "eregionobject", "region", "etextobject", "pcbtext",
-    "ecomponentobject", "component", "ecomponentbodyobject", "componentbody",
-    "edimensionobject", "dimension", "eroomobject", "room",
-})
+_PCB_OBJECT_TYPES = frozenset(
+    {
+        "etrackobject",
+        "track",
+        "epadobject",
+        "pad",
+        "eviaobject",
+        "via",
+        "earcobject",
+        "arc",
+        "efillobject",
+        "fill",
+        "epolyobject",
+        "poly",
+        "polygon",
+        "eregionobject",
+        "region",
+        "etextobject",
+        "pcbtext",
+        "ecomponentobject",
+        "component",
+        "ecomponentbodyobject",
+        "componentbody",
+        "edimensionobject",
+        "dimension",
+        "eroomobject",
+        "room",
+    }
+)
 
 
 def _readonly_pcb_modify(object_type: str, assignments: str) -> str:
@@ -730,15 +809,29 @@ def _readonly_pcb_modify(object_type: str, assignments: str) -> str:
 
 
 def _modify_preflight_failure(operations: list, index: int, reason: str) -> dict:
-    return {"success": False, "ok": False, "error": "UNSUPPORTED_PROPERTY",
-            "reason": reason, "stage": "preflight", "partial": False,
-            "rollback_performed": False, "operations_processed": 0,
-            "operations_failed": 1, "operations_skipped": len(operations) - 1,
-            "total_matched": 0,
-            "results": [{"index": i, "status": "failed" if i == index else "skipped",
-                         "committed": False, "matched": 0,
-                         "note": reason if i == index else "batch_preflight_failed"}
-                        for i in range(len(operations))]}
+    return {
+        "success": False,
+        "ok": False,
+        "error": "UNSUPPORTED_PROPERTY",
+        "reason": reason,
+        "stage": "preflight",
+        "partial": False,
+        "rollback_performed": False,
+        "operations_processed": 0,
+        "operations_failed": 1,
+        "operations_skipped": len(operations) - 1,
+        "total_matched": 0,
+        "results": [
+            {
+                "index": i,
+                "status": "failed" if i == index else "skipped",
+                "committed": False,
+                "matched": 0,
+                "note": reason if i == index else "batch_preflight_failed",
+            }
+            for i in range(len(operations))
+        ],
+    }
 
 
 def register_generic_tools(mcp):
@@ -757,17 +850,16 @@ def register_generic_tools(mcp):
 
 
 # Schematic power ports, net labels, and free text are placed via the
-    # dedicated handlers place_power_port / place_net_label / place_note.
+# dedicated handlers place_power_port / place_net_label / place_note.
 
 
 #: Power port styles the bridge draws (Utils.pas IsPowerPortStyle).
-POWER_PORT_STYLES = ("circle", "arrow", "bar", "wave",
-                     "gnd_power", "gnd_signal", "gnd_earth")
+POWER_PORT_STYLES = ("circle", "arrow", "bar", "wave", "gnd_power", "gnd_signal", "gnd_earth")
 
 #: Sheet sizes generic.set_sheet_size can set (the OrCAD set it cannot).
-_SHEET_STYLES_SETTABLE = frozenset({
-    "A4", "A3", "A2", "A1", "A0", "A", "B", "C", "D", "E",
-    "LETTER", "LEGAL", "TABLOID"})
+_SHEET_STYLES_SETTABLE = frozenset(
+    {"A4", "A3", "A2", "A1", "A0", "A", "B", "C", "D", "E", "LETTER", "LEGAL", "TABLOID"}
+)
 
 
 def _outside_sheet_report(frame: dict, Box, fit_report, limit: int) -> dict:
@@ -781,37 +873,68 @@ def _outside_sheet_report(frame: dict, Box, fit_report, limit: int) -> dict:
     for o in frame.get("objects") or []:
         x1, y1, x2, y2 = o["bbox"]
         kind = str(o.get("type", ""))
-        if kind == "parameter":     # a document field, never drawn at 0,0
+        if kind == "parameter":  # a document field, never drawn at 0,0
             continue
-        boxes.append(Box(kind, o.get("label", ""), min(x1, x2), min(y1, y2),
-                         max(x1, x2), max(y1, y2)))
+        boxes.append(
+            Box(kind, o.get("label", ""), min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
+        )
     title = None
-    corner = [b for b in frame.get("template_boxes") or []
-              if min(b[0], b[2]) > fx / 2 and max(b[1], b[3]) < fy / 2]
+    corner = [
+        b
+        for b in frame.get("template_boxes") or []
+        if min(b[0], b[2]) > fx / 2 and max(b[1], b[3]) < fy / 2
+    ]
     if corner:
         tx1 = min(min(b[0], b[2]) for b in corner)
         ty2 = max(max(b[1], b[3]) for b in corner)
         title = (fx - tx1, ty2)
     elif frame.get("title_block_on", True):
         from eda_agent.design.sheet_fit import DEFAULT_TITLE_BLOCK
+
         title = DEFAULT_TITLE_BLOCK
-    style_names = ["A4", "A3", "A2", "A1", "A0", "A", "B", "C", "D", "E",
-                   "LETTER", "LEGAL", "TABLOID", "ORCADA", "ORCADB", "ORCADC",
-                   "ORCADD", "ORCADE"]
+    style_names = [
+        "A4",
+        "A3",
+        "A2",
+        "A1",
+        "A0",
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "LETTER",
+        "LEGAL",
+        "TABLOID",
+        "ORCADA",
+        "ORCADB",
+        "ORCADC",
+        "ORCADD",
+        "ORCADE",
+    ]
     style = int(frame.get("sheet_style", 0) or 0)
-    size = "CUSTOM" if frame.get("use_custom") else (
-        style_names[style] if 0 <= style < len(style_names) else "CUSTOM")
+    size = (
+        "CUSTOM"
+        if frame.get("use_custom")
+        else (style_names[style] if 0 <= style < len(style_names) else "CUSTOM")
+    )
     report = fit_report(boxes, size, frame=(fx, fy), title_block=title)
     report["outside"] = report["outside"][:limit]
     if report.get("verdict") == "enlarge" and frame.get("template"):
         from eda_agent.design.sheet_fit import template_for_size
-        report["to_template"] = template_for_size(frame["template"],
-                                                  report["to_size"])
+
+        report["to_template"] = template_for_size(frame["template"], report["to_size"])
         if not report["to_template"]:
             report["template_note"] = (
                 f"no {report['to_size']} template of the same family was "
-                f"found beside {frame['template']}")
-    return {"ok": True, "file_path": frame.get("file_path", ""),
-            "template": frame.get("template", ""), "objects": len(boxes),
-            "title_block": list(title) if title else None,
-            "truncated": bool(frame.get("truncated")), **report}
+                f"found beside {frame['template']}"
+            )
+    return {
+        "ok": True,
+        "file_path": frame.get("file_path", ""),
+        "template": frame.get("template", ""),
+        "objects": len(boxes),
+        "title_block": list(title) if title else None,
+        "truncated": bool(frame.get("truncated")),
+        **report,
+    }

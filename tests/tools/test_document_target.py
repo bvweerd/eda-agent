@@ -13,6 +13,7 @@ opens a project, and get_project_files lists its documents by full path.
 The path and kind checks are compiled with Free Pascal, as Altium runs
 them; the rest is checked in the source and through the tools.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -44,6 +45,7 @@ def _pas(s: str) -> str:
 # The dispatcher
 # ---------------------------------------------------------------------------
 
+
 def test_ensure_runs_before_the_handler_and_its_refusal_replaces_it():
     body = _routine("StatusForm.pas", "ProcessSingleRequest")
     ensure = body.index("EnsureOut := EnsureTarget(Command, Params, RequestId);")
@@ -68,11 +70,20 @@ def test_the_named_target_is_what_a_write_acts_on():
 
 def test_ensure_opens_the_project_first_and_checks_the_front():
     body = _routine("StatusForm.pas", "EnsureTarget")
-    for code in ("'BAD_TARGET'", "'KIND_MISMATCH'", "'NOT_IN_PROJECT'", "'NOT_OPEN'",
-                 "'TARGET_NOT_FOUND'", "'WRONG_DOCUMENT'", "'WRONG_PROJECT'"):
+    for code in (
+        "'BAD_TARGET'",
+        "'KIND_MISMATCH'",
+        "'NOT_IN_PROJECT'",
+        "'NOT_OPEN'",
+        "'TARGET_NOT_FOUND'",
+        "'WRONG_DOCUMENT'",
+        "'WRONG_PROJECT'",
+    ):
         assert code in body
     # the project is opened before a member is looked for or opened
-    assert body.index("RunProcess('WorkspaceManager:OpenObject')") < body.index("EnsureMember(Project, Doc)")
+    assert body.index("RunProcess('WorkspaceManager:OpenObject')") < body.index(
+        "EnsureMember(Project, Doc)"
+    )
     assert body.index("EnsureMember(Project, Doc)") < body.index("ServerDoc := EnsureOpen(Doc);")
     # the front is read from the view, and compared after the show
     assert body.count("Front := EdFrontPath(0);") >= 2
@@ -102,13 +113,16 @@ def test_a_member_is_never_opened_without_its_project():
 # set_active_document, set_active_project, get_project_files
 # ---------------------------------------------------------------------------
 
+
 def test_set_active_document_takes_a_full_path_only():
     body = _routine("Application.pas", "App_SetActiveDocument")
     assert "EnsurePathProblem(Doc, False)" in body
-    assert "DM_FocusedProject" not in body          # the old focused-project walk
-    assert "Copy(LowerDocPath" not in body           # the old "ends with" match
+    assert "DM_FocusedProject" not in body  # the old focused-project walk
+    assert "Copy(LowerDocPath" not in body  # the old "ends with" match
     assert "EnsureMember(Project, Doc)" in body
-    assert body.index("Client.ShowDocument(ServerDoc)") < body.index("If Not EnsureSame(Front, Doc) Then")
+    assert body.index("Client.ShowDocument(ServerDoc)") < body.index(
+        "If Not EnsureSame(Front, Doc) Then"
+    )
 
 
 def test_the_new_commands_are_dispatched_and_classified():
@@ -124,8 +138,15 @@ def test_the_new_commands_are_dispatched_and_classified():
 
 def test_project_files_carry_path_state_and_the_unsaved_record():
     body = _routine("Application.pas", "ProjectFilesJson")
-    for field in ("'file_path'", "'kind'", "'in_project_folder'", "'exists'", "'loaded'",
-                  "'front'", "'\"modified\":'"):
+    for field in (
+        "'file_path'",
+        "'kind'",
+        "'in_project_folder'",
+        "'exists'",
+        "'loaded'",
+        "'front'",
+        "'\"modified\":'",
+    ):
         assert field.strip("'") in body or field in body
     assert "EdDocFields(P, Modified)" in body
 
@@ -134,21 +155,28 @@ def test_project_files_carry_path_state_and_the_unsaved_record():
 # The path and kind checks, compiled
 # ---------------------------------------------------------------------------
 
+
 def _run(tmp_path: Path, body: list[str]) -> list[str]:
     fpc = shutil.which("fpc")
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
-    source = "\n\n".join(_routine("Application.pas", n) for n in
-                         ("EnsurePathProblem", "EnsureKindProblem", "EnsureDocKind"))
-    program = "\n".join(["program target;", "{$mode delphi}{$H+}", "uses SysUtils;",
-                         source, "begin", *body, "end."])
+    source = "\n\n".join(
+        _routine("Application.pas", n)
+        for n in ("EnsurePathProblem", "EnsureKindProblem", "EnsureDocKind")
+    )
+    program = "\n".join(
+        ["program target;", "{$mode delphi}{$H+}", "uses SysUtils;", source, "begin", *body, "end."]
+    )
     src = tmp_path / "target.pas"
     src.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, "-v0", f"-FE{tmp_path}", str(src)],
-                           capture_output=True, text=True)
+    built = subprocess.run([fpc, "-v0", f"-FE{tmp_path}", str(src)], capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
-    ran = subprocess.run([str(tmp_path / ("target.exe" if os.name == "nt" else "target"))], capture_output=True, text=True,
-                         timeout=60)
+    ran = subprocess.run(
+        [str(tmp_path / ("target.exe" if os.name == "nt" else "target"))],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
     assert ran.returncode == 0, ran.stdout + ran.stderr
     return ran.stdout.splitlines()
 
@@ -190,18 +218,26 @@ KINDS = [
 
 def test_a_command_at_the_wrong_kind_of_document_is_refused(tmp_path):
     body = [f"  WriteLn(EnsureKindProblem({_pas(c)}, {_pas(d)}));" for c, d, _ in KINDS]
-    body += [f"  WriteLn(EnsureDocKind({_pas(p)}));" for p in
-             (r"C:\A\x.PcbDoc", r"C:\A\x.SCHDOC", r"C:\A\x.PcbLib", r"C:\A\x.SchLib",
-              r"C:\A\x.OutJob")]
+    body += [
+        f"  WriteLn(EnsureDocKind({_pas(p)}));"
+        for p in (
+            r"C:\A\x.PcbDoc",
+            r"C:\A\x.SCHDOC",
+            r"C:\A\x.PcbLib",
+            r"C:\A\x.SchLib",
+            r"C:\A\x.OutJob",
+        )
+    ]
     out = _run(tmp_path, body)
     for (cmd, doc, want), got in zip(KINDS, out):
         assert got.startswith(want) if want else got == "", (cmd, doc, got)
-    assert out[len(KINDS):] == ["PCB", "SCH", "PCBLIB", "SCHLIB", ""]
+    assert out[len(KINDS) :] == ["PCB", "SCH", "PCBLIB", "SCHLIB", ""]
 
 
 # ---------------------------------------------------------------------------
 # The tools
 # ---------------------------------------------------------------------------
+
 
 class _Bridge:
     def __init__(self, refuse=None):
@@ -220,6 +256,7 @@ _Mcp = FakeMcp
 
 def _tools(monkeypatch, bridge):
     from eda_agent.tools import application
+
     mcp = _Mcp()
     application.register_application_tools(mcp)
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
@@ -231,14 +268,19 @@ def test_the_tools_send_full_paths_and_the_project(monkeypatch):
     tools = _tools(monkeypatch, bridge)
     asyncio.run(tools["app_set_active_project"](project_path=r"C:\B\B.PrjPcb"))
     asyncio.run(tools["app_get_project_files"](project_path=r"C:\B\B.PrjPcb"))
-    asyncio.run(tools["app_set_active_document"](file_path=r"C:\B\PCB.PcbDoc",
-                                                 project_path=r"C:\B\B.PrjPcb"))
+    asyncio.run(
+        tools["app_set_active_document"](
+            file_path=r"C:\B\PCB.PcbDoc", project_path=r"C:\B\B.PrjPcb"
+        )
+    )
     asyncio.run(tools["app_set_active_document"](file_path=r"C:\B\PCB.PcbDoc"))
     assert bridge.sent == [
         ("application.set_active_project", {"project_path": r"C:\B\B.PrjPcb"}),
         ("application.get_project_files", {"project_path": r"C:\B\B.PrjPcb"}),
-        ("application.set_active_document", {"file_path": r"C:\B\PCB.PcbDoc",
-                                             "project_path": r"C:\B\B.PrjPcb"}),
+        (
+            "application.set_active_document",
+            {"file_path": r"C:\B\PCB.PcbDoc", "project_path": r"C:\B\B.PrjPcb"},
+        ),
         ("application.set_active_document", {"file_path": r"C:\B\PCB.PcbDoc"}),
     ]
 
@@ -251,6 +293,9 @@ def test_with_a_project_the_tool_opens_nothing_itself(monkeypatch, tmp_path):
     bridge = _Bridge(refuse="NOT_LOADED: Document not loaded")
     tools = _tools(monkeypatch, bridge)
     with pytest.raises(AltiumError):
-        asyncio.run(tools["app_set_active_document"](file_path=str(doc),
-                                                     project_path=str(tmp_path / "B.PrjPcb")))
+        asyncio.run(
+            tools["app_set_active_document"](
+                file_path=str(doc), project_path=str(tmp_path / "B.PrjPcb")
+            )
+        )
     assert [c for c, _ in bridge.sent] == ["application.set_active_document"]

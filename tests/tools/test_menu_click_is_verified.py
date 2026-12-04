@@ -40,8 +40,9 @@ class _Menu:
         monkeypatch.setattr(menu, "bar_items", lambda pid: {"Tools": top})
         monkeypatch.setattr(menu, "close_open_menu", lambda pid: self.open.clear())
         monkeypatch.setattr(menu, "_submenus", lambda pid: list(self.open))
-        monkeypatch.setattr(menu, "_newest_popup",
-                            lambda pid, before, timeout=6.0: 1 if self.open else None)
+        monkeypatch.setattr(
+            menu, "_newest_popup", lambda pid, before, timeout=6.0: 1 if self.open else None
+        )
         monkeypatch.setattr(menu, "_items_of", lambda hwnd: list(self.entries))
         monkeypatch.setattr(menu, "_name", lambda node: node.name)
         monkeypatch.setattr(menu, "_visible_rect", lambda node: node.rect)
@@ -114,8 +115,12 @@ def test_another_dialog_than_the_one_expected_fails(monkeypatch):
     m = _Menu(ENTRIES)
     m.install(monkeypatch)
     _dialogs(monkeypatch, [[], [(5, "SI Setup Options")]])
-    out = menu.click_path(1, "Tools|Update From PCB Libraries",
-                          expect_dialog="Update From PCB Librar", expect_timeout=0.1)
+    out = menu.click_path(
+        1,
+        "Tools|Update From PCB Libraries",
+        expect_dialog="Update From PCB Librar",
+        expect_timeout=0.1,
+    )
     assert out["ok"] is False and out["opened_instead"] == ["SI Setup Options"]
 
 
@@ -124,14 +129,19 @@ def test_the_expected_dialog_passes_and_is_named(monkeypatch):
     m = _Menu(ENTRIES)
     m.install(monkeypatch)
     _dialogs(monkeypatch, [[], [(5, "Update From PCB Libraries - Options")]])
-    out = menu.click_path(1, "Tools|Update From PCB Libraries",
-                          expect_dialog="Update From PCB Librar", expect_timeout=0.1)
+    out = menu.click_path(
+        1,
+        "Tools|Update From PCB Libraries",
+        expect_dialog="Update From PCB Librar",
+        expect_timeout=0.1,
+    )
     assert out["ok"] is True and out["opened"] == ["Update From PCB Libraries - Options"]
 
 
 @pytest.mark.parametrize("target", ["schematic", "pcb"])
 def test_update_from_libraries_names_the_wizard_it_expects(target):
     from eda_agent.tools import uiauto
+
     assert target in uiauto._MENU_EXPECT
     wanted = menu._flat_title(uiauto._MENU_EXPECT[target])
     assert wanted in menu._flat_title(uiauto._MENU_PATHS[target])

@@ -7,6 +7,7 @@ chains to merge into one track each.
 what to delete and what to stretch. One pass over an index of track ends,
 so the cost grows with the number of tracks, not its square.
 """
+
 from __future__ import annotations
 
 import math
@@ -81,9 +82,13 @@ class _Grid:
         return self.cells.get((layer, int(p[0] // _CELL), int(p[1] // _CELL)), [])
 
 
-def plan(tracks: Iterable[Piece], mode: str = "slivers", min_length: float = 1.0,
-         blocked: Callable[[str, tuple[float, float]], str] | None = None,
-         others: Iterable[Piece] = ()) -> Plan:
+def plan(
+    tracks: Iterable[Piece],
+    mode: str = "slivers",
+    min_length: float = 1.0,
+    blocked: Callable[[str, tuple[float, float]], str] | None = None,
+    others: Iterable[Piece] = (),
+) -> Plan:
     """What ``mode`` (slivers, merge or both) does to ``tracks``.
 
     A sliver is a track shorter than ``min_length``. A merge joins tracks
@@ -125,8 +130,7 @@ def plan(tracks: Iterable[Piece], mode: str = "slivers", min_length: float = 1.0
         s = a.ends()[ei]
         fa, fb = a.ends()[1 - ei], b.ends()[1 - ej]
         ax, ay, bx, by = fa[0] - s[0], fa[1] - s[1], fb[0] - s[0], fb[1] - s[1]
-        if (abs(ax * by - ay * bx) > 1e-4 * a.length * b.length
-                or ax * bx + ay * by >= 0):
+        if abs(ax * by - ay * bx) > 1e-4 * a.length * b.length or ax * bx + ay * by >= 0:
             return ""
         if blocked is not None:
             what = blocked(a.layer, s)
@@ -167,8 +171,9 @@ def plan(tracks: Iterable[Piece], mode: str = "slivers", min_length: float = 1.0
         if len(free) != 2:
             continue
         keep = live[members[0]]
-        out.merges.append((keep, [free[0][0], free[0][1], free[1][0], free[1][1]],
-                           [live[i] for i in members[1:]]))
+        out.merges.append(
+            (keep, [free[0][0], free[0][1], free[1][0], free[1][1]], [live[i] for i in members[1:]])
+        )
     return out
 
 
@@ -183,8 +188,10 @@ def blockers(board: Any) -> Callable[[str, tuple[float, float]], str]:
                 cells.setdefault((cx, cy), []).append((kind, obj))
 
     for p in board.pads:
-        r = max([math.hypot(c.w, c.h) / 2 + math.hypot(c.offset_x, c.offset_y)
-                 for c in p.copper] or [0.0])
+        r = max(
+            [math.hypot(c.w, c.h) / 2 + math.hypot(c.offset_x, c.offset_y) for c in p.copper]
+            or [0.0]
+        )
         put("pad", p, p.x, p.y, r + SNAP)
     for v in board.vias:
         put("via", v, v.x, v.y, v.diameter / 2 + SNAP)
@@ -196,14 +203,17 @@ def blockers(board: Any) -> Callable[[str, tuple[float, float]], str]:
             if kind == "pad":
                 for c in o.copper:
                     if c.layer == layer and (
-                            math.hypot(s[0] - o.x - c.offset_x, s[1] - o.y - c.offset_y)
-                            <= math.hypot(c.w, c.h) / 2 + SNAP):
+                        math.hypot(s[0] - o.x - c.offset_x, s[1] - o.y - c.offset_y)
+                        <= math.hypot(c.w, c.h) / 2 + SNAP
+                    ):
                         return "pad"
             elif kind == "via":
                 if math.hypot(s[0] - o.x, s[1] - o.y) <= o.diameter / 2 + SNAP:
                     return "via"
-            elif o.layer == layer and abs(
-                    math.hypot(s[0] - o.cx, s[1] - o.cy) - o.radius) <= o.width / 2 + SNAP:
+            elif (
+                o.layer == layer
+                and abs(math.hypot(s[0] - o.cx, s[1] - o.cy) - o.radius) <= o.width / 2 + SNAP
+            ):
                 return "arc"
         return ""
 

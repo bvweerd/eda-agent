@@ -16,6 +16,7 @@ instead of being found by the simulator:
 * ``{"ac": {"points": 50, "start": 1, "stop": 1e6}}`` (decade sweep)
 * ``{"dc": {"source": "Vsup_VIN", "start": 0, "stop": 12, "step": 0.1}}``
 """
+
 from __future__ import annotations
 
 import math
@@ -60,9 +61,11 @@ def analysis_lines(analyses: dict | None) -> list[str]:
             source = str(spec.get("source") or "")
             if not _SOURCE.match(source):
                 raise ValueError("dc needs the name of a source to sweep")
-            out.append(f".dc {source} {_number(spec, 'start', positive=False):g} "
-                       f"{_number(spec, 'stop', positive=False):g} "
-                       f"{_number(spec, 'step'):g}")
+            out.append(
+                f".dc {source} {_number(spec, 'start', positive=False):g} "
+                f"{_number(spec, 'stop', positive=False):g} "
+                f"{_number(spec, 'step'):g}"
+            )
         else:
             raise ValueError(f"unknown analysis {kind!r}: use op, tran, ac or dc")
     if not out:
@@ -70,8 +73,9 @@ def analysis_lines(analyses: dict | None) -> list[str]:
     return out
 
 
-def write_deck(netlist: str, dialect: str, analyses: dict | None = None,
-               gaps: list[str] | None = None) -> str:
+def write_deck(
+    netlist: str, dialect: str, analyses: dict | None = None, gaps: list[str] | None = None
+) -> str:
     """``netlist`` (ending in .end) as a complete file for ``dialect``.
 
     ``gaps`` are written as comments at the top: what a partial deck is
@@ -91,12 +95,18 @@ def write_deck(netlist: str, dialect: str, analyses: dict | None = None,
 
 def deck_gaps(deck: dict[str, Any]) -> list[str]:
     """Everything deck_from_plan could not put in, one line each."""
-    gaps = [f"{m['refdes']}: no manufacturer model ({m.get('mpn') or m.get('lib_ref')})"
-            for m in deck.get("missing_models") or []]
-    gaps += [f"{m['refdes']}: model pins not matched to the plan's pins"
-             for m in deck.get("needs_pin_map") or []]
-    gaps += [f"{b['refdes']}: value {b.get('value')!r} not understood"
-             for b in deck.get("bad_values") or []]
+    gaps = [
+        f"{m['refdes']}: no manufacturer model ({m.get('mpn') or m.get('lib_ref')})"
+        for m in deck.get("missing_models") or []
+    ]
+    gaps += [
+        f"{m['refdes']}: model pins not matched to the plan's pins"
+        for m in deck.get("needs_pin_map") or []
+    ]
+    gaps += [
+        f"{b['refdes']}: value {b.get('value')!r} not understood"
+        for b in deck.get("bad_values") or []
+    ]
     gaps += [f"rail {n}: voltage not known" for n in deck.get("unknown_supplies") or []]
     gaps += list(deck.get("problems") or [])
     return gaps

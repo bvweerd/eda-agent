@@ -62,8 +62,10 @@ def test_detect_pair_with_series_resistors():
     re-joined through the resistor and the legs pair on {J1, U1}."""
     plan = _endpoints_with_rails(
         parts=[
-            Part(refdes="J1", lib_ref="USB"), Part(refdes="U1", lib_ref="PHY"),
-            Part(refdes="R1", lib_ref="RES"), Part(refdes="R2", lib_ref="RES"),
+            Part(refdes="J1", lib_ref="USB"),
+            Part(refdes="U1", lib_ref="PHY"),
+            Part(refdes="R1", lib_ref="RES"),
+            Part(refdes="R2", lib_ref="RES"),
         ],
         signal_nets=[
             _net("DP_C", [("J1", "1"), ("R1", "1")], role="differential"),
@@ -99,8 +101,10 @@ def test_two_pairs_to_different_endpoints_kept_separate():
     """A USB pair on {J1,U1} and an LVDS pair on {J2,U2} are detected as two
     distinct pairs -- endpoint grouping isolates them."""
     parts = [
-        Part(refdes="J1", lib_ref="USB"), Part(refdes="U1", lib_ref="PHY"),
-        Part(refdes="J2", lib_ref="HDR"), Part(refdes="U2", lib_ref="LVDS"),
+        Part(refdes="J1", lib_ref="USB"),
+        Part(refdes="U1", lib_ref="PHY"),
+        Part(refdes="J2", lib_ref="HDR"),
+        Part(refdes="U2", lib_ref="LVDS"),
     ]
     nets = [
         _net("AP", [("J1", "1"), ("U1", "10")], role="differential"),
@@ -141,14 +145,14 @@ def test_esd_to_ground_is_a_series_leaf_not_a_bridge():
     series element on the pair."""
     plan = _endpoints_with_rails(
         parts=[
-            Part(refdes="J1", lib_ref="USB"), Part(refdes="U1", lib_ref="PHY"),
-            Part(refdes="D1", lib_ref="ESD"), Part(refdes="D2", lib_ref="ESD"),
+            Part(refdes="J1", lib_ref="USB"),
+            Part(refdes="U1", lib_ref="PHY"),
+            Part(refdes="D1", lib_ref="ESD"),
+            Part(refdes="D2", lib_ref="ESD"),
         ],
         signal_nets=[
-            _net("DP", [("J1", "1"), ("U1", "10"), ("D1", "1")],
-                 role="differential"),
-            _net("DM", [("J1", "2"), ("U1", "11"), ("D2", "1")],
-                 role="differential"),
+            _net("DP", [("J1", "1"), ("U1", "10"), ("D1", "1")], role="differential"),
+            _net("DM", [("J1", "2"), ("U1", "11"), ("D2", "1")], role="differential"),
             # ESD diodes return to ground (not differential).
             _net("ESD_GND", [("D1", "2"), ("D2", "2")], is_ground=True),
         ],
@@ -179,8 +183,10 @@ def test_match_groups_groups_series_resistors():
     """The two series resistors of a pair share one match_group tag."""
     plan = _endpoints_with_rails(
         parts=[
-            Part(refdes="J1", lib_ref="USB"), Part(refdes="U1", lib_ref="PHY"),
-            Part(refdes="R1", lib_ref="RES"), Part(refdes="R2", lib_ref="RES"),
+            Part(refdes="J1", lib_ref="USB"),
+            Part(refdes="U1", lib_ref="PHY"),
+            Part(refdes="R1", lib_ref="RES"),
+            Part(refdes="R2", lib_ref="RES"),
         ],
         signal_nets=[
             _net("DP_C", [("J1", "1"), ("R1", "1")], role="differential"),
@@ -199,9 +205,12 @@ def test_match_groups_split_by_kind():
     matched groups (R with R, C with C)."""
     plan = _endpoints_with_rails(
         parts=[
-            Part(refdes="J1", lib_ref="USB"), Part(refdes="U1", lib_ref="PHY"),
-            Part(refdes="R1", lib_ref="RES"), Part(refdes="R2", lib_ref="RES"),
-            Part(refdes="C1", lib_ref="CAP"), Part(refdes="C2", lib_ref="CAP"),
+            Part(refdes="J1", lib_ref="USB"),
+            Part(refdes="U1", lib_ref="PHY"),
+            Part(refdes="R1", lib_ref="RES"),
+            Part(refdes="R2", lib_ref="RES"),
+            Part(refdes="C1", lib_ref="CAP"),
+            Part(refdes="C2", lib_ref="CAP"),
         ],
         signal_nets=[
             _net("DP_A", [("J1", "1"), ("R1", "1")], role="differential"),
@@ -215,7 +224,7 @@ def test_match_groups_split_by_kind():
     groups = diff_pair_match_groups(plan)
     assert groups["R1"] == groups["R2"]
     assert groups["C1"] == groups["C2"]
-    assert groups["R1"] != groups["C1"]      # different kinds -> different groups
+    assert groups["R1"] != groups["C1"]  # different kinds -> different groups
 
 
 def test_match_groups_lone_series_part_untagged():
@@ -223,7 +232,8 @@ def test_match_groups_lone_series_part_untagged():
     untagged (nothing to match it to)."""
     plan = _endpoints_with_rails(
         parts=[
-            Part(refdes="J1", lib_ref="USB"), Part(refdes="U1", lib_ref="PHY"),
+            Part(refdes="J1", lib_ref="USB"),
+            Part(refdes="U1", lib_ref="PHY"),
             Part(refdes="R1", lib_ref="RES"),
         ],
         signal_nets=[
@@ -242,7 +252,7 @@ def test_match_groups_empty_without_pairs():
     plan = _endpoints_with_rails(
         parts=[Part(refdes="J1", lib_ref="USB"), Part(refdes="U1", lib_ref="PHY")],
         signal_nets=[
-            _net("DP", [("J1", "1"), ("U1", "10")]),     # no differential role
+            _net("DP", [("J1", "1"), ("U1", "10")]),  # no differential role
             _net("DM", [("J1", "2"), ("U1", "11")]),
         ],
     )

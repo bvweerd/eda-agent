@@ -11,6 +11,7 @@ the template asked for. The draw now stops there, before the first wire
 and before any save, and names the part, the model asked for, the model
 it stayed on and the models the symbol has.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -27,10 +28,26 @@ PASSIVE = [
 ]
 
 TEMPLATE = {
-    "parts": [{"designator": "R1", "lib_reference": "RES", "library_path": "L.SchLib",
-               "x": 1000, "y": 1000, "value": "10k", "footprint": "0402"},
-              {"designator": "R2", "lib_reference": "RES", "library_path": "L.SchLib",
-               "x": 1000, "y": 600, "value": "4k7", "footprint": "0603"}],
+    "parts": [
+        {
+            "designator": "R1",
+            "lib_reference": "RES",
+            "library_path": "L.SchLib",
+            "x": 1000,
+            "y": 1000,
+            "value": "10k",
+            "footprint": "0402",
+        },
+        {
+            "designator": "R2",
+            "lib_reference": "RES",
+            "library_path": "L.SchLib",
+            "x": 1000,
+            "y": 600,
+            "value": "4k7",
+            "footprint": "0603",
+        },
+    ],
     "wires": [{"net": "MID", "path": ["R1.1", [800, 600], "R2.1"]}],
     "ports": [{"net": "VCC", "at": "R1.2"}, {"net": "GND", "at": "R2.2"}],
     "nets": {"MID": ["R1.1", "R2.1"]},
@@ -56,14 +73,26 @@ class _Bridge:
         if command == "generic.place_sch_components_from_library":
             for op in params["placements"].split("~~"):
                 f = dict(kv.split("=", 1) for kv in op.split(";"))
-                for q in place_symbol_pins(f["designator"], PASSIVE, int(f["x"]),
-                                           int(f["y"]), int(f["rotation"])):
-                    self.rows.append({
-                        "refdes": q.designator, "pin_number": q.number,
-                        "pin_name": q.name, "x_mils": q.root_x, "y_mils": q.root_y,
-                        "orientation": q.orientation, "pin_length_mils": 100})
-            out = {"placed": 2, "failed": 0, "total": 2,
-                   "footprints_chosen": 2 - len(self.issues or [])}
+                for q in place_symbol_pins(
+                    f["designator"], PASSIVE, int(f["x"]), int(f["y"]), int(f["rotation"])
+                ):
+                    self.rows.append(
+                        {
+                            "refdes": q.designator,
+                            "pin_number": q.number,
+                            "pin_name": q.name,
+                            "x_mils": q.root_x,
+                            "y_mils": q.root_y,
+                            "orientation": q.orientation,
+                            "pin_length_mils": 100,
+                        }
+                    )
+            out = {
+                "placed": 2,
+                "failed": 0,
+                "total": 2,
+                "footprints_chosen": 2 - len(self.issues or []),
+            }
             if self.issues:
                 out["footprint_issues"] = self.issues
             return out
@@ -83,23 +112,35 @@ def draw(monkeypatch):
 
     def run(bridge, **kw):
         monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
-        return asyncio.run(captured["sch_draw_template"](
-            TEMPLATE, "S.SchDoc", **kw))
+        return asyncio.run(captured["sch_draw_template"](TEMPLATE, "S.SchDoc", **kw))
+
     return run
 
 
-_AFTER_PLACEMENT = ("generic.place_wires", "generic.place_power_ports",
-                    "generic.place_net_labels",
-                    "generic.set_sch_components_parameters",
-                    "application.save_document", "application.close_document")
+_AFTER_PLACEMENT = (
+    "generic.place_wires",
+    "generic.place_power_ports",
+    "generic.place_net_labels",
+    "generic.set_sch_components_parameters",
+    "application.save_document",
+    "application.close_document",
+)
 
 
 def test_a_footprint_the_symbol_lacks_stops_the_draw_before_any_wire(draw):
-    bridge = _Bridge([{"designator": "R2", "issue": "FOOTPRINT_NOT_ON_SYMBOL",
-                       "kept": "0402", "models": "0402, 0805"}])
+    bridge = _Bridge(
+        [
+            {
+                "designator": "R2",
+                "issue": "FOOTPRINT_NOT_ON_SYMBOL",
+                "kept": "0402",
+                "models": "0402, 0805",
+            }
+        ]
+    )
     out = draw(bridge)
     assert out["ok"] is False and out["stage"] == "placement", out
-    assert out["placed"]["footprint_issues"]          # the raw reply stays
+    assert out["placed"]["footprint_issues"]  # the raw reply stays
     line = out["errors"][0]
     assert line.startswith("R2:")
     assert "'0603'" in line and "0402, 0805" in line and "stayed on 0402" in line
@@ -110,8 +151,7 @@ def test_a_footprint_the_symbol_lacks_stops_the_draw_before_any_wire(draw):
 
 
 def test_a_choice_that_did_not_take_stops_it_too(draw):
-    bridge = _Bridge([{"designator": "R1", "issue": "FOOTPRINT_NOT_APPLIED",
-                       "kept": "0805"}])
+    bridge = _Bridge([{"designator": "R1", "issue": "FOOTPRINT_NOT_APPLIED", "kept": "0805"}])
     out = draw(bridge)
     assert out["ok"] is False and out["stage"] == "placement"
     line = out["errors"][0]
@@ -121,10 +161,12 @@ def test_a_choice_that_did_not_take_stops_it_too(draw):
 
 
 def test_every_part_is_named(draw):
-    bridge = _Bridge([
-        {"designator": "R1", "issue": "FOOTPRINT_NOT_ON_SYMBOL", "kept": "",
-         "models": ""},
-        {"designator": "R2", "issue": "FOOTPRINT_NOT_APPLIED", "kept": "0402"}])
+    bridge = _Bridge(
+        [
+            {"designator": "R1", "issue": "FOOTPRINT_NOT_ON_SYMBOL", "kept": "", "models": ""},
+            {"designator": "R2", "issue": "FOOTPRINT_NOT_APPLIED", "kept": "0402"},
+        ]
+    )
     out = draw(bridge)
     assert [e.split(":")[0] for e in out["errors"][:2]] == ["R1", "R2"]
     assert "it has: none" in out["errors"][0] and "stayed on no model" in out["errors"][0]

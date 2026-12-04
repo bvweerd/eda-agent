@@ -22,6 +22,7 @@ ones added from the top down. Then, once that stack is read back, the
 dielectrics in each gap are trimmed to the wanted count and set. Every
 rename passes through a placeholder name so swapped names never clash.
 """
+
 from __future__ import annotations
 
 import re
@@ -40,15 +41,19 @@ class StackError(ValueError):
 @dataclass
 class Wanted:
     """One layer of the wanted stack."""
+
     copper: bool
     name: str
     thickness_mils: float
     plane: bool = False
-    extra: dict[str, Any] = field(default_factory=dict)   # dielectric fields
+    extra: dict[str, Any] = field(default_factory=dict)  # dielectric fields
 
     def describe(self) -> dict[str, Any]:
-        row = {"kind": "copper" if self.copper else "dielectric", "name": self.name,
-               "thickness_mils": self.thickness_mils}
+        row = {
+            "kind": "copper" if self.copper else "dielectric",
+            "name": self.name,
+            "thickness_mils": self.thickness_mils,
+        }
         if self.copper:
             row["plane"] = self.plane
         row.update(self.extra)
@@ -152,16 +157,20 @@ def spare_slots(copper: list[dict[str, Any]]) -> tuple[list[str], list[str]]:
                 used_plane.add(number - 38)
         except (TypeError, ValueError):
             pass
-        found = re.fullmatch(r"(MID-?LAYER|INTERNAL ?PLANE)\s*(\d+)",
-                             str(row.get("name", "")).strip().upper())
+        found = re.fullmatch(
+            r"(MID-?LAYER|INTERNAL ?PLANE)\s*(\d+)", str(row.get("name", "")).strip().upper()
+        )
         if found:
             (used_plane if "PLANE" in found.group(1) else used_mid).add(int(found.group(2)))
-    return ([f"MidLayer{n}" for n in range(1, 31) if n not in used_mid],
-            [f"InternalPlane{n}" for n in range(1, 17) if n not in used_plane])
+    return (
+        [f"MidLayer{n}" for n in range(1, 31) if n not in used_mid],
+        [f"InternalPlane{n}" for n in range(1, 17) if n not in used_plane],
+    )
 
 
-def copper_round(board_rows: list[dict[str, Any]], wanted: list[Wanted],
-                 copper: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def copper_round(
+    board_rows: list[dict[str, Any]], wanted: list[Wanted], copper: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
     """The first round of edits: the copper layers.
 
     ``board_rows`` are pcb_physical_stack's rows; ``copper`` is the copper
@@ -183,8 +192,7 @@ def copper_round(board_rows: list[dict[str, Any]], wanted: list[Wanted],
     for w in range(rows - 1, -1, -1):
         for h in range(cols - 1, -1, -1):
             same = want_inner[w].plane == have_planes[h]
-            best[w][h] = max(best[w + 1][h], best[w][h + 1],
-                             best[w + 1][h + 1] + 1 if same else 0)
+            best[w][h] = max(best[w + 1][h], best[w][h + 1], best[w + 1][h + 1] + 1 if same else 0)
     reuse: dict[int, str] = {}
     w = h = 0
     while w < rows and h < cols:
@@ -198,18 +206,29 @@ def copper_round(board_rows: list[dict[str, Any]], wanted: list[Wanted],
     leftover = [n for n in have_inner if n not in reuse.values()]
     occupied = [n for n in leftover if facts.get(n.upper(), {}).get("occupied", True)]
     if occupied:
-        raise StackError("these layers would be dropped but objects lie on them: "
-                         + ", ".join(occupied)
-                         + "; plan a layer of the same kind there, or clear them")
+        raise StackError(
+            "these layers would be dropped but objects lie on them: "
+            + ", ".join(occupied)
+            + "; plan a layer of the same kind there, or clear them"
+        )
 
     edits: list[dict[str, Any]] = [{"do": "drop", "layer": n} for n in leftover]
     outer = [w for w in wanted if w.copper]
     pairs = [(span[0]["name"], outer[0]), (span[-1]["name"], outer[-1])]
     pairs += [(reuse[i], want_inner[i]) for i in sorted(reuse)]
-    edits += [{"do": "rename", "layer": old, "to": f"{PLACEHOLDER}{n}"}
-              for n, (old, _) in enumerate(pairs)]
-    edits += [{"do": "rename", "layer": f"{PLACEHOLDER}{n}", "to": layer.name,
-               "thickness_mils": layer.thickness_mils} for n, (_, layer) in enumerate(pairs)]
+    edits += [
+        {"do": "rename", "layer": old, "to": f"{PLACEHOLDER}{n}"}
+        for n, (old, _) in enumerate(pairs)
+    ]
+    edits += [
+        {
+            "do": "rename",
+            "layer": f"{PLACEHOLDER}{n}",
+            "to": layer.name,
+            "thickness_mils": layer.thickness_mils,
+        }
+        for n, (_, layer) in enumerate(pairs)
+    ]
 
     mids, planes = spare_slots([c for c in copper if c.get("name") not in leftover])
     under = outer[0].name
@@ -217,10 +236,18 @@ def copper_round(board_rows: list[dict[str, Any]], wanted: list[Wanted],
         if index not in reuse:
             slots = planes if layer.plane else mids
             if not slots:
-                raise StackError(f"no spare {'plane' if layer.plane else 'signal'} "
-                                 f"slot is left for {layer.name}")
-            edits.append({"do": "add", "slot": slots.pop(0), "under": under,
-                          "name": layer.name, "thickness_mils": layer.thickness_mils})
+                raise StackError(
+                    f"no spare {'plane' if layer.plane else 'signal'} slot is left for {layer.name}"
+                )
+            edits.append(
+                {
+                    "do": "add",
+                    "slot": slots.pop(0),
+                    "under": under,
+                    "name": layer.name,
+                    "thickness_mils": layer.thickness_mils,
+                }
+            )
         under = layer.name
     return edits
 
@@ -235,8 +262,9 @@ def _per_gap(rows: list[Any], is_copper) -> list[list[Any]]:
     return gaps[:-1]
 
 
-def dielectric_round(board_rows: list[dict[str, Any]], wanted: list[Wanted]
-                     ) -> list[dict[str, Any]]:
+def dielectric_round(
+    board_rows: list[dict[str, Any]], wanted: list[Wanted]
+) -> list[dict[str, Any]]:
     """The second round of edits: fit each gap's dielectrics to the wanted ones."""
     span = between_outer_copper(board_rows)
     have_copper = [r["name"].upper() for r in span if r["kind"] == "copper"]
@@ -248,16 +276,25 @@ def dielectric_round(board_rows: list[dict[str, Any]], wanted: list[Wanted]
     want_gaps = _per_gap(wanted, lambda w: w.copper)
     for gap, (have, want) in enumerate(zip(have_gaps, want_gaps, strict=True)):
         if len(have) < len(want):
-            raise StackError(f"{want_copper[gap]} to {want_copper[gap + 1]}: the board has "
-                             f"{len(have)} dielectric(s), the stack wants {len(want)}, and "
-                             "a script cannot add one")
-        drops += [{"do": "drop", "layer": row["name"]} for row in have[len(want):]]
+            raise StackError(
+                f"{want_copper[gap]} to {want_copper[gap + 1]}: the board has "
+                f"{len(have)} dielectric(s), the stack wants {len(want)}, and "
+                "a script cannot add one"
+            )
+        drops += [{"do": "drop", "layer": row["name"]} for row in have[len(want) :]]
         # strict=False: the board's extra dielectrics were dropped above.
         for n, (row, layer) in enumerate(zip(have, want, strict=False)):
             hold = f"{PLACEHOLDER}d{gap}_{n}"
             holds.append({"do": "dielectric", "layer": row["name"], "to": hold})
-            sets.append({"do": "dielectric", "layer": hold, "to": layer.name,
-                         "thickness_mils": layer.thickness_mils, **layer.extra})
+            sets.append(
+                {
+                    "do": "dielectric",
+                    "layer": hold,
+                    "to": layer.name,
+                    "thickness_mils": layer.thickness_mils,
+                    **layer.extra,
+                }
+            )
     return drops + holds + sets
 
 
@@ -265,31 +302,61 @@ def mismatches(board_rows: list[dict[str, Any]], wanted: list[Wanted]) -> list[d
     """How the board's stack differs from the wanted one; empty when it matches."""
     span = between_outer_copper(board_rows)
     if len(span) != len(wanted):
-        return [{"what": "layer list", "board": [r.get("name") for r in span],
-                 "wanted": [w.name for w in wanted]}]
+        return [
+            {
+                "what": "layer list",
+                "board": [r.get("name") for r in span],
+                "wanted": [w.name for w in wanted],
+            }
+        ]
     found: list[dict[str, Any]] = []
     for row, layer in zip(span, wanted, strict=True):
         kind = "copper" if layer.copper else "dielectric"
         if row.get("kind") != kind or str(row.get("name", "")).upper() != layer.name.upper():
-            found.append({"what": "layer", "board": [row.get("kind"), row.get("name")],
-                          "wanted": [kind, layer.name]})
+            found.append(
+                {
+                    "what": "layer",
+                    "board": [row.get("kind"), row.get("name")],
+                    "wanted": [kind, layer.name],
+                }
+            )
             continue
         thick = row.get("thickness_mils")
         if thick is None or abs(float(thick) - layer.thickness_mils) > 0.01:
-            found.append({"what": "thickness_mils", "layer": layer.name, "board": thick,
-                          "wanted": layer.thickness_mils})
+            found.append(
+                {
+                    "what": "thickness_mils",
+                    "layer": layer.name,
+                    "board": thick,
+                    "wanted": layer.thickness_mils,
+                }
+            )
         if layer.copper:
             if row.get("additive"):
-                found.append({"what": "additive", "layer": layer.name, "board": True,
-                              "wanted": False})
+                found.append(
+                    {"what": "additive", "layer": layer.name, "board": True, "wanted": False}
+                )
             continue
         board_type = row.get("dielectric_type")
         if board_type is not None and int(board_type) != layer.extra["type"]:
-            found.append({"what": "type", "layer": layer.name, "board": board_type,
-                          "wanted": layer.extra["type"]})
+            found.append(
+                {
+                    "what": "type",
+                    "layer": layer.name,
+                    "board": board_type,
+                    "wanted": layer.extra["type"],
+                }
+            )
         for key, tol in (("constant", 1e-3), ("loss_tangent", 1e-5)):
-            if key in layer.extra and (row.get(key) is None
-                                       or abs(float(row[key]) - layer.extra[key]) > tol):
-                found.append({"what": key, "layer": layer.name, "board": row.get(key),
-                              "wanted": layer.extra[key]})
+            if key in layer.extra and (
+                row.get(key) is None or abs(float(row[key]) - layer.extra[key]) > tol
+            ):
+                found.append(
+                    {
+                        "what": key,
+                        "layer": layer.name,
+                        "board": row.get(key),
+                        "wanted": layer.extra[key],
+                    }
+                )
     return found

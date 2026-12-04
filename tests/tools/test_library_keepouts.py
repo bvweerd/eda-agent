@@ -28,11 +28,18 @@ from tests.tools.test_footprint_from_package_tools import _pascal_routine
 from tests.tools.test_handlers_verify_their_outcome import _decommented
 
 _SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]]
-_FLAGS = {"copper": "IsKeepoutForCopper", "track": "IsKeepoutForTrack",
-          "via": "IsKeepoutForVia", "smd_pad": "IsKeepoutForSMDPad",
-          "th_pad": "IsKeepoutForTHPad"}
-_WRITERS = {"Lib_AddFootprintRegions": "Region", "Lib_AddFootprintTracks": "Track",
-            "Lib_AddFootprintFills": "Fill"}
+_FLAGS = {
+    "copper": "IsKeepoutForCopper",
+    "track": "IsKeepoutForTrack",
+    "via": "IsKeepoutForVia",
+    "smd_pad": "IsKeepoutForSMDPad",
+    "th_pad": "IsKeepoutForTHPad",
+}
+_WRITERS = {
+    "Lib_AddFootprintRegions": "Region",
+    "Lib_AddFootprintTracks": "Track",
+    "Lib_AddFootprintFills": "Fill",
+}
 _BAD = [
     ({"keepout_for": ["copper"]}, "needs keepout true"),
     ({"keepout": False, "keepout_for": ["copper"]}, "needs keepout true"),
@@ -55,8 +62,9 @@ def _payloads(extra):
     region, rp = _regions_payload([dict(extra, layer="TopLayer", points=_SQUARE)])
     fill, fp = _fills_payload([dict(extra, layer="TopLayer", x1=0, y1=0, x2=1, y2=1)])
     tp: list[str] = []
-    track, skipped = _tracks_payload([dict(extra, layer="TopLayer", x1=0, y1=0,
-                                           x2=1, y2=0)], "mil", tp)
+    track, skipped = _tracks_payload(
+        [dict(extra, layer="TopLayer", x1=0, y1=0, x2=1, y2=0)], "mil", tp
+    )
     return [(region, rp), (fill, fp), (track, tp)], skipped
 
 
@@ -66,8 +74,7 @@ def test_a_plain_item_sends_no_keepout_fields():
 
 
 def test_a_copper_only_keepout_goes_out_with_that_restriction_alone():
-    for payload, problems in _payloads({"keepout": True,
-                                        "keepout_for": ["copper"]})[0]:
+    for payload, problems in _payloads({"keepout": True, "keepout_for": ["copper"]})[0]:
         assert not problems
         assert payload.endswith(";keepout=1;keepout_for=copper"), payload
 
@@ -78,8 +85,9 @@ def test_a_keepout_with_no_restrictions_named_keeps_everything_out():
 
 
 def test_restrictions_go_out_in_altiums_order_once_each():
-    assert _keepout_restrictions({"keepout": True, "keepout_for": [
-        "TH_Pad", "copper", "via", "copper"]}) == ["copper", "via", "th_pad"]
+    assert _keepout_restrictions(
+        {"keepout": True, "keepout_for": ["TH_Pad", "copper", "via", "copper"]}
+    ) == ["copper", "via", "th_pad"]
 
 
 def _a_keepout_that_cannot_be_meant_is_refused_not_sent_plain_case(extra, reason):
@@ -96,19 +104,20 @@ def test_a_keepout_that_cannot_be_meant_is_refused_not_sent_plain():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_BAD)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         extra, reason = _v0
         try:
-            _a_keepout_that_cannot_be_meant_is_refused_not_sent_plain_case(extra=extra, reason=reason)
+            _a_keepout_that_cannot_be_meant_is_refused_not_sent_plain_case(
+                extra=extra, reason=reason
+            )
         except AssertionError as exc:
             failed.append(f"extra={extra!r} reason={reason!r}: {exc}")
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_package_footprint_call_still_drops_a_bad_track_quietly():
-    payload, skipped = _tracks_payload([{"x1": 0, "y1": 0, "x2": 1, "y2": 0,
-                                         "keepout": "yes"}])
+    payload, skipped = _tracks_payload([{"x1": 0, "y1": 0, "x2": 1, "y2": 0, "keepout": "yes"}])
     assert payload == "" and skipped == 1
 
 
@@ -135,7 +144,7 @@ def _each_batch_writer_checks_first_and_counts_what_reads_back_case(routine, var
     body = _decommented(_pascal_routine(routine))
     check = body.index("KeepoutRequest(GetBatchField(Op, 'keepout'), KeepFor, Layer,")
     assert body.index(f"{var} := PCBServer.PCBObjectFactory(") > check
-    refusal = body[check:check + 260]
+    refusal = body[check : check + 260]
     assert "Inc(BadKeepouts);" in refusal and "Continue;" in refusal
     applied = f"If KeepoutApply({var}, KeepFor) Then Inc(Keepouts)"
     assert applied in body
@@ -152,11 +161,13 @@ def test_each_batch_writer_checks_first_and_counts_what_reads_back():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(_WRITERS.items())):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         routine, var = _v0
         try:
-            _each_batch_writer_checks_first_and_counts_what_reads_back_case(routine=routine, var=var)
+            _each_batch_writer_checks_first_and_counts_what_reads_back_case(
+                routine=routine, var=var
+            )
         except AssertionError as exc:
             failed.append(f"routine={routine!r} var={var!r}: {exc}")
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

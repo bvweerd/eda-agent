@@ -2,6 +2,7 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """A run drawn as a chain of tiny steps is found, refused where tracks are
 written, laid again by the gloss pass, and a finding of a routing round."""
+
 from __future__ import annotations
 
 import asyncio
@@ -21,8 +22,18 @@ def _steps(x0, y0, n, run=1.97, rise=1.97, width=5.9, net="RS485_TERM"):
     for _ in range(n):
         x, y = pts[-1]
         pts += [(x + run, y), (x + run + rise, y + rise)]
-    return pts, [{"x1": a[0], "y1": a[1], "x2": b[0], "y2": b[1], "width": width,
-                  "layer": "TopLayer", "net_name": net} for a, b in zip(pts, pts[1:])]
+    return pts, [
+        {
+            "x1": a[0],
+            "y1": a[1],
+            "x2": b[0],
+            "y2": b[1],
+            "width": width,
+            "layer": "TopLayer",
+            "net_name": net,
+        }
+        for a, b in zip(pts, pts[1:])
+    ]
 
 
 def test_a_chain_of_steps_is_a_staircase_and_ordinary_copper_is_not():
@@ -45,8 +56,9 @@ def test_a_chain_of_steps_is_a_staircase_and_ordinary_copper_is_not():
     ]
     assert staircase.find(clean)["staircase_count"] == 0
     # Four short tracks in one line bend nowhere: tracks to merge, not steps.
-    line = [{"x1": i * 3, "y1": 0, "x2": i * 3 + 3, "y2": 0, "width": 10, "net": "A"}
-            for i in range(6)]
+    line = [
+        {"x1": i * 3, "y1": 0, "x2": i * 3 + 3, "y2": 0, "width": 10, "net": "A"} for i in range(6)
+    ]
     assert staircase.find(line)["staircase_count"] == 0
 
 
@@ -97,10 +109,11 @@ def _tools(monkeypatch):
             def keep(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return keep
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(_Server())
     return tools, bridge
@@ -112,21 +125,35 @@ def test_placing_tracks_refuses_a_staircase_and_places_clean_tracks(monkeypatch)
     out = asyncio.run(tools["pcb_place_tracks"](tracks=stairs))
     assert out["error"] == "STAIRCASE_TRACKS" and "RS485_TERM" in out["reason"]
     assert bridge.sent == []
-    ok = asyncio.run(tools["pcb_place_tracks"](tracks=[
-        {"x1": 0, "y1": 0, "x2": 100, "y2": 0, "width": 6, "net_name": "A"},
-        {"x1": 100, "y1": 0, "x2": 150, "y2": 50, "width": 6, "net_name": "A"}]))
+    ok = asyncio.run(
+        tools["pcb_place_tracks"](
+            tracks=[
+                {"x1": 0, "y1": 0, "x2": 100, "y2": 0, "width": 6, "net_name": "A"},
+                {"x1": 100, "y1": 0, "x2": 150, "y2": 50, "width": 6, "net_name": "A"},
+            ]
+        )
+    )
     assert ok["placed"] == 2 and bridge.sent == ["pcb.place_tracks"]
 
 
 def test_a_geometry_map_that_creates_a_staircase_is_refused(monkeypatch, tmp_path):
     tools, bridge = _tools(monkeypatch)
     _, stairs = _steps(0, 0, 12)
-    create = [{"kind": "track", "layer": t["layer"], "width": t["width"], "net": "A",
-               "geom": [t["x1"], t["y1"], t["x2"], t["y2"]]} for t in stairs]
+    create = [
+        {
+            "kind": "track",
+            "layer": t["layer"],
+            "width": t["width"],
+            "net": "A",
+            "geom": [t["x1"], t["y1"], t["x2"], t["y2"]],
+        }
+        for t in stairs
+    ]
     path = tmp_path / "map.json"
     path.write_text(json.dumps({"create": create}), encoding="utf-8")
-    out = asyncio.run(tools["pcb_apply_geometry_map"](
-        map_path=str(path), board_path=r"C:\b\b.PcbDoc"))
+    out = asyncio.run(
+        tools["pcb_apply_geometry_map"](map_path=str(path), board_path=r"C:\b\b.PcbDoc")
+    )
     assert out["error"] == "STAIRCASE_TRACKS" and bridge.sent == []
 
 
@@ -138,8 +165,9 @@ def test_a_round_that_lays_a_staircase_has_a_finding_to_answer():
     _, stairs = _steps(0, 0, 12, net="N")
     got = review.findings(b, b, stairs, [], Brief(), ["N"], {}, {}, {}, {}, judge=False)
     assert [f["check"] for f in got] == ["staircase"] and got[0]["net"] == "N"
-    clean = [{"x1": 0, "y1": 0, "x2": 100, "y2": 0, "width": 6, "layer": "TopLayer",
-              "net_name": "N"}]
+    clean = [
+        {"x1": 0, "y1": 0, "x2": 100, "y2": 0, "width": 6, "layer": "TopLayer", "net_name": "N"}
+    ]
     assert review.findings(b, b, clean, [], Brief(), ["N"], {}, {}, {}, {}, judge=False) == []
 
 
@@ -148,10 +176,16 @@ def test_a_track_shorter_than_its_width_is_named_unless_it_is_a_stub():
 
     from eda_agent.layout import staircase
 
-    blob = {"x1": 100, "y1": 100, "x2": 103, "y2": 100, "width": 6, "layer": "TopLayer",
-            "net_name": "A"}
-    fine = {"x1": 0, "y1": 0, "x2": 50, "y2": 0, "width": 6, "layer": "TopLayer",
-            "net_name": "A"}
+    blob = {
+        "x1": 100,
+        "y1": 100,
+        "x2": 103,
+        "y2": 100,
+        "width": 6,
+        "layer": "TopLayer",
+        "net_name": "A",
+    }
+    fine = {"x1": 0, "y1": 0, "x2": 50, "y2": 0, "width": 6, "layer": "TopLayer", "net_name": "A"}
     found = staircase.short([blob, fine])
     assert found["short_track_count"] == 1 and found["short_tracks"][0]["at"] == [100, 100]
     assert staircase.short([{**blob, "stub": True}])["short_track_count"] == 0

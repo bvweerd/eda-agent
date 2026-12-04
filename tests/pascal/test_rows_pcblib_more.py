@@ -11,6 +11,7 @@ narrows by object kind inside Altium, the writer finds and guards every row
 before it writes, writes inside one edit, reads back what it wrote, and
 never adds or removes an object.
 """
+
 from __future__ import annotations
 
 import os
@@ -34,6 +35,7 @@ def _code(unit: str) -> str:
 
 # --- the unit's shape ---------------------------------------------------------
 
+
 @windows_only("a Windows checkout's CRLF line ends")
 def test_the_unit_is_crlf_and_stamped():
     raw = (ALTIUM / UNIT).read_bytes()
@@ -48,8 +50,14 @@ def test_every_routine_takes_a_parameter():
 
 def test_the_unit_adds_or_removes_nothing():
     code = _code(UNIT)
-    for call in ("AddPCBObject", "RemovePCBObject", "DestroyPCBObject",
-                 "PCBObjectFactory", "RemoveSchObject", "AddSchObject"):
+    for call in (
+        "AddPCBObject",
+        "RemovePCBObject",
+        "DestroyPCBObject",
+        "PCBObjectFactory",
+        "RemoveSchObject",
+        "AddSchObject",
+    ):
         assert call not in code
 
 
@@ -83,12 +91,15 @@ def test_the_writer_guards_every_row_before_it_writes():
     body = _routine(UNIT, "RowsPcbLibMoreWrite")
     assert "RowsTakeRows(Spec, Params, 'footprint'," in body
     assert "GrpIter.AddFilter_ObjectSet(MkSet(RowsPcbLibMoreObj(Kind)));" in body
-    assert "ValueProblem" not in body                  # rows.py checks the values
+    assert "ValueProblem" not in body  # rows.py checks the values
     assert body.index("ROWS_REFUSED") < body.index("PcbBeginEdit(0)")
     # the special-string refusal sits in pass 1, before the edit opens
     pass1 = body.index("If Pass = 1 Then")
-    assert pass1 < body.index("RowsTextWriteProblem(Current, Value)") < body.index(
-        "Else If Done.IndexOf(Addr) >= 0 Then")
+    assert (
+        pass1
+        < body.index("RowsTextWriteProblem(Current, Value)")
+        < body.index("Else If Done.IndexOf(Addr) >= 0 Then")
+    )
     assert "If Pass = 2 Then PcbEndEdit(0);" in body
     repeat = body.index("Else If Done.IndexOf(Addr) >= 0 Then")
     assert body.index("Inc(Repeats)", repeat) - repeat < 120
@@ -100,8 +111,10 @@ def test_the_writer_guards_every_row_before_it_writes():
 
 
 def test_the_setters_write_only_writable_fields():
-    for kind, spec_fn, set_fn in (("arc", "RowsPcbLibArcSpec", "RowsPcbLibArcSet"),
-                                  ("text", "RowsPcbLibTextSpec", "RowsPcbLibTextSet")):
+    for kind, spec_fn, set_fn in (
+        ("arc", "RowsPcbLibArcSpec", "RowsPcbLibArcSet"),
+        ("text", "RowsPcbLibTextSpec", "RowsPcbLibTextSet"),
+    ):
         spec = re.findall(r"'([^']*)'", _routine(UNIT, spec_fn))
         writable = {e.split(":")[0] for e in "".join(spec).split("|") if e.endswith(":w")}
         cases = set(re.findall(r"'(\w+)':", _routine(UNIT, set_fn)))
@@ -109,8 +122,10 @@ def test_the_setters_write_only_writable_fields():
 
 
 def test_the_getters_answer_every_field():
-    for spec_fn, get_fn in (("RowsPcbLibArcSpec", "RowsPcbLibArcGet"),
-                            ("RowsPcbLibTextSpec", "RowsPcbLibTextGet")):
+    for spec_fn, get_fn in (
+        ("RowsPcbLibArcSpec", "RowsPcbLibArcGet"),
+        ("RowsPcbLibTextSpec", "RowsPcbLibTextGet"),
+    ):
         spec = re.findall(r"'([^']*)'", _routine(UNIT, spec_fn))
         names = {e.split(":")[0] for e in "".join(spec).split("|")}
         cases = set(re.findall(r"'(\w+)':", _routine(UNIT, get_fn)))
@@ -127,14 +142,24 @@ def test_texts_read_the_stored_string_and_write_through_text():
 # --- the pure routines under Free Pascal ---------------------------------------
 
 _LIFTED = [
-    ("Utils.pas", "IsFloatStr"), ("Utils.pas", "StrToFloatDef"),
-    ("Utils.pas", "BoolToJsonStr"), ("Utils.pas", "FloatToJsonStr"),
-    ("RowsCore.pas", "RowsIntStr"), ("RowsCore.pas", "RowsIntOf"),
-    ("RowsCore.pas", "RowsAngle"), ("RowsCore.pas", "RowsFieldAt"),
-    ("RowsCore.pas", "RowsFieldType"), ("RowsCore.pas", "RowsFieldWritable"),
-    (UNIT, "RowsPcbLibArcSpec"), (UNIT, "RowsPcbLibTextSpec"), (UNIT, "RowsPcbLibRegionSpec"),
-    (UNIT, "RowsPcbLibMoreSpec"), ("RowsCore.pas", "RowsArcSweep"), (UNIT, "RowsArcLength"),
-    (UNIT, "RowsTextIsSpecial"), (UNIT, "RowsTextWriteProblem"),
+    ("Utils.pas", "IsFloatStr"),
+    ("Utils.pas", "StrToFloatDef"),
+    ("Utils.pas", "BoolToJsonStr"),
+    ("Utils.pas", "FloatToJsonStr"),
+    ("RowsCore.pas", "RowsIntStr"),
+    ("RowsCore.pas", "RowsIntOf"),
+    ("RowsCore.pas", "RowsAngle"),
+    ("RowsCore.pas", "RowsFieldAt"),
+    ("RowsCore.pas", "RowsFieldType"),
+    ("RowsCore.pas", "RowsFieldWritable"),
+    (UNIT, "RowsPcbLibArcSpec"),
+    (UNIT, "RowsPcbLibTextSpec"),
+    (UNIT, "RowsPcbLibRegionSpec"),
+    (UNIT, "RowsPcbLibMoreSpec"),
+    ("RowsCore.pas", "RowsArcSweep"),
+    (UNIT, "RowsArcLength"),
+    (UNIT, "RowsTextIsSpecial"),
+    (UNIT, "RowsTextWriteProblem"),
 ]
 
 CHECKS = [
@@ -189,12 +214,18 @@ def test_the_pure_routines_under_free_pascal(tmp_path):
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     checks = [f"  if not ({c}) then Halt({i});" for i, c in enumerate(CHECKS, 1)]
-    program = "\n".join([
-        "program rowsmore;", "{$mode delphi}", "uses SysUtils, Classes;",
-        _ESCAPE,
-        *[_routine(u, n) for u, n in _LIFTED],
-        "begin", *checks, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program rowsmore;",
+            "{$mode delphi}",
+            "uses SysUtils, Classes;",
+            _ESCAPE,
+            *[_routine(u, n) for u, n in _LIFTED],
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     path = tmp_path / "rowsmore.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)

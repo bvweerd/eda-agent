@@ -24,7 +24,7 @@ def _code() -> str:
 
 def _body(code: str, header: str) -> str:
     start = code.index(header)
-    return code[start:start + code[start:].index("\nEnd;")]
+    return code[start : start + code[start:].index("\nEnd;")]
 
 
 def test_mirror_flag_is_read_for_a_text():
@@ -36,17 +36,19 @@ def test_mirror_flag_is_read_for_a_text():
 def test_mirror_flag_is_a_known_and_advertised_property():
     code = _code()
     assert "(PropName = 'MirrorFlag')" in _body(code, "Function IsKnownPCBProperty(")
-    assert re.search(r"'Height, StrokeWidth, IsDesignator, IsComment, UseTTFonts, MirrorFlag'", code)
+    assert re.search(
+        r"'Height, StrokeWidth, IsDesignator, IsComment, UseTTFonts, MirrorFlag'", code
+    )
 
 
 def test_mirror_flag_is_written_in_place_and_only_on_a_text():
     body = _body(_code(), "Function SetPCBProperty(")
     start = body.index("PropName = 'MirrorFlag'")
-    branch = body[start:start + body[start:].index("\n        Else If PropName")]
+    branch = body[start : start + body[start:].index("\n        Else If PropName")]
     assert "If Oid <> eTextObject Then\n                Matched := False" in branch
-    assert "Refused := True" in branch            # anything but true/false
+    assert "Refused := True" in branch  # anything but true/false
     assert "SetTextMirrorInPlace(Txt," in branch
-    assert "Txt.MirrorFlag :=" not in branch      # never the bare flip
+    assert "Txt.MirrorFlag :=" not in branch  # never the bare flip
 
 
 def test_the_text_is_moved_back_by_its_bounding_box_shift():

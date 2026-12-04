@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Importing a KiCad project into Altium: read, plan, and the checks."""
+
 from __future__ import annotations
 
 import importlib
@@ -55,8 +56,16 @@ _RES = """
 """
 
 
-def _symbol(lib_id: str, ref: str, value: str, x: float, y: float, angle: int = 0,
-            mirror: str = "", uid: str = "u") -> str:
+def _symbol(
+    lib_id: str,
+    ref: str,
+    value: str,
+    x: float,
+    y: float,
+    angle: int = 0,
+    mirror: str = "",
+    uid: str = "u",
+) -> str:
     m = f"(mirror {mirror})" if mirror else ""
     return f"""
 	(symbol (lib_id "{lib_id}") (at {x} {y} {angle}) {m} (unit 1)
@@ -65,7 +74,7 @@ def _symbol(lib_id: str, ref: str, value: str, x: float, y: float, angle: int = 
 		(property "Reference" "{ref}" (at 0 0 0))
 		(property "Value" "{value}" (at 0 0 0))
 		(property "Footprint" "" (at 0 0 0))
-		(property "MPN" "{'RC0603' if ref.startswith('R') else ''}" (at 0 0 0))
+		(property "MPN" "{"RC0603" if ref.startswith("R") else ""}" (at 0 0 0))
 		(instances (project "t" (path "/root" (reference "{ref}") (unit 1))))
 	)"""
 
@@ -157,9 +166,16 @@ def test_a_back_footprint_returns_to_its_library_frame(tmp_path):
     assert find(line, "layer")[1] == "F.SilkS"
 
 
-@pytest.mark.parametrize("angle, mirror, want", [
-    (0, "", (0, False)), (90, "y", (90, True)), (90, "x", (270, True)),
-    (180, "x", (0, True)), (270, "", (270, False))])
+@pytest.mark.parametrize(
+    "angle, mirror, want",
+    [
+        (0, "", (0, False)),
+        (90, "y", (90, True)),
+        (90, "x", (270, True)),
+        (180, "x", (0, True)),
+        (270, "", (270, False)),
+    ],
+)
 def test_kicad_orientation_to_altium(angle, mirror, want):
     assert P.placement(angle, mirror) == want
 
@@ -210,8 +226,16 @@ def test_a_sheet_flips_about_its_paper_height_on_the_grid():
     assert h == 8300
     assert P._sheet_point([0, 0], h) == [0, 8300]
     assert P._sheet_point([25.4, 12.7], h) == [1000, 7800]
-    sheet = {"paper_mm": [297.0, 210.0], "parts": [], "power": [], "wires": [],
-             "junctions": [], "no_connects": [], "labels": [], "sheets": []}
+    sheet = {
+        "paper_mm": [297.0, 210.0],
+        "parts": [],
+        "power": [],
+        "wires": [],
+        "junctions": [],
+        "no_connects": [],
+        "labels": [],
+        "sheets": [],
+    }
     size = P.sheet_plan(sheet, {}, "", {}, "x.SchDoc", {})["steps"][1]["args"]
     assert (size["custom_width"], size["custom_height"]) == (11700, 8300)
 
@@ -233,6 +257,7 @@ class _Capture:
         def deco(fn):
             self.fns[fn.__name__] = fn
             return fn
+
         return deco
 
     prompt = resource = tool
@@ -270,12 +295,17 @@ from eda_agent.convert.kicad_altium import board as B
 def _outline_board() -> dict:
     # A 20 x 10 mm board whose right side is a half circle, drawn with one
     # edge reversed, as KiCad files often are.
-    return {"outline": [
-        {"kind": "line", "start": [0, 0], "end": [20, 0]},
-        {"kind": "arc", "start": [20, 10], "mid": [25, 5], "end": [20, 0]},
-        {"kind": "line", "start": [20, 10], "end": [0, 10]},
-        {"kind": "line", "start": [0, 10], "end": [0, 0]}],
-        "footprints": [], "nets": [], "copper_layers": ["F.Cu", "B.Cu"]}
+    return {
+        "outline": [
+            {"kind": "line", "start": [0, 0], "end": [20, 0]},
+            {"kind": "arc", "start": [20, 10], "mid": [25, 5], "end": [20, 0]},
+            {"kind": "line", "start": [20, 10], "end": [0, 10]},
+            {"kind": "line", "start": [0, 10], "end": [0, 0]},
+        ],
+        "footprints": [],
+        "nets": [],
+        "copper_layers": ["F.Cu", "B.Cu"],
+    }
 
 
 def test_the_outline_closes_into_one_loop_with_its_arc():
@@ -296,14 +326,37 @@ def test_the_frame_puts_the_lower_left_corner_at_the_origin():
 def test_a_bottom_part_keeps_kicads_angle():
     # Measured live: a back header at 90 degrees put every pad on KiCad's
     # with rotation 90, and on the opposite corner with 270.
-    b = {**_outline_board(), "tracks": [], "arcs": [], "vias": [], "zones": [],
-         "nets": ["N"], "footprints": [
-             {"lib_id": "L:F", "reference": "U1", "value": "v", "at": [5, 5], "angle": 30,
-              "layer": "B.Cu", "pads": [{"number": "1", "net": "N", "at": [5, 5]}]},
-             {"lib_id": "L:F", "reference": "U2", "value": "v", "at": [8, 5], "angle": 30,
-              "layer": "F.Cu", "pads": []}]}
-    plan = B.board_plan(b, "C:/o/b.PcbDoc", "C:/o/l.PcbLib", {"L:F": "F"}, {"N": "NetU1_1"},
-                        {"U1": "ABC"}, {})
+    b = {
+        **_outline_board(),
+        "tracks": [],
+        "arcs": [],
+        "vias": [],
+        "zones": [],
+        "nets": ["N"],
+        "footprints": [
+            {
+                "lib_id": "L:F",
+                "reference": "U1",
+                "value": "v",
+                "at": [5, 5],
+                "angle": 30,
+                "layer": "B.Cu",
+                "pads": [{"number": "1", "net": "N", "at": [5, 5]}],
+            },
+            {
+                "lib_id": "L:F",
+                "reference": "U2",
+                "value": "v",
+                "at": [8, 5],
+                "angle": 30,
+                "layer": "F.Cu",
+                "pads": [],
+            },
+        ],
+    }
+    plan = B.board_plan(
+        b, "C:/o/b.PcbDoc", "C:/o/l.PcbLib", {"L:F": "F"}, {"N": "NetU1_1"}, {"U1": "ABC"}, {}
+    )
     p = {x["designator"]: x for x in plan["placements"]}
     assert (p["U1"]["rotation"], p["U1"]["layer"]) == (30, "BottomLayer")
     assert (p["U2"]["rotation"], p["U2"]["layer"]) == (30, "TopLayer")
@@ -311,8 +364,10 @@ def test_a_bottom_part_keeps_kicads_angle():
 
 
 def test_copper_takes_the_altium_name_of_its_pads_net():
-    b = {"nets": ["Net-(R1-Pad1)", "LONELY"], "footprints": [
-        {"reference": "R1", "pads": [{"number": "1", "net": "Net-(R1-Pad1)"}]}]}
+    b = {
+        "nets": ["Net-(R1-Pad1)", "LONELY"],
+        "footprints": [{"reference": "R1", "pads": [{"number": "1", "net": "Net-(R1-Pad1)"}]}],
+    }
     nets = B.net_map(b, {"R1.1": "NetR1_1"})
     assert nets == {"Net-(R1-Pad1)": "NetR1_1", "LONELY": "LONELY"}
 
@@ -326,10 +381,14 @@ def test_an_arc_runs_counter_clockwise_from_its_start():
 
 def test_net_classes_from_patterns_and_assignments():
     b = {"nets": ["+5V", "+3V3", "SDA"]}
-    classes = {"classes": [{"name": "Default", "clearance": 0.2, "track_width": 0.25},
-                           {"name": "Power", "clearance": 0.3, "track_width": 0.5}],
-               "patterns": [{"netclass": "Power", "pattern": "+*"}],
-               "assignments": {"SDA": "Bus"}}
+    classes = {
+        "classes": [
+            {"name": "Default", "clearance": 0.2, "track_width": 0.25},
+            {"name": "Power", "clearance": 0.3, "track_width": 0.5},
+        ],
+        "patterns": [{"netclass": "Power", "pattern": "+*"}],
+        "assignments": {"SDA": "Bus"},
+    }
     assert B.class_members(b, classes) == {"Bus": ["SDA"], "Power": ["+5V", "+3V3"]}
     steps = B.rule_steps(b, {"+5V": "+5V", "+3V3": "+3V3"}, classes)
     tools = [s["tool"] for s in steps]
@@ -355,10 +414,25 @@ def test_every_board_step_is_a_real_tool_call(tmp_path):
     path = tmp_path / "b.kicad_pcb"
     path.write_text(_BOARD, encoding="utf-8")
     b = read_board(str(path))
-    b["zones"] = [{"net": "GND", "name": "", "layers": ["F.Cu"], "keepout": None,
-                   "priority": 0, "outline": [[90, 40], [110, 40], [110, 60]]}]
-    plan = B.board_plan(b, "C:/o/b.PcbDoc", "C:/o/l.PcbLib", {"Lib:R_0603": "R_0603"},
-                        {n: n for n in b["nets"]}, {}, {})
+    b["zones"] = [
+        {
+            "net": "GND",
+            "name": "",
+            "layers": ["F.Cu"],
+            "keepout": None,
+            "priority": 0,
+            "outline": [[90, 40], [110, 40], [110, 60]],
+        }
+    ]
+    plan = B.board_plan(
+        b,
+        "C:/o/b.PcbDoc",
+        "C:/o/l.PcbLib",
+        {"Lib:R_0603": "R_0603"},
+        {n: n for n in b["nets"]},
+        {},
+        {},
+    )
     assert plan["steps"]
     for step in plan["steps"]:
         assert step["tool"] in cap.fns, step["tool"]
@@ -399,8 +473,14 @@ def test_an_arc_is_drawn_over_the_side_its_middle_point_is_on(s, e):
 
 
 def _altium_pin(x, y, orientation, length=100, designator="1"):
-    return {"designator": designator, "x": x, "y": y, "orientation": orientation,
-            "length": length, "hidden": False}
+    return {
+        "designator": designator,
+        "x": x,
+        "y": y,
+        "orientation": orientation,
+        "length": length,
+        "hidden": False,
+    }
 
 
 def test_the_symbol_check_finds_a_pin_turned_into_its_body():
@@ -418,11 +498,23 @@ def test_the_symbol_check_reads_altiums_rows():
     art = V.symbol_art_from_rows(
         [{"Location.X": "40", "Location.Y": "-100", "Corner.X": "-40", "Corner.Y": "100"}],
         [{"Location.X": "0", "Location.Y": "0", "Corner.X": "0", "Corner.Y": "0"}],
-        [{"Location.X": "0", "Location.Y": "99", "Radius": "200",
-          "StartAngle": "0.25", "EndAngle": "179.75"}],
-        [{"Text": "NC"}])
-    assert art == {"rects": [(-40.0, -100.0, 40.0, 100.0)], "segments": [],
-                   "arcs": [(0.0, 99.0, 200.0, 0.25, 179.75)], "texts": ["NC"]}
+        [
+            {
+                "Location.X": "0",
+                "Location.Y": "99",
+                "Radius": "200",
+                "StartAngle": "0.25",
+                "EndAngle": "179.75",
+            }
+        ],
+        [{"Text": "NC"}],
+    )
+    assert art == {
+        "rects": [(-40.0, -100.0, 40.0, 100.0)],
+        "segments": [],
+        "arcs": [(0.0, 99.0, 200.0, 0.25, 179.75)],
+        "texts": ["NC"],
+    }
 
 
 _FOOTPRINT = """(footprint "C_Disc" (layer "F.Cu")
@@ -436,14 +528,54 @@ _FOOTPRINT = """(footprint "C_Disc" (layer "F.Cu")
 
 def _altium_pads(drill=0.8):
     return [
-        {"name": "1", "x_mm": 0, "y_mm": 0, "w_mm": 1.6, "h_mm": 1.6, "shape": "round",
-         "rotation": 0, "hole_mm": drill, "hole_w_mm": 0, "plated": True},
-        {"name": "2", "x_mm": 5, "y_mm": 0, "w_mm": 1.6, "h_mm": 2.4, "shape": "round",
-         "rotation": 90, "hole_mm": 0.8, "hole_w_mm": 1.2, "plated": True},
-        {"name": "", "x_mm": 2.5, "y_mm": 3, "w_mm": 3.2, "h_mm": 3.2, "shape": "round",
-         "rotation": 0, "hole_mm": 3.2, "hole_w_mm": 0, "plated": False},
-        {"name": "3", "x_mm": 2.5, "y_mm": -2, "w_mm": 1, "h_mm": 0.5,
-         "shape": "roundrectangle", "corner_pct": 50, "rotation": 0, "hole_mm": 0}]
+        {
+            "name": "1",
+            "x_mm": 0,
+            "y_mm": 0,
+            "w_mm": 1.6,
+            "h_mm": 1.6,
+            "shape": "round",
+            "rotation": 0,
+            "hole_mm": drill,
+            "hole_w_mm": 0,
+            "plated": True,
+        },
+        {
+            "name": "2",
+            "x_mm": 5,
+            "y_mm": 0,
+            "w_mm": 1.6,
+            "h_mm": 2.4,
+            "shape": "round",
+            "rotation": 90,
+            "hole_mm": 0.8,
+            "hole_w_mm": 1.2,
+            "plated": True,
+        },
+        {
+            "name": "",
+            "x_mm": 2.5,
+            "y_mm": 3,
+            "w_mm": 3.2,
+            "h_mm": 3.2,
+            "shape": "round",
+            "rotation": 0,
+            "hole_mm": 3.2,
+            "hole_w_mm": 0,
+            "plated": False,
+        },
+        {
+            "name": "3",
+            "x_mm": 2.5,
+            "y_mm": -2,
+            "w_mm": 1,
+            "h_mm": 0.5,
+            "shape": "roundrectangle",
+            "corner_pct": 50,
+            "rotation": 0,
+            "hole_mm": 0,
+        },
+    ]
 
 
 def test_the_footprint_check_holds_kicads_pads_to_a_few_microns():
@@ -459,14 +591,16 @@ def test_the_footprint_check_holds_kicads_pads_to_a_few_microns():
 def test_a_kicad_footprint_goes_in_exactly_in_millimetres():
     comp = read_kicad_footprint(_FOOTPRINT)
     comp.symbol = None
-    steps = build_altium_plan(comp, "s.SchLib", "p.PcbLib", footprint_name="C_Disc",
-                              exact=True)["steps"]
+    steps = build_altium_plan(comp, "s.SchLib", "p.PcbLib", footprint_name="C_Disc", exact=True)[
+        "steps"
+    ]
     pads = next(s["args"] for s in steps if s["tool"] == "lib_add_footprint_pads")
     assert pads["units"] == "mm"
     one = next(p for p in pads["pads"] if p["designator"] == "1")
     assert (one["hole_size"], one["x_size"]) == (0.8, 1.6)
-    assert all(s["args"].get("units") == "mm" for s in steps
-               if s["tool"].startswith("lib_add_footprint_"))
+    assert all(
+        s["args"].get("units") == "mm" for s in steps if s["tool"].startswith("lib_add_footprint_")
+    )
 
 
 _QFN_CORNER = """(footprint "QFN_EP" (layer "F.Cu")
@@ -478,30 +612,50 @@ _QFN_CORNER = """(footprint "QFN_EP" (layer "F.Cu")
 def test_a_paste_opening_and_a_fiducial_come_across():
     comp = read_kicad_footprint(_QFN_CORNER)
     comp.symbol = None
-    steps = build_altium_plan(comp, "s.SchLib", "p.PcbLib", footprint_name="QFN_EP",
-                              exact=True)["steps"]
+    steps = build_altium_plan(comp, "s.SchLib", "p.PcbLib", footprint_name="QFN_EP", exact=True)[
+        "steps"
+    ]
     pads = next(s["args"]["pads"] for s in steps if s["tool"] == "lib_add_footprint_pads")
     # The fiducial lists its mask first and is still copper, kept unnumbered.
     fid = next(p for p in pads if p["designator"] == "")
     assert fid.get("unnumbered") is True and fid["layer"] == "TopLayer"
     assert len(pads) == 2
-    regions = next(s["args"]["regions"] for s in steps
-                   if s["tool"] == "lib_add_footprint_regions")
+    regions = next(s["args"]["regions"] for s in steps if s["tool"] == "lib_add_footprint_regions")
     xs = [p[0] for p in regions[0]["points"]]
     ys = [p[1] for p in regions[0]["points"]]
     assert regions[0]["layer"] == "TopPaste"
     assert (round(min(xs), 3), round(max(xs), 3)) == (-1.445, -0.155)
     assert (round(min(ys), 3), round(max(ys), 3)) == (-1.445, -0.155)
     want = V.expected_footprint(_QFN_CORNER)
-    got = {"regions": [{"layer": "TopPaste", "x1": -1.445, "y1": -1.445,
-                        "x2": -0.155, "y2": -0.155}]}
-    altium = [{"name": "57", "x_mm": 0, "y_mm": 0, "w_mm": 3.2, "h_mm": 3.2,
-               "shape": "rectangular", "rotation": 0, "hole_mm": 0},
-              {"name": "", "x_mm": 3, "y_mm": -3, "w_mm": 1, "h_mm": 1,
-               "shape": "round", "rotation": 0, "hole_mm": 0}]
+    got = {
+        "regions": [{"layer": "TopPaste", "x1": -1.445, "y1": -1.445, "x2": -0.155, "y2": -0.155}]
+    }
+    altium = [
+        {
+            "name": "57",
+            "x_mm": 0,
+            "y_mm": 0,
+            "w_mm": 3.2,
+            "h_mm": 3.2,
+            "shape": "rectangular",
+            "rotation": 0,
+            "hole_mm": 0,
+        },
+        {
+            "name": "",
+            "x_mm": 3,
+            "y_mm": -3,
+            "w_mm": 1,
+            "h_mm": 1,
+            "shape": "round",
+            "rotation": 0,
+            "hole_mm": 0,
+        },
+    ]
     assert V.compare_footprint(want, altium, got) == []
     assert V.compare_footprint(want, altium, {}) == [
-        "TopPaste opening (1.29, 1.29) mm at (-0.8, -0.8) is missing"]
+        "TopPaste opening (1.29, 1.29) mm at (-0.8, -0.8) is missing"
+    ]
 
 
 def test_a_pin_of_no_length_keeps_none():
@@ -515,7 +669,9 @@ def test_a_pin_of_no_length_keeps_none():
     steps = build_altium_plan(comp, "s.SchLib", "p.PcbLib", grid=1, exact=True)["steps"]
     pin = next(s["args"]["pins"][0] for s in steps if s["tool"] == "lib_add_pins")
     assert (pin["x"], pin["y"], pin["length"]) == (0, 0, 0)
-    assert V.compare_symbol(V.expected_symbol(text), [_altium_pin(0, 0, 3, length=0)], {1: {}}) == []
+    assert (
+        V.compare_symbol(V.expected_symbol(text), [_altium_pin(0, 0, 3, length=0)], {1: {}}) == []
+    )
 
 
 def test_a_filled_body_goes_in_before_the_pins_so_their_names_show():
@@ -528,24 +684,45 @@ def test_a_filled_body_goes_in_before_the_pins_so_their_names_show():
 			(number "1" (effects (font (size 1.27 1.27)))))))"""
     comp = read_kicad_symbol(P.symbol_library_text(text), "L:IC")
     comp.footprint = None
-    tools = [s["tool"] for s in build_altium_plan(comp, "s.SchLib", "p.PcbLib", grid=1,
-                                                  exact=True)["steps"]]
-    rect = next(s for s in build_altium_plan(comp, "s.SchLib", "p.PcbLib", grid=1)["steps"]
-                if s["tool"] == "lib_add_symbol_rectangle")
+    tools = [
+        s["tool"]
+        for s in build_altium_plan(comp, "s.SchLib", "p.PcbLib", grid=1, exact=True)["steps"]
+    ]
+    rect = next(
+        s
+        for s in build_altium_plan(comp, "s.SchLib", "p.PcbLib", grid=1)["steps"]
+        if s["tool"] == "lib_add_symbol_rectangle"
+    )
     assert rect["args"]["is_solid"] is True
     assert tools.index("lib_add_symbol_rectangle") < tools.index("lib_add_pins")
 
 
 def test_a_part_in_several_units_is_stamped_once():
     def unit(u):
-        return {"reference": "U4", "lib_id": "L:X", "unit": u, "angle_deg": 0,
-                          "position_mm": [10, 10], "pins": [{"number": str(u)}],
-                          "properties": {"MPN": "X1"}}
-    sheet = {"paper_mm": [297.0, 210.0], "parts": [unit(1), unit(2)], "power": [],
-             "wires": [], "junctions": [], "no_connects": [], "labels": [], "sheets": []}
+        return {
+            "reference": "U4",
+            "lib_id": "L:X",
+            "unit": u,
+            "angle_deg": 0,
+            "position_mm": [10, 10],
+            "pins": [{"number": str(u)}],
+            "properties": {"MPN": "X1"},
+        }
+
+    sheet = {
+        "paper_mm": [297.0, 210.0],
+        "parts": [unit(1), unit(2)],
+        "power": [],
+        "wires": [],
+        "junctions": [],
+        "no_connects": [],
+        "labels": [],
+        "sheets": [],
+    }
     steps = P.sheet_plan(sheet, {"L:X": "X"}, "s.SchLib", {}, "x.SchDoc", {})["steps"]
-    stamps = next(s["args"]["stamps"] for s in steps
-                  if s["tool"] == "sch_set_components_parameters")
+    stamps = next(
+        s["args"]["stamps"] for s in steps if s["tool"] == "sch_set_components_parameters"
+    )
     assert stamps == [{"designator": "U4", "MPN": "X1"}]
 
 
@@ -566,8 +743,10 @@ def test_hidden_pins_stacked_on_a_shown_one_stay_on_its_wire():
     comp = read_kicad_symbol(P.symbol_library_text(text), "L:MCU")
     comp.footprint = None
     steps = build_altium_plan(comp, "s.SchLib", "p.PcbLib", grid=1, exact=True)["steps"]
-    pins = {p["designator"]: p for p in next(
-        s["args"]["pins"] for s in steps if s["tool"] == "lib_add_pins")}
+    pins = {
+        p["designator"]: p
+        for p in next(s["args"]["pins"] for s in steps if s["tool"] == "lib_add_pins")
+    }
     assert not pins["10"].get("hidden") and pins["3"].get("hidden") is True
     want = V.expected_symbol(text)
     assert (want["pins"]["10"]["hidden"], want["pins"]["3"]["hidden"]) == (False, True)
@@ -577,22 +756,31 @@ def test_hidden_pins_stacked_on_a_shown_one_stay_on_its_wire():
 def test_the_box_goes_in_first_wherever_it_sits_in_the_file(fill):
     # KiCad's DIP switch keeps its switches in sub-symbol 0_0 and the
     # body in 0_1; KiCad paints fills behind, Altium in order.
-    text = """(symbol "L:SW"
+    text = (
+        """(symbol "L:SW"
 	(symbol "SW_0_0"
 		(polyline (pts (xy -1 0) (xy 1 1)) (stroke (width 0)) (fill (type none))))
 	(symbol "SW_0_1"
 		(rectangle (start -5.08 5.08) (end 5.08 -5.08) (stroke (width 0.254)) (fill (type FILL))))""".replace(
-        "FILL", fill) + """
+            "FILL", fill
+        )
+        + """
 	(symbol "SW_1_1"
 		(pin passive line (at -7.62 0 0) (length 2.54)
 			(name "A" (effects (font (size 1.27 1.27))))
 			(number "1" (effects (font (size 1.27 1.27)))))))"""
+    )
     comp = read_kicad_symbol(P.symbol_library_text(text), "L:SW")
     comp.footprint = None
-    tools = [s["tool"] for s in build_altium_plan(comp, "s.SchLib", "p.PcbLib", grid=1,
-                                                  exact=True)["steps"]]
-    assert tools.index("lib_add_symbol_rectangle") < tools.index("lib_add_symbol_lines") \
+    tools = [
+        s["tool"]
+        for s in build_altium_plan(comp, "s.SchLib", "p.PcbLib", grid=1, exact=True)["steps"]
+    ]
+    assert (
+        tools.index("lib_add_symbol_rectangle")
+        < tools.index("lib_add_symbol_lines")
         < tools.index("lib_add_pins")
+    )
 
 
 _JUMPER = """(footprint "SolderJumper" (layer "F.Cu")
@@ -605,26 +793,41 @@ _JUMPER = """(footprint "SolderJumper" (layer "F.Cu")
 def test_a_custom_pad_brings_its_copper_and_the_check_holds_it():
     comp = read_kicad_footprint(_JUMPER)
     comp.symbol = None
-    steps = build_altium_plan(comp, "s.SchLib", "p.PcbLib", footprint_name="SJ",
-                              exact=True)["steps"]
+    steps = build_altium_plan(comp, "s.SchLib", "p.PcbLib", footprint_name="SJ", exact=True)[
+        "steps"
+    ]
     pad = next(s["args"]["pads"][0] for s in steps if s["tool"] == "lib_add_footprint_pads")
     assert (pad["x_size"], pad["y_size"], pad["shape"]) == (1.0, 0.5, "rectangular")
-    regions = next(s["args"]["regions"] for s in steps
-                   if s["tool"] == "lib_add_footprint_regions")
+    regions = next(s["args"]["regions"] for s in steps if s["tool"] == "lib_add_footprint_regions")
     assert sorted(r["layer"] for r in regions) == ["TopLayer", "TopSolder"]
     xs = sorted({p[0] for p in regions[0]["points"]})
     ys = sorted({p[1] for p in regions[0]["points"]})
     assert (xs, ys) == ([-1.15, -0.15], [-0.75, 0.75])
 
     want = V.expected_footprint(_JUMPER)
-    altium = [{"name": "1", "x_mm": -0.65, "y_mm": 0, "w_mm": 1, "h_mm": 0.5,
-               "shape": "rectangular", "rotation": 0, "hole_mm": 0}]
-    drawn = {"regions": [{"layer": lay, "x1": -1.15, "y1": -0.75, "x2": -0.15, "y2": 0.75}
-                         for lay in ("TopLayer", "TopSolder")]}
+    altium = [
+        {
+            "name": "1",
+            "x_mm": -0.65,
+            "y_mm": 0,
+            "w_mm": 1,
+            "h_mm": 0.5,
+            "shape": "rectangular",
+            "rotation": 0,
+            "hole_mm": 0,
+        }
+    ]
+    drawn = {
+        "regions": [
+            {"layer": lay, "x1": -1.15, "y1": -0.75, "x2": -0.15, "y2": 0.75}
+            for lay in ("TopLayer", "TopSolder")
+        ]
+    }
     assert V.compare_footprint(want, altium, drawn) == []
     assert V.compare_footprint(want, altium, {}) == [
         "TopLayer pad 1 copper (1, 1.5) mm at (-0.65, 0) is missing",
-        "TopSolder pad 1 opening (1, 1.5) mm at (-0.65, 0) is missing"]
+        "TopSolder pad 1 opening (1, 1.5) mm at (-0.65, 0) is missing",
+    ]
 
 
 _LABELLED = """(footprint "R" (layer "F.Cu") (at 10 20 90)
@@ -648,9 +851,16 @@ def test_a_part_keeps_kicads_designator_and_comment_text():
 
     frame = B.Frame({"outline": [], "footprints": [{"at": [0, 40]}]})
     fields = B.label_fields(name, "name", frame)
-    assert fields == {"name_shown": True, "name_layer": "TopOverlay",
-                      "name_height": 31.4961, "name_stroke": 4.7244, "name_angle": 90.0,
-                      "name_mirror": False, "name_x": 334.6457, "name_y": 787.4016}
+    assert fields == {
+        "name_shown": True,
+        "name_layer": "TopOverlay",
+        "name_height": 31.4961,
+        "name_stroke": 4.7244,
+        "name_angle": 90.0,
+        "name_mirror": False,
+        "name_x": 334.6457,
+        "name_y": 787.4016,
+    }
     assert B.label_fields(comment, "comment", frame)["comment_shown"] is False
     assert B.label_fields(comment, "comment", frame)["comment_layer"] == "Mechanical13"
 
@@ -672,34 +882,63 @@ def test_place_components_passes_the_texts_on(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     m = FastMCP("t")
     pcb_tools.register_pcb_tools(m)
-    asyncio.run(m.call_tool("pcb_place_components", {"placements": [
-        {"footprint": "R", "library_path": "p.PcbLib", "designator": "R1",
-         "name_shown": True, "name_height": 31.5, "name_x": 10, "name_y": 20.25,
-         "name_mirror": False, "comment_shown": False, "comment_x": 3}]}))
+    asyncio.run(
+        m.call_tool(
+            "pcb_place_components",
+            {
+                "placements": [
+                    {
+                        "footprint": "R",
+                        "library_path": "p.PcbLib",
+                        "designator": "R1",
+                        "name_shown": True,
+                        "name_height": 31.5,
+                        "name_x": 10,
+                        "name_y": 20.25,
+                        "name_mirror": False,
+                        "comment_shown": False,
+                        "comment_x": 3,
+                    }
+                ]
+            },
+        )
+    )
     rec = sent["pcb.place_components"]["placements"].split(";;")
-    assert {"name_shown==1", "name_height==31.5", "name_x==10", "name_y==20.25",
-            "name_mirror==0", "comment_shown==0", "comment_x==3"} <= set(rec)
+    assert {
+        "name_shown==1",
+        "name_height==31.5",
+        "name_x==10",
+        "name_y==20.25",
+        "name_mirror==0",
+        "comment_shown==0",
+        "comment_x==3",
+    } <= set(rec)
 
 
 def test_runs_of_one_tool_go_as_one_call_in_order():
     from eda_agent.convert.kicad_altium.run import gather_steps
 
-    steps = [{"tool": "lib_add_symbol_rectangle", "args": {"x1": 0, "grid": 1}},
-             {"tool": "lib_add_symbol_rectangle", "args": {"x1": 5, "grid": 1}},
-             {"tool": "lib_add_symbol_lines", "args": {"lines": [1], "grid": 1}},
-             {"tool": "lib_add_symbol_lines", "args": {"lines": [2], "grid": 1}},
-             {"tool": "lib_add_symbol_lines", "args": {"lines": [3], "grid": 2}},
-             {"tool": "lib_add_pins", "args": {"pins": []}},
-             {"tool": "lib_add_pins", "args": {"pins": []}},
-             {"tool": "lib_add_symbol_arc", "args": {"radius": 1}}]
+    steps = [
+        {"tool": "lib_add_symbol_rectangle", "args": {"x1": 0, "grid": 1}},
+        {"tool": "lib_add_symbol_rectangle", "args": {"x1": 5, "grid": 1}},
+        {"tool": "lib_add_symbol_lines", "args": {"lines": [1], "grid": 1}},
+        {"tool": "lib_add_symbol_lines", "args": {"lines": [2], "grid": 1}},
+        {"tool": "lib_add_symbol_lines", "args": {"lines": [3], "grid": 2}},
+        {"tool": "lib_add_pins", "args": {"pins": []}},
+        {"tool": "lib_add_pins", "args": {"pins": []}},
+        {"tool": "lib_add_symbol_arc", "args": {"radius": 1}},
+    ]
     assert gather_steps(steps) == [
-        {"tool": "lib_add_symbol_rectangle",
-         "args": {"items": [{"x1": 0, "grid": 1}, {"x1": 5, "grid": 1}]}},
+        {
+            "tool": "lib_add_symbol_rectangle",
+            "args": {"items": [{"x1": 0, "grid": 1}, {"x1": 5, "grid": 1}]},
+        },
         {"tool": "lib_add_symbol_lines", "args": {"lines": [1, 2], "grid": 1}},
         {"tool": "lib_add_symbol_lines", "args": {"lines": [3], "grid": 2}},
         {"tool": "lib_add_pins", "args": {"pins": []}},
         {"tool": "lib_add_pins", "args": {"pins": []}},
-        {"tool": "lib_add_symbol_arc", "args": {"radius": 1}}]
+        {"tool": "lib_add_symbol_arc", "args": {"radius": 1}},
+    ]
     # The plan itself is left as it was.
     assert steps[0]["args"] == {"x1": 0, "grid": 1}
     many = [{"tool": "sch_place_no_erc", "args": {"x": i}} for i in range(201)]
@@ -731,8 +970,10 @@ def test_a_list_of_links_reads_each_footprint_once(monkeypatch):
             if command == "application.get_open_documents":
                 return [{"file_path": "C:/out/x.PcbLib"}, {"file_path": "C:/out/x.SchLib"}]
             if command == "library.get_pad_geometry":
-                return {"name": params["footprint_name"],
-                        "pads": [{"name": "1", "plated": True}, {"name": "2", "plated": True}]}
+                return {
+                    "name": params["footprint_name"],
+                    "pads": [{"name": "1", "plated": True}, {"name": "2", "plated": True}],
+                }
             if command == "library.get_pin_list":
                 return {"pins": [{"designator": "1"}, {"designator": "2"}]}
             if command == "library.link_footprint":
@@ -740,13 +981,22 @@ def test_a_list_of_links_reads_each_footprint_once(monkeypatch):
             return {}
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
-    reply = asyncio.run(L._links_together(
-        [{"component_name": "R", "footprint_name": "R0603"},
-         {"component_name": "C", "footprint_name": "R0603"},
-         {"component_name": "D", "footprint_name": "D0603"}], {"replace": True}))
+    reply = asyncio.run(
+        L._links_together(
+            [
+                {"component_name": "R", "footprint_name": "R0603"},
+                {"component_name": "C", "footprint_name": "R0603"},
+                {"component_name": "D", "footprint_name": "D0603"},
+            ],
+            {"replace": True},
+        )
+    )
     assert (reply["count"], reply["failed"]) == (3, 0)
     reads = [p["footprint_name"] for c, p in sent if c == "library.get_pad_geometry"]
     assert reads == ["R0603", "D0603"]
-    assert [p["component_name"] for c, p in sent if c == "library.link_footprint"] == \
-        ["R", "C", "D"]
+    assert [p["component_name"] for c, p in sent if c == "library.link_footprint"] == [
+        "R",
+        "C",
+        "D",
+    ]
     assert sum(1 for c, _ in sent if c == "application.get_open_documents") == 1

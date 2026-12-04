@@ -12,26 +12,28 @@ from eda_agent.design.footprint_policy import (
 )
 
 
-def _fp(name, *, silk="Top Overlay", assembly="Mechanical 13",
-        courtyard=True, bodies=1, desig_layer="Top Overlay", desig_height=25,
-        pads=None):
-    texts = [{"text": name, "kind": "designator", "layer": desig_layer,
-              "height": desig_height}]
+def _fp(
+    name,
+    *,
+    silk="Top Overlay",
+    assembly="Mechanical 13",
+    courtyard=True,
+    bodies=1,
+    desig_layer="Top Overlay",
+    desig_height=25,
+    pads=None,
+):
+    texts = [{"text": name, "kind": "designator", "layer": desig_layer, "height": desig_height}]
     prims = []
     if silk:
-        prims.append({"kind": "track", "layer": silk, "role": "silk",
-                      "width": 5})
+        prims.append({"kind": "track", "layer": silk, "role": "silk", "width": 5})
     if assembly:
-        prims.append({"kind": "track", "layer": assembly, "role": "assembly",
-                      "width": 5})
+        prims.append({"kind": "track", "layer": assembly, "role": "assembly", "width": 5})
     if courtyard:
-        prims.append({"kind": "track", "layer": "Mechanical 15",
-                      "role": "courtyard", "width": 3})
+        prims.append({"kind": "track", "layer": "Mechanical 15", "role": "courtyard", "width": 3})
     if pads is None:
-        pads = [{"name": "1", "shape": "rectangular"},
-                {"name": "2", "shape": "round"}]
-    return {"name": name, "texts": texts, "primitives": prims,
-            "bodies": bodies, "pads": pads}
+        pads = [{"name": "1", "shape": "rectangular"}, {"name": "2", "shape": "round"}]
+    return {"name": name, "texts": texts, "primitives": prims, "bodies": bodies, "pads": pads}
 
 
 def _findings(report, dimension):
@@ -58,8 +60,7 @@ def test_silk_layer_outlier_flagged():
 def _fp_extra_silk(name, extra):
     """A footprint with correct top silk PLUS stray graphics on another layer."""
     fp = _fp(name)
-    fp["primitives"].append({"kind": "track", "layer": extra, "role": "silk",
-                             "width": 5})
+    fp["primitives"].append({"kind": "track", "layer": extra, "role": "silk", "width": 5})
     return fp
 
 
@@ -95,8 +96,12 @@ def test_stray_silk_alongside_good_silk_is_never_auto_moved():
 
 
 def test_stray_graphics_sort_after_auto_fixes():
-    lib = [_fp("A"), _fp("B"), _fp("WRONG", silk="BottomOverlay"),
-           _fp_extra_silk("STRAY", "BottomOverlay")]
+    lib = [
+        _fp("A"),
+        _fp("B"),
+        _fp("WRONG", silk="BottomOverlay"),
+        _fp_extra_silk("STRAY", "BottomOverlay"),
+    ]
     actions = plan_footprint_fixes(audit_footprint_library(lib))
     autos = [i for i, a in enumerate(actions) if a["auto"]]
     manuals = [i for i, a in enumerate(actions) if not a["auto"]]
@@ -161,8 +166,7 @@ def test_explicit_policy_overrides_inference():
 def test_pad_naming_mixed_scheme_flagged():
     # A real ball array (grid pads dominate, several rows) with one pad
     # numbered numerically -- a genuine mixed-scheme error.
-    mixed = [{"name": n, "shape": "round"}
-             for n in ("A1", "A2", "B1", "B2", "C1", "C2", "1")]
+    mixed = [{"name": n, "shape": "round"} for n in ("A1", "A2", "B1", "B2", "C1", "C2", "1")]
     lib = [_fp("BGA", pads=mixed)]
     fs = _findings(audit_footprint_library(lib), "pad_naming")
     assert len(fs) == 1 and fs[0]["footprint"] == "BGA"
@@ -198,8 +202,8 @@ def test_single_row_letter_is_not_a_grid():
 def test_real_bga_is_still_recognised_as_a_grid():
     # An all-grid BGA is a grid; no finding, and its scheme is not "named".
     from eda_agent.design.footprint_policy import _pad_schemes_of
-    pads = [{"name": f"{r}{c}", "shape": "round"}
-            for r in "ABCDEFG" for c in range(1, 8)]
+
+    pads = [{"name": f"{r}{c}", "shape": "round"} for r in "ABCDEFG" for c in range(1, 8)]
     fp = _fp("BGA49", pads=pads)
     assert _pad_schemes_of(fp) == {"grid"}
     assert _findings(audit_footprint_library([fp]), "pad_naming") == []
@@ -207,90 +211,119 @@ def test_real_bga_is_still_recognised_as_a_grid():
 
 def test_pad_naming_named_pads_exempt():
     # Numeric pads plus 'named' mounting/shield pads is fine (SH, MP mix ok).
-    ok = [{"name": "1", "shape": "round"}, {"name": "2", "shape": "round"},
-          {"name": "SH", "shape": "rectangular"}, {"name": "MP", "shape": "round"}]
+    ok = [
+        {"name": "1", "shape": "round"},
+        {"name": "2", "shape": "round"},
+        {"name": "SH", "shape": "rectangular"},
+        {"name": "MP", "shape": "round"},
+    ]
     lib = [_fp("CONN", pads=ok)]
     assert _findings(audit_footprint_library(lib), "pad_naming") == []
 
 
 def test_pad_drill_on_single_layer_flagged():
     # A drilled pad must be multi-layer; a hole on a top-only pad is a defect.
-    bad = [{"name": "1", "shape": "round", "layer": "top", "hole": 20},
-           {"name": "2", "shape": "round", "layer": "multi", "hole": 20}]
+    bad = [
+        {"name": "1", "shape": "round", "layer": "top", "hole": 20},
+        {"name": "2", "shape": "round", "layer": "multi", "hole": 20},
+    ]
     lib = [_fp("THT", pads=bad)]
     fs = _findings(audit_footprint_library(lib), "pad_drill")
     assert len(fs) == 1 and fs[0]["actual"] == "top"
 
 
 def test_smd_pads_no_drill_finding():
-    smd = [{"name": "1", "shape": "rectangular", "layer": "top", "hole": 0},
-           {"name": "2", "shape": "round", "layer": "top", "hole": 0}]
+    smd = [
+        {"name": "1", "shape": "rectangular", "layer": "top", "hole": 0},
+        {"name": "2", "shape": "round", "layer": "top", "hole": 0},
+    ]
     lib = [_fp("SMD", pads=smd)]
     assert _findings(audit_footprint_library(lib), "pad_drill") == []
 
 
 def _mech(name, layers):
     # a footprint whose only geometry is tracks on the given mechanical layers
-    return {"name": name,
-            "primitives": [{"kind": "track", "layer": ly} for ly in layers],
-            "pads": [{"name": "1", "shape": "round"}]}
+    return {
+        "name": name,
+        "primitives": [{"kind": "track", "layer": ly} for ly in layers],
+        "pads": [{"name": "1", "shape": "round"}],
+    }
 
 
 def test_mech_consistent_library_has_no_mech_findings():
-    lib = [_mech("A", ["Mechanical13", "Mechanical15"]),
-           _mech("B", ["Mechanical13", "Mechanical15"]),
-           _mech("C", ["Mechanical13", "Mechanical15"])]
+    lib = [
+        _mech("A", ["Mechanical13", "Mechanical15"]),
+        _mech("B", ["Mechanical13", "Mechanical15"]),
+        _mech("C", ["Mechanical13", "Mechanical15"]),
+    ]
     fs = _findings(audit_footprint_library(lib), "mechanical_layer")
     assert fs == []
 
 
 def test_mech_missing_majority_layer_flagged():
     # A/B/C draw assembly on Mechanical13; D omits it -> missing.
-    lib = [_mech("A", ["Mechanical13", "Mechanical15"]),
-           _mech("B", ["Mechanical13", "Mechanical15"]),
-           _mech("C", ["Mechanical13", "Mechanical15"]),
-           _mech("D", ["Mechanical15"])]
+    lib = [
+        _mech("A", ["Mechanical13", "Mechanical15"]),
+        _mech("B", ["Mechanical13", "Mechanical15"]),
+        _mech("C", ["Mechanical13", "Mechanical15"]),
+        _mech("D", ["Mechanical15"]),
+    ]
     fs = _findings(audit_footprint_library(lib), "mechanical_layer")
-    assert any(f["footprint"] == "D" and f["target"] == "Mechanical13"
-               for f in fs)
+    assert any(f["footprint"] == "D" and f["target"] == "Mechanical13" for f in fs)
 
 
 def test_mech_unique_outlier_layer_flagged():
-    lib = [_mech("A", ["Mechanical13"]), _mech("B", ["Mechanical13"]),
-           _mech("C", ["Mechanical13"]),
-           _mech("ODD", ["Mechanical13", "Mechanical5"])]
+    lib = [
+        _mech("A", ["Mechanical13"]),
+        _mech("B", ["Mechanical13"]),
+        _mech("C", ["Mechanical13"]),
+        _mech("ODD", ["Mechanical13", "Mechanical5"]),
+    ]
     fs = _findings(audit_footprint_library(lib), "mechanical_layer")
-    assert any(f["footprint"] == "ODD" and f["actual"] == "Mechanical5"
-               for f in fs)
+    assert any(f["footprint"] == "ODD" and f["actual"] == "Mechanical5" for f in fs)
 
 
 def test_renamed_mechanical_layer_is_still_audited():
     # The layer is called "Top Assembly", not "Mechanical N". Detecting mech
     # layers by the substring "mechanical" would miss it entirely -- and this
     # is exactly the layer worth auditing.
-    lib = [_mech("A", ["Top Overlay", "Top Assembly"]),
-           _mech("B", ["Top Overlay", "Top Assembly"]),
-           _mech("C", ["Top Overlay", "Top Assembly"]),
-           _mech("NOASSY", ["Top Overlay"])]
+    lib = [
+        _mech("A", ["Top Overlay", "Top Assembly"]),
+        _mech("B", ["Top Overlay", "Top Assembly"]),
+        _mech("C", ["Top Overlay", "Top Assembly"]),
+        _mech("NOASSY", ["Top Overlay"]),
+    ]
     report = audit_footprint_library(lib)
     assert report["conventions"]["mechanical_layers"] == ["Top Assembly"]
     fs = _findings(report, "mechanical_layer")
-    assert any(f["footprint"] == "NOASSY" and f["target"] == "Top Assembly"
-               for f in fs)
+    assert any(f["footprint"] == "NOASSY" and f["target"] == "Top Assembly" for f in fs)
 
 
 def test_standard_layers_are_never_mechanical():
     from eda_agent.design.footprint_policy import _is_standard_layer
-    for std in ("Top Overlay", "TopOverlay", "BottomLayer", "MidLayer3",
-                "Top Paste", "KeepOutLayer", "MultiLayer", "InternalPlane1"):
+
+    for std in (
+        "Top Overlay",
+        "TopOverlay",
+        "BottomLayer",
+        "MidLayer3",
+        "Top Paste",
+        "KeepOutLayer",
+        "MultiLayer",
+        "InternalPlane1",
+    ):
         assert _is_standard_layer(std), std
     for mech in ("Mechanical13", "Top Assembly", "Fab", "Layer67108886"):
         assert not _is_standard_layer(mech), mech
 
 
 def test_mech_layer_fix_is_manual_review():
-    lib = [_mech("A", ["Mechanical13"]), _mech("B", ["Mechanical13"]),
-           _mech("C", ["Mechanical13"]), _mech("D", [])]
+    lib = [
+        _mech("A", ["Mechanical13"]),
+        _mech("B", ["Mechanical13"]),
+        _mech("C", ["Mechanical13"]),
+        _mech("D", []),
+    ]
     actions = plan_footprint_fixes(audit_footprint_library(lib))
     mech = [a for a in actions if a["dimension"] == "mechanical_layer"]
     assert mech and mech[0]["auto"] is False
@@ -298,16 +331,14 @@ def test_mech_layer_fix_is_manual_review():
 
 
 def test_summary_counts_by_severity():
-    lib = [_fp("A"), _fp("B"), _fp("BAD", silk="Bottom Overlay",
-                                   desig_height=99)]
+    lib = [_fp("A"), _fp("B"), _fp("BAD", silk="Bottom Overlay", desig_height=99)]
     report = audit_footprint_library(lib)
     assert report["summary"][WARNING] >= 1
     assert report["footprint_count"] == 3
 
 
 def test_per_footprint_rollup_scans_the_library():
-    lib = [_fp("CLEAN1"), _fp("CLEAN2"),
-           _fp("BROKEN", silk="Bottom Overlay")]
+    lib = [_fp("CLEAN1"), _fp("CLEAN2"), _fp("BROKEN", silk="Bottom Overlay")]
     report = audit_footprint_library(lib)
     assert report["clean_count"] == 2
     roll = report["per_footprint"]
@@ -323,6 +354,7 @@ def test_unnamed_layers_stay_distinct_instead_of_collapsing():
     # Two DIFFERENT mechanical layers the bridge cannot name. If both collapse
     # to "Unknown" they look like one layer and real outliers go unreported.
     from eda_agent.design.footprint_policy import _layer_of
+
     assert _layer_of({"layer": "Unknown", "layer_id": 74}) == "Layer74"
     assert _layer_of({"layer": "Unknown", "layer_id": 75}) == "Layer75"
     assert _layer_of({"layer": "", "layer_id": 74}) == "Layer74"
@@ -332,10 +364,11 @@ def test_unnamed_layers_stay_distinct_instead_of_collapsing():
 
 def test_unnamed_layer_outlier_flagged_as_mechanical():
     def _m(name, ids):
-        return {"name": name,
-                "primitives": [{"kind": "track", "layer": "Unknown",
-                                "layer_id": i} for i in ids],
-                "pads": [{"name": "1", "shape": "round"}]}
+        return {
+            "name": name,
+            "primitives": [{"kind": "track", "layer": "Unknown", "layer_id": i} for i in ids],
+            "pads": [{"name": "1", "shape": "round"}],
+        }
 
     lib = [_m("A", [74]), _m("B", [74]), _m("C", [74]), _m("ODD", [74, 75])]
     fs = _findings(audit_footprint_library(lib), "mechanical_layer")
@@ -344,11 +377,22 @@ def test_unnamed_layer_outlier_flagged_as_mechanical():
 
 def test_designator_layer_uses_the_ordinal_when_unnamed():
     def _d(name, lid):
-        return {"name": name, "pad_center": {"x": 0, "y": 0},
-                "texts": [{"text": ".Designator", "kind": "designator",
-                           "layer": "Unknown", "layer_id": lid,
-                           "height": 20, "x": 0, "y": 0}],
-                "pads": [{"name": "1", "shape": "round"}]}
+        return {
+            "name": name,
+            "pad_center": {"x": 0, "y": 0},
+            "texts": [
+                {
+                    "text": ".Designator",
+                    "kind": "designator",
+                    "layer": "Unknown",
+                    "layer_id": lid,
+                    "height": 20,
+                    "x": 0,
+                    "y": 0,
+                }
+            ],
+            "pads": [{"name": "1", "shape": "round"}],
+        }
 
     lib = [_d("A", 74), _d("B", 74), _d("ODD", 75)]
     report = audit_footprint_library(lib)
@@ -363,25 +407,33 @@ def _fp_desig(name, *, dx=0, dy=0, cx=0, cy=0, designator=True):
     centre is (cx,cy)."""
     texts = []
     if designator:
-        texts.append({"text": ".Designator", "kind": "designator",
-                      "layer": "Top Overlay", "height": 25, "x": dx, "y": dy})
-    return {"name": name, "texts": texts,
-            "primitives": [{"kind": "track", "layer": "Top Overlay",
-                            "role": "silk"}],
-            "pad_center": {"x": cx, "y": cy}, "bodies": 1,
-            "pads": [{"name": "1", "shape": "rectangular"},
-                     {"name": "2", "shape": "round"}]}
+        texts.append(
+            {
+                "text": ".Designator",
+                "kind": "designator",
+                "layer": "Top Overlay",
+                "height": 25,
+                "x": dx,
+                "y": dy,
+            }
+        )
+    return {
+        "name": name,
+        "texts": texts,
+        "primitives": [{"kind": "track", "layer": "Top Overlay", "role": "silk"}],
+        "pad_center": {"x": cx, "y": cy},
+        "bodies": 1,
+        "pads": [{"name": "1", "shape": "rectangular"}, {"name": "2", "shape": "round"}],
+    }
 
 
 def _centered_lib(n=5):
     """A library that habitually centres its designators on the pad centre."""
-    return [_fp_desig(f"OK{i}", dx=i * 10, dy=0, cx=i * 10, cy=0)
-            for i in range(n)]
+    return [_fp_desig(f"OK{i}", dx=i * 10, dy=0, cx=i * 10, cy=0) for i in range(n)]
 
 
 def test_designator_centered_on_pad_centre_is_clean():
-    assert _findings(audit_footprint_library(_centered_lib()),
-                     "designator_centered") == []
+    assert _findings(audit_footprint_library(_centered_lib()), "designator_centered") == []
 
 
 def test_designator_far_from_pad_centre_is_flagged():
@@ -475,8 +527,11 @@ def test_no_designator_findings_when_texts_are_not_extracted():
 
 
 def _fp_no_text(name):
-    return {"name": name, "pads": [{"name": "1", "shape": "round"}],
-            "primitives": [{"kind": "track", "layer": "Top Overlay"}]}
+    return {
+        "name": name,
+        "pads": [{"name": "1", "shape": "round"}],
+        "primitives": [{"kind": "track", "layer": "Top Overlay"}],
+    }
 
 
 def test_designator_check_skips_footprints_without_a_pad_centre():
@@ -501,8 +556,10 @@ def test_fix_plan_silk_outlier_is_auto_layer_move():
 
 
 def test_fix_plan_pad_drill_targets_the_pad():
-    bad = [{"name": "1", "shape": "round", "layer": "top", "hole": 20},
-           {"name": "2", "shape": "round", "layer": "multi", "hole": 20}]
+    bad = [
+        {"name": "1", "shape": "round", "layer": "top", "hole": 20},
+        {"name": "2", "shape": "round", "layer": "multi", "hole": 20},
+    ]
     lib = [_fp("THT", pads=bad)]
     actions = plan_footprint_fixes(audit_footprint_library(lib))
     drill = [a for a in actions if a["dimension"] == "pad_drill"]
@@ -519,8 +576,7 @@ def test_fix_plan_missing_courtyard_is_manual():
 
 
 def test_fix_plan_orders_auto_before_manual():
-    lib = [_fp("A"), _fp("B"),
-           _fp("BAD", silk="Bottom Overlay", courtyard=False)]
+    lib = [_fp("A"), _fp("B"), _fp("BAD", silk="Bottom Overlay", courtyard=False)]
     actions = plan_footprint_fixes(audit_footprint_library(lib))
     autos = [i for i, a in enumerate(actions) if a["auto"]]
     manuals = [i for i, a in enumerate(actions) if not a["auto"]]

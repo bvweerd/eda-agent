@@ -12,12 +12,22 @@ _TWO_LAYER = {
     "board_name": "demo",
     "layer_count": 2,
     "layers": [
-        {"name": "Top Layer", "order": 0, "copper_thickness_mils": 1.4,
-         "dielectric_type": "Core", "dielectric_height_mils": 59.0,
-         "dielectric_constant": 4.2},
-        {"name": "Bottom Layer", "order": 1, "copper_thickness_mils": 1.4,
-         "dielectric_type": "none", "dielectric_height_mils": 0,
-         "dielectric_constant": 0},
+        {
+            "name": "Top Layer",
+            "order": 0,
+            "copper_thickness_mils": 1.4,
+            "dielectric_type": "Core",
+            "dielectric_height_mils": 59.0,
+            "dielectric_constant": 4.2,
+        },
+        {
+            "name": "Bottom Layer",
+            "order": 1,
+            "copper_thickness_mils": 1.4,
+            "dielectric_type": "none",
+            "dielectric_height_mils": 0,
+            "dielectric_constant": 0,
+        },
     ],
 }
 
@@ -29,8 +39,13 @@ def _rows(csv_text: str) -> list[list[str]]:
 def test_header_and_row_shape() -> None:
     rows = _rows(format_stackup_csv(_TWO_LAYER))
     assert rows[0] == [
-        "index", "layer", "type", "material",
-        "thickness_mil", "thickness_mm", "dielectric_constant",
+        "index",
+        "layer",
+        "type",
+        "material",
+        "thickness_mil",
+        "thickness_mm",
+        "dielectric_constant",
     ]
     # 2 copper rows + 1 dielectric row (bottom has no dielectric).
     assert len(rows) == 1 + 3
@@ -86,6 +101,5 @@ def test_missing_keys_are_blank_not_error() -> None:
 
 
 def test_field_with_comma_is_quoted() -> None:
-    out = format_stackup_csv(
-        {"layers": [{"name": "Top, Inner", "copper_thickness_mils": 1.0}]})
+    out = format_stackup_csv({"layers": [{"name": "Top, Inner", "copper_thickness_mils": 1.0}]})
     assert '"Top, Inner"' in out

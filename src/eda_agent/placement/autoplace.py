@@ -112,10 +112,10 @@ class PlaceOptions:
     # Minimum copper-to-copper breathing room added on top of the two
     # half-extents when testing overlap / computing min separation.
     clearance_mils: float = 15.0
-    spring_k: float = 0.08          # attraction toward net centroid
-    repel_k: float = 0.30           # near-field push-apart strength
+    spring_k: float = 0.08  # attraction toward net centroid
+    repel_k: float = 0.30  # near-field push-apart strength
     repel_cutoff_mils: float = 0.0  # 0 => derived from region size
-    boundary_k: float = 0.40        # pull back inside the board region
+    boundary_k: float = 0.40  # pull back inside the board region
     cooling: float = 0.99
     damping: float = 0.85
     max_shove_rounds: int = 80
@@ -158,6 +158,7 @@ class PlaceResult:
 # --------------------------------------------------------------------------- #
 # Metrics
 # --------------------------------------------------------------------------- #
+
 
 def hpwl(
     positions: dict[str, tuple[float, float]],
@@ -375,8 +376,7 @@ def _optimize_rotations(
     for n in nets:
         nets_of.setdefault(n.name, []).append(n)
     rotatable = [
-        c for c in comps
-        if c.rotatable and c.pins and not (options.respect_fixed and c.fixed)
+        c for c in comps if c.rotatable and c.pins and not (options.respect_fixed and c.fixed)
     ]
     if not rotatable:
         return
@@ -415,6 +415,7 @@ def _optimize_rotations(
 # Seeding
 # --------------------------------------------------------------------------- #
 
+
 def _deterministic_nudge(index: int) -> tuple[float, float]:
     """A small reproducible offset to break exact coincidence.
 
@@ -422,7 +423,7 @@ def _deterministic_nudge(index: int) -> tuple[float, float]:
     randomness. Magnitude is tiny (sub-mil to a few mils) -- just
     enough to give the spring/repulsion forces a direction.
     """
-    angle = (index * 2.399963)  # golden-angle radians, deterministic
+    angle = index * 2.399963  # golden-angle radians, deterministic
     radius = 0.5 + 0.25 * index
     return (radius * math.cos(angle), radius * math.sin(angle))
 
@@ -473,6 +474,7 @@ def _seed_positions(
 # Global placement (spring + repulsion)
 # --------------------------------------------------------------------------- #
 
+
 def _net_pairs_and_weights(
     nets: list[PlaceNet],
     present: set[str],
@@ -512,9 +514,7 @@ def _global_place(
     by_ref = {c.ref: c for c in comps}
     refs = [c.ref for c in comps]
     present = set(refs)
-    movable = {
-        c.ref for c in comps if not (options.respect_fixed and c.fixed)
-    }
+    movable = {c.ref for c in comps if not (options.respect_fixed and c.fixed)}
     if not movable:
         return
 
@@ -565,9 +565,7 @@ def _global_place(
                 if dist2 > cutoff2:
                     continue
                 dist = math.sqrt(dist2) + 1e-6
-                min_sep = (
-                    (a.w + b.w + a.h + b.h) / 4.0 + options.clearance_mils
-                )
+                min_sep = (a.w + b.w + a.h + b.h) / 4.0 + options.clearance_mils
                 if dist < min_sep:
                     f = (min_sep - dist) * options.repel_k
                 else:
@@ -619,6 +617,7 @@ def _global_place(
 # Legalization (deterministic hard shove)
 # --------------------------------------------------------------------------- #
 
+
 def _clamp(value: float, lo: float, hi: float) -> float:
     if lo > hi:
         return (lo + hi) / 2.0
@@ -644,9 +643,7 @@ def _hard_shove(
     by_ref = {c.ref: c for c in comps}
     refs = [c.ref for c in comps]
     dims = {c.ref: _eff_dims(c, rotations) for c in comps}
-    movable = {
-        c.ref for c in comps if not (options.respect_fixed and c.fixed)
-    }
+    movable = {c.ref for c in comps if not (options.respect_fixed and c.fixed)}
     rx_lo = min(region.x1, region.x2)
     rx_hi = max(region.x1, region.x2)
     ry_lo = min(region.y1, region.y2)
@@ -724,6 +721,7 @@ def _snap(value: float, grid: float) -> float:
 # --------------------------------------------------------------------------- #
 # Public entry point
 # --------------------------------------------------------------------------- #
+
 
 def plan_placement(
     comps: list[PlaceComp],
@@ -813,14 +811,9 @@ def plan_placement(
 
     hpwl_after = pin_hpwl(comps, final, rotations, nets)
     overlap_after = overlap_pair_count(comps, final, clearance=0.0, rotations=rotations)
-    moved = {
-        ref: (final[ref][0] - start[ref][0], final[ref][1] - start[ref][1])
-        for ref in final
-    }
+    moved = {ref: (final[ref][0] - start[ref][0], final[ref][1] - start[ref][1]) for ref in final}
     rotated = {
-        ref: rotations[ref]
-        for ref in rotations
-        if abs(rotations[ref] - start_rot[ref]) > 1e-6
+        ref: rotations[ref] for ref in rotations if abs(rotations[ref] - start_rot[ref]) > 1e-6
     }
 
     return PlaceResult(

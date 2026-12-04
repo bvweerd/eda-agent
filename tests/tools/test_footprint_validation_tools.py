@@ -75,8 +75,7 @@ def test_check_a_vendor_typo_fails_on_the_cross_check(tools):
 def test_check_accepts_json_text_and_reports_bad_json(tools):
     import json
 
-    out = run(tools["footprint_check_package"](
-        package=json.dumps(cases.sod123().to_dict())))
+    out = run(tools["footprint_check_package"](package=json.dumps(cases.sod123().to_dict())))
     assert out["ok"]
     out = run(tools["footprint_check_package"](package="{nope"))
     assert not out["ok"] and out["findings"][0]["check"] == "readable"
@@ -87,17 +86,21 @@ def test_check_accepts_json_text_and_reports_bad_json(tools):
 
 def test_render_writes_an_svg_with_the_terminals(tools, tmp_path):
     target = tmp_path / "out" / "soic.svg"
-    out = run(tools["footprint_render_package"](
-        package=cases.soic8().to_dict(), path=str(target), png=False))
+    out = run(
+        tools["footprint_render_package"](
+            package=cases.soic8().to_dict(), path=str(target), png=False
+        )
+    )
     assert out["ok"] and out["svg_path"] == str(target)
     svg = target.read_text(encoding="utf-8")
-    assert '<g id="terminals">' in svg and svg.count("stroke-dasharray=\"0.08") == 8
+    assert '<g id="terminals">' in svg and svg.count('stroke-dasharray="0.08') == 8
     assert "IPC land pattern, mm: pitch 1.27, span 4.9 c-c, land 1.95 x 0.6" in svg
     assert out["terminals_drawn"] == 8 and out["png_path"] is None
 
 
 def test_render_defaults_into_the_workspace_and_rasterizes_when_it_can(
-        tools, tmp_path, monkeypatch):
+    tools, tmp_path, monkeypatch
+):
     import eda_agent.render as render
 
     seen = {}
@@ -108,8 +111,7 @@ def test_render_defaults_into_the_workspace_and_rasterizes_when_it_can(
         return {"ok": True, "png_path": png_path}
 
     monkeypatch.setattr(render, "rasterize_svg", fake_raster)
-    out = run(tools["footprint_render_package"](
-        package=cases.qfn16().to_dict(), density="M"))
+    out = run(tools["footprint_render_package"](package=cases.qfn16().to_dict(), density="M"))
     assert out["ok"] and out["density"] == "M"
     assert Path(out["svg_path"]).parent == tmp_path / "renders"
     assert out["png_path"].endswith(".png") and Path(out["png_path"]).exists()
@@ -120,8 +122,11 @@ def test_render_defaults_into_the_workspace_and_rasterizes_when_it_can(
 def test_render_without_a_browser_still_gives_the_svg(tools, monkeypatch):
     import eda_agent.render as render
 
-    monkeypatch.setattr(render, "rasterize_svg", lambda *a, **k: {
-        "ok": False, "reason": "no Edge/Chromium browser found", "png_path": None})
+    monkeypatch.setattr(
+        render,
+        "rasterize_svg",
+        lambda *a, **k: {"ok": False, "reason": "no Edge/Chromium browser found", "png_path": None},
+    )
     out = run(tools["footprint_render_package"](package=cases.bga80().to_dict()))
     assert out["ok"] and out["png_path"] is None
     assert "browser" in out["rasterize_note"]
@@ -129,8 +134,7 @@ def test_render_without_a_browser_still_gives_the_svg(tools, monkeypatch):
 
 
 def test_render_refuses_a_package_the_engine_cannot_draw(tools):
-    out = run(tools["footprint_render_package"](
-        package={"family": "soic", "pins": 8}, png=False))
+    out = run(tools["footprint_render_package"](package={"family": "soic", "pins": 8}, png=False))
     assert not out["ok"] and "needs" in out["reason"]
 
 
@@ -160,8 +164,16 @@ def test_the_fetch_tool_caches_into_the_workspace(tools, tmp_path, monkeypatch):
 class FakeLibrary:
     """Answers the three reads the audit sends, from a written footprint."""
 
-    def __init__(self, pads, prims, mech=MECH, lib="scratch.PcbLib",
-                 prims_error=None, pads_error=None, mech_lib=None):
+    def __init__(
+        self,
+        pads,
+        prims,
+        mech=MECH,
+        lib="scratch.PcbLib",
+        prims_error=None,
+        pads_error=None,
+        mech_lib=None,
+    ):
         self.pads, self.prims, self.mech = pads, prims, mech
         self.lib, self.mech_lib = lib, mech_lib or lib
         self.prims_error, self.pads_error = prims_error, pads_error
@@ -175,16 +187,18 @@ class FakeLibrary:
         if command == "library.get_pad_geometry":
             if self.pads_error:
                 raise AltiumCommandError(self.pads_error, code="NO_FOOTPRINT")
-            return {"name": params["footprint_name"], "library_path": self.lib,
-                    "pad_count": len(self.pads), "pads": self.pads}
+            return {
+                "name": params["footprint_name"],
+                "library_path": self.lib,
+                "pad_count": len(self.pads),
+                "pads": self.pads,
+            }
         if command == "library.get_footprint_primitives":
             if self.prims_error:
                 raise AltiumCommandError(self.prims_error, code="UNKNOWN_ACTION")
-            return dict(self.prims, name=params["footprint_name"],
-                        library_path=self.lib)
+            return dict(self.prims, name=params["footprint_name"], library_path=self.lib)
         if command == "library.get_mech_layers":
-            return {"library_path": self.mech_lib, "count": len(self.mech),
-                    "layers": self.mech}
+            return {"library_path": self.mech_lib, "count": len(self.mech), "layers": self.mech}
         raise AssertionError(f"the audit sent {command}, which is not a read")
 
 
@@ -213,36 +227,48 @@ def _soic_footprint():
 def test_audit_a_correct_footprint(audit):
     pads, prims = _soic_footprint()
     bridge = FakeLibrary(pads, prims)
-    out = audit(bridge, footprint_name="SOIC-8 (D)",
-                package=cases.soic8().to_dict())
+    out = audit(bridge, footprint_name="SOIC-8 (D)", package=cases.soic8().to_dict())
     assert out["ok"] and out["findings"] == [], out["findings"]
     assert [c for c, _ in bridge.calls] == [
-        "library.get_pad_geometry", "library.get_footprint_primitives",
-        "library.get_mech_layers"]
+        "library.get_pad_geometry",
+        "library.get_footprint_primitives",
+        "library.get_mech_layers",
+    ]
     # The primitives read is aimed at the library the pads came from.
     assert bridge.calls[1][1]["library_path"] == "scratch.PcbLib"
     assert out["library_path"] == "scratch.PcbLib"
     assert "courtyard" in out["examined"] and out["package_check"]["ok"]
-    assert out["primitives_read"] == {"tracks": 11, "arcs": 1, "regions": 0,
-                                      "fills": 0, "texts": 0, "height_mm": 1.75}
+    assert out["primitives_read"] == {
+        "tracks": 11,
+        "arcs": 1,
+        "regions": 0,
+        "fills": 0,
+        "texts": 0,
+        "height_mm": 1.75,
+    }
 
 
 def test_audit_finds_silk_on_copper_and_a_missing_courtyard(audit):
     pads, prims = _soic_footprint()
     prims = copy.deepcopy(prims)
     prims["tracks"] = [t for t in prims["tracks"] if t["layer"] != "Mechanical15"]
-    prims["tracks"].append({"layer": "TopOverlay", "x1": -3.0, "y1": 1.905,
-                            "x2": -1.5, "y2": 1.905, "width": 0.2})
-    out = audit(FakeLibrary(pads, prims), footprint_name="SOIC-8 (D)",
-                package=cases.soic8().to_dict())
+    prims["tracks"].append(
+        {"layer": "TopOverlay", "x1": -3.0, "y1": 1.905, "x2": -1.5, "y2": 1.905, "width": 0.2}
+    )
+    out = audit(
+        FakeLibrary(pads, prims), footprint_name="SOIC-8 (D)", package=cases.soic8().to_dict()
+    )
     assert not out["ok"]
     assert {f["check"] for f in out["findings"]} == {"silk", "courtyard"}
 
 
 def test_an_old_script_without_the_primitives_read_still_audits_the_pads(audit):
     pads, prims = _soic_footprint()
-    out = audit(FakeLibrary(pads, prims, prims_error="Unknown library action"),
-                footprint_name="SOIC-8 (D)", package=cases.soic8().to_dict())
+    out = audit(
+        FakeLibrary(pads, prims, prims_error="Unknown library action"),
+        footprint_name="SOIC-8 (D)",
+        package=cases.soic8().to_dict(),
+    )
     assert out["ok"]
     reasons = {s["check"]: s["reason"] for s in out["not_examined"]}
     assert "get_footprint_primitives" in reasons["courtyard"]
@@ -250,19 +276,29 @@ def test_an_old_script_without_the_primitives_read_still_audits_the_pads(audit):
 
 def test_mech_kinds_from_another_library_are_not_trusted(audit):
     pads, prims = _soic_footprint()
-    out = audit(FakeLibrary(pads, prims, mech_lib="other.PcbLib"),
-                footprint_name="SOIC-8 (D)", package=cases.soic8().to_dict())
+    out = audit(
+        FakeLibrary(pads, prims, mech_lib="other.PcbLib"),
+        footprint_name="SOIC-8 (D)",
+        package=cases.soic8().to_dict(),
+    )
     assert any("other.PcbLib" in n for n in out["notes"])
     assert any(f["check"] == "courtyard" for f in out["findings"])
-    out = audit(FakeLibrary(pads, prims, mech_lib="other.PcbLib"),
-                footprint_name="SOIC-8 (D)", package=cases.soic8().to_dict(),
-                courtyard_layer="Mechanical15", assembly_layer="Mechanical13")
+    out = audit(
+        FakeLibrary(pads, prims, mech_lib="other.PcbLib"),
+        footprint_name="SOIC-8 (D)",
+        package=cases.soic8().to_dict(),
+        courtyard_layer="Mechanical15",
+        assembly_layer="Mechanical13",
+    )
     assert out["ok"], out["findings"]
 
 
 def test_audit_of_a_footprint_that_is_not_there(audit):
-    out = audit(FakeLibrary([], {}, pads_error="Footprint not found: X"),
-                footprint_name="X", package=cases.soic8().to_dict())
+    out = audit(
+        FakeLibrary([], {}, pads_error="Footprint not found: X"),
+        footprint_name="X",
+        package=cases.soic8().to_dict(),
+    )
     assert not out["ok"] and "could not read footprint 'X'" in out["reason"]
     assert out["findings"] == []
 
@@ -283,20 +319,22 @@ def test_audit_says_when_the_package_itself_is_wrong(audit):
     assert any("cannot be right" in n for n in out["notes"])
 
 
-
-
 # --- the Pascal read ---------------------------------------------------------------
 
 
 def _library_pas() -> str:
-    return (REPO / "scripts" / "altium"
-            / "Library.pas").read_text(encoding="utf-8", errors="replace")
+    return (REPO / "scripts" / "altium" / "Library.pas").read_text(
+        encoding="utf-8", errors="replace"
+    )
 
 
 def test_the_primitives_read_is_dispatched_and_restores_focus():
     code = _library_pas()
-    assert re.search(r"'get_footprint_primitives':\s*Result := "
-                     r"Lib_GetFootprintPrimitives\(Params, RequestId\);", code)
+    assert re.search(
+        r"'get_footprint_primitives':\s*Result := "
+        r"Lib_GetFootprintPrimitives\(Params, RequestId\);",
+        code,
+    )
     ro = _routine(code, "LibActionIsReadOnly")
     assert "(Action = 'get_footprint_primitives')" in ro
     body = _routine(code, "Lib_GetFootprintPrimitives")
@@ -308,10 +346,17 @@ def test_the_primitives_read_writes_nothing():
     """A read must not edit the library: no object property is assigned,
     nothing is added or removed, the document is not marked dirty."""
     body = _routine(_library_pas(), "Lib_GetFootprintPrimitives")
-    for banned in ("AddPCBObject", "RemovePCBObject", "PreProcess",
-                   "PostProcess", "PcbBeginEdit", "PcbEndEdit",
-                   "MarkDocDirty", "MarkLibDirty",
-                   "SendMessageToRobots"):
+    for banned in (
+        "AddPCBObject",
+        "RemovePCBObject",
+        "PreProcess",
+        "PostProcess",
+        "PcbBeginEdit",
+        "PcbEndEdit",
+        "MarkDocDirty",
+        "MarkLibDirty",
+        "SendMessageToRobots",
+    ):
         assert banned not in body, banned
     writes = re.findall(r"(?m)^\s*([A-Za-z_][\w]*(?:\.[\w\[\]]+)+)\s*:=", body)
     assert writes == [], writes
@@ -319,10 +364,29 @@ def test_the_primitives_read_writes_nothing():
 
 def test_the_primitives_read_answers_in_the_shape_the_audit_reads():
     body = _routine(_library_pas(), "Lib_GetFootprintPrimitives")
-    for key in ('"height_mm"', '"tracks"', '"arcs"', '"regions"', '"fills"',
-                '"texts"', '"layer"', '"x1"', '"y1"', '"x2"', '"y2"',
-                '"width"', '"xc"', '"yc"', '"r"', '"start"', '"end"',
-                '"area"', '"text"', '"size"', '"rotation"'):
+    for key in (
+        '"height_mm"',
+        '"tracks"',
+        '"arcs"',
+        '"regions"',
+        '"fills"',
+        '"texts"',
+        '"layer"',
+        '"x1"',
+        '"y1"',
+        '"x2"',
+        '"y2"',
+        '"width"',
+        '"xc"',
+        '"yc"',
+        '"r"',
+        '"start"',
+        '"end"',
+        '"area"',
+        '"text"',
+        '"size"',
+        '"rotation"',
+    ):
         assert key in body, key
     # Only typed loop variables touch subtype members.
     assert not re.search(r"\bPrim\.(X1|Y1|X2|Y2|Width|XCenter|Radius)\b", body)

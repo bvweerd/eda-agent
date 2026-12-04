@@ -10,6 +10,7 @@ pour's copper is regions). Only a polygon takes ReplicateWithChildren, and
 copper its pour made comes along with it, so that copper is not copied a
 second time on its own.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load

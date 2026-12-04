@@ -49,11 +49,23 @@ TOOLS = REPO / "src" / "eda_agent" / "tools"
 #: not promised, and pinning them would freeze convenience spellings
 #: into the contract.
 ELECTRICAL = {
-    "input", "output", "bidirectional", "passive", "open_collector",
-    "open_emitter", "power", "hiz", "io",
+    "input",
+    "output",
+    "bidirectional",
+    "passive",
+    "open_collector",
+    "open_emitter",
+    "power",
+    "hiz",
+    "io",
 }
 POWER_STYLE = {
-    "circle", "arrow", "bar", "wave", "gnd_power", "gnd_signal",
+    "circle",
+    "arrow",
+    "bar",
+    "wave",
+    "gnd_power",
+    "gnd_signal",
     "gnd_earth",
 }
 
@@ -72,8 +84,8 @@ def _function_body(path: Path, name: str) -> str:
     text = path.read_text(encoding="utf-8", errors="replace")
     match = re.search(r"^Function\s+" + name + r"\b", text, re.MULTILINE)
     assert match, f"{name} not found in {path.name}"
-    nxt = re.search(r"^(?:Function|Procedure)\s+\w+", text[match.end():], re.MULTILINE)
-    return text[match.start():match.end() + (nxt.start() if nxt else 0)]
+    nxt = re.search(r"^(?:Function|Procedure)\s+\w+", text[match.end() :], re.MULTILINE)
+    return text[match.start() : match.end() + (nxt.start() if nxt else 0)]
 
 
 def _compared_literals(body: str, var: str) -> set[str]:
@@ -82,8 +94,10 @@ def _compared_literals(body: str, var: str) -> set[str]:
 
 
 def _strips_underscores(body: str, var: str) -> bool:
-    return bool(re.search(r"StringReplace\s*\(\s*" + var + r"\s*,\s*'_'", body)
-                or re.search(r"StripChar\s*\(\s*" + var + r"\s*,\s*'_'", body))
+    return bool(
+        re.search(r"StringReplace\s*\(\s*" + var + r"\s*,\s*'_'", body)
+        or re.search(r"StripChar\s*\(\s*" + var + r"\s*,\s*'_'", body)
+    )
 
 
 #: Only comparisons that ASSIGN the style count. Each handler tests
@@ -94,8 +108,7 @@ def _strips_underscores(body: str, var: str) -> bool:
 #: same word is still named in the orientation block. A mutation that
 #: dropped 'wave' from the bulk handler passed this file unnoticed
 #: before this was narrowed.
-_STYLE_ASSIGN = re.compile(
-    r"StyleStr\s*=\s*'([^']*)'\s*Then\s+PowerObj\.Style\s*:=")
+_STYLE_ASSIGN = re.compile(r"StyleStr\s*=\s*'([^']*)'\s*Then\s+PowerObj\.Style\s*:=")
 
 
 def _power_style_sites() -> dict[str, set[str]]:
@@ -115,13 +128,15 @@ def test_pin_electrical_accepts_every_advertised_value():
     assert accepted, "parsed no literals; the scan broke"
     strip = _strips_underscores(body, "LS")
     missing = sorted(
-        v for v in ELECTRICAL
-        if v not in BY_FALLING_THROUGH
-        and (v.replace("_", "") if strip else v) not in accepted)
+        v
+        for v in ELECTRICAL
+        if v not in BY_FALLING_THROUGH and (v.replace("_", "") if strip else v) not in accepted
+    )
     assert not missing, (
         f"StrToPinElectrical does not recognise {missing}, so these "
         f"advertised types silently become Passive. Add a branch, or "
-        f"stop advertising them.")
+        f"stop advertising them."
+    )
 
 
 def test_pin_electrical_is_the_converter_that_actually_runs():
@@ -130,13 +145,13 @@ def test_pin_electrical_is_the_converter_that_actually_runs():
     for path in PASCAL_DIR.glob("*.pas"):
         if path.name in ("Altium_MCP.pas", "Utils.pas"):
             continue
-        if "StrToPinElectrical(" in path.read_text(encoding="utf-8",
-                                                   errors="replace"):
+        if "StrToPinElectrical(" in path.read_text(encoding="utf-8", errors="replace"):
             callers.append(path.name)
     assert callers, (
         "nothing outside Utils.pas calls StrToPinElectrical any more, so "
         "this file is guarding dead code. Find the mapping that replaced "
-        "it and point the check there.")
+        "it and point the check there."
+    )
 
 
 def test_underscore_stripping_is_seen_where_it_happens():
@@ -150,16 +165,15 @@ def test_underscore_stripping_is_seen_where_it_happens():
 # -------------------------------------------------------- power ports
 
 
-@pytest.mark.parametrize("handler", ["Gen_PlacePowerPort",
-                                     "Gen_PlacePowerPorts"])
+@pytest.mark.parametrize("handler", ["Gen_PlacePowerPort", "Gen_PlacePowerPorts"])
 def test_power_style_handler_accepts_every_advertised_value(handler):
     accepted = _power_style_sites()[handler]
     assert accepted, f"parsed no style literals out of {handler}"
-    missing = sorted(v for v in POWER_STYLE
-                     if v not in BY_FALLING_THROUGH and v not in accepted)
+    missing = sorted(v for v in POWER_STYLE if v not in BY_FALLING_THROUGH and v not in accepted)
     assert not missing, (
         f"{handler} does not recognise {missing}, so these advertised "
-        f"styles silently draw a Circle instead of the glyph asked for.")
+        f"styles silently draw a Circle instead of the glyph asked for."
+    )
 
 
 def test_the_two_power_style_handlers_agree():
@@ -175,7 +189,8 @@ def test_the_two_power_style_handlers_agree():
     assert single == bulk, (
         f"the single and bulk power-port handlers map different style "
         f"vocabularies. Only in single: {sorted(single - bulk)}. Only in "
-        f"bulk: {sorted(bulk - single)}.")
+        f"bulk: {sorted(bulk - single)}."
+    )
 
 
 def test_both_handlers_default_rather_than_reject():
@@ -184,7 +199,8 @@ def test_both_handlers_default_rather_than_reject():
         body = _function_body(GENERIC, name)
         assert re.search(r"Else\s+PowerObj\.Style\s*:=", body), (
             f"{name} no longer ends in a plain Else default; re-read "
-            f"whether this guard is still the right shape")
+            f"whether this guard is still the right shape"
+        )
 
 
 # ------------------------------------------------------- dead converters
@@ -203,13 +219,13 @@ def _the_unused_converters_are_still_unused_case(converter):
     for path in PASCAL_DIR.glob("*.pas"):
         if path.name in ("Altium_MCP.pas", "Utils.pas"):
             continue
-        if converter + "(" in path.read_text(encoding="utf-8",
-                                             errors="replace"):
+        if converter + "(" in path.read_text(encoding="utf-8", errors="replace"):
             callers.append(path.name)
     assert not callers, (
         f"{converter} is now called from {callers} but this file still "
         f"treats it as dead. Add its vocabulary to the checks above, and "
-        f"reconcile it with the inline chains it now competes with.")
+        f"reconcile it with the inline chains it now competes with."
+    )
 
 
 def test_the_unused_converters_are_still_unused():
@@ -218,7 +234,7 @@ def test_the_unused_converters_are_still_unused():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(UNUSED_CONVERTERS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         converter = _v0
         try:
@@ -244,19 +260,21 @@ def test_the_docstrings_advertise_the_whole_contract():
     missing_style = sorted(v for v in POWER_STYLE if v not in generic)
     assert not missing_elec, (
         f"library.py never mentions {missing_elec}, so a caller has no "
-        f"way to learn those electrical types exist.")
+        f"way to learn those electrical types exist."
+    )
     assert not missing_style, (
         f"generic.py never mentions {missing_style}, so a caller has no "
-        f"way to learn those power styles exist.")
+        f"way to learn those power styles exist."
+    )
 
 
 def test_the_scan_sees_what_it_claims_to():
     """A regex matching nothing would pass every assertion above."""
-    electrical = _compared_literals(
-        _function_body(UTILS, "StrToPinElectrical"), "LS")
+    electrical = _compared_literals(_function_body(UTILS, "StrToPinElectrical"), "LS")
     assert {"input", "output", "power", "hiz"} <= electrical
     assert {"in", "out", "oc", "oe"} <= electrical, (
-        "alias spellings missing, so the parse stops early")
+        "alias spellings missing, so the parse stops early"
+    )
 
     sites = _power_style_sites()
     assert {"arrow", "bar", "wave", "gnd_earth"} <= sites["Gen_PlacePowerPort"]

@@ -29,12 +29,14 @@ def _tools(module_name: str):
             return {"ok": True}
 
     import importlib
+
     module = importlib.import_module(f"eda_agent.tools.{module_name}")
     tools = {}
 
     Mcp = fake_mcp_into(tools)
 
     import pytest
+
     mp = pytest.MonkeyPatch()
     mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     getattr(module, f"register_{module_name}_tools")(Mcp())
@@ -42,6 +44,7 @@ def _tools(module_name: str):
 
 
 # -- #100: a board read with a library in front --------------------------------
+
 
 def test_a_library_in_front_with_several_boards_gives_no_board():
     # A PcbLib's project holds no board, so it falls to the open-wide
@@ -77,8 +80,8 @@ def test_a_board_found_by_walking_is_named_on_the_reply():
     # ProcessOne: each item of a bulk call is a request of its own.
     process = _fn("StatusForm.pas", "ProcessOne")
     status = _src("StatusForm.pas")
-    reset = status[status.index("Procedure ResetItemState("):]
-    assert "BoardFallbackPath := '';" in reset[:reset.index("End;")]
+    reset = status[status.index("Procedure ResetItemState(") :]
+    assert "BoardFallbackPath := '';" in reset[: reset.index("End;")]
     assert process.index("ResetItemState(0);") < process.index("Case Category Of")
     assert "Result := BoardFallbackNote(Result);" in process
     note = _fn("StatusForm.pas", "BoardFallbackNote")
@@ -92,24 +95,29 @@ def test_the_no_board_refusal_says_why():
 
 # -- #118: custom pads ---------------------------------------------------------
 
+
 def test_every_pad_shape_reader_knows_a_custom_pad():
     readers = 0
     for unit in ("Generic.pas", "Library.pas", "PCB.pas", "PCBGeneric.pas"):
         text = _decommented(_src(unit))
         for m in re.finditer(r"= eRoundedRectangular Then (?:ShapeStr|Result|Str|Name) :=", text):
-            window = text[m.start():m.start() + 260]
+            window = text[m.start() : m.start() + 260]
             # ShapeIsCustom asks eCustomShape only where it exists (22.8 on).
-            assert "ShapeIsCustom(" in window, f"{unit}: a shape mapper falls through for a custom pad"
+            assert "ShapeIsCustom(" in window, (
+                f"{unit}: a shape mapper falls through for a custom pad"
+            )
             readers += 1
     assert readers >= 8
 
 
 def test_a_custom_pad_exported_to_kicad_is_named(monkeypatch):
     from eda_agent.export.kicad_footprint import _pad_shape
+
     assert _pad_shape("custom") == "rect"
 
 
 # -- #105: the paste flag on Altium 25 -----------------------------------------
+
 
 def test_the_paste_flag_refusal_names_25():
     body = _src("Library.pas")
@@ -118,6 +126,7 @@ def test_the_paste_flag_refusal_names_25():
 
 
 # -- #106: footprint delete ----------------------------------------------------
+
 
 def test_every_footprint_delete_walk_is_filtered():
     body = _fn("Library.pas", "Lib_DeleteFootprintPrimitives")
@@ -141,6 +150,7 @@ def test_the_delete_does_not_select_and_clear():
 
 # -- #107: SchLib designator and the symbol on screen ---------------------------
 
+
 def test_a_schlib_query_walks_the_symbol_on_screen_first():
     body = _fn("Generic.pas", "ProcessSchDocObjects")
     pick = body.index("ParamsOfSymbol := False;")
@@ -154,18 +164,30 @@ def test_a_schlib_query_walks_the_symbol_on_screen_first():
 def test_a_schlib_parameter_delete_prefers_the_symbol_on_screen():
     body = _decommented(_src("Generic.pas"))
     start = body.index("Procedure DeleteParametersAnyOwner(")
-    part = body[start:body.index("RemoveMatchingParamsFromComponent(SchDoc, Comp, ReducedFilter", start)]
+    part = body[
+        start : body.index("RemoveMatchingParamsFromComponent(SchDoc, Comp, ReducedFilter", start)
+    ]
     assert part.index("SchDoc.CurrentSchComponent") < part.index("RememberedLibComponent(SchDoc)")
 
 
 # -- #108: vias in one call -----------------------------------------------------
 
+
 def test_footprint_vias_go_in_one_call_and_bad_ones_are_named():
     tools, sent, mp = _tools("library")
     try:
-        got = asyncio.run(tools["lib_add_footprint_vias"](
-            [{"x": 0, "y": 0}, {"x": 1, "y": 0, "size": 10, "hole_size": 12},
-             {"x": "a", "y": 0}], units="mm", size=0.6, hole_size=0.3))
+        got = asyncio.run(
+            tools["lib_add_footprint_vias"](
+                [
+                    {"x": 0, "y": 0},
+                    {"x": 1, "y": 0, "size": 10, "hole_size": 12},
+                    {"x": "a", "y": 0},
+                ],
+                units="mm",
+                size=0.6,
+                hole_size=0.3,
+            )
+        )
     finally:
         mp.undo()
     command, params, _ = sent[-1]
@@ -181,11 +203,18 @@ def test_the_via_batch_settles_the_footprint():
 
 # -- #109: the footprint read ---------------------------------------------------
 
+
 def test_the_footprint_read_reports_via_mask_tenting_testpoints_and_stack():
     detail = _fn("Library.pas", "LibViaDetailJson")
-    for key in ('"mask_expansion_source":"', '"mask_from_hole_edge":',
-                '"tenting_top":', '"testpoint_top":', '"assy_testpoint_bottom":',
-                '"stack_mode":"', '"diameter_mid":'):
+    for key in (
+        '"mask_expansion_source":"',
+        '"mask_from_hole_edge":',
+        '"tenting_top":',
+        '"testpoint_top":',
+        '"assy_testpoint_bottom":',
+        '"stack_mode":"',
+        '"diameter_mid":',
+    ):
         assert key in detail, key
     body = _fn("Library.pas", "Lib_GetFootprintPrimitives")
     assert "LibViaDetailJson(Via)" in body
@@ -202,10 +231,10 @@ def test_the_editor_origin_is_reported_only_for_the_current_footprint():
     other = body.index("Else", current)
     assert "FloatToJsonStr(OriginX)" in body[current:other]
     assert (
-        "OriginJson := ',\"editor_origin_x_mm\":null,\"editor_origin_y_mm\":null';"
-        in body[other:other + 120]
+        'OriginJson := \',"editor_origin_x_mm":null,"editor_origin_y_mm":null\';'
+        in body[other : other + 120]
     )
-    reply = body[body.index("RespJson :="):]
+    reply = body[body.index("RespJson :=") :]
     assert "OriginJson +" in reply
     assert "',\"current\":' + BoolToJsonStr(IsCurrent)" in reply
     # A read never makes the footprint current.
@@ -220,10 +249,13 @@ def test_each_kind_of_the_footprint_read_can_be_left_out():
 
 # -- #110 / #111: pad and via writers -------------------------------------------
 
+
 def test_handing_a_mask_back_to_the_rule_uses_eCacheInvalid():
-    for unit, func in (("Library.pas", "ApplyPadEdit"),
-                       ("Library.pas", "Lib_SetViaProperties"),
-                       ("PCBGeneric.pas", "PCBSetMask")):
+    for unit, func in (
+        ("Library.pas", "ApplyPadEdit"),
+        ("Library.pas", "Lib_SetViaProperties"),
+        ("PCBGeneric.pas", "PCBSetMask"),
+    ):
         body = _fn(unit, func)
         assert "eCacheInvalid" in body, func
         assert "SolderMaskExpansionValid := eCacheValid" not in body, func
@@ -238,15 +270,25 @@ def test_the_pad_writer_sets_the_stack_before_the_sizes():
 def test_pad_writer_refusals_happen_before_sending():
     tools, sent, mp = _tools("library")
     try:
-        for kw in ({"stack_mode": "full-stack"}, {"corner_radius_pct": 120},
-                   {"mask_manual": False, "mask_expansion": 2},
-                   {"paste_manual": False, "paste_expansion": 1}):
+        for kw in (
+            {"stack_mode": "full-stack"},
+            {"corner_radius_pct": 120},
+            {"mask_manual": False, "mask_expansion": 2},
+            {"paste_manual": False, "paste_expansion": 1},
+        ):
             got = asyncio.run(tools["lib_set_pad_properties"]("FP", "1", **kw))
             assert got["success"] is False, kw
         assert not sent
-        asyncio.run(tools["lib_set_pad_properties"](
-            "FP", "1", shape="roundrect", corner_radius_pct=25,
-            mask_from_hole_edge=True, paste_manual=False))
+        asyncio.run(
+            tools["lib_set_pad_properties"](
+                "FP",
+                "1",
+                shape="roundrect",
+                corner_radius_pct=25,
+                mask_from_hole_edge=True,
+                paste_manual=False,
+            )
+        )
     finally:
         mp.undo()
     params = sent[-1][1]
@@ -262,6 +304,7 @@ def test_a_middle_diameter_that_reads_zero_is_unverified_not_failed():
 
 # -- #112: layer counts ---------------------------------------------------------
 
+
 def test_layer_counts_name_footprints_and_every_mechanical_layer():
     body = _fn("Library.pas", "Lib_CountLayerObjects")
     assert "LayerDisplayName(Prim.Layer)" in body and "GetLayerString(" not in body
@@ -271,6 +314,7 @@ def test_layer_counts_name_footprints_and_every_mechanical_layer():
 
 
 # -- a footprint name the library already has -----------------------------------
+
 
 def test_creating_a_footprint_refuses_a_name_already_taken():
     body = _fn("Library.pas", "Lib_CreateFootprint")
@@ -290,6 +334,7 @@ def test_an_empty_footprint_name_is_refused_before_sending():
 
 # -- #113: extruded bodies ------------------------------------------------------
 
+
 def test_an_extruded_body_joins_the_board_before_any_property():
     body = _fn("Library.pas", "AddExtrudedBody")
     added = body.index("Board.AddPCBObject(Body);")
@@ -301,8 +346,11 @@ def test_an_extruded_body_joins_the_board_before_any_property():
 def test_the_board_body_takes_an_outline_or_a_rectangle():
     tools, sent, mp = _tools("pcb")
     try:
-        asyncio.run(tools["pcb_place_extruded_body"](
-            100, points=[[0, 0], [10.5, 0], [5, 8]], identifier="env"))
+        asyncio.run(
+            tools["pcb_place_extruded_body"](
+                100, points=[[0, 0], [10.5, 0], [5, 8]], identifier="env"
+            )
+        )
         asyncio.run(tools["pcb_place_extruded_body"](50, x1=0, y1=0, x2=19.685, y2=10))
         bad = asyncio.run(tools["pcb_place_extruded_body"](50, standoff_height=60))
     finally:
@@ -313,6 +361,7 @@ def test_the_board_body_takes_an_outline_or_a_rectangle():
 
 
 # -- #114: symbol shape style ---------------------------------------------------
+
 
 def test_symbol_shapes_take_and_read_back_their_style():
     rect = _fn("Library.pas", "Lib_AddSymbolRectangle")

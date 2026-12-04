@@ -15,6 +15,7 @@ the outline and every hole; IPCB_Polygon.GeometricPolygon is not. On a
 pour of 112 contours (111 holes, 2498 vertices) the reply matched the
 board's copper read point for point and to the square mil.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -33,7 +34,7 @@ def _routine(name: str) -> str:
     text = (ALTIUM / "PCB.pas").read_text(encoding="utf-8-sig")
     head = f"Function {name}("
     at = text.index(head)
-    return text[at:text.index("\nEnd;", at)]
+    return text[at : text.index("\nEnd;", at)]
 
 
 _Bridge = RecordingBridge
@@ -47,10 +48,11 @@ class _Mcp:
         def keep(fn):
             self.tools[fn.__name__] = fn
             return fn
+
         return keep
 
     def __getattr__(self, name):
-        return lambda *a, **k: (lambda fn: fn)
+        return lambda *a, **k: lambda fn: fn
 
 
 def _tool(monkeypatch):
@@ -92,7 +94,7 @@ def test_the_pour_is_found_and_checked_as_pour_outline_does():
 def test_each_region_is_read_through_its_own_geometric_polygon():
     body = _routine("PCB_PourCopper")
     assert re.search(r"Region\s*:\s*IPCB_Region;", body)
-    regions = body[body.index("MkSet(eRegionObject)"):]
+    regions = body[body.index("MkSet(eRegionObject)") :]
     assert "Shape := Region.GeometricPolygon;" in regions
     # Not the pour's own, which this binding does not declare.
     assert not re.search(r"\bPour\.GeometricPolygon\b", body)
@@ -123,5 +125,4 @@ def test_the_linter_refuses_the_polygons_geometric_polygon_not_the_regions():
     assert bad.search("    Shape := Pour.GeometricPolygon;")
     assert bad.search("    Shape := Polygon.GeometricPolygon;")
     assert not bad.search("    Shape := Region.GeometricPolygon;")
-    assert not lint.RULE_KNOWN_WRONG_METHOD.pattern.search(
-        "    Shape := Region.GeometricPolygon;")
+    assert not lint.RULE_KNOWN_WRONG_METHOD.pattern.search("    Shape := Region.GeometricPolygon;")

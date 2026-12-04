@@ -53,8 +53,7 @@ def test_orientation_defaults_to_auto(tools):
     before this parameter existed.
     """
     fns, bridge = tools
-    asyncio.run(fns["sch_place_power_port"](text="GND", x=0, y=0,
-                                            style="gnd_power"))
+    asyncio.run(fns["sch_place_power_port"](text="GND", x=0, y=0, style="gnd_power"))
     assert _params(bridge)["orientation"] == "-1"
 
 
@@ -62,8 +61,7 @@ def test_explicit_orientation_reaches_the_bridge(tools):
     """A VCC bar must be aimable UP, which is the case the default gets
     wrong."""
     fns, bridge = tools
-    asyncio.run(fns["sch_place_power_port"](text="VCC", x=100, y=200,
-                                            style="bar", orientation=1))
+    asyncio.run(fns["sch_place_power_port"](text="VCC", x=100, y=200, style="bar", orientation=1))
     sent = _params(bridge)
     assert sent["orientation"] == "1"
     assert sent["style"] == "bar"
@@ -73,15 +71,22 @@ def test_explicit_orientation_reaches_the_bridge(tools):
 @pytest.mark.parametrize("orientation", [0, 1, 2, 3])
 def test_all_four_orientations_pass_through(tools, orientation):
     fns, bridge = tools
-    asyncio.run(fns["sch_place_power_port"](text="V", x=0, y=0,
-                                            orientation=orientation))
+    asyncio.run(fns["sch_place_power_port"](text="V", x=0, y=0, orientation=orientation))
     assert _params(bridge)["orientation"] == str(orientation)
 
 
-@pytest.mark.parametrize("style,expected", [
-    ("bar", 1), ("circle", 1), ("arrow", 1), ("wave", 1),
-    ("gnd_power", 3), ("gnd_signal", 3), ("gnd_earth", 3),
-])
+@pytest.mark.parametrize(
+    "style,expected",
+    [
+        ("bar", 1),
+        ("circle", 1),
+        ("arrow", 1),
+        ("wave", 1),
+        ("gnd_power", 3),
+        ("gnd_signal", 3),
+        ("gnd_earth", 3),
+    ],
+)
 def test_the_template_aims_rails_up_and_grounds_down(style, expected):
     """The template drawer sends an explicit orientation for every port,
     so a change to the bridge's style-based fallback cannot move its
@@ -89,12 +94,18 @@ def test_the_template_aims_rails_up_and_grounds_down(style, expected):
     assert nothing about the code."""
     from eda_agent.design.sch_template import build, place_symbol_pins
 
-    pins = {"R1": place_symbol_pins("R1", [
-        {"designator": "1", "name": "1", "x": -100, "y": 0,
-         "orientation": 2, "length": 100}], 0, 0)}
-    drawing = build({"parts": [{"designator": "R1"}],
-                     "ports": [{"net": "NET", "at": "R1.1", "style": style}]},
-                    pins)
+    pins = {
+        "R1": place_symbol_pins(
+            "R1",
+            [{"designator": "1", "name": "1", "x": -100, "y": 0, "orientation": 2, "length": 100}],
+            0,
+            0,
+        )
+    }
+    drawing = build(
+        {"parts": [{"designator": "R1"}], "ports": [{"net": "NET", "at": "R1.1", "style": style}]},
+        pins,
+    )
     (port,) = drawing.ports
     assert port["style"] == style
     assert port["orientation"] == expected
@@ -104,8 +115,7 @@ def test_the_template_aims_rails_up_and_grounds_down(style, expected):
 def test_unknown_style_is_refused_before_the_bridge(tools, style):
     """A misspelt ground used to be drawn as a circle and reported placed."""
     fns, bridge = tools
-    result = asyncio.run(fns["sch_place_power_port"](text="GND", x=0, y=0,
-                                                     style=style))
+    result = asyncio.run(fns["sch_place_power_port"](text="GND", x=0, y=0, style=style))
     assert result["success"] is False
     assert "gnd_power" in result["error"]
     assert bridge.calls == []
@@ -113,8 +123,7 @@ def test_unknown_style_is_refused_before_the_bridge(tools, style):
 
 def test_style_is_case_normalised(tools):
     fns, bridge = tools
-    asyncio.run(fns["sch_place_power_port"](text="GND", x=0, y=0,
-                                            style=" GND_Power "))
+    asyncio.run(fns["sch_place_power_port"](text="GND", x=0, y=0, style=" GND_Power "))
     assert _params(bridge)["style"] == "gnd_power"
 
 
@@ -125,7 +134,7 @@ def _pascal(name):
 
 def _pascal_function(src, name):
     start = src.index(f"Function {name}(")
-    return src[start:src.index("End;", start)]
+    return src[start : src.index("End;", start)]
 
 
 def test_bridge_accepts_exactly_the_python_styles():
@@ -136,12 +145,15 @@ def test_bridge_accepts_exactly_the_python_styles():
     from eda_agent.tools.generic import POWER_PORT_STYLES
 
     utils = _pascal("Utils.pas")
-    accepted = set(re.findall(r"S = '(\w+)'",
-                              _pascal_function(utils, "IsPowerPortStyle")
-                              + _pascal_function(utils, "IsGroundPortStyle")))
+    accepted = set(
+        re.findall(
+            r"S = '(\w+)'",
+            _pascal_function(utils, "IsPowerPortStyle")
+            + _pascal_function(utils, "IsGroundPortStyle"),
+        )
+    )
     assert accepted == set(POWER_PORT_STYLES)
-    grounds = set(re.findall(r"S = '(\w+)'",
-                             _pascal_function(utils, "IsGroundPortStyle")))
+    grounds = set(re.findall(r"S = '(\w+)'", _pascal_function(utils, "IsGroundPortStyle")))
     assert grounds == {"gnd_power", "gnd_signal", "gnd_earth"}
 
 
@@ -152,7 +164,7 @@ def test_both_bridge_handlers_check_style_and_aim_by_ground_only():
     gen = _pascal("Generic.pas")
     for name in ("Gen_PlacePowerPort", "Gen_PlacePowerPorts"):
         start = gen.index(f"Function {name}(")
-        body = gen[start:gen.index("\nFunction ", start + 1)]
+        body = gen[start : gen.index("\nFunction ", start + 1)]
         assert "IsPowerPortStyle(StyleStr)" in body, name
         assert "If IsGroundPortStyle(StyleStr) Then" in body, name
         assert "(StyleStr = 'bar')" not in body, name

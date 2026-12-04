@@ -33,8 +33,7 @@ from eda_agent.libimport.providers.distributors import (
     TmeProvider,
 )
 
-ALL_DISTRIBUTORS = (DigiKeyProvider, Element14Provider, MouserProvider,
-                    NexarProvider, TmeProvider)
+ALL_DISTRIBUTORS = (DigiKeyProvider, Element14Provider, MouserProvider, NexarProvider, TmeProvider)
 
 
 @pytest.fixture(autouse=True)
@@ -60,21 +59,22 @@ def _respond(monkeypatch, payload, status=200):
 
     monkeypatch.setattr(
         "eda_agent.libimport.providers._distributor.urllib.request.urlopen",
-        lambda *a, **k: _Response(body))
+        lambda *a, **k: _Response(body),
+    )
 
 
 def _raise(monkeypatch, exc):
     def _boom(*a, **k):
         raise exc
-    monkeypatch.setattr(
-        "eda_agent.libimport.providers._distributor.urllib.request.urlopen",
-        _boom)
+
+    monkeypatch.setattr("eda_agent.libimport.providers._distributor.urllib.request.urlopen", _boom)
 
 
 # ---- refusing to run unconfigured ------------------------------------
 
+
 def _unconfigured_is_unavailable_not_empty_case(cls):
-    """"No key" must never look like "no such part".
+    """ "No key" must never look like "no such part".
 
     An empty list here would end the search: the caller has no way to
     tell a silent source from an exhaustive one.
@@ -84,17 +84,17 @@ def _unconfigured_is_unavailable_not_empty_case(cls):
     message = str(excinfo.value)
     for var in cls.env_vars:
         assert var in message, (
-            f"{cls.name} must name {var}; 'not configured' is not "
-            f"something the user can act on")
+            f"{cls.name} must name {var}; 'not configured' is not something the user can act on"
+        )
 
 
 def test_unconfigured_is_unavailable_not_empty():
-    """"No key" must never look like "no such part": every case, one test.
+    """ "No key" must never look like "no such part": every case, one test.
 
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         cls = _v0
         try:
@@ -121,7 +121,7 @@ def test_no_credential_ships_with_the_project():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         cls = _v0
         try:
@@ -133,6 +133,7 @@ def test_no_credential_ships_with_the_project():
 
 # ---- the measured trap ------------------------------------------------
 
+
 def test_an_error_under_http_200_is_not_an_empty_result(monkeypatch):
     """Measured live: Mouser answers a bad key with 200 + Errors.
 
@@ -140,11 +141,13 @@ def test_an_error_under_http_200_is_not_an_empty_result(monkeypatch):
     status alone the search "succeeded" and found nothing.
     """
     monkeypatch.setenv("MOUSER_API_KEY", "wrong-key")
-    _respond(monkeypatch, {
-        "Errors": [{"Id": 0, "Code": "Invalid",
-                    "Message": "Invalid unique identifier."}],
-        "SearchResults": None,
-    })
+    _respond(
+        monkeypatch,
+        {
+            "Errors": [{"Id": 0, "Code": "Invalid", "Message": "Invalid unique identifier."}],
+            "SearchResults": None,
+        },
+    )
 
     with pytest.raises(ProviderUnavailable) as excinfo:
         MouserProvider().search("STM32F103")
@@ -159,15 +162,22 @@ def test_an_empty_errors_key_is_still_a_success(monkeypatch):
     which is the failure mode that gets a safety check deleted.
     """
     monkeypatch.setenv("MOUSER_API_KEY", "good-key")
-    _respond(monkeypatch, {
-        "Errors": [],
-        "SearchResults": {"Parts": [
-            {"ManufacturerPartNumber": "STM32F103C8T6",
-             "Manufacturer": "STMicroelectronics",
-             "Description": "ARM MCU",
-             "DataSheetUrl": "https://example.invalid/ds.pdf"},
-        ]},
-    })
+    _respond(
+        monkeypatch,
+        {
+            "Errors": [],
+            "SearchResults": {
+                "Parts": [
+                    {
+                        "ManufacturerPartNumber": "STM32F103C8T6",
+                        "Manufacturer": "STMicroelectronics",
+                        "Description": "ARM MCU",
+                        "DataSheetUrl": "https://example.invalid/ds.pdf",
+                    },
+                ]
+            },
+        },
+    )
 
     hits = MouserProvider().search("STM32F103")
     assert [h.mpn for h in hits] == ["STM32F103C8T6"]
@@ -176,11 +186,14 @@ def test_an_empty_errors_key_is_still_a_success(monkeypatch):
 
 # ---- failure classification ------------------------------------------
 
+
 def test_a_rejected_key_is_unavailable_not_an_error(monkeypatch):
     """401 means "fix your key", which is a different act from "retry"."""
     monkeypatch.setenv("MOUSER_API_KEY", "expired")
-    _raise(monkeypatch, urllib.error.HTTPError(
-        "https://api.mouser.com/x", 401, "Unauthorized", {}, None))
+    _raise(
+        monkeypatch,
+        urllib.error.HTTPError("https://api.mouser.com/x", 401, "Unauthorized", {}, None),
+    )
 
     with pytest.raises(ProviderUnavailable) as excinfo:
         MouserProvider().search("anything")
@@ -189,8 +202,9 @@ def test_a_rejected_key_is_unavailable_not_an_error(monkeypatch):
 
 def test_rate_limiting_says_the_part_may_still_exist(monkeypatch):
     monkeypatch.setenv("MOUSER_API_KEY", "k")
-    _raise(monkeypatch, urllib.error.HTTPError(
-        "https://api.mouser.com/x", 429, "Too Many", {}, None))
+    _raise(
+        monkeypatch, urllib.error.HTTPError("https://api.mouser.com/x", 429, "Too Many", {}, None)
+    )
 
     with pytest.raises(ProviderUnavailable) as excinfo:
         MouserProvider().search("anything")
@@ -209,8 +223,10 @@ def test_a_network_failure_is_unavailable_not_empty(monkeypatch):
 def test_a_server_error_is_an_error_not_a_credential_problem(monkeypatch):
     """500 must not send the user off to re-check a key that is fine."""
     monkeypatch.setenv("MOUSER_API_KEY", "k")
-    _raise(monkeypatch, urllib.error.HTTPError(
-        "https://api.mouser.com/x", 500, "Server Error", {}, None))
+    _raise(
+        monkeypatch,
+        urllib.error.HTTPError("https://api.mouser.com/x", 500, "Server Error", {}, None),
+    )
 
     with pytest.raises(ProviderError) as excinfo:
         MouserProvider().search("anything")
@@ -219,8 +235,8 @@ def test_a_server_error_is_an_error_not_a_credential_problem(monkeypatch):
 
 # ---- credentials must not leak ---------------------------------------
 
-def test_a_key_in_the_query_string_never_reaches_an_error_message(
-        monkeypatch):
+
+def test_a_key_in_the_query_string_never_reaches_an_error_message(monkeypatch):
     """Mouser puts the key in the URL, so errors must not echo the URL.
 
     Not hypothetical: these messages are returned to the caller and end
@@ -229,14 +245,20 @@ def test_a_key_in_the_query_string_never_reaches_an_error_message(
     """
     secret = "SUPERSECRETKEY123"
     monkeypatch.setenv("MOUSER_API_KEY", secret)
-    _raise(monkeypatch, urllib.error.HTTPError(
-        f"https://api.mouser.com/api/v1/search/keyword?apiKey={secret}",
-        500, "Server Error", {}, None))
+    _raise(
+        monkeypatch,
+        urllib.error.HTTPError(
+            f"https://api.mouser.com/api/v1/search/keyword?apiKey={secret}",
+            500,
+            "Server Error",
+            {},
+            None,
+        ),
+    )
 
     with pytest.raises(ProviderError) as excinfo:
         MouserProvider().search("anything")
-    assert secret not in str(excinfo.value), (
-        "the API key leaked into an error message")
+    assert secret not in str(excinfo.value), "the API key leaked into an error message"
 
 
 def test_a_transport_failure_does_not_echo_the_credential(monkeypatch):
@@ -252,6 +274,7 @@ def test_a_transport_failure_does_not_echo_the_credential(monkeypatch):
 
 # ---- what a catalogue is ----------------------------------------------
 
+
 def _a_catalogue_yields_no_geometry_case(cls):
     """The distinction that stops a caller choosing an unbuildable part."""
     provider = cls()
@@ -266,7 +289,7 @@ def test_a_catalogue_yields_no_geometry():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         cls = _v0
         try:
@@ -279,8 +302,7 @@ def test_a_catalogue_yields_no_geometry():
 def _endpoints_are_https_and_not_placeholders_case(cls):
     """Every URL here was probed live before being written down."""
     provider = cls()
-    urls = [v for k, v in vars(cls).items()
-            if k.endswith("_URL") and isinstance(v, str)]
+    urls = [v for k, v in vars(cls).items() if k.endswith("_URL") and isinstance(v, str)]
     assert urls, f"{provider.name} declares no endpoint"
     for url in urls:
         assert url.startswith("https://"), f"{url} is not https"
@@ -293,7 +315,7 @@ def test_endpoints_are_https_and_not_placeholders():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         cls = _v0
         try:
@@ -311,7 +333,8 @@ def _the_unverified_claim_is_published_not_hidden_case(cls):
     """
     assert cls.verified_live is False, (
         "flip this only when the client has actually run against the "
-        "live API with a real credential")
+        "live API with a real credential"
+    )
 
 
 def test_the_unverified_claim_is_published_not_hidden():
@@ -320,7 +343,7 @@ def test_the_unverified_claim_is_published_not_hidden():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         cls = _v0
         try:
@@ -332,14 +355,17 @@ def test_the_unverified_claim_is_published_not_hidden():
 
 def test_a_catalogue_hit_states_it_carries_no_symbol(monkeypatch):
     monkeypatch.setenv("MOUSER_API_KEY", "k")
-    _respond(monkeypatch, {"SearchResults": {"Parts": [
-        {"ManufacturerPartNumber": "NE555P", "Manufacturer": "TI"}]}})
+    _respond(
+        monkeypatch,
+        {"SearchResults": {"Parts": [{"ManufacturerPartNumber": "NE555P", "Manufacturer": "TI"}]}},
+    )
 
     hit = MouserProvider().search("NE555")[0]
     assert "no symbol or footprint" in hit.provenance
 
 
 # ---- shape drift ------------------------------------------------------
+
 
 def test_a_renamed_field_degrades_a_hit_rather_than_losing_the_search():
     """Distributor payloads rename fields between API versions.
@@ -357,10 +383,17 @@ def test_a_renamed_field_degrades_a_hit_rather_than_losing_the_search():
 def test_a_result_missing_its_mpn_is_skipped_not_faked(monkeypatch):
     """A hit with no part number is not addressable, so it is dropped."""
     monkeypatch.setenv("MOUSER_API_KEY", "k")
-    _respond(monkeypatch, {"SearchResults": {"Parts": [
-        {"Manufacturer": "TI", "Description": "mystery"},
-        {"ManufacturerPartNumber": "NE555P", "Manufacturer": "TI"},
-    ]}})
+    _respond(
+        monkeypatch,
+        {
+            "SearchResults": {
+                "Parts": [
+                    {"Manufacturer": "TI", "Description": "mystery"},
+                    {"ManufacturerPartNumber": "NE555P", "Manufacturer": "TI"},
+                ]
+            }
+        },
+    )
 
     hits = MouserProvider().search("x")
     assert [h.mpn for h in hits] == ["NE555P"]
@@ -378,7 +411,8 @@ def test_a_non_json_body_is_reported_as_such(monkeypatch):
 
     monkeypatch.setattr(
         "eda_agent.libimport.providers._distributor.urllib.request.urlopen",
-        lambda *a, **k: _Response(b"<html>maintenance</html>"))
+        lambda *a, **k: _Response(b"<html>maintenance</html>"),
+    )
 
     with pytest.raises(ProviderError) as excinfo:
         MouserProvider().search("x")
@@ -386,6 +420,7 @@ def test_a_non_json_body_is_reported_as_such(monkeypatch):
 
 
 # ---- the signed one ---------------------------------------------------
+
 
 def test_tme_signature_is_deterministic_and_key_dependent():
     """A signature that ignored the secret would authenticate nothing."""
@@ -398,27 +433,37 @@ def test_tme_signature_is_deterministic_and_key_dependent():
     assert one == two, "signing must be deterministic"
     assert one != three, "the signature must depend on the secret"
     assert one != provider._sign(
-        TmeProvider._SEARCH_URL, {"Token": "t", "SearchPlain": "LM358"},
-        "secret-a"), "the signature must depend on the parameters"
+        TmeProvider._SEARCH_URL, {"Token": "t", "SearchPlain": "LM358"}, "secret-a"
+    ), "the signature must depend on the parameters"
 
 
 def test_tme_signature_does_not_depend_on_parameter_order():
     """TME sorts parameters before signing; a dict order must not leak."""
     provider = TmeProvider()
-    a = provider._sign("https://api.tme.eu/x",
-                       {"A": "1", "B": "2"}, "s")
-    b = provider._sign("https://api.tme.eu/x",
-                       {"B": "2", "A": "1"}, "s")
+    a = provider._sign("https://api.tme.eu/x", {"A": "1", "B": "2"}, "s")
+    b = provider._sign("https://api.tme.eu/x", {"B": "2", "A": "1"}, "s")
     assert a == b
 
 
 # ---- fetch ------------------------------------------------------------
 
+
 def test_fetch_says_plainly_that_there_is_nothing_to_place(monkeypatch):
     monkeypatch.setenv("MOUSER_API_KEY", "k")
-    _respond(monkeypatch, {"SearchResults": {"Parts": [
-        {"ManufacturerPartNumber": "NE555P", "Manufacturer": "TI",
-         "DataSheetUrl": "https://example.invalid/ne555.pdf"}]}})
+    _respond(
+        monkeypatch,
+        {
+            "SearchResults": {
+                "Parts": [
+                    {
+                        "ManufacturerPartNumber": "NE555P",
+                        "Manufacturer": "TI",
+                        "DataSheetUrl": "https://example.invalid/ne555.pdf",
+                    }
+                ]
+            }
+        },
+    )
 
     detail = MouserProvider().fetch("NE555P")
     assert detail["kind"] == "catalogue"
@@ -436,8 +481,10 @@ def test_fetch_of_an_absent_part_is_an_error_not_a_blank(monkeypatch):
 
 # ---- the base class contract -----------------------------------------
 
+
 def test_the_base_refuses_to_be_used_directly():
     """A subclass that forgets search must fail loudly, not silently."""
+
     class Incomplete(DistributorProvider):
         name = "incomplete"
         env_vars = ()

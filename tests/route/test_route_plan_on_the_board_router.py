@@ -18,18 +18,35 @@ import pytest
 from eda_agent.design.jobs import _run_route
 from eda_agent.layout.route.geometry import board_from_geometry, plan
 
-RULES = {"clearance_mils": 6, "track_width_mils": {"default": 8, "power": 16},
-         "via_size_mils": 24, "via_drill_mils": 12}
+RULES = {
+    "clearance_mils": 6,
+    "track_width_mils": {"default": 8, "power": 16},
+    "via_size_mils": 24,
+    "via_drill_mils": 12,
+}
 
 
 def _pad(x, y, net, comp, name="1", w=40.0, h=50.0, rot=0.0, layer="TopLayer"):
-    return {"x": x, "y": y, "x_size": w, "y_size": h, "rotation": rot, "shape": "rectangle",
-            "layer": layer, "net": net, "comp": comp, "name": name}
+    return {
+        "x": x,
+        "y": y,
+        "x_size": w,
+        "y_size": h,
+        "rotation": rot,
+        "shape": "rectangle",
+        "layer": layer,
+        "net": net,
+        "comp": comp,
+        "name": name,
+    }
 
 
 def _geometry(pads, tracks=(), box=(0, 0, 1200, 800)):
-    return {"bbox": dict(zip(("x1", "y1", "x2", "y2"), box)), "pads": list(pads),
-            "tracks": list(tracks)}
+    return {
+        "bbox": dict(zip(("x1", "y1", "x2", "y2"), box)),
+        "pads": list(pads),
+        "tracks": list(tracks),
+    }
 
 
 def _bends(tracks):
@@ -50,8 +67,12 @@ def _bends(tracks):
 
 
 def test_two_nets_route_clean_at_the_rules_widths():
-    pads = [_pad(100, 100, "A", "J1"), _pad(1000, 600, "A", "J2"),
-            _pad(100, 600, "VCC", "J1", "2"), _pad(1000, 100, "VCC", "J2", "2")]
+    pads = [
+        _pad(100, 100, "A", "J1"),
+        _pad(1000, 600, "A", "J2"),
+        _pad(100, 600, "VCC", "J1", "2"),
+        _pad(1000, 100, "VCC", "J2", "2"),
+    ]
     r = plan(_geometry(pads), RULES, net_classes={"VCC": "power"})
     assert r["ok"] and r["summary"]["completion"] == 1.0, r["summary"]
     assert r["validation"]["violation_count"] == 0, r["validation"]
@@ -61,16 +82,24 @@ def test_two_nets_route_clean_at_the_rules_widths():
 
 
 def test_no_turn_is_sharper_than_45_degrees():
-    pads = [_pad(100, 100, "A", "U1"), _pad(1050, 400, "A", "U2"),
-            _pad(150, 700, "B", "U1", "2"), _pad(900, 120, "B", "U2", "2")]
+    pads = [
+        _pad(100, 100, "A", "U1"),
+        _pad(1050, 400, "A", "U2"),
+        _pad(150, 700, "B", "U1", "2"),
+        _pad(900, 120, "B", "U2", "2"),
+    ]
     r = plan(_geometry(pads), RULES)
     assert r["summary"]["completion"] == 1.0
     assert all(b <= 45.0 + 1e-6 for b in _bends(r["tracks"])), _bends(r["tracks"])
 
 
 def test_only_the_nets_asked_for_are_routed():
-    pads = [_pad(100, 100, "A", "J1"), _pad(1000, 600, "A", "J2"),
-            _pad(100, 600, "B", "J1", "2"), _pad(1000, 100, "B", "J2", "2")]
+    pads = [
+        _pad(100, 100, "A", "J1"),
+        _pad(1000, 600, "A", "J2"),
+        _pad(100, 600, "B", "J1", "2"),
+        _pad(1000, 100, "B", "J2", "2"),
+    ]
     r = plan(_geometry(pads), RULES, nets=["A", "NOPE"])
     assert {t["net_name"] for t in r["tracks"]} == {"A"}
     assert r["unknown_nets"] == ["NOPE"]
@@ -80,8 +109,9 @@ def test_only_the_nets_asked_for_are_routed():
 def test_a_wall_is_crossed_on_the_other_layer_and_no_via_lands_in_a_pad():
     # A track of another net from edge to edge: A has to change layer.
     pads = [_pad(100, 400, "A", "R1", w=30, h=30), _pad(1100, 400, "A", "R2", w=30, h=30)]
-    wall = [{"x1": 600, "y1": 0, "x2": 600, "y2": 800, "width": 10, "layer": "TopLayer",
-             "net": "X"}]
+    wall = [
+        {"x1": 600, "y1": 0, "x2": 600, "y2": 800, "width": 10, "layer": "TopLayer", "net": "X"}
+    ]
     r = plan(_geometry(pads, wall), RULES)
     assert r["summary"]["completion"] == 1.0 and r["vias"], r
     assert r["validation"]["violation_count"] == 0

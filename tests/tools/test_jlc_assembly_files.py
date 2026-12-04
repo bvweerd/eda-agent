@@ -28,20 +28,48 @@ class _B:
             return {"success": True}
         if command == "pcb.export_coordinates":
             assert self.focused, "the board is brought forward before it is read"
-            return {"board_name": "RoundLED.PcbDoc", "placements": [
-                {"designator": "C1", "footprint": "C0402", "comment": "100nF",
-                 "x": 5100, "y": 5000, "rotation": 90.0, "side": "Bottom"},
-                {"designator": "C2", "footprint": "C0402", "comment": "100nF",
-                 "x": 5200, "y": 5000, "rotation": 450.0, "side": "Top"},
-                {"designator": "U1", "footprint": "SOT23-5", "comment": "LDO",
-                 "x": 5000, "y": 5100, "rotation": 0.0, "side": "Top"}]}
+            return {
+                "board_name": "RoundLED.PcbDoc",
+                "placements": [
+                    {
+                        "designator": "C1",
+                        "footprint": "C0402",
+                        "comment": "100nF",
+                        "x": 5100,
+                        "y": 5000,
+                        "rotation": 90.0,
+                        "side": "Bottom",
+                    },
+                    {
+                        "designator": "C2",
+                        "footprint": "C0402",
+                        "comment": "100nF",
+                        "x": 5200,
+                        "y": 5000,
+                        "rotation": 450.0,
+                        "side": "Top",
+                    },
+                    {
+                        "designator": "U1",
+                        "footprint": "SOT23-5",
+                        "comment": "LDO",
+                        "x": 5000,
+                        "y": 5100,
+                        "rotation": 0.0,
+                        "side": "Top",
+                    },
+                ],
+            }
         if command == "project.get_board_info":
             return {"origin_x": 5000, "origin_y": 5000}
         if command == "project.get_component_info_batch":
-            return {"components": [
-                {"designator": "C1", "parameters": {"LCSC": "C307331"}},
-                {"designator": "C2", "parameters": {"lcsc": "C307331"}},
-                {"designator": "U1", "parameters": {"LCSC": "*"}}]}
+            return {
+                "components": [
+                    {"designator": "C1", "parameters": {"LCSC": "C307331"}},
+                    {"designator": "C2", "parameters": {"lcsc": "C307331"}},
+                    {"designator": "U1", "parameters": {"LCSC": "*"}},
+                ]
+            }
         raise AssertionError(command)
 
 

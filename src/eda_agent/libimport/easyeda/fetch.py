@@ -74,15 +74,15 @@ def _allowed_hosts() -> set[str]:
 def _check_url(url: str) -> None:
     parts = urllib.parse.urlsplit(url)
     if parts.scheme != "https":
-        raise EasyEdaFetchError(
-            f"refusing non-HTTPS URL: {url!r}")
+        raise EasyEdaFetchError(f"refusing non-HTTPS URL: {url!r}")
     host = (parts.hostname or "").lower()
     allowed = _allowed_hosts()
     ok = any(host == a or host.endswith("." + a) for a in allowed)
     if not ok:
         raise EasyEdaFetchError(
             f"host {host!r} is not in the allowlist {sorted(allowed)}; "
-            f"set EASYEDA_EXTRA_HOSTS to permit it")
+            f"set EASYEDA_EXTRA_HOSTS to permit it"
+        )
 
 
 def _get(url: str) -> bytes:
@@ -92,15 +92,13 @@ def _get(url: str) -> bytes:
         with urllib.request.urlopen(req, timeout=_TIMEOUT_S) as resp:
             data = resp.read(_MAX_BYTES + 1)
     except urllib.error.HTTPError as exc:
-        raise EasyEdaFetchError(
-            f"HTTP {exc.code} from {url}: {exc.reason}") from exc
+        raise EasyEdaFetchError(f"HTTP {exc.code} from {url}: {exc.reason}") from exc
     except urllib.error.URLError as exc:
         raise EasyEdaFetchError(f"cannot reach {url}: {exc.reason}") from exc
     except OSError as exc:
         raise EasyEdaFetchError(f"network error for {url}: {exc}") from exc
     if len(data) > _MAX_BYTES:
-        raise EasyEdaFetchError(
-            f"response from {url} exceeds the {_MAX_BYTES} byte cap")
+        raise EasyEdaFetchError(f"response from {url} exceeds the {_MAX_BYTES} byte cap")
     return data
 
 
@@ -111,8 +109,7 @@ def _get_json(url: str) -> dict[str, Any]:
     except ValueError as exc:
         raise EasyEdaFetchError(f"{url} did not return JSON: {exc}") from exc
     if not isinstance(payload, dict):
-        raise EasyEdaFetchError(f"{url} returned {type(payload).__name__}, "
-                                f"expected a JSON object")
+        raise EasyEdaFetchError(f"{url} returned {type(payload).__name__}, expected a JSON object")
     return payload
 
 
@@ -124,8 +121,7 @@ def _normalize_lcsc(lcsc_id: str) -> str:
     if not s.startswith("C"):
         s = "C" + s
     if not s[1:].isdigit():
-        raise EasyEdaFetchError(
-            f"{lcsc_id!r} is not an LCSC id (expected C followed by digits)")
+        raise EasyEdaFetchError(f"{lcsc_id!r} is not an LCSC id (expected C followed by digits)")
     return s
 
 
@@ -141,8 +137,8 @@ def fetch_component_json(lcsc_id: str) -> dict[str, Any]:
     payload = _get_json(url)
     if not payload.get("success", True):
         raise EasyEdaFetchError(
-            f"{code}: upstream reported failure "
-            f"({payload.get('message') or 'no message'})")
+            f"{code}: upstream reported failure ({payload.get('message') or 'no message'})"
+        )
     if not payload.get("result"):
         raise EasyEdaFetchError(f"{code}: no component data in the response")
     return payload
@@ -179,7 +175,7 @@ def search_components(query: str, limit: int = 20) -> list[dict[str, Any]]:
             "client-side, so there is nothing to fetch or authenticate "
             "against. Search LCSC in a browser to get the part number, "
             "then import by id, which is unaffected and reliable: "
-            "lib_easyeda_import(lcsc_id=\"C1234\", ...)."
+            'lib_easyeda_import(lcsc_id="C1234", ...).'
         ) from exc
 
     result = payload.get("result") or {}
@@ -191,20 +187,24 @@ def search_components(query: str, limit: int = 20) -> list[dict[str, Any]]:
     for row in rows[: int(limit)]:
         if not isinstance(row, dict):
             continue
-        attrs = row.get("dataStr", {}).get("head", {}).get("c_para", {}) \
-            if isinstance(row.get("dataStr"), dict) else {}
-        out.append({
-            "lcsc_id": str(row.get("number")
-                           or row.get("code")
-                           or row.get("productCode") or "").strip(),
-            "mpn": str(row.get("title")
-                       or attrs.get("Manufacturer Part") or "").strip(),
-            "manufacturer": str(row.get("manufacturer")
-                                or attrs.get("Manufacturer") or "").strip(),
-            "package": str(row.get("package")
-                           or attrs.get("package") or "").strip(),
-            "description": str(row.get("description") or "").strip(),
-        })
+        attrs = (
+            row.get("dataStr", {}).get("head", {}).get("c_para", {})
+            if isinstance(row.get("dataStr"), dict)
+            else {}
+        )
+        out.append(
+            {
+                "lcsc_id": str(
+                    row.get("number") or row.get("code") or row.get("productCode") or ""
+                ).strip(),
+                "mpn": str(row.get("title") or attrs.get("Manufacturer Part") or "").strip(),
+                "manufacturer": str(
+                    row.get("manufacturer") or attrs.get("Manufacturer") or ""
+                ).strip(),
+                "package": str(row.get("package") or attrs.get("package") or "").strip(),
+                "description": str(row.get("description") or "").strip(),
+            }
+        )
     return out
 
 

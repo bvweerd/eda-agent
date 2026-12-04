@@ -21,6 +21,7 @@ Structural, because no Altium runs in the suite. Every check is scoped to
 the part of the handler it is about, since a name also appearing in a
 comment or an error message would otherwise satisfy it.
 """
+
 from __future__ import annotations
 
 import re
@@ -53,11 +54,15 @@ def test_without_saving_the_edits_are_discarded_before_the_close(close):
     pre = _before_the_close(close)
     arm = re.search(
         r"If SaveFirst Then\s+SaveProjectMembers\(Project\)\s+Else\s+Begin"
-        r"(.*?)\bEnd;", pre, re.DOTALL)
+        r"(.*?)\bEnd;",
+        pre,
+        re.DOTALL,
+    )
     assert arm, "save=false has no arm of its own ahead of the close"
     assert "DiscardProjectMembers(Project)" in arm.group(1), (
         "save=false reaches CloseObject with the documents still "
-        "modified, which raises a prompt the loop cannot answer")
+        "modified, which raises a prompt the loop cannot answer"
+    )
 
 
 def test_a_discard_that_did_not_take_is_refused_before_the_close(close):
@@ -68,18 +73,17 @@ def test_a_discard_that_did_not_take_is_refused_before_the_close(close):
     refusal = pre.split("DirtyProjectMembers(Project)", 1)[1]
     assert '"closed":false' in refusal
     assert '"still_modified":' in refusal
-    assert re.search(r"\bExit;", refusal), (
-        "a refusal that falls through still issues the close")
+    assert re.search(r"\bExit;", refusal), "a refusal that falls through still issues the close"
 
 
 def test_the_retry_is_only_for_a_close_without_saving(close):
     loop = close.split("While (Not Closed) And (Attempts < 2) Do", 1)
     assert len(loop) == 2, "the single retry is gone"
     body = loop[1]
-    assert body.index("'WorkspaceManager:CloseObject'") < body.index(
-        "If SaveFirst Then Break;"), (
+    assert body.index("'WorkspaceManager:CloseObject'") < body.index("If SaveFirst Then Break;"), (
         "a close with save=true must not be retried: the likely cause is "
-        "a prompt somebody cancelled on purpose")
+        "a prompt somebody cancelled on purpose"
+    )
 
 
 def test_the_close_is_still_confirmed_and_still_saves_when_asked(close):
@@ -96,8 +100,7 @@ def test_the_discard_is_scoped_to_the_project(project):
     for name in ("DiscardProjectMembers", "DirtyProjectMembers"):
         body = project[name]
         assert "Project.DM_LogicalDocuments" in body
-        for wide in ("DM_Projects", "DM_ProjectCount", "GetWorkspace",
-                     "DM_FreeDocumentsProject"):
+        for wide in ("DM_Projects", "DM_ProjectCount", "GetWorkspace", "DM_FreeDocumentsProject"):
             assert wide not in body, f"{name} reaches the workspace via {wide}"
 
 
@@ -109,8 +112,8 @@ def test_the_flag_is_cleared_without_trusting_the_read(project):
     assert "Client.GetDocumentByPath(Path)" in clear
     assert "SetModified(False)" in clear
     assert "DocIsModified" not in clear, (
-        "the clear is gated on a Modified read measured not to reflect the "
-        "editor's own state")
+        "the clear is gated on a Modified read measured not to reflect the editor's own state"
+    )
 
 
 def test_the_dirty_check_reads_the_flag_rather_than_assuming(project):
@@ -122,16 +125,20 @@ def test_helpers_are_defined_before_the_handler_that_calls_them():
     definition is an uncatchable modal that stops the loop."""
     raw = (_ALTIUM / "Project.pas").read_text(encoding="utf-8")
     at = raw.index("Function Proj_Close(")
-    for name in ("ClearDocModifiedByPath", "DiscardProjectMembers",
-                 "DirtyProjectMembers", "PipePathsToJsonArray"):
+    for name in (
+        "ClearDocModifiedByPath",
+        "DiscardProjectMembers",
+        "DirtyProjectMembers",
+        "PipePathsToJsonArray",
+    ):
         assert raw.index(f"Function {name}(") < at, name
 
     build = (_ALTIUM / "build.py").read_text(encoding="utf-8")
-    order = re.findall(r"'([A-Za-z_]+\.pas)'", build)
-    assert order.index("Main.pas") < order.index("Project.pas"), (
-        "DocIsModified lives in Main.pas")
+    order = re.findall(r"[\"']([A-Za-z_]+\.pas)[\"']", build)
+    assert order.index("Main.pas") < order.index("Project.pas"), "DocIsModified lives in Main.pas"
     assert order.index("Utils.pas") < order.index("Project.pas"), (
-        "EscapeJsonString lives in Utils.pas")
+        "EscapeJsonString lives in Utils.pas"
+    )
 
 
 def test_the_tool_tells_a_caller_how_to_answer_a_prompt_anyway():

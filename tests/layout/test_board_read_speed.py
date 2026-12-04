@@ -42,20 +42,37 @@ def test_the_text_after_a_copper_shape_is_built_once_per_key():
     exact = body.index("If CommonKeys[K] <> CKey Then K := -1;")
     escape = body.index("EscapeJsonString(NetName)")
     assert look < exact < escape < body.index("CommonKeys.Add(CKey);")
-    assert "Format('{\"k\":\"track\",\"v\":[%d,%d,%d,%d,%d]%s'" in body
+    assert 'Format(\'{"k":"track","v":[%d,%d,%d,%d,%d]%s\'' in body
 
 
 def _brute(board, region, net):
     body = region.shape()
     x0, y0, x1, y1 = body.bbox
+
     def inside(x, y):
         return x0 <= x <= x1 and y0 <= y <= y1 and geom.point_in_poly(x, y, body)
-    return (any(v.net != net and region.layer in board.layers_between(v.low_layer, v.high_layer)
-                and inside(v.x, v.y) for v in board.vias)
-            or any(p.net != net and (region.layer in p.layers() or (p.hole > 0 and p.plated))
-                   and inside(p.x, p.y) for p in board.pads)
-            or any(t.net != net and t.layer == region.layer and not t.keepout
-                   and inside((t.x1 + t.x2) / 2, (t.y1 + t.y2) / 2) for t in board.tracks))
+
+    return (
+        any(
+            v.net != net
+            and region.layer in board.layers_between(v.low_layer, v.high_layer)
+            and inside(v.x, v.y)
+            for v in board.vias
+        )
+        or any(
+            p.net != net
+            and (region.layer in p.layers() or (p.hole > 0 and p.plated))
+            and inside(p.x, p.y)
+            for p in board.pads
+        )
+        or any(
+            t.net != net
+            and t.layer == region.layer
+            and not t.keepout
+            and inside((t.x1 + t.x2) / 2, (t.y1 + t.y2) / 2)
+            for t in board.tracks
+        )
+    )
 
 
 def test_the_foreign_copper_index_answers_as_a_scan_of_everything():
@@ -64,28 +81,44 @@ def test_the_foreign_copper_index_answers_as_a_scan_of_everything():
     b = LayoutBoard(outline=[(0, 0), (100, 0), (100, 100), (0, 100)])
     b.layers = [Layer(n, order=i) for i, n in enumerate(names)]
     nets = ["GND", "VCC", "SIG", ""]
+
     def pick():
         return (rnd.uniform(0, 100), rnd.uniform(0, 100))
+
     for _ in range(60):
         x, y = pick()
         b.vias.append(Via(x, y, 0.6, 0.3, rnd.choice(names), rnd.choice(names), rnd.choice(nets)))
     for i in range(60):
         x, y = pick()
         hole = rnd.choice([0.0, 0.0, 0.8])
-        b.pads.append(Pad("U1", str(i), x, y, net=rnd.choice(nets), hole=hole,
-                          plated=rnd.random() < 0.8,
-                          copper=[PadCopper(rnd.choice(names), "rect", 1, 1)]))
+        b.pads.append(
+            Pad(
+                "U1",
+                str(i),
+                x,
+                y,
+                net=rnd.choice(nets),
+                hole=hole,
+                plated=rnd.random() < 0.8,
+                copper=[PadCopper(rnd.choice(names), "rect", 1, 1)],
+            )
+        )
     for _ in range(120):
         (x, y), (u, v) = pick(), pick()
-        b.tracks.append(Track(rnd.choice(names), x, y, u, v, 0.2, rnd.choice(nets),
-                              keepout=rnd.random() < 0.1))
+        b.tracks.append(
+            Track(rnd.choice(names), x, y, u, v, 0.2, rnd.choice(nets), keepout=rnd.random() < 0.1)
+        )
     points = _CopperPoints(b)
     checked = 0
     for _ in range(200):
         x, y = pick()
         w, h = rnd.uniform(1, 40), rnd.uniform(1, 40)
-        r = Region(rnd.choice(names), [(x, y), (x + w, y), (x + w, y + h), (x, y + h)],
-                   net="GND", kind="pour")
+        r = Region(
+            rnd.choice(names),
+            [(x, y), (x + w, y), (x + w, y + h), (x, y + h)],
+            net="GND",
+            kind="pour",
+        )
         for net in nets:
             assert points.foreign(r, net) == _brute(b, r, net)
             checked += 1

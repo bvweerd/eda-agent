@@ -15,6 +15,7 @@ a power of ten, the letters only move the point.
 The engine's rules are pinned by tests/value_formatter_vectors.json, which
 the Free Pascal run below takes case by case.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -32,20 +33,43 @@ from tests.support import REPO, TESTS, FakeMcp, RecordingBridge
 
 ROOT = REPO
 SCRIPTS = ROOT / "scripts" / "altium"
-VECTORS = json.loads((TESTS / "value_formatter_vectors.json")
-                     .read_text(encoding="utf-8"))
+VECTORS = json.loads((TESTS / "value_formatter_vectors.json").read_text(encoding="utf-8"))
 
 #: the engine, in the order Utils.pas declares it
-ENGINE = ["VfField", "VfErr", "VfIsDigit", "VfIsMult", "VfKind", "VfUnitOf",
-          "VfKindOfUnit", "VfNegativeOk", "VfUnitLen", "VfUnitTok",
-          "VfMultPower", "VfLetterPower", "VfOutLetter", "VfZeros", "VfPlain",
-          "VfCanon", "VfToString", "VfReplaceWord", "VfNormalise",
-          "VfLetterWord", "VfSkipSpace", "VfScan", "VfLastPos", "VfCount",
-          "VfNumber", "VfAddNote", "VfParse", "VfCleanup"]
+ENGINE = [
+    "VfField",
+    "VfErr",
+    "VfIsDigit",
+    "VfIsMult",
+    "VfKind",
+    "VfUnitOf",
+    "VfKindOfUnit",
+    "VfNegativeOk",
+    "VfUnitLen",
+    "VfUnitTok",
+    "VfMultPower",
+    "VfLetterPower",
+    "VfOutLetter",
+    "VfZeros",
+    "VfPlain",
+    "VfCanon",
+    "VfToString",
+    "VfReplaceWord",
+    "VfNormalise",
+    "VfLetterWord",
+    "VfSkipSpace",
+    "VfScan",
+    "VfLastPos",
+    "VfCount",
+    "VfNumber",
+    "VfAddNote",
+    "VfParse",
+    "VfCleanup",
+]
 
 
 def _Bridge():
-    return RecordingBridge(default={'ok': True})
+    return RecordingBridge(default={"ok": True})
 
 
 _Mcp = FakeMcp
@@ -61,11 +85,13 @@ def _call(monkeypatch, **kwargs):
 
 
 def test_the_tool_folds_the_symbols_the_scripts_cannot_receive(monkeypatch):
-    _, sent = _call(monkeypatch, action="cleanup", text="4.7 kΩ",
-                    kind="R", decimal=",")
-    assert sent == [("application.format_value",
-                     {"action": "cleanup", "text": "4.7 kR", "kind": "R",
-                      "decimal": ","})]
+    _, sent = _call(monkeypatch, action="cleanup", text="4.7 kΩ", kind="R", decimal=",")
+    assert sent == [
+        (
+            "application.format_value",
+            {"action": "cleanup", "text": "4.7 kR", "kind": "R", "decimal": ","},
+        )
+    ]
     # grouping spaces go before NFKC, which would make them a plain space
     assert fold_value_text("10 000µF") == "10000uF"
     assert fold_value_text("−3.3 V") == "-3.3 V"
@@ -76,25 +102,31 @@ def test_the_tool_folds_the_symbols_the_scripts_cannot_receive(monkeypatch):
 def test_the_tool_sends_a_value_exactly(monkeypatch, tmp_path):
     # tostring needs a format chosen on the panel's Config tab.
     from eda_agent.config import get_config
+
     monkeypatch.setattr(get_config(), "workspace_dir", tmp_path, raising=False)
     (tmp_path / "preferences.json").write_text('{"value_format":"rkm"}')
     _, sent = _call(monkeypatch, action="tostring", kind="C", value=4.7e-6)
-    assert sent == [("application.format_value",
-                     {"action": "tostring", "value": "4.7e-06", "kind": "C"})]
-    _, sent = _call(monkeypatch, action="tostring", kind="R",
-                    value="1234.56789012345678901234567890")
+    assert sent == [
+        ("application.format_value", {"action": "tostring", "value": "4.7e-06", "kind": "C"})
+    ]
+    _, sent = _call(
+        monkeypatch, action="tostring", kind="R", value="1234.56789012345678901234567890"
+    )
     assert sent[0][1]["value"] == "1234.56789012345678901234567890"
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"action": "round", "text": "4K7"},
-    {"action": "cleanup"},
-    {"action": "cleanup", "text": "  "},
-    {"action": "tostring", "value": "1"},
-    {"action": "tostring", "kind": "R"},
-    {"action": "tostring", "kind": "R", "value": True},
-    {"action": "cleanup", "text": "4K7", "decimal": ";"},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"action": "round", "text": "4K7"},
+        {"action": "cleanup"},
+        {"action": "cleanup", "text": "  "},
+        {"action": "tostring", "value": "1"},
+        {"action": "tostring", "kind": "R"},
+        {"action": "tostring", "kind": "R", "value": True},
+        {"action": "cleanup", "text": "4K7", "decimal": ";"},
+    ],
+)
 def test_the_tool_refuses_before_the_bridge(monkeypatch, kwargs):
     result, sent = _call(monkeypatch, **kwargs)
     assert sent == [] and result["ok"] is False
@@ -104,8 +136,11 @@ def test_the_command_is_dispatched_and_touches_no_document():
     switch = _routine("Application.pas", "HandleApplicationCommand")
     assert "'format_value':        Result := App_FormatValue(Params, RequestId);" in switch
     handler = _routine("Application.pas", "App_FormatValue")
-    for call in ("VfToString(Kind, Value)", "VfParse(Text, Kind, Sep)",
-                 "VfCleanup(Text, Kind, Sep)"):
+    for call in (
+        "VfToString(Kind, Value)",
+        "VfParse(Text, Kind, Sep)",
+        "VfCleanup(Text, Kind, Sep)",
+    ):
         assert call in handler
     assert "'BAD_VALUE'" in handler and "'UNKNOWN_KIND'" in handler
     # read-only: the compile cache is not invalidated by a value lookup
@@ -161,9 +196,11 @@ def test_the_engine_meets_every_vector_under_free_pascal(tmp_path):
             checks.append(f"  if VfField({call}, 0) <> 'ERR' then Fail({n}, {call});")
             continue
         checks.append(f"  R := {call};")
-        checks.append(f"  if (VfField(R, 0) <> 'OK') or (VfField(R, 1) <> '{case['found']}')"
-                      f" or (VfField(R, 2) <> '{case['value']}')"
-                      f" or (VfField(R, 3) <> {_pas(case['rest'])}) then Fail({n}, R);")
+        checks.append(
+            f"  if (VfField(R, 0) <> 'OK') or (VfField(R, 1) <> '{case['found']}')"
+            f" or (VfField(R, 2) <> '{case['value']}')"
+            f" or (VfField(R, 3) <> {_pas(case['rest'])}) then Fail({n}, R);"
+        )
         if case.get("cleanup"):
             cl = f"VfCleanup({text}, '{case['kind']}', '{case['decimal']}')"
             checks.append(f"  if VfField({cl}, 1) <> '{case['cleanup']}' then Fail({n}, {cl});")
@@ -175,16 +212,23 @@ def test_the_engine_meets_every_vector_under_free_pascal(tmp_path):
             checks.append(f"  if VfField({call}, 0) <> 'ERR' then Fail({n}, {call});")
         else:
             checks.append(f"  if VfField({call}, 1) <> '{case['text']}' then Fail({n}, {call});")
-    program = "\n".join([
-        "program valueformatter;", "{$mode delphi}{$H+}", "uses SysUtils;",
-        *(_routine("Utils.pas", name) for name in ENGINE),
-        "procedure Fail(N: Integer; Got: String);",
-        "begin", "  WriteLn(N, ' ', Got);", "  Halt(1);", "end;",
-        "var R: String;",
-        "begin",
-        *checks,
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program valueformatter;",
+            "{$mode delphi}{$H+}",
+            "uses SysUtils;",
+            *(_routine("Utils.pas", name) for name in ENGINE),
+            "procedure Fail(N: Integer; Got: String);",
+            "begin",
+            "  WriteLn(N, ' ', Got);",
+            "  Halt(1);",
+            "end;",
+            "var R: String;",
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     path = tmp_path / "valueformatter.pas"
     path.write_text(program, encoding="latin-1")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)

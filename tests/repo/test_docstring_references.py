@@ -38,25 +38,64 @@ TOOLS_DIR = REPO_ROOT / "src" / "eda_agent" / "tools"
 # generic verbs the docstring uses descriptively.
 ALLOWED_NON_MCP_REFS = {
     # Generic / structural
-    "main", "run", "init", "setup", "teardown",
+    "main",
+    "run",
+    "init",
+    "setup",
+    "teardown",
     # Python builtins
-    "len", "str", "int", "float", "list", "dict", "set", "tuple",
-    "print", "open", "close", "range", "enumerate", "zip", "map", "filter",
-    "isinstance", "hasattr", "getattr", "setattr",
+    "len",
+    "str",
+    "int",
+    "float",
+    "list",
+    "dict",
+    "set",
+    "tuple",
+    "print",
+    "open",
+    "close",
+    "range",
+    "enumerate",
+    "zip",
+    "map",
+    "filter",
+    "isinstance",
+    "hasattr",
+    "getattr",
+    "setattr",
     # asyncio / contextlib
-    "await", "asyncio", "asynccontextmanager",
+    "await",
+    "asyncio",
+    "asynccontextmanager",
     # bridge / web stdlib
-    "fetch", "WebFetch", "WebSearch", "send_command_async",
-    "send_command", "bridge",
+    "fetch",
+    "WebFetch",
+    "WebSearch",
+    "send_command_async",
+    "send_command",
+    "bridge",
     # Altium / Pascal-side names users might reference
-    "PreProcess", "PostProcess", "Begin", "End", "SchServer", "PCBServer",
-    "GetCurrentPCBBoard", "GetCurrentSchDocument", "BoardIterator_Create",
-    "SchIterator_Create", "GroupIterator_Create",
+    "PreProcess",
+    "PostProcess",
+    "Begin",
+    "End",
+    "SchServer",
+    "PCBServer",
+    "GetCurrentPCBBoard",
+    "GetCurrentSchDocument",
+    "BoardIterator_Create",
+    "SchIterator_Create",
+    "GroupIterator_Create",
     # Reply keys whose names start like a tool's
-    "sch_libs", "pcb_libs",
+    "sch_libs",
+    "pcb_libs",
     # Common internal helpers that aren't @mcp.tool decorated
-    "get_bridge", "tag_response", "_bundled_script_version",
-    "_check_disconnected", "BulkHintTracker",
+    "get_bridge",
+    "tag_response",
+    "_bundled_script_version",
+    "_check_disconnected",
+    "BulkHintTracker",
 }
 
 
@@ -73,8 +112,7 @@ def _registered_mcp_tools() -> set[str]:
                 for dec in node.decorator_list:
                     is_tool = False
                     if isinstance(dec, ast.Call):
-                        if isinstance(dec.func, ast.Attribute) and \
-                                dec.func.attr == "tool":
+                        if isinstance(dec.func, ast.Attribute) and dec.func.attr == "tool":
                             is_tool = True
                     elif isinstance(dec, ast.Attribute) and dec.attr == "tool":
                         is_tool = True
@@ -96,8 +134,11 @@ def _docstring_refs_in_file(py_file: Path) -> list[tuple[str, str, int]]:
             continue
         # Must be @mcp.tool-decorated
         decorated = any(
-            (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute)
-             and dec.func.attr == "tool")
+            (
+                isinstance(dec, ast.Call)
+                and isinstance(dec.func, ast.Attribute)
+                and dec.func.attr == "tool"
+            )
             or (isinstance(dec, ast.Attribute) and dec.attr == "tool")
             for dec in node.decorator_list
         )
@@ -138,8 +179,8 @@ def test_no_lying_docstring_function_refs():
         "MCP tool docstrings reference functions that don't exist:\n"
         + "\n".join(bad)
         + "\n\nEither (a) ship the referenced tool, (b) rename the "
-          "reference to a tool that does exist, or (c) add it to "
-          "ALLOWED_NON_MCP_REFS if it's a stdlib / generic verb."
+        "reference to a tool that does exist, or (c) add it to "
+        "ALLOWED_NON_MCP_REFS if it's a stdlib / generic verb."
     )
 
 
@@ -158,19 +199,33 @@ def test_no_lying_docstring_function_refs():
 #: here is a claim that the name is not meant to be callable.
 NON_TOOL_NAMES = {
     # Return-dict keys.
-    "sch_lib_found", "pcb_lib_found", "sch_lib_path", "pcb_lib_path",
-    "pcb_only", "sch_only",
+    "sch_lib_found",
+    "pcb_lib_found",
+    "sch_lib_path",
+    "pcb_lib_path",
+    "pcb_only",
+    "sch_only",
     # Parameter names. These are fields inside a call, not tools, and
     # lib_reference only looks like one because it shares the lib_ prefix
     # that the scan uses to recognise library tools.
-    "lib_path", "lib_ref", "lib_reference",
+    "lib_path",
+    "lib_ref",
+    "lib_reference",
 }
 
 #: Prefixes this server uses for tool names. A backticked identifier
 #: starting with one of these is a tool reference unless allowlisted.
 _TOOL_PREFIXES = (
-    "lib_", "pcb_", "sch_", "proj_", "app_", "obj_", "audit_",
-    "design_", "route_", "sim_",
+    "lib_",
+    "pcb_",
+    "sch_",
+    "proj_",
+    "app_",
+    "obj_",
+    "audit_",
+    "design_",
+    "route_",
+    "sim_",
 )
 
 
@@ -183,8 +238,7 @@ def _backticked_tool_names():
     for py_file in tool_module_files():
         if py_file.name == "__init__.py" or ".tmp." in py_file.name:
             continue
-        tree = ast.parse(py_file.read_text(encoding="utf-8",
-                                           errors="replace"))
+        tree = ast.parse(py_file.read_text(encoding="utf-8", errors="replace"))
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
@@ -203,22 +257,22 @@ def test_the_widened_scan_actually_sees_something():
     refs = _backticked_tool_names()
     assert len(refs) > 150, (
         f"only {len(refs)} backticked tool references found; the scan is "
-        f"not seeing the docstrings it thinks it is")
+        f"not seeing the docstrings it thinks it is"
+    )
 
 
 def test_no_docstring_points_at_a_tool_that_does_not_exist():
     registered = _registered_mcp_tools()
     bad = [
-        f"  {module}: {tool}() docstring references `{name}`, which is "
-        f"not a registered MCP tool"
+        f"  {module}: {tool}() docstring references `{name}`, which is not a registered MCP tool"
         for module, tool, name in _backticked_tool_names()
         if name not in registered
         and name not in ALLOWED_NON_MCP_REFS
         and name not in NON_TOOL_NAMES
     ]
-    assert not bad, (
-        "these docstrings send the agent to tools that do not exist:\n"
-        + "\n".join(sorted(set(bad))))
+    assert not bad, "these docstrings send the agent to tools that do not exist:\n" + "\n".join(
+        sorted(set(bad))
+    )
 
 
 def test_the_non_tool_allowlist_does_not_go_stale():
@@ -227,5 +281,5 @@ def test_the_non_tool_allowlist_does_not_go_stale():
     registered = _registered_mcp_tools()
     now_real = sorted(n for n in NON_TOOL_NAMES if n in registered)
     assert not now_real, (
-        f"these are registered tools now and should leave "
-        f"NON_TOOL_NAMES: {now_real}")
+        f"these are registered tools now and should leave NON_TOOL_NAMES: {now_real}"
+    )

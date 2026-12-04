@@ -39,10 +39,8 @@ def _capture(monkeypatch, bridge, name):
     return captured[name]
 
 
-_COMPONENTS = {"components": [{"name": "MODULE_A"}, {"name": "MODULE_B"},
-                              {"name": "REG_1"}]}
-_FOOTPRINTS = {"footprints": [{"name": "BGA49"}, {"name": "QFN32"},
-                              {"name": "R0402"}]}
+_COMPONENTS = {"components": [{"name": "MODULE_A"}, {"name": "MODULE_B"}, {"name": "REG_1"}]}
+_FOOTPRINTS = {"footprints": [{"name": "BGA49"}, {"name": "QFN32"}, {"name": "R0402"}]}
 
 
 class _Bridge:
@@ -65,14 +63,16 @@ async def test_component_dry_run_reports_the_regex_selection(monkeypatch):
     bridge = _Bridge(_COMPONENTS)
     tool = _capture(monkeypatch, bridge, "lib_move_components")
 
-    out = await tool(source_schlib="a.SchLib", dest_schlib="b.SchLib",
-                     name_regex="MODULE", dry_run=True)
+    out = await tool(
+        source_schlib="a.SchLib", dest_schlib="b.SchLib", name_regex="MODULE", dry_run=True
+    )
 
     assert out["dry_run"] is True
     assert out["resolved"] == ["MODULE_A", "MODULE_B"]
     assert out["count"] == 2
     assert "library.move_components" not in bridge.commands(), (
-        "a dry run must not reach the move command")
+        "a dry run must not reach the move command"
+    )
 
 
 @pytest.mark.asyncio
@@ -81,11 +81,17 @@ async def test_dry_run_surfaces_both_destructive_flags(monkeypatch):
     bridge = _Bridge(_COMPONENTS)
     tool = _capture(monkeypatch, bridge, "lib_move_components")
 
-    out = await tool(source_schlib="a.SchLib", dest_schlib="b.SchLib",
-                     names=["MODULE_A"], overwrite=True, dry_run=True)
+    out = await tool(
+        source_schlib="a.SchLib",
+        dest_schlib="b.SchLib",
+        names=["MODULE_A"],
+        overwrite=True,
+        dry_run=True,
+    )
 
     assert out["delete_from_source"] is True, (
-        "the default is destructive, so the preview must show it")
+        "the default is destructive, so the preview must show it"
+    )
     assert out["overwrite"] is True
 
 
@@ -95,12 +101,12 @@ async def test_the_regex_is_a_search_not_a_full_match(monkeypatch):
     bridge = _Bridge(_COMPONENTS)
     tool = _capture(monkeypatch, bridge, "lib_move_components")
 
-    out = await tool(source_schlib="a.SchLib", dest_schlib="b.SchLib",
-                     name_regex="_", dry_run=True)
+    out = await tool(source_schlib="a.SchLib", dest_schlib="b.SchLib", name_regex="_", dry_run=True)
 
     assert out["resolved"] == ["MODULE_A", "MODULE_B", "REG_1"], (
         "a single underscore selecting everything is the behaviour "
-        "dry_run exists to expose, not a bug to fix here")
+        "dry_run exists to expose, not a bug to fix here"
+    )
 
 
 @pytest.mark.asyncio
@@ -108,8 +114,9 @@ async def test_a_real_move_still_sends_the_command(monkeypatch):
     bridge = _Bridge(_COMPONENTS)
     tool = _capture(monkeypatch, bridge, "lib_move_components")
 
-    out = await tool(source_schlib="a.SchLib", dest_schlib="b.SchLib",
-                     names=["MODULE_A", "MODULE_B"])
+    out = await tool(
+        source_schlib="a.SchLib", dest_schlib="b.SchLib", names=["MODULE_A", "MODULE_B"]
+    )
 
     assert out["moved"] == 2
     sent = dict(bridge.calls)["library.move_components"]
@@ -122,22 +129,26 @@ async def test_footprint_dry_run_reports_the_selection(monkeypatch):
     bridge = _Bridge(_FOOTPRINTS)
     tool = _capture(monkeypatch, bridge, "lib_move_footprints")
 
-    out = await tool(source_pcblib="a.PcbLib", dest_pcblib="b.PcbLib",
-                     name_regex="^[BQ]", dry_run=True)
+    out = await tool(
+        source_pcblib="a.PcbLib", dest_pcblib="b.PcbLib", name_regex="^[BQ]", dry_run=True
+    )
 
     assert out["resolved"] == ["BGA49", "QFN32"]
     assert "library.move_footprints" not in bridge.commands()
 
 
 @pytest.mark.asyncio
-async def test_a_regex_matching_nothing_is_an_error_not_an_empty_move(
-        monkeypatch):
+async def test_a_regex_matching_nothing_is_an_error_not_an_empty_move(monkeypatch):
     """Sending an empty name list would move nothing and report success."""
     bridge = _Bridge(_COMPONENTS)
     tool = _capture(monkeypatch, bridge, "lib_move_components")
 
-    out = await tool(source_schlib="a.SchLib", dest_schlib="b.SchLib",
-                     name_regex="NOTHING_MATCHES_THIS", dry_run=True)
+    out = await tool(
+        source_schlib="a.SchLib",
+        dest_schlib="b.SchLib",
+        name_regex="NOTHING_MATCHES_THIS",
+        dry_run=True,
+    )
 
     assert "error" in out
     assert "library.move_components" not in bridge.commands()

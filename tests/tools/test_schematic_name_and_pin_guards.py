@@ -35,19 +35,19 @@ def test_free_text_and_net_labels_never_reach_name():
 
 def test_name_reads_and_writes_both_check_the_allowlist():
     get = _gen("GetSchPropertyGated")
-    branch = get[get.index("PropName = 'Name'"):][:300]
+    branch = get[get.index("PropName = 'Name'") :][:300]
     assert "SchObjectHasName(Obj)" in branch
     text = _decommented(_src("Generic.pas"))
     writes = [m.start() for m in re.finditer(r"PropName = 'Name'\s+Then", text)]
     assert len(writes) >= 2
     for at in writes:
-        assert "SchObjectHasName(Obj)" in text[at:at + 300]
+        assert "SchObjectHasName(Obj)" in text[at : at + 300]
 
 
 def test_a_pin_description_is_the_pins_own_field():
     text = _decommented(_src("Generic.pas"))
     at = text.index("(PropName = 'ComponentDescription') Or (PropName = 'Description')")
-    branch = text[at:at + 600]
+    branch = text[at : at + 600]
     component = branch.index("Obj.ComponentDescription := Value")
     assert branch.index("Obj.ObjectId = eSchComponent") < component
     assert "WriteSchPinProp(Obj, 'Description', Value)" in branch
@@ -64,7 +64,7 @@ def test_bare_and_altium_ellipse_names_both_resolve():
 
 def test_the_schlib_toggle_prefers_the_symbol_on_screen():
     body = _gen("Gen_TogglePinVisibility")
-    lib = body[body.index("If IsLib Then"):]
+    lib = body[body.index("If IsLib Then") :]
     assert lib.index("CurrentSchComponent") < lib.index("RememberedLibComponent(SchDoc)")
 
 
@@ -82,6 +82,7 @@ def test_set_grid_sends_the_switches_only_when_given(monkeypatch):
             return {"ok": True}
 
     import eda_agent.tools.generic as generic
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
@@ -90,10 +91,11 @@ def test_set_grid_sends_the_switches_only_when_given(monkeypatch):
             def register(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return register
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(Mcp())
     asyncio.run(tools["obj_set_grid"](snap_grid=50))

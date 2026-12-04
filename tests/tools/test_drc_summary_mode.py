@@ -10,6 +10,7 @@ only the rules that have violations, while everything that says which
 rules the run was under stays: the fingerprint, the difference from the
 approved set and the verdict. The default reply is unchanged.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -18,19 +19,35 @@ import copy
 from eda_agent.export import drc_rules
 from tests.support import fake_mcp_into
 
-CLEAR = {"name": "Clearance", "enabled": True, "drc_enabled": True,
-         "priority": 1, "scope_1": "All", "scope_2": "All",
-         "descriptor": "Clearance Constraint (Gap=6mil) (All),(All)", "gap_mm": 0.1524}
-WIDTH = {"name": "Width", "enabled": True, "drc_enabled": True,
-         "priority": 1, "scope_1": "All", "scope_2": "",
-         "descriptor": "Width Constraint (Min=6mil) (Max=20mil) (Preferred=10mil) (All)"}
-FANOUT = {"name": "Fanout", "enabled": True, "drc_enabled": True,
-          "descriptor": "Fanout Control Rule ( (All) )"}
+CLEAR = {
+    "name": "Clearance",
+    "enabled": True,
+    "drc_enabled": True,
+    "priority": 1,
+    "scope_1": "All",
+    "scope_2": "All",
+    "descriptor": "Clearance Constraint (Gap=6mil) (All),(All)",
+    "gap_mm": 0.1524,
+}
+WIDTH = {
+    "name": "Width",
+    "enabled": True,
+    "drc_enabled": True,
+    "priority": 1,
+    "scope_1": "All",
+    "scope_2": "",
+    "descriptor": "Width Constraint (Min=6mil) (Max=20mil) (Preferred=10mil) (All)",
+}
+FANOUT = {
+    "name": "Fanout",
+    "enabled": True,
+    "drc_enabled": True,
+    "descriptor": "Fanout Control Rule ( (All) )",
+}
 
 REPORT_ROWS = [
     {"rule": "Clearance Constraint (Gap=6mil) (All),(All)", "violations": 3},
-    {"rule": "Width Constraint (Min=6mil) (Max=20mil) (Preferred=10mil) (All)",
-     "violations": 0},
+    {"rule": "Width Constraint (Min=6mil) (Max=20mil) (Preferred=10mil) (All)", "violations": 0},
 ]
 
 
@@ -49,8 +66,14 @@ class _Bridge:
 
 
 def _drc(board, **kw):
-    base = {"drc_confirmed": True, "violation_count": 0, "violations": [],
-            "mode": "batch", "report_path": "", "board_path": str(board)}
+    base = {
+        "drc_confirmed": True,
+        "violation_count": 0,
+        "violations": [],
+        "mode": "batch",
+        "report_path": "",
+        "board_path": str(board),
+    }
     base.update(kw)
     return base
 
@@ -64,11 +87,15 @@ def _run(bridge, detail=None, monkeypatch=None):
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     # The report file is read from report_path; hand its rows in directly.
-    monkeypatch.setattr("eda_agent.export.drc_report.read_drc_report",
-                        lambda path: {"counts": {"rule_violations": 3},
-                                      "rules": copy.deepcopy(REPORT_ROWS),
-                                      "rules_add_up": True,
-                                      "stopped_at_limit": False})
+    monkeypatch.setattr(
+        "eda_agent.export.drc_report.read_drc_report",
+        lambda path: {
+            "counts": {"rule_violations": 3},
+            "rules": copy.deepcopy(REPORT_ROWS),
+            "rules_add_up": True,
+            "stopped_at_limit": False,
+        },
+    )
     pcb_tools.register_pcb_tools(_Mcp())
     fn = captured["pcb_run_drc"]
     kwargs = {} if detail is None else {"detail": detail}
@@ -78,10 +105,8 @@ def _run(bridge, detail=None, monkeypatch=None):
 def test_summary_leaves_the_sheet_out_and_keeps_what_names_the_rules(tmp_path, monkeypatch):
     board = tmp_path / "B.PcbDoc"
     drc_rules.write_baseline(str(board), [CLEAR, WIDTH])
-    loose = dict(CLEAR, gap_mm=0.0508,
-                 descriptor="Clearance Constraint (Gap=2mil) (All),(All)")
-    bridge = _Bridge(board, [loose, WIDTH],
-                     _drc(board, report_path="x.html", violation_count=3))
+    loose = dict(CLEAR, gap_mm=0.0508, descriptor="Clearance Constraint (Gap=2mil) (All),(All)")
+    bridge = _Bridge(board, [loose, WIDTH], _drc(board, report_path="x.html", violation_count=3))
     full = _run(bridge, monkeypatch=monkeypatch)
     out = _run(bridge, "summary", monkeypatch=monkeypatch)
     assert "sheet" in full["rules"]
@@ -95,16 +120,20 @@ def test_summary_leaves_the_sheet_out_and_keeps_what_names_the_rules(tmp_path, m
 
 def test_summary_keeps_only_the_rules_with_violations(tmp_path, monkeypatch):
     board = tmp_path / "B.PcbDoc"
-    bridge = _Bridge(board, [CLEAR, WIDTH, FANOUT],
-                     _drc(board, report_path="x.html", violation_count=3))
+    bridge = _Bridge(
+        board, [CLEAR, WIDTH, FANOUT], _drc(board, report_path="x.html", violation_count=3)
+    )
     full = _run(bridge, monkeypatch=monkeypatch)
     out = _run(bridge, "summary", monkeypatch=monkeypatch)
     assert len(full["report_rules"]) == 2
     assert out["report_rules"] == [REPORT_ROWS[0]]
     assert out["report_rules_checked"] == 2
     # Worked out from every row, so Width (0 violations) is not called unchecked.
-    assert out["rules"]["not_checked"] == full["rules"]["not_checked"] == [
-        {"rule": "Fanout", "why": "not in Altium's report"}]
+    assert (
+        out["rules"]["not_checked"]
+        == full["rules"]["not_checked"]
+        == [{"rule": "Fanout", "why": "not in Altium's report"}]
+    )
 
 
 def test_a_pass_under_changed_rules_still_says_so(tmp_path, monkeypatch):
@@ -129,8 +158,7 @@ def test_an_unapproved_pass_points_at_the_rules_tool(tmp_path, monkeypatch):
 
 def test_the_default_reply_is_the_full_one(tmp_path, monkeypatch):
     board = tmp_path / "B.PcbDoc"
-    bridge = _Bridge(board, [CLEAR, WIDTH],
-                     _drc(board, report_path="x.html", violation_count=3))
+    bridge = _Bridge(board, [CLEAR, WIDTH], _drc(board, report_path="x.html", violation_count=3))
     default = _run(bridge, monkeypatch=monkeypatch)
     full = _run(bridge, "full", monkeypatch=monkeypatch)
     assert default == full

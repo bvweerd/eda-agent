@@ -24,40 +24,52 @@ __all__ = ["FAMILY_BUILDERS", "bga_row_label"]
 # --- shared pieces ------------------------------------------------------------
 
 
-def _gullwing(b: Builder, name: str, L: Dim, T: Dim, W: Dim,
-              pitch: float | None, body_across: Dim | None) -> ipc.LandCalc:
+def _gullwing(
+    b: Builder, name: str, L: Dim, T: Dim, W: Dim, pitch: float | None, body_across: Dim | None
+) -> ipc.LandCalc:
     """One gull-wing row pair: picks coarse/fine and gull-wing/outward-L."""
     s_min = L.min - 2.0 * T.max
     form = b.spec.lead_form or ipc.gullwing_form(
-        pitch=pitch, s_min=s_min,
+        pitch=pitch,
+        s_min=s_min,
         body_across_max=body_across.max if body_across is not None else None,
-        t_tol=T.tol)
+        t_tol=T.tol,
+    )
     goals = ipc.goal_table(form).at(b.d)
-    calc = ipc.land_calc(L.pair, T.pair, W.pair, goals, F=b.F, P=b.P,
-                         lead_form=form, density=b.d)
+    calc = ipc.land_calc(L.pair, T.pair, W.pair, goals, F=b.F, P=b.P, lead_form=form, density=b.d)
     b.record(name, calc, form)
     if form.startswith("outward_l"):
         b.notes.append(
             f"{name}: outward L-bend leads (Smin {s_min:.3f} <= body "
             f"{body_across.max if body_across else 0:.3f} and Ttol "
-            f"{T.tol:.3f} < 0.5), reduced heel goal")
+            f"{T.tol:.3f} < 0.5), reduced heel goal"
+        )
     return calc
 
 
-def _plain(b: Builder, name: str, form: str, L: Dim, T: Dim, W: Dim, *,
-           small: bool = False) -> ipc.LandCalc:
+def _plain(
+    b: Builder, name: str, form: str, L: Dim, T: Dim, W: Dim, *, small: bool = False
+) -> ipc.LandCalc:
     goals = ipc.goal_table(form).at(b.d)
     calc = ipc.land_calc(
-        L.pair, T.pair, W.pair, goals, F=b.F, P=b.P,
+        L.pair,
+        T.pair,
+        W.pair,
+        goals,
+        F=b.F,
+        P=b.P,
         size_round=ipc.SMALL_LAND_SIZE_ROUND if small else ipc.LAND_SIZE_ROUND,
         span_round=ipc.SMALL_LAND_SPAN_ROUND if small else ipc.LAND_SPAN_ROUND,
-        nominal_terminal=small, t_nom=T.nom, lead_form=form, density=b.d)
+        nominal_terminal=small,
+        t_nom=T.nom,
+        lead_form=form,
+        density=b.d,
+    )
     b.record(name, calc, form)
     return calc
 
 
-def _rows(b: Builder, calc: ipc.LandCalc, left: list, right: list,
-          w: float | None = None) -> None:
+def _rows(b: Builder, calc: ipc.LandCalc, left: list, right: list, w: float | None = None) -> None:
     """Lands for (number, y) lists on the left and right of the span."""
     xl, xr = -calc.span / 2.0, calc.span / 2.0
     width = calc.pad_width if w is None else w
@@ -94,8 +106,7 @@ def _chip(b: Builder) -> None:
     s = b.spec
     L, T, W = s.lead_span_x, s.lead_length, s.lead_width
     small = L.nom < 1.6 - 1e-6
-    calc = _plain(b, "chip", "chip_small" if small else "chip", L, T, W,
-                  small=small)
+    calc = _plain(b, "chip", "chip_small" if small else "chip", L, T, W, small=small)
     b.excess = calc.goals.courtyard
     _two_terminal(b, calc, bool(s.polarized))
     b.set_body((s.body_x or L).max, (s.body_y or W).max)
@@ -116,8 +127,9 @@ def _molded(b: Builder) -> None:
     inductors). L = lead_span_x (overall length), T = lead_length (terminal
     under the body), W = lead_width. IPC-7351:2005 Table 3-11."""
     s = b.spec
-    calc = _plain(b, "molded", s.lead_form or "inward_l", s.lead_span_x,
-                  s.lead_length, s.lead_width)
+    calc = _plain(
+        b, "molded", s.lead_form or "inward_l", s.lead_span_x, s.lead_length, s.lead_width
+    )
     b.excess = calc.goals.courtyard
     _two_terminal(b, calc, True if s.polarized is None else s.polarized)
     b.set_body((s.body_x or s.lead_span_x).max, (s.body_y or s.lead_width).max)
@@ -127,8 +139,7 @@ def _sod(b: Builder) -> None:
     """Two-lead gull wing (SOD-123, SOD-323): pin 1 (cathode) on the left.
     body_x is the body length between the leads."""
     s = b.spec
-    calc = _gullwing(b, "sod", s.lead_span_x, s.lead_length, s.lead_width,
-                     None, s.body_x)
+    calc = _gullwing(b, "sod", s.lead_span_x, s.lead_length, s.lead_width, None, s.body_x)
     b.excess = calc.goals.courtyard
     _two_terminal(b, calc, True if s.polarized is None else s.polarized)
     b.set_body(s.body_x.max, (s.body_y or s.lead_width).max)
@@ -145,8 +156,7 @@ def _crystal2(b: Builder) -> None:
     b.excess = calc.goals.courtyard
     _two_terminal(b, calc, bool(s.polarized))
     b.set_body(s.body_x.max, s.body_y.max)
-    b.notes.append("crystal2: no-lead goals used (IPC-7351B Table 3-20 not "
-                   "publicly checkable)")
+    b.notes.append("crystal2: no-lead goals used (IPC-7351B Table 3-20 not publicly checkable)")
 
 
 # --- two-row families -------------------------------------------------------
@@ -160,8 +170,7 @@ def _soic(b: Builder) -> None:
     """
     s = b.spec
     p = s.pitch.nom
-    calc = _gullwing(b, "rows", s.lead_span_x, s.lead_length, s.lead_width, p,
-                     s.body_x)
+    calc = _gullwing(b, "rows", s.lead_span_x, s.lead_length, s.lead_width, p, s.body_x)
     b.excess = calc.goals.courtyard
     per = s.pins // 2
     ys = _column(per, p)
@@ -183,8 +192,7 @@ def _sot23(b: Builder) -> None:
     """
     s = b.spec
     e = s.pitch.nom
-    calc = _gullwing(b, "rows", s.lead_span_x, s.lead_length, s.lead_width, e,
-                     s.body_x)
+    calc = _gullwing(b, "rows", s.lead_span_x, s.lead_length, s.lead_width, e, s.body_x)
     b.excess = calc.goals.courtyard
     if s.pins == 3:
         left, right = [("1", e), ("2", -e)], [("3", 0.0)]
@@ -205,8 +213,7 @@ def _son(b: Builder) -> None:
     s = b.spec
     p = s.pitch.nom
     L = s.lead_span_x or s.body_x
-    calc = _plain(b, "rows", s.lead_form or "son", L, s.lead_length,
-                  s.lead_width)
+    calc = _plain(b, "rows", s.lead_form or "son", L, s.lead_length, s.lead_width)
     b.excess = calc.goals.courtyard
     per = s.pins // 2
     ys = _column(per, p)
@@ -230,8 +237,9 @@ def _crystal4(b: Builder) -> None:
     _rows(b, calc, [("1", p / 2), ("2", -p / 2)], [("3", -p / 2), ("4", p / 2)])
     b.set_body(s.body_x.max, s.body_y.max)
     b.pin1_candidates = b.cands_row_end_then_toe(b.pads[0], "left")
-    b.notes.append("crystal4: no-lead goals used (IPC-7351B Table 3-19 corner "
-                   "concave not publicly checkable)")
+    b.notes.append(
+        "crystal4: no-lead goals used (IPC-7351B Table 3-19 corner concave not publicly checkable)"
+    )
 
 
 def _sot223(b: Builder) -> None:
@@ -242,16 +250,13 @@ def _sot223(b: Builder) -> None:
     n = s.pins or 3
     p = s.pitch.nom
     if s.tab_length is None:
-        calc = _gullwing(b, "rows", s.lead_span_x, s.lead_length, s.lead_width,
-                         p, s.body_x)
+        calc = _gullwing(b, "rows", s.lead_span_x, s.lead_length, s.lead_width, p, s.body_x)
         b.excess = calc.goals.courtyard
         ys = _column(n, p)
         _rows(b, calc, [(str(i + 1), ys[i]) for i in range(n)], [])
-        x_raw, x_tab = ipc.width_calc(s.tab_width.pair, calc.goals.side,
-                                      F=b.F, P=b.P)
+        x_raw, x_tab = ipc.width_calc(s.tab_width.pair, calc.goals.side, F=b.F, P=b.P)
         tab_num = s.tab_number or str(n + 1)
-        b.pad(tab_num, calc.span / 2.0, 0.0, calc.pad_length, x_tab,
-              role="tab", group="right")
+        b.pad(tab_num, calc.span / 2.0, 0.0, calc.pad_length, x_tab, role="tab", group="right")
         b.calcs["rows"]["tab_width_raw"] = x_raw
         b.calcs["rows"]["tab_width"] = x_tab
     else:
@@ -260,12 +265,18 @@ def _sot223(b: Builder) -> None:
     b.pin1_candidates = b.cands_row_end_then_toe(b.pads[0], "left")
 
 
-def _asym_tab(b: Builder, n_slots: int, p: float, *,
-              lead_table: str | None, tab_table: str,
-              lead_numbers: tuple[str, ...] | None = None,
-              tab_number: str | None = None,
-              center_width: Dim | None = None,
-              body_from_tab: bool = False) -> ipc.AsymLandCalc:
+def _asym_tab(
+    b: Builder,
+    n_slots: int,
+    p: float,
+    *,
+    lead_table: str | None,
+    tab_table: str,
+    lead_numbers: tuple[str, ...] | None = None,
+    tab_number: str | None = None,
+    center_width: Dim | None = None,
+    body_from_tab: bool = False,
+) -> ipc.AsymLandCalc:
     """Leads on the left, one tab on the right, different T each side."""
     s = b.spec
     L, T1, T2 = s.lead_span_x, s.lead_length, s.tab_length
@@ -281,20 +292,30 @@ def _asym_tab(b: Builder, n_slots: int, p: float, *,
             s_equiv = L.min - 2.0 * T1.max
             body_eq = s.body_x.max if s.body_x else None
         lead_table = s.lead_form or ipc.gullwing_form(
-            pitch=p, s_min=s_equiv, body_across_max=body_eq, t_tol=T1.tol)
+            pitch=p, s_min=s_equiv, body_across_max=body_eq, t_tol=T1.tol
+        )
     g1 = ipc.goal_table(lead_table).at(b.d)
     g2 = ipc.goal_table(tab_table).at(b.d)
-    calc = ipc.land_calc_asym(L.pair, T1.pair, T2.pair, g1, g2, F=b.F, P=b.P,
-                              t1_nom=T1.nom, t2_nom=T2.nom)
+    calc = ipc.land_calc_asym(
+        L.pair, T1.pair, T2.pair, g1, g2, F=b.F, P=b.P, t1_nom=T1.nom, t2_nom=T2.nom
+    )
     x1_raw, x1 = ipc.width_calc(s.lead_width.pair, g1.side, F=b.F, P=b.P)
     x2_raw, x2 = ipc.width_calc(s.tab_width.pair, g2.side, F=b.F, P=b.P)
     xc = None
     if center_width is not None:
         xc_raw, xc = ipc.width_calc(center_width.pair, g1.side, F=b.F, P=b.P)
-    b.record("leads_and_tab", calc, None, lead_table=lead_table,
-             tab_table=tab_table, lead_width_raw=x1_raw, lead_width=x1,
-             tab_width_raw=x2_raw, tab_width=x2,
-             center_lead_width=xc)
+    b.record(
+        "leads_and_tab",
+        calc,
+        None,
+        lead_table=lead_table,
+        tab_table=tab_table,
+        lead_width_raw=x1_raw,
+        lead_width=x1,
+        tab_width_raw=x2_raw,
+        tab_width=x2,
+        center_lead_width=xc,
+    )
     for k in (lead_table, tab_table):
         t = ipc.goal_table(k)
         b.tables[k] = {"title": t.title, "source": t.source}
@@ -302,8 +323,9 @@ def _asym_tab(b: Builder, n_slots: int, p: float, *,
     ys = _column(n_slots, p)
     nums = lead_numbers or tuple(str(i + 1) for i in range(n_slots))
     if len(nums) != n_slots:
-        raise SpecError(f"lead_numbers needs {n_slots} entries (use '' for a "
-                        f"cropped lead), got {len(nums)}")
+        raise SpecError(
+            f"lead_numbers needs {n_slots} entries (use '' for a cropped lead), got {len(nums)}"
+        )
     mid = (n_slots - 1) / 2.0
     for i, num in enumerate(nums):
         if not num:
@@ -318,7 +340,8 @@ def _asym_tab(b: Builder, n_slots: int, p: float, *,
     if calc.G <= 0:
         b.notes.append(
             f"tab and lead row meet across the gap (G = {calc.G:.3f} mm); "
-            "the tab land shares its number with the lead it is tied to")
+            "the tab land shares its number with the lead it is tied to"
+        )
     return calc
 
 
@@ -331,8 +354,15 @@ def _sot89(b: Builder) -> None:
     optional ``options['center_lead_width']`` sizes the wider pin 2 lead."""
     s = b.spec
     cw = dim(s.options.get("center_lead_width")) if s.options else None
-    _asym_tab(b, 3, s.pitch.nom, lead_table="flat_lug", tab_table="flat_lug",
-              tab_number=s.tab_number or "2", center_width=cw)
+    _asym_tab(
+        b,
+        3,
+        s.pitch.nom,
+        lead_table="flat_lug",
+        tab_table="flat_lug",
+        tab_number=s.tab_number or "2",
+        center_width=cw,
+    )
     # The leads leave the body at their foot length from the tips, so the
     # body sits nearer the tab than the span centre; the origin goes to the
     # body centre, as for DPAK.
@@ -352,8 +382,15 @@ def _dpak(b: Builder) -> None:
     goals, the tab the flat lug goals. The origin is the body centre, not
     the land pattern centre (Hausherr IPC paper, "Land Pattern Origins")."""
     s = b.spec
-    _asym_tab(b, s.pins, s.pitch.nom, lead_table=None, tab_table="flat_lug",
-              lead_numbers=s.lead_numbers, body_from_tab=True)
+    _asym_tab(
+        b,
+        s.pins,
+        s.pitch.nom,
+        lead_table=None,
+        tab_table="flat_lug",
+        lead_numbers=s.lead_numbers,
+        body_from_tab=True,
+    )
     L = s.lead_span_x
     bx = s.body_x.max
     cx_body = L.nom / 2.0 - s.body_x.nom / 2.0
@@ -370,9 +407,15 @@ def _dpak(b: Builder) -> None:
 _PIN1_MODES = ("left_top", "top_left", "top_center")
 
 
-def _quad(b: Builder, calc_x: ipc.LandCalc, calc_y: ipc.LandCalc,
-          counts: tuple[int, int, int, int], pitch: float, pitch_y: float,
-          mode: str) -> None:
+def _quad(
+    b: Builder,
+    calc_x: ipc.LandCalc,
+    calc_y: ipc.LandCalc,
+    counts: tuple[int, int, int, int],
+    pitch: float,
+    pitch_y: float,
+    mode: str,
+) -> None:
     nl, nb, nr, nt = counts
     hx, hy = calc_x.span / 2.0, calc_y.span / 2.0
     seq: list[tuple[float, float, str]] = []
@@ -464,10 +507,8 @@ def _plcc(b: Builder) -> None:
     s = b.spec
     Lx = s.lead_span_x
     Ly = s.lead_span_y or s.lead_span_x
-    cx = _plain(b, "rows_x", s.lead_form or "jlead", Lx, s.lead_length,
-                s.lead_width)
-    cy = _plain(b, "rows_y", s.lead_form or "jlead", Ly, s.lead_length,
-                s.lead_width)
+    cx = _plain(b, "rows_x", s.lead_form or "jlead", Lx, s.lead_length, s.lead_width)
+    cy = _plain(b, "rows_y", s.lead_form or "jlead", Ly, s.lead_length, s.lead_width)
     b.excess = cx.goals.courtyard
     p = s.pitch.nom
     mode = "top_center" if s.pin1 == "default" else s.pin1
@@ -490,8 +531,12 @@ def bga_row_label(i: int) -> str:
 
 
 #: Where ball A1 sits, seen from the top: (left?, top?).
-_A1_CORNERS = {"top_left": (True, True), "top_right": (False, True),
-               "bottom_left": (True, False), "bottom_right": (False, False)}
+_A1_CORNERS = {
+    "top_left": (True, True),
+    "top_right": (False, True),
+    "bottom_left": (True, False),
+    "bottom_right": (False, False),
+}
 
 
 def _grid(b: Builder, land_w: float, land_h: float, shape: str) -> None:
@@ -510,22 +555,26 @@ def _grid(b: Builder, land_w: float, land_h: float, shape: str) -> None:
     letters = str(opts.get("letters", "y")).lower()
     corner = str(opts.get("a1", "top_left")).lower()
     if letters not in ("x", "y"):
-        raise SpecError("options['letters'] is 'y' (letters down the rows) or 'x' "
-                        "(letters along the columns)")
+        raise SpecError(
+            "options['letters'] is 'y' (letters down the rows) or 'x' (letters along the columns)"
+        )
     if corner not in _A1_CORNERS:
         raise SpecError("options['a1'] is one of " + ", ".join(_A1_CORNERS))
     left, top = _A1_CORNERS[corner]
     n_letters = s.rows if letters == "y" else s.cols
     n_numbers = s.cols if letters == "y" else s.rows
-    grid_names = [bga_row_label(li) + str(ni + 1)
-                  for li in range(n_letters) for ni in range(n_numbers)]
+    grid_names = [
+        bga_row_label(li) + str(ni + 1) for li in range(n_letters) for ni in range(n_numbers)
+    ]
     unknown = [d for d in s.depopulated if d not in grid_names]
     if unknown:
         raise SpecError(f"depopulated positions not in the grid: {', '.join(unknown)}")
     rename = opts.get("names")
     if rename is not None and len(rename) != len(grid_names):
-        raise SpecError(f"options['names'] needs {len(grid_names)} entries "
-                        f"(rows x cols, letter-major), got {len(rename)}")
+        raise SpecError(
+            f"options['names'] needs {len(grid_names)} entries "
+            f"(rows x cols, letter-major), got {len(rename)}"
+        )
     first_name = None
     for li in range(n_letters):
         for ni in range(n_numbers):
@@ -561,8 +610,7 @@ def _grid(b: Builder, land_w: float, land_h: float, shape: str) -> None:
     sy = 1.0 if p1.y >= 0 else -1.0
     ex = x0 if sx < 0 else x1
     ey = y1 if sy > 0 else y0
-    b.pin1_candidates = [(ex + sx * (c + rr), ey - sy * rr),
-                         (ex - sx * rr, ey + sy * (c + rr))]
+    b.pin1_candidates = [(ex + sx * (c + rr), ey - sy * rr), (ex - sx * rr, ey + sy * (c + rr))]
 
 
 def _bga(b: Builder) -> None:
@@ -572,8 +620,7 @@ def _bga(b: Builder) -> None:
     s = b.spec
     collapsing = s.ball_type == "collapsing"
     use_mmc = (s.options or {}).get("bga_land", "mmc") != "nominal"
-    info = ipc.bga_land(s.ball_diameter.nom, collapsing=collapsing,
-                        use_mmc=use_mmc)
+    info = ipc.bga_land(s.ball_diameter.nom, collapsing=collapsing, use_mmc=use_mmc)
     land = info["land"]
     vendor_land = s.vendor.land_diameter if s.vendor else None
     if vendor_land:
@@ -583,15 +630,19 @@ def _bga(b: Builder) -> None:
         land = vendor_land
     b.record("ball_land", info)
     b.calcs["ball_land"]["source"] = (
-        "the manufacturer's recommended land diameter" if vendor_land else
-        "IPC-7351B land approximation for "
+        "the manufacturer's recommended land diameter"
+        if vendor_land
+        else "IPC-7351B land approximation for "
         + ("collapsible" if collapsing else "non-collapsible")
-        + " solder balls (Hausherr CADlib pp. 34-35)")
+        + " solder balls (Hausherr CADlib pp. 34-35)"
+    )
     if not info["in_table"]:
         b.warnings.append(info["note"])
     b.excess = ipc.BGA_COURTYARD[b.d]
-    b.tables["bga"] = {"title": "Ball grid array courtyard",
-                       "source": "IPC-7351B Table 3-17 (Hausherr CADlib p. 36)"}
+    b.tables["bga"] = {
+        "title": "Ball grid array courtyard",
+        "source": "IPC-7351B Table 3-17 (Hausherr CADlib p. 36)",
+    }
     _grid(b, land, land, "circle")
 
 
@@ -605,10 +656,13 @@ def _lga(b: Builder) -> None:
     h = (s.lead_length or s.lead_width).max
     shape = (s.options or {}).get("land_shape", "roundrect")
     b.excess = ipc.goal_table("nolead").at(b.d).courtyard
-    b.tables["nolead"] = {"title": ipc.goal_table("nolead").title,
-                          "source": ipc.goal_table("nolead").source}
-    b.notes.append("lga: lands 1:1 with the maximum terminal; IPC-7351B Table "
-                   "3-21 not publicly checkable")
+    b.tables["nolead"] = {
+        "title": ipc.goal_table("nolead").title,
+        "source": ipc.goal_table("nolead").source,
+    }
+    b.notes.append(
+        "lga: lands 1:1 with the maximum terminal; IPC-7351B Table 3-21 not publicly checkable"
+    )
     b.calcs["lga_land"] = {"land": [w, h], "rule": "1:1 with the maximum terminal"}
     _grid(b, w, h, shape)
 
@@ -621,16 +675,30 @@ def _custom(b: Builder) -> None:
         kind = "smd"
         if cp.hole > 0:
             kind = "tht" if cp.plated else "npth"
-        b.pad(cp.number, cp.x, cp.y, cp.width, cp.height, shape=cp.shape,
-              role=cp.role, group="custom", kind=kind, hole=cp.hole,
-              hole_length=cp.hole_length, plated=cp.plated,
-              rotation=cp.rotation)
+        b.pad(
+            cp.number,
+            cp.x,
+            cp.y,
+            cp.width,
+            cp.height,
+            shape=cp.shape,
+            role=cp.role,
+            group="custom",
+            kind=kind,
+            hole=cp.hole,
+            hole_length=cp.hole_length,
+            plated=cp.plated,
+            rotation=cp.rotation,
+        )
         if cp.outline:
             pts = [tuple(p) for p in cp.outline]
-            b.land_outlines += [Polygon("copper", pts, 0.0, filled=True, kind=f"land {cp.number}"),
-                                Polygon("mask", pts, 0.0, filled=True, kind=f"land {cp.number}")]
-    b.excess = float((s.options or {}).get(
-        "courtyard_excess", ipc.goal_table("gullwing").at(b.d).courtyard))
+            b.land_outlines += [
+                Polygon("copper", pts, 0.0, filled=True, kind=f"land {cp.number}"),
+                Polygon("mask", pts, 0.0, filled=True, kind=f"land {cp.number}"),
+            ]
+    b.excess = float(
+        (s.options or {}).get("courtyard_excess", ipc.goal_table("gullwing").at(b.d).courtyard)
+    )
     if s.body_x is not None and s.body_y is not None:
         b.set_body(s.body_x.max, s.body_y.max)
     b.marker = bool(s.polarized)
@@ -638,8 +706,7 @@ def _custom(b: Builder) -> None:
     # listed is only a last resort (a ball map listed from row 9 put the
     # marker at A9).
     names = [str(s.pin1)] if s.pin1 and s.pin1 != "default" else []
-    p1 = next((p for n in names + ["1", "A1"] for p in b.pads if p.number == n),
-              b.pads[0])
+    p1 = next((p for n in names + ["1", "A1"] for p in b.pads if p.number == n), b.pads[0])
     b.pin1_name = p1.number
     b.pin1_candidates = b.cands_row_end_then_toe(p1, "left")
 

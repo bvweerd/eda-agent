@@ -40,32 +40,56 @@ def _full_run(tmp_path):
         if stage == "rules_stackup":
             data = {"layers": 4, "impedance": {"usb_diff_ohms": 90, "width_mils": 7.2}}
         elif stage == "pours_tuning":
-            data = {"plane_region_audit": {"counts": {"islands": 0, "pieces": 3},
-                                           "nets": [{"layer": "L2", "net": "GND",
-                                                     "pieces": 1, "one_piece": True}]},
-                    "drc.violations": 0,
-                    "pcb_calc_length_match": {"worst_skew_ps": 1.5, "skew_budget_ps": 5,
-                                              "all_matched": True,
-                                              "members": [{"net": "USB_P", "length_mils": 1200,
-                                                           "mismatch_mils": 3, "skew_ps": 0.4,
-                                                           "within_tolerance": True}]},
-                    "critical_routes": [{"net": "USB_P", "length_mils": 1200, "skew_ps": 0.4,
-                                         "layer_changes": 0, "return_vias": 2,
-                                         "exceptions": "none"}]}
+            data = {
+                "plane_region_audit": {
+                    "counts": {"islands": 0, "pieces": 3},
+                    "nets": [{"layer": "L2", "net": "GND", "pieces": 1, "one_piece": True}],
+                },
+                "drc.violations": 0,
+                "pcb_calc_length_match": {
+                    "worst_skew_ps": 1.5,
+                    "skew_budget_ps": 5,
+                    "all_matched": True,
+                    "members": [
+                        {
+                            "net": "USB_P",
+                            "length_mils": 1200,
+                            "mismatch_mils": 3,
+                            "skew_ps": 0.4,
+                            "within_tolerance": True,
+                        }
+                    ],
+                },
+                "critical_routes": [
+                    {
+                        "net": "USB_P",
+                        "length_mils": 1200,
+                        "skew_ps": 0.4,
+                        "layer_changes": 0,
+                        "return_vias": 2,
+                        "exceptions": "none",
+                    }
+                ],
+            }
         elif stage == "verification":
-            data = {"return_via_audit": {"counts": {"signal_vias": 4, "with_return": 3,
-                                                    "exceptions": 1},
-                                         "scope": "the nets asked for",
-                                         "exceptions": [{"net": "CLK", "at": [10, 20],
-                                                         "nearest_return_mils": 55.0}]},
-                    "proj_run_erc": {"violation_count": 0}}
+            data = {
+                "return_via_audit": {
+                    "counts": {"signal_vias": 4, "with_return": 3, "exceptions": 1},
+                    "scope": "the nets asked for",
+                    "exceptions": [{"net": "CLK", "at": [10, 20], "nearest_return_mils": 55.0}],
+                },
+                "proj_run_erc": {"violation_count": 0},
+            }
         j.stage_result(stage, "ok", verdict=f"{stage} done", data=data)
     j.note("Connector and regulator on the left edge; MCU central", topic="placement")
     j.note("Via-in-pad on U1's exposed pad, filled and capped, for heat", topic="via_in_pad")
     j.note("Buck input loop kept under 5 mm", topic="power")
     j.note("Designators outside courtyards, none under parts", topic="silkscreen")
-    j.note("Buck start-up transient", topic="simulation",
-           data={"simulations": [{"name": "startup", "overshoot_pct": 4.2}]})
+    j.note(
+        "Buck start-up transient",
+        topic="simulation",
+        data={"simulations": [{"name": "startup", "overshoot_pct": 4.2}]},
+    )
     j.note("Chose a 4-layer stack for the USB pair")
     j.note("odd topic", topic="banana")
     j.plan_revision(2, summary="Added ESD diodes")
@@ -75,9 +99,17 @@ def _full_run(tmp_path):
 #: The order the report promises, written out rather than read from
 #: SECTIONS: compared with SECTIONS, a reordered SECTIONS would agree
 #: with itself.
-ORDER = ["Placement strategy", "Stack-up and impedance", "Critical routes",
-         "Power paths", "Planes and fan-out", "Silkscreen policy",
-         "Verification results", "Simulations", "Open issues"]
+ORDER = [
+    "Placement strategy",
+    "Stack-up and impedance",
+    "Critical routes",
+    "Power paths",
+    "Planes and fan-out",
+    "Silkscreen policy",
+    "Verification results",
+    "Simulations",
+    "Open issues",
+]
 
 
 def test_every_section_appears_in_order(tmp_path):
@@ -147,15 +179,25 @@ def test_logged_numbers_appear_where_they_belong(tmp_path):
 
 def test_a_stage_the_harness_sent_back_is_reported_as_failing(tmp_path):
     j = _store(tmp_path).start("x", session_id="sent_back")
-    for stage in STAGES[:STAGES.index("placement")]:
+    for stage in STAGES[: STAGES.index("placement")]:
         j.stage_result(stage, "ok")
-    j.stage_result("placement", "ok", data={"placement_audit": {
-        "counts": {"overlaps": 2}, "overlaps": [{"a": "R1", "b": "R2", "at": [5, 6]}]}})
+    j.stage_result(
+        "placement",
+        "ok",
+        data={
+            "placement_audit": {
+                "counts": {"overlaps": 2},
+                "overlaps": [{"a": "R1", "b": "R2", "at": [5, 6]}],
+            }
+        },
+    )
     md = build_report(j)
     sections = _sections(md)
     assert re.search(r"^\| placement \| ok \| 1 \| fail \|$", md, flags=re.MULTILINE)
-    assert "Gate for placement fails: placement_audit.overlaps = 2, wants == 0" \
+    assert (
+        "Gate for placement fails: placement_audit.overlaps = 2, wants == 0"
         in sections["Open issues"]
+    )
     assert "overlap: a R1, b R2 at (5, 6)" in sections["Placement strategy"]
     assert "| placement_audit | overlaps | == 0 | 2 | NO |" in sections["Verification results"]
 
@@ -180,8 +222,17 @@ def test_an_old_note_without_a_topic_still_reads(tmp_path):
 
     j = _store(tmp_path).start("x", session_id="old")
     with j.path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"seq": 2, "ts": "2026-01-01T00:00:00", "kind": "note",
-                            "payload": {"text": "an old note"}}) + "\n")
+        f.write(
+            json.dumps(
+                {
+                    "seq": 2,
+                    "ts": "2026-01-01T00:00:00",
+                    "kind": "note",
+                    "payload": {"text": "an old note"},
+                }
+            )
+            + "\n"
+        )
     assert "an old note" in _sections(build_report(j))["Decisions"]
 
 
@@ -189,15 +240,18 @@ def test_an_old_note_without_a_topic_still_reads(tmp_path):
 # The tool
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def tools(tmp_path, monkeypatch):
-    monkeypatch.setattr("eda_agent.config.get_config",
-                        lambda: SimpleNamespace(workspace_dir=tmp_path / "ws"))
+    monkeypatch.setattr(
+        "eda_agent.config.get_config", lambda: SimpleNamespace(workspace_dir=tmp_path / "ws")
+    )
     captured = {}
 
     _Mcp = fake_mcp_into(captured)
 
     from eda_agent.tools.design import register_design_tools
+
     register_design_tools(_Mcp())
     return captured
 
@@ -208,8 +262,13 @@ def _run(fn, **kw):
 
 def test_the_tool_returns_the_report_and_writes_it_where_asked(tools, tmp_path):
     sid = _run(tools["design_session_start"], requirement="tool run")["session_id"]
-    _run(tools["design_session_log"], event="note", session_id=sid, text="Silk kept off pads",
-         topic="silkscreen")
+    _run(
+        tools["design_session_log"],
+        event="note",
+        session_id=sid,
+        text="Silk kept off pads",
+        topic="silkscreen",
+    )
     out = _run(tools["design_session_report"], session_id=sid)
     assert out["path"] == "" and "Silk kept off pads" in out["markdown"]
 

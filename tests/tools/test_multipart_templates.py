@@ -10,6 +10,7 @@ sheet's pin read returned every pin of the symbol on every instance (the
 other parts' pins hidden at that instance's positions), so the wiring check
 saw each U2 pin three times and reported 15 false shorts.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -26,12 +27,33 @@ _ALTIUM = REPO / "scripts" / "altium"
 #: A two-part symbol: part 1 has pin 1 (left), part 2 has pin 2 (right),
 #: and a Part Zero pin 3 goes with both.
 MCU = [
-    {"designator": "1", "name": "PA0", "x": -100, "y": 0, "orientation": 2,
-     "length": 100, "owner_part_id": 1},
-    {"designator": "2", "name": "PB0", "x": 100, "y": 0, "orientation": 0,
-     "length": 100, "owner_part_id": 2},
-    {"designator": "3", "name": "VSS", "x": 0, "y": -100, "orientation": 3,
-     "length": 100, "owner_part_id": 0},
+    {
+        "designator": "1",
+        "name": "PA0",
+        "x": -100,
+        "y": 0,
+        "orientation": 2,
+        "length": 100,
+        "owner_part_id": 1,
+    },
+    {
+        "designator": "2",
+        "name": "PB0",
+        "x": 100,
+        "y": 0,
+        "orientation": 0,
+        "length": 100,
+        "owner_part_id": 2,
+    },
+    {
+        "designator": "3",
+        "name": "VSS",
+        "x": 0,
+        "y": -100,
+        "orientation": 3,
+        "length": 100,
+        "owner_part_id": 0,
+    },
 ]
 
 
@@ -43,8 +65,17 @@ def test_only_the_placed_part_and_part_zero_are_read_from_the_symbol():
 
 
 def test_the_sheet_read_keeps_each_instances_part():
-    rows = [{"refdes": "U2", "pin_number": "2", "x_mils": 100, "y_mils": 0,
-             "orientation": 0, "pin_length_mils": 100, "part_id": 2}]
+    rows = [
+        {
+            "refdes": "U2",
+            "pin_number": "2",
+            "x_mils": 100,
+            "y_mils": 0,
+            "orientation": 0,
+            "pin_length_mils": 100,
+            "part_id": 2,
+        }
+    ]
     assert st.pins_from_sheet(rows)["U2"][0].part == 2
     rows[0].pop("part_id")
     assert st.pins_from_sheet(rows)["U2"][0].part == 1, "an old reply reads as part 1"
@@ -53,17 +84,24 @@ def test_the_sheet_read_keeps_each_instances_part():
 def _pins(parts):
     out = {}
     for p in parts:
-        out.setdefault(p["designator"], []).extend(st.place_symbol_pins(
-            p["designator"], MCU, p["x"], p["y"], 0, st.part_number(p)))
+        out.setdefault(p["designator"], []).extend(
+            st.place_symbol_pins(p["designator"], MCU, p["x"], p["y"], 0, st.part_number(p))
+        )
     return out
 
 
 def test_two_parts_get_two_bodies_and_anchors_find_the_right_part():
-    parts = [{"designator": "U2", "lib_reference": "MCU", "x": 1000, "y": 1000},
-             {"designator": "U2", "lib_reference": "MCU", "x": 3000, "y": 1000, "part": 2}]
-    t = {"parts": parts,
-         "wires": [{"net": "A", "path": ["U2.1", [600, 1000]]},
-                   {"net": "B", "path": ["U2.2", [3300, 1000]]}]}
+    parts = [
+        {"designator": "U2", "lib_reference": "MCU", "x": 1000, "y": 1000},
+        {"designator": "U2", "lib_reference": "MCU", "x": 3000, "y": 1000, "part": 2},
+    ]
+    t = {
+        "parts": parts,
+        "wires": [
+            {"net": "A", "path": ["U2.1", [600, 1000]]},
+            {"net": "B", "path": ["U2.2", [3300, 1000]]},
+        ],
+    }
     d = st.build(t, _pins(parts))
     assert set(d.bodies) == {"U2", "U2/2"}
     assert d.bodies["U2"][2] < d.bodies["U2/2"][0], "the parts' bodies stay apart"
@@ -73,10 +111,11 @@ def test_two_parts_get_two_bodies_and_anchors_find_the_right_part():
 
 
 def test_pins_of_parts_drawn_elsewhere_are_warnings_only_for_split_symbols():
-    parts = [{"designator": "U2", "lib_reference": "MCU", "x": 1000, "y": 1000, "part": 2},
-             {"designator": "R1", "lib_reference": "MCU", "x": 5000, "y": 1000}]
-    t = {"parts": parts, "wires": [],
-         "nets": {"N1": ["U2.1"], "N2": ["R1.9"]}}
+    parts = [
+        {"designator": "U2", "lib_reference": "MCU", "x": 1000, "y": 1000, "part": 2},
+        {"designator": "R1", "lib_reference": "MCU", "x": 5000, "y": 1000},
+    ]
+    t = {"parts": parts, "wires": [], "nets": {"N1": ["U2.1"], "N2": ["R1.9"]}}
     d = st.build(t, _pins(parts))
     assert any("U2.1" in w["detail"] for w in d.warnings)
     assert not any("U2.1" in e["detail"] for e in d.errors)
@@ -85,27 +124,44 @@ def test_pins_of_parts_drawn_elsewhere_are_warnings_only_for_split_symbols():
 
 # ---- the tools --------------------------------------------------------------
 
+
 @pytest.fixture
 def mod():
     from eda_agent.tools import sch_template as m
+
     return m
 
 
-@pytest.mark.parametrize("parts,needle", [
-    ([{"designator": "U2", "lib_reference": "MCU"},
-      {"designator": "U2", "lib_reference": "MCU"}], "part 1 is placed twice"),
-    ([{"designator": "U2", "lib_reference": "MCU"},
-      {"designator": "U2", "lib_reference": "OTHER", "part": 2}], "same symbol"),
-    ([{"designator": "U2", "lib_reference": "MCU", "part": 0}], "whole number"),
-])
+@pytest.mark.parametrize(
+    "parts,needle",
+    [
+        (
+            [
+                {"designator": "U2", "lib_reference": "MCU"},
+                {"designator": "U2", "lib_reference": "MCU"},
+            ],
+            "part 1 is placed twice",
+        ),
+        (
+            [
+                {"designator": "U2", "lib_reference": "MCU"},
+                {"designator": "U2", "lib_reference": "OTHER", "part": 2},
+            ],
+            "same symbol",
+        ),
+        ([{"designator": "U2", "lib_reference": "MCU", "part": 0}], "whole number"),
+    ],
+)
 def test_bad_parts_are_refused(mod, parts, needle):
     assert any(needle in p for p in mod._part_problems({"parts": parts}))
 
 
 def test_one_designator_once_per_part_is_fine(mod):
-    parts = [{"designator": "U2", "lib_reference": "MCU", "library_path": "L"},
-             {"designator": "U2", "lib_reference": "MCU", "library_path": "L", "part": 2},
-             {"designator": "U2", "lib_reference": "MCU", "library_path": "L", "part": 3}]
+    parts = [
+        {"designator": "U2", "lib_reference": "MCU", "library_path": "L"},
+        {"designator": "U2", "lib_reference": "MCU", "library_path": "L", "part": 2},
+        {"designator": "U2", "lib_reference": "MCU", "library_path": "L", "part": 3},
+    ]
     assert mod._part_problems({"parts": parts}) == []
 
 
@@ -142,12 +198,21 @@ class _Bridge:
                 if self.refuse_part and part > 1:
                     failed.append(f"{f['designator']}:PART_REFUSED")
                     continue
-                for p in st.place_symbol_pins(f["designator"], MCU, int(f["x"]),
-                                              int(f["y"]), int(f["rotation"]), part):
-                    self.rows.append({"refdes": p.designator, "pin_number": p.number,
-                                      "pin_name": p.name, "x_mils": p.root_x,
-                                      "y_mils": p.root_y, "orientation": p.orientation,
-                                      "pin_length_mils": 100, "part_id": part})
+                for p in st.place_symbol_pins(
+                    f["designator"], MCU, int(f["x"]), int(f["y"]), int(f["rotation"]), part
+                ):
+                    self.rows.append(
+                        {
+                            "refdes": p.designator,
+                            "pin_number": p.number,
+                            "pin_name": p.name,
+                            "x_mils": p.root_x,
+                            "y_mils": p.root_y,
+                            "orientation": p.orientation,
+                            "pin_length_mils": 100,
+                            "part_id": part,
+                        }
+                    )
             out = {"placed": 2 - len(failed), "failed": len(failed)}
             if failed:
                 out["failed_refdes"] = ",".join(failed)
@@ -164,24 +229,47 @@ def _draw(mod, monkeypatch, bridge, tmp_path):
     monkeypatch.setattr(mod, "_render", lambda d, p, t: {})
     mod.register_sch_template_tools(_Capture())
     path = tmp_path / "t.json"
-    path.write_text(json.dumps({
-        "parts": [{"designator": "U2", "lib_reference": "MCU", "library_path": "L",
-                   "x": 1000, "y": 1000},
-                  {"designator": "U2", "lib_reference": "MCU", "library_path": "L",
-                   "x": 3000, "y": 1000, "part": 2}],
-        "wires": [{"net": "A", "path": ["U2.1", [600, 1000]]},
-                  {"net": "B", "path": ["U2.2", [3300, 1000]]}],
-        "nets": {"A": ["U2.1"], "B": ["U2.2"]}}), encoding="utf-8")
-    return asyncio.run(captured["sch_draw_template"](
-        document_path="S.SchDoc", template_path=str(path)))
+    path.write_text(
+        json.dumps(
+            {
+                "parts": [
+                    {
+                        "designator": "U2",
+                        "lib_reference": "MCU",
+                        "library_path": "L",
+                        "x": 1000,
+                        "y": 1000,
+                    },
+                    {
+                        "designator": "U2",
+                        "lib_reference": "MCU",
+                        "library_path": "L",
+                        "x": 3000,
+                        "y": 1000,
+                        "part": 2,
+                    },
+                ],
+                "wires": [
+                    {"net": "A", "path": ["U2.1", [600, 1000]]},
+                    {"net": "B", "path": ["U2.2", [3300, 1000]]},
+                ],
+                "nets": {"A": ["U2.1"], "B": ["U2.2"]},
+            }
+        ),
+        encoding="utf-8",
+    )
+    return asyncio.run(
+        captured["sch_draw_template"](document_path="S.SchDoc", template_path=str(path))
+    )
 
 
 def test_a_multi_part_symbol_is_drawn_with_each_part_set(mod, monkeypatch, tmp_path):
     bridge = _Bridge()
     out = _draw(mod, monkeypatch, bridge, tmp_path)
     assert out["stage"] == "done", out
-    placements = next(p for c, p in bridge.calls
-                  if c == "generic.place_sch_components_from_library")["placements"]
+    placements = next(
+        p for c, p in bridge.calls if c == "generic.place_sch_components_from_library"
+    )["placements"]
     ops = placements.split("~~")
     assert ops[0].endswith("part_id=1") and ops[1].endswith("part_id=2")
     stamps = [p for c, p in bridge.calls if c == "generic.set_sch_components_parameters"]
@@ -197,14 +285,16 @@ def test_a_refused_part_stops_before_any_wire(mod, monkeypatch, tmp_path):
 
 # ---- the Pascal --------------------------------------------------------------
 
+
 def test_the_sheet_pin_read_keeps_only_each_instances_part():
     body = load(_ALTIUM / "Generic.pas")["Gen_GetSchDocPins"]
     assert "If (Owner = 0) Or (Owner = PartId) Then" in body
     assert "',\"part_id\":' + IntToStr(PartId)" in body
 
 
-@pytest.mark.parametrize("func", ["Gen_GetSchComponentPins", "Gen_GetSchGeometry",
-                                  "Gen_StubPins", "Gen_ExplainPin"])
+@pytest.mark.parametrize(
+    "func", ["Gen_GetSchComponentPins", "Gen_GetSchGeometry", "Gen_StubPins", "Gen_ExplainPin"]
+)
 def test_the_other_sheet_pin_readers_filter_the_same_way(func):
     assert "PinShownOn(Comp, Pin)" in load(_ALTIUM / "Generic.pas")[func]
 

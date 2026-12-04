@@ -53,7 +53,6 @@ _SHEET_DIMENSIONS: dict[str, tuple[int, int]] = {
 }
 
 
-
 def _altium_path(path: str) -> PureWindowsPath:
     """A path Altium reported, read as the Windows path it always is.
 
@@ -94,14 +93,19 @@ def plan_from_live_sheet(
     # only named them. complete is false whenever anything on the sheet
     # did not make it into the plan (issue #94: 32 pins on 5 nets).
     out: dict[str, Any] = {
-        "ok": True, "plan": None, "notes": [], "dropped_pins": [],
-        "interfaces_not_in_plan": [], "skipped_components": [],
-        "complete": False, "parts_read": 0, "nets_read": 0,
+        "ok": True,
+        "plan": None,
+        "notes": [],
+        "dropped_pins": [],
+        "interfaces_not_in_plan": [],
+        "skipped_components": [],
+        "complete": False,
+        "parts_read": 0,
+        "nets_read": 0,
     }
     if not project_path or not _altium_path(project_path).name:
         out["ok"] = False
-        out["notes"].append(
-            f"project_path must name a .PrjPcb file; got {project_path!r}")
+        out["notes"].append(f"project_path must name a .PrjPcb file; got {project_path!r}")
         return out
     bridge = bridge or _resolve_bridge()
     if bridge is None:
@@ -111,20 +115,22 @@ def plan_from_live_sheet(
         return out
 
     scope = f"doc:{sheet_document}" if sheet_document else "active_doc"
-    sheet_name = (_altium_path(sheet_document).stem if sheet_document
-                  else "main")
+    sheet_name = _altium_path(sheet_document).stem if sheet_document else "main"
     # A sheet the retired layout engine drew is named
     # "<project stem>__<sheet>"; keep the plan-side name it had.
     stem = _altium_path(project_path).stem
     if sheet_name.startswith(f"{stem}__"):
-        sheet_name = sheet_name[len(stem) + 2:]
+        sheet_name = sheet_name[len(stem) + 2 :]
 
     try:
-        response = bridge.send_command("generic.query_objects", {
-            "object_type": "eSchComponent", "scope": scope,
-            "properties": ("Designator.Text,LibReference,SourceLibraryName,"
-                           "Comment.Text"),
-        })
+        response = bridge.send_command(
+            "generic.query_objects",
+            {
+                "object_type": "eSchComponent",
+                "scope": scope,
+                "properties": ("Designator.Text,LibReference,SourceLibraryName,Comment.Text"),
+            },
+        )
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out["ok"] = False
         out["notes"].append(f"reading the components failed: {exc}")
@@ -141,17 +147,16 @@ def plan_from_live_sheet(
             # part with no lib_ref names no symbol.
             out["notes"].append(
                 f"skipped a component with designator={refdes!r} "
-                f"lib_ref={lib_ref!r}: the plan needs both")
+                f"lib_ref={lib_ref!r}: the plan needs both"
+            )
             out["skipped_components"].append(refdes or lib_ref or "?")
             continue
         if not re.match(_REFDES_PATTERN, refdes):
-            out["notes"].append(
-                f"skipped {refdes!r}: not a designator the plan accepts")
+            out["notes"].append(f"skipped {refdes!r}: not a designator the plan accepts")
             out["skipped_components"].append(refdes)
             continue
         on_sheet.add(refdes)
-        part: dict[str, Any] = {"refdes": refdes, "lib_ref": lib_ref,
-                                "sheet": sheet_name}
+        part: dict[str, Any] = {"refdes": refdes, "lib_ref": lib_ref, "sheet": sheet_name}
         lib_path = str(row.get("SourceLibraryName", "")).strip()
         if lib_path:
             part["lib_path"] = lib_path
@@ -162,8 +167,7 @@ def plan_from_live_sheet(
     out["parts_read"] = len(parts)
     if not parts:
         out["ok"] = False
-        out["notes"].append(
-            f"no components read from {scope}; a plan needs at least one")
+        out["notes"].append(f"no components read from {scope}; a plan needs at least one")
         return out
 
     _enrich_parts(bridge, project_path, parts, out)
@@ -174,7 +178,8 @@ def plan_from_live_sheet(
         out["ok"] = False
         out["notes"].append(
             "no net with two pins on this sheet; the plan schema has no "
-            "way to express a part list with no connections")
+            "way to express a part list with no connections"
+        )
         return out
 
     sheet: dict[str, Any] = {"name": sheet_name}
@@ -184,9 +189,11 @@ def plan_from_live_sheet(
 
     payload = {
         "spec": f"reconstructed from {sheet_document or 'the active sheet'}",
-        "summary": (f"{len(parts)} parts and {len(nets)} nets read back off "
-                    f"the sheet; roles and zones are not recorded on a "
-                    f"schematic and are absent"),
+        "summary": (
+            f"{len(parts)} parts and {len(nets)} nets read back off "
+            f"the sheet; roles and zones are not recorded on a "
+            f"schematic and are absent"
+        ),
         "sheets": [sheet],
         "parts": parts,
         "nets": nets,
@@ -196,15 +203,15 @@ def plan_from_live_sheet(
     except ValidationError as exc:
         out["ok"] = False
         out["notes"].extend(
-            f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-            for err in exc.errors())
+            f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
+        )
         out["notes"].append(
             "the sheet does not reconstruct into a valid plan; the errors "
-            "above name the parts or nets that could not be expressed")
+            "above name the parts or nets that could not be expressed"
+        )
         return out
     out["plan"] = payload
-    out["complete"] = not (out["interfaces_not_in_plan"]
-                           or out["skipped_components"])
+    out["complete"] = not (out["interfaces_not_in_plan"] or out["skipped_components"])
     if not out["complete"]:
         out["notes"].append(
             f"INCOMPLETE: {len(out['interfaces_not_in_plan'])} connection(s) "
@@ -212,11 +219,13 @@ def plan_from_live_sheet(
             f"are not in this plan. A sheet redrawn from it loses them; put "
             f"each entry of interfaces_not_in_plan back (a port, power port "
             f"or label on that pin) and compare the netlists before keeping "
-            f"the redraw")
+            f"the redraw"
+        )
     out["notes"].append(
         "role and zone are NOT on a schematic and are absent from this "
         "plan; assert them before laying it out or the placer loses the "
-        "motifs, the decoupling law and the placement priors")
+        "motifs, the decoupling law and the placement priors"
+    )
     return out
 
 
@@ -233,9 +242,7 @@ def _same_altium_document(answered: str, asked: str) -> bool:
     return a.name.lower() == b.name.lower()
 
 
-def _sheet_size(
-    bridge: Any, sheet_document: str, out: dict[str, Any]
-) -> str:
+def _sheet_size(bridge: Any, sheet_document: str, out: dict[str, Any]) -> str:
     """The paper the sheet is drawn on, or "" to leave the plan default.
 
     Worth a round trip because the placer sizes the drawing area from
@@ -253,7 +260,8 @@ def _sheet_size(
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out["notes"].append(
             f"could not read the sheet size ({exc}); the plan carries the "
-            f"default and a re-layout would use an A4 drawing area")
+            f"default and a re-layout would use an A4 drawing area"
+        )
         return ""
     if not isinstance(info, dict):
         return ""
@@ -262,7 +270,8 @@ def _sheet_size(
         out["notes"].append(
             f"sheet size not read: the document info came back for "
             f"{answered!r}, not the sheet asked for; the plan carries the "
-            f"default")
+            f"default"
+        )
         return ""
     size = str(info.get("sheet_size", "") or "").strip()
     if not size:
@@ -275,7 +284,8 @@ def _sheet_size(
         out["notes"].append(
             f"sheet size {size!r} has no drawing area the layout knows; "
             f"the plan carries the default and a re-layout would use an "
-            f"A4 area")
+            f"A4 area"
+        )
         return ""
     return size
 
@@ -301,15 +311,19 @@ def _enrich_parts(
     if not parts:
         return
     try:
-        response = bridge.send_command("project.get_component_info_batch", {
-            "designators": "~~".join(p["refdes"] for p in parts),
-            "project_path": project_path,
-            "with_pin_nets": "false",
-        })
+        response = bridge.send_command(
+            "project.get_component_info_batch",
+            {
+                "designators": "~~".join(p["refdes"] for p in parts),
+                "project_path": project_path,
+                "with_pin_nets": "false",
+            },
+        )
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out["notes"].append(
             f"could not read the compiled component data ({exc}); values "
-            f"and footprints come from the sheet alone and may be missing")
+            f"and footprints come from the sheet alone and may be missing"
+        )
         return
     by_refdes = {}
     for row in (response or {}).get("components", []):
@@ -319,8 +333,7 @@ def _enrich_parts(
         row = by_refdes.get(part["refdes"])
         if not row:
             continue
-        params = row.get("parameters") if isinstance(
-            row.get("parameters"), dict) else {}
+        params = row.get("parameters") if isinstance(row.get("parameters"), dict) else {}
         for field, source in (
             ("value", params.get("Value") or row.get("comment")),
             ("footprint", row.get("footprint")),
@@ -332,9 +345,7 @@ def _enrich_parts(
                 part[field] = text
 
 
-def _rail_nets(
-    bridge: Any, scope: str, out: dict[str, Any]
-) -> dict[str, bool]:
+def _rail_nets(bridge: Any, scope: str, out: dict[str, Any]) -> dict[str, bool]:
     """Net name -> is_ground, from the sheet's power-port glyphs.
 
     A power port is drawn evidence that its net is a rail, and its style
@@ -344,14 +355,18 @@ def _rail_nets(
     from eda_agent.render.sch_svg import _GROUND_STYLES
 
     try:
-        response = bridge.send_command("generic.query_objects", {
-            "object_type": "ePowerObject", "scope": scope,
-            "properties": "Text,Style",
-        })
+        response = bridge.send_command(
+            "generic.query_objects",
+            {
+                "object_type": "ePowerObject",
+                "scope": scope,
+                "properties": "Text,Style",
+            },
+        )
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out["notes"].append(
-            f"reading the power ports failed ({exc}); every net will be "
-            f"laid out as a signal")
+            f"reading the power ports failed ({exc}); every net will be laid out as a signal"
+        )
         return {}
     rails: dict[str, bool] = {}
     for row in (response or {}).get("objects", []):
@@ -382,9 +397,10 @@ def _nets_on_sheet(
         # on, which is the one case where the cached netlist is the old
         # one: a wire drawn since the last compile would be missing from
         # the plan, and nothing about the result would look wrong.
-        response = bridge.send_command("project.get_nets", {
-            "limit": "100000", "project_path": project_path,
-            "force_recompile": "true"})
+        response = bridge.send_command(
+            "project.get_nets",
+            {"limit": "100000", "project_path": project_path, "force_recompile": "true"},
+        )
     except Exception as exc:  # noqa: BLE001 - the error goes into the result
         out["notes"].append(f"reading the netlist failed: {exc}")
         return []
@@ -411,23 +427,33 @@ def _nets_on_sheet(
         if len(pins) < 2:
             # Net.pins has a minimum of two. Say which pin went, because
             # a silently dropped connection reads as a wiring change.
-            out["dropped_pins"].append(
-                f"{pins[0]['refdes']}.{pins[0]['pin']} on {name}")
+            out["dropped_pins"].append(f"{pins[0]['refdes']}.{pins[0]['pin']} on {name}")
             out["interfaces_not_in_plan"].append(
-                {"refdes": pins[0]["refdes"], "pin": pins[0]["pin"],
-                 "net": name, "why": "single_pin_net",
-                 "is_rail": name in rails})
+                {
+                    "refdes": pins[0]["refdes"],
+                    "pin": pins[0]["pin"],
+                    "net": name,
+                    "why": "single_pin_net",
+                    "is_rail": name in rails,
+                }
+            )
             continue
         if not re.match(_NET_PATTERN, name):
-            out["dropped_pins"].extend(
-                f"{p['refdes']}.{p['pin']} on {name}" for p in pins)
+            out["dropped_pins"].extend(f"{p['refdes']}.{p['pin']} on {name}" for p in pins)
             out["interfaces_not_in_plan"].extend(
-                {"refdes": p["refdes"], "pin": p["pin"], "net": name,
-                 "why": "net_name_not_accepted", "is_rail": name in rails}
-                for p in pins)
+                {
+                    "refdes": p["refdes"],
+                    "pin": p["pin"],
+                    "net": name,
+                    "why": "net_name_not_accepted",
+                    "is_rail": name in rails,
+                }
+                for p in pins
+            )
             out["notes"].append(
                 f"net {name!r} is not a name the plan accepts; its "
-                f"{len(pins)} pins are unconnected in this plan")
+                f"{len(pins)} pins are unconnected in this plan"
+            )
             continue
         net: dict[str, Any] = {"name": name, "pins": pins}
         if name in rails:
@@ -436,7 +462,8 @@ def _nets_on_sheet(
     if out["dropped_pins"]:
         out["notes"].append(
             f"{len(out['dropped_pins'])} pin(s) sit on a net this plan "
-            f"cannot express and are unconnected in it")
+            f"cannot express and are unconnected in it"
+        )
     return nets
 
 

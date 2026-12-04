@@ -17,13 +17,21 @@ def _geometry(name):
     single copper layer (a real defect). C0402 silks on the wrong overlay."""
     silk_layer = "BottomOverlay" if name == "C0402" else "TopOverlay"
     if name == "THT_CONN":
-        pads = [{"name": "1", "shape": "rectangular", "layer": "top", "hole": 20},
-                {"name": "2", "shape": "round", "layer": "multi", "hole": 20}]
+        pads = [
+            {"name": "1", "shape": "rectangular", "layer": "top", "hole": 20},
+            {"name": "2", "shape": "round", "layer": "multi", "hole": 20},
+        ]
     else:
-        pads = [{"name": "1", "shape": "rectangular", "layer": "top", "hole": 0},
-                {"name": "2", "shape": "round", "layer": "top", "hole": 0}]
-    return {"name": name, "pads": pads, "bodies": 1,
-            "primitives": [{"kind": "track", "layer": silk_layer}]}
+        pads = [
+            {"name": "1", "shape": "rectangular", "layer": "top", "hole": 0},
+            {"name": "2", "shape": "round", "layer": "top", "hole": 0},
+        ]
+    return {
+        "name": name,
+        "pads": pads,
+        "bodies": 1,
+        "primitives": [{"kind": "track", "layer": silk_layer}],
+    }
 
 
 _NAMES = ["R0402", "C0402", "THT_CONN"]
@@ -43,10 +51,14 @@ class _FakeBridge:
         if command == "library.get_library_geometry":
             offset = params.get("offset", 0)
             limit = self.page_size or params.get("limit", 250)
-            window = _NAMES[offset:offset + limit]
-            return {"library_path": "Demo.PcbLib", "total": len(_NAMES),
-                    "offset": offset, "count": len(window),
-                    "footprints": [_geometry(n) for n in window]}
+            window = _NAMES[offset : offset + limit]
+            return {
+                "library_path": "Demo.PcbLib",
+                "total": len(_NAMES),
+                "offset": offset,
+                "count": len(window),
+                "footprints": [_geometry(n) for n in window],
+            }
         return {}
 
 
@@ -81,23 +93,22 @@ def test_audit_pages_until_the_library_is_exhausted(monkeypatch):
     bridge = _FakeBridge(page_size=2)
     rep, bridge = _call({}, monkeypatch, bridge=bridge)
     assert rep["footprint_count"] == 3
-    offsets = [p["offset"] for c, p, _ in bridge.calls
-               if c == "library.get_library_geometry"]
+    offsets = [p["offset"] for c, p, _ in bridge.calls if c == "library.get_library_geometry"]
     assert offsets == [0, 2]
 
 
 def test_audit_passes_a_generous_timeout(monkeypatch):
     # The first page opens the PcbLib; the default timeout is too short.
     _, bridge = _call({}, monkeypatch)
-    timeouts = [t for c, _, t in bridge.calls
-                if c == "library.get_library_geometry"]
+    timeouts = [t for c, _, t in bridge.calls if c == "library.get_library_geometry"]
     assert all(t and t >= 60 for t in timeouts)
 
 
 def test_audit_flags_the_bad_drill(monkeypatch):
     rep, _ = _call({}, monkeypatch)
-    drill = [f for f in rep["findings"]
-             if f["dimension"] == "pad_drill" and f["footprint"] == "THT_CONN"]
+    drill = [
+        f for f in rep["findings"] if f["dimension"] == "pad_drill" and f["footprint"] == "THT_CONN"
+    ]
     assert drill and drill[0]["actual"] == "top"
 
 
@@ -105,8 +116,9 @@ def test_layer_role_checks_fire_from_live_geometry(monkeypatch):
     # With primitives flowing through, the silk-layer outlier (C0402 on
     # BottomOverlay) is caught live, and its fix is an auto layer-move.
     rep, _ = _call({}, monkeypatch)
-    silk = [f for f in rep["findings"]
-            if f["dimension"] == "silk_layer" and f["footprint"] == "C0402"]
+    silk = [
+        f for f in rep["findings"] if f["dimension"] == "silk_layer" and f["footprint"] == "C0402"
+    ]
     assert silk and silk[0]["expected"] == "TopOverlay"
     fix = [a for a in rep["fixes"] if a["dimension"] == "silk_layer"]
     assert fix and fix[0]["auto"] is True

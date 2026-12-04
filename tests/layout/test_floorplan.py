@@ -23,21 +23,50 @@ from eda_agent.layout.place.placer import Placer
 
 
 def board(w, h) -> LayoutBoard:
-    return LayoutBoard(name="synthetic", outline=[(0, 0), (w, 0), (w, h), (0, h)],
-                       layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                       rules=[Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                                   "Clearance Constraint (Gap=6mil) (All),(All)")])
+    return LayoutBoard(
+        name="synthetic",
+        outline=[(0, 0), (w, 0), (w, h), (0, h)],
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=[
+            Rule(
+                "Clearance",
+                "0",
+                "All",
+                "All",
+                1,
+                True,
+                {"gap": 6.0},
+                "Clearance Constraint (Gap=6mil) (All),(All)",
+            )
+        ],
+    )
 
 
 def _box(x, y, w, h):
-    return [(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)]
+    return [
+        (x - w / 2, y - h / 2),
+        (x + w / 2, y - h / 2),
+        (x + w / 2, y + h / 2),
+        (x - w / 2, y + h / 2),
+    ]
 
 
 def two_pin(b, ref, x, y, na, nb, w=40.0, h=20.0, footprint="0603", locked=False):
-    b.components.append(Component(ref, footprint=footprint, x=x, y=y, locked=locked,
-                                  courtyard=_box(x, y, w, h), courtyard_source="courtyard"))
-    b.pads += [Pad(ref, "1", x - w / 4, y, net=na, copper=[PadCopper("TopLayer", "rect", w / 4, h * 0.6)]),
-               Pad(ref, "2", x + w / 4, y, net=nb, copper=[PadCopper("TopLayer", "rect", w / 4, h * 0.6)])]
+    b.components.append(
+        Component(
+            ref,
+            footprint=footprint,
+            x=x,
+            y=y,
+            locked=locked,
+            courtyard=_box(x, y, w, h),
+            courtyard_source="courtyard",
+        )
+    )
+    b.pads += [
+        Pad(ref, "1", x - w / 4, y, net=na, copper=[PadCopper("TopLayer", "rect", w / 4, h * 0.6)]),
+        Pad(ref, "2", x + w / 4, y, net=nb, copper=[PadCopper("TopLayer", "rect", w / 4, h * 0.6)]),
+    ]
 
 
 def quad(b, ref, x, y, nets, body=200.0, pitch=20.0, footprint="QFP", locked=False):
@@ -45,37 +74,85 @@ def quad(b, ref, x, y, nets, body=200.0, pitch=20.0, footprint="QFP", locked=Fal
     from the top of the left side."""
     n = len(nets) // 4
     half, span = body / 2, (n - 1) * pitch
-    b.components.append(Component(ref, footprint=footprint, x=x, y=y, locked=locked,
-                                  courtyard=_box(x, y, body + 40, body + 40),
-                                  courtyard_source="courtyard"))
+    b.components.append(
+        Component(
+            ref,
+            footprint=footprint,
+            x=x,
+            y=y,
+            locked=locked,
+            courtyard=_box(x, y, body + 40, body + 40),
+            courtyard_source="courtyard",
+        )
+    )
     k = 0
     for side in range(4):
         for j in range(n):
             t = span / 2 - j * pitch
-            px, py, pw, ph = [(x - half - 8, y + t, 24, 12), (x - t, y - half - 8, 12, 24),
-                              (x + half + 8, y - t, 24, 12), (x + t, y + half + 8, 12, 24)][side]
-            b.pads.append(Pad(ref, str(k + 1), px, py, net=nets[k],
-                              copper=[PadCopper("TopLayer", "rect", pw, ph)]))
+            px, py, pw, ph = [
+                (x - half - 8, y + t, 24, 12),
+                (x - t, y - half - 8, 12, 24),
+                (x + half + 8, y - t, 24, 12),
+                (x + t, y + half + 8, 12, 24),
+            ][side]
+            b.pads.append(
+                Pad(
+                    ref,
+                    str(k + 1),
+                    px,
+                    py,
+                    net=nets[k],
+                    copper=[PadCopper("TopLayer", "rect", pw, ph)],
+                )
+            )
             k += 1
 
 
 def sot6(b, ref, x, y, nets, footprint="SOT23-6"):
-    b.components.append(Component(ref, footprint=footprint, x=x, y=y,
-                                  courtyard=_box(x, y, 140, 120), courtyard_source="courtyard"))
+    b.components.append(
+        Component(
+            ref,
+            footprint=footprint,
+            x=x,
+            y=y,
+            courtyard=_box(x, y, 140, 120),
+            courtyard_source="courtyard",
+        )
+    )
     for k, net in enumerate(nets):
         col, row = divmod(k, 3)
         px = x - 45 if col == 0 else x + 45
         py = y + 37 - row * 37 if col == 0 else y - 37 + row * 37
-        b.pads.append(Pad(ref, str(k + 1), px, py, net=net, copper=[PadCopper("TopLayer", "rect", 30, 20)]))
+        b.pads.append(
+            Pad(ref, str(k + 1), px, py, net=net, copper=[PadCopper("TopLayer", "rect", 30, 20)])
+        )
 
 
 def header(b, ref, x, y, nets, pitch=100.0):
     span = (len(nets) - 1) * pitch
-    b.components.append(Component(ref, footprint="HDR", x=x, y=y, locked=True,
-                                  courtyard=_box(x, y, 100, span + 100), courtyard_source="courtyard"))
+    b.components.append(
+        Component(
+            ref,
+            footprint="HDR",
+            x=x,
+            y=y,
+            locked=True,
+            courtyard=_box(x, y, 100, span + 100),
+            courtyard_source="courtyard",
+        )
+    )
     for k, net in enumerate(nets):
-        b.pads.append(Pad(ref, str(k + 1), x, y + span / 2 - k * pitch, net=net, hole=40.0,
-                          copper=[PadCopper(l, "round", 66, 66) for l in ("TopLayer", "BottomLayer")]))
+        b.pads.append(
+            Pad(
+                ref,
+                str(k + 1),
+                x,
+                y + span / 2 - k * pitch,
+                net=net,
+                hole=40.0,
+                copper=[PadCopper(l, "round", 66, 66) for l in ("TopLayer", "BottomLayer")],
+            )
+        )
 
 
 def mcu_board() -> LayoutBoard:
@@ -126,6 +203,7 @@ def _side_of(b, head, x, y):
 
 # -- an IC's block --------------------------------------------------------------
 
+
 def test_decoupling_sits_closest_on_the_supply_pins_side_and_a_pull_up_on_its_signal_pins():
     pl, rep, out = placed(mcu_board())
     assert rep["failed"] == [] and overlaps(out) == []
@@ -152,8 +230,12 @@ def test_a_chained_part_stands_further_out_in_its_pins_column():
     pl, rep, out = placed(mcu_board())
     pin = _pad(out, "U1", "12")
     side = _side_of(out, "U1", pin.x, pin.y)
-    assert _side_of(out, "U1", *_centre(out, "R2")) == side == _side_of(out, "U1", *_centre(out, "D1"))
-    assert math.dist((pin.x, pin.y), _centre(out, "R2")) < math.dist((pin.x, pin.y), _centre(out, "D1"))
+    assert (
+        _side_of(out, "U1", *_centre(out, "R2")) == side == _side_of(out, "U1", *_centre(out, "D1"))
+    )
+    assert math.dist((pin.x, pin.y), _centre(out, "R2")) < math.dist(
+        (pin.x, pin.y), _centre(out, "D1")
+    )
 
 
 def test_one_big_part_on_a_side_does_not_stretch_the_sides_columns():
@@ -193,6 +275,7 @@ def test_every_part_is_on_the_lattice_and_the_board_is_legal():
 
 # -- capacitors over the ICs of one supply ----------------------------------
 
+
 def test_capacitors_on_a_shared_supply_go_to_their_own_ics():
     b = board(2400, 1600)
     for ref, x in (("U1", 600), ("U2", 1800)):
@@ -214,12 +297,19 @@ def test_capacitors_on_a_shared_supply_go_to_their_own_ics():
 
 # -- identical channels -----------------------------------------------------------
 
+
 def channel_board(n=6) -> LayoutBoard:
     """``n`` identical driver channels (an IC, its capacitor, a feedback
     resistor and a sense resistor) between two headers."""
     b = board(2600, 1800)
     for ch in range(n):
-        sot6(b, f"U{ch + 1}", 300 + 300 * ch, 1500, [f"IN{ch}", "GND", f"OUT{ch}", f"FB{ch}", "VCC", f"SNS{ch}"])
+        sot6(
+            b,
+            f"U{ch + 1}",
+            300 + 300 * ch,
+            1500,
+            [f"IN{ch}", "GND", f"OUT{ch}", f"FB{ch}", "VCC", f"SNS{ch}"],
+        )
         two_pin(b, f"C{ch + 1}", 300 + 300 * ch, 1200, "VCC", "GND")
         two_pin(b, f"R{ch + 1}", 400 + 300 * ch, 1200, f"FB{ch}", f"OUT{ch}")
         two_pin(b, f"R{ch + 11}", 500 + 300 * ch, 1200, f"SNS{ch}", "GND")
@@ -234,6 +324,7 @@ def test_identical_channels_come_out_as_identical_tiles_on_a_grid():
     assert rep["failed"] == [] and overlaps(out) == []
     chans = sorted((bl for bl in rep["blocks"] if "channel" in bl), key=lambda bl: bl["channel"][1])
     assert len(chans) == n and len({bl["channel"][0] for bl in chans}) == 1
+
     # Identical tiles: every member stands where its counterpart does in
     # the first channel, relative to the channel's IC, turned the same.
     def frame(bl):
@@ -241,11 +332,20 @@ def test_identical_channels_come_out_as_identical_tiles_on_a_grid():
         rel = {}
         for r in bl["members"]:
             c = out.component(r)
-            role = "C" if r.startswith("C") else ("FB" if any(q.net.startswith("FB") for q in out.pads
-                                                          if q.comp == r) else
-                                                  "SNS" if r.startswith("R") else "U")
+            role = (
+                "C"
+                if r.startswith("C")
+                else (
+                    "FB"
+                    if any(q.net.startswith("FB") for q in out.pads if q.comp == r)
+                    else "SNS"
+                    if r.startswith("R")
+                    else "U"
+                )
+            )
             rel[role] = (round(c.x - head.x, 3), round(c.y - head.y, 3), c.rotation % 360)
         return rel
+
     first = frame(chans[0])
     for bl in chans[1:]:
         assert frame(bl) == first, bl["name"]
@@ -257,12 +357,18 @@ def test_identical_channels_come_out_as_identical_tiles_on_a_grid():
     for vals in (xs, ys):
         steps = {round(abs(b - a), 3) for a, b in zip(vals, vals[1:])}
         assert len(steps) <= 1, vals
-    order = [(ys.index(round(out.component(bl["head"]).y, 3)), xs.index(round(out.component(bl["head"]).x, 3)))
-             for bl in chans]
+    order = [
+        (
+            ys.index(round(out.component(bl["head"]).y, 3)),
+            xs.index(round(out.component(bl["head"]).x, 3)),
+        )
+        for bl in chans
+    ]
     assert order == sorted(order), "channel order runs row by row"
 
 
 # -- the floorplan's rectangles ---------------------------------------------------
+
 
 def test_block_rectangles_keep_off_each_other_and_off_a_keepout():
     b = channel_board(3)
@@ -283,7 +389,7 @@ def test_block_rectangles_keep_off_each_other_and_off_a_keepout():
         return a[2] <= c[0] or c[2] <= a[0] or a[3] <= c[1] or c[3] <= a[1]
 
     for i, a in enumerate(rects):
-        for c in rects[i + 1:]:
+        for c in rects[i + 1 :]:
             assert apart(a, c), (a, c)
     kx0, ky0 = keep[0]
     kx1, ky1 = keep[2]
@@ -320,7 +426,7 @@ def test_rectangles_of_blocks_pulled_together_do_not_overlap():
     rects = [bl["rect"] for bl in rep["blocks"] if not bl["anchored"]]
     assert len(rects) == 4
     for i, a in enumerate(rects):
-        for c in rects[i + 1:]:
+        for c in rects[i + 1 :]:
             assert a[2] <= c[0] or c[2] <= a[0] or a[3] <= c[1] or c[3] <= a[1], (a, c)
 
 
@@ -330,6 +436,7 @@ def test_a_placed_blocks_whole_rectangle_is_closed_to_the_blocks_after_it():
     from eda_agent.layout.place.blocks import find_blocks
     from eda_agent.layout.place.compose import Shapes
     from eda_agent.layout.place.floorplan import GAP, MARGIN, Floorplan
+
     b = channel_board(3)
     nets = [f"M{k}" for k in range(32)]
     nets[3], nets[19] = "VCC", "VCC"
@@ -340,24 +447,41 @@ def test_a_placed_blocks_whole_rectangle_is_closed_to_the_blocks_after_it():
     two_pin(b, "C21", 1300, 400, "VCC", "GND")
     pl = Placer(scramble_placement(b, 1), strategy="blocks")
     _align(pl, GRID)
-    fp = Floorplan(pl, find_blocks(pl.board, {p.ref for p in pl.parts if not p.fixed}),
-                   Shapes(pl), GRID, GAP, MARGIN)
+    fp = Floorplan(
+        pl,
+        find_blocks(pl.board, {p.ref for p in pl.parts if not p.fixed}),
+        Shapes(pl),
+        GRID,
+        GAP,
+        MARGIN,
+    )
     fp.run()
     for u in fp.units:
         assert not u.packed and not u.overflow
         for blk in u.blocks:
             x0, y0, x1, y1 = fp.rects[blk.name]
-            j0, j1, i0, i1 = fp._cells((x0 - MARGIN / 2, y0 - MARGIN / 2, x1 + MARGIN / 2, y1 + MARGIN / 2))
+            j0, j1, i0, i1 = fp._cells(
+                (x0 - MARGIN / 2, y0 - MARGIN / 2, x1 + MARGIN / 2, y1 + MARGIN / 2)
+            )
             for s in u.sides:
                 assert fp.occ[s][j0:j1, i0:i1].all(), blk.name
 
 
 # -- the legaliser ------------------------------------------------------------------
 
+
 def test_the_legaliser_records_every_move_and_flags_the_long_ones():
     b = board(1200, 800)
-    b.components.append(Component("K1", x=600, y=400, locked=True, courtyard=_box(600, 400, 300, 300),
-                                  courtyard_source="courtyard"))
+    b.components.append(
+        Component(
+            "K1",
+            x=600,
+            y=400,
+            locked=True,
+            courtyard=_box(600, 400, 300, 300),
+            courtyard_source="courtyard",
+        )
+    )
     b.pads.append(Pad("K1", "1", 600, 400, net="K", copper=[PadCopper("TopLayer", "rect", 40, 40)]))
     for ref in ("R1", "R2", "R3"):
         two_pin(b, ref, 100, 100, "A", "B")
@@ -368,9 +492,9 @@ def test_the_legaliser_records_every_move_and_flags_the_long_ones():
     def on(v):
         return round(v / GRID) * GRID
 
-    leg.put(pl.by_ref["R1"], on(600), on(400), 0.0)          # in the middle of K1
-    leg.put(pl.by_ref["R2"], on(600 + 150 + 10), on(400), 0.0)   # just over K1's edge
-    leg.put(pl.by_ref["R3"], on(200), on(200), 0.0)          # free
+    leg.put(pl.by_ref["R1"], on(600), on(400), 0.0)  # in the middle of K1
+    leg.put(pl.by_ref["R2"], on(600 + 150 + 10), on(400), 0.0)  # just over K1's edge
+    leg.put(pl.by_ref["R3"], on(200), on(200), 0.0)  # free
     moved = {m["designator"]: m for m in leg.moves}
     assert set(moved) == {"R1", "R2"}
     assert moved["R1"]["distance"] > FLAG_AT >= moved["R2"]["distance"] > 0
@@ -386,9 +510,19 @@ def test_a_connectors_parts_take_a_side_where_nothing_stands():
     header(b, "J1", 80, 500, ["A1", "A2", "A3", "A4", "A5", "GND"])
     for k in range(5):
         two_pin(b, f"R{k + 1}", 800, 800, f"A{k + 1}", "GND")
-    b.components.append(Component("K1", x=267.5, y=670, locked=True, courtyard=_box(267.5, 670, 265, 300),
-                                  courtyard_source="courtyard"))
-    b.pads.append(Pad("K1", "1", 267.5, 670, net="K", copper=[PadCopper("TopLayer", "rect", 40, 40)]))
+    b.components.append(
+        Component(
+            "K1",
+            x=267.5,
+            y=670,
+            locked=True,
+            courtyard=_box(267.5, 670, 265, 300),
+            courtyard_source="courtyard",
+        )
+    )
+    b.pads.append(
+        Pad("K1", "1", 267.5, 670, net="K", copper=[PadCopper("TopLayer", "rect", 40, 40)])
+    )
     pl = Placer(b, strategy="blocks")
     rep = place_blocks(pl)
     assert overlaps(pl.apply()) == []
@@ -405,10 +539,16 @@ def crowded_connector_board() -> LayoutBoard:
     header(b, "J1", 80, 500, ["A1", "A2", "A3", "A4", "A5", "GND"])
     for k in range(5):
         two_pin(b, f"R{k + 1}", 800, 800, f"A{k + 1}", "GND")
-    for ref, x, y, w, h in (("K1", 267.5, 670, 265, 300), ("K2", 200, 900, 380, 160),
-                            ("K3", 200, 100, 380, 160)):
-        b.components.append(Component(ref, x=x, y=y, locked=True, courtyard=_box(x, y, w, h),
-                                      courtyard_source="courtyard"))
+    for ref, x, y, w, h in (
+        ("K1", 267.5, 670, 265, 300),
+        ("K2", 200, 900, 380, 160),
+        ("K3", 200, 100, 380, 160),
+    ):
+        b.components.append(
+            Component(
+                ref, x=x, y=y, locked=True, courtyard=_box(x, y, w, h), courtyard_source="courtyard"
+            )
+        )
         b.pads.append(Pad(ref, "1", x, y, net=ref, copper=[PadCopper("TopLayer", "rect", 40, 40)]))
     return b
 
@@ -426,6 +566,7 @@ def test_moves_over_the_threshold_are_reported_as_floorplan_problems():
 
 def test_a_board_the_blocks_do_not_fit_is_placed_analytically_and_says_so():
     from eda_agent.layout.place.floorplan import FALLBACK_SHARE
+
     b = crowded_connector_board()
     pl = Placer(b, strategy="blocks")
     rep = pl.run()
@@ -443,6 +584,7 @@ def test_the_correlator_counts_what_a_mask_covers_at_every_offset():
     import numpy as np
 
     from eda_agent.layout.place.floorplan import Correlator
+
     rng = np.random.default_rng(7)
     busy = (rng.random((23, 31)) < 0.3).astype(np.float32)
     corr = Correlator(busy)
@@ -452,10 +594,11 @@ def test_the_correlator_counts_what_a_mask_covers_at_every_offset():
         assert got.shape == (23 - h + 1, 31 - w + 1)
         for j in range(got.shape[0]):
             for i in range(got.shape[1]):
-                assert abs(got[j, i] - float((busy[j:j + h, i:i + w] * mask).sum())) < 1e-3
+                assert abs(got[j, i] - float((busy[j : j + h, i : i + w] * mask).sum())) < 1e-3
 
 
 # -- the analytic strategy -------------------------------------------------------
+
 
 def test_the_analytic_strategy_still_runs_without_the_floorplan(monkeypatch):
     def boom(*a, **k):
@@ -477,8 +620,10 @@ def test_an_unknown_strategy_is_refused():
 
 # -- the job and the tool --------------------------------------------------------
 
+
 def test_the_job_reports_the_blocks_and_the_legaliser():
     from eda_agent.layout.place.job import place_job
+
     res = place_job({"board": mcu_board(), "strategy": "blocks"})
     assert res["strategy"] == "blocks" == res["summary"]["strategy"]
     names = {bl["name"]: bl for bl in res["blocks"]}
@@ -494,6 +639,7 @@ def test_the_job_reports_the_blocks_and_the_legaliser():
 
 def test_the_job_says_when_the_fallback_is_reported_and_used():
     from eda_agent.layout.place.job import place_job
+
     res = place_job({"board": crowded_connector_board(), "strategy": "blocks"})
     assert res["strategy"] == "analytic" == res["summary"]["strategy"]
     assert res["fallback"]["from"] == "blocks"
@@ -504,6 +650,7 @@ def test_the_job_says_when_the_fallback_is_reported_and_used():
 async def test_the_tool_refuses_an_unknown_strategy_before_reading_the_board(monkeypatch, tmp_path):
     from eda_agent.layout import read_altium
     from tests.layout.test_autoplace_tools import BOARD_FILE, _Bridge, _tool
+
     bridge = _Bridge(focused=BOARD_FILE)
     tool = _tool(monkeypatch, tmp_path, bridge, "pcb_autoplace")
     reads = []

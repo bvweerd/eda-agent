@@ -7,6 +7,7 @@ Location, Enter to place, then the popup's CommentTextBox and Post. These
 tests replace the interface layer with a fake that behaves as Altium did,
 so each decision in ui/comments.py is checked without Altium.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -17,10 +18,8 @@ from eda_agent.ui.windows import Control, Window
 FRAME = 1
 JUMP = 50
 #: As measured: the tree lists the Y field first, X sits above it.
-FIELD_Y = Control(hwnd=11, class_name="TXPEdit", text="3000mil",
-                  rect=(853, 538, 1091, 559))
-FIELD_X = Control(hwnd=12, class_name="TXPEdit", text="4000mil",
-                  rect=(853, 506, 1091, 527))
+FIELD_Y = Control(hwnd=11, class_name="TXPEdit", text="3000mil", rect=(853, 538, 1091, 559))
+FIELD_X = Control(hwnd=12, class_name="TXPEdit", text="4000mil", rect=(853, 506, 1091, 527))
 
 
 class FakeAltium:
@@ -44,8 +43,11 @@ class FakeAltium:
         monkeypatch.setattr(uia, "invoke", self.invoke)
         monkeypatch.setattr(uia, "set_value", self.set_value)
         monkeypatch.setattr(uia, "element_info", self.element_info)
-        monkeypatch.setattr(dialog_report, "describe_dialog",
-                            lambda window, use_ocr=True: {"message": [self.refusal]})
+        monkeypatch.setattr(
+            dialog_report,
+            "describe_dialog",
+            lambda window, use_ocr=True: {"message": [self.refusal]},
+        )
 
     def click_path(self, pid, path, **_):
         if not self.menu_ok:
@@ -59,8 +61,15 @@ class FakeAltium:
             if self.refusal:
                 self.open_dialogs = [Window(60, "TMessageForm", "Altium Designer", 7)]
             else:
-                self.open_dialogs = [Window(JUMP, "TSchJumpLocation", comments.JUMP_TITLE, 7,
-                                            controls=[FIELD_Y, FIELD_X])]
+                self.open_dialogs = [
+                    Window(
+                        JUMP,
+                        "TSchJumpLocation",
+                        comments.JUMP_TITLE,
+                        7,
+                        controls=[FIELD_Y, FIELD_X],
+                    )
+                ]
         elif sequence == "enter" and self.popup:
             self.popup_open = True
         return {"ok": True}
@@ -103,6 +112,7 @@ def altium(monkeypatch):
         fake = FakeAltium(**kwargs)
         fake.install(monkeypatch)
         return fake
+
     return make
 
 

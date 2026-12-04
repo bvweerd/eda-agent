@@ -25,13 +25,22 @@ from eda_agent.design.landpattern.audit import (
 from eda_agent.design.landpattern.emit import altium_plan
 from tests.design import _landpattern_cases as cases
 
-LAYERS = {"silk": {"layer": "TopOverlay"}, "paste": {"layer": "TopPaste"},
-          "assembly": {"layer": "Mechanical13"},
-          "courtyard": {"layer": "Mechanical15"}}
-MECH = [{"layer": "Mechanical13", "name": "Top Assembly", "kind": "Assembly Top"},
-        {"layer": "Mechanical15", "name": "Top Courtyard", "kind": "Courtyard Top"}]
-_SHAPE = {"roundrect": "roundrectangle", "rectangular": "rectangular",
-          "round": "round", "octagonal": "octagonal"}
+LAYERS = {
+    "silk": {"layer": "TopOverlay"},
+    "paste": {"layer": "TopPaste"},
+    "assembly": {"layer": "Mechanical13"},
+    "courtyard": {"layer": "Mechanical15"},
+}
+MECH = [
+    {"layer": "Mechanical13", "name": "Top Assembly", "kind": "Assembly Top"},
+    {"layer": "Mechanical15", "name": "Top Courtyard", "kind": "Courtyard Top"},
+]
+_SHAPE = {
+    "roundrect": "roundrectangle",
+    "rectangular": "rectangular",
+    "round": "round",
+    "octagonal": "octagonal",
+}
 
 
 def readback(model) -> tuple[list[dict], dict]:
@@ -40,44 +49,76 @@ def readback(model) -> tuple[list[dict], dict]:
     plan = altium_plan(model, LAYERS)
     pads = []
     for p in plan["pads"]:
-        pads.append({
-            "name": p["designator"], "x_mm": p["x"], "y_mm": p["y"],
-            "w_mm": p["x_size"], "h_mm": p["y_size"],
-            "shape": _SHAPE[p["shape"]], "rotation": p["rotation"],
-            "hole_mm": p["hole_size"], "layer": "top" if p["hole_size"] == 0
-            else "multi",
-            "paste_expansion_mm": p.get("paste_expansion", 0.0),
-            "paste_expansion_source": "manual" if "paste_expansion" in p else "rule",
-            "mask_expansion_mm": p.get("mask_expansion", 0.0),
-            "mask_expansion_source": "manual" if "mask_expansion" in p else "rule"})
-    prims: dict = {"tracks": [dict(t) for t in plan["tracks"]], "arcs": [],
-                   "regions": [], "fills": [], "texts": [],
-                   "height_mm": plan["height_mm"], "bodies": 0}
+        pads.append(
+            {
+                "name": p["designator"],
+                "x_mm": p["x"],
+                "y_mm": p["y"],
+                "w_mm": p["x_size"],
+                "h_mm": p["y_size"],
+                "shape": _SHAPE[p["shape"]],
+                "rotation": p["rotation"],
+                "hole_mm": p["hole_size"],
+                "layer": "top" if p["hole_size"] == 0 else "multi",
+                "paste_expansion_mm": p.get("paste_expansion", 0.0),
+                "paste_expansion_source": "manual" if "paste_expansion" in p else "rule",
+                "mask_expansion_mm": p.get("mask_expansion", 0.0),
+                "mask_expansion_source": "manual" if "mask_expansion" in p else "rule",
+            }
+        )
+    prims: dict = {
+        "tracks": [dict(t) for t in plan["tracks"]],
+        "arcs": [],
+        "regions": [],
+        "fills": [],
+        "texts": [],
+        "height_mm": plan["height_mm"],
+        "bodies": 0,
+    }
     for a in plan["arcs"]:
-        prims["arcs"].append({"layer": a["layer"], "xc": a["x_center"],
-                              "yc": a["y_center"], "r": a["radius"],
-                              "start": a["start_angle"], "end": a["end_angle"],
-                              "width": a["width"]})
+        prims["arcs"].append(
+            {
+                "layer": a["layer"],
+                "xc": a["x_center"],
+                "yc": a["y_center"],
+                "r": a["radius"],
+                "start": a["start_angle"],
+                "end": a["end_angle"],
+                "width": a["width"],
+            }
+        )
     for rg in plan["regions"]:
         pts = rg["points"]
-        area = abs(sum(pts[k][0] * pts[(k + 1) % len(pts)][1]
-                       - pts[(k + 1) % len(pts)][0] * pts[k][1]
-                       for k in range(len(pts)))) / 2.0
-        prims["regions"].append({
-            "layer": rg["layer"], "x1": min(p[0] for p in pts),
-            "y1": min(p[1] for p in pts), "x2": max(p[0] for p in pts),
-            "y2": max(p[1] for p in pts), "area": area})
+        area = (
+            abs(
+                sum(
+                    pts[k][0] * pts[(k + 1) % len(pts)][1] - pts[(k + 1) % len(pts)][0] * pts[k][1]
+                    for k in range(len(pts))
+                )
+            )
+            / 2.0
+        )
+        prims["regions"].append(
+            {
+                "layer": rg["layer"],
+                "x1": min(p[0] for p in pts),
+                "y1": min(p[1] for p in pts),
+                "x2": max(p[0] for p in pts),
+                "y2": max(p[1] for p in pts),
+                "area": area,
+            }
+        )
     return pads, prims
 
 
 def _audit(spec, pads, prims, model=None, **kw):
-    return audit_footprint_vs_package(spec, pads, model=model, primitives=prims,
-                                      mech_layers=MECH, **kw)
+    return audit_footprint_vs_package(
+        spec, pads, model=model, primitives=prims, mech_layers=MECH, **kw
+    )
 
 
 def _hits(r: dict, check: str, severity: str = "error") -> list[dict]:
-    found = [f for f in r["findings"]
-             if f["check"] == check and f["severity"] == severity]
+    found = [f for f in r["findings"] if f["check"] == check and f["severity"] == severity]
     assert found, (check, severity, r["findings"])
     return found
 
@@ -90,9 +131,25 @@ def soic():
     return spec, model, pads, prims
 
 
-ALL_CHECKS = ["pad_count", "numbering", "pin1", "pad_position", "pad_size",
-              "terminal_coverage", "holes", "pitch", "span", "origin", "paste",
-              "mask", "courtyard", "silk", "assembly", "height", "pad_clearance"]
+ALL_CHECKS = [
+    "pad_count",
+    "numbering",
+    "pin1",
+    "pad_position",
+    "pad_size",
+    "terminal_coverage",
+    "holes",
+    "pitch",
+    "span",
+    "origin",
+    "paste",
+    "mask",
+    "courtyard",
+    "silk",
+    "assembly",
+    "height",
+    "pad_clearance",
+]
 
 
 def _the_footprint_the_engine_writes_audits_clean_case(name):
@@ -112,7 +169,7 @@ def test_the_footprint_the_engine_writes_audits_clean():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(cases.ALL_CASES)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         name = _v0
         try:
@@ -184,8 +241,7 @@ def test_courtyard_missing(soic):
     spec, model, pads, prims = soic
     pr = copy.deepcopy(prims)
     pr["tracks"] = [t for t in pr["tracks"] if t["layer"] != "Mechanical15"]
-    assert "no courtyard" in _hits(_audit(spec, pads, pr, model),
-                                   "courtyard")[0]["message"]
+    assert "no courtyard" in _hits(_audit(spec, pads, pr, model), "courtyard")[0]["message"]
 
 
 def test_courtyard_that_does_not_enclose_the_lands(soic):
@@ -201,25 +257,32 @@ def test_courtyard_that_does_not_enclose_the_lands(soic):
 
 def test_courtyard_found_by_layer_name_when_no_kind_is_set(soic):
     spec, model, pads, prims = soic
-    named = [{"layer": "Mechanical13", "name": "Assembly", "kind": "Not Set"},
-             {"layer": "Mechanical15", "name": "Courtyard", "kind": "Not Set"}]
-    r = audit_footprint_vs_package(spec, pads, model=model, primitives=prims,
-                                   mech_layers=named)
+    named = [
+        {"layer": "Mechanical13", "name": "Assembly", "kind": "Not Set"},
+        {"layer": "Mechanical15", "name": "Courtyard", "kind": "Not Set"},
+    ]
+    r = audit_footprint_vs_package(spec, pads, model=model, primitives=prims, mech_layers=named)
     assert r["ok"], r["findings"]
-    r = audit_footprint_vs_package(spec, pads, model=model, primitives=prims,
-                                   mech_layers=[])
+    r = audit_footprint_vs_package(spec, pads, model=model, primitives=prims, mech_layers=[])
     assert "no courtyard" in _hits(r, "courtyard")[0]["message"]
-    r = audit_footprint_vs_package(spec, pads, model=model, primitives=prims,
-                                   mech_layers=[], courtyard_layer="Mechanical15",
-                                   assembly_layer="Mechanical13")
+    r = audit_footprint_vs_package(
+        spec,
+        pads,
+        model=model,
+        primitives=prims,
+        mech_layers=[],
+        courtyard_layer="Mechanical15",
+        assembly_layer="Mechanical13",
+    )
     assert r["ok"], r["findings"]
 
 
 def test_silk_over_copper(soic):
     spec, model, pads, prims = soic
     pr = copy.deepcopy(prims)
-    pr["tracks"].append({"layer": "TopOverlay", "x1": -3.0, "y1": 1.905,
-                         "x2": -1.5, "y2": 1.905, "width": 0.2})
+    pr["tracks"].append(
+        {"layer": "TopOverlay", "x1": -3.0, "y1": 1.905, "x2": -1.5, "y2": 1.905, "width": 0.2}
+    )
     f = _hits(_audit(spec, pads, pr, model), "silk")[0]
     assert "pad(s) 1 (by" in f["message"]
 
@@ -229,8 +292,9 @@ def test_silk_closer_than_the_drafting_default_is_a_warning(soic):
     pr = copy.deepcopy(prims)
     # Pad 1 is 1.95 x 0.6 at y 1.905, so its top edge is at 2.205; a 0.2 wide
     # line at 2.405 leaves 0.1 mm.
-    pr["tracks"].append({"layer": "TopOverlay", "x1": -3.0, "y1": 2.405,
-                         "x2": -2.0, "y2": 2.405, "width": 0.2})
+    pr["tracks"].append(
+        {"layer": "TopOverlay", "x1": -3.0, "y1": 2.405, "x2": -2.0, "y2": 2.405, "width": 0.2}
+    )
     r = _audit(spec, pads, pr, model)
     assert r["ok"]
     assert "1 (0.1 mm)" in _hits(r, "silk", "warning")[0]["message"]
@@ -241,8 +305,17 @@ def test_silk_arc_over_copper_is_seen():
     model = build_footprint(spec)
     pads, prims = readback(model)
     pr = copy.deepcopy(prims)
-    pr["arcs"].append({"layer": "TopOverlay", "xc": 0.0, "yc": 0.0, "r": 0.5,
-                       "start": 0, "end": 360, "width": 0.15})
+    pr["arcs"].append(
+        {
+            "layer": "TopOverlay",
+            "xc": 0.0,
+            "yc": 0.0,
+            "r": 0.5,
+            "start": 0,
+            "end": 360,
+            "width": 0.15,
+        }
+    )
     assert "pad(s) 17" in _hits(_audit(spec, pads, pr, model), "silk")[0]["message"]
 
 
@@ -266,8 +339,7 @@ def test_exposed_pad_with_full_paste_and_with_too_much_window():
             p["paste_expansion_source"], p["paste_expansion_mm"] = "rule", 0.0
     pr = copy.deepcopy(prims)
     pr["regions"] = []
-    assert "full paste" in _hits(_audit(spec, full, pr, model), "paste",
-                                 "warning")[0]["message"]
+    assert "full paste" in _hits(_audit(spec, full, pr, model), "paste", "warning")[0]["message"]
     big = copy.deepcopy(prims)
     for rg in big["regions"]:
         rg["area"] *= 1.45
@@ -281,8 +353,10 @@ def test_a_land_with_its_paste_closed():
     pads, prims = readback(model)
     pads[2]["paste_expansion_source"] = "manual"
     pads[2]["paste_expansion_mm"] = -1.95
-    assert "pad 3 has its paste opening closed" in _hits(
-        _audit(spec, pads, prims, model), "paste")[0]["message"]
+    assert (
+        "pad 3 has its paste opening closed"
+        in _hits(_audit(spec, pads, prims, model), "paste")[0]["message"]
+    )
 
 
 def test_mask_openings_that_merge(soic):
@@ -290,8 +364,7 @@ def test_mask_openings_that_merge(soic):
     bad = copy.deepcopy(pads)
     for p in bad:
         p["mask_expansion_source"], p["mask_expansion_mm"] = "manual", 0.4
-    assert "no mask web" in _hits(_audit(spec, bad, prims, model), "mask",
-                                  "warning")[0]["message"]
+    assert "no mask web" in _hits(_audit(spec, bad, prims, model), "mask", "warning")[0]["message"]
 
 
 def test_origin_away_from_the_centroid(soic):
@@ -301,8 +374,7 @@ def test_origin_away_from_the_centroid(soic):
         p["x_mm"] += 0.5
     r = audit_footprint_vs_package(spec, moved, model=model)
     assert r["ok"]
-    assert "0.5 mm from the package centroid" in _hits(r, "origin",
-                                                       "warning")[0]["message"]
+    assert "0.5 mm from the package centroid" in _hits(r, "origin", "warning")[0]["message"]
 
 
 def test_a_missing_pad_and_an_extra_one(soic):
@@ -310,8 +382,7 @@ def test_a_missing_pad_and_an_extra_one(soic):
     r = _audit(spec, pads[:-1], prims, model)
     assert any("7 pads" in f["message"] for f in _hits(r, "pad_count"))
     extra = copy.deepcopy(pads) + [dict(pads[0], name="9", x_mm=0.0, y_mm=0.0)]
-    assert any("9" in f["message"]
-               for f in _hits(_audit(spec, extra, prims, model), "pad_count"))
+    assert any("9" in f["message"] for f in _hits(_audit(spec, extra, prims, model), "pad_count"))
 
 
 def test_lands_moved_off_their_terminals(soic):
@@ -349,21 +420,20 @@ def test_a_hole_smaller_than_the_lead():
 def test_height_missing_and_height_too_low(soic):
     spec, model, pads, prims = soic
     pr = dict(prims, height_mm=0.0)
-    assert "no height" in _hits(_audit(spec, pads, pr, model), "height",
-                                "warning")[0]["message"]
+    assert "no height" in _hits(_audit(spec, pads, pr, model), "height", "warning")[0]["message"]
     pr = dict(prims, height_mm=1.0)
-    assert "below the package maximum 1.75" in _hits(
-        _audit(spec, pads, pr, model), "height", "warning")[0]["message"]
+    assert (
+        "below the package maximum 1.75"
+        in _hits(_audit(spec, pads, pr, model), "height", "warning")[0]["message"]
+    )
 
 
 def test_unread_primitives_are_listed_not_passed(soic):
     spec, model, pads, _ = soic
-    r = audit_footprint_vs_package(spec, pads, model=model,
-                                   primitives_reason="not read here")
+    r = audit_footprint_vs_package(spec, pads, model=model, primitives_reason="not read here")
     assert r["ok"]
     skipped = {s["check"]: s["reason"] for s in r["not_examined"]}
-    assert set(skipped) == {"courtyard", "silk", "assembly", "paste_windows",
-                            "height"}
+    assert set(skipped) == {"courtyard", "silk", "assembly", "paste_windows", "height"}
     assert skipped["silk"] == "not read here"
     assert "silk" not in r["examined"]
 
@@ -390,16 +460,17 @@ def test_terminal_outlines_follow_the_drawing():
     assert terminal_outlines(cases.dpak(), build_footprint(cases.dpak())) == []
 
 
-@pytest.mark.parametrize("name,mech,expect", [
-    ("TopOverlay", {}, "silk"),
-    ("TopPaste", {}, "paste"),
-    ("Mechanical15", {"mechanical15": {"kind": "Courtyard Top"}}, "courtyard"),
-    ("Mechanical15", {"mechanical15": {"kind": "Courtyard Bottom"}}, "other"),
-    ("Mechanical2", {"mechanical2": {"kind": "Not Set",
-                                     "name": "Assembly Top"}}, "assembly"),
-    ("Mechanical3", {"mechanical3": {"kind": "", "name": "Bottom Courtyard"}},
-     "other"),
-    ("Mechanical7", {}, "other"),
-])
+@pytest.mark.parametrize(
+    "name,mech,expect",
+    [
+        ("TopOverlay", {}, "silk"),
+        ("TopPaste", {}, "paste"),
+        ("Mechanical15", {"mechanical15": {"kind": "Courtyard Top"}}, "courtyard"),
+        ("Mechanical15", {"mechanical15": {"kind": "Courtyard Bottom"}}, "other"),
+        ("Mechanical2", {"mechanical2": {"kind": "Not Set", "name": "Assembly Top"}}, "assembly"),
+        ("Mechanical3", {"mechanical3": {"kind": "", "name": "Bottom Courtyard"}}, "other"),
+        ("Mechanical7", {}, "other"),
+    ],
+)
 def test_layers_are_classified_by_kind_then_name(name, mech, expect):
     assert classify_layer(name, mech) == expect

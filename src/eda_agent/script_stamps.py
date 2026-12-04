@@ -24,14 +24,33 @@ from pathlib import Path
 #: The stamp function's return line, with the value in group 2.
 _STAMP = re.compile(
     r"(Function UnitStamp_\w+\(Dummy : Integer\) : String;\s*Begin\s*Result := ')([^']*)(';)",
-    re.IGNORECASE)
+    re.IGNORECASE,
+)
 
 #: The units the script can report; Dispatcher.pas comes after the unit
 #: that collects the stamps, so it cannot be asked.
-STAMPED_UNITS = ("Main", "Utils", "Application", "Project", "Library",
-                 "PCBGeneric", "PCB", "Generic", "RowsCore", "RowsPcbLib",
-                 "RowsPcbLibMore", "RowsPcb", "RowsPadVia", "RowsSchLib",
-                 "RowsSchGraph", "RowsCreate", "AnnotationMatrix", "Rows", "Audit", "StatusForm")
+STAMPED_UNITS = (
+    "Main",
+    "Utils",
+    "Application",
+    "Project",
+    "Library",
+    "PCBGeneric",
+    "PCB",
+    "Generic",
+    "RowsCore",
+    "RowsPcbLib",
+    "RowsPcbLibMore",
+    "RowsPcb",
+    "RowsPadVia",
+    "RowsSchLib",
+    "RowsSchGraph",
+    "RowsCreate",
+    "AnnotationMatrix",
+    "Rows",
+    "Audit",
+    "StatusForm",
+)
 
 
 def unit_stamp(text: str) -> str:

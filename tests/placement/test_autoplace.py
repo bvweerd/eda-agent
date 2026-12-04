@@ -88,18 +88,17 @@ def test_decoupling_caps_cluster_near_ic():
     comps = [PlaceComp("U1", 600, 600, 2500, 2500)]
     nets = []
     for i in range(6):
-        ref = f"C{i+1}"
+        ref = f"C{i + 1}"
         # start far away on a ring
         ang = i * (2 * math.pi / 6)
         comps.append(
-            PlaceComp(ref, 60, 40, 2500 + 2200 * math.cos(ang),
-                      2500 + 2200 * math.sin(ang))
+            PlaceComp(ref, 60, 40, 2500 + 2200 * math.cos(ang), 2500 + 2200 * math.sin(ang))
         )
         nets.append(PlaceNet(("U1", ref), f"N{i}"))
     result = plan_placement(comps, nets, region)
     ux, uy = result.positions["U1"]
     for i in range(6):
-        cx, cy = result.positions[f"C{i+1}"]
+        cx, cy = result.positions[f"C{i + 1}"]
         # within ~2x the IC half-extent of the IC centroid
         assert math.hypot(cx - ux, cy - uy) < 1600
     assert _no_overlaps(result, comps)
@@ -111,8 +110,7 @@ def test_no_overlaps_dense_grid():
     comps = []
     for i in range(16):
         # start them all bunched near the centre to force overlap
-        comps.append(PlaceComp(f"R{i+1}", 150, 80, 1000 + (i % 4) * 5,
-                               1000 + (i // 4) * 5))
+        comps.append(PlaceComp(f"R{i + 1}", 150, 80, 1000 + (i % 4) * 5, 1000 + (i // 4) * 5))
     result = plan_placement(comps, [], region, PlaceOptions(iterations=200))
     assert _no_overlaps(result, comps)
     assert _inside(result, comps, region)
@@ -181,7 +179,7 @@ def test_inputs_not_mutated():
 def test_oversubscribed_board_reports_residual():
     """More copper than fits: solver still returns, flags residual."""
     region = BoardRegion(0, 0, 400, 400)
-    comps = [PlaceComp(f"U{i+1}", 300, 300, 200, 200) for i in range(4)]
+    comps = [PlaceComp(f"U{i + 1}", 300, 300, 200, 200) for i in range(4)]
     result = plan_placement(comps, [], region)
     # Cannot place four 300x300 parts in a 400x400 board without overlap.
     assert result.overlap_pairs_after > 0
@@ -190,7 +188,7 @@ def test_oversubscribed_board_reports_residual():
 
 def test_reseed_grid_mode():
     region = BoardRegion(0, 0, 5000, 5000)
-    comps = [PlaceComp(f"R{i+1}", 150, 80, 0, 0) for i in range(9)]
+    comps = [PlaceComp(f"R{i + 1}", 150, 80, 0, 0) for i in range(9)]
     result = plan_placement(comps, [], region, PlaceOptions(reseed_grid=True))
     assert _no_overlaps(result, comps)
     assert _inside(result, comps, region)
@@ -221,11 +219,16 @@ def test_optimize_rotations_picks_aligning_angle():
     """A horizontal 2-pin part between a top and bottom anchor should
     rotate 90 so its pins point at the anchors."""
     r1 = PlaceComp(
-        "R1", 700, 200, 1000, 1000, rotatable=True,
+        "R1",
+        700,
+        200,
+        1000,
+        1000,
+        rotatable=True,
         pins=(PlacePin(300, 0, "A"), PlacePin(-300, 0, "B")),
     )
     a1 = PlaceComp("A1", 100, 100, 1000, 2000, fixed=True)  # net A, above
-    a2 = PlaceComp("A2", 100, 100, 1000, 0, fixed=True)     # net B, below
+    a2 = PlaceComp("A2", 100, 100, 1000, 0, fixed=True)  # net B, below
     comps = [r1, a1, a2]
     nets = [PlaceNet(("R1", "A1"), "A"), PlaceNet(("R1", "A2"), "B")]
     positions = {c.ref: (c.cx, c.cy) for c in comps}
@@ -236,7 +239,12 @@ def test_optimize_rotations_picks_aligning_angle():
 
 def test_optimize_rotations_only_orthogonal_values():
     r1 = PlaceComp(
-        "R1", 700, 200, 1000, 1000, rotatable=True,
+        "R1",
+        700,
+        200,
+        1000,
+        1000,
+        rotatable=True,
         pins=(PlacePin(300, 0, "A"), PlacePin(-300, 0, "B")),
     )
     a1 = PlaceComp("A1", 100, 100, 1700, 1100, fixed=True)
@@ -254,7 +262,12 @@ def test_plan_placement_reports_rotation_and_stays_legal():
     re-oriented, the result records it, and nothing overlaps."""
     region = BoardRegion(0, 0, 4000, 4000)
     r1 = PlaceComp(
-        "R1", 700, 200, 2000, 2000, rotatable=True,
+        "R1",
+        700,
+        200,
+        2000,
+        2000,
+        rotatable=True,
         pins=(PlacePin(300, 0, "A"), PlacePin(-300, 0, "B")),
     )
     a1 = PlaceComp("A1", 200, 200, 2000, 3500, fixed=True)
@@ -265,22 +278,25 @@ def test_plan_placement_reports_rotation_and_stays_legal():
     assert "R1" in result.rotated
     assert result.rotations["R1"] in (90.0, 270.0)
     assert result.hpwl_after <= result.hpwl_before
-    assert overlap_pair_count(comps, result.positions,
-                              rotations=result.rotations) == 0
+    assert overlap_pair_count(comps, result.positions, rotations=result.rotations) == 0
 
 
 def test_optimize_rotation_can_be_disabled():
     region = BoardRegion(0, 0, 4000, 4000)
     r1 = PlaceComp(
-        "R1", 700, 200, 2000, 2000, rotatable=True,
+        "R1",
+        700,
+        200,
+        2000,
+        2000,
+        rotatable=True,
         pins=(PlacePin(300, 0, "A"), PlacePin(-300, 0, "B")),
     )
     a1 = PlaceComp("A1", 200, 200, 2000, 3500, fixed=True)
     a2 = PlaceComp("A2", 200, 200, 2000, 500, fixed=True)
     comps = [r1, a1, a2]
     nets = [PlaceNet(("R1", "A1"), "A"), PlaceNet(("R1", "A2"), "B")]
-    result = plan_placement(comps, nets, region,
-                            PlaceOptions(optimize_rotation=False))
+    result = plan_placement(comps, nets, region, PlaceOptions(optimize_rotation=False))
     assert result.rotated == {}
     assert result.rotations["R1"] == 0.0
 
@@ -291,22 +307,31 @@ def test_rotation_swaps_bbox_for_legalization():
     region = BoardRegion(0, 0, 6000, 6000)
     # Tall 2-pin part; rotating it 90 makes it 1200 wide.
     r1 = PlaceComp(
-        "R1", 200, 1200, 3000, 3000, rotatable=True,
+        "R1",
+        200,
+        1200,
+        3000,
+        3000,
+        rotatable=True,
         pins=(PlacePin(0, 500, "A"), PlacePin(0, -500, "B")),
     )
     a1 = PlaceComp("A1", 200, 200, 5500, 3000, fixed=True)  # net A to the right
-    a2 = PlaceComp("A2", 200, 200, 500, 3000, fixed=True)   # net B to the left
+    a2 = PlaceComp("A2", 200, 200, 500, 3000, fixed=True)  # net B to the left
     comps = [r1, a1, a2]
     nets = [PlaceNet(("R1", "A1"), "A"), PlaceNet(("R1", "A2"), "B")]
     result = plan_placement(comps, nets, region)
-    assert overlap_pair_count(comps, result.positions,
-                              rotations=result.rotations) == 0
+    assert overlap_pair_count(comps, result.positions, rotations=result.rotations) == 0
 
 
 def test_pinned_determinism():
     region = BoardRegion(0, 0, 5000, 5000)
     r1 = PlaceComp(
-        "R1", 700, 200, 2500, 2500, rotatable=True,
+        "R1",
+        700,
+        200,
+        2500,
+        2500,
+        rotatable=True,
         pins=(PlacePin(300, 0, "A"), PlacePin(-300, 0, "B")),
     )
     a1 = PlaceComp("A1", 200, 200, 2500, 4000, fixed=True)

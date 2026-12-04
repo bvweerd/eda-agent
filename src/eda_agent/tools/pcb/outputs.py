@@ -65,23 +65,32 @@ def register(mcp):
             ``board``, ``options`` (by these names), ``changed``,
             ``not_applied``, ``refused`` and ``unknown``.
         """
-        values = {"units": units, "decimals": decimals, "sort_output": sort_output,
-                  "software_arcs": software_arcs, "centre_on_film": centre_on_film,
-                  "embed_apertures": embed_apertures, "panelize": panelize, "g54": g54,
-                  "relief_shapes_allowed": relief_shapes_allowed,
-                  "flash_pads_only": flash_pads_only, "flash_all_fills": flash_all_fills,
-                  "plus_tolerance_mils": plus_tolerance_mils,
-                  "minus_tolerance_mils": minus_tolerance_mils,
-                  "film_x_mils": film_x_mils, "film_y_mils": film_y_mils,
-                  "border_mils": border_mils, "max_aperture_mils": max_aperture_mils}
+        values = {
+            "units": units,
+            "decimals": decimals,
+            "sort_output": sort_output,
+            "software_arcs": software_arcs,
+            "centre_on_film": centre_on_film,
+            "embed_apertures": embed_apertures,
+            "panelize": panelize,
+            "g54": g54,
+            "relief_shapes_allowed": relief_shapes_allowed,
+            "flash_pads_only": flash_pads_only,
+            "flash_all_fills": flash_all_fills,
+            "plus_tolerance_mils": plus_tolerance_mils,
+            "minus_tolerance_mils": minus_tolerance_mils,
+            "film_x_mils": film_x_mils,
+            "film_y_mils": film_y_mils,
+            "border_mils": border_mils,
+            "max_aperture_mils": max_aperture_mils,
+        }
         for key, value in values.items():
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 if value < 0:
                     return {"ok": False, "reason": f"{key} is 0 or more"}
                 if key.endswith("_mils"):
                     values[key] = float(value)
-        return await run_options("pcb.output_options", _GERBER_OPTIONS, values,
-                                 {"group": "gerber"})
+        return await run_options("pcb.output_options", _GERBER_OPTIONS, values, {"group": "gerber"})
 
     @mcp.tool()
     async def pcb_print_options(
@@ -122,12 +131,20 @@ def register(mcp):
             ``board``, ``options`` (by these names), ``changed``,
             ``not_applied``, ``refused`` and ``unknown``.
         """
-        values = {"scale": scale, "scale_to_fit_page": scale_to_fit_page,
-                  "x_correction": x_correction, "y_correction": y_correction,
-                  "show_holes": show_holes, "printer_fonts": printer_fonts,
-                  "software_arcs": software_arcs, "pad_nets": pad_nets,
-                  "pad_numbers": pad_numbers, "border_mils": border_mils,
-                  "composite_type": composite_type, "batch_type": batch_type}
+        values = {
+            "scale": scale,
+            "scale_to_fit_page": scale_to_fit_page,
+            "x_correction": x_correction,
+            "y_correction": y_correction,
+            "show_holes": show_holes,
+            "printer_fonts": printer_fonts,
+            "software_arcs": software_arcs,
+            "pad_nets": pad_nets,
+            "pad_numbers": pad_numbers,
+            "border_mils": border_mils,
+            "composite_type": composite_type,
+            "batch_type": batch_type,
+        }
         for key in ("scale", "x_correction", "y_correction"):
             if values[key] is not None:
                 if values[key] <= 0:
@@ -138,8 +155,7 @@ def register(mcp):
                 return {"ok": False, "reason": f"{key} is 0 or more"}
         if border_mils is not None:
             values["border_mils"] = float(border_mils)
-        return await run_options("pcb.output_options", _PRINT_OPTIONS, values,
-                                 {"group": "print"})
+        return await run_options("pcb.output_options", _PRINT_OPTIONS, values, {"group": "print"})
 
     @mcp.tool()
     async def pcb_export_component_model(
@@ -161,6 +177,7 @@ def register(mcp):
             at out_path that was not there before, or is newer).
         """
         import os
+
         if not designator.strip():
             return {"ok": False, "reason": "designator is required"}
         if not out_path or not os.path.isabs(out_path):
@@ -172,7 +189,8 @@ def register(mcp):
         reply = await get_bridge().send_command_async(
             "pcb.export_component_model",
             {"designator": designator.strip(), "out_path": out_path},
-            timeout=120.0)
+            timeout=120.0,
+        )
         if isinstance(reply, dict) and "saved" in reply:
             after = os.path.getmtime(out_path) if os.path.isfile(out_path) else None
             reply["written"] = after is not None and after != before
@@ -211,7 +229,8 @@ def register(mcp):
         if source_path:
             params["board_path"] = source_path
         check = await bridge.send_command_async(
-            "pcb.save_copy_as", {**params, "check_only": "true"})
+            "pcb.save_copy_as", {**params, "check_only": "true"}
+        )
         if not isinstance(check, dict) or "target_exists" not in check:
             return check
         if backup and check.get("target_exists"):
@@ -225,9 +244,12 @@ def register(mcp):
                 folder.mkdir(parents=True)
                 created_folder = str(folder)
             except OSError as e:
-                return {"success": False, "written": False,
-                        "error": f"the folder {folder} does not exist and "
-                                 f"could not be made: {e}. Nothing was written."}
+                return {
+                    "success": False,
+                    "written": False,
+                    "error": f"the folder {folder} does not exist and "
+                    f"could not be made: {e}. Nothing was written.",
+                }
         result = await bridge.send_command_async("pcb.save_copy_as", params)
         if isinstance(result, dict):
             result.setdefault("backup", "")
@@ -264,8 +286,8 @@ def register(mcp):
             name for it), ``added_to_project`` and ``closed``.
         """
         import os
-        params: dict[str, Any] = {
-            "add_to_project": "true" if add_to_project else "false"}
+
+        params: dict[str, Any] = {"add_to_project": "true" if add_to_project else "false"}
         if out_path:
             if not os.path.isabs(out_path) or not out_path.lower().endswith(".pcblib"):
                 return {"ok": False, "reason": "out_path is a full path to a .PcbLib"}
@@ -275,21 +297,25 @@ def register(mcp):
             params["out_path"] = out_path
         if board_path:
             params["board_path"] = board_path
-        reply = await get_bridge().send_command_async(
-            "pcb.make_library", params, timeout=300.0)
+        reply = await get_bridge().send_command_async("pcb.make_library", params, timeout=300.0)
         if not isinstance(reply, dict) or "library" not in reply:
             return reply
         lib = reply["library"]
         reply["bytes"] = os.path.getsize(lib) if os.path.isfile(lib) else 0
         if reply.get("saved"):
             closed = await get_bridge().send_command_async(
-                "application.close_document", {"file_path": lib}, timeout=60.0)
+                "application.close_document", {"file_path": lib}, timeout=60.0
+            )
             reply["closed"] = bool(isinstance(closed, dict) and closed.get("closed"))
         made = reply.get("made_as") or ""
         # The empty file Altium leaves under its own name (measured on AD
         # 26.11) goes once the library is saved elsewhere.
-        if (made and os.path.normcase(made) != os.path.normcase(lib)
-                and os.path.isfile(made) and os.path.getsize(made) == 0):
+        if (
+            made
+            and os.path.normcase(made) != os.path.normcase(lib)
+            and os.path.isfile(made)
+            and os.path.getsize(made) == 0
+        ):
             try:
                 os.remove(made)
                 reply["removed_empty_file"] = made
@@ -326,7 +352,8 @@ def register(mcp):
         elif board_path:
             params["board_path"] = board_path
         return await get_bridge().send_command_async(
-            "pcb.get_pad_via_library", params, timeout=120.0)
+            "pcb.get_pad_via_library", params, timeout=120.0
+        )
 
     @mcp.tool()
     async def pcb_add_pad_via_template(
@@ -368,7 +395,8 @@ def register(mcp):
         if board_path:
             params["board_path"] = board_path
         return await get_bridge().send_command_async(
-            "pcb.add_pad_via_template", params, timeout=120.0)
+            "pcb.add_pad_via_template", params, timeout=120.0
+        )
 
     @mcp.tool()
     async def pcb_make_pad_via_library(
@@ -395,6 +423,7 @@ def register(mcp):
             ``installed`` and ``templates`` (the new library's, read back).
         """
         import os
+
         if not out_path or not os.path.isabs(out_path) or not out_path.lower().endswith(".pvlib"):
             return {"ok": False, "reason": "out_path is a full path to a .PvLib"}
         if os.path.exists(out_path):
@@ -404,8 +433,7 @@ def register(mcp):
         if board_path:
             params["board_path"] = board_path
         bridge = get_bridge()
-        reply = await bridge.send_command_async(
-            "pcb.make_pad_via_library", params, timeout=300.0)
+        reply = await bridge.send_command_async("pcb.make_pad_via_library", params, timeout=300.0)
         if not isinstance(reply, dict) or "saved" not in reply:
             return reply
         reply["installed"] = False
@@ -414,26 +442,33 @@ def register(mcp):
             # leaves the installed list without it, while the same file
             # installs once closed or reopened (measured on AD 26.11).
             closed = await bridge.send_command_async(
-                "application.close_document", {"file_path": out_path}, timeout=60.0)
+                "application.close_document", {"file_path": out_path}, timeout=60.0
+            )
             reply["closed"] = bool(isinstance(closed, dict) and closed.get("closed"))
         if install and reply.get("saved"):
             # An install sent at once does not show in the installed list;
             # the same install a couple of seconds later does (measured on
             # AD 26.11), so it is repeated until the list has the file.
             import asyncio
-            listing_params = ({"board_path": reply["board"]}
-                              if reply.get("board") else {})
+
+            listing_params = {"board_path": reply["board"]} if reply.get("board") else {}
             for attempt in range(6):
                 if attempt:
                     await asyncio.sleep(1.0)
                 await bridge.send_command_async(
-                    "library.install_library", {"library_path": out_path},
-                    timeout=120.0)
+                    "library.install_library", {"library_path": out_path}, timeout=120.0
+                )
                 listing = await bridge.send_command_async(
-                    "pcb.get_pad_via_library", listing_params, timeout=120.0)
-                paths = [os.path.normcase(lib.get("path", ""))
-                         for lib in (listing.get("installed_libraries") or [])
-                         ] if isinstance(listing, dict) else []
+                    "pcb.get_pad_via_library", listing_params, timeout=120.0
+                )
+                paths = (
+                    [
+                        os.path.normcase(lib.get("path", ""))
+                        for lib in (listing.get("installed_libraries") or [])
+                    ]
+                    if isinstance(listing, dict)
+                    else []
+                )
                 if os.path.normcase(out_path) in paths:
                     reply["installed"] = True
                     break
@@ -471,14 +506,17 @@ def register(mcp):
             # strip.
             bad = [d for d in designator_filter if "|" in str(d)]
             if bad:
-                return {"ok": False, "reason":
-                        f"designators {bad} contain '|', which is the "
-                        "wire-format separator; fragments could match "
-                        "other components, so the call is refused"}
-            params["designator_filter"] = "|".join(
-                str(d) for d in designator_filter)
+                return {
+                    "ok": False,
+                    "reason": f"designators {bad} contain '|', which is the "
+                    "wire-format separator; fragments could match "
+                    "other components, so the call is refused",
+                }
+            params["designator_filter"] = "|".join(str(d) for d in designator_filter)
         return await bridge.send_command_async(
-            "pcb.clear_source_footprint_library", params, timeout=30.0,
+            "pcb.clear_source_footprint_library",
+            params,
+            timeout=30.0,
         )
 
     @mcp.tool()
@@ -525,23 +563,26 @@ def register(mcp):
         """
         bad = [d for d in designators if "|" in str(d) or not str(d).strip()]
         if not designators or bad:
-            return {"ok": False, "reason": (
-                "give one or more designators, none empty or containing "
-                f"'|', the wire-format separator: {bad}")}
+            return {
+                "ok": False,
+                "reason": (
+                    "give one or more designators, none empty or containing "
+                    f"'|', the wire-format separator: {bad}"
+                ),
+            }
         import os
 
         bridge = get_bridge()
         if board_path:
-            focused = await bridge.send_command_async(
-                "pcb.focus_board", {"board_path": board_path})
+            focused = await bridge.send_command_async("pcb.focus_board", {"board_path": board_path})
             if not (focused or {}).get("focused", True):
-                return {"ok": False, "reason": "could not focus that board",
-                        "focus": focused}
+                return {"ok": False, "reason": "could not focus that board", "focus": focused}
         names = [str(d).strip() for d in designators]
         plan = await bridge.send_command_async(
             "pcb.update_footprints_from_library",
-            {"designators": "|".join(names), "library_path": library_path,
-             "dry_run": "true"}, timeout=120.0)
+            {"designators": "|".join(names), "library_path": library_path, "dry_run": "true"},
+            timeout=120.0,
+        )
         if not isinstance(plan, dict) or "items" not in plan:
             return plan
         board = plan.get("board") or board_path
@@ -569,10 +610,17 @@ def register(mcp):
                     lib = beside
             source = source_pcblib(lib)
             if source is None:
-                refused.append({**item, "ok": False, "reason": (
-                    f"{lib!r} is an integrated library and no source .PcbLib of "
-                    "that name was found beside it; opening it would ask to "
-                    "install or extract it, so pass library_path=<its .PcbLib>")})
+                refused.append(
+                    {
+                        **item,
+                        "ok": False,
+                        "reason": (
+                            f"{lib!r} is an integrated library and no source .PcbLib of "
+                            "that name was found beside it; opening it would ask to "
+                            "install or extract it, so pass library_path=<its .PcbLib>"
+                        ),
+                    }
+                )
                 continue
             if source != lib:
                 item = {**item, "integrated_library": lib}
@@ -580,31 +628,45 @@ def register(mcp):
                 item = {**item, "library": source}
             lib = source
             if not os.path.isfile(lib):
-                refused.append({**item, "ok": False, "reason": (
-                    f"{lib!r} is not a library file on disk, so the "
-                    "footprint would come from elsewhere; pass library_path")})
+                refused.append(
+                    {
+                        **item,
+                        "ok": False,
+                        "reason": (
+                            f"{lib!r} is not a library file on disk, so the "
+                            "footprint would come from elsewhere; pass library_path"
+                        ),
+                    }
+                )
                 continue
             if lib not in held:
                 listing = await bridge.send_command_async(
-                    "library.get_footprints", {"library_path": lib})
-                held[lib] = {str(f.get("name", "")).upper()
-                             for f in (listing or {}).get("footprints", [])}
+                    "library.get_footprints", {"library_path": lib}
+                )
+                held[lib] = {
+                    str(f.get("name", "")).upper() for f in (listing or {}).get("footprints", [])
+                }
             if str(item.get("pattern", "")).upper() not in held[lib]:
-                refused.append({**item, "ok": False, "reason": (
-                    f"{item.get('pattern')} is not in {lib}")})
+                refused.append(
+                    {**item, "ok": False, "reason": (f"{item.get('pattern')} is not in {lib}")}
+                )
                 continue
             passing.append(item["designator"])
             library_of[item["designator"]] = lib
             plan_items[item["designator"]] = item
         if held and board:
-            await bridge.send_command_async(
-                "pcb.focus_board", {"board_path": board})
+            await bridge.send_command_async("pcb.focus_board", {"board_path": board})
 
         if dry_run or not passing:
             items = [plan_items[d] for d in passing] + refused
-            return {"updated": 0, "would_update": len(passing),
-                    "failed": len(refused), "dry_run": dry_run,
-                    "board": board, "items": items}
+            return {
+                "updated": 0,
+                "would_update": len(passing),
+                "failed": len(refused),
+                "dry_run": dry_run,
+                "board": board,
+                "items": items,
+            }
         # One call per library, always a .PcbLib: the handler loads every
         # part it is given from one library_path, and a part's own source
         # can be an IntLib, which Altium asks to install or extract.
@@ -615,8 +677,9 @@ def register(mcp):
         for lib, names_in in groups.items():
             reply = await bridge.send_command_async(
                 "pcb.update_footprints_from_library",
-                {"designators": "|".join(names_in), "library_path": lib,
-                 "dry_run": "false"}, timeout=300.0)
+                {"designators": "|".join(names_in), "library_path": lib, "dry_run": "false"},
+                timeout=300.0,
+            )
             if not isinstance(reply, dict) or "items" not in reply:
                 return reply
             done["updated"] += reply.get("updated", 0)
@@ -657,9 +720,14 @@ def register(mcp):
         return await bridge.send_command_async("pcb.get_fab_stats", {})
 
     @mcp.tool()
-    async def pcb_render_png(path: str, dpi: int = 300, side: str = "top",
-                             config_type: str = "", config: str = "",
-                             show: bool = True) -> Any:
+    async def pcb_render_png(
+        path: str,
+        dpi: int = 300,
+        side: str = "top",
+        config_type: str = "",
+        config: str = "",
+        show: bool = True,
+    ) -> Any:
         """Draw the board as Altium itself draws it, into a PNG file.
 
         Altium's own renderer, so the picture is the board as the editor
@@ -680,6 +748,7 @@ def register(mcp):
             ``return_code`` (Altium's) and ``problem``; then the picture.
         """
         import os
+
         if not path or not os.path.isabs(path) or not path.lower().endswith(".png"):
             return {"ok": False, "reason": "path must be a full path to a .png"}
         if side not in ("top", "bottom"):
@@ -687,13 +756,22 @@ def register(mcp):
         if not 25 <= int(dpi) <= 2400:
             return {"ok": False, "reason": "dpi must be 25 to 2400"}
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        out = await get_bridge().send_command_async("pcb.render_png", {
-            "path": path, "dpi": str(int(dpi)), "side": side,
-            "config_type": config_type, "config": config}, timeout=300.0)
+        out = await get_bridge().send_command_async(
+            "pcb.render_png",
+            {
+                "path": path,
+                "dpi": str(int(dpi)),
+                "side": side,
+                "config_type": config_type,
+                "config": config,
+            },
+            timeout=300.0,
+        )
         if not isinstance(out, dict):
             return out
         out["size_bytes"] = os.path.getsize(path) if os.path.isfile(path) else 0
         from ..images import with_picture
+
         return with_picture(out, path, show and bool(out["size_bytes"]))
 
     @mcp.tool()
@@ -710,6 +788,7 @@ def register(mcp):
             format: ``json`` or ``ascii``.
         """
         import os
+
         format = (format or "").lower()
         if format not in ("json", "ascii"):
             return {"ok": False, "reason": "format is json or ascii"}
@@ -719,14 +798,16 @@ def register(mcp):
             return {"ok": False, "reason": "path must not be an Altium document"}
         os.makedirs(os.path.dirname(path), exist_ok=True)
         out = await get_bridge().send_command_async(
-            "pcb.save_board_text", {"path": path, "format": format}, timeout=300.0)
+            "pcb.save_board_text", {"path": path, "format": format}, timeout=300.0
+        )
         if isinstance(out, dict):
             out["size_bytes"] = os.path.getsize(path) if os.path.isfile(path) else 0
         return out
 
     @mcp.tool()
-    async def pcb_hole_symbols(show: bool, symbol_size: float = 50,
-                               symbol_type: int = 0, layer_pair: int = 0) -> dict[str, Any]:
+    async def pcb_hole_symbols(
+        show: bool, symbol_size: float = 50, symbol_type: int = 0, layer_pair: int = 0
+    ) -> dict[str, Any]:
         """Show or hide the drill symbols Altium draws on every hole.
 
         Args:
@@ -735,9 +816,15 @@ def register(mcp):
             symbol_type: Altium's symbol style code (default 0).
             layer_pair: Which drill pair's holes (index, default 0).
         """
-        return await get_bridge().send_command_async("pcb.hole_symbols", {
-            "show": "true" if show else "false", "symbol_size": str(symbol_size),
-            "symbol_type": str(int(symbol_type)), "layer_pair": str(int(layer_pair))})
+        return await get_bridge().send_command_async(
+            "pcb.hole_symbols",
+            {
+                "show": "true" if show else "false",
+                "symbol_size": str(symbol_size),
+                "symbol_type": str(int(symbol_type)),
+                "layer_pair": str(int(layer_pair)),
+            },
+        )
 
     @mcp.tool()
     async def pcb_file_info() -> dict[str, Any]:
@@ -769,10 +856,10 @@ def register(mcp):
 
         bridge = get_bridge()
         from ...bridge.stackup import layer_stackup
+
         stackup = await layer_stackup(bridge)
         if not isinstance(stackup, dict) or "layers" not in stackup:
-            return {"success": False,
-                    "error": "could not read layer stackup (open a .PcbDoc)"}
+            return {"success": False, "error": "could not read layer stackup (open a .PcbDoc)"}
 
         csv_text = format_stackup_csv(stackup)
         if output_path:
@@ -799,7 +886,9 @@ def register(mcp):
         # str, not Optional[str]: offered "string or null", Claude Code
         # parsed JSON-looking text into an object and the call was refused.
         # The None default still tells a missing text from an empty one.
-        action: str, name: str = "", text: str = None,  # type: ignore[assignment]  # noqa: RUF013
+        action: str,
+        name: str = "",
+        text: str = None,  # type: ignore[assignment]  # noqa: RUF013
     ) -> dict[str, Any]:
         """Keep named text records inside the board file, out of sight.
 
@@ -842,15 +931,21 @@ def register(mcp):
             return {"ok": False, "reason": f"name is required for {act}"}
         if act == "write" and not isinstance(text, str):
             return {"ok": False, "reason": "text is required for write"}
-        for label, value in (("name", name if act != "list" else ""),
-                             ("text", text if act == "write" else "")):
+        for label, value in (
+            ("name", name if act != "list" else ""),
+            ("text", text if act == "write" else ""),
+        ):
             wide = [c for c in value if ord(c) > 0xFF]
             if wide:
-                return {"ok": False, "reason": (
-                    f"{label} holds {len(wide)} character(s) beyond Latin-1 "
-                    f"(first {wide[0]!r}, U+{ord(wide[0]):04X}); an embedded "
-                    f"record holds 8-bit text and would store them changed. Encode them first, e.g. JSON "
-                    f"with ensure_ascii=True")}
+                return {
+                    "ok": False,
+                    "reason": (
+                        f"{label} holds {len(wide)} character(s) beyond Latin-1 "
+                        f"(first {wide[0]!r}, U+{ord(wide[0]):04X}); an embedded "
+                        f"record holds 8-bit text and would store them changed. Encode them first, e.g. JSON "
+                        f"with ensure_ascii=True"
+                    ),
+                }
         ask: dict[str, str] = {"action": act}
         if act != "list":
             ask["name"] = name
@@ -860,7 +955,8 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_special_strings(
-        action: str = "list", names: str = "",
+        action: str = "list",
+        names: str = "",
     ) -> dict[str, Any]:
         """List Altium's special strings on the active board, or resolve some.
 
@@ -901,17 +997,20 @@ def register(mcp):
         if act not in ("list", "resolve"):
             return {"ok": False, "reason": "action is list or resolve"}
         if act == "list":
-            return await get_bridge().send_command_async(
-                "pcb.special_strings", {"action": "list"})
+            return await get_bridge().send_command_async("pcb.special_strings", {"action": "list"})
         items = [n for n in names.split("|") if n.strip()] if isinstance(names, str) else []
         if not items:
-            return {"ok": False, "reason": (
-                "names is required for resolve: a '|' list such as "
-                ".Layer_Count|.Via_Count")}
+            return {
+                "ok": False,
+                "reason": (
+                    "names is required for resolve: a '|' list such as .Layer_Count|.Via_Count"
+                ),
+            }
         if len(items) > 200:
             return {"ok": False, "reason": f"at most 200 names in one call, got {len(items)}"}
         return await get_bridge().send_command_async(
-            "pcb.special_strings", {"action": "resolve", "names": "|".join(items)})
+            "pcb.special_strings", {"action": "resolve", "names": "|".join(items)}
+        )
 
     @mcp.tool()
     async def pcb_get_board_statistics() -> dict[str, Any]:

@@ -24,31 +24,61 @@ class _Bridge:
         if command == "pcb.get_differential_pairs":
             return {"count": len(self.pairs), "pairs": list(self.pairs)}
         if command == "project.update_pcb":
-            self.pairs = []                    # the ECO deleted them
+            self.pairs = []  # the ECO deleted them
             return {"success": True, "components_added_to_pcb": 0}
         if command == "project.get_bom":
-            return {"components": [
-                {"designator": "J2", "footprint": "JST_SH_4"},
-                {"designator": "R1", "footprint": "R0402"},
-                {"designator": "C9", "footprint": "C0402"}]}
+            return {
+                "components": [
+                    {"designator": "J2", "footprint": "JST_SH_4"},
+                    {"designator": "R1", "footprint": "R0402"},
+                    {"designator": "C9", "footprint": "C0402"},
+                ]
+            }
         if command == "pcb.get_components":
-            return {"components": [
-                {"designator": "J2", "footprint": "HDR_2x5"},
-                {"designator": "R1", "footprint": "r0402"}]}
+            return {
+                "components": [
+                    {"designator": "J2", "footprint": "HDR_2x5"},
+                    {"designator": "R1", "footprint": "r0402"},
+                ]
+            }
         if command == "project.get_connectivity_batch":
-            return {"components": [{"designator": "R1", "pins": [
-                {"pin_number": "1", "net": "VCC"}]}]}
+            return {
+                "components": [{"designator": "R1", "pins": [{"pin_number": "1", "net": "VCC"}]}]
+            }
         if command == "pcb.get_pad_properties":
             return {"pads": [{"component": "R1", "name": "1", "net": "VCC"}]}
         if command == "project.component_models":
             assert params == {"designator": "J2", "limit": "1"}
-            return {"parts": [{"designator": "J2", "models": [
-                {"name": "JST_SH_4", "type": "SIM", "current": True,
-                 "integrated": False, "datafiles": []},
-                {"name": "JST_SH_4", "type": "PCBLIB", "current": True,
-                 "integrated": False, "datafiles": [
-                     {"library": "Connectors.PcbLib", "entity": "JST_SH_4",
-                      "kind": "PCBLIB", "found_at": self.found_at}]}]}]}
+            return {
+                "parts": [
+                    {
+                        "designator": "J2",
+                        "models": [
+                            {
+                                "name": "JST_SH_4",
+                                "type": "SIM",
+                                "current": True,
+                                "integrated": False,
+                                "datafiles": [],
+                            },
+                            {
+                                "name": "JST_SH_4",
+                                "type": "PCBLIB",
+                                "current": True,
+                                "integrated": False,
+                                "datafiles": [
+                                    {
+                                        "library": "Connectors.PcbLib",
+                                        "entity": "JST_SH_4",
+                                        "kind": "PCBLIB",
+                                        "found_at": self.found_at,
+                                    }
+                                ],
+                            },
+                        ],
+                    }
+                ]
+            }
         raise AssertionError(command)
 
     found_at = ""
@@ -57,6 +87,7 @@ class _Bridge:
 def _tools(bridge, monkeypatch, driver=None):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     from eda_agent.tools import answering
+
     monkeypatch.setattr(answering, "driver", lambda title, steps, on_the_way=None: driver)
     tools = {}
 
@@ -71,7 +102,8 @@ def test_the_reply_names_what_the_sync_did_not_do(monkeypatch):
     out = asyncio.run(tools["proj_sync_pcb"]())
     after = out["after_sync"]
     assert after["footprint_mismatch"] == [
-        {"designator": "J2", "schematic": "JST_SH_4", "board": "HDR_2x5"}]
+        {"designator": "J2", "schematic": "JST_SH_4", "board": "HDR_2x5"}
+    ]
     assert after["missing_on_board"] == ["C9"]
     assert after["diff_pairs_removed"] == ["USB_CONN", "USB_MCU"]
     assert "warning" in after
@@ -86,10 +118,11 @@ def test_a_mismatch_carries_the_change_order_line_that_explains_it(monkeypatch):
 
     bridge = _Bridge()
     bridge.expecting = lambda title: contextlib.nullcontext()
-    rows = ["Add Components(1)",
-            "Change T J2 To Board.PcbDoc Footprint Not Found JST SH 4"]
-    driver = (lambda: {"appeared": True, "done": [], "closed": True,
-                       "read_filtered": True, "read": rows}, threading.Event())
+    rows = ["Add Components(1)", "Change T J2 To Board.PcbDoc Footprint Not Found JST SH 4"]
+    driver = (
+        lambda: {"appeared": True, "done": [], "closed": True, "read_filtered": True, "read": rows},
+        threading.Event(),
+    )
     out = asyncio.run(_tools(bridge, monkeypatch, driver)["proj_sync_pcb"]())
     assert out["change_order"]["failed_lines"] == [rows[1]]
     assert "read" not in out["change_order"]
@@ -111,12 +144,15 @@ def test_a_library_that_resolves_is_not_blamed(monkeypatch):
     bridge.found_at = r"C:\Libs\Connectors.PcbLib"
     bridge.expecting = lambda title: contextlib.nullcontext()
     rows = ["Change T J2 To Board.PcbDoc Footprint Not Found JST SH 4"]
-    driver = (lambda: {"appeared": True, "done": [], "closed": True,
-                       "read_filtered": True, "read": rows}, threading.Event())
+    driver = (
+        lambda: {"appeared": True, "done": [], "closed": True, "read_filtered": True, "read": rows},
+        threading.Event(),
+    )
     out = asyncio.run(_tools(bridge, monkeypatch, driver)["proj_sync_pcb"]())
     (row,) = out["after_sync"]["footprint_mismatch"]
     assert row["footprint_source"] == [
-        {"library": "Connectors.PcbLib", "found_at": r"C:\Libs\Connectors.PcbLib"}]
+        {"library": "Connectors.PcbLib", "found_at": r"C:\Libs\Connectors.PcbLib"}
+    ]
     assert "no library named" not in out["after_sync"]["warning"]
 
 
@@ -136,9 +172,7 @@ def test_a_clean_sync_says_nothing(monkeypatch):
     after = out["after_sync"]
     assert after["pad_nets"]["complete"] is True
     del after["pad_nets"]
-    assert after == {"footprint_mismatch": [],
-                     "missing_on_board": [],
-                     "diff_pairs_removed": []}
+    assert after == {"footprint_mismatch": [], "missing_on_board": [], "diff_pairs_removed": []}
 
 
 def test_automatic_change_orders_are_driven_while_the_call_waits(monkeypatch):
@@ -155,10 +189,8 @@ def test_automatic_change_orders_are_driven_while_the_call_waits(monkeypatch):
 
     bridge.expecting = expecting
     stop = threading.Event()
-    driver = (lambda: {"appeared": True, "executed": True,
-                       "finished": True, "closed": True}, stop)
+    driver = (lambda: {"appeared": True, "executed": True, "finished": True, "closed": True}, stop)
     out = asyncio.run(_tools(bridge, monkeypatch, driver)["proj_sync_pcb"]())
-    assert seen["expected"] == ["Engineering Change Order", "Comparator Results",
-                                "No Differences"]
+    assert seen["expected"] == ["Engineering Change Order", "Comparator Results", "No Differences"]
     assert out["change_order"]["closed"] is True
     assert stop.is_set()

@@ -19,8 +19,7 @@ UNITS = sorted(p for p in SCRIPTS.glob("*.pas") if p.name != "Altium_MCP.pas")
 
 _COMMENTS = re.compile(r"\{[^}]*\}|//[^\n]*|\(\*.*?\*\)", re.DOTALL)
 _ROUTINE = re.compile(r"(?mi)^(?:Function|Procedure)\s+\w+")
-_CALL = re.compile(
-    r"(\w+(?:\.\w+)*)\.(AddSchObject|RegisterSchObjectInContainer)\(\s*(\w+)\s*\)")
+_CALL = re.compile(r"(\w+(?:\.\w+)*)\.(AddSchObject|RegisterSchObjectInContainer)\(\s*(\w+)\s*\)")
 
 
 def _doubles(code: str) -> list[str]:
@@ -32,8 +31,7 @@ def _doubles(code: str) -> list[str]:
         for owner, call, obj in _CALL.findall(code[a:b]):
             seen.setdefault((owner.lower(), obj.lower()), set()).add(call)
         name = _ROUTINE.match(code, a).group(0).split()[-1]
-        found += [f"{name}: {o}.*({v})" for (o, v), calls in seen.items()
-                  if len(calls) == 2]
+        found += [f"{name}: {o}.*({v})" for (o, v), calls in seen.items() if len(calls) == 2]
     return found
 
 
@@ -47,7 +45,7 @@ def test_no_routine_adds_and_registers_the_same_object():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(UNITS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         unit = _v0
         try:
@@ -58,14 +56,28 @@ def test_no_routine_adds_and_registers_the_same_object():
 
 
 def test_the_check_finds_the_double_it_exists_for():
-    code = ("Function Gen_ReplicateSchComponent(P : String) : String;\n"
-            "Begin\n"
-            "    Try SchDoc.AddSchObject(NewComp); Except End;\n"
-            "    Try SchDoc.RegisterSchObjectInContainer(NewComp); Except End;\n"
-            "End;\n")
+    code = (
+        "Function Gen_ReplicateSchComponent(P : String) : String;\n"
+        "Begin\n"
+        "    Try SchDoc.AddSchObject(NewComp); Except End;\n"
+        "    Try SchDoc.RegisterSchObjectInContainer(NewComp); Except End;\n"
+        "End;\n"
+    )
     assert _doubles(code) == ["Gen_ReplicateSchComponent: schdoc.*(newcomp)"]
     # Different objects, or one in a comment, are not a double.
-    assert _doubles(code.replace("RegisterSchObjectInContainer(NewComp)",
-                                 "RegisterSchObjectInContainer(Other)")) == []
-    assert _doubles(code.replace("Try SchDoc.AddSchObject(NewComp); Except End;",
-                                 "{ SchDoc.AddSchObject(NewComp) }")) == []
+    assert (
+        _doubles(
+            code.replace(
+                "RegisterSchObjectInContainer(NewComp)", "RegisterSchObjectInContainer(Other)"
+            )
+        )
+        == []
+    )
+    assert (
+        _doubles(
+            code.replace(
+                "Try SchDoc.AddSchObject(NewComp); Except End;", "{ SchDoc.AddSchObject(NewComp) }"
+            )
+        )
+        == []
+    )

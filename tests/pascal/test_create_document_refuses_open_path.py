@@ -17,7 +17,7 @@ APPLICATION = REPO / "scripts" / "altium" / "Application.pas"
 def _body() -> str:
     src = APPLICATION.read_text(encoding="utf-8")
     start = src.index("Function App_CreateDocument(")
-    return src[start:src.index("\nFunction ", start + 1)]
+    return src[start : src.index("\nFunction ", start + 1)]
 
 
 def test_the_open_check_runs_before_the_new_document_is_made():

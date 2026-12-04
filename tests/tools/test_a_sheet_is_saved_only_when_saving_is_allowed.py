@@ -7,6 +7,7 @@ Found drawing a real sheet: sch_draw_template's description ended "Does
 not save", and after a draw it saves, closes and reopens the sheet. The
 caller had committed to not saving and learned of the save from the file
 on disk."""
+
 from __future__ import annotations
 
 import asyncio
@@ -37,10 +38,11 @@ def _tools(monkeypatch, bridge):
             def keep(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return keep
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(_Server())
     return tools
@@ -50,9 +52,13 @@ def test_a_written_sheet_is_closed_and_opened_again():
     bridge = _Bridge({"application.save_document": {"saved": True}})
     out = asyncio.run(generic._reopen_sheet(bridge))
     assert out["done"] and out["saved"] and out["file_path"] == _SHEET
-    assert bridge.sent == ["application.get_active_document", "application.save_document",
-                           "application.close_document", "application.run_process",
-                           "application.set_active_document"]
+    assert bridge.sent == [
+        "application.get_active_document",
+        "application.save_document",
+        "application.close_document",
+        "application.run_process",
+        "application.set_active_document",
+    ]
 
 
 def test_a_sheet_the_saving_switch_refused_stays_open():
@@ -60,8 +66,9 @@ def test_a_sheet_the_saving_switch_refused_stays_open():
         async def send_command_async(self, command, params=None, **kwargs):
             self.sent.append(command)
             if command == "application.save_document":
-                raise AltiumError("This command saves documents. Saving is switched off",
-                                  code="SAVING_OFF")
+                raise AltiumError(
+                    "This command saves documents. Saving is switched off", code="SAVING_OFF"
+                )
             return self.answers.get(command, {"success": True})
 
     bridge = _Refusing({})
@@ -92,8 +99,9 @@ def test_the_sheet_size_can_be_set_without_saving(monkeypatch):
 
 
 def test_the_sheet_size_saves_and_reopens_unless_told_not_to(monkeypatch):
-    bridge = _Bridge({"generic.set_sheet_size": {"success": True},
-                      "application.save_document": {"saved": True}})
+    bridge = _Bridge(
+        {"generic.set_sheet_size": {"success": True}, "application.save_document": {"saved": True}}
+    )
     tools = _tools(monkeypatch, bridge)
     out = asyncio.run(tools["sch_set_sheet_size"](style="A3"))
     assert out["reopened"]["done"] and "application.close_document" in bridge.sent
@@ -107,10 +115,11 @@ def test_the_draw_and_the_sheet_size_say_that_they_save(monkeypatch):
             def keep(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return keep
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     sch_template.register_sch_template_tools(_Server())
     generic.register_generic_tools(_Server())

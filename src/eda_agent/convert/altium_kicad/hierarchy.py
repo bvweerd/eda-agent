@@ -35,24 +35,48 @@ def top_level_sheets(pro_path: str) -> list[dict[str, Any]]:
     return list(pro.get("schematic", {}).get("top_level_sheets") or [])
 
 
-def _sheet_symbol(name: str, filename: str, sheet_uuid: str, x: float, y: float,
-                  project: str, root_uuid: str, page: int) -> list:
+def _sheet_symbol(
+    name: str,
+    filename: str,
+    sheet_uuid: str,
+    x: float,
+    y: float,
+    project: str,
+    root_uuid: str,
+    page: int,
+) -> list:
     def field(key, value, dy):
-        return [Sym("property"), key, value,
-                [Sym("at"), Sym(num(x)), Sym(num(y + dy)), Sym("0")],
-                [Sym("effects"), [Sym("font"), [Sym("size"), Sym("1.27"), Sym("1.27")]],
-                 [Sym("justify"), Sym("left"), Sym("bottom")]]]
-    return [Sym("sheet"), [Sym("at"), Sym(num(x)), Sym(num(y))],
-            [Sym("size"), Sym(num(_SYMBOL_W)), Sym(num(_SYMBOL_H))],
-            [Sym("exclude_from_sim"), Sym("no")], [Sym("in_bom"), Sym("yes")],
-            [Sym("on_board"), Sym("yes")], [Sym("dnp"), Sym("no")],
-            [Sym("fields_autoplaced"), Sym("yes")],
-            [Sym("stroke"), [Sym("width"), Sym("0.1524")], [Sym("type"), Sym("solid")]],
-            [Sym("fill"), [Sym("color"), Sym("0"), Sym("0"), Sym("0"), Sym("0.0000")]],
-            [Sym("uuid"), sheet_uuid],
-            field("Sheetname", name, -0.7116), field("Sheetfile", filename, _SYMBOL_H + 0.5),
-            [Sym("instances"), [Sym("project"), project,
-                                [Sym("path"), f"/{root_uuid}", [Sym("page"), str(page)]]]]]
+        return [
+            Sym("property"),
+            key,
+            value,
+            [Sym("at"), Sym(num(x)), Sym(num(y + dy)), Sym("0")],
+            [
+                Sym("effects"),
+                [Sym("font"), [Sym("size"), Sym("1.27"), Sym("1.27")]],
+                [Sym("justify"), Sym("left"), Sym("bottom")],
+            ],
+        ]
+
+    return [
+        Sym("sheet"),
+        [Sym("at"), Sym(num(x)), Sym(num(y))],
+        [Sym("size"), Sym(num(_SYMBOL_W)), Sym(num(_SYMBOL_H))],
+        [Sym("exclude_from_sim"), Sym("no")],
+        [Sym("in_bom"), Sym("yes")],
+        [Sym("on_board"), Sym("yes")],
+        [Sym("dnp"), Sym("no")],
+        [Sym("fields_autoplaced"), Sym("yes")],
+        [Sym("stroke"), [Sym("width"), Sym("0.1524")], [Sym("type"), Sym("solid")]],
+        [Sym("fill"), [Sym("color"), Sym("0"), Sym("0"), Sym("0"), Sym("0.0000")]],
+        [Sym("uuid"), sheet_uuid],
+        field("Sheetname", name, -0.7116),
+        field("Sheetfile", filename, _SYMBOL_H + 0.5),
+        [
+            Sym("instances"),
+            [Sym("project"), project, [Sym("path"), f"/{root_uuid}", [Sym("page"), str(page)]]],
+        ],
+    ]
 
 
 def _reroot_paths(node, old: str, new: str) -> int:
@@ -86,30 +110,56 @@ def build_root(project_dir: str, project: str) -> dict[str, Any]:
             if os.path.exists(os.path.join(project_dir, filename)):
                 filename = f"{project}_{i + 1}.kicad_sch"
             from ...atomicfile import replace_with_retry
-            replace_with_retry(os.path.join(project_dir, root_file),
-                               os.path.join(project_dir, filename))
+
+            replace_with_retry(
+                os.path.join(project_dir, root_file), os.path.join(project_dir, filename)
+            )
         path = os.path.join(project_dir, filename)
         tree = read(path)
         rerooted = _reroot_paths(tree, top["uuid"], root_uuid)
         write(path, tree)
-        sheets.append({"name": top.get("name") or filename, "filename": filename,
-                       "uuid": top["uuid"], "instances_rerooted": rerooted})
+        sheets.append(
+            {
+                "name": top.get("name") or filename,
+                "filename": filename,
+                "uuid": top["uuid"],
+                "instances_rerooted": rerooted,
+            }
+        )
 
-    root = [Sym("kicad_sch"), [Sym("version"), Sym("20250114")],
-            [Sym("generator"), "eda_agent"], [Sym("generator_version"), "10.0"],
-            [Sym("uuid"), root_uuid], [Sym("paper"), "A4"], [Sym("lib_symbols")]]
+    root = [
+        Sym("kicad_sch"),
+        [Sym("version"), Sym("20250114")],
+        [Sym("generator"), "eda_agent"],
+        [Sym("generator_version"), "10.0"],
+        [Sym("uuid"), root_uuid],
+        [Sym("paper"), "A4"],
+        [Sym("lib_symbols")],
+    ]
     for i, s in enumerate(sheets):
-        root.append(_sheet_symbol(s["name"], s["filename"], s["uuid"],
-                                  25.4, 25.4 + i * _PITCH, project, root_uuid, i + 2))
+        root.append(
+            _sheet_symbol(
+                s["name"],
+                s["filename"],
+                s["uuid"],
+                25.4,
+                25.4 + i * _PITCH,
+                project,
+                root_uuid,
+                i + 2,
+            )
+        )
     root.append([Sym("sheet_instances"), [Sym("path"), "/", [Sym("page"), "1"]]])
     write(os.path.join(project_dir, root_file), root)
 
     with open(pro_path, encoding="utf-8") as fh:
         pro = json.load(fh)
     pro.setdefault("schematic", {})["top_level_sheets"] = [
-        {"filename": root_file, "name": "Root", "uuid": root_uuid}]
+        {"filename": root_file, "name": "Root", "uuid": root_uuid}
+    ]
     pro["sheets"] = [[root_uuid, "Root"]] + [[s["uuid"], s["name"]] for s in sheets]
     from ...atomicfile import replace_with_retry
+
     tmp = pro_path + ".eda-tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(pro, fh, indent=2)

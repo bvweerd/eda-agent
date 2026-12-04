@@ -45,16 +45,17 @@ def _imported_registrars() -> set[str]:
     for node in tree.body:
         if isinstance(node, ast.ImportFrom) and node.level == 1:
             for alias in node.names:
-                if alias.name.startswith("register_") and \
-                        alias.name.endswith("_tools"):
+                if alias.name.startswith("register_") and alias.name.endswith("_tools"):
                     names.add(alias.name)
         elif isinstance(node, ast.FunctionDef):
             # Not the aggregators: they ARE the entrypoints, so nothing
             # calls them from inside one and counting them here would
             # report every entrypoint as imported-but-never-called.
-            if (node.name.startswith("register_")
-                    and node.name.endswith("_tools")
-                    and node.name not in _AGGREGATORS):
+            if (
+                node.name.startswith("register_")
+                and node.name.endswith("_tools")
+                and node.name not in _AGGREGATORS
+            ):
                 names.add(node.name)
     return names
 
@@ -79,9 +80,12 @@ def _called_registrars() -> set[str]:
             for stmt in ast.walk(node):
                 if isinstance(stmt, ast.Call):
                     fn = stmt.func
-                    if isinstance(fn, ast.Name) and fn.id.startswith("register_") \
-                            and fn.id.endswith("_tools") \
-                            and fn.id not in _AGGREGATORS:
+                    if (
+                        isinstance(fn, ast.Name)
+                        and fn.id.startswith("register_")
+                        and fn.id.endswith("_tools")
+                        and fn.id not in _AGGREGATORS
+                    ):
                         called.add(fn.id)
     return called
 
@@ -95,7 +99,8 @@ def _all_listed_registrars() -> set[str]:
                 if isinstance(target, ast.Name) and target.id == "__all__":
                     if isinstance(node.value, ast.List):
                         return {
-                            elt.value for elt in node.value.elts
+                            elt.value
+                            for elt in node.value.elts
                             if isinstance(elt, ast.Constant)
                             and isinstance(elt.value, str)
                             and elt.value.startswith("register_")

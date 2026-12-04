@@ -13,7 +13,8 @@ from tests.support import REPO
 
 _REPO = REPO
 _SPEC = importlib.util.spec_from_file_location(
-    "gen_tool_reference", _REPO / "scripts" / "gen_tool_reference.py")
+    "gen_tool_reference", _REPO / "scripts" / "gen_tool_reference.py"
+)
 gen = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(gen)
 
@@ -28,6 +29,7 @@ def tool_names():
     from mcp.server.fastmcp import FastMCP
 
     from eda_agent.tools import register_all_tools
+
     m = FastMCP("t")
     register_all_tools(m)
     return [t.name for t in asyncio.run(m.list_tools())]
@@ -83,7 +85,8 @@ def test_the_committed_reference_is_current(reference):
         "docs/TOOL_REFERENCE.md is out of date with the tool surface. "
         "Regenerate it with `python scripts/gen_tool_reference.py` and "
         "include the result in the same commit as the change that moved "
-        "it.")
+        "it."
+    )
 
 
 def test_the_maturity_legend_claims_no_verification_it_cannot_show():
@@ -115,10 +118,12 @@ def test_the_maturity_legend_claims_no_verification_it_cannot_show():
     assert "verified" not in wording, (
         f"the legend says live_only means {wording!r}. Nothing measures "
         f"that: the label is derived from what the tool needs. Say what "
-        f"it requires, and leave verification to verified_live.")
+        f"it requires, and leave verification to verified_live."
+    )
 
     # Naming one EDA is wrong the moment the reference covers more than
     # one, which it does.
     assert "altium" not in wording, (
         f"the legend says live_only means {wording!r}, but most of the "
-        f"tools carrying that label are not Altium tools")
+        f"tools carrying that label are not Altium tools"
+    )

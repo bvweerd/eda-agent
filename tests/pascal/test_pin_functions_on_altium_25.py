@@ -11,6 +11,7 @@ loop stopped. The version is now read before any of them; Altium 25 reads
 the functions from the pin's record (ExportToParameters) and writes them
 through SetState_FunctionsFromName with the name put back.
 """
+
 from __future__ import annotations
 
 import re
@@ -19,8 +20,12 @@ from tests.pascal_source import load
 from tests.support import REPO
 
 _GENERIC = REPO / "scripts" / "altium" / "Generic.pas"
-_AD26 = ("GetDefinedFunctionsCount", "GetDefinedFunction(", "ClearDefinedFunctions",
-         "AddDefinedFunction(")
+_AD26 = (
+    "GetDefinedFunctionsCount",
+    "GetDefinedFunction(",
+    "ClearDefinedFunctions",
+    "AddDefinedFunction(",
+)
 
 
 def _units():
@@ -34,8 +39,9 @@ def test_the_gate_reads_the_version_and_wants_26():
     raw = _GENERIC.read_text(encoding="utf-8-sig")
     # A routine with no parameters shows in Altium's Run Script window.
     assert "Function AltiumMajorAtLeast(Wanted : Integer) : Boolean;" in raw
-    assert raw.index("Function AltiumMajorAtLeast(") < raw.index(
-        "Function PinFunctionsText("), "no forward declarations in DelphiScript"
+    assert raw.index("Function AltiumMajorAtLeast(") < raw.index("Function PinFunctionsText("), (
+        "no forward declarations in DelphiScript"
+    )
 
 
 def test_the_read_leaves_before_any_altium_26_name():
@@ -71,8 +77,12 @@ def test_altium_25_writes_through_the_name_and_puts_it_back():
     branch = put.split("If Not Native Then", 1)[1]
     # MEASURED on AD 25.8.1: "X1" alone leaves the list as it was; "X1/"
     # gives X1. And no name clears the list, so an empty one is refused.
-    seq = ["OldName := Pin.Name;", "Pin.Name := Slashed + '/';",
-           "Pin.SetState_FunctionsFromName;", "Pin.Name := OldName;"]
+    seq = [
+        "OldName := Pin.Name;",
+        "Pin.Name := Slashed + '/';",
+        "Pin.SetState_FunctionsFromName;",
+        "Pin.Name := OldName;",
+    ]
     at = [branch.index(s) for s in seq]
     assert at == sorted(at), at
     # A '/' inside one function would split it: refused before the name moves.

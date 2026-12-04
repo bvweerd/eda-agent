@@ -26,10 +26,8 @@ def test_pcb_rubric_references_real_audits():
 
 
 def test_aliases_resolve():
-    assert visual_review_guidance("sch")["rubric"] == \
-        visual_review_guidance("schematic")["rubric"]
-    assert visual_review_guidance("board")["rubric"] == \
-        visual_review_guidance("pcb")["rubric"]
+    assert visual_review_guidance("sch")["rubric"] == visual_review_guidance("schematic")["rubric"]
+    assert visual_review_guidance("board")["rubric"] == visual_review_guidance("pcb")["rubric"]
 
 
 def test_unknown_target_empty_rubric_but_protocol_present():

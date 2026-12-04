@@ -8,6 +8,7 @@ reading the registry from outside Altium. lib_search walks only the
 SchLibs already open in the workspace, and design_snapshot_inventory has
 to be handed explicit .SchLib paths, so neither covers it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -32,8 +33,7 @@ class _Sent:
         sent = self
 
         class _Fake:
-            async def send_command_async(self, command, params=None,
-                                         timeout=None):
+            async def send_command_async(self, command, params=None, timeout=None):
                 sent.calls.append((command, params or {}))
                 return reply if reply is not None else {"libraries": []}
 
@@ -74,11 +74,17 @@ def test_the_reply_reaches_the_caller_unflattened(monkeypatch):
     only as the gap between installed_count and available_count."""
     reply = {
         "libraries": [
-            {"library_path": "C:/lib/Parts.IntLib", "file_name": "Parts.IntLib",
-             "library_type": "integrated", "library_type_ordinal": 0,
-             "component_count": 412},
+            {
+                "library_path": "C:/lib/Parts.IntLib",
+                "file_name": "Parts.IntLib",
+                "library_type": "integrated",
+                "library_type_ordinal": 0,
+                "component_count": 412,
+            },
         ],
-        "installed_count": 1, "available_count": 3, "counts_included": True,
+        "installed_count": 1,
+        "available_count": 3,
+        "counts_included": True,
     }
     _Sent().install(monkeypatch, reply)
     out = asyncio.run(_tools()["lib_get_installed_libraries"]())
@@ -89,8 +95,7 @@ def test_the_reply_reaches_the_caller_unflattened(monkeypatch):
 def test_the_handler_is_wired_to_the_dispatcher():
     """A handler no dispatcher case reaches is dead code, and the tool
     would fail at runtime with an unknown action rather than at import."""
-    pas = (lib_mod.__file__.rsplit("src", 1)[0]
-           + "scripts/altium/Library.pas")
+    pas = lib_mod.__file__.rsplit("src", 1)[0] + "scripts/altium/Library.pas"
     text = open(pas, encoding="utf-8", errors="replace").read()
     assert "Function Lib_GetInstalledLibraries(" in text
     assert "'get_installed_libraries':" in text
@@ -100,13 +105,12 @@ def test_the_type_ordinals_are_named_in_declaration_order():
     """TLibraryType is read as an integer and named here, because an enum
     identifier this build does not declare faults at runtime as a modal
     the polling loop cannot catch. The order is the enum's own."""
-    pas = (lib_mod.__file__.rsplit("src", 1)[0]
-           + "scripts/altium/Library.pas")
+    pas = lib_mod.__file__.rsplit("src", 1)[0] + "scripts/altium/Library.pas"
     text = open(pas, encoding="utf-8", errors="replace").read()
     body = text.split("Function LibTypeName(", 1)[1].split("End;", 1)[0]
-    for ordinal, name in enumerate(("integrated", "source", "datafile",
-                                    "database", "none", "query",
-                                    "design_items")):
+    for ordinal, name in enumerate(
+        ("integrated", "source", "datafile", "database", "none", "query", "design_items")
+    ):
         assert f"Ordinal = {ordinal} Then Result := '{name}'" in body
 
 
@@ -117,11 +121,11 @@ def test_the_type_lookup_does_not_walk_the_installed_list():
     type belonging to a different library, silently, because both calls
     succeed and both lists are indexed from zero.
     """
-    pas = (lib_mod.__file__.rsplit("src", 1)[0]
-           + "scripts/altium/Library.pas")
+    pas = lib_mod.__file__.rsplit("src", 1)[0] + "scripts/altium/Library.pas"
     text = open(pas, encoding="utf-8", errors="replace").read()
     body = text.split("Function InstalledLibTypeOrdinal(", 1)[1].split(
-        "Function Lib_GetInstalledLibraries", 1)[0]
+        "Function Lib_GetInstalledLibraries", 1
+    )[0]
     assert "AvailableLibraryCount" in body
     assert "AvailableLibraryPath(I) = LibPath" in body
     assert "InstalledLibraryPath" not in body
@@ -133,11 +137,11 @@ def test_a_library_missing_from_the_available_list_is_not_called_a_type():
     Defaulting it to the first enum member would report every one of them
     as an integrated library.
     """
-    pas = (lib_mod.__file__.rsplit("src", 1)[0]
-           + "scripts/altium/Library.pas")
+    pas = lib_mod.__file__.rsplit("src", 1)[0] + "scripts/altium/Library.pas"
     text = open(pas, encoding="utf-8", errors="replace").read()
     body = text.split("Function InstalledLibTypeOrdinal(", 1)[1].split(
-        "Function Lib_GetInstalledLibraries", 1)[0]
+        "Function Lib_GetInstalledLibraries", 1
+    )[0]
     assert "Result := -1;" in body
 
 

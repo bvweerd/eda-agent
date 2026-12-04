@@ -13,6 +13,7 @@ successful calls in the same session before one handler failed.
 Refusing to start would take away the part that works to prevent the
 part that does not.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -44,9 +45,12 @@ class _Bridge:
 
 
 def test_the_version_reaches_the_caller(monkeypatch):
-    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(
-        {"pong": True, "script_version": "2026.09.09.4",
-         "altium_version": "26.9.1.9"}))
+    monkeypatch.setattr(
+        "eda_agent.bridge.altium_bridge._factory",
+        lambda: _Bridge(
+            {"pong": True, "script_version": "2026.09.09.4", "altium_version": "26.9.1.9"}
+        ),
+    )
     out = asyncio.run(_tools()["app_ping"]())
     assert out["altium_version"] == "26.9.1.9"
 
@@ -54,9 +58,12 @@ def test_the_version_reaches_the_caller(monkeypatch):
 def test_an_old_build_is_reported_not_refused(monkeypatch):
     """The whole point. AD12 answers the ping; the reply says so and the
     call succeeds."""
-    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(
-        {"pong": True, "script_version": "2026.09.09.4",
-         "altium_version": "12.0.0.23161"}))
+    monkeypatch.setattr(
+        "eda_agent.bridge.altium_bridge._factory",
+        lambda: _Bridge(
+            {"pong": True, "script_version": "2026.09.09.4", "altium_version": "12.0.0.23161"}
+        ),
+    )
     out = asyncio.run(_tools()["app_ping"]())
     assert out["success"] is True
     assert out["altium_version"].startswith("12.")
@@ -67,8 +74,10 @@ def test_an_old_build_is_reported_not_refused(monkeypatch):
 def test_a_script_that_cannot_answer_reports_an_empty_string(monkeypatch):
     """Client.GetProductVersion is wrapped; an empty answer is a fact,
     not a reason to fail the ping."""
-    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(
-        {"pong": True, "script_version": "2026.09.09.4"}))
+    monkeypatch.setattr(
+        "eda_agent.bridge.altium_bridge._factory",
+        lambda: _Bridge({"pong": True, "script_version": "2026.09.09.4"}),
+    )
     out = asyncio.run(_tools()["app_ping"]())
     assert out["success"] is True
     assert out["altium_version"] == ""
@@ -94,10 +103,10 @@ def test_the_session_opening_call_carries_it_too():
     import inspect
 
     src = inspect.getsource(app_mod)
-    context = src.split("async def app_context", 1)[1].split(
-        "    async def ", 1)[0]
+    context = src.split("async def app_context", 1)[1].split("    async def ", 1)[0]
     assert '"altium_version": ping.get("altium_version")' in context, (
-        "app_context no longer reports the Altium build")
+        "app_context no longer reports the Altium build"
+    )
 
 
 def test_nothing_in_the_toolset_refuses_on_a_version():
@@ -117,16 +126,15 @@ def test_nothing_in_the_toolset_refuses_on_a_version():
     for path in src.rglob("*.py"):
         text = path.read_text(encoding="utf-8", errors="replace")
         for m in re.finditer(r"altium_version", text):
-            line = text[text.rfind(chr(10), 0, m.start()) + 1:
-                        text.find(chr(10), m.end())]
+            line = text[text.rfind(chr(10), 0, m.start()) + 1 : text.find(chr(10), m.end())]
             if line.lstrip().startswith("def "):
                 continue
             # "->" is a type hint, not a comparison.
             if comparison.search(line.replace("->", "")) or refusal.search(line):
                 offenders.append(f"{path.name}: {line.strip()}")
-    assert not offenders, (
-        "the Altium version is being acted on, not just reported: "
-        + "; ".join(offenders))
+    assert not offenders, "the Altium version is being acted on, not just reported: " + "; ".join(
+        offenders
+    )
 
 
 def test_the_pascal_cannot_fail_the_ping_over_it():
@@ -144,9 +152,12 @@ def test_the_ping_says_which_folder_the_loop_serves(monkeypatch):
     text = _PAS.read_text(encoding="utf-8", errors="replace")
     body = text.split("Function App_Ping(", 1)[1].split(chr(10) + "End;", 1)[0]
     assert '"workspace_dir":"' in body and "EscapeJsonString(WorkspaceDir)" in body
-    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(
-        {"pong": True, "script_version": "2026.10.21.4",
-         "workspace_dir": r"C:\ws" + "\\"}))
+    monkeypatch.setattr(
+        "eda_agent.bridge.altium_bridge._factory",
+        lambda: _Bridge(
+            {"pong": True, "script_version": "2026.10.21.4", "workspace_dir": r"C:\ws" + "\\"}
+        ),
+    )
     out = asyncio.run(_tools()["app_ping"]())
     assert out["loop_workspace_dir"] == r"C:\ws" + "\\"
     assert "server_workspace_dir" in out

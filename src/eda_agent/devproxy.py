@@ -64,6 +64,7 @@ def script_version_stamp() -> dict:
     one, so a version bump restarts the server as a .py change does."""
     try:
         from . import script_paths
+
         path = script_paths.get_bundled_scripts_path() / "Main.pas"
         return {str(path): path.stat().st_mtime_ns}
     except Exception:  # noqa: BLE001 - no bundled script: no stamp
@@ -71,13 +72,17 @@ def script_version_stamp() -> dict:
 
 
 class Proxy:
-    def __init__(self, child_args: list, stdin, stdout,
-                 child_command: list | None = None,
-                 root: Path = _PACKAGE) -> None:
+    def __init__(
+        self,
+        child_args: list,
+        stdin,
+        stdout,
+        child_command: list | None = None,
+        root: Path = _PACKAGE,
+    ) -> None:
         self.child_args = child_args
         #: The server a user runs; a test passes a stand-in.
-        self.child_command = child_command or [
-            sys.executable, "-m", "eda_agent.server"]
+        self.child_command = child_command or [sys.executable, "-m", "eda_agent.server"]
         self.root = root
         self.stdin = stdin
         self.stdout = stdout
@@ -129,11 +134,14 @@ class Proxy:
 
     def _forward(self, line: bytes, message: dict | None) -> None:
         with self.state:
-            if self.dead_reason and message and "id" in message \
-                    and message.get("method"):
-                self.to_client({"jsonrpc": "2.0", "id": message["id"],
-                                "error": {"code": -32603,
-                                          "message": self.dead_reason}})
+            if self.dead_reason and message and "id" in message and message.get("method"):
+                self.to_client(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": message["id"],
+                        "error": {"code": -32603, "message": self.dead_reason},
+                    }
+                )
                 return
             if not self.ready:
                 self.queue.append(line)
@@ -164,17 +172,19 @@ class Proxy:
         generation = self.generation
         child = subprocess.Popen(
             [*self.child_command, *self.child_args],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, env=env, **no_window())
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
+            **no_window(),
+        )
         with self.state:
             self.child = child
             self.dead_reason = ""
             self.ready = False
             self.restarting = False
-        threading.Thread(target=self._read_child, args=(child, generation),
-                         daemon=True).start()
-        threading.Thread(target=self._read_stderr, args=(child,),
-                         daemon=True).start()
+        threading.Thread(target=self._read_child, args=(child, generation), daemon=True).start()
+        threading.Thread(target=self._read_stderr, args=(child,), daemon=True).start()
         with self.state:
             if self.init_line is not None:
                 # A restart: the new child is initialised as the client
@@ -214,15 +224,20 @@ class Proxy:
             self.dead_reason = (
                 f"the eda-agent server stopped (exit {child.returncode}): "
                 f"{tail or 'no message'}. It restarts on the next source "
-                f"change.")
+                f"change."
+            )
             self.ready = False
             failed, self.pending = list(self.pending), set()
             queued, self.queue = self.queue, []
         _log(self.dead_reason)
         for key in failed:
-            self.to_client({"jsonrpc": "2.0", "id": _unkey(key),
-                            "error": {"code": -32603,
-                                      "message": self.dead_reason}})
+            self.to_client(
+                {
+                    "jsonrpc": "2.0",
+                    "id": _unkey(key),
+                    "error": {"code": -32603, "message": self.dead_reason},
+                }
+            )
         for line in queued:
             self._forward(line, _parse(line))
 
@@ -241,8 +256,10 @@ class Proxy:
             # finish on the old child first.
             self.ready = False
             if self.pending:
-                _log(f"source changed; restarting once {len(self.pending)} "
-                     f"call(s) in flight finish (at most {MAX_WAIT_FOR_CALLS_S:g} s)")
+                _log(
+                    f"source changed; restarting once {len(self.pending)} "
+                    f"call(s) in flight finish (at most {MAX_WAIT_FOR_CALLS_S:g} s)"
+                )
             deadline = time.monotonic() + MAX_WAIT_FOR_CALLS_S
             while self.pending and time.monotonic() < deadline:
                 self.state.wait(1.0)
@@ -258,15 +275,23 @@ class Proxy:
             except subprocess.TimeoutExpired:
                 old.kill()
         for key in unanswered:
-            self.to_client({"jsonrpc": "2.0", "id": _unkey(key),
-                            "error": {"code": -32603, "message": (
-                                "the eda-agent server restarted for a code change "
-                                "before answering; run the call again")}})
+            self.to_client(
+                {
+                    "jsonrpc": "2.0",
+                    "id": _unkey(key),
+                    "error": {
+                        "code": -32603,
+                        "message": (
+                            "the eda-agent server restarted for a code change "
+                            "before answering; run the call again"
+                        ),
+                    },
+                }
+            )
         _log("source changed; restarting the server")
         self.start_child()
         if self.initialized_line is not None:
-            self.to_client({"jsonrpc": "2.0",
-                            "method": "notifications/tools/list_changed"})
+            self.to_client({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
 
     def watch(self) -> None:
         stamp = {**source_stamp(self.root), **script_version_stamp()}

@@ -7,7 +7,6 @@ microstrip FR4 ~= 138-148 ps/in; the famous "~1 inch per nanosecond" critical
 length; the classic 100/100 ohm Thevenin pair on a 50 ohm line at 3.3 V.
 """
 
-
 import pytest
 
 from eda_agent.design.signal_integrity import (
@@ -40,10 +39,8 @@ def test_microstrip_er_eff_below_bulk():
 
 def test_microstrip_hammerstad_uses_geometry():
     # With width/height known, the Hammerstad form is used (geometry-dependent).
-    narrow = effective_dielectric_constant(4.2, "microstrip",
-                                           width_mils=6, height_mils=6)
-    wide = effective_dielectric_constant(4.2, "microstrip",
-                                         width_mils=12, height_mils=6)
+    narrow = effective_dielectric_constant(4.2, "microstrip", width_mils=6, height_mils=6)
+    wide = effective_dielectric_constant(4.2, "microstrip", width_mils=12, height_mils=6)
     # A wider trace pulls more field into the dielectric -> higher Er_eff.
     assert wide > narrow
     assert 1.0 < narrow < 4.2 and 1.0 < wide < 4.2
@@ -82,8 +79,7 @@ def test_vacuum_delay_is_one_over_c():
 
 def test_flight_time_scales_with_length():
     er_eff = effective_dielectric_constant(4.2, "stripline")
-    assert flight_time_ns(2000, er_eff) == pytest.approx(
-        2 * flight_time_ns(1000, er_eff))
+    assert flight_time_ns(2000, er_eff) == pytest.approx(2 * flight_time_ns(1000, er_eff))
 
 
 # --------------------------------------------------------------------------- #
@@ -168,7 +164,7 @@ def test_thevenin_classic_100_100_at_mid_rail():
     par = tt.r_pullup * tt.r_pulldown / (tt.r_pullup + tt.r_pulldown)
     assert par == pytest.approx(50)
     # Static power Vcc^2 / (R1+R2).
-    assert tt.static_power_w == pytest.approx(3.3 ** 2 / 200)
+    assert tt.static_power_w == pytest.approx(3.3**2 / 200)
 
 
 def test_thevenin_asymmetric_bias():
@@ -209,8 +205,7 @@ def test_recommend_short_net_no_termination():
 
 
 def test_recommend_long_point_to_point_picks_series():
-    adv = recommend_termination(5000, 0.5, 50, 4.2, geometry="microstrip",
-                                driver_impedance=10)
+    adv = recommend_termination(5000, 0.5, 50, 4.2, geometry="microstrip", driver_impedance=10)
     assert adv.needs_termination
     assert adv.recommended == "series"
     assert adv.series is not None and adv.series.r_series == 40
@@ -219,8 +214,7 @@ def test_recommend_long_point_to_point_picks_series():
 
 
 def test_recommend_long_multiload_picks_thevenin():
-    adv = recommend_termination(5000, 0.5, 50, 4.2, geometry="microstrip",
-                                vcc=3.3, multi_load=True)
+    adv = recommend_termination(5000, 0.5, 50, 4.2, geometry="microstrip", vcc=3.3, multi_load=True)
     assert adv.needs_termination
     assert adv.recommended == "thevenin"
     assert adv.thevenin is not None
@@ -228,8 +222,7 @@ def test_recommend_long_multiload_picks_thevenin():
 
 
 def test_recommend_multiload_without_vcc_falls_back_to_parallel():
-    adv = recommend_termination(5000, 0.5, 50, 4.2, geometry="microstrip",
-                                multi_load=True)
+    adv = recommend_termination(5000, 0.5, 50, 4.2, geometry="microstrip", multi_load=True)
     assert adv.recommended == "parallel"
     assert adv.thevenin is None
 

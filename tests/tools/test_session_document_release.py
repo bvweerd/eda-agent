@@ -15,6 +15,7 @@ idle time.
 The routines are compiled with Free Pascal, as Altium runs them; the
 JSON reader is a flat stand-in (ExtractJsonValue needs half of Main.pas).
 """
+
 from __future__ import annotations
 
 import os
@@ -65,16 +66,24 @@ def _run(tmp_path: Path, routines: list[tuple[str, str]], body: list[str]) -> li
     source = "\n\n".join(_routine(u, n) for u, n in routines)
     # DelphiScript takes -1 for "replace all"; Free Pascal wants the set.
     source = re.sub(r"(StringReplace\([^;]*?),\s*-1\)", r"\1, [rfReplaceAll])", source)
-    program = "\n".join([
-        "program owners;", "{$mode delphi}{$H+}", "uses SysUtils;",
-        "var DocOwners : String;",
-        _JSON_STUB, _TICK_STUB, source,
-        "begin", "  DocOwners := '';", *body, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program owners;",
+            "{$mode delphi}{$H+}",
+            "uses SysUtils;",
+            "var DocOwners : String;",
+            _JSON_STUB,
+            _TICK_STUB,
+            source,
+            "begin",
+            "  DocOwners := '';",
+            *body,
+            "end.",
+        ]
+    )
     path = tmp_path / "owners.pas"
     path.write_text(program, encoding="utf-8")
-    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path,
-                           capture_output=True, text=True)
+    built = subprocess.run([fpc, "-O1", str(path)], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout[-3000:] + built.stderr[-2000:]
     exe = tmp_path / ("owners.exe" if os.name == "nt" else "owners")
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
@@ -88,26 +97,27 @@ _TARGET = [("StatusForm.pas", "CommandTarget")]
 FOCUS = r"C:\b\front.PcbDoc"
 
 
-@pytest.mark.parametrize("params, want", [
-    # the document the command names, never the one in front
-    ('{"project_path":"C:\\p\\a.PrjPcb"}', r"C:\p\a.PrjPcb"),
-    ('{"library_path":"C:\\l\\x.SchLib"}', r"C:\l\x.SchLib"),
-    ('{"sheet_path":"C:\\p\\s.SchDoc"}', r"C:\p\s.SchDoc"),
-    ('{"document_path":"C:\\p\\d.SchDoc"}', r"C:\p\d.SchDoc"),
-    ('{"scope":"doc:C:\\p\\s.SchDoc"}', r"C:\p\s.SchDoc"),
-    ('{"board_path":"C:\\b\\b.PcbDoc"}', r"C:\b\b.PcbDoc"),
-    ('{"file_path":"C:\\f\\f.PcbLib"}', r"C:\f\f.PcbLib"),
-    # a sheet named beside its project is the narrower target
-    ('{"project_path":"C:\\p\\a.PrjPcb","sheet_path":"C:\\p\\s.SchDoc"}',
-     r"C:\p\s.SchDoc"),
-    # a scope that names no document, or nothing named: the front one
-    ('{"scope":"active_doc"}', FOCUS),
-    ('{"x":"1"}', FOCUS),
-])
+@pytest.mark.parametrize(
+    "params, want",
+    [
+        # the document the command names, never the one in front
+        ('{"project_path":"C:\\p\\a.PrjPcb"}', r"C:\p\a.PrjPcb"),
+        ('{"library_path":"C:\\l\\x.SchLib"}', r"C:\l\x.SchLib"),
+        ('{"sheet_path":"C:\\p\\s.SchDoc"}', r"C:\p\s.SchDoc"),
+        ('{"document_path":"C:\\p\\d.SchDoc"}', r"C:\p\d.SchDoc"),
+        ('{"scope":"doc:C:\\p\\s.SchDoc"}', r"C:\p\s.SchDoc"),
+        ('{"board_path":"C:\\b\\b.PcbDoc"}', r"C:\b\b.PcbDoc"),
+        ('{"file_path":"C:\\f\\f.PcbLib"}', r"C:\f\f.PcbLib"),
+        # a sheet named beside its project is the narrower target
+        ('{"project_path":"C:\\p\\a.PrjPcb","sheet_path":"C:\\p\\s.SchDoc"}', r"C:\p\s.SchDoc"),
+        # a scope that names no document, or nothing named: the front one
+        ('{"scope":"active_doc"}', FOCUS),
+        ('{"x":"1"}', FOCUS),
+    ],
+)
 def test_a_write_is_checked_against_the_document_it_names(tmp_path, params, want):
     json = params.replace("\\\\", "\\")
-    out = _run(tmp_path, _TARGET,
-               [f"  WriteLn(CommandTarget({_pas(json)}, {_pas(FOCUS)}));"])
+    out = _run(tmp_path, _TARGET, [f"  WriteLn(CommandTarget({_pas(json)}, {_pas(FOCUS)}));"])
     assert out == [want]
 
 
@@ -127,39 +137,59 @@ def test_opening_a_project_neither_claims_nor_is_refused():
 
 # -- giving a document back ----------------------------------------------------
 
-_OWNERS = [("Main.pas", "OwnerKey"), ("Main.pas", "OwnerRecord"),
-           ("Main.pas", "OwnerField"), ("Main.pas", "OwnerDrop"),
-           ("Main.pas", "OwnerSet"), ("Main.pas", "RequestTag"),
-           ("Application.pas", "OwnerKeyHeldBy")]
+_OWNERS = [
+    ("Main.pas", "OwnerKey"),
+    ("Main.pas", "OwnerRecord"),
+    ("Main.pas", "OwnerField"),
+    ("Main.pas", "OwnerDrop"),
+    ("Main.pas", "OwnerSet"),
+    ("Main.pas", "RequestTag"),
+    ("Application.pas", "OwnerKeyHeldBy"),
+]
 
 
 def test_a_dropped_document_is_free_and_the_others_stay_held(tmp_path):
-    out = _run(tmp_path, _OWNERS, [
-        "  OwnerSet(OwnerKey('C:\\a.PcbDoc'), 'aaaa1111', 'pcb.place_tracks');",
-        "  OwnerSet(OwnerKey('C:\\b.SchDoc'), 'bbbb2222', 'sch.place_wires');",
-        "  OwnerSet(OwnerKey('C:\\c.PcbLib'), 'aaaa1111', 'library.add_pins');",
-        "  WriteLn(OwnerKeyHeldBy('aaaa1111'));",
-        "  OwnerDrop(OwnerKey('c:/a.pcbdoc'));",
-        "  WriteLn(OwnerRecord(OwnerKey('C:\\a.PcbDoc')) = '');",
-        "  WriteLn(OwnerField(OwnerRecord(OwnerKey('C:\\b.SchDoc')), 0));",
-        "  WriteLn(OwnerKeyHeldBy('aaaa1111'));",
-        "  OwnerDrop(OwnerKey('C:\\c.PcbLib'));",
-        "  WriteLn('[' + OwnerKeyHeldBy('aaaa1111') + ']');",
-        "  WriteLn(OwnerKeyHeldBy('bbbb2222'));",
-        "  OwnerDrop(OwnerKey('C:\\nothing.SchDoc'));",
-        "  WriteLn(OwnerField(OwnerRecord(OwnerKey('C:\\b.SchDoc')), 2));",
-    ])
-    assert out == [r"C:\A.PCBDOC", "TRUE", "bbbb2222", r"C:\C.PCBLIB",
-                   "[]", r"C:\B.SCHDOC", "sch.place_wires"]
+    out = _run(
+        tmp_path,
+        _OWNERS,
+        [
+            "  OwnerSet(OwnerKey('C:\\a.PcbDoc'), 'aaaa1111', 'pcb.place_tracks');",
+            "  OwnerSet(OwnerKey('C:\\b.SchDoc'), 'bbbb2222', 'sch.place_wires');",
+            "  OwnerSet(OwnerKey('C:\\c.PcbLib'), 'aaaa1111', 'library.add_pins');",
+            "  WriteLn(OwnerKeyHeldBy('aaaa1111'));",
+            "  OwnerDrop(OwnerKey('c:/a.pcbdoc'));",
+            "  WriteLn(OwnerRecord(OwnerKey('C:\\a.PcbDoc')) = '');",
+            "  WriteLn(OwnerField(OwnerRecord(OwnerKey('C:\\b.SchDoc')), 0));",
+            "  WriteLn(OwnerKeyHeldBy('aaaa1111'));",
+            "  OwnerDrop(OwnerKey('C:\\c.PcbLib'));",
+            "  WriteLn('[' + OwnerKeyHeldBy('aaaa1111') + ']');",
+            "  WriteLn(OwnerKeyHeldBy('bbbb2222'));",
+            "  OwnerDrop(OwnerKey('C:\\nothing.SchDoc'));",
+            "  WriteLn(OwnerField(OwnerRecord(OwnerKey('C:\\b.SchDoc')), 2));",
+        ],
+    )
+    assert out == [
+        r"C:\A.PCBDOC",
+        "TRUE",
+        "bbbb2222",
+        r"C:\C.PCBLIB",
+        "[]",
+        r"C:\B.SCHDOC",
+        "sch.place_wires",
+    ]
 
 
 def test_a_set_replaces_the_record_instead_of_adding_one(tmp_path):
-    out = _run(tmp_path, _OWNERS, [
-        "  OwnerSet(OwnerKey('C:\\a.PcbDoc'), 'aaaa1111', 'one');",
-        "  OwnerSet(OwnerKey('C:\\a.PcbDoc'), 'bbbb2222', 'two');",
-        "  OwnerDrop(OwnerKey('C:\\a.PcbDoc'));",
-        "  WriteLn('[' + DocOwners + ']');",
-    ])
+    out = _run(
+        tmp_path,
+        _OWNERS,
+        [
+            "  OwnerSet(OwnerKey('C:\\a.PcbDoc'), 'aaaa1111', 'one');",
+            "  OwnerSet(OwnerKey('C:\\a.PcbDoc'), 'bbbb2222', 'two');",
+            "  OwnerDrop(OwnerKey('C:\\a.PcbDoc'));",
+            "  WriteLn('[' + DocOwners + ']');",
+        ],
+    )
     assert out == ["[]"]
 
 
@@ -178,7 +208,7 @@ def test_the_refusal_says_how_it_ends():
 
 
 def _Bridge():
-    return RecordingBridge(default={'released': []})
+    return RecordingBridge(default={"released": []})
 
 
 _Mcp = FakeMcp
@@ -187,6 +217,7 @@ _Mcp = FakeMcp
 @pytest.mark.asyncio
 async def test_the_tool_releases_one_document_or_all(monkeypatch):
     from eda_agent.tools import application
+
     bridge = _Bridge()
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()

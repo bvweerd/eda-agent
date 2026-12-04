@@ -1,7 +1,7 @@
 # Install once:  pre-commit install --hook-type pre-commit --hook-type pre-push
 # Run by hand:   pre-commit run --all-files
 #
-# On commit: file hygiene, ruff, mypy and the DelphiScript lint.
+# On commit: file hygiene, ruff (lint and format), mypy and the DelphiScript lint.
 # On push: scripts/check.py (the repo guards and the tests your branch touches).
 # ruff and mypy run from the dev install (pip install -e .[dev]), so the
 # hooks check with the same versions and the same dependencies as CI.
@@ -25,6 +25,12 @@ repos:
       - id: ruff
         name: ruff
         entry: ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format --force-exclude
         language: system
         types_or: [python, pyi]
         require_serial: true

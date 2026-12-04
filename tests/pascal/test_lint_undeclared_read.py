@@ -60,8 +60,8 @@ def _scan(tmp_path, text, external=None):
     unit = tmp_path / "Probe.pas"
     unit.write_text(text, encoding="utf-8")
     return lint._scan_undeclared_read(
-        [str(unit)], external={"stringreplace", "rfreplaceall"}
-        if external is None else external)
+        [str(unit)], external={"stringreplace", "rfreplaceall"} if external is None else external
+    )
 
 
 def _names(findings):
@@ -73,16 +73,19 @@ def test_a_unit_whose_every_name_is_declared_is_clean(tmp_path):
 
 
 def test_a_name_declared_nowhere_is_reported(tmp_path):
-    bad = UNIT.replace("Result := First + Second",
-                       "Result := IntToStr(ErrorLevel) + SuppressedText + First + Second")
+    bad = UNIT.replace(
+        "Result := First + Second",
+        "Result := IntToStr(ErrorLevel) + SuppressedText + First + Second",
+    )
     found = _scan(tmp_path, bad)
     assert _names(found) == ["ErrorLevel", "SuppressedText"]
     assert all(f.rule == "undeclared-read" and f.severity == "error" for f in found)
 
 
 def test_a_helper_whose_definition_is_gone_is_reported(tmp_path):
-    gone = UNIT.replace("Function Helper(A : Integer) : Integer;\nBegin\n"
-                        "    Result := A + LIMIT;\nEnd;\n", "")
+    gone = UNIT.replace(
+        "Function Helper(A : Integer) : Integer;\nBegin\n    Result := A + LIMIT;\nEnd;\n", ""
+    )
     assert _names(_scan(tmp_path, gone)) == ["Helper"]
 
 
@@ -108,16 +111,20 @@ def test_the_bridge_scripts_pass_the_rule():
 
 
 def test_the_build_runs_the_rule():
-    body = re.search(r"(?ms)^def run_lint\b.*?^    return errors", (
-        SCRIPTS / "lint.py").read_text(encoding="utf-8")).group(0)
+    body = re.search(
+        r"(?ms)^def run_lint\b.*?^    return errors",
+        (SCRIPTS / "lint.py").read_text(encoding="utf-8"),
+    ).group(0)
     assert "_scan_undeclared_read(targets)" in body
 
 
 def test_every_listed_name_is_one_the_scripts_read():
     """A name the scripts no longer read would hide the next misspelling."""
     targets = [str(SCRIPTS / f) for f in lint.PAS_FILES]
-    read = {_n.lower() for _n in _names(lint._scan_undeclared_read(
-        targets, external=lint._form_control_names()))}
+    read = {
+        _n.lower()
+        for _n in _names(lint._scan_undeclared_read(targets, external=lint._form_control_names()))
+    }
     listed = lint.load_external_names()
     assert listed - read == set()
 
@@ -128,8 +135,7 @@ REFERENCE = REPO / "reference"
 ALTIUM_SCRIPTS = REFERENCE / "altium-scripting-reference"
 
 
-@pytest.mark.skipif(not ALTIUM_SCRIPTS.is_dir(),
-                    reason="Altium's script reference is local only")
+@pytest.mark.skipif(not ALTIUM_SCRIPTS.is_dir(), reason="Altium's script reference is local only")
 def test_every_listed_name_is_in_altiums_own_scripts():
     words = set()
     for root, _dirs, files in os.walk(REFERENCE):

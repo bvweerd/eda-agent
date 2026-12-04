@@ -22,13 +22,13 @@ GENERIC = REPO / "scripts" / "altium" / "Generic.pas"
 def _body() -> str:
     src = GENERIC.read_text(encoding="latin-1")
     start = src.index("Function Gen_ZoomToXY(")
-    return src[start:src.index("\nFunction ", start + 1)]
+    return src[start : src.index("\nFunction ", start + 1)]
 
 
 def _sch_branch() -> str:
     body = _body()
     start = body.index("Else If SchDoc <> Nil Then")
-    return body[start:body.index("'NO_DOCUMENT'", start)]
+    return body[start : body.index("'NO_DOCUMENT'", start)]
 
 
 def test_no_process_the_schematic_server_lacks():
@@ -41,8 +41,12 @@ def test_the_view_is_fitted_to_the_square_round_the_point():
     assert "RunProcess('Sch:Zoom');" in branch
     # Every corner is given: the process prompts for corners it lacks, and a
     # prompt waiting for a click would hold the polling loop.
-    for name, value in (("Location1.x", "Cx - Rad"), ("Location1.y", "Cy - Rad"),
-                        ("Location2.x", "Cx + Rad"), ("Location2.y", "Cy + Rad")):
+    for name, value in (
+        ("Location1.x", "Cx - Rad"),
+        ("Location1.y", "Cy - Rad"),
+        ("Location2.x", "Cx + Rad"),
+        ("Location2.y", "Cy + Rad"),
+    ):
         assert f"AddStringParameter('{name}', IntToStr({value}));" in branch, name
 
 
@@ -50,13 +54,15 @@ def test_the_corners_are_in_internal_units():
     # Measured: corners given in mils were read as internal units and the
     # view went to the sheet origin at full zoom.
     body = _body()
-    assert (body.index("Cx := MilsToCoordF(StrToFloatDef(XStr, 0))")
-            < body.index("If Board <> Nil Then"))
+    assert body.index("Cx := MilsToCoordF(StrToFloatDef(XStr, 0))") < body.index(
+        "If Board <> Nil Then"
+    )
     branch = _sch_branch()
     assert "XStr" not in branch.split("Result :=")[0]
 
 
 def test_the_parameters_are_reset_before_the_zoom():
     branch = _sch_branch()
-    assert (branch.index("ResetParameters;")
-            < branch.index("AddStringParameter('Action', 'ZoomArea');"))
+    assert branch.index("ResetParameters;") < branch.index(
+        "AddStringParameter('Action', 'ZoomArea');"
+    )

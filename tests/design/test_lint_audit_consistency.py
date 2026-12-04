@@ -61,8 +61,7 @@ def test_pascal_dispatcher_matches_lint_audit_list():
         f"{sorted(only_in_dispatcher)}"
     )
     assert not only_in_list, (
-        f"LINT_AUDIT_LIST has entries missing a Pascal dispatcher branch: "
-        f"{sorted(only_in_list)}"
+        f"LINT_AUDIT_LIST has entries missing a Pascal dispatcher branch: {sorted(only_in_list)}"
     )
 
 
@@ -70,8 +69,7 @@ def test_every_audit_has_severity():
     """Every LINT_AUDIT_LIST entry has a LINT_SEVERITY tag."""
     missing = [name for name, _ in LINT_AUDIT_LIST if name not in LINT_SEVERITY]
     assert not missing, (
-        f"LINT_AUDIT_LIST entries missing a severity classification: "
-        f"{sorted(missing)}"
+        f"LINT_AUDIT_LIST entries missing a severity classification: {sorted(missing)}"
     )
 
 
@@ -80,10 +78,7 @@ def test_severity_keys_are_either_pascal_or_bom():
     list_names = {name for name, _ in LINT_AUDIT_LIST}
     valid = list_names | BOM_SIDE_AUDITS
     stray = [k for k in LINT_SEVERITY if k not in valid]
-    assert not stray, (
-        f"LINT_SEVERITY classifies audits that don't exist anywhere: "
-        f"{sorted(stray)}"
-    )
+    assert not stray, f"LINT_SEVERITY classifies audits that don't exist anywhere: {sorted(stray)}"
 
 
 def test_severity_values_are_known():

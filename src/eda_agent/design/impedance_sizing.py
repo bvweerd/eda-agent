@@ -39,25 +39,25 @@ def _t(copper_oz: float) -> float:
     return copper_oz * _OZ_TO_MILS
 
 
-def z0_microstrip(width_mils, dielectric_height_mils, dielectric_constant,
-                  copper_oz=1.0):
+def z0_microstrip(width_mils, dielectric_height_mils, dielectric_constant, copper_oz=1.0):
     """Forward IPC-2141 microstrip Z0 (kept for round-trip tests)."""
     t = _t(copper_oz)
-    return (87.0 / math.sqrt(dielectric_constant + 1.41)) * \
-        math.log(5.98 * dielectric_height_mils / (0.8 * width_mils + t))
+    return (87.0 / math.sqrt(dielectric_constant + 1.41)) * math.log(
+        5.98 * dielectric_height_mils / (0.8 * width_mils + t)
+    )
 
 
-def z0_stripline(width_mils, dielectric_height_mils, dielectric_constant,
-                 copper_oz=1.0):
+def z0_stripline(width_mils, dielectric_height_mils, dielectric_constant, copper_oz=1.0):
     """Forward symmetric-stripline Z0 (kept for round-trip tests)."""
     t = _t(copper_oz)
-    return (60.0 / math.sqrt(dielectric_constant)) * \
-        math.log(4.0 * dielectric_height_mils /
-                 (0.67 * math.pi * (0.8 * width_mils + t)))
+    return (60.0 / math.sqrt(dielectric_constant)) * math.log(
+        4.0 * dielectric_height_mils / (0.67 * math.pi * (0.8 * width_mils + t))
+    )
 
 
-def diff_coupling_factor(geometry: str, spacing_mils: float,
-                         dielectric_height_mils: float) -> float:
+def diff_coupling_factor(
+    geometry: str, spacing_mils: float, dielectric_height_mils: float
+) -> float:
     """The ``k`` in ``Zdiff = 2 Z0 k`` for a differential geometry."""
     sh = spacing_mils / dielectric_height_mils
     if geometry == "microstrip_diff":
@@ -68,13 +68,13 @@ def diff_coupling_factor(geometry: str, spacing_mils: float,
 @dataclass(frozen=True)
 class ImpedanceWidthResult:
     geometry: str
-    target_ohms: float            # the Z0 / Zdiff requested
-    single_ended_z0_ohms: float   # the SE Z0 the width must hit
-    width_mils: float             # 0.0 when infeasible
+    target_ohms: float  # the Z0 / Zdiff requested
+    single_ended_z0_ohms: float  # the SE Z0 the width must hit
+    width_mils: float  # 0.0 when infeasible
     dielectric_height_mils: float
     dielectric_constant: float
     spacing_mils: float
-    feasible: bool                # False when the target needs a width <= 0
+    feasible: bool  # False when the target needs a width <= 0
 
 
 def trace_width_for_impedance(
@@ -120,20 +120,24 @@ def trace_width_for_impedance(
         denom = 5.98 * h / math.exp(z0_se * math.sqrt(er + 1.41) / 87.0)
     else:
         # 0.8w + t = 4 h / (0.67 pi exp(Z0 sqrt(er) / 60))
-        denom = 4.0 * h / (0.67 * math.pi *
-                           math.exp(z0_se * math.sqrt(er) / 60.0))
+        denom = 4.0 * h / (0.67 * math.pi * math.exp(z0_se * math.sqrt(er) / 60.0))
     width = (denom - t) / 0.8
     feasible = width > 0.0
     return ImpedanceWidthResult(
-        geometry=geometry, target_ohms=target_ohms, single_ended_z0_ohms=z0_se,
+        geometry=geometry,
+        target_ohms=target_ohms,
+        single_ended_z0_ohms=z0_se,
         width_mils=width if feasible else 0.0,
-        dielectric_height_mils=h, dielectric_constant=er,
-        spacing_mils=spacing_mils, feasible=feasible)
+        dielectric_height_mils=h,
+        dielectric_constant=er,
+        spacing_mils=spacing_mils,
+        feasible=feasible,
+    )
 
 
-def impedance_validity(z0: float, width_mils: float,
-                       dielectric_height_mils: float,
-                       dielectric_constant: float) -> dict:
+def impedance_validity(
+    z0: float, width_mils: float, dielectric_height_mils: float, dielectric_constant: float
+) -> dict:
     """Whether a computed Z0 can be trusted, and why not.
 
     Lives in the engine so every caller of the impedance maths gets the
@@ -173,7 +177,8 @@ def impedance_validity(z0: float, width_mils: float,
             f"which is not a physical impedance. The IPC-2141 expressions "
             f"are logarithmic in (dielectric height / trace width) and "
             f"break down once the trace is wide relative to the "
-            f"dielectric. Use a field solver for this geometry.")
+            f"dielectric. Use a field solver for this geometry."
+        )
         return out
     if ratio > 2.0 or ratio < 0.1 or er < 1.0 or er > 15.0:
         out["outside_validity_range"] = True
@@ -181,7 +186,8 @@ def impedance_validity(z0: float, width_mils: float,
             f"w/h is {ratio:.2f} and er is {er}. The IPC-2141 closed form "
             f"is stated for 0.1 to 2.0 and er 1 to 15, so this figure is "
             f"an extrapolation rather than the usual +/-10 percent. "
-            f"Confirm with a field solver before committing to a stackup.")
+            f"Confirm with a field solver before committing to a stackup."
+        )
     return out
 
 

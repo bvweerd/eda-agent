@@ -48,23 +48,39 @@ SECTIONS = (
 
 #: Other words a note may be filed under, and the topic they mean.
 TOPIC_ALIASES = {
-    "stack-up": "stackup", "stack_up": "stackup", "impedance": "stackup",
-    "critical": "critical_routes", "critical_route": "critical_routes",
+    "stack-up": "stackup",
+    "stack_up": "stackup",
+    "impedance": "stackup",
+    "critical": "critical_routes",
+    "critical_route": "critical_routes",
     "routes": "critical_routes",
-    "power_path": "power", "power_paths": "power",
-    "plane": "planes", "pour": "planes", "pours": "planes",
-    "fanout": "planes", "fan-out": "planes", "fan_out": "planes",
-    "via_in_pad": "planes", "via-in-pad": "planes",
+    "power_path": "power",
+    "power_paths": "power",
+    "plane": "planes",
+    "pour": "planes",
+    "pours": "planes",
+    "fanout": "planes",
+    "fan-out": "planes",
+    "fan_out": "planes",
+    "via_in_pad": "planes",
+    "via-in-pad": "planes",
     "silk": "silkscreen",
-    "sim": "simulation", "simulations": "simulation",
-    "issues": "issue", "open_issue": "issue", "open_issues": "issue",
+    "sim": "simulation",
+    "simulations": "simulation",
+    "issues": "issue",
+    "open_issue": "issue",
+    "open_issues": "issue",
     "decisions": "decision",
 }
 
 #: The stage whose logged verdict belongs in each section.
-_STAGE_OF = {"placement": "placement", "stackup": "rules_stackup",
-             "critical_routes": "routing", "planes": "pours_tuning",
-             "verification": "verification"}
+_STAGE_OF = {
+    "placement": "placement",
+    "stackup": "rules_stackup",
+    "critical_routes": "routing",
+    "planes": "pours_tuning",
+    "verification": "verification",
+}
 
 #: Findings listed per kind before "and N more".
 SHOWN = 10
@@ -115,8 +131,11 @@ def _findings(items: Any, label: str) -> list[str]:
 
 
 def _counts(rec: dict) -> str:
-    counts = rec.get("counts") if isinstance(rec.get("counts"), dict) else {
-        k: v for k, v in rec.items() if isinstance(v, (int, float, str, bool))}
+    counts = (
+        rec.get("counts")
+        if isinstance(rec.get("counts"), dict)
+        else {k: v for k, v in rec.items() if isinstance(v, (int, float, str, bool))}
+    )
     return ", ".join(f"{k} {_cell(v)}" for k, v in counts.items())
 
 
@@ -148,20 +167,22 @@ class _Journal:
                 self.verdicts[p["stage"]] = p.get("verdict", "") or ""
             elif ev.kind == KIND_PLAN_REVISION:
                 summary = p.get("summary", "")
-                self.decisions.append(f"Plan revision {p.get('revision', '?')}"
-                                      + (f": {_line(summary)}" if summary else ""))
+                self.decisions.append(
+                    f"Plan revision {p.get('revision', '?')}"
+                    + (f": {_line(summary)}" if summary else "")
+                )
             elif ev.kind == KIND_BLOCKED:
                 asked.append(_line(p.get("question", "")))
             elif ev.kind == KIND_RESOLVED:
                 q = asked.pop() if asked else ""
-                self.decisions.append((f"Asked: {q} Answered: " if q else "Answered: ")
-                                      + _line(p.get("answer", "")))
+                self.decisions.append(
+                    (f"Asked: {q} Answered: " if q else "Answered: ") + _line(p.get("answer", ""))
+                )
             elif ev.kind == KIND_ARTIFACT:
                 self.artifacts.append(p)
 
     def note_lines(self, topic: str) -> list[str]:
-        return [f"- {_line(n.get('text', ''))}" for n in self.notes.get(topic, [])
-                if n.get("text")]
+        return [f"- {_line(n.get('text', ''))}" for n in self.notes.get(topic, []) if n.get("text")]
 
     def stage_line(self, stage: str) -> list[str]:
         text = self.verdicts.get(stage)
@@ -189,24 +210,30 @@ class _Journal:
         return out
 
     def artifact_lines(self, *words: str) -> list[str]:
-        return [f"- Artifact ({a.get('kind') or 'file'}): {a.get('path', '')}"
-                for a in self.artifacts
-                if any(w in (a.get("kind") or "").lower() for w in words)]
+        return [
+            f"- Artifact ({a.get('kind') or 'file'}): {a.get('path', '')}"
+            for a in self.artifacts
+            if any(w in (a.get("kind") or "").lower() for w in words)
+        ]
 
 
 # ---------------------------------------------------------------------------
 # Sections
 # ---------------------------------------------------------------------------
 
+
 def _placement(j: _Journal) -> list[str]:
     out = j.note_lines("placement") + j.stage_line("placement")
     stage, rec = j.record("placement_audit")
     if rec:
         out.append(f"- placement_audit (logged with {stage}): {_counts(rec)}")
-        for key, label in (("overlaps", "overlap"), ("pad_gaps", "pad gap"),
-                           ("on_keepouts", "on a keepout"),
-                           ("on_mounting_holes", "on a mounting hole"),
-                           ("off_board", "off the board")):
+        for key, label in (
+            ("overlaps", "overlap"),
+            ("pad_gaps", "pad gap"),
+            ("on_keepouts", "on a keepout"),
+            ("on_mounting_holes", "on a mounting hole"),
+            ("off_board", "off the board"),
+        ):
             out += _findings(rec.get(key), label)
     return out
 
@@ -230,34 +257,68 @@ def _critical_routes(j: _Journal) -> list[str]:
     out = j.note_lines("critical_routes") + j.stage_line("routing")
     routes = [r for r in j.lists("critical_routes") if isinstance(r, dict)]
     if routes:
-        out += [""] + _table(
-            ["Net", "Length (mils)", "Skew (ps)", "Layer changes", "Return vias",
-             "Exceptions"],
-            [[r.get("net"), r.get("length_mils"), r.get("skew_ps"),
-              r.get("layer_changes"), r.get("return_vias"), r.get("exceptions")]
-             for r in routes]) + [""]
+        out += (
+            [""]
+            + _table(
+                ["Net", "Length (mils)", "Skew (ps)", "Layer changes", "Return vias", "Exceptions"],
+                [
+                    [
+                        r.get("net"),
+                        r.get("length_mils"),
+                        r.get("skew_ps"),
+                        r.get("layer_changes"),
+                        r.get("return_vias"),
+                        r.get("exceptions"),
+                    ]
+                    for r in routes
+                ],
+            )
+            + [""]
+        )
     stage, rec = j.record("pcb_calc_length_match")
     if rec:
-        out.append(f"- Length match (logged with {stage}): worst skew "
-                   f"{_cell(rec.get('worst_skew_ps'))} ps against a budget of "
-                   f"{_cell(rec.get('skew_budget_ps'))} ps; all matched: "
-                   f"{_cell(rec.get('all_matched'))}")
+        out.append(
+            f"- Length match (logged with {stage}): worst skew "
+            f"{_cell(rec.get('worst_skew_ps'))} ps against a budget of "
+            f"{_cell(rec.get('skew_budget_ps'))} ps; all matched: "
+            f"{_cell(rec.get('all_matched'))}"
+        )
         members = [m for m in rec.get("members") or [] if isinstance(m, dict)]
         if members:
-            out += [""] + _table(
-                ["Net", "Length (mils)", "Mismatch (mils)", "Skew (ps)", "Within tolerance"],
-                [[m.get("net"), m.get("length_mils"), m.get("mismatch_mils"),
-                  m.get("skew_ps"), m.get("within_tolerance")] for m in members]) + [""]
+            out += (
+                [""]
+                + _table(
+                    ["Net", "Length (mils)", "Mismatch (mils)", "Skew (ps)", "Within tolerance"],
+                    [
+                        [
+                            m.get("net"),
+                            m.get("length_mils"),
+                            m.get("mismatch_mils"),
+                            m.get("skew_ps"),
+                            m.get("within_tolerance"),
+                        ]
+                        for m in members
+                    ],
+                )
+                + [""]
+            )
     stage, rec = j.record("return_via_audit")
     if rec:
-        out.append(f"- Return vias (logged with {stage}): {_counts(rec)}"
-                   + (f"; scope: {rec['scope']}" if rec.get("scope") else ""))
+        out.append(
+            f"- Return vias (logged with {stage}): {_counts(rec)}"
+            + (f"; scope: {rec['scope']}" if rec.get("scope") else "")
+        )
         for e in (rec.get("exceptions") or [])[:SHOWN]:
             if isinstance(e, dict):
                 near = e.get("nearest_return_mils")
-                out.append(f"  - exception: net {_cell(e.get('net'))}{_at(e)}, nearest "
-                           + ("return via none on the board" if near is None
-                              else f"return via {_cell(near)} mil"))
+                out.append(
+                    f"  - exception: net {_cell(e.get('net'))}{_at(e)}, nearest "
+                    + (
+                        "return via none on the board"
+                        if near is None
+                        else f"return via {_cell(near)} mil"
+                    )
+                )
         extra = len(rec.get("exceptions") or []) - SHOWN
         if extra > 0:
             out.append(f"  - and {extra} more")
@@ -279,9 +340,11 @@ def _planes(j: _Journal) -> list[str]:
         out.append(f"- plane_region_audit (logged with {stage}): {_counts(rec)}")
         for n in (rec.get("nets") or [])[:SHOWN]:
             if isinstance(n, dict):
-                out.append(f"  - {_cell(n.get('net'))} on {_cell(n.get('layer'))}: "
-                           f"{_cell(n.get('pieces'))} piece(s), "
-                           + ("one piece" if n.get("one_piece") else "NOT one piece"))
+                out.append(
+                    f"  - {_cell(n.get('net'))} on {_cell(n.get('layer'))}: "
+                    f"{_cell(n.get('pieces'))} piece(s), "
+                    + ("one piece" if n.get("one_piece") else "NOT one piece")
+                )
         out += _findings(rec.get("islands"), "island")
     return out
 
@@ -301,11 +364,18 @@ def _verification(j: _Journal) -> list[str]:
         for r in verdict["criteria"]:
             # Where the number came from: the gate's own check, or the other
             # report of it that was logged instead (pcb_run_drc for drc).
-            check, metric = (r["source"].split(".", 1) if r["got"] is not None
-                             else (r["check"], r["metric"]))
-            rows.append([check, metric,
-                         f"{r['op']} {r['want']}" if r["op"] != "listed" else "listed",
-                         r["got"], {True: "yes", False: "NO", None: "not logged"}[r["pass"]]])
+            check, metric = (
+                r["source"].split(".", 1) if r["got"] is not None else (r["check"], r["metric"])
+            )
+            rows.append(
+                [
+                    check,
+                    metric,
+                    f"{r['op']} {r['want']}" if r["op"] != "listed" else "listed",
+                    r["got"],
+                    {True: "yes", False: "NO", None: "not logged"}[r["pass"]],
+                ]
+            )
         out += _table(["Check", "Metric", "Wants", "Got", "Pass"], rows)
     stage, rec = j.record("drc")
     if rec:
@@ -334,8 +404,10 @@ def _issues(j: _Journal) -> list[str]:
         if verdict["verdict"] == "fail":
             out.append(f"- Gate for {stage} fails: " + "; ".join(verdict["failed"]))
         elif verdict["verdict"] == "incomplete":
-            out.append(f"- Gate for {stage} not fully measured; not logged: "
-                       + "; ".join(verdict["missing"]))
+            out.append(
+                f"- Gate for {stage} not fully measured; not logged: "
+                + "; ".join(verdict["missing"])
+            )
     unreached = [s for s in STAGES if s not in j.state.stage_status]
     if unreached:
         out.append("- Stages not reached: " + ", ".join(unreached))
@@ -343,9 +415,15 @@ def _issues(j: _Journal) -> list[str]:
 
 
 _BUILDERS = {
-    "placement": _placement, "stackup": _stackup, "critical_routes": _critical_routes,
-    "power": _power, "planes": _planes, "silkscreen": _silkscreen,
-    "verification": _verification, "simulation": _simulation, "issue": _issues,
+    "placement": _placement,
+    "stackup": _stackup,
+    "critical_routes": _critical_routes,
+    "power": _power,
+    "planes": _planes,
+    "silkscreen": _silkscreen,
+    "verification": _verification,
+    "simulation": _simulation,
+    "issue": _issues,
 }
 
 
@@ -353,10 +431,14 @@ def build_report(journal) -> str:
     """The run's report as markdown, from a ``session.SessionJournal``."""
     j = _Journal(journal)
     st = j.state
-    out = [f"# Design report: {j.session_id}", "",
-           f"Written from the session journal ({st.event_count} events"
-           + (f", started {st.created}" if st.created else "")
-           + "). It reports what the run logged and nothing else.", ""]
+    out = [
+        f"# Design report: {j.session_id}",
+        "",
+        f"Written from the session journal ({st.event_count} events"
+        + (f", started {st.created}" if st.created else "")
+        + "). It reports what the run logged and nothing else.",
+        "",
+    ]
 
     out += ["## Requirement", "", _line(st.requirement) if st.requirement.strip() else NOTHING, ""]
 
@@ -365,8 +447,14 @@ def build_report(journal) -> str:
     for stage in STAGES:
         logged = st.stage_status.get(stage, "not reached")
         verdict = j.gates.get(stage)
-        rows.append([stage, logged, st.attempts.get(stage, 0) or "-",
-                     verdict["verdict"] if verdict else "-"])
+        rows.append(
+            [
+                stage,
+                logged,
+                st.attempts.get(stage, 0) or "-",
+                verdict["verdict"] if verdict else "-",
+            ]
+        )
     out += _table(["Stage", "Logged", "Attempts", "Gate"], rows) + [""]
     said = [f"- {s}: {_line(j.verdicts[s])}" for s in STAGES if j.verdicts.get(s)]
     out += (said + [""]) if said else []

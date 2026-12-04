@@ -18,6 +18,7 @@ screen.
 
 Altium's program files, read only. No design file is touched.
 """
+
 from __future__ import annotations
 
 import re
@@ -37,8 +38,7 @@ EDITOR_MENUS = {
 }
 
 _TOKEN = re.compile(r"//[^\n]*|'(?:[^']|'')*'|=|[^\s=']+")
-_LEAVES = {"PL", "PLRepeat", "Link", "LinkRepeat", "Separator", "TreeCopy",
-           "Deletion", "TreeLink"}
+_LEAVES = {"PL", "PLRepeat", "Link", "LinkRepeat", "Separator", "TreeCopy", "Deletion", "TreeLink"}
 
 #: Part of the disk cache's name. Raised when the walk changes, so items
 #: read by an older walk are not served again.
@@ -59,9 +59,13 @@ class MenuItem:
     ids: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
-        return {"path": "|".join(self.path), "command": self.command,
-                "params": self.params, "shortcut": self.shortcut,
-                "description": self.description}
+        return {
+            "path": "|".join(self.path),
+            "command": self.command,
+            "params": self.params,
+            "shortcut": self.shortcut,
+            "description": self.description,
+        }
 
 
 def _value(token: str) -> str:
@@ -107,8 +111,7 @@ def _parse(text: str):
         elif word == "Tree" and i + 1 < len(tokens):
             ident = tokens[i + 1]
             found, i = attrs(i + 2)
-            node = {"kind": "Tree", "id": ident, "attrs": found,
-                    "children": []}
+            node = {"kind": "Tree", "id": ident, "attrs": found, "children": []}
             trees[ident] = node
             if stack:
                 stack[-1]["children"].append(node)
@@ -117,8 +120,7 @@ def _parse(text: str):
             # A block: its items are children, and its own End closes it.
             ident = tokens[i + 1]
             found, i = attrs(i + 2)
-            node = {"kind": word, "id": ident, "attrs": found,
-                    "children": []}
+            node = {"kind": word, "id": ident, "attrs": found, "children": []}
             edits.append(node)
             stack.append(node)
         elif word in _LEAVES and i + 1 < len(tokens):
@@ -139,8 +141,7 @@ def _parse(text: str):
 
 
 def _caption(text: str) -> str:
-    return re.sub(r"\s*\(&?\w\)", "", text or "").replace("&", "").strip() \
-        .rstrip(".").strip()
+    return re.sub(r"\s*\(&?\w\)", "", text or "").replace("&", "").strip().rstrip(".").strip()
 
 
 @lru_cache(maxsize=4)
@@ -187,7 +188,7 @@ def _children(node, suffix: str, edits: dict) -> list:
         elif change["attrs"].get("InsertType", "").lower() == "before":
             out[at:at] = added
         else:
-            out[at + 1:at + 1] = added
+            out[at + 1 : at + 1] = added
     return out
 
 
@@ -197,18 +198,32 @@ def _walk(node, trees, entries, path, ids, out, depth=0, suffix="", edits=None):
     for child, child_suffix in _children(node, suffix, edits or {}):
         kind = child["kind"]
         if kind == "Tree":
-            _walk(child, trees, entries,
-                  path + [_caption(child["attrs"].get("Caption", ""))],
-                  ids + [f"Tree {child['id']}"], out, depth + 1,
-                  child_suffix, edits)
+            _walk(
+                child,
+                trees,
+                entries,
+                path + [_caption(child["attrs"].get("Caption", ""))],
+                ids + [f"Tree {child['id']}"],
+                out,
+                depth + 1,
+                child_suffix,
+                edits,
+            )
         elif kind == "TreeCopy":
             original = trees.get(child["attrs"].get("OriginalID", ""))
             if original is not None:
-                name = (child["attrs"].get("Caption")
-                        or original["attrs"].get("Caption", ""))
-                _walk(original, trees, entries, path + [_caption(name)],
-                      ids + [f"Tree {original['id']}"], out, depth + 1,
-                      child["attrs"].get("IDSuffix", "") + child_suffix, edits)
+                name = child["attrs"].get("Caption") or original["attrs"].get("Caption", "")
+                _walk(
+                    original,
+                    trees,
+                    entries,
+                    path + [_caption(name)],
+                    ids + [f"Tree {original['id']}"],
+                    out,
+                    depth + 1,
+                    child["attrs"].get("IDSuffix", "") + child_suffix,
+                    edits,
+                )
         elif kind == "Link":
             entry = entries.get(child["attrs"].get("PLID", ""))
             if entry is None:
@@ -217,19 +232,24 @@ def _walk(node, trees, entries, path, ids, out, depth=0, suffix="", edits=None):
             name = child["attrs"].get("Caption") or a.get("Caption", "")
             if not _caption(name) or not a.get("Command"):
                 continue
-            out.append(MenuItem(
-                path=path + [_caption(name)], command=a.get("Command", ""),
-                params=a.get("Params", ""), shortcut=a.get("Shortcut1", ""),
-                plid=entry["id"], description=a.get("Description", ""),
-                ids=ids + [f"PL {entry['id']}"]))
+            out.append(
+                MenuItem(
+                    path=path + [_caption(name)],
+                    command=a.get("Command", ""),
+                    params=a.get("Params", ""),
+                    shortcut=a.get("Shortcut1", ""),
+                    plid=entry["id"],
+                    description=a.get("Description", ""),
+                    ids=ids + [f"PL {entry['id']}"],
+                )
+            )
 
 
 @lru_cache(maxsize=16)
 def _items(install: str, editor: str) -> tuple:
     """One editor's items, from the disk cache when this install has
     been read before."""
-    stored = altium_locale.disk_cache_read(f"{_CACHE_FORMAT}-{editor}",
-                                           Path(install))
+    stored = altium_locale.disk_cache_read(f"{_CACHE_FORMAT}-{editor}", Path(install))
     if stored is not None:
         return tuple(MenuItem(**row) for row in stored)
     entries, trees, edits = _load(install)
@@ -239,10 +259,21 @@ def _items(install: str, editor: str) -> tuple:
     out: list = []
     _walk(root, trees, entries, [], [], out, edits=edits)
     altium_locale.disk_cache_write(
-        f"{_CACHE_FORMAT}-{editor}", Path(install),
-        [{"path": i.path, "command": i.command, "params": i.params,
-          "shortcut": i.shortcut, "plid": i.plid,
-          "description": i.description, "ids": i.ids} for i in out])
+        f"{_CACHE_FORMAT}-{editor}",
+        Path(install),
+        [
+            {
+                "path": i.path,
+                "command": i.command,
+                "params": i.params,
+                "shortcut": i.shortcut,
+                "plid": i.plid,
+                "description": i.description,
+                "ids": i.ids,
+            }
+            for i in out
+        ],
+    )
     return tuple(out)
 
 
@@ -261,8 +292,11 @@ def _flat(text: str) -> str:
 def resolve(menu_path, editor: str, install: Path | None = None):
     """The item a pipe path names, in English or in any language Altium
     ships, or None. Accelerators and "..." are ignored."""
-    levels = ([str(x) for x in menu_path] if isinstance(menu_path, (list, tuple))
-              else list(str(menu_path or "").split("|")))
+    levels = (
+        [str(x) for x in menu_path]
+        if isinstance(menu_path, (list, tuple))
+        else list(str(menu_path or "").split("|"))
+    )
     want = [_flat(level) for level in levels if level.strip()]
     if not want:
         return None
@@ -275,15 +309,15 @@ def resolve(menu_path, editor: str, install: Path | None = None):
     for item in items:
         if len(item.path) != len(want):
             continue
-        if all(w == _flat(p) or w in {
-                _flat(t) for t in altium_locale.all_captions_for(p, install)}
-               for w, p in zip(want, item.path, strict=True)):
+        if all(
+            w == _flat(p) or w in {_flat(t) for t in altium_locale.all_captions_for(p, install)}
+            for w, p in zip(want, item.path, strict=True)
+        ):
             return item
     return None
 
 
-def nearest(menu_path, editor: str, limit: int = 8,
-            install: Path | None = None) -> list:
+def nearest(menu_path, editor: str, limit: int = 8, install: Path | None = None) -> list:
     """The paths closest to one that does not exist, for a misspelling or
     a submenu named wrongly: word search first, then by similarity."""
     import difflib
@@ -292,16 +326,18 @@ def nearest(menu_path, editor: str, limit: int = 8,
     hits = search(text, editor, limit, install)
     if hits:
         return hits
-    items = menu_items(editor, install) if editor else [
-        i for name in EDITOR_MENUS for i in menu_items(name, install)]
+    items = (
+        menu_items(editor, install)
+        if editor
+        else [i for name in EDITOR_MENUS for i in menu_items(name, install)]
+    )
     paths = {"|".join(i.path).lower(): i for i in items}
     want = "|".join(_flat(p) for p in str(menu_path).split("|"))
     close = difflib.get_close_matches(want, list(paths), n=limit, cutoff=0.6)
     return [{"editor": editor or None, **paths[p].as_dict()} for p in close]
 
 
-def search(query: str, editor: str = "", limit: int = 20,
-           install: Path | None = None) -> list:
+def search(query: str, editor: str = "", limit: int = 20, install: Path | None = None) -> list:
     """Menu items whose path, command or description contains every word
     of the query. Words may be in any language Altium ships."""
     words = [w for w in _flat(query).split() if w]
@@ -311,12 +347,11 @@ def search(query: str, editor: str = "", limit: int = 20,
     hits, seen = [], set()
     for name in editors:
         for item in menu_items(name, install):
-            text = " ".join([*item.path, item.command, item.params,
-                             item.description]).lower()
+            text = " ".join([*item.path, item.command, item.params, item.description]).lower()
             if not all(w in text for w in words):
                 local = " ".join(
-                    t for p in item.path
-                    for t in altium_locale.all_captions_for(p, install))
+                    t for p in item.path for t in altium_locale.all_captions_for(p, install)
+                )
                 if not all(w in local for w in words):
                     continue
             key = (name, tuple(item.path))

@@ -74,7 +74,7 @@ class SessionState:
     requirement: str
     created: str
     event_count: int
-    stage_status: dict          # stage -> "ok"|"blocked"|"failed"
+    stage_status: dict  # stage -> "ok"|"blocked"|"failed"
     current_stage: str | None
     next_stage: str | None
     plan_revision: int
@@ -115,8 +115,9 @@ class SessionJournal:
         _check_stage(stage)
         return self._append(KIND_STAGE_ENTER, {"stage": stage}, now=now)
 
-    def stage_result(self, stage: str, status: str, *, verdict: str = "",
-                     data: dict | None = None, now=None) -> JournalEvent:
+    def stage_result(
+        self, stage: str, status: str, *, verdict: str = "", data: dict | None = None, now=None
+    ) -> JournalEvent:
         _check_stage(stage)
         if status not in (STATUS_OK, STATUS_BLOCKED, STATUS_FAILED):
             raise ValueError(f"invalid stage status: {status}")
@@ -126,8 +127,9 @@ class SessionJournal:
             now=now,
         )
 
-    def plan_revision(self, revision: int, *, summary: str = "", plan_hash: str = "",
-                      now=None) -> JournalEvent:
+    def plan_revision(
+        self, revision: int, *, summary: str = "", plan_hash: str = "", now=None
+    ) -> JournalEvent:
         return self._append(
             KIND_PLAN_REVISION,
             {"revision": revision, "summary": summary, "plan_hash": plan_hash},
@@ -143,8 +145,9 @@ class SessionJournal:
     def resolved(self, answer: str = "", *, now=None) -> JournalEvent:
         return self._append(KIND_RESOLVED, {"answer": answer}, now=now)
 
-    def note(self, text: str, *, topic: str = "", data: dict | None = None,
-             now=None) -> JournalEvent:
+    def note(
+        self, text: str, *, topic: str = "", data: dict | None = None, now=None
+    ) -> JournalEvent:
         """A free-form record. ``topic`` files it under a section of the
         design report (see ``design.report``); ``data`` carries numbers
         behind it. Both are left out of the record when empty, so a note
@@ -172,8 +175,11 @@ class SessionJournal:
         for line in self._raw_lines():
             try:
                 d = json.loads(line)
-                evs.append(JournalEvent(seq=d["seq"], ts=d["ts"], kind=d["kind"],
-                                        payload=d.get("payload", {})))
+                evs.append(
+                    JournalEvent(
+                        seq=d["seq"], ts=d["ts"], kind=d["kind"], payload=d.get("payload", {})
+                    )
+                )
             except (json.JSONDecodeError, KeyError):
                 continue  # tolerate a torn trailing line
         return evs
@@ -256,8 +262,9 @@ class SessionStore:
     def _path(self, session_id: str) -> Path:
         return self.root / f"{session_id}.jsonl"
 
-    def start(self, requirement: str, session_id: str | None = None,
-              *, now: datetime | None = None) -> SessionJournal:
+    def start(
+        self, requirement: str, session_id: str | None = None, *, now: datetime | None = None
+    ) -> SessionJournal:
         now = now or datetime.now()
         sid = session_id or now.strftime("%Y%m%d-%H%M%S")
         journal = SessionJournal(self._path(sid), sid)
@@ -275,8 +282,7 @@ class SessionStore:
     def active(self) -> SessionJournal | None:
         if not self.root.is_dir():
             return None
-        files = sorted(self.root.glob("*.jsonl"), key=lambda p: p.stat().st_mtime,
-                       reverse=True)
+        files = sorted(self.root.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
         if not files:
             return None
         return SessionJournal(files[0], files[0].stem)

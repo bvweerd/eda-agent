@@ -11,6 +11,7 @@ own kind: true makes it TrueType, false makes a TrueType text stroke and
 leaves a barcode alone. Any other value is refused, any other type is
 not matched.
 """
+
 from __future__ import annotations
 
 import os
@@ -40,7 +41,9 @@ def _switch(tmp_path, cases):
     """Each (kind, use_tt, value) through the real routine: the result,
     and the kind and flag the text is left with."""
     lines = [
-        "program usettf;", "{$mode delphi}", "uses SysUtils;",
+        "program usettf;",
+        "{$mode delphi}",
+        "uses SysUtils;",
         "type TText = class public TextKind: Integer; UseTTFonts: Boolean; end;",
         "IPCB_Text = TText;",
         _generic("SetTextUseTTFonts"),
@@ -65,24 +68,33 @@ def _switch(tmp_path, cases):
 
 def test_true_makes_any_text_truetype(tmp_path):
     # Stroke, barcode and TrueType alike; the case of the word is free.
-    assert _switch(tmp_path, [(0, False, "true"), (2, False, "TRUE"), (1, True, "true")]) \
-        == [(1, 1, 1), (1, 1, 1), (1, 1, 1)]
+    assert _switch(tmp_path, [(0, False, "true"), (2, False, "TRUE"), (1, True, "true")]) == [
+        (1, 1, 1),
+        (1, 1, 1),
+        (1, 1, 1),
+    ]
 
 
 def test_false_makes_truetype_stroke_and_leaves_a_barcode(tmp_path):
-    assert _switch(tmp_path, [(1, True, "false"), (2, False, "false"), (0, False, "False")]) \
-        == [(1, 0, 0), (1, 2, 0), (1, 0, 0)]
+    assert _switch(tmp_path, [(1, True, "false"), (2, False, "false"), (0, False, "False")]) == [
+        (1, 0, 0),
+        (1, 2, 0),
+        (1, 0, 0),
+    ]
 
 
 def test_a_value_that_is_not_a_boolean_is_refused_and_nothing_written(tmp_path):
-    assert _switch(tmp_path, [(0, False, "1"), (1, True, "yes"), (2, False, "")]) \
-        == [(0, 0, 0), (0, 1, 1), (0, 2, 0)]
+    assert _switch(tmp_path, [(0, False, "1"), (1, True, "yes"), (2, False, "")]) == [
+        (0, 0, 0),
+        (0, 1, 1),
+        (0, 2, 0),
+    ]
 
 
 def test_the_setter_takes_it_on_text_only_and_refuses_a_bad_value():
     body = _generic("SetPCBProperty")
-    branch = body[body.index("Else If PropName = 'UseTTFonts' Then"):]
-    branch = branch[:branch.index("Else If", 10)]
+    branch = body[body.index("Else If PropName = 'UseTTFonts' Then") :]
+    branch = branch[: branch.index("Else If", 10)]
     assert "If Oid <> eTextObject Then" in branch
     assert "Matched := False" in branch
     assert "If Not SetTextUseTTFonts(Txt, Value) Then Refused := True;" in branch

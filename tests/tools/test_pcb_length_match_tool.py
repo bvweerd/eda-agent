@@ -38,7 +38,8 @@ async def test_budget_from_rise_time(monkeypatch):
 @pytest.mark.asyncio
 async def test_group_report_with_lengths(monkeypatch):
     out = await _tool(monkeypatch)(
-        lengths={"D0": 1000, "D1": 1200, "D2": 1180}, skew_budget_ps=50.0)
+        lengths={"D0": 1000, "D1": 1200, "D2": 1180}, skew_budget_ps=50.0
+    )
     assert out["ok"] is True
     assert out["target_length_mils"] == 1200
     assert out["all_matched"] is True
@@ -48,8 +49,7 @@ async def test_group_report_with_lengths(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_group_flags_over_budget(monkeypatch):
-    out = await _tool(monkeypatch)(
-        lengths={"D0": 1000, "D1": 1200}, skew_budget_ps=5.0)
+    out = await _tool(monkeypatch)(lengths={"D0": 1000, "D1": 1200}, skew_budget_ps=5.0)
     assert out["all_matched"] is False
     bad = [m["net"] for m in out["members"] if not m["within_tolerance"]]
     assert bad == ["D0"]

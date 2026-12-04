@@ -24,8 +24,14 @@ def test_saved_comes_from_the_file_age_around_the_save():
 
 def test_it_touches_nothing_but_the_one_document():
     body = _decommented(_body(_src("Application.pas"), "App_SaveDocument"))
-    for walk in ("SaveAllDirty", "WorkspaceDocPaths", "SaveProjectMembers",
-                 "ShowDocument", "OpenObject", "FocusDocument"):
+    for walk in (
+        "SaveAllDirty",
+        "WorkspaceDocPaths",
+        "SaveProjectMembers",
+        "ShowDocument",
+        "OpenObject",
+        "FocusDocument",
+    ):
         assert walk not in body, walk
 
 

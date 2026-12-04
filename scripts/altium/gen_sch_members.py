@@ -8,6 +8,7 @@
 The block sits between the BEGIN / END markers below; nothing outside it
 is touched.
 """
+
 from __future__ import annotations
 
 import sys

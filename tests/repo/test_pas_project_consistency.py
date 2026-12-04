@@ -42,7 +42,7 @@ PRJSCR_ONLY = {"SelfTest.pas"}
 # leftovers, etc).
 EXCLUDED = {
     "Altium_MCP.pas",  # the bundle output itself
-    "scratch.pas",     # legacy scratch file
+    "scratch.pas",  # legacy scratch file
     # .tmp.* leftovers ignored by file extension check below
 }
 
@@ -52,14 +52,13 @@ def _build_py_files() -> list[str]:
     text = BUILD_PY.read_text(encoding="utf-8")
     match = re.search(r"FILES\s*=\s*\[(.*?)\]", text, re.DOTALL)
     assert match, "FILES list not found in build.py"
-    return re.findall(r"'([A-Za-z0-9_.]+)'", match.group(1))
+    return re.findall(r"[\"']([A-Za-z0-9_.]+)[\"']", match.group(1))
 
 
 def _prjscr_document_paths() -> list[str]:
     """Extract every DocumentPath=X.pas / .dfm entry from the PrjScr."""
     text = PRJSCR.read_text(encoding="utf-8")
-    return re.findall(r"^DocumentPath=([A-Za-z0-9_.]+)$", text,
-                      flags=re.MULTILINE)
+    return re.findall(r"^DocumentPath=([A-Za-z0-9_.]+)$", text, flags=re.MULTILINE)
 
 
 def _live_pas_files() -> set[str]:
@@ -88,8 +87,7 @@ def _wheel_force_include_filenames() -> set[str]:
     next_section = rest.find("\n[", 1)
     block = rest[:next_section] if next_section > 0 else rest
     files = set()
-    for m in re.finditer(
-            r'"scripts/altium/([A-Za-z0-9_.]+)"\s*=', block):
+    for m in re.finditer(r'"scripts/altium/([A-Za-z0-9_.]+)"\s*=', block):
         files.add(m.group(1))
     return files
 
@@ -97,21 +95,13 @@ def _wheel_force_include_filenames() -> set[str]:
 def test_build_py_files_all_exist():
     """Every name in build.py FILES has a real .pas file on disk."""
     missing = [f for f in _build_py_files() if not (SCRIPTS_DIR / f).exists()]
-    assert not missing, (
-        f"build.py FILES references files that don't exist on disk: "
-        f"{missing}"
-    )
+    assert not missing, f"build.py FILES references files that don't exist on disk: {missing}"
 
 
 def test_prjscr_referenced_files_all_exist():
     """Every DocumentPath in the PrjScr names a real file on disk."""
-    missing = [
-        f for f in _prjscr_document_paths()
-        if not (SCRIPTS_DIR / f).exists()
-    ]
-    assert not missing, (
-        f"Altium_API.PrjScr references files that don't exist: {missing}"
-    )
+    missing = [f for f in _prjscr_document_paths() if not (SCRIPTS_DIR / f).exists()]
+    assert not missing, f"Altium_API.PrjScr references files that don't exist: {missing}"
 
 
 def test_build_py_files_are_in_prjscr():
@@ -216,8 +206,7 @@ def test_force_include_has_no_entries_for_missing_files():
     """
     PYPROJECT.read_text(encoding="utf-8")
     missing = sorted(
-        name for name in _wheel_force_include_filenames()
-        if not (SCRIPTS_DIR / name).exists()
+        name for name in _wheel_force_include_filenames() if not (SCRIPTS_DIR / name).exists()
     )
     assert not missing, (
         f"pyproject force-include names files that do not exist: "
@@ -230,23 +219,21 @@ def test_force_include_has_no_entries_for_missing_files():
 #: declare, with why each is tolerated. An entry is a known hole, not a
 #: licence to add more.
 UNDECLARED_CONTROLS = {
-    "btn_ResetPerf":
-        "Unfinished feature, not a typo. btn_ResetPerfClick calls "
-        "ResetPerfStats and clears mmo_Perf, and hover styling was "
-        "written for it, but the button was never added to the .dfm. "
-        "Nothing wires the handlers, so they never run and the missing "
-        "control is never touched; the counters still reset at form "
-        "init (StatusForm.pas, the SetCheckCaption block). Either add "
-        "the button to the .dfm or delete the three handlers. Left as "
-        "is because both are UI decisions that want a look at the "
-        "running form.",
+    "btn_ResetPerf": "Unfinished feature, not a typo. btn_ResetPerfClick calls "
+    "ResetPerfStats and clears mmo_Perf, and hover styling was "
+    "written for it, but the button was never added to the .dfm. "
+    "Nothing wires the handlers, so they never run and the missing "
+    "control is never touched; the counters still reset at form "
+    "init (StatusForm.pas, the SetCheckCaption block). Either add "
+    "the button to the .dfm or delete the three handlers. Left as "
+    "is because both are UI decisions that want a look at the "
+    "running form.",
 }
 
 
 def _declared_controls() -> set[str]:
     """Every ``object name: TType`` the form definition declares."""
-    dfm = (SCRIPTS_DIR / "StatusForm.dfm").read_text(encoding="utf-8",
-                                                     errors="replace")
+    dfm = (SCRIPTS_DIR / "StatusForm.dfm").read_text(encoding="utf-8", errors="replace")
     return set(re.findall(r"^\s*object\s+(\w+)\s*:", dfm, flags=re.MULTILINE))
 
 
@@ -266,43 +253,41 @@ def test_statusform_only_touches_controls_the_dfm_declares():
     declared = _declared_controls()
     assert len(declared) > 30, (
         f"only {len(declared)} controls parsed from the .dfm; the parse "
-        f"broke and this check has gone blind")
+        f"broke and this check has gone blind"
+    )
 
-    source = (SCRIPTS_DIR / "StatusForm.pas").read_text(encoding="utf-8",
-                                                        errors="replace")
+    source = (SCRIPTS_DIR / "StatusForm.pas").read_text(encoding="utf-8", errors="replace")
     source = re.sub(r"\{[^{}]*\}", " ", source)
     source = re.sub(r"//[^\n]*", " ", source)
 
-    prefixes = tuple(sorted({name.split("_")[0] + "_"
-                             for name in declared if "_" in name}))
+    prefixes = tuple(sorted({name.split("_")[0] + "_" for name in declared if "_" in name}))
     assert prefixes, "no prefixed control names found in the .dfm"
 
-    referenced = {m for m in re.findall(r"\b([A-Za-z_]\w*)\s*\.\s*[A-Z]\w*",
-                                        source)
-                  if m.startswith(prefixes)}
+    referenced = {
+        m for m in re.findall(r"\b([A-Za-z_]\w*)\s*\.\s*[A-Z]\w*", source) if m.startswith(prefixes)
+    }
     unknown = sorted(referenced - declared - set(UNDECLARED_CONTROLS))
     assert not unknown, (
         f"StatusForm.pas uses these control names but StatusForm.dfm "
         f"does not declare them: {unknown}. Add the control to the .dfm, "
         f"fix the spelling, or record it in UNDECLARED_CONTROLS with the "
-        f"reason.")
+        f"reason."
+    )
 
 
 def test_the_undeclared_control_list_does_not_go_stale():
     """An entry that is now declared hides the next real one."""
     declared = _declared_controls()
-    resolved = sorted(name for name in UNDECLARED_CONTROLS
-                      if name in declared)
+    resolved = sorted(name for name in UNDECLARED_CONTROLS if name in declared)
     assert not resolved, (
-        f"these are now declared in the .dfm and should leave "
-        f"UNDECLARED_CONTROLS: {resolved}")
+        f"these are now declared in the .dfm and should leave UNDECLARED_CONTROLS: {resolved}"
+    )
 
 
 def _prjscr_start_proc() -> tuple[str, str]:
     """The (file, procedure) the PrjScr nominates as the run entry point."""
     text = PRJSCR.read_text(encoding="utf-8")
-    m = re.search(r"^StartProcName=([A-Za-z0-9_.]+)>(\w+)\s*$", text,
-                  flags=re.MULTILINE)
+    m = re.search(r"^StartProcName=([A-Za-z0-9_.]+)>(\w+)\s*$", text, flags=re.MULTILINE)
     assert m, "StartProcName not found in Altium_API.PrjScr"
     return m.group(1), m.group(2)
 
@@ -326,29 +311,36 @@ def test_prjscr_entry_point_is_a_parameterless_proc_in_that_file():
     entry_file, proc = _prjscr_start_proc()
     path = SCRIPTS_DIR / entry_file
     assert path.exists(), (
-        f"Altium_API.PrjScr's StartProcName names {entry_file}, which is "
-        f"not on disk.")
+        f"Altium_API.PrjScr's StartProcName names {entry_file}, which is not on disk."
+    )
 
     source = path.read_text(encoding="utf-8", errors="replace")
-    assert re.search(rf"^\s*Procedure\s+{re.escape(proc)}\s*;",
-                     source, flags=re.MULTILINE | re.IGNORECASE), (
+    assert re.search(
+        rf"^\s*Procedure\s+{re.escape(proc)}\s*;", source, flags=re.MULTILINE | re.IGNORECASE
+    ), (
         f"Altium_API.PrjScr points the Run Script dialog at "
         f"{entry_file} > {proc}, but {entry_file} does not define a "
         f"parameterless `Procedure {proc};`. Either move the procedure "
         f"back, update StartProcName, or drop the parameter -- the "
         f"dialog only lists parameterless procedures, under the file "
-        f"that defines them.")
+        f"that defines them."
+    )
 
     # A second definition is a duplicate identifier in the concatenated
     # bundle, and leaves it ambiguous which one the dialog offers.
-    defining = [f for f in _build_py_files()
-                if re.search(rf"^\s*Procedure\s+{re.escape(proc)}\s*;",
-                             (SCRIPTS_DIR / f).read_text(encoding="utf-8",
-                                                         errors="replace"),
-                             flags=re.MULTILINE | re.IGNORECASE)]
+    defining = [
+        f
+        for f in _build_py_files()
+        if re.search(
+            rf"^\s*Procedure\s+{re.escape(proc)}\s*;",
+            (SCRIPTS_DIR / f).read_text(encoding="utf-8", errors="replace"),
+            flags=re.MULTILINE | re.IGNORECASE,
+        )
+    ]
     assert defining == [entry_file], (
         f"`Procedure {proc};` should be defined once, in {entry_file}, "
-        f"but is defined in: {defining}.")
+        f"but is defined in: {defining}."
+    )
 
 
 # Places that spell out the attach step for a user. Prose naming the
@@ -386,10 +378,11 @@ def test_docs_name_the_same_entry_file_as_the_prjscr():
         path = REPO_ROOT / rel
         assert path.exists(), (
             f"{rel} is listed in ENTRY_POINT_DOCS but is not on disk; "
-            f"fix the path or drop the entry.")
+            f"fix the path or drop the entry."
+        )
         text = path.read_text(encoding="utf-8", errors="replace")
         for m in re.finditer(re.escape(proc), text):
-            window = text[max(0, m.start() - 90): m.end() + 90]
+            window = text[max(0, m.start() - 90) : m.end() + 90]
             named = set(re.findall(r"([A-Za-z0-9_]+\.pas)", window))
             if not named:
                 continue
@@ -401,11 +394,13 @@ def test_docs_name_the_same_entry_file_as_the_prjscr():
     assert checked >= 5, (
         f"only {checked} file-qualified mentions of {proc} found across "
         f"{len(ENTRY_POINT_DOCS)} documents; the match went blind and this "
-        f"check is no longer testing anything.")
+        f"check is no longer testing anything."
+    )
     assert not wrong, (
         f"these name a different .pas file than Altium_API.PrjScr's "
         f"StartProcName ({entry_file} > {proc}): {wrong}. The user follows "
-        f"these strings to attach, so they have to agree with the dialog.")
+        f"these strings to attach, so they have to agree with the dialog."
+    )
 
 
 def test_disk_pas_files_are_in_build_or_excluded():
@@ -431,17 +426,16 @@ def test_statusform_defines_every_handler_its_form_names():
     nothing, and if it is the poll timer the bridge looks alive and
     answers nothing.
     """
-    form = (SCRIPTS_DIR / "StatusForm.dfm").read_text(
-        encoding="utf-8", errors="replace")
+    form = (SCRIPTS_DIR / "StatusForm.dfm").read_text(encoding="utf-8", errors="replace")
     named = set(re.findall(r"^\s*On\w+\s*=\s*(\w+)\s*$", form, re.MULTILINE))
     assert len(named) > 10, f"read only {len(named)} handlers from the form"
 
-    unit = (SCRIPTS_DIR / "StatusForm.pas").read_text(
-        encoding="utf-8", errors="replace")
-    defined = {name.lower() for name in re.findall(
-        r"^\s*(?:Function|Procedure)\s+(\w+)", unit,
-        re.MULTILINE | re.IGNORECASE)}
+    unit = (SCRIPTS_DIR / "StatusForm.pas").read_text(encoding="utf-8", errors="replace")
+    defined = {
+        name.lower()
+        for name in re.findall(
+            r"^\s*(?:Function|Procedure)\s+(\w+)", unit, re.MULTILINE | re.IGNORECASE
+        )
+    }
     missing = sorted(h for h in named if h.lower() not in defined)
-    assert not missing, (
-        f"StatusForm.dfm names handlers StatusForm.pas does not define: "
-        f"{missing}")
+    assert not missing, f"StatusForm.dfm names handlers StatusForm.pas does not define: {missing}"

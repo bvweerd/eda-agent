@@ -38,28 +38,52 @@ def test_pin_ends_follow_rotation():
 
 
 def test_pins_from_sheet_adds_the_length_along_the_orientation():
-    rows = [{"refdes": "U1", "pin_number": "1", "pin_name": "VIN", "x_mils": 3700,
-             "y_mils": 9200, "orientation": 2, "pin_length_mils": 300}]
+    rows = [
+        {
+            "refdes": "U1",
+            "pin_number": "1",
+            "pin_name": "VIN",
+            "x_mils": 3700,
+            "y_mils": 9200,
+            "orientation": 2,
+            "pin_length_mils": 300,
+        }
+    ]
     pin = st.pins_from_sheet(rows)["U1"][0]
     assert (pin.x, pin.y) == (3400, 9200)
 
 
 def test_an_anchor_by_name_and_by_number_and_an_ambiguous_name():
     pins = _pins(U1=(IC, 1000, 1000, 0))
-    d = st.build({"parts": [{"designator": "U1"}],
-                  "wires": [{"path": ["U1.VIN", [600, 1000]]},
-                            {"path": ["U1.GND", [600, 800]]}]}, pins)
+    d = st.build(
+        {
+            "parts": [{"designator": "U1"}],
+            "wires": [{"path": ["U1.VIN", [600, 1000]]}, {"path": ["U1.GND", [600, 800]]}],
+        },
+        pins,
+    )
     assert any("2 pins are named GND" in e["detail"] for e in d.errors)
-    d = st.build({"parts": [{"designator": "U1"}],
-                  "wires": [{"path": ["U1.VIN", [600, 1000]]},
-                            {"path": ["U1.2", [600, 800]]}]}, pins)
+    d = st.build(
+        {
+            "parts": [{"designator": "U1"}],
+            "wires": [{"path": ["U1.VIN", [600, 1000]]}, {"path": ["U1.2", [600, 800]]}],
+        },
+        pins,
+    )
     assert d.ok, d.errors
 
 
 def test_a_diagonal_gets_one_corner_in_the_asked_order():
-    d = st.build({"parts": [], "wires": [
-        {"path": [[0, 0], [300, 200]]},
-        {"path": [[1000, 0], [1300, 200]], "corner": "vh"}]}, {})
+    d = st.build(
+        {
+            "parts": [],
+            "wires": [
+                {"path": [[0, 0], [300, 200]]},
+                {"path": [[1000, 0], [1300, 200]], "corner": "vh"},
+            ],
+        },
+        {},
+    )
     ends = sorted((s.x1, s.y1, s.x2, s.y2) for s in d.segments)
     assert (0, 0, 300, 0) in ends and (300, 0, 300, 200) in ends
     assert (1000, 0, 1000, 200) in ends and (1000, 200, 1300, 200) in ends
@@ -69,8 +93,10 @@ def _buck_like():
     """VIN rail with a cap hanging to ground, an IC, a divider."""
     pins = _pins(U1=(IC, 1000, 1000, 0), C1=(PASSIVE, 500, 700, 90))
     template = {
-        "parts": [{"designator": "U1", "x": 1000, "y": 1000},
-                  {"designator": "C1", "x": 500, "y": 700, "rotation": 90}],
+        "parts": [
+            {"designator": "U1", "x": 1000, "y": 1000},
+            {"designator": "C1", "x": 500, "y": 700, "rotation": 90},
+        ],
         "wires": [
             {"net": "VIN", "path": [[300, 1000], "U1.VIN"]},
             {"net": "VIN", "path": [[500, 1000], "C1.2"]},
@@ -78,8 +104,10 @@ def _buck_like():
             {"net": "GND", "path": ["U1.2", [700, 400]]},
             {"net": "GND", "path": [[500, 400], [700, 400]]},
         ],
-        "ports": [{"net": "VIN", "at": [300, 1000], "style": "bar"},
-                  {"net": "GND", "at": [600, 400]}],
+        "ports": [
+            {"net": "VIN", "at": [300, 1000], "style": "bar"},
+            {"net": "GND", "at": [600, 400]},
+        ],
         "nets": {"VIN": ["U1.VIN", "C1.2"], "GND": ["U1.2", "C1.1"]},
     }
     return template, pins
@@ -113,25 +141,40 @@ def test_the_expected_netlist_catches_a_missing_and_an_extra_pin():
 
 
 def test_wires_on_top_of_each_other_are_refused():
-    d = st.build({"parts": [], "wires": [{"path": [[0, 0], [500, 0]]},
-                                         {"path": [[300, 0], [800, 0]]}]}, {})
+    d = st.build(
+        {"parts": [], "wires": [{"path": [[0, 0], [500, 0]]}, {"path": [[300, 0], [800, 0]]}]}, {}
+    )
     assert any(e["check"] == "overlap" for e in d.errors)
 
 
 def test_a_crossing_a_body_and_a_dangling_end_are_warned():
     pins = _pins(U1=(IC, 1000, 1000, 0))
-    d = st.build({"parts": [{"designator": "U1"}], "wires": [
-        {"path": [[900, 900], [1800, 900]]},          # through U1's body
-        {"path": [[1300, 700], [1300, 1200]]},        # crosses it
-    ]}, pins)
+    d = st.build(
+        {
+            "parts": [{"designator": "U1"}],
+            "wires": [
+                {"path": [[900, 900], [1800, 900]]},  # through U1's body
+                {"path": [[1300, 700], [1300, 1200]]},  # crosses it
+            ],
+        },
+        pins,
+    )
     checks = {w["check"] for w in d.warnings}
     assert {"through_body", "crossing", "dangling"} <= checks
 
 
 def test_a_port_on_nothing_is_an_error_and_an_unknown_style_too():
-    d = st.build({"parts": [], "wires": [], "ports": [
-        {"net": "VCC", "at": [0, 0]},
-        {"net": "GND", "at": [0, 0], "style": "power_ground"}]}, {})
+    d = st.build(
+        {
+            "parts": [],
+            "wires": [],
+            "ports": [
+                {"net": "VCC", "at": [0, 0]},
+                {"net": "GND", "at": [0, 0], "style": "power_ground"},
+            ],
+        },
+        {},
+    )
     checks = [e["check"] for e in d.errors]
     assert "floating" in checks and "ports" in checks
 
@@ -162,20 +205,43 @@ def test_a_ground_symbol_under_a_value_is_warned_about():
     """A cap value sat over its ground symbol on screen and was found only
     on the Altium screenshot."""
     pins = _pins(C1=(PASSIVE, 1000, 1000, 90), C2=(PASSIVE, 1200, 1000, 90))
-    d = st.build({"parts": [
-        {"designator": "C1", "lib_reference": "C", "x": 1000, "y": 1000,
-         "rotation": 90, "value": "100nF"},
-        {"designator": "C2", "lib_reference": "C", "x": 1200, "y": 1000,
-         "rotation": 90, "value": "100nF"}],
-        "ports": [{"net": "GND", "at": "C1.1"}, {"net": "GND", "at": "C2.1"}]}, pins)
+    d = st.build(
+        {
+            "parts": [
+                {
+                    "designator": "C1",
+                    "lib_reference": "C",
+                    "x": 1000,
+                    "y": 1000,
+                    "rotation": 90,
+                    "value": "100nF",
+                },
+                {
+                    "designator": "C2",
+                    "lib_reference": "C",
+                    "x": 1200,
+                    "y": 1000,
+                    "rotation": 90,
+                    "value": "100nF",
+                },
+            ],
+            "ports": [{"net": "GND", "at": "C1.1"}, {"net": "GND", "at": "C2.1"}],
+        },
+        pins,
+    )
     found = _texts(d)
     assert found and any("value" in w["detail"] for w in found), d.warnings
 
 
 def test_parts_spaced_apart_draw_no_text_warning():
     pins = _pins(R1=(PASSIVE, 1000, 1000, 0), R2=(PASSIVE, 3000, 3000, 0))
-    d = st.build({"parts": [
-        {"designator": "R1", "lib_reference": "R", "x": 1000, "y": 1000, "value": "10k"},
-        {"designator": "R2", "lib_reference": "R", "x": 3000, "y": 3000, "value": "10k"}]},
-        pins)
+    d = st.build(
+        {
+            "parts": [
+                {"designator": "R1", "lib_reference": "R", "x": 1000, "y": 1000, "value": "10k"},
+                {"designator": "R2", "lib_reference": "R", "x": 3000, "y": 3000, "value": "10k"},
+            ]
+        },
+        pins,
+    )
     assert not _texts(d), _texts(d)

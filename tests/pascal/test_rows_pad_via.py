@@ -16,6 +16,7 @@ before the edit opens, pads written through the proven set_pad_geometry
 helpers, a board write re-indexed, only the focused board touched, nothing
 added or removed.
 """
+
 from __future__ import annotations
 
 import os
@@ -38,10 +39,16 @@ def _code(unit: str) -> str:
 
 # --- the unit's shape --------------------------------------------------------
 
+
 def test_the_unit_never_adds_or_removes_objects():
     code = re.sub(r"\{[^}]*\}", " ", _code(UNIT))
-    for call in ("AddPCBObject", "RemovePCBObject", "DestroyPCBObject",
-                 "PCBObjectFactory", "ReindexBoardObject"):
+    for call in (
+        "AddPCBObject",
+        "RemovePCBObject",
+        "DestroyPCBObject",
+        "PCBObjectFactory",
+        "ReindexBoardObject",
+    ):
         assert call not in code, f"{UNIT} calls {call} itself"
 
 
@@ -117,8 +124,7 @@ def test_writers_refuse_before_the_edit_opens(writer):
 
 def test_the_library_writer_needs_the_footprint_guard_and_the_board_one_does_not():
     assert "'footprint'," in _routine(UNIT, "RowsPVLibWrite").split("RowsTakeRows(")[1][:80]
-    assert "RowsTakeRows(Spec, Params, '', Ids, Texts, RS, RE," \
-        in _routine(UNIT, "RowsPVPcbWrite")
+    assert "RowsTakeRows(Spec, Params, '', Ids, Texts, RS, RE," in _routine(UNIT, "RowsPVPcbWrite")
 
 
 def test_the_board_writer_reindexes_a_via_after_a_mask_write():
@@ -141,24 +147,37 @@ def test_pads_are_written_as_integers_in_main_set_pad_geometry_order():
     apply = _routine(UNIT, "RowsPVApply")
     assert "RowsPVPadApply(Pad, Keys, Vals, S, E, Keep, XOrg, YOrg," in apply
     code = re.sub(r"\{[^}]*\}", " ", _code(UNIT))
-    for gone in ("ApplyPadEdit(", "PadEditProblem(", "StrToFloat", "FloatToJsonStr",
-                 "CoordFromUnits", "MilsToCoord", "GetBatchField("):
+    for gone in (
+        "ApplyPadEdit(",
+        "PadEditProblem(",
+        "StrToFloat",
+        "FloatToJsonStr",
+        "CoordFromUnits",
+        "MilsToCoord",
+        "GetBatchField(",
+    ):
         assert gone not in code, gone
     body = _routine(UNIT, "RowsPVPadApply")
-    order = [body.index(x) for x in (
-        "Pad.Mode := ePadMode_Simple",
-        "Pad.TopXSize := RowsIntOf(XSize)",
-        "SetPadRoundRect(Pad, CornerPct)",
-        "Pad.Rotation := RowsAngleDeg(Rot)",
-        "Pad.X := XOrg + RowsIntOf(XS)",
-        "Pad.Name := Name",
-        "Pad.HoleSize := RowsIntOf(Hole)",
-        "Pad.SetState_IsTopPasteEnabled(",
-        "Pad.SolderMaskExpansionFromHoleEdge :=",
-        "Cache.SolderMaskExpansion := RowsIntOf(MaskT)")]
+    order = [
+        body.index(x)
+        for x in (
+            "Pad.Mode := ePadMode_Simple",
+            "Pad.TopXSize := RowsIntOf(XSize)",
+            "SetPadRoundRect(Pad, CornerPct)",
+            "Pad.Rotation := RowsAngleDeg(Rot)",
+            "Pad.X := XOrg + RowsIntOf(XS)",
+            "Pad.Name := Name",
+            "Pad.HoleSize := RowsIntOf(Hole)",
+            "Pad.SetState_IsTopPasteEnabled(",
+            "Pad.SolderMaskExpansionFromHoleEdge :=",
+            "Cache.SolderMaskExpansion := RowsIntOf(MaskT)",
+        )
+    ]
     assert order == sorted(order)
     # the source before the values; the flag only on a manual paste
-    assert body.index("If MaskMan = 'true' Then") < body.index("Cache.PasteMaskExpansion := RowsIntOf(Paste)")
+    assert body.index("If MaskMan = 'true' Then") < body.index(
+        "Cache.PasteMaskExpansion := RowsIntOf(Paste)"
+    )
     flag = body.index("Pad.SetState_IsTopPasteEnabled(")
     assert body.rindex("Cache.PasteMaskExpansionValid := eCacheManual;", 0, flag) < flag
     # WHICH fields follows Keep; what a write depends on follows the row as given
@@ -177,13 +196,17 @@ def test_pads_are_written_as_integers_in_main_set_pad_geometry_order():
 
 def test_the_via_writer_follows_the_proven_routes():
     body = _routine(UNIT, "RowsPVViaApply")
-    order = [body.index(s) for s in (
-        "Via.Mode := ePadMode_Simple",            # stack first
-        "Via.HoleSize := HoleC",                  # drill and size
-        "Via.SizeOnLayer(eMidLayers) :=",         # per-layer sizes
-        "Via.SetState_IsTenting_Top(",            # tenting
-        "Via.SolderMaskExpansionFromHoleEdge :=",  # edge, then the mask
-        "Cache.SolderMaskExpansion := RowsCoord(MaskS, Units);")]
+    order = [
+        body.index(s)
+        for s in (
+            "Via.Mode := ePadMode_Simple",  # stack first
+            "Via.HoleSize := HoleC",  # drill and size
+            "Via.SizeOnLayer(eMidLayers) :=",  # per-layer sizes
+            "Via.SetState_IsTenting_Top(",  # tenting
+            "Via.SolderMaskExpansionFromHoleEdge :=",  # edge, then the mask
+            "Cache.SolderMaskExpansion := RowsCoord(MaskS, Units);",
+        )
+    ]
     assert order == sorted(order)
     # tenting only holds on a manual mask: made manual first
     tent = body.index("Via.SetState_IsTenting_Top(")
@@ -227,8 +250,12 @@ def test_the_read_back_reads_one_dispatch_deep():
 
 def test_testpoints_are_read_only_and_the_ipc4761_type_is_written():
     code = _code(UNIT)
-    for field in ("testpoint_top", "testpoint_bottom", "assy_testpoint_top",
-                  "assy_testpoint_bottom"):
+    for field in (
+        "testpoint_top",
+        "testpoint_bottom",
+        "assy_testpoint_top",
+        "assy_testpoint_bottom",
+    ):
         assert f"|{field}:b:w" not in code and f"|{field}:n:w" not in code
     assert "IsTestpoint_Top :=" not in code
     # the type: written as its number, its name read only; both read
@@ -240,28 +267,52 @@ def test_testpoints_are_read_only_and_the_ipc4761_type_is_written():
 # --- the pure routines under Free Pascal --------------------------------------
 
 _LIFTED = [
-    ("Utils.pas", "IsFloatStr"), ("Utils.pas", "StrToFloatDef"),
-    ("Utils.pas", "BoolToJsonStr"), ("Utils.pas", "FloatToJsonStr"),
-    ("Main.pas", "NextBatchOp"), ("Main.pas", "GetBatchField"),
-    ("Utils.pas", "FilterOpPos"), ("Utils.pas", "FilterOpText"),
-    ("Utils.pas", "FilterWildMatch"), ("Utils.pas", "FilterOpHolds"),
-    ("RowsCore.pas", "RowsIntStr"), ("RowsCore.pas", "RowsIntOf"),
+    ("Utils.pas", "IsFloatStr"),
+    ("Utils.pas", "StrToFloatDef"),
+    ("Utils.pas", "BoolToJsonStr"),
+    ("Utils.pas", "FloatToJsonStr"),
+    ("Main.pas", "NextBatchOp"),
+    ("Main.pas", "GetBatchField"),
+    ("Utils.pas", "FilterOpPos"),
+    ("Utils.pas", "FilterOpText"),
+    ("Utils.pas", "FilterWildMatch"),
+    ("Utils.pas", "FilterOpHolds"),
+    ("RowsCore.pas", "RowsIntStr"),
+    ("RowsCore.pas", "RowsIntOf"),
     ("RowsCore.pas", "RowsAngleDeg"),
-    ("RowsCore.pas", "RowsPointListOk"), ("RowsCore.pas", "RowsOutlineOk"), ("RowsCore.pas", "RowsTypeWord"), ("RowsCore.pas", "RowsLen"),
-    ("RowsCore.pas", "RowsCoord"), ("RowsCore.pas", "RowsFieldAt"),
-    ("RowsCore.pas", "RowsFieldType"), ("RowsCore.pas", "RowsFieldWritable"),
-    ("RowsCore.pas", "RowsSpecNames"), ("RowsCore.pas", "RowsSpecNameList"),
-    ("RowsCore.pas", "RowsTypeProblem"), ("RowsCore.pas", "RowsValueProblem"), ("RowsCore.pas", "RowsPart"),
-    ("RowsCore.pas", "RowsSplit"), ("RowsCore.pas", "RowsPairs"), ("RowsCore.pas", "RowsRowField"),
+    ("RowsCore.pas", "RowsPointListOk"),
+    ("RowsCore.pas", "RowsOutlineOk"),
+    ("RowsCore.pas", "RowsTypeWord"),
+    ("RowsCore.pas", "RowsLen"),
+    ("RowsCore.pas", "RowsCoord"),
+    ("RowsCore.pas", "RowsFieldAt"),
+    ("RowsCore.pas", "RowsFieldType"),
+    ("RowsCore.pas", "RowsFieldWritable"),
+    ("RowsCore.pas", "RowsSpecNames"),
+    ("RowsCore.pas", "RowsSpecNameList"),
+    ("RowsCore.pas", "RowsTypeProblem"),
+    ("RowsCore.pas", "RowsValueProblem"),
+    ("RowsCore.pas", "RowsPart"),
+    ("RowsCore.pas", "RowsSplit"),
+    ("RowsCore.pas", "RowsPairs"),
+    ("RowsCore.pas", "RowsRowField"),
     ("RowsCore.pas", "RowsRowGuard"),
-    ("RowsCore.pas", "RowsFlatAdd"), ("RowsCore.pas", "RowsFlatValue"),
-    ("RowsCore.pas", "RowsFlatWrites"), ("RowsCore.pas", "RowsFlatKept"),
-    ("RowsCore.pas", "RowsParseFlat"), ("RowsCore.pas", "RowsParseRows"),
-    (UNIT, "RowsPVViaFields"), (UNIT, "RowsPVPadFields"),
-    (UNIT, "RowsPcbLibViaSpec"), (UNIT, "RowsPcbLibPadSpec"),
-    (UNIT, "RowsPcbViaSpec"), (UNIT, "RowsPcbPadSpec"),
-    (UNIT, "RowsPVOneOf"), (UNIT, "RowsPVInCsv"), (UNIT, "RowsPVParseBounds"),
-    ]
+    ("RowsCore.pas", "RowsFlatAdd"),
+    ("RowsCore.pas", "RowsFlatValue"),
+    ("RowsCore.pas", "RowsFlatWrites"),
+    ("RowsCore.pas", "RowsFlatKept"),
+    ("RowsCore.pas", "RowsParseFlat"),
+    ("RowsCore.pas", "RowsParseRows"),
+    (UNIT, "RowsPVViaFields"),
+    (UNIT, "RowsPVPadFields"),
+    (UNIT, "RowsPcbLibViaSpec"),
+    (UNIT, "RowsPcbLibPadSpec"),
+    (UNIT, "RowsPcbViaSpec"),
+    (UNIT, "RowsPcbPadSpec"),
+    (UNIT, "RowsPVOneOf"),
+    (UNIT, "RowsPVInCsv"),
+    (UNIT, "RowsPVParseBounds"),
+]
 
 #: Pascal boolean expressions that must hold; numbered by position.
 CHECKS = [
@@ -275,7 +326,7 @@ CHECKS = [
     "RowsFieldType(LIBPAD, 'rotation') = 'a'",
     "RowsFieldType(LIBPAD, 'corner_radius_pct') = 'i'",
     "RowsFieldType(PCBVIA, 'structure_type') = 'i'",
-    "Pos(':n:', LIBVIA + LIBPAD + PCBVIA + PCBPAD) = 0",       # no decimal left
+    "Pos(':n:', LIBVIA + LIBPAD + PCBVIA + PCBPAD) = 0",  # no decimal left
     "RowsFieldType(LIBVIA, 'tenting_top') = 'b'",
     "RowsFieldType(PCBVIA, 'net') = 's'",
     "RowsFieldWritable(LIBVIA, 'hole') and RowsFieldWritable(PCBVIA, 'mask_top')",
@@ -291,16 +342,16 @@ CHECKS = [
     "not RowsFieldWritable(PCBPAD, 'layer') and not RowsFieldWritable(PCBPAD, 'designator')",
     # the flat row table: one split, then fields by index
     "FlatVal(' A = x ', 'a') = 'x'",
-    "FlatVal('a=1`a=2`?a=3', 'a') = '2'",                     # the last one given
+    "FlatVal('a=1`a=2`?a=3', 'a') = '2'",  # the last one given
     "FlatVal('a=1`?a=3', '?a') = '3'",
     "FlatVal('a=1', 'b') = ''",
-    "FlatVal('x=f(a=b)', 'x') = 'f(a=b)'",                    # only the first '=' splits
-    "FlatVal('pins=A;B|C', 'pins') = 'A;B|C'",                 # ';' and '|' are plain text
+    "FlatVal('x=f(a=b)', 'x') = 'f(a=b)'",  # only the first '=' splits
+    "FlatVal('pins=A;B|C', 'pins') = 'A;B|C'",  # ';' and '|' are plain text
     "FlatKept('a=1`b=2`a=3', '110', 'a') = '1'",
     "FlatKept('a=1`b=2`a=3', '', 'a') = '3'",
     "FlatKept('a=1`b=2', '01', 'a') = ''",
     "Ranges(LIBVIA, 'id=2`?footprint=A`size=8000~~id=1`?footprint=A`hole=3000') "
-    "= '1:3-6,2:0-3'",                                         # sorted ids, row ranges
+    "= '1:3-6,2:0-3'",  # sorted ids, row ranges
     "TypeAt(LIBVIA, 'id=2`?footprint=A`size=8000', 2) = 'l'",
     "TypeAt(LIBVIA, 'id=2`?footprint=A`size=8000', 1) = 's'",
     "TypeAt(LIBVIA, 'id=2`?footprint=A`size=8000', 0) = 's'",
@@ -316,7 +367,7 @@ CHECKS = [
     "not RowsPVOneOf('', '|all|free|component|')",
     "BoundsOf('3,4,1,2') = '1,2,3,4'",
     "BoundsOf('-1, 25000, 3, -4') = '-1,-4,3,25000'",
-    "BoundsOf('1,2.5,3,4') = 'BAD'",                          # whole numbers only
+    "BoundsOf('1,2.5,3,4') = 'BAD'",  # whole numbers only
     "BoundsOf('1,2,3') = 'BAD'",
     "BoundsOf('1,2,3,4,5') = 'BAD'",
     "BoundsOf('1,a,3,4') = 'BAD'",
@@ -441,13 +492,19 @@ def test_the_pure_routines_under_free_pascal(tmp_path):
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     checks = [f"  if not ({c}) then Halt({i});" for i, c in enumerate(CHECKS, 1)]
-    program = "\n".join([
-        "program rowspadvia;", "{$mode delphi}", "uses SysUtils, Classes;",
-        _HELPERS,
-        *[_routine(u, n) for u, n in _LIFTED],
-        _TAIL,
-        "begin", *checks, "end.",
-    ])
+    program = "\n".join(
+        [
+            "program rowspadvia;",
+            "{$mode delphi}",
+            "uses SysUtils, Classes;",
+            _HELPERS,
+            *[_routine(u, n) for u, n in _LIFTED],
+            _TAIL,
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     path = tmp_path / "rowspadvia.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
@@ -533,4 +590,6 @@ def test_undo_false_drops_only_the_per_object_undo_record():
     assert "(Verify = 'false') And (Doc <> 'pcblib') And (Doc <> 'pcb')" in rows
     assert "(Verify <> '') And (Verify <> 'true') And (Verify <> 'false')" in rows
     assert "(Undo <> '') And (Undo <> 'true') And (Undo <> 'false')" in rows
-    assert rows.index("(Undo = 'false') And") < rows.index("'pcblib/track': Result := RowsPcbLibTrackWrite")
+    assert rows.index("(Undo = 'false') And") < rows.index(
+        "'pcblib/track': Result := RowsPcbLibTrackWrite"
+    )

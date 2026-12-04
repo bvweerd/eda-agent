@@ -57,6 +57,7 @@ def gen() -> dict:
 # no suffix and @1 are different values
 # --------------------------------------------------------------------------
 
+
 def test_the_parser_defaults_to_no_suffix_not_part_one(gen: dict) -> None:
     """The default must be 0. A default of 1 is the whole defect."""
     body = gen["ApplyLibComponentScope"]
@@ -65,7 +66,8 @@ def test_the_parser_defaults_to_no_suffix_not_part_one(gen: dict) -> None:
     assert first.group(1) == "0", (
         f"the scope parser initialises PartId to {first.group(1)}. It must "
         f"be 0 for no suffix; with 1, an explicit @1 and a plain lookup are "
-        f"the same value and @1 is answered about whatever part is displayed")
+        f"the same value and @1 is answered about whatever part is displayed"
+    )
 
 
 def test_the_plain_wrapper_passes_no_suffix(lib: dict) -> None:
@@ -80,25 +82,26 @@ def test_the_plain_wrapper_passes_no_suffix(lib: dict) -> None:
     assert m is not None, "SelectLibComponent no longer delegates"
     assert m.group(1) == "0", (
         f"SelectLibComponent passes {m.group(1)}. It must pass 0 so the "
-        f"plain lookup takes the unchanged path and never bounces")
+        f"plain lookup takes the unchanged path and never bounces"
+    )
 
 
 # --------------------------------------------------------------------------
 # @1 is reached, and only @1
 # --------------------------------------------------------------------------
 
+
 def test_explicit_part_one_is_reached_and_verified(lib: dict) -> None:
     body = lib["SelectLibComponentPart"]
-    arm = re.search(r"If\s+PartId\s*=\s*1\s+Then\s+Begin(.*?)End;", body,
-                    re.DOTALL)
+    arm = re.search(r"If\s+PartId\s*=\s*1\s+Then\s+Begin(.*?)End;", body, re.DOTALL)
     assert arm is not None, (
-        "SelectLibComponentPart has no branch for PartId = 1, so an "
-        "explicit @1 is never honoured")
-    assert "ReachLibPartOne" in arm.group(1), (
-        "the PartId = 1 branch does not call ReachLibPartOne")
+        "SelectLibComponentPart has no branch for PartId = 1, so an explicit @1 is never honoured"
+    )
+    assert "ReachLibPartOne" in arm.group(1), "the PartId = 1 branch does not call ReachLibPartOne"
     assert re.search(r"Result\s*:=\s*Nil", arm.group(1)), (
         "the PartId = 1 branch must return Nil when part 1 is not reached, "
-        "so the scope resolves to NOT_FOUND instead of a wrong answer")
+        "so the scope resolves to NOT_FOUND instead of a wrong answer"
+    )
 
 
 def test_the_plain_lookup_is_neither_stepped_nor_bounced(lib: dict) -> None:
@@ -109,12 +112,14 @@ def test_the_plain_lookup_is_neither_stepped_nor_bounced(lib: dict) -> None:
         assert g in ("PartId>1", "PartId=1"), (
             f"SelectLibComponentPart branches on 'If {gate}', which a "
             f"PartId of 0 may enter. The plain lookup must reach no branch "
-            f"that steps or bounces.")
+            f"that steps or bounces."
+        )
 
 
 # --------------------------------------------------------------------------
 # the bounce, and the case where it is impossible
 # --------------------------------------------------------------------------
+
 
 def test_part_one_is_reached_by_reselecting_a_different_component(lib: dict):
     """Two CurrentSchComponent assignments, the first to another component.
@@ -128,21 +133,22 @@ def test_part_one_is_reached_by_reselecting_a_different_component(lib: dict):
     assert assigns[:2] == ["Other", "Component"], (
         f"ReachLibPartOne assigns CurrentSchComponent to {assigns}. It must "
         f"select another component first and then this one; reselecting "
-        f"the same component does not reset the display")
+        f"the same component does not reset the display"
+    )
 
 
 def test_a_single_component_library_reports_rather_than_guessing(lib: dict):
     """With nothing to bounce off, the answer is 'cannot', not a part."""
     body = lib["ReachLibPartOne"]
-    arm = re.search(r"If\s+OtherName\s*=\s*''\s+Then\s+Begin(.*?)Exit;\s*End;",
-                    body, re.DOTALL)
-    assert arm is not None, (
-        "ReachLibPartOne does not handle a library with no other component")
+    arm = re.search(r"If\s+OtherName\s*=\s*''\s+Then\s+Begin(.*?)Exit;\s*End;", body, re.DOTALL)
+    assert arm is not None, "ReachLibPartOne does not handle a library with no other component"
     assert "NoteNextStep" in arm.group(1), (
-        "the no-other-component case must say why part 1 was not reached")
+        "the no-other-component case must say why part 1 was not reached"
+    )
     assert not re.search(r"Result\s*:=\s*True", arm.group(1)), (
         "the no-other-component case must not report success: the display "
-        "is on another part and nothing moved it")
+        "is on another part and nothing moved it"
+    )
 
 
 def test_success_after_the_bounce_excludes_another_parts_pins(lib: dict):
@@ -152,10 +158,11 @@ def test_success_after_the_bounce_excludes_another_parts_pins(lib: dict):
     post-bounce test must reject exactly that value.
     """
     body = lib["ReachLibPartOne"]
-    tail = body[body.rfind("CurrentSchComponent"):]
+    tail = body[body.rfind("CurrentSchComponent") :]
     assert re.search(r"Result\s*:=\s*\(\s*Evidence\s*>=\s*0\s*\)", tail), (
         "after the bounce, ReachLibPartOne must fail when the iterator "
-        "still shows another part (PartOneEvidence = -1)")
+        "still shows another part (PartOneEvidence = -1)"
+    )
 
 
 def test_verification_uses_the_iterator_the_query_answers_from(lib: dict):
@@ -175,11 +182,11 @@ def test_the_evidence_is_pins_not_the_part_id_readback(lib: dict):
     """
     body = lib["PartOneEvidence"]
     assert "DisplayedPartByPins" in body
-    for readback in ("CurrentLibPartId", "GetState_CurrentSchComponentPartId",
-                     "CurrentPartID"):
+    for readback in ("CurrentLibPartId", "GetState_CurrentSchComponentPartId", "CurrentPartID"):
         assert readback not in body, (
             f"PartOneEvidence consults {readback}, which echoes the part id "
-            f"ReachLibPartOne has just assigned")
+            f"ReachLibPartOne has just assigned"
+        )
 
 
 def test_the_editor_is_let_act_between_the_two_selections(lib: dict):
@@ -193,7 +200,8 @@ def test_the_editor_is_let_act_between_the_two_selections(lib: dict):
     second = body.index("SchLib.CurrentSchComponent := Component")
     check = body.index("Evidence := PartOneEvidence(SchLib)")
     assert "Application.ProcessMessages" in body[first:second], (
-        "no message processing between selecting the other component and "
-        "reselecting this one")
+        "no message processing between selecting the other component and reselecting this one"
+    )
     assert "Application.ProcessMessages" in body[second:check], (
-        "no message processing between reselecting and checking the pins")
+        "no message processing between reselecting and checking the pins"
+    )

@@ -90,11 +90,13 @@ def extract_unique_parts(
         if key in seen:
             return
         seen.add(key)
-        out.append({
-            "manufacturer": mfr,
-            "part_number": part,
-            "designators": desig,
-        })
+        out.append(
+            {
+                "manufacturer": mfr,
+                "part_number": part,
+                "designators": desig,
+            }
+        )
 
     if isinstance(bom, dict):
         rows = bom.get("bom") or bom.get("items") or bom.get("rows") or []
@@ -102,9 +104,7 @@ def extract_unique_parts(
             for row in rows:
                 if not isinstance(row, dict):
                     continue
-                mfr = _normalize(
-                    row.get("Manufacturer") or row.get("manufacturer")
-                )
+                mfr = _normalize(row.get("Manufacturer") or row.get("manufacturer"))
                 part = _normalize(
                     row.get("ManufacturerPartNumber")
                     or row.get("manufacturer_part_number")
@@ -114,9 +114,7 @@ def extract_unique_parts(
                     or row.get("comment")
                 )
                 desig = _normalize(
-                    row.get("Designator")
-                    or row.get("designator")
-                    or row.get("Designators")
+                    row.get("Designator") or row.get("designator") or row.get("Designators")
                 )
                 _push(mfr, part, desig)
 
@@ -145,10 +143,7 @@ def extract_unique_parts(
                     or row.get("comment")
                     or row.get("value")
                 )
-                desig = _normalize(
-                    row.get("designator")
-                    or row.get("Designator")
-                )
+                desig = _normalize(row.get("designator") or row.get("Designator"))
                 _push(mfr, part, desig)
 
     return out

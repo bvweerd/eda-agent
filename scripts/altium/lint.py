@@ -60,9 +60,11 @@ class Finding:
 
     def format(self) -> str:
         loc = f"{self.file}:{self.line}:{self.col}"
-        return (f"[{self.severity.upper():5}] {loc}  {self.rule}\n"
-                f"        {self.snippet.strip()}\n"
-                f"        see memory: {self.memory}")
+        return (
+            f"[{self.severity.upper():5}] {loc}  {self.rule}\n"
+            f"        {self.snippet.strip()}\n"
+            f"        see memory: {self.memory}"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -70,6 +72,7 @@ class Finding:
 # literals are stripped before rules run so that '$BADHEX' inside a doc-string
 # or a `{ comment with $123 }` doesn't trip the hex-literal check.
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class LineRule:
@@ -172,8 +175,10 @@ RULE_INDEX_ON_CALL_RESULT = LineRule(
     pattern=re.compile(r"(?<![.\w])[A-Za-z_][A-Za-z0-9_]*\s*\([^()]*\)\s*\["),
     severity="error",
     memory="delphiscript_record_field_write_needs_materialized.md",
-    description=("indexing a function result is a compile error; assign to "
-                 "a local first, then index the local."),
+    description=(
+        "indexing a function result is a compile error; assign to "
+        "a local first, then index the local."
+    ),
 )
 
 RULE_INC_ARRAY = LineRule(
@@ -193,33 +198,57 @@ RULE_INC_ARRAY = LineRule(
 # line. This single-line rule catches the in-parens parameter form like
 # `Procedure F(Label : String)`. Synced with memory:
 # delphiscript_reserved_words.md -- update both together.
-RESERVED_AS_NAME = {"Label", "Type", "Class", "Object", "Record", "Array",
-                    "Set", "String", "File", "Unit", "Function", "Procedure",
-                    "Const", "Var", "End", "Begin", "If", "Then", "Else",
-                    "Goto", "With", "In", "Is", "As", "Of", "Out",
-                    # Measured 2026-09-24: `Index, Emitted, I : Integer;` in a
-                    # Var block failed Altium's compile with "Error in
-                    # declaration block". Delphi reads index as a property
-                    # directive.
-                    "Index",
-                    # Measured 2026-10-28 on AD 26.11: a local declared
-                    # `Cu, Reference : IPCB_ElectricalLayer;` stopped the
-                    # compile with "Unknown identifier: Reference".
-                    "Reference",
-                    # Measured 2026-11-05 on AD 26.11: a Boolean local
-                    # `First, FromSch, DrcOn : Boolean;` in PCB.pas made the
-                    # whole PCB unit fail to load (every pcb.* command
-                    # "Undeclared identifier: HandlePCBCommand"); renamed,
-                    # the same code loaded. Bisected by deploy.
-                    "DrcOn"}
+RESERVED_AS_NAME = {
+    "Label",
+    "Type",
+    "Class",
+    "Object",
+    "Record",
+    "Array",
+    "Set",
+    "String",
+    "File",
+    "Unit",
+    "Function",
+    "Procedure",
+    "Const",
+    "Var",
+    "End",
+    "Begin",
+    "If",
+    "Then",
+    "Else",
+    "Goto",
+    "With",
+    "In",
+    "Is",
+    "As",
+    "Of",
+    "Out",
+    # Measured 2026-09-24: `Index, Emitted, I : Integer;` in a
+    # Var block failed Altium's compile with "Error in
+    # declaration block". Delphi reads index as a property
+    # directive.
+    "Index",
+    # Measured 2026-10-28 on AD 26.11: a local declared
+    # `Cu, Reference : IPCB_ElectricalLayer;` stopped the
+    # compile with "Unknown identifier: Reference".
+    "Reference",
+    # Measured 2026-11-05 on AD 26.11: a Boolean local
+    # `First, FromSch, DrcOn : Boolean;` in PCB.pas made the
+    # whole PCB unit fail to load (every pcb.* command
+    # "Undeclared identifier: HandlePCBCommand"); renamed,
+    # the same code loaded. Bisected by deploy.
+    "DrcOn",
+}
 _RESERVED_ALT = "|".join(sorted(RESERVED_AS_NAME))
 RULE_RESERVED_IDENT = LineRule(
     name="reserved-word-as-identifier",
     # Anywhere in a parameter's name list, not only first: `(A, Index : X)`.
     # Case-insensitive, because DelphiScript is.
     pattern=re.compile(
-        r"(?:\(|;)\s*(?:\w+\s*,\s*)*\b(" + _RESERVED_ALT + r")\b\s*(?:,|:)",
-        re.IGNORECASE),
+        r"(?:\(|;)\s*(?:\w+\s*,\s*)*\b(" + _RESERVED_ALT + r")\b\s*(?:,|:)", re.IGNORECASE
+    ),
     severity="error",
     memory="delphiscript_reserved_words.md",
     description="Reserved keyword used as parameter name; rename it.",
@@ -321,7 +350,8 @@ RULE_RECORD_FIELD_WRITE = LineRule(
     memory="delphiscript_interface_narrowing.md",
     description=(
         "Obj.Location.X := v writes to a by-value copy and is discarded; use "
-        "Loc := Obj.Location; Loc.X := v; Obj.Location := Loc."),
+        "Loc := Obj.Location; Loc.X := v; Obj.Location := Loc."
+    ),
 )
 
 # Pascal binds Or, And and Xor tighter than =, <> and the other comparisons, so
@@ -332,7 +362,9 @@ _UNBRACKETED_COMPARISON = re.compile(
     r"(?<![(\w.'])[A-Za-z_][\w.]*(?:\[[^\]]*\])?\s*(?:=|<>|<=|>=|<|>)\s*"
     r"(?:'[^']*'|[\w.]+(?:\([^()]*\))?)\s+(?:Or|And|Xor)\b"
     r"|\b(?:Or|And|Xor)\s+(?!\(|Not\b)[A-Za-z_][\w.]*(?:\[[^\]]*\])?\s*"
-    r"(?:=|<>|<=|>=|<|>)\s*", re.IGNORECASE)
+    r"(?:=|<>|<=|>=|<|>)\s*",
+    re.IGNORECASE,
+)
 
 
 def _blank_comments_and_strings(text: str) -> str:
@@ -341,6 +373,7 @@ def _blank_comments_and_strings(text: str) -> str:
     Unlike the per-line stripper this tracks a brace comment over several
     lines, so prose inside one is never read as code. Newlines are kept.
     """
+
     def blank(chunk: str) -> str:
         return "".join("\n" if c == "\n" else " " for c in chunk)
 
@@ -367,12 +400,12 @@ def _blank_comments_and_strings(text: str) -> str:
             end = i + 1
             while end < n:
                 if text[end] == "'":
-                    if text[end + 1:end + 2] == "'":
+                    if text[end + 1 : end + 2] == "'":
                         end += 2
                         continue
                     break
                 end += 1
-            out.append("'" + blank(text[i + 1:end]) + "'")
+            out.append("'" + blank(text[i + 1 : end]) + "'")
             i = end + 1
         else:
             out.append(ch)
@@ -388,13 +421,19 @@ def _scan_unbracketed_comparison(path: str, text: str) -> list[Finding]:
     for line_no, clean in enumerate(clean_lines, 1):
         m = _UNBRACKETED_COMPARISON.search(clean)
         if m:
-            findings.append(Finding(
-                file=path, line=line_no, col=m.start() + 1,
-                rule="unbracketed-comparison", severity="error",
-                snippet=raw_lines[line_no - 1],
-                memory="delphiscript_api_quirks.md",
-            ))
+            findings.append(
+                Finding(
+                    file=path,
+                    line=line_no,
+                    col=m.start() + 1,
+                    rule="unbracketed-comparison",
+                    severity="error",
+                    snippet=raw_lines[line_no - 1],
+                    memory="delphiscript_api_quirks.md",
+                )
+            )
     return findings
+
 
 # IPCB_Rule.Priority is a read-only function, not a property.
 RULE_RULE_PRIORITY_WRITE = LineRule(
@@ -451,13 +490,13 @@ KNOWN_WRONG_E_IDENTS = {
 }
 RULE_KNOWN_WRONG_E_IDENT = LineRule(
     name="known-wrong-altium-enum",
-    pattern=re.compile(
-        r"\b(" + "|".join(re.escape(k) for k in KNOWN_WRONG_E_IDENTS) + r")\b"),
+    pattern=re.compile(r"\b(" + "|".join(re.escape(k) for k in KNOWN_WRONG_E_IDENTS) + r")\b"),
     severity="error",
     memory="delphiscript_altium_enum_typos.md",
     description=(
         "Altium SCH/PCB enum identifier does not exist; the script "
-        "engine reports Undeclared identifier at runtime."),
+        "engine reports Undeclared identifier at runtime."
+    ),
 )
 
 # Sibling rule: known-wrong METHOD names on Altium interfaces. Same
@@ -476,8 +515,8 @@ KNOWN_WRONG_METHOD_NAMES = {
     # `For I := 0 To Project.DM_LogicalDocumentCount - 1`, then resolve
     # each `Project.DM_LogicalDocuments(I).DM_FullPath` via
     # `Client.GetDocumentByPath`.
-    "GetDocumentCount":     "walk Project.DM_LogicalDocumentCount + Client.GetDocumentByPath",
-    "GetDocument":          "walk Project.DM_LogicalDocuments(I) + Client.GetDocumentByPath",
+    "GetDocumentCount": "walk Project.DM_LogicalDocumentCount + Client.GetDocumentByPath",
+    "GetDocument": "walk Project.DM_LogicalDocuments(I) + Client.GetDocumentByPath",
     # ISch_Document.ClearAllSelection and .ClearSelection both raise
     # "Undeclared identifier" at runtime in this Altium version
     # (uncatchable by Try/Except). The PCB sibling IPCB_Board.ClearSelection
@@ -486,25 +525,25 @@ KNOWN_WRONG_METHOD_NAMES = {
     # NOTE: existing call sites in Generic.pas:1323/3622/3649 will also
     # fail if those code paths ever fire; left in place because they're
     # not currently exercised and removing them is out of scope here.
-    "ClearAllSelection":    "RunProcess('Sch:DeSelect') with Scope=All",
+    "ClearAllSelection": "RunProcess('Sch:DeSelect') with Scope=All",
     # IPCB_Polygon's hatch-style property is PolyHatchStyle, not HatchStyle.
     # .HatchStyle raises Undeclared identifier at runtime. (.PolyHatchStyle has
     # the dot before "Poly", so this pattern does not false-match it.)
-    "HatchStyle":           "use .PolyHatchStyle (IPCB_Polygon)",
+    "HatchStyle": "use .PolyHatchStyle (IPCB_Polygon)",
     # IPCB_Board has no GetNetByName; iterate eNetObject. The FindNetByName /
     # EnsureNet helpers in PCB.pas do this. Raised "Undeclared identifier:
     # GetNetByName" at runtime in PCB_PlacePad and five sibling handlers.
-    "GetNetByName":         "undeclared on IPCB_Board; use FindNetByName (iterate eNetObject)",
+    "GetNetByName": "undeclared on IPCB_Board; use FindNetByName (iterate eNetObject)",
 }
 RULE_KNOWN_WRONG_METHOD = LineRule(
     name="known-wrong-altium-method",
-    pattern=re.compile(
-        r"\.(" + "|".join(re.escape(k) for k in KNOWN_WRONG_METHOD_NAMES) + r")\b"),
+    pattern=re.compile(r"\.(" + "|".join(re.escape(k) for k in KNOWN_WRONG_METHOD_NAMES) + r")\b"),
     severity="error",
     memory="delphiscript_altium_enum_typos.md",
     description=(
         "Altium interface method name is wrong; the script engine "
-        "reports Undeclared identifier at runtime."),
+        "reports Undeclared identifier at runtime."
+    ),
 )
 
 # Third sibling: qualified property accesses that look right but aren't.
@@ -533,14 +572,16 @@ KNOWN_WRONG_PROPERTY_ACCESSES = {
 RULE_KNOWN_WRONG_PROPERTY = LineRule(
     name="known-wrong-altium-property",
     pattern=re.compile(
-        r"\b(" + "|".join(
-            re.escape(k).replace(r"\.", r"\.") for k in KNOWN_WRONG_PROPERTY_ACCESSES
-        ) + r")\b"),
+        r"\b("
+        + "|".join(re.escape(k).replace(r"\.", r"\.") for k in KNOWN_WRONG_PROPERTY_ACCESSES)
+        + r")\b"
+    ),
     severity="error",
     memory="delphiscript_altium_enum_typos.md",
     description=(
         "Altium interface property is wrong on this variable's type; "
-        "the script engine reports Undeclared identifier at runtime."),
+        "the script engine reports Undeclared identifier at runtime."
+    ),
 )
 
 # Wrong Altium server process strings. RunProcess accepts any string
@@ -554,13 +595,13 @@ KNOWN_WRONG_PROCESS_NAMES = {
 RULE_KNOWN_WRONG_PROCESS = LineRule(
     name="known-wrong-altium-process",
     pattern=re.compile(
-        r"['\"](" + "|".join(re.escape(k) for k in KNOWN_WRONG_PROCESS_NAMES)
-        + r")['\"]"),
+        r"['\"](" + "|".join(re.escape(k) for k in KNOWN_WRONG_PROCESS_NAMES) + r")['\"]"
+    ),
     severity="error",
     memory="delphiscript_altium_enum_typos.md",
     description=(
-        "Altium server process name not in the TR0124 reference -- "
-        "RunProcess will silently no-op."),
+        "Altium server process name not in the TR0124 reference -- RunProcess will silently no-op."
+    ),
 )
 
 
@@ -576,7 +617,8 @@ RULE_LAYERSET_OBJECT_FILTER = LineRule(
     memory="delphiscript_interface_narrowing.md",
     description=(
         "AddFilter_LayerSet(LayerSet.*) passes an IPCB_LayerSet object where a "
-        "set is expected -> EVariantTypeCastError. Use AddFilter_IPCB_LayerSet."),
+        "set is expected -> EVariantTypeCastError. Use AddFilter_IPCB_LayerSet."
+    ),
 )
 
 
@@ -645,13 +687,17 @@ def _scan_fixed_array_in_function(path: str, lines: list[str]) -> list[Finding]:
             in_var = False
             continue
         if in_function and in_var and _ARRAY_LOCAL.match(line):
-            findings.append(Finding(
-                file=path, line=i, col=1,
-                rule="fixed-array-in-function",
-                severity="error",
-                snippet=raw,
-                memory="delphiscript_fixed_string_array_bug.md",
-            ))
+            findings.append(
+                Finding(
+                    file=path,
+                    line=i,
+                    col=1,
+                    rule="fixed-array-in-function",
+                    severity="error",
+                    snippet=raw,
+                    memory="delphiscript_fixed_string_array_bug.md",
+                )
+            )
     return findings
 
 
@@ -661,7 +707,8 @@ def _scan_fixed_array_in_function(path: str, lines: list[str]) -> list[Finding]:
 # to the script host. Track locals declared `: TInterfaceList` and flag any
 # `.Free` on them. Declarations reset at each Function/Procedure header.
 _IFACE_LIST_DECL = re.compile(
-    r"\b([A-Za-z_][A-Za-z0-9_]*)\s*(?:,\s*[A-Za-z_][A-Za-z0-9_]*\s*)*:\s*TInterfaceList\b")
+    r"\b([A-Za-z_][A-Za-z0-9_]*)\s*(?:,\s*[A-Za-z_][A-Za-z0-9_]*\s*)*:\s*TInterfaceList\b"
+)
 
 
 def _scan_interfacelist_free(path: str, lines: list[str]) -> list[Finding]:
@@ -692,13 +739,17 @@ def _scan_interfacelist_free(path: str, lines: list[str]) -> list[Finding]:
                 continue
         m = re.search(r"\b([A-Za-z_][A-Za-z0-9_]*)\.Free\b", line)
         if m and m.group(1) in iface_vars:
-            findings.append(Finding(
-                file=path, line=i, col=m.start(1) + 1,
-                rule="interfacelist-free",
-                severity="error",
-                snippet=raw,
-                memory="altium_wrong_api_identifier_family.md",
-            ))
+            findings.append(
+                Finding(
+                    file=path,
+                    line=i,
+                    col=m.start(1) + 1,
+                    rule="interfacelist-free",
+                    severity="error",
+                    snippet=raw,
+                    memory="altium_wrong_api_identifier_family.md",
+                )
+            )
     return findings
 
 
@@ -719,13 +770,17 @@ def _scan_case_on_enum(path: str, lines: list[str]) -> list[Finding]:
                 continue
             arm = re.match(r"^\s*(e[A-Z][A-Za-z0-9_]*)\s*:", line)
             if arm:
-                findings.append(Finding(
-                    file=path, line=i, col=arm.start(1) + 1,
-                    rule="case-on-enum-constant",
-                    severity="error",
-                    snippet=raw,
-                    memory="delphiscript_case_on_enum.md",
-                ))
+                findings.append(
+                    Finding(
+                        file=path,
+                        line=i,
+                        col=arm.start(1) + 1,
+                        rule="case-on-enum-constant",
+                        severity="error",
+                        snippet=raw,
+                        memory="delphiscript_case_on_enum.md",
+                    )
+                )
                 case_start = None
     return findings
 
@@ -777,13 +832,17 @@ def _scan_comment_brace(path: str, text: str) -> list[Finding]:
         if in_brace:
             if ch == "{":
                 snippet = lines[line_no - 1] if line_no - 1 < len(lines) else ""
-                findings.append(Finding(
-                    file=path, line=line_no, col=col,
-                    rule="brace-inside-comment",
-                    severity="error",
-                    snippet=snippet,
-                    memory="delphiscript_comment_braces.md",
-                ))
+                findings.append(
+                    Finding(
+                        file=path,
+                        line=line_no,
+                        col=col,
+                        rule="brace-inside-comment",
+                        severity="error",
+                        snippet=snippet,
+                        memory="delphiscript_comment_braces.md",
+                    )
+                )
             elif ch == "}":
                 in_brace = False
             i += 1
@@ -837,13 +896,17 @@ def _scan_dollar_i(path: str, text: str) -> list[Finding]:
     for raw in text.split("\n"):
         m = _DOLLAR_I_RE.search(raw)
         if m:
-            findings.append(Finding(
-                file=path, line=line_no, col=m.start() + 1,
-                rule="dollar-i-include",
-                severity="error",
-                snippet=raw,
-                memory="delphiscript_dollar_i_not_supported.md",
-            ))
+            findings.append(
+                Finding(
+                    file=path,
+                    line=line_no,
+                    col=m.start() + 1,
+                    rule="dollar-i-include",
+                    severity="error",
+                    snippet=raw,
+                    memory="delphiscript_dollar_i_not_supported.md",
+                )
+            )
         line_no += 1
     return findings
 
@@ -851,14 +914,13 @@ def _scan_dollar_i(path: str, text: str) -> list[Finding]:
 # Reserved keyword on its own line inside a `Var` or `Const` block. The
 # in-parens parameter form is caught by RULE_RESERVED_IDENT.
 _VAR_OR_CONST_HEADER = re.compile(r"^\s*(Var|Const)\b", re.IGNORECASE)
-_BLOCK_TERMINATOR = re.compile(
-    r"^\s*(Begin|Function|Procedure|Type)\b", re.IGNORECASE)
+_BLOCK_TERMINATOR = re.compile(r"^\s*(Begin|Function|Procedure|Type)\b", re.IGNORECASE)
 # Anywhere in the declared name list, not only first: the declaration that
 # failed was `Index, Emitted, I : Integer;`, which a first-name-only match
 # walked straight past.
 _RESERVED_DECL = re.compile(
-    r"^\s*(?:\w+\s*,\s*)*\b(" + _RESERVED_ALT + r")\b\s*(?:,|:)",
-    re.IGNORECASE)
+    r"^\s*(?:\w+\s*,\s*)*\b(" + _RESERVED_ALT + r")\b\s*(?:,|:)", re.IGNORECASE
+)
 
 
 def _scan_reserved_in_var_block(path: str, lines: list[str]) -> list[Finding]:
@@ -875,13 +937,17 @@ def _scan_reserved_in_var_block(path: str, lines: list[str]) -> list[Finding]:
         if in_block:
             m = _RESERVED_DECL.match(line)
             if m:
-                findings.append(Finding(
-                    file=path, line=i, col=m.start(1) + 1,
-                    rule="reserved-word-in-var-block",
-                    severity="error",
-                    snippet=raw,
-                    memory="delphiscript_reserved_words.md",
-                ))
+                findings.append(
+                    Finding(
+                        file=path,
+                        line=i,
+                        col=m.start(1) + 1,
+                        rule="reserved-word-in-var-block",
+                        severity="error",
+                        snippet=raw,
+                        memory="delphiscript_reserved_words.md",
+                    )
+                )
     return findings
 
 
@@ -893,29 +959,37 @@ def _scan_if_then_try(path: str, lines: list[str]) -> list[Finding]:
         if not m:
             continue
         # Find the substring from `Try` to `Except` or `End` on this line.
-        tail = line[m.end():]
+        tail = line[m.end() :]
         except_pos = re.search(r"\b(Except|End)\b", tail, re.IGNORECASE)
         if not except_pos:
             # Multi-line Try inside an If-Then body is always dangerous.
-            findings.append(Finding(
-                file=path, line=i, col=1,
-                rule="if-then-try-multiline",
-                severity="error",
-                snippet=raw,
-                memory="delphiscript_if_then_try.md",
-            ))
+            findings.append(
+                Finding(
+                    file=path,
+                    line=i,
+                    col=1,
+                    rule="if-then-try-multiline",
+                    severity="error",
+                    snippet=raw,
+                    memory="delphiscript_if_then_try.md",
+                )
+            )
             continue
         # Count statement terminators inside the Try body.
-        body = tail[:except_pos.start()]
+        body = tail[: except_pos.start()]
         stmts = body.count(";")
         if stmts > 1:
-            findings.append(Finding(
-                file=path, line=i, col=1,
-                rule="if-then-try-multi-stmt",
-                severity="error",
-                snippet=raw,
-                memory="delphiscript_if_then_try.md",
-            ))
+            findings.append(
+                Finding(
+                    file=path,
+                    line=i,
+                    col=1,
+                    rule="if-then-try-multi-stmt",
+                    severity="error",
+                    snippet=raw,
+                    memory="delphiscript_if_then_try.md",
+                )
+            )
     return findings
 
 
@@ -935,14 +1009,54 @@ _DEF_RE = re.compile(r"^\s*(?:Function|Procedure)\s+([A-Za-z_]\w*)", re.IGNORECA
 # raise "Undeclared identifier" -- flagging it would be a false positive.
 # Lowercased; extend if a redefined built-in trips the call-before-def rule.
 _DELPHI_BUILTINS = {
-    "length", "copy", "pos", "delete", "insert", "trim", "trimleft",
-    "trimright", "uppercase", "lowercase", "stringreplace", "format",
-    "inttostr", "strtoint", "strtointdef", "floattostr", "strtofloat",
-    "strtofloatdef", "booltostr", "strtobool", "inttohex", "chr", "ord",
-    "concat", "comparetext", "comparestr", "sametext", "quotedstr",
-    "vartostr", "floattostrf", "abs", "round", "trunc", "int", "frac",
-    "sqrt", "sqr", "power", "min", "max", "random", "assigned", "high",
-    "low", "sizeof", "varisnull", "vartype", "val",
+    "length",
+    "copy",
+    "pos",
+    "delete",
+    "insert",
+    "trim",
+    "trimleft",
+    "trimright",
+    "uppercase",
+    "lowercase",
+    "stringreplace",
+    "format",
+    "inttostr",
+    "strtoint",
+    "strtointdef",
+    "floattostr",
+    "strtofloat",
+    "strtofloatdef",
+    "booltostr",
+    "strtobool",
+    "inttohex",
+    "chr",
+    "ord",
+    "concat",
+    "comparetext",
+    "comparestr",
+    "sametext",
+    "quotedstr",
+    "vartostr",
+    "floattostrf",
+    "abs",
+    "round",
+    "trunc",
+    "int",
+    "frac",
+    "sqrt",
+    "sqr",
+    "power",
+    "min",
+    "max",
+    "random",
+    "assigned",
+    "high",
+    "low",
+    "sizeof",
+    "varisnull",
+    "vartype",
+    "val",
 }
 
 
@@ -982,13 +1096,17 @@ def _scan_call_before_definition(path: str, lines: list[str]) -> list[Finding]:
             if key in _DELPHI_BUILTINS:
                 continue  # early call binds to the built-in, not the local
             if i < def_line[key]:
-                findings.append(Finding(
-                    file=path, line=i, col=m.start(1) + 1,
-                    rule="call-before-definition",
-                    severity="error",
-                    snippet=lines[i - 1],
-                    memory="delphiscript_call_before_definition.md",
-                ))
+                findings.append(
+                    Finding(
+                        file=path,
+                        line=i,
+                        col=m.start(1) + 1,
+                        rule="call-before-definition",
+                        severity="error",
+                        snippet=lines[i - 1],
+                        memory="delphiscript_call_before_definition.md",
+                    )
+                )
     return findings
 
 
@@ -997,6 +1115,7 @@ def _scan_call_before_definition(path: str, lines: list[str]) -> list[Finding]:
 # comments, `(* ... *)` block comments, `// ...` line comments, and
 # 'single-quoted' string literals (Pascal escapes doubled-quotes only).
 # ---------------------------------------------------------------------------
+
 
 @functools.cache
 def strip_comments_and_strings(line: str) -> str:
@@ -1074,6 +1193,7 @@ def strip_comments_and_strings(line: str) -> str:
 # Driver
 # ---------------------------------------------------------------------------
 
+
 def lint_file(path: str) -> list[Finding]:
     rel = os.path.relpath(path, SCRIPT_DIR)
     with open(path, encoding="utf-8") as f:
@@ -1088,11 +1208,17 @@ def lint_file(path: str) -> list[Finding]:
             for m in rule.pattern.finditer(clean):
                 if rule.confirm and not rule.confirm(m, clean):
                     continue
-                findings.append(Finding(
-                    file=rel, line=i, col=m.start() + 1,
-                    rule=rule.name, severity=rule.severity,
-                    snippet=raw, memory=rule.memory,
-                ))
+                findings.append(
+                    Finding(
+                        file=rel,
+                        line=i,
+                        col=m.start() + 1,
+                        rule=rule.name,
+                        severity=rule.severity,
+                        snippet=raw,
+                        memory=rule.memory,
+                    )
+                )
 
     findings.extend(_scan_fixed_array_in_function(rel, raw_lines))
     findings.extend(_scan_interfacelist_free(rel, raw_lines))
@@ -1167,14 +1293,18 @@ def _scan_call_order_across_files(targets: list) -> list:
             if pos < def_at[key]:
                 where = order[def_at[key]][0]
                 if where == rel:
-                    continue          # the per-file rule already reports it
-                findings.append(Finding(
-                    file=rel, line=i, col=m.start(1) + 1,
-                    rule="call-before-definition-across-files",
-                    severity="error",
-                    snippet=raw.rstrip() + f"   [{key} is defined in {where}]",
-                    memory="delphiscript_call_before_definition.md",
-                ))
+                    continue  # the per-file rule already reports it
+                findings.append(
+                    Finding(
+                        file=rel,
+                        line=i,
+                        col=m.start(1) + 1,
+                        rule="call-before-definition-across-files",
+                        severity="error",
+                        snippet=raw.rstrip() + f"   [{key} is defined in {where}]",
+                        memory="delphiscript_call_before_definition.md",
+                    )
+                )
     return findings
 
 
@@ -1201,13 +1331,17 @@ def _scan_duplicate_definitions(targets: list) -> list:
             key = m.group(1).lower()
             if key in first:
                 where, at = first[key]
-                findings.append(Finding(
-                    file=rel, line=i, col=1,
-                    rule="duplicate-definition",
-                    severity="error",
-                    snippet=raw.rstrip() + f"   [also defined at {where}:{at}]",
-                    memory="bridge_same_command_name_two_handlers.md",
-                ))
+                findings.append(
+                    Finding(
+                        file=rel,
+                        line=i,
+                        col=1,
+                        rule="duplicate-definition",
+                        severity="error",
+                        snippet=raw.rstrip() + f"   [also defined at {where}:{at}]",
+                        memory="bridge_same_command_name_two_handlers.md",
+                    )
+                )
             else:
                 first[key] = (rel, i)
     return findings
@@ -1215,7 +1349,8 @@ def _scan_duplicate_definitions(targets: list) -> list:
 
 #: A routine's header: its name and the text between its brackets.
 _HEADER_ARGS = re.compile(
-    r"\b(?:Function|Procedure)\s+([A-Za-z_]\w*)\s*(\(([^()]*)\))?", re.IGNORECASE)
+    r"\b(?:Function|Procedure)\s+([A-Za-z_]\w*)\s*(\(([^()]*)\))?", re.IGNORECASE
+)
 
 
 def _param_range(params: str) -> tuple:
@@ -1308,7 +1443,7 @@ def _scan_call_arity(targets: list) -> list:
             else:
                 # A bare name: a call with no arguments, or the routine's
                 # result being assigned inside it.
-                after = text[m.end(1):m.end(1) + 3]
+                after = text[m.end(1) : m.end(1) + 3]
                 if after.lstrip().startswith(":="):
                     continue
                 got = 0
@@ -1316,21 +1451,23 @@ def _scan_call_arity(targets: list) -> list:
                 continue
             line = text.count("\n", 0, m.start(1)) + 1
             want = str(most) if least == most else f"{least} to {most}"
-            findings.append(Finding(
-                file=rel, line=line, col=1,
-                rule="call-arity",
-                severity="error",
-                snippet=f"{m.group(1)} called with {got} argument(s); it takes {want}",
-                memory="delphiscript_unit_fails_silently.md",
-            ))
+            findings.append(
+                Finding(
+                    file=rel,
+                    line=line,
+                    col=1,
+                    rule="call-arity",
+                    severity="error",
+                    snippet=f"{m.group(1)} called with {got} argument(s); it takes {want}",
+                    memory="delphiscript_unit_fails_silently.md",
+                )
+            )
     return findings
 
 
 def run_lint(files: Iterable[str] | None = None, verbose: bool = True) -> int:
     """Lint every Pascal file. Returns the count of error-level findings."""
-    targets = list(files) if files else [
-        os.path.join(SCRIPT_DIR, f) for f in PAS_FILES
-    ]
+    targets = list(files) if files else [os.path.join(SCRIPT_DIR, f) for f in PAS_FILES]
     errors = 0
     warns = 0
     by_file: dict[str, list[Finding]] = {}
@@ -1344,10 +1481,12 @@ def run_lint(files: Iterable[str] | None = None, verbose: bool = True) -> int:
             else:
                 warns += 1
 
-    for f in (_scan_call_order_across_files(targets)
-              + _scan_duplicate_definitions(targets)
-              + _scan_undeclared_read(targets)
-              + _scan_call_arity(targets)):
+    for f in (
+        _scan_call_order_across_files(targets)
+        + _scan_duplicate_definitions(targets)
+        + _scan_undeclared_read(targets)
+        + _scan_call_arity(targets)
+    ):
         by_file.setdefault(f.file, []).append(f)
         errors += 1
 
@@ -1356,8 +1495,7 @@ def run_lint(files: Iterable[str] | None = None, verbose: bool = True) -> int:
             for f in by_file[fname]:
                 print(f.format())
         scanned = len([t for t in targets if os.path.exists(t)])
-        print(f"\nlint: scanned {scanned} files, "
-              f"{errors} error(s), {warns} warning(s)")
+        print(f"\nlint: scanned {scanned} files, {errors} error(s), {warns} warning(s)")
     return errors
 
 
@@ -1368,8 +1506,7 @@ def run_lint(files: Iterable[str] | None = None, verbose: bool = True) -> int:
 #: for itself: the Var line that used to hold it is easy to leave behind.
 #: The compiler catches it, but only after a deploy and a script reload, so
 #: the cost is a whole round trip through Altium for a one-word fix.
-_ROUTINE_HEAD = re.compile(
-    r"^\s*(?:Function|Procedure)\s+\w+\s*\(", re.IGNORECASE)
+_ROUTINE_HEAD = re.compile(r"^\s*(?:Function|Procedure)\s+\w+\s*\(", re.IGNORECASE)
 
 
 def _scan_param_redeclared_as_local(path: str, lines: list[str]) -> list[Finding]:
@@ -1391,14 +1528,13 @@ def _scan_param_redeclared_as_local(path: str, lines: list[str]) -> list[Finding
             if depth <= 0 and "(" in head:
                 break
 
-        inner = head[head.index("(") + 1:head.rindex(")")] if ")" in head else ""
+        inner = head[head.index("(") + 1 : head.rindex(")")] if ")" in head else ""
         params = set()
         for part in inner.split(";"):
             for name in part.split(":")[0].split(","):
                 name = name.strip().lstrip("&")
                 # `Var`/`Const` prefixes on a by-reference parameter.
-                name = re.sub(r"^(?:var|const|out)\s+", "", name,
-                              flags=re.IGNORECASE).strip()
+                name = re.sub(r"^(?:var|const|out)\s+", "", name, flags=re.IGNORECASE).strip()
                 if name.isidentifier():
                     params.add(name.lower())
         if not params:
@@ -1419,14 +1555,17 @@ def _scan_param_redeclared_as_local(path: str, lines: list[str]) -> list[Finding
                 for name in line.split(":")[0].split(","):
                     name = name.strip()
                     if name.lower() in params:
-                        findings.append(Finding(
-                            file=path, line=j + 1,
-                            col=line.lower().index(name.lower()) + 1,
-                            rule="parameter-redeclared-as-local",
-                            severity="error",
-                            snippet=lines[j],
-                            memory="delphiscript_reserved_words.md",
-                        ))
+                        findings.append(
+                            Finding(
+                                file=path,
+                                line=j + 1,
+                                col=line.lower().index(name.lower()) + 1,
+                                rule="parameter-redeclared-as-local",
+                                severity="error",
+                                snippet=lines[j],
+                                memory="delphiscript_reserved_words.md",
+                            )
+                        )
             j += 1
         i = j
     return findings
@@ -1438,11 +1577,39 @@ def _scan_param_redeclared_as_local(path: str, lines: list[str]) -> list[Finding
 #: undeclared-local rule reported every OTHER routine that calls the real
 #: Length(), which is the opposite of the mistake being hunted.
 _BUILTIN_NAMES = {
-    "length", "copy", "pos", "trim", "result", "inc", "dec", "round",
-    "abs", "chr", "ord", "high", "low", "sqrt", "exit", "break",
-    "continue", "assigned", "uppercase", "lowercase", "inttostr",
-    "strtoint", "floattostr", "strtofloat", "format", "delete",
-    "insert", "concat", "setlength", "sizeof", "true", "false", "nil",
+    "length",
+    "copy",
+    "pos",
+    "trim",
+    "result",
+    "inc",
+    "dec",
+    "round",
+    "abs",
+    "chr",
+    "ord",
+    "high",
+    "low",
+    "sqrt",
+    "exit",
+    "break",
+    "continue",
+    "assigned",
+    "uppercase",
+    "lowercase",
+    "inttostr",
+    "strtoint",
+    "floattostr",
+    "strtofloat",
+    "format",
+    "delete",
+    "insert",
+    "concat",
+    "setlength",
+    "sizeof",
+    "true",
+    "false",
+    "nil",
 }
 
 
@@ -1468,7 +1635,7 @@ def _blank_block_comments(lines: list[str]) -> list:
                 # JSON in '{"count":' opened a "comment" that blanked the
                 # code up to the next brace, routines and all.
                 end = line.find("'", i + 1)
-                while end != -1 and line[end + 1:end + 2] == "'":
+                while end != -1 and line[end + 1 : end + 2] == "'":
                     end = line.find("'", end + 2)
                 end = len(line) if end == -1 else end + 1
                 buf.append(line[i:end])
@@ -1513,26 +1680,25 @@ def _routine_spans(lines: list[str]) -> list:
     # properly needs Begin/End depth parsing, and a linter that is wrong
     # about scope is worse than one that says less: a nesting routine is
     # skipped rather than guessed at.
-    top_pattern = re.compile(
-        r"^(?:Function|Procedure)\s+(\w+)\s*[(;:]", re.IGNORECASE)
-    nested_pattern = re.compile(
-        r"^\s+(?:Function|Procedure)\s+\w+\s*[(;:]", re.IGNORECASE)
+    top_pattern = re.compile(r"^(?:Function|Procedure)\s+(\w+)\s*[(;:]", re.IGNORECASE)
+    nested_pattern = re.compile(r"^\s+(?:Function|Procedure)\s+\w+\s*[(;:]", re.IGNORECASE)
     head_pattern = top_pattern
     spans = []
-    heads = [k for k, line in enumerate(lines)
-             if top_pattern.match(strip_comments_and_strings(line))]
+    heads = [
+        k for k, line in enumerate(lines) if top_pattern.match(strip_comments_and_strings(line))
+    ]
     for n, start in enumerate(heads):
         stop = heads[n + 1] if n + 1 < len(heads) else len(lines)
         begin = None
         for k in range(start, stop):
-            if re.match(r"^\s*Begin\b", strip_comments_and_strings(lines[k]),
-                        re.IGNORECASE):
+            if re.match(r"^\s*Begin\b", strip_comments_and_strings(lines[k]), re.IGNORECASE):
                 begin = k
                 break
         if begin is None:
             continue
-        if any(nested_pattern.match(strip_comments_and_strings(lines[k]))
-               for k in range(start, stop)):
+        if any(
+            nested_pattern.match(strip_comments_and_strings(lines[k])) for k in range(start, stop)
+        ):
             continue
         named = head_pattern.match(strip_comments_and_strings(lines[start]))
         spans.append((named.group(1) if named else "?", start, begin, stop))
@@ -1551,11 +1717,14 @@ def _declared_names(lines: list[str], start: int, begin: int) -> set:
         if depth <= 0 and "(" in head:
             break
     if "(" in head and ")" in head:
-        inner = head[head.index("(") + 1:head.rindex(")")]
+        inner = head[head.index("(") + 1 : head.rindex(")")]
         for part in inner.split(";"):
             for name in part.split(":")[0].split(","):
-                name = re.sub(r"^(?:var|const|out)\s+", "", name.strip(),
-                              flags=re.IGNORECASE).strip().lstrip("&")
+                name = (
+                    re.sub(r"^(?:var|const|out)\s+", "", name.strip(), flags=re.IGNORECASE)
+                    .strip()
+                    .lstrip("&")
+                )
                 if name.isidentifier():
                     names.add(name.lower())
 
@@ -1576,8 +1745,7 @@ def _declared_names(lines: list[str], start: int, begin: int) -> set:
             # `Var dx, dy, tt : Double;` puts the declarations on the
             # SAME line as the keyword. Skipping the whole line lost them
             # and reported every use of dx as undeclared.
-            rest = re.sub(r"^\s*(?:Var|Const)\b", "", line,
-                          flags=re.IGNORECASE)
+            rest = re.sub(r"^\s*(?:Var|Const)\b", "", line, flags=re.IGNORECASE)
             if ":" in rest:
                 take(rest)
             continue
@@ -1598,14 +1766,12 @@ def _routine_end(lines: list[str], begin: int, stop: int) -> int:
     Begin line itself for a one-line routine, or the line before a
     column-0 Var / Const / Type block.
     """
-    if re.search(r"\bEnd;\s*$", strip_comments_and_strings(lines[begin]),
-                 re.IGNORECASE):
+    if re.search(r"\bEnd;\s*$", strip_comments_and_strings(lines[begin]), re.IGNORECASE):
         return begin
     for k in range(begin, stop):
         if re.match(r"^End;", lines[k], re.IGNORECASE):
             return k
-        if k > begin and re.match(r"^(?:Var|Const|Type)\b", lines[k],
-                                  re.IGNORECASE):
+        if k > begin and re.match(r"^(?:Var|Const|Type)\b", lines[k], re.IGNORECASE):
             return k - 1
     return stop - 1
 
@@ -1641,16 +1807,15 @@ def _file_level_names(lines: list[str]) -> set:
             continue
         declared = re.match(r"^\s*([\w\s,]+?)\s*[:=]", line)
         if declared:
-            names.update(n.strip().lower()
-                         for n in declared.group(1).split(",")
-                         if n.strip().isidentifier())
+            names.update(
+                n.strip().lower() for n in declared.group(1).split(",") if n.strip().isidentifier()
+            )
         members = re.search(r"=\s*\(([\w\s,]+)\)", line)
         if members:
-            names.update(n.strip().lower()
-                         for n in members.group(1).split(",")
-                         if n.strip().isidentifier())
+            names.update(
+                n.strip().lower() for n in members.group(1).split(",") if n.strip().isidentifier()
+            )
     return names
-
 
 
 def _scan_local_shadows_enum(path: str, lines: list[str]) -> list[Finding]:
@@ -1677,21 +1842,26 @@ def _scan_local_shadows_enum(path: str, lines: list[str]) -> list[Finding]:
         declared = _declared_names(lines, start, begin)
         if not declared:
             continue
-        header = " ".join(strip_comments_and_strings(lines[k])
-                          for k in range(start, begin))
+        header = " ".join(strip_comments_and_strings(lines[k]) for k in range(start, begin))
         spelled = set(re.findall(r"\b\w+\b", header))
         for k in range(begin, stop):
             text = strip_comments_and_strings(lines[k])
             for m in re.finditer(r"\be[A-Z]\w*", text):
                 tok = m.group(0)
                 if tok.lower() in declared and tok not in spelled:
-                    findings.append(Finding(
-                        file=path, line=k + 1, col=m.start() + 1,
-                        rule="local-shadows-enum", severity="error",
-                        snippet=lines[k],
-                        memory="delphiscript_reserved_words.md",
-                    ))
+                    findings.append(
+                        Finding(
+                            file=path,
+                            line=k + 1,
+                            col=m.start() + 1,
+                            rule="local-shadows-enum",
+                            severity="error",
+                            snippet=lines[k],
+                            memory="delphiscript_reserved_words.md",
+                        )
+                    )
     return findings
+
 
 def _scan_undeclared_local(path: str, lines: list[str]) -> list[Finding]:
     """An identifier used as a local that this routine never declares.
@@ -1733,8 +1903,9 @@ def _scan_undeclared_local(path: str, lines: list[str]) -> list[Finding]:
     # also a language builtin. Two routines in Library.pas declare a
     # variable called `Length`, which shadows the builtin, and without
     # this every other routine that calls Length(...) was reported.
-    local_names = {n for n, owners in declared_by.items()
-                   if len(owners) >= 2 and n not in _BUILTIN_NAMES}
+    local_names = {
+        n for n, owners in declared_by.items() if len(owners) >= 2 and n not in _BUILTIN_NAMES
+    }
     if not local_names:
         return findings
 
@@ -1761,19 +1932,75 @@ def _scan_undeclared_local(path: str, lines: list[str]) -> list[Finding]:
                 # `&Type` is an escaped reserved word.
                 if idx > 0 and line[idx - 1] in ".$&":
                     continue
-                findings.append(Finding(
-                    file=path, line=k + 1, col=idx + 1,
-                    rule="undeclared-local",
-                    severity="error",
-                    snippet=lines[k].rstrip(),
-                    memory="altium_wrong_api_identifier_family.md",
-                ))
+                findings.append(
+                    Finding(
+                        file=path,
+                        line=k + 1,
+                        col=idx + 1,
+                        rule="undeclared-local",
+                        severity="error",
+                        snippet=lines[k].rstrip(),
+                        memory="altium_wrong_api_identifier_family.md",
+                    )
+                )
                 break
     return findings
 
 
 #: Words of the language itself, never declared anywhere.
-_PASCAL_WORDS = frozenset(["and", "or", "not", "xor", "div", "mod", "shl", "shr", "in", "is", "as", "begin", "end", "if", "then", "else", "while", "do", "for", "to", "downto", "repeat", "until", "case", "of", "with", "try", "except", "finally", "raise", "exit", "var", "const", "type", "record", "set", "function", "procedure", "result", "true", "false", "nil", "break", "continue", "array", "string", "integer", "boolean", "double"])
+_PASCAL_WORDS = frozenset(
+    [
+        "and",
+        "or",
+        "not",
+        "xor",
+        "div",
+        "mod",
+        "shl",
+        "shr",
+        "in",
+        "is",
+        "as",
+        "begin",
+        "end",
+        "if",
+        "then",
+        "else",
+        "while",
+        "do",
+        "for",
+        "to",
+        "downto",
+        "repeat",
+        "until",
+        "case",
+        "of",
+        "with",
+        "try",
+        "except",
+        "finally",
+        "raise",
+        "exit",
+        "var",
+        "const",
+        "type",
+        "record",
+        "set",
+        "function",
+        "procedure",
+        "result",
+        "true",
+        "false",
+        "nil",
+        "break",
+        "continue",
+        "array",
+        "string",
+        "integer",
+        "boolean",
+        "double",
+    ]
+)
 
 #: Names Altium and DelphiScript provide: API constants (eTrackObject),
 #: server globals (PCBServer), RTL routines (StringReplace), classes
@@ -1800,8 +2027,7 @@ def _form_control_names() -> set:
         return set()
     with open(path, encoding="utf-8", errors="replace") as handle:
         text = handle.read()
-    return {n.lower() for n in re.findall(r"^\s*object\s+(\w+)\s*:", text,
-                                          re.MULTILINE)}
+    return {n.lower() for n in re.findall(r"^\s*object\s+(\w+)\s*:", text, re.MULTILINE)}
 
 
 #: A bare name a routine READS that nothing declares.
@@ -1816,8 +2042,7 @@ def _form_control_names() -> set:
 #: names. A member after '.' is the object's business and not judged.
 #: Routines that nest another routine are skipped, as by the other scope
 #: rules.
-def _scan_undeclared_read(targets: list,
-                          external: set | None = None) -> list:
+def _scan_undeclared_read(targets: list, external: set | None = None) -> list:
     """Bare identifiers that no scope declares and no list allows."""
     findings: list[Finding] = []
     if external is None:
@@ -1845,17 +2070,21 @@ def _scan_undeclared_read(targets: list,
                     i = m.start()
                     # `A.B` is a member, `$FF` a hex literal, `#13` a
                     # character, `&Type` an escaped word, `1e5` a number.
-                    if i > 0 and (line[i - 1] in ".$&#"
-                                  or line[i - 1].isdigit()):
+                    if i > 0 and (line[i - 1] in ".$&#" or line[i - 1].isdigit()):
                         continue
                     told.add(low)
-                    findings.append(Finding(
-                        file=path, line=k + 1, col=i + 1,
-                        rule="undeclared-read", severity="error",
-                        snippet=lines[k].rstrip()
-                        + f"   [{routine} reads {m.group(0)}, declared nowhere]",
-                        memory="altium_wrong_api_identifier_family.md",
-                    ))
+                    findings.append(
+                        Finding(
+                            file=path,
+                            line=k + 1,
+                            col=i + 1,
+                            rule="undeclared-read",
+                            severity="error",
+                            snippet=lines[k].rstrip()
+                            + f"   [{routine} reads {m.group(0)}, declared nowhere]",
+                            memory="altium_wrong_api_identifier_family.md",
+                        )
+                    )
     return findings
 
 

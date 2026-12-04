@@ -31,24 +31,130 @@ from dataclasses import dataclass
 
 # E24 (5% / 1% hand-stock). E12 and E6 are its 2nd / 4th elements.
 _E24 = [
-    1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0,
-    3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1,
+    1.0,
+    1.1,
+    1.2,
+    1.3,
+    1.5,
+    1.6,
+    1.8,
+    2.0,
+    2.2,
+    2.4,
+    2.7,
+    3.0,
+    3.3,
+    3.6,
+    3.9,
+    4.3,
+    4.7,
+    5.1,
+    5.6,
+    6.2,
+    6.8,
+    7.5,
+    8.2,
+    9.1,
 ]
 
 # E96 (1% precision). E48 is its 2nd element; E192 is a superset not held here.
 _E96 = [
-    1.00, 1.02, 1.05, 1.07, 1.10, 1.13, 1.15, 1.18,
-    1.21, 1.24, 1.27, 1.30, 1.33, 1.37, 1.40, 1.43,
-    1.47, 1.50, 1.54, 1.58, 1.62, 1.65, 1.69, 1.74,
-    1.78, 1.82, 1.87, 1.91, 1.96, 2.00, 2.05, 2.10,
-    2.15, 2.21, 2.26, 2.32, 2.37, 2.43, 2.49, 2.55,
-    2.61, 2.67, 2.74, 2.80, 2.87, 2.94, 3.01, 3.09,
-    3.16, 3.24, 3.32, 3.40, 3.48, 3.57, 3.65, 3.74,
-    3.83, 3.92, 4.02, 4.12, 4.22, 4.32, 4.42, 4.53,
-    4.64, 4.75, 4.87, 4.99, 5.11, 5.23, 5.36, 5.49,
-    5.62, 5.76, 5.90, 6.04, 6.19, 6.34, 6.49, 6.65,
-    6.81, 6.98, 7.15, 7.32, 7.50, 7.68, 7.87, 8.06,
-    8.25, 8.45, 8.66, 8.87, 9.09, 9.31, 9.53, 9.76,
+    1.00,
+    1.02,
+    1.05,
+    1.07,
+    1.10,
+    1.13,
+    1.15,
+    1.18,
+    1.21,
+    1.24,
+    1.27,
+    1.30,
+    1.33,
+    1.37,
+    1.40,
+    1.43,
+    1.47,
+    1.50,
+    1.54,
+    1.58,
+    1.62,
+    1.65,
+    1.69,
+    1.74,
+    1.78,
+    1.82,
+    1.87,
+    1.91,
+    1.96,
+    2.00,
+    2.05,
+    2.10,
+    2.15,
+    2.21,
+    2.26,
+    2.32,
+    2.37,
+    2.43,
+    2.49,
+    2.55,
+    2.61,
+    2.67,
+    2.74,
+    2.80,
+    2.87,
+    2.94,
+    3.01,
+    3.09,
+    3.16,
+    3.24,
+    3.32,
+    3.40,
+    3.48,
+    3.57,
+    3.65,
+    3.74,
+    3.83,
+    3.92,
+    4.02,
+    4.12,
+    4.22,
+    4.32,
+    4.42,
+    4.53,
+    4.64,
+    4.75,
+    4.87,
+    4.99,
+    5.11,
+    5.23,
+    5.36,
+    5.49,
+    5.62,
+    5.76,
+    5.90,
+    6.04,
+    6.19,
+    6.34,
+    6.49,
+    6.65,
+    6.81,
+    6.98,
+    7.15,
+    7.32,
+    7.50,
+    7.68,
+    7.87,
+    8.06,
+    8.25,
+    8.45,
+    8.66,
+    8.87,
+    9.09,
+    9.31,
+    9.53,
+    9.76,
 ]
 
 _SERIES_MANTISSAS: dict[str, list[float]] = {
@@ -65,8 +171,7 @@ def series_mantissas(series: str) -> list[float]:
     insensitive). Raises ``ValueError`` on an unknown series."""
     key = series.strip().upper()
     if key not in _SERIES_MANTISSAS:
-        raise ValueError(
-            f"unknown E-series {series!r}; known: {sorted(_SERIES_MANTISSAS)}")
+        raise ValueError(f"unknown E-series {series!r}; known: {sorted(_SERIES_MANTISSAS)}")
     return _SERIES_MANTISSAS[key]
 
 
@@ -87,7 +192,7 @@ def nearest_preferred(value: float, series: str = "E24") -> float:
     best: float | None = None
     best_err = math.inf
     for d in (decade - 1, decade, decade + 1):
-        scale = 10.0 ** d
+        scale = 10.0**d
         for m in mantissas:
             cand = m * scale
             err = abs(math.log(cand / value))
@@ -106,46 +211,46 @@ def nearest_preferred(value: float, series: str = "E24") -> float:
 class DividerResult:
     """A resistor pair plus the voltage it actually produces."""
 
-    r_top: float           # ohms, high-side (between input and tap)
-    r_bottom: float        # ohms, low-side (between tap and reference)
-    v_out: float           # achieved tap voltage
-    v_out_ideal: float     # requested tap voltage
-    error_pct: float       # 100 * (v_out - ideal) / ideal
+    r_top: float  # ohms, high-side (between input and tap)
+    r_bottom: float  # ohms, low-side (between tap and reference)
+    v_out: float  # achieved tap voltage
+    v_out_ideal: float  # requested tap voltage
+    error_pct: float  # 100 * (v_out - ideal) / ideal
 
 
 @dataclass(frozen=True)
 class LedResult:
-    resistor: float        # ohms, snapped
-    current_a: float       # achieved LED current
+    resistor: float  # ohms, snapped
+    current_a: float  # achieved LED current
     current_ideal_a: float
-    power_w: float         # dissipation in the resistor
+    power_w: float  # dissipation in the resistor
     error_pct: float
 
 
 @dataclass(frozen=True)
 class RcResult:
-    r: float               # ohms
-    c: float               # farads
-    f_cutoff: float        # achieved -3 dB cut-off
+    r: float  # ohms
+    c: float  # farads
+    f_cutoff: float  # achieved -3 dB cut-off
     f_cutoff_ideal: float
     error_pct: float
 
 
 @dataclass(frozen=True)
 class CrystalCapResult:
-    cap: float             # farads, each load cap (snapped, C1 = C2)
-    cap_ideal: float       # farads, ideal each-cap value
-    c_load_achieved: float # farads, crystal load the snapped pair presents
-    c_load_target: float   # farads, datasheet CL
+    cap: float  # farads, each load cap (snapped, C1 = C2)
+    cap_ideal: float  # farads, ideal each-cap value
+    c_load_achieved: float  # farads, crystal load the snapped pair presents
+    c_load_target: float  # farads, datasheet CL
     error_pct: float
 
 
 @dataclass(frozen=True)
 class I2cPullupResult:
-    r_min: float           # ohms, sink-current floor (VOL with IOL)
-    r_max: float           # ohms, rise-time ceiling
+    r_min: float  # ohms, sink-current floor (VOL with IOL)
+    r_max: float  # ohms, rise-time ceiling
     recommended: float | None  # snapped value in [r_min, r_max], or None
-    feasible: bool         # a preferred value exists in the window
+    feasible: bool  # a preferred value exists in the window
 
 
 @dataclass(frozen=True)
@@ -153,25 +258,25 @@ class DividerToleranceResult:
     v_nominal: float
     v_min: float
     v_max: float
-    spread_pct: float      # 100 * (v_max - v_min) / v_nominal
+    spread_pct: float  # 100 * (v_max - v_min) / v_nominal
 
 
 @dataclass(frozen=True)
 class OpampGainResult:
-    config: str            # "inverting" | "non_inverting"
-    r_feedback: float      # ohms, Rf
-    r_input: float         # ohms, Rin (inverting) or Rg (non-inverting)
-    gain: float            # achieved gain MAGNITUDE
-    gain_ideal: float      # requested gain magnitude
+    config: str  # "inverting" | "non_inverting"
+    r_feedback: float  # ohms, Rf
+    r_input: float  # ohms, Rin (inverting) or Rg (non-inverting)
+    gain: float  # achieved gain MAGNITUDE
+    gain_ideal: float  # requested gain magnitude
     error_pct: float
 
 
 @dataclass(frozen=True)
 class BuckInductorResult:
-    inductance: float          # henries, snapped
-    inductance_ideal: float    # henries, exact
-    ripple_current_a: float    # peak-to-peak inductor ripple at the snapped L
-    peak_current_a: float      # Iout + ripple/2 (inductor saturation budget)
+    inductance: float  # henries, snapped
+    inductance_ideal: float  # henries, exact
+    ripple_current_a: float  # peak-to-peak inductor ripple at the snapped L
+    peak_current_a: float  # Iout + ripple/2 (inductor saturation budget)
     error_pct: float
 
 
@@ -207,8 +312,7 @@ def resistor_divider(
         vo = v_in * rb / (rt + rb)
         err = 100.0 * (vo - v_out) / v_out
         if best is None or abs(err) < abs(best.error_pct):
-            best = DividerResult(r_top=rt, r_bottom=rb, v_out=vo,
-                                 v_out_ideal=v_out, error_pct=err)
+            best = DividerResult(r_top=rt, r_bottom=rb, v_out=vo, v_out_ideal=v_out, error_pct=err)
     assert best is not None
     return best
 
@@ -243,8 +347,7 @@ def feedback_divider(
         vo = v_ref * (1.0 + rt / rb)
         err = 100.0 * (vo - v_out) / v_out
         if best is None or abs(err) < abs(best.error_pct):
-            best = DividerResult(r_top=rt, r_bottom=rb, v_out=vo,
-                                 v_out_ideal=v_out, error_pct=err)
+            best = DividerResult(r_top=rt, r_bottom=rb, v_out=vo, v_out_ideal=v_out, error_pct=err)
     assert best is not None
     return best
 
@@ -268,8 +371,9 @@ def led_series_resistor(
     current = (v_supply - v_forward) / r
     power = current * current * r
     err = 100.0 * (current - i_led) / i_led
-    return LedResult(resistor=r, current_a=current, current_ideal_a=i_led,
-                     power_w=power, error_pct=err)
+    return LedResult(
+        resistor=r, current_a=current, current_ideal_a=i_led, power_w=power, error_pct=err
+    )
 
 
 def rc_lowpass(
@@ -297,8 +401,7 @@ def rc_lowpass(
         r = nearest_preferred(r_ideal, series)
     f = 1.0 / (2.0 * math.pi * r * c)
     err = 100.0 * (f - f_cutoff) / f_cutoff
-    return RcResult(r=r, c=c, f_cutoff=f, f_cutoff_ideal=f_cutoff,
-                    error_pct=err)
+    return RcResult(r=r, c=c, f_cutoff=f, f_cutoff_ideal=f_cutoff, error_pct=err)
 
 
 def crystal_load_caps(
@@ -321,9 +424,13 @@ def crystal_load_caps(
     cap = nearest_preferred(cap_ideal, series)
     cl_achieved = cap / 2.0 + c_stray
     err = 100.0 * (cl_achieved - c_load) / c_load
-    return CrystalCapResult(cap=cap, cap_ideal=cap_ideal,
-                            c_load_achieved=cl_achieved, c_load_target=c_load,
-                            error_pct=err)
+    return CrystalCapResult(
+        cap=cap,
+        cap_ideal=cap_ideal,
+        c_load_achieved=cl_achieved,
+        c_load_target=c_load,
+        error_pct=err,
+    )
 
 
 def i2c_pullup(
@@ -360,14 +467,16 @@ def i2c_pullup(
     if r_min > r_max:
         # The sink-current floor exceeds the rise-time ceiling: the bus
         # capacitance is too high for this mode at this voltage. No value fits.
-        return I2cPullupResult(r_min=r_min, r_max=r_max, recommended=None,
-                               feasible=False)
-    candidates = [v for v in _values_in_range(
-        series_mantissas(series), max(1.0, r_min), max(1.0, r_max))
-        if r_min <= v <= r_max]
+        return I2cPullupResult(r_min=r_min, r_max=r_max, recommended=None, feasible=False)
+    candidates = [
+        v
+        for v in _values_in_range(series_mantissas(series), max(1.0, r_min), max(1.0, r_max))
+        if r_min <= v <= r_max
+    ]
     recommended = max(candidates) if candidates else None
-    return I2cPullupResult(r_min=r_min, r_max=r_max, recommended=recommended,
-                           feasible=recommended is not None)
+    return I2cPullupResult(
+        r_min=r_min, r_max=r_max, recommended=recommended, feasible=recommended is not None
+    )
 
 
 def divider_tolerance(
@@ -395,8 +504,7 @@ def divider_tolerance(
     v_max = v_in * (r_bottom * (1 + t)) / (r_top * (1 - t) + r_bottom * (1 + t))
     v_min = v_in * (r_bottom * (1 - t)) / (r_top * (1 + t) + r_bottom * (1 - t))
     spread = 100.0 * (v_max - v_min) / nom if nom else 0.0
-    return DividerToleranceResult(v_nominal=nom, v_min=v_min, v_max=v_max,
-                                  spread_pct=spread)
+    return DividerToleranceResult(v_nominal=nom, v_min=v_min, v_max=v_max, spread_pct=spread)
 
 
 def opamp_gain_resistors(
@@ -423,13 +531,13 @@ def opamp_gain_resistors(
     if cfg == "inverting":
         if g <= 0:
             raise ValueError("inverting gain magnitude must be > 0")
-        ratio = g                       # Rf/Rin
+        ratio = g  # Rf/Rin
     elif cfg in ("non_inverting", "noninverting"):
         if g <= 1:
             raise ValueError(
-                "non-inverting gain must be > 1; a unity follower needs no "
-                "gain resistors")
-        ratio = g - 1.0                 # Rf/Rg
+                "non-inverting gain must be > 1; a unity follower needs no gain resistors"
+            )
+        ratio = g - 1.0  # Rf/Rg
     else:
         raise ValueError("config must be 'inverting' or 'non_inverting'")
 
@@ -442,8 +550,12 @@ def opamp_gain_resistors(
         if best is None or abs(err) < abs(best.error_pct):
             best = OpampGainResult(
                 config=("inverting" if cfg == "inverting" else "non_inverting"),
-                r_feedback=rf, r_input=r_in, gain=achieved, gain_ideal=g,
-                error_pct=err)
+                r_feedback=rf,
+                r_input=r_in,
+                gain=achieved,
+                gain_ideal=g,
+                error_pct=err,
+            )
     assert best is not None
     return best
 
@@ -480,8 +592,12 @@ def buck_inductor(
     peak = i_out + d_il / 2.0
     err = 100.0 * (inductance - l_ideal) / l_ideal
     return BuckInductorResult(
-        inductance=inductance, inductance_ideal=l_ideal,
-        ripple_current_a=d_il, peak_current_a=peak, error_pct=err)
+        inductance=inductance,
+        inductance_ideal=l_ideal,
+        ripple_current_a=d_il,
+        peak_current_a=peak,
+        error_pct=err,
+    )
 
 
 def capacitor_energy(capacitance: float, voltage: float) -> float:
@@ -586,7 +702,7 @@ def _values_in_range(mantissas: list[float], lo: float, hi: float) -> list[float
     d_lo = math.floor(math.log10(lo))
     d_hi = math.floor(math.log10(hi))
     for d in range(d_lo, d_hi + 1):
-        scale = 10.0 ** d
+        scale = 10.0**d
         for m in mantissas:
             v = m * scale
             if lo <= v <= hi:

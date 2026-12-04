@@ -180,13 +180,27 @@ class StageOptions:
     def legacy(self) -> bool:
         """Nothing the stages brought is asked for: the router exactly as
         it was before them, corners, fanout vias and warm start included."""
-        return not (self.any() or self.class_order or self.stall_stop or self.bends
-                    or self.straight or self.global_stall or self.repair_clean
-                    or self.repair_negotiate or self.quick_release or self.exact_pad_via
-                    or self.axis_entry or self.neck_pads or self.join_existing
-                    or bool(self.exclude_layers) or self.reuse_vias
-                    or self.pad_vias != "any" or not self.negotiate or self.turn_cost
-                    or self.via_cost != LEGACY_VIA_COST)
+        return not (
+            self.any()
+            or self.class_order
+            or self.stall_stop
+            or self.bends
+            or self.straight
+            or self.global_stall
+            or self.repair_clean
+            or self.repair_negotiate
+            or self.quick_release
+            or self.exact_pad_via
+            or self.axis_entry
+            or self.neck_pads
+            or self.join_existing
+            or bool(self.exclude_layers)
+            or self.reuse_vias
+            or self.pad_vias != "any"
+            or not self.negotiate
+            or self.turn_cost
+            or self.via_cost != LEGACY_VIA_COST
+        )
 
     @classmethod
     def coerce(cls, value) -> StageOptions:
@@ -197,11 +211,24 @@ class StageOptions:
         if value is None or value is True:
             return cls()
         if value is False:
-            return cls(diff_pairs=False, plane_fanout=False, pin_lanes=False, bus_lanes=False,
-                       class_order=False, pad_vias="any", fallback=False, bends=False,
-                       straight=False, global_stall=False, exact_pad_via=False,
-                       quick_release=False, neck_pads=False, negotiate=True, turn_cost=False,
-                       via_cost=LEGACY_VIA_COST)
+            return cls(
+                diff_pairs=False,
+                plane_fanout=False,
+                pin_lanes=False,
+                bus_lanes=False,
+                class_order=False,
+                pad_vias="any",
+                fallback=False,
+                bends=False,
+                straight=False,
+                global_stall=False,
+                exact_pad_via=False,
+                quick_release=False,
+                neck_pads=False,
+                negotiate=True,
+                turn_cost=False,
+                via_cost=LEGACY_VIA_COST,
+            )
         known = {f.name for f in fields(cls)}
         bad = set(value) - known
         if bad:
@@ -243,7 +270,7 @@ class StageContext:
         b = router.board
         self.index = CopperIndex.from_grid(router.grid)
         self.laid_any = False
-        self.objects: dict = {}           # tag -> (vias, tracks, grid items)
+        self.objects: dict = {}  # tag -> (vias, tracks, grid items)
         # Tags of copper a stage may take up and lay again elsewhere (a
         # bus may move dog-bones out of its way).
         self.soft_tags: frozenset | tuple = ()
@@ -253,8 +280,12 @@ class StageContext:
         routing = set(router.grid.layers)
         self.pours: dict[str, list] = {}
         for reg in b.regions:
-            if reg.kind == "pour_boundary" and reg.net and reg.layer in routing \
-                    and len(reg.outline) >= 3:
+            if (
+                reg.kind == "pour_boundary"
+                and reg.net
+                and reg.layer in routing
+                and len(reg.outline) >= 3
+            ):
                 self.pours.setdefault(reg.net, []).append((reg.layer, geom.polygon(reg.outline)))
         self.comp_pads: dict[str, list[int]] = {}
         for i, p in enumerate(b.pads):
@@ -266,7 +297,9 @@ class StageContext:
         self.outline = b.outline_shape() if len(b.outline) >= 3 else None
         self.own_vias: dict[int, list] = {}
         for v in b.vias:
-            self.own_vias.setdefault(router.grid.owner(v.net), []).append((v.x, v.y, v.diameter / 2))
+            self.own_vias.setdefault(router.grid.owner(v.net), []).append(
+                (v.x, v.y, v.diameter / 2)
+            )
         self.fine: dict[int, float] = self._fine_pins()
 
     # -- facts ---------------------------------------------------------------
@@ -297,8 +330,11 @@ class StageContext:
                 continue
             x0, x1 = min(p[0] for p in pts) - AREA_MARGIN, max(p[0] for p in pts) + AREA_MARGIN
             y0, y1 = min(p[1] for p in pts) - AREA_MARGIN, max(p[1] for p in pts) + AREA_MARGIN
-            got |= {p.net for p in self.r.board.pads
-                    if p.net and p.net not in a.allow and x0 <= p.x <= x1 and y0 <= p.y <= y1}
+            got |= {
+                p.net
+                for p in self.r.board.pads
+                if p.net and p.net not in a.allow and x0 <= p.x <= x1 and y0 <= p.y <= y1
+            }
         self._near = got
         return got
 
@@ -321,14 +357,19 @@ class StageContext:
     def in_own_pour(self, net: str, pad) -> bool:
         """Whether a pour of the pad's own net on its own layer covers it."""
         layers = set(pad.layers())
-        return any(lay in layers and geom.point_in_poly(pad.x, pad.y, shape)
-                   for lay, shape in self.pours.get(net, ()))
+        return any(
+            lay in layers and geom.point_in_poly(pad.x, pad.y, shape)
+            for lay, shape in self.pours.get(net, ())
+        )
 
     def comp_centre(self, comp: str):
         if comp not in self._centre:
             ps = [self.r.board.pads[i] for i in self.comp_pads.get(comp, [])]
-            self._centre[comp] = ((sum(p.x for p in ps) / len(ps), sum(p.y for p in ps) / len(ps))
-                                  if ps else (0.0, 0.0))
+            self._centre[comp] = (
+                (sum(p.x for p in ps) / len(ps), sum(p.y for p in ps) / len(ps))
+                if ps
+                else (0.0, 0.0)
+            )
         return self._centre[comp]
 
     def is_passive(self, i: int) -> bool:
@@ -376,9 +417,15 @@ class StageContext:
         return float(self.r.rr.clearance_row(nid).max())
 
     def clears(self, nid: int, shape, li: int, mine=None, ignore_tags=()) -> bool:
-        return self.index.clears(shape, li, mine if mine is not None else {nid},
-                                 self.clearance(nid), edge=self.r.rr.edge_clearance,
-                                 reach=self.reach(nid), ignore_tags=ignore_tags)
+        return self.index.clears(
+            shape,
+            li,
+            mine if mine is not None else {nid},
+            self.clearance(nid),
+            edge=self.r.rr.edge_clearance,
+            reach=self.reach(nid),
+            ignore_tags=ignore_tags,
+        )
 
     def inside_board(self, x: float, y: float) -> bool:
         """The point lies on the board. The edge clearance of what stands
@@ -415,11 +462,12 @@ class StageContext:
                 continue
             for c in p.copper:
                 s = p.shape_on(c.layer)
-                if geom.bboxes_near(disc, s, self.web) and \
-                        geom.clearance(disc, s) < self.web - EPS:
+                if geom.bboxes_near(disc, s, self.web) and geom.clearance(disc, s) < self.web - EPS:
                     return False
         # Its solder mask opening leaves the board's web to every other.
-        return not (not r.options.legacy() and r.via_leaves_web(via, via.x, via.y, pad if in_pad else None))
+        return not (
+            not r.options.legacy() and r.via_leaves_web(via, via.x, via.y, pad if in_pad else None)
+        )
 
     # -- laying copper -------------------------------------------------------
 
@@ -428,7 +476,9 @@ class StageContext:
         for li, owner, s in added:
             self.index.add(li, owner, s, tag)
         for v in vias:
-            self.own_vias.setdefault(self.r.grid.owner(v.net), []).append((v.x, v.y, v.diameter / 2))
+            self.own_vias.setdefault(self.r.grid.owner(v.net), []).append(
+                (v.x, v.y, v.diameter / 2)
+            )
         old = self.objects.get(tag, ([], [], []))
         self.objects[tag] = (old[0] + list(vias), old[1] + list(tracks), old[2] + added)
         self.laid_any = True
@@ -467,6 +517,7 @@ class StageContext:
 # The stages
 # ---------------------------------------------------------------------------
 
+
 def run_stages(router) -> bool:
     """Run the stages the router's options ask for, in order. Returns
     whether any copper (or reservation) was laid."""
@@ -476,10 +527,12 @@ def run_stages(router) -> bool:
     opts = router.options
     rep = router.stage_report
     ctx = StageContext(router)
-    for name, on, fn in (("diff_pairs", opts.diff_pairs, diffpair.route_pairs),
-                         ("plane_fanout", opts.plane_fanout, plane_fanout),
-                         ("pin_lanes", opts.pin_lanes, reserve_pin_lanes),
-                         ("bus_lanes", opts.bus_lanes, lanes.route_buses)):
+    for name, on, fn in (
+        ("diff_pairs", opts.diff_pairs, diffpair.route_pairs),
+        ("plane_fanout", opts.plane_fanout, plane_fanout),
+        ("pin_lanes", opts.pin_lanes, reserve_pin_lanes),
+        ("bus_lanes", opts.bus_lanes, lanes.route_buses),
+    ):
         if not on:
             continue
         t0 = time.perf_counter()
@@ -512,8 +565,13 @@ def reserve_pin_lanes(ctx: StageContext) -> None:
         for i in pins:
             pad = b.pads[i]
             net = pad.net
-            if (not net or not ctx.routed(net) or i in r.laid_via or i in r.laid_joined
-                    or (len(ctx.pads_of.get(net, [])) < 2 and net not in ctx.planes)):
+            if (
+                not net
+                or not ctx.routed(net)
+                or i in r.laid_via
+                or i in r.laid_joined
+                or (len(ctx.pads_of.get(net, [])) < 2 and net not in ctx.planes)
+            ):
                 continue
             layer = pad.copper[0].layer
             li = r.grid.layer_index.get(layer)
@@ -522,7 +580,7 @@ def reserve_pin_lanes(ctx: StageContext) -> None:
             nid = r.grid.net_id[net]
             w = min(ctx.width(net), pad.copper[0].w, pad.copper[0].h)
             if ctx.fine[i] < w + r.c - EPS:
-                continue        # no room for the neighbour's track beside the lane
+                continue  # no room for the neighbour's track beside the lane
             d = outward(pad, centre)
             sh = pad.shape_on(layer)
             edge = _extent(sh, (pad.x, pad.y), d)
@@ -569,6 +627,7 @@ def _mark_lane(r, lane, nid: int, li: int) -> None:
 # The report at the end
 # ---------------------------------------------------------------------------
 
+
 def finish_report(router, out, drc=None) -> dict:
     """The stage report completed from the routed board ``out``: every via
     in a pad (for the fab notes), every bend sharper than 45 degrees, and
@@ -603,15 +662,31 @@ def vias_in_pads(router, out) -> list[dict]:
             for c in p.copper:
                 s = p.shape_on(c.layer)
                 if geom.bboxes_near(disc, s, 0.0) and geom.clearance(disc, s) < -EPS:
-                    kind = ("exposed pad" if i in eps else "bga" if i in router.via_pads
-                            else "passive" if router._is_passive(p) else "ic pin")
+                    kind = (
+                        "exposed pad"
+                        if i in eps
+                        else "bga"
+                        if i in router.via_pads
+                        else "passive"
+                        if router._is_passive(p)
+                        else "ic pin"
+                    )
                     hits.append((rank[kind], kind, p.key))
                     break
         if hits:
             _, kind, key = min(hits)
-            res.append({"x": round(v.x, 4), "y": round(v.y, 4), "net": v.net, "pad": key,
-                        "kind": kind, "size": v.diameter, "hole": v.hole,
-                        "note": "via in pad: fill and cap"})
+            res.append(
+                {
+                    "x": round(v.x, 4),
+                    "y": round(v.y, 4),
+                    "net": v.net,
+                    "pad": key,
+                    "kind": kind,
+                    "size": v.diameter,
+                    "hole": v.hole,
+                    "note": "via in pad: fill and cap",
+                }
+            )
     return res
 
 
@@ -643,8 +718,9 @@ def unreached_pads(router, out, near: float | None = None) -> list[dict]:
         if job.plane_mask is None:
             continue
         ends = {tuple(p[0]) for p in job.paths} | {tuple(p[-1]) for p in job.paths}
-        missed = {t.pad for t in job.terminals
-                  if not any(tuple(c) in ends for c in t.cells.tolist())}
+        missed = {
+            t.pad for t in job.terminals if not any(tuple(c) in ends for c in t.cells.tolist())
+        }
         on_plane[job.name] = set(by_net.get(job.name, [])) - missed
     res = []
     for net, parts in groups.items():
@@ -657,8 +733,12 @@ def unreached_pads(router, out, near: float | None = None) -> list[dict]:
             for i in sorted(part):
                 p = out.pads[i]
                 layers = set(p.layers())
-                sel = np.nonzero((boxes[:, 0] <= p.x + reach) & (boxes[:, 2] >= p.x - reach)
-                                 & (boxes[:, 1] <= p.y + reach) & (boxes[:, 3] >= p.y - reach))[0]
+                sel = np.nonzero(
+                    (boxes[:, 0] <= p.x + reach)
+                    & (boxes[:, 2] >= p.x - reach)
+                    & (boxes[:, 1] <= p.y + reach)
+                    & (boxes[:, 3] >= p.y - reach)
+                )[0]
                 dist: dict[str, float] = {}
                 here = geom.circle(p.x, p.y, 0.0)
                 for k in sel:
@@ -669,6 +749,14 @@ def unreached_pads(router, out, near: float | None = None) -> list[dict]:
                     if g <= reach:
                         dist[it.net] = min(dist.get(it.net, math.inf), max(g, 0.0))
                 blockers = sorted(dist, key=dist.get)[:6]
-                res.append({"net": net, "pad": p.key, "x": round(p.x, 3), "y": round(p.y, 3),
-                            "layers": sorted(layers), "blocked_by": blockers})
+                res.append(
+                    {
+                        "net": net,
+                        "pad": p.key,
+                        "x": round(p.x, 3),
+                        "y": round(p.y, 3),
+                        "layers": sorted(layers),
+                        "blocked_by": blockers,
+                    }
+                )
     return res

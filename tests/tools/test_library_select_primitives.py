@@ -11,6 +11,7 @@ box, several sets in one call, inside the SelectedObjects bracket the
 editor's selection list needs; get_footprint_primitives reports what is
 then selected.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -56,7 +57,9 @@ def test_the_footprint_is_made_current_only_when_it_is_not():
 def test_clear_deselects_and_any_set_selects():
     body = _fns()["Lib_SelectFootprintPrimitives"]
     assert "If ClearFirst Then Try PcbLib.Board.SelectedObjects_Clear; Except End;" in body
-    assert "Else If ClearFirst Then\n                    Prim.Selected := False;" in body.replace("\r\n", "\n")
+    assert "Else If ClearFirst Then\n                    Prim.Selected := False;" in body.replace(
+        "\r\n", "\n"
+    )
     assert "Match := SelectSpecMatches(PcbLib, Spec, Prim);" in body
     assert "While Not Match Do" in body
 
@@ -101,18 +104,26 @@ def _call(monkeypatch, **kw):
 
 
 def test_a_pad_and_a_region_go_out_as_two_sets_in_one_call(monkeypatch):
-    _, sent = _call(monkeypatch, footprint_name="QFN", objects=[
-        {"object_type": "pad", "layer": "MultiLayer", "name": "12"},
-        {"object_type": "region", "layer": "TopLayer", "box": [6.2, -1.7, 12.3, 5.4]}])
+    _, sent = _call(
+        monkeypatch,
+        footprint_name="QFN",
+        objects=[
+            {"object_type": "pad", "layer": "MultiLayer", "name": "12"},
+            {"object_type": "region", "layer": "TopLayer", "box": [6.2, -1.7, 12.3, 5.4]},
+        ],
+    )
     assert sent[0][0] == "library.select_footprint_primitives"
-    assert sent[0][1]["objects"] == ("object_type=pad;layer=MultiLayer;name=12"
-                                     "~~object_type=region;layer=TopLayer;box=6.2,-1.7,12.3,5.4")
+    assert sent[0][1]["objects"] == (
+        "object_type=pad;layer=MultiLayer;name=12"
+        "~~object_type=region;layer=TopLayer;box=6.2,-1.7,12.3,5.4"
+    )
     assert sent[0][1]["clear"] == "true"
 
 
 def test_clear_false_reaches_the_script(monkeypatch):
-    _, sent = _call(monkeypatch, footprint_name="QFN",
-                    objects=[{"object_type": "pad"}], clear=False)
+    _, sent = _call(
+        monkeypatch, footprint_name="QFN", objects=[{"object_type": "pad"}], clear=False
+    )
     assert sent[0][1]["clear"] == "false"
 
 

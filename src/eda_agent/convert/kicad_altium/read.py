@@ -7,6 +7,7 @@ layer names); ``plan`` turns it into Altium's. Nothing is guessed: what a
 sheet or board holds that the importer does not carry yet is counted in
 ``warnings`` so the report can say so.
 """
+
 from __future__ import annotations
 
 import json
@@ -20,11 +21,19 @@ from ...libimport.kicad.sexpr import loads
 
 #: Paper sizes in mm, landscape (width, height), as KiCad names them.
 PAPER_MM = {
-    "A5": (210.0, 148.0), "A4": (297.0, 210.0), "A3": (420.0, 297.0),
-    "A2": (594.0, 420.0), "A1": (841.0, 594.0), "A0": (1189.0, 841.0),
-    "A": (279.4, 215.9), "B": (431.8, 279.4), "C": (558.8, 431.8),
-    "D": (863.6, 558.8), "E": (1117.6, 863.6),
-    "USLetter": (279.4, 215.9), "USLegal": (355.6, 215.9),
+    "A5": (210.0, 148.0),
+    "A4": (297.0, 210.0),
+    "A3": (420.0, 297.0),
+    "A2": (594.0, 420.0),
+    "A1": (841.0, 594.0),
+    "A0": (1189.0, 841.0),
+    "A": (279.4, 215.9),
+    "B": (431.8, 279.4),
+    "C": (558.8, 431.8),
+    "D": (863.6, 558.8),
+    "E": (1117.6, 863.6),
+    "USLetter": (279.4, 215.9),
+    "USLegal": (355.6, 215.9),
     "USLedger": (431.8, 279.4),
 }
 
@@ -36,17 +45,19 @@ def find_project(path: str) -> dict[str, str]:
     if os.path.isdir(path):
         pros = sorted(f for f in os.listdir(path) if f.endswith(".kicad_pro"))
         if len(pros) != 1:
-            raise ValueError(f"{path} holds {len(pros)} .kicad_pro files; "
-                             "name the one to import")
+            raise ValueError(f"{path} holds {len(pros)} .kicad_pro files; name the one to import")
         path = os.path.join(path, pros[0])
     folder, base = os.path.split(path)
     stem, ext = os.path.splitext(base)
     if ext not in (".kicad_pro", ".kicad_sch", ".kicad_pcb"):
         raise ValueError(f"{path} is not a KiCad project, schematic or board")
-    out = {"name": stem, "folder": folder,
-           "pro": os.path.join(folder, stem + ".kicad_pro"),
-           "sch": os.path.join(folder, stem + ".kicad_sch"),
-           "pcb": os.path.join(folder, stem + ".kicad_pcb")}
+    out = {
+        "name": stem,
+        "folder": folder,
+        "pro": os.path.join(folder, stem + ".kicad_pro"),
+        "sch": os.path.join(folder, stem + ".kicad_sch"),
+        "pcb": os.path.join(folder, stem + ".kicad_pcb"),
+    }
     for key in ("pro", "sch", "pcb"):
         if not os.path.isfile(out[key]):
             out[key] = ""
@@ -76,9 +87,17 @@ def _sheet(doc: SchDoc, inst: str, name: str) -> dict[str, Any]:
     """One schematic file as placed at instance path ``inst``."""
     tree = doc.tree
     out: dict[str, Any] = {
-        "file": os.path.abspath(doc.path), "name": name, "path": inst,
-        "paper_mm": _paper(tree), "parts": [], "power": [], "wires": [],
-        "junctions": [], "no_connects": [], "labels": [], "sheets": [],
+        "file": os.path.abspath(doc.path),
+        "name": name,
+        "path": inst,
+        "paper_mm": _paper(tree),
+        "parts": [],
+        "power": [],
+        "wires": [],
+        "junctions": [],
+        "no_connects": [],
+        "labels": [],
+        "sheets": [],
         "unsupported": {},
     }
     for _span, node in doc.symbols():
@@ -86,8 +105,14 @@ def _sheet(doc: SchDoc, inst: str, name: str) -> dict[str, Any]:
         if info.get("power"):
             pins = info.get("pins") or []
             at = pins[0]["position_mm"] if pins else info["position_mm"]
-            out["power"].append({"net": info["value"], "lib_id": info["lib_id"],
-                                 "at": at, "angle": info["angle_deg"]})
+            out["power"].append(
+                {
+                    "net": info["value"],
+                    "lib_id": info["lib_id"],
+                    "at": at,
+                    "angle": info["angle_deg"],
+                }
+            )
         else:
             out["parts"].append(info)
     for node in all_of(tree, "wire"):
@@ -97,29 +122,60 @@ def _sheet(doc: SchDoc, inst: str, name: str) -> dict[str, Any]:
         for node in all_of(tree, tag):
             x, y, _a = _at(node)
             out[key].append([x, y])
-    for tag, kind in (("label", "local"), ("global_label", "global"),
-                      ("hierarchical_label", "hierarchical")):
+    for tag, kind in (
+        ("label", "local"),
+        ("global_label", "global"),
+        ("hierarchical_label", "hierarchical"),
+    ):
         for node in all_of(tree, tag):
             x, y, a = _at(node)
             shape = first(node, "shape")
-            out["labels"].append({"kind": kind, "text": str(node[1]), "at": [x, y],
-                                  "angle": a, "shape": shape[1] if shape else ""})
+            out["labels"].append(
+                {
+                    "kind": kind,
+                    "text": str(node[1]),
+                    "at": [x, y],
+                    "angle": a,
+                    "shape": shape[1] if shape else "",
+                }
+            )
     for node in all_of(tree, "sheet"):
         x, y, _a = _at(node)
         size = first(node, "size") or ["size", "0", "0"]
         pins = []
         for pin in all_of(node, "pin"):
             px, py, pa = _at(pin)
-            pins.append({"name": str(pin[1]),
-                         "shape": str(pin[2]) if len(pin) > 2 else "",
-                         "at": [px, py], "angle": pa})
-        out["sheets"].append({
-            "name": _prop(node, "Sheetname") or _prop(node, "Sheet name") or "",
-            "file": _prop(node, "Sheetfile") or _prop(node, "Sheet file") or "",
-            "uuid": (first(node, "uuid") or ["", ""])[1],
-            "at": [x, y], "size": [float(size[1]), float(size[2])], "pins": pins})
-    for tag in ("bus", "bus_entry", "bus_alias", "text", "text_box", "image",
-                "polyline", "rectangle", "circle", "arc", "netclass_flag"):
+            pins.append(
+                {
+                    "name": str(pin[1]),
+                    "shape": str(pin[2]) if len(pin) > 2 else "",
+                    "at": [px, py],
+                    "angle": pa,
+                }
+            )
+        out["sheets"].append(
+            {
+                "name": _prop(node, "Sheetname") or _prop(node, "Sheet name") or "",
+                "file": _prop(node, "Sheetfile") or _prop(node, "Sheet file") or "",
+                "uuid": (first(node, "uuid") or ["", ""])[1],
+                "at": [x, y],
+                "size": [float(size[1]), float(size[2])],
+                "pins": pins,
+            }
+        )
+    for tag in (
+        "bus",
+        "bus_entry",
+        "bus_alias",
+        "text",
+        "text_box",
+        "image",
+        "polyline",
+        "rectangle",
+        "circle",
+        "arc",
+        "netclass_flag",
+    ):
         n = len(all_of(tree, tag))
         if n:
             out["unsupported"][tag] = n
@@ -142,7 +198,8 @@ def read_schematics(root: str) -> tuple[list[dict], dict[str, str], list[str]]:
         if key in used:
             warnings.append(
                 f"{os.path.basename(path)} is used by more than one sheet symbol; "
-                "a repeated sheet is imported once, from its first use")
+                "a repeated sheet is imported once, from its first use"
+            )
             return
         if not os.path.isfile(path):
             warnings.append(f"sheet file not found: {path}")
@@ -159,9 +216,13 @@ def read_schematics(root: str) -> tuple[list[dict], dict[str, str], list[str]]:
         sheets.append(sheet)
         for child in sheet["sheets"]:
             if child["file"]:
-                visit(os.path.join(os.path.dirname(path), child["file"]),
-                      inst + "/" + child["uuid"], child["name"] or child["file"],
-                      sheet["file"], depth + 1)
+                visit(
+                    os.path.join(os.path.dirname(path), child["file"]),
+                    inst + "/" + child["uuid"],
+                    child["name"] or child["file"],
+                    sheet["file"],
+                    depth + 1,
+                )
 
     doc = SchDoc(root)
     visit(root, "/" + doc.uuid(), os.path.splitext(os.path.basename(root))[0], None, 0)
@@ -193,15 +254,16 @@ def _net_of(node: list, names: dict[str, str]) -> str:
     return names.get(str(n[1]), str(n[1]))
 
 
-def pad_position(fp_at: tuple[float, float, float], local: tuple[float, float]
-                 ) -> list[float]:
+def pad_position(fp_at: tuple[float, float, float], local: tuple[float, float]) -> list[float]:
     """A footprint-local point on the board (Y down, the angle turns the
     footprint counter-clockwise as seen)."""
     x, y, a = fp_at
     t = math.radians(a)
     px, py = local
-    return [round(x + px * math.cos(t) + py * math.sin(t), 6),
-            round(y - px * math.sin(t) + py * math.cos(t), 6)]
+    return [
+        round(x + px * math.cos(t) + py * math.sin(t), 6),
+        round(y - px * math.sin(t) + py * math.cos(t), 6),
+    ]
 
 
 def _flag(node: list, tag: str) -> bool:
@@ -221,8 +283,9 @@ def _label(fp: list, fp_at: tuple[float, float, float], which: str) -> dict[str,
     marked unlocked."""
     node = next((p for p in all_of(fp, "property") if len(p) > 2 and p[1] == which), None)
     if node is None:
-        node = next((t for t in all_of(fp, "fp_text")
-                     if len(t) > 2 and t[1] == which.lower()), None)
+        node = next(
+            (t for t in all_of(fp, "fp_text") if len(t) > 2 and t[1] == which.lower()), None
+        )
     if node is None:
         return None
     at = first(node, "at") or ["at", "0", "0"]
@@ -240,13 +303,17 @@ def _label(fp: list, fp_at: tuple[float, float, float], which: str) -> dict[str,
     font = first(effects, "font") or ["font"]
     size = first(font, "size")
     justify = [str(v) for v in (first(effects, "justify") or [])[1:]]
-    return {"text": str(node[2]),
-            "at": pad_position(fp_at, (lx, ly)), "angle": round(angle % 360.0, 4),
-            "layer": str((first(node, "layer") or ["layer", ""])[1]),
-            "height": _num(size, 1, 1.0), "stroke": _num(first(font, "thickness"), 1, 0.15),
-            "mirror": "mirror" in justify,
-            "justify": [j for j in justify if j != "mirror"],
-            "hidden": _flag(node, "hide") or _flag(effects, "hide")}
+    return {
+        "text": str(node[2]),
+        "at": pad_position(fp_at, (lx, ly)),
+        "angle": round(angle % 360.0, 4),
+        "layer": str((first(node, "layer") or ["layer", ""])[1]),
+        "height": _num(size, 1, 1.0),
+        "stroke": _num(first(font, "thickness"), 1, 0.15),
+        "mirror": "mirror" in justify,
+        "justify": [j for j in justify if j != "mirror"],
+        "hidden": _flag(node, "hide") or _flag(effects, "hide"),
+    }
 
 
 def _footprint(node: list, names: dict[str, str]) -> dict[str, Any]:
@@ -255,19 +322,30 @@ def _footprint(node: list, names: dict[str, str]) -> dict[str, Any]:
     pads = []
     for pad in all_of(node, "pad"):
         px, py, pa = _at(pad)
-        pads.append({"number": str(pad[1]), "kind": str(pad[2]) if len(pad) > 2 else "",
-                     "shape": str(pad[3]) if len(pad) > 3 else "",
-                     "local": [px, py], "angle": pa,
-                     "at": pad_position((x, y, a), (px, py)),
-                     "net": _net_of(pad, names)})
+        pads.append(
+            {
+                "number": str(pad[1]),
+                "kind": str(pad[2]) if len(pad) > 2 else "",
+                "shape": str(pad[3]) if len(pad) > 3 else "",
+                "local": [px, py],
+                "angle": pa,
+                "at": pad_position((x, y, a), (px, py)),
+                "net": _net_of(pad, names),
+            }
+        )
     name, comment = _label(node, (x, y, a), "Reference"), _label(node, (x, y, a), "Value")
-    return {"lib_id": str(node[1]) if len(node) > 1 else "",
-            "reference": _prop(node, "Reference") or (name or {}).get("text", ""),
-            "value": _prop(node, "Value") or (comment or {}).get("text", ""),
-            "at": [x, y], "angle": a, "layer": layer, "pads": pads,
-            "labels": {"name": name, "comment": comment},
-            "attributes": [str(v) for v in (first(node, "attr") or [])[1:]],
-            "node": node}
+    return {
+        "lib_id": str(node[1]) if len(node) > 1 else "",
+        "reference": _prop(node, "Reference") or (name or {}).get("text", ""),
+        "value": _prop(node, "Value") or (comment or {}).get("text", ""),
+        "at": [x, y],
+        "angle": a,
+        "layer": layer,
+        "pads": pads,
+        "labels": {"name": name, "comment": comment},
+        "attributes": [str(v) for v in (first(node, "attr") or [])[1:]],
+        "node": node,
+    }
 
 
 def _outline(tree: list) -> list[dict[str, Any]]:
@@ -299,11 +377,19 @@ def _outline(tree: list) -> list[dict[str, Any]]:
                 place = {k: pad_position(at, tuple(p)) for k, p in pts.items() if p}
                 if tag == "fp_rect" and pts["start"] and pts["end"]:
                     (x1, y1), (x2, y2) = pts["start"], pts["end"]
-                    out.append({"kind": "poly", "points": [
-                        pad_position(at, c) for c in ((x1, y1), (x2, y1), (x2, y2), (x1, y2))]})
+                    out.append(
+                        {
+                            "kind": "poly",
+                            "points": [
+                                pad_position(at, c)
+                                for c in ((x1, y1), (x2, y1), (x2, y2), (x1, y2))
+                            ],
+                        }
+                    )
                 elif tag == "fp_poly":
-                    out.append({"kind": "poly", "points": [
-                        pad_position(at, tuple(p)) for p in _xy(node)]})
+                    out.append(
+                        {"kind": "poly", "points": [pad_position(at, tuple(p)) for p in _xy(node)]}
+                    )
                 else:
                     out.append({"kind": tag[3:], **place})
     return out
@@ -323,16 +409,17 @@ def _zone(node: list, names: dict[str, str]) -> dict[str, Any]:
         "name": str((first(node, "name") or ["", ""])[1]),
         "layers": layers,
         "outline": _xy(first(node, "polygon") or []),
-        "keepout": ({str(k[0]): str(k[1]) for k in keepout[1:] if isinstance(k, list)}
-                    if keepout else None),
+        "keepout": (
+            {str(k[0]): str(k[1]) for k in keepout[1:] if isinstance(k, list)} if keepout else None
+        ),
         "priority": int(_num(first(node, "priority"), 1, 0)),
         "min_thickness": _num(first(node, "min_thickness"), 1, 0.25),
         "clearance": _num(first(connect, "clearance"), 1, 0.0) if connect else 0.0,
-        "connect": str(connect[1]) if len(connect) > 1 and not isinstance(connect[1], list)
+        "connect": str(connect[1])
+        if len(connect) > 1 and not isinstance(connect[1], list)
         else "thermal",
         "thermal_gap": _num(first(fill, "thermal_gap"), 1, 0.0) if fill else 0.0,
-        "thermal_bridge_width": _num(first(fill, "thermal_bridge_width"), 1, 0.0)
-        if fill else 0.0,
+        "thermal_bridge_width": _num(first(fill, "thermal_bridge_width"), 1, 0.0) if fill else 0.0,
     }
 
 
@@ -341,12 +428,16 @@ def _stackup(tree: list) -> list[dict[str, Any]]:
     stack = first(setup, "stackup") or []
     out = []
     for layer in all_of(stack, "layer"):
-        out.append({"name": str(layer[1]),
-                    "type": str((first(layer, "type") or ["", ""])[1]),
-                    "thickness_mm": _num(first(layer, "thickness"), 1, 0.0),
-                    "material": str((first(layer, "material") or ["", ""])[1]),
-                    "epsilon_r": _num(first(layer, "epsilon_r"), 1, 0.0),
-                    "loss_tangent": _num(first(layer, "loss_tangent"), 1, 0.0)})
+        out.append(
+            {
+                "name": str(layer[1]),
+                "type": str((first(layer, "type") or ["", ""])[1]),
+                "thickness_mm": _num(first(layer, "thickness"), 1, 0.0),
+                "material": str((first(layer, "material") or ["", ""])[1]),
+                "epsilon_r": _num(first(layer, "epsilon_r"), 1, 0.0),
+                "loss_tangent": _num(first(layer, "loss_tangent"), 1, 0.0),
+            }
+        )
     return out
 
 
@@ -357,37 +448,60 @@ def read_board(path: str) -> dict[str, Any]:
         tree = loads(fh.read())
     names = {str(n[1]): str(n[2]) for n in all_of(tree, "net") if len(n) > 2}
     layers = first(tree, "layers") or []
-    copper = [str(l[1]) for l in layers[1:] if isinstance(l, list) and len(l) > 2
-              and str(l[1]).endswith(".Cu")]
+    copper = [
+        str(l[1])
+        for l in layers[1:]
+        if isinstance(l, list) and len(l) > 2 and str(l[1]).endswith(".Cu")
+    ]
     general = first(tree, "general") or []
     board: dict[str, Any] = {
         "file": os.path.abspath(path),
         "thickness_mm": _num(first(general, "thickness"), 1, 1.6),
-        "copper_layers": copper, "stackup": _stackup(tree),
+        "copper_layers": copper,
+        "stackup": _stackup(tree),
         "nets": sorted({v for v in names.values() if v}),
         "footprints": [_footprint(n, names) for n in all_of(tree, "footprint")],
-        "tracks": [], "arcs": [], "vias": [],
+        "tracks": [],
+        "arcs": [],
+        "vias": [],
         "zones": [_zone(n, names) for n in all_of(tree, "zone")],
-        "outline": _outline(tree), "unsupported": {},
+        "outline": _outline(tree),
+        "unsupported": {},
     }
     for node in all_of(tree, "segment"):
-        board["tracks"].append({"start": _point(node, "start"), "end": _point(node, "end"),
-                                "width": _num(first(node, "width")),
-                                "layer": (first(node, "layer") or ["", ""])[1],
-                                "net": _net_of(node, names)})
+        board["tracks"].append(
+            {
+                "start": _point(node, "start"),
+                "end": _point(node, "end"),
+                "width": _num(first(node, "width")),
+                "layer": (first(node, "layer") or ["", ""])[1],
+                "net": _net_of(node, names),
+            }
+        )
     for node in all_of(tree, "arc"):
-        board["arcs"].append({"start": _point(node, "start"), "mid": _point(node, "mid"),
-                              "end": _point(node, "end"), "width": _num(first(node, "width")),
-                              "layer": (first(node, "layer") or ["", ""])[1],
-                              "net": _net_of(node, names)})
+        board["arcs"].append(
+            {
+                "start": _point(node, "start"),
+                "mid": _point(node, "mid"),
+                "end": _point(node, "end"),
+                "width": _num(first(node, "width")),
+                "layer": (first(node, "layer") or ["", ""])[1],
+                "net": _net_of(node, names),
+            }
+        )
     for node in all_of(tree, "via"):
         kind = str(node[1]) if len(node) > 1 and not isinstance(node[1], list) else "through"
-        board["vias"].append({"at": _point(node, "at"), "size": _num(first(node, "size")),
-                              "drill": _num(first(node, "drill")),
-                              "layers": [str(v) for v in (first(node, "layers") or [])[1:]],
-                              "kind": kind, "net": _net_of(node, names)})
-    for tag in ("gr_text", "gr_text_box", "dimension", "group", "image", "target",
-                "generated"):
+        board["vias"].append(
+            {
+                "at": _point(node, "at"),
+                "size": _num(first(node, "size")),
+                "drill": _num(first(node, "drill")),
+                "layers": [str(v) for v in (first(node, "layers") or [])[1:]],
+                "kind": kind,
+                "net": _net_of(node, names),
+            }
+        )
+    for tag in ("gr_text", "gr_text_box", "dimension", "group", "image", "target", "generated"):
         n = len(all_of(tree, tag))
         if n:
             board["unsupported"][tag] = n
@@ -395,9 +509,12 @@ def read_board(path: str) -> dict[str, Any]:
     used = {p["net"] for f in board["footprints"] for p in f["pads"]}
     used |= {t["net"] for key in ("tracks", "arcs", "vias", "zones") for t in board[key]}
     board["nets"] = sorted((set(board["nets"]) | used) - {""})
-    silk = sum(1 for tag in ("gr_line", "gr_arc", "gr_circle", "gr_rect", "gr_poly")
-               for node in all_of(tree, tag)
-               if (first(node, "layer") or ["", ""])[1] != "Edge.Cuts")
+    silk = sum(
+        1
+        for tag in ("gr_line", "gr_arc", "gr_circle", "gr_rect", "gr_poly")
+        for node in all_of(tree, tag)
+        if (first(node, "layer") or ["", ""])[1] != "Edge.Cuts"
+    )
     if silk:
         board["unsupported"]["board_graphics"] = silk
     return board
@@ -413,22 +530,43 @@ def read_net_classes(pro_path: str) -> dict[str, Any]:
     settings = pro.get("net_settings") or {}
     classes = []
     for c in settings.get("classes") or []:
-        classes.append({k: c.get(k) for k in (
-            "name", "clearance", "track_width", "via_diameter", "via_drill",
-            "diff_pair_width", "diff_pair_gap", "microvia_diameter", "microvia_drill")
-            if k in c})
+        classes.append(
+            {
+                k: c.get(k)
+                for k in (
+                    "name",
+                    "clearance",
+                    "track_width",
+                    "via_diameter",
+                    "via_drill",
+                    "diff_pair_width",
+                    "diff_pair_gap",
+                    "microvia_diameter",
+                    "microvia_drill",
+                )
+                if k in c
+            }
+        )
     rules = ((pro.get("board") or {}).get("design_settings") or {}).get("rules") or {}
-    return {"classes": classes,
-            "assignments": dict(settings.get("netclass_assignments") or {}),
-            "patterns": list(settings.get("netclass_patterns") or []),
-            "rules": rules}
+    return {
+        "classes": classes,
+        "assignments": dict(settings.get("netclass_assignments") or {}),
+        "patterns": list(settings.get("netclass_patterns") or []),
+        "rules": rules,
+    }
 
 
 def read_project(path: str) -> dict[str, Any]:
     """The whole project: sheets, embedded symbols, board and net classes."""
     files = find_project(path)
-    out: dict[str, Any] = {"name": files["name"], "files": files, "sheets": [],
-                           "symbols": {}, "board": None, "warnings": []}
+    out: dict[str, Any] = {
+        "name": files["name"],
+        "files": files,
+        "sheets": [],
+        "symbols": {},
+        "board": None,
+        "warnings": [],
+    }
     if files["sch"]:
         out["sheets"], out["symbols"], out["warnings"] = read_schematics(files["sch"])
     if files["pcb"]:

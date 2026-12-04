@@ -8,6 +8,7 @@ second call to change it. It is now taken as the library placement
 takes it: written before the part reaches the sheet, written again on
 the sheet, and read back.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -61,18 +62,22 @@ def test_part_id_reaches_the_bridge(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(Mcp())
     place = tools["sch_place_vault_components"]
-    out = asyncio.run(place(placements=[
-        {"design_item_id": "SOM-1", "x": 100, "y": 200, "designator": "U1",
-         "part_id": 3}]))
+    out = asyncio.run(
+        place(
+            placements=[
+                {"design_item_id": "SOM-1", "x": 100, "y": 200, "designator": "U1", "part_id": 3}
+            ]
+        )
+    )
     assert out == {"placed": 1}
     assert "part_id=3" in sent[-1][1]["placements"]
-    out = asyncio.run(place(placements=[
-        {"design_item_id": "SOM-1", "part_id": "three"}]))
+    out = asyncio.run(place(placements=[{"design_item_id": "SOM-1", "part_id": "three"}]))
     assert out["error"] == "BAD_PART_ID"

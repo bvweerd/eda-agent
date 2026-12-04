@@ -29,11 +29,11 @@ class Pad:
     designator: str
     x: float
     y: float
-    width: float            # X extent
-    height: float           # Y extent
+    width: float  # X extent
+    height: float  # Y extent
     shape: str = "roundrect"  # roundrect | rect | round | oval
-    layer: str = "top"        # "top" copper SMD, or "thru" for a plated hole
-    hole_dia: float = 0.0     # > 0 for a through-hole pad
+    layer: str = "top"  # "top" copper SMD, or "thru" for a plated hole
+    hole_dia: float = 0.0  # > 0 for a through-hole pad
 
 
 @dataclass(frozen=True)
@@ -43,7 +43,7 @@ class LandPattern:
     name: str
     pads: tuple[Pad, ...]
     courtyard: tuple[float, float, float, float] | None = None  # x1,y1,x2,y2
-    body: tuple[float, float, float, float] | None = None       # silk bbox
+    body: tuple[float, float, float, float] | None = None  # silk bbox
     units: str = "mm"
     notes: tuple[str, ...] = field(default_factory=tuple)
 
@@ -52,15 +52,15 @@ class LandPattern:
         return len(self.pads)
 
 
-def _one_of(span: float | None, inner_gap: float | None,
-            center: float | None, pad_extent: float) -> float:
+def _one_of(
+    span: float | None, inner_gap: float | None, center: float | None, pad_extent: float
+) -> float:
     """Resolve a pad-row HALF offset from whichever datasheet dimension is
     given: toe-to-toe ``span`` (outer-to-outer), ``inner_gap`` (heel-to-heel),
     or ``center`` (centre-to-centre). Exactly one must be supplied."""
     given = [v for v in (span, inner_gap, center) if v is not None]
     if len(given) != 1:
-        raise ValueError(
-            "give exactly one of span (toe-to-toe), inner_gap, or center")
+        raise ValueError("give exactly one of span (toe-to-toe), inner_gap, or center")
     if span is not None:
         if span <= pad_extent:
             raise ValueError("span (toe-to-toe) must exceed the pad extent")
@@ -141,8 +141,12 @@ def _finish(name: str, pads: tuple[Pad, ...], margin: float) -> LandPattern:
     xs2 = max(p.x + p.width / 2 for p in pads)
     ys1 = min(p.y - p.height / 2 for p in pads)
     ys2 = max(p.y + p.height / 2 for p in pads)
-    court = (round(xs1 - margin, 4), round(ys1 - margin, 4),
-             round(xs2 + margin, 4), round(ys2 + margin, 4))
+    court = (
+        round(xs1 - margin, 4),
+        round(ys1 - margin, 4),
+        round(xs2 + margin, 4),
+        round(ys2 + margin, 4),
+    )
     return LandPattern(name=name, pads=pads, courtyard=court)
 
 

@@ -6,6 +6,7 @@ CI installs only what pyproject declares, while a local environment
 usually has more, so an undeclared import passes here and fails there.
 Imports inside functions count too: a lazy import is still a dependency.
 """
+
 from __future__ import annotations
 
 import ast
@@ -20,11 +21,19 @@ SRC = ROOT / "src" / "eda_agent"
 
 # Import name -> the distribution that provides it, where they differ.
 DISTRIBUTION = {
-    "PIL": "pillow", "win32api": "pywin32",
-    "win32com": "pywin32", "win32con": "pywin32", "win32gui": "pywin32",
-    "win32process": "pywin32", "win32ui": "pywin32", "pythoncom": "pywin32",
-    "pywintypes": "pywin32", "win32clipboard": "pywin32", "win32gui_struct": "pywin32",
-    "eda_agent_render": "eda-agent-render", "eda_agent_route": "eda-agent-route",
+    "PIL": "pillow",
+    "win32api": "pywin32",
+    "win32com": "pywin32",
+    "win32con": "pywin32",
+    "win32gui": "pywin32",
+    "win32process": "pywin32",
+    "win32ui": "pywin32",
+    "pythoncom": "pywin32",
+    "pywintypes": "pywin32",
+    "win32clipboard": "pywin32",
+    "win32gui_struct": "pywin32",
+    "eda_agent_render": "eda-agent-render",
+    "eda_agent_route": "eda-agent-route",
 }
 # Provided by a declared distribution rather than declared themselves.
 TRANSITIVE = {"OCP": "cadquery"}
@@ -65,12 +74,17 @@ def test_every_third_party_import_is_declared():
     declared = _declared()
     missing = []
     for name, where in sorted(_imported().items()):
-        if (name in sys.stdlib_module_names or name == "eda_agent" or name in LOCAL
-                or name in KICAD_PYTHON):
+        if (
+            name in sys.stdlib_module_names
+            or name == "eda_agent"
+            or name in LOCAL
+            or name in KICAD_PYTHON
+        ):
             continue
         dist = TRANSITIVE.get(name) or DISTRIBUTION.get(name, name).lower()
         if dist not in declared:
             missing.append(f"{name} ({where})")
     assert not missing, (
         f"imported but not declared in pyproject.toml: {missing}. Add the "
-        "distribution to dependencies, or to an extra referenced from dev")
+        "distribution to dependencies, or to an extra referenced from dev"
+    )

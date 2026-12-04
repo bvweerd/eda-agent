@@ -124,8 +124,7 @@ def search_all(query: str, limit_per_provider: int = 20) -> dict[str, Any]:
             status[provider.name] = {"ok": False, "error": str(exc)}
             continue
         except Exception as exc:  # noqa: BLE001 - one bad provider only
-            status[provider.name] = {
-                "ok": False, "error": f"{type(exc).__name__}: {exc}"}
+            status[provider.name] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
             continue
         hits.extend(found)
         by_provider[provider.name] = provider
@@ -215,23 +214,24 @@ def _correlate(hits: list[PartHit]) -> list[dict[str, Any]]:
     for hit in hits:
         key = _normalise_mpn(hit.mpn) or hit.part_id.lower()
         entry = groups.setdefault(key, {"mpn": hit.mpn, "providers": []})
-        entry["providers"].append({
-            "provider": hit.provider,
-            "part_id": hit.part_id,
-            # Surfaced per source, because they differ: a registry may
-            # state provenance and a license where a symbol library
-            # states neither, and that difference is the useful signal.
-            # NOTE these come from the SEARCH hit. A provider whose
-            # index is thinner than its detail endpoint (PartReel states
-            # a license on fetch but not in the index) shows blank here,
-            # and blank means "not stated in the index", not "none".
-            "provenance": hit.provenance,
-            "license": hit.license,
-            "datasheet": hit.datasheet,
-        })
+        entry["providers"].append(
+            {
+                "provider": hit.provider,
+                "part_id": hit.part_id,
+                # Surfaced per source, because they differ: a registry may
+                # state provenance and a license where a symbol library
+                # states neither, and that difference is the useful signal.
+                # NOTE these come from the SEARCH hit. A provider whose
+                # index is thinner than its detail endpoint (PartReel states
+                # a license on fetch but not in the index) shows blank here,
+                # and blank means "not stated in the index", not "none".
+                "provenance": hit.provenance,
+                "license": hit.license,
+                "datasheet": hit.datasheet,
+            }
+        )
     for entry in groups.values():
         entry["providers"].sort(key=lambda p: p["provider"])
         entry["provider_count"] = len(entry["providers"])
     # Group order follows the same neutral rule as the hit list.
-    return sorted(groups.values(),
-                  key=lambda e: (e["mpn"].lower(), -e["provider_count"]))
+    return sorted(groups.values(), key=lambda e: (e["mpn"].lower(), -e["provider_count"]))

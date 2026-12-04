@@ -24,9 +24,12 @@ LIBRARY = REPO / "scripts" / "altium" / "Library.pas"
 
 def _body(name: str) -> str:
     text = LIBRARY.read_text(encoding="utf-8-sig")
-    start = text.index(f"Function {name}(") if f"Function {name}(" in text \
+    start = (
+        text.index(f"Function {name}(")
+        if f"Function {name}(" in text
         else text.index(f"Procedure {name}(")
-    return text[start:text.index("\nEnd;\n", start)]
+    )
+    return text[start : text.index("\nEnd;\n", start)]
 
 
 _Bridge = RecordingBridge
@@ -42,10 +45,11 @@ def _tools(monkeypatch):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     library.register_library_tools(DummyMcp())
     return captured, bridge
@@ -55,9 +59,14 @@ def _tools(monkeypatch):
 async def test_bodies_go_to_the_named_layer_for_the_named_footprints(monkeypatch):
     tools, bridge = _tools(monkeypatch)
     await tools["lib_move_bodies_to_layer"](
-        "Mechanical13", footprint_names=["SOIC-8", " ", "R0603"])
-    assert bridge.sent == [("library.move_bodies_to_layer", {
-        "layer": "Mechanical13", "footprint_names": "SOIC-8\tR0603"})]
+        "Mechanical13", footprint_names=["SOIC-8", " ", "R0603"]
+    )
+    assert bridge.sent == [
+        (
+            "library.move_bodies_to_layer",
+            {"layer": "Mechanical13", "footprint_names": "SOIC-8\tR0603"},
+        )
+    ]
 
 
 @pytest.mark.asyncio
@@ -71,24 +80,45 @@ async def test_no_names_means_every_footprint(monkeypatch):
 async def test_redraw_sends_its_choices(monkeypatch):
     tools, bridge = _tools(monkeypatch)
     await tools["lib_redraw_assembly"](
-        "Mechanical15", footprint_names=["R0603"], outline_from="Courtyard",
-        courtyard_layer="Mechanical13", width=0.1, text_height=0.5,
-        confirm=True, units="mm")
-    assert bridge.sent == [("library.redraw_assembly", {
-        "layer": "Mechanical15", "outline_from": "courtyard", "width": "0.1",
-        "designator": "true", "replace": "true", "footprint_names": "R0603",
-        "courtyard_layer": "Mechanical13", "text_height": "0.5",
-        "confirm": "true", "units": "mm"})]
+        "Mechanical15",
+        footprint_names=["R0603"],
+        outline_from="Courtyard",
+        courtyard_layer="Mechanical13",
+        width=0.1,
+        text_height=0.5,
+        confirm=True,
+        units="mm",
+    )
+    assert bridge.sent == [
+        (
+            "library.redraw_assembly",
+            {
+                "layer": "Mechanical15",
+                "outline_from": "courtyard",
+                "width": "0.1",
+                "designator": "true",
+                "replace": "true",
+                "footprint_names": "R0603",
+                "courtyard_layer": "Mechanical13",
+                "text_height": "0.5",
+                "confirm": "true",
+                "units": "mm",
+            },
+        )
+    ]
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("kwargs", [
-    {"layer": ""},
-    {"layer": "Mechanical15", "outline_from": "silk"},
-    {"layer": "Mechanical15", "outline_from": "courtyard"},
-    {"layer": "Mechanical15", "width": 0},
-    {"layer": "Mechanical15", "units": "inch"},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"layer": ""},
+        {"layer": "Mechanical15", "outline_from": "silk"},
+        {"layer": "Mechanical15", "outline_from": "courtyard"},
+        {"layer": "Mechanical15", "width": 0},
+        {"layer": "Mechanical15", "units": "inch"},
+    ],
+)
 async def test_redraw_sends_nothing_it_cannot_do(monkeypatch, kwargs):
     tools, bridge = _tools(monkeypatch)
     result = await tools["lib_redraw_assembly"](**kwargs)
@@ -112,11 +142,14 @@ def test_old_drawing_is_cleared_with_another_footprint_on_screen():
 
 def test_clearing_never_takes_bodies_or_pads():
     body = _body("ClearDrawingOnLayer")
-    kinds = body[body.index("AddFilter_ObjectSet("):body.index(");", body.index("AddFilter_ObjectSet("))]
+    kinds = body[
+        body.index("AddFilter_ObjectSet(") : body.index(");", body.index("AddFilter_ObjectSet("))
+    ]
     assert "eComponentBodyObject" not in kinds and "ePadObject" not in kinds
     assert "Footprint.RemovePCBObject(Prim)" in body
     assert body.index("PCBServer.DestroyPCBObject(Prim)") < body.index(
-        "Footprint.GroupIterator_Destroy(GrpIter)")
+        "Footprint.GroupIterator_Destroy(GrpIter)"
+    )
 
 
 def test_a_courtyard_on_the_assembly_layer_is_not_cleared():
@@ -140,6 +173,7 @@ def _saved(monkeypatch, bodies):
         if bodies is None:
             raise footprint_export.ExportFailed("no export")
         return {"Primitives": []}
+
     monkeypatch.setattr(footprint_export, "read_export", export)
     monkeypatch.setattr(footprint_export, "body_models", lambda export: bodies)
 
@@ -151,12 +185,27 @@ async def test_set_3d_body_sends_heights_in_mils(monkeypatch, tmp_path):
     _saved(monkeypatch, None)
     tools, bridge = _tools(monkeypatch)
     await tools["lib_set_3d_body"](
-        "C1206", library_path=str(lib), standoff_height=0.65,
-        opacity=0.5, layer="Mechanical5", body_index=1, units="mm")
-    assert bridge.sent == [("library.set_3d_body", {
-        "footprint_name": "C1206", "standoff_height": "25.5906",
-        "opacity": "0.5", "body_index": "1", "layer": "Mechanical5",
-        "library_path": str(lib)})]
+        "C1206",
+        library_path=str(lib),
+        standoff_height=0.65,
+        opacity=0.5,
+        layer="Mechanical5",
+        body_index=1,
+        units="mm",
+    )
+    assert bridge.sent == [
+        (
+            "library.set_3d_body",
+            {
+                "footprint_name": "C1206",
+                "standoff_height": "25.5906",
+                "opacity": "0.5",
+                "body_index": "1",
+                "layer": "Mechanical5",
+                "library_path": str(lib),
+            },
+        )
+    ]
 
 
 @pytest.mark.asyncio
@@ -165,14 +214,25 @@ async def test_a_step_standoff_carries_the_exported_rotations(monkeypatch, tmp_p
     # them, so Altium's export's must go along or the model is turned flat.
     lib = tmp_path / "Ics.PcbLib"
     lib.write_bytes(b"")
-    _saved(monkeypatch, [
-        {"model_file": "SOT23.step", "model_type": 1, "rotation_deg": [90.0, 0.0, 180.0],
-         "model_z_offset_mils": 0.0},
-        {"model_file": "", "model_type": 0, "rotation_deg": [0.0, 0.0, 0.0],
-         "model_z_offset_mils": 0.0}])
+    _saved(
+        monkeypatch,
+        [
+            {
+                "model_file": "SOT23.step",
+                "model_type": 1,
+                "rotation_deg": [90.0, 0.0, 180.0],
+                "model_z_offset_mils": 0.0,
+            },
+            {
+                "model_file": "",
+                "model_type": 0,
+                "rotation_deg": [0.0, 0.0, 0.0],
+                "model_z_offset_mils": 0.0,
+            },
+        ],
+    )
     tools, bridge = _tools(monkeypatch)
-    result = await tools["lib_set_3d_body"]("SOT23", library_path=str(lib),
-                                            standoff_height=12)
+    result = await tools["lib_set_3d_body"]("SOT23", library_path=str(lib), standoff_height=12)
     sent = bridge.sent[-1][1]
     assert sent["saved_count"] == "2"
     assert sent["saved_models"] == "SOT23.step|1|90.0|0.0|180.0||0|0.0|0.0|0.0"
@@ -184,7 +244,8 @@ async def test_a_library_path_that_is_not_a_file_is_refused(monkeypatch, tmp_pat
     # Measured on AD 26.11: Altium opens a new, empty library there.
     tools, bridge = _tools(monkeypatch)
     result = await tools["lib_set_3d_body"](
-        "C1206", library_path=str(tmp_path / "Missing.PcbLib"), opacity=0.5)
+        "C1206", library_path=str(tmp_path / "Missing.PcbLib"), opacity=0.5
+    )
     assert bridge.sent == []
     assert result["ok"] is False and "not a file" in result["reason"]
 
@@ -197,13 +258,16 @@ async def test_set_3d_body_with_only_a_name_reads(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("kwargs", [
-    {"footprint_name": " "},
-    {"footprint_name": "C1206", "opacity": 50},
-    {"footprint_name": "C1206", "body_index": 0},
-    {"footprint_name": "C1206", "units": "inch"},
-    {"footprint_name": "C1206", "standoff_height": float("nan")},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"footprint_name": " "},
+        {"footprint_name": "C1206", "opacity": 50},
+        {"footprint_name": "C1206", "body_index": 0},
+        {"footprint_name": "C1206", "units": "inch"},
+        {"footprint_name": "C1206", "standoff_height": float("nan")},
+    ],
+)
 async def test_set_3d_body_sends_nothing_it_cannot_do(monkeypatch, kwargs):
     tools, bridge = _tools(monkeypatch)
     result = await tools["lib_set_3d_body"](**kwargs)
@@ -213,8 +277,12 @@ async def test_set_3d_body_sends_nothing_it_cannot_do(monkeypatch, kwargs):
 
 def test_set_3d_body_touches_only_proven_body_members():
     body = _body("Lib_Set3DBody")
-    for member in ("Body.StandoffHeight :=", "Body.OverallHeight :=",
-                   "Body.BodyOpacity3D :=", "Body.Layer :="):
+    for member in (
+        "Body.StandoffHeight :=",
+        "Body.OverallHeight :=",
+        "Body.BodyOpacity3D :=",
+        "Body.Layer :=",
+    ):
         assert member in body, member
     # SetState(RotX, RotY, RotZ, Dz) is measured on AD 26.11, and only the
     # reassignment after it saves. No 3D rotation getter is known, and an
@@ -229,7 +297,8 @@ def test_set_3d_body_touches_only_proven_body_members():
     # A skipped body is not counted as changed (read changed 1 live before).
     assert "If Wrote Then Changed := Changed + 1;" in body
     assert "Changed := Changed + 1;" not in body.replace(
-        "If Wrote Then Changed := Changed + 1;", "")
+        "If Wrote Then Changed := Changed + 1;", ""
+    )
     assert "If Pos(#9 + Addr + #9, Seen) = 0 Then" in body
     # Refuses rather than editing whichever library happens to be in front.
     assert "WRONG_DOCUMENT_FOCUSED" in body

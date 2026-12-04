@@ -34,12 +34,29 @@ from eda_agent.layout.model import (
 from eda_agent.layout.place.job import place_job
 from eda_agent.layout.rules import RuleSet
 
-CLEARANCE = Rule("Clearance", "clearance", "All", "All", 1, True, {"gap": 6.0},
-                 "Clearance Constraint (Gap=6mil) (All),(All)")
-SLIVER = Rule("Sliver", "mask_sliver", "All", "All", 1, True, {},
-              "Minimum Solder Mask Sliver (Gap=4mil) (All),(All)")
-MASK = Rule("Mask", "soldermask", "All", "", 1, True, {},
-            "Solder Mask Expansion (Expansion =4mil) (All)")
+CLEARANCE = Rule(
+    "Clearance",
+    "clearance",
+    "All",
+    "All",
+    1,
+    True,
+    {"gap": 6.0},
+    "Clearance Constraint (Gap=6mil) (All),(All)",
+)
+SLIVER = Rule(
+    "Sliver",
+    "mask_sliver",
+    "All",
+    "All",
+    1,
+    True,
+    {},
+    "Minimum Solder Mask Sliver (Gap=4mil) (All),(All)",
+)
+MASK = Rule(
+    "Mask", "soldermask", "All", "", 1, True, {}, "Solder Mask Expansion (Expansion =4mil) (All)"
+)
 
 
 def _square(x0, y0, x1, y1):
@@ -47,26 +64,46 @@ def _square(x0, y0, x1, y1):
 
 
 def _board(*rules, mask_read=True) -> LayoutBoard:
-    b = LayoutBoard(name="t", outline=_square(0, 0, 1000, 600),
-                    layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
-                    rules=list(rules))
+    b = LayoutBoard(
+        name="t",
+        outline=_square(0, 0, 1000, 600),
+        layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
+        rules=list(rules),
+    )
     b.meta["mask_read"] = mask_read
     return b
 
 
 def _part(b, ref, x, y, net_a, net_b, w=60.0, h=30.0, pitch=40.0):
-    b.components.append(Component(ref, x=x, y=y, courtyard=_square(
-        x - w / 2, y - h / 2, x + w / 2, y + h / 2), courtyard_source="courtyard"))
+    b.components.append(
+        Component(
+            ref,
+            x=x,
+            y=y,
+            courtyard=_square(x - w / 2, y - h / 2, x + w / 2, y + h / 2),
+            courtyard_source="courtyard",
+        )
+    )
     for name, dx, net in (("1", -pitch / 2, net_a), ("2", pitch / 2, net_b)):
-        b.pads.append(Pad(ref, name, x + dx, y, net=net,
-                          copper=[PadCopper("TopLayer", "rect", 10, 10)]))
+        b.pads.append(
+            Pad(ref, name, x + dx, y, net=net, copper=[PadCopper("TopLayer", "rect", 10, 10)])
+        )
 
 
 # -- 1. an unevaluated rule is incomplete, never a pass ----------------------
 
+
 def test_a_scope_with_an_unknown_predicate_makes_the_drc_incomplete():
-    odd = Rule("Odd", "clearance", "InNamedPolygon('GND')", "All", 2, True, {"gap": 50.0},
-               "Clearance Constraint (Gap=50mil) (InNamedPolygon('GND')),(All)")
+    odd = Rule(
+        "Odd",
+        "clearance",
+        "InNamedPolygon('GND')",
+        "All",
+        2,
+        True,
+        {"gap": 50.0},
+        "Clearance Constraint (Gap=50mil) (InNamedPolygon('GND')),(All)",
+    )
     b = _board(CLEARANCE, odd)
     _part(b, "R1", 200, 300, "A", "B")
     # It parses, so it used to slip past: the predicate failed only when
@@ -80,8 +117,16 @@ def test_a_scope_with_an_unknown_predicate_makes_the_drc_incomplete():
 
 
 def test_an_unknown_scope_on_a_rule_the_drc_does_not_apply_leaves_it_a_pass():
-    height = Rule("H", "height", "HasFootprint('X')", "", 1, True, {},
-                  "Height Constraint (Min=0mil) (Max=1000mil) (HasFootprint('X'))")
+    height = Rule(
+        "H",
+        "height",
+        "HasFootprint('X')",
+        "",
+        1,
+        True,
+        {},
+        "Height Constraint (Min=0mil) (Max=1000mil) (HasFootprint('X'))",
+    )
     b = _board(CLEARANCE, height)
     _part(b, "R1", 200, 300, "A", "B")
     s = drc_summary(b)
@@ -89,8 +134,16 @@ def test_an_unknown_scope_on_a_rule_the_drc_does_not_apply_leaves_it_a_pass():
 
 
 def test_a_violation_outranks_an_unevaluated_rule():
-    odd = Rule("Odd", "clearance", "InNamedPolygon('GND')", "All", 2, True, {"gap": 50.0},
-               "Clearance Constraint (Gap=50mil) (InNamedPolygon('GND')),(All)")
+    odd = Rule(
+        "Odd",
+        "clearance",
+        "InNamedPolygon('GND')",
+        "All",
+        2,
+        True,
+        {"gap": 50.0},
+        "Clearance Constraint (Gap=50mil) (InNamedPolygon('GND')),(All)",
+    )
     b = _board(CLEARANCE, odd)
     _part(b, "R1", 200, 300, "A", "B")
     b.tracks.append(Track("TopLayer", 150, 302, 250, 302, 8, "X"))
@@ -99,11 +152,15 @@ def test_a_violation_outranks_an_unevaluated_rule():
 
 # -- 2. solder mask slivers --------------------------------------------------
 
+
 def _two_pads(gap_copper: float) -> LayoutBoard:
     b = _board(CLEARANCE, SLIVER, MASK)
-    b.pads += [Pad("", "1", 100, 100, net="A", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
-               Pad("", "2", 120 + gap_copper, 100, net="B",
-                   copper=[PadCopper("TopLayer", "rect", 20, 20)])]
+    b.pads += [
+        Pad("", "1", 100, 100, net="A", copper=[PadCopper("TopLayer", "rect", 20, 20)]),
+        Pad(
+            "", "2", 120 + gap_copper, 100, net="B", copper=[PadCopper("TopLayer", "rect", 20, 20)]
+        ),
+    ]
     return b
 
 
@@ -116,8 +173,8 @@ def test_openings_closer_than_the_sliver_rule_are_a_violation():
 
 
 def test_openings_that_merge_or_stand_clear_are_not():
-    assert mask_slivers(_two_pads(6.0)) == []      # openings overlap: one opening
-    assert mask_slivers(_two_pads(14.0)) == []     # a 6 mil web: wide enough
+    assert mask_slivers(_two_pads(6.0)) == []  # openings overlap: one opening
+    assert mask_slivers(_two_pads(14.0)) == []  # a 6 mil web: wide enough
 
 
 def test_a_hand_set_expansion_wins_over_the_rule():
@@ -135,8 +192,16 @@ def test_a_via_between_two_pads_leaves_a_sliver_unless_it_is_tented():
     b.pads.append(Pad("", "1", 100, 100, net="A", copper=[PadCopper("TopLayer", "rect", 20, 20)]))
     b.vias.append(Via(135, 100, 16, 8, "TopLayer", "BottomLayer", "B"))
     # pad edge 110, via edge 127: 17 mil of copper, 9 mil of mask.
-    b.rules[1] = Rule("Sliver", "mask_sliver", "All", "All", 1, True, {},
-                      "Minimum Solder Mask Sliver (Gap=10mil) (All),(All)")
+    b.rules[1] = Rule(
+        "Sliver",
+        "mask_sliver",
+        "All",
+        "All",
+        1,
+        True,
+        {},
+        "Minimum Solder Mask Sliver (Gap=10mil) (All),(All)",
+    )
     found = mask_slivers(b)
     assert len(found) == 1 and round(found[0].gap, 3) == 9.0
     b.vias[0].tent_top = True
@@ -162,6 +227,7 @@ def test_the_rule_texts_altium_writes_are_read():
 
 # -- 3. placement keeps off the board's own copper ---------------------------
 
+
 def _placement_board() -> LayoutBoard:
     """R2 is fixed and R1 is pulled to it. Left alone, R1 settles just
     above R2 (measured: y 419); tracks of another net run there and just
@@ -169,8 +235,10 @@ def _placement_board() -> LayoutBoard:
     b = _board(CLEARANCE)
     _part(b, "R2", 500, 380, "A", "B")
     _part(b, "R1", 500, 200, "A", "B")
-    b.tracks += [Track("TopLayer", 300, 340, 700, 340, 10, "X"),
-                 Track("TopLayer", 300, 420, 700, 420, 10, "X")]
+    b.tracks += [
+        Track("TopLayer", 300, 340, 700, 340, 10, "X"),
+        Track("TopLayer", 300, 420, 700, 420, 10, "X"),
+    ]
     return b
 
 
@@ -209,29 +277,50 @@ def test_the_analytic_placer_keeps_parts_off_a_keepout():
 
 # -- the read that feeds the sliver check -------------------------------------
 
+
 def _fake_altium(pads, copper):
     """Canned pcb.get_layout_model replies, one per section."""
     replies = {
-        "board": {"file": "C:/x/t.PcbDoc", "outline": [[0, 0], [10000000, 0],
-                  [10000000, 10000000], [0, 10000000]],
-                  "layers": [{"id": "TopLayer"}, {"id": "BottomLayer"}]},
-        "pads": {"pads": pads}, "components": {"components": []},
-        "copper": {"copper": copper}, "rules": {"rules": []}, "classes": {},
+        "board": {
+            "file": "C:/x/t.PcbDoc",
+            "outline": [[0, 0], [10000000, 0], [10000000, 10000000], [0, 10000000]],
+            "layers": [{"id": "TopLayer"}, {"id": "BottomLayer"}],
+        },
+        "pads": {"pads": pads},
+        "components": {"components": []},
+        "copper": {"copper": copper},
+        "rules": {"rules": []},
+        "classes": {},
     }
     return lambda cmd, params: replies[params["section"]]
 
 
 def _via(**mask):
-    return {"k": "via", "v": [5000000, 5000000, 236220, 118110], "low": "TopLayer",
-            "high": "BottomLayer", "sizes": [], "layer": "MultiLayer", "net": "A",
-            "comp": "", **mask}
+    return {
+        "k": "via",
+        "v": [5000000, 5000000, 236220, 118110],
+        "low": "TopLayer",
+        "high": "BottomLayer",
+        "sizes": [],
+        "layer": "MultiLayer",
+        "net": "A",
+        "comp": "",
+        **mask,
+    }
 
 
 def test_the_read_carries_each_vias_mask_and_says_it_was_read():
     from eda_agent.layout.read_altium import read_board
-    b = read_board(_fake_altium([], [
-        _via(tent=[True, False], from_hole=False, mask=[0, 0]),
-        _via(tent=[False, False], from_hole=True, mask=None)]))
+
+    b = read_board(
+        _fake_altium(
+            [],
+            [
+                _via(tent=[True, False], from_hole=False, mask=[0, 0]),
+                _via(tent=[False, False], from_hole=True, mask=None),
+            ],
+        )
+    )
     # A board of vias and no pads, as the scratch Tent board is: read live,
     # the flag came from the pads alone and said the mask was not read.
     assert b.meta["mask_read"] is True
@@ -242,6 +331,7 @@ def test_the_read_carries_each_vias_mask_and_says_it_was_read():
 
 def test_a_read_by_an_older_script_is_marked_unread():
     from eda_agent.layout.read_altium import read_board
+
     b = read_board(_fake_altium([], [_via()]))
     assert b.meta["mask_read"] is False
     assert (b.vias[0].tent_top, b.vias[0].mask_manual) == (False, None)

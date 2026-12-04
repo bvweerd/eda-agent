@@ -3,6 +3,7 @@
 """proj_update_from_libraries: the update runs as Altium's own process, and
 the dialogs on the way are answered, a "Confirm" only when its text is
 the one expected."""
+
 from __future__ import annotations
 
 import asyncio
@@ -31,8 +32,13 @@ class _Altium:
 
     def __init__(self, confirm_text):
         self.confirm_text = confirm_text
-        self.stack = [_Dialog(1, "Update From PCB Libraries - Options",
-                              ["OK", "Cancel", "Update All Footprints (Create ECO)"])]
+        self.stack = [
+            _Dialog(
+                1,
+                "Update From PCB Libraries - Options",
+                ["OK", "Cancel", "Update All Footprints (Create ECO)"],
+            )
+        ]
         self.pressed: list[tuple[str, str]] = []
         self.executed = False
 
@@ -46,8 +52,9 @@ class _Altium:
         if top.hwnd == 1:
             self.stack.append(_Dialog(2, "Confirm", ["Yes", "No"]))
         elif top.hwnd == 2 and button.text == "Yes":
-            self.stack.append(_Dialog(3, change_order.TITLE,
-                                      ["Execute Changes", "Close", "Only Show Errors"]))
+            self.stack.append(
+                _Dialog(3, change_order.TITLE, ["Execute Changes", "Close", "Only Show Errors"])
+            )
         elif top.hwnd == 3 and button.text == "Execute Changes":
             self.stack.append(_Dialog(3, change_order.TITLE, ["Close"]))
             self.stack.append(_Dialog(4, "Component(s) Update Options", ["OK", "Cancel"]))
@@ -59,12 +66,22 @@ def _run(monkeypatch, confirm_text):
     fake = _Altium(confirm_text)
     monkeypatch.setattr(windows, "dialogs", fake.dialogs)
     monkeypatch.setattr(windows, "click", fake.click)
-    monkeypatch.setattr(ocr, "read_window_rows", lambda hwnd: (
-        ["Confirm", fake.confirm_text, "Yes No"] if hwnd == 2 else []))
+    monkeypatch.setattr(
+        ocr,
+        "read_window_rows",
+        lambda hwnd: ["Confirm", fake.confirm_text, "Yes No"] if hwnd == 2 else [],
+    )
     monkeypatch.setattr(dialog_answer, "_set", lambda d, step: {"ok": False})
-    out = dialog_answer.answer(1, change_order.TITLE, change_order.STEPS,
-                               threading.Event(), appear_within=2.0, run_within=2.0,
-                               poll=0.01, on_the_way=change_order.library_on_the_way())
+    out = dialog_answer.answer(
+        1,
+        change_order.TITLE,
+        change_order.STEPS,
+        threading.Event(),
+        appear_within=2.0,
+        run_within=2.0,
+        poll=0.01,
+        on_the_way=change_order.library_on_the_way(),
+    )
     return fake, out
 
 
@@ -84,8 +101,9 @@ def test_another_confirm_is_left_for_a_person(monkeypatch):
 
 
 def test_ocr_slips_still_match():
-    assert dialog_answer._letters("n0t f0und in librar") == \
-        dialog_answer._letters("not found in librar")
+    assert dialog_answer._letters("n0t f0und in librar") == dialog_answer._letters(
+        "not found in librar"
+    )
 
 
 class _Bridge:
@@ -100,11 +118,13 @@ class _Bridge:
 
     def expecting(self, title):
         import contextlib
+
         return contextlib.nullcontext()
 
 
 def _tool(monkeypatch, bridge, auto=False):
     from eda_agent.tools import answering, project
+
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(answering, "driver", lambda *a, **k: None)
     tools = {}
@@ -114,10 +134,11 @@ def _tool(monkeypatch, bridge, auto=False):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     project.register_project_tools(_Mcp())
     return tools["proj_update_from_libraries"]
@@ -126,9 +147,13 @@ def _tool(monkeypatch, bridge, auto=False):
 def test_the_update_runs_as_altiums_process(monkeypatch):
     bridge = _Bridge("SCH")
     out = asyncio.run(_tool(monkeypatch, bridge)(target="schematic"))
-    assert ("generic.run_process", {"process": "WorkspaceManager:DocumentOptions",
-                                    "params": "ObjectKind=Project|Action=LibrarySynch"}) \
-        in bridge.sent
+    assert (
+        "generic.run_process",
+        {
+            "process": "WorkspaceManager:DocumentOptions",
+            "params": "ObjectKind=Project|Action=LibrarySynch",
+        },
+    ) in bridge.sent
     assert out["ok"] and "Manual" in out["note"]
     bridge = _Bridge("PCB", "C:\\scratch\\A.PcbDoc")
     asyncio.run(_tool(monkeypatch, bridge)(target="pcb"))

@@ -66,6 +66,7 @@ def copper_distance(board: LayoutBoard, net: str, a: Pad, b: Pad) -> float | Non
 
 # --- termination --------------------------------------------------------------------
 
+
 def termination_misses(routed: LayoutBoard, brief, nets: Iterable[str]) -> dict[str, dict]:
     """Per net of the round with a termination rule: the stubs over its
     ``max_stub`` (pad -> mils of copper off the trunk), or for a source
@@ -89,8 +90,12 @@ def termination_misses(routed: LayoutBoard, brief, nets: Iterable[str]) -> dict[
         if at == "source":
             got = [reached[k] for k in term if k in reached]
             if got and min(got) > e.max_stub + 1e-6:
-                out[net] = {"what": "source", "length": round(min(got), 1),
-                            "limit": e.max_stub, "part": e.terminate}
+                out[net] = {
+                    "what": "source",
+                    "length": round(min(got), 1),
+                    "limit": e.max_stub,
+                    "part": e.terminate,
+                }
             continue
         far = next((k for k in term if k in reached), None) if at == "end" else None
         if far is None:
@@ -99,15 +104,24 @@ def termination_misses(routed: LayoutBoard, brief, nets: Iterable[str]) -> dict[
         while trunk[-1] != node[e.driver]:
             trunk.append(prev[trunk[-1]])
         off, _ = _dijkstra(nc.adj, trunk)
-        stubs = {k: round(off[n], 1) for k, n in node.items()
-                 if k in reached and k != far and n in off and off[n] > e.max_stub + 1e-6}
+        stubs = {
+            k: round(off[n], 1)
+            for k, n in node.items()
+            if k in reached and k != far and n in off and off[n] > e.max_stub + 1e-6
+        }
         if stubs:
-            out[net] = {"what": "stub", "stubs": stubs, "limit": e.max_stub, "far": far,
-                        "trunk": round(reached[far], 1)}
+            out[net] = {
+                "what": "stub",
+                "stubs": stubs,
+                "limit": e.max_stub,
+                "far": far,
+                "trunk": round(reached[far], 1),
+            }
     return out
 
 
 # --- guard ----------------------------------------------------------------------------
+
 
 def _pieces(t, step: float = STEP):
     """(x, y, unit normal) at the middle of each piece of track ``t``."""
@@ -116,8 +130,15 @@ def _pieces(t, step: float = STEP):
         return []
     ux, uy = (t.x2 - t.x1) / L, (t.y2 - t.y1) / L
     n = max(1, int(math.ceil(L / step)))
-    return [(t.x1 + (t.x2 - t.x1) * (k + 0.5) / n, t.y1 + (t.y2 - t.y1) * (k + 0.5) / n,
-             (-uy, ux), L / n) for k in range(n)]
+    return [
+        (
+            t.x1 + (t.x2 - t.x1) * (k + 0.5) / n,
+            t.y1 + (t.y2 - t.y1) * (k + 0.5) / n,
+            (-uy, ux),
+            L / n,
+        )
+        for k in range(n)
+    ]
 
 
 def _net_shapes(board: LayoutBoard, net: str, layer: str) -> list[geom.Shape]:
@@ -125,8 +146,14 @@ def _net_shapes(board: LayoutBoard, net: str, layer: str) -> list[geom.Shape]:
     regions, pads and vias."""
     out = [t.shape() for t in board.tracks if t.net == net and t.layer == layer and not t.keepout]
     out += [s for a in board.arcs if a.net == net and a.layer == layer for s in a.shapes()]
-    out += [r.shape() for r in board.regions if r.net == net and r.layer == layer
-            and r.kind in ("pour", "copper") and len(r.outline) >= 3]
+    out += [
+        r.shape()
+        for r in board.regions
+        if r.net == net
+        and r.layer == layer
+        and r.kind in ("pour", "copper")
+        and len(r.outline) >= 3
+    ]
     out += [s for p in board.pads if p.net == net for s in [p.shape_on(layer)] if s is not None]
     out += [v.shape_on(layer) for v in board.vias if v.net == net]
     return out
@@ -149,8 +176,13 @@ def guard_misses(routed: LayoutBoard, brief, nets: Iterable[str]) -> dict[str, d
                 continue
             if t.layer not in cache:
                 cache[t.layer] = _net_shapes(routed, e.guard, t.layer)
-                own[t.layer] = [s for p in routed.pads if p.net == net
-                                for s in [p.shape_on(t.layer)] if s is not None]
+                own[t.layer] = [
+                    s
+                    for p in routed.pads
+                    if p.net == net
+                    for s in [p.shape_on(t.layer)]
+                    if s is not None
+                ]
             for x, y, (nx, ny), step in _pieces(t):
                 spot = geom.circle(x, y, t.width + 2 * e.guard_gap)
                 if any(geom.clearance(spot, s) <= 0 for s in own[t.layer]):
@@ -158,23 +190,36 @@ def guard_misses(routed: LayoutBoard, brief, nets: Iterable[str]) -> dict[str, d
                 sides = 0
                 for sgn in (1.0, -1.0):
                     a = t.width / 2
-                    probe = geom.capsule(x + sgn * nx * a, y + sgn * ny * a,
-                                         x + sgn * nx * (a + e.guard_gap),
-                                         y + sgn * ny * (a + e.guard_gap), 0.5)
-                    if any(geom.bboxes_near(probe, s, 0.0) and geom.clearance(probe, s) <= 0
-                           for s in cache[t.layer]):
+                    probe = geom.capsule(
+                        x + sgn * nx * a,
+                        y + sgn * ny * a,
+                        x + sgn * nx * (a + e.guard_gap),
+                        y + sgn * ny * (a + e.guard_gap),
+                        0.5,
+                    )
+                    if any(
+                        geom.bboxes_near(probe, s, 0.0) and geom.clearance(probe, s) <= 0
+                        for s in cache[t.layer]
+                    ):
                         sides += 1
                 if sides < 2:
                     bare += step
                     first = first or (round(x), round(y), t.layer)
         limit = e.max_unguarded or 0.0
         if bare > limit + 1e-6:
-            out[net] = {"unguarded": round(bare, 1), "limit": limit, "guard": e.guard,
-                        "guard_gap": e.guard_gap, "at": first[:2], "layer": first[2]}
+            out[net] = {
+                "unguarded": round(bare, 1),
+                "limit": limit,
+                "guard": e.guard,
+                "guard_gap": e.guard_gap,
+                "at": first[:2],
+                "layer": first[2],
+            }
     return out
 
 
 # --- broadside --------------------------------------------------------------------------
+
 
 def neighbour_layers(board: LayoutBoard, layer: str) -> list[str]:
     """The signal copper layers right above and below ``layer``: a plane
@@ -184,8 +229,11 @@ def neighbour_layers(board: LayoutBoard, layer: str) -> list[str]:
         return []
     kinds = {l.name: l.kind for l in board.layers}
     i = order.index(layer)
-    return [order[k] for k in (i - 1, i + 1)
-            if 0 <= k < len(order) and kinds.get(order[k], "signal") != "plane"]
+    return [
+        order[k]
+        for k in (i - 1, i + 1)
+        if 0 <= k < len(order) and kinds.get(order[k], "signal") != "plane"
+    ]
 
 
 def broadside(routed: LayoutBoard, net: str, others: set[str], gap: float) -> tuple[float, Any]:
@@ -201,23 +249,30 @@ def broadside(routed: LayoutBoard, net: str, others: set[str], gap: float) -> tu
             continue
         for l in layers:
             if l not in cache:
-                cache[l] = [o.shape() for o in routed.tracks
-                            if o.net in others and o.layer == l and not o.keepout]
+                cache[l] = [
+                    o.shape()
+                    for o in routed.tracks
+                    if o.net in others and o.layer == l and not o.keepout
+                ]
         shapes = [s for l in layers for s in cache[l]]
         if not shapes:
             continue
         for x, y, (nx, ny), step in _pieces(t):
             ux, uy = ny, -nx
-            piece = geom.capsule(x - ux * step / 2, y - uy * step / 2, x + ux * step / 2,
-                                 y + uy * step / 2, t.width)
-            if any(geom.bboxes_near(piece, s, gap) and geom.clearance(piece, s) <= gap + 1e-6
-                   for s in shapes):
+            piece = geom.capsule(
+                x - ux * step / 2, y - uy * step / 2, x + ux * step / 2, y + uy * step / 2, t.width
+            )
+            if any(
+                geom.bboxes_near(piece, s, gap) and geom.clearance(piece, s) <= gap + 1e-6
+                for s in shapes
+            ):
                 near += step
                 first = first or (round(x), round(y))
     return near, first
 
 
 # --- pdn ----------------------------------------------------------------------------------
+
 
 def _prefix(ref: str) -> str:
     return "".join(ch for ch in ref if ch.isalpha()).upper()
@@ -235,12 +290,20 @@ def decaps_of(board: LayoutBoard, rule) -> dict[str, list[Pad]]:
     return {c: by[c] for c in names if c in by and any(p.net in rails for p in by[c])}
 
 
-def _vias_near(board: LayoutBoard, net: str, x: float, y: float, reach: float,
-               skip: Pad | None = None) -> int:
+def _vias_near(
+    board: LayoutBoard, net: str, x: float, y: float, reach: float, skip: Pad | None = None
+) -> int:
     n = sum(1 for v in board.vias if v.net == net and math.hypot(v.x - x, v.y - y) <= reach)
     # A plated hole of the net counts as a via to its planes.
-    n += sum(1 for p in board.pads if p.net == net and p.hole > 0 and p.plated and p is not skip
-             and math.hypot(p.x - x, p.y - y) <= reach)
+    n += sum(
+        1
+        for p in board.pads
+        if p.net == net
+        and p.hole > 0
+        and p.plated
+        and p is not skip
+        and math.hypot(p.x - x, p.y - y) <= reach
+    )
     if skip is not None and skip.hole > 0 and skip.plated:
         n += 1
     return n
@@ -272,20 +335,36 @@ def pdn_misses(routed: LayoutBoard, brief, nets: Iterable[str]) -> list[dict]:
                 if best is None or d < best[0]:
                     best = (d, c, along is not None)
             if best is None:
-                out.append({"rule": r.name, "pin": pin.key, "what": "no_decap",
-                            "net": pin.net})
+                out.append({"rule": r.name, "pin": pin.key, "what": "no_decap", "net": pin.net})
                 continue
             used.add(best[1])
             if r.max_distance is not None and best[0] > r.max_distance + 1e-6:
-                out.append({"rule": r.name, "pin": pin.key, "what": "distance",
-                            "cap": best[1], "measured": round(best[0], 1),
-                            "along_copper": best[2], "limit": r.max_distance,
-                            "net": pin.net})
+                out.append(
+                    {
+                        "rule": r.name,
+                        "pin": pin.key,
+                        "what": "distance",
+                        "cap": best[1],
+                        "measured": round(best[0], 1),
+                        "along_copper": best[2],
+                        "limit": r.max_distance,
+                        "net": pin.net,
+                    }
+                )
             if r.min_vias is not None and r.via_reach:
                 k = _vias_near(routed, pin.net, pin.x, pin.y, r.via_reach, skip=pin)
                 if k < r.min_vias:
-                    out.append({"rule": r.name, "pin": pin.key, "what": "vias", "net": pin.net,
-                                "measured": k, "limit": r.min_vias, "reach": r.via_reach})
+                    out.append(
+                        {
+                            "rule": r.name,
+                            "pin": pin.key,
+                            "what": "vias",
+                            "net": pin.net,
+                            "measured": k,
+                            "limit": r.min_vias,
+                            "reach": r.via_reach,
+                        }
+                    )
         if r.min_vias is not None and r.via_reach:
             for c in sorted(used):
                 for p in caps[c]:
@@ -293,9 +372,18 @@ def pdn_misses(routed: LayoutBoard, brief, nets: Iterable[str]) -> list[dict]:
                         continue
                     k = _vias_near(routed, p.net, p.x, p.y, r.via_reach, skip=p)
                     if k < r.min_vias:
-                        out.append({"rule": r.name, "pin": p.key, "what": "return_vias",
-                                    "cap": c, "net": p.net, "measured": k,
-                                    "limit": r.min_vias, "reach": r.via_reach})
+                        out.append(
+                            {
+                                "rule": r.name,
+                                "pin": p.key,
+                                "what": "return_vias",
+                                "cap": c,
+                                "net": p.net,
+                                "measured": k,
+                                "limit": r.min_vias,
+                                "reach": r.via_reach,
+                            }
+                        )
     return out
 
 

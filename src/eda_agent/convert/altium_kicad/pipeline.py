@@ -37,7 +37,8 @@ def _on_network(path: str) -> bool:
     if sys.platform != "win32" or not drive or not drive.endswith(":"):
         return False
     import ctypes
-    return ctypes.windll.kernel32.GetDriveTypeW(drive + "\\") == 4    # DRIVE_REMOTE
+
+    return ctypes.windll.kernel32.GetDriveTypeW(drive + "\\") == 4  # DRIVE_REMOTE
 
 
 def kicad_cli_refusal(path: str) -> str:
@@ -46,6 +47,7 @@ def kicad_cli_refusal(path: str) -> str:
     The file is run, and kicad.exe and python.exe beside it are run too, so
     it must be a kicad-cli on a local drive, also after links are followed.
     """
+
     def refused(each: str) -> str:
         if _on_network(each):
             return "kicad_cli must be on a local drive, not a network path"
@@ -55,7 +57,7 @@ def kicad_cli_refusal(path: str) -> str:
 
     if not path:
         return ""
-    if refused(path):              # before realpath, which would touch a share
+    if refused(path):  # before realpath, which would touch a share
         return refused(path)
     real = os.path.realpath(path)
     if refused(real):
@@ -81,8 +83,10 @@ def find_kicad_cli(explicit: str = "") -> str:
 
 def _cli(cli: str, *args: str, timeout: float = 600.0) -> subprocess.CompletedProcess:
     from ...noconsole import no_window
-    return subprocess.run([cli, *args], capture_output=True, text=True,
-                          timeout=timeout, **no_window())
+
+    return subprocess.run(
+        [cli, *args], capture_output=True, text=True, timeout=timeout, **no_window()
+    )
 
 
 def _kicad_python(cli: str) -> str:
@@ -91,8 +95,7 @@ def _kicad_python(cli: str) -> str:
 
 def erc(cli: str, root_sheet: str, out_json: str) -> dict[str, Any]:
     """KiCad's ERC as JSON, counted by violation type."""
-    _cli(cli, "sch", "erc", "--format", "json", "--severity-all",
-         "-o", out_json, root_sheet)
+    _cli(cli, "sch", "erc", "--format", "json", "--severity-all", "-o", out_json, root_sheet)
     with open(out_json, encoding="utf-8") as fh:
         data = json.load(fh)
     counts: dict[str, int] = {}
@@ -109,8 +112,7 @@ def netlist(cli: str, root_sheet: str, out_xml: str) -> str:
     return out_xml
 
 
-def altium_sheet(kicad_stem: str, altium_stems: list[str],
-                 kicad_stems: list[str]) -> str | None:
+def altium_sheet(kicad_stem: str, altium_stems: list[str], kicad_stems: list[str]) -> str | None:
     """The Altium sheet a KiCad sheet came from: the one of its name, else,
     for the sheet KiCad names after the project, the one Altium sheet no
     KiCad sheet is named after. None when that is not one sheet (the root
@@ -140,8 +142,9 @@ def escaped_net_names(cli: str, root_sheet: str, out_net: str) -> dict[str, str]
     return out
 
 
-def power_flags(project_dir: str, project: str, cli: str, root_sheet: str,
-                work: str) -> dict[str, Any]:
+def power_flags(
+    project_dir: str, project: str, cli: str, root_sheet: str, work: str
+) -> dict[str, Any]:
     """PWR_FLAGs where ERC finds a power input nothing drives.
 
     KiCad's ERC JSON gives positions in hundredths of the sheet's
@@ -155,8 +158,9 @@ def power_flags(project_dir: str, project: str, cli: str, root_sheet: str,
             if v.get("type") != "power_pin_not_driven" or not v.get("items"):
                 continue
             pos = v["items"][0].get("pos") or {}
-            wanted.setdefault(path, []).append((round(pos.get("x", 0) * 100, 4),
-                                                round(pos.get("y", 0) * 100, 4)))
+            wanted.setdefault(path, []).append(
+                (round(pos.get("x", 0) * 100, 4), round(pos.get("y", 0) * 100, 4))
+            )
     if not wanted:
         return {"added": 0}
     share = os.path.join(os.path.dirname(os.path.dirname(cli)), "share", "kicad")
@@ -171,7 +175,9 @@ def power_flags(project_dir: str, project: str, cli: str, root_sheet: str,
     for path in schematic.sheets_in(project_dir):
         tree = read(path)
         points = schematic.connection_points(tree)
-        mine = [p for pts in wanted.values() for p in pts if (round(p[0], 3), round(p[1], 3)) in points]
+        mine = [
+            p for pts in wanted.values() for p in pts if (round(p[0], 3), round(p[1], 3)) in points
+        ]
         if not mine:
             continue
         for p in mine:
@@ -180,6 +186,7 @@ def power_flags(project_dir: str, project: str, cli: str, root_sheet: str,
         table = first(tree, "lib_symbols")
         if table is not None and not any(s[1] == lib_id for s in find(table, "symbol")):
             import copy
+
             d = copy.deepcopy(flag)
             d[1] = lib_id
             table.append(d)
@@ -189,6 +196,7 @@ def power_flags(project_dir: str, project: str, cli: str, root_sheet: str,
         library = read(lib_path)
         if not any(s[1] == "PWR_FLAG" for s in find(library, "symbol")):
             import copy
+
             library.append(copy.deepcopy(flag))
             write(lib_path, library)
     return {"added": added}
@@ -200,8 +208,14 @@ def _board_pass(cli: str, job: dict[str, Any], job_path: str) -> dict[str, Any]:
         json.dump(job, fh)
     script = os.path.join(os.path.dirname(__file__), "board_pass.py")
     from ...noconsole import no_window
-    run = subprocess.run([_kicad_python(cli), script, job_path], capture_output=True,
-                         text=True, timeout=900, **no_window())
+
+    run = subprocess.run(
+        [_kicad_python(cli), script, job_path],
+        capture_output=True,
+        text=True,
+        timeout=900,
+        **no_window(),
+    )
     lines = [ln for ln in run.stdout.splitlines() if ln.startswith("{")]
     if run.returncode != 0 or not lines:
         raise RuntimeError((run.stderr or run.stdout)[-800:])
@@ -220,6 +234,7 @@ def _text_variables(pro_path: str, params: dict[str, str]) -> int:
     for k, v in values.items():
         variables.setdefault(k, v)
     from ...atomicfile import replace_with_retry
+
     tmp = pro_path + ".eda-tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(pro, fh, indent=2)
@@ -258,6 +273,7 @@ def _project_classes(pro_path: str, classes: list[dict], names: dict[str, str]) 
             patterns.append({"netclass": c["name"], "pattern": names.get(net, net)})
     ns["netclass_patterns"] = patterns
     from ...atomicfile import replace_with_retry
+
     tmp = pro_path + ".eda-tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(pro, fh, indent=2)
@@ -265,8 +281,13 @@ def _project_classes(pro_path: str, classes: list[dict], names: dict[str, str]) 
     return len(classes)
 
 
-def convert(prjpcb: str, out_dir: str, altium: dict[str, Any] | None = None,
-            kicad_cli: str = "", remove_title_block: bool = True) -> dict[str, Any]:
+def convert(
+    prjpcb: str,
+    out_dir: str,
+    altium: dict[str, Any] | None = None,
+    kicad_cli: str = "",
+    remove_title_block: bool = True,
+) -> dict[str, Any]:
     """Altium project ``prjpcb`` to a KiCad project in the empty ``out_dir``.
 
     ``altium`` is what ``altium_side.read_board`` read (rules, stack-up,
@@ -311,7 +332,8 @@ def convert(prjpcb: str, out_dir: str, altium: dict[str, Any] | None = None,
     if hierarchy.is_flat(out_dir, name):
         steps["hierarchy"] = hierarchy.build_root(out_dir, name)
         steps["hierarchy"]["labels"] = hierarchy.globalize_labels(
-            out_dir, hierarchy.child_files(out_dir, name))
+            out_dir, hierarchy.child_files(out_dir, name)
+        )
     steps["schematic"] = schematic.normalize(out_dir, name, fp_ids)
     copies = [f for f in os.listdir(out_dir) if re.search(r"\.(SchLib|IntLib)$", f, re.IGNORECASE)]
     for f in copies:
@@ -324,38 +346,49 @@ def convert(prjpcb: str, out_dir: str, altium: dict[str, Any] | None = None,
     for path in kicad_sheets:
         tree = read(path)
         w = schematic.trim_stubs(tree)
-        stem = altium_sheet(os.path.splitext(os.path.basename(path))[0],
-                            list((altium.get("sheet_parameters") or {}).keys()),
-                            [os.path.splitext(os.path.basename(p))[0] for p in kicad_sheets])
+        stem = altium_sheet(
+            os.path.splitext(os.path.basename(path))[0],
+            list((altium.get("sheet_parameters") or {}).keys()),
+            [os.path.splitext(os.path.basename(p))[0] for p in kicad_sheets],
+        )
         if remove_title_block:
             # A sheet no Altium sheet drew (the converter's root) has no template.
             known = altium.get("template_boxes") or {}
             boxes = known.get(stem) if stem else ([] if known else None)
             w["title_block_removed"] = schematic.remove_title_block(tree, boxes)
-        fields = altium_side.title_block((altium.get("sheet_parameters") or {}).get(stem, {}),
-                                         altium.get("project_parameters") or {})
+        fields = altium_side.title_block(
+            (altium.get("sheet_parameters") or {}).get(stem, {}),
+            altium.get("project_parameters") or {},
+        )
         w["title_block"] = fields
         schematic.set_title_block(tree, fields)
         w["variant_instances"] = variants.apply_sheet(tree, varied["parts"])
         write(path, tree)
         wiring.append({"sheet": os.path.basename(path), **w})
     steps["wiring"] = wiring
-    steps["text_variables"] = _text_variables(os.path.join(out_dir, name + ".kicad_pro"),
-                                              altium.get("project_parameters") or {})
+    steps["text_variables"] = _text_variables(
+        os.path.join(out_dir, name + ".kicad_pro"), altium.get("project_parameters") or {}
+    )
     steps["power_flags"] = power_flags(out_dir, name, cli, root, work)
 
     xml = netlist(cli, root, os.path.join(work, "schematic.xml"))
     sch_pins = checks.netlist_pins(xml)
     alt_pins = checks.altium_pins(altium.get("pins") or [])
-    steps["check_schematic_vs_board"] = checks.compare(sch_pins, checks.from_pairs(before_board.items()))
+    steps["check_schematic_vs_board"] = checks.compare(
+        sch_pins, checks.from_pairs(before_board.items())
+    )
     if alt_pins:
         steps["check_schematic_vs_altium"] = checks.compare(sch_pins, alt_pins)
 
     rules = altium_side.board_rules(altium.get("rules") or [])
-    job = {"board": board, "netlist": xml, "rules": rules,
-           "mechanical_library": f"{name}_Mechanical",
-           "pours": altium_side.pour_settings(altium.get("pours") or []),
-           "escaped_names": escaped_net_names(cli, root, os.path.join(work, "schematic.net"))}
+    job = {
+        "board": board,
+        "netlist": xml,
+        "rules": rules,
+        "mechanical_library": f"{name}_Mechanical",
+        "pours": altium_side.pour_settings(altium.get("pours") or []),
+        "escaped_names": escaped_net_names(cli, root, os.path.join(work, "schematic.net")),
+    }
     try:
         steps["board"] = _board_pass(cli, job, os.path.join(work, "board_job.json"))
     except RuntimeError as e:
@@ -375,27 +408,39 @@ def convert(prjpcb: str, out_dir: str, altium: dict[str, Any] | None = None,
         block, thickness = altium_side.stackup_block(altium["stackup"])
         text, done = _insert_stackup(text, block, thickness)
         footprints.write(board, text)
-        steps["stackup"] = {"inserted": done, "thickness_mm": thickness,
-                            "copper_layers": len(altium["stackup"])}
+        steps["stackup"] = {
+            "inserted": done,
+            "thickness_mm": thickness,
+            "copper_layers": len(altium["stackup"]),
+        }
     names = altium_side.net_name_map(alt_pins, sch_pins)
-    steps["net_classes"] = _project_classes(os.path.join(out_dir, name + ".kicad_pro"),
-                                            altium_side.net_classes(altium.get("net_classes") or []),
-                                            names)
+    steps["net_classes"] = _project_classes(
+        os.path.join(out_dir, name + ".kicad_pro"),
+        altium_side.net_classes(altium.get("net_classes") or []),
+        names,
+    )
     if altium.get("rules"):
         dru, skipped = altium_side.rules_file(altium["rules"], names)
-        with open(os.path.join(out_dir, name + ".kicad_dru"), "w", encoding="utf-8", newline="\n") as fh:
+        with open(
+            os.path.join(out_dir, name + ".kicad_dru"), "w", encoding="utf-8", newline="\n"
+        ) as fh:
             fh.write(dru)
         defined = {c["name"] for c in altium_side.net_classes(altium.get("net_classes") or [])}
-        steps["rules"] = {"board_settings": rules, "rules_file": name + ".kicad_dru",
-                          "not_ported": skipped,
-                          # A rule scoped to a class the board does not define
-                          # matches nothing, in Altium as in KiCad.
-                          "rules_naming_missing_classes": sorted(
-                              altium_side.classes_named(altium["rules"]) - defined)}
+        steps["rules"] = {
+            "board_settings": rules,
+            "rules_file": name + ".kicad_dru",
+            "not_ported": skipped,
+            # A rule scoped to a class the board does not define
+            # matches nothing, in Altium as in KiCad.
+            "rules_naming_missing_classes": sorted(
+                altium_side.classes_named(altium["rules"]) - defined
+            ),
+        }
 
     try:
-        steps["library_sync"] = _board_pass(cli, {"board": board, "mode": "sync"},
-                                            os.path.join(work, "sync_job.json"))
+        steps["library_sync"] = _board_pass(
+            cli, {"board": board, "mode": "sync"}, os.path.join(work, "sync_job.json")
+        )
     except RuntimeError as e:
         steps["library_sync"] = {"error": str(e)}
 
@@ -403,19 +448,34 @@ def convert(prjpcb: str, out_dir: str, altium: dict[str, Any] | None = None,
     # variants, where kicad-cli keeps them.
     if varied["names"]:
         variants.apply_project(os.path.join(out_dir, name + ".kicad_pro"), varied["names"])
-        text, fitted = variants.apply_board(footprints.read(board), varied["names"],
-                                            varied["parts"])
+        text, fitted = variants.apply_board(
+            footprints.read(board), varied["names"], varied["parts"]
+        )
         footprints.write(board, text)
-        steps["variants"] = {"names": [n for n, _ in varied["names"]],
-                             "parts_varied": len(varied["parts"]),
-                             "footprints_varied": fitted,
-                             "schematic_instances_varied": sum(
-                                 w.get("variant_instances", 0) for w in wiring),
-                             "footprints_not_varied": varied["footprints_not_varied"]}
+        steps["variants"] = {
+            "names": [n for n, _ in varied["names"]],
+            "parts_varied": len(varied["parts"]),
+            "footprints_varied": fitted,
+            "schematic_instances_varied": sum(w.get("variant_instances", 0) for w in wiring),
+            "footprints_not_varied": varied["footprints_not_varied"],
+        }
 
     drc_json = os.path.join(work, "drc.json")
-    _cli(cli, "pcb", "drc", "--refill-zones", "--save-board", "--schematic-parity", "--format", "json",
-         "--severity-all", "-o", drc_json, board, timeout=900)
+    _cli(
+        cli,
+        "pcb",
+        "drc",
+        "--refill-zones",
+        "--save-board",
+        "--schematic-parity",
+        "--format",
+        "json",
+        "--severity-all",
+        "-o",
+        drc_json,
+        board,
+        timeout=900,
+    )
     drc_counts: dict[str, int] = {}
     if os.path.isfile(drc_json):
         with open(drc_json, encoding="utf-8") as fh:
@@ -427,11 +487,15 @@ def convert(prjpcb: str, out_dir: str, altium: dict[str, Any] | None = None,
     steps["drc"] = drc_counts
     steps["erc"] = erc(cli, root, os.path.join(work, "erc_final.json"))["by_type"]
 
-    final = checks.compare(sch_pins, checks.from_pairs(footprints.pad_nets(footprints.read(board)).items()))
+    final = checks.compare(
+        sch_pins, checks.from_pairs(footprints.pad_nets(footprints.read(board)).items())
+    )
     steps["check_final_schematic_vs_board"] = final
-    report["ok"] = (final["mismatches"] == 0
-                    and steps["check_schematic_vs_board"]["mismatches"] == 0
-                    and steps.get("check_schematic_vs_altium", {"mismatches": 0})["mismatches"] == 0)
+    report["ok"] = (
+        final["mismatches"] == 0
+        and steps["check_schematic_vs_board"]["mismatches"] == 0
+        and steps.get("check_schematic_vs_altium", {"mismatches": 0})["mismatches"] == 0
+    )
     report["project"] = os.path.join(out_dir, name + ".kicad_pro")
     if not report["ok"]:
         report["reason"] = "the pin-to-net map changed: see the check_* steps"

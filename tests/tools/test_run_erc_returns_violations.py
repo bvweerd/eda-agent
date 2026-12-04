@@ -8,6 +8,7 @@ reading a key the reply never carried. The handler now returns the
 violation list, and the tool falls back to reading it when an older
 deployed script still answers with the message alone.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -30,8 +31,7 @@ def test_the_reader_is_defined_before_the_runner():
     """DelphiScript has no forward declarations: calling a function
     defined further down is an undeclared identifier at run time."""
     text = _GENERIC.read_text(encoding="utf-8")
-    assert (text.index("Function Gen_GetErcViolations(")
-            < text.index("Function Gen_RunERC("))
+    assert text.index("Function Gen_GetErcViolations(") < text.index("Function Gen_RunERC(")
 
 
 _Mcp = FakeMcp

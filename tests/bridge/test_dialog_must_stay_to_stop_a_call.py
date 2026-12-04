@@ -7,6 +7,7 @@ on one look and gone on the next (a progress window Altium closes by
 itself) must not stop the call; the same dialog on two looks in a row
 must, without waiting out the timeout.
 """
+
 from __future__ import annotations
 
 import time
@@ -16,8 +17,12 @@ import pytest
 from eda_agent.bridge import altium_bridge
 from eda_agent.bridge.altium_bridge import AltiumBridge, AltiumTimeoutError
 
-_ECO = {"blocked": True, "dialog_count": 1, "summary": "Altium is BLOCKED by a modal.",
-        "dialogs": [{"hwnd": 7, "title": "Engineering Change Order"}]}
+_ECO = {
+    "blocked": True,
+    "dialog_count": 1,
+    "summary": "Altium is BLOCKED by a modal.",
+    "dialogs": [{"hwnd": 7, "title": "Engineering Change Order"}],
+}
 
 
 @pytest.fixture

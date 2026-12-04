@@ -6,6 +6,7 @@ The agent read the ADXL372 pin table and outline (pp. 9, 59-61), said the
 manufacturer gives no land pattern and built IPC lands; ADI's Figure 111 is
 on p. 58 under "Layout and design recommendations".
 """
+
 from __future__ import annotations
 
 import pytest
@@ -17,15 +18,20 @@ pytest.importorskip("pypdf")
 
 def _pdf(pages: list[str]) -> bytes:
     """A minimal PDF, one line of Helvetica text per page."""
-    objs = ["<< /Type /Catalog /Pages 2 0 R >>", None,
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        None,
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
     kids = []
     for text in pages:
         stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
         objs.append(f"<< /Length {len(stream)} >>\nstream\n{stream.decode()}\nendstream")
         content = len(objs)
-        objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
-                    f"/Contents {content} 0 R /Resources << /Font << /F1 3 0 R >> >> >>")
+        objs.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Contents {content} 0 R /Resources << /Font << /F1 3 0 R >> >> >>"
+        )
         kids.append(f"{len(objs)} 0 R")
     objs[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>"
     out, offsets = b"%PDF-1.4\n", []
@@ -41,9 +47,15 @@ def _pdf(pages: list[str]) -> bytes:
 
 def test_the_land_pattern_page_is_found_far_from_the_outline(tmp_path):
     pdf = tmp_path / "part.pdf"
-    pdf.write_bytes(_pdf(["Pin configuration and function descriptions",
-                          "Figure 111. Recommended Printed Wiring Board Land Pattern",
-                          "Outline dimensions, 16-terminal land grid array"]))
+    pdf.write_bytes(
+        _pdf(
+            [
+                "Pin configuration and function descriptions",
+                "Figure 111. Recommended Printed Wiring Board Land Pattern",
+                "Outline dimensions, 16-terminal land grid array",
+            ]
+        )
+    )
     out = find_pages(str(pdf))
     assert out["ok"] and out["pages_searched"] == 3
     assert [p["page"] for p in out["pages"]] == [2]

@@ -56,8 +56,7 @@ def form_end(text: str, start: int) -> int:
     raise ValueError("unbalanced parentheses")
 
 
-def forms(text: str, start: int = 0, end: int | None = None,
-          comments: bool = False) -> list[Span]:
+def forms(text: str, start: int = 0, end: int | None = None, comments: bool = False) -> list[Span]:
     """Spans of the forms at the top of ``text[start:end]``.
 
     ``comments`` skips ``#`` to the end of the line between forms, as the
@@ -98,7 +97,7 @@ def head(text: str, span: Span) -> str:
 
 
 def parse(text: str, span: Span) -> list:
-    return loads(text[span[0]:span[1]])
+    return loads(text[span[0] : span[1]])
 
 
 def find_children(text: str, span: Span, tag: str) -> list[Span]:
@@ -114,7 +113,7 @@ def line_start(text: str, i: int) -> int:
 def cut(text: str, span: Span) -> str:
     """The text without the form at ``span`` and its line."""
     s = line_start(text, span[0])
-    if text[s:span[0]].strip():
+    if text[s : span[0]].strip():
         s = span[0]
     e = span[1]
     if text.startswith("\r\n", e):

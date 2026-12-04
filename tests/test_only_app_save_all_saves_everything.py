@@ -10,6 +10,7 @@ field report caught as hash changes on files nobody touched (issue #94).
 A tool saves what it changed: project.save for a project,
 application.save_document for one file.
 """
+
 from __future__ import annotations
 
 import re
@@ -30,8 +31,8 @@ def test_no_tool_sends_save_all_as_a_side_step():
     others = [s for s in senders if s not in owner]
     assert not others, f"save_all sent outside app_save_all: {others}"
     assert len(owner) == 1, (
-        f"application.py sends save_all {len(owner)} times; only "
-        f"app_save_all should: {owner}")
+        f"application.py sends save_all {len(owner)} times; only app_save_all should: {owner}"
+    )
 
 
 def test_the_one_sender_is_app_save_all():
@@ -39,4 +40,5 @@ def test_the_one_sender_is_app_save_all():
     at = text.index('"application.save_all"')
     start = text.rfind("async def ", 0, at)
     assert text[start:].startswith("async def app_save_all("), (
-        "the save_all sender is not app_save_all")
+        "the save_all sender is not app_save_all"
+    )

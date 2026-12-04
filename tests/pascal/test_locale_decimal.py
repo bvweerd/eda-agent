@@ -20,6 +20,7 @@ to '.', which is the single setting under which the bug cannot appear. The
 real functions are now lifted verbatim and driven with the separator set
 to ',', so the Turkish configuration is reproduced on any machine.
 """
+
 from __future__ import annotations
 
 import re
@@ -38,7 +39,7 @@ CROSS_VALIDATOR = TESTS / "cross_validate_pascal.pas"
 def _function_source(text: str, name: str) -> str:
     start = text.index("Function " + name)
     terminator = "\nEnd;"
-    return text[start:text.index(terminator, start) + len(terminator)]
+    return text[start : text.index(terminator, start) + len(terminator)]
 
 
 # ---------------------------------------------------------------------------
@@ -54,8 +55,7 @@ def _function_source(text: str, name: str) -> str:
 #: a live call site today outside the two wrappers, so this is preventive:
 #: it exists to stop the next one being added, which is how the first
 #: arrived.
-_LOCALE_SENSITIVE = ("FloatToStr(", "FloatToStrF(", "FormatFloat(",
-                     "StrToFloat(")
+_LOCALE_SENSITIVE = ("FloatToStr(", "FloatToStrF(", "FormatFloat(", "StrToFloat(")
 
 #: The wrappers' own bodies, the only places allowed to call the raw RTL:
 #: FloatToJsonStr converts and then swaps the separator character in the
@@ -99,13 +99,14 @@ def test_no_bare_locale_conversion_outside_the_wrappers():
                 offenders.append(f"{path.name}:{i}  {line.strip()}")
     assert not offenders, (
         "these read or write the global decimal separator directly; route "
-        "them through FloatToJsonStr / StrToFloatDef:\n  "
-        + "\n  ".join(offenders))
+        "them through FloatToJsonStr / StrToFloatDef:\n  " + "\n  ".join(offenders)
+    )
 
 
 # ---------------------------------------------------------------------------
 # Neither wrapper may mutate the shared global.
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.parametrize("name", ["FloatToJsonStr", "StrToFloatDef"])
 def test_the_wrappers_do_not_mutate_the_global_separator(name):
@@ -118,13 +119,14 @@ def test_the_wrappers_do_not_mutate_the_global_separator(name):
     its own it makes the window bigger. Converting first and swapping the
     separator character afterwards has no window at all.
     """
-    source = _function_source(
-        UTILS.read_text(encoding="utf-8", errors="replace"), name)
+    source = _function_source(UTILS.read_text(encoding="utf-8", errors="replace"), name)
     assert "DecimalSeparator :=" not in source, (
         f"{name} assigns to the global DecimalSeparator; it should read it "
-        f"and swap the character in the string instead")
+        f"and swap the character in the string instead"
+    )
     assert "DecimalSeparator" in source, (
-        f"{name} must still READ the separator to know what to swap")
+        f"{name} must still READ the separator to know what to swap"
+    )
 
 
 def test_the_parse_side_pre_validates_rather_than_relying_on_except():
@@ -134,8 +136,7 @@ def test_the_parse_side_pre_validates_rather_than_relying_on_except():
     the handler runs, so the default is never returned and the polling
     loop ends. StrToIntDef has always pre-checked for this reason.
     """
-    source = _function_source(
-        UTILS.read_text(encoding="utf-8", errors="replace"), "StrToFloatDef")
+    source = _function_source(UTILS.read_text(encoding="utf-8", errors="replace"), "StrToFloatDef")
     # COMMENTS ARE NOT CODE. Without stripping them the sentence
     # "IsFloatStr above guarantees S is in dot form" satisfied this guard
     # with the pre-check deleted. Caught by mutating it out, not by
@@ -143,18 +144,18 @@ def test_the_parse_side_pre_validates_rather_than_relying_on_except():
     code = re.sub(r"\{[^}]*\}", " ", source, flags=re.DOTALL)
     assert "IsFloatStr" in code, (
         "StrToFloatDef no longer calls IsFloatStr, so a non-numeric value "
-        "reaches StrToFloat and raises, which ends the polling loop")
+        "reaches StrToFloat and raises, which ends the polling loop"
+    )
     guard = code.index("IsFloatStr")
     convert = code.index("StrToFloat(")
     assert guard < convert, (
-        "the IsFloatStr check must come BEFORE the conversion, or the "
-        "conversion still raises")
+        "the IsFloatStr check must come BEFORE the conversion, or the conversion still raises"
+    )
 
 
 def test_is_float_str_rejects_the_locale_comma():
     """It validates dot form, because the caller supplies dot form."""
-    source = _function_source(
-        UTILS.read_text(encoding="utf-8", errors="replace"), "IsFloatStr")
+    source = _function_source(UTILS.read_text(encoding="utf-8", errors="replace"), "IsFloatStr")
     # Only '.' is accepted as a separator; ',' falls through to the Exit.
     assert "Ch = '.'" in source
     assert "Ch = ','" not in source
@@ -164,25 +165,25 @@ def test_is_float_str_rejects_the_locale_comma():
 # The copies in the harness must not drift.
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize(
-    "name", ["IsFloatStr", "FloatToJsonStr", "StrToFloatDef"])
+
+@pytest.mark.parametrize("name", ["IsFloatStr", "FloatToJsonStr", "StrToFloatDef"])
 def test_the_cross_validated_copy_matches_the_real_source(name):
-    original = _function_source(
-        UTILS.read_text(encoding="utf-8", errors="replace"), name)
-    copy = _function_source(
-        CROSS_VALIDATOR.read_text(encoding="utf-8", errors="replace"), name)
+    original = _function_source(UTILS.read_text(encoding="utf-8", errors="replace"), name)
+    copy = _function_source(CROSS_VALIDATOR.read_text(encoding="utf-8", errors="replace"), name)
 
     def flat(text):
         return re.sub(r"\s+", " ", text).strip()
 
     assert flat(original) == flat(copy), (
         f"{name} in cross_validate_pascal.pas has drifted from Utils.pas, "
-        f"so the locale check is exercising a stale copy")
+        f"so the locale check is exercising a stale copy"
+    )
 
 
 # ---------------------------------------------------------------------------
 # The reporter's machine, reproduced.
 # ---------------------------------------------------------------------------
+
 
 def test_floats_round_trip_under_a_comma_locale(fpc_executable, tmp_path):
     """Real Pascal, real comma separator, both directions.
@@ -202,7 +203,10 @@ def test_floats_round_trip_under_a_comma_locale(fpc_executable, tmp_path):
     write_inputs(cases, str(input_file))
     result = subprocess.run(
         [fpc_executable, str(input_file), str(output_file)],
-        capture_output=True, text=True, timeout=30)
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
     assert result.returncode == 0, f"{result.stdout} {result.stderr}"
 
     got = read_outputs(str(output_file))
@@ -212,17 +216,15 @@ def test_floats_round_trip_under_a_comma_locale(fpc_executable, tmp_path):
     for (fn, args), out in zip(cases, got):
         if "," in out:
             problems.append(
-                f"  {fn}({args[0]}) returned {out!r}, which carries a comma "
-                f"and is not valid JSON")
+                f"  {fn}({args[0]}) returned {out!r}, which carries a comma and is not valid JSON"
+            )
         # Both directions must round-trip to the same number.
         if float(out) != float(args[0]):
-            problems.append(
-                f"  {fn}({args[0]}) returned {out!r}, a different value")
+            problems.append(f"  {fn}({args[0]}) returned {out!r}, a different value")
     assert not problems, "comma locale breaks floats:\n" + "\n".join(problems)
 
 
-def test_a_junk_string_returns_the_default_instead_of_raising(
-        fpc_executable, tmp_path):
+def test_a_junk_string_returns_the_default_instead_of_raising(fpc_executable, tmp_path):
     """The crash path: a value that is not a number at all.
 
     Pre-validation means StrToFloat is never reached, so no conversion
@@ -237,14 +239,19 @@ def test_a_junk_string_returns_the_default_instead_of_raising(
     write_inputs(cases, str(input_file))
     result = subprocess.run(
         [fpc_executable, str(input_file), str(output_file)],
-        capture_output=True, text=True, timeout=30)
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
     assert result.returncode == 0, (
         f"the Pascal aborted on junk input, which is the reported crash: "
-        f"{result.stdout} {result.stderr}")
+        f"{result.stdout} {result.stderr}"
+    )
 
     got = read_outputs(str(output_file))
     for value, out in zip(junk, got):
         assert float(out) == -999, (
             f"StrToFloatDef({value!r}) returned {out!r}, not the default. "
             f"'1,5' in particular must be REJECTED: the caller supplies dot "
-            f"form, and accepting a comma would mask a bad emit site")
+            f"form, and accepting a comma would mask a bad emit site"
+        )

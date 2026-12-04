@@ -148,11 +148,15 @@ def _pad_gaps(board: LayoutBoard) -> list[tuple[int, int, Any]]:
 
     The DRC reports each layer of a pair; the tightest is kept.
     """
-    pads_only = LayoutBoard(name=board.name, layers=board.layers,
-                            pads=board.pads, net_classes=board.net_classes,
-                            diff_pairs=board.diff_pairs, rules=board.rules)
-    rep = run_drc(pads_only, RuleSet.from_board(pads_only),
-                  limit=max(1000, len(board.pads) ** 2))
+    pads_only = LayoutBoard(
+        name=board.name,
+        layers=board.layers,
+        pads=board.pads,
+        net_classes=board.net_classes,
+        diff_pairs=board.diff_pairs,
+        rules=board.rules,
+    )
+    rep = run_drc(pads_only, RuleSet.from_board(pads_only), limit=max(1000, len(board.pads) ** 2))
     best: dict[tuple[int, int], Any] = {}
     for v in rep.violations:
         ma, mb = _PAD_LABEL.match(v.a), _PAD_LABEL.match(v.b)
@@ -193,8 +197,9 @@ def _mounting_holes(board: LayoutBoard, pads_of) -> list[tuple[int, geom.Shape]]
             continue
         shapes = [s for _, s in _pad_shapes(p)]
         drill = geom.circle(p.x, p.y, p.hole)
-        widest = max(shapes, key=lambda s: (s.bbox[2] - s.bbox[0]) * (s.bbox[3] - s.bbox[1]),
-                     default=drill)
+        widest = max(
+            shapes, key=lambda s: (s.bbox[2] - s.bbox[0]) * (s.bbox[3] - s.bbox[1]), default=drill
+        )
         out.append((i, widest))
     return out
 
@@ -261,11 +266,13 @@ def placement_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
 
     pads_of = _pads_of(board)
     copper = board.copper_layers()
-    side_layer = {TOP: copper[0] if copper else "TopLayer",
-                  BOTTOM: copper[-1] if copper else "BottomLayer"}
+    side_layer = {
+        TOP: copper[0] if copper else "TopLayer",
+        BOTTOM: copper[-1] if copper else "BottomLayer",
+    }
     notes: list[str] = []
 
-    footprint: dict[str, list[geom.Shape]] = {}    # part -> body, else pads
+    footprint: dict[str, list[geom.Shape]] = {}  # part -> body, else pads
     body_of: dict[str, geom.Shape] = {}
     bodies = []
     padded = 0
@@ -278,11 +285,13 @@ def placement_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
             footprint[c.ref] = [body]
         else:
             padded += 1
-            footprint[c.ref] = [s for i in pads_of.get(c.ref, [])
-                                for _, s in _pad_shapes(board.pads[i])]
+            footprint[c.ref] = [
+                s for i in pads_of.get(c.ref, []) for _, s in _pad_shapes(board.pads[i])
+            ]
     if padded:
-        notes.append(f"{padded} part(s) have no courtyard or body outline and "
-                     "are judged by their pads alone")
+        notes.append(
+            f"{padded} part(s) have no courtyard or body outline and are judged by their pads alone"
+        )
 
     overlaps = []
     for i in range(len(bodies)):
@@ -293,25 +302,40 @@ def placement_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
                 continue
             area = geom.overlap_area(oa, ob)
             if area > MIN_OVERLAP:
-                overlaps.append({"a": ca.ref, "b": cb.ref, "side": ca.side,
-                                 "area_sq_mils": round(area, 1), "at": _meet(sa, sb)})
+                overlaps.append(
+                    {
+                        "a": ca.ref,
+                        "b": cb.ref,
+                        "side": ca.side,
+                        "area_sq_mils": round(area, 1),
+                        "at": _meet(sa, sb),
+                    }
+                )
 
     gaps, within = [], []
     for i, j, v in _pad_gaps(board):
         pa, pb = board.pads[i], board.pads[j]
-        row = {"a": pa.key, "b": pb.key, "nets": [pa.net, pb.net], "layer": v.layer,
-               "gap": round(v.gap, 3), "required": round(v.required, 3),
-               "at": _pt((pa.x + pb.x) / 2, (pa.y + pb.y) / 2)}
+        row = {
+            "a": pa.key,
+            "b": pb.key,
+            "nets": [pa.net, pb.net],
+            "layer": v.layer,
+            "gap": round(v.gap, 3),
+            "required": round(v.required, 3),
+            "at": _pt((pa.x + pb.x) / 2, (pa.y + pb.y) / 2),
+        }
         (within if pa.comp and pa.comp == pb.comp else gaps).append(row)
 
     keeps = _keepouts(board)
     on_keepouts = []
     for c in board.components:
         hit: dict[str, dict] = {}
-        tests = ([(side_layer.get(c.side, side_layer[TOP]), body_of[c.ref])]
-                 if c.ref in body_of else [])
-        tests += [(layer, s) for i in pads_of.get(c.ref, [])
-                  for layer, s in _pad_shapes(board.pads[i])]
+        tests = (
+            [(side_layer.get(c.side, side_layer[TOP]), body_of[c.ref])] if c.ref in body_of else []
+        )
+        tests += [
+            (layer, s) for i in pads_of.get(c.ref, []) for layer, s in _pad_shapes(board.pads[i])
+        ]
         for label, layer, owner, ks in keeps:
             if label in hit or (owner and owner == c.ref):
                 continue
@@ -319,8 +343,12 @@ def placement_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
                 if layer not in (KEEPOUT_LAYER, on):
                     continue
                 if _overlaps(s, ks):
-                    hit[label] = {"part": c.ref, "keepout": label, "layer": layer,
-                                  "at": _meet(s, ks)}
+                    hit[label] = {
+                        "part": c.ref,
+                        "keepout": label,
+                        "layer": layer,
+                        "at": _meet(s, ks),
+                    }
                     break
         on_keepouts.extend(hit.values())
 
@@ -347,24 +375,35 @@ def placement_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
         for c in board.components:
             if any(_off_board(s, edge) for s in footprint.get(c.ref, [])):
                 (off_fixed if is_fixed(c) else off).append(
-                    {"part": c.ref, "side": c.side, "at": _pt(c.x, c.y)})
+                    {"part": c.ref, "side": c.side, "at": _pt(c.x, c.y)}
+                )
     else:
         notes.append("the board has no outline: off-board parts were not checked")
 
-    counts = {"parts": len(board.components), "overlaps": len(overlaps),
-              "pad_gaps_below_rule": len(gaps), "on_keepouts": len(on_keepouts),
-              "on_mounting_holes": len(on_holes), "off_board": len(off),
-              "off_board_fixed": len(off_fixed),
-              "within_footprint_pad_gaps": len(within)}
+    counts = {
+        "parts": len(board.components),
+        "overlaps": len(overlaps),
+        "pad_gaps_below_rule": len(gaps),
+        "on_keepouts": len(on_keepouts),
+        "on_mounting_holes": len(on_holes),
+        "off_board": len(off),
+        "off_board_fixed": len(off_fixed),
+        "within_footprint_pad_gaps": len(within),
+    }
     out: dict[str, Any] = {
         "pass": not (overlaps or gaps or on_keepouts or on_holes or off),
         "counts": counts,
     }
     truncated = False
-    for key, items in (("overlaps", overlaps), ("pad_gaps", gaps),
-                       ("on_keepouts", on_keepouts), ("on_mounting_holes", on_holes),
-                       ("off_board", off), ("off_board_fixed", off_fixed),
-                       ("within_footprint_pad_gaps", within)):
+    for key, items in (
+        ("overlaps", overlaps),
+        ("pad_gaps", gaps),
+        ("on_keepouts", on_keepouts),
+        ("on_mounting_holes", on_holes),
+        ("off_board", off),
+        ("off_board_fixed", off_fixed),
+        ("within_footprint_pad_gaps", within),
+    ):
         out[key], cut = _cut(items, limit)
         truncated |= cut
     out["truncated"] = truncated
@@ -375,6 +414,7 @@ def placement_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
 # ---------------------------------------------------------------------------
 # Connectivity and DRC
 # ---------------------------------------------------------------------------
+
 
 def connectivity_summary(board: LayoutBoard, limit: int = LIMIT) -> dict:
     """How far routing has got, from the copper that joins each net's pads.
@@ -412,14 +452,20 @@ def connectivity_summary(board: LayoutBoard, limit: int = LIMIT) -> dict:
                 continue
             for i in sorted(g):
                 p = board.pads[i]
-                unreached.append({"net": net, "pad": p.key, "layers": p.layers(),
-                                  "at": _pt(p.x, p.y)})
+                unreached.append(
+                    {"net": net, "pad": p.key, "layers": p.layers(), "at": _pt(p.x, p.y)}
+                )
     items, truncated = _cut(unreached, limit)
     return {
         "pass": routed == nets,
-        "counts": {"nets": nets, "routed": routed, "partly_routed": len(partly),
-                   "not_started": len(not_started), "unreached_pads": len(unreached),
-                   "missing_connections": missing},
+        "counts": {
+            "nets": nets,
+            "routed": routed,
+            "partly_routed": len(partly),
+            "not_started": len(not_started),
+            "unreached_pads": len(unreached),
+            "missing_connections": missing,
+        },
         "partly_routed": partly[:limit],
         "not_started": not_started[:limit],
         "unreached": items,
@@ -432,7 +478,7 @@ def drc_summary(board: LayoutBoard, limit: int = LIMIT) -> dict:
 
     ``status`` is pass, fail or incomplete (``drc.verdict``); ``pass`` is
     True only for a pass, so an unevaluated rule is never read as one."""
-    v = verdict(board, limit=10 ** 7)
+    v = verdict(board, limit=10**7)
     items, truncated = _cut([x.as_dict() for x in v["violations"]], limit)
     return {
         "pass": v["status"] == "pass",
@@ -449,6 +495,7 @@ def drc_summary(board: LayoutBoard, limit: int = LIMIT) -> dict:
 # ---------------------------------------------------------------------------
 # Corners
 # ---------------------------------------------------------------------------
+
 
 def _angle(ax: float, ay: float, bx: float, by: float) -> float:
     """Angle between two directions, 0 to 180 degrees."""
@@ -477,8 +524,7 @@ def corner_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
             continue
         if math.hypot(t.x2 - t.x1, t.y2 - t.y1) <= JUNCTION_SNAP:
             continue
-        for (x, y), (ox, oy) in (((t.x1, t.y1), (t.x2, t.y2)),
-                                 ((t.x2, t.y2), (t.x1, t.y1))):
+        for (x, y), (ox, oy) in (((t.x1, t.y1), (t.x2, t.y2)), ((t.x2, t.y2), (t.x1, t.y1))):
             key = (t.layer, t.net, round(x / JUNCTION_SNAP), round(y / JUNCTION_SNAP))
             ends.setdefault(key, []).append((i, x, y, ox - x, oy - y))
     junctions = 0
@@ -497,18 +543,35 @@ def corner_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
         floor = 135.0 if len(members) == 2 else 90.0
         if ang >= floor - ANGLE_TOL:
             continue
-        kind = ("acute" if ang < 90.0 - ANGLE_TOL
-                else "right_angle" if ang <= 90.0 + ANGLE_TOL else "steep")
+        kind = (
+            "acute"
+            if ang < 90.0 - ANGLE_TOL
+            else "right_angle"
+            if ang <= 90.0 + ANGLE_TOL
+            else "steep"
+        )
         x, y = members[0][1], members[0][2]
-        found.append({"net": net, "layer": layer, "at": _pt(x, y),
-                      "angle": round(ang, 2), "bend": round(180.0 - ang, 2),
-                      "kind": kind, "tracks": [ta, tb], "branch": len(members) > 2})
+        found.append(
+            {
+                "net": net,
+                "layer": layer,
+                "at": _pt(x, y),
+                "angle": round(ang, 2),
+                "bend": round(180.0 - ang, 2),
+                "kind": kind,
+                "tracks": [ta, tb],
+                "branch": len(members) > 2,
+            }
+        )
     items, truncated = _cut(found, limit)
     return {
         "pass": not found,
-        "counts": {"junctions": junctions, "sharper_than_45": len(found),
-                   "right_angle": sum(f["kind"] == "right_angle" for f in found),
-                   "acute": sum(f["kind"] == "acute" for f in found)},
+        "counts": {
+            "junctions": junctions,
+            "sharper_than_45": len(found),
+            "right_angle": sum(f["kind"] == "right_angle" for f in found),
+            "acute": sum(f["kind"] == "acute" for f in found),
+        },
         "corners": items,
         "truncated": truncated,
     }
@@ -517,6 +580,7 @@ def corner_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
 # ---------------------------------------------------------------------------
 # Return vias
 # ---------------------------------------------------------------------------
+
 
 def _is_high_speed_class(name: str) -> bool:
     norm = re.sub(r"[^a-z0-9]", "", (name or "").lower())
@@ -532,8 +596,12 @@ def return_nets(board: LayoutBoard) -> set[str]:
     return nets
 
 
-def return_via_audit(board: LayoutBoard, nets: list[str] | None = None,
-                     max_distance_mils: float = 40.0, limit: int = LIMIT) -> dict:
+def return_via_audit(
+    board: LayoutBoard,
+    nets: list[str] | None = None,
+    max_distance_mils: float = 40.0,
+    limit: int = LIMIT,
+) -> dict:
     """Signal vias with no ground or plane via within ``max_distance_mils``.
 
     Which signal vias: those on ``nets`` when given; otherwise those on
@@ -550,15 +618,18 @@ def return_via_audit(board: LayoutBoard, nets: list[str] | None = None,
         scope = "the nets asked for"
     else:
         pairs = {n for d in board.diff_pairs for n in (d.positive, d.negative) if n}
-        fast = {n for cname, members in board.net_classes.items()
-                if _is_high_speed_class(cname) for n in members}
+        fast = {
+            n
+            for cname, members in board.net_classes.items()
+            if _is_high_speed_class(cname)
+            for n in members
+        }
         if pairs or fast:
             scope_nets = pairs | fast
             scope = "nets of differential pairs and high-speed classes"
         else:
             scope_nets = None
-            scope = ("every signal via: the board names no differential pair "
-                     "or high-speed class")
+            scope = "every signal via: the board names no differential pair or high-speed class"
     anchors = [(v.x, v.y) for v in board.vias if v.net in returns]
     checked = 0
     exceptions = []
@@ -570,13 +641,21 @@ def return_via_audit(board: LayoutBoard, nets: list[str] | None = None,
         checked += 1
         near = min((math.hypot(v.x - x, v.y - y) for x, y in anchors), default=None)
         if near is None or near > max_distance_mils + 1e-9:
-            exceptions.append({"net": v.net, "at": _pt(v.x, v.y),
-                               "nearest_return_mils": None if near is None else round(near, 2)})
+            exceptions.append(
+                {
+                    "net": v.net,
+                    "at": _pt(v.x, v.y),
+                    "nearest_return_mils": None if near is None else round(near, 2),
+                }
+            )
     items, truncated = _cut(exceptions, limit)
     return {
         "pass": not exceptions,
-        "counts": {"signal_vias": checked, "with_return": checked - len(exceptions),
-                   "exceptions": len(exceptions)},
+        "counts": {
+            "signal_vias": checked,
+            "with_return": checked - len(exceptions),
+            "exceptions": len(exceptions),
+        },
         "scope": scope,
         "max_distance_mils": max_distance_mils,
         "return_nets": sorted(returns)[:limit],
@@ -614,8 +693,14 @@ def _pieces(board: LayoutBoard) -> list[int]:
 def _probe(board: LayoutBoard, ridx: int) -> Pad:
     r = board.regions[ridx]
     x, y = r.outline[0]
-    return Pad(comp="", name=f"{_PROBE_NAME}{ridx}", x=x, y=y, net=r.net,
-               copper=[PadCopper(r.layer, "round", _PROBE, _PROBE)])
+    return Pad(
+        comp="",
+        name=f"{_PROBE_NAME}{ridx}",
+        x=x,
+        y=y,
+        net=r.net,
+        copper=[PadCopper(r.layer, "round", _PROBE, _PROBE)],
+    )
 
 
 def _probe_groups(board: LayoutBoard, probes: dict[int, Pad]) -> dict[int, int]:
@@ -644,14 +729,25 @@ def _one_layer(board: LayoutBoard, layer: str) -> LayoutBoard:
     an answer to it.
     """
     lay = next(l for l in board.layers if l.name == layer)
-    pads = [replace(p, copper=[c for c in p.copper if c.layer == layer])
-            for p in board.pads if any(c.layer == layer for c in p.copper)]
-    vias = [replace(v, low_layer=layer, high_layer=layer) for v in board.vias
-            if layer in board.layers_between(v.low_layer, v.high_layer)]
-    return LayoutBoard(name=board.name, layers=[replace(lay, plane_net="")], pads=pads,
-                       tracks=[t for t in board.tracks if t.layer == layer],
-                       arcs=[a for a in board.arcs if a.layer == layer], vias=vias,
-                       regions=[r for r in board.regions if r.layer == layer])
+    pads = [
+        replace(p, copper=[c for c in p.copper if c.layer == layer])
+        for p in board.pads
+        if any(c.layer == layer for c in p.copper)
+    ]
+    vias = [
+        replace(v, low_layer=layer, high_layer=layer)
+        for v in board.vias
+        if layer in board.layers_between(v.low_layer, v.high_layer)
+    ]
+    return LayoutBoard(
+        name=board.name,
+        layers=[replace(lay, plane_net="")],
+        pads=pads,
+        tracks=[t for t in board.tracks if t.layer == layer],
+        arcs=[a for a in board.arcs if a.layer == layer],
+        vias=vias,
+        regions=[r for r in board.regions if r.layer == layer],
+    )
 
 
 def _area(r) -> float:
@@ -682,13 +778,20 @@ def plane_region_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
         local = _probe_groups(sub, {i: probes[i] for i in by_layer[layer]})
         by_net: dict[str, dict[int, list[int]]] = {}
         for i in by_layer[layer]:
-            by_net.setdefault(board.regions[i].net, {}).setdefault(local.get(i, -1 - i), []).append(i)
+            by_net.setdefault(board.regions[i].net, {}).setdefault(local.get(i, -1 - i), []).append(
+                i
+            )
         for net in sorted(by_net):
             clusters = list(by_net[net].values())
             main = max(clusters, key=lambda c: (sum(_area(board.regions[i]) for i in c), -min(c)))
-            summary.append({"layer": layer, "net": net,
-                            "pieces": sum(len(c) for c in clusters),
-                            "one_piece": len(clusters) == 1})
+            summary.append(
+                {
+                    "layer": layer,
+                    "net": net,
+                    "pieces": sum(len(c) for c in clusters),
+                    "one_piece": len(clusters) == 1,
+                }
+            )
             for c in clusters:
                 if c is main:
                     continue
@@ -697,18 +800,26 @@ def plane_region_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
                 y0 = min(s.bbox[1] for s in shapes)
                 x1 = max(s.bbox[2] for s in shapes)
                 y1 = max(s.bbox[3] for s in shapes)
-                joined = (c[0] in whole and main[0] in whole
-                          and whole[c[0]] == whole[main[0]])
-                islands.append({"layer": layer, "net": net, "regions": sorted(c),
-                                "area_sq_mils": round(sum(_area(board.regions[i]) for i in c), 1),
-                                "at": _pt((x0 + x1) / 2, (y0 + y1) / 2),
-                                "joined_elsewhere": joined})
+                joined = c[0] in whole and main[0] in whole and whole[c[0]] == whole[main[0]]
+                islands.append(
+                    {
+                        "layer": layer,
+                        "net": net,
+                        "regions": sorted(c),
+                        "area_sq_mils": round(sum(_area(board.regions[i]) for i in c), 1),
+                        "at": _pt((x0 + x1) / 2, (y0 + y1) / 2),
+                        "joined_elsewhere": joined,
+                    }
+                )
     items, truncated = _cut(islands, limit)
     return {
         "pass": not islands,
-        "counts": {"pour_nets": len(summary), "pieces": len(pieces),
-                   "islands": len(islands),
-                   "dead_islands": sum(not i["joined_elsewhere"] for i in islands)},
+        "counts": {
+            "pour_nets": len(summary),
+            "pieces": len(pieces),
+            "islands": len(islands),
+            "dead_islands": sum(not i["joined_elsewhere"] for i in islands),
+        },
         "nets": summary[:limit],
         "islands": items,
         "truncated": truncated or len(summary) > limit,
@@ -717,11 +828,13 @@ def plane_region_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
 
 # ---------------------------------------------------------------------------
 
+
 #: Every check ``run_audits`` knows, by the name a gate uses for it.
 def _loop_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
     """Circuit loops (hot, gate drive, decoupling, crystal, feedback, Kelvin)
     measured on the placement and ranked; advisory, see layout/loop_audit."""
     from eda_agent.layout.loop_audit import loop_audit
+
     return loop_audit(board, limit=limit)
 
 
@@ -730,17 +843,20 @@ def _pad_entry_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
     crowded, crossing a pad, unbalanced two-pin parts; see
     layout/pad_entry."""
     from eda_agent.layout.pad_entry import pad_entry_audit
+
     return pad_entry_audit(board, limit=limit)
 
 
 def _rotation_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
     from .rotation_audit import rotation_audit
+
     return rotation_audit(board, limit=limit)
 
 
 def _track_shape_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
     """Staircases and tracks shorter than their width; see layout/staircase."""
     from .staircase import audit
+
     return audit(board, limit=limit)
 
 
@@ -758,9 +874,14 @@ CHECKS: dict[str, Callable[..., dict]] = {
 }
 
 
-def run_audits(board: LayoutBoard, checks: list[str] | None = None, *,
-               nets: list[str] | None = None, max_distance_mils: float = 40.0,
-               limit: int = LIMIT) -> dict:
+def run_audits(
+    board: LayoutBoard,
+    checks: list[str] | None = None,
+    *,
+    nets: list[str] | None = None,
+    max_distance_mils: float = 40.0,
+    limit: int = LIMIT,
+) -> dict:
     """Run the named checks (all of ``CHECKS`` when None) on one board.
 
     Returns ``{"board", "pass", "status", "summary", "checks"}``: ``pass``
@@ -791,17 +912,22 @@ def run_audits(board: LayoutBoard, checks: list[str] | None = None, *,
     # same board read back takes 4.5 s outside it. Logged per check so the
     # next slow run says where the time went.
     logging.getLogger(__name__).info("layout audit %s: %s", board.name, seconds)
-    statuses = {n: r.get("status") or ("pass" if r["pass"] else "fail")
-                for n, r in results.items()}
+    statuses = {n: r.get("status") or ("pass" if r["pass"] else "fail") for n, r in results.items()}
     return {
         "board": board.name,
         "pass": all(r["pass"] for r in results.values()),
         # fail before incomplete: a found defect outranks a check that
         # could not finish; pass only when every check ran in full.
-        "status": ("fail" if "fail" in statuses.values() else
-                   "incomplete" if "incomplete" in statuses.values() else "pass"),
-        "summary": {n: {"pass": r["pass"], "status": statuses[n], **r["counts"]}
-                    for n, r in results.items()},
+        "status": (
+            "fail"
+            if "fail" in statuses.values()
+            else "incomplete"
+            if "incomplete" in statuses.values()
+            else "pass"
+        ),
+        "summary": {
+            n: {"pass": r["pass"], "status": statuses[n], **r["counts"]} for n, r in results.items()
+        },
         "checks": results,
         "seconds": seconds,
     }

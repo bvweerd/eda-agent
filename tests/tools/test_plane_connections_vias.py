@@ -12,6 +12,7 @@ planes it passes through with the plane's net and whether it joins it, the
 ruling rule names and its manual relief count; without a designator the
 board's free vias or free pads are read.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -74,7 +75,9 @@ def test_contacts_follow_the_planes_an_object_crosses():
     assert body.index("Pad.HoleSize > 0") < body.index("Via.IntersectLayer(Lyr)")
     # The split region under the object decides the plane's net.
     assert "PlaneNet := PlaneNetAt(Board, Lyr, Pad.X, Pad.Y);" in body
-    assert re.search(r"JsonBool\('joins',\s*\(NetName <> ''\)\s*And\s*\(PlaneNet = NetName\)\)", body)
+    assert re.search(
+        r"JsonBool\('joins',\s*\(NetName <> ''\)\s*And\s*\(PlaneNet = NetName\)\)", body
+    )
 
 
 def test_rules_and_manual_reliefs_are_reported():

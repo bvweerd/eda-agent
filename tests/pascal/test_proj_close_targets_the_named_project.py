@@ -21,6 +21,7 @@ listed 4 and closed. The first close was aimed at the other project.
 Structural, because no Altium runs in the suite. Each check is scoped to
 the part of the handler it is about.
 """
+
 from __future__ import annotations
 
 import re
@@ -55,27 +56,30 @@ def test_focus_is_established_before_anything_is_changed(close):
     written the project, or cleared its modified flags."""
     before_any_change = close.split("If SaveFirst Then", 1)[0]
     assert "FocusProjectForClose(Project)" in before_any_change, (
-        "the focus check runs after the save or the discard")
+        "the focus check runs after the save or the discard"
+    )
     refusal = before_any_change.split("FocusProjectForClose(Project)", 1)[1]
     assert '"closed":false' in refusal
     assert re.search(r"\bExit;", refusal), (
-        "a refused close falls through to the save or discard anyway")
+        "a refused close falls through to the save or discard anyway"
+    )
 
 
 def test_every_attempt_is_focused_first(close):
     """Focus can move between attempts, so once up front is not enough."""
     loop = _loop(close)
     assert loop.index("FocusProjectForClose(Project)") < loop.index(
-        "'WorkspaceManager:CloseObject'")
+        "'WorkspaceManager:CloseObject'"
+    )
 
 
 def test_the_open_projects_are_compared_around_every_attempt(close):
     loop = _loop(close)
     at = loop.index("'WorkspaceManager:CloseObject'")
     assert "OpenProjectPaths(Workspace)" in loop[:at], (
-        "no snapshot of the open projects before the close")
-    assert "PathsGoneOtherThan(" in loop[at:], (
-        "nothing checks which projects went after the close")
+        "no snapshot of the open projects before the close"
+    )
+    assert "PathsGoneOtherThan(" in loop[at:], "nothing checks which projects went after the close"
 
 
 def test_nothing_is_retried_after_another_project_closed(close):
@@ -88,12 +92,14 @@ def test_nothing_is_retried_after_another_project_closed(close):
 
 def test_success_requires_that_nothing_else_closed(close):
     assert "If Closed And (ClosedInstead = '') Then" in close, (
-        "a close that also took another project can still report success")
+        "a close that also took another project can still report success"
+    )
     lines = [ln for ln in close.splitlines() if '"closed_instead":' in ln]
     # Located, so the checks below cannot pass over lines never found.
     assert len(lines) >= 3, f"closed_instead is not in every reply: {lines}"
     assert any("PipePathsToJsonArray(ClosedInstead)" in ln for ln in lines), (
-        "the failure reply does not name the projects that closed")
+        "the failure reply does not name the projects that closed"
+    )
 
 
 def test_focusing_shows_a_loaded_member_before_opening_one(project):
@@ -107,13 +113,13 @@ def test_focusing_shows_a_loaded_member_before_opening_one(project):
     # AFTER the show. The same check also runs once up front, so plain
     # containment passes with the re-check deleted and focus assumed.
     assert body.index("Client.ShowDocument(ServerDoc)") < body.rindex(
-        "FocusedProjectPathIs(Target)"), (
-        "focus is assumed rather than checked after showing a document")
-    assert body.index("Client.GetDocumentByPath(Path)") < body.index(
-        "Client.OpenDocument("), "a member is opened before a loaded one is tried"
+        "FocusedProjectPathIs(Target)"
+    ), "focus is assumed rather than checked after showing a document"
+    assert body.index("Client.GetDocumentByPath(Path)") < body.index("Client.OpenDocument("), (
+        "a member is opened before a loaded one is tried"
+    )
     for opener in ("RunProcess", "OpenObject"):
-        assert opener not in body, (
-            f"{opener} loads a member as a free document and focuses nothing")
+        assert opener not in body, f"{opener} loads a member as a free document and focuses nothing"
 
 
 def test_the_gone_list_skips_the_target_and_ignores_case(project):
@@ -126,8 +132,12 @@ def test_helpers_come_before_the_handler():
     """No forward declarations in DelphiScript."""
     raw = (_ALTIUM / "Project.pas").read_text(encoding="utf-8")
     at = raw.index("Function Proj_Close(")
-    for name in ("FocusedProjectPathIs", "OpenProjectPaths",
-                 "FocusProjectForClose", "PathsGoneOtherThan"):
+    for name in (
+        "FocusedProjectPathIs",
+        "OpenProjectPaths",
+        "FocusProjectForClose",
+        "PathsGoneOtherThan",
+    ):
         assert raw.index(f"Function {name}(") < at, name
     main = (_ALTIUM / "Main.pas").read_text(encoding="utf-8")
     assert "Function DocFullPath(" in main, "DocFullPath lives in Main.pas"

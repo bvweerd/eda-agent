@@ -46,7 +46,10 @@ def register(mcp):
 
         fmt = (net_format or "pads").strip().lower()
         if fmt not in ("pads", "tabular"):
-            return {"success": False, "error": f"unknown net_format '{net_format}' (use 'pads' or 'tabular')"}
+            return {
+                "success": False,
+                "error": f"unknown net_format '{net_format}' (use 'pads' or 'tabular')",
+            }
 
         bridge = get_bridge()
         params: dict[str, Any] = {"limit": "100000"}
@@ -144,8 +147,11 @@ def register(mcp):
         if problem:
             return {"ok": False, "reason": problem}
         coords = await bridge.send_command_async("pcb.export_coordinates", {})
-        comps = [c for c in (coords or {}).get("placements", [])
-                 if isinstance(c, dict) and c.get("designator")]
+        comps = [
+            c
+            for c in (coords or {}).get("placements", [])
+            if isinstance(c, dict) and c.get("designator")
+        ]
         if not comps:
             return {"ok": False, "reason": "no components were read from the board"}
         board = await bridge.send_command_async("project.get_board_info", {})
@@ -153,15 +159,21 @@ def register(mcp):
         oy = float((board or {}).get("origin_y", 0) or 0)
         info = await bridge.send_command_async(
             "project.get_component_info_batch",
-            {"designators": "~~".join(str(c["designator"]) for c in comps),
-             "with_pin_nets": "false"}, timeout=120.0)
+            {
+                "designators": "~~".join(str(c["designator"]) for c in comps),
+                "with_pin_nets": "false",
+            },
+            timeout=120.0,
+        )
         params_of: dict[str, dict] = {}
         for c in (info or {}).get("components", []) if isinstance(info, dict) else []:
             if isinstance(c, dict) and isinstance(c.get("parameters"), dict):
                 params_of[str(c.get("designator"))] = c["parameters"]
-        keys = ([lcsc_parameter] if lcsc_parameter else
-                ["LCSC Part #", "LCSC Part Number", "LCSC", "LCSC Part",
-                 "JLCPCB Part #"])
+        keys = (
+            [lcsc_parameter]
+            if lcsc_parameter
+            else ["LCSC Part #", "LCSC Part Number", "LCSC", "LCSC Part", "JLCPCB Part #"]
+        )
 
         def lcsc(ref: str) -> str:
             got = {k.lower(): v for k, v in params_of.get(ref, {}).items()}
@@ -182,21 +194,28 @@ def register(mcp):
             groups.setdefault(key, []).append(ref)
 
         from ...preferences import check_on, check_skipped, if_the_user_insists
+
         checking = check_on("fab_export")
         left_off = {str(d).strip().upper() for d in (not_placed or []) if str(d).strip()}
         unexplained = [r for r in missing if r.upper() not in left_off]
         if checking and unexplained:
-            return {"ok": False, "check": "fab_export",
-                    "if_the_user_insists": if_the_user_insists("fab_export"),
-                    "without_lcsc": unexplained, "reason": (
-                        f"{len(unexplained)} part(s) have no LCSC number in "
-                        f"{' / '.join(keys)}: {', '.join(unexplained[:30])}. JLC "
-                        "would leave them unplaced without saying so. Add the "
-                        "number, or name the parts meant to be left off (fitted "
-                        "by hand, not fitted) in not_placed. Nothing was written.")}
+            return {
+                "ok": False,
+                "check": "fab_export",
+                "if_the_user_insists": if_the_user_insists("fab_export"),
+                "without_lcsc": unexplained,
+                "reason": (
+                    f"{len(unexplained)} part(s) have no LCSC number in "
+                    f"{' / '.join(keys)}: {', '.join(unexplained[:30])}. JLC "
+                    "would leave them unplaced without saying so. Add the "
+                    "number, or name the parts meant to be left off (fitted "
+                    "by hand, not fitted) in not_placed. Nothing was written."
+                ),
+            }
 
-        stem = name or os.path.splitext(
-            str((coords or {}).get("board_name") or "board"))[0] or "board"
+        stem = (
+            name or os.path.splitext(str((coords or {}).get("board_name") or "board"))[0] or "board"
+        )
         os.makedirs(output_dir, exist_ok=True)
         bom_path = os.path.join(output_dir, f"{stem}_BOM_JLCPCB.csv")
         cpl_path = os.path.join(output_dir, f"{stem}_CPL_JLCPCB.csv")
@@ -212,18 +231,34 @@ def register(mcp):
                 x = (float(c.get("x", 0)) - ox) * MM_PER_MIL
                 y = (float(c.get("y", 0)) - oy) * MM_PER_MIL
                 side = "Bottom" if str(c.get("side", "")).lower().startswith("b") else "Top"
-                w.writerow([c["designator"], f"{x:.4f}mm", f"{y:.4f}mm", side,
-                            f"{float(c.get('rotation', 0)) % 360:g}"])
-        out = {"ok": True, "board": board_doc, "bom_path": bom_path, "cpl_path": cpl_path,
-               "parts": len(comps), "bom_rows": len(groups),
-               "without_lcsc": missing, "origin_mils": [ox, oy]}
+                w.writerow(
+                    [
+                        c["designator"],
+                        f"{x:.4f}mm",
+                        f"{y:.4f}mm",
+                        side,
+                        f"{float(c.get('rotation', 0)) % 360:g}",
+                    ]
+                )
+        out = {
+            "ok": True,
+            "board": board_doc,
+            "bom_path": bom_path,
+            "cpl_path": cpl_path,
+            "parts": len(comps),
+            "bom_rows": len(groups),
+            "without_lcsc": missing,
+            "origin_mils": [ox, oy],
+        }
         if not checking:
             out["unchecked"] = check_skipped("fab_export")
         elif left_off:
             out["not_placed"] = sorted(left_off)
         if missing:
-            out["note"] = (f"{len(missing)} parts have no LCSC number in "
-                           f"{' / '.join(keys)}; JLC leaves them unplaced")
+            out["note"] = (
+                f"{len(missing)} parts have no LCSC number in "
+                f"{' / '.join(keys)}; JLC leaves them unplaced"
+            )
         return out
 
     @mcp.tool()
@@ -269,22 +304,32 @@ def register(mcp):
         if project_path:
             params["project_path"] = project_path
         result = await bridge.send_command_async("project.get_bom", params)
-        if variant and variant.strip() and isinstance(result, dict) \
-                and isinstance(result.get("components"), list):
+        if (
+            variant
+            and variant.strip()
+            and isinstance(result, dict)
+            and isinstance(result.get("components"), list)
+        ):
             vparams: dict[str, Any] = {}
             if project_path:
                 vparams["project_path"] = project_path
             listing = await bridge.send_command_async(
-                "project.get_variants", vparams, timeout=120.0)
-            variants = (listing or {}).get("variants") \
-                if isinstance(listing, dict) else None
+                "project.get_variants", vparams, timeout=120.0
+            )
+            variants = (listing or {}).get("variants") if isinstance(listing, dict) else None
             if not isinstance(variants, list):
-                return {"ok": False, "reason": "the project's variants could "
-                        "not be read", "variants_reply": listing}
+                return {
+                    "ok": False,
+                    "reason": "the project's variants could not be read",
+                    "variants_reply": listing,
+                }
             chosen = find_variant(variants, variant)
             if chosen is None:
-                return {"ok": False, "reason": f"no variant named {variant!r}",
-                        "variants": [v.get("name") for v in variants]}
+                return {
+                    "ok": False,
+                    "reason": f"no variant named {variant!r}",
+                    "variants": [v.get("name") for v in variants],
+                }
             result = {**result, **apply_variant(result["components"], chosen)}
         return tag_response(result, bom=result, context="proj_get_bom")
 
@@ -307,9 +352,7 @@ def register(mcp):
             Dictionary confirming export
         """
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "project.export_pdf", {"output_path": output_path}
-        )
+        result = await bridge.send_command_async("project.export_pdf", {"output_path": output_path})
         return result
 
     @mcp.tool()
@@ -332,9 +375,7 @@ def register(mcp):
         params: dict[str, Any] = {"output_type": output_type}
         if output_path:
             params["output_path"] = output_path
-        result = await bridge.send_command_async(
-            "project.generate_output", params, timeout=120.0
-        )
+        result = await bridge.send_command_async("project.generate_output", params, timeout=120.0)
         return result
 
     # ------------------------------------------------------------------
@@ -342,10 +383,9 @@ def register(mcp):
     # ------------------------------------------------------------------
 
     @mcp.tool()
-    async def proj_export_step(output_path: str,
-                               board_path: str = "",
-                               overwrite: bool = False,
-                               options: dict | None = None) -> dict[str, Any]:
+    async def proj_export_step(
+        output_path: str, board_path: str = "", overwrite: bool = False, options: dict | None = None
+    ) -> dict[str, Any]:
         """Export a board to a STEP 3D model with Altium's own exporter.
 
         First with no dialog, on the options last used in File > Export >
@@ -384,8 +424,11 @@ def register(mcp):
             return {"ok": False, "reason": "output_path must be a full path"}
         existed = os.path.exists(output_path)
         if existed and not overwrite:
-            return {"ok": False, "output_path": output_path, "reason": (
-                "a file is already there. Pass overwrite=True to replace it")}
+            return {
+                "ok": False,
+                "output_path": output_path,
+                "reason": ("a file is already there. Pass overwrite=True to replace it"),
+            }
         pid, problem = _altium_pid()
         if problem is not None:
             return problem
@@ -394,24 +437,37 @@ def register(mcp):
         try:
             os.makedirs(os.path.dirname(output_path), exist_ok=True)
         except OSError as e:
-            return {"ok": False, "output_path": output_path,
-                    "reason": f"the output folder could not be made: {e}"}
+            return {
+                "ok": False,
+                "output_path": output_path,
+                "reason": f"the output folder could not be made: {e}",
+            }
 
         bridge = get_bridge()
         if board_path:
-            await bridge.send_command_async(
-                "pcb.focus_board", {"board_path": board_path})
+            await bridge.send_command_async("pcb.focus_board", {"board_path": board_path})
         front = await bridge.send_command_async(
-            "application.get_active_document", {"front": "true"})
+            "application.get_active_document", {"front": "true"}
+        )
         front_path = (front or {}).get("file_path") or ""
-        if board_path and (os.path.normcase(os.path.normpath(front_path))
-                           != os.path.normcase(os.path.normpath(board_path))):
-            return {"ok": False, "front_document": front_path, "reason": (
-                f"{board_path} is not the board in front, so the export "
-                "would write another board. Nothing was exported")}
+        if board_path and (
+            os.path.normcase(os.path.normpath(front_path))
+            != os.path.normcase(os.path.normpath(board_path))
+        ):
+            return {
+                "ok": False,
+                "front_document": front_path,
+                "reason": (
+                    f"{board_path} is not the board in front, so the export "
+                    "would write another board. Nothing was exported"
+                ),
+            }
         if not front_path.lower().endswith(".pcbdoc"):
-            return {"ok": False, "front_document": front_path,
-                    "reason": "the document in front is not a board"}
+            return {
+                "ok": False,
+                "front_document": front_path,
+                "reason": "the document in front is not a board",
+            }
         # An existing file is moved aside rather than overwritten through
         # Altium: its "Confirm Save As" sat on top of the Save dialog and
         # the export never ran. It comes back if no new file is written.
@@ -421,18 +477,25 @@ def register(mcp):
             try:
                 replace_with_retry(output_path, aside)
             except OSError as e:
-                return {"ok": False, "output_path": output_path, "reason": (
-                    f"the existing file could not be moved aside: {e}")}
+                return {
+                    "ok": False,
+                    "output_path": output_path,
+                    "reason": (f"the existing file could not be moved aside: {e}"),
+                }
         started = _time.time()
 
         # Altium's exporter object first: no dialog to answer. The dialog
         # route below stays for a build where it writes nothing.
         api: dict[str, Any] = {}
         try:
-            api = await bridge.send_command_async(
-                "project.export_step_api",
-                {"output_path": output_path, **_step_option_params(options)},
-                timeout=600.0) or {}
+            api = (
+                await bridge.send_command_async(
+                    "project.export_step_api",
+                    {"output_path": output_path, **_step_option_params(options)},
+                    timeout=600.0,
+                )
+                or {}
+            )
         except AltiumError as e:
             api = {"generated": False, "reason": str(e)}
         if api.get("generated") and os.path.exists(output_path):
@@ -441,10 +504,15 @@ def register(mcp):
                     os.remove(aside)
                 except OSError:
                     pass
-            return {"ok": True, "generated": True, "output_path": output_path,
-                    "size_bytes": os.path.getsize(output_path),
-                    "front_document": front_path, "route": "exporter",
-                    "dialogs_answered": []}
+            return {
+                "ok": True,
+                "generated": True,
+                "output_path": output_path,
+                "size_bytes": os.path.getsize(output_path),
+                "front_document": front_path,
+                "route": "exporter",
+                "dialogs_answered": [],
+            }
         api_reason = api.get("reason") or "no new file"
 
         # The handler blocks in RunProcess until the dialogs are answered,
@@ -452,21 +520,22 @@ def register(mcp):
         # the call's end says nothing about the export's. The export ends
         # with Altium's "Done!", which is answered too: left open, it
         # blocked the next call.
-        call = asyncio.ensure_future(bridge.send_command_async(
-            "project.export_step", {"output_path": output_path},
-            timeout=600.0))
+        call = asyncio.ensure_future(
+            bridge.send_command_async(
+                "project.export_step", {"output_path": output_path}, timeout=600.0
+            )
+        )
 
         def settled() -> bool:
             """A new file whose size has stopped changing."""
-            if not os.path.exists(output_path)                     or os.path.getmtime(output_path) < started - 1:
+            if not os.path.exists(output_path) or os.path.getmtime(output_path) < started - 1:
                 return False
             size = os.path.getsize(output_path)
             _time.sleep(1.0)
             return size > 0 and size == os.path.getsize(output_path)
 
         def answer() -> dict:
-            steps = {"export file": "Save", "export options": "OK",
-                     "information": "OK"}
+            steps = {"export file": "Save", "export options": "OK", "information": "OK"}
             answered: list[str] = []
             deadline = _time.monotonic() + 600.0
             quiet_since = None
@@ -476,10 +545,15 @@ def register(mcp):
                     title = (dialog.title or "").strip().lower()
                     caption = steps.get(title)
                     if caption is None:
-                        return {"ok": False, "answered": answered,
-                                "reason": (f"an unexpected dialog "
-                                           f"{dialog.title!r} is open; "
-                                           "nothing was pressed in it")}
+                        return {
+                            "ok": False,
+                            "answered": answered,
+                            "reason": (
+                                f"an unexpected dialog "
+                                f"{dialog.title!r} is open; "
+                                "nothing was pressed in it"
+                            ),
+                        }
                     button = dialog.find_button(caption)
                     if button is None:
                         continue
@@ -500,8 +574,11 @@ def register(mcp):
                     if _time.monotonic() - quiet_since > 5.0 and settled():
                         return {"ok": True, "answered": answered}
                 _time.sleep(0.25)
-            return {"ok": False, "answered": answered,
-                    "reason": "the export did not finish in ten minutes"}
+            return {
+                "ok": False,
+                "answered": answered,
+                "reason": "the export did not finish in ten minutes",
+            }
 
         def late_done(wait_s: float = 30.0) -> list:
             """Answer a "Done!" that comes after the file has settled.
@@ -534,8 +611,7 @@ def register(mcp):
         # The file can land a few seconds after the last dialog closes.
         written = False
         for _ in range(30):
-            written = await asyncio.get_running_loop().run_in_executor(
-                None, settled)
+            written = await asyncio.get_running_loop().run_in_executor(None, settled)
             if written:
                 break
             await asyncio.sleep(0.5)
@@ -618,30 +694,46 @@ def register(mcp):
             # Altium installs its OutputJobs templates under the shared
             # Public profile, which Windows names in PUBLIC.
             public = os.environ.get("PUBLIC", "")
-            shipped = sorted(glob.glob(os.path.join(
-                public, "Documents", "Altium", "*", "OutputJobs",
-                "Fabrication.OutJob"))) if public else []
+            shipped = (
+                sorted(
+                    glob.glob(
+                        os.path.join(
+                            public, "Documents", "Altium", "*", "OutputJobs", "Fabrication.OutJob"
+                        )
+                    )
+                )
+                if public
+                else []
+            )
             if not shipped:
-                return {"ok": False, "reason": (
-                    "Altium's shipped OutputJobs templates were not found")}
+                return {
+                    "ok": False,
+                    "reason": ("Altium's shipped OutputJobs templates were not found"),
+                }
             source_outjob = shipped[-1]
         if not source_outjob:
-            open_docs = await bridge.send_command_async(
-                "application.get_open_documents")
-            docs = open_docs.get("result", open_docs) \
-                if isinstance(open_docs, dict) else open_docs
-            found = sorted({d.get("file_path", "") for d in docs or []
-                            if str(d.get("file_path", "")).lower()
-                            .endswith(".outjob")})
-            return {"ok": False, "needs_input": True,
-                    "candidates": found,
-                    "reason": (
-                        "nothing was written. Ask the user which OutJob to "
-                        "copy (one of the candidates, or a path), or how "
-                        "they prefer their outputs, then call again with "
-                        "source_outjob. use_fallback=True copies Altium's "
-                        "shipped Fabrication template, only once the user "
-                        "has agreed to it.")}
+            open_docs = await bridge.send_command_async("application.get_open_documents")
+            docs = open_docs.get("result", open_docs) if isinstance(open_docs, dict) else open_docs
+            found = sorted(
+                {
+                    d.get("file_path", "")
+                    for d in docs or []
+                    if str(d.get("file_path", "")).lower().endswith(".outjob")
+                }
+            )
+            return {
+                "ok": False,
+                "needs_input": True,
+                "candidates": found,
+                "reason": (
+                    "nothing was written. Ask the user which OutJob to "
+                    "copy (one of the candidates, or a path), or how "
+                    "they prefer their outputs, then call again with "
+                    "source_outjob. use_fallback=True copies Altium's "
+                    "shipped Fabrication template, only once the user "
+                    "has agreed to it."
+                ),
+            }
 
         if saving_off():
             return refused("A new OutJob is a file written into the project's folder.")
@@ -651,33 +743,36 @@ def register(mcp):
             return {"ok": False, "reason": "project_path must be a .PrjPcb"}
         project_dir = os.path.dirname(project_path)
         stem = os.path.splitext(os.path.basename(project_path))[0]
-        target = os.path.join(project_dir,
-                              outjob_name or os.path.basename(source_outjob))
+        target = os.path.join(project_dir, outjob_name or os.path.basename(source_outjob))
         if not target.lower().endswith(".outjob"):
             target += ".OutJob"
         if os.path.exists(target):
-            return {"ok": False, "outjob_path": target, "reason": (
-                "a file of that name is already there and is never "
-                "overwritten; pass another outjob_name")}
-        output_dir = output_dir or os.path.join(
-            project_dir, f"Project Outputs for {stem}")
+            return {
+                "ok": False,
+                "outjob_path": target,
+                "reason": (
+                    "a file of that name is already there and is never "
+                    "overwritten; pass another outjob_name"
+                ),
+            }
+        output_dir = output_dir or os.path.join(project_dir, f"Project Outputs for {stem}")
 
         listing = await bridge.send_command_async(
-            "project.get_documents", {"project_path": project_path})
-        members = listing.get("result", listing) \
-            if isinstance(listing, dict) else listing
-        documents = [d.get("file_path", "") for d in members or []
-                     if d.get("file_path")]
+            "project.get_documents", {"project_path": project_path}
+        )
+        members = listing.get("result", listing) if isinstance(listing, dict) else listing
+        documents = [d.get("file_path", "") for d in members or [] if d.get("file_path")]
         if not documents:
-            return {"ok": False, "reason": (
-                "Altium lists no documents in that project; open it first")}
+            return {
+                "ok": False,
+                "reason": ("Altium lists no documents in that project; open it first"),
+            }
 
         # The board's own copper layers, planes included, for the Gerber
         # layer set: Altium's shipped template plots four signal layers and
         # no plane, and a demo board's planes were left out of its Gerbers.
         codes: list[int] = []
-        boards = {os.path.basename(d).lower() for d in documents
-                  if d.lower().endswith(".pcbdoc")}
+        boards = {os.path.basename(d).lower() for d in documents if d.lower().endswith(".pcbdoc")}
         if boards:
             # With no board in front the read is refused: the layer set then
             # stays the template's own and the reply says so.
@@ -688,16 +783,19 @@ def register(mcp):
             # Only the project's own board: the stack read is the focused one.
             if isinstance(stack, dict) and str(stack.get("board_name", "")).lower() in boards:
                 codes = outjob.copper_layer_codes(
-                    int(layer.get("layer_id") or 0) for layer in stack.get("layers") or [])
+                    int(layer.get("layer_id") or 0) for layer in stack.get("layers") or []
+                )
 
         with open(source_outjob, "rb") as fh:
-            data, report = outjob.clone(fh.read(), project_path, documents,
-                                        output_dir, copper_codes=codes)
+            data, report = outjob.clone(
+                fh.read(), project_path, documents, output_dir, copper_codes=codes
+            )
         if not codes:
             report["copper_layers_note"] = (
                 "the board's layer stack could not be read, so the Gerber "
                 "layer set is the template's own: check it plots every "
-                "copper and plane layer")
+                "copper and plane layer"
+            )
         # Altium writes the project's file. The clone is staged in the bridge
         # workspace and Altium saves it as the target, so no OutJob lands in
         # the project unless Altium itself saved it.
@@ -712,7 +810,8 @@ def register(mcp):
             saved = await bridge.send_command_async(
                 "application.save_document_copy",
                 {"file_path": staged, "copy_path": target, "kind": "OUTPUTJOB"},
-                timeout=120.0)
+                timeout=120.0,
+            )
         except Exception as exc:  # noqa: BLE001 - the error goes into the result
             why = str(exc) or type(exc).__name__
         finally:
@@ -720,27 +819,35 @@ def register(mcp):
                 os.remove(staged)
             except OSError:
                 pass
-        if not (isinstance(saved, dict) and saved.get("written")
-                and os.path.isfile(target)):
+        if not (isinstance(saved, dict) and saved.get("written") and os.path.isfile(target)):
             if not why and isinstance(saved, dict):
                 why = str(saved.get("error") or saved.get("message") or "")
-            return {"ok": False, "outjob_path": target,
-                    "source_outjob": source_outjob,
-                    "reason": ("Altium did not save the OutJob, so the project "
-                               "was not given one" + (f": {why}" if why else ""))}
+            return {
+                "ok": False,
+                "outjob_path": target,
+                "source_outjob": source_outjob,
+                "reason": (
+                    "Altium did not save the OutJob, so the project "
+                    "was not given one" + (f": {why}" if why else "")
+                ),
+            }
 
         added = await bridge.send_command_async(
-            "project.add_document",
-            {"document_path": target, "project_path": project_path})
+            "project.add_document", {"document_path": target, "project_path": project_path}
+        )
         read_back = await bridge.send_command_async(
-            "project.get_outjob_containers", {"outjob_path": target},
-            timeout=30.0)
-        return {"ok": bool((read_back or {}).get("containers")),
-                "outjob_path": target, "source_outjob": source_outjob,
-                "output_dir": output_dir,
-                "outputs": outjob.outputs(data),
-                **report, "added_to_project": added,
-                "containers_read_by_altium": (read_back or {}).get("containers")}
+            "project.get_outjob_containers", {"outjob_path": target}, timeout=30.0
+        )
+        return {
+            "ok": bool((read_back or {}).get("containers")),
+            "outjob_path": target,
+            "source_outjob": source_outjob,
+            "output_dir": output_dir,
+            "outputs": outjob.outputs(data),
+            **report,
+            "added_to_project": added,
+            "containers_read_by_altium": (read_back or {}).get("containers"),
+        }
 
     @mcp.tool()
     async def proj_export_dxf(output_path: str = "") -> dict[str, Any]:
@@ -759,9 +866,7 @@ def register(mcp):
         params: dict[str, Any] = {}
         if output_path:
             params["output_path"] = output_path
-        result = await bridge.send_command_async(
-            "project.export_dxf", params, timeout=120.0
-        )
+        result = await bridge.send_command_async("project.export_dxf", params, timeout=120.0)
         return result
 
     @mcp.tool()
@@ -815,7 +920,8 @@ def register(mcp):
 
         if document_path:
             return await _export_document(
-                output_path, format, document_path, project_path, dpi, page)
+                output_path, format, document_path, project_path, dpi, page
+            )
         bridge = get_bridge()
         result = await bridge.send_command_async(
             "project.export_image",
@@ -849,7 +955,8 @@ def register(mcp):
                     result["error"] = "EXPORT_FILE_INVALID"
                     result["details"] = (
                         f"{output_path} exists but is not a PDF (it starts "
-                        f"with {head!r}). The print did not complete.")
+                        f"with {head!r}). The print did not complete."
+                    )
             else:
                 # Pascal claimed success but file is missing - downgrade
                 # to an explicit error so callers don't trust a phantom
@@ -868,8 +975,9 @@ def register(mcp):
 
         if not a or not b:
             return False
-        return (os.path.normcase(os.path.normpath(str(a)))
-                == os.path.normcase(os.path.normpath(str(b))))
+        return os.path.normcase(os.path.normpath(str(a))) == os.path.normcase(
+            os.path.normpath(str(b))
+        )
 
     async def _projects_holding(bridge, document_path) -> list[str]:
         """The open projects that list ``document_path``, as Altium answers."""
@@ -882,20 +990,22 @@ def register(mcp):
                 continue
             try:
                 listing = await bridge.send_command_async(
-                    "project.get_documents", {"project_path": path})
+                    "project.get_documents", {"project_path": path}
+                )
             except Exception:  # noqa: BLE001 - an unreadable project holds nothing known
                 continue
-            members = listing.get("result", listing) \
-                if isinstance(listing, dict) else listing
+            members = listing.get("result", listing) if isinstance(listing, dict) else listing
             if isinstance(members, dict):
                 members = members.get("documents") or []
-            if any(_same_file((d or {}).get("file_path"), document_path)
-                   for d in members or [] if isinstance(d, dict)):
+            if any(
+                _same_file((d or {}).get("file_path"), document_path)
+                for d in members or []
+                if isinstance(d, dict)
+            ):
                 found.append(path)
         return found
 
-    async def _export_document(output_path, format, document_path,
-                               project_path, dpi, page):
+    async def _export_document(output_path, format, document_path, project_path, dpi, page):
         """proj_export_image with document_path: one named document printed
         through a temporary one-output OutJob.
 
@@ -912,21 +1022,37 @@ def register(mcp):
         from ...export import document_print as dp
 
         fmt = dp.format_of(format)
-        base = {"success": False, "document": document_path,
-                "format": fmt or str(format), "output_path": output_path}
+        base = {
+            "success": False,
+            "document": document_path,
+            "format": fmt or str(format),
+            "output_path": output_path,
+        }
         if fmt is None:
-            return {**base, "error": "IMAGE_FORMAT_UNSUPPORTED",
-                    "details": f"format {format!r}: use pdf, png, jpg or bmp"}
+            return {
+                **base,
+                "error": "IMAGE_FORMAT_UNSUPPORTED",
+                "details": f"format {format!r}: use pdf, png, jpg or bmp",
+            }
         kind = dp.kind_of(document_path)
         if kind is None:
-            return {**base, "error": "DOCUMENT_KIND_UNSUPPORTED",
-                    "details": "document_path must be a .SchDoc or a .PcbDoc"}
+            return {
+                **base,
+                "error": "DOCUMENT_KIND_UNSUPPORTED",
+                "details": "document_path must be a .SchDoc or a .PcbDoc",
+            }
         if not os.path.isfile(document_path):
-            return {**base, "error": "DOCUMENT_NOT_FOUND",
-                    "details": f"{document_path} is not a file"}
+            return {
+                **base,
+                "error": "DOCUMENT_NOT_FOUND",
+                "details": f"{document_path} is not a file",
+            }
         if not os.path.isabs(output_path) or not os.path.isdir(os.path.dirname(output_path)):
-            return {**base, "error": "OUTPUT_DIR_MISSING",
-                    "details": f"the folder of {output_path} does not exist"}
+            return {
+                **base,
+                "error": "OUTPUT_DIR_MISSING",
+                "details": f"the folder of {output_path} does not exist",
+            }
         if isinstance(dpi, bool) or not isinstance(dpi, int) or not 20 <= dpi <= 1200:
             return {**base, "error": "BAD_DPI", "details": "dpi is 20 to 1200"}
         if isinstance(page, bool) or not isinstance(page, int) or page < 1:
@@ -936,16 +1062,23 @@ def register(mcp):
         holding = await _projects_holding(bridge, document_path)
         if project_path:
             if not any(_same_file(p, project_path) for p in holding):
-                return {**base, "error": "PROJECT_NOT_FOUND", "candidates": holding,
-                        "details": (f"{project_path} is not an open project that "
-                                    "lists the document")}
+                return {
+                    **base,
+                    "error": "PROJECT_NOT_FOUND",
+                    "candidates": holding,
+                    "details": (f"{project_path} is not an open project that lists the document"),
+                }
         elif len(holding) != 1:
-            return {**base, "candidates": holding,
-                    "error": "PROJECT_AMBIGUOUS" if holding else "PROJECT_NOT_FOUND",
-                    "details": ("several open projects list the document; name "
-                                "one with project_path" if holding else
-                                "no open project lists the document: open its "
-                                "project first (proj_open)")}
+            return {
+                **base,
+                "candidates": holding,
+                "error": "PROJECT_AMBIGUOUS" if holding else "PROJECT_NOT_FOUND",
+                "details": (
+                    "several open projects list the document; name one with project_path"
+                    if holding
+                    else "no open project lists the document: open its project first (proj_open)"
+                ),
+            }
         else:
             project_path = holding[0]
         base.update(kind=kind, project_path=project_path)
@@ -953,7 +1086,8 @@ def register(mcp):
         front = ""
         try:
             got = await bridge.send_command_async(
-                "application.get_active_document", {"front": "true"})
+                "application.get_active_document", {"front": "true"}
+            )
             front = str((got or {}).get("file_path") or "")
         except Exception:  # noqa: BLE001 - no front document to give back
             front = ""
@@ -967,9 +1101,14 @@ def register(mcp):
         outjob = os.path.join(work, f"eda_export_{stamp}.OutJob")
         pdf = os.path.join(work, f"export_{stamp}.pdf")
         with open(outjob, "w", encoding="utf-8", newline="") as fh:
-            fh.write(dp.build_outjob(
-                dp.relative_to_project(document_path, project_path), kind, work,
-                os.path.basename(pdf)))
+            fh.write(
+                dp.build_outjob(
+                    dp.relative_to_project(document_path, project_path),
+                    kind,
+                    work,
+                    os.path.basename(pdf),
+                )
+            )
 
         reply = dict(base)
         added = False
@@ -977,15 +1116,19 @@ def register(mcp):
             try:
                 add = await bridge.send_command_async(
                     "project.add_document",
-                    {"document_path": outjob, "project_path": project_path,
-                     "save_project": "false"})
+                    {
+                        "document_path": outjob,
+                        "project_path": project_path,
+                        "save_project": "false",
+                    },
+                )
                 added = isinstance(add, dict) and bool(add.get("success"))
                 if not added:
-                    reply.update(error="OUTJOB_NOT_ADDED",
-                                 details=f"Altium answered {add!r}")
+                    reply.update(error="OUTJOB_NOT_ADDED", details=f"Altium answered {add!r}")
                 else:
-                    run = await _send_run(bridge, {"container_name": dp.CONTAINER,
-                                                   "outjob_path": outjob}, 120.0)
+                    run = await _send_run(
+                        bridge, {"container_name": dp.CONTAINER, "outjob_path": outjob}, 120.0
+                    )
                     if isinstance(run, dict):
                         for key in ("dialog", "dialog_message", "run_raised"):
                             if run.get(key):
@@ -998,7 +1141,9 @@ def register(mcp):
                 try:
                     await bridge.send_command_async(
                         "application.close_document",
-                        {"file_path": outjob, "discard": "true"}, timeout=120.0)
+                        {"file_path": outjob, "discard": "true"},
+                        timeout=120.0,
+                    )
                 except Exception:  # noqa: BLE001 - closing the outjob is housekeeping
                     pass
                 removed = not added
@@ -1006,8 +1151,12 @@ def register(mcp):
                     try:
                         rem = await bridge.send_command_async(
                             "project.remove_document",
-                            {"document_path": outjob, "project_path": project_path,
-                             "save_project": "false"})
+                            {
+                                "document_path": outjob,
+                                "project_path": project_path,
+                                "save_project": "false",
+                            },
+                        )
                         removed = isinstance(rem, dict) and bool(rem.get("removed"))
                     except Exception as exc:  # noqa: BLE001 - the error goes into the result
                         reply["remove_error"] = str(exc) or type(exc).__name__
@@ -1016,9 +1165,11 @@ def register(mcp):
                     now = ""
                     try:
                         await bridge.send_command_async(
-                            "application.set_active_document", {"file_path": front})
+                            "application.set_active_document", {"file_path": front}
+                        )
                         got = await bridge.send_command_async(
-                            "application.get_active_document", {"front": "true"})
+                            "application.get_active_document", {"front": "true"}
+                        )
                         now = str((got or {}).get("file_path") or "")
                     except Exception:  # noqa: BLE001 - the front is checked and reported below
                         now = ""
@@ -1027,9 +1178,13 @@ def register(mcp):
             if not os.path.isfile(pdf):
                 if "error" not in reply:
                     said = reply.get("dialog") or reply.get("run_raised")
-                    reply.update(error="EXPORT_FILE_MISSING", details=(
-                        "the OutJob ran and wrote no PDF"
-                        + (f"; Altium said: {said}" if said else "")))
+                    reply.update(
+                        error="EXPORT_FILE_MISSING",
+                        details=(
+                            "the OutJob ran and wrote no PDF"
+                            + (f"; Altium said: {said}" if said else "")
+                        ),
+                    )
                 return reply
             reply["pages"] = dp.pdf_pages(pdf)
             if os.path.exists(output_path):
@@ -1046,8 +1201,7 @@ def register(mcp):
             reply.pop("error", None)
             reply.pop("details", None)
             reply["success"] = os.path.isfile(output_path)
-            reply["file_size_bytes"] = (os.path.getsize(output_path)
-                                        if reply["success"] else 0)
+            reply["file_size_bytes"] = os.path.getsize(output_path) if reply["success"] else 0
             return reply
         finally:
             if reply.get("outjob_removed", True):
@@ -1076,9 +1230,7 @@ def register(mcp):
         params: dict[str, Any] = {}
         if outjob_path:
             params["outjob_path"] = outjob_path
-        result = await bridge.send_command_async(
-            "project.get_outjob_containers", params
-        )
+        result = await bridge.send_command_async("project.get_outjob_containers", params)
         return result
 
     @mcp.tool()
@@ -1137,8 +1289,9 @@ def register(mcp):
         import time as _time
 
         bridge = get_bridge()
-        refusal, checked = await _fab_gate(bridge, outjob_path, [container_name],
-                                           fab, fab_tier, outer_oz, fab_limits)
+        refusal, checked = await _fab_gate(
+            bridge, outjob_path, [container_name], fab, fab_tier, outer_oz, fab_limits
+        )
         if refusal:
             return {"success": False, "container_name": container_name, **refusal}
         params: dict[str, Any] = {"container_name": container_name}
@@ -1146,12 +1299,17 @@ def register(mcp):
             params["outjob_path"] = outjob_path
             busy = _locked_outputs(await _outjob_output_dir(bridge, outjob_path, container_name))
             if busy:
-                return {"success": False, "container_name": container_name,
-                        "files_in_use": busy, "reason": (
-                            "these outputs are open in another program (a PDF "
-                            "viewer?), and Altium stops with an Error dialog when "
-                            "it cannot overwrite one: close them and run again. "
-                            "Nothing was run.")}
+                return {
+                    "success": False,
+                    "container_name": container_name,
+                    "files_in_use": busy,
+                    "reason": (
+                        "these outputs are open in another program (a PDF "
+                        "viewer?), and Altium stops with an Error dialog when "
+                        "it cannot overwrite one: close them and run again. "
+                        "Nothing was run."
+                    ),
+                }
         started_at = _time.time()
         result = await _send_run(bridge, params, 120.0)
         judged = _judge_outjob_run(result, started_at, fresh_window_seconds)
@@ -1171,18 +1329,26 @@ def register(mcp):
             except AltiumError as e:
                 return "", f"the open documents could not be listed: {e}"
             docs = docs if isinstance(docs, list) else (docs or {}).get("documents") or []
-            boards = sorted({str(d.get("file_path") or "") for d in docs
-                             if isinstance(d, dict)
-                             and str(d.get("file_path") or "").lower().endswith(".pcbdoc")})
+            boards = sorted(
+                {
+                    str(d.get("file_path") or "")
+                    for d in docs
+                    if isinstance(d, dict)
+                    and str(d.get("file_path") or "").lower().endswith(".pcbdoc")
+                }
+            )
             if not boards:
                 return "", "no board is open"
             if len(boards) > 1:
-                return "", ("several boards are open; name the one to export with "
-                            "board_path: " + "; ".join(boards))
+                return "", (
+                    "several boards are open; name the one to export with "
+                    "board_path: " + "; ".join(boards)
+                )
             board_path = boards[0]
         try:
-            await bridge.send_command_async("pcb.focus_board", {"board_path": board_path},
-                                            timeout=120.0)
+            await bridge.send_command_async(
+                "pcb.focus_board", {"board_path": board_path}, timeout=120.0
+            )
         except AltiumError as e:
             return "", f"could not bring {board_path} forward: {e}"
         return board_path, ""
@@ -1206,7 +1372,8 @@ def register(mcp):
                 continue
             try:
                 docs = await bridge.send_command_async(
-                    "project.get_documents", {"project_path": prj})
+                    "project.get_documents", {"project_path": prj}
+                )
             except AltiumError:
                 continue
             docs = docs if isinstance(docs, list) else (docs or {}).get("documents") or []
@@ -1216,8 +1383,7 @@ def register(mcp):
                 return boards[0] if boards else ""
         return ""
 
-    async def _fab_gate(bridge, outjob_path, containers, fab, fab_tier, outer_oz,
-                        fab_limits=None):
+    async def _fab_gate(bridge, outjob_path, containers, fab, fab_tier, outer_oz, fab_limits=None):
         """``(refusal, note)`` for containers about to write fab files: the
         board checked against ``fab`` first. Nothing to check when no
         container writes a fab output."""
@@ -1232,7 +1398,9 @@ def register(mcp):
         try:
             listing = await bridge.send_command_async(
                 "project.get_outjob_containers",
-                {"outjob_path": outjob_path} if outjob_path else {}, timeout=30.0)
+                {"outjob_path": outjob_path} if outjob_path else {},
+                timeout=30.0,
+            )
         except AltiumError:
             listing = {}
         listing = listing if isinstance(listing, dict) else {}
@@ -1242,36 +1410,58 @@ def register(mcp):
             return None, {}
         hint = if_the_user_insists("fab_export")
         if not str(fab or "").strip():
-            return {"check": "fab_export", "if_the_user_insists": hint,
-                    "fab_outputs": kinds, "reason": (
-                        f"these outputs ({', '.join(kinds)}) are what a fab builds "
-                        "from: name the fab (fab=...) so the board is checked "
-                        "against its published limits first. Fabs with data: "
-                        + ", ".join(v["vendor"] for v in fab_library.list_vendors())
-                        + "; or fab 'custom' with fab_limits, your own figures")}, {}
+            return {
+                "check": "fab_export",
+                "if_the_user_insists": hint,
+                "fab_outputs": kinds,
+                "reason": (
+                    f"these outputs ({', '.join(kinds)}) are what a fab builds "
+                    "from: name the fab (fab=...) so the board is checked "
+                    "against its published limits first. Fabs with data: "
+                    + ", ".join(v["vendor"] for v in fab_library.list_vendors())
+                    + "; or fab 'custom' with fab_limits, your own figures"
+                ),
+            }, {}
         board = await _outjob_board(bridge, path)
         if board:
             try:
                 await bridge.send_command_async("pcb.focus_board", {"board_path": board})
             except AltiumError as e:
-                return {"check": "fab_export", "if_the_user_insists": hint,
-                        "reason": f"could not bring {board} forward to check it: {e}"}, {}
+                return {
+                    "check": "fab_export",
+                    "if_the_user_insists": hint,
+                    "reason": f"could not bring {board} forward to check it: {e}",
+                }, {}
         try:
             stats = await bridge.send_command_async("pcb.get_fab_stats", {}, timeout=120.0)
             rules = await bridge.send_command_async("pcb.get_design_rules", {}, timeout=120.0)
         except AltiumError as e:
-            return {"check": "fab_export", "if_the_user_insists": hint,
-                    "reason": f"the board could not be read to check it: {e}"}, {}
-        checked = check_board(stats if isinstance(stats, dict) else {},
-                              (rules or {}).get("rules") or [] if isinstance(rules, dict) else [],
-                              fab, tier=fab_tier, outer_oz=outer_oz,
-                              limits=fab_limits)
-        checked["board"] = board or str((rules or {}).get("board_path") or "") \
-            if isinstance(rules, dict) else board
+            return {
+                "check": "fab_export",
+                "if_the_user_insists": hint,
+                "reason": f"the board could not be read to check it: {e}",
+            }, {}
+        checked = check_board(
+            stats if isinstance(stats, dict) else {},
+            (rules or {}).get("rules") or [] if isinstance(rules, dict) else [],
+            fab,
+            tier=fab_tier,
+            outer_oz=outer_oz,
+            limits=fab_limits,
+        )
+        checked["board"] = (
+            board or str((rules or {}).get("board_path") or "")
+            if isinstance(rules, dict)
+            else board
+        )
         checked["fab_outputs"] = kinds
         if not checked["ok"]:
-            return {"check": "fab_export", "if_the_user_insists": hint,
-                    "fab_check": checked, "reason": checked["reason"]}, {}
+            return {
+                "check": "fab_export",
+                "if_the_user_insists": hint,
+                "fab_check": checked,
+                "reason": checked["reason"],
+            }, {}
         return None, {"fab_check": checked}
 
     def _locked_outputs(output_dir):
@@ -1311,11 +1501,11 @@ def register(mcp):
 
         outjob = params.get("outjob_path", "")
         # Asked before the run: once a dialog holds Altium, nothing can be.
-        folder = await _outjob_output_dir(
-            bridge, outjob, params["container_name"]) if outjob else ""
+        folder = (
+            await _outjob_output_dir(bridge, outjob, params["container_name"]) if outjob else ""
+        )
         try:
-            return await bridge.send_command_async(
-                "project.run_outjob", params, timeout=timeout)
+            return await bridge.send_command_async("project.run_outjob", params, timeout=timeout)
         except AltiumTimeoutError as exc:
             dialogs = (exc.details or {}).get("dialogs")
             if not dialogs:
@@ -1326,8 +1516,9 @@ def register(mcp):
                 "output_dir": folder,
                 "outjob_path": outjob,
                 "dialog": dialogs.get("summary", ""),
-                "dialog_message": [line for d in dialogs.get("dialogs", [])
-                                   for line in d.get("message", [])][:6],
+                "dialog_message": [
+                    line for d in dialogs.get("dialogs", []) for line in d.get("message", [])
+                ][:6],
             }
 
     async def _outjob_output_dir(bridge, outjob_path, container_name):
@@ -1335,8 +1526,12 @@ def register(mcp):
         from ...bridge.exceptions import AltiumError
 
         try:
-            listed = await bridge.send_command_async(
-                "project.get_outjob_containers", {"outjob_path": outjob_path}) or {}
+            listed = (
+                await bridge.send_command_async(
+                    "project.get_outjob_containers", {"outjob_path": outjob_path}
+                )
+                or {}
+            )
         except AltiumError:
             return ""
         for container in listed.get("containers") or []:
@@ -1370,9 +1565,14 @@ def register(mcp):
                 st = f.stat()
             except OSError:
                 continue
-            files.append({"path": str(f), "size": st.st_size,
-                          "modified_at": st.st_mtime,
-                          "newly_produced": st.st_mtime >= cutoff})
+            files.append(
+                {
+                    "path": str(f),
+                    "size": st.st_size,
+                    "modified_at": st.st_mtime,
+                    "newly_produced": st.st_mtime >= cutoff,
+                }
+            )
         return True, files
 
     def _drill_report_duplicates(paths):
@@ -1393,8 +1593,9 @@ def register(mcp):
                 text = Path(p).read_text(encoding="latin-1", errors="replace")
             except OSError:
                 continue
-            counts = [int(m.group(1)) for m in re.finditer(
-                r"(?i)holes at same point\s*:\s*(\d+)", text)]
+            counts = [
+                int(m.group(1)) for m in re.finditer(r"(?i)holes at same point\s*:\s*(\d+)", text)
+            ]
             if counts or re.search(r"(?i)holes at same point", text):
                 found.append({"report": str(p), "count": sum(counts) or 1})
         return found
@@ -1409,8 +1610,7 @@ def register(mcp):
             return run
         out = dict(run)
         out_dir = run.get("output_dir") or ""
-        exists, files = _scan_output_dir(out_dir, started_at,
-                                         fresh_window_seconds)
+        exists, files = _scan_output_dir(out_dir, started_at, fresh_window_seconds)
         fresh = [f["path"] for f in files if f["newly_produced"]]
         out["output_dir_exists"] = exists
         out["files_written"] = len(fresh)
@@ -1424,50 +1624,58 @@ def register(mcp):
                 "the drill report says holes share a point, and the NC "
                 "drill file leaves such holes out: "
                 + "; ".join(f"{d['report']}: {d['count']}" for d in duplicates)
-                + ". Close and reopen the board, then run the output again")
+                + ". Close and reopen the board, then run the output again"
+            )
             return out
         if run.get("dialog"):
             out["reason"] = (
                 f"Altium raised a dialog during the run and the bridge "
                 f"stopped waiting: {run['dialog']}. "
-                + (f"{len(fresh)} file(s) were written under {out_dir} "
-                   f"anyway. " if fresh else
-                   "Nothing new was found in the output folder. "
-                   if out_dir else
-                   "Pass outjob_path so the output folder can be checked. ")
+                + (
+                    f"{len(fresh)} file(s) were written under {out_dir} anyway. "
+                    if fresh
+                    else "Nothing new was found in the output folder. "
+                    if out_dir
+                    else "Pass outjob_path so the output folder can be checked. "
+                )
                 + "Close the dialog (app_list_open_dialogs) before the "
-                  "next call")
+                "next call"
+            )
             return out
         if run.get("run_raised"):
-            out["reason"] = (
-                "Altium raised an error during the run. "
-                + (f"{len(fresh)} file(s) were written under {out_dir}; "
-                   f"check that the set is complete" if fresh else
-                   "Nothing new was found in the output folder"))
+            out["reason"] = "Altium raised an error during the run. " + (
+                f"{len(fresh)} file(s) were written under {out_dir}; check that the set is complete"
+                if fresh
+                else "Nothing new was found in the output folder"
+            )
             return out
         if not fresh:
             if run.get("outjob_active") is False:
                 out["reason"] = (
                     "the container ran, but the OutJob was not the active "
                     "document, and Altium writes nothing then. Make it "
-                    "active with app_set_active_document and run again")
+                    "active with app_set_active_document and run again"
+                )
             elif not out_dir:
                 out["reason"] = (
                     "the container ran, but the OutJob gives it no output "
                     "path, so there was no folder to check and no file is "
-                    "known to have been written")
+                    "known to have been written"
+                )
             elif not exists:
                 out["reason"] = (
                     f"the container ran, but {out_dir} does not exist, so "
                     f"nothing was written there. A container bound to a "
                     f"managed release, or with its outputs switched off, "
-                    f"runs cleanly and writes no local file")
+                    f"runs cleanly and writes no local file"
+                )
             else:
                 out["reason"] = (
                     f"the container ran, but no file under {out_dir} was "
                     f"written or changed after it started. Outputs switched "
                     f"off in the OutJob, or bound to a managed release, "
-                    f"produce this")
+                    f"produce this"
+                )
         return out
 
     @mcp.tool()
@@ -1509,18 +1717,30 @@ def register(mcp):
         if outjob_path:
             list_params["outjob_path"] = outjob_path
         listing = await bridge.send_command_async(
-            "project.get_outjob_containers", list_params, timeout=30.0,
+            "project.get_outjob_containers",
+            list_params,
+            timeout=30.0,
         )
         if not isinstance(listing, dict):
             return {"ok": False, "reason": "container listing failed"}
         containers = listing.get("containers") or []
         if not containers:
-            return {"ok": True, "containers_run": [], "results": [],
-                    "reason": "no containers in OutJob"}
+            return {
+                "ok": True,
+                "containers_run": [],
+                "results": [],
+                "reason": "no containers in OutJob",
+            }
         names = [c.get("name") if isinstance(c, dict) else str(c) for c in containers]
         refusal, checked = await _fab_gate(
-            bridge, outjob_path or str(listing.get("outjob_path") or ""),
-            [n for n in names if n], fab, fab_tier, outer_oz, fab_limits)
+            bridge,
+            outjob_path or str(listing.get("outjob_path") or ""),
+            [n for n in names if n],
+            fab,
+            fab_tier,
+            outer_oz,
+            fab_limits,
+        )
         if refusal:
             return {"ok": False, "containers_run": [], "results": [], **refusal}
 
@@ -1535,17 +1755,21 @@ def register(mcp):
                 params["outjob_path"] = outjob_path
                 busy = _locked_outputs(await _outjob_output_dir(bridge, outjob_path, name))
                 if busy:
-                    per_container.append({
-                        "container": name, "ok": False, "files_in_use": busy,
-                        "reason": "outputs open in another program; close them "
-                                  "and run again (not run)"})
+                    per_container.append(
+                        {
+                            "container": name,
+                            "ok": False,
+                            "files_in_use": busy,
+                            "reason": "outputs open in another program; close them "
+                            "and run again (not run)",
+                        }
+                    )
                     continue
             run = await _send_run(bridge, params, 300.0)
             judged = _judge_outjob_run(run, started_at, fresh_window_seconds)
             judged = judged if isinstance(judged, dict) else {}
             out_dir = judged.get("output_dir")
-            exists, files = _scan_output_dir(out_dir, started_at,
-                                             fresh_window_seconds)
+            exists, files = _scan_output_dir(out_dir, started_at, fresh_window_seconds)
             entry: dict[str, Any] = {
                 "container": name,
                 # From what was written, not from the handler, which
@@ -1557,8 +1781,7 @@ def register(mcp):
                 "files_written": judged.get("files_written", 0),
                 "files": files if include_files else [],
             }
-            if (not entry["ok"] or judged.get("dialog")
-                    or judged.get("run_raised")):
+            if not entry["ok"] or judged.get("dialog") or judged.get("run_raised"):
                 entry["reason"] = judged.get("reason", "")
             per_container.append(entry)
             # A dialog blocks every later run; stop and say so.
@@ -1566,15 +1789,16 @@ def register(mcp):
                 break
 
         produced = [r for r in per_container if r["ok"]]
-        names = [c.get("name") if isinstance(c, dict) else str(c)
-                 for c in containers]
+        names = [c.get("name") if isinstance(c, dict) else str(c) for c in containers]
         return {
             "ok": bool(produced),
-            "not_run": names[len(per_container):],
+            "not_run": names[len(per_container) :],
             "containers_with_output": len(produced),
-            "reason": "" if produced else (
-                "no container wrote a file under its output_dir; each "
-                "result says what was checked"),
+            "reason": ""
+            if produced
+            else (
+                "no container wrote a file under its output_dir; each result says what was checked"
+            ),
             "outjob_path": (
                 outjob_path or (per_container[0].get("output_dir") if per_container else "")
             ),
@@ -1624,7 +1848,9 @@ def register(mcp):
         if outjob_path:
             list_params["outjob_path"] = outjob_path
         listing = await bridge.send_command_async(
-            "project.get_outjob_containers", list_params, timeout=30.0,
+            "project.get_outjob_containers",
+            list_params,
+            timeout=30.0,
         )
         if not isinstance(listing, dict):
             return {"ok": False, "reason": "container listing failed"}
@@ -1637,8 +1863,14 @@ def register(mcp):
             }
         names = [c.get("name") if isinstance(c, dict) else str(c) for c in containers]
         refusal, checked = await _fab_gate(
-            bridge, outjob_path or str(listing.get("outjob_path") or ""),
-            [n for n in names if n], fab, fab_tier, outer_oz, fab_limits)
+            bridge,
+            outjob_path or str(listing.get("outjob_path") or ""),
+            [n for n in names if n],
+            fab,
+            fab_tier,
+            outer_oz,
+            fab_limits,
+        )
         if refusal:
             return {"ok": False, "containers_run": [], "results": [], **refusal}
         per_container: list[dict[str, Any]] = []
@@ -1653,17 +1885,21 @@ def register(mcp):
                 params["outjob_path"] = outjob_path
                 busy = _locked_outputs(await _outjob_output_dir(bridge, outjob_path, name))
                 if busy:
-                    per_container.append({
-                        "container": name, "ok": False, "files_in_use": busy,
-                        "reason": "outputs open in another program; close them "
-                                  "and run again (not run)"})
+                    per_container.append(
+                        {
+                            "container": name,
+                            "ok": False,
+                            "files_in_use": busy,
+                            "reason": "outputs open in another program; close them "
+                            "and run again (not run)",
+                        }
+                    )
                     continue
             run = await _send_run(bridge, params, 300.0)
             judged = _judge_outjob_run(run, started_at, fresh_window_seconds)
             judged = judged if isinstance(judged, dict) else {}
             out_dir = judged.get("output_dir")
-            exists, files = _scan_output_dir(out_dir, started_at,
-                                             fresh_window_seconds)
+            exists, files = _scan_output_dir(out_dir, started_at, fresh_window_seconds)
             all_files.extend(f["path"] for f in files if f["newly_produced"])
             entry: dict[str, Any] = {
                 "container": name,
@@ -1676,20 +1912,19 @@ def register(mcp):
                 "files_written": judged.get("files_written", 0),
                 "files": files,
             }
-            if (not entry["ok"] or judged.get("dialog")
-                    or judged.get("run_raised")):
+            if not entry["ok"] or judged.get("dialog") or judged.get("run_raised"):
                 entry["reason"] = judged.get("reason", "")
             per_container.append(entry)
             # A dialog blocks every later run, and the extras too.
             if judged.get("dialog"):
                 return {
                     "ok": False,
-                    "reason": ("stopped at " + name + ": "
-                               + entry.get("reason", "")),
+                    "reason": ("stopped at " + name + ": " + entry.get("reason", "")),
                     "outjob_path": outjob_path,
                     "containers_run": [r["container"] for r in per_container],
-                    "not_run": [c.get("name") if isinstance(c, dict) else str(c)
-                                for c in containers][len(per_container):],
+                    "not_run": [
+                        c.get("name") if isinstance(c, dict) else str(c) for c in containers
+                    ][len(per_container) :],
                     "results": per_container,
                     "extras": {},
                     "all_files": sorted(set(all_files)),
@@ -1701,29 +1936,34 @@ def register(mcp):
             # through proj_export_step, which answers the exporter's
             # dialogs; the bare command waits on them forever.
             import os
+
             front = await bridge.send_command_async(
-                "application.get_active_document", {"front": "true"})
+                "application.get_active_document", {"front": "true"}
+            )
             board = (front or {}).get("file_path") or ""
-            out_dir = next((r["output_dir"] for r in per_container
-                            if r.get("output_dir")), "")
+            out_dir = next((r["output_dir"] for r in per_container if r.get("output_dir")), "")
             if board and out_dir:
                 stem = os.path.splitext(os.path.basename(board))[0]
                 extras["step"] = await proj_export_step(
-                    os.path.join(out_dir, stem + ".step"), overwrite=True)
+                    os.path.join(out_dir, stem + ".step"), overwrite=True
+                )
             else:
-                extras["step"] = {"ok": False, "reason": (
-                    "no board in front or no output folder to put it in")}
+                extras["step"] = {
+                    "ok": False,
+                    "reason": ("no board in front or no output folder to put it in"),
+                }
         if include_dxf:
-            extras["dxf"] = await bridge.send_command_async(
-                "project.export_dxf", {}, timeout=120.0
-            )
+            extras["dxf"] = await bridge.send_command_async("project.export_dxf", {}, timeout=120.0)
 
         return {
             "ok": bool(all_files),
-            "reason": "" if all_files else (
+            "reason": ""
+            if all_files
+            else (
                 "no container wrote a file under its output_dir, so there "
                 "is no fabrication package; each result says what was "
-                "checked"),
+                "checked"
+            ),
             "outjob_path": outjob_path,
             "containers_run": [r["container"] for r in per_container],
             "results": per_container,
@@ -1778,8 +2018,7 @@ def register(mcp):
         return await get_bridge().send_command_async("project.output_panel", params)
 
     @mcp.tool()
-    async def proj_add_generated_document(file_path: str,
-                                          project_path: str = "") -> dict[str, Any]:
+    async def proj_add_generated_document(file_path: str, project_path: str = "") -> dict[str, Any]:
         """List a file the project produced under its Generated documents.
 
         For a report, PDF, STEP or drawing written outside an OutJob, so it
@@ -1787,6 +2026,7 @@ def register(mcp):
         is true once the project holds it.
         """
         import os
+
         if not file_path or not os.path.isabs(file_path):
             return {"ok": False, "reason": "file_path must be a full path"}
         if not os.path.isfile(file_path):
@@ -1794,8 +2034,7 @@ def register(mcp):
         params = {"file_path": file_path}
         if project_path:
             params["project_path"] = project_path
-        return await get_bridge().send_command_async(
-            "project.add_generated_document", params)
+        return await get_bridge().send_command_async("project.add_generated_document", params)
 
     @mcp.tool()
     async def proj_make_schematic_library(
@@ -1819,24 +2058,29 @@ def register(mcp):
             ``sheet`` (the one it ran from) and ``in_project``.
         """
         import os
+
         if not out_path or not os.path.isabs(out_path):
             return {"ok": False, "reason": "out_path must be a full path"}
         if not out_path.lower().endswith(".schlib"):
             return {"ok": False, "reason": "out_path is a .SchLib"}
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
         before = os.path.getmtime(out_path) if os.path.isfile(out_path) else None
-        params: dict[str, Any] = {"out_path": out_path,
-                                  "add_to_project": "true" if add_to_project else "false"}
+        params: dict[str, Any] = {
+            "out_path": out_path,
+            "add_to_project": "true" if add_to_project else "false",
+        }
         if project_path:
             params["project_path"] = project_path
         bridge = get_bridge()
         reply = await bridge.send_command_async(
-            "project.make_schematic_library", params, timeout=300.0)
+            "project.make_schematic_library", params, timeout=300.0
+        )
         if isinstance(reply, dict) and "sheet" in reply:
             # Altium opens the new library in the editor and leaves it
             # unsaved (measured on AD 26.11), so it is saved here.
             saved = await bridge.send_command_async(
-                "application.save_document", {"file_path": out_path}, timeout=60.0)
+                "application.save_document", {"file_path": out_path}, timeout=60.0
+            )
             reply["saved"] = bool(isinstance(saved, dict) and saved.get("saved"))
             after = os.path.getmtime(out_path) if os.path.isfile(out_path) else None
             reply["written"] = after is not None and after != before
@@ -1863,6 +2107,7 @@ def register(mcp):
         """
         import asyncio
         import os
+
         params: dict[str, Any] = {}
         if project_path:
             params["project_path"] = project_path
@@ -1876,7 +2121,8 @@ def register(mcp):
         intlib = os.path.splitext(path)[0] + ".IntLib"
         before = os.path.getmtime(intlib) if os.path.isfile(intlib) else None
         reply = await bridge.send_command_async(
-            "project.make_integrated_library", params, timeout=600.0)
+            "project.make_integrated_library", params, timeout=600.0
+        )
         if not isinstance(reply, dict) or "project" not in reply:
             return reply
         intlib = os.path.splitext(reply["project"])[0] + ".IntLib"
@@ -1887,9 +2133,13 @@ def register(mcp):
                 break
             await asyncio.sleep(0.5)
         built = after is not None and (before is None or after > before)
-        reply.update(intlib=intlib, built=built,
-                     bytes=os.path.getsize(intlib) if os.path.isfile(intlib) else 0)
+        reply.update(
+            intlib=intlib,
+            built=built,
+            bytes=os.path.getsize(intlib) if os.path.isfile(intlib) else 0,
+        )
         if not built:
-            reply["reason"] = ("no new IntLib after the run; read Altium's "
-                               "Messages panel for compile errors")
+            reply["reason"] = (
+                "no new IntLib after the run; read Altium's Messages panel for compile errors"
+            )
         return reply

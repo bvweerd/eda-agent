@@ -133,17 +133,18 @@ def _read_wave(data: bytes, pos: int, header: dict):
     width = 8 * (per_x + per_y)
 
     start = pos + len(_EXT)
-    if data[start:start + 1] == b"\n":
+    if data[start : start + 1] == b"\n":
         start += 1
     stop = start + count * width
     if stop > len(data):
-        raise SdfError(f"wave {header['Wave']!r} is cut short: "
-                       f"{count} points need {count * width} bytes")
+        raise SdfError(
+            f"wave {header['Wave']!r} is cut short: {count} points need {count * width} bytes"
+        )
     values = struct.unpack_from(f"<{count * (per_x + per_y)}d", data, start)
     xs, ys = [], []
     step = per_x + per_y
     for i in range(count):
-        chunk = values[i * step:(i + 1) * step]
+        chunk = values[i * step : (i + 1) * step]
         x = complex(chunk[0], chunk[1]) if x_complex else chunk[0]
         y = complex(chunk[per_x], chunk[per_x + 1]) if y_complex else chunk[per_x]
         xs.append(x)
@@ -155,7 +156,7 @@ def _read_wave(data: bytes, pos: int, header: dict):
     if nxt < 0:
         raise SdfError(f"wave {header['Wave']!r} has no WaveDataStart block")
     after = nxt + len(_DATA)
-    if data[after:after + 1] == b"\n":
+    if data[after : after + 1] == b"\n":
         after += 1
     after += count * width // 2
 
@@ -164,7 +165,11 @@ def _read_wave(data: bytes, pos: int, header: dict):
         unit=header.get("WaveYUnitStr", ""),
         variable_type=header.get("WaveVariableType", ""),
         independent=_flag(header, "WaveIndependent"),
-        x_complex=x_complex, y_complex=y_complex, x=xs, y=ys)
+        x_complex=x_complex,
+        y_complex=y_complex,
+        x=xs,
+        y=ys,
+    )
     return wave, after
 
 
@@ -190,16 +195,26 @@ def summarise(wave: Wave, max_points: int = 50) -> dict:
     if wave.y_complex:
         mags = [abs(y) for y in wave.y]
         phases = [math.degrees(cmath.phase(y)) for y in wave.y]
-        out = {"name": wave.name, "unit": wave.unit, "points": wave.points,
-               "complex": True, "magnitude": _stats(mags),
-               "samples": _sample(list(zip(xs, mags, phases, strict=True)), max_points),
-               "sample_columns": ["x", "magnitude", "phase_deg"]}
+        out = {
+            "name": wave.name,
+            "unit": wave.unit,
+            "points": wave.points,
+            "complex": True,
+            "magnitude": _stats(mags),
+            "samples": _sample(list(zip(xs, mags, phases, strict=True)), max_points),
+            "sample_columns": ["x", "magnitude", "phase_deg"],
+        }
     else:
         ys = [float(y) for y in wave.y]
-        out = {"name": wave.name, "unit": wave.unit, "points": wave.points,
-               "complex": False, **_stats(ys),
-               "samples": _sample(list(zip(xs, ys, strict=True)), max_points),
-               "sample_columns": ["x", "y"]}
+        out = {
+            "name": wave.name,
+            "unit": wave.unit,
+            "points": wave.points,
+            "complex": False,
+            **_stats(ys),
+            "samples": _sample(list(zip(xs, ys, strict=True)), max_points),
+            "sample_columns": ["x", "y"],
+        }
     if wave.independent:
         out["independent"] = True
     out["variable_type"] = wave.variable_type
@@ -213,8 +228,7 @@ def _real(value) -> float:
 def _stats(values: list) -> dict:
     if not values:
         return {"min": None, "max": None, "first": None, "last": None}
-    return {"min": min(values), "max": max(values),
-            "first": values[0], "last": values[-1]}
+    return {"min": min(values), "max": max(values), "first": values[0], "last": values[-1]}
 
 
 def _sample(rows: list, limit: int) -> list:

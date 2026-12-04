@@ -27,13 +27,24 @@ from pathlib import Path as _Path
 
 #: Altium sheet styles, frame (width, height) in mils, landscape.
 ALTIUM_FRAMES: dict[str, tuple[int, int]] = {
-    "A4": (11500, 7600), "A3": (15500, 11100), "A2": (22300, 15700),
-    "A1": (31500, 22300), "A0": (44600, 31500),
-    "A": (9500, 7500), "B": (15000, 9500), "C": (20000, 15000),
-    "D": (32000, 20000), "E": (42000, 32000),
-    "LETTER": (11000, 8500), "LEGAL": (14000, 8500), "TABLOID": (17000, 11000),
-    "ORCADA": (9900, 7900), "ORCADB": (15400, 9900), "ORCADC": (20600, 15600),
-    "ORCADD": (32600, 20600), "ORCADE": (42800, 32800),
+    "A4": (11500, 7600),
+    "A3": (15500, 11100),
+    "A2": (22300, 15700),
+    "A1": (31500, 22300),
+    "A0": (44600, 31500),
+    "A": (9500, 7500),
+    "B": (15000, 9500),
+    "C": (20000, 15000),
+    "D": (32000, 20000),
+    "E": (42000, 32000),
+    "LETTER": (11000, 8500),
+    "LEGAL": (14000, 8500),
+    "TABLOID": (17000, 11000),
+    "ORCADA": (9900, 7900),
+    "ORCADB": (15400, 9900),
+    "ORCADC": (20600, 15600),
+    "ORCADD": (32600, 20600),
+    "ORCADE": (42800, 32800),
 }
 
 #: Families, smallest first. Enlarging stays within a family so a sheet
@@ -45,11 +56,22 @@ FAMILIES: tuple[tuple[str, ...], ...] = (
     ("ORCADA", "ORCADB", "ORCADC", "ORCADD", "ORCADE"),
 )
 
-_ALIASES = {"ANSI A": "A", "ANSI B": "B", "ANSI C": "C", "ANSI D": "D",
-            "ANSI E": "E", "USLETTER": "LETTER", "USLEGAL": "LEGAL",
-            "USLEDGER": "TABLOID", "LEDGER": "TABLOID", "ORCAD A": "ORCADA",
-            "ORCAD B": "ORCADB", "ORCAD C": "ORCADC", "ORCAD D": "ORCADD",
-            "ORCAD E": "ORCADE"}
+_ALIASES = {
+    "ANSI A": "A",
+    "ANSI B": "B",
+    "ANSI C": "C",
+    "ANSI D": "D",
+    "ANSI E": "E",
+    "USLETTER": "LETTER",
+    "USLEGAL": "LEGAL",
+    "USLEDGER": "TABLOID",
+    "LEDGER": "TABLOID",
+    "ORCAD A": "ORCADA",
+    "ORCAD B": "ORCADB",
+    "ORCAD C": "ORCADC",
+    "ORCAD D": "ORCADD",
+    "ORCAD E": "ORCADE",
+}
 
 #: Altium's default sheet border margin (SheetMarginWidth), mils.
 DEFAULT_MARGIN = 200
@@ -87,9 +109,11 @@ class Box:
     y2: float
 
     def as_dict(self) -> dict:
-        return {"kind": self.kind, "ref": self.ref,
-                "bbox": [round(self.x1), round(self.y1), round(self.x2),
-                         round(self.y2)]}
+        return {
+            "kind": self.kind,
+            "ref": self.ref,
+            "bbox": [round(self.x1), round(self.y1), round(self.x2), round(self.y2)],
+        }
 
 
 @dataclass
@@ -111,9 +135,11 @@ class Area:
         return self.y2 - self.y1
 
 
-def usable_area(frame: tuple[float, float], margin: float = DEFAULT_MARGIN,
-                title_block: tuple[float, float] | None = DEFAULT_TITLE_BLOCK
-                ) -> Area:
+def usable_area(
+    frame: tuple[float, float],
+    margin: float = DEFAULT_MARGIN,
+    title_block: tuple[float, float] | None = DEFAULT_TITLE_BLOCK,
+) -> Area:
     w, h = frame
     keep = []
     if title_block:
@@ -130,8 +156,7 @@ def outside(boxes: list[Box], area: Area) -> list[dict]:
     """Objects not wholly inside the usable area, or over a keep-out."""
     out = []
     for b in boxes:
-        past = max(area.x1 - b.x1, area.y1 - b.y1, b.x2 - area.x2,
-                   b.y2 - area.y2, 0)
+        past = max(area.x1 - b.x1, area.y1 - b.y1, b.x2 - area.x2, b.y2 - area.y2, 0)
         over = [k for k in area.keepouts if _overlaps(b, k)]
         if past > 0 or over:
             d = b.as_dict()
@@ -142,11 +167,14 @@ def outside(boxes: list[Box], area: Area) -> list[dict]:
     return out
 
 
-def fit_report(boxes: list[Box], size: str,
-               frame: tuple[float, float] | None = None,
-               margin: float = DEFAULT_MARGIN,
-               title_block: tuple[float, float] | None = DEFAULT_TITLE_BLOCK,
-               grid: float = 100.0) -> dict:
+def fit_report(
+    boxes: list[Box],
+    size: str,
+    frame: tuple[float, float] | None = None,
+    margin: float = DEFAULT_MARGIN,
+    title_block: tuple[float, float] | None = DEFAULT_TITLE_BLOCK,
+    grid: float = 100.0,
+) -> dict:
     """Does the drawing fit ``size``; if not, shift it or name the first
     larger size of the same family that holds it.
 
@@ -167,9 +195,12 @@ def fit_report(boxes: list[Box], size: str,
     ex2 = max(b.x2 for b in boxes)
     ey2 = max(b.y2 for b in boxes)
     ew, eh = ex2 - ex1, ey2 - ey1
-    report = {"size": normalise(size), "frame": list(frame),
-              "extent": [round(ex1), round(ey1), round(ex2), round(ey2)],
-              "outside": found}
+    report = {
+        "size": normalise(size),
+        "frame": list(frame),
+        "extent": [round(ex1), round(ey1), round(ex2), round(ey2)],
+        "outside": found,
+    }
     if not found:
         report["verdict"] = "fits"
         return report
@@ -194,18 +225,25 @@ def fit_report(boxes: list[Box], size: str,
         dy = clamp(a.y1, a.y2, ey1, ey2)
 
         def clear(dx, dy):
-            return not any(_overlaps(Box("", "", b.x1 + dx, b.y1 + dy,
-                                         b.x2 + dx, b.y2 + dy), k)
-                           for b in boxes for k in a.keepouts)
+            return not any(
+                _overlaps(Box("", "", b.x1 + dx, b.y1 + dy, b.x2 + dx, b.y2 + dy), k)
+                for b in boxes
+                for k in a.keepouts
+            )
 
         def on_grid(move):
             if not grid:
                 return move
-            mdx, mdy = (math.copysign(math.ceil(abs(v) / grid - 1e-9) * grid, v)
-                        if v else 0.0 for v in move)
-            if (ex1 + mdx >= a.x1 - 1e-6 and ex2 + mdx <= a.x2 + 1e-6 and
-                    ey1 + mdy >= a.y1 - 1e-6 and ey2 + mdy <= a.y2 + 1e-6
-                    and clear(mdx, mdy)):
+            mdx, mdy = (
+                math.copysign(math.ceil(abs(v) / grid - 1e-9) * grid, v) if v else 0.0 for v in move
+            )
+            if (
+                ex1 + mdx >= a.x1 - 1e-6
+                and ex2 + mdx <= a.x2 + 1e-6
+                and ey1 + mdy >= a.y1 - 1e-6
+                and ey2 + mdy <= a.y2 + 1e-6
+                and clear(mdx, mdy)
+            ):
                 return mdx, mdy
             return None
 
@@ -214,15 +252,22 @@ def fit_report(boxes: list[Box], size: str,
         options = []
         for k in a.keepouts:
             # Up, over the block: the lowest box that hits it ends above it.
-            hits = [b for b in boxes if _overlaps(
-                Box("", "", b.x1 + dx, b.y1 + dy, b.x2 + dx, b.y2 + dy), k)]
+            hits = [
+                b
+                for b in boxes
+                if _overlaps(Box("", "", b.x1 + dx, b.y1 + dy, b.x2 + dx, b.y2 + dy), k)
+            ]
             up = k[3] - min(b.y1 + dy for b in hits)
             left = (max(b.x2 + dx for b in hits)) - k[0]
             for cand in ((dx, dy + up), (dx - left, dy)):
                 cdx, cdy = cand
-                if (ex1 + cdx >= a.x1 - 1e-6 and ex2 + cdx <= a.x2 + 1e-6 and
-                        ey1 + cdy >= a.y1 - 1e-6 and ey2 + cdy <= a.y2 + 1e-6
-                        and clear(cdx, cdy)):
+                if (
+                    ex1 + cdx >= a.x1 - 1e-6
+                    and ex2 + cdx <= a.x2 + 1e-6
+                    and ey1 + cdy >= a.y1 - 1e-6
+                    and ey2 + cdy <= a.y2 + 1e-6
+                    and clear(cdx, cdy)
+                ):
                     snapped = on_grid(cand)
                     if snapped:
                         options.append(snapped)
@@ -237,8 +282,7 @@ def fit_report(boxes: list[Box], size: str,
     nxt = next_size(size)
     while nxt:
         if minimal_move(usable_area(ALTIUM_FRAMES[nxt], margin, title_block)):
-            report.update(verdict="enlarge", to_size=nxt,
-                          to_frame=list(ALTIUM_FRAMES[nxt]))
+            report.update(verdict="enlarge", to_size=nxt, to_frame=list(ALTIUM_FRAMES[nxt]))
             return report
         nxt = next_size(nxt)
     report["verdict"] = "too_big"
@@ -268,7 +312,9 @@ __all__ = [
 #: "ORCAD_A" is not read as "A".
 _TOKEN = _re.compile(
     r"(?<![A-Za-z0-9])(ORCAD[ _-]?[A-E]|ANSI[ _-]?[A-E]|A[0-4]|LETTER|LEGAL|"
-    r"TABLOID|LEDGER|[A-E])(?![A-Za-z0-9])", _re.IGNORECASE)
+    r"TABLOID|LEDGER|[A-E])(?![A-Za-z0-9])",
+    _re.IGNORECASE,
+)
 
 
 def template_size_token(path: str) -> str | None:
@@ -279,8 +325,7 @@ def template_size_token(path: str) -> str | None:
     return normalise(found[-1].replace("_", " ").replace("-", " ")) if found else None
 
 
-def template_for_size(template_path: str, size: str,
-                      search: list[str] | None = None) -> str | None:
+def template_for_size(template_path: str, size: str, search: list[str] | None = None) -> str | None:
     """The template of the same family for ``size``: the file whose name is
     ``template_path``'s with its size token swapped, looked for beside it
     and then in ``search`` folders. Lists file names only; reads nothing."""
@@ -303,8 +348,10 @@ def template_for_size(template_path: str, size: str,
             if not em:
                 continue
             e = em[-1]
-            same_family = (entry.stem[:e.start()].lower() == src.stem[:m.start()].lower()
-                           and entry.stem[e.end():].lower() == src.stem[m.end():].lower())
+            same_family = (
+                entry.stem[: e.start()].lower() == src.stem[: m.start()].lower()
+                and entry.stem[e.end() :].lower() == src.stem[m.end() :].lower()
+            )
             if same_family and template_size_token(str(entry)) == want:
                 return str(entry)
     return None

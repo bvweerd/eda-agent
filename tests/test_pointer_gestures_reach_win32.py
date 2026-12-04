@@ -11,6 +11,7 @@ check refused with "there is no window at that point".
 user32 is replaced by a recorder here, so nothing reaches the real
 pointer or any window.
 """
+
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -30,11 +31,13 @@ class _User32:
         def call(*args):
             self.calls.append((name, args))
             if name == "GetSystemMetrics":
-                return {win._SM_CXVIRTUALSCREEN: 1920,
-                        win._SM_CYVIRTUALSCREEN: 1080}.get(args[0], 0)
+                return {win._SM_CXVIRTUALSCREEN: 1920, win._SM_CYVIRTUALSCREEN: 1080}.get(
+                    args[0], 0
+                )
             if name == "WindowFromPoint":
                 return 4242
             return 1
+
         return call
 
     def names(self):
@@ -44,8 +47,7 @@ class _User32:
 @pytest.fixture
 def user32(monkeypatch):
     fake = _User32()
-    monkeypatch.setattr(win, "ctypes", SimpleNamespace(
-        windll=SimpleNamespace(user32=fake)))
+    monkeypatch.setattr(win, "ctypes", SimpleNamespace(windll=SimpleNamespace(user32=fake)))
     monkeypatch.setattr(win, "_require", lambda: None)
     monkeypatch.setattr(win, "time", SimpleNamespace(sleep=lambda s: None))
     monkeypatch.delenv(win.UI_AUTOMATION_ENV, raising=False)
@@ -57,7 +59,7 @@ def test_drag_reaches_the_pointer_calls(user32):
     assert out["ok"] is True
     names = user32.names()
     assert names[0] == "GetCursorPos"
-    assert names.count("mouse_event") == 1 + 1 + 4 + 1   # move, down, 4 steps, up
+    assert names.count("mouse_event") == 1 + 1 + 4 + 1  # move, down, 4 steps, up
     assert names[-1] == "SetCursorPos"
 
 
@@ -66,7 +68,7 @@ def test_click_at_reaches_the_pointer_calls(user32):
     assert out["ok"] is True
     names = user32.names()
     assert names[0] == "GetCursorPos"
-    assert names.count("mouse_event") == 1 + 4            # move, two clicks
+    assert names.count("mouse_event") == 1 + 4  # move, two clicks
     assert names[-1] == "SetCursorPos"
 
 

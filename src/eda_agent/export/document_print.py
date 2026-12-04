@@ -19,6 +19,7 @@ The OutJob is a new file in the bridge's workspace, never in the project's
 folder. This module writes its text and renders the result; the tool makes
 the Altium calls.
 """
+
 from __future__ import annotations
 
 import ntpath
@@ -33,39 +34,46 @@ FORMATS = ("pdf", "png", "jpg", "bmp")
 _KINDS = {".schdoc": "sch", ".pcbdoc": "pcb"}
 
 # Letter, landscape, fitted to the page: Altium's own default page record.
-_PAGE = ("Record=PageOptions|CenterHorizontal=True|CenterVertical=True|"
-         "PrintScale=1.00|XCorrection=1.00|YCorrection=1.00|PrintKind=1|"
-         "BorderSize=5000000|LeftOffset=0|BottomOffset=0|Orientation=2|"
-         "PaperLength=1000|PaperWidth=1000|Scale=100|PaperSource=7|"
-         "PrintQuality=-3|MediaType=1|DitherType=10|PrintScaleMode=1|"
-         "PaperKind=Letter|PaperIndex=1")
+_PAGE = (
+    "Record=PageOptions|CenterHorizontal=True|CenterVertical=True|"
+    "PrintScale=1.00|XCorrection=1.00|YCorrection=1.00|PrintKind=1|"
+    "BorderSize=5000000|LeftOffset=0|BottomOffset=0|Orientation=2|"
+    "PaperLength=1000|PaperWidth=1000|Scale=100|PaperSource=7|"
+    "PrintQuality=-3|MediaType=1|DitherType=10|PrintScaleMode=1|"
+    "PaperKind=Letter|PaperIndex=1"
+)
 
-_SCH_VIEW = ("Record=SchPrintView|ShowNoERC=True|ShowParamSet=True|"
-             "ShowProbe=True|ShowBlanket=True|ShowNote=True|"
-             "ShowNoteCollapsed=True|ShowOpenEnds=False|"
-             "ExpandDesignator=True|ExpandNetLabel=False|ExpandPort=False|"
-             "ExpandSheetNum=False|ExpandDocNum=False|PrintArea=0|"
-             "PrintAreaRect.X1=0|PrintAreaRect.Y1=0|PrintAreaRect.X2=0|"
-             "PrintAreaRect.Y2=0")
+_SCH_VIEW = (
+    "Record=SchPrintView|ShowNoERC=True|ShowParamSet=True|"
+    "ShowProbe=True|ShowBlanket=True|ShowNote=True|"
+    "ShowNoteCollapsed=True|ShowOpenEnds=False|"
+    "ExpandDesignator=True|ExpandNetLabel=False|ExpandPort=False|"
+    "ExpandSheetNum=False|ExpandDocNum=False|PrintArea=0|"
+    "PrintAreaRect.X1=0|PrintAreaRect.Y1=0|PrintAreaRect.X2=0|"
+    "PrintAreaRect.Y2=0"
+)
 
-_PCB_VIEW = ("DesignatorDisplayMode=Physical|PrintArea=DesignExtent|"
-             "PrintAreaLowerLeftCornerX=0|PrintAreaLowerLeftCornerY=0|"
-             "PrintAreaUpperRightCornerX=0|PrintAreaUpperRightCornerY=0|"
-             "Record=PcbPrintView")
+_PCB_VIEW = (
+    "DesignatorDisplayMode=Physical|PrintArea=DesignExtent|"
+    "PrintAreaLowerLeftCornerX=0|PrintAreaLowerLeftCornerY=0|"
+    "PrintAreaUpperRightCornerX=0|PrintAreaUpperRightCornerY=0|"
+    "Record=PcbPrintView"
+)
 
 #: The board's two sides, one page each, as the board is seen from them.
 PCB_SIDES = (
     ("Top", False, ("TopLayer", "TopOverlay", "MultiLayer", "KeepOutLayer")),
-    ("Bottom", True, ("BottomLayer", "BottomOverlay", "MultiLayer",
-                      "KeepOutLayer")),
+    ("Bottom", True, ("BottomLayer", "BottomOverlay", "MultiLayer", "KeepOutLayer")),
 )
 
-_ALL_FULL = ("CArc=Full|CFill=Full|Comment=Full|Coordinate=Full|CPad=Full|"
-             "CRegion=Full|CText=Full|CTrack=Full|CVia=Full|DDSymbolKind=0|"
-             "DDSymbolSize=500000|DDSymbolSortKind=0|Designator=Full|"
-             "Dimension=Full|DLayer1=TopLayer|DLayer2=BottomLayer|FArc=Full|"
-             "FFill=Full|FPad=Full|FRegion=Full|FText=Full|FTrack=Full|"
-             "FVia=Full|Polygon=Full")
+_ALL_FULL = (
+    "CArc=Full|CFill=Full|Comment=Full|Coordinate=Full|CPad=Full|"
+    "CRegion=Full|CText=Full|CTrack=Full|CVia=Full|DDSymbolKind=0|"
+    "DDSymbolSize=500000|DDSymbolSortKind=0|Designator=Full|"
+    "Dimension=Full|DLayer1=TopLayer|DLayer2=BottomLayer|FArc=Full|"
+    "FFill=Full|FPad=Full|FRegion=Full|FText=Full|FTrack=Full|"
+    "FVia=Full|Polygon=Full"
+)
 
 
 def kind_of(document_path: str) -> str | None:
@@ -97,16 +105,16 @@ def _pcb_items() -> list[str]:
             "IncludeTopLayerComponents=%s|IncludeViewports=True|Index=%d|"
             "Mirror=%s|Name=%s|PadNumberFontSize=14|Record=PcbPrintOut|"
             "ShowHoles=False|ShowPadNets=False|ShowPadNumbers=False|"
-            "SubstituteFonts=False" % (mirror, not mirror, index, mirror,
-                                       name))
+            "SubstituteFonts=False" % (mirror, not mirror, index, mirror, name)
+        )
         for layer in layers:
-            items.append("%s|Layer=%s|PrintOutIndex=%d|Record=PcbPrintLayer"
-                         % (_ALL_FULL, layer, index))
+            items.append(
+                "%s|Layer=%s|PrintOutIndex=%d|Record=PcbPrintLayer" % (_ALL_FULL, layer, index)
+            )
     return items
 
 
-def build_outjob(document: str, kind: str, output_dir: str,
-                 file_name: str) -> str:
+def build_outjob(document: str, kind: str, output_dir: str, file_name: str) -> str:
     """The OutJob text: one output on one PDF container, scoped to
     ``document`` (as relative_to_project gives it), writing
     ``output_dir``\\``file_name`` with no viewer and no overwrite prompt."""
@@ -116,8 +124,7 @@ def build_outjob(document: str, kind: str, output_dir: str,
         raise ValueError("a path holds a line break")
     out_dir = str(output_dir).rstrip("\\/") + "\\"
     if kind == "sch":
-        out_type, out_name, items = "Schematic Print", "Schematic Prints", [
-            _SCH_VIEW]
+        out_type, out_name, items = "Schematic Print", "Schematic Prints", [_SCH_VIEW]
     else:
         out_type, out_name, items = "PCB Print", "PCB Prints", _pcb_items()
     lines = [
@@ -205,26 +212,38 @@ def pdf_pages(pdf_path: str) -> int | None:
 _PIL_FORMAT = {"png": "PNG", "jpg": "JPEG", "bmp": "BMP"}
 
 
-def render_page(pdf_path: str, image_path: str, fmt: str, dpi: int = 150,
-                page: int = 1) -> dict[str, Any]:
+def render_page(
+    pdf_path: str, image_path: str, fmt: str, dpi: int = 150, page: int = 1
+) -> dict[str, Any]:
     """Render one page (1-based) of the PDF to ``image_path`` as ``fmt``
     (png, jpg or bmp)."""
     try:
         import pypdfium2 as pdfium
     except ImportError:
-        return {"ok": False, "reason": "rendering a PDF page needs pypdfium2 "
-                                       "(pip install pypdfium2)"}
+        return {
+            "ok": False,
+            "reason": "rendering a PDF page needs pypdfium2 (pip install pypdfium2)",
+        }
     doc = pdfium.PdfDocument(pdf_path)
     try:
         count = len(doc)
         if page < 1 or page > count:
-            return {"ok": False, "pages": count,
-                    "reason": f"page {page} is not in the PDF (1..{count})"}
+            return {
+                "ok": False,
+                "pages": count,
+                "reason": f"page {page} is not in the PDF (1..{count})",
+            }
         image = doc[page - 1].render(scale=dpi / 72).to_pil()
         if fmt != "png":
             image = image.convert("RGB")
         image.save(image_path, format=_PIL_FORMAT[fmt])
-        return {"ok": True, "pages": count, "page": page, "dpi": dpi,
-                "width_px": image.width, "height_px": image.height}
+        return {
+            "ok": True,
+            "pages": count,
+            "page": page,
+            "dpi": dpi,
+            "width_px": image.width,
+            "height_px": image.height,
+        }
     finally:
         doc.close()

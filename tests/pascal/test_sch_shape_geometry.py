@@ -29,6 +29,7 @@ Found on the way and fixed with it:
 The routines with logic in them are lifted out of the script and run
 under Free Pascal; the rest is checked in the source.
 """
+
 from __future__ import annotations
 
 import os
@@ -62,8 +63,13 @@ OWNERS = {
 }
 
 #: Typed local -> the ObjectId branch it may be used in.
-LOCALS = {"ArcObj": "eArc", "ElArcObj": "eEllipticalArc", "EllObj": "eEllipse",
-          "ImgObj": "eImage", "PolyObj": "ePolyline"}
+LOCALS = {
+    "ArcObj": "eArc",
+    "ElArcObj": "eEllipticalArc",
+    "EllObj": "eEllipse",
+    "ImgObj": "eImage",
+    "PolyObj": "ePolyline",
+}
 #: Read only, so the reader alone has them.
 READ_ONLY = {"SymObj": "eSymbol"}
 
@@ -77,10 +83,14 @@ def _raw(name: str) -> str:
     code = _GENERIC.read_text(encoding="utf-8", errors="replace")
     start = re.search(rf"(?m)^(Function|Procedure) {name}\b", code)
     assert start, f"missing {name}"
-    end = re.search(r"(?m)^End;", code[start.start():])
-    body = code[start.start():start.start() + end.end()]
-    return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    body = code[start.start() : start.start() + end.end()]
+    return re.sub(
+        r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
+        lambda m: m[0] if m[0].startswith("'") else " ",
+        body,
+        flags=re.DOTALL,
+    )
 
 
 def _branches(body: str) -> dict[str, str]:
@@ -89,11 +99,12 @@ def _branches(body: str) -> dict[str, str]:
     out = {}
     for k, m in enumerate(marks):
         stop = marks[k + 1].start() if k + 1 < len(marks) else len(body)
-        out[m.group(1)] = body[m.end():stop]
+        out[m.group(1)] = body[m.end() : stop]
     return out
 
 
 # --------------------------------------------------------------- the members
+
 
 def test_each_shape_member_is_a_row_of_the_member_table():
     for member, types in OWNERS.items():
@@ -140,12 +151,14 @@ def test_the_reader_names_every_member_it_reads():
 def test_a_value_is_checked_before_the_shape_is_touched():
     body = _raw("SchSetShape")
     first_write = min(m.start() for m in re.finditer(r"\w+Obj\.\w+ := ", body))
-    for check in ("If Not IsFloatStr(Value) Then Exit;",
-                  "If (Owner <= 2) And ((F <= 0) Or (F > 100000)) Then Exit;",
-                  "If (Owner = 3) And ((F < -360) Or (F > 360)) Then Exit;",
-                  "Else If LowerCase(Trim(Value)) <> 'false' Then Exit;",
-                  "N := SchLineWidthParam(Value);",
-                  "N := LineShapeOrdinal(Value);"):
+    for check in (
+        "If Not IsFloatStr(Value) Then Exit;",
+        "If (Owner <= 2) And ((F <= 0) Or (F > 100000)) Then Exit;",
+        "If (Owner = 3) And ((F < -360) Or (F > 360)) Then Exit;",
+        "Else If LowerCase(Trim(Value)) <> 'false' Then Exit;",
+        "N := SchLineWidthParam(Value);",
+        "N := LineShapeOrdinal(Value);",
+    ):
         assert body.index(check) < first_write, check
 
 
@@ -164,6 +177,7 @@ def test_every_write_is_read_back():
 
 # ------------------------------------------------------ getter and setter
 
+
 def test_the_getter_and_setter_send_shape_members_to_the_group_first():
     get = _raw("GetSchPropertyGated")
     assert "Else If SchShapeOwner(PropName) > 0 Then Result := SchGetShape(Obj, PropName)" in get
@@ -172,9 +186,11 @@ def test_the_getter_and_setter_send_shape_members_to_the_group_first():
     assert "ArcObj" not in get
     put = _raw("SetSchProperty")
     # The table answers before the Try, as for every gated member.
-    assert put.index("If SchMemberGate(Obj, PropName) = 0 Then") < put.index("SchShapeOwner(PropName)")
+    assert put.index("If SchMemberGate(Obj, PropName) = 0 Then") < put.index(
+        "SchShapeOwner(PropName)"
+    )
     at = put.index("Else If SchShapeOwner(PropName) > 0 Then")
-    branch = put[at:put.index("Else If PropName = 'Location.X'", at)]
+    branch = put[at : put.index("Else If PropName = 'Location.X'", at)]
     assert "WroteOK := SchSetShape(Obj, PropName, Value)" in branch
 
 
@@ -186,20 +202,20 @@ def test_a_create_refuses_a_shape_member_on_the_wrong_type():
 def test_an_image_has_a_corner_and_a_file():
     for name in ("GetSchPropertyGated", "SetSchProperty"):
         body = _raw(name)
-        corner = body[body.index("(PropName = 'Corner.X') Or (PropName = 'Corner.Y')"):]
-        corner = corner[:corner.index("'CornerXRadius'")]
+        corner = body[body.index("(PropName = 'Corner.X') Or (PropName = 'Corner.Y')") :]
+        corner = corner[: corner.index("'CornerXRadius'")]
         assert "Else If Obj.ObjectId = eImage Then" in corner, name
         assert "ImgObj := Obj;" in corner and "ImgObj.Corner" in corner, name
-        filename = body[body.index("(PropName = 'Filename') Or (PropName = 'FileName')"):]
-        filename = filename[:filename.index("'Comment'")]
+        filename = body[body.index("(PropName = 'Filename') Or (PropName = 'FileName')") :]
+        filename = filename[: filename.index("'Comment'")]
         assert "If (Obj.ObjectId = eImage) And (PropName = 'FileName') Then" in filename, name
         assert "ImgObj.FileName" in filename and "Filename'" in filename, name
 
 
 def test_a_corner_on_a_type_without_one_is_not_reported_written():
     body = _raw("SetSchProperty")
-    corner = body[body.index("(PropName = 'Corner.X') Or (PropName = 'Corner.Y')"):]
-    corner = corner[:corner.index("'CornerXRadius'")]
+    corner = body[body.index("(PropName = 'Corner.X') Or (PropName = 'Corner.Y')") :]
+    corner = corner[: corner.index("'CornerXRadius'")]
     assert re.search(r"End\s+Else\s+Matched := False;\s+End", corner)
 
 
@@ -211,9 +227,10 @@ def test_shape_numbers_compare_as_numbers_in_a_filter():
 
 # ------------------------------------------------------------- the bezier
 
+
 def test_a_bezier_takes_one_start_and_three_points_a_curve():
     body = _raw("SetSchVertices")
-    bez = body[body.index("If Obj.ObjectId = eBezier Then"):]
+    bez = body[body.index("If Obj.ObjectId = eBezier Then") :]
     bez, other = bez.split("Else", 1)[0], bez.split("Else", 1)[1]
     assert "If ((Xs.Count - 1) Mod 3) <> 0 Then Exit;" in bez
     assert bez.index("Obj.ClearAllVertices;") < bez.index("Obj.InsertVertex(I);")
@@ -242,13 +259,17 @@ def test_a_polyline_outline_takes_two_points_and_a_polygon_three():
 
 # --------------------------------------------- the library and the scope
 
+
 def test_a_component_create_goes_through_the_library_like_the_symbol_writers():
     for name in ("Gen_CreateObject", "Gen_BatchCreate"):
         body = _raw(name)
         assert "AddSchObject" not in body, name
         assert "AddLibSymbolPrim(SchLib, Component, NewObj);" in body, name
-        own = re.search(r"If Pos\('OwnerPartId=', PropsStr\) = 0 Then\s+"
-                        r"SetOwnerPart\(NewObj, Component\);", body)
+        own = re.search(
+            r"If Pos\('OwnerPartId=', PropsStr\) = 0 Then\s+"
+            r"SetOwnerPart\(NewObj, Component\);",
+            body,
+        )
         assert own, name
         assert own.end() < body.index("AddLibSymbolPrim(SchLib, Component, NewObj);"), name
         assert "MarkLibDirty(SchLib);" in body, name
@@ -258,7 +279,7 @@ def test_a_batch_create_refuses_a_scope_other_than_the_document_in_front():
     body = _raw("Gen_BatchCreate")
     refuse = body.index("If LowerCase(Trim(Scope)) <> 'active_doc' Then")
     assert refuse < body.index("SchObjectFactory(ObjTypeInt")
-    assert "ItemReason := 'SCOPE_NOT_SUPPORTED';" in body[refuse:refuse + 200]
+    assert "ItemReason := 'SCOPE_NOT_SUPPORTED';" in body[refuse : refuse + 200]
 
 
 def test_a_create_says_which_property_it_did_not_write():
@@ -271,6 +292,7 @@ def test_a_create_says_which_property_it_did_not_write():
 
 # ------------------------------------------------------- run under Free Pascal
 
+
 def _fpc() -> str:
     fpc = shutil.which("fpc")
     if not fpc:
@@ -280,20 +302,35 @@ def _fpc() -> str:
 
 #: (routine call, wanted result as Pascal text)
 LINE_SHAPES = [
-    ("LineShapeOrdinal('None')", "0"), ("LineShapeOrdinal('Arrow')", "1"),
-    ("LineShapeOrdinal('Solid Arrow')", "2"), ("LineShapeOrdinal('solid_arrow')", "2"),
-    ("LineShapeOrdinal('SOLIDARROW')", "2"), ("LineShapeOrdinal('Tail')", "3"),
-    ("LineShapeOrdinal('Solid-Tail')", "4"), ("LineShapeOrdinal(' circle ')", "5"),
-    ("LineShapeOrdinal('Square')", "6"), ("LineShapeOrdinal('3')", "3"),
-    ("LineShapeOrdinal('7')", "-1"), ("LineShapeOrdinal('-1')", "-1"),
-    ("LineShapeOrdinal('')", "-1"), ("LineShapeOrdinal('arrows')", "-1"),
+    ("LineShapeOrdinal('None')", "0"),
+    ("LineShapeOrdinal('Arrow')", "1"),
+    ("LineShapeOrdinal('Solid Arrow')", "2"),
+    ("LineShapeOrdinal('solid_arrow')", "2"),
+    ("LineShapeOrdinal('SOLIDARROW')", "2"),
+    ("LineShapeOrdinal('Tail')", "3"),
+    ("LineShapeOrdinal('Solid-Tail')", "4"),
+    ("LineShapeOrdinal(' circle ')", "5"),
+    ("LineShapeOrdinal('Square')", "6"),
+    ("LineShapeOrdinal('3')", "3"),
+    ("LineShapeOrdinal('7')", "-1"),
+    ("LineShapeOrdinal('-1')", "-1"),
+    ("LineShapeOrdinal('')", "-1"),
+    ("LineShapeOrdinal('arrows')", "-1"),
     ("LineShapeOrdinal('99999999999999999999')", "-1"),
     ("LineShapeOrdinal('-99999999999')", "-1"),
 ]
 NAMES = ["None", "Arrow", "Solid Arrow", "Tail", "Solid Tail", "Circle", "Square"]
-ANGLES = [((0, 360), True), ((360, 0), True), ((359.9995, 0), True),
-          ((-90, 270), True), ((90, 90.01), False), ((45, 225), False),
-          ((179.75, 179.75), True), ((0.0005, 360), True), ((1, 359), False)]
+ANGLES = [
+    ((0, 360), True),
+    ((360, 0), True),
+    ((359.9995, 0), True),
+    ((-90, 270), True),
+    ((90, 90.01), False),
+    ((45, 225), False),
+    ((179.75, 179.75), True),
+    ((0.0005, 360), True),
+    ((1, 359), False),
+]
 
 
 def test_line_shapes_angles_and_owners_run_under_free_pascal(tmp_path):
@@ -319,24 +356,28 @@ def test_line_shapes_angles_and_owners_run_under_free_pascal(tmp_path):
         check(f"SchShapeOwner('{member}') = 0")
     labels = list(checks)
 
-    program = "\n".join([
-        "program shapes;", "{$mode delphi}", "uses SysUtils;",
-        "const",
-        "  eLineShapeNone = 0; eLineShapeArrow = 1; eLineShapeSolidArrow = 2;",
-        "  eLineShapeTail = 3; eLineShapeSolidTail = 4; eLineShapeCircle = 5;",
-        "  eLineShapeSquare = 6;",
-        # DelphiScript passes -1 for the replace flags; Free Pascal wants a set.
-        "function StringReplace(const S, A, B: String; Flags: Integer): String;",
-        "begin Result := SysUtils.StringReplace(S, A, B, [rfReplaceAll]); end;",
-        _routine("Utils.pas", "IsIntStr"),
-        _routine("Generic.pas", "SchShapeOwner"),
-        _routine("Generic.pas", "LineShapeOrdinal"),
-        _routine("Generic.pas", "LineShapeName"),
-        _routine("Generic.pas", "SchAngleSame"),
-        "begin",
-        *checks,
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program shapes;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            "const",
+            "  eLineShapeNone = 0; eLineShapeArrow = 1; eLineShapeSolidArrow = 2;",
+            "  eLineShapeTail = 3; eLineShapeSolidTail = 4; eLineShapeCircle = 5;",
+            "  eLineShapeSquare = 6;",
+            # DelphiScript passes -1 for the replace flags; Free Pascal wants a set.
+            "function StringReplace(const S, A, B: String; Flags: Integer): String;",
+            "begin Result := SysUtils.StringReplace(S, A, B, [rfReplaceAll]); end;",
+            _routine("Utils.pas", "IsIntStr"),
+            _routine("Generic.pas", "SchShapeOwner"),
+            _routine("Generic.pas", "LineShapeOrdinal"),
+            _routine("Generic.pas", "LineShapeName"),
+            _routine("Generic.pas", "SchAngleSame"),
+            "begin",
+            *checks,
+            "end.",
+        ]
+    )
     path = tmp_path / "shapes.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)

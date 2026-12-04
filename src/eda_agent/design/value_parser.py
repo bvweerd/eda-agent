@@ -25,8 +25,15 @@ import re
 
 # Case-sensitive: M (mega) != m (milli). K accepted as a kilo alias for k.
 _PREFIX: dict[str, float] = {
-    "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "R": 1.0,
-    "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9,
+    "p": 1e-12,
+    "n": 1e-9,
+    "u": 1e-6,
+    "m": 1e-3,
+    "R": 1.0,
+    "k": 1e3,
+    "K": 1e3,
+    "M": 1e6,
+    "G": 1e9,
 }
 _PFX_CHARS = "pnumRkKMG"
 
@@ -77,8 +84,14 @@ def try_parse_value(text: str):
 
 
 _FORMAT_TABLE = [
-    (1e9, "G"), (1e6, "M"), (1e3, "k"), (1.0, ""),
-    (1e-3, "m"), (1e-6, "u"), (1e-9, "n"), (1e-12, "p"),
+    (1e9, "G"),
+    (1e6, "M"),
+    (1e3, "k"),
+    (1.0, ""),
+    (1e-3, "m"),
+    (1e-6, "u"),
+    (1e-9, "n"),
+    (1e-12, "p"),
 ]
 
 

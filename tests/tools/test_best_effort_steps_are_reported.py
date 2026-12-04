@@ -62,8 +62,7 @@ class _Bridge:
         if command == self.fail_command:
             raise RuntimeError("Altium is busy")
         if command == "project.get_project_path":
-            return {"project_dir": self.project_dir,
-                    "project_name": "P.PrjPcb"}
+            return {"project_dir": self.project_dir, "project_name": "P.PrjPcb"}
         return {"ok": True}
 
 
@@ -81,8 +80,8 @@ def workspace(tmp_path, monkeypatch):
     ws = tmp_path / "ws"
     ws.mkdir()
     monkeypatch.setattr(
-        config_module, "config",
-        config_module.config.model_copy(update={"workspace_dir": ws}))
+        config_module, "config", config_module.config.model_copy(update={"workspace_dir": ws})
+    )
 
     project = tmp_path / "proj"
     project.mkdir()
@@ -91,21 +90,21 @@ def workspace(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_a_failed_save_is_reported_by_the_checkpoint(
-        monkeypatch, workspace):
+async def test_a_failed_save_is_reported_by_the_checkpoint(monkeypatch, workspace):
     # The checkpoint saves its own project only (project.save), never
     # every open document.
-    bridge = _Bridge(fail_command="project.save",
-                     project_dir=str(workspace))
-    tool = _capture(application_module, "register_application_tools",
-                    "app_checkpoint", monkeypatch, bridge)
+    bridge = _Bridge(fail_command="project.save", project_dir=str(workspace))
+    tool = _capture(
+        application_module, "register_application_tools", "app_checkpoint", monkeypatch, bridge
+    )
 
     out = await tool()
 
     assert "application.save_all" not in bridge.calls
     assert out["saved"] is False, (
         "a checkpoint taken after a failed save must not look like one "
-        "taken after a successful save")
+        "taken after a successful save"
+    )
     assert out["save_error"]
     assert "on disk" in out["note"].lower()
     # The checkpoint is still taken: something beats nothing.
@@ -115,8 +114,9 @@ async def test_a_failed_save_is_reported_by_the_checkpoint(
 @pytest.mark.asyncio
 async def test_a_successful_save_says_so(monkeypatch, workspace):
     bridge = _Bridge(project_dir=str(workspace))
-    tool = _capture(application_module, "register_application_tools",
-                    "app_checkpoint", monkeypatch, bridge)
+    tool = _capture(
+        application_module, "register_application_tools", "app_checkpoint", monkeypatch, bridge
+    )
 
     out = await tool()
 
@@ -126,12 +126,12 @@ async def test_a_successful_save_says_so(monkeypatch, workspace):
 
 
 @pytest.mark.asyncio
-async def test_no_save_requested_means_no_claim_either_way(
-        monkeypatch, workspace):
+async def test_no_save_requested_means_no_claim_either_way(monkeypatch, workspace):
     """With save_first=False there is nothing to report, so report nothing."""
     bridge = _Bridge(project_dir=str(workspace))
-    tool = _capture(application_module, "register_application_tools",
-                    "app_checkpoint", monkeypatch, bridge)
+    tool = _capture(
+        application_module, "register_application_tools", "app_checkpoint", monkeypatch, bridge
+    )
 
     out = await tool(save_first=False)
 
@@ -142,23 +142,25 @@ async def test_no_save_requested_means_no_claim_either_way(
 @pytest.mark.asyncio
 async def test_a_failed_recompile_is_reported_by_the_review(monkeypatch):
     bridge = _Bridge(fail_command="project.force_recompile")
-    tool = _capture(review_module, "register_review_tools",
-                    "design_review_snapshot", monkeypatch, bridge)
+    tool = _capture(
+        review_module, "register_review_tools", "design_review_snapshot", monkeypatch, bridge
+    )
 
-    out = await tool(sections=["components"], include_bom=False,
-                     force_recompile=True)
+    out = await tool(sections=["components"], include_bom=False, force_recompile=True)
 
     assert out["_recompile_failed"], (
         "the caller asked for fresh connectivity and did not get it; "
-        "silence here means the review trusts stale data")
+        "silence here means the review trusts stale data"
+    )
     assert "stale" in out["_recompile_note"].lower()
 
 
 @pytest.mark.asyncio
 async def test_a_review_without_force_recompile_claims_nothing(monkeypatch):
     bridge = _Bridge()
-    tool = _capture(review_module, "register_review_tools",
-                    "design_review_snapshot", monkeypatch, bridge)
+    tool = _capture(
+        review_module, "register_review_tools", "design_review_snapshot", monkeypatch, bridge
+    )
 
     out = await tool(sections=["components"], include_bom=False)
 

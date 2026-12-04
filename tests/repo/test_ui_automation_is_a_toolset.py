@@ -46,15 +46,18 @@ def _tools():
 # The surface exists at all.
 # --------------------------------------------------------------------
 
-@pytest.mark.parametrize("name", [
-    "app_press_dialog_button",
-    "app_drive_dialogs",
-    "app_run_ui_command",
-])
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "app_press_dialog_button",
+        "app_drive_dialogs",
+        "app_run_ui_command",
+    ],
+)
 def test_the_missing_primitives_are_registered(name):
     """Each of these was working code with no way to call it."""
-    assert name in _tools(), (
-        f"{name} is the tool that stops a session hand-rolling a script")
+    assert name in _tools(), f"{name} is the tool that stops a session hand-rolling a script"
 
 
 def test_pressing_a_button_is_reachable_without_the_wizard():
@@ -63,12 +66,14 @@ def test_pressing_a_button_is_reachable_without_the_wizard():
     source = inspect.getsource(tools["app_press_dialog_button"])
     assert "windows.click" in source, (
         "the generic press must use the same click path proven against "
-        "TXPBitBtn, not a second implementation")
+        "TXPBitBtn, not a second implementation"
+    )
 
 
 # --------------------------------------------------------------------
 # Bridge independence. The property that makes these usable at all.
 # --------------------------------------------------------------------
+
 
 def test_no_ui_tool_sends_a_bridge_command():
     """A modal blocks the scripting engine; these must not need it.
@@ -79,8 +84,8 @@ def test_no_ui_tool_sends_a_bridge_command():
     """
     source = inspect.getsource(uiauto)
     assert "send_command" not in source, (
-        "a UI tool that sends a bridge command cannot answer the modal "
-        "that is blocking the bridge")
+        "a UI tool that sends a bridge command cannot answer the modal that is blocking the bridge"
+    )
 
 
 def test_the_pid_lookup_is_shared_not_reinvented():
@@ -88,32 +93,37 @@ def test_the_pid_lookup_is_shared_not_reinvented():
     source = inspect.getsource(uiauto)
     assert source.count("get_altium_status()") <= 2, (
         "resolve the pid through _altium_pid; each inlined copy is a "
-        "place the not-running check can be forgotten")
+        "place the not-running check can be forgotten"
+    )
 
 
 # --------------------------------------------------------------------
 # The composite. Its whole reason for existing is the modal.
 # --------------------------------------------------------------------
 
+
 def test_the_composite_drives_dialogs_in_the_same_call():
     """Menu click and dialog drive must not be two round-trips."""
     source = inspect.getsource(_tools()["app_run_ui_command"])
     assert "menu.click_path" in source and "dialog_driver.drive" in source, (
         "a command that raises a modal blocks the bridge, so the drive "
-        "has to happen inside the same call as the click")
+        "has to happen inside the same call as the click"
+    )
 
 
 def test_the_composite_defaults_to_presenting_not_committing():
     """A named command may proceed; changing the design may not."""
     signature = inspect.signature(_tools()["app_run_ui_command"])
     assert signature.parameters["allow_commit"].default is False, (
-        "a change order must be presented, not executed, unless asked")
+        "a change order must be presented, not executed, unless asked"
+    )
     assert signature.parameters["allow_confirm"].default is True, (
-        "a command invoked on purpose needs its 'yes, go ahead' "
-        "answered or it does nothing at all")
+        "a command invoked on purpose needs its 'yes, go ahead' answered or it does nothing at all"
+    )
     assert signature.parameters["dry_run"].default is False, (
         "unlike the bare driver, naming a command to RUN and having "
-        "nothing happen is not what the caller asked for")
+        "nothing happen is not what the caller asked for"
+    )
 
 
 def test_the_bare_driver_defaults_to_dry_run():
@@ -129,12 +139,14 @@ def test_a_failed_menu_click_does_not_report_success():
     source = inspect.getsource(_tools()["app_run_ui_command"])
     assert 'return {"ok": False, "stage": "menu"' in source, (
         "a menu path that did not resolve must fail here, not fall "
-        "through to a driver with nothing to drive")
+        "through to a driver with nothing to drive"
+    )
 
 
 # --------------------------------------------------------------------
 # Menu discovery, which had no tool at all.
 # --------------------------------------------------------------------
+
 
 def test_listing_a_menu_activates_altium_first():
     """The bug that made discovery useless.
@@ -152,8 +164,8 @@ def test_listing_a_menu_activates_altium_first():
     popup, which needs the focus.
     """
     assert hasattr(menu, "bring_to_front"), (
-        "activation must be a shared step, or the next caller that "
-        "needs it will forget it again")
+        "activation must be a shared step, or the next caller that needs it will forget it again"
+    )
     source = inspect.getsource(menu._list_path)
     assert "bring_to_front" in source
 
@@ -167,8 +179,7 @@ def test_listing_returns_one_level_not_every_open_popup():
     not exist.
     """
     source = inspect.getsource(menu._list_path)
-    assert "_newest_popup" in source, (
-        "read back only the popup the last click opened")
+    assert "_newest_popup" in source, "read back only the popup the last click opened"
     assert hasattr(menu, "_newest_popup")
 
 
@@ -176,7 +187,8 @@ def test_listing_always_closes_the_menu_it_opened():
     """A dropped menu swallows the next click."""
     source = inspect.getsource(menu._list_path)
     assert "finally:" in source and "close_open_menu" in source, (
-        "a discovery call must not change what the editor does next")
+        "a discovery call must not change what the editor does next"
+    )
 
 
 def test_an_empty_path_means_the_menu_bar():
@@ -189,12 +201,14 @@ def test_an_empty_path_means_the_menu_bar():
 # The gate on the generic press.
 # --------------------------------------------------------------------
 
+
 def test_a_committing_press_is_refused_by_default():
     """A driver walking an unfamiliar dialog must not execute one."""
     source = inspect.getsource(_tools()["app_press_dialog_button"])
     assert "dialog_driver.COMMITTING" in source, (
         "reuse the driver's own notion of a committing caption rather "
-        "than a second word list that can drift from it")
+        "than a second word list that can drift from it"
+    )
     assert "allow_irreversible" in source
 
 
@@ -230,11 +244,15 @@ ECO_BUTTONS = [
 
 def _eco_window():
     return real_windows.Window(
-        hwnd=4242, class_name="TChangeManagementForm",
-        title="Engineering Change Order", pid=1,
-        controls=[real_windows.Control(hwnd=i, class_name=c, text=t,
-                                       style=0, enabled=e)
-                  for i, (c, t, e) in enumerate(ECO_BUTTONS, start=1)])
+        hwnd=4242,
+        class_name="TChangeManagementForm",
+        title="Engineering Change Order",
+        pid=1,
+        controls=[
+            real_windows.Control(hwnd=i, class_name=c, text=t, style=0, enabled=e)
+            for i, (c, t, e) in enumerate(ECO_BUTTONS, start=1)
+        ],
+    )
 
 
 class _FakeWindows:
@@ -309,7 +327,8 @@ async def test_the_ampersand_is_ignored_and_disabled_is_refused(press):
     assert out["ok"] is False
     assert "disabled" in out["reason"], (
         "the caption must match through the ampersand, or this would "
-        "fail as 'not a button' and hide the real state")
+        "fail as 'not a button' and hide the real state"
+    )
     assert fake.clicked == []
 
 
@@ -348,8 +367,11 @@ async def test_a_failed_menu_click_never_reaches_the_driver(monkeypatch):
         @staticmethod
         def click_path(pid, path, **kwargs):
             calls.append(("click", path))
-            return {"ok": False, "reason": "'Nope' is not on the menu bar",
-                    "offered": ["Tools", "Design"]}
+            return {
+                "ok": False,
+                "reason": "'Nope' is not on the menu bar",
+                "offered": ["Tools", "Design"],
+            }
 
     class _Driver:
         COMMITTING = ("commit",)
@@ -371,14 +393,13 @@ async def test_a_failed_menu_click_never_reaches_the_driver(monkeypatch):
 
     assert out["ok"] is False
     assert out["stage"] == "menu"
-    assert ("drive", None) not in calls, (
-        "the driver must not run when the command never fired")
+    assert ("drive", None) not in calls, "the driver must not run when the command never fired"
 
 
 @pytest.mark.asyncio
-async def test_a_drive_that_stopped_for_a_human_is_not_a_success(
-        monkeypatch):
+async def test_a_drive_that_stopped_for_a_human_is_not_a_success(monkeypatch):
     """An unanswered dialog left on screen is not a completed command."""
+
     class _Menu:
         @staticmethod
         def click_path(pid, path, **kwargs):
@@ -389,8 +410,7 @@ async def test_a_drive_that_stopped_for_a_human_is_not_a_success(
 
         @staticmethod
         def drive(*a, **k):
-            return {"ok": True, "stopped_for_a_human": True,
-                    "steps": [{"kind": "error"}]}
+            return {"ok": True, "stopped_for_a_human": True, "steps": [{"kind": "error"}]}
 
     monkeypatch.setattr(uiauto, "menu", _Menu)
     monkeypatch.setattr(uiauto, "dialog_driver", _Driver)
@@ -400,7 +420,8 @@ async def test_a_drive_that_stopped_for_a_human_is_not_a_success(
 
     assert out["ok"] is False, (
         "a command that raised something nobody could answer has not "
-        "succeeded, whatever the driver's own ok says")
+        "succeeded, whatever the driver's own ok says"
+    )
     assert out["dialogs"]["stopped_for_a_human"] is True
 
 
@@ -426,12 +447,18 @@ async def test_a_drive_that_stopped_for_a_human_is_not_a_success(
 # out of the dialog.
 # --------------------------------------------------------------------
 
+
 def _dialog(buttons, title="Comparator Results (No Differences)"):
     return real_windows.Window(
-        hwnd=99, class_name="TMessageForm", title=title, pid=1,
-        controls=[real_windows.Control(hwnd=i, class_name="TXPBitBtn",
-                                       text=t, style=0, enabled=True)
-                  for i, t in enumerate(buttons, start=1)])
+        hwnd=99,
+        class_name="TMessageForm",
+        title=title,
+        pid=1,
+        controls=[
+            real_windows.Control(hwnd=i, class_name="TXPBitBtn", text=t, style=0, enabled=True)
+            for i, t in enumerate(buttons, start=1)
+        ],
+    )
 
 
 class _StuckWindows(_FakeWindows):
@@ -442,8 +469,7 @@ class _StuckWindows(_FakeWindows):
 
 
 @pytest.mark.asyncio
-async def test_a_sole_dismiss_that_leaves_the_dialog_open_is_a_failure(
-        monkeypatch):
+async def test_a_sole_dismiss_that_leaves_the_dialog_open_is_a_failure(monkeypatch):
     """The exact live case, and the regression this file is named for."""
     fake = _StuckWindows([_dialog(["OK"])])
     monkeypatch.setattr(uiauto, "windows", fake)
@@ -454,7 +480,8 @@ async def test_a_sole_dismiss_that_leaves_the_dialog_open_is_a_failure(
     assert fake.clicked == ["OK"], "the press must still be attempted"
     assert out["ok"] is False, (
         "the only button on the dialog was pressed and the dialog is "
-        "still there; reporting success hides a wedged editor")
+        "still there; reporting success hides a wedged editor"
+    )
     assert out["dialog_closed"] is False
     assert "did not take" in out["reason"]
 
@@ -481,9 +508,13 @@ async def test_validate_may_leave_the_change_order_open(monkeypatch):
     read, and judging it by the window going away would report a
     correct press as broken.
     """
-    fake = _StuckWindows([_dialog(
-        ["Validate Changes", "Execute Changes", "Close"],
-        title="Engineering Change Order")])
+    fake = _StuckWindows(
+        [
+            _dialog(
+                ["Validate Changes", "Execute Changes", "Close"], title="Engineering Change Order"
+            )
+        ]
+    )
     monkeypatch.setattr(uiauto, "windows", fake)
     monkeypatch.setattr(uiauto, "_altium_pid", lambda: (1234, None))
 
@@ -494,16 +525,20 @@ async def test_validate_may_leave_the_change_order_open(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("buttons,caption", [
-    (["OK", "Cancel"], "OK"),
-    (["OK", "Cancel"], "Cancel"),
-    # The field report: a Spanish prompt, pressed three times, each one
-    # reported ok while the same window stayed up until a person came.
-    (["Aceptar", "Cancelar"], "Aceptar"),
-    (["Aceptar", "Cancelar"], "Cancelar"),
-])
+@pytest.mark.parametrize(
+    "buttons,caption",
+    [
+        (["OK", "Cancel"], "OK"),
+        (["OK", "Cancel"], "Cancel"),
+        # The field report: a Spanish prompt, pressed three times, each one
+        # reported ok while the same window stayed up until a person came.
+        (["Aceptar", "Cancelar"], "Aceptar"),
+        (["Aceptar", "Cancelar"], "Cancelar"),
+    ],
+)
 async def test_a_dismiss_that_changed_nothing_fails_whatever_the_buttons(
-        monkeypatch, buttons, caption):
+    monkeypatch, buttons, caption
+):
     """A second button is no excuse when the press had no effect at all.
 
     It used to be: only a SOLE button was judged, so an OK beside a
@@ -529,10 +564,13 @@ class _AdvancingWindows(_StuckWindows):
         if window is None or not self.clicked:
             return window
         return real_windows.Window(
-            hwnd=window.hwnd, class_name=window.class_name,
-            title=window.title, pid=window.pid,
-            controls=window.controls + [real_windows.Control(
-                hwnd=50, class_name="TLabel", text="Step 2 of 3")])
+            hwnd=window.hwnd,
+            class_name=window.class_name,
+            title=window.title,
+            pid=window.pid,
+            controls=window.controls
+            + [real_windows.Control(hwnd=50, class_name="TLabel", text="Step 2 of 3")],
+        )
 
 
 class _PromptingWindows(_StuckWindows):
@@ -547,8 +585,7 @@ class _PromptingWindows(_StuckWindows):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("screen", [_AdvancingWindows, _PromptingWindows])
-async def test_a_press_that_moved_the_dialog_on_is_not_condemned(
-        monkeypatch, screen):
+async def test_a_press_that_moved_the_dialog_on_is_not_condemned(monkeypatch, screen):
     """The other direction: staying open is fine when something happened."""
     fake = screen([_dialog(["Next", "Cancel"], title="Wizard")])
     monkeypatch.setattr(uiauto, "windows", fake)
@@ -562,8 +599,7 @@ async def test_a_press_that_moved_the_dialog_on_is_not_condemned(
 
 
 @pytest.mark.asyncio
-async def test_an_unrecognised_caption_that_stays_open_is_not_verified(
-        monkeypatch):
+async def test_an_unrecognised_caption_that_stays_open_is_not_verified(monkeypatch):
     """No role means no expectation, and no claim of a checked outcome."""
     fake = _StuckWindows([_dialog(["Refresh", "Close"], title="Messages")])
     monkeypatch.setattr(uiauto, "windows", fake)
@@ -584,6 +620,5 @@ def test_a_posted_click_aims_at_the_middle_of_the_control():
     import inspect
 
     source = inspect.getsource(real_windows.click)
-    assert "GetClientRect" in source, (
-        "the press must compute a point inside the control")
+    assert "GetClientRect" in source, "the press must compute a point inside the control"
     assert "lparam" in source

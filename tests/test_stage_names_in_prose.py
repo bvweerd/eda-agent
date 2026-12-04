@@ -52,6 +52,7 @@ _FILES = (
 
 def _stages() -> tuple[str, ...]:
     from eda_agent.design.session import STAGES
+
     return STAGES
 
 
@@ -63,7 +64,7 @@ def _windows(text: str) -> list[str]:
     """
     out = []
     for match in re.finditer(re.escape(_ANCHOR), text):
-        window = text[match.end():match.end() + 160]
+        window = text[match.end() : match.end() + 160]
         out.append(re.split(r"\n\s*\n|\.\s", window, maxsplit=1)[0])
     return out
 
@@ -101,12 +102,12 @@ def test_both_copies_of_the_instruction_are_present():
     missing = [str(f) for f in _FILES if not (_ROOT / f).is_file()]
     assert not missing, f"expected these to carry the instruction: {missing}"
 
-    without = [str(f) for f in _FILES
-               if _ANCHOR not in (_ROOT / f).read_text(encoding="utf-8")]
+    without = [str(f) for f in _FILES if _ANCHOR not in (_ROOT / f).read_text(encoding="utf-8")]
     assert not without, (
         f"the phrase {_ANCHOR!r} is gone from {without}, so this test now "
         "checks nothing. If the instruction was reworded, update _ANCHOR "
-        "rather than deleting the check.")
+        "rather than deleting the check."
+    )
 
 
 def test_every_stage_the_instruction_names_exists():
@@ -118,17 +119,18 @@ def test_every_stage_the_instruction_names_exists():
         named = _named_stages(text)
         assert named, (
             f"{rel} carries the instruction but names no stage; the list "
-            "formatting changed and this test is reading nothing")
+            "formatting changed and this test is reading nothing"
+        )
         for name in named:
             checked += 1
             if name not in stages:
                 problems.append(f"{rel}: {name!r}")
-    assert checked >= 4, (
-        f"only {checked} stage names read across {len(_FILES)} files")
+    assert checked >= 4, f"only {checked} stage names read across {len(_FILES)} files"
     assert not problems, (
         "agent instructions name pipeline stages that do not exist: "
         + ", ".join(problems)
-        + f". Valid stages: {sorted(stages)}")
+        + f". Valid stages: {sorted(stages)}"
+    )
 
 
 def test_the_two_copies_agree_with_each_other():
@@ -138,13 +140,14 @@ def test_the_two_copies_agree_with_each_other():
     still disagree about which ones deserve a checkpoint, which would
     make the skill and the built-in guidance quietly contradict.
     """
-    named = {rel: sorted(_known_stages(
-        (_ROOT / rel).read_text(encoding="utf-8"))) for rel in _FILES}
+    named = {
+        rel: sorted(_known_stages((_ROOT / rel).read_text(encoding="utf-8"))) for rel in _FILES
+    }
     values = list(named.values())
     assert values[0], "no stages read from the first copy"
     assert values[0] == values[1], (
-        "the two copies of the checkpoint instruction name different "
-        f"stages: {named}")
+        f"the two copies of the checkpoint instruction name different stages: {named}"
+    )
 
 
 def test_a_renamed_stage_would_be_caught():
@@ -154,4 +157,5 @@ def test_a_renamed_stage_would_be_caught():
     assert len(stages) == 13, (
         "the pipeline length changed; test_agent_facing_text_matches_code "
         "owns the count, but this assertion exists so a rename that also "
-        "changes the length is not mistaken for a formatting problem")
+        "changes the length is not mistaken for a formatting problem"
+    )

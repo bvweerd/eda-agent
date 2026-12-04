@@ -41,9 +41,11 @@ def strip_routing(board: LayoutBoard) -> LayoutBoard:
     out.tracks = [t for t in out.tracks if t.comp or t.keepout]
     out.arcs = [a for a in out.arcs if a.comp or a.keepout]
     out.vias = [v for v in out.vias if v.comp]
-    out.regions = [r for r in out.regions
-                   if r.kind in ("plane", "pour_boundary", "keepout", "cutout")
-                   or r.comp]
+    out.regions = [
+        r
+        for r in out.regions
+        if r.kind in ("plane", "pour_boundary", "keepout", "cutout") or r.comp
+    ]
     return out
 
 
@@ -121,15 +123,22 @@ def connection_lengths(board: LayoutBoard) -> list[tuple[float, float, int]]:
     tracks: dict[str, list] = defaultdict(list)
     for t in board.tracks:
         if not (t.comp or t.keepout) and t.net and t.layer in signal:
-            tracks[t.net].append((t.layer, t.x1, t.y1, t.x2, t.y2, t.width,
-                                  math.hypot(t.x2 - t.x1, t.y2 - t.y1)))
+            tracks[t.net].append(
+                (t.layer, t.x1, t.y1, t.x2, t.y2, t.width, math.hypot(t.x2 - t.x1, t.y2 - t.y1))
+            )
     for a in board.arcs:
         if not (a.comp or a.keepout) and a.net and a.layer in signal:
             span = abs(a.a2 - a.a1) % 360.0 or 360.0
-            ends = [(a.cx + a.radius * math.cos(math.radians(g)),
-                     a.cy + a.radius * math.sin(math.radians(g))) for g in (a.a1, a.a2)]
-            tracks[a.net].append((a.layer, *ends[0], *ends[1], a.width,
-                                  a.radius * math.radians(span)))
+            ends = [
+                (
+                    a.cx + a.radius * math.cos(math.radians(g)),
+                    a.cy + a.radius * math.sin(math.radians(g)),
+                )
+                for g in (a.a1, a.a2)
+            ]
+            tracks[a.net].append(
+                (a.layer, *ends[0], *ends[1], a.width, a.radius * math.radians(span))
+            )
     vias: dict[str, list] = defaultdict(list)
     for v in board.vias:
         if not v.comp and v.net:
@@ -149,7 +158,7 @@ def connection_lengths(board: LayoutBoard) -> list[tuple[float, float, int]]:
                 ends[key] = P + V + len(ends)
             return ends[key]
 
-        for (layer, x1, y1, x2, y2, _, length) in ts:
+        for layer, x1, y1, x2, y2, _, length in ts:
             edges.append((node(layer, x1, y1), node(layer, x2, y2), length, 1))
         # Pads, vias and tracks per layer, in buckets, for the joins.
         cell = 50.0
@@ -171,20 +180,30 @@ def connection_lengths(board: LayoutBoard) -> list[tuple[float, float, int]]:
                     s = v.shape_on(layer)
                     file(layer, s.bbox, ("via", k, s))
         for k, (layer, x1, y1, x2, y2, w, _) in enumerate(ts):
-            file(layer, (min(x1, x2) - w / 2, min(y1, y2) - w / 2,
-                         max(x1, x2) + w / 2, max(y1, y2) + w / 2), ("track", k, None))
+            file(
+                layer,
+                (
+                    min(x1, x2) - w / 2,
+                    min(y1, y2) - w / 2,
+                    max(x1, x2) + w / 2,
+                    max(y1, y2) + w / 2,
+                ),
+                ("track", k, None),
+            )
         for (layer, x, y), e in list(ends.items()):
             seen = set()
-            for kind, k, s in grid.get((layer, int(math.floor(x / cell)),
-                                        int(math.floor(y / cell))), ()):
+            for kind, k, s in grid.get(
+                (layer, int(math.floor(x / cell)), int(math.floor(y / cell))), ()
+            ):
                 if (kind, k) in seen:
                     continue
                 seen.add((kind, k))
                 if kind == "pad" or kind == "via":
                     if geom.clearance(geom.circle(x, y, 0.0), s) <= JOIN_TOL:
                         c = pads[k] if kind == "pad" else vs[k]
-                        edges.append((k if kind == "pad" else P + k, e,
-                                      math.hypot(x - c.x, y - c.y), 0))
+                        edges.append(
+                            (k if kind == "pad" else P + k, e, math.hypot(x - c.x, y - c.y), 0)
+                        )
                     continue
                 _, x1, y1, x2, y2, w, length = ts[k]
                 dx, dy = x2 - x1, y2 - y1
@@ -238,7 +257,7 @@ def connection_lengths(board: LayoutBoard) -> list[tuple[float, float, int]]:
         # A few sources at a time: a whole ground net at once is a matrix of
         # pads by nodes.
         for k0 in range(0, len(sources), 32):
-            chunk = sources[k0:k0 + 32]
+            chunk = sources[k0 : k0 + 32]
             dist, pred = dijkstra(graph, directed=False, indices=chunk, return_predecessors=True)
             row = {s: k for k, s in enumerate(chunk)}
             for i, j, d in pairs:
@@ -267,10 +286,12 @@ def detour_stats(board: LayoutBoard) -> dict:
     ratios = sorted(length / d for length, d, _ in rows)
     pieces = sorted(k for _, _, k in rows)
     n = len(ratios)
-    out = {"connections": n,
-           "median": round(ratios[n // 2] if n % 2 else (ratios[n // 2 - 1] + ratios[n // 2]) / 2, 4),
-           "p95": round(ratios[min(n - 1, int(math.ceil(0.95 * n)) - 1)], 4),
-           "pieces_median": pieces[n // 2]}
+    out = {
+        "connections": n,
+        "median": round(ratios[n // 2] if n % 2 else (ratios[n // 2 - 1] + ratios[n // 2]) / 2, 4),
+        "p95": round(ratios[min(n - 1, int(math.ceil(0.95 * n)) - 1)], 4),
+        "pieces_median": pieces[n // 2],
+    }
     for at in DETOUR_AT:
         out[f"over_{at:g}".replace(".", "_")] = sum(1 for r in ratios if r > at)
     return out
@@ -301,7 +322,9 @@ def via_clusters(board: LayoutBoard, clearance: float | None = None) -> dict:
 
     buckets: dict[tuple, list] = {}
     for i, v in enumerate(vs):
-        buckets.setdefault((int(math.floor(v.x / reach)), int(math.floor(v.y / reach))), []).append(i)
+        buckets.setdefault((int(math.floor(v.x / reach)), int(math.floor(v.y / reach))), []).append(
+            i
+        )
     for (bx, by), members in buckets.items():
         for i in members:
             a = vs[i]
@@ -340,7 +363,8 @@ class Score:
             "missing_connections": self.missing_connections,
             "connections_needed": self.connections_needed,
             "violations": self.violations,
-            "vias": self.vias, "length": self.length,
+            "vias": self.vias,
+            "length": self.length,
             "seconds": round(self.seconds, 2),
             "unevaluated_rules": self.unevaluated_rules,
         }
@@ -350,9 +374,17 @@ def score(board: LayoutBoard, seconds: float = 0.0) -> Score:
     rules = RuleSet.from_board(board)
     rep = run_drc(board, rules)
     stats = routing_stats(board)
-    return Score(rep.completion, rep.missing_connections, rep.connections_needed,
-                 len(rep.violations), stats["vias"], stats["length"], seconds,
-                 dict(rep.unrouted), rules.unevaluated())
+    return Score(
+        rep.completion,
+        rep.missing_connections,
+        rep.connections_needed,
+        len(rep.violations),
+        stats["vias"],
+        stats["length"],
+        seconds,
+        dict(rep.unrouted),
+        rules.unevaluated(),
+    )
 
 
 @dataclass
@@ -366,7 +398,9 @@ class RouteResult:
         h, e = self.human, self.engine
         return {
             "board": self.board,
-            "human": h.as_dict(), "start": self.start.as_dict(), "engine": e.as_dict(),
+            "human": h.as_dict(),
+            "start": self.start.as_dict(),
+            "engine": e.as_dict(),
             # Ratios against the person's board; above 1 is worse.
             "vias_vs_human": round(e.vias / h.vias, 3) if h.vias else None,
             "length_vs_human": round(e.length / h.length, 3) if h.length else None,
@@ -390,8 +424,7 @@ def route_benchmark(board: LayoutBoard, engine: Engine) -> RouteResult:
 
 #: Parts a placement benchmark leaves where the person put them: what sits
 #: where it does for mechanical reasons, not for the circuit.
-FIXED_PREFIXES = ("J", "P", "CN", "USB", "H", "MH", "FID", "TP", "T", "BTN", "SW",
-                  "K", "BT", "ANT")
+FIXED_PREFIXES = ("J", "P", "CN", "USB", "H", "MH", "FID", "TP", "T", "BTN", "SW", "K", "BT", "ANT")
 
 
 def is_fixed(comp) -> bool:
@@ -495,8 +528,10 @@ def decoupling_distances(board: LayoutBoard, ic_pads: int = 8) -> list[float]:
         nets = [p.net for p in ps]
         if not all(nets) or nets[0] == nets[1] or min(len(by_net.get(n, [])) for n in nets) < 3:
             continue
-        best = min((math.hypot(p.x - q.x, p.y - q.y) for p in ps for q in by_net[p.net]
-                    if q.comp in ics), default=None)
+        best = min(
+            (math.hypot(p.x - q.x, p.y - q.y) for p in ps for q in by_net[p.net] if q.comp in ics),
+            default=None,
+        )
         if best is not None:
             out.append(best)
     return out

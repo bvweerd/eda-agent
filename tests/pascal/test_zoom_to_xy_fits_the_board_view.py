@@ -31,7 +31,7 @@ def _body() -> str:
 def _board_branch() -> str:
     body = _body()
     start = body.index("If Board <> Nil Then")
-    return body[start:body.index("Else If SchDoc <> Nil Then", start)]
+    return body[start : body.index("Else If SchDoc <> Nil Then", start)]
 
 
 def test_the_board_branch_does_not_jump_to_a_location_marker():

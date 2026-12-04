@@ -47,8 +47,8 @@ class BGA:
     comp: str
     layer: str
     pitch: float
-    ball: float                    # ball pad diameter
-    pads: list[int]                # indices into board.pads
+    ball: float  # ball pad diameter
+    pads: list[int]  # indices into board.pads
     ij: dict[int, tuple[int, int]] = field(default_factory=dict)
     ring: dict[int, int] = field(default_factory=dict)
     center: tuple[float, float] = (0.0, 0.0)
@@ -72,7 +72,7 @@ def find_bgas(board: LayoutBoard, min_balls: int = 16) -> list[BGA]:
         ys = np.array([board.pads[i].y for i in idx])
         rot = board.pads[idx[0]].rotation
         if abs(rot % 90.0) > 0.01 and abs((rot % 90.0) - 90.0) > 0.01:
-            continue    # a lattice at an angle: not handled yet
+            continue  # a lattice at an angle: not handled yet
         ux = np.unique(np.round(xs, 2))
         uy = np.unique(np.round(ys, 2))
         steps = np.concatenate([np.diff(ux), np.diff(uy)])
@@ -92,8 +92,7 @@ def find_bgas(board: LayoutBoard, min_balls: int = 16) -> list[BGA]:
         if nx < 4 or ny < 4:
             continue
         ball = float(np.median([board.pads[i].copper[0].w for i in idx]))
-        bga = BGA(comp, layer, pitch, ball, list(idx),
-                  center=(float(xs.mean()), float(ys.mean())))
+        bga = BGA(comp, layer, pitch, ball, list(idx), center=(float(xs.mean()), float(ys.mean())))
         for k, i in enumerate(idx):
             a, b = int(gi[k]), int(gj[k])
             bga.ij[i] = (a, b)
@@ -106,7 +105,7 @@ def find_bgas(board: LayoutBoard, min_balls: int = 16) -> list[BGA]:
 class FanoutPlan:
     vias: list[Via] = field(default_factory=list)
     tracks: list[Track] = field(default_factory=list)
-    by_pad: dict[int, Via] = field(default_factory=dict)   # pad index -> its via
+    by_pad: dict[int, Via] = field(default_factory=dict)  # pad index -> its via
 
 
 def plan_fanout(router, bgas: list[BGA]) -> FanoutPlan:
@@ -119,7 +118,7 @@ def plan_fanout(router, bgas: list[BGA]) -> FanoutPlan:
     board = router.board
     pads = board.pads
     by_net = {j.name: j for j in router.jobs}
-    placed: list[tuple[float, float, float, str]] = []   # x, y, radius, net
+    placed: list[tuple[float, float, float, str]] = []  # x, y, radius, net
     for bga in bgas:
         width = router.w_def
         c = router.c
@@ -134,8 +133,15 @@ def plan_fanout(router, bgas: list[BGA]) -> FanoutPlan:
             if via is None:
                 continue
             x, y, style, stub = via
-            v = Via(x, y, style.diameter, style.hole, board.copper_layers()[0],
-                    board.copper_layers()[-1], p.net)
+            v = Via(
+                x,
+                y,
+                style.diameter,
+                style.hole,
+                board.copper_layers()[0],
+                board.copper_layers()[-1],
+                p.net,
+            )
             plan.vias.append(v)
             plan.by_pad[i] = v
             placed.append((x, y, style.diameter / 2, p.net))
@@ -159,8 +165,11 @@ def _choose(router, job, bga: BGA, pad, placed):
                 continue
             if stub and room < r + 0.0:
                 continue
-            if any(math.hypot(x - px, y - py) < r + pr + router.c - EPS
-                   for px, py, pr, net in placed if net != job.name):
+            if any(
+                math.hypot(x - px, y - py) < r + pr + router.c - EPS
+                for px, py, pr, net in placed
+                if net != job.name
+            ):
                 continue
             if router.via_leaves_web(style, x, y):
                 continue
@@ -205,6 +214,7 @@ def _stub_clear(router, job, pad, x: float, y: float) -> bool:
 # ---------------------------------------------------------------------------
 # Planes and pours
 # ---------------------------------------------------------------------------
+
 
 def _area(pad) -> float:
     c = pad.copper[0] if pad.copper else None
@@ -298,8 +308,13 @@ def plane_fanout(ctx) -> None:
         if ctx.joined_elsewhere(net) and _via_array(ctx, e):
             rep["exposed_pad_arrays"] = rep.get("exposed_pad_arrays", 0) + 1
         for q in ctx.comp_pads.get(board.pads[e].comp, []):
-            if q != e and board.pads[q].net == net and q not in r.laid_joined \
-                    and board.pads[q].is_smd and _stub_to(ctx, q, e):
+            if (
+                q != e
+                and board.pads[q].net == net
+                and q not in r.laid_joined
+                and board.pads[q].is_smd
+                and _stub_to(ctx, q, e)
+            ):
                 rep["exposed_pad_stubs"] = rep.get("exposed_pad_stubs", 0) + 1
     todo = []
     # Pads the board's own copper already takes to a via of their net.
@@ -311,8 +326,13 @@ def plane_fanout(ctx) -> None:
             continue
         for p in pads:
             i = index[id(p)]
-            if (not p.is_smd or not p.copper or i in r.via_pads or i in r.laid_via
-                    or i in r.laid_joined):
+            if (
+                not p.is_smd
+                or not p.copper
+                or i in r.via_pads
+                or i in r.laid_via
+                or i in r.laid_joined
+            ):
                 continue
             if i in on_barrel:
                 rep["already_joined"] = rep.get("already_joined", 0) + 1
@@ -377,8 +397,9 @@ def _dogbone(ctx, i: int) -> bool:
                 room = _grid_room(r, nid, row, x, y)
                 if room < rv - EPS:
                     continue
-                cost = dist + (k > 0) * r.pitch + s * 2 * r.pitch \
-                    + (room < rv + channel) * 4 * r.pitch
+                cost = (
+                    dist + (k > 0) * r.pitch + s * 2 * r.pitch + (room < rv + channel) * 4 * r.pitch
+                )
                 cands.append((cost, k, s, step, x, y, v))
     cands.sort(key=lambda t: t[:4])
     for _, _, _, _, x, y, v in cands:
@@ -423,7 +444,7 @@ def _via_array(ctx, e: int) -> bool:
     v = ctx.vias(net)[0]
     rv = v.diameter / 2
     pitch = max(2.0 * v.diameter, v.diameter + 2.0 * r.c)
-    margin = 2.0                        # inside the pad's edge
+    margin = 2.0  # inside the pad's edge
     x0, y0, x1, y1 = sh.bbox
     nx = max(1, int((x1 - x0 - 2 * (rv + margin)) // pitch) + 1)
     ny = max(1, int((y1 - y0 - 2 * (rv + margin)) // pitch) + 1)

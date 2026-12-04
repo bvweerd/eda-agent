@@ -6,6 +6,7 @@ and which pins changed net.
 Used to review an edit before drawing it, or to hold a design read back
 from its sheets (design_plan_from_sheet) against the plan it was drawn from.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -50,9 +51,11 @@ def compare_plans(before: DesignPlan, after: DesignPlan) -> dict[str, Any]:
         "new_nets": sorted(new_nets - old_nets),
         "dropped_nets": sorted(old_nets - new_nets),
         "rewired_nets": rewired,
-        "pins_changing_net": [{"pin": p, "was": old_pins[p], "now": new_pins[p]}
-                              for p in sorted(old_pins.keys() & new_pins.keys())
-                              if old_pins[p] != new_pins[p]],
+        "pins_changing_net": [
+            {"pin": p, "was": old_pins[p], "now": new_pins[p]}
+            for p in sorted(old_pins.keys() & new_pins.keys())
+            if old_pins[p] != new_pins[p]
+        ],
     }
     result["identical"] = not any(result.values())
     return result

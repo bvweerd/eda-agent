@@ -63,17 +63,18 @@ def _line_width(prim: dict[str, Any], default_mils: float = 4.0) -> float:
 @dataclass
 class SchRenderOptions:
     """Tuning knobs for the SVG output. All units are mils unless noted."""
-    margin: int = 200                # padding around the geometry bbox
-    pin_stroke_mils: float = 4.0     # pin stub line width
-    wire_stroke_mils: float = 6.0    # net wire line width
+
+    margin: int = 200  # padding around the geometry bbox
+    pin_stroke_mils: float = 4.0  # pin stub line width
+    wire_stroke_mils: float = 6.0  # net wire line width
     component_stroke_mils: float = 6.0
     junction_radius_mils: float = 18.0
     pin_dot_radius_mils: float = 6.0
-    label_font_mils: int = 60        # net labels
-    designator_font_mils: int = 70   # component designator
-    libref_font_mils: int = 50       # component library reference
-    pin_font_mils: int = 35          # pin name/number
-    title: str | None = None         # optional <title>
+    label_font_mils: int = 60  # net labels
+    designator_font_mils: int = 70  # component designator
+    libref_font_mils: int = 50  # component library reference
+    pin_font_mils: int = 35  # pin name/number
+    title: str | None = None  # optional <title>
     # Y-axis: Altium origin is bottom-left, SVG is top-left -- flip on render.
     flip_y: bool = True
 
@@ -83,8 +84,7 @@ class SchRenderOptions:
 # ---------------------------------------------------------------------------
 
 
-def render_sch_svg(geometry: dict[str, Any],
-                   options: SchRenderOptions | None = None) -> str:
+def render_sch_svg(geometry: dict[str, Any], options: SchRenderOptions | None = None) -> str:
     """Render the SchDoc geometry payload to a self-contained SVG string.
 
     Args:
@@ -107,14 +107,13 @@ def render_sch_svg(geometry: dict[str, Any],
     # Sheet symbols sit under components so any nets drawn on top remain
     # visible. They're a top-level construct (hierarchical sub-sheets),
     # not components.
-    pieces.append(_render_sheet_symbols(
-        geometry.get("sheet_symbols") or [], opt))
-    pieces.append(_render_components(
-        geometry.get("components") or [],
-        geometry.get("pins") or [], opt))
-    pieces.append(_render_junctions(
-        geometry.get("junctions") or [], opt,
-        wires=geometry.get("wires") or []))
+    pieces.append(_render_sheet_symbols(geometry.get("sheet_symbols") or [], opt))
+    pieces.append(
+        _render_components(geometry.get("components") or [], geometry.get("pins") or [], opt)
+    )
+    pieces.append(
+        _render_junctions(geometry.get("junctions") or [], opt, wires=geometry.get("wires") or [])
+    )
     pieces.append(_render_net_labels(geometry.get("net_labels") or [], opt))
     pieces.append(_render_ports(geometry.get("ports") or [], opt))
     pieces.append(_render_power_ports(geometry.get("power_ports") or [], opt))
@@ -129,8 +128,7 @@ def render_sch_svg(geometry: dict[str, Any],
 # ---------------------------------------------------------------------------
 
 
-def _compute_viewbox_and_root(geometry: dict[str, Any],
-                              opt: SchRenderOptions) -> list[str]:
+def _compute_viewbox_and_root(geometry: dict[str, Any], opt: SchRenderOptions) -> list[str]:
     minx, miny, maxx, maxy = _bbox(geometry)
     if minx == maxx or miny == maxy:
         # Degenerate: pad a 1000-mil square at origin so something renders.
@@ -148,7 +146,7 @@ def _compute_viewbox_and_root(geometry: dict[str, Any],
     else:
         view = f"{minx} {miny} {width} {height}"
         bg_x, bg_y = minx, miny
-    title = (geometry.get("doc") or "schematic")
+    title = geometry.get("doc") or "schematic"
     pieces: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}" '
         f'preserveAspectRatio="xMidYMid meet" '
@@ -162,12 +160,12 @@ def _compute_viewbox_and_root(geometry: dict[str, Any],
     # The grid sits OUTSIDE the Y-flip so it stays aligned with the
     # viewBox regardless of the per-element transforms applied later.
     pieces.append(
-        f'<defs>'
+        f"<defs>"
         f'<pattern id="sch-grid" x="0" y="0" width="100" height="100" '
         f'patternUnits="userSpaceOnUse">'
         f'<circle cx="0" cy="0" r="2" fill="#c8d4e8"/>'
-        f'</pattern>'
-        f'</defs>'
+        f"</pattern>"
+        f"</defs>"
         f'<rect x="{bg_x}" y="{bg_y}" width="{width}" height="{height}" '
         f'fill="white"/>'
         f'<rect x="{bg_x}" y="{bg_y}" width="{width}" height="{height}" '
@@ -254,24 +252,19 @@ def _embedded_style() -> str:
 # ---------------------------------------------------------------------------
 
 
-def _render_wires(wires: Iterable[dict[str, Any]],
-                  opt: SchRenderOptions) -> str:
+def _render_wires(wires: Iterable[dict[str, Any]], opt: SchRenderOptions) -> str:
     out: list[str] = ['<g class="wires">']
     for w in wires:
         verts = w.get("verts") or []
         if len(verts) < 2:
             continue
         pts = " ".join(f"{v[0]},{v[1]}" for v in verts)
-        out.append(
-            f'<polyline class="wire" stroke-width="{opt.wire_stroke_mils}" '
-            f'points="{pts}"/>'
-        )
+        out.append(f'<polyline class="wire" stroke-width="{opt.wire_stroke_mils}" points="{pts}"/>')
     out.append("</g>")
     return "".join(out)
 
 
-def _render_buses(buses: Iterable[dict[str, Any]],
-                  opt: SchRenderOptions) -> str:
+def _render_buses(buses: Iterable[dict[str, Any]], opt: SchRenderOptions) -> str:
     """Bus lines -- drawn thicker than wires to read as a separate
     construct. Same vertex API as wires.
     """
@@ -282,15 +275,12 @@ def _render_buses(buses: Iterable[dict[str, Any]],
         if len(verts) < 2:
             continue
         pts = " ".join(f"{v[0]},{v[1]}" for v in verts)
-        out.append(
-            f'<polyline class="bus" stroke-width="{sw}" points="{pts}"/>'
-        )
+        out.append(f'<polyline class="bus" stroke-width="{sw}" points="{pts}"/>')
     out.append("</g>")
     return "".join(out)
 
 
-def _render_sheet_symbols(symbols: Iterable[dict[str, Any]],
-                          opt: SchRenderOptions) -> str:
+def _render_sheet_symbols(symbols: Iterable[dict[str, Any]], opt: SchRenderOptions) -> str:
     """Hierarchical sheet symbols -- the labelled boxes on a top sheet
     that represent sub-sheets. Renders the body, a coloured header bar
     carrying the sheet name, the referenced .SchDoc filename below the
@@ -317,8 +307,8 @@ def _render_sheet_symbols(symbols: Iterable[dict[str, Any]],
         #   x range: [x, x + w]
         #   y range: [y - h, y]    -- extends DOWN from the location
         # Header bar sits at the TOP of the body (highest Y).
-        body_top = y           # top edge in Altium-native coords
-        body_bot = y - h       # bottom edge
+        body_top = y  # top edge in Altium-native coords
+        body_bot = y - h  # bottom edge
         head_bot = y - head_h  # bottom of the header bar
         out.append(
             f'<g class="sheet-sym" data-sheet="{_xml(name)}" '
@@ -329,33 +319,36 @@ def _render_sheet_symbols(symbols: Iterable[dict[str, Any]],
             # Header bar across the top of the box (path so just the
             # top corners round, not the bottom of the header).
             f'<path class="sheet-sym-head" d="'
-            f'M {x + 18} {head_bot} '
-            f'L {x + w - 18} {head_bot} '
-            f'Q {x + w} {head_bot} {x + w} {head_bot + 18} '
-            f'L {x + w} {body_top - 18} '
-            f'Q {x + w} {body_top} {x + w - 18} {body_top} '
-            f'L {x + 18} {body_top} '
-            f'Q {x} {body_top} {x} {body_top - 18} '
-            f'L {x} {head_bot + 18} '
-            f'Q {x} {head_bot} {x + 18} {head_bot} '
+            f"M {x + 18} {head_bot} "
+            f"L {x + w - 18} {head_bot} "
+            f"Q {x + w} {head_bot} {x + w} {head_bot + 18} "
+            f"L {x + w} {body_top - 18} "
+            f"Q {x + w} {body_top} {x + w - 18} {body_top} "
+            f"L {x + 18} {body_top} "
+            f"Q {x} {body_top} {x} {body_top - 18} "
+            f"L {x} {head_bot + 18} "
+            f"Q {x} {head_bot} {x + 18} {head_bot} "
             f'Z"/>'
         )
         # Title (sheet name) inside the header bar.
         out.append(
             _flippable_text(
-                x + w / 2, body_top - head_h / 2,
+                x + w / 2,
+                body_top - head_h / 2,
                 f'class="sheet-sym-title" font-size="{opt.designator_font_mils}" '
                 f'text-anchor="middle" dominant-baseline="middle"',
-                name, opt,
+                name,
+                opt,
             )
         )
         # Referenced .SchDoc filename below the body (below body_bot).
         out.append(
             _flippable_text(
-                x + w / 2, body_bot - 40,
-                f'class="sheet-sym-file" font-size="{opt.libref_font_mils}" '
-                f'text-anchor="middle"',
-                fname, opt,
+                x + w / 2,
+                body_bot - 40,
+                f'class="sheet-sym-file" font-size="{opt.libref_font_mils}" text-anchor="middle"',
+                fname,
+                opt,
             )
         )
         # Sheet entries -- IO stubs on the edges. Their coordinates are
@@ -376,10 +369,12 @@ def _render_sheet_symbols(symbols: Iterable[dict[str, Any]],
                 f'data-iotype="{iotype}">'
                 f'<circle class="sheet-entry" cx="{ex}" cy="{ey}" r="8"/>'
                 + _flippable_text(
-                    ex + label_dx, ey,
+                    ex + label_dx,
+                    ey,
                     f'class="sheet-entry-label" font-size="{opt.pin_font_mils}" '
                     f'text-anchor="{anchor}" dominant-baseline="middle"',
-                    ename, opt,
+                    ename,
+                    opt,
                 )
                 + "</g>"
             )
@@ -388,9 +383,9 @@ def _render_sheet_symbols(symbols: Iterable[dict[str, Any]],
     return "".join(out)
 
 
-def _render_components(components: Iterable[dict[str, Any]],
-                       pins: Iterable[dict[str, Any]],
-                       opt: SchRenderOptions) -> str:
+def _render_components(
+    components: Iterable[dict[str, Any]], pins: Iterable[dict[str, Any]], opt: SchRenderOptions
+) -> str:
     # Bucket pins by their owning component so we draw stubs inside the
     # component's <g>. data-* attributes are kept on every element so a
     # downstream consumer (dashboard, agent) can wire interaction.
@@ -410,10 +405,7 @@ def _render_components(components: Iterable[dict[str, Any]],
         body_w = max(1.0, x2 - x1)
         body_h = max(1.0, y2 - y1)
 
-        out.append(
-            f'<g class="comp" data-designator="{_xml(des)}" '
-            f'data-lib-ref="{_xml(lib)}">'
-        )
+        out.append(f'<g class="comp" data-designator="{_xml(des)}" data-lib-ref="{_xml(lib)}">')
         # Invisible bounding-box hit target. Without it, mouse hover
         # only fires on the actual painted geometry (lines, fills) -- so
         # blank space inside a symbol body, gaps between pins, etc. all
@@ -460,12 +452,12 @@ def _render_components(components: Iterable[dict[str, Any]],
         # renderer reads from.
         comp_pins = by_comp.get(des) or []
         for p in comp_pins:
-            bx = float(p.get("x", 0))           # body-side root
+            bx = float(p.get("x", 0))  # body-side root
             by = float(p.get("y", 0))
             rot = int(p.get("rot", 0)) % 360
             length = float(p.get("len", 0) or 0)
             dx, dy = _PIN_DIR.get(rot, (1, 0))
-            px = bx + dx * length               # electrical end
+            px = bx + dx * length  # electrical end
             py = by + dy * length
             electrical = str(p.get("electrical", "") or "")
             out.append(
@@ -491,10 +483,11 @@ def _render_components(components: Iterable[dict[str, Any]],
             anchor = _pin_text_anchor(rot)
             out.append(
                 _flippable_text(
-                    label_x, label_y,
-                    f'class="pin-label" font-size="{opt.pin_font_mils}" '
-                    f'text-anchor="{anchor}"',
-                    p.get("name", ""), opt,
+                    label_x,
+                    label_y,
+                    f'class="pin-label" font-size="{opt.pin_font_mils}" text-anchor="{anchor}"',
+                    p.get("name", ""),
+                    opt,
                 )
             )
             # Pin number, half-step further inside.
@@ -502,10 +495,11 @@ def _render_components(components: Iterable[dict[str, Any]],
             num_y = by + dy * (length * 0.45 + 10)
             out.append(
                 _flippable_text(
-                    num_x, num_y,
-                    f'class="pin-num" font-size="{opt.pin_font_mils}" '
-                    f'text-anchor="middle"',
-                    p.get("des", ""), opt,
+                    num_x,
+                    num_y,
+                    f'class="pin-num" font-size="{opt.pin_font_mils}" text-anchor="middle"',
+                    p.get("des", ""),
+                    opt,
                 )
             )
             out.append("</g>")
@@ -521,12 +515,14 @@ def _render_components(components: Iterable[dict[str, Any]],
             pcolor = _altium_color(prm.get("color"), "#6b7280")
             out.append(
                 _flippable_text(
-                    float(prm.get("x", 0)), float(prm.get("y", 0)),
+                    float(prm.get("x", 0)),
+                    float(prm.get("y", 0)),
                     f'class="param" font-size="{opt.libref_font_mils}" '
                     f'text-anchor="start" '
                     f'data-param="{_xml(prm.get("name", ""))}" '
                     f'fill="{pcolor}"',
-                    ptext, opt,
+                    ptext,
+                    opt,
                 )
             )
 
@@ -534,18 +530,20 @@ def _render_components(components: Iterable[dict[str, Any]],
         cx = (x1 + x2) / 2.0
         out.append(
             _flippable_text(
-                cx, y2 + 30,
-                f'class="designator" font-size="{opt.designator_font_mils}" '
-                f'text-anchor="middle"',
-                des, opt,
+                cx,
+                y2 + 30,
+                f'class="designator" font-size="{opt.designator_font_mils}" text-anchor="middle"',
+                des,
+                opt,
             )
         )
         out.append(
             _flippable_text(
-                cx, y1 - 30 - opt.libref_font_mils,
-                f'class="libref" font-size="{opt.libref_font_mils}" '
-                f'text-anchor="middle"',
-                lib, opt,
+                cx,
+                y1 - 30 - opt.libref_font_mils,
+                f'class="libref" font-size="{opt.libref_font_mils}" text-anchor="middle"',
+                lib,
+                opt,
             )
         )
         out.append("</g>")
@@ -554,9 +552,9 @@ def _render_components(components: Iterable[dict[str, Any]],
     return "".join(out)
 
 
-def _collect_auto_junctions(wires: Iterable[dict[str, Any]],
-                             explicit: Iterable[dict[str, Any]]
-                             ) -> list[dict[str, float]]:
+def _collect_auto_junctions(
+    wires: Iterable[dict[str, Any]], explicit: Iterable[dict[str, Any]]
+) -> list[dict[str, float]]:
     """Combine explicit eJunction objects with auto-detected T-junctions.
 
     Altium doesn't always materialise an eJunction object where wires
@@ -604,19 +602,20 @@ def _collect_auto_junctions(wires: Iterable[dict[str, Any]],
     for w in wires_list:
         verts = w.get("verts") or []
         for i in range(len(verts) - 1):
-            segments.append((
-                (float(verts[i][0]), float(verts[i][1])),
-                (float(verts[i+1][0]), float(verts[i+1][1])),
-            ))
+            segments.append(
+                (
+                    (float(verts[i][0]), float(verts[i][1])),
+                    (float(verts[i + 1][0]), float(verts[i + 1][1])),
+                )
+            )
 
-    def on_interior(px: float, py: float,
-                    ax: float, ay: float, bx: float, by: float) -> bool:
-        if abs(ax - bx) < TOL:                 # vertical segment
+    def on_interior(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> bool:
+        if abs(ax - bx) < TOL:  # vertical segment
             if abs(px - ax) > TOL:
                 return False
             lo, hi = (ay, by) if ay < by else (by, ay)
             return lo + TOL < py < hi - TOL
-        if abs(ay - by) < TOL:                 # horizontal segment
+        if abs(ay - by) < TOL:  # horizontal segment
             if abs(py - ay) > TOL:
                 return False
             lo, hi = (ax, bx) if ax < bx else (bx, ax)
@@ -633,8 +632,9 @@ def _collect_auto_junctions(wires: Iterable[dict[str, Any]],
 
     for px, py in endpoints:
         for (ax, ay), (bx, by) in segments:
-            if (abs(px - ax) < TOL and abs(py - ay) < TOL) \
-               or (abs(px - bx) < TOL and abs(py - by) < TOL):
+            if (abs(px - ax) < TOL and abs(py - ay) < TOL) or (
+                abs(px - bx) < TOL and abs(py - by) < TOL
+            ):
                 continue
             if on_interior(px, py, ax, ay, bx, by):
                 push(px, py)
@@ -643,9 +643,11 @@ def _collect_auto_junctions(wires: Iterable[dict[str, Any]],
     return out
 
 
-def _render_junctions(junctions: Iterable[dict[str, Any]],
-                      opt: SchRenderOptions,
-                      wires: Iterable[dict[str, Any]] | None = None) -> str:
+def _render_junctions(
+    junctions: Iterable[dict[str, Any]],
+    opt: SchRenderOptions,
+    wires: Iterable[dict[str, Any]] | None = None,
+) -> str:
     out: list[str] = ['<g class="junctions">']
     if wires is None:
         # Backwards compat: render only the explicit ones.
@@ -655,16 +657,12 @@ def _render_junctions(junctions: Iterable[dict[str, Any]],
     for j in merged:
         x = j.get("x", 0)
         y = j.get("y", 0)
-        out.append(
-            f'<circle class="junction" cx="{x}" cy="{y}" '
-            f'r="{opt.junction_radius_mils}"/>'
-        )
+        out.append(f'<circle class="junction" cx="{x}" cy="{y}" r="{opt.junction_radius_mils}"/>')
     out.append("</g>")
     return "".join(out)
 
 
-def _render_net_labels(labels: Iterable[dict[str, Any]],
-                       opt: SchRenderOptions) -> str:
+def _render_net_labels(labels: Iterable[dict[str, Any]], opt: SchRenderOptions) -> str:
     out: list[str] = ['<g class="net-labels">']
     for n in labels:
         text = n.get("text", "")
@@ -673,10 +671,11 @@ def _render_net_labels(labels: Iterable[dict[str, Any]],
         out.append(
             f'<g class="net-label-group" data-net="{_xml(text)}">'
             + _flippable_text(
-                x, y,
-                f'class="net-label" font-size="{opt.label_font_mils}" '
-                f'text-anchor="start"',
-                text, opt,
+                x,
+                y,
+                f'class="net-label" font-size="{opt.label_font_mils}" text-anchor="start"',
+                text,
+                opt,
             )
             + "</g>"
         )
@@ -684,8 +683,7 @@ def _render_net_labels(labels: Iterable[dict[str, Any]],
     return "".join(out)
 
 
-def _render_ports(ports: Iterable[dict[str, Any]],
-                  opt: SchRenderOptions) -> str:
+def _render_ports(ports: Iterable[dict[str, Any]], opt: SchRenderOptions) -> str:
     out: list[str] = ['<g class="ports">']
     for p in ports:
         text = p.get("text", "")
@@ -702,10 +700,12 @@ def _render_ports(ports: Iterable[dict[str, Any]],
             f'<rect class="port-body" x="{x}" y="{y - h / 2}" '
             f'width="{w}" height="{h}" rx="20"/>'
             + _flippable_text(
-                x + w / 2, y,
+                x + w / 2,
+                y,
                 f'class="port-text" font-size="{opt.label_font_mils}" '
                 f'text-anchor="middle" dominant-baseline="middle"',
-                text, opt,
+                text,
+                opt,
             )
             + "</g>"
         )
@@ -713,15 +713,14 @@ def _render_ports(ports: Iterable[dict[str, Any]],
     return "".join(out)
 
 
-def _render_power_ports(power_ports: Iterable[dict[str, Any]],
-                        opt: SchRenderOptions) -> str:
+def _render_power_ports(power_ports: Iterable[dict[str, Any]], opt: SchRenderOptions) -> str:
     out: list[str] = ['<g class="power-ports">']
     for p in power_ports:
         text = p.get("text", "")
         x = float(p.get("x", 0))
         y = float(p.get("y", 0))
-        rot = int(p.get("rot", 90)) % 360       # 90 = VCC-up default
-        style = int(p.get("style", 2))          # 2 = Bar default
+        rot = int(p.get("rot", 90)) % 360  # 90 = VCC-up default
+        style = int(p.get("style", 2))  # 2 = Bar default
         out.append(_power_glyph(x, y, rot, style, text, opt))
     out.append("</g>")
     return "".join(out)
@@ -731,14 +730,13 @@ def _render_power_ports(power_ports: Iterable[dict[str, Any]],
 # from the Pascal handler (no remap). Ground variants extend AWAY from
 # the connection point regardless of the Orientation field -- that's
 # the convention even though Altium stores GND with Orientation=270.
-_POWER_STYLE_BAR = 0       # Circle (rare, drawn as small circle)
+_POWER_STYLE_BAR = 0  # Circle (rare, drawn as small circle)
 # Common: 1=Arrow, 2=Bar, 3=Wave, 4=PowerGround, 5=SignalGround, 6=Earth,
 # 7..11 are GOST variants we treat the same as their non-GOST cousins.
 _GROUND_STYLES = {4, 5, 6, 9, 10, 11}
 
 
-def _power_glyph(x: float, y: float, rot: int, style: int, text: str,
-                 opt: SchRenderOptions) -> str:
+def _power_glyph(x: float, y: float, rot: int, style: int, text: str, opt: SchRenderOptions) -> str:
     """Render one Altium power-port symbol respecting Orientation + Style.
 
     The connection point is at ``(x, y)``. The stub extends along the
@@ -750,8 +748,7 @@ def _power_glyph(x: float, y: float, rot: int, style: int, text: str,
     """
     # Unit vector pointing FROM the connection point OUT to the glyph tip.
     # rot is in degrees in Altium-native (+Y = up).
-    dirs = {0: (1.0, 0.0), 90: (0.0, 1.0),
-            180: (-1.0, 0.0), 270: (0.0, -1.0)}
+    dirs = {0: (1.0, 0.0), 90: (0.0, 1.0), 180: (-1.0, 0.0), 270: (0.0, -1.0)}
     dx, dy = dirs.get(rot % 360, (0.0, 1.0))
     # Perpendicular, used for drawing the bar(s).
     nx, ny = -dy, dx
@@ -762,14 +759,13 @@ def _power_glyph(x: float, y: float, rot: int, style: int, text: str,
 
     sw = opt.wire_stroke_mils
     parts = [
-        f'<g class="power-port" data-net="{_xml(text)}" '
-        f'data-style="{style}" data-rot="{rot}">',
+        f'<g class="power-port" data-net="{_xml(text)}" data-style="{style}" data-rot="{rot}">',
         # Stub from connection to glyph tip.
         f'<line class="power-line" stroke-width="{sw}" '
         f'x1="{x}" y1="{y}" x2="{tip_x}" y2="{tip_y}"/>',
     ]
 
-    text_offset = 60   # default for non-ground glyphs
+    text_offset = 60  # default for non-ground glyphs
 
     if style in _GROUND_STYLES:
         # Stacked horizontal bars decreasing in width -- the universal
@@ -833,7 +829,7 @@ def _power_glyph(x: float, y: float, rot: int, style: int, text: str,
         parts.append(
             f'<path class="power-line" fill="none" stroke-width="{sw}" '
             f'd="M {tip_x + nx * a} {tip_y + ny * a} '
-            f'q {dx * a} {dy * a} {nx * -a + dx * a} {ny * -a + dy * a} '
+            f"q {dx * a} {dy * a} {nx * -a + dx * a} {ny * -a + dy * a} "
             f't {nx * -a + dx * a} {ny * -a + dy * a}"/>'
         )
         text_offset = stub_len + 80
@@ -854,10 +850,11 @@ def _power_glyph(x: float, y: float, rot: int, style: int, text: str,
     label_y = y + dy * text_offset
     parts.append(
         _flippable_text(
-            label_x, label_y,
-            f'class="power-text" font-size="{opt.label_font_mils}" '
-            f'text-anchor="middle"',
-            text, opt,
+            label_x,
+            label_y,
+            f'class="power-text" font-size="{opt.label_font_mils}" text-anchor="middle"',
+            text,
+            opt,
         )
     )
     parts.append("</g>")
@@ -1012,8 +1009,9 @@ def _render_primitive(p: dict[str, Any], opt: SchRenderOptions) -> str:
     return ""
 
 
-def _pin_glyph(px: float, py: float, dx: int, dy: int,
-               electrical: str, opt: SchRenderOptions) -> str:
+def _pin_glyph(
+    px: float, py: float, dx: int, dy: int, electrical: str, opt: SchRenderOptions
+) -> str:
     """Emit a small SVG fragment for the pin's electrical-type indicator.
 
     Conventions follow IEC/IEEE schematic styling:
@@ -1047,20 +1045,14 @@ def _pin_glyph(px: float, py: float, dx: int, dy: int,
         b1_x, b1_y = px + perp_x * hw, py + perp_y * hw
         b2_x, b2_y = px - perp_x * hw, py - perp_y * hw
         points = f"{tip_x},{tip_y} {b1_x},{b1_y} {b2_x},{b2_y}"
-        return (
-            f'<polygon class="pin-glyph pin-glyph-input" '
-            f'points="{points}" fill="#8b6914"/>'
-        )
+        return f'<polygon class="pin-glyph pin-glyph-input" points="{points}" fill="#8b6914"/>'
     if electrical == "output":
         tip_x = px + dx * size
         tip_y = py + dy * size
         b1_x, b1_y = px + perp_x * hw, py + perp_y * hw
         b2_x, b2_y = px - perp_x * hw, py - perp_y * hw
         points = f"{tip_x},{tip_y} {b1_x},{b1_y} {b2_x},{b2_y}"
-        return (
-            f'<polygon class="pin-glyph pin-glyph-output" '
-            f'points="{points}" fill="#8b6914"/>'
-        )
+        return f'<polygon class="pin-glyph pin-glyph-output" points="{points}" fill="#8b6914"/>'
     if electrical == "io":
         # Diamond at the electrical end: 4 vertices at +/- dx and +/- perp.
         d = size * 0.7
@@ -1091,8 +1083,7 @@ def _pin_glyph(px: float, py: float, dx: int, dy: int,
     return ""
 
 
-def _flippable_text(x: float, y: float, attrs: str, text: Any,
-                    opt: SchRenderOptions) -> str:
+def _flippable_text(x: float, y: float, attrs: str, text: Any, opt: SchRenderOptions) -> str:
     """Emit a <text> that reads upright even when we've flipped Y.
 
     With ``transform="scale(1,-1)"`` wrapping the whole canvas, text would
@@ -1104,6 +1095,6 @@ def _flippable_text(x: float, y: float, attrs: str, text: Any,
         return (
             f'<g transform="translate({x},{y}) scale(1,-1)">'
             f'<text {attrs} x="0" y="0">{safe}</text>'
-            f'</g>'
+            f"</g>"
         )
     return f'<text {attrs} x="{x}" y="{y}">{safe}</text>'

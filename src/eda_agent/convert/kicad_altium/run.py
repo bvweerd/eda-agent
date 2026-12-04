@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Run an import plan: each step is one of this server's own tools."""
+
 from __future__ import annotations
 
 import json
@@ -8,17 +9,29 @@ from typing import Any
 
 #: Tools whose own argument is a list: steps in a row join their lists
 #: when every other argument is the same.
-LIST_ARGS = {"lib_add_symbol_lines": "lines", "lib_add_footprint_tracks": "tracks",
-             "lib_add_footprint_regions": "regions"}
+LIST_ARGS = {
+    "lib_add_symbol_lines": "lines",
+    "lib_add_footprint_tracks": "tracks",
+    "lib_add_footprint_regions": "regions",
+}
 
 #: Tools that act on the current symbol, footprint or sheet, one object
 #: per call: steps in a row become one call with ``items``, which Altium
 #: runs in order as one edit.
-ITEM_TOOLS = frozenset({
-    "lib_add_symbol_rectangle", "lib_add_symbol_arc", "lib_add_symbol_polygon",
-    "lib_add_symbol_text", "lib_add_footprint_arc", "lib_add_footprint_text",
-    "sch_place_sheet_entry", "sch_place_no_erc", "sch_place_port",
-    "lib_link_footprint"})
+ITEM_TOOLS = frozenset(
+    {
+        "lib_add_symbol_rectangle",
+        "lib_add_symbol_arc",
+        "lib_add_symbol_polygon",
+        "lib_add_symbol_text",
+        "lib_add_footprint_arc",
+        "lib_add_footprint_text",
+        "sch_place_sheet_entry",
+        "sch_place_no_erc",
+        "sch_place_port",
+        "lib_link_footprint",
+    }
+)
 
 #: The most items one call carries (Altium runs up to 200 as one edit).
 MAX_ITEMS = 200
@@ -34,9 +47,12 @@ def gather_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
         last = out[-1] if out else None
         if last is not None and last["tool"] == tool:
             key = LIST_ARGS.get(tool)
-            if key and isinstance(args.get(key), list) and \
-                    {k: v for k, v in last["args"].items() if k != key} == \
-                    {k: v for k, v in args.items() if k != key}:
+            if (
+                key
+                and isinstance(args.get(key), list)
+                and {k: v for k, v in last["args"].items() if k != key}
+                == {k: v for k, v in args.items() if k != key}
+            ):
                 last["args"][key] = last["args"][key] + args[key]
                 continue
             if tool in ITEM_TOOLS and "items" not in args:
@@ -95,9 +111,18 @@ async def run_steps(mcp, steps: list[dict[str, Any]], stage: str) -> dict[str, A
         except Exception as exc:  # noqa: BLE001 - a tool error is a report
             reply = {"success": False, "error": str(exc)}
         if failed(reply):
-            return {"ok": False, "stage": stage, "done": done, "of": len(steps),
-                    "failed_step": {"index": i, "tool": step["tool"],
-                                    "args": _brief(step["args"]), "reply": reply}}
+            return {
+                "ok": False,
+                "stage": stage,
+                "done": done,
+                "of": len(steps),
+                "failed_step": {
+                    "index": i,
+                    "tool": step["tool"],
+                    "args": _brief(step["args"]),
+                    "reply": reply,
+                },
+            }
         done += 1
     return {"ok": True, "stage": stage, "done": done, "of": len(steps)}
 

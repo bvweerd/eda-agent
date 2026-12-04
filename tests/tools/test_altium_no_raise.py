@@ -16,6 +16,7 @@ arguments hands an MCP client a stack trace, which is the one failure
 it cannot act on, and that property is the tool's own regardless of
 what Pascal returns.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -98,7 +99,8 @@ _NAMES = sorted(n for n in _TOOLS if n not in _SET_ASIDE)
 def test_the_surface_is_broad_enough_to_be_worth_guarding():
     assert len(_NAMES) > 300, (
         f"only {len(_NAMES)} altium tools registered; the registration "
-        f"path changed and this file is guarding a remnant")
+        f"path changed and this file is guarding a remnant"
+    )
 
 
 def test_no_altium_tool_raises_at_its_caller(tmp_path):
@@ -124,9 +126,11 @@ def test_no_altium_tool_raises_at_its_caller(tmp_path):
         with pytest.MonkeyPatch.context() as mp:
             install_bridge_fake(mp, tmp_path, _PermissiveBridge())
             fn = _TOOLS[name]
-            kwargs = {pname: _empty_for(p.annotation)
-                      for pname, p in inspect.signature(fn).parameters.items()
-                      if p.default is inspect.Parameter.empty}
+            kwargs = {
+                pname: _empty_for(p.annotation)
+                for pname, p in inspect.signature(fn).parameters.items()
+                if p.default is inspect.Parameter.empty
+            }
             try:
                 result = asyncio.run(fn(**kwargs))
             except Exception as exc:  # noqa: BLE001 - the error goes into the result
@@ -136,4 +140,5 @@ def test_no_altium_tool_raises_at_its_caller(tmp_path):
                 problems.append(f"{name} returned {type(result).__name__}")
     assert not problems, (
         "a tool refuses or reports; it does not throw at its caller, and a "
-        "reply an MCP client can read is an object:\n  " + "\n  ".join(problems))
+        "reply an MCP client can read is an object:\n  " + "\n  ".join(problems)
+    )

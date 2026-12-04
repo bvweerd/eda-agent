@@ -48,11 +48,13 @@ def _project(monkeypatch, bridge):
 async def test_import_placement_packs_records(monkeypatch):
     b = RecBridge()
     tools = _pcb(monkeypatch, b)
-    await tools["pcb_import_placement"]([
-        {"designator": "U1", "x": 5000, "y": 4000, "rotation": 90, "side": "bottom"},
-        {"designator": "R1", "x": 100, "y": 200},
-        {"designator": "", "x": 1},          # dropped: no designator
-    ])
+    await tools["pcb_import_placement"](
+        [
+            {"designator": "U1", "x": 5000, "y": 4000, "rotation": 90, "side": "bottom"},
+            {"designator": "R1", "x": 100, "y": 200},
+            {"designator": "", "x": 1},  # dropped: no designator
+        ]
+    )
     cmd, params = b.calls[-1]
     assert cmd == "pcb.import_placement"
     recs = params["placements"].split("|")
@@ -65,9 +67,11 @@ async def test_import_placement_packs_records(monkeypatch):
 async def test_import_placement_layer_overrides_side(monkeypatch):
     b = RecBridge()
     tools = _pcb(monkeypatch, b)
-    await tools["pcb_import_placement"]([
-        {"designator": "U1", "layer": "TopLayer", "side": "bottom"},
-    ])
+    await tools["pcb_import_placement"](
+        [
+            {"designator": "U1", "layer": "TopLayer", "side": "bottom"},
+        ]
+    )
     assert b.calls[-1][1]["placements"] == "U1,,,,TopLayer"
 
 
@@ -83,13 +87,18 @@ async def test_import_placement_nothing_valid_sends_nothing(monkeypatch):
 @pytest.mark.asyncio
 async def test_teardrops_both_hit_one_handler(monkeypatch):
     from eda_agent.tools import answering
+
     monkeypatch.setattr(answering, "driver", lambda title, steps, on_the_way=None: None)
     b = RecBridge()
     tools = _pcb(monkeypatch, b)
     await tools["pcb_add_teardrops"]()
     await tools["pcb_remove_teardrops"]()
     assert [c[0] for c in b.calls if c[0] != "generic.get_object_count"] == [
-        "generic.switch_view", "pcb.teardrops", "generic.switch_view", "pcb.teardrops"]
+        "generic.switch_view",
+        "pcb.teardrops",
+        "generic.switch_view",
+        "pcb.teardrops",
+    ]
 
 
 @pytest.mark.asyncio
@@ -121,8 +130,12 @@ async def test_panelize_params(monkeypatch):
     b = RecBridge()
     tools = _pcb(monkeypatch, b)
     await tools["pcb_panelize"](
-        child_path="C:/x/board.PcbDoc", board_width_mils=2000,
-        board_height_mils=1500, rows=3, cols=4, fiducials=False,
+        child_path="C:/x/board.PcbDoc",
+        board_width_mils=2000,
+        board_height_mils=1500,
+        rows=3,
+        cols=4,
+        fiducials=False,
     )
     cmd, params = b.calls[-1]
     assert cmd == "pcb.panelize"
@@ -140,8 +153,11 @@ async def test_generate_fab_package_collects_files(monkeypatch, tmp_path):
         if cmd == "project.get_outjob_containers":
             return {"containers": [{"name": "Fab", "type": "GeneratedFiles"}]}
         if cmd == "project.run_outjob":
-            return {"success": True, "container_type": "GeneratedFiles",
-                    "output_dir": str(tmp_path)}
+            return {
+                "success": True,
+                "container_type": "GeneratedFiles",
+                "output_dir": str(tmp_path),
+            }
         return {"ok": True}
 
     b = RecBridge(responder)
@@ -178,8 +194,12 @@ async def test_generate_fab_package_extras(monkeypatch, tmp_path):
         return {"ok": True}
 
     from eda_agent.tools import uiauto
-    monkeypatch.setattr(uiauto, "_altium_pid", lambda reads_only=False: (
-        None, {"ok": False, "reason": "no Altium in this test"}))
+
+    monkeypatch.setattr(
+        uiauto,
+        "_altium_pid",
+        lambda reads_only=False: (None, {"ok": False, "reason": "no Altium in this test"}),
+    )
     b = RecBridge(responder)
     tools = _project(monkeypatch, b)
     out = await tools["proj_generate_fab_package"](include_step=True)

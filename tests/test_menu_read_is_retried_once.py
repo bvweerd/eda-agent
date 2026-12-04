@@ -40,8 +40,9 @@ class _Menu:
         monkeypatch.setattr(menu, "bar_items", lambda pid: {"Tools": top})
         monkeypatch.setattr(menu, "close_open_menu", lambda pid: self.open.clear())
         monkeypatch.setattr(menu, "_submenus", lambda pid: list(self.open))
-        monkeypatch.setattr(menu, "_newest_popup",
-                            lambda pid, before, timeout=6.0: 1 if self.open else None)
+        monkeypatch.setattr(
+            menu, "_newest_popup", lambda pid, before, timeout=6.0: 1 if self.open else None
+        )
         monkeypatch.setattr(menu, "_items_of", lambda hwnd: list(self.current))
         monkeypatch.setattr(menu, "_name", lambda node: node.name)
         monkeypatch.setattr(menu, "_visible_rect", lambda node: node.rect)

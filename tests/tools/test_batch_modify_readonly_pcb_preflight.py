@@ -7,6 +7,7 @@ Poured=true]) ran and committed item 0 with no rollback before item 1 failed
 with unknown:["Poured"]. Preflighting read-only PCB properties on both Python
 and Pascal sides refuses the batch before touching the board.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -43,10 +44,14 @@ def test_python_obj_modify_refuses_readonly_pcb_property_before_sending(monkeypa
     mcp = _Mcp()
     generic_tools.register_generic_tools(mcp)
 
-    batch = asyncio.run(mcp.tools["obj_modify"](items=[
-        {"object_type": "eViaObject", "set": ["IsTenting_Top=true"]},
-        {"object_type": "ePolyObject", "set": ["Poured=true"]},
-    ]))
+    batch = asyncio.run(
+        mcp.tools["obj_modify"](
+            items=[
+                {"object_type": "eViaObject", "set": ["IsTenting_Top=true"]},
+                {"object_type": "ePolyObject", "set": ["Poured=true"]},
+            ]
+        )
+    )
     assert batch["success"] is False
     assert batch["error"] == "UNSUPPORTED_PROPERTY"
     assert batch["stage"] == "preflight"
@@ -54,9 +59,7 @@ def test_python_obj_modify_refuses_readonly_pcb_property_before_sending(monkeypa
     assert batch["operations_processed"] == 0
     assert [r["status"] for r in batch["results"]] == ["skipped", "failed"]
 
-    single = asyncio.run(mcp.tools["obj_modify"](
-        object_type="ePolyObject", set="PourIndex=0"
-    ))
+    single = asyncio.run(mcp.tools["obj_modify"](object_type="ePolyObject", set="PourIndex=0"))
     assert single["success"] is False
     assert single["error"] == "UNSUPPORTED_PROPERTY"
     assert single["stage"] == "preflight"

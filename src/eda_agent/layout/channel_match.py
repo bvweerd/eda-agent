@@ -54,8 +54,11 @@ def _labels(board: LayoutBoard, group: list[str]) -> dict[str, str]:
                 if not p.net:
                     sig.append((p.name, "nc"))
                     continue
-                others = sorted((label[q.comp], q.name) for q in on_net[p.net]
-                                if not (q.comp == ref and q.name == p.name))
+                others = sorted(
+                    (label[q.comp], q.name)
+                    for q in on_net[p.net]
+                    if not (q.comp == ref and q.name == p.name)
+                )
                 leaves = bool(net_all[p.net] - members)
                 sig.append((p.name, tuple(others), leaves))
             nxt[ref] = _h((label[ref], tuple(sorted(sig))))
@@ -90,12 +93,10 @@ def match_channels(board: LayoutBoard, source: list[str], dest: list[str]) -> di
     angle, (ox, oy) = 0.0, (0.0, 0.0)
     if pairs:
         a, b = pairs[0]
-        far = next(((s, d) for s, d in pairs[1:]
-                    if math.hypot(s.x - a.x, s.y - a.y) > 1.0), None)
+        far = next(((s, d) for s, d in pairs[1:] if math.hypot(s.x - a.x, s.y - a.y) > 1.0), None)
         if far:
             s2, d2 = far
-            angle = (math.atan2(d2.y - b.y, d2.x - b.x)
-                     - math.atan2(s2.y - a.y, s2.x - a.x))
+            angle = math.atan2(d2.y - b.y, d2.x - b.x) - math.atan2(s2.y - a.y, s2.x - a.x)
         ox, oy = a.x, a.y
         tx, ty = b.x, b.y
     else:
@@ -104,8 +105,10 @@ def match_channels(board: LayoutBoard, source: list[str], dest: list[str]) -> di
     def where(ref: str) -> tuple[float, float]:
         c = comps[ref]
         dx, dy = c.x - ox, c.y - oy
-        return (tx + dx * math.cos(angle) - dy * math.sin(angle),
-                ty + dx * math.sin(angle) + dy * math.cos(angle))
+        return (
+            tx + dx * math.cos(angle) - dy * math.sin(angle),
+            ty + dx * math.sin(angle) + dy * math.cos(angle),
+        )
 
     ambiguous = []
     taken = set(mapping.values())
@@ -127,8 +130,12 @@ def match_channels(board: LayoutBoard, source: list[str], dest: list[str]) -> di
             free.remove(best)
 
     unmatched = sorted(s for s in source if s not in mapping)
-    return {"mapping": dict(sorted(mapping.items())), "matched": len(mapping),
-            "unmatched_source": unmatched,
-            "unmatched_dest": sorted(set(dest) - set(mapping.values())),
-            "ambiguous": ambiguous, "missing": missing,
-            "turn_deg": round(math.degrees(angle) % 360.0, 3)}
+    return {
+        "mapping": dict(sorted(mapping.items())),
+        "matched": len(mapping),
+        "unmatched_source": unmatched,
+        "unmatched_dest": sorted(set(dest) - set(mapping.values())),
+        "ambiguous": ambiguous,
+        "missing": missing,
+        "turn_deg": round(math.degrees(angle) % 360.0, 3),
+    }

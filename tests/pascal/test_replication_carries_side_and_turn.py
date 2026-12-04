@@ -22,7 +22,7 @@ _PCB = REPO / "scripts" / "altium" / "PCB.pas"
 def _move_block() -> str:
     body = load(_PCB)["PCB_ReplicateLayout"]
     start = body.index("If MoveComps Then")
-    return body, body[start:body.index("End;", body.index("PCBM_EndModify", start))]
+    return body, body[start : body.index("End;", body.index("PCBM_EndModify", start))]
 
 
 def test_the_side_is_set_before_the_part_is_placed():
@@ -35,7 +35,7 @@ def test_the_side_is_set_before_the_part_is_placed():
 def test_the_offset_is_turned_like_the_copied_copper():
     body, block = _move_block()
     assert "CmpDst.x :=" not in block, "assigning x leaves the pads behind"
-    expected = body[body.index("OffX := CmpSrc.x"):body.index("If MoveComps Then")]
+    expected = body[body.index("OffX := CmpSrc.x") : body.index("If MoveComps Then")]
     assert re.search(r"OffX \* Cos\(DRot", expected)
     assert re.search(r"OffY \* Sin\(DRot", expected)
     assert "RotateAroundXY(SrcAnchorX, SrcAnchorY, DRot)" in body

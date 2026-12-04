@@ -35,7 +35,8 @@ class EasyEdaProvider:
         "EasyEDA / LCSC component data, no login. Fetch by LCSC part "
         "number works; SEARCH is unavailable because the upstream "
         "endpoint was withdrawn (not a credentials problem). Get the "
-        "part number from LCSC in a browser.")
+        "part number from LCSC in a browser."
+    )
 
     #: What a fetch yields, and which EDA tools can consume it. Stated
     #: because it decides whether a hit is usable at all: this server
@@ -48,7 +49,8 @@ class EasyEdaProvider:
         raise ProviderUnavailable(
             "EasyEDA/LCSC no longer expose a public part-search endpoint, "
             "so this provider cannot search. Fetching a known LCSC part "
-            "number still works.")
+            "number still works."
+        )
 
     def fetch(self, part_id: str) -> dict[str, Any]:
         from eda_agent.libimport.easyeda.fetch import EasyEdaFetchError, fetch_component_json

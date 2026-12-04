@@ -73,7 +73,7 @@ def _format_pad(pad: dict[str, Any]) -> str:
     shape = _pad_shape(pad.get("shape"))
 
     x = _mm(pad.get("x_mils", 0)) + 0.0
-    y = -_mm(pad.get("y_mils", 0)) + 0.0   # KiCad y is downward; +0.0 kills -0.0
+    y = -_mm(pad.get("y_mils", 0)) + 0.0  # KiCad y is downward; +0.0 kills -0.0
     sx = _mm(pad.get("size_x_mils", 0))
     sy = _mm(pad.get("size_y_mils", 0))
     rot = pad.get("rotation", 0)
@@ -84,10 +84,7 @@ def _format_pad(pad: dict[str, Any]) -> str:
 
     at = f"(at {x:.4f} {y:.4f}{'' if rot == 0 else f' {rot:.0f}'})"
     layers = " ".join(f'"{lyr}"' for lyr in _pad_layers(pad, is_smd))
-    parts = [
-        f'  (pad "{name}" {ptype} {shape} {at} '
-        f'(size {sx:.4f} {sy:.4f})'
-    ]
+    parts = [f'  (pad "{name}" {ptype} {shape} {at} (size {sx:.4f} {sy:.4f})']
     if not is_smd:
         parts.append(f" (drill {hole:.4f})")
     parts.append(f" (layers {layers})")
@@ -121,15 +118,15 @@ def format_kicad_footprint(
     lines = [
         f'(footprint "{nm}" (version 20211014) (generator {generator})',
         '  (layer "F.Cu")',
-        f'  (attr {attr})',
+        f"  (attr {attr})",
     ]
     if description:
         lines.append(f'  (descr "{_esc(description)}")')
     lines += [
         '  (fp_text reference "REF**" (at 0 -1) (layer "F.SilkS")',
-        '    (effects (font (size 1 1) (thickness 0.15))))',
+        "    (effects (font (size 1 1) (thickness 0.15))))",
         f'  (fp_text value "{nm}" (at 0 1) (layer "F.Fab")',
-        '    (effects (font (size 1 1) (thickness 0.15))))',
+        "    (effects (font (size 1 1) (thickness 0.15))))",
     ]
     for pad in pads:
         lines.append(_format_pad(pad))

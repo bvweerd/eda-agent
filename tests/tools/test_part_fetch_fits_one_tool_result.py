@@ -6,6 +6,7 @@ A demo run fetched an EasyEDA part by LCSC id and got 89 KB back, the raw
 shapes included. Claude Code set it aside in a file under the user's
 profile and printed the path.
 """
+
 from __future__ import annotations
 
 import json
@@ -24,8 +25,12 @@ def test_a_big_detail_is_outlined_and_written_out(tmp_path, monkeypatch):
         workspace_dir = tmp_path
 
     monkeypatch.setattr(config, "get_config", lambda: _Cfg())
-    detail = {"title": "USB-C", "lcsc": {"number": "C165948"},
-              "shapes": ["PAD~" + "x" * 200] * 500, "dataStr": "y" * 50_000}
+    detail = {
+        "title": "USB-C",
+        "lcsc": {"number": "C165948"},
+        "shapes": ["PAD~" + "x" * 200] * 500,
+        "dataStr": "y" * 50_000,
+    }
     out = parts._fit_detail(detail, "easyeda", "C165948")
     assert out["detail"]["title"] == "USB-C"
     assert out["detail"]["lcsc"] == {"number": "C165948"}

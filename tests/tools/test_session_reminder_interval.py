@@ -6,6 +6,7 @@ The reminder is about 750 tokens, and it rode on every health check. It
 now comes on the first call in a server and on every Nth call after it,
 counted across both tools, with N from EDA_AGENT_REMINDER_EVERY.
 """
+
 from __future__ import annotations
 
 import asyncio

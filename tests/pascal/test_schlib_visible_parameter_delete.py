@@ -10,6 +10,7 @@ symbol is on screen its visible children are held by the library
 document, so Comp.RemoveSchObject did nothing, the loop found the same
 parameter on every pass and counted it until the guard ran out.
 """
+
 from __future__ import annotations
 
 import re
@@ -35,8 +36,11 @@ def test_only_a_remove_that_took_is_counted():
     body = _remover()
     count = body.index("Inc(TotalMatched)")
     # Counted when the object last acted on is not found again ...
-    assert re.search(r"If Pending And \(\(FoundParam = Nil\) Or "
-                     r"\(ThisAddr <> LastAddr\)\) Then", body)
+    assert re.search(
+        r"If Pending And \(\(FoundParam = Nil\) Or "
+        r"\(ThisAddr <> LastAddr\)\) Then",
+        body,
+    )
     # ... and never straight after the component's remove.
     remove = body.index("Comp.RemoveSchObject(FoundParam)")
     assert count < remove

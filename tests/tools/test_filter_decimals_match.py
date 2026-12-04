@@ -14,6 +14,7 @@ The PCB matcher and the real helpers it calls are lifted out of the scripts
 and run under Free Pascal with the decimal separator set to '.' and to
 ','; only GetPCBProperty is a stand-in.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -31,7 +32,7 @@ SCRIPTS = REPO / "scripts" / "altium"
 
 
 def _Bridge():
-    return RecordingBridge(default={'matched': 1})
+    return RecordingBridge(default={"matched": 1})
 
 
 def _tools(monkeypatch, bridge):
@@ -44,14 +45,16 @@ def _tools(monkeypatch, bridge):
     return captured
 
 
-@pytest.mark.parametrize("filt", ["X2=3172.6356", "X1=-120.5|Layer=TopLayer",
-                                  "Width=0,2032"])
-@pytest.mark.parametrize("tool,kwargs", [
-    ("obj_query", {"object_type": "eTrackObject", "properties": "X2"}),
-    ("obj_select", {"object_type": "eTrackObject"}),
-    ("obj_modify", {"object_type": "eTrackObject", "set": "Width=10"}),
-    ("obj_delete", {"object_type": "eTrackObject"}),
-])
+@pytest.mark.parametrize("filt", ["X2=3172.6356", "X1=-120.5|Layer=TopLayer", "Width=0,2032"])
+@pytest.mark.parametrize(
+    "tool,kwargs",
+    [
+        ("obj_query", {"object_type": "eTrackObject", "properties": "X2"}),
+        ("obj_select", {"object_type": "eTrackObject"}),
+        ("obj_modify", {"object_type": "eTrackObject", "set": "Width=10"}),
+        ("obj_delete", {"object_type": "eTrackObject"}),
+    ],
+)
 def test_the_value_is_sent_exactly_as_given(monkeypatch, filt, tool, kwargs):
     bridge = _Bridge()
     asyncio.run(_tools(monkeypatch, bridge)[tool](filter=filt, **kwargs))
@@ -75,9 +78,9 @@ CASES = [
     ("Width=10.0", True),
     ("Layer=TopLayer", True),
     ("Layer=Toplayer", False),
-    ("Text=1.5", False),          # not a length: still exact
+    ("Text=1.5", False),  # not a length: still exact
     ("Text=1,5", True),
-    ("X2=abc", False),            # not a number: no match, and no raise
+    ("X2=abc", False),  # not a number: no match, and no raise
     ("X2=3172.6356|Layer=TopLayer", True),
     ("X2=3172.6356|Layer=BottomLayer", False),
 ]
@@ -92,36 +95,40 @@ def test_lengths_match_as_numbers_under_either_separator(tmp_path, separator):
     for i, (filt, want) in enumerate(CASES, 1):
         test = "not " if want else ""
         checks.append(f"  if {test}MatchesFilterPCB(P, '{filt}') then Halt({i});")
-    program = "\n".join([
-        "program decimals;", "{$mode delphi}", "uses SysUtils;",
-        "type IPCB_Primitive = class end;",
-        "function GetPCBProperty(Obj: IPCB_Primitive; PropName: String): String;",
-        "begin",
-        "  if PropName = 'X2' then Result := '3172.6356'",
-        "  else if PropName = 'X1' then Result := '-120.5'",
-        "  else if PropName = 'Width' then Result := '10'",
-        "  else if PropName = 'Layer' then Result := 'TopLayer'",
-        "  else if PropName = 'Text' then Result := '1,5'",
-        "  else Result := '';",
-        "end;",
-        _routine("Utils.pas", "IsFloatStr"),
-        _routine("Utils.pas", "StrToFloatDef"),
-        # The filter grammar (=, <>, <, >, <=, >=) MatchesFilterPCB uses.
-        _routine("Utils.pas", "FilterOpPos"),
-        _routine("Utils.pas", "FilterOpText"),
-        _routine("Utils.pas", "FilterWildMatch"),
-        _routine("Utils.pas", "FilterNumbersEqual"),
-        _routine("Utils.pas", "FilterOpHolds"),
-        _routine("PCBGeneric.pas", "IsLengthProperty"),
-        _routine("PCBGeneric.pas", "FilterValueMatchesPCB"),
-        _routine("PCBGeneric.pas", "MatchesFilterPCB"),
-        "var P: IPCB_Primitive;",
-        "begin",
-        f"  DecimalSeparator := '{separator}';",
-        "  P := IPCB_Primitive.Create;",
-        *checks,
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program decimals;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            "type IPCB_Primitive = class end;",
+            "function GetPCBProperty(Obj: IPCB_Primitive; PropName: String): String;",
+            "begin",
+            "  if PropName = 'X2' then Result := '3172.6356'",
+            "  else if PropName = 'X1' then Result := '-120.5'",
+            "  else if PropName = 'Width' then Result := '10'",
+            "  else if PropName = 'Layer' then Result := 'TopLayer'",
+            "  else if PropName = 'Text' then Result := '1,5'",
+            "  else Result := '';",
+            "end;",
+            _routine("Utils.pas", "IsFloatStr"),
+            _routine("Utils.pas", "StrToFloatDef"),
+            # The filter grammar (=, <>, <, >, <=, >=) MatchesFilterPCB uses.
+            _routine("Utils.pas", "FilterOpPos"),
+            _routine("Utils.pas", "FilterOpText"),
+            _routine("Utils.pas", "FilterWildMatch"),
+            _routine("Utils.pas", "FilterNumbersEqual"),
+            _routine("Utils.pas", "FilterOpHolds"),
+            _routine("PCBGeneric.pas", "IsLengthProperty"),
+            _routine("PCBGeneric.pas", "FilterValueMatchesPCB"),
+            _routine("PCBGeneric.pas", "MatchesFilterPCB"),
+            "var P: IPCB_Primitive;",
+            "begin",
+            f"  DecimalSeparator := '{separator}';",
+            "  P := IPCB_Primitive.Create;",
+            *checks,
+            "end.",
+        ]
+    )
     path = tmp_path / "decimals.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)
@@ -130,6 +137,8 @@ def test_lengths_match_as_numbers_under_either_separator(tmp_path, separator):
     ran = subprocess.run([str(exe)], capture_output=True, text=True)
     if ran.returncode:
         filt, want = CASES[ran.returncode - 1] if ran.returncode <= len(CASES) else ("?", "?")
-        pytest.fail(f"separator {separator!r}: {filt!r} should "
-                    f"{'match' if want else 'not match'} (exit {ran.returncode}) "
-                    f"{ran.stdout}{ran.stderr}")
+        pytest.fail(
+            f"separator {separator!r}: {filt!r} should "
+            f"{'match' if want else 'not match'} (exit {ran.returncode}) "
+            f"{ran.stdout}{ran.stderr}"
+        )

@@ -8,6 +8,7 @@ obj_modify and obj_delete take the same argument, so the same slip edits
 the wrong sheet. A bare path now means that document (or project), and a
 value that is no scope is refused before anything is sent.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -22,22 +23,24 @@ from tests.support import REPO, RecordingBridge
 _SHEET = r"C:\Designs\Hub\PD Controller.SchDoc"
 
 
-@pytest.mark.parametrize("given,expected", [
-    ("", "active_doc"),
-    ("active_doc", "active_doc"),
-    ("project", "project"),
-    ("doc:" + _SHEET, "doc:" + _SHEET),
-    (_SHEET, "doc:" + _SHEET),
-    ("C:/Designs/Hub/USB Hub.SchDoc", "doc:C:/Designs/Hub/USB Hub.SchDoc"),
-    (r"C:\Designs\Hub\Hub.PrjPcb", r"project:C:\Designs\Hub\Hub.PrjPcb"),
-    ("lib_component:R_0402@2", "lib_component:R_0402@2"),
-])
+@pytest.mark.parametrize(
+    "given,expected",
+    [
+        ("", "active_doc"),
+        ("active_doc", "active_doc"),
+        ("project", "project"),
+        ("doc:" + _SHEET, "doc:" + _SHEET),
+        (_SHEET, "doc:" + _SHEET),
+        ("C:/Designs/Hub/USB Hub.SchDoc", "doc:C:/Designs/Hub/USB Hub.SchDoc"),
+        (r"C:\Designs\Hub\Hub.PrjPcb", r"project:C:\Designs\Hub\Hub.PrjPcb"),
+        ("lib_component:R_0402@2", "lib_component:R_0402@2"),
+    ],
+)
 def test_a_scope_reads_as_the_document_it_names(given, expected):
     assert to_compact(given) == expected
 
 
-@pytest.mark.parametrize("given", ["bogus", "PD Controller", "current",
-                                   "PD Controller.SchDoc"])
+@pytest.mark.parametrize("given", ["bogus", "PD Controller", "current", "PD Controller.SchDoc"])
 def test_a_value_that_is_no_scope_is_refused(given):
     with pytest.raises(ScopeError):
         to_compact(given)
@@ -46,7 +49,7 @@ def test_a_value_that_is_no_scope_is_refused(given):
 
 
 def _Bridge():
-    return RecordingBridge(default={'success': True, 'objects': [], 'count': 0, 'matched': 0})
+    return RecordingBridge(default={"success": True, "objects": [], "count": 0, "matched": 0})
 
 
 def _tools(monkeypatch):
@@ -59,22 +62,25 @@ def _tools(monkeypatch):
             def deco(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, n):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     generic.register_generic_tools(Mcp())
     return tools, bridge
 
 
-@pytest.mark.parametrize("tool,kw", [
-    ("obj_query", {"object_type": "eNetLabel", "properties": "Text"}),
-    ("obj_count", {"object_type": "eNetLabel"}),
-    ("obj_modify", {"object_type": "eNetLabel", "filter": "Text=A",
-                    "set": "Text=B"}),
-    ("obj_delete", {"object_type": "eNetLabel", "filter": "Text=A"}),
-])
+@pytest.mark.parametrize(
+    "tool,kw",
+    [
+        ("obj_query", {"object_type": "eNetLabel", "properties": "Text"}),
+        ("obj_count", {"object_type": "eNetLabel"}),
+        ("obj_modify", {"object_type": "eNetLabel", "filter": "Text=A", "set": "Text=B"}),
+        ("obj_delete", {"object_type": "eNetLabel", "filter": "Text=A"}),
+    ],
+)
 def test_a_bare_path_reaches_the_bridge_as_that_document(monkeypatch, tool, kw):
     tools, bridge = _tools(monkeypatch)
     asyncio.run(tools[tool](scope=_SHEET, **kw))
@@ -82,26 +88,43 @@ def test_a_bare_path_reaches_the_bridge_as_that_document(monkeypatch, tool, kw):
     assert scopes == [{"type": "doc", "file_path": _SHEET}]
 
 
-@pytest.mark.parametrize("tool,kw", [
-    ("obj_query", {"object_type": "eNetLabel", "properties": "Text"}),
-    ("obj_count", {"object_type": "eNetLabel"}),
-    ("obj_modify", {"object_type": "eNetLabel", "filter": "Text=A",
-                    "set": "Text=B"}),
-    ("obj_delete", {"object_type": "eNetLabel", "filter": "Text=A"}),
-])
+@pytest.mark.parametrize(
+    "tool,kw",
+    [
+        ("obj_query", {"object_type": "eNetLabel", "properties": "Text"}),
+        ("obj_count", {"object_type": "eNetLabel"}),
+        ("obj_modify", {"object_type": "eNetLabel", "filter": "Text=A", "set": "Text=B"}),
+        ("obj_delete", {"object_type": "eNetLabel", "filter": "Text=A"}),
+    ],
+)
 def test_an_unknown_scope_sends_nothing(monkeypatch, tool, kw):
     tools, bridge = _tools(monkeypatch)
     out = asyncio.run(tools[tool](scope="PD Controller", **kw))
     assert out["error"] == "INVALID_SCOPE" and not bridge.sent
 
 
-@pytest.mark.parametrize("tool,kw", [
-    ("obj_modify", {"items": [
-        {"scope": _SHEET, "object_type": "eNetLabel", "filter": "Text=A",
-         "set": "Text=B"}]}),
-    ("obj_delete", {"items": [
-        {"scope": _SHEET, "object_type": "eNetLabel", "filter": "Text=A"}]}),
-])
+@pytest.mark.parametrize(
+    "tool,kw",
+    [
+        (
+            "obj_modify",
+            {
+                "items": [
+                    {
+                        "scope": _SHEET,
+                        "object_type": "eNetLabel",
+                        "filter": "Text=A",
+                        "set": "Text=B",
+                    }
+                ]
+            },
+        ),
+        (
+            "obj_delete",
+            {"items": [{"scope": _SHEET, "object_type": "eNetLabel", "filter": "Text=A"}]},
+        ),
+    ],
+)
 def test_batches_name_the_document_too(monkeypatch, tool, kw):
     tools, bridge = _tools(monkeypatch)
     asyncio.run(tools[tool](**kw))
@@ -115,9 +138,17 @@ def test_batches_name_the_document_too(monkeypatch, tool, kw):
 _PAS = REPO / "scripts" / "altium" / "Generic.pas"
 
 
-@pytest.mark.parametrize("handler", [
-    "Gen_QueryObjects", "Gen_ModifyObjects", "Gen_DeleteObjects",
-    "Gen_GetObjectCount", "Gen_BatchModify", "Gen_BatchDelete"])
+@pytest.mark.parametrize(
+    "handler",
+    [
+        "Gen_QueryObjects",
+        "Gen_ModifyObjects",
+        "Gen_DeleteObjects",
+        "Gen_GetObjectCount",
+        "Gen_BatchModify",
+        "Gen_BatchDelete",
+    ],
+)
 def test_the_bridge_refuses_a_scope_it_does_not_know(handler):
     """The Python check is the first line; the bridge refuses on its own
     so no caller reaches the active document by a misspelt scope."""
@@ -130,7 +161,9 @@ def test_a_create_refuses_a_scope_it_would_ignore(monkeypatch):
     """A create goes on the document in front; a scope naming another
     sheet was dropped without a word."""
     tools, bridge = _tools(monkeypatch)
-    out = asyncio.run(tools["obj_create"](items=[
-        {"scope": _SHEET, "object_type": "eNetLabel",
-         "properties": "Text=A"}]))
+    out = asyncio.run(
+        tools["obj_create"](
+            items=[{"scope": _SHEET, "object_type": "eNetLabel", "properties": "Text=A"}]
+        )
+    )
     assert out["error"] == "SCOPE_NOT_SUPPORTED" and not bridge.sent

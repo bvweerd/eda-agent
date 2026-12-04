@@ -63,14 +63,14 @@ def test_the_planted_library_is_genuinely_readable(planted):
     search, outside = planted
     assert extract_symbol("evil:SECRET", [str(outside)]) is not None, (
         "the planted symbol cannot be read even from its own directory, "
-        "so the escape tests below prove nothing")
+        "so the escape tests below prove nothing"
+    )
     assert find_footprint_file("evil:SECRET", [str(outside)]) is not None
 
 
 def test_symbol_lib_id_cannot_escape_with_dotdot(planted):
     search, outside = planted
-    assert extract_symbol(f"{_relative_escape(search, outside)}:SECRET",
-                          [str(search)]) is None
+    assert extract_symbol(f"{_relative_escape(search, outside)}:SECRET", [str(search)]) is None
 
 
 def test_symbol_lib_id_cannot_escape_with_a_rooted_path(planted):
@@ -140,8 +140,9 @@ def test_footprint_lib_id_cannot_escape_with_dotdot(planted):
 def test_footprint_name_cannot_escape_either(planted):
     """The NAME half lands in the path too, unlike the symbol case."""
     search, outside = planted
-    esc = os.path.relpath(str(outside / "evil.pretty" / "SECRET"),
-                          str(search / "x.pretty")).replace(os.sep, "/")
+    esc = os.path.relpath(
+        str(outside / "evil.pretty" / "SECRET"), str(search / "x.pretty")
+    ).replace(os.sep, "/")
     assert find_footprint_file(f"x:{esc}", [str(search)]) is None
 
 
@@ -149,8 +150,9 @@ def test_bare_footprint_name_cannot_escape(planted):
     """The no-colon branch joins the whole id, so it needs the same guard."""
     search, outside = planted
     (search / "lib.pretty").mkdir()
-    esc = os.path.relpath(str(outside / "evil.pretty" / "SECRET"),
-                          str(search / "lib.pretty")).replace(os.sep, "/")
+    esc = os.path.relpath(
+        str(outside / "evil.pretty" / "SECRET"), str(search / "lib.pretty")
+    ).replace(os.sep, "/")
     assert find_footprint_file(esc, [str(search)]) is None
 
 
@@ -162,9 +164,19 @@ def test_ordinary_kicad_names_are_still_accepted():
     because that is the tempting way to write this and it breaks real
     lookups rather than failing a test.
     """
-    for good in ("Device", "Connector_Generic", "MCU_ST_STM32F4",
-                 "+3V3", "-15V", "C_Polarized", "74HC00", "R_Small",
-                 "~", "L293D", "Amplifier_Audio"):
+    for good in (
+        "Device",
+        "Connector_Generic",
+        "MCU_ST_STM32F4",
+        "+3V3",
+        "-15V",
+        "C_Polarized",
+        "74HC00",
+        "R_Small",
+        "~",
+        "L293D",
+        "Amplifier_Audio",
+    ):
         assert is_plain_name(good), good
 
 

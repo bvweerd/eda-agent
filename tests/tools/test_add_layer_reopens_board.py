@@ -3,6 +3,7 @@
 """pcb_add_layer saves and reopens the board after the insert, because a
 via placed since the board was opened counts on the new layer only once the
 board is loaded again."""
+
 from __future__ import annotations
 
 import asyncio
@@ -34,31 +35,45 @@ def _tool(monkeypatch, answers):
             def keep(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return keep
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(_Server())
     return tools["pcb_add_layer"], bridge
 
 
 def _added(path):
-    return {"success": True, "layer": "Mid-Layer 1", "file_path": str(path),
-            "vias_refreshed": 4, "note": "save and reopen"}
+    return {
+        "success": True,
+        "layer": "Mid-Layer 1",
+        "file_path": str(path),
+        "vias_refreshed": 4,
+        "note": "save and reopen",
+    }
 
 
 def test_the_board_is_saved_closed_and_reopened_after_the_insert(monkeypatch, tmp_path):
     board = tmp_path / "B.PcbDoc"
     board.write_text("x")
-    add, bridge = _tool(monkeypatch, {
-        "pcb.add_layer": _added(board),
-        "application.save_document": {"saved": True},
-        "application.close_document": {"closed": True}})
+    add, bridge = _tool(
+        monkeypatch,
+        {
+            "pcb.add_layer": _added(board),
+            "application.save_document": {"saved": True},
+            "application.close_document": {"closed": True},
+        },
+    )
     out = asyncio.run(add("MidLayer1"))
-    assert bridge.sent == ["pcb.add_layer", "application.save_document",
-                           "application.close_document", "application.run_process",
-                           "application.set_active_document"]
+    assert bridge.sent == [
+        "pcb.add_layer",
+        "application.save_document",
+        "application.close_document",
+        "application.run_process",
+        "application.set_active_document",
+    ]
     assert out["reopened"] and out["saved"] and out["vias_refreshed"] == 4
     assert "note" not in out
 
@@ -83,9 +98,13 @@ def test_a_board_never_saved_is_left_open_with_the_note(monkeypatch, tmp_path):
 def test_a_save_that_did_not_land_leaves_the_board_open(monkeypatch, tmp_path):
     board = tmp_path / "B.PcbDoc"
     board.write_text("x")
-    add, bridge = _tool(monkeypatch, {
-        "pcb.add_layer": _added(board),
-        "application.save_document": {"saved": False, "reason": "read-only"}})
+    add, bridge = _tool(
+        monkeypatch,
+        {
+            "pcb.add_layer": _added(board),
+            "application.save_document": {"saved": False, "reason": "read-only"},
+        },
+    )
     out = asyncio.run(add("MidLayer1"))
     assert bridge.sent == ["pcb.add_layer", "application.save_document"]
     assert out["success"] and out["reopened"] is False and out["saved"] is False

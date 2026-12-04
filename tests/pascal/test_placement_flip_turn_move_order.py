@@ -8,6 +8,7 @@ before it (bottom parts at 90/270 came out 180 off, a PowerPAK moved
 29 mil), a rotation moves an asymmetric part's origin (an SO8 by 23 mil),
 and a part already on the bottom was flipped again.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load
@@ -45,7 +46,7 @@ def test_the_side_is_compared_as_top_or_bottom():
 
 def test_every_part_is_read_back():
     body = _pcb()["PCB_ImportPlacement"]
-    back = body[body.index("Bad := '';"):]
+    back = body[body.index("Bad := '';") :]
     assert "(Abs(Comp.x - WantX) > 1) Or (Abs(Comp.y - WantY) > 1)" in back
     assert "SameAngle(Comp.Rotation, StrToFloatDef(RotStr, 0))" in back
     assert '"mismatched":' in body and '"mismatches":[' in body
@@ -57,7 +58,7 @@ def test_the_single_move_turns_before_it_moves():
     if body is None:
         text = (_ALTIUM / "PCB.pas").read_text(encoding="utf-8")
         i = text.index("If HasRot Then Comp.Rotation := NewRot;")
-        body = text[i - 3000:i + 1500]
+        body = text[i - 3000 : i + 1500]
     turn = body.index("If HasRot Then Comp.Rotation := NewRot;")
     move = body.index("Comp.MoveByXY(DeltaX, DeltaY);", turn)
     assert turn < move
@@ -67,5 +68,5 @@ def test_a_new_part_gets_its_origin_last():
     text = (_ALTIUM / "PCB.pas").read_text(encoding="utf-8")
     assert text.count("Comp.Layer := CompLayer;") == 2
     for start in [i for i in range(len(text)) if text.startswith("Comp.Layer := CompLayer;", i)]:
-        chunk = text[start:start + 300]
+        chunk = text[start : start + 300]
         assert chunk.index("Comp.Rotation := Rotation;") < chunk.index("Comp.x := MilsToCoordF(X);")

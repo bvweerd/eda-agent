@@ -17,6 +17,7 @@ Both were measured by coffeenmusic/altium-mcp (MIT), whose server checks
 them before every call; this is the same idea. Calls are refused while
 there is still room to save, and saving is never refused.
 """
+
 from __future__ import annotations
 
 import sys
@@ -45,8 +46,10 @@ class Resources:
 def _quota() -> int:
     try:
         import winreg
-        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
-                            r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows") as key:
+
+        with winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows"
+        ) as key:
             return int(winreg.QueryValueEx(key, "USERProcessHandleQuota")[0])
     except (OSError, ValueError, ImportError):
         return _DEFAULT_QUOTA
@@ -61,26 +64,32 @@ def read(pid: int) -> Resources | None:
     from ctypes import wintypes
 
     class MemCounters(ctypes.Structure):
-        _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
-                    ("PeakWorkingSetSize", ctypes.c_size_t),
-                    ("WorkingSetSize", ctypes.c_size_t),
-                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
-                    ("QuotaPagedPoolUsage", ctypes.c_size_t),
-                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
-                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
-                    ("PagefileUsage", ctypes.c_size_t),
-                    ("PeakPagefileUsage", ctypes.c_size_t),
-                    ("PrivateUsage", ctypes.c_size_t)]
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+            ("PrivateUsage", ctypes.c_size_t),
+        ]
 
     class MemStatus(ctypes.Structure):
-        _fields_ = [("dwLength", wintypes.DWORD), ("dwMemoryLoad", wintypes.DWORD),
-                    ("ullTotalPhys", ctypes.c_ulonglong),
-                    ("ullAvailPhys", ctypes.c_ulonglong),
-                    ("ullTotalPageFile", ctypes.c_ulonglong),
-                    ("ullAvailPageFile", ctypes.c_ulonglong),
-                    ("ullTotalVirtual", ctypes.c_ulonglong),
-                    ("ullAvailVirtual", ctypes.c_ulonglong),
-                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+        _fields_ = [
+            ("dwLength", wintypes.DWORD),
+            ("dwMemoryLoad", wintypes.DWORD),
+            ("ullTotalPhys", ctypes.c_ulonglong),
+            ("ullAvailPhys", ctypes.c_ulonglong),
+            ("ullTotalPageFile", ctypes.c_ulonglong),
+            ("ullAvailPageFile", ctypes.c_ulonglong),
+            ("ullTotalVirtual", ctypes.c_ulonglong),
+            ("ullAvailVirtual", ctypes.c_ulonglong),
+            ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+        ]
 
     kernel32, user32, psapi = ctypes.windll.kernel32, ctypes.windll.user32, ctypes.windll.psapi
     kernel32.OpenProcess.restype = wintypes.HANDLE
@@ -98,22 +107,29 @@ def read(pid: int) -> Resources | None:
     status = MemStatus()
     status.dwLength = ctypes.sizeof(MemStatus)
     kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
-    return Resources(user_objects=user_objects, quota=_quota(),
-                     private_mb=counters.PrivateUsage / 2 ** 20,
-                     ram_mb=status.ullTotalPhys / 2 ** 20)
+    return Resources(
+        user_objects=user_objects,
+        quota=_quota(),
+        private_mb=counters.PrivateUsage / 2**20,
+        ram_mb=status.ullTotalPhys / 2**20,
+    )
 
 
 def problem(r: Resources) -> str | None:
     """Why calling into an Altium with these resources risks a crash."""
     if r.user_objects > r.quota - USER_OBJECT_RESERVE:
-        return (f"Altium is using {r.user_objects} of its {r.quota} window handles "
-                "and fails, then crashes, near the limit. Ask the user to save "
-                "their work in Altium and restart it.")
+        return (
+            f"Altium is using {r.user_objects} of its {r.quota} window handles "
+            "and fails, then crashes, near the limit. Ask the user to save "
+            "their work in Altium and restart it."
+        )
     if r.ram_mb and r.private_mb > MEMORY_SHARE_LIMIT * r.ram_mb:
-        return (f"Altium is using {r.private_mb / 1024:.1f} GB of memory "
-                f"({r.ram_mb / 1024:.0f} GB in the machine); its script engine "
-                "leaks memory on every call and will run out. Ask the user to "
-                "save their work in Altium and restart it.")
+        return (
+            f"Altium is using {r.private_mb / 1024:.1f} GB of memory "
+            f"({r.ram_mb / 1024:.0f} GB in the machine); its script engine "
+            "leaks memory on every call and will run out. Ask the user to "
+            "save their work in Altium and restart it."
+        )
     return None
 
 

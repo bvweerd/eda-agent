@@ -56,14 +56,15 @@ from dataclasses import dataclass, field
 
 from .captions import plain
 
-try:                                            # pragma: no cover - platform
+try:  # pragma: no cover - platform
     import pywintypes
     import win32api
     import win32con
     import win32gui
     import win32process
+
     _AVAILABLE = True
-except ImportError:                             # pragma: no cover - platform
+except ImportError:  # pragma: no cover - platform
     _AVAILABLE = False
 
 
@@ -81,7 +82,8 @@ def _require():
         raise WindowsUiUnavailable(
             "pywin32 is not importable, so no dialog can be inspected or "
             "driven. It is a declared dependency on win32, so this usually "
-            "means a non-Windows host or a broken install.")
+            "means a non-Windows host or a broken install."
+        )
     _make_dpi_aware()
 
 
@@ -105,15 +107,14 @@ def _make_dpi_aware() -> None:
     _DPI_DONE = True
     try:
         # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 is (HANDLE)-4.
-        if ctypes.windll.user32.SetProcessDpiAwarenessContext(
-                ctypes.c_void_p(-4)):
+        if ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
             return
-    except Exception:  # pragma: no cover  # noqa: BLE001 - older Windows lacks this call; the next is tried
+    except Exception:  # noqa: BLE001 - older Windows lacks this call; the next is tried  # pragma: no cover
         pass
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
         return
-    except Exception:  # pragma: no cover  # noqa: BLE001 - older Windows lacks this call; the next is tried
+    except Exception:  # noqa: BLE001 - older Windows lacks this call; the next is tried  # pragma: no cover
         pass
     try:
         ctypes.windll.user32.SetProcessDPIAware()
@@ -142,14 +143,13 @@ _BUTTON_CLASSES = ("button", "bitbtn", "btn")
 #: panel toggles, measured on the main window. They contain "button"
 #: and are matched by the old test, so it was simultaneously too narrow
 #: for dialogs and too broad for the main window.
-_NOT_BUTTON_CLASSES = ("check", "radio", "group", "docbar",
-                       "popuppanel", "panelsholder")
+_NOT_BUTTON_CLASSES = ("check", "radio", "group", "docbar", "popuppanel", "panelsholder")
 
 #: Win32 button styles. Only meaningful for the stock "Button" class,
 #: where a checkbox and a pushbutton share one class name and are told
 #: apart by these bits alone.
 _BS_TYPEMASK = 0x0000000F
-_BS_PRESSABLE = (0x0, 0x1, 0x8, 0xB)   # push, default-push, user, ownerdraw
+_BS_PRESSABLE = (0x0, 0x1, 0x8, 0xB)  # push, default-push, user, ownerdraw
 
 
 #: Kill switch. UI automation is ON by default, because for a great deal
@@ -180,6 +180,7 @@ def automation_enabled() -> bool:
 def _panel_off() -> bool:
     """Switched off on the Config tab of the Altium panel."""
     from ..preferences import ui_automation_off
+
     return ui_automation_off()
 
 
@@ -195,7 +196,8 @@ def _gate(what: str) -> None:
             f"refusing {what}: UI automation is switched off, by "
             f"{UI_AUTOMATION_ENV} or on the Config tab of the bridge panel "
             f"in Altium (Menus, dialogs, keys). The user can turn it back "
-            f"on there, or unset the variable")
+            f"on there, or unset the variable"
+        )
 
 
 class ForegroundLost(RuntimeError):
@@ -216,8 +218,7 @@ class ForeignTarget(RuntimeError):
 def window_at(x: int, y: int):
     """The window under a screen point, or None."""
     try:
-        return int(ctypes.windll.user32.WindowFromPoint(
-            wintypes.POINT(int(x), int(y)))) or None
+        return int(ctypes.windll.user32.WindowFromPoint(wintypes.POINT(int(x), int(y)))) or None
     except Exception:  # noqa: BLE001 - no window at the point
         return None
 
@@ -244,16 +245,15 @@ def require_point_in_app(x: int, y: int, target, what: str = "a click") -> int:
         raise ForeignTarget(f"refusing {what}: the target window is gone")
     under = window_at(x, y)
     if under is None:
-        raise ForeignTarget(
-            f"refusing {what} at ({x}, {y}): there is no window at that "
-            f"point")
+        raise ForeignTarget(f"refusing {what} at ({x}, {y}): there is no window at that point")
     got = window_pid(under)
     if got != want:
         raise ForeignTarget(
             f"refusing {what} at ({x}, {y}): that point is over a window "
             f"belonging to process {got}, not to the target application "
             f"({want}). Coordinates are only accepted over the "
-            f"application this tool drives")
+            f"application this tool drives"
+        )
     return under
 
 
@@ -294,8 +294,7 @@ def visible_main_frames(pid: int) -> list:
     if not _AVAILABLE:
         return []
     try:
-        return [w.hwnd for w in enumerate_windows(pid=pid)
-                if _is_main_frame(w)]
+        return [w.hwnd for w in enumerate_windows(pid=pid) if _is_main_frame(w)]
     except Exception:  # noqa: BLE001 - the windows may have gone
         return []
 
@@ -343,12 +342,12 @@ def reshow_hidden_frames_of(owner_title: str) -> list:
         return []
     try:
         everything = enumerate_windows(visible_only=False)
-        owners = {w.pid for w in everything if w.title == owner_title
-                  and win32gui.IsWindowVisible(w.hwnd)}
+        owners = {
+            w.pid for w in everything if w.title == owner_title and win32gui.IsWindowVisible(w.hwnd)
+        }
         shown = []
         for w in everything:
-            if (w.pid in owners and _is_main_frame(w)
-                    and not win32gui.IsWindowVisible(w.hwnd)):
+            if w.pid in owners and _is_main_frame(w) and not win32gui.IsWindowVisible(w.hwnd):
                 _show_without_focus(w.hwnd)
                 shown.append(w.hwnd)
         return shown
@@ -440,25 +439,29 @@ def _wait_out_pending_activation(timeout: float) -> None:
         wait_until(lambda: foreground_pid() is not None, timeout, poll=0.05)
 
 
-def _not_foreground_reason(what: str, target: int, root: int,
-                           busy_timeout: float) -> str:
+def _not_foreground_reason(what: str, target: int, root: int, busy_timeout: float) -> str:
     got = foreground_pid()
     if got is not None:
-        return (f"refusing to send {what}: the target could not be brought "
-                f"to the front and the active window belongs to process "
-                f"{got}, not {target}. Synthesised input goes to whatever is "
-                f"active, so this would have gone elsewhere")
+        return (
+            f"refusing to send {what}: the target could not be brought "
+            f"to the front and the active window belongs to process "
+            f"{got}, not {target}. Synthesised input goes to whatever is "
+            f"active, so this would have gone elsewhere"
+        )
     hung = bool(ctypes.windll.user32.IsHungAppWindow(root))
-    return (f"refusing to send {what}: Windows reports no active window. "
-            f"The activation of process {target} was still pending after "
-            f"{busy_timeout:.0f}s, which is what a target whose UI thread is "
-            f"busy and not reading input looks like"
-            f"{' (Windows marks it not responding)' if hung else ''}. "
-            f"Retry once Altium is idle")
+    return (
+        f"refusing to send {what}: Windows reports no active window. "
+        f"The activation of process {target} was still pending after "
+        f"{busy_timeout:.0f}s, which is what a target whose UI thread is "
+        f"busy and not reading input looks like"
+        f"{' (Windows marks it not responding)' if hung else ''}. "
+        f"Retry once Altium is idle"
+    )
 
 
-def require_foreground(hwnd, what: str = "input", timeout: float = 1.2,
-                       busy_timeout: float = _BUSY_TIMEOUT) -> bool:
+def require_foreground(
+    hwnd, what: str = "input", timeout: float = 1.2, busy_timeout: float = _BUSY_TIMEOUT
+) -> bool:
     """Make the target active, then confirm it, IMMEDIATELY BEFORE an event.
 
     SYNTHESISED INPUT IS NOT ADDRESSED TO A WINDOW. keybd_event and
@@ -488,8 +491,7 @@ def require_foreground(hwnd, what: str = "input", timeout: float = 1.2,
     _gate(what)
     target = window_pid(hwnd)
     if target is None:
-        raise ForegroundLost(
-            f"refusing to send {what}: the target window is gone")
+        raise ForegroundLost(f"refusing to send {what}: the target window is gone")
     if foreground_pid() == target:
         return False
     if not input_desktop_available():
@@ -497,7 +499,8 @@ def require_foreground(hwnd, what: str = "input", timeout: float = 1.2,
             f"refusing to send {what}: this Windows session is not "
             f"receiving input (remote desktop disconnected, or the session "
             f"locked), so there is no active window and no synthesised "
-            f"event can reach Altium. Reconnect or unlock, then retry")
+            f"event can reach Altium. Reconnect or unlock, then retry"
+        )
 
     user32 = ctypes.windll.user32
     root = user32.GetAncestor(int(hwnd), _GA_ROOT) or int(hwnd)
@@ -509,8 +512,7 @@ def require_foreground(hwnd, what: str = "input", timeout: float = 1.2,
     _wait_out_pending_activation(busy_timeout)
 
     if foreground_pid() != target:
-        raise ForegroundLost(
-            _not_foreground_reason(what, target, root, busy_timeout))
+        raise ForegroundLost(_not_foreground_reason(what, target, root, busy_timeout))
     return True
 
 
@@ -630,25 +632,24 @@ class Window:
         text of its own, which is what an all-painted panel looks like
         from outside the process.
         """
-        if any(any(k in c.class_name.lower() for k in _OPAQUE_CLASSES)
-               for c in self.controls):
+        if any(any(k in c.class_name.lower() for k in _OPAQUE_CLASSES) for c in self.controls):
             return True
         pressable = {c.hwnd for c in self.buttons()}
-        return any(not (c.text or "").strip() and c.hwnd not in pressable
-                   and any(k in c.class_name.lower()
-                           for k in _CONTAINER_CLASSES)
-                   for c in self.controls)
+        return any(
+            not (c.text or "").strip()
+            and c.hwnd not in pressable
+            and any(k in c.class_name.lower() for k in _CONTAINER_CLASSES)
+            for c in self.controls
+        )
 
     def describe(self) -> str:
-        return (f"{self.class_name} {self.title!r} "
-                f"({len(self.controls)} controls)")
+        return f"{self.class_name} {self.title!r} ({len(self.controls)} controls)"
 
 
 #: Controls that render their content without exposing window text.
 #: MEASURED: the ECO's pending changes live in a TdxTreeList, which is
 #: why the change list cannot be read before it is executed.
-_OPAQUE_CLASSES = ("treelist", "listview", "grid", "syslistview",
-                   "virtualtree")
+_OPAQUE_CLASSES = ("treelist", "listview", "grid", "syslistview", "virtualtree")
 
 #: Containers a VCL dialog paints its message onto. A panel with no
 #: window text of its own is the signature of a TLabel drawn on it.
@@ -682,15 +683,15 @@ def read_text(hwnd: int) -> str:
         return cached
     try:
         length = win32gui.SendMessageTimeout(
-            hwnd, win32con.WM_GETTEXTLENGTH, 0, 0,
-            win32con.SMTO_ABORTIFHUNG, 500)[1]
+            hwnd, win32con.WM_GETTEXTLENGTH, 0, 0, win32con.SMTO_ABORTIFHUNG, 500
+        )[1]
         if not length:
             return ""
         buffer = win32gui.PyMakeBuffer((length + 1) * 2)
         win32gui.SendMessageTimeout(
-            hwnd, win32con.WM_GETTEXT, length + 1, buffer,
-            win32con.SMTO_ABORTIFHUNG, 800)
-        raw = bytes(buffer)[:length * 2]
+            hwnd, win32con.WM_GETTEXT, length + 1, buffer, win32con.SMTO_ABORTIFHUNG, 800
+        )
+        raw = bytes(buffer)[: length * 2]
         return raw.decode("utf-16-le", errors="replace").rstrip("\x00")
     except Exception:  # pragma: no cover  # noqa: BLE001 - a hung window gives no text
         return ""
@@ -736,9 +737,11 @@ def _is_main_frame(window) -> bool:
 
 
 def _is_dialog(window) -> bool:
-    return (not _is_main_frame(window)
-            and window.class_name not in _NOT_A_DIALOG_CLASSES
-            and bool((window.title or "").strip()))
+    return (
+        not _is_main_frame(window)
+        and window.class_name not in _NOT_A_DIALOG_CLASSES
+        and bool((window.title or "").strip())
+    )
 
 
 def dialogs(pid: int) -> list:
@@ -760,8 +763,7 @@ def dialogs(pid: int) -> list:
     return out
 
 
-def enumerate_windows(pid: int | None = None,
-                      visible_only: bool = True) -> list:
+def enumerate_windows(pid: int | None = None, visible_only: bool = True) -> list:
     """Every top-level window, optionally limited to one process.
 
     Controls are NOT read here: enumerating children of every window on
@@ -775,15 +777,19 @@ def enumerate_windows(pid: int | None = None,
             return True
         try:
             _tid, wpid = win32process.GetWindowThreadProcessId(hwnd)
-        except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone; enumeration goes on
+        except Exception:  # noqa: BLE001 - the window may have gone; enumeration goes on  # pragma: no cover
             return True
         if pid is not None and wpid != pid:
             return True
         try:
-            out.append(Window(hwnd=hwnd,
-                              class_name=win32gui.GetClassName(hwnd),
-                              title=win32gui.GetWindowText(hwnd),
-                              pid=wpid))
+            out.append(
+                Window(
+                    hwnd=hwnd,
+                    class_name=win32gui.GetClassName(hwnd),
+                    title=win32gui.GetWindowText(hwnd),
+                    pid=wpid,
+                )
+            )
         except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone
             pass
         return True
@@ -820,10 +826,12 @@ def capture(hwnd: int) -> Window | None:
     if not win32gui.IsWindow(hwnd):
         return None
     try:
-        window = Window(hwnd=hwnd,
-                        class_name=win32gui.GetClassName(hwnd),
-                        title=win32gui.GetWindowText(hwnd),
-                        pid=win32process.GetWindowThreadProcessId(hwnd)[1])
+        window = Window(
+            hwnd=hwnd,
+            class_name=win32gui.GetClassName(hwnd),
+            title=win32gui.GetWindowText(hwnd),
+            pid=win32process.GetWindowThreadProcessId(hwnd)[1],
+        )
     except pywintypes.error:  # destroyed since IsWindow; see the docstring
         return None
 
@@ -833,18 +841,21 @@ def capture(hwnd: int) -> Window | None:
                 style = win32api.GetWindowLong(child, win32con.GWL_STYLE)
             except Exception:  # pragma: no cover  # noqa: BLE001 - the control may have gone
                 style = 0
-            window.controls.append(Control(
-                hwnd=child,
-                class_name=win32gui.GetClassName(child),
-                # read_text, not GetWindowText: Altium is another
-                # process, and the cheap call returns a cache that is
-                # empty for many VCL controls, which is precisely how a
-                # dialog's message body goes missing.
-                text=read_text(child),
-                rect=win32gui.GetWindowRect(child),
-                enabled=win32gui.IsWindowEnabled(child),
-                visible=win32gui.IsWindowVisible(child),
-                style=style))
+            window.controls.append(
+                Control(
+                    hwnd=child,
+                    class_name=win32gui.GetClassName(child),
+                    # read_text, not GetWindowText: Altium is another
+                    # process, and the cheap call returns a cache that is
+                    # empty for many VCL controls, which is precisely how a
+                    # dialog's message body goes missing.
+                    text=read_text(child),
+                    rect=win32gui.GetWindowRect(child),
+                    enabled=win32gui.IsWindowEnabled(child),
+                    visible=win32gui.IsWindowVisible(child),
+                    style=style,
+                )
+            )
         except Exception:  # pragma: no cover  # noqa: BLE001 - the control may have gone
             pass
         return True
@@ -856,9 +867,9 @@ def capture(hwnd: int) -> Window | None:
     return window
 
 
-def wait_for_window(match: Callable, timeout: float,
-                    pid: int | None = None,
-                    poll: float = 0.25) -> Window | None:
+def wait_for_window(
+    match: Callable, timeout: float, pid: int | None = None, poll: float = 0.25
+) -> Window | None:
     """Wait for a window satisfying ``match``, captured with controls.
 
     ``match`` receives a Window WITHOUT controls (the cheap form) and
@@ -957,7 +968,8 @@ def click(control: Control) -> None:
     if not control.enabled:
         raise RuntimeError(
             f"refusing to click {control.describe()}: it is disabled, which "
-            f"usually means the dialog is not in the state expected")
+            f"usually means the dialog is not in the state expected"
+        )
     if control.class_name.lower() == "button":
         win32gui.SendMessage(control.hwnd, win32con.BM_CLICK, 0, 0)
         return
@@ -972,10 +984,9 @@ def click(control: Control) -> None:
         left, top, right, bottom = win32gui.GetClientRect(control.hwnd)
         x, y = (right - left) // 2, (bottom - top) // 2
         lparam = ((y & 0xFFFF) << 16) | (x & 0xFFFF)
-    except Exception:  # pragma: no cover  # noqa: BLE001 - the click falls back to the control's origin
+    except Exception:  # noqa: BLE001 - the click falls back to the control's origin  # pragma: no cover
         pass
-    win32gui.PostMessage(control.hwnd, win32con.WM_LBUTTONDOWN,
-                         win32con.MK_LBUTTON, lparam)
+    win32gui.PostMessage(control.hwnd, win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON, lparam)
     win32gui.PostMessage(control.hwnd, win32con.WM_LBUTTONUP, 0, lparam)
 
 
@@ -987,13 +998,36 @@ def close_window(hwnd: int) -> None:
 
 #: Keys that answer a dialog with no addressable buttons.
 _KEYS = {
-    "enter": 0x0D, "escape": 0x1B, "esc": 0x1B, "tab": 0x09,
-    "space": 0x20, "backspace": 0x08, "delete": 0x2E, "del": 0x2E,
-    "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27,
-    "home": 0x24, "end": 0x23, "pageup": 0x21, "pagedown": 0x22,
-    "f1": 0x70, "f2": 0x71, "f3": 0x72, "f4": 0x73, "f5": 0x74,
-    "f6": 0x75, "f7": 0x76, "f8": 0x77, "f9": 0x78, "f10": 0x79,
-    "f11": 0x7A, "f12": 0x7B, "insert": 0x2D, "ins": 0x2D,
+    "enter": 0x0D,
+    "escape": 0x1B,
+    "esc": 0x1B,
+    "tab": 0x09,
+    "space": 0x20,
+    "backspace": 0x08,
+    "delete": 0x2E,
+    "del": 0x2E,
+    "up": 0x26,
+    "down": 0x28,
+    "left": 0x25,
+    "right": 0x27,
+    "home": 0x24,
+    "end": 0x23,
+    "pageup": 0x21,
+    "pagedown": 0x22,
+    "f1": 0x70,
+    "f2": 0x71,
+    "f3": 0x72,
+    "f4": 0x73,
+    "f5": 0x74,
+    "f6": 0x75,
+    "f7": 0x76,
+    "f8": 0x77,
+    "f9": 0x78,
+    "f10": 0x79,
+    "f11": 0x7A,
+    "f12": 0x7B,
+    "insert": 0x2D,
+    "ins": 0x2D,
 }
 # Letters and digits: their virtual-key codes are the upper-case ASCII
 # codes. send_keys documented "ctrl+s" while the table had no letters,
@@ -1002,9 +1036,11 @@ _KEYS.update({chr(c).lower(): c for c in range(ord("A"), ord("Z") + 1)})
 _KEYS.update({str(d): 0x30 + d for d in range(10)})
 
 #: How a refusal names the known keys, without listing 36 letters.
-_KEYS_HELP = ("a-z, 0-9, enter, escape, tab, space, backspace, delete, "
-              "insert, up, down, left, right, home, end, pageup, pagedown, "
-              "f1-f12")
+_KEYS_HELP = (
+    "a-z, 0-9, enter, escape, tab, space, backspace, delete, "
+    "insert, up, down, left, right, home, end, pageup, pagedown, "
+    "f1-f12"
+)
 
 #: Modifier virtual-key codes, held down around a key in a chord.
 _MODIFIERS = {"ctrl": 0x11, "control": 0x11, "alt": 0x12, "shift": 0x10}
@@ -1037,11 +1073,10 @@ def press_key(hwnd: int, key: str) -> bool:
     _require()
     code = _KEYS.get(key.lower())
     if code is None:
-        raise ValueError(f"unsupported key {key!r}; use one of "
-                         f"{_KEYS_HELP}")
+        raise ValueError(f"unsupported key {key!r}; use one of {_KEYS_HELP}")
     try:
         win32gui.SetForegroundWindow(hwnd)
-    except Exception:  # pragma: no cover  # noqa: BLE001 - Windows may refuse the focus; the key goes anyway
+    except Exception:  # noqa: BLE001 - Windows may refuse the focus; the key goes anyway  # pragma: no cover
         # Windows refuses foreground changes from a background process
         # in some states. The post below can still land if the dialog
         # already has focus, so this is not fatal.
@@ -1089,14 +1124,19 @@ def send_keys(sequence: str, hold: float = 0.03, target=None) -> dict:
         codes = []
         for mod in mods:
             if mod not in _MODIFIERS:
-                return {"ok": False, "reason": (
-                    f"{mod!r} is not a modifier. Known: "
-                    f"{', '.join(sorted(set(_MODIFIERS)))}")}
+                return {
+                    "ok": False,
+                    "reason": (
+                        f"{mod!r} is not a modifier. Known: {', '.join(sorted(set(_MODIFIERS)))}"
+                    ),
+                }
             codes.append(_MODIFIERS[mod])
         if key not in _KEYS:
-            return {"ok": False, "reason": (
-                f"{key!r} is not a known key. Known: "
-                f"{_KEYS_HELP}"), "sent": sent}
+            return {
+                "ok": False,
+                "reason": (f"{key!r} is not a known key. Known: {_KEYS_HELP}"),
+                "sent": sent,
+            }
 
         for code in codes:
             if target is not None:
@@ -1115,9 +1155,14 @@ def send_keys(sequence: str, hold: float = 0.03, target=None) -> dict:
             user32.keybd_event(code, 0, 2, 0)
         sent.append(item)
 
-    return {"ok": True, "sent": sent, "note": (
-        "sent to whatever had focus. A keystroke has no read-back, so "
-        "this reports what was sent and not what it did")}
+    return {
+        "ok": True,
+        "sent": sent,
+        "note": (
+            "sent to whatever had focus. A keystroke has no read-back, so "
+            "this reports what was sent and not what it did"
+        ),
+    }
 
 
 def type_text(text: str, target=None) -> dict:
@@ -1142,9 +1187,14 @@ def type_text(text: str, target=None) -> dict:
             require_foreground(target, "a typed character")
         user32.keybd_event(0, code, 0x0004, 0)
         user32.keybd_event(0, code, 0x0004 | 0x0002, 0)
-    return {"ok": True, "typed": len(str(text)), "note": (
-        "typed into whatever had focus, with no read-back. Prefer "
-        "app_set_dialog_control for a field that has a handle")}
+    return {
+        "ok": True,
+        "typed": len(str(text)),
+        "note": (
+            "typed into whatever had focus, with no read-back. Prefer "
+            "app_set_dialog_control for a field that has a handle"
+        ),
+    }
 
 
 #: Mouse event flags. Absolute coordinates are normalised to 0..65535
@@ -1169,15 +1219,22 @@ def _to_absolute(x: int, y: int, metrics=None):
     """
     if metrics is None:
         get = ctypes.windll.user32.GetSystemMetrics
-        metrics = (get(_SM_XVIRTUALSCREEN), get(_SM_YVIRTUALSCREEN),
-                   get(_SM_CXVIRTUALSCREEN), get(_SM_CYVIRTUALSCREEN))
+        metrics = (
+            get(_SM_XVIRTUALSCREEN),
+            get(_SM_YVIRTUALSCREEN),
+            get(_SM_CXVIRTUALSCREEN),
+            get(_SM_CYVIRTUALSCREEN),
+        )
     left, top, width, height = metrics
-    return (round((x - left) * 65535 / max(width - 1, 1)),
-            round((y - top) * 65535 / max(height - 1, 1)))
+    return (
+        round((x - left) * 65535 / max(width - 1, 1)),
+        round((y - top) * 65535 / max(height - 1, 1)),
+    )
 
 
-def drag(x1: int, y1: int, x2: int, y2: int, steps: int = 12, target=None,
-         hold: float = 0.05) -> dict:
+def drag(
+    x1: int, y1: int, x2: int, y2: int, steps: int = 12, target=None, hold: float = 0.05
+) -> dict:
     """Press at one point, move, release at another.
 
     THE CANVAS TAKES NEITHER A CONTROL NOR A MENU. Placing, moving,
@@ -1234,10 +1291,16 @@ def drag(x1: int, y1: int, x2: int, y2: int, steps: int = 12, target=None,
         require_foreground(target, "a drag release")
     user32.mouse_event(_ME_LUP, 0, 0, 0, 0)
     user32.SetCursorPos(*origin)
-    return {"ok": True, "from": [int(x1), int(y1)], "to": [int(x2), int(y2)],
-            "steps": steps, "note": (
-                "a pointer gesture has no read-back. Confirm the effect "
-                "with a bridge read, which can see the document")}
+    return {
+        "ok": True,
+        "from": [int(x1), int(y1)],
+        "to": [int(x2), int(y2)],
+        "steps": steps,
+        "note": (
+            "a pointer gesture has no read-back. Confirm the effect "
+            "with a bridge read, which can see the document"
+        ),
+    }
 
 
 def click_at(x: int, y: int, double: bool = False, target=None) -> dict:
@@ -1269,8 +1332,12 @@ def click_at(x: int, y: int, double: bool = False, target=None) -> dict:
         user32.mouse_event(_ME_LUP, 0, 0, 0, 0)
         time.sleep(0.04)
     user32.SetCursorPos(*origin)
-    return {"ok": True, "at": [int(x), int(y)], "double": bool(double),
-            "note": "no read-back; confirm with a bridge read"}
+    return {
+        "ok": True,
+        "at": [int(x), int(y)],
+        "double": bool(double),
+        "note": "no read-back; confirm with a bridge read",
+    }
 
 
 def wait_for_dialog(pid: int, title: str = "", timeout: float = 30.0) -> dict:
@@ -1294,9 +1361,16 @@ def wait_for_dialog(pid: int, title: str = "", timeout: float = 30.0) -> dict:
 
     if not wait_until(appeared, timeout):
         which = f" matching {title!r}" if title else ""
-        return {"ok": False, "waited": timeout,
-                "reason": f"no dialog{which} appeared within {timeout:g}s"}
+        return {
+            "ok": False,
+            "waited": timeout,
+            "reason": f"no dialog{which} appeared within {timeout:g}s",
+        }
     dialog = found["dialog"]
-    return {"ok": True, "title": dialog.title, "class": dialog.class_name,
-            "hwnd": dialog.hwnd,
-            "buttons": [b.text for b in dialog.buttons()]}
+    return {
+        "ok": True,
+        "title": dialog.title,
+        "class": dialog.class_name,
+        "hwnd": dialog.hwnd,
+        "buttons": [b.text for b in dialog.buttons()],
+    }

@@ -74,8 +74,8 @@ KNOWN_UNREACHABLE = {
 #: handlers and reported them as absent.
 _DISPATCH_PATTERNS = (
     re.compile(r"'([a-z_0-9]+)'\s*:\s*Result\s*:=\s*(\w+)\("),  # case -> fn
-    re.compile(r"'([a-z_0-9]+)'\s*:\s*(Begin)"),                  # inline case
-    re.compile(r"Action\s*=\s*'([a-z_0-9]+)'()"),                 # else-if chain
+    re.compile(r"'([a-z_0-9]+)'\s*:\s*(Begin)"),  # inline case
+    re.compile(r"Action\s*=\s*'([a-z_0-9]+)'()"),  # else-if chain
 )
 
 
@@ -90,8 +90,7 @@ def _dispatched_handlers() -> dict[str, tuple[str, str]]:
         text = path.read_text(encoding="utf-8", errors="replace")
         for pattern in _DISPATCH_PATTERNS:
             for m in pattern.finditer(text):
-                found.setdefault(
-                    m.group(1), (path.name, m.group(2) or "inline"))
+                found.setdefault(m.group(1), (path.name, m.group(2) or "inline"))
     return found
 
 
@@ -106,16 +105,14 @@ def _sent_command_tails() -> set[str]:
     tails: set[str] = set()
     for path in PY_DIR.rglob("*.py"):
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8",
-                                            errors="replace"))
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except SyntaxError:
             continue
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
             fn = node.func
-            name = (fn.attr if isinstance(fn, ast.Attribute)
-                    else getattr(fn, "id", ""))
+            name = fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, "id", "")
             if name not in ("send_command", "send_command_async"):
                 continue
             if not node.args:
@@ -138,8 +135,7 @@ def _python_string_constants() -> set[str]:
     out: set[str] = set()
     for path in PY_DIR.rglob("*.py"):
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8",
-                                            errors="replace"))
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except SyntaxError:
             continue
         for node in ast.walk(tree):
@@ -155,7 +151,8 @@ def unreachable() -> dict[str, tuple[str, str]]:
     # which would make this whole guard pass vacuously.
     assert len(handlers) > 320, (
         f"dispatch scan found only {len(handlers)} handlers; a "
-        f"dispatch style probably stopped matching")
+        f"dispatch style probably stopped matching"
+    )
     tails = _sent_command_tails()
     assert len(tails) > 250, "send_command scan found too little to be real"
     # A string constant also counts. Not every call goes through
@@ -166,8 +163,7 @@ def unreachable() -> dict[str, tuple[str, str]]:
     strings = _python_string_constants()
     suffixed = {s.rsplit(".", 1)[1] for s in strings if "." in s}
     reachable = tails | strings | suffixed
-    return {cmd: where for cmd, where in handlers.items()
-            if cmd not in reachable}
+    return {cmd: where for cmd, where in handlers.items() if cmd not in reachable}
 
 
 def test_no_new_unreachable_handler(unreachable):
@@ -175,7 +171,8 @@ def test_no_new_unreachable_handler(unreachable):
     assert not new, (
         "Pascal handlers with no Python caller:\n  "
         + "\n  ".join(f"{c} ({w[0]}:{w[1]})" for c, w in sorted(new.items()))
-        + "\nEither expose one, or add it to KNOWN_UNREACHABLE with a reason.")
+        + "\nEither expose one, or add it to KNOWN_UNREACHABLE with a reason."
+    )
 
 
 def test_allowlist_does_not_go_stale(unreachable):
@@ -185,22 +182,20 @@ def test_allowlist_does_not_go_stale(unreachable):
     no longer need it, and stops describing reality.
     """
     stale = KNOWN_UNREACHABLE - set(unreachable)
-    assert not stale, (
-        f"{sorted(stale)} are reachable now; drop them from "
-        f"KNOWN_UNREACHABLE.")
+    assert not stale, f"{sorted(stale)} are reachable now; drop them from KNOWN_UNREACHABLE."
 
 
-@pytest.mark.skipif(not (PASCAL_DIR / "Altium_MCP.pas").exists(),
-                    reason="the bundle is built by scripts/altium/build.py, "
-                           "which CI runs before the suite")
+@pytest.mark.skipif(
+    not (PASCAL_DIR / "Altium_MCP.pas").exists(),
+    reason="the bundle is built by scripts/altium/build.py, which CI runs before the suite",
+)
 def test_scan_finds_the_bundle_is_excluded():
     """The built bundle must not be scanned as a source module.
 
     Altium_MCP.pas concatenates the modules, so counting it would double
     every handler and mask a real gap behind a duplicate.
     """
-    assert "Altium_MCP.pas" not in {
-        m for m, _ in _dispatched_handlers().values()}
+    assert "Altium_MCP.pas" not in {m for m, _ in _dispatched_handlers().values()}
 
 
 # ---------------------- the other direction --------------------------
@@ -247,9 +242,12 @@ def _category_to_module() -> dict[str, str]:
     for path in sorted(PASCAL_DIR.glob("*.pas")):
         if path.name == "Altium_MCP.pas":
             continue
-        found = dict(re.findall(
-            r"'(\w+)':\s*Result\s*:=\s*(Handle\w+Command)",
-            path.read_text(encoding="utf-8", errors="replace")))
+        found = dict(
+            re.findall(
+                r"'(\w+)':\s*Result\s*:=\s*(Handle\w+Command)",
+                path.read_text(encoding="utf-8", errors="replace"),
+            )
+        )
         if found:
             routes = found
             break
@@ -263,8 +261,7 @@ def _category_to_module() -> dict[str, str]:
         for fn in set(routes.values()):
             if re.search(r"^Function\s+" + fn + r"\b", body, re.MULTILINE):
                 defined_in[fn] = path.name
-    return {cat: defined_in[fn] for cat, fn in routes.items()
-            if fn in defined_in}
+    return {cat: defined_in[fn] for cat, fn in routes.items() if fn in defined_in}
 
 
 def _modules_dispatching() -> dict[str, set[str]]:
@@ -301,15 +298,18 @@ def test_every_command_routes_to_a_handler_in_its_own_category():
         if want not in modules:
             misrouted.append(
                 f"{cmd} ({where}): dispatched in {sorted(modules)}, but "
-                f"category '{category}' routes to {want}")
+                f"category '{category}' routes to {want}"
+            )
 
     assert checked > 200, (
         f"only {checked} commands checked against their category; the "
-        f"routing parse or the dispatch scan has gone blind")
+        f"routing parse or the dispatch scan has gone blind"
+    )
     assert not misrouted, (
         "these commands reach ProcessCommand's else-branch and answer "
         "UNKNOWN_ACTION, because the handler with that name lives under "
-        "a different category:\n  " + "\n  ".join(sorted(misrouted)))
+        "a different category:\n  " + "\n  ".join(sorted(misrouted))
+    )
 
 
 def test_the_duplicate_action_names_are_still_duplicated():
@@ -331,8 +331,7 @@ def test_the_duplicate_action_names_are_still_duplicated():
         # names the one it means through the category.
         "set_mech_layers": ["Library.pas", "PCB.pas"],
         "save_all": ["Application.pas", "Project.pas"],
-    }, (f"the set of action names dispatched in two modules changed: "
-        f"{duplicated}")
+    }, f"the set of action names dispatched in two modules changed: {duplicated}"
 
 
 def _sent_commands() -> dict[str, str]:
@@ -345,16 +344,14 @@ def _sent_commands() -> dict[str, str]:
     sent: dict[str, str] = {}
     for path in PY_DIR.rglob("*.py"):
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8",
-                                            errors="replace"))
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except SyntaxError:
             continue
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
             fn = node.func
-            name = (fn.attr if isinstance(fn, ast.Attribute)
-                    else getattr(fn, "id", ""))
+            name = fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, "id", "")
             if name not in ("send_command", "send_command_async"):
                 continue
             if not node.args or not isinstance(node.args[0], ast.Constant):
@@ -366,7 +363,8 @@ def _sent_commands() -> dict[str, str]:
 
     assert len(sent) > 200, (
         f"only found {len(sent)} literal send_command targets; the scan "
-        f"is not seeing the call sites it thinks it is")
+        f"is not seeing the call sites it thinks it is"
+    )
     return sent
 
 
@@ -383,7 +381,7 @@ def _answered_before_routing() -> set[str]:
         body = path.read_text(encoding="utf-8", errors="replace")
         if not re.search(r"'\w+':\s*Result\s*:=\s*Handle\w+Command", body):
             continue
-        routing = body[:body.index("Case Category Of")]
+        routing = body[: body.index("Case Category Of")]
         return set(re.findall(r"If\s+Command\s*=\s*'(\w+\.\w+)'\s+Then", routing))
     return set()
 
@@ -394,12 +392,16 @@ def unhandled() -> dict[str, str]:
     assert len(handlers) > 320, (
         f"dispatch scan found only {len(handlers)} handlers; a dispatch "
         f"style probably stopped matching, which would make this pass "
-        f"vacuously")
+        f"vacuously"
+    )
 
     sent = _sent_commands()
     early = _answered_before_routing()
-    return {cmd: where for cmd, where in sent.items()
-            if cmd.split(".", 1)[1] not in handlers and cmd not in early}
+    return {
+        cmd: where
+        for cmd, where in sent.items()
+        if cmd.split(".", 1)[1] not in handlers and cmd not in early
+    }
 
 
 def test_every_command_python_sends_has_a_handler(unhandled):
@@ -408,14 +410,14 @@ def test_every_command_python_sends_has_a_handler(unhandled):
     assert not new, (
         "these commands are sent from Python but no .pas dispatches them, "
         "so the call returns UNKNOWN_ACTION against live Altium:\n"
-        + "\n".join(f"  {c}  ({w})" for c, w in sorted(new.items())))
+        + "\n".join(f"  {c}  ({w})" for c, w in sorted(new.items()))
+    )
 
 
 def test_the_unhandled_allowlist_does_not_go_stale(unhandled):
     """An entry that is no longer needed hides the next real one."""
     stale = sorted(set(KNOWN_UNHANDLED) - set(unhandled))
-    assert not stale, (
-        f"these are now handled and should leave KNOWN_UNHANDLED: {stale}")
+    assert not stale, f"these are now handled and should leave KNOWN_UNHANDLED: {stale}"
 
 
 def test_every_scanned_source_file_actually_parses():
@@ -441,4 +443,5 @@ def test_every_scanned_source_file_actually_parses():
             broken.append(f"{path.relative_to(ROOT)}: {exc}")
     assert not broken, (
         "these files do not parse, so every scan in this module silently "
-        "skipped them:\n" + "\n".join(broken))
+        "skipped them:\n" + "\n".join(broken)
+    )

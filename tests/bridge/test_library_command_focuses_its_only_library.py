@@ -8,6 +8,7 @@ focused early shows its last part until the next exists. With the tools
 bringing their own library forward, the ones that did not (a silkscreen
 arc, a pad property) were refused with NO_PCBLIB.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -46,8 +47,12 @@ def test_the_only_pcblib_is_focused_and_the_command_runs_again():
     b, state = _bridge(r"C:\l\P.SchLib", [r"C:\l\P.SchLib", r"C:\l\P.PcbLib"])
     assert asyncio.run(b.send_command_async("library.add_footprint_arc", {})) == {"success": True}
     assert state["focused"] == r"C:\l\P.PcbLib"
-    assert b.calls == ["library.add_footprint_arc", "application.get_open_documents",
-                       "application.set_active_document", "library.add_footprint_arc"]
+    assert b.calls == [
+        "library.add_footprint_arc",
+        "application.get_open_documents",
+        "application.set_active_document",
+        "library.add_footprint_arc",
+    ]
 
 
 def test_two_open_pcblibs_leave_the_refusal_standing():

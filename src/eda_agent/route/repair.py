@@ -52,12 +52,12 @@ from typing import Any
 
 # Buckets, in planning order.
 BUCKETS = (
-    "net_clearance",   # clearance between two routed nets
-    "pad_clearance",   # routed copper too close to a pad / component
-    "unrouted",        # un-routed net constraint
-    "antenna",         # net antennae (dangling stub / via)
-    "width",           # width constraint
-    "other",           # anything unrecognized
+    "net_clearance",  # clearance between two routed nets
+    "pad_clearance",  # routed copper too close to a pad / component
+    "unrouted",  # un-routed net constraint
+    "antenna",  # net antennae (dangling stub / via)
+    "width",  # width constraint
+    "other",  # anything unrecognized
 )
 
 # How far a nudge moves the offending primitive, in mils. One default
@@ -183,14 +183,15 @@ def classify_violations(violations: Any) -> dict[str, Any]:
     if isinstance(violations, dict):
         violations = violations.get("violations", [])
     if not isinstance(violations, list):
-        return {"ok": False, "reason": "violations must be a list or a "
-                                       "{violation_count, violations} payload"}
+        return {
+            "ok": False,
+            "reason": "violations must be a list or a {violation_count, violations} payload",
+        }
 
     buckets: dict[str, list[dict[str, Any]]] = {name: [] for name in BUCKETS}
     for index, violation in enumerate(violations):
         if not isinstance(violation, dict):
-            return {"ok": False,
-                    "reason": f"violations[{index}] is not a dict"}
+            return {"ok": False, "reason": f"violations[{index}] is not a dict"}
         buckets[_classify_one(violation)].append(violation)
 
     return {
@@ -238,8 +239,7 @@ def _width_direction(violation: dict[str, Any]) -> str:
     defaults to ``widen``: minimum-width violations are the common
     failure (a router squeezing a neck), maximum-width ones are rare.
     """
-    text = " ".join(str(violation.get(k) or "")
-                    for k in ("description", "name"))
+    text = " ".join(str(violation.get(k) or "") for k in ("description", "name"))
     actual = _find_quantity(text, "actual width")
     if actual is None:
         actual = _find_quantity(text, "actual")
@@ -291,13 +291,13 @@ def plan_repairs(buckets: Any, max_rounds: int = 5) -> dict[str, Any]:
     """
     if isinstance(buckets, dict) and "buckets" in buckets:
         if buckets.get("ok") is False:
-            return {"ok": False,
-                    "reason": "buckets input carries ok=False; classify "
-                              "violations successfully first"}
+            return {
+                "ok": False,
+                "reason": "buckets input carries ok=False; classify violations successfully first",
+            }
         buckets = buckets["buckets"]
     if not isinstance(buckets, dict):
-        return {"ok": False, "reason": "buckets must be a dict "
-                                       "(classify_violations output)"}
+        return {"ok": False, "reason": "buckets must be a dict (classify_violations output)"}
     if not isinstance(max_rounds, int) or max_rounds < 0:
         return {"ok": False, "reason": "max_rounds must be an integer >= 0"}
 
@@ -312,8 +312,7 @@ def plan_repairs(buckets: Any, max_rounds: int = 5) -> dict[str, Any]:
         if net in ripped:
             return
         ripped.add(net)
-        actions.append({"action": "rip_and_reroute", "net": net,
-                        "reason": reason})
+        actions.append({"action": "rip_and_reroute", "net": net, "reason": reason})
 
     # 1. Net-to-net clearance: greedy worst offender, bounded rounds.
     work = [v for v in bucket("net_clearance") if _violation_nets(v)]
@@ -324,36 +323,37 @@ def plan_repairs(buckets: Any, max_rounds: int = 5) -> dict[str, Any]:
             for net in _violation_nets(violation):
                 counts[net] += 1
         worst = max(counts, key=lambda n: (counts[n], n))
-        rip(worst, f"{counts[worst]} clearance violation(s), worst offender "
-                   f"round {rounds_used + 1}")
+        rip(
+            worst, f"{counts[worst]} clearance violation(s), worst offender round {rounds_used + 1}"
+        )
         work = [v for v in work if worst not in _violation_nets(v)]
         rounds_used += 1
     if work:
         remaining_nets = sorted({n for v in work for n in _violation_nets(v)})
-        actions.append({
-            "action": "escalate",
-            "reason": f"{len(work)} net clearance violation(s) remain after "
-                      f"{max_rounds} rip round(s); nets: "
-                      + ", ".join(remaining_nets),
-        })
+        actions.append(
+            {
+                "action": "escalate",
+                "reason": f"{len(work)} net clearance violation(s) remain after "
+                f"{max_rounds} rip round(s); nets: " + ", ".join(remaining_nets),
+            }
+        )
 
     # 2. Unrouted nets: route attempt per net.
-    unrouted_nets = sorted({n for v in bucket("unrouted")
-                            for n in _violation_nets(v)})
+    unrouted_nets = sorted({n for v in bucket("unrouted") for n in _violation_nets(v)})
     for net in unrouted_nets:
         rip(net, "unrouted net")
-    nameless_unrouted = sum(1 for v in bucket("unrouted")
-                            if not _violation_nets(v))
+    nameless_unrouted = sum(1 for v in bucket("unrouted") if not _violation_nets(v))
     if nameless_unrouted:
-        actions.append({
-            "action": "escalate",
-            "reason": f"{nameless_unrouted} unrouted violation(s) carry no "
-                      "net name; cannot target a re-route",
-        })
+        actions.append(
+            {
+                "action": "escalate",
+                "reason": f"{nameless_unrouted} unrouted violation(s) carry no "
+                "net name; cannot target a re-route",
+            }
+        )
 
     # 3. Antennas: the stub belongs to the net, rip it clean.
-    for net in sorted({n for v in bucket("antenna")
-                       for n in _violation_nets(v)}):
+    for net in sorted({n for v in bucket("antenna") for n in _violation_nets(v)}):
         rip(net, "net antenna (dangling copper)")
 
     # 4. Pad/component clearance: nudge once, rip on repeats or missing
@@ -374,20 +374,29 @@ def plan_repairs(buckets: Any, max_rounds: int = 5) -> dict[str, Any]:
         conflicts = pad_by_net[net]
         vector = _nudge_vector(conflicts[0]) if len(conflicts) == 1 else None
         if vector is None:
-            rip(net, f"{len(conflicts)} pad clearance conflict(s); nudge "
-                     "not applicable")
+            rip(net, f"{len(conflicts)} pad clearance conflict(s); nudge not applicable")
             continue
         _net, dx, dy, x, y = vector
-        actions.append({"action": "nudge", "net": net, "dx": dx, "dy": dy,
-                        "x_mils": x, "y_mils": y,
-                        "reason": "clearance to fixed pad/component"})
+        actions.append(
+            {
+                "action": "nudge",
+                "net": net,
+                "dx": dx,
+                "dy": dy,
+                "x_mils": x,
+                "y_mils": y,
+                "reason": "clearance to fixed pad/component",
+            }
+        )
     if pad_unactionable:
-        actions.append({
-            "action": "escalate",
-            "reason": f"{pad_unactionable} pad clearance violation(s) involve "
-                      "no routed primitive (pad-vs-pad); placement-level fix "
-                      "needed",
-        })
+        actions.append(
+            {
+                "action": "escalate",
+                "reason": f"{pad_unactionable} pad clearance violation(s) involve "
+                "no routed primitive (pad-vs-pad); placement-level fix "
+                "needed",
+            }
+        )
 
     # 5. Width: widen/narrow per net.
     width_dir: dict[str, str] = {}
@@ -399,19 +408,20 @@ def plan_repairs(buckets: Any, max_rounds: int = 5) -> dict[str, Any]:
     for net in sorted(width_dir):
         if net in ripped:
             continue
-        actions.append({"action": width_dir[net], "net": net,
-                        "reason": "width constraint violation"})
+        actions.append(
+            {"action": width_dir[net], "net": net, "reason": "width constraint violation"}
+        )
 
     # 6. Unknown rule kinds.
     other = bucket("other")
     if other:
-        rules = sorted({str(v.get("rule") or v.get("name") or "unknown")
-                        for v in other})
-        actions.append({
-            "action": "escalate",
-            "reason": f"{len(other)} violation(s) of unhandled kind(s): "
-                      + ", ".join(rules),
-        })
+        rules = sorted({str(v.get("rule") or v.get("name") or "unknown") for v in other})
+        actions.append(
+            {
+                "action": "escalate",
+                "reason": f"{len(other)} violation(s) of unhandled kind(s): " + ", ".join(rules),
+            }
+        )
 
     return {
         "ok": True,

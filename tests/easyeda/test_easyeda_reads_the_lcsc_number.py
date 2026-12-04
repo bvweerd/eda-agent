@@ -7,24 +7,33 @@ the "Supplier Part" attribute, never at ``szlcsc.code``, so every
 inspect answered ``lcsc_id: ""`` and an agent choosing JLC basic parts
 could not see the class it was choosing by.
 """
+
 from __future__ import annotations
 
 from eda_agent.libimport.easyeda import parse_component
 
 
 def _payload(**result):
-    base = {"title": "X", "dataStr": {"head": {"c_para": {
-        "Manufacturer Part": "STM32F071C8T6",
-        "Supplier Part": "C89041",
-        "JLCPCB Part Class": "Extended Part"}}}}
+    base = {
+        "title": "X",
+        "dataStr": {
+            "head": {
+                "c_para": {
+                    "Manufacturer Part": "STM32F071C8T6",
+                    "Supplier Part": "C89041",
+                    "JLCPCB Part Class": "Extended Part",
+                }
+            }
+        },
+    }
     base.update(result)
     return {"success": True, "result": base}
 
 
 def test_the_live_layout_gives_number_class_and_stock():
-    comp = parse_component(_payload(
-        lcsc={"number": "C89041", "stock": 82},
-        szlcsc={"number": "C89041", "stock": 0}))
+    comp = parse_component(
+        _payload(lcsc={"number": "C89041", "stock": 82}, szlcsc={"number": "C89041", "stock": 0})
+    )
     out = comp.to_dict()
     assert out["lcsc_id"] == "C89041"
     assert out["jlc_part_class"] == "Extended Part"

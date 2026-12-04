@@ -17,6 +17,7 @@ Three handlers did it correctly (place_net_label, place_power_port,
 place_sch_component_from_library) and twenty-eight did not, including
 the bulk placers the layout engine itself emits through.
 """
+
 from __future__ import annotations
 
 import re
@@ -49,7 +50,8 @@ def functions() -> dict[str, str]:
 def _writers(functions: dict[str, str]) -> dict[str, str]:
     """Handlers that add a schematic object to a document."""
     return {
-        name: body for name, body in functions.items()
+        name: body
+        for name, body in functions.items()
         if name not in _HELPERS
         and re.search(r"RegisterSchObjectInContainer|SchRegisterObject\(", body)
     }
@@ -59,29 +61,35 @@ def test_the_sweep_finds_the_writers_it_is_meant_to_check(functions):
     writers = _writers(functions)
     assert len(writers) >= 25, (
         f"only {len(writers)} schematic writers found; the detector has "
-        f"stopped matching and this guard would pass over nothing")
+        f"stopped matching and this guard would pass over nothing"
+    )
 
 
 def test_every_schematic_write_marks_its_document(functions):
     offenders = [
-        name for name, body in _writers(functions).items()
+        name
+        for name, body in _writers(functions).items()
         if "MarkDocDirtyByPath" not in body and "SetModified" not in body
     ]
     assert not offenders, (
         "these write to a schematic and leave the document clean, so a "
         "later compile answers from the model as it was before the write: "
-        + ", ".join(sorted(offenders)))
+        + ", ".join(sorted(offenders))
+    )
 
 
-@pytest.mark.parametrize("name", [
-    "Gen_PlaceNoERC",                       # the reported one
-    "Gen_PlaceDirective",                   # same family: changes ERC
-    "Gen_PlaceCompileMask",
-    "Gen_PlaceWires",                       # the engine emits through these
-    "Gen_PlaceNetLabels",
-    "Gen_PlacePowerPorts",
-    "Gen_PlaceSchComponentsFromLibrary",
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Gen_PlaceNoERC",  # the reported one
+        "Gen_PlaceDirective",  # same family: changes ERC
+        "Gen_PlaceCompileMask",
+        "Gen_PlaceWires",  # the engine emits through these
+        "Gen_PlaceNetLabels",
+        "Gen_PlacePowerPorts",
+        "Gen_PlaceSchComponentsFromLibrary",
+    ],
+)
 def test_the_handlers_that_matter_most_are_named(functions, name):
     """Named individually so a rename cannot drop them from the sweep."""
     assert "MarkDocDirtyByPath" in functions[name]
@@ -96,14 +104,18 @@ def test_the_mark_is_guarded_against_a_nil_document(functions):
         for line in body.splitlines():
             if "MarkDocDirtyByPath" in line:
                 assert "<> Nil" in line or "SrvDoc" in line, (
-                    f"{name} marks without checking the document first: "
-                    f"{line.strip()}")
+                    f"{name} marks without checking the document first: {line.strip()}"
+                )
 
 
 def test_a_parameter_write_marks_too(functions):
     """The spice attach paths write through a helper rather than placing
     an object, so the object-placing sweep above does not see them."""
-    for name in ("Gen_AttachSpicePrimitive", "Gen_AttachSpiceModel",
-                 "Gen_AttachSpicePrimitivesBatch"):
+    for name in (
+        "Gen_AttachSpicePrimitive",
+        "Gen_AttachSpiceModel",
+        "Gen_AttachSpicePrimitivesBatch",
+    ):
         assert "MarkDocDirtyByPath" in functions[name], (
-            f"{name} changes a parameter and leaves the document clean")
+            f"{name} changes a parameter and leaves the document clean"
+        )

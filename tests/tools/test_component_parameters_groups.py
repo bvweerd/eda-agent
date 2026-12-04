@@ -16,6 +16,7 @@ fails the whole unit at compile time): 0 the part's own parameters, 1 the
 system ones (Component.VaultGUID ...), 2 the footprint's. ``add`` creates
 a parameter only, and refuses a name present in any group.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -36,6 +37,7 @@ def _pcb() -> dict[str, str]:
 
 # ---- the version-gated factory --------------------------------------------
 
+
 def test_the_factory_call_is_chosen_by_version_before_it_is_made():
     body = _pcb()["PcbPartParameters"]
     ver = body.index("Ver := Client.GetProductVersion")
@@ -48,10 +50,10 @@ def test_the_factory_call_is_chosen_by_version_before_it_is_made():
     assert gate < of
     # WithoutVariant only on 26 and later; 25 and older take the variant
     # form with an empty variant name.
-    branch_26 = body[gate:body.index("Else", gate)]
+    branch_26 = body[gate : body.index("Else", gate)]
     assert "CreatePrimitiveParametersWithoutVariant" in branch_26
     assert "CreatePrimitiveParametersOfVariant" not in branch_26
-    older = body[body.index("Else", gate):]
+    older = body[body.index("Else", gate) :]
     assert "CreatePrimitiveParametersOfVariant(Comp, '')" in older
     assert "CreatePrimitiveParametersWithoutVariant" not in older
 
@@ -63,7 +65,8 @@ def test_no_other_code_calls_the_altium_26_factory_directly():
                 continue
             assert "CreatePrimitiveParametersWithoutVariant" not in body, (
                 f"{unit.name}: {name} calls the Altium 26 factory itself; "
-                f"go through PcbPartParameters so Altium 25 is not halted")
+                f"go through PcbPartParameters so Altium 25 is not halted"
+            )
 
 
 def test_the_handler_gets_its_list_from_the_helper():
@@ -73,6 +76,7 @@ def test_the_handler_gets_its_list_from_the_helper():
 
 
 # ---- the groups -----------------------------------------------------------
+
 
 def test_the_groups_map_to_their_ordinals():
     body = _pcb()["PCB_ComponentParameters"]
@@ -84,8 +88,8 @@ def test_the_groups_map_to_their_ordinals():
 
 def test_all_reads_every_group_and_names_each_row():
     body = _pcb()["PCB_ComponentParameters"]
-    block = body[body.index("If Group = 'all' Then"):]
-    block = block[:block.index("End;")]
+    block = body[body.index("If Group = 'all' Then") :]
+    block = block[: block.index("End;")]
     assert "More := PcbPartParameterItems(Prims, 1, 'system'," in block
     assert "More := PcbPartParameterItems(Prims, 2, 'footprint'," in block
     items = _pcb()["PcbPartParameterItems"]
@@ -94,8 +98,9 @@ def test_all_reads_every_group_and_names_each_row():
 
 def test_the_walk_switches_by_ordinal_never_by_enum_name():
     items = _pcb()["PcbPartParameterItems"]
-    assert re.search(r"If Ordinal >= 0 Then\s+Begin\s+Try Prims\.SwitchAppurtenance\(Ordinal\);",
-                     items)
+    assert re.search(
+        r"If Ordinal >= 0 Then\s+Begin\s+Try Prims\.SwitchAppurtenance\(Ordinal\);", items
+    )
     for unit in sorted(_ALT.glob("*.pas")):
         text = unit.read_text(encoding="utf-8", errors="replace")
         assert not re.search(r"\bpa(User|System|Footprint)\b", text), unit.name
@@ -103,32 +108,38 @@ def test_the_walk_switches_by_ordinal_never_by_enum_name():
 
 def test_only_list_takes_a_group_and_bad_groups_are_refused():
     body = _pcb()["PCB_ComponentParameters"]
-    assert ("If (Group <> 'own') And (Group <> 'system') And (Group <> 'footprint') "
-            "And (Group <> 'all') Then") in body
+    assert (
+        "If (Group <> 'own') And (Group <> 'system') And (Group <> 'footprint') "
+        "And (Group <> 'all') Then"
+    ) in body
     assert "If (Action <> 'list') And (Group <> 'own') Then" in body
 
 
 # ---- add ------------------------------------------------------------------
 
+
 def test_add_refuses_a_name_present_in_any_group():
     body = _pcb()["PCB_ComponentParameters"]
     start = body.index("If Action = 'add' Then")
-    block = body[start:body.index("If (Action = 'set') Or (Action = 'add') Then", start)]
+    block = body[start : body.index("If (Action = 'set') Or (Action = 'add') Then", start)]
     # A list of its own for the scan, so the write goes through one that
     # was never switched.
     assert "Check := PcbPartParameters(Comp);" in block
     assert re.search(r"For G := 0 To 2 Do\s+Begin\s+PcbPartParameterItems\(Check, G,", block)
-    assert re.search(r"If Taken Then\s+Begin\s+Result := BuildErrorResponse\(RequestId, 'EXISTS',",
-                     block)
-    assert "Exit;" in block[block.index("If Taken Then"):]
+    assert re.search(
+        r"If Taken Then\s+Begin\s+Result := BuildErrorResponse\(RequestId, 'EXISTS',", block
+    )
+    assert "Exit;" in block[block.index("If Taken Then") :]
 
 
 def test_add_writes_through_the_existing_path_and_reads_back():
     body = _pcb()["PCB_ComponentParameters"]
-    write = body[body.index("If (Action = 'set') Or (Action = 'add') Then"):]
-    assert "Prims.SetOrNewValueByName(PName, PValue)" in write[:write.index("End;")+200]
-    assert ("If ((Action = 'set') Or (Action = 'add')) And (Problem = '') "
-            "And ((Not Present) Or (ReadBack <> PValue)) Then") in body
+    write = body[body.index("If (Action = 'set') Or (Action = 'add') Then") :]
+    assert "Prims.SetOrNewValueByName(PName, PValue)" in write[: write.index("End;") + 200]
+    assert (
+        "If ((Action = 'set') Or (Action = 'add')) And (Problem = '') "
+        "And ((Not Present) Or (ReadBack <> PValue)) Then"
+    ) in body
 
 
 # ---- the MCP tool ---------------------------------------------------------
@@ -146,10 +157,11 @@ def _tools(monkeypatch):
             def deco(fn):
                 captured[fn.__name__] = fn
                 return fn
+
             return deco
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(_Mcp())
     return captured["pcb_component_parameters"], bridge
@@ -159,8 +171,12 @@ def _tools(monkeypatch):
 def test_list_sends_the_group(monkeypatch, group):
     tool, bridge = _tools(monkeypatch)
     asyncio.run(tool("C60", group=group))
-    assert bridge.sent == [("pcb.component_parameters", {
-        "designator": "C60", "action": "list", "name": "", "value": "", "group": group})]
+    assert bridge.sent == [
+        (
+            "pcb.component_parameters",
+            {"designator": "C60", "action": "list", "name": "", "value": "", "group": group},
+        )
+    ]
 
 
 def test_list_defaults_to_own(monkeypatch):
@@ -172,19 +188,26 @@ def test_list_defaults_to_own(monkeypatch):
 def test_add_is_sent(monkeypatch):
     tool, bridge = _tools(monkeypatch)
     asyncio.run(tool("C60", action="add", name="Note", value="x"))
-    assert bridge.sent == [("pcb.component_parameters", {
-        "designator": "C60", "action": "add", "name": "Note", "value": "x", "group": "own"})]
+    assert bridge.sent == [
+        (
+            "pcb.component_parameters",
+            {"designator": "C60", "action": "add", "name": "Note", "value": "x", "group": "own"},
+        )
+    ]
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"action": "add"},
-    {"action": "add", "value": "x"},
-    {"group": "user"},
-    {"action": "set", "name": "Note", "value": "x", "group": "system"},
-    {"action": "add", "name": "Note", "value": "x", "group": "all"},
-    {"action": "remove", "name": "Note", "group": "footprint"},
-    {"action": "rename", "name": "Note"},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"action": "add"},
+        {"action": "add", "value": "x"},
+        {"group": "user"},
+        {"action": "set", "name": "Note", "value": "x", "group": "system"},
+        {"action": "add", "name": "Note", "value": "x", "group": "all"},
+        {"action": "remove", "name": "Note", "group": "footprint"},
+        {"action": "rename", "name": "Note"},
+    ],
+)
 def test_refusals_never_reach_altium(monkeypatch, kwargs):
     tool, bridge = _tools(monkeypatch)
     out = asyncio.run(tool("C60", **kwargs))

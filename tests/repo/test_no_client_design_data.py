@@ -42,14 +42,19 @@ _SKIP_PARTS = {"__pycache__", "node_modules", ".git", "dist"}
 #: pasted project path always looks like this, and nothing this repo
 #: legitimately ships does.
 _USER_PATH = re.compile(
-    r"[A-Za-z]:\\{1,2}(?:Dropbox|Users|OneDrive)\\{1,2}[A-Za-z0-9_. -]+",
-    re.IGNORECASE)
+    r"[A-Za-z]:\\{1,2}(?:Dropbox|Users|OneDrive)\\{1,2}[A-Za-z0-9_. -]+", re.IGNORECASE
+)
 
 #: Placeholders that are obviously not anyone's real directory. Keep
 #: this list tiny: every entry is a hole in the guard.
-_SYNTHETIC = ("users\\test", "users\\\\test",
-              "users\\user", "users\\\\user",
-              "users\\username", "users\\\\username")
+_SYNTHETIC = (
+    "users\\test",
+    "users\\\\test",
+    "users\\user",
+    "users\\\\user",
+    "users\\username",
+    "users\\\\username",
+)
 
 
 def _owned_files():
@@ -81,7 +86,7 @@ def offenders():
     for path in _owned_files():
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
-        except OSError:                          # pragma: no cover - guard
+        except OSError:  # pragma: no cover - guard
             continue
         for hit in _leaks(text):
             found.append((path.relative_to(_REPO).as_posix(), hit))
@@ -97,7 +102,8 @@ def test_no_absolute_path_into_a_users_own_storage(offenders):
     assert not offenders, (
         "absolute paths into private storage found. Replace with a "
         "generic example, or a tmp_path fixture in a test:\n  "
-        + "\n  ".join(f"{where}: {what}" for where, what in offenders))
+        + "\n  ".join(f"{where}: {what}" for where, what in offenders)
+    )
 
 
 def test_the_guard_covers_the_files_that_get_committed():
@@ -109,7 +115,8 @@ def test_the_guard_covers_the_files_that_get_committed():
     files = list(_owned_files())
     assert len(files) > 200, (
         f"only {len(files)} files scanned, which is too few to be the "
-        f"whole repository; the roots or suffix list have drifted")
+        f"whole repository; the roots or suffix list have drifted"
+    )
     roots = {Path(f).relative_to(_REPO).parts[0] for f in files}
     for expected in ("src", "tests", "scripts", "docs"):
         assert expected in roots, f"{expected} is not being scanned"
@@ -133,16 +140,15 @@ def test_the_pattern_actually_matches_a_leak():
     doubled = (sep * 2).join(["C:", "Users", "somebody", "thing.PrjPcb"])
     assert list(_leaks(doubled)), (
         "a doubled backslash is how a path looks inside a Python or "
-        "Pascal string literal, which is exactly where one gets pasted")
+        "Pascal string literal, which is exactly where one gets pasted"
+    )
 
 
 def test_synthetic_placeholders_are_still_allowed():
     """The guard must not push people into deleting useful examples."""
     sep = chr(92)
-    assert not list(_leaks(
-        sep.join(["C:", "Users", "test", "workspace", "thing.PrjPcb"])))
-    assert not list(_leaks(
-        sep.join(["C:", "Users", "USERNAME", "Documents"])))
+    assert not list(_leaks(sep.join(["C:", "Users", "test", "workspace", "thing.PrjPcb"])))
+    assert not list(_leaks(sep.join(["C:", "Users", "USERNAME", "Documents"])))
 
 
 def test_this_guard_names_no_project():
@@ -155,5 +161,4 @@ def test_this_guard_names_no_project():
     """
     text = Path(__file__).read_text(encoding="utf-8")
     hits = list(_leaks(text))
-    assert not hits, (
-        f"this file must not contain a real path either: {hits}")
+    assert not hits, f"this file must not contain a real path either: {hits}"

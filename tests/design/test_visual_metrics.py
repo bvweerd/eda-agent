@@ -53,10 +53,8 @@ def test_group_compactness_flags_scattered_not_tight():
 def test_whitespace_cv_balanced_is_low_lopsided_is_high():
     region = BoardRegion(x1=0.0, y1=0.0, x2=1000.0, y2=1000.0)
     comps = [_comp("A"), _comp("B"), _comp("C"), _comp("D")]
-    balanced = {"A": (250.0, 250.0), "B": (750.0, 250.0),
-                "C": (250.0, 750.0), "D": (750.0, 750.0)}
-    lopsided = {"A": (100.0, 100.0), "B": (150.0, 150.0),
-                "C": (120.0, 180.0), "D": (200.0, 120.0)}
+    balanced = {"A": (250.0, 250.0), "B": (750.0, 250.0), "C": (250.0, 750.0), "D": (750.0, 750.0)}
+    lopsided = {"A": (100.0, 100.0), "B": (150.0, 150.0), "C": (120.0, 180.0), "D": (200.0, 120.0)}
     assert vm.whitespace_cv(comps, balanced, region) < 1e-6
     assert vm.whitespace_cv(comps, lopsided, region) > 1.0
 
@@ -66,11 +64,9 @@ def test_visual_report_penalty_rises_with_excess_and_crossings():
     groups = {"Y1": "g", "C6": "g", "C7": "g"}
     region = BoardRegion(x1=0.0, y1=0.0, x2=1000.0, y2=1000.0)
     tight = {"Y1": (480.0, 480.0), "C6": (540.0, 480.0), "C7": (420.0, 480.0)}
-    scattered = {"Y1": (480.0, 480.0), "C6": (60.0, 60.0),
-                 "C7": (940.0, 940.0)}
+    scattered = {"Y1": (480.0, 480.0), "C6": (60.0, 60.0), "C7": (940.0, 940.0)}
     r_tight = vm.visual_report(comps, tight, region, groups=groups, crossings=0)
-    r_scat = vm.visual_report(comps, scattered, region, groups=groups,
-                              crossings=0)
+    r_scat = vm.visual_report(comps, scattered, region, groups=groups, crossings=0)
     assert r_scat.penalty > r_tight.penalty
     # crossings add to the penalty independently of geometry.
     r_cross = vm.visual_report(comps, tight, region, groups=groups, crossings=5)
@@ -83,7 +79,6 @@ def test_visual_report_defaults_groups_to_match_group_attr():
     for c in comps:
         c.match_group = "g"
     region = BoardRegion(x1=0.0, y1=0.0, x2=1000.0, y2=1000.0)
-    scattered = {"Y1": (480.0, 480.0), "C6": (60.0, 60.0),
-                 "C7": (940.0, 940.0)}
+    scattered = {"Y1": (480.0, 480.0), "C6": (60.0, 60.0), "C7": (940.0, 940.0)}
     rep = vm.visual_report(comps, scattered, region)
     assert "g" in rep.group_excess and rep.group_excess["g"] > 0.0

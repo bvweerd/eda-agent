@@ -78,7 +78,9 @@ def test_capacitors_spread_over_the_ics_of_a_supply_and_alike_ics_get_alike_shar
     for k in range(6):
         two_pin(b, f"C{k + 1}", 200 + 80 * k, 200, "VCC", "GND")
     blocks = _blocks(b)
-    caps = {h: sum(1 for m in blocks[h].members if m.role == "decap") for h in ("U1", "U2", "U3", "U4")}
+    caps = {
+        h: sum(1 for m in blocks[h].members if m.role == "decap") for h in ("U1", "U2", "U3", "U4")
+    }
     assert all(n >= 1 for n in caps.values()) and sum(caps.values()) == 6
     assert caps["U2"] == caps["U3"] == caps["U4"], caps
 
@@ -96,10 +98,10 @@ def test_capacitors_go_over_an_ics_supply_pins_one_each_first():
 def test_a_connector_keeps_the_parts_on_its_pins_and_what_hangs_off_them_is_its_own():
     b = board(1600, 1000)
     header(b, "J1", 80, 500, ["A1", "A2", "GND"])
-    two_pin(b, "R1", 600, 600, "A1", "N1")      # on a connector pin
-    two_pin(b, "D1", 700, 600, "N1", "GND")     # behind R1
+    two_pin(b, "R1", 600, 600, "A1", "N1")  # on a connector pin
+    two_pin(b, "D1", 700, 600, "N1", "GND")  # behind R1
     two_pin(b, "R2", 600, 400, "A2", "GND")
-    for k in range(6):                           # enough ground to be ground
+    for k in range(6):  # enough ground to be ground
         two_pin(b, f"R{k + 10}", 900, 100 + 60 * k, f"X{k}", "GND")
     blocks = _blocks(b)
     owner = _owner(blocks)
@@ -114,12 +116,32 @@ def test_small_circuits_no_head_reaches_form_their_own_blocks_and_repeat_as_chan
     for k, x in enumerate((400, 1000)):
         b_ = f"B{k}"
         from eda_agent.layout.model import Component, Pad, PadCopper
-        b.components.append(Component(f"Q{k + 1}", footprint="SOT23", x=x, y=500,
-                                      courtyard=[(x - 40, 460), (x + 40, 460), (x + 40, 540), (x - 40, 540)],
-                                      courtyard_source="courtyard"))
-        for name, dx, dy, net in (("1", -20, -25, b_), ("2", 20, -25, "GND"), ("3", 0, 25, f"C{k}")):
-            b.pads.append(Pad(f"Q{k + 1}", name, x + dx, 500 + dy, net=net,
-                              copper=[PadCopper("TopLayer", "rect", 16, 16)]))
+
+        b.components.append(
+            Component(
+                f"Q{k + 1}",
+                footprint="SOT23",
+                x=x,
+                y=500,
+                courtyard=[(x - 40, 460), (x + 40, 460), (x + 40, 540), (x - 40, 540)],
+                courtyard_source="courtyard",
+            )
+        )
+        for name, dx, dy, net in (
+            ("1", -20, -25, b_),
+            ("2", 20, -25, "GND"),
+            ("3", 0, 25, f"C{k}"),
+        ):
+            b.pads.append(
+                Pad(
+                    f"Q{k + 1}",
+                    name,
+                    x + dx,
+                    500 + dy,
+                    net=net,
+                    copper=[PadCopper("TopLayer", "rect", 16, 16)],
+                )
+            )
         two_pin(b, f"R{k + 1}", x, 300, f"IN{k}", b_)
         two_pin(b, f"R{k + 11}", x, 700, f"C{k}", "VCC")
     for k in range(6):

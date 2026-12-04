@@ -32,8 +32,9 @@ def test_the_allow_list_and_the_refusal_text_cover_the_getter():
     text = SOURCE.read_text(encoding="utf-8", errors="replace")
     answered = _names(_body(text, "Function GetPCBProperty("))
     allowed = _names(_body(text, "Function IsKnownPCBProperty("))
-    listed = set(re.findall(r"[A-Za-z]+", _body(text, "Function KnownPCBPropertyList(")
-                            .split("Begin", 1)[1]))
+    listed = set(
+        re.findall(r"[A-Za-z]+", _body(text, "Function KnownPCBPropertyList(").split("Begin", 1)[1])
+    )
     assert answered, "the getter's branches were not found; update this test"
     assert answered - allowed == set(), "answered by the getter, refused by obj_query"
     # The refusal text lists bare names; dotted and alias spellings are extra.
@@ -73,8 +74,9 @@ def test_a_length_is_written_as_decimal_mils_and_a_non_number_is_refused():
     lengths = _names(_body(text, "Function IsLengthProperty("))
     assert "StrToIntDef(Value" not in setter
     assert {"X", "Y", "Width", "Height", "StrokeWidth"} <= lengths
-    assert re.search(r"Refused\s*:=\s*IsLengthProperty\(PropName\)\s*And\s*\(Not IsFloatStr\(Value\)\)",
-                     setter)
+    assert re.search(
+        r"Refused\s*:=\s*IsLengthProperty\(PropName\)\s*And\s*\(Not IsFloatStr\(Value\)\)", setter
+    )
     assert re.search(r"If Refused Then\s*Begin\s*Result\s*:=\s*-1", setter)
 
 
@@ -84,7 +86,7 @@ def test_modify_collects_before_it_changes():
     text = SOURCE.read_text(encoding="utf-8", errors="replace")
     walk = _body(text, "Function ProcessPCBBoardObjects(")
     start = walk.index("If Mode = 'modify' Then")
-    arm = walk[start:walk.index("Exit;", start)]
+    arm = walk[start : walk.index("Exit;", start)]
     first_apply = arm.index("ApplySetPropertiesPCB(")
     # The walk is CollectPCBMatches, which hands back the whole list with
     # every iterator it used destroyed; nothing is applied inside it.

@@ -24,8 +24,18 @@ from .grid import EDGE, KEEPOUT, NETLESS, NONE
 #: Scope predicates a net alone answers; any other in a clearance rule
 #: (a component, a layer, a pad's type, polygon copper) makes the rule
 #: object-specific.
-NET_PREDICATES = {"all", "innet", "innetclass", "indifferentialpair",
-                  "ispad", "isvia", "istrack", "isarc", "isregion", "isfill"}
+NET_PREDICATES = {
+    "all",
+    "innet",
+    "innetclass",
+    "indifferentialpair",
+    "ispad",
+    "isvia",
+    "istrack",
+    "isarc",
+    "isregion",
+    "isfill",
+}
 
 OBSTACLE_KINDS = ("pad", "track", "via", "region")
 
@@ -72,20 +82,37 @@ class RouteRules:
         self._rows: dict[tuple, np.ndarray] = {}
         self._crules = [rr for rr in rules.of_type("clearance") if not rr.unknown]
         self._grow: dict[tuple, float] = {}
-        self.object_specific = any((_calls(rr.scope1) | _calls(rr.scope2)) - NET_PREDICATES
-                                   for rr in self._crules)
+        self.object_specific = any(
+            (_calls(rr.scope1) | _calls(rr.scope2)) - NET_PREDICATES for rr in self._crules
+        )
 
     # -- facts -------------------------------------------------------------
 
-    def facts(self, net: str, kind: str, polygon: bool = False, layer: str = "",
-              comp: str = "", smd: bool = False) -> ObjectFacts:
+    def facts(
+        self,
+        net: str,
+        kind: str,
+        polygon: bool = False,
+        layer: str = "",
+        comp: str = "",
+        smd: bool = False,
+    ) -> ObjectFacts:
         rs = self.rules
         if net.startswith(PAD_OWNER):
-            name = net[len(PAD_OWNER):]
-            return ObjectFacts(kind, "", frozenset(), layer, comp or name.rsplit("-", 1)[0],
-                               polygon, smd, "", name)
-        return ObjectFacts(kind, net, rs.net_classes.get(net, frozenset()), layer,
-                           comp, polygon, smd, rs.diff_pair_of.get(net, ""))
+            name = net[len(PAD_OWNER) :]
+            return ObjectFacts(
+                kind, "", frozenset(), layer, comp or name.rsplit("-", 1)[0], polygon, smd, "", name
+            )
+        return ObjectFacts(
+            kind,
+            net,
+            rs.net_classes.get(net, frozenset()),
+            layer,
+            comp,
+            polygon,
+            smd,
+            rs.diff_pair_of.get(net, ""),
+        )
 
     def _signature(self, owner: int) -> tuple:
         if owner in self._sig:
@@ -160,8 +187,16 @@ class RouteRules:
         self._rows[(routed, polygon)] = row
         return row
 
-    def grow(self, kind: str, net: str, comp: str, layer: str, smd: bool = False,
-             polygon: bool = False, routed=()) -> float:
+    def grow(
+        self,
+        kind: str,
+        net: str,
+        comp: str,
+        layer: str,
+        smd: bool = False,
+        polygon: bool = False,
+        routed=(),
+    ) -> float:
         """How much more than its net's clearance a routed track or pour
         of any of ``routed`` must keep from this one object: what a rule
         scoped to its component, its layer or its kind of pad asks beyond

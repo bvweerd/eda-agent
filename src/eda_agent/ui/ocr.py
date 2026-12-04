@@ -110,16 +110,19 @@ def available() -> bool:
 
 
 def _capture_command(hwnd: int, path: str, enlarge: int) -> list[str]:
-    return [sys.executable, "-m", "eda_agent.ui.ocr", str(hwnd), path,
-            str(enlarge)]
+    return [sys.executable, "-m", "eda_agent.ui.ocr", str(hwnd), path, str(enlarge)]
 
 
 def _run_capture(command: list[str], timeout: float) -> int:
     # stdin closed too: inherited, the worker shares the MCP server's stdio
     # pipe, and a native module load in it can then wait on that pipe.
-    proc = subprocess.Popen(command, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL, **no_window())
+    proc = subprocess.Popen(
+        command,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        **no_window(),
+    )
     try:
         return proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -151,15 +154,18 @@ def _run_capture(command: list[str], timeout: float) -> int:
         try:
             _, alive = psutil.wait_procs(children, timeout=1)
             if alive:
-                _LOG.warning("capture descendants still alive after cleanup: %s",
-                             [child.pid for child in alive])
+                _LOG.warning(
+                    "capture descendants still alive after cleanup: %s",
+                    [child.pid for child in alive],
+                )
         except psutil.Error as exc:
             _LOG.warning("capture descendant wait failed: %s", exc)
         raise
 
 
-def capture_png(hwnd: int, path: str, enlarge: int = 1, *,
-                timeout: float = _CAPTURE_TIMEOUT_S) -> bool:
+def capture_png(
+    hwnd: int, path: str, enlarge: int = 1, *, timeout: float = _CAPTURE_TIMEOUT_S
+) -> bool:
     """Render a window to a PNG within ``timeout`` seconds.
 
     PrintWindow can wait forever for an unresponsive UI thread. Run it in
@@ -178,12 +184,10 @@ def capture_png(hwnd: int, path: str, enlarge: int = 1, *,
         # Same directory allows an atomic replace, including destinations
         # on a different drive from the system temporary directory.
         fd, staged = tempfile.mkstemp(
-            prefix=".eda-capture-", suffix=".png",
-            dir=os.path.dirname(os.path.abspath(path)))
+            prefix=".eda-capture-", suffix=".png", dir=os.path.dirname(os.path.abspath(path))
+        )
         os.close(fd)
-        result = _run_capture(
-            _capture_command(int(hwnd), staged, int(enlarge)),
-            timeout=timeout)
+        result = _run_capture(_capture_command(int(hwnd), staged, int(enlarge)), timeout=timeout)
         if result != 0 or os.path.getsize(staged) == 0:
             return False
         replace_with_retry(staged, path)
@@ -232,17 +236,21 @@ def _capture_png_inline(hwnd: int, path: str, enlarge: int = 1) -> bool:
     bitmap.CreateCompatibleBitmap(src, width, height)
     dst.SelectObject(bitmap)
     try:
-        ok = ctypes.windll.user32.PrintWindow(
-            hwnd, dst.GetSafeHdc(), _PW_RENDERFULLCONTENT)
+        ok = ctypes.windll.user32.PrintWindow(hwnd, dst.GetSafeHdc(), _PW_RENDERFULLCONTENT)
         if not ok:
             # Some windows refuse PrintWindow; copying from the window
             # DC still works when the dialog is actually on screen.
-            dst.BitBlt((0, 0), (width, height), src, (0, 0),
-                       win32con.SRCCOPY)
+            dst.BitBlt((0, 0), (width, height), src, (0, 0), win32con.SRCCOPY)
         info = bitmap.GetInfo()
         image = Image.frombuffer(
-            "RGB", (info["bmWidth"], info["bmHeight"]),
-            bitmap.GetBitmapBits(True), "raw", "BGRX", 0, 1)
+            "RGB",
+            (info["bmWidth"], info["bmHeight"]),
+            bitmap.GetBitmapBits(True),
+            "raw",
+            "BGRX",
+            0,
+            1,
+        )
         # Upscaling helps the recogniser on small UI type, which is
         # usually 8 or 9 point and sits near its resolution limit.
         # Screenshots are left at size: doubled they hold no more detail
@@ -320,13 +328,25 @@ def _recognise(hwnd: int, timeout: float, words: bool) -> list:
         with open(script, "w", encoding="utf-8") as handle:
             handle.write(_OCR_PS1)
         proc = subprocess.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-             "-File", script, "-Path", png] + (["-Words"] if words else []),
-            capture_output=True, text=True, timeout=timeout, **no_window())
+            [
+                "powershell",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                script,
+                "-Path",
+                png,
+            ]
+            + (["-Words"] if words else []),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            **no_window(),
+        )
         if proc.returncode != 0:
             return []
-        return [line.strip() for line in proc.stdout.splitlines()
-                if line.strip()]
+        return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
     except Exception:  # noqa: BLE001 - no text read is the answer
         return []
     finally:

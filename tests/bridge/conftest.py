@@ -25,8 +25,13 @@ def rig(tmp_path, monkeypatch):
     monkeypatch.setattr(windows, "available", lambda: True)
     monkeypatch.setattr(b.process_manager, "get_altium_info", lambda: _Process())
 
-    state = {"title": HALTED, "restarts": 0, "pressed": 0, "on_ok": None,
-             "marker_during_restart": None}
+    state = {
+        "title": HALTED,
+        "restarts": 0,
+        "pressed": 0,
+        "on_ok": None,
+        "marker_during_restart": None,
+    }
 
     def capture(hwnd, path):
         path.write_bytes(b"png")
@@ -48,6 +53,7 @@ def rig(tmp_path, monkeypatch):
     monkeypatch.setattr(script_crash, "_main_frame", lambda pid: _Frame(state["title"]))
     monkeypatch.setattr(script_crash, "restart_loop", restart)
     from eda_agent.ui import dialog_report
+
     monkeypatch.setattr(dialog_report, "report", lambda pid: {"dialog_count": 0})
     ab._CALL.command = "pcb.place_arc"
     return b, tmp_path, state, monkeypatch

@@ -2,6 +2,7 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """proj_export_image with document_path prints one named sheet or board
 through a temporary OutJob that never enters the project's folder or file."""
+
 from __future__ import annotations
 
 import asyncio
@@ -44,7 +45,10 @@ class _Bridge:
         if command == "project.run_outjob":
             if self.write:
                 from PIL import Image
-                target = re.search(r"^OutputFilePath1=(.*)$", self.outjob_text, re.MULTILINE).group(1)
+
+                target = re.search(r"^OutputFilePath1=(.*)$", self.outjob_text, re.MULTILINE).group(
+                    1
+                )
                 sheets = [Image.new("RGB", (200, 100), "white") for _ in range(self.pages)]
                 sheets[0].save(target.strip(), "PDF", save_all=True, append_images=sheets[1:])
             return {"process_issued": True}
@@ -59,6 +63,7 @@ class _Bridge:
 def _tool(monkeypatch, bridge, tmp_path):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     from eda_agent import config
+
     monkeypatch.setattr(config.get_config(), "workspace_dir", tmp_path / "ws", raising=False)
     tools = {}
 
@@ -67,10 +72,11 @@ def _tool(monkeypatch, bridge, tmp_path):
             def keep(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return keep
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     project.register_project_tools(_Server())
     return tools["proj_export_image"]
@@ -109,10 +115,13 @@ def test_the_outjob_is_added_and_removed_without_saving_the_project(monkeypatch,
     assert sent["project.add_document"]["save_project"] == "false"
     assert sent["project.remove_document"]["save_project"] == "false"
     order = bridge.commands()
-    assert (order.index("project.add_document") < order.index("project.run_outjob")
-            < order.index("application.close_document")
-            < order.index("project.remove_document")
-            < order.index("application.set_active_document"))
+    assert (
+        order.index("project.add_document")
+        < order.index("project.run_outjob")
+        < order.index("application.close_document")
+        < order.index("project.remove_document")
+        < order.index("application.set_active_document")
+    )
     # The OutJob lives in the workspace and names the document relative to
     # the project: a full path stops Altium on "Missing file".
     outjob = sent["project.add_document"]["document_path"]
@@ -126,8 +135,7 @@ def test_a_board_page_is_drawn_as_a_picture(monkeypatch, tmp_path):
     bridge = _Bridge({str(prj): [str(board)]}, pages=2)
     export = _tool(monkeypatch, bridge, tmp_path)
     out = tmp_path / "b.png"
-    reply = asyncio.run(export(str(out), format="png", document_path=str(board),
-                               dpi=72, page=2))
+    reply = asyncio.run(export(str(out), format="png", document_path=str(board), dpi=72, page=2))
     assert reply["success"] and reply["pages"] == 2 and reply["page"] == 2
     assert reply["width_px"] == 200 and out.read_bytes().startswith(b"\x89PNG")
     assert "OutputType1=PCB Print" in bridge.outjob_text
@@ -138,8 +146,9 @@ def test_a_page_the_pdf_lacks_is_refused(monkeypatch, tmp_path):
     sheet, board, prj = _design(tmp_path)
     bridge = _Bridge({str(prj): [str(sheet)]})
     export = _tool(monkeypatch, bridge, tmp_path)
-    reply = asyncio.run(export(str(tmp_path / "a.png"), format="png",
-                               document_path=str(sheet), page=3))
+    reply = asyncio.run(
+        export(str(tmp_path / "a.png"), format="png", document_path=str(sheet), page=3)
+    )
     assert reply["success"] is False and reply["error"] == "RENDER_FAILED"
     assert "1..1" in reply["details"]
 
@@ -167,18 +176,22 @@ def test_the_project_is_asked_of_altium_and_must_be_one(monkeypatch, tmp_path):
     reply = asyncio.run(export(str(tmp_path / "a.pdf"), document_path=str(sheet)))
     assert reply["error"] == "PROJECT_AMBIGUOUS" and len(reply["candidates"]) == 2
     assert "project.add_document" not in both.commands()
-    reply = asyncio.run(export(str(tmp_path / "a.pdf"), document_path=str(sheet),
-                               project_path=str(other)))
+    reply = asyncio.run(
+        export(str(tmp_path / "a.pdf"), document_path=str(sheet), project_path=str(other))
+    )
     assert reply["success"] and reply["project_path"] == str(other)
 
 
-@pytest.mark.parametrize("kwargs, error", [
-    ({"format": "gif"}, "IMAGE_FORMAT_UNSUPPORTED"),
-    ({"document_path": "C:\\x\\lib.PcbLib"}, "DOCUMENT_KIND_UNSUPPORTED"),
-    ({"document_path": "C:\\nowhere\\A.SchDoc"}, "DOCUMENT_NOT_FOUND"),
-    ({"dpi": 5}, "BAD_DPI"),
-    ({"page": 0}, "BAD_PAGE"),
-])
+@pytest.mark.parametrize(
+    "kwargs, error",
+    [
+        ({"format": "gif"}, "IMAGE_FORMAT_UNSUPPORTED"),
+        ({"document_path": "C:\\x\\lib.PcbLib"}, "DOCUMENT_KIND_UNSUPPORTED"),
+        ({"document_path": "C:\\nowhere\\A.SchDoc"}, "DOCUMENT_NOT_FOUND"),
+        ({"dpi": 5}, "BAD_DPI"),
+        ({"page": 0}, "BAD_PAGE"),
+    ],
+)
 def test_a_bad_request_is_refused_before_altium_is_asked(monkeypatch, tmp_path, kwargs, error):
     sheet, board, prj = _design(tmp_path)
     bridge = _Bridge({str(prj): [str(sheet)]})
@@ -215,5 +228,6 @@ def test_add_document_can_leave_the_project_unsaved():
 
 def test_a_run_is_checked_against_its_outjob_not_the_document_in_front():
     body = load(_ALTIUM / "StatusForm.pas")["CommandTarget"]
-    assert (body.index("'document_path'") < body.index("'outjob_path'")
-            < body.index("'project_path'"))
+    assert (
+        body.index("'document_path'") < body.index("'outjob_path'") < body.index("'project_path'")
+    )

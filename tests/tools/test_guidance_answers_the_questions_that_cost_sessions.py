@@ -63,12 +63,12 @@ _QUESTIONS = [
 
 
 def _a_stuck_caller_is_pointed_at_the_right_tool_case(question, expected, docs):
-    found = [n for r in derived_recipes(question, docs, limit=6)
-             for n in r["use"]]
+    found = [n for r in derived_recipes(question, docs, limit=6) for n in r["use"]]
     assert expected in found, (
         f"asking {question!r} did not surface {expected}. It returned "
         f"{found}. A caller who cannot find the tool concludes the "
-        f"capability is absent, which is how this list was written.")
+        f"capability is absent, which is how this list was written."
+    )
 
 
 def test_a_stuck_caller_is_pointed_at_the_right_tool(docs):
@@ -77,11 +77,13 @@ def test_a_stuck_caller_is_pointed_at_the_right_tool(docs):
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_QUESTIONS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         question, expected = _v0
         try:
-            _a_stuck_caller_is_pointed_at_the_right_tool_case(question=question, expected=expected, docs=docs)
+            _a_stuck_caller_is_pointed_at_the_right_tool_case(
+                question=question, expected=expected, docs=docs
+            )
         except AssertionError as exc:
             failed.append(f"question={question!r} expected={expected!r}: {exc}")
     assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
@@ -97,13 +99,13 @@ def test_the_redirect_in_a_docstring_becomes_a_see_also(docs):
     assert seen, (
         "no docstring redirect was extracted for any of the known "
         "questions, so the derivation is finding tools but not the "
-        "'use X instead' relationships it exists to surface")
+        "'use X instead' relationships it exists to surface"
+    )
 
 
 def test_a_miss_still_says_what_to_do_next(docs):
     """An empty answer must not read as an absent capability."""
-    out = guidance_for("something nobody has ever asked about xyzzy",
-                       docs=docs)
+    out = guidance_for("something nobody has ever asked about xyzzy", docs=docs)
     assert out["ok"] is True
     assert out["note"], "a miss returned no recipes and no advice"
     assert "tool_catalog" in out["note"]
@@ -127,16 +129,18 @@ def test_a_curated_recipe_still_wins_over_a_derived_one(docs):
     out = guidance_for("delete primitives inside a footprint", docs=docs)
     assert out["matched"] > 0, "the curated table stopped matching its own entry"
     assert out["recipes"][0]["use"] == ["lib_delete_footprint_primitives"], (
-        "the curated recipe that answers this is not first in the reply")
+        "the curated recipe that answers this is not first in the reply"
+    )
     # The root cause, asserted directly rather than through whichever
     # question happens to depend on it. It was caught only by "delete a
     # project variant" matching the stencil recipe, and once that match
     # was fixed nothing noticed the search being switched off.
     assert out["derived"], (
         "a curated match suppressed the docstring search again, so any "
-        "question a recipe half-matches never sees the tool that answers it")
+        "question a recipe half-matches never sees the tool that answers it"
+    )
     curated = {t for r in out["recipes"] for t in r["use"]}
     repeated = [d["use"] for d in out["derived"] if set(d["use"]) <= curated]
     assert not repeated, (
-        f"derived results repeat tools the curated recipe already named: "
-        f"{repeated}")
+        f"derived results repeat tools the curated recipe already named: {repeated}"
+    )

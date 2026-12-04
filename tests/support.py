@@ -31,6 +31,7 @@ class _Recorder:
         def keep(fn):
             self.tools[fn.__name__] = fn
             return fn
+
         if args and callable(args[0]) and not kwargs:
             return keep(args[0])
         return keep
@@ -51,9 +52,11 @@ FakeMcp = _Recorder
 def fake_mcp_into(store: dict) -> type:
     """A FakeMcp class whose instances keep the tools in ``store``, for a
     test that reads them from a dict it already holds."""
+
     class _Into(_Recorder):
         def __init__(self) -> None:
             self.tools = store
+
     return _Into
 
 
@@ -72,8 +75,7 @@ class RecordingBridge:
     params. A command not listed gets ``default``.
     """
 
-    def __init__(self, replies: dict[str, Any] | None = None,
-                 default: Any = None) -> None:
+    def __init__(self, replies: dict[str, Any] | None = None, default: Any = None) -> None:
         self.replies = dict(replies or {})
         self.default = {"success": True} if default is None else default
         self.sent: list[tuple[str, dict]] = []
@@ -113,6 +115,7 @@ class FakeProcessManager:
 
     def get_altium_info(self):
         from eda_agent.bridge.process_manager import AltiumProcessInfo
+
         return AltiumProcessInfo(pid=self.pid, name="X2.exe", exe_path="C:\\X2.exe")
 
     def get_altium_pid(self) -> int:
@@ -149,21 +152,26 @@ def tool_module_text(name: str) -> str:
     if single.exists():
         return single.read_text(encoding="utf-8")
     pkg = TOOLS_DIR / name
-    parts = [pkg / "__init__.py"] + sorted(p for p in pkg.glob("*.py")
-                                           if p.name != "__init__.py")
+    parts = [pkg / "__init__.py"] + sorted(p for p in pkg.glob("*.py") if p.name != "__init__.py")
     texts = [p.read_text(encoding="utf-8") for p in parts]
     # One __future__ import, at the top, keeps the whole parseable.
-    rest = ["\n".join(line for line in t.split("\n")
-                      if line.strip() != "from __future__ import annotations")
-            for t in texts[1:]]
+    rest = [
+        "\n".join(
+            line for line in t.split("\n") if line.strip() != "from __future__ import annotations"
+        )
+        for t in texts[1:]
+    ]
     return "\n\n".join([texts[0], *rest])
 
 
 def tool_module_texts() -> dict[str, str]:
     """``{file name: source}`` for every tool module, a package counting as
     one ``<name>.py``; tools/__init__.py is left out."""
-    out = {p.name: p.read_text(encoding="utf-8")
-           for p in sorted(TOOLS_DIR.glob("*.py")) if p.name != "__init__.py"}
+    out = {
+        p.name: p.read_text(encoding="utf-8")
+        for p in sorted(TOOLS_DIR.glob("*.py"))
+        if p.name != "__init__.py"
+    }
     for pkg in sorted(TOOLS_DIR.iterdir()):
         if pkg.is_dir() and (pkg / "__init__.py").exists():
             out[f"{pkg.name}.py"] = tool_module_text(pkg.name)
@@ -198,8 +206,10 @@ def patch_tool_name(monkeypatch, module, name: str, value: Any) -> None:
 
     # Import the parts first: one imported after the package is patched
     # would take the replacement as its own and keep it after the test.
-    parts = [importlib.import_module(f"{module.__name__}.{info.name}")
-             for info in pkgutil.iter_modules(getattr(module, "__path__", []) or [])]
+    parts = [
+        importlib.import_module(f"{module.__name__}.{info.name}")
+        for info in pkgutil.iter_modules(getattr(module, "__path__", []) or [])
+    ]
     old = getattr(module, name, None)
     monkeypatch.setattr(module, name, value)
     for part in parts:
@@ -220,7 +230,8 @@ def registered_tool_names(toolset: str = "full") -> frozenset[str]:
         registry = ToolRegistry()
         register_tools(registry, toolset)
         _SURFACE_CACHE[toolset] = frozenset(
-            set(registry.names) | set(getattr(registry, "hidden", {}) or {}))
+            set(registry.names) | set(getattr(registry, "hidden", {}) or {})
+        )
     return _SURFACE_CACHE[toolset]
 
 

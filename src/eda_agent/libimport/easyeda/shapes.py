@@ -220,8 +220,12 @@ def parse_path_points(raw: str) -> list[tuple[float, float]]:
                     for k in range(1, steps):
                         t = math.radians(arc.start_angle + span * k / steps)
                         ex, ey = arc.rx * math.cos(t), arc.ry * math.sin(t)
-                        pts.append((arc.cx + ex * math.cos(phi) - ey * math.sin(phi),
-                                    arc.cy + ex * math.sin(phi) + ey * math.cos(phi)))
+                        pts.append(
+                            (
+                                arc.cx + ex * math.cos(phi) - ey * math.sin(phi),
+                                arc.cy + ex * math.sin(phi) + ey * math.cos(phi),
+                            )
+                        )
                 x, y = nx, ny
                 pts.append((x, y))
             else:
@@ -371,8 +375,8 @@ class EePad(EeShape):
     width: float = 0.0
     height: float = 0.0
     layer: int = 1
-    hole_radius: float = 0.0    # EasyEDA stores a RADIUS here
-    hole_length: float = 0.0    # slot length, 0 = round hole
+    hole_radius: float = 0.0  # EasyEDA stores a RADIUS here
+    hole_length: float = 0.0  # slot length, 0 = round hole
     rotation: float = 0.0
     plated: bool = True
     points: list[tuple[float, float]] = field(default_factory=list)
@@ -394,7 +398,7 @@ class EePin(EeShape):
     y: float = 0.0
     rotation: float = 0.0
     length: float = 0.0
-    electric: int = 0           # EasyEDA electrical type code
+    electric: int = 0  # EasyEDA electrical type code
     #: Which sub-part of a multi-part component owns this pin. 1 is the
     #: first (and only) part of an ordinary symbol; 0 means the pin is
     #: SHARED by every sub-part, which is how a quad op-amp carries its
@@ -406,7 +410,7 @@ class EePin(EeShape):
     display: bool = True
     name_visible: bool = True
     number_visible: bool = True
-    dot: bool = False           # inverted / active-low bubble
+    dot: bool = False  # inverted / active-low bubble
     clock: bool = False
 
 
@@ -542,50 +546,92 @@ def parse_footprint_shapes(blob: str) -> list[EeShape]:
         if cmd == "PAD":
             out.append(_parse_pad(raw))
         elif cmd == "TRACK":
-            out.append(EeTrack(
-                kind="track", raw=raw,
-                stroke_width=_f(f, 1), layer=_i(f, 2, 3),
-                points=parse_points(_s(f, 4))))
+            out.append(
+                EeTrack(
+                    kind="track",
+                    raw=raw,
+                    stroke_width=_f(f, 1),
+                    layer=_i(f, 2, 3),
+                    points=parse_points(_s(f, 4)),
+                )
+            )
         elif cmd == "ARC":
-            out.append(_fill_arc(EeArc(
-                kind="arc", raw=raw,
-                stroke_width=_f(f, 1), layer=_i(f, 2, 3),
-                path=_s(f, 4))))
+            out.append(
+                _fill_arc(
+                    EeArc(
+                        kind="arc", raw=raw, stroke_width=_f(f, 1), layer=_i(f, 2, 3), path=_s(f, 4)
+                    )
+                )
+            )
         elif cmd == "CIRCLE":
-            out.append(EeCircle(
-                kind="circle", raw=raw,
-                cx=_f(f, 1), cy=_f(f, 2), radius=_f(f, 3),
-                stroke_width=_f(f, 4), layer=_i(f, 5, 3)))
+            out.append(
+                EeCircle(
+                    kind="circle",
+                    raw=raw,
+                    cx=_f(f, 1),
+                    cy=_f(f, 2),
+                    radius=_f(f, 3),
+                    stroke_width=_f(f, 4),
+                    layer=_i(f, 5, 3),
+                )
+            )
         elif cmd == "RECT":
-            out.append(EeRect(
-                kind="rect", raw=raw,
-                x=_f(f, 1), y=_f(f, 2), width=_f(f, 3), height=_f(f, 4),
-                layer=_i(f, 5, 3)))
+            out.append(
+                EeRect(
+                    kind="rect",
+                    raw=raw,
+                    x=_f(f, 1),
+                    y=_f(f, 2),
+                    width=_f(f, 3),
+                    height=_f(f, 4),
+                    layer=_i(f, 5, 3),
+                )
+            )
         elif cmd == "HOLE":
-            out.append(EeHole(
-                kind="hole", raw=raw,
-                cx=_f(f, 1), cy=_f(f, 2), diameter=_f(f, 3)))
+            out.append(EeHole(kind="hole", raw=raw, cx=_f(f, 1), cy=_f(f, 2), diameter=_f(f, 3)))
         elif cmd == "TEXT":
-            out.append(EeText(
-                kind="text", raw=raw,
-                text_type=_s(f, 1), x=_f(f, 2), y=_f(f, 3),
-                stroke_width=_f(f, 4), rotation=_f(f, 5),
-                mirror=_s(f, 6) in ("1", "true"),
-                layer=_i(f, 7, 3), font_size=_f(f, 9),
-                text=_s(f, 10),
-                visible=_s(f, 12, "1") not in ("0", "none")))
+            out.append(
+                EeText(
+                    kind="text",
+                    raw=raw,
+                    text_type=_s(f, 1),
+                    x=_f(f, 2),
+                    y=_f(f, 3),
+                    stroke_width=_f(f, 4),
+                    rotation=_f(f, 5),
+                    mirror=_s(f, 6) in ("1", "true"),
+                    layer=_i(f, 7, 3),
+                    font_size=_f(f, 9),
+                    text=_s(f, 10),
+                    visible=_s(f, 12, "1") not in ("0", "none"),
+                )
+            )
         elif cmd == "SOLIDREGION":
-            out.append(EePolyline(
-                kind="solid_region", raw=raw,
-                layer=_i(f, 1, 3), points=parse_path_points(_s(f, 3)),
-                closed=True, fill=_s(f, 4)))
+            out.append(
+                EePolyline(
+                    kind="solid_region",
+                    raw=raw,
+                    layer=_i(f, 1, 3),
+                    points=parse_path_points(_s(f, 3)),
+                    closed=True,
+                    fill=_s(f, 4),
+                )
+            )
         elif cmd == "VIA":
             # Vias inside a footprint are through features; model as a
             # plated pad so the emitters place real copper.
-            pad = EePad(kind="pad", raw=raw, shape="ELLIPSE",
-                        cx=_f(f, 1), cy=_f(f, 2),
-                        width=_f(f, 3), height=_f(f, 3),
-                        layer=11, hole_radius=_f(f, 5), plated=True)
+            pad = EePad(
+                kind="pad",
+                raw=raw,
+                shape="ELLIPSE",
+                cx=_f(f, 1),
+                cy=_f(f, 2),
+                width=_f(f, 3),
+                height=_f(f, 3),
+                layer=11,
+                hole_radius=_f(f, 5),
+                plated=True,
+            )
             out.append(pad)
     return out
 
@@ -600,28 +646,54 @@ def parse_symbol_shapes(blob: str) -> list[EeShape]:
         if cmd == "P":
             out.append(_parse_pin(raw))
         elif cmd == "R":
-            out.append(EeRect(
-                kind="rect", raw=raw,
-                x=_f(f, 1), y=_f(f, 2), width=_f(f, 5), height=_f(f, 6),
-                stroke_width=_f(f, 8), fill=_s(f, 10)))
+            out.append(
+                EeRect(
+                    kind="rect",
+                    raw=raw,
+                    x=_f(f, 1),
+                    y=_f(f, 2),
+                    width=_f(f, 5),
+                    height=_f(f, 6),
+                    stroke_width=_f(f, 8),
+                    fill=_s(f, 10),
+                )
+            )
         elif cmd == "E":
-            out.append(EeCircle(
-                kind="ellipse", raw=raw,
-                cx=_f(f, 1), cy=_f(f, 2), radius=_f(f, 3), ry=_f(f, 4),
-                stroke_width=_f(f, 6)))
+            out.append(
+                EeCircle(
+                    kind="ellipse",
+                    raw=raw,
+                    cx=_f(f, 1),
+                    cy=_f(f, 2),
+                    radius=_f(f, 3),
+                    ry=_f(f, 4),
+                    stroke_width=_f(f, 6),
+                )
+            )
         elif cmd in ("PL", "PG", "W"):
-            out.append(EePolyline(
-                kind="polygon" if cmd == "PG" else "polyline", raw=raw,
-                points=parse_points(_s(f, 1)),
-                stroke_width=_f(f, 3), closed=cmd == "PG",
-                fill=_s(f, 5)))
+            out.append(
+                EePolyline(
+                    kind="polygon" if cmd == "PG" else "polyline",
+                    raw=raw,
+                    points=parse_points(_s(f, 1)),
+                    stroke_width=_f(f, 3),
+                    closed=cmd == "PG",
+                    fill=_s(f, 5),
+                )
+            )
         elif cmd == "A":
-            out.append(_fill_arc(EeArc(
-                kind="arc", raw=raw, path=_s(f, 1), stroke_width=_f(f, 3))))
+            out.append(_fill_arc(EeArc(kind="arc", raw=raw, path=_s(f, 1), stroke_width=_f(f, 3))))
         elif cmd == "T":
-            out.append(EeText(
-                kind="text", raw=raw,
-                x=_f(f, 2), y=_f(f, 3), rotation=_f(f, 4),
-                font_size=_f(f, 7), text=_s(f, 12),
-                visible=_s(f, 13, "1") not in ("0", "none")))
+            out.append(
+                EeText(
+                    kind="text",
+                    raw=raw,
+                    x=_f(f, 2),
+                    y=_f(f, 3),
+                    rotation=_f(f, 4),
+                    font_size=_f(f, 7),
+                    text=_s(f, 12),
+                    visible=_s(f, 13, "1") not in ("0", "none"),
+                )
+            )
     return out

@@ -769,7 +769,6 @@ discipline.
 """
 
 
-
 def get_discipline(include_schema: bool = True) -> str:
     """Return the discipline doc + the embedded DesignPlan JSON schema.
 

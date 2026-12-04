@@ -69,8 +69,9 @@ def unlisted(process: str, install: Path | None = None) -> dict | None:
         return None
     server = process.split(":", 1)[0].strip().upper() + ":"
     same_server = [v for k, v in names.items() if k.startswith(server)]
-    close = difflib.get_close_matches(process.strip(), same_server or list(names.values()),
-                                      n=5, cutoff=0.5)
+    close = difflib.get_close_matches(
+        process.strip(), same_server or list(names.values()), n=5, cutoff=0.5
+    )
     return {
         "unlisted_process": process,
         "warning": (
@@ -78,6 +79,7 @@ def unlisted(process: str, install: Path | None = None) -> dict | None:
             f"Altium install declares (its .ins and menu .rcs files). An "
             f"unknown name does nothing and reports nothing, so check that "
             f"the command had its effect. Some real names are declared in "
-            f"neither file, so this is not proof the name is wrong."),
+            f"neither file, so this is not proof the name is wrong."
+        ),
         "similar_declared": close,
     }

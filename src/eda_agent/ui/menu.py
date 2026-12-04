@@ -59,7 +59,7 @@ from . import altium_locale
 from . import windows as win
 from .captions import plain
 
-try:                                            # pragma: no cover - platform
+try:  # pragma: no cover - platform
     import comtypes
     import comtypes.client
     from comtypes import COMError
@@ -68,6 +68,7 @@ try:                                            # pragma: no cover - platform
     comtypes.client.GetModule("oleacc.dll")
     import win32gui
     from comtypes.gen.Accessibility import IAccessible
+
     _AVAILABLE = True
 except Exception:  # pragma: no cover  # noqa: BLE001 - any import failure means no menu access here
     _AVAILABLE = False
@@ -97,8 +98,8 @@ def _u():
 def _acc(hwnd):
     ptr = POINTER(IAccessible)()
     ctypes.oledll.oleacc.AccessibleObjectFromWindow(
-        ctypes.c_void_p(hwnd), ctypes.c_ulong(_OBJID_CLIENT),
-        byref(IAccessible._iid_), byref(ptr))
+        ctypes.c_void_p(hwnd), ctypes.c_ulong(_OBJID_CLIENT), byref(IAccessible._iid_), byref(ptr)
+    )
     return ptr.QueryInterface(IAccessible)
 
 
@@ -119,8 +120,7 @@ def _children(node) -> list:
     arr = (VARIANT * count)()
     got = c_long()
     try:
-        ctypes.oledll.oleacc.AccessibleChildren(node, 0, count, arr,
-                                                byref(got))
+        ctypes.oledll.oleacc.AccessibleChildren(node, 0, count, arr, byref(got))
     except Exception:  # pragma: no cover  # noqa: BLE001 - the menu may have closed: no children
         return []
     out = []
@@ -146,9 +146,10 @@ def _same(a: str, b: str) -> bool:
     A caller should not have to know that Altium writes "&Rules..." when
     the menu shows "Rules".
     """
+
     def flat(text):
-        return (plain(text).replace("&", "").strip()
-                .rstrip(".").strip().lower())
+        return plain(text).replace("&", "").strip().rstrip(".").strip().lower()
+
     if flat(a) == flat(b):
         return True
     # On a translated Altium the caller still names the English caption,
@@ -183,7 +184,8 @@ def _name_at(x: int, y: int) -> str:
         ptr = POINTER(IAccessible)()
         child = VARIANT()
         ctypes.oledll.oleacc.AccessibleObjectFromPoint(
-            wintypes.POINT(int(x), int(y)), byref(ptr), byref(child))
+            wintypes.POINT(int(x), int(y)), byref(ptr), byref(child)
+        )
         return (ptr.accName(child) or "").strip()
     except Exception:  # pragma: no cover  # noqa: BLE001 - nothing under the point
         return ""
@@ -194,13 +196,15 @@ def _rescaled_point(hwnd: int, x: int, y: int, expect: str):
     coordinates, whichever way puts the item named ``expect`` under it;
     None when neither does or the point does not move."""
     user32 = _u()
-    for convert in ("LogicalToPhysicalPointForPerMonitorDPI",
-                    "PhysicalToLogicalPointForPerMonitorDPI"):
+    for convert in (
+        "LogicalToPhysicalPointForPerMonitorDPI",
+        "PhysicalToLogicalPointForPerMonitorDPI",
+    ):
         point = wintypes.POINT(int(x), int(y))
         try:
             if not getattr(user32, convert)(wintypes.HWND(hwnd), byref(point)):
                 continue
-        except (AttributeError, OSError):         # pragma: no cover - old Windows
+        except (AttributeError, OSError):  # pragma: no cover - old Windows
             continue
         if (point.x, point.y) == (x, y):
             continue
@@ -244,8 +248,9 @@ def _tap(pid: int, vk: int) -> None:
     _u().keybd_event(vk, 0, _KEYUP, 0)
 
 
-def _click(pid: int, x: int, y: int, after: float = 0.3, expect: str = "",
-           until=None, wait: float = 1.0) -> str:
+def _click(
+    pid: int, x: int, y: int, after: float = 0.3, expect: str = "", until=None, wait: float = 1.0
+) -> str:
     """A real click, with the pointer returned to where the user left it.
 
     Returns '' when the click went in, else why it did not. With
@@ -342,8 +347,7 @@ def _press(pid: int, node, wanted: str, until) -> str:
     if rect is None or not win.wait_until(lambda: _visible_rect(node) == rect, 0.3):
         return f"{wanted!r} has no settled clickable rectangle"
     x, y, width, height = rect
-    return _click(pid, x + width // 2, y + height // 2, expect=wanted,
-                  until=until, wait=1.0)
+    return _click(pid, x + width // 2, y + height // 2, expect=wanted, until=until, wait=1.0)
 
 
 def frame(pid: int):
@@ -367,9 +371,11 @@ def frame(pid: int):
 
 
 def _submenus(pid: int) -> list:
-    return [x for x in win.enumerate_windows(pid=pid, visible_only=False)
-            if "submenu" in x.class_name.lower()
-            and win32gui.IsWindowVisible(x.hwnd)]
+    return [
+        x
+        for x in win.enumerate_windows(pid=pid, visible_only=False)
+        if "submenu" in x.class_name.lower() and win32gui.IsWindowVisible(x.hwnd)
+    ]
 
 
 def close_open_menu(pid: int) -> None:
@@ -425,7 +431,8 @@ def bar_items(pid: int, timeout: float = 6.0) -> dict:
                     "the menu bar is not laid out because Altium is not "
                     "the active window. Altium builds its bars on "
                     "activation, so the window has to be brought to the "
-                    "front first, which steals focus")
+                    "front first, which steals focus"
+                )
             # Foreground and still nothing. Whatever the cause, a
             # running Altium HAS menus, so reporting an empty bar would
             # be a false clean of the kind this project keeps finding.
@@ -433,7 +440,8 @@ def bar_items(pid: int, timeout: float = 6.0) -> dict:
                 "no menu bar could be read even though Altium is the "
                 "active window. Its bars exist but report no visible "
                 "items, which usually clears after the editor finishes "
-                "rebuilding them")
+                "rebuilding them"
+            )
         time.sleep(interval)
         if interval < 0.25:
             interval = min(0.25, interval * 2)
@@ -451,13 +459,14 @@ def _bar_items_once(pid: int) -> dict:
         # menus" rather than "look again once it is on screen".
         raise MenuBarUnavailable(
             "the Altium window is minimized, so its menu bar is not laid "
-            "out and no item can be located or clicked")
+            "out and no item can be located or clicked"
+        )
     bars: list = []
 
     def visit(hwnd, _):
         try:
             cls = win32gui.GetClassName(hwnd)
-        except Exception:  # pragma: no cover  # noqa: BLE001 - the window may have gone; enumeration goes on
+        except Exception:  # noqa: BLE001 - the window may have gone; enumeration goes on  # pragma: no cover
             return True
         if "clientbarcontrol" in cls.lower() and win32gui.IsWindowVisible(hwnd):
             bars.append(hwnd)
@@ -473,7 +482,7 @@ def _bar_items_once(pid: int) -> dict:
     for hwnd in bars:
         try:
             node = _acc(hwnd)
-        except Exception:  # pragma: no cover  # noqa: BLE001 - the bar may have gone; the next one is tried
+        except Exception:  # noqa: BLE001 - the bar may have gone; the next one is tried  # pragma: no cover
             continue
         items: dict[str, Any] = {}
         for item in _children(node):
@@ -519,8 +528,9 @@ def _flat_title(text: str) -> str:
     return "".join(ch for ch in str(text or "").lower() if ch.isalnum())
 
 
-def click_path(pid: int, path: str, settle: float = 1.2, expect_dialog: str = "",
-               expect_timeout: float = 10.0) -> dict:
+def click_path(
+    pid: int, path: str, settle: float = 1.2, expect_dialog: str = "", expect_timeout: float = 10.0
+) -> dict:
     """Invoke a menu command by path, e.g. ``Design|Rules...``.
 
     Each level is matched by NAME against what is actually on screen and
@@ -546,8 +556,7 @@ def click_path(pid: int, path: str, settle: float = 1.2, expect_dialog: str = ""
         wrong caption into a one-line correction.
     """
     if not available():
-        return {"ok": False, "reason": (
-            "menu driving needs pywin32 and comtypes on Windows")}
+        return {"ok": False, "reason": ("menu driving needs pywin32 and comtypes on Windows")}
 
     # COM is per THREAD. comtypes initialises the thread that imports
     # it, and callers run this in an executor because it sleeps between
@@ -570,14 +579,19 @@ def click_path(pid: int, path: str, settle: float = 1.2, expect_dialog: str = ""
 
         if expect_dialog:
             want = _flat_title(expect_dialog)
-            win.wait_until(lambda: any(want in _flat_title(t) for t in fresh()),
-                           expect_timeout)
+            win.wait_until(lambda: any(want in _flat_title(t) for t in fresh()), expect_timeout)
         out["opened"] = fresh()
-        if expect_dialog and not any(_flat_title(expect_dialog) in _flat_title(t)
-                                     for t in out["opened"]):
-            out.update(ok=False, opened_instead=out["opened"], reason=(
-                f"clicked {out['path']!r}, but {out['opened'] or 'no dialog'} "
-                f"opened instead of {expect_dialog!r}"))
+        if expect_dialog and not any(
+            _flat_title(expect_dialog) in _flat_title(t) for t in out["opened"]
+        ):
+            out.update(
+                ok=False,
+                opened_instead=out["opened"],
+                reason=(
+                    f"clicked {out['path']!r}, but {out['opened'] or 'no dialog'} "
+                    f"opened instead of {expect_dialog!r}"
+                ),
+            )
         return out
     finally:
         if owned:
@@ -659,11 +673,11 @@ def _click_path_read_twice(pid: int, path, settle: float) -> dict:
     second = _click_path(pid, path, settle)
     second.pop("_read_failed", None)
     second["retried"] = True
-    second["first_read"] = {"reason": first.get("reason"),
-                            "offered": first.get("offered", [])}
+    second["first_read"] = {"reason": first.get("reason"), "offered": first.get("offered", [])}
     if not second.get("ok"):
-        second["reason"] = (f"{second.get('reason')}. Read twice; the first "
-                            f"read said: {first.get('reason')}")
+        second["reason"] = (
+            f"{second.get('reason')}. Read twice; the first read said: {first.get('reason')}"
+        )
     return second
 
 
@@ -680,25 +694,26 @@ def _click_path(pid: int, path, settle: float) -> dict:
     except MenuBarUnavailable as exc:
         return {"ok": False, "reason": str(exc)}
     levels = _resolve_top(top, levels, path)
-    match = next((node for caption, node in top.items()
-                  if _same(caption, levels[0])), None)
+    match = next((node for caption, node in top.items() if _same(caption, levels[0])), None)
     if match is None:
-        return {"ok": False,
-                "reason": (f"{levels[0]!r} is not on the menu bar. Altium's "
-                           f"bar is per editor, so the matching document "
-                           f"kind has to be focused first"),
-                "offered": sorted(top)}
+        return {
+            "ok": False,
+            "reason": (
+                f"{levels[0]!r} is not on the menu bar. Altium's "
+                f"bar is per editor, so the matching document "
+                f"kind has to be focused first"
+            ),
+            "offered": sorted(top),
+        }
 
     def _opened(before: set):
-        return lambda: any(w.hwnd not in before and _items_of(w.hwnd)
-                           for w in _submenus(pid))
+        return lambda: any(w.hwnd not in before and _items_of(w.hwnd) for w in _submenus(pid))
 
     def _closed():
         return not _submenus(pid)
 
     before = {w.hwnd for w in _submenus(pid)}
-    why = _press(pid, match, levels[0],
-                 _opened(before) if len(levels) > 1 else _closed)
+    why = _press(pid, match, levels[0], _opened(before) if len(levels) > 1 else _closed)
     if why:
         close_open_menu(pid)
         return {"ok": False, "reason": why}
@@ -711,26 +726,38 @@ def _click_path(pid: int, path, settle: float) -> dict:
         entries = _items_of(popup) if popup else []
         if not entries:
             close_open_menu(pid)
-            return {"ok": False, "reason": (
-                f"a menu opened but exposed no items, so {wanted!r} could "
-                f"not be looked for. The accessible layer returned "
-                f"nothing, which usually means COM is not initialised on "
-                f"this thread"), "offered": [], "_read_failed": True}
+            return {
+                "ok": False,
+                "reason": (
+                    f"a menu opened but exposed no items, so {wanted!r} could "
+                    f"not be looked for. The accessible layer returned "
+                    f"nothing, which usually means COM is not initialised on "
+                    f"this thread"
+                ),
+                "offered": [],
+                "_read_failed": True,
+            }
 
         hits = [e for e in entries if _same(_name(e), wanted)]
         if not hits:
             offered = [_name(e) for e in entries]
             close_open_menu(pid)
-            return {"ok": False,
-                    "reason": f"{wanted!r} is not in {levels[depth - 1]!r}",
-                    "offered": [o for o in offered if o],
-                    "_read_failed": True}
+            return {
+                "ok": False,
+                "reason": f"{wanted!r} is not in {levels[depth - 1]!r}",
+                "offered": [o for o in offered if o],
+                "_read_failed": True,
+            }
         if len({_visible_rect(h) for h in hits}) > 1:
             close_open_menu(pid)
-            return {"ok": False, "reason": (
-                f"{levels[depth - 1]!r} has {len(hits)} entries named "
-                f"{wanted!r}, so which one to run is a guess"),
-                "offered": [_name(e) for e in entries if _name(e)]}
+            return {
+                "ok": False,
+                "reason": (
+                    f"{levels[depth - 1]!r} has {len(hits)} entries named "
+                    f"{wanted!r}, so which one to run is a guess"
+                ),
+                "offered": [_name(e) for e in entries if _name(e)],
+            }
         final = depth == len(levels) - 1
         before = {w.hwnd for w in _submenus(pid)}
         why = _press(pid, hits[0], wanted, _closed if final else _opened(before))
@@ -744,9 +771,13 @@ def _click_path(pid: int, path, settle: float) -> dict:
     win.wait_until(_closed, settle)
     if not _closed():
         close_open_menu(pid)
-        return {"ok": False, "reason": (
-            f"the menu stayed open after {levels[-1]!r} was clicked, so no "
-            f"command ran. A path must end at a command, not a submenu")}
+        return {
+            "ok": False,
+            "reason": (
+                f"the menu stayed open after {levels[-1]!r} was clicked, so no "
+                f"command ran. A path must end at a command, not a submenu"
+            ),
+        }
     return {"ok": True, "path": "|".join(levels)}
 
 
@@ -767,8 +798,7 @@ def list_path(pid: int, path: str = "", settle: float = 1.2) -> dict:
     you what is a container before you descend.
     """
     if not available():
-        return {"ok": False, "reason": (
-            "menu driving needs pywin32 and comtypes on Windows")}
+        return {"ok": False, "reason": ("menu driving needs pywin32 and comtypes on Windows")}
 
     try:
         comtypes.CoInitialize()
@@ -833,25 +863,30 @@ def _list_path(pid: int, path, settle: float) -> dict:
         return {"ok": False, "reason": str(exc)}
 
     if not levels:
-        return {"ok": True, "path": "", "items": sorted(top), "note": (
-            "the menu bar is per editor: focus a schematic or a board "
-            "to see that editor's menus")}
+        return {
+            "ok": True,
+            "path": "",
+            "items": sorted(top),
+            "note": (
+                "the menu bar is per editor: focus a schematic or a board "
+                "to see that editor's menus"
+            ),
+        }
 
     levels = _resolve_top(top, levels, path)
-    match = next((node for caption, node in top.items()
-                  if _same(caption, levels[0])), None)
+    match = next((node for caption, node in top.items() if _same(caption, levels[0])), None)
     if match is None:
-        return {"ok": False,
-                "reason": f"{levels[0]!r} is not on the menu bar",
-                "offered": sorted(top)}
+        return {
+            "ok": False,
+            "reason": f"{levels[0]!r} is not on the menu bar",
+            "offered": sorted(top),
+        }
 
     try:
         before = {w.hwnd for w in _submenus(pid)}
         if not _click_node(pid, match, after=0.0):
-            return {"ok": False,
-                    "reason": f"{levels[0]!r} has no clickable rectangle"}
-        win.wait_until(lambda: bool({w.hwnd for w in _submenus(pid)} - before),
-                       settle)
+            return {"ok": False, "reason": f"{levels[0]!r} has no clickable rectangle"}
+        win.wait_until(lambda: bool({w.hwnd for w in _submenus(pid)} - before), settle)
         opened = _newest_popup(pid, before)
 
         # Opening a submenu leaves the PARENT popup on screen too, and
@@ -865,17 +900,15 @@ def _list_path(pid: int, path, settle: float) -> dict:
             entries = _items_of(opened) if opened else _open_items(pid)
             hit = next((e for e in entries if _same(_name(e), wanted)), None)
             if hit is None:
-                return {"ok": False,
-                        "reason": (f"{wanted!r} is not in "
-                                   f"{levels[depth - 1]!r}"),
-                        "offered": [n for n in (_name(e) for e in entries)
-                                    if n]}
+                return {
+                    "ok": False,
+                    "reason": (f"{wanted!r} is not in {levels[depth - 1]!r}"),
+                    "offered": [n for n in (_name(e) for e in entries) if n],
+                }
             before = {w.hwnd for w in _submenus(pid)}
             if not _click_node(pid, hit, after=0.0):
-                return {"ok": False,
-                        "reason": f"{wanted!r} has no clickable rectangle"}
-            win.wait_until(
-                lambda: bool({w.hwnd for w in _submenus(pid)} - before), settle)
+                return {"ok": False, "reason": f"{wanted!r} has no clickable rectangle"}
+            win.wait_until(lambda: bool({w.hwnd for w in _submenus(pid)} - before), settle)
             opened = _newest_popup(pid, before) or opened
 
         entries = _items_of(opened) if opened else _open_items(pid)
@@ -895,14 +928,19 @@ def _list_path(pid: int, path, settle: float) -> dict:
         # may_steal_focus on returned ok true and no items on three
         # consecutive calls with a PcbLib focused.
         if not items:
-            return {"ok": False, "path": "|".join(levels), "items": [],
-                    "reason": (
-                        f"{'|'.join(levels)!r} opened but exposed no readable "
-                        f"entries. Altium builds its menus on activation and "
-                        f"the bar is per editor, so this usually means the "
-                        f"menu belongs to a different editor context than the "
-                        f"focused document, or the popup had not rendered "
-                        f"yet. Focus the matching document and retry.")}
+            return {
+                "ok": False,
+                "path": "|".join(levels),
+                "items": [],
+                "reason": (
+                    f"{'|'.join(levels)!r} opened but exposed no readable "
+                    f"entries. Altium builds its menus on activation and "
+                    f"the bar is per editor, so this usually means the "
+                    f"menu belongs to a different editor context than the "
+                    f"focused document, or the popup had not rendered "
+                    f"yet. Focus the matching document and retry."
+                ),
+            }
 
         return {"ok": True, "path": "|".join(levels), "items": items}
     finally:
@@ -1004,16 +1042,19 @@ def context_menu(pid: int, x: int, y: int, settle: float = 1.2) -> dict:
     close_open_menu(pid)
 
     if not items:
-        return {"ok": False, "at": [int(x), int(y)], "reason": (
-            "nothing opened, or it opened and exposed no items. Not "
-            "everything in Altium has a context menu, and a right click "
-            "on empty canvas often has none")}
-    return {"ok": True, "at": [int(x), int(y)], "count": len(items),
-            "items": items}
+        return {
+            "ok": False,
+            "at": [int(x), int(y)],
+            "reason": (
+                "nothing opened, or it opened and exposed no items. Not "
+                "everything in Altium has a context menu, and a right click "
+                "on empty canvas often has none"
+            ),
+        }
+    return {"ok": True, "at": [int(x), int(y)], "count": len(items), "items": items}
 
 
-def context_click(pid: int, x: int, y: int, item: str,
-                  settle: float = 1.2) -> dict:
+def context_click(pid: int, x: int, y: int, item: str, settle: float = 1.2) -> dict:
     """Right click at a point and choose one entry by name.
 
     Nested entries work like the menu bar: pass the path with '|' and
@@ -1033,23 +1074,24 @@ def context_click(pid: int, x: int, y: int, item: str,
         entries = _open_items(pid, timeout=settle * 2)
         if not entries:
             close_open_menu(pid)
-            return {"ok": False, "reason": (
-                "no context menu opened at that point"), "offered": []}
+            return {"ok": False, "reason": ("no context menu opened at that point"), "offered": []}
         hit = next((e for e in entries if _same(_name(e), wanted)), None)
         if hit is None:
             offered = [n for n in (_name(e) for e in entries) if n]
             close_open_menu(pid)
-            return {"ok": False,
-                    "reason": (f"{wanted!r} is not in the context menu"
-                               if depth == 0 else
-                               f"{wanted!r} is not in {levels[depth - 1]!r}"),
-                    "offered": offered}
+            return {
+                "ok": False,
+                "reason": (
+                    f"{wanted!r} is not in the context menu"
+                    if depth == 0
+                    else f"{wanted!r} is not in {levels[depth - 1]!r}"
+                ),
+                "offered": offered,
+            }
         if not _click_node(pid, hit, after=0.0):
             close_open_menu(pid)
-            return {"ok": False,
-                    "reason": f"{wanted!r} has no clickable rectangle"}
-        win.wait_until(
-            lambda: not _submenus(pid) or bool(_open_items(pid, 0.0)), settle)
+            return {"ok": False, "reason": f"{wanted!r} has no clickable rectangle"}
+        win.wait_until(lambda: not _submenus(pid) or bool(_open_items(pid, 0.0)), settle)
 
     return {"ok": True, "at": [int(x), int(y)], "item": "|".join(levels)}
 
@@ -1088,8 +1130,9 @@ def toolbars(pid: int) -> dict:
         if "clientbarcontrol" in name:
             bars.append({"name": control.text, "rect": [x, y, width, height]})
         elif "buttonex" in name or "guidocbarbutton" in name:
-            buttons.append({"name": control.text, "hwnd": control.hwnd,
-                            "rect": [x, y, width, height]})
+            buttons.append(
+                {"name": control.text, "hwnd": control.hwnd, "rect": [x, y, width, height]}
+            )
 
     seen, unique = set(), []
     for item in buttons:
@@ -1098,12 +1141,18 @@ def toolbars(pid: int) -> dict:
         seen.add(item["name"])
         unique.append(item)
 
-    return {"ok": True, "count": len(unique), "buttons": unique,
-            "bars": bars,
-            "note": ("bars are the toolbars themselves; buttons are the "
-                     "ones exposing a caption. A button with only an icon "
-                     "has no text to match and is reachable by its "
-                     "rectangle")}
+    return {
+        "ok": True,
+        "count": len(unique),
+        "buttons": unique,
+        "bars": bars,
+        "note": (
+            "bars are the toolbars themselves; buttons are the "
+            "ones exposing a caption. A button with only an icon "
+            "has no text to match and is reachable by its "
+            "rectangle"
+        ),
+    }
 
 
 def click_toolbar(pid: int, name: str, settle: float = 0.8) -> dict:
@@ -1121,17 +1170,18 @@ def click_toolbar(pid: int, name: str, settle: float = 0.8) -> dict:
     def flat(text):
         return plain(text).replace("&", "").strip().lower()
 
-    hit = next((b for b in listing["buttons"]
-                if flat(b["name"]) == flat(name)), None)
+    hit = next((b for b in listing["buttons"] if flat(b["name"]) == flat(name)), None)
     if hit is None:
-        return {"ok": False, "reason": f"no toolbar button named {name!r}",
-                "offered": [b["name"] for b in listing["buttons"]][:80]}
+        return {
+            "ok": False,
+            "reason": f"no toolbar button named {name!r}",
+            "offered": [b["name"] for b in listing["buttons"]][:80],
+        }
 
     left, top, width, height = hit["rect"]
     _click(pid, left + width // 2, top + height // 2, after=0.0)
     win.wait_until(lambda: bool(_submenus(pid)), settle)
-    return {"ok": True, "button": hit["name"],
-            "opened_menu": bool(_submenus(pid))}
+    return {"ok": True, "button": hit["name"], "opened_menu": bool(_submenus(pid))}
 
 
 #: The toolbar that carries the view-configuration combo, by its
@@ -1169,13 +1219,24 @@ def _view_config_combo(pid: int, bar_name: str):
             continue
         if ctl.read(control.hwnd).get("name") != bar_name:
             continue
-        node = next((c["node"] for c in ctl.list_choices(control.hwnd)
-                     if _same(c["name"], _VIEW_CONFIG_ITEM)), None)
+        node = next(
+            (
+                c["node"]
+                for c in ctl.list_choices(control.hwnd)
+                if _same(c["name"], _VIEW_CONFIG_ITEM)
+            ),
+            None,
+        )
         if node is None:
             continue
-        edit = next((c.hwnd for c in captured.controls
-                     if c.class_name == "Edit"
-                     and win32gui.GetParent(c.hwnd) == control.hwnd), None)
+        edit = next(
+            (
+                c.hwnd
+                for c in captured.controls
+                if c.class_name == "Edit" and win32gui.GetParent(c.hwnd) == control.hwnd
+            ),
+            None,
+        )
         return node, edit
     return None
 
@@ -1189,8 +1250,9 @@ def view_configuration(pid: int, bar_name: str = "PCB Standard") -> str | None:
 
 
 def _drop_list(pid: int):
-    return next((w.hwnd for w in win.enumerate_windows(pid=pid)
-                 if w.class_name == _DROP_LIST_CLASS), None)
+    return next(
+        (w.hwnd for w in win.enumerate_windows(pid=pid) if w.class_name == _DROP_LIST_CLASS), None
+    )
 
 
 def _list_box_items(hwnd: int) -> list:
@@ -1204,9 +1266,9 @@ def _list_box_items(hwnd: int) -> list:
     return out
 
 
-def set_view_configuration(pid: int, name: str = "",
-                           bar_name: str = "PCB Standard",
-                           settle: float = 2.0) -> dict:
+def set_view_configuration(
+    pid: int, name: str = "", bar_name: str = "PCB Standard", settle: float = 2.0
+) -> dict:
     """Pick a view configuration in the toolbar combo, and read it back.
 
     There is no API route: PCB:ChangeViewConfiguration ignores every
@@ -1218,9 +1280,13 @@ def set_view_configuration(pid: int, name: str = "",
 
     found = _view_config_combo(pid, bar_name)
     if found is None:
-        return {"ok": False, "reason": (
-            f"no {bar_name!r} toolbar with a view configuration combo is "
-            "showing. It shows only while that editor is the active one")}
+        return {
+            "ok": False,
+            "reason": (
+                f"no {bar_name!r} toolbar with a view configuration combo is "
+                "showing. It shows only while that editor is the active one"
+            ),
+        }
     node, edit = found
     was = win.read_text(edit) if edit else None
     if not name:
@@ -1234,33 +1300,48 @@ def set_view_configuration(pid: int, name: str = "",
     if not bring_to_front(pid):
         return {"ok": False, "reason": "could not focus Altium"}
     left, top, width, height = rect
-    refused = _click(pid, left + width - 8, top + height // 2,
-                     until=lambda: _drop_list(pid) is not None, wait=settle)
+    refused = _click(
+        pid,
+        left + width - 8,
+        top + height // 2,
+        until=lambda: _drop_list(pid) is not None,
+        wait=settle,
+    )
     drop = _drop_list(pid)
     if refused or drop is None:
-        return {"ok": False, "value": was,
-                "reason": refused or "the combo did not drop its list"}
+        return {"ok": False, "value": was, "reason": refused or "the combo did not drop its list"}
 
     offered = _list_box_items(drop)
-    index = next((i for i, text in enumerate(offered) if _same(text, name)),
-                 None)
+    index = next((i for i, text in enumerate(offered) if _same(text, name)), None)
     if index is None:
         _tap(pid, _VK_ESC)
         win.wait_until(lambda: _drop_list(pid) is None, 0.6)
-        return {"ok": False, "value": was, "offered": offered,
-                "reason": f"no view configuration named {name!r}"}
+        return {
+            "ok": False,
+            "value": was,
+            "offered": offered,
+            "reason": f"no view configuration named {name!r}",
+        }
 
     item = wintypes.RECT()
     _u().SendMessageW(drop, _LB_GETITEMRECT, index, byref(item))
     corner = wintypes.POINT(item.left, item.top)
     _u().ClientToScreen(drop, byref(corner))
-    _click(pid, corner.x + (item.right - item.left) // 2,
-           corner.y + (item.bottom - item.top) // 2,
-           until=lambda: _drop_list(pid) is None, wait=settle)
-    win.wait_until(
-        lambda: _same(view_configuration(pid, bar_name) or "", name), settle)
+    _click(
+        pid,
+        corner.x + (item.right - item.left) // 2,
+        corner.y + (item.bottom - item.top) // 2,
+        until=lambda: _drop_list(pid) is None,
+        wait=settle,
+    )
+    win.wait_until(lambda: _same(view_configuration(pid, bar_name) or "", name), settle)
     now = view_configuration(pid, bar_name)
     if now is None or not _same(now, name):
-        return {"ok": False, "value": now, "was": was, "offered": offered,
-                "reason": f"chose {name!r} and the combo still reads {now!r}"}
+        return {
+            "ok": False,
+            "value": now,
+            "was": was,
+            "offered": offered,
+            "reason": f"chose {name!r} and the combo still reads {now!r}",
+        }
     return {"ok": True, "value": now, "was": was, "changed": True}

@@ -11,6 +11,7 @@ symbol's description, write the same text back) BEFORE the copy. The note
 sits above Lib_CopyComponent and MarkLibDirty, so whoever changes either
 meets it. These checks read the raw source: the notes are comments.
 """
+
 from __future__ import annotations
 
 from tests.support import REPO
@@ -26,13 +27,13 @@ def _header(raw: str, routine: str) -> str:
     # The handler's header block sits above it, with only the small pin
     # counter (CountComponentPins) in between.
     at = raw.index(routine)
-    return raw[max(0, at - 4000):at]
+    return raw[max(0, at - 4000) : at]
 
 
 def test_the_copy_handler_carries_the_note_and_the_workaround():
     head = _header(_raw(), "Function Lib_CopyComponent(")
     title = head.rindex("Duplicate a component within or BETWEEN schematic libraries")
-    head = head[title:]   # from the handler's own header on
+    head = head[title:]  # from the handler's own header on
     assert "SAVE STATE AFTER A COPY" in head
     assert "does not hold" in head
     assert "BEFORE the copy" in head and "touch" in head
@@ -42,6 +43,6 @@ def test_the_copy_handler_carries_the_note_and_the_workaround():
 def test_the_mark_points_at_it():
     raw = _raw()
     at = raw.index("Procedure MarkLibDirty(")
-    head = raw[max(0, at - 1500):at]
+    head = raw[max(0, at - 1500) : at]
     assert "The mark does not always hold" in head
     assert "Lib_CopyComponent" in head

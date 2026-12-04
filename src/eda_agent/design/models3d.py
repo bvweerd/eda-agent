@@ -54,11 +54,11 @@ __all__ = [
 #: Values used when the package description leaves them out. Each use is
 #: recorded in the plan's ``assumed`` list with the field it stood for.
 ASSUMED = {
-    "lead_thickness": 0.2,      # gull-wing and J lead stock, mm
-    "terminal_thickness": 0.05, # no-lead terminal and exposed pad, mm
-    "standoff": 0.05,           # body underside when A1 is not given, mm
-    "tht_pin_length": 3.0,      # through-hole pin below the board, mm
-    "tht_pin_diameter": 0.5,    # round pin when no lead diameter is given
+    "lead_thickness": 0.2,  # gull-wing and J lead stock, mm
+    "terminal_thickness": 0.05,  # no-lead terminal and exposed pad, mm
+    "standoff": 0.05,  # body underside when A1 is not given, mm
+    "tht_pin_length": 3.0,  # through-hole pin below the board, mm
+    "tht_pin_diameter": 0.5,  # round pin when no lead diameter is given
 }
 
 #: Colours as (r, g, b) 0-1: moulded body, metal, ceramic chip body.
@@ -168,10 +168,14 @@ class ModelPlan:
         return bool(self.sources) and not self.uncited
 
     def to_dict(self) -> dict:
-        return {"family": self.family, "height": self.height,
-                "assumed": list(self.assumed), "sources": dict(self.sources),
-                "uncited": list(self.uncited),
-                "solids": [s.to_dict() for s in self.solids]}
+        return {
+            "family": self.family,
+            "height": self.height,
+            "assumed": list(self.assumed),
+            "sources": dict(self.sources),
+            "uncited": list(self.uncited),
+            "solids": [s.to_dict() for s in self.solids],
+        }
 
 
 def _nom(d: Any) -> float | None:
@@ -216,13 +220,22 @@ def seated_ball(x: float, y: float, diameter: float, standoff: float) -> Solid:
     half way up the standoff and cut flat at the board (z 0) and at the
     package underside (z standoff), a barrel that neither hangs below
     the board nor floats under the body."""
-    return Solid("sphere", "ball", cx=x, cy=y, cz=standoff / 2.0,
-                 r=diameter / 2.0, clip_z0=0.0, clip_z1=standoff)
+    return Solid(
+        "sphere",
+        "ball",
+        cx=x,
+        cy=y,
+        cz=standoff / 2.0,
+        r=diameter / 2.0,
+        clip_z0=0.0,
+        clip_z1=standoff,
+    )
 
 
 def _box(role, x0, y0, z0, x1, y1, z1) -> Solid:
-    return Solid("box", role, min(x0, x1), min(y0, y1), min(z0, z1),
-                 max(x0, x1), max(y0, y1), max(z0, z1))
+    return Solid(
+        "box", role, min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1)
+    )
 
 
 def _signal_pads(model: Any) -> list:
@@ -242,8 +255,16 @@ def _side(p: Any, bx: float, by: float) -> str:
     return "top" if p.y > 0 else "bottom"
 
 
-def _gull_lead(side: str, pos: float, width: float, body_edge: float,
-               tip: float, foot: float, t: float, z_exit: float) -> Solid:
+def _gull_lead(
+    side: str,
+    pos: float,
+    width: float,
+    body_edge: float,
+    tip: float,
+    foot: float,
+    t: float,
+    z_exit: float,
+) -> Solid:
     """A gull-wing lead: out of the body at ``z_exit``, down to the board,
     a foot of length ``foot`` ending at ``tip`` (distance from centre)."""
     # The bend's centre line: the foot's inner end is ``foot`` in from the
@@ -252,27 +273,36 @@ def _gull_lead(side: str, pos: float, width: float, body_edge: float,
     h = t / 2.0
     # profile in (u, z): u runs outward from the centre, starting just
     # inside the body so the lead is anchored in it.
-    prof = [(body_edge - 0.1, z_exit), (knee + h, z_exit), (knee + h, t),
-            (tip, t), (tip, 0.0), (knee - h, 0.0), (knee - h, z_exit - t),
-            (body_edge - 0.1, z_exit - t)]
+    prof = [
+        (body_edge - 0.1, z_exit),
+        (knee + h, z_exit),
+        (knee + h, t),
+        (tip, t),
+        (tip, 0.0),
+        (knee - h, 0.0),
+        (knee - h, z_exit - t),
+        (body_edge - 0.1, z_exit - t),
+    ]
     return _lead_prism(side, pos, width, prof)
 
 
-def _lead_prism(side: str, pos: float, width: float,
-                prof: list[tuple[float, float]]) -> Solid:
+def _lead_prism(side: str, pos: float, width: float, prof: list[tuple[float, float]]) -> Solid:
     if side in ("right", "left"):
         sgn = 1.0 if side == "right" else -1.0
         pts = [(sgn * u, z) for u, z in prof]
-        return Solid("prism", "metal", y0=pos - width / 2.0,
-                     y1=pos + width / 2.0, axis="y", profile=pts)
+        return Solid(
+            "prism", "metal", y0=pos - width / 2.0, y1=pos + width / 2.0, axis="y", profile=pts
+        )
     sgn = 1.0 if side == "top" else -1.0
     pts = [(sgn * u, z) for u, z in prof]
-    return Solid("prism", "metal", x0=pos - width / 2.0,
-                 x1=pos + width / 2.0, axis="x", profile=pts)
+    return Solid(
+        "prism", "metal", x0=pos - width / 2.0, x1=pos + width / 2.0, axis="x", profile=pts
+    )
 
 
-def _flat_terminal(side: str, pos: float, width: float, outer: float,
-                   length: float, t: float) -> Solid:
+def _flat_terminal(
+    side: str, pos: float, width: float, outer: float, length: float, t: float
+) -> Solid:
     """A no-lead terminal on the underside, flush with the body edge."""
     inner = outer - length
     if side == "right":
@@ -295,17 +325,28 @@ def _two_terminal(c: _Ctx, model: Any, family: str) -> list[Solid]:
         return []
     if family == "melf":
         r = H / 2.0
-        return [Solid("cylinder", "body", cx=0, cy=0, cz=r, r=r * 0.98,
-                      x0=-L / 2 + T, x1=L / 2 - T, axis="x"),
-                Solid("cylinder", "metal", cx=0, cy=0, cz=r, r=r,
-                      x0=-L / 2, x1=-L / 2 + T, axis="x"),
-                Solid("cylinder", "metal", cx=0, cy=0, cz=r, r=r,
-                      x0=L / 2 - T, x1=L / 2, axis="x")]
+        return [
+            Solid(
+                "cylinder",
+                "body",
+                cx=0,
+                cy=0,
+                cz=r,
+                r=r * 0.98,
+                x0=-L / 2 + T,
+                x1=L / 2 - T,
+                axis="x",
+            ),
+            Solid("cylinder", "metal", cx=0, cy=0, cz=r, r=r, x0=-L / 2, x1=-L / 2 + T, axis="x"),
+            Solid("cylinder", "metal", cx=0, cy=0, cz=r, r=r, x0=L / 2 - T, x1=L / 2, axis="x"),
+        ]
     if family == "chip":
         t = 0.02
-        return [_box("ceramic", -L / 2 + T, -W / 2, t, L / 2 - T, W / 2, H - t),
-                _box("metal", -L / 2, -W / 2, 0, -L / 2 + T, W / 2, H),
-                _box("metal", L / 2 - T, -W / 2, 0, L / 2, W / 2, H)]
+        return [
+            _box("ceramic", -L / 2 + T, -W / 2, t, L / 2 - T, W / 2, H - t),
+            _box("metal", -L / 2, -W / 2, 0, -L / 2 + T, W / 2, H),
+            _box("metal", L / 2 - T, -W / 2, 0, L / 2, W / 2, H),
+        ]
     # moulded (tantalum, SMA/SMB): body over two flat terminals underneath
     bx = c.get("body_x")
     if bx is None:
@@ -314,9 +355,11 @@ def _two_terminal(c: _Ctx, model: Any, family: str) -> list[Solid]:
     by = c.get("body_y") or W
     so = c.get("standoff", "standoff")
     tt = ASSUMED["terminal_thickness"]
-    return [_box("body", -bx / 2, -by / 2, so, bx / 2, by / 2, H),
-            _box("metal", -L / 2, -W / 2, 0, -L / 2 + T, W / 2, tt),
-            _box("metal", L / 2 - T, -W / 2, 0, L / 2, W / 2, tt)]
+    return [
+        _box("body", -bx / 2, -by / 2, so, bx / 2, by / 2, H),
+        _box("metal", -L / 2, -W / 2, 0, -L / 2 + T, W / 2, tt),
+        _box("metal", L / 2 - T, -W / 2, 0, L / 2, W / 2, tt),
+    ]
 
 
 def _leaded(c: _Ctx, model: Any, family: str) -> list[Solid]:
@@ -348,8 +391,18 @@ def _leaded(c: _Ctx, model: Any, family: str) -> list[Solid]:
         tw = _nom(getattr(c.spec, "tab_width", None)) or p.height
         side = _side(p, bx, by)
         pos = p.y if side in ("left", "right") else p.x
-        out.append(_gull_lead(side, pos, tw, bx / 2 if side in ("left", "right")
-                              else by / 2, span_x / 2, T, t, z_exit))
+        out.append(
+            _gull_lead(
+                side,
+                pos,
+                tw,
+                bx / 2 if side in ("left", "right") else by / 2,
+                span_x / 2,
+                T,
+                t,
+                z_exit,
+            )
+        )
     return out
 
 
@@ -375,8 +428,7 @@ def _no_lead(c: _Ctx, model: Any, family: str) -> list[Solid]:
     ex, ey = c.get("ep_x"), c.get("ep_y")
     if ex and ey:
         ox, oy = getattr(c.spec, "ep_offset", (0.0, 0.0))
-        out.append(_box("metal", ox - ex / 2, oy - ey / 2, 0, ox + ex / 2,
-                        oy + ey / 2, tt))
+        out.append(_box("metal", ox - ex / 2, oy - ey / 2, 0, ox + ex / 2, oy + ey / 2, tt))
     return out
 
 
@@ -400,8 +452,17 @@ def _array(c: _Ctx, model: Any, family: str) -> list[Solid]:
     tt = ASSUMED["terminal_thickness"]
     out = [_box("body", -bx / 2, -by / 2, tt, bx / 2, by / 2, H)]
     for p in model.pads:
-        out.append(_box("metal", p.x - p.width / 2, p.y - p.height / 2, 0,
-                        p.x + p.width / 2, p.y + p.height / 2, tt))
+        out.append(
+            _box(
+                "metal",
+                p.x - p.width / 2,
+                p.y - p.height / 2,
+                0,
+                p.x + p.width / 2,
+                p.y + p.height / 2,
+                tt,
+            )
+        )
     return out
 
 
@@ -436,14 +497,25 @@ def _through_hole(c: _Ctx, model: Any, family: str) -> list[Solid]:
         if not (L and D):
             return []
         r = D / 2.0
-        out.append(Solid("cylinder", "body", cx=0, cy=0, cz=r + so, r=r,
-                         x0=-L / 2, x1=L / 2, axis="x"))
+        out.append(
+            Solid("cylinder", "body", cx=0, cy=0, cz=r + so, r=r, x0=-L / 2, x1=L / 2, axis="x")
+        )
         xs = sorted(p.x for p in pins)
         for x in (xs[0], xs[-1]):
             inner = -L / 2 if x < 0 else L / 2
-            out.append(Solid("cylinder", "metal", cx=0, cy=0, cz=r + so,
-                             r=dpin / 2, x0=min(x, inner), x1=max(x, inner),
-                             axis="x"))
+            out.append(
+                Solid(
+                    "cylinder",
+                    "metal",
+                    cx=0,
+                    cy=0,
+                    cz=r + so,
+                    r=dpin / 2,
+                    x0=min(x, inner),
+                    x1=max(x, inner),
+                    axis="x",
+                )
+            )
         top = r + so
     else:
         bx, by = c.get("body_x"), c.get("body_y")
@@ -457,23 +529,40 @@ def _through_hole(c: _Ctx, model: Any, family: str) -> list[Solid]:
         for p in pins:
             if abs(p.x) > bx / 2:
                 edge = bx / 2 if p.x > 0 else -bx / 2
-                out.append(_box("metal", edge, p.y - dpin / 2, top - t,
-                                p.x + (dpin / 2 if p.x > 0 else -dpin / 2),
-                                p.y + dpin / 2, top))
+                out.append(
+                    _box(
+                        "metal",
+                        edge,
+                        p.y - dpin / 2,
+                        top - t,
+                        p.x + (dpin / 2 if p.x > 0 else -dpin / 2),
+                        p.y + dpin / 2,
+                        top,
+                    )
+                )
     for p in pins:
-        out.append(Solid("cylinder", "metal", cx=p.x, cy=p.y, r=dpin / 2,
-                         z0=-below, z1=top))
+        out.append(Solid("cylinder", "metal", cx=p.x, cy=p.y, r=dpin / 2, z0=-below, z1=top))
     return out
 
 
 _FAMILIES = {
-    "chip": _two_terminal, "melf": _two_terminal, "molded": _two_terminal,
-    "sod": _leaded, "sot23": _leaded, "soic": _leaded, "qfp": _leaded,
+    "chip": _two_terminal,
+    "melf": _two_terminal,
+    "molded": _two_terminal,
+    "sod": _leaded,
+    "sot23": _leaded,
+    "soic": _leaded,
+    "qfp": _leaded,
     "sot223": _leaded,
-    "son": _no_lead, "qfn": _no_lead, "crystal2": _no_lead,
+    "son": _no_lead,
+    "qfn": _no_lead,
+    "crystal2": _no_lead,
     "crystal4": _no_lead,
-    "bga": _array, "lga": _array,
-    "dip": _through_hole, "radial": _through_hole, "axial": _through_hole,
+    "bga": _array,
+    "lga": _array,
+    "dip": _through_hole,
+    "radial": _through_hole,
+    "axial": _through_hole,
 }
 
 #: Families this module draws; any other falls back to an extruded body.
@@ -484,14 +573,21 @@ def _local_bounds(s: Any) -> tuple[float, float, float, float, float, float]:
     """(xmin, xmax, ymin, ymax, zmin, zmax) of a solid before ``rot`` and
     ``dx dy dz``. Text is estimated from its size (0.6 of it per letter)."""
     g = s.get if isinstance(s, dict) else (lambda k, d=None: getattr(s, k, d))
+
     def f(k):
         return float(g(k, 0.0) or 0.0)
+
     kind = str(g("kind", "box") or "box").lower()
     axis = str(g("axis", "z") or "z").lower()
     if kind == "box":
-        return (min(f("x0"), f("x1")), max(f("x0"), f("x1")),
-                min(f("y0"), f("y1")), max(f("y0"), f("y1")),
-                min(f("z0"), f("z1")), max(f("z0"), f("z1")))
+        return (
+            min(f("x0"), f("x1")),
+            max(f("x0"), f("x1")),
+            min(f("y0"), f("y1")),
+            max(f("y0"), f("y1")),
+            min(f("z0"), f("z1")),
+            max(f("z0"), f("z1")),
+        )
     if kind == "sphere":
         r = f("r")
         lo = f("cz") - r if g("clip_z0", None) is None else max(f("cz") - r, f("clip_z0"))
@@ -500,25 +596,54 @@ def _local_bounds(s: Any) -> tuple[float, float, float, float, float, float]:
     if kind == "cylinder":
         r = f("r")
         if axis == "x":
-            return (min(f("x0"), f("x1")), max(f("x0"), f("x1")),
-                    f("cy") - r, f("cy") + r, f("cz") - r, f("cz") + r)
+            return (
+                min(f("x0"), f("x1")),
+                max(f("x0"), f("x1")),
+                f("cy") - r,
+                f("cy") + r,
+                f("cz") - r,
+                f("cz") + r,
+            )
         if axis == "y":
-            return (f("cx") - r, f("cx") + r, min(f("y0"), f("y1")),
-                    max(f("y0"), f("y1")), f("cz") - r, f("cz") + r)
-        return (f("cx") - r, f("cx") + r, f("cy") - r, f("cy") + r,
-                min(f("z0"), f("z1")), max(f("z0"), f("z1")))
+            return (
+                f("cx") - r,
+                f("cx") + r,
+                min(f("y0"), f("y1")),
+                max(f("y0"), f("y1")),
+                f("cz") - r,
+                f("cz") + r,
+            )
+        return (
+            f("cx") - r,
+            f("cx") + r,
+            f("cy") - r,
+            f("cy") + r,
+            min(f("z0"), f("z1")),
+            max(f("z0"), f("z1")),
+        )
     if kind == "prism":
         prof = [(float(u), float(z)) for u, z in (g("profile", []) or [])] or [(0.0, 0.0)]
         us, zs = [u for u, _ in prof], [z for _, z in prof]
         if axis == "x":
-            return (min(f("x0"), f("x1")), max(f("x0"), f("x1")),
-                    min(us), max(us), min(zs), max(zs))
+            return (
+                min(f("x0"), f("x1")),
+                max(f("x0"), f("x1")),
+                min(us),
+                max(us),
+                min(zs),
+                max(zs),
+            )
         return min(us), max(us), min(f("y0"), f("y1")), max(f("y0"), f("y1")), min(zs), max(zs)
     if kind == "extrude":
         pts = [(float(x), float(y)) for x, y in (g("outline", []) or [])] or [(0.0, 0.0)]
-        return (min(x for x, _ in pts), max(x for x, _ in pts),
-                min(y for _, y in pts), max(y for _, y in pts),
-                min(f("z0"), f("z1")), max(f("z0"), f("z1")))
+        return (
+            min(x for x, _ in pts),
+            max(x for x, _ in pts),
+            min(y for _, y in pts),
+            max(y for _, y in pts),
+            min(f("z0"), f("z1")),
+            max(f("z0"), f("z1")),
+        )
     if kind in ("text", "dot"):
         if kind == "dot":
             hw = hh = f("r")
@@ -528,8 +653,7 @@ def _local_bounds(s: Any) -> tuple[float, float, float, float, float, float]:
         ex = abs(hw * math.cos(a)) + abs(hh * math.sin(a))
         ey = abs(hw * math.sin(a)) + abs(hh * math.cos(a))
         depth = f("depth") or MARK_DEPTH
-        return (f("cx") - ex, f("cx") + ex, f("cy") - ey, f("cy") + ey,
-                f("z1") - depth, f("z1"))
+        return (f("cx") - ex, f("cx") + ex, f("cy") - ey, f("cy") + ey, f("z1") - depth, f("z1"))
     return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 
 
@@ -569,12 +693,22 @@ _SOLID_FIELDS = {
 }
 
 #: Fields kept as given rather than read as numbers.
-_TEXT_FIELDS = ("kind", "role", "axis", "profile", "outline", "name",
-                "cut_from", "text", "bold", "clip_z0", "clip_z1")
+_TEXT_FIELDS = (
+    "kind",
+    "role",
+    "axis",
+    "profile",
+    "outline",
+    "name",
+    "cut_from",
+    "text",
+    "bold",
+    "clip_z0",
+    "clip_z1",
+)
 
 
-def _expand_instances(solids: list, groups: dict | None,
-                      problems: list[str]) -> list:
+def _expand_instances(solids: list, groups: dict | None, problems: list[str]) -> list:
     """Each ``{"kind": "instance", "group": name, rot, dx, dy, dz}`` as
     the group's solids placed there. A name inside a group (and the
     cut_from that point at it) gets ``@n``, the instance's number, so two
@@ -589,8 +723,10 @@ def _expand_instances(solids: list, groups: dict | None,
         name = str(raw.get("group", ""))
         members = groups.get(name)
         if not isinstance(members, list) or not members:
-            problems.append(f"solid {i} (instance): no group {name!r}; groups: "
-                            + (", ".join(sorted(groups)) or "none given"))
+            problems.append(
+                f"solid {i} (instance): no group {name!r}; groups: "
+                + (", ".join(sorted(groups)) or "none given")
+            )
             continue
         count += 1
         try:
@@ -601,19 +737,28 @@ def _expand_instances(solids: list, groups: dict | None,
             continue
         for m in members:
             if not isinstance(m, dict) or str(m.get("kind", "")).lower() == "instance":
-                problems.append(f"group {name!r}: a member is not a solid "
-                                "(a group holds no instances)")
+                problems.append(
+                    f"group {name!r}: a member is not a solid (a group holds no instances)"
+                )
                 break
             if float(m.get("rot") or 0):
-                problems.append(f"group {name!r}: place a member with its own "
-                                "coordinates, not rot; the instance turns it")
+                problems.append(
+                    f"group {name!r}: place a member with its own "
+                    "coordinates, not rot; the instance turns it"
+                )
                 break
             c = dict(m)
             c["rot"] = rot
-            c["dx"] = float(m.get("dx") or 0) * math.cos(math.radians(rot)) \
-                - float(m.get("dy") or 0) * math.sin(math.radians(rot)) + dx
-            c["dy"] = float(m.get("dx") or 0) * math.sin(math.radians(rot)) \
-                + float(m.get("dy") or 0) * math.cos(math.radians(rot)) + dy
+            c["dx"] = (
+                float(m.get("dx") or 0) * math.cos(math.radians(rot))
+                - float(m.get("dy") or 0) * math.sin(math.radians(rot))
+                + dx
+            )
+            c["dy"] = (
+                float(m.get("dx") or 0) * math.sin(math.radians(rot))
+                + float(m.get("dy") or 0) * math.cos(math.radians(rot))
+                + dy
+            )
             c["dz"] = float(m.get("dz") or 0) + dz
             if c.get("name"):
                 c["name"] = f"{c['name']}@{count}"
@@ -661,14 +806,19 @@ def _solid_problem(s: Solid) -> str:
         return "a mark is not a cut"
     if s.kind != "sphere" and (s.clip_z0 is not None or s.clip_z1 is not None):
         return "clip_z0 and clip_z1 are for a sphere"
-    if s.kind == "sphere" and s.clip_z0 is not None and s.clip_z1 is not None \
-            and not s.clip_z1 > s.clip_z0:
+    if (
+        s.kind == "sphere"
+        and s.clip_z0 is not None
+        and s.clip_z1 is not None
+        and not s.clip_z1 > s.clip_z0
+    ):
         return "clip_z1 must exceed clip_z0"
     return ""
 
 
-def plan_from_solids(solids: list[dict], source: str,
-                     groups: dict | None = None) -> tuple[ModelPlan | None, list[str]]:
+def plan_from_solids(
+    solids: list[dict], source: str, groups: dict | None = None
+) -> tuple[ModelPlan | None, list[str]]:
     """A model drawn as a list of primitives, for a part no family covers.
 
     A connector, a LED with a lens or a header has a shape no package
@@ -690,8 +840,10 @@ def plan_from_solids(solids: list[dict], source: str,
             continue
         kind = str(raw.get("kind", "")).lower()
         if kind not in _SOLID_FIELDS:
-            problems.append(f"solid {i}: kind {raw.get('kind')!r} is not one of "
-                            + ", ".join(list(_SOLID_FIELDS) + ["instance"]))
+            problems.append(
+                f"solid {i}: kind {raw.get('kind')!r} is not one of "
+                + ", ".join(list(_SOLID_FIELDS) + ["instance"])
+            )
             continue
         missing = [f for f in _SOLID_FIELDS[kind] if f not in raw]
         if kind == "cylinder":
@@ -706,8 +858,10 @@ def plan_from_solids(solids: list[dict], source: str,
         default = "ink" if kind in ("text", "dot") else "body"
         role = str(raw.get("role") or default)
         if role not in _COLOURS and role != CUT_ROLE:
-            problems.append(f"solid {i}: role {role!r} is not one of "
-                            + ", ".join(sorted(list(_COLOURS) + [CUT_ROLE])))
+            problems.append(
+                f"solid {i}: role {role!r} is not one of "
+                + ", ".join(sorted(list(_COLOURS) + [CUT_ROLE]))
+            )
             continue
         try:
             args = {k: v for k, v in raw.items() if k in allowed}
@@ -726,8 +880,9 @@ def plan_from_solids(solids: list[dict], source: str,
                     args[k] = float(args[k])
             args["name"] = str(args.get("name") or "")
             cut_from = args.get("cut_from") or []
-            args["cut_from"] = [cut_from] if isinstance(cut_from, str) else \
-                [str(n) for n in cut_from]
+            args["cut_from"] = (
+                [cut_from] if isinstance(cut_from, str) else [str(n) for n in cut_from]
+            )
             args["text"] = str(args.get("text") or "")
             args["bold"] = bool(args.get("bold"))
             s = Solid(**args)
@@ -746,8 +901,9 @@ def plan_from_solids(solids: list[dict], source: str,
     for i, s in enumerate(out):
         unknown = [n for n in s.cut_from if n not in names]
         if unknown:
-            problems.append(f"solid {i}: cut_from names {', '.join(unknown)}, "
-                            "which no solid is named")
+            problems.append(
+                f"solid {i}: cut_from names {', '.join(unknown)}, which no solid is named"
+            )
     drawn = [s for s in out if _drawn(s)]
     if out and not drawn and not problems:
         problems.append("every solid is a cut; nothing is left to draw")
@@ -756,9 +912,14 @@ def plan_from_solids(solids: list[dict], source: str,
     if problems:
         return None, problems
     source = str(source or "").strip()
-    plan = ModelPlan("custom", out, [], round(max(_top(s) for s in drawn), 6),
-                     {"drawing": source} if source else {},
-                     [] if source else ["every solid (no source drawing named)"])
+    plan = ModelPlan(
+        "custom",
+        out,
+        [],
+        round(max(_top(s) for s in drawn), 6),
+        {"drawing": source} if source else {},
+        [] if source else ["every solid (no source drawing named)"],
+    )
     return plan, []
 
 
@@ -777,8 +938,7 @@ def _land_box(land: dict) -> tuple[float, float, float, float]:
 _CORNERS = ("top_left", "top_right", "bottom_left", "bottom_right")
 
 
-def chamfered_outline(x0: float, y0: float, x1: float, y1: float,
-                      cut: Any) -> Any:
+def chamfered_outline(x0: float, y0: float, x1: float, y1: float, cut: Any) -> Any:
     """A land rectangle with corners cut at 45 degrees, as an outline.
 
     ``cut`` is ``{"size": mm, "corners": ["top_left", ...]}`` (a single
@@ -801,10 +961,11 @@ def chamfered_outline(x0: float, y0: float, x1: float, y1: float,
         return "chamfer size must be above 0 and below the land's width"
     pts: list[tuple[float, float]] = []
     for name, (x, y), (ax, ay), (bx, by) in (
-            ("bottom_left", (x0, y0), (0, 1), (1, 0)),
-            ("bottom_right", (x1, y0), (-1, 0), (0, 1)),
-            ("top_right", (x1, y1), (0, -1), (-1, 0)),
-            ("top_left", (x0, y1), (1, 0), (0, -1))):
+        ("bottom_left", (x0, y0), (0, 1), (1, 0)),
+        ("bottom_right", (x1, y0), (-1, 0), (0, 1)),
+        ("top_right", (x1, y1), (0, -1), (-1, 0)),
+        ("top_left", (x0, y1), (1, 0), (0, -1)),
+    ):
         if name in corners:
             pts += [(x + ax * size, y + ay * size), (x + bx * size, y + by * size)]
         else:
@@ -812,9 +973,13 @@ def chamfered_outline(x0: float, y0: float, x1: float, y1: float,
     return pts
 
 
-def terminal_solids(lands: list[dict], kind: str, height: float,
-                    diameter: float = 0.0,
-                    chamfered: dict | None = None) -> tuple[list[Solid], list[str]]:
+def terminal_solids(
+    lands: list[dict],
+    kind: str,
+    height: float,
+    diameter: float = 0.0,
+    chamfered: dict | None = None,
+) -> tuple[list[Solid], list[str]]:
     """One terminal for every land of the footprint, where the land is.
 
     ``lands`` are ``{name, x, y, w, h, shape, rotation}`` in mm.
@@ -845,13 +1010,13 @@ def terminal_solids(lands: list[dict], kind: str, height: float,
             if isinstance(outline, str):
                 return [], [f"land {land.get('name')}: {outline}"]
             out.append(Solid("extrude", "gold", z0=0.0, z1=height, outline=outline))
-        elif str(land.get("shape", "")).lower() in ("circle", "round") \
-                and abs((x1 - x0) - (y1 - y0)) < 1e-6:
-            out.append(Solid("cylinder", "gold", cx=cx, cy=cy, z0=0.0, z1=height,
-                             r=(x1 - x0) / 2))
+        elif (
+            str(land.get("shape", "")).lower() in ("circle", "round")
+            and abs((x1 - x0) - (y1 - y0)) < 1e-6
+        ):
+            out.append(Solid("cylinder", "gold", cx=cx, cy=cy, z0=0.0, z1=height, r=(x1 - x0) / 2))
         else:
-            out.append(Solid("box", "gold", x0=x0, y0=y0, z0=0.0,
-                             x1=x1, y1=y1, z1=height))
+            out.append(Solid("box", "gold", x0=x0, y0=y0, z0=0.0, x1=x1, y1=y1, z1=height))
     return out, []
 
 
@@ -866,13 +1031,15 @@ def strip_terminals(solids: list[Solid], lands: list[dict]) -> list[str]:
         x0, x1, y0, y1, z0, z1 = solid_bounds(s)
         if z0 > 0.05 or z1 - z0 > 0.3:
             continue  # a can or a lead above the board, not a terminal
-        names = sorted({str(l["name"]) for l in lands
-                        if x0 < float(l["x"]) < x1 and y0 < float(l["y"]) < y1})
+        names = sorted(
+            {str(l["name"]) for l in lands if x0 < float(l["x"]) < x1 and y0 < float(l["y"]) < y1}
+        )
         if len(names) > 1:
             problems.append(
                 f"solid {i} ({s.role} box) covers lands {', '.join(names[:6])}"
                 f"{', ...' if len(names) > 6 else ''}: each terminal is its own "
-                "solid; give terminals to place one on every land")
+                "solid; give terminals to place one on every land"
+            )
     return problems
 
 
@@ -893,21 +1060,22 @@ def plan_model(spec: Any, model: Any) -> ModelPlan | None:
     for a in c.assumed:
         if a not in seen:
             seen.append(a)
-    return ModelPlan(spec.family, solids, seen, round(height, 6),
-                     dict(c.sources), list(c.uncited))
+    return ModelPlan(spec.family, solids, seen, round(height, 6), dict(c.sources), list(c.uncited))
 
 
 # --------------------------------------------------------------------------
 # Writers
 # --------------------------------------------------------------------------
 
+
 def _freecadcmd() -> str | None:
     found = shutil.which("freecadcmd") or shutil.which("FreeCADCmd")
     if found:
         return found
     if sys.platform == "win32":
-        roots = [Path(os.environ.get(k, "")) for k in
-                 ("ProgramFiles", "ProgramW6432", "LOCALAPPDATA")]
+        roots = [
+            Path(os.environ.get(k, "")) for k in ("ProgramFiles", "ProgramW6432", "LOCALAPPDATA")
+        ]
         for root in roots:
             if not root.is_dir():
                 continue
@@ -933,11 +1101,16 @@ def warm_cadquery() -> None:
     try:
         if importlib.util.find_spec("cadquery") is None:
             return
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | \
-            getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
-        subprocess.Popen([sys.executable, "-c", "import cadquery"],
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, creationflags=flags)
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
+            subprocess, "IDLE_PRIORITY_CLASS", 0
+        )
+        subprocess.Popen(
+            [sys.executable, "-c", "import cadquery"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=flags,
+        )
     except (OSError, ImportError, ValueError):  # a warm-up only; the real import reports
         pass
 
@@ -946,6 +1119,7 @@ def _has_cadquery() -> bool:
     """Whether CadQuery is installed, without importing it here (the
     worker process does that, see _write_cadquery)."""
     import importlib.util
+
     try:
         return importlib.util.find_spec("cadquery") is not None
     except (ImportError, ValueError):
@@ -986,8 +1160,13 @@ def _cq_profile(s: Solid):
         at = (0.0, 0.0)
     if s.corner_r:
         sketch = sketch.vertices().fillet(s.corner_r)
-    body = (cq.Workplane("XY").workplane(offset=s.z0).center(*at)
-            .placeSketch(sketch).extrude(s.z1 - s.z0, taper=s.taper or None))
+    body = (
+        cq.Workplane("XY")
+        .workplane(offset=s.z0)
+        .center(*at)
+        .placeSketch(sketch)
+        .extrude(s.z1 - s.z0, taper=s.taper or None)
+    )
     if s.edge_r:
         body = body.faces(">Z").edges().fillet(s.edge_r)
     return body
@@ -1000,9 +1179,14 @@ def _cq_mark(s: Solid):
     if s.kind == "dot":
         mark = cq.Workplane("XY").circle(s.r).extrude(depth)
     else:
-        mark = cq.Workplane("XY").text(s.text, s.size, depth,
-                                       kind="bold" if s.bold else "regular",
-                                       halign="center", valign="center")
+        mark = cq.Workplane("XY").text(
+            s.text,
+            s.size,
+            depth,
+            kind="bold" if s.bold else "regular",
+            halign="center",
+            valign="center",
+        )
     if s.angle:
         mark = mark.rotate((0, 0, 0), (0, 0, 1), s.angle)
     return mark.translate((s.cx, s.cy, s.z1 - depth))
@@ -1029,24 +1213,27 @@ def _cq_plain(s: Solid):
     import cadquery as cq
 
     if s.kind == "box":
-        return (cq.Workplane("XY")
-                .box(s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, centered=False)
-                .translate((s.x0, s.y0, s.z0)))
+        return (
+            cq.Workplane("XY")
+            .box(s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, centered=False)
+            .translate((s.x0, s.y0, s.z0))
+        )
     if s.kind == "sphere":
         ball = cq.Workplane("XY").sphere(s.r).translate((s.cx, s.cy, s.cz))
         if s.clip_z0 is not None or s.clip_z1 is not None:
             lo = s.cz - s.r - 1 if s.clip_z0 is None else s.clip_z0
             hi = s.cz + s.r + 1 if s.clip_z1 is None else s.clip_z1
             span = 2 * s.r + 2
-            ball = ball.intersect(cq.Workplane("XY").box(span, span, hi - lo, centered=(True, True, False))
-                                  .translate((s.cx, s.cy, lo)))
+            ball = ball.intersect(
+                cq.Workplane("XY")
+                .box(span, span, hi - lo, centered=(True, True, False))
+                .translate((s.cx, s.cy, lo))
+            )
         return ball
     if s.kind == "cylinder":
         if s.axis == "x":
-            return (cq.Workplane("YZ").circle(s.r).extrude(s.x1 - s.x0)
-                    .translate((s.x0, s.cy, s.cz)))
-        return (cq.Workplane("XY").circle(s.r).extrude(s.z1 - s.z0)
-                .translate((s.cx, s.cy, s.z0)))
+            return cq.Workplane("YZ").circle(s.r).extrude(s.x1 - s.x0).translate((s.x0, s.cy, s.cz))
+        return cq.Workplane("XY").circle(s.r).extrude(s.z1 - s.z0).translate((s.cx, s.cy, s.z0))
     if s.kind == "prism":
         if s.axis == "y":
             # Profile in XZ; the XZ workplane extrudes along -Y.
@@ -1069,8 +1256,13 @@ def _worker_proc():
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     proc = subprocess.Popen(
         [sys.executable, "-m", "eda_agent.design.step_worker"],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-        text=True, encoding="utf-8", creationflags=flags)
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        encoding="utf-8",
+        creationflags=flags,
+    )
     first = proc.stdout.readline()
     try:
         hello = json.loads(first) if first else {}
@@ -1078,20 +1270,30 @@ def _worker_proc():
         hello = {}
     if not hello.get("ready"):
         proc.kill()
-        raise RuntimeError("the STEP worker could not load CadQuery: "
-                           + str(hello.get("error") or first.strip() or "no answer"))
+        raise RuntimeError(
+            "the STEP worker could not load CadQuery: "
+            + str(hello.get("error") or first.strip() or "no answer")
+        )
     _worker["proc"] = proc
     return proc
 
 
-def _write_cadquery(plan: ModelPlan, path: Path, name: str,
-                    review: Path | None = None) -> None:
+def _write_cadquery(plan: ModelPlan, path: Path, name: str, review: Path | None = None) -> None:
     """Write through the worker process, never by importing CadQuery
     here: in the server the first import took up to 224 s (see
     step_worker.py). A worker that died is started again once. With
     ``review``, the worker also draws the review picture there."""
-    req = json.dumps({"plan": plan.to_dict(), "path": str(path), "name": name,
-                      "review": str(review) if review else ""}) + "\n"
+    req = (
+        json.dumps(
+            {
+                "plan": plan.to_dict(),
+                "path": str(path),
+                "name": name,
+                "review": str(review) if review else "",
+            }
+        )
+        + "\n"
+    )
     with _worker_lock:
         for _attempt in (1, 2):
             proc = _worker_proc()
@@ -1106,13 +1308,19 @@ def _write_cadquery(plan: ModelPlan, path: Path, name: str,
                 if not reply.get("ok"):
                     raise RuntimeError(reply.get("error") or "the STEP worker failed")
                 return
-            _worker.pop("proc", None)           # it went away: once more
+            _worker.pop("proc", None)  # it went away: once more
         raise RuntimeError("the STEP worker stopped answering")
 
 
 def _overlaps(a, b) -> bool:
-    return not (a.xmax < b.xmin or b.xmax < a.xmin or a.ymax < b.ymin
-                or b.ymax < a.ymin or a.zmax < b.zmin or b.zmax < a.zmin)
+    return not (
+        a.xmax < b.xmin
+        or b.xmax < a.xmin
+        or a.ymax < b.ymin
+        or b.ymax < a.ymin
+        or a.zmax < b.zmin
+        or b.zmax < a.zmin
+    )
 
 
 def build_shapes(plan: ModelPlan) -> list[tuple[str, Any, tuple]]:
@@ -1143,8 +1351,7 @@ def build_shapes(plan: ModelPlan) -> list[tuple[str, Any, tuple]]:
             entry[2] = shape.cut(cutter)
             hit += 1
         if not hit:
-            raise ValueError(f"the cut {c.name or c.kind} at {_where(box)} "
-                             "touches no solid")
+            raise ValueError(f"the cut {c.name or c.kind} at {_where(box)} touches no solid")
     for m in marks:
         mark = _cq_solid(m)
         box = mark.val().BoundingBox()
@@ -1156,21 +1363,29 @@ def build_shapes(plan: ModelPlan) -> list[tuple[str, Any, tuple]]:
                 entry[2] = entry[2].cut(mark)
         label = m.text or f"dot at {m.cx:g}, {m.cy:g}"
         if face is None:
-            raise ValueError(f"the mark {label!r} is not on a top face: no solid's "
-                             f"top is at z {m.z1 + m.dz:g}")
-        if (box.xmin < face.xmin + MARK_INSET or box.xmax > face.xmax - MARK_INSET
-                or box.ymin < face.ymin + MARK_INSET or box.ymax > face.ymax - MARK_INSET):
-            raise ValueError(f"the mark {label!r} ({_where(box)}) reaches past the "
-                             f"face it is on ({_where(face)}); keep it "
-                             f"{MARK_INSET:g} mm inside the edges")
+            raise ValueError(
+                f"the mark {label!r} is not on a top face: no solid's top is at z {m.z1 + m.dz:g}"
+            )
+        if (
+            box.xmin < face.xmin + MARK_INSET
+            or box.xmax > face.xmax - MARK_INSET
+            or box.ymin < face.ymin + MARK_INSET
+            or box.ymax > face.ymax - MARK_INSET
+        ):
+            raise ValueError(
+                f"the mark {label!r} ({_where(box)}) reaches past the "
+                f"face it is on ({_where(face)}); keep it "
+                f"{MARK_INSET:g} mm inside the edges"
+            )
         drawn.append([f"mark_{label}", m, mark])
-    return [(label, shape, _COLOURS.get(s.role, _COLOURS["metal"]))
-            for label, s, shape in drawn]
+    return [(label, shape, _COLOURS.get(s.role, _COLOURS["metal"])) for label, s, shape in drawn]
 
 
 def _where(b) -> str:
-    return (f"x {b.xmin:.3f} to {b.xmax:.3f}, y {b.ymin:.3f} to {b.ymax:.3f}, "
-            f"z {b.zmin:.3f} to {b.zmax:.3f}")
+    return (
+        f"x {b.xmin:.3f} to {b.xmax:.3f}, y {b.ymin:.3f} to {b.ymax:.3f}, "
+        f"z {b.zmin:.3f} to {b.zmax:.3f}"
+    )
 
 
 #: Directions the review picture looks from: above and below, from the
@@ -1178,8 +1393,7 @@ def _where(b) -> str:
 REVIEW_VIEWS = {"top_iso": (-1.0, -1.2, 1.1), "bottom_iso": (-1.0, -1.2, -1.1)}
 
 
-def render_review(shapes: list[tuple[str, Any, tuple]], png: Path,
-                  size: int = 700) -> None:
+def render_review(shapes: list[tuple[str, Any, tuple]], png: Path, size: int = 700) -> None:
     """Two views of the model side by side as a PNG, drawn offscreen
     (VTK, which CadQuery brings): from above and from below."""
     import numpy as np
@@ -1227,16 +1441,20 @@ def render_review(shapes: list[tuple[str, Any, tuple]], png: Path,
     sheet.save(str(png))
 
 
-def _write_cadquery_here(plan: ModelPlan, path: Path, name: str,
-                         review: Path | None = None) -> None:
+def _write_cadquery_here(
+    plan: ModelPlan, path: Path, name: str, review: Path | None = None
+) -> None:
     import cadquery as cq
 
     shapes = build_shapes(plan)
     assy = cq.Assembly(name=name)
     for label, shape, rgb in shapes:
-        assy.add(shape, name=re.sub(r"[^A-Za-z0-9_]", "_", label)[:60],
-                 color=cq.Color(rgb[0], rgb[1], rgb[2]))
-    if hasattr(assy, "export"):      # CadQuery 2.5 on; save is deprecated
+        assy.add(
+            shape,
+            name=re.sub(r"[^A-Za-z0-9_]", "_", label)[:60],
+            color=cq.Color(rgb[0], rgb[1], rgb[2]),
+        )
+    if hasattr(assy, "export"):  # CadQuery 2.5 on; save is deprecated
         assy.export(str(path))
     else:
         assy.save(str(path), exportType="STEP")
@@ -1244,7 +1462,7 @@ def _write_cadquery_here(plan: ModelPlan, path: Path, name: str,
         render_review(shapes, review)
 
 
-_FREECAD_SCRIPT = r'''
+_FREECAD_SCRIPT = r"""
 import json, sys
 import FreeCAD, Part
 data = json.load(open(sys.argv[-2]))
@@ -1273,7 +1491,7 @@ for s in data["solids"]:
         b = Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(vec)
     shapes.append(b)
 Part.makeCompound(shapes).exportStep(out)
-'''
+"""
 
 
 def _write_freecad(plan: ModelPlan, path: Path) -> None:
@@ -1285,12 +1503,15 @@ def _write_freecad(plan: ModelPlan, path: Path) -> None:
         data = Path(tmp) / "solids.json"
         script.write_text(_FREECAD_SCRIPT, encoding="utf-8")
         data.write_text(json.dumps(plan.to_dict()), encoding="utf-8")
-        proc = subprocess.run([exe, str(script), str(data), str(path)],
-                              capture_output=True, text=True, timeout=180,
-                              **no_window())
+        proc = subprocess.run(
+            [exe, str(script), str(data), str(path)],
+            capture_output=True,
+            text=True,
+            timeout=180,
+            **no_window(),
+        )
         if not path.is_file():
-            raise RuntimeError("freecadcmd wrote no STEP: "
-                               + (proc.stderr or proc.stdout)[-400:])
+            raise RuntimeError("freecadcmd wrote no STEP: " + (proc.stderr or proc.stdout)[-400:])
     _colour_step(path, [_COLOURS.get(s.role, _COLOURS["metal"]) for s in plan.solids])
 
 
@@ -1322,18 +1543,22 @@ def _colour_step(path: Path, colours: list[tuple[float, float, float]]) -> bool:
     lines, styled = [], []
     for brep, (r, g, b) in zip(breps, colours, strict=True):
         a = nid
-        lines += [f"#{a}=COLOUR_RGB('',{r:.4f},{g:.4f},{b:.4f});",
-                  f"#{a + 1}=FILL_AREA_STYLE_COLOUR('',#{a});",
-                  f"#{a + 2}=FILL_AREA_STYLE('',(#{a + 1}));",
-                  f"#{a + 3}=SURFACE_STYLE_FILL_AREA(#{a + 2});",
-                  f"#{a + 4}=SURFACE_SIDE_STYLE('',(#{a + 3}));",
-                  f"#{a + 5}=SURFACE_STYLE_USAGE(.BOTH.,#{a + 4});",
-                  f"#{a + 6}=PRESENTATION_STYLE_ASSIGNMENT((#{a + 5}));",
-                  f"#{a + 7}=STYLED_ITEM('color',(#{a + 6}),#{brep});"]
+        lines += [
+            f"#{a}=COLOUR_RGB('',{r:.4f},{g:.4f},{b:.4f});",
+            f"#{a + 1}=FILL_AREA_STYLE_COLOUR('',#{a});",
+            f"#{a + 2}=FILL_AREA_STYLE('',(#{a + 1}));",
+            f"#{a + 3}=SURFACE_STYLE_FILL_AREA(#{a + 2});",
+            f"#{a + 4}=SURFACE_SIDE_STYLE('',(#{a + 3}));",
+            f"#{a + 5}=SURFACE_STYLE_USAGE(.BOTH.,#{a + 4});",
+            f"#{a + 6}=PRESENTATION_STYLE_ASSIGNMENT((#{a + 5}));",
+            f"#{a + 7}=STYLED_ITEM('color',(#{a + 6}),#{brep});",
+        ]
         styled.append(f"#{a + 7}")
         nid += 8
-    lines.append(f"#{nid}=MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION("
-                 f"'',({','.join(styled)}),#{ctx});")
+    lines.append(
+        f"#{nid}=MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION("
+        f"'',({','.join(styled)}),#{ctx});"
+    )
     end = text.rfind("ENDSEC;", 0, text.rfind("END-ISO-10303-21"))
     if end < 0:
         return False
@@ -1358,9 +1583,14 @@ def _cadquery_only(plan: ModelPlan) -> list[str]:
     return sorted(set(found))
 
 
-def write_step(plan: ModelPlan, path: str | Path, *, name: str = "part",
-               writers: list[str] | None = None,
-               review: str | Path | None = None) -> dict[str, Any]:
+def write_step(
+    plan: ModelPlan,
+    path: str | Path,
+    *,
+    name: str = "part",
+    writers: list[str] | None = None,
+    review: str | Path | None = None,
+) -> dict[str, Any]:
     """Write ``plan`` as a STEP file with the first writer that works.
 
     A model is designed from the datasheet's mechanical drawing: a plan
@@ -1370,12 +1600,17 @@ def write_step(plan: ModelPlan, path: str | Path, *, name: str = "part",
     with each failure in ``tried``.
     """
     if not plan.from_drawing:
-        return {"ok": False, "path": "", "writer": "", "tried": [],
-                "reason": "a model is built from the datasheet mechanical "
-                          "drawing, and these dimensions name none: "
-                          + (", ".join(plan.uncited) or "all of them")
-                          + ". Cite the drawing (the package source or "
-                          "each dimension's cite) and build again."}
+        return {
+            "ok": False,
+            "path": "",
+            "writer": "",
+            "tried": [],
+            "reason": "a model is built from the datasheet mechanical "
+            "drawing, and these dimensions name none: "
+            + (", ".join(plan.uncited) or "all of them")
+            + ". Cite the drawing (the package source or "
+            "each dimension's cite) and build again.",
+        }
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tried: list[dict[str, str]] = []
@@ -1388,8 +1623,9 @@ def write_step(plan: ModelPlan, path: str | Path, *, name: str = "part",
             elif w == "freecad":
                 only = _cadquery_only(plan)
                 if only:
-                    raise RuntimeError("the FreeCAD writer does not draw "
-                                       + ", ".join(only) + "; install CadQuery")
+                    raise RuntimeError(
+                        "the FreeCAD writer does not draw " + ", ".join(only) + "; install CadQuery"
+                    )
                 _write_freecad(plan, path)
             else:
                 raise ValueError(f"unknown writer {w}")
@@ -1402,8 +1638,10 @@ def write_step(plan: ModelPlan, path: str | Path, *, name: str = "part",
             return out
         except Exception as exc:  # noqa: BLE001 - each writer's failure is reported
             tried.append({"writer": w, "error": f"{type(exc).__name__}: {exc}"[:300]})
-    reason = ("no STEP writer on this machine: install CadQuery "
-              "(pip install eda-agent[models3d]) or FreeCAD"
-              if not tried else "every STEP writer failed")
-    return {"ok": False, "path": "", "writer": "", "tried": tried,
-            "reason": reason}
+    reason = (
+        "no STEP writer on this machine: install CadQuery "
+        "(pip install eda-agent[models3d]) or FreeCAD"
+        if not tried
+        else "every STEP writer failed"
+    )
+    return {"ok": False, "path": "", "writer": "", "tried": tried, "reason": reason}

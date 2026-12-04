@@ -72,9 +72,12 @@ def register(mcp):
         return result
 
     @mcp.tool()
-    @bulk_items_by(removals_together(
-        "generic.delete_sheet",
-        lambda a: {"file_path": a["file_path"]} if a.get("file_path") else None))
+    @bulk_items_by(
+        removals_together(
+            "generic.delete_sheet",
+            lambda a: {"file_path": a["file_path"]} if a.get("file_path") else None,
+        )
+    )
     async def proj_delete_sheet(
         file_path: str,
     ) -> dict[str, Any]:
@@ -99,6 +102,7 @@ def register(mcp):
             {"file_path": file_path},
         )
         from ...prjpcb import finish_removal
+
         return await finish_removal(bridge, result)
 
     @mcp.tool()
@@ -131,8 +135,11 @@ def register(mcp):
             ``written`` is read from the target's file time.
         """
         if not target_path.lower().endswith(".schdoc"):
-            return {"ok": False, "written": False,
-                    "reason": "target_path is a .SchDoc; nothing was written"}
+            return {
+                "ok": False,
+                "written": False,
+                "reason": "target_path is a .SchDoc; nothing was written",
+            }
         params: dict[str, Any] = {"target_path": target_path}
         if source_path:
             params["source_path"] = source_path
@@ -143,7 +150,8 @@ def register(mcp):
         if add_to_project and isinstance(result, dict) and result.get("written"):
             added = await bridge.send_command_async(
                 "project.add_document",
-                {"document_path": target_path, "project_path": add_to_project})
+                {"document_path": target_path, "project_path": add_to_project},
+            )
             result["added_to_project"] = added
         return result
 
@@ -170,8 +178,10 @@ def register(mcp):
         """
         if repeat_first or repeat_last:
             if not 0 <= repeat_first <= repeat_last or not sheet_name.strip():
-                return {"ok": False, "reason": "repeat needs a sheet_name and "
-                        "0 <= repeat_first <= repeat_last"}
+                return {
+                    "ok": False,
+                    "reason": "repeat needs a sheet_name and 0 <= repeat_first <= repeat_last",
+                }
             sheet_name = f"Repeat({sheet_name.strip()},{repeat_first},{repeat_last})"
         bridge = get_bridge()
         result = await bridge.send_command_async(
@@ -260,8 +270,10 @@ def register(mcp):
         """
         orientation = orientation.strip().lower()
         if orientation not in ("", "landscape", "portrait"):
-            return {"success": False, "error": (
-                f"orientation must be landscape or portrait, not {orientation!r}")}
+            return {
+                "success": False,
+                "error": (f"orientation must be landscape or portrait, not {orientation!r}"),
+            }
         if not style.strip() and not orientation:
             return {"success": False, "error": "give style, orientation or both"}
         params = {
@@ -274,8 +286,7 @@ def register(mcp):
         bridge = get_bridge()
         result = await bridge.send_command_async("generic.set_sheet_size", params)
         if isinstance(result, dict) and result.get("success") is not False:
-            result["reopened"] = (await _reopen_sheet(bridge) if reopen
-                                  else dict(_NOT_REOPENED))
+            result["reopened"] = await _reopen_sheet(bridge) if reopen else dict(_NOT_REOPENED)
         return result
 
     @mcp.tool()
@@ -335,36 +346,47 @@ def register(mcp):
             style) and ``not_applied``.
         """
         params: dict[str, Any] = {}
-        for key, value in (("zones_x", zones_x), ("zones_y", zones_y),
-                           ("custom_zones_x", custom_zones_x),
-                           ("custom_zones_y", custom_zones_y),
-                           ("border_style", border_style)):
+        for key, value in (
+            ("zones_x", zones_x),
+            ("zones_y", zones_y),
+            ("custom_zones_x", custom_zones_x),
+            ("custom_zones_y", custom_zones_y),
+            ("border_style", border_style),
+        ):
             if value is not None:
                 if value < (0 if key == "border_style" else 1):
                     return {"ok": False, "reason": f"{key} is out of range"}
                 params[key] = str(int(value))
-        for key, value in (("margin_width", margin_width),
-                           ("custom_margin_width", custom_margin_width)):
+        for key, value in (
+            ("margin_width", margin_width),
+            ("custom_margin_width", custom_margin_width),
+        ):
             if value is not None:
                 if value < 0:
                     return {"ok": False, "reason": f"{key} is mils from 0"}
                 params[key] = str(value)
-        for key, value in (("reference_zones", reference_zones),
-                           ("show_template_graphics", show_template_graphics),
-                           ("title_block_on", title_block_on),
-                           ("border_on", border_on)):
+        for key, value in (
+            ("reference_zones", reference_zones),
+            ("show_template_graphics", show_template_graphics),
+            ("title_block_on", title_block_on),
+            ("border_on", border_on),
+        ):
             if value is not None:
                 params[key] = "true" if value else "false"
         if zone_origin is not None and zone_origin.strip():
             zone = zone_origin.strip().lower().replace(" ", "_").replace("-", "_")
             if zone not in ("upper_left", "bottom_right"):
-                return {"ok": False, "reason": (
-                    f"zone_origin is upper_left or bottom_right, not {zone_origin!r}")}
+                return {
+                    "ok": False,
+                    "reason": (f"zone_origin is upper_left or bottom_right, not {zone_origin!r}"),
+                }
             params["zone_origin"] = zone
         if document_font_id is not None:
             if not 1 <= document_font_id <= 99_999_999:
-                return {"ok": False, "reason": (
-                    "document_font_id is a font id from 1; obj_get_font_id gives one")}
+                return {
+                    "ok": False,
+                    "reason": ("document_font_id is a font id from 1; obj_get_font_id gives one"),
+                }
             params["document_font_id"] = str(int(document_font_id))
         for key, value in (("sheet_color", sheet_color), ("border_color", border_color)):
             if value is not None and value.strip():
@@ -379,8 +401,10 @@ def register(mcp):
         if not isinstance(got, dict):
             got = {}
         if params:
-            keys = {"margin_width": "margin_width_mils",
-                    "custom_margin_width": "custom_margin_width_mils"}
+            keys = {
+                "margin_width": "margin_width_mils",
+                "custom_margin_width": "custom_margin_width_mils",
+            }
             missed = []
             for key, sent in params.items():
                 have = got.get(keys.get(key, key))
@@ -461,67 +485,73 @@ def register(mcp):
         """
         action = (action or "get").strip().lower()
         if action not in ("get", "set", "update", "remove"):
-            return {"ok": False,
-                    "reason": "action is get, set, update or remove"}
+            return {"ok": False, "reason": "action is get, set, update or remove"}
         params: dict[str, Any] = {"action": action}
         server = bool(vault_guid or revision_guid)
         if template_file:
             if action not in ("set", "update"):
-                return {"ok": False,
-                        "reason": "template_file is for set and update"}
+                return {"ok": False, "reason": "template_file is for set and update"}
             if server:
-                return {"ok": False,
-                        "reason": "give template_file or vault_guid and "
-                                  "revision_guid, not both"}
+                return {
+                    "ok": False,
+                    "reason": "give template_file or vault_guid and revision_guid, not both",
+                }
             if not template_file.lower().endswith(".schdot"):
-                return {"ok": False,
-                        "reason": "template_file must be a .SchDot file"}
+                return {"ok": False, "reason": "template_file must be a .SchDot file"}
             params["template_file"] = template_file
         elif action == "set" and not server:
-            return {"ok": False, "reason": "set needs template_file, or "
-                                           "vault_guid and revision_guid"}
+            return {
+                "ok": False,
+                "reason": "set needs template_file, or vault_guid and revision_guid",
+            }
         if server:
             if action not in ("set", "update"):
-                return {"ok": False, "reason": "vault_guid and revision_guid "
-                                               "are for set and update"}
+                return {
+                    "ok": False,
+                    "reason": "vault_guid and revision_guid are for set and update",
+                }
             vguid, rguid = template_guid(vault_guid), template_guid(revision_guid)
             if not vguid or not rguid:
-                return {"ok": False,
-                        "reason": "vault_guid and revision_guid are both "
-                                  "needed, each as 8-4-4-4-12 hex digits; "
-                                  "get with vault=True reads them off a "
-                                  "linked sheet"}
+                return {
+                    "ok": False,
+                    "reason": "vault_guid and revision_guid are both "
+                    "needed, each as 8-4-4-4-12 hex digits; "
+                    "get with vault=True reads them off a "
+                    "linked sheet",
+                }
             params["vault_guid"] = vguid
             params["revision_guid"] = rguid
         if parameter_action:
             word = str(parameter_action).strip().lower()
             if not (server and action == "set"):
-                return {"ok": False, "reason": "parameter_action is for a "
-                                               "set from the server"}
+                return {"ok": False, "reason": "parameter_action is for a set from the server"}
             if word not in TEMPLATE_PARAMETER_ACTIONS:
-                return {"ok": False, "reason": "parameter_action is none, "
-                                               "add_new, override_all or auto"}
+                return {
+                    "ok": False,
+                    "reason": "parameter_action is none, add_new, override_all or auto",
+                }
             params["parameter_action"] = word
         if vault:
             params["vault"] = "true"
         if file_path:
             params["file_path"] = file_path
-        reply = await get_bridge().send_command_async(
-            "generic.sheet_template", params)
+        reply = await get_bridge().send_command_async("generic.sheet_template", params)
         if isinstance(reply, dict) and reply.get("applied") is False:
             reply["ok"] = False
             if reply.get("template_source") == "server":
-                reply["reason"] = ("the sheet does not read back the vault "
-                                   "and revision asked with a template "
-                                   "file: see asked, vault and template_file")
+                reply["reason"] = (
+                    "the sheet does not read back the vault "
+                    "and revision asked with a template "
+                    "file: see asked, vault and template_file"
+                )
             else:
-                reply["reason"] = ("the sheet does not read back as asked: "
-                                   "see template_file and template_objects")
+                reply["reason"] = (
+                    "the sheet does not read back as asked: see template_file and template_objects"
+                )
         return reply
 
     @mcp.tool()
-    async def sch_audit_outside_sheet(limit: int = 100,
-                                      apply: bool = False) -> dict[str, Any]:
+    async def sch_audit_outside_sheet(limit: int = 100, apply: bool = False) -> dict[str, Any]:
         """Find anything drawn outside the active schematic's sheet, and
         with ``apply`` bring it back inside.
 
@@ -553,11 +583,9 @@ def register(mcp):
         bridge = get_bridge()
 
         async def audit() -> dict[str, Any]:
-            frame = await bridge.send_command_async(
-                "generic.get_sheet_frame", {"limit": "20000"})
+            frame = await bridge.send_command_async("generic.get_sheet_frame", {"limit": "20000"})
             if not isinstance(frame, dict) or "frame_x" not in frame:
-                return {"ok": False, "reason": "could not read the sheet frame",
-                        "reply": frame}
+                return {"ok": False, "reason": "could not read the sheet frame", "reply": frame}
             return _outside_sheet_report(frame, Box, fit_report, limit)
 
         report = await audit()
@@ -571,7 +599,8 @@ def register(mcp):
                 report["not_applied"] = (
                     "the sheet uses a template; move it to "
                     f"{report.get('to_template') or 'a larger template'} "
-                    "first, then run this again to shift what remains")
+                    "first, then run this again to shift what remains"
+                )
                 return report
             to = str(report.get("to_size", ""))
             if to.upper() not in _SHEET_STYLES_SETTABLE:
@@ -579,18 +608,23 @@ def register(mcp):
                 report["not_applied"] = f"sheet size {to} cannot be set by script"
                 return report
             reply = await bridge.send_command_async(
-                "generic.set_sheet_size", {"style": to, "custom_width": "0",
-                                           "custom_height": "0"})
-            actions.append({"action": "set_sheet_size", "to": to,
-                            "reply": reply,
-                            "reopened": await _reopen_sheet(bridge)})
+                "generic.set_sheet_size", {"style": to, "custom_width": "0", "custom_height": "0"}
+            )
+            actions.append(
+                {
+                    "action": "set_sheet_size",
+                    "to": to,
+                    "reply": reply,
+                    "reopened": await _reopen_sheet(bridge),
+                }
+            )
             report = await audit()
         if report.get("ok") and report.get("verdict") == "shift":
             dx, dy = int(report["dx"]), int(report["dy"])
             reply = await bridge.send_command_async(
-                "generic.shift_sheet", {"dx": str(dx), "dy": str(dy)})
-            actions.append({"action": "shift", "dx": dx, "dy": dy,
-                            "reply": reply})
+                "generic.shift_sheet", {"dx": str(dx), "dy": str(dy)}
+            )
+            actions.append({"action": "shift", "dx": dx, "dy": dy, "reply": reply})
             report = await audit()
         report["actions"] = actions
         report["verdict_before"] = first
@@ -619,9 +653,7 @@ def register(mcp):
         params = {}
         if file_path:
             params["file_path"] = file_path
-        result = await bridge.send_command_async(
-            "generic.get_sheet_parameters", params
-        )
+        result = await bridge.send_command_async("generic.get_sheet_parameters", params)
         _add_rule_fields(result)
         return result
 
@@ -669,17 +701,20 @@ def register(mcp):
             parameter (read back; remove: as it was), saved false,
             pending_save true.
         """
+
         def refuse(message: str) -> dict[str, Any]:
-            return {"success": False, "error": {
-                "code": "INVALID_PARAMS",
-                "message": f"{message}. Nothing was changed."}}
+            return {
+                "success": False,
+                "error": {"code": "INVALID_PARAMS", "message": f"{message}. Nothing was changed."},
+            }
 
         act = action.strip().lower() if isinstance(action, str) else ""
         if act not in ("list", "add", "set", "remove"):
             return refuse("action is list, add, set or remove")
         pname = name.strip() if isinstance(name, str) else ""
-        if index is not None and (isinstance(index, bool)
-                                  or not isinstance(index, int) or index < 0):
+        if index is not None and (
+            isinstance(index, bool) or not isinstance(index, int) or index < 0
+        ):
             return refuse("index is a whole number from 0, as listed")
         if value is not None and not isinstance(value, str):
             return refuse("value is text")
@@ -687,14 +722,14 @@ def register(mcp):
             if value is not None:
                 return refuse("give value or rule, not both")
             if pname and pname.lower() != "rule":
-                return refuse("a sheet rule is a parameter named Rule; "
-                              f"name it Rule, not {pname!r}")
+                return refuse(
+                    f"a sheet rule is a parameter named Rule; name it Rule, not {pname!r}"
+                )
             value, error = rule_text(rule, "rule")
             if error:
                 return refuse(error)
             pname = pname or "Rule"
-        elif value is not None and FILE_FIELD_SEPARATOR in value \
-                and rule_fields(value):
+        elif value is not None and FILE_FIELD_SEPARATOR in value and rule_fields(value):
             # A rule record copied out of a saved file: in memory Altium
             # joins the fields with '|'.
             value = value.replace(FILE_FIELD_SEPARATOR, RULE_FIELD_SEPARATOR)
@@ -703,13 +738,14 @@ def register(mcp):
             if value is not None or index is not None:
                 return refuse("list takes file_path and name only")
             query = {"file_path": file_path} if file_path else {}
-            reply = await get_bridge().send_command_async(
-                "generic.get_sheet_parameters", query)
+            reply = await get_bridge().send_command_async("generic.get_sheet_parameters", query)
             _add_rule_fields(reply)
-            if pname and isinstance(reply, dict) \
-                    and isinstance(reply.get("parameters"), list):
-                rows = [p for p in reply["parameters"] if isinstance(p, dict)
-                        and str(p.get("name", "")).lower() == pname.lower()]
+            if pname and isinstance(reply, dict) and isinstance(reply.get("parameters"), list):
+                rows = [
+                    p
+                    for p in reply["parameters"]
+                    if isinstance(p, dict) and str(p.get("name", "")).lower() == pname.lower()
+                ]
                 reply["sheet_count"] = reply.get("count")
                 reply["parameters"], reply["count"] = rows, len(rows)
             return reply
@@ -718,13 +754,13 @@ def register(mcp):
             if not pname:
                 return refuse("add needs a name (or a rule)")
             if index is not None:
-                return refuse("add takes no index: a new parameter goes "
-                              "after the others")
+                return refuse("add takes no index: a new parameter goes after the others")
             if value is None:
                 return refuse("add needs a value (or a rule)")
             if pname.lower() == "rule" and not rule_fields(value):
-                return refuse("a parameter named Rule holds a rule record; "
-                              "give rule={\"RULEKIND\": ..., ...}")
+                return refuse(
+                    'a parameter named Rule holds a rule record; give rule={"RULEKIND": ..., ...}'
+                )
         elif not pname and index is None:
             return refuse(f"{act} needs the parameter's index or name")
         elif act == "set" and value is None:
@@ -746,8 +782,7 @@ def register(mcp):
             # Altium hides a sheet's own parameters on load (seen on AD 25.8):
             # write it hidden now so the sheet reads the same before a reload.
             ask["hidden"] = "true"
-        reply = await get_bridge().send_command_async(
-            "generic.sheet_parameters", ask)
+        reply = await get_bridge().send_command_async("generic.sheet_parameters", ask)
         if isinstance(reply, dict):
             _rule_row(reply.get("parameter"))
         return reply
@@ -770,15 +805,16 @@ def register(mcp):
             (designator, label, port or sheet name), ``zone`` and ``x`` /
             ``y`` in mils.
         """
-        allowed = ("component", "net_label", "port", "power_port", "sheet_symbol",
-                   "cross_sheet")
+        allowed = ("component", "net_label", "port", "power_port", "sheet_symbol", "cross_sheet")
         params: dict[str, Any] = {}
         if kinds:
             wanted = [k.strip().lower() for k in kinds]
             bad = [k for k in wanted if k not in allowed]
             if bad:
-                return {"ok": False, "reason": f"unknown kind {bad[0]}; kinds are "
-                        + ", ".join(allowed)}
+                return {
+                    "ok": False,
+                    "reason": f"unknown kind {bad[0]}; kinds are " + ", ".join(allowed),
+                }
             params["kinds"] = ",".join(wanted)
         return await get_bridge().send_command_async("generic.reference_zones", params)
 
@@ -960,9 +996,7 @@ def register(mcp):
             unit_system ("imperial" or "metric").
         """
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "generic.set_sch_units", {"unit": unit}
-        )
+        result = await bridge.send_command_async("generic.set_sch_units", {"unit": unit})
         return result
 
     @mcp.tool()
@@ -992,9 +1026,13 @@ def register(mcp):
             (the matches read back at the front or back of the sheet).
         """
         if to not in ("front", "back"):
-            return {"success": False, "error": {
-                "code": "INVALID_PARAMS",
-                "message": f"to is 'front' or 'back', not {to!r}. Nothing was moved."}}
+            return {
+                "success": False,
+                "error": {
+                    "code": "INVALID_PARAMS",
+                    "message": f"to is 'front' or 'back', not {to!r}. Nothing was moved.",
+                },
+            }
         bad = filter_problem(filter)
         if bad:
             return bad_filter(bad, matched=0)
@@ -1059,23 +1097,28 @@ def register(mcp):
             "align": align,
             "font_id": str(int(font_id)),
         }
-        for key, value in (("area_color", fill), ("color", border_color),
-                           ("text_color", text_color)):
+        for key, value in (
+            ("area_color", fill),
+            ("color", border_color),
+            ("text_color", text_color),
+        ):
             if value.strip():
                 bgr = _hex_to_bgr(value)
                 if bgr is None:
                     return {"ok": False, "reason": f"{value!r} is not #RRGGBB"}
                 params[key] = str(bgr)
-        for key, flag in (("show_border", show_border), ("word_wrap", word_wrap),
-                          ("clip_to_rect", clip_to_rect)):
+        for key, flag in (
+            ("show_border", show_border),
+            ("word_wrap", word_wrap),
+            ("clip_to_rect", clip_to_rect),
+        ):
             if flag is not None:
                 params[key] = "true" if flag else "false"
         if text_margin is not None:
             if text_margin < 0:
                 return {"ok": False, "reason": "text_margin is 0 or more"}
             params["text_margin"] = _mils(text_margin)
-        reply = await get_bridge().send_command_async(
-            "generic.place_text_frame", params)
+        reply = await get_bridge().send_command_async("generic.place_text_frame", params)
         style = reply.get("style") if isinstance(reply, dict) else None
         if isinstance(style, dict):
             for key in ("area_color", "color", "text_color"):
@@ -1119,10 +1162,7 @@ def register(mcp):
         if not isinstance(docs, list):
             docs = []
 
-        sheets = [
-            d for d in docs
-            if str(d.get("file_name", "")).lower().endswith(".schdoc")
-        ]
+        sheets = [d for d in docs if str(d.get("file_name", "")).lower().endswith(".schdoc")]
         if not sheets:
             return {"success": False, "error": "no .SchDoc sheets found in project"}
 
@@ -1137,8 +1177,12 @@ def register(mcp):
         result = await bridge.send_command_async(
             "generic.place_text_frame",
             {
-                "x1": str(x1), "y1": str(y1), "x2": str(x2), "y2": str(y2),
-                "text": text, "align": "left",
+                "x1": str(x1),
+                "y1": str(y1),
+                "x2": str(x2),
+                "y2": str(y2),
+                "text": text,
+                "align": "left",
             },
         )
         if isinstance(result, dict):

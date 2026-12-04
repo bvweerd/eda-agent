@@ -8,27 +8,25 @@ variant's entries: a not-fitted part leaves the BOM, an alternate part
 takes the alternate's library reference and footprint, and varied
 parameter values replace the base ones.
 """
+
 from __future__ import annotations
 
 import copy
 from typing import Any
 
-_KINDS = {"fitted": "fitted", "not fitted": "not_fitted",
-          "alternate": "alternate"}
+_KINDS = {"fitted": "fitted", "not fitted": "not_fitted", "alternate": "alternate"}
 
 
 def find_variant(variants: list[dict[str, Any]], wanted: str) -> dict[str, Any] | None:
     """The variant whose name or description is ``wanted``, ignoring case."""
     key = wanted.strip().upper()
     for v in variants:
-        if key in (str(v.get("name", "")).upper(),
-                   str(v.get("description", "")).upper()):
+        if key in (str(v.get("name", "")).upper(), str(v.get("description", "")).upper()):
             return v
     return None
 
 
-def apply_variant(components: list[dict[str, Any]],
-                  variant: dict[str, Any]) -> dict[str, Any]:
+def apply_variant(components: list[dict[str, Any]], variant: dict[str, Any]) -> dict[str, Any]:
     """The BOM ``components`` as ``variant`` builds them.
 
     Returns ``components`` (the parts that are built, each with
@@ -72,8 +70,9 @@ def apply_variant(components: list[dict[str, Any]],
             alternates.append(desig)
         params = entry.get("parameters") or []
         if params:
-            values = {str(p.get("name", "")): str(p.get("value", ""))
-                      for p in params if p.get("name")}
+            values = {
+                str(p.get("name", "")): str(p.get("value", "")) for p in params if p.get("name")
+            }
             out["varied_parameters"] = values
             for name, value in values.items():
                 if name.lower() == "comment":
@@ -81,9 +80,13 @@ def apply_variant(components: list[dict[str, Any]],
             varied.append(desig)
         built.append(out)
 
-    missing = sorted(str(e.get("designator", "")) for d, e in entries.items()
-                     if d not in seen)
-    return {"variant": variant.get("name", ""),
-            "components": built, "count": len(built),
-            "not_fitted": not_fitted, "alternates": alternates,
-            "varied": varied, "entries_not_in_bom": missing}
+    missing = sorted(str(e.get("designator", "")) for d, e in entries.items() if d not in seen)
+    return {
+        "variant": variant.get("name", ""),
+        "components": built,
+        "count": len(built),
+        "not_fitted": not_fitted,
+        "alternates": alternates,
+        "varied": varied,
+        "entries_not_in_bom": missing,
+    }

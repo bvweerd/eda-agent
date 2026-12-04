@@ -5,6 +5,7 @@
 The deadline test starts an ordinary sleeping child, never a window or
 Altium, and checks that capture kills/reaps it and removes partial output.
 """
+
 from __future__ import annotations
 
 import subprocess
@@ -44,8 +45,7 @@ def test_capture_uses_hidden_worker_and_atomically_replaces(monkeypatch, tmp_pat
 
 
 @pytest.mark.parametrize("failure", ["nonzero", "empty", "spawn", "timeout"])
-def test_failed_capture_keeps_existing_destination_and_cleans_stage(
-        monkeypatch, tmp_path, failure):
+def test_failed_capture_keeps_existing_destination_and_cleans_stage(monkeypatch, tmp_path, failure):
     monkeypatch.setattr(ocr, "available", lambda: True)
     destination = tmp_path / "capture.png"
     destination.write_bytes(b"previous capture")
@@ -76,8 +76,11 @@ def test_deadline_kills_and_reaps_a_real_stalled_worker(monkeypatch, tmp_path):
         "pathlib.Path(sys.argv[2]).write_text(str(os.getpid())); "
         "time.sleep(60)"
     )
-    monkeypatch.setattr(ocr, "_capture_command", lambda hwnd, path, enlarge:
-                        [sys.executable, "-c", code, path, str(pid_file)])
+    monkeypatch.setattr(
+        ocr,
+        "_capture_command",
+        lambda hwnd, path, enlarge: [sys.executable, "-c", code, path, str(pid_file)],
+    )
     started = time.monotonic()
     assert not ocr.capture_png(123, str(destination), timeout=1.5)
     assert time.monotonic() - started < 8
@@ -104,9 +107,18 @@ def test_timeout_also_terminates_a_worker_descendant(monkeypatch, tmp_path):
         "subprocess.Popen([sys.executable,'-c',sys.argv[3],sys.argv[2]],"
         "creationflags=0x08000000 if os.name=='nt' else 0); time.sleep(60)"
     )
-    monkeypatch.setattr(ocr, "_capture_command", lambda hwnd, path, enlarge:
-                        [sys.executable, "-c", parent_code, str(parent_pid),
-                         str(child_pid), child_code])
+    monkeypatch.setattr(
+        ocr,
+        "_capture_command",
+        lambda hwnd, path, enlarge: [
+            sys.executable,
+            "-c",
+            parent_code,
+            str(parent_pid),
+            str(child_pid),
+            child_code,
+        ],
+    )
     assert not ocr.capture_png(123, str(tmp_path / "capture.png"), timeout=2)
     assert parent_pid.exists() and child_pid.exists()
     assert not psutil.pid_exists(int(parent_pid.read_text()))
@@ -115,7 +127,8 @@ def test_timeout_also_terminates_a_worker_descendant(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("available, timeout", [(False, 1), (True, 0)])
 def test_unavailable_capture_or_invalid_deadline_starts_nothing(
-        monkeypatch, tmp_path, available, timeout):
+    monkeypatch, tmp_path, available, timeout
+):
     monkeypatch.setattr(ocr, "available", lambda: available)
 
     def unexpected(*args, **kwargs):
@@ -157,23 +170,32 @@ def test_capture_launch_is_hidden_and_output_is_discarded(monkeypatch):
 
     def launch(command, **kwargs):
         seen.update(kwargs)
-        assert command == ['worker']
+        assert command == ["worker"]
         return Worker()
 
-    monkeypatch.setattr(ocr, 'no_window', lambda: {'creationflags': 0x08000000})
-    monkeypatch.setattr(ocr.subprocess, 'Popen', launch)
-    assert ocr._run_capture(['worker'], timeout=1.25) == 0
-    assert seen == {'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL,
-                    'stderr': subprocess.DEVNULL, 'creationflags': 0x08000000}
+    monkeypatch.setattr(ocr, "no_window", lambda: {"creationflags": 0x08000000})
+    monkeypatch.setattr(ocr.subprocess, "Popen", launch)
+    assert ocr._run_capture(["worker"], timeout=1.25) == 0
+    assert seen == {
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+        "creationflags": 0x08000000,
+    }
 
 
-@pytest.mark.parametrize("failure", ["child_kill", "root_kill", "root_wait", "child_wait", "survivor"])
+@pytest.mark.parametrize(
+    "failure", ["child_kill", "root_kill", "root_wait", "child_wait", "survivor"]
+)
 def test_cleanup_failure_cannot_skip_root_or_replace_timeout(monkeypatch, caplog, failure):
     from unittest.mock import Mock
 
     original = subprocess.TimeoutExpired(["worker"], 0.1)
     proc = Mock(pid=123)
-    proc.wait.side_effect = [original, subprocess.TimeoutExpired(["worker"], 1) if failure == "root_wait" else 0]
+    proc.wait.side_effect = [
+        original,
+        subprocess.TimeoutExpired(["worker"], 1) if failure == "root_wait" else 0,
+    ]
     child = Mock(pid=124)
     if failure == "child_kill":
         child.kill.side_effect = psutil.AccessDenied(pid=124)
@@ -200,10 +222,12 @@ def test_worker_initializes_dpi_before_window_rectangle(monkeypatch):
     from types import SimpleNamespace
 
     seen = []
+
     def rectangle(hwnd):
         assert seen == ["dpi"]
         seen.append("rectangle")
         return (0, 0, 0, 0)
+
     monkeypatch.setattr(ocr.win, "_make_dpi_aware", lambda: seen.append("dpi"))
     monkeypatch.setitem(sys.modules, "win32con", SimpleNamespace())
     monkeypatch.setitem(sys.modules, "win32gui", SimpleNamespace(GetWindowRect=rectangle))

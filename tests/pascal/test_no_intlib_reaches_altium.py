@@ -67,7 +67,8 @@ def test_the_scan_finds_the_call_sites_at_all():
     assert len(hits) >= 6, (
         f"only {len(hits)} functions found calling {RISKY_CALLS}; the "
         f"Pascal loader or the API names have changed and this guard is "
-        f"no longer checking anything")
+        f"no longer checking anything"
+    )
 
 
 def _assigned_from_resolver(var: str, body: str) -> bool:
@@ -78,9 +79,9 @@ def _assigned_from_resolver(var: str, body: str) -> bool:
     """
     if not re.fullmatch(r"\w+", var):
         return False
-    return bool(re.search(
-        re.escape(var) + r"\s*:=\s*(SafeSchLibPath|ResolveSchLibForLoad)\s*\(",
-        body))
+    return bool(
+        re.search(re.escape(var) + r"\s*:=\s*(SafeSchLibPath|ResolveSchLibForLoad)\s*\(", body)
+    )
 
 
 def _risky_call_sites():
@@ -95,18 +96,14 @@ def _risky_call_sites():
     sites = []
     for unit, name, body in _functions_with_risky_calls():
         for call in RISKY_CALLS:
-            for m in re.finditer(
-                    re.escape(call) + r"\(([^;]*?)\)\s*;", body):
+            for m in re.finditer(re.escape(call) + r"\(([^;]*?)\)\s*;", body):
                 sites.append((unit, name, call, m.group(1)))
     return sites
 
 
-def _every_library_open_is_resolved_first_case(
-        unit: str, func: str, call: str, arg: str) -> None:
+def _every_library_open_is_resolved_first_case(unit: str, func: str, call: str, arg: str) -> None:
     """No single call may open a library from an unresolved path."""
-    body = {
-        n: b for u, n, b in _functions_with_risky_calls() if u == unit
-    }[func]
+    body = {n: b for u, n, b in _functions_with_risky_calls() if u == unit}[func]
 
     if call == "CreateLibCompInfoReader":
         # Two legitimate shapes: wrapped at the call site, or a variable
@@ -121,7 +118,8 @@ def _every_library_open_is_resolved_first_case(
             f"or assign {arg.strip()} from ResolveSchLibForLoad first. An "
             f".IntLib reaching Altium here raises a modal that no "
             f"Try/Except can catch and that stops the polling loop until "
-            f"someone clicks it.")
+            f"someone clicks it."
+        )
         return
 
     # LoadComponentFromLibrary(LibRef, LibPath): the path variable must
@@ -130,11 +128,13 @@ def _every_library_open_is_resolved_first_case(
     assert len(parts) == 2, f"unexpected {call} signature: {arg!r}"
     path_var = parts[1]
     assert _assigned_from_resolver(path_var, body) or re.search(
-        re.escape(path_var) + r"\s*:=\s*Resolved", body), (
+        re.escape(path_var) + r"\s*:=\s*Resolved", body
+    ), (
         f"{unit}:{func} calls {call} with {path_var}, which is never "
         f"reassigned from ResolveSchLibForLoad in this function. The path "
         f"reaching Altium may still be an .IntLib, which raises the "
-        f"uncatchable modal.")
+        f"uncatchable modal."
+    )
 
 
 def test_every_library_open_is_resolved_first():
@@ -143,7 +143,7 @@ def test_every_library_open_is_resolved_first():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_risky_call_sites())):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values
         unit, func, call, arg = _v0
         try:
@@ -162,10 +162,10 @@ def test_resolver_refuses_intlib_rather_than_passing_it_through():
     """
     utils = (SCRIPTS / "Utils.pas").read_text(encoding="utf-8", errors="replace")
     body = load(SCRIPTS / "Utils.pas")["SafeSchLibPath"]
-    assert re.search(r"\.INTLIB'\s*Then\s*Result\s*:=\s*''", body,
-                     re.IGNORECASE), (
+    assert re.search(r"\.INTLIB'\s*Then\s*Result\s*:=\s*''", body, re.IGNORECASE), (
         "SafeSchLibPath must return '' for an .IntLib it cannot resolve. "
-        "Passing the .IntLib through is what raises the modal.")
+        "Passing the .IntLib through is what raises the modal."
+    )
     assert "ResolveSchLibForLoad" in utils
 
 
@@ -180,7 +180,9 @@ def test_resolver_probes_the_documented_extraction_locations():
     body = load(SCRIPTS / "Utils.pas")["ResolveSchLibForLoad"]
     assert "FileExists" in body, (
         "candidates must be checked on disk, not handed to Altium to "
-        "probe: probing via Altium is what raises the modal")
+        "probe: probing via Altium is what raises the modal"
+    )
     assert body.count(".SchLib") >= 2, (
         "both extraction locations must be tried; Lib_ExtractIntLib probes "
-        "a sibling folder AND the IntLib's own directory")
+        "a sibling folder AND the IntLib's own directory"
+    )

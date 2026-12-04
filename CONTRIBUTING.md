@@ -209,7 +209,7 @@ hooks once:
 pre-commit install --hook-type pre-commit --hook-type pre-push
 ```
 
-A commit then runs file hygiene, `ruff check`, `mypy` and the DelphiScript
+A commit then runs file hygiene, `ruff check`, `ruff format`, `mypy` and the DelphiScript
 lint, and a push runs `python scripts/check.py`. `pre-commit run
 --all-files` runs the commit hooks over the whole tree, as the `lint` CI
 job does. If you set `core.hooksPath .githooks` before, unset it first
@@ -217,8 +217,8 @@ job does. If you set `core.hooksPath .githooks` before, unset it first
 it is set.
 
 - **ruff** is configured in `pyproject.toml`. Every ignored rule carries
-  its reason there. The project does not use `ruff format`: the code is
-  laid out by hand. `ruff check --fix` applies the safe fixes.
+  its reason there. `ruff format` lays the code out (its default style);
+  `ruff check --fix` applies the safe lint fixes.
 - **mypy** checks `src/eda_agent` as Windows code (the platform the server
   runs on). Modules that had errors when mypy was adopted are listed under
   `ignore_errors` in `pyproject.toml`. That list only shrinks: fix a

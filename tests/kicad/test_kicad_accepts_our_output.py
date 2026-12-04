@@ -36,8 +36,7 @@ import pytest
 pytestmark = pytest.mark.kicad_libs
 
 #: kicad-cli reports these while still exiting 0.
-_FAILURE_MARKERS = ("unable to load", "error loading", "failed to load",
-                    "parse error", "expecting")
+_FAILURE_MARKERS = ("unable to load", "error loading", "failed to load", "parse error", "expecting")
 
 
 @pytest.fixture(scope="module")
@@ -49,27 +48,27 @@ def kicad_cli():
     if root is None:
         pytest.skip("no KiCad installation found")
     # <install>/share/kicad/symbols -> <install>/bin/kicad-cli.exe
-    for candidate in (root.parents[2] / "bin" / "kicad-cli.exe",
-                      root.parents[2] / "bin" / "kicad-cli"):
+    for candidate in (
+        root.parents[2] / "bin" / "kicad-cli.exe",
+        root.parents[2] / "bin" / "kicad-cli",
+    ):
         if candidate.is_file():
             return candidate
     pytest.skip(f"kicad-cli not found near {root}")
 
 
 def _run(cli: Path, args: list[str]) -> str:
-    proc = subprocess.run([str(cli), *args], capture_output=True, text=True,
-                          timeout=180)
+    proc = subprocess.run([str(cli), *args], capture_output=True, text=True, timeout=180)
     return f"{proc.stdout}\n{proc.stderr}"
 
 
 def _assert_kicad_loaded(output: str, what: str) -> None:
     lowered = output.lower()
     for marker in _FAILURE_MARKERS:
-        assert marker not in lowered, (
-            f"KiCad refused the {what} this converter wrote:\n{output}")
+        assert marker not in lowered, f"KiCad refused the {what} this converter wrote:\n{output}"
     assert "plotting" in lowered, (
-        f"KiCad plotted nothing from the {what}; it may have been "
-        f"rejected silently:\n{output}")
+        f"KiCad plotted nothing from the {what}; it may have been rejected silently:\n{output}"
+    )
 
 
 @pytest.fixture(scope="module")
@@ -82,11 +81,9 @@ def source_symbol():
     from eda_agent.libimport.kicad.reader import read_kicad_symbol
     from eda_agent.libimport.providers.kicad_local import _symbol_dir
 
-    text = (_symbol_dir() / "4xxx.kicad_sym").read_text(
-        encoding="utf-8", errors="replace")
+    text = (_symbol_dir() / "4xxx.kicad_sym").read_text(encoding="utf-8", errors="replace")
     comp = read_kicad_symbol(text, name="14528")
-    decorated = [s for s in comp.symbol.shapes
-                 if s.kind == "pin" and (s.dot or s.clock)]
+    decorated = [s for s in comp.symbol.shapes if s.kind == "pin" and (s.dot or s.clock)]
     assert decorated, "this symbol no longer carries a decorated pin"
     assert comp.unit_count > 1, "this symbol is no longer multi-unit"
     return comp
@@ -101,13 +98,11 @@ def test_kicad_loads_the_symbol_we_write(kicad_cli, source_symbol, tmp_path):
     out.mkdir()
 
     _assert_kicad_loaded(
-        _run(kicad_cli, ["sym", "export", "svg", "--output", str(out),
-                         str(lib)]),
-        "symbol library")
+        _run(kicad_cli, ["sym", "export", "svg", "--output", str(out), str(lib)]), "symbol library"
+    )
 
 
-def test_kicad_sees_every_sub_part_we_declare(kicad_cli, source_symbol,
-                                              tmp_path):
+def test_kicad_sees_every_sub_part_we_declare(kicad_cli, source_symbol, tmp_path):
     """Loading is not enough; the units have to arrive.
 
     A writer that collapsed every pin into unit 1 would still produce a
@@ -120,13 +115,12 @@ def test_kicad_sees_every_sub_part_we_declare(kicad_cli, source_symbol,
     out = tmp_path / "svg"
     out.mkdir()
 
-    output = _run(kicad_cli, ["sym", "export", "svg", "--output", str(out),
-                              str(lib)])
+    output = _run(kicad_cli, ["sym", "export", "svg", "--output", str(out), str(lib)])
     _assert_kicad_loaded(output, "symbol library")
     plotted = sorted(p.name for p in out.glob("*.svg"))
     assert len(plotted) == source_symbol.unit_count, (
-        f"declared {source_symbol.unit_count} sub-parts, KiCad plotted "
-        f"{len(plotted)}: {plotted}")
+        f"declared {source_symbol.unit_count} sub-parts, KiCad plotted {len(plotted)}: {plotted}"
+    )
 
 
 def test_kicad_loads_the_footprint_we_write(kicad_cli, tmp_path):
@@ -137,21 +131,19 @@ def test_kicad_loads_the_footprint_we_write(kicad_cli, tmp_path):
     src = _footprint_dir() / "Package_DIP.pretty" / "DIP-16_W7.62mm.kicad_mod"
     if not src.is_file():
         pytest.skip("the sampled footprint is not installed")
-    comp = read_kicad_footprint(src.read_text(encoding="utf-8",
-                                              errors="replace"))
+    comp = read_kicad_footprint(src.read_text(encoding="utf-8", errors="replace"))
 
     # kicad-cli takes a .pretty DIRECTORY, not a lone .kicad_mod.
     pretty = tmp_path / "gen.pretty"
     pretty.mkdir()
-    (pretty / "GEN.kicad_mod").write_text(
-        footprint_to_kicad_mod(comp), encoding="utf-8")
+    (pretty / "GEN.kicad_mod").write_text(footprint_to_kicad_mod(comp), encoding="utf-8")
     out = tmp_path / "fpsvg"
     out.mkdir()  # kicad-cli will NOT create this, and says so confusingly
 
     _assert_kicad_loaded(
-        _run(kicad_cli, ["fp", "export", "svg", "--output", str(out),
-                         str(pretty)]),
-        "footprint library")
+        _run(kicad_cli, ["fp", "export", "svg", "--output", str(out), str(pretty)]),
+        "footprint library",
+    )
     assert list(out.glob("*.svg")), "no footprint was plotted"
 
 
@@ -174,8 +166,7 @@ def test_the_check_can_actually_fail(kicad_cli, source_symbol, tmp_path):
     out = tmp_path / "svg"
     out.mkdir()
 
-    output = _run(kicad_cli, ["sym", "export", "svg", "--output", str(out),
-                              str(lib)])
+    output = _run(kicad_cli, ["sym", "export", "svg", "--output", str(out), str(lib)])
     with pytest.raises(AssertionError):
         _assert_kicad_loaded(output, "symbol library")
 
@@ -255,16 +246,22 @@ def generated_corpus(tmp_path_factory):
     footprints = 0
     for lib in sorted(fp_root.glob("*.pretty")):
         for mod in sorted(lib.glob("*.kicad_mod"))[:1]:
-            comp = read_kicad_footprint(
-                mod.read_text(encoding="utf-8", errors="replace"))
+            comp = read_kicad_footprint(mod.read_text(encoding="utf-8", errors="replace"))
             if not any(s.kind == "pad" for s in comp.footprint.shapes):
                 continue
             (pretty / f"{lib.stem}__{mod.stem}.kicad_mod").write_text(
-                footprint_to_kicad_mod(comp), encoding="utf-8")
+                footprint_to_kicad_mod(comp), encoding="utf-8"
+            )
             footprints += 1
 
-    return {"symbol_lib": sym_lib, "symbols": len(bodies), "units": units,
-            "pretty": pretty, "footprints": footprints, "base": base}
+    return {
+        "symbol_lib": sym_lib,
+        "symbols": len(bodies),
+        "units": units,
+        "pretty": pretty,
+        "footprints": footprints,
+        "base": base,
+    }
 
 
 def test_the_generated_corpus_is_large_enough(generated_corpus):
@@ -289,13 +286,14 @@ def test_kicad_loads_every_symbol_we_generate(generated_corpus):
     if not cli.is_file():
         pytest.skip("kicad-cli not found")
 
-    output = _run(cli, ["sym", "export", "svg", "--output", str(out),
-                        str(generated_corpus["symbol_lib"])])
+    output = _run(
+        cli, ["sym", "export", "svg", "--output", str(out), str(generated_corpus["symbol_lib"])]
+    )
     _assert_kicad_loaded(output, "generated symbol corpus")
     plotted = len(list(out.glob("*.svg")))
     assert plotted == generated_corpus["units"], (
-        f"wrote {generated_corpus['units']} sub-parts, KiCad plotted "
-        f"{plotted}")
+        f"wrote {generated_corpus['units']} sub-parts, KiCad plotted {plotted}"
+    )
 
 
 def test_kicad_loads_every_footprint_we_generate(generated_corpus):
@@ -308,17 +306,17 @@ def test_kicad_loads_every_footprint_we_generate(generated_corpus):
     if not cli.is_file():
         pytest.skip("kicad-cli not found")
 
-    output = _run(cli, ["fp", "export", "svg", "--output", str(out),
-                        str(generated_corpus["pretty"])])
+    output = _run(
+        cli, ["fp", "export", "svg", "--output", str(out), str(generated_corpus["pretty"])]
+    )
     _assert_kicad_loaded(output, "generated footprint corpus")
     plotted = len(list(out.glob("*.svg")))
     assert plotted == generated_corpus["footprints"], (
-        f"wrote {generated_corpus['footprints']} footprints, KiCad plotted "
-        f"{plotted}")
+        f"wrote {generated_corpus['footprints']} footprints, KiCad plotted {plotted}"
+    )
 
 
-def test_kicad_considers_our_files_already_current(kicad_cli, source_symbol,
-                                                   tmp_path):
+def test_kicad_considers_our_files_already_current(kicad_cli, source_symbol, tmp_path):
     """A file must not contradict its own format declaration.
 
     This writer declared version 20211014 while emitting 2024 syntax
@@ -338,7 +336,8 @@ def test_kicad_considers_our_files_already_current(kicad_cli, source_symbol,
     lib = tmp_path / "gen.kicad_sym"
     lib.write_text(symbol_to_kicad_sym(source_symbol), encoding="utf-8")
     assert "not updated" in _run(kicad_cli, ["sym", "upgrade", str(lib)]), (
-        "KiCad rewrote our symbol library, so it was not in current form")
+        "KiCad rewrote our symbol library, so it was not in current form"
+    )
 
     src = _footprint_dir() / "Package_DIP.pretty" / "DIP-16_W7.62mm.kicad_mod"
     if not src.is_file():
@@ -346,11 +345,14 @@ def test_kicad_considers_our_files_already_current(kicad_cli, source_symbol,
     pretty = tmp_path / "gen.pretty"
     pretty.mkdir()
     (pretty / "GEN.kicad_mod").write_text(
-        footprint_to_kicad_mod(read_kicad_footprint(
-            src.read_text(encoding="utf-8", errors="replace"))),
-        encoding="utf-8")
+        footprint_to_kicad_mod(
+            read_kicad_footprint(src.read_text(encoding="utf-8", errors="replace"))
+        ),
+        encoding="utf-8",
+    )
     assert "not updated" in _run(kicad_cli, ["fp", "upgrade", str(pretty)]), (
-        "KiCad rewrote our footprint, so it was not in current form")
+        "KiCad rewrote our footprint, so it was not in current form"
+    )
 
 
 def test_the_whole_generated_corpus_is_already_current(generated_corpus):
@@ -376,13 +378,14 @@ def test_the_whole_generated_corpus_is_already_current(generated_corpus):
     if not cli.is_file():
         pytest.skip("kicad-cli not found")
 
-    sym_out = _run(cli, ["sym", "upgrade",
-                         str(generated_corpus["symbol_lib"])])
+    sym_out = _run(cli, ["sym", "upgrade", str(generated_corpus["symbol_lib"])])
     assert "not updated" in sym_out, (
         f"KiCad rewrote {generated_corpus['symbols']} generated symbols, so "
-        f"they were not in current form:\n{sym_out}")
+        f"they were not in current form:\n{sym_out}"
+    )
 
     fp_out = _run(cli, ["fp", "upgrade", str(generated_corpus["pretty"])])
     assert "not updated" in fp_out, (
         f"KiCad rewrote {generated_corpus['footprints']} generated "
-        f"footprints, so they were not in current form:\n{fp_out}")
+        f"footprints, so they were not in current form:\n{fp_out}"
+    )

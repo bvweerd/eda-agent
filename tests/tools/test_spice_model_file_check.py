@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """A SPICE model file is checked before it is attached to a part."""
+
 from __future__ import annotations
 
 import asyncio
@@ -10,8 +11,9 @@ import pytest
 from eda_agent.sim.model_file import check_model_file
 from tests.support import fake_mcp_into
 
-_VENDOR = ("* LMV321 operational amplifier macromodel\n"
-           "* Copyright 2019 Texas Instruments Incorporated\n")
+_VENDOR = (
+    "* LMV321 operational amplifier macromodel\n* Copyright 2019 Texas Instruments Incorporated\n"
+)
 
 
 def _file(tmp_path, body, header=_VENDOR, name="m.lib"):
@@ -21,8 +23,10 @@ def _file(tmp_path, body, header=_VENDOR, name="m.lib"):
 
 
 def test_a_vendor_subcircuit_with_matching_nodes_passes(tmp_path):
-    f = _file(tmp_path, ".SUBCKT LMV321 IN+ IN- VCC VEE OUT\n"
-                        "+ PARAMS: GAIN=1\nR1 IN+ IN- 1MEG\n.ENDS LMV321\n")
+    f = _file(
+        tmp_path,
+        ".SUBCKT LMV321 IN+ IN- VCC VEE OUT\n+ PARAMS: GAIN=1\nR1 IN+ IN- 1MEG\n.ENDS LMV321\n",
+    )
     out = check_model_file(f, "lmv321", "X", pin_count=5)
     assert out["ok"], out
     assert out["nodes"] == ["IN+", "IN-", "VCC", "VEE", "OUT"]
@@ -56,8 +60,7 @@ def test_a_subcircuit_cut_short_is_refused(tmp_path):
 
 @pytest.mark.parametrize("prim,ok", [("D", True), ("Q", False), ("X", False)])
 def test_a_model_takes_its_own_element_letter(tmp_path, prim, ok):
-    f = _file(tmp_path, ".MODEL BAT54 D(IS=2u N=1.1)\n",
-              header="* BAT54 Schottky, Nexperia\n")
+    f = _file(tmp_path, ".MODEL BAT54 D(IS=2u N=1.1)\n", header="* BAT54 Schottky, Nexperia\n")
     assert check_model_file(f, "BAT54", prim)["ok"] is ok
 
 
@@ -68,6 +71,7 @@ def test_a_missing_file_is_refused(tmp_path):
 def _attach(monkeypatch, pins=5, checks_off=""):
     from eda_agent import preferences
     from eda_agent.tools import sim as sim_mod
+
     sent = []
 
     class Bridge:
@@ -78,8 +82,7 @@ def _attach(monkeypatch, pins=5, checks_off=""):
             return {"success": True}
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
-    monkeypatch.setattr(preferences, "_read",
-                        lambda workspace=None: {"checks_off": checks_off})
+    monkeypatch.setattr(preferences, "_read", lambda workspace=None: {"checks_off": checks_off})
     tools = {}
 
     Mcp = fake_mcp_into(tools)

@@ -16,6 +16,7 @@ now resolved once per call through ResolveLayerId, the same resolver a
 ResolveLayerId also takes an internal name in any case (``midlayer3``,
 ``multilayer``): GetLayerFromString is case-sensitive and missed them.
 """
+
 from __future__ import annotations
 
 from tests.pascal_source import load

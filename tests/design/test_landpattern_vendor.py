@@ -40,33 +40,78 @@ LAND_TOL = 0.05
 #: case: (spec factory, calc name, (L, T, W, toe, heel, side),
 #:        hand Z/G/X to 3 places, rounded (length, span, width), pad count)
 GOLDEN = {
-    "chip_0603_kemet": (lambda: cases.kemet_chip("0603"), "chip",
-                        ((1.45, 1.75), (0.20, 0.50), (0.65, 0.95), 0.35, 0.0, 0.0),
-                        (2.47, 0.628, 0.970), (0.90, 1.5, 0.95), 2),
-    "sod123_nexperia": (cases.sod123, "sod",
-                        ((3.45, 3.75), (0.15, 0.45), (0.55, 0.70), 0.35, 0.15, 0.03),
-                        (4.47, 2.428, 0.797), (1.0, 3.4, 0.8), 2),
-    "sot23_3_nexperia": (cases.sot23_3, "rows",
-                         ((2.1, 2.5), (0.15, 0.45), (0.38, 0.48), 0.35, 0.15, 0.03),
-                         (3.215, 1.098, 0.59), (1.05, 2.2, 0.6), 3),
-    "sot23_5_ti": (cases.sot23_5, "rows",
-                   ((2.6, 3.0), (0.3, 0.6), (0.3, 0.5), 0.35, 0.15, 0.03),
-                   (3.715, 1.298, 0.589), (1.2, 2.5, 0.6), 5),
-    "soic8_ti": (cases.soic8, "rows",
-                 ((5.80, 6.19), (0.41, 1.27), (0.31, 0.51), 0.35, 0.35, 0.03),
-                 (6.906, 2.972, 0.599), (1.95, 4.9, 0.6), 8),
-    "tssop8_ti": (cases.tssop8, "rows",
-                  ((6.2, 6.6), (0.50, 0.75), (0.19, 0.30), 0.35, 0.35, 0.03),
-                  (7.315, 4.171, 0.407), (1.55, 5.7, 0.4), 8),
-    "qfn16_ti": (cases.qfn16, "rows_x",
-                 ((2.9, 3.1), (0.3, 0.5), (0.18, 0.30), 0.30, 0.0, -0.04),
-                 (3.729, 2.009, 0.264), (0.85, 2.9, 0.25), 17),
-    "lqfp80_ti": (cases.lqfp80, "rows_x",
-                  ((13.8, 14.2), (0.45, 0.75), (0.17, 0.27), 0.35, 0.35, -0.02),
-                  (14.915, 11.798, 0.28), (1.55, 13.4, 0.3), 80),
-    "sot223_diodes": (cases.sot223, "rows",
-                      ((6.90, 7.10), (0.85, 1.05), (0.60, 0.80), 0.35, 0.35, 0.03),
-                      (7.829, 4.209, 0.889), (1.8, 6.0, 0.9), 4),
+    "chip_0603_kemet": (
+        lambda: cases.kemet_chip("0603"),
+        "chip",
+        ((1.45, 1.75), (0.20, 0.50), (0.65, 0.95), 0.35, 0.0, 0.0),
+        (2.47, 0.628, 0.970),
+        (0.90, 1.5, 0.95),
+        2,
+    ),
+    "sod123_nexperia": (
+        cases.sod123,
+        "sod",
+        ((3.45, 3.75), (0.15, 0.45), (0.55, 0.70), 0.35, 0.15, 0.03),
+        (4.47, 2.428, 0.797),
+        (1.0, 3.4, 0.8),
+        2,
+    ),
+    "sot23_3_nexperia": (
+        cases.sot23_3,
+        "rows",
+        ((2.1, 2.5), (0.15, 0.45), (0.38, 0.48), 0.35, 0.15, 0.03),
+        (3.215, 1.098, 0.59),
+        (1.05, 2.2, 0.6),
+        3,
+    ),
+    "sot23_5_ti": (
+        cases.sot23_5,
+        "rows",
+        ((2.6, 3.0), (0.3, 0.6), (0.3, 0.5), 0.35, 0.15, 0.03),
+        (3.715, 1.298, 0.589),
+        (1.2, 2.5, 0.6),
+        5,
+    ),
+    "soic8_ti": (
+        cases.soic8,
+        "rows",
+        ((5.80, 6.19), (0.41, 1.27), (0.31, 0.51), 0.35, 0.35, 0.03),
+        (6.906, 2.972, 0.599),
+        (1.95, 4.9, 0.6),
+        8,
+    ),
+    "tssop8_ti": (
+        cases.tssop8,
+        "rows",
+        ((6.2, 6.6), (0.50, 0.75), (0.19, 0.30), 0.35, 0.35, 0.03),
+        (7.315, 4.171, 0.407),
+        (1.55, 5.7, 0.4),
+        8,
+    ),
+    "qfn16_ti": (
+        cases.qfn16,
+        "rows_x",
+        ((2.9, 3.1), (0.3, 0.5), (0.18, 0.30), 0.30, 0.0, -0.04),
+        (3.729, 2.009, 0.264),
+        (0.85, 2.9, 0.25),
+        17,
+    ),
+    "lqfp80_ti": (
+        cases.lqfp80,
+        "rows_x",
+        ((13.8, 14.2), (0.45, 0.75), (0.17, 0.27), 0.35, 0.35, -0.02),
+        (14.915, 11.798, 0.28),
+        (1.55, 13.4, 0.3),
+        80,
+    ),
+    "sot223_diodes": (
+        cases.sot223,
+        "rows",
+        ((6.90, 7.10), (0.85, 1.05), (0.60, 0.80), 0.35, 0.35, 0.03),
+        (7.829, 4.209, 0.889),
+        (1.8, 6.0, 0.9),
+        4,
+    ),
 }
 
 
@@ -88,7 +133,7 @@ def test_a_hand_calculation():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(GOLDEN)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         case = _v0
         try:
@@ -103,9 +148,15 @@ def _b_close_to_vendor_pattern_case(case):
     spec = make()
     m = build_footprint(spec)
     assert len(m.pads) == count
-    r = compare_to_vendor(m, spec.vendor, span_tol=SPAN_TOL,
-                          length_tol=LENGTH_TOL, width_tol=WIDTH_TOL,
-                          ep_tol=EP_TOL, pitch_tol=1e-6)
+    r = compare_to_vendor(
+        m,
+        spec.vendor,
+        span_tol=SPAN_TOL,
+        length_tol=LENGTH_TOL,
+        width_tol=WIDTH_TOL,
+        ep_tol=EP_TOL,
+        pitch_tol=1e-6,
+    )
     assert r["ok"], [c for c in r["checks"] if not c["ok"]]
     v = spec.vendor
     if v.pitch is not None:
@@ -114,8 +165,7 @@ def _b_close_to_vendor_pattern_case(case):
     # origin) must sit inside the IPC land of the right-hand row.
     if v.span is not None:
         p = next(q for q in m.pads if q.group == "right")
-        assert p.x - p.width / 2 < v.span / 2 < p.x + p.width / 2, (
-            case, p.x, p.width, v.span)
+        assert p.x - p.width / 2 < v.span / 2 < p.x + p.width / 2, (case, p.x, p.width, v.span)
 
 
 def test_b_close_to_vendor_pattern():
@@ -124,7 +174,7 @@ def test_b_close_to_vendor_pattern():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(sorted(GOLDEN)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         case = _v0
         try:
@@ -183,8 +233,11 @@ def test_explicit_vendor_lands_matched_by_position():
     missing land fails the count."""
     from eda_agent.design.landpattern import CustomPad, VendorLandPattern
 
-    lands = (CustomPad("1", -1.0, 0.95, 0.7, 0.6), CustomPad("2", -1.0, -0.95, 0.7, 0.6),
-             CustomPad("3", 1.0, 0.0, 0.7, 0.6))
+    lands = (
+        CustomPad("1", -1.0, 0.95, 0.7, 0.6),
+        CustomPad("2", -1.0, -0.95, 0.7, 0.6),
+        CustomPad("3", 1.0, 0.0, 0.7, 0.6),
+    )
     m = build_footprint(cases.sot23_3())
     r = compare_to_vendor(m, VendorLandPattern(pads=lands))
     got = {c["check"]: c for c in r["checks"]}
@@ -201,6 +254,7 @@ def test_chip_0603_close_to_kemet_with_default_tolerances():
     """With the default P 0.05 the 0603 lands are 0.90 x 0.95 on 1.5,
     against KEMET's 0.95 x 1.00 on 1.6 (built with P 0.10): within 0.1."""
     spec = cases.kemet_chip("0603")
-    r = compare_to_vendor(build_footprint(spec), spec.vendor, span_tol=0.1,
-                          length_tol=0.1, width_tol=0.1)
+    r = compare_to_vendor(
+        build_footprint(spec), spec.vendor, span_tol=0.1, length_tol=0.1, width_tol=0.1
+    )
     assert r["ok"], r["checks"]

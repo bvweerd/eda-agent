@@ -10,6 +10,7 @@ lists took one entry per PAD: a net on ten pads of the group was looked at
 ten times, and the reply's internal_nets and shared_nets_skipped counted it
 ten times. Which nets were copied did not change (membership is IndexOf).
 """
+
 from __future__ import annotations
 
 import os
@@ -41,7 +42,9 @@ def test_each_net_list_is_sorted_before_it_drops_duplicates():
     for name in _LISTS:
         line = _creation(body, name)
         assert f"{name}.Sorted := True;" in line
-        assert line.index(f"{name}.Sorted := True;") < line.index(f"{name}.Duplicates := dupIgnore;")
+        assert line.index(f"{name}.Sorted := True;") < line.index(
+            f"{name}.Duplicates := dupIgnore;"
+        )
 
 
 def test_the_counts_come_from_those_lists():
@@ -57,22 +60,26 @@ def test_a_net_added_once_per_pad_is_kept_once(tmp_path):
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     body = _replicate()
     made = "\n".join("  " + _creation(body, name) for name in _LISTS)
-    program = "\n".join([
-        "program nets;", "{$mode delphi}", "uses Classes, SysUtils;",
-        "var GroupNets, OutsideNets, InternalNets: TStringList; I: Integer;",
-        "begin",
-        made,
-        # GND on three pads of the group and one outside, VIN on two inside.
-        "  GroupNets.Add('GND'); GroupNets.Add('VIN'); GroupNets.Add('GND');",
-        "  GroupNets.Add('VIN'); GroupNets.Add('GND');",
-        "  OutsideNets.Add('GND'); OutsideNets.Add('GND');",
-        "  for I := 0 to GroupNets.Count - 1 do",
-        "    if OutsideNets.IndexOf(GroupNets[I]) < 0 then InternalNets.Add(GroupNets[I]);",
-        "  if GroupNets.Count <> 2 then Halt(1);",
-        "  if OutsideNets.Count <> 1 then Halt(2);",
-        "  if InternalNets.Count <> 1 then Halt(3);",
-        "end.",
-    ])
+    program = "\n".join(
+        [
+            "program nets;",
+            "{$mode delphi}",
+            "uses Classes, SysUtils;",
+            "var GroupNets, OutsideNets, InternalNets: TStringList; I: Integer;",
+            "begin",
+            made,
+            # GND on three pads of the group and one outside, VIN on two inside.
+            "  GroupNets.Add('GND'); GroupNets.Add('VIN'); GroupNets.Add('GND');",
+            "  GroupNets.Add('VIN'); GroupNets.Add('GND');",
+            "  OutsideNets.Add('GND'); OutsideNets.Add('GND');",
+            "  for I := 0 to GroupNets.Count - 1 do",
+            "    if OutsideNets.IndexOf(GroupNets[I]) < 0 then InternalNets.Add(GroupNets[I]);",
+            "  if GroupNets.Count <> 2 then Halt(1);",
+            "  if OutsideNets.Count <> 1 then Halt(2);",
+            "  if InternalNets.Count <> 1 then Halt(3);",
+            "end.",
+        ]
+    )
     path = tmp_path / "nets.pas"
     path.write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, str(path)], cwd=tmp_path, capture_output=True, text=True)

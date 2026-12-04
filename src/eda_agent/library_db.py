@@ -35,7 +35,8 @@ _SECRET = re.compile(
       | \{(?:[^}]|\}\})*\}?
       | [^;"'\r\n]*
     )
-    """)
+    """
+)
 
 
 def redact_connection_text(text: str) -> str:
@@ -72,15 +73,21 @@ def is_dblib_path(path: Any) -> bool:
 def dblib_path_refusal(path: Any) -> dict[str, Any] | None:
     """A refusal for a library_path the DbLib tools cannot use, else None."""
     if not isinstance(path, str) or not path.strip():
-        return {"success": False,
-                "error": "library_path is required: the full path of a .DbLib file. "
-                         "lib_get_installed_libraries lists the installed ones "
-                         "(library_type 'database')."}
+        return {
+            "success": False,
+            "error": "library_path is required: the full path of a .DbLib file. "
+            "lib_get_installed_libraries lists the installed ones "
+            "(library_type 'database').",
+        }
     if not is_dblib_path(path):
-        return {"success": False,
-                "error": (f"{path!r} is not a .DbLib or .SVNDbLib file. A .SchLib is "
-                          "searched with lib_search and an .IntLib is opened with "
-                          "lib_extract_intlib.")}
+        return {
+            "success": False,
+            "error": (
+                f"{path!r} is not a .DbLib or .SVNDbLib file. A .SchLib is "
+                "searched with lib_search and an .IntLib is opened with "
+                "lib_extract_intlib."
+            ),
+        }
     return None
 
 

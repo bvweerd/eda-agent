@@ -16,10 +16,13 @@ def _board():
     # A: top track into via V at (100, 0), bottom track out of it.
     # B: a top track elsewhere, untouched.
     return LayoutBoard(
-        tracks=[Track("TopLayer", 0, 0, 100, 0, 8, "A"),
-                Track("BottomLayer", 100, 0, 100, 100, 8, "A"),
-                Track("TopLayer", 0, 300, 100, 300, 8, "B")],
-        vias=[Via(100, 0, 24, 12, net="A")])
+        tracks=[
+            Track("TopLayer", 0, 0, 100, 0, 8, "A"),
+            Track("BottomLayer", 100, 0, 100, 100, 8, "A"),
+            Track("TopLayer", 0, 300, 100, 300, 8, "B"),
+        ],
+        vias=[Via(100, 0, 24, 12, net="A")],
+    )
 
 
 def _new(plan, key):
@@ -89,8 +92,11 @@ def test_apply_hands_the_map_to_the_geometry_map(monkeypatch, tmp_path):
     _Mcp = fake_mcp_into(tools)
 
     mod.register_board_check_tools(_Mcp())
-    out = asyncio.run(tools["pcb_drag_copper"]("C:/b.PcbDoc", 10, 20, via_at=[100, 0],
-                                               clearance_mils=6, apply=True))
+    out = asyncio.run(
+        tools["pcb_drag_copper"](
+            "C:/b.PcbDoc", 10, 20, via_at=[100, 0], clearance_mils=6, apply=True
+        )
+    )
     assert out["applied"] and seen["board"] == "C:/b.PcbDoc"
     assert seen["map"]["vias"] == [{"key": [100, 0], "new": [110, 20]}]
     assert seen["kw"] == {"kinds": "track,via", "repour": False}

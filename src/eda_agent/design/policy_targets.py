@@ -21,6 +21,7 @@ a level of null drops an inherited one.
 
 Nothing here reads Altium or writes a file.
 """
+
 from __future__ import annotations
 
 import json
@@ -31,14 +32,31 @@ from typing import Any
 from ..units import MILS_PER_MM
 
 RULE_TYPES = {
-    "clearance", "width", "via_size", "differential_pairs",
-    "solder_mask_expansion", "paste_mask_expansion", "vias_under_smd",
-    "polygon_connect", "plane_connect", "length", "signal_impedance",
-    "flight_time_rising", "flight_time_falling",
+    "clearance",
+    "width",
+    "via_size",
+    "differential_pairs",
+    "solder_mask_expansion",
+    "paste_mask_expansion",
+    "vias_under_smd",
+    "polygon_connect",
+    "plane_connect",
+    "length",
+    "signal_impedance",
+    "flight_time_rising",
+    "flight_time_falling",
 }
-_CREATE_KEYS = {"rule_type", "value", "max_value", "favored_value",
-                "max_uncoupled_length", "scope", "net_scope", "allowed",
-                "connect_style"}
+_CREATE_KEYS = {
+    "rule_type",
+    "value",
+    "max_value",
+    "favored_value",
+    "max_uncoupled_length",
+    "scope",
+    "net_scope",
+    "allowed",
+    "connect_style",
+}
 _RULE_KEYS = _CREATE_KEYS | {"name", "enabled", "comment", "set"}
 LEVELS = {"no_report", "warning", "error", "fatal"}
 _SET_NAME = r"[A-Za-z0-9_-]+"
@@ -87,13 +105,18 @@ def rule_problems(rules: Any) -> list[str]:
         unknown = sorted(set(rule) - _RULE_KEYS - {k for k in rule if k.startswith("_")})
         if unknown:
             out.append(f"{who}: unknown keys {unknown}")
-        if "set" in rule and (not isinstance(rule["set"], dict) or any(
-                isinstance(v, (dict, list)) or v is None for v in rule["set"].values())):
-            out.append(f"{who}: set is an object of pcb_set_rule_properties fields, "
-                       "each a number, text or true/false")
+        if "set" in rule and (
+            not isinstance(rule["set"], dict)
+            or any(isinstance(v, (dict, list)) or v is None for v in rule["set"].values())
+        ):
+            out.append(
+                f"{who}: set is an object of pcb_set_rule_properties fields, "
+                "each a number, text or true/false"
+            )
         for key in ("value", "max_value", "favored_value", "max_uncoupled_length"):
-            if key in rule and (isinstance(rule[key], bool)
-                                or not isinstance(rule[key], (int, float))):
+            if key in rule and (
+                isinstance(rule[key], bool) or not isinstance(rule[key], (int, float))
+            ):
                 out.append(f"{who}: {key} is a number")
     return out
 
@@ -128,8 +151,10 @@ def update_args(rule: dict) -> tuple[dict[str, Any], str]:
     fields = _UPDATE_FIELDS.get(kind)
     if fields is None:
         if any(k in rule for k in ("value", "allowed")):
-            note = (f"a {kind} rule's value cannot be changed in place; delete "
-                    "the rule and apply again to remake it")
+            note = (
+                f"a {kind} rule's value cannot be changed in place; delete "
+                "the rule and apply again to remake it"
+            )
     else:
         for key, field in zip(("value", "max_value", "favored_value"), fields, strict=True):
             if field and key in rule:
@@ -148,6 +173,7 @@ def update_args(rule: dict) -> tuple[dict[str, Any], str]:
 def _same_scope(a: Any, b: Any) -> bool:
     def squash(s):
         return re.sub(r"\s+", "", str(s or "")).lower()
+
     return squash(a) == squash(b)
 
 
@@ -170,27 +196,37 @@ def plan_board_rules(targets: list[dict], board: list[dict]) -> dict[str, Any]:
         args, note = update_args(rule)
         differs = []
         if "scope" in rule and not _same_scope(rule["scope"], have.get("scope_1")):
-            differs.append({"field": "scope", "board": have.get("scope_1"),
-                            "policy": rule["scope"]})
+            differs.append(
+                {"field": "scope", "board": have.get("scope_1"), "policy": rule["scope"]}
+            )
         if "enabled" in rule and bool(have.get("enabled")) != bool(rule["enabled"]):
-            differs.append({"field": "enabled", "board": have.get("enabled"),
-                            "policy": rule["enabled"]})
+            differs.append(
+                {"field": "enabled", "board": have.get("enabled"), "policy": rule["enabled"]}
+            )
         if "comment" in rule and str(have.get("comment") or "") != str(rule["comment"]):
-            differs.append({"field": "comment", "board": have.get("comment"),
-                            "policy": rule["comment"]})
+            differs.append(
+                {"field": "comment", "board": have.get("comment"), "policy": rule["comment"]}
+            )
         gap = have.get("gap_mm")
-        if (rule.get("rule_type", "clearance") == "clearance" and "value" in rule
-                and isinstance(gap, (int, float))
-                and abs(gap * MILS_PER_MM - float(rule["value"])) > 0.01):
-            differs.append({"field": "value", "board": round(gap * MILS_PER_MM, 3),
-                            "policy": rule["value"]})
+        if (
+            rule.get("rule_type", "clearance") == "clearance"
+            and "value" in rule
+            and isinstance(gap, (int, float))
+            and abs(gap * MILS_PER_MM - float(rule["value"])) > 0.01
+        ):
+            differs.append(
+                {"field": "value", "board": round(gap * MILS_PER_MM, 3), "policy": rule["value"]}
+            )
         row = {"name": have.get("name", rule["name"]), "write": args, "differs": differs}
         if note:
             row["note"] = note
         update.append(row)
     listed = {r["name"].lower() for r in targets}
-    extra = sorted(str(r.get("name", "")) for r in board
-                   if isinstance(r, dict) and str(r.get("name", "")).lower() not in listed)
+    extra = sorted(
+        str(r.get("name", ""))
+        for r in board
+        if isinstance(r, dict) and str(r.get("name", "")).lower() not in listed
+    )
     return {"create": create, "update": update, "extra": extra}
 
 
@@ -234,8 +270,9 @@ def load_erc_levels(folder: Path | None, name: str = "") -> dict[str, Any]:
             raise ValueError(f"{path.name}: an object with a levels object")
         for kind, level in raw.get("levels", {}).items():
             if level is not None and str(level).lower() not in LEVELS:
-                raise ValueError(f"{path.name}: {kind!r} is one of "
-                                 f"{', '.join(sorted(LEVELS))} or null")
+                raise ValueError(
+                    f"{path.name}: {kind!r} is one of {', '.join(sorted(LEVELS))} or null"
+                )
             if "~~" in str(kind) or "=" in str(kind):
                 raise ValueError(f"{path.name}: {kind!r} cannot hold '~~' or '='")
         layers.append(raw.get("levels", {}))
@@ -268,6 +305,11 @@ def plan_erc_levels(targets: dict[str, str], current: list[dict]) -> dict[str, A
         elif str(row.get("level", "")).lower() == level:
             same.append(kind)
         else:
-            change.append({"violation": row.get("description", kind),
-                           "project": row.get("level"), "policy": level})
+            change.append(
+                {
+                    "violation": row.get("description", kind),
+                    "project": row.get("level"),
+                    "policy": level,
+                }
+            )
     return {"change": change, "same": same, "unknown": unknown}

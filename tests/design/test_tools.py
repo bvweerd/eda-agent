@@ -47,6 +47,7 @@ class _CapturingMCP:
         def decorator(fn):
             self.tools[fn.__name__] = fn
             return fn
+
         return decorator
 
 
@@ -69,10 +70,13 @@ def test_register_exposes_expected_tools() -> None:
     }
     # The automatic layout was retired (2026-10-20): a sheet is drawn
     # from a hand template by sch_draw_template.
-    assert not set(tools) & {"design_execute_plan", "design_preview_plan",
-                             "design_layout_schematic",
-                             "design_hints_from_sheet",
-                             "design_learn_from_layout"}
+    assert not set(tools) & {
+        "design_execute_plan",
+        "design_preview_plan",
+        "design_layout_schematic",
+        "design_hints_from_sheet",
+        "design_learn_from_layout",
+    }
 
 
 def test_get_discipline_returns_text_and_schema() -> None:
@@ -150,15 +154,16 @@ def test_discipline_text_contains_key_rules() -> None:
 def _floating_plan_json() -> str:
     """Schema-valid plan whose SELF net lands both pins on U1 (floating)."""
     plan = DesignPlan(
-        spec="floating", summary="self-net typo",
+        spec="floating",
+        summary="self-net typo",
         sheets=[Sheet(name="main")],
-        parts=[Part(refdes="U1", lib_ref="IC", sheet="main"),
-               Part(refdes="R1", lib_ref="RES", sheet="main")],
+        parts=[
+            Part(refdes="U1", lib_ref="IC", sheet="main"),
+            Part(refdes="R1", lib_ref="RES", sheet="main"),
+        ],
         nets=[
-            Net(name="GOOD", pins=[PinRef(refdes="U1", pin="1"),
-                                   PinRef(refdes="R1", pin="1")]),
-            Net(name="SELF", pins=[PinRef(refdes="U1", pin="2"),
-                                   PinRef(refdes="U1", pin="3")]),
+            Net(name="GOOD", pins=[PinRef(refdes="U1", pin="1"), PinRef(refdes="R1", pin="1")]),
+            Net(name="SELF", pins=[PinRef(refdes="U1", pin="2"), PinRef(refdes="U1", pin="3")]),
         ],
     )
     return plan.model_dump_json()
@@ -167,18 +172,29 @@ def _floating_plan_json() -> str:
 def _undecoupled_ic_plan_json() -> str:
     """Schema-valid plan: MCU on VCC/GND with no bypass cap (ERC warning)."""
     plan = DesignPlan(
-        spec="mcu", summary="undecoupled mcu",
+        spec="mcu",
+        summary="undecoupled mcu",
         sheets=[Sheet(name="main")],
-        parts=[Part(refdes="U1", lib_ref="MCU", sheet="main"),
-               Part(refdes="J1", lib_ref="HDR", sheet="main")],
+        parts=[
+            Part(refdes="U1", lib_ref="MCU", sheet="main"),
+            Part(refdes="J1", lib_ref="HDR", sheet="main"),
+        ],
         nets=[
-            Net(name="VCC", is_power=True, pins=[
-                PinRef(refdes="J1", pin="1"), PinRef(refdes="U1", pin="1"),
-                PinRef(refdes="U1", pin="2")]),
-            Net(name="GND", is_ground=True, pins=[
-                PinRef(refdes="J1", pin="2"), PinRef(refdes="U1", pin="5")]),
-            Net(name="SIG", pins=[PinRef(refdes="U1", pin="6"),
-                                  PinRef(refdes="J1", pin="3")]),
+            Net(
+                name="VCC",
+                is_power=True,
+                pins=[
+                    PinRef(refdes="J1", pin="1"),
+                    PinRef(refdes="U1", pin="1"),
+                    PinRef(refdes="U1", pin="2"),
+                ],
+            ),
+            Net(
+                name="GND",
+                is_ground=True,
+                pins=[PinRef(refdes="J1", pin="2"), PinRef(refdes="U1", pin="5")],
+            ),
+            Net(name="SIG", pins=[PinRef(refdes="U1", pin="6"), PinRef(refdes="J1", pin="3")]),
         ],
     )
     return plan.model_dump_json()
@@ -186,8 +202,7 @@ def _undecoupled_ic_plan_json() -> str:
 
 def test_validate_plan_flags_floating_net_as_error():
     tools = _registered_tools()
-    result = asyncio.run(tools["design_validate_plan"](
-        plan_json=_floating_plan_json()))
+    result = asyncio.run(tools["design_validate_plan"](plan_json=_floating_plan_json()))
     assert result["ok"] is False
     codes = [e["code"] for e in result["erc"]["errors"]]
     assert "floating_net" in codes
@@ -195,9 +210,8 @@ def test_validate_plan_flags_floating_net_as_error():
 
 def test_validate_plan_reports_decoupling_warning_but_passes():
     tools = _registered_tools()
-    result = asyncio.run(tools["design_validate_plan"](
-        plan_json=_undecoupled_ic_plan_json()))
-    assert result["ok"] is True                     # warning does not fail
+    result = asyncio.run(tools["design_validate_plan"](plan_json=_undecoupled_ic_plan_json()))
+    assert result["ok"] is True  # warning does not fail
     codes = [w["code"] for w in result["erc"]["warnings"]]
     assert "missing_decoupling" in codes
     assert "warning" in result["summary"].lower()
@@ -205,25 +219,34 @@ def test_validate_plan_reports_decoupling_warning_but_passes():
 
 def _divider_plan_json(rtop="10k", rbot="20k") -> str:
     plan = DesignPlan(
-        spec="div", summary="divider",
+        spec="div",
+        summary="divider",
         sheets=[Sheet(name="main")],
-        parts=[Part(refdes="J1", lib_ref="HDR", sheet="main"),
-               Part(refdes="R1", lib_ref="RES", value=rtop, sheet="main"),
-               Part(refdes="R2", lib_ref="RES", value=rbot, sheet="main")],
-        nets=[Net(name="VRAIL", is_power=True, pins=[
-                  PinRef(refdes="J1", pin="1"), PinRef(refdes="R1", pin="1")]),
-              Net(name="MID", pins=[PinRef(refdes="R1", pin="2"),
-                                    PinRef(refdes="R2", pin="1")]),
-              Net(name="GND", is_ground=True, pins=[
-                  PinRef(refdes="J1", pin="2"), PinRef(refdes="R2", pin="2")])],
+        parts=[
+            Part(refdes="J1", lib_ref="HDR", sheet="main"),
+            Part(refdes="R1", lib_ref="RES", value=rtop, sheet="main"),
+            Part(refdes="R2", lib_ref="RES", value=rbot, sheet="main"),
+        ],
+        nets=[
+            Net(
+                name="VRAIL",
+                is_power=True,
+                pins=[PinRef(refdes="J1", pin="1"), PinRef(refdes="R1", pin="1")],
+            ),
+            Net(name="MID", pins=[PinRef(refdes="R1", pin="2"), PinRef(refdes="R2", pin="1")]),
+            Net(
+                name="GND",
+                is_ground=True,
+                pins=[PinRef(refdes="J1", pin="2"), PinRef(refdes="R2", pin="2")],
+            ),
+        ],
     )
     return plan.model_dump_json()
 
 
 def test_describe_circuits_reports_divider_ratio():
     tools = _registered_tools()
-    out = asyncio.run(tools["design_describe_circuits"](
-        plan_json=_divider_plan_json("10k", "20k")))
+    out = asyncio.run(tools["design_describe_circuits"](plan_json=_divider_plan_json("10k", "20k")))
     assert out["ok"] is True
     div = [c for c in out["circuits"] if c["motif"] == "voltage_divider"]
     assert len(div) == 1
@@ -238,8 +261,9 @@ def test_describe_circuits_rejects_bad_json():
 
 def test_review_plan_bundles_all_sections():
     tools = _registered_tools()
-    out = asyncio.run(tools["design_review_plan"](
-        plan_json=_undecoupled_ic_plan_json()))   # MCU on VCC/GND, no decap
+    out = asyncio.run(
+        tools["design_review_plan"](plan_json=_undecoupled_ic_plan_json())
+    )  # MCU on VCC/GND, no decap
     assert out["ok"] is True
     # All four sections present.
     assert {"stats", "erc", "circuits", "placement_constraints"} <= set(out)
@@ -254,8 +278,7 @@ def test_review_plan_bundles_all_sections():
 
 def test_review_plan_reports_divider_circuit():
     tools = _registered_tools()
-    out = asyncio.run(tools["design_review_plan"](
-        plan_json=_divider_plan_json("10k", "20k")))
+    out = asyncio.run(tools["design_review_plan"](plan_json=_divider_plan_json("10k", "20k")))
     assert out["ok"] is True
     div = [c for c in out["circuits"] if c["motif"] == "voltage_divider"]
     assert len(div) == 1
@@ -270,8 +293,9 @@ def test_review_plan_rejects_bad_json():
 
 def test_review_plan_includes_net_classes():
     tools = _registered_tools()
-    out = asyncio.run(tools["design_review_plan"](
-        plan_json=_undecoupled_ic_plan_json()))   # VCC power, GND ground, SIG
+    out = asyncio.run(
+        tools["design_review_plan"](plan_json=_undecoupled_ic_plan_json())
+    )  # VCC power, GND ground, SIG
     assert out["ok"] is True
     nc = out["net_classes"]
     assert nc["power"] == ["VCC"]
@@ -281,27 +305,46 @@ def test_review_plan_includes_net_classes():
 
 def _usb_plan_json() -> str:
     plan = DesignPlan(
-        spec="usb", summary="usb pair", sheets=[Sheet(name="main")],
-        parts=[Part(refdes="J1", lib_ref="USB", sheet="main"),
-               Part(refdes="U1", lib_ref="PHY", sheet="main")],
+        spec="usb",
+        summary="usb pair",
+        sheets=[Sheet(name="main")],
+        parts=[
+            Part(refdes="J1", lib_ref="USB", sheet="main"),
+            Part(refdes="U1", lib_ref="PHY", sheet="main"),
+        ],
         nets=[
-            Net(name="DP", role="differential", pins=[
-                PinRef(refdes="J1", pin="1"), PinRef(refdes="U1", pin="10")]),
-            Net(name="DM", role="differential", pins=[
-                PinRef(refdes="J1", pin="2"), PinRef(refdes="U1", pin="11")]),
-            Net(name="VBUS", is_power=True, pins=[
-                PinRef(refdes="J1", pin="8"), PinRef(refdes="U1", pin="9")]),
-            Net(name="GND", is_ground=True, pins=[
-                PinRef(refdes="J1", pin="7"), PinRef(refdes="U1", pin="6")])],
+            Net(
+                name="DP",
+                role="differential",
+                pins=[PinRef(refdes="J1", pin="1"), PinRef(refdes="U1", pin="10")],
+            ),
+            Net(
+                name="DM",
+                role="differential",
+                pins=[PinRef(refdes="J1", pin="2"), PinRef(refdes="U1", pin="11")],
+            ),
+            Net(
+                name="VBUS",
+                is_power=True,
+                pins=[PinRef(refdes="J1", pin="8"), PinRef(refdes="U1", pin="9")],
+            ),
+            Net(
+                name="GND",
+                is_ground=True,
+                pins=[PinRef(refdes="J1", pin="7"), PinRef(refdes="U1", pin="6")],
+            ),
+        ],
     )
     return plan.model_dump_json()
 
 
 def test_suggest_diff_pair_traces_tool():
     tools = _registered_tools()
-    out = asyncio.run(tools["design_suggest_diff_pair_traces"](
-        plan_json=_usb_plan_json(), target_ohms=90, dielectric_height_mils=7.0,
-        spacing_mils=6.0))
+    out = asyncio.run(
+        tools["design_suggest_diff_pair_traces"](
+            plan_json=_usb_plan_json(), target_ohms=90, dielectric_height_mils=7.0, spacing_mils=6.0
+        )
+    )
     assert out["ok"] is True
     assert len(out["pairs"]) == 1
     p = out["pairs"][0]
@@ -311,6 +354,7 @@ def test_suggest_diff_pair_traces_tool():
 
 def test_suggest_diff_pair_traces_rejects_single_ended():
     tools = _registered_tools()
-    out = asyncio.run(tools["design_suggest_diff_pair_traces"](
-        plan_json=_usb_plan_json(), geometry="microstrip"))
+    out = asyncio.run(
+        tools["design_suggest_diff_pair_traces"](plan_json=_usb_plan_json(), geometry="microstrip")
+    )
     assert out["ok"] is False

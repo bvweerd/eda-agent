@@ -17,36 +17,67 @@ from eda_agent.layout.route import simulate as S
 from eda_agent.sim.ngspice import find_ngspice
 
 SMD = [PadCopper("TopLayer", "rect", 20, 20)]
-STACK = [{"kind": "copper", "thickness": 1.4}, {"kind": "dielectric", "thickness": 4.0, "er": 4.2},
-         {"kind": "copper", "thickness": 1.4}, {"kind": "dielectric", "thickness": 50.0, "er": 4.5},
-         {"kind": "copper", "thickness": 1.4}]
+STACK = [
+    {"kind": "copper", "thickness": 1.4},
+    {"kind": "dielectric", "thickness": 4.0, "er": 4.2},
+    {"kind": "copper", "thickness": 1.4},
+    {"kind": "dielectric", "thickness": 50.0, "er": 4.5},
+    {"kind": "copper", "thickness": 1.4},
+]
 needs_ngspice = pytest.mark.skipif(find_ngspice() is None, reason="ngspice not installed")
 
 
 @pytest.fixture(autouse=True)
 def _workspace(tmp_path, monkeypatch):
     from eda_agent import config
+
     monkeypatch.setattr(config.get_config(), "workspace_dir", tmp_path)
 
 
 def _board() -> LayoutBoard:
-    rules = [Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
-                  "Clearance Constraint (Gap=6mil) (All),(All)")]
-    b = LayoutBoard(name="demo.PcbDoc", outline=[(0, 0), (800, 0), (800, 400), (0, 400)],
-                    layers=[Layer("TopLayer", "signal", 0), Layer("Mid", "plane", 1, "GND"),
-                            Layer("BottomLayer", "signal", 2)], rules=rules)
+    rules = [
+        Rule(
+            "Clearance",
+            "0",
+            "All",
+            "All",
+            1,
+            True,
+            {"gap": 6.0},
+            "Clearance Constraint (Gap=6mil) (All),(All)",
+        )
+    ]
+    b = LayoutBoard(
+        name="demo.PcbDoc",
+        outline=[(0, 0), (800, 0), (800, 400), (0, 400)],
+        layers=[
+            Layer("TopLayer", "signal", 0),
+            Layer("Mid", "plane", 1, "GND"),
+            Layer("BottomLayer", "signal", 2),
+        ],
+        rules=rules,
+    )
     b.meta["stack"] = STACK
-    b.pads = [Pad("C1", "1", 100, 200, net="VIN", copper=list(SMD)),
-              Pad("C1", "2", 100, 140, net="GND", copper=list(SMD)),
-              Pad("U1", "1", 300, 200, net="VIN", copper=list(SMD)),
-              Pad("U1", "3", 300, 140, net="GND", copper=list(SMD))]
-    b.tracks = [Track("TopLayer", 100, 200, 300, 200, 10, net="VIN"),
-                Track("TopLayer", 100, 140, 300, 140, 10, net="GND")]
+    b.pads = [
+        Pad("C1", "1", 100, 200, net="VIN", copper=list(SMD)),
+        Pad("C1", "2", 100, 140, net="GND", copper=list(SMD)),
+        Pad("U1", "1", 300, 200, net="VIN", copper=list(SMD)),
+        Pad("U1", "3", 300, 140, net="GND", copper=list(SMD)),
+    ]
+    b.tracks = [
+        Track("TopLayer", 100, 200, 300, 200, 10, net="VIN"),
+        Track("TopLayer", 100, 140, 300, 140, 10, net="GND"),
+    ]
     return b
 
 
-HOT = {"name": "input", "kind": "hot_loop", "members": ["C1.1", "U1.1", "U1.3", "C1.2"],
-       "max_area": 5000, "source": "regulator datasheet"}
+HOT = {
+    "name": "input",
+    "kind": "hot_loop",
+    "members": ["C1.1", "U1.1", "U1.3", "C1.2"],
+    "max_area": 5000,
+    "source": "regulator datasheet",
+}
 
 
 def test_the_parasitic_formulas_match_their_sources():
@@ -74,8 +105,18 @@ def test_a_loop_rings_to_its_inductance_times_the_edge():
 @needs_ngspice
 def test_a_power_pin_sees_its_capacitor_behind_the_mounting():
     b = _board()
-    brief = B.Brief.from_list([], pdn=[{"name": "U1", "part": "U1", "rails": ["VIN"],
-                                        "max_distance": 300, "source": "datasheet"}])
+    brief = B.Brief.from_list(
+        [],
+        pdn=[
+            {
+                "name": "U1",
+                "part": "U1",
+                "rails": ["VIN"],
+                "max_distance": 300,
+                "source": "datasheet",
+            }
+        ],
+    )
     models = {"C1": {"c_uf": 0.1, "esr_ohm": 0.02, "esl_nh": 0.5, "source": "C1's datasheet"}}
     prep = S.pdn_deck(b, brief, "U1", models, {"f_start": 1e5, "f_stop": 1e9})
     mount = prep["inputs"]["C1:VIN"]
@@ -93,10 +134,12 @@ def test_a_power_pin_sees_its_capacitor_behind_the_mounting():
 
 def test_an_openems_model_is_the_nets_copper_on_the_stack(monkeypatch):
     b = _board()
-    b.regions = [Region("BottomLayer", [(0, 0), (800, 0), (800, 400), (0, 400)], net="GND",
-                        kind="pour")]
-    brief = B.Brief.from_list([{"nets": ["VIN"], "reference": "GND", "impedance": 50,
-                                "source": "x"}])
+    b.regions = [
+        Region("BottomLayer", [(0, 0), (800, 0), (800, 400), (0, 400)], net="GND", kind="pour")
+    ]
+    brief = B.Brief.from_list(
+        [{"nets": ["VIN"], "reference": "GND", "impedance": 50, "source": "x"}]
+    )
     model = S.openems_model(b, brief, "impedance", "VIN")
     assert [p["pad"] for p in model["ports"]] in (["C1.1", "U1.1"], ["U1.1", "C1.1"])
     # The plane layer and the bottom pour, at the top of their copper.

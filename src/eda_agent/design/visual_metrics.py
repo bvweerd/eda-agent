@@ -56,9 +56,7 @@ class VisualReport:
     penalty: float = 0.0
 
 
-def cluster_spread(
-    centroids: Mapping[str, Sequence[float]], refs: Sequence[str]
-) -> float:
+def cluster_spread(centroids: Mapping[str, Sequence[float]], refs: Sequence[str]) -> float:
     """Maximum pairwise centroid distance among ``refs`` (0 for < 2 present)."""
     pts = [centroids[r] for r in refs if r in centroids]
     if len(pts) < 2:
@@ -190,9 +188,7 @@ def visual_report(
     spread, excess = group_compactness(comps, centroids, groups)
     ws_cv = whitespace_cv(comps, centroids, region)
     penalty = (
-        W_GROUP_EXCESS * sum(excess.values())
-        + W_CROSSING * float(crossings)
-        + W_WHITESPACE * ws_cv
+        W_GROUP_EXCESS * sum(excess.values()) + W_CROSSING * float(crossings) + W_WHITESPACE * ws_cv
     )
     return VisualReport(
         group_spread=spread,

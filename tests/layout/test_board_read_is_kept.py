@@ -21,8 +21,13 @@ from .test_read_altium import FILE, _replies
 class _Bridge:
     def __init__(self):
         self.send_sections, self.calls = _replies()
-        self.stamp = {"file": FILE, "loop": 7, "serial": 0, "counts": [1, 0, 1, 2, 2, 1, 0, 2, 0],
-                      "parts": [[1500000, 2000000, 90.0, 1]]}
+        self.stamp = {
+            "file": FILE,
+            "loop": 7,
+            "serial": 0,
+            "counts": [1, 0, 1, 2, 2, 1, 0, 2, 0],
+            "parts": [[1500000, 2000000, 90.0, 1]],
+        }
         self.bump_during_read = False
 
     def send_command(self, cmd, params, timeout=None):
@@ -56,12 +61,15 @@ def test_an_unchanged_board_is_read_once(bridge):
     assert ra.read_live_board(FILE).tracks
 
 
-@pytest.mark.parametrize("change", [
-    lambda s: s.update(serial=s["serial"] + 1),          # a command wrote
-    lambda s: s.update(loop=8),                          # the loop restarted
-    lambda s: s["counts"].__setitem__(0, 2),             # a track was drawn
-    lambda s: s["parts"][0].__setitem__(0, 1600000),     # a part was moved
-])
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda s: s.update(serial=s["serial"] + 1),  # a command wrote
+        lambda s: s.update(loop=8),  # the loop restarted
+        lambda s: s["counts"].__setitem__(0, 2),  # a track was drawn
+        lambda s: s["parts"][0].__setitem__(0, 1600000),  # a part was moved
+    ],
+)
 def test_any_change_the_stamp_sees_reads_the_board_again(bridge, change):
     ra.read_live_board(FILE)
     change(bridge.stamp)
@@ -96,6 +104,7 @@ def test_a_script_without_the_stamp_reads_every_time(bridge):
 
 def test_the_script_counts_every_command_that_does_more_than_look():
     from pathlib import Path
+
     root = Path(__file__).resolve().parents[2] / "scripts" / "altium"
     form = (root / "StatusForm.pas").read_text(encoding="utf-8")
     assert "If Not CommandOnlyLooks(Command) Then CommandSerial := CommandSerial + 1;" in form
@@ -104,5 +113,6 @@ def test_the_script_counts_every_command_that_does_more_than_look():
     # The board read's own stack read goes by the name that only reads.
     assert "'get_physical_stack':      Result := PCB_PhysicalStack('{}', RequestId);" in pcb
     from eda_agent.safety import command_only_looks
+
     assert command_only_looks("pcb.get_physical_stack")
     assert command_only_looks("pcb.get_layout_model")

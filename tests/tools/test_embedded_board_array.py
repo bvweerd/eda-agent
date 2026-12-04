@@ -4,6 +4,7 @@
 """Embedded board arrays (#503): a turn on pcb_place_embedded_board, the
 array in the generic layer (query / modify / delete), and the spacing named
 as the pitch it is."""
+
 import asyncio
 import re
 
@@ -27,8 +28,10 @@ def test_the_resolver_names_the_array_both_ways():
     for word in ("embeddedboardobject", "embeddedboard", "mbeddedboardobject", "mbeddedboard"):
         assert re.search(rf"N = '{word}'\s+Then Result := eEmbeddedBoardObject", resolver), word
     assert "eEmbeddedBoardObject" in _routine(utils, "PCBObjectTypeNames")
-    assert re.search(r"eEmbeddedBoardObject Then Result := 'embedded_board'",
-                     _routine(utils, "ObjectIDToObjectName"))
+    assert re.search(
+        r"eEmbeddedBoardObject Then Result := 'embedded_board'",
+        _routine(utils, "ObjectIDToObjectName"),
+    )
 
 
 def test_every_spelling_resolves_through_the_real_resolver(tmp_path):
@@ -37,32 +40,45 @@ def test_every_spelling_resolves_through_the_real_resolver(tmp_path):
     import os
     import shutil
     import subprocess
+
     fpc = shutil.which("fpc")
     if not fpc:
         pytest.skip("Free Pascal Compiler (fpc) is not installed or not on PATH")
     resolver = _routine(_code("Utils.pas"), "ObjectTypeFromStringPCB")
     kinds = sorted(set(re.findall(r"Result\s*:=\s*(e\w+Object)", resolver)))
-    spellings = ["eEmbeddedBoardObject", "EmbeddedBoardObject", "eEmbeddedBoard",
-                 "embedded_board", "Embedded Board", "embeddedboard"]
-    program = "\n".join([
-        "program resolve;", "{$mode delphi}", "uses SysUtils;",
-        "const " + " ".join(f"{k} = {i};" for i, k in enumerate(kinds, 1)),
-        "function NormalizeTypeName(S: String): String;",
-        "begin Result := LowerCase(StringReplace(StringReplace(StringReplace(S, ' ', '', [rfReplaceAll]),"
-        " '_', '', [rfReplaceAll]), '-', '', [rfReplaceAll]));",
-        "  if (Length(Result) > 1) and (Result[1] = 'e') then Result := Copy(Result, 2, Length(Result)); end;",
-        resolver,
-        "begin",
-        *[f"  Writeln('{w}|', ObjectTypeFromStringPCB('{w}'));" for w in spellings],
-        "  Writeln('want|', eEmbeddedBoardObject);",
-        "end.",
-    ])
+    spellings = [
+        "eEmbeddedBoardObject",
+        "EmbeddedBoardObject",
+        "eEmbeddedBoard",
+        "embedded_board",
+        "Embedded Board",
+        "embeddedboard",
+    ]
+    program = "\n".join(
+        [
+            "program resolve;",
+            "{$mode delphi}",
+            "uses SysUtils;",
+            "const " + " ".join(f"{k} = {i};" for i, k in enumerate(kinds, 1)),
+            "function NormalizeTypeName(S: String): String;",
+            "begin Result := LowerCase(StringReplace(StringReplace(StringReplace(S, ' ', '', [rfReplaceAll]),"
+            " '_', '', [rfReplaceAll]), '-', '', [rfReplaceAll]));",
+            "  if (Length(Result) > 1) and (Result[1] = 'e') then Result := Copy(Result, 2, Length(Result)); end;",
+            resolver,
+            "begin",
+            *[f"  Writeln('{w}|', ObjectTypeFromStringPCB('{w}'));" for w in spellings],
+            "  Writeln('want|', eEmbeddedBoardObject);",
+            "end.",
+        ]
+    )
     (tmp_path / "resolve.pas").write_text(program, encoding="utf-8")
     built = subprocess.run([fpc, "resolve.pas"], cwd=tmp_path, capture_output=True, text=True)
     assert built.returncode == 0, built.stdout + built.stderr
     exe = tmp_path / ("resolve.exe" if os.name == "nt" else "resolve")
-    got = dict(line.split("|") for line in subprocess.run(
-        [str(exe)], capture_output=True, text=True).stdout.splitlines())
+    got = dict(
+        line.split("|")
+        for line in subprocess.run([str(exe)], capture_output=True, text=True).stdout.splitlines()
+    )
     want = got.pop("want")
     assert got == dict.fromkeys(spellings, want)
 
@@ -88,17 +104,22 @@ def test_the_array_fields_belong_to_the_array_only():
 
 def test_the_array_fields_are_read_from_the_array():
     get = _routine(_code("PCBGeneric.pas"), "PCBGetExtra")
-    branch = get[get.index("ExtraPCBPropertyOwner(PropName) = 10"):]
-    branch = branch[:branch.index("Exit;")]
-    for member in ("Emb.DocumentPath", "Emb.RowCount", "Emb.ColCount",
-                   "CoordToMilsF(Emb.RowSpacing)", "CoordToMilsF(Emb.ColSpacing)"):
+    branch = get[get.index("ExtraPCBPropertyOwner(PropName) = 10") :]
+    branch = branch[: branch.index("Exit;")]
+    for member in (
+        "Emb.DocumentPath",
+        "Emb.RowCount",
+        "Emb.ColCount",
+        "CoordToMilsF(Emb.RowSpacing)",
+        "CoordToMilsF(Emb.ColSpacing)",
+    ):
         assert member in branch, member
 
 
 def test_a_bad_count_spacing_or_path_is_refused_before_anything_is_written():
     put = _routine(_code("PCBGeneric.pas"), "PCBSetExtra")
-    branch = put[put.index("If Owner = 10 Then"):]
-    branch = branch[:branch.index("Else If Owner = 9 Then")]
+    branch = put[put.index("If Owner = 10 Then") :]
+    branch = branch[: branch.index("Else If Owner = 9 Then")]
     first_write = branch.index("Emb := Obj;")
     guards = branch[:first_write]
     assert re.search(r"'DocumentPath'\)\s+And\s+\(Trim\(Value\) = ''\)\s+Then Exit", guards)
@@ -111,9 +132,12 @@ def test_a_bad_count_spacing_or_path_is_refused_before_anything_is_written():
 
 
 def test_the_pitch_is_a_length():
-    assert re.search(r"'RowSpacing'\) Or \(PropName = 'ColSpacing'\)",
-                     _routine(_code("PCBGeneric.pas"), "IsLengthProperty"))
+    assert re.search(
+        r"'RowSpacing'\) Or \(PropName = 'ColSpacing'\)",
+        _routine(_code("PCBGeneric.pas"), "IsLengthProperty"),
+    )
     from eda_agent import lengths
+
     names = [v for v in vars(lengths).values() if isinstance(v, frozenset) and "Width" in v]
     assert names and all({"RowSpacing", "ColSpacing"} <= n for n in names)
 
@@ -126,9 +150,11 @@ def test_the_property_list_names_the_fields():
 
 def test_the_array_has_a_position():
     pos = _routine(_code("PCBGeneric.pas"), "PCBPrimitivePos")
-    branch = pos[pos.index("Oid = eEmbeddedBoardObject"):]
-    assert re.search(r"If WantY Then Result := Emb\.YLocation Else Result := Emb\.XLocation;", branch)
-    assert "Found := True" in branch[:branch.index("End")]
+    branch = pos[pos.index("Oid = eEmbeddedBoardObject") :]
+    assert re.search(
+        r"If WantY Then Result := Emb\.YLocation Else Result := Emb\.XLocation;", branch
+    )
+    assert "Found := True" in branch[: branch.index("End")]
 
 
 # ---------------------------------------------------------------- its turn
@@ -156,9 +182,13 @@ def test_the_placer_checks_the_turn_first_and_reads_it_back():
     body = _routine(_code("PCB.pas"), "PCB_PlaceEmbeddedBoard")
     check = body.index("Not IsQuarterTurn(RotStr)")
     assert check < body.index("PCBObjectFactory(eEmbeddedBoardObject")
-    assert "'INVALID_PARAM'" in body[check:check + 300]
-    assert body.index("If RotStr <> '' Then SetEmbeddedBoardRotation(Emb, RotStr);") < body.index("Board.AddPCBObject(Emb)")
-    assert re.search(r"If RotStr <> '' Then RotReply := ',\"rotation\":' \+ EmbeddedBoardRotation\(Emb\)", body)
+    assert "'INVALID_PARAM'" in body[check : check + 300]
+    assert body.index("If RotStr <> '' Then SetEmbeddedBoardRotation(Emb, RotStr);") < body.index(
+        "Board.AddPCBObject(Emb)"
+    )
+    assert re.search(
+        r"If RotStr <> '' Then RotReply := ',\"rotation\":' \+ EmbeddedBoardRotation\(Emb\)", body
+    )
     assert "+ RotReply + '}'" in body
 
 
@@ -174,6 +204,7 @@ class _Bridge:
 
 def _tool(monkeypatch):
     from eda_agent.tools import pcb
+
     bridge = _Bridge()
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
@@ -183,10 +214,11 @@ def _tool(monkeypatch):
             def keep(fn):
                 tools[fn.__name__] = fn
                 return fn
+
             return keep
 
         def __getattr__(self, name):
-            return lambda *a, **k: (lambda fn: fn)
+            return lambda *a, **k: lambda fn: fn
 
     pcb.register_pcb_tools(_Server())
     return tools["pcb_place_embedded_board"], bridge

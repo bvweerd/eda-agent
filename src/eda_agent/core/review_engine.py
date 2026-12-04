@@ -39,8 +39,15 @@ def _is_placeholder_ref(ref: str) -> bool:
     return (not r) or ("*" in r) or ("?" in r)
 
 
-def _finding(code: str, severity: str, dimension: str, message: str,
-             *, refs: list[str] | None = None, net: str | None = None) -> dict:
+def _finding(
+    code: str,
+    severity: str,
+    dimension: str,
+    message: str,
+    *,
+    refs: list[str] | None = None,
+    net: str | None = None,
+) -> dict:
     return {
         "code": code,
         "severity": severity,
@@ -62,19 +69,37 @@ def _annotation_findings(snap: DesignSnapshot) -> list[dict]:
         else:
             real[ref].append(ref)
         if not part.value.strip() and part.kind not in _NON_ELECTRICAL:
-            out.append(_finding(
-                "missing_value", "info", "annotation",
-                f"{ref or '(blank)'} has no value", refs=[ref] if ref else []))
+            out.append(
+                _finding(
+                    "missing_value",
+                    "info",
+                    "annotation",
+                    f"{ref or '(blank)'} has no value",
+                    refs=[ref] if ref else [],
+                )
+            )
     for ref, n in sorted(placeholders.items()):
         plural = "footprints" if n > 1 else "footprint"
-        out.append(_finding(
-            "unannotated_reference", "warning", "annotation",
-            f"{n} unannotated {plural} (reference '{ref}')", refs=[ref]))
+        out.append(
+            _finding(
+                "unannotated_reference",
+                "warning",
+                "annotation",
+                f"{n} unannotated {plural} (reference '{ref}')",
+                refs=[ref],
+            )
+        )
     for ref, uses in sorted(real.items()):
         if len(uses) > 1:
-            out.append(_finding(
-                "duplicate_reference", "error", "annotation",
-                f"reference '{ref}' is used by {len(uses)} parts", refs=[ref]))
+            out.append(
+                _finding(
+                    "duplicate_reference",
+                    "error",
+                    "annotation",
+                    f"reference '{ref}' is used by {len(uses)} parts",
+                    refs=[ref],
+                )
+            )
     return out
 
 
@@ -87,8 +112,9 @@ def _part_pin_index(snap: DesignSnapshot) -> dict[str, list[tuple[str, str]]]:
     return idx
 
 
-def _connectivity_findings(snap: DesignSnapshot,
-                           part_pins: dict[str, list[tuple[str, str]]]) -> list[dict]:
+def _connectivity_findings(
+    snap: DesignSnapshot, part_pins: dict[str, list[tuple[str, str]]]
+) -> list[dict]:
     out: list[dict] = []
 
     # Single-pin nets -- a named net that reaches exactly one pin is almost
@@ -96,10 +122,16 @@ def _connectivity_findings(snap: DesignSnapshot,
     for net in snap.nets:
         if len(net.pins) == 1:
             p = net.pins[0]
-            out.append(_finding(
-                "single_pin_net", "warning", "connectivity",
-                f"net '{net.name}' reaches only one pin ({p.refdes}.{p.pin})",
-                refs=[p.refdes], net=net.name))
+            out.append(
+                _finding(
+                    "single_pin_net",
+                    "warning",
+                    "connectivity",
+                    f"net '{net.name}' reaches only one pin ({p.refdes}.{p.pin})",
+                    refs=[p.refdes],
+                    net=net.name,
+                )
+            )
 
     # Same physical pin claimed by more than one net. Skip references that are
     # duplicated across parts -- their pin identity is ambiguous, so an
@@ -119,10 +151,15 @@ def _connectivity_findings(snap: DesignSnapshot,
             pin_nets[(p.refdes, p.pin)].add(net.name)
     for (ref, pin), names in sorted(pin_nets.items()):
         if len(names) > 1:
-            out.append(_finding(
-                "shorted_pin", "error", "connectivity",
-                f"pin {ref}.{pin} is on {len(names)} nets: "
-                f"{', '.join(sorted(names))}", refs=[ref]))
+            out.append(
+                _finding(
+                    "shorted_pin",
+                    "error",
+                    "connectivity",
+                    f"pin {ref}.{pin} is on {len(names)} nets: {', '.join(sorted(names))}",
+                    refs=[ref],
+                )
+            )
 
     # Two-pin passive with both pins on one net (a dead short across it).
     by_kind = {p.refdes: p.kind for p in snap.parts}
@@ -130,11 +167,16 @@ def _connectivity_findings(snap: DesignSnapshot,
         if by_kind.get(ref) in _TWO_PIN_PASSIVE and len(entries) >= 2:
             nets_on = {n for _, n in entries}
             if len(nets_on) == 1:
-                out.append(_finding(
-                    "shorted_component", "error", "connectivity",
-                    f"{ref} has both terminals on net "
-                    f"'{next(iter(nets_on))}'", refs=[ref],
-                    net=next(iter(nets_on))))
+                out.append(
+                    _finding(
+                        "shorted_component",
+                        "error",
+                        "connectivity",
+                        f"{ref} has both terminals on net '{next(iter(nets_on))}'",
+                        refs=[ref],
+                        net=next(iter(nets_on)),
+                    )
+                )
 
     # Parts with no connected pin at all. Only real components (standard
     # designator, electrical kind) count -- graphics and text footprints carry
@@ -145,29 +187,46 @@ def _connectivity_findings(snap: DesignSnapshot,
         if not _STD_DESIGNATOR.match(part.refdes.strip()):
             continue
         if not part_pins.get(part.refdes):
-            out.append(_finding(
-                "unconnected_part", "warning", "connectivity",
-                f"{part.refdes} has no connected pins", refs=[part.refdes]))
+            out.append(
+                _finding(
+                    "unconnected_part",
+                    "warning",
+                    "connectivity",
+                    f"{part.refdes} has no connected pins",
+                    refs=[part.refdes],
+                )
+            )
 
     # Pads with no net (board-level count from the adapter).
     if snap.unconnected_pad_count:
-        out.append(_finding(
-            "unconnected_pads", "warning", "connectivity",
-            f"{snap.unconnected_pad_count} pad(s) belong to no net"))
+        out.append(
+            _finding(
+                "unconnected_pads",
+                "warning",
+                "connectivity",
+                f"{snap.unconnected_pad_count} pad(s) belong to no net",
+            )
+        )
     return out
 
 
-def _power_findings(snap: DesignSnapshot,
-                    part_pins: dict[str, list[tuple[str, str]]]) -> list[dict]:
+def _power_findings(
+    snap: DesignSnapshot, part_pins: dict[str, list[tuple[str, str]]]
+) -> list[dict]:
     out: list[dict] = []
     by_kind = {p.refdes: p.kind for p in snap.parts}
 
     for net in snap.nets:
         if net.is_power and net.is_ground:
-            out.append(_finding(
-                "contradictory_net_flags", "error", "power",
-                f"net '{net.name}' reads as both power and ground",
-                net=net.name))
+            out.append(
+                _finding(
+                    "contradictory_net_flags",
+                    "error",
+                    "power",
+                    f"net '{net.name}' reads as both power and ground",
+                    net=net.name,
+                )
+            )
 
     # Missing decoupling: a power rail that a sizeable IC sits on but that no
     # capacitor also touches.
@@ -177,19 +236,31 @@ def _power_findings(snap: DesignSnapshot,
             if by_kind.get(p.refdes) == "capacitor":
                 caps_on_net[net.name] = True
     ic_pin_count: dict[str, int] = {
-        ref: len(entries) for ref, entries in part_pins.items()
-        if by_kind.get(ref) == "ic"}
+        ref: len(entries) for ref, entries in part_pins.items() if by_kind.get(ref) == "ic"
+    }
     for net in snap.nets:
         if not net.is_power:
             continue
-        ics = sorted({p.refdes for p in net.pins
-                      if by_kind.get(p.refdes) == "ic"
-                      and ic_pin_count.get(p.refdes, 0) >= _DECOUPLE_PIN_THRESHOLD})
+        ics = sorted(
+            {
+                p.refdes
+                for p in net.pins
+                if by_kind.get(p.refdes) == "ic"
+                and ic_pin_count.get(p.refdes, 0) >= _DECOUPLE_PIN_THRESHOLD
+            }
+        )
         if ics and not caps_on_net.get(net.name):
-            out.append(_finding(
-                "missing_decoupling", "warning", "power",
-                f"power net '{net.name}' feeds {', '.join(ics)} but has no "
-                f"decoupling capacitor", refs=ics, net=net.name))
+            out.append(
+                _finding(
+                    "missing_decoupling",
+                    "warning",
+                    "power",
+                    f"power net '{net.name}' feeds {', '.join(ics)} but has no "
+                    f"decoupling capacitor",
+                    refs=ics,
+                    net=net.name,
+                )
+            )
     return out
 
 
@@ -205,12 +276,10 @@ def _net_classes(snap: DesignSnapshot) -> dict[str, Any]:
             cls = net.role or "signal"
         by_net[net.name] = cls
         groups[cls].append(net.name)
-    return {"by_net": by_net,
-            "groups": {k: sorted(v) for k, v in sorted(groups.items())}}
+    return {"by_net": by_net, "groups": {k: sorted(v) for k, v in sorted(groups.items())}}
 
 
-def _stats(snap: DesignSnapshot,
-           part_pins: dict[str, list[tuple[str, str]]]) -> dict[str, Any]:
+def _stats(snap: DesignSnapshot, part_pins: dict[str, list[tuple[str, str]]]) -> dict[str, Any]:
     by_kind: dict[str, int] = defaultdict(int)
     for p in snap.parts:
         by_kind[p.kind] += 1
@@ -242,8 +311,7 @@ def review_snapshot(snap: DesignSnapshot) -> dict[str, Any]:
     findings += _power_findings(snap, part_pins)
 
     order = {"error": 0, "warning": 1, "info": 2}
-    findings.sort(key=lambda f: (order.get(f["severity"], 3), f["dimension"],
-                                 f["code"]))
+    findings.sort(key=lambda f: (order.get(f["severity"], 3), f["dimension"], f["code"]))
     summary = {"error": 0, "warning": 0, "info": 0}
     for f in findings:
         summary[f["severity"]] = summary.get(f["severity"], 0) + 1

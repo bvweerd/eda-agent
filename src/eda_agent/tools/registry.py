@@ -46,9 +46,14 @@ def _json_type(annotation: Any) -> str:
     if annotation is inspect.Parameter.empty:
         return "any"
     # The container first: "list[str]" is an array, not a string.
-    for needle, name in (("list", "array"), ("dict", "object"),
-                         ("bool", "boolean"), ("int", "integer"),
-                         ("float", "number"), ("str", "string")):
+    for needle, name in (
+        ("list", "array"),
+        ("dict", "object"),
+        ("bool", "boolean"),
+        ("int", "integer"),
+        ("float", "number"),
+        ("str", "string"),
+    ):
         if needle in text:
             return name
     return "any"
@@ -77,8 +82,7 @@ class ToolSpec:
         except (TypeError, ValueError):
             return {"type": "object", "properties": {}, "required": []}
         for name, param in sig.parameters.items():
-            if name == "self" or param.kind in (
-                    param.VAR_POSITIONAL, param.VAR_KEYWORD):
+            if name == "self" or param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
                 continue
             entry: dict[str, Any] = {"type": _json_type(param.annotation)}
             if param.default is inspect.Parameter.empty:
@@ -106,9 +110,11 @@ class ToolRegistry:
     # -- registration -------------------------------------------------
     def tool(self, *args: Any, **kwargs: Any):
         """Stand in for ``@mcp.tool()``."""
+
         def deco(fn: Callable) -> Callable:
             # The tool as an advertised one runs: with ``items`` (bulk.py).
             from .bulk import with_items
+
             self._tools[fn.__name__] = ToolSpec(
                 name=fn.__name__,
                 description=inspect.getdoc(fn) or "",
@@ -117,6 +123,7 @@ class ToolRegistry:
             if self._delegate is not None:
                 self._delegate.tool(*args, **kwargs)(fn)
             return fn
+
         return deco
 
     def prompt(self, *args: Any, **kwargs: Any):
@@ -150,9 +157,11 @@ class ToolRegistry:
         meta = self._meta.get(name)
         if meta is None:
             from mcp.server.fastmcp.utilities.func_metadata import func_metadata
+
             meta = self._meta[name] = func_metadata(spec.fn)
         return await meta.call_fn_with_arg_validation(
-            spec.fn, inspect.iscoroutinefunction(spec.fn), arguments or {}, None)
+            spec.fn, inspect.iscoroutinefunction(spec.fn), arguments or {}, None
+        )
 
     # -- plain accessors ----------------------------------------------
     @property

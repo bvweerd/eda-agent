@@ -15,6 +15,7 @@ KiCad mirrors after turning, about the vertical axis for ``mirror y`` and
 the horizontal one for ``mirror x``; the second is the first after a half
 turn, so it becomes Altium's angle plus 180 and Mirrored.
 """
+
 from __future__ import annotations
 
 import copy
@@ -108,8 +109,11 @@ def library_footprint(fp: dict[str, Any]) -> str:
     back = str(fp.get("layer", "F.Cu")).startswith("B.")
     keep = []
     for child in node:
-        if isinstance(child, list) and child and child[0] in (
-                "at", "property", "uuid", "path", "sheetname", "sheetfile"):
+        if (
+            isinstance(child, list)
+            and child
+            and child[0] in ("at", "property", "uuid", "path", "sheetname", "sheetfile")
+        ):
             continue
         keep.append(child)
     node = keep
@@ -123,8 +127,7 @@ def library_footprint(fp: dict[str, Any]) -> str:
                     local = (-local) % 360.0
                 at[3:] = [repr(round(local, 6))]
             for c in list(child):
-                if isinstance(c, list) and c and c[0] in ("net", "uuid", "pinfunction",
-                                                          "pintype"):
+                if isinstance(c, list) and c and c[0] in ("net", "uuid", "pinfunction", "pintype"):
                     child.remove(c)
     if back:
         _flip_y(node)
@@ -142,9 +145,12 @@ def model_file(ref: str, project_dir: str) -> str:
     if not text:
         return ""
     if text.startswith("${KIPRJMOD}") and project_dir:
-        local = os.path.normpath(os.path.join(project_dir, text[len("${KIPRJMOD}"):].lstrip("/")))
-        for path in (local, os.path.splitext(local)[0] + ".step",
-                     os.path.splitext(local)[0] + ".stp"):
+        local = os.path.normpath(os.path.join(project_dir, text[len("${KIPRJMOD}") :].lstrip("/")))
+        for path in (
+            local,
+            os.path.splitext(local)[0] + ".step",
+            os.path.splitext(local)[0] + ".stp",
+        ):
             if os.path.isfile(path) and path.lower().endswith((".step", ".stp")):
                 return path
         return ""
@@ -203,15 +209,15 @@ def library_plan(project: dict[str, Any], schlib: str, pcblib: str) -> dict[str,
             comp.footprint.model_3d_path = model
         elif ref:
             unresolved.append(fid)
-        plan = build_altium_plan(comp, schlib, pcblib, footprint_name=fp_names[fid],
-                                 exact=True)
+        plan = build_altium_plan(comp, schlib, pcblib, footprint_name=fp_names[fid], exact=True)
         steps.extend(plan["steps"])
-        warnings.extend(f"footprint {fid}: {w}" for w in plan["warnings"]
-                        if "3D model" not in w)
+        warnings.extend(f"footprint {fid}: {w}" for w in plan["warnings"] if "3D model" not in w)
         built_fps[fid] = fp_names[fid]
     if unresolved:
-        warnings.append(f"{len(unresolved)} footprint(s) name a 3D model with no STEP file "
-                        f"here, so they have no 3D body: {', '.join(unresolved[:5])}")
+        warnings.append(
+            f"{len(unresolved)} footprint(s) name a 3D model with no STEP file "
+            f"here, so they have no 3D body: {', '.join(unresolved[:5])}"
+        )
 
     links: list[dict[str, Any]] = []
     for lid in used_symbols:
@@ -222,22 +228,35 @@ def library_plan(project: dict[str, Any], schlib: str, pcblib: str) -> dict[str,
             continue
         comp.footprint = None
         # grid 1: KiCad's drawing as it is, not snapped to Altium's pin grid.
-        plan = build_altium_plan(comp, schlib, pcblib, symbol_name=sym_names[lid], grid=1,
-                                 exact=True)
+        plan = build_altium_plan(
+            comp, schlib, pcblib, symbol_name=sym_names[lid], grid=1, exact=True
+        )
         steps.extend(plan["steps"])
         warnings.extend(f"symbol {lid}: {w}" for w in plan["warnings"])
         for fid in fps_of.get(lid, []):
             if fid in built_fps:
-                links.append({"tool": "lib_link_footprint", "args": {
-                    "component_name": sym_names[lid], "footprint_name": built_fps[fid],
-                    "footprint_library": pcblib}})
+                links.append(
+                    {
+                        "tool": "lib_link_footprint",
+                        "args": {
+                            "component_name": sym_names[lid],
+                            "footprint_name": built_fps[fid],
+                            "footprint_library": pcblib,
+                        },
+                    }
+                )
     # Every link after every symbol, in a row: one call that reads the
     # footprints' pads together instead of a trip to the PcbLib per symbol.
     if links:
         steps.append({"tool": "app_set_active_document", "args": {"file_path": schlib}})
         steps.extend(links)
-    return {"steps": steps, "symbols": sym_names, "footprints": built_fps,
-            "footprint_of": fp_of_ref, "warnings": warnings}
+    return {
+        "steps": steps,
+        "symbols": sym_names,
+        "footprints": built_fps,
+        "footprint_of": fp_of_ref,
+        "warnings": warnings,
+    }
 
 
 # --- schematic --------------------------------------------------------------------
@@ -273,14 +292,15 @@ def _port_style(lib_id: str, net: str) -> str:
     return "bar"
 
 
-def _split_wires(wires: list[list[list[int]]], points: set[tuple[int, int]]
-                 ) -> list[list[list[int]]]:
+def _split_wires(
+    wires: list[list[list[int]]], points: set[tuple[int, int]]
+) -> list[list[list[int]]]:
     """Each wire cut at every point that lies inside it (a junction, or
     another wire's end), so the template sees every connection as a vertex."""
     out = []
-    for (a, b) in wires:
+    for a, b in wires:
         cuts = []
-        for (x, y) in points:
+        for x, y in points:
             if (x, y) in (tuple(a), tuple(b)):
                 continue
             if a[0] == b[0] == x and min(a[1], b[1]) < y < max(a[1], b[1]):
@@ -300,13 +320,23 @@ def _orientation(angle: float) -> int:
     return int(round(angle / 90.0)) % 4
 
 
-_IO = {"input": "input", "output": "output", "bidirectional": "bidirectional",
-       "tri_state": "bidirectional", "passive": "unspecified"}
+_IO = {
+    "input": "input",
+    "output": "output",
+    "bidirectional": "bidirectional",
+    "tri_state": "bidirectional",
+    "passive": "unspecified",
+}
 
 
-def sheet_plan(sheet: dict[str, Any], names: dict[str, str], schlib: str,
-               footprint_of: dict[str, str], doc_path: str,
-               child_docs: dict[str, str]) -> dict[str, Any]:
+def sheet_plan(
+    sheet: dict[str, Any],
+    names: dict[str, str],
+    schlib: str,
+    footprint_of: dict[str, str],
+    doc_path: str,
+    child_docs: dict[str, str],
+) -> dict[str, Any]:
     """The template for one sheet and the steps around it: the sheet size,
     the drawing, hierarchical ports, sheet symbols with their entries, No
     ERC markers and the parts' other fields."""
@@ -323,14 +353,31 @@ def sheet_plan(sheet: dict[str, Any], names: dict[str, str], schlib: str,
         if not p.get("pins"):
             # A logo or a mounting hole: nothing to wire, so it is placed
             # beside the drawing rather than through the template.
-            pinless.append({"designator": p["reference"], "lib_reference": names[p["lib_id"]],
-                            "library_path": schlib, "x": x, "y": y, "rotation": rot,
-                            **({"footprint": footprint_of[p["reference"]]}
-                               if p["reference"] in footprint_of else {})})
+            pinless.append(
+                {
+                    "designator": p["reference"],
+                    "lib_reference": names[p["lib_id"]],
+                    "library_path": schlib,
+                    "x": x,
+                    "y": y,
+                    "rotation": rot,
+                    **(
+                        {"footprint": footprint_of[p["reference"]]}
+                        if p["reference"] in footprint_of
+                        else {}
+                    ),
+                }
+            )
             continue
-        entry: dict[str, Any] = {"designator": p["reference"], "lib_reference": names[p["lib_id"]],
-                                 "library_path": schlib, "x": x, "y": y, "rotation": rot,
-                                 "value": p.get("value", "")}
+        entry: dict[str, Any] = {
+            "designator": p["reference"],
+            "lib_reference": names[p["lib_id"]],
+            "library_path": schlib,
+            "x": x,
+            "y": y,
+            "rotation": rot,
+            "value": p.get("value", ""),
+        }
         if mirrored:
             entry["mirror"] = True
         if int(p.get("unit") or 1) > 1:
@@ -339,9 +386,14 @@ def sheet_plan(sheet: dict[str, Any], names: dict[str, str], schlib: str,
             entry["footprint"] = footprint_of[p["reference"]]
         parts.append(entry)
         # "~" is KiCad's empty field.
-        fields = {k: v for k, v in (p.get("properties") or {}).items()
-                  if v and v.strip() != "~" and not k.startswith("ki_")
-                  and k not in ("Reference", "Value", "Footprint", "Description")}
+        fields = {
+            k: v
+            for k, v in (p.get("properties") or {}).items()
+            if v
+            and v.strip() != "~"
+            and not k.startswith("ki_")
+            and k not in ("Reference", "Value", "Footprint", "Description")
+        }
         # One stamp per designator: a part drawn in several units has its
         # fields once.
         if fields and all(s["designator"] != p["reference"] for s in stamps):
@@ -365,8 +417,14 @@ def sheet_plan(sheet: dict[str, Any], names: dict[str, str], schlib: str,
         at = _sheet_point(pw["at"], h)
         style = _port_style(pw["lib_id"], pw["net"])
         base = 3 if style.startswith("gnd") else 1
-        ports.append({"net": pw["net"], "at": at, "style": style,
-                      "orientation": (base + _orientation(pw["angle"])) % 4})
+        ports.append(
+            {
+                "net": pw["net"],
+                "at": at,
+                "style": style,
+                "orientation": (base + _orientation(pw["angle"])) % 4,
+            }
+        )
     labels = []
     extra: list[dict[str, Any]] = []
     for lb in sheet["labels"]:
@@ -376,8 +434,14 @@ def sheet_plan(sheet: dict[str, Any], names: dict[str, str], schlib: str,
         elif lb["kind"] == "global":
             # A global label is a net every sheet shares, which in Altium
             # is a power port.
-            ports.append({"net": lb["text"], "at": at, "style": "arrow",
-                          "orientation": _orientation(lb["angle"])})
+            ports.append(
+                {
+                    "net": lb["text"],
+                    "at": at,
+                    "style": "arrow",
+                    "orientation": _orientation(lb["angle"]),
+                }
+            )
         else:
             width = max(300, 60 * (len(lb["text"]) + 2))
             o = _orientation(lb["angle"])
@@ -386,10 +450,19 @@ def sheet_plan(sheet: dict[str, Any], names: dict[str, str], schlib: str,
                 x -= width
             elif o == 3:
                 y -= width
-            extra.append({"tool": "sch_place_port", "args": {
-                "name": lb["text"], "x": x, "y": y,
-                "style": "vertical" if o in (1, 3) else "horizontal",
-                "io_type": _IO.get(lb.get("shape", ""), "unspecified"), "width": width}})
+            extra.append(
+                {
+                    "tool": "sch_place_port",
+                    "args": {
+                        "name": lb["text"],
+                        "x": x,
+                        "y": y,
+                        "style": "vertical" if o in (1, 3) else "horizontal",
+                        "io_type": _IO.get(lb.get("shape", ""), "unspecified"),
+                        "width": width,
+                    },
+                }
+            )
 
     for child in sheet["sheets"]:
         x1, y1 = _sheet_point(child["at"], h)
@@ -400,41 +473,79 @@ def sheet_plan(sheet: dict[str, Any], names: dict[str, str], schlib: str,
             warnings.append(f"sheet symbol {child['name']}: its file was not imported")
             continue
         name = child["name"] or doc
-        extra.append({"tool": "sch_place_sheet_symbol", "args": {
-            "x1": x1, "y1": y1, "x2": x2, "y2": y2, "sheet_file_name": doc,
-            "sheet_name": name}})
+        extra.append(
+            {
+                "tool": "sch_place_sheet_symbol",
+                "args": {
+                    "x1": x1,
+                    "y1": y1,
+                    "x2": x2,
+                    "y2": y2,
+                    "sheet_file_name": doc,
+                    "sheet_name": name,
+                },
+            }
+        )
         for pin in child["pins"]:
             px, py = _sheet_point(pin["at"], h)
             o = _orientation(pin["angle"])
             side = {2: "left", 0: "right", 1: "top", 3: "bottom"}[o]
             dist = (y1 - py) if side in ("left", "right") else (px - x1)
-            extra.append({"tool": "sch_place_sheet_entry", "args": {
-                "sheet_name": name, "entry_name": pin["name"],
-                "io_type": _IO.get(pin.get("shape", ""), "unspecified"),
-                "side": side, "distance_from_top": dist}})
+            extra.append(
+                {
+                    "tool": "sch_place_sheet_entry",
+                    "args": {
+                        "sheet_name": name,
+                        "entry_name": pin["name"],
+                        "io_type": _IO.get(pin.get("shape", ""), "unspecified"),
+                        "side": side,
+                        "distance_from_top": dist,
+                    },
+                }
+            )
     if flags:
         warnings.append(f"{flags} PWR_FLAG marker(s) left out: Altium's ERC has no such marker")
     if pinless:
-        extra.append({"tool": "sch_place_components", "args": {
-            "placements": pinless, "document_path": doc_path, "allow_manual_layout": True}})
+        extra.append(
+            {
+                "tool": "sch_place_components",
+                "args": {
+                    "placements": pinless,
+                    "document_path": doc_path,
+                    "allow_manual_layout": True,
+                },
+            }
+        )
     for nc in sheet["no_connects"]:
         x, y = _sheet_point(nc, h)
         extra.append({"tool": "sch_place_no_erc", "args": {"x": x, "y": y}})
     if stamps:
-        extra.append({"tool": "sch_set_components_parameters",
-                      "args": {"stamps": stamps, "sheet_path": doc_path}})
+        extra.append(
+            {
+                "tool": "sch_set_components_parameters",
+                "args": {"stamps": stamps, "sheet_path": doc_path},
+            }
+        )
     for tag, n in sheet.get("unsupported", {}).items():
         warnings.append(f"{n} {tag} item(s) not imported")
 
-    template = {"parts": parts, "wires": [{"path": w} for w in wires],
-                "ports": ports, "labels": labels}
+    template = {
+        "parts": parts,
+        "wires": [{"path": w} for w in wires],
+        "ports": ports,
+        "labels": labels,
+    }
     w_mil, h_mil = -(-imil(sheet["paper_mm"][0]) // 50) * 50, h
     steps = [
         {"tool": "app_set_active_document", "args": {"file_path": doc_path}},
-        {"tool": "sch_set_sheet_size", "args": {"style": "Custom", "custom_width": w_mil,
-                                                "custom_height": h_mil}},
-        {"tool": "sch_draw_template", "args": {"template": template, "document_path": doc_path,
-                                               "grid": SHEET_GRID}},
+        {
+            "tool": "sch_set_sheet_size",
+            "args": {"style": "Custom", "custom_width": w_mil, "custom_height": h_mil},
+        },
+        {
+            "tool": "sch_draw_template",
+            "args": {"template": template, "document_path": doc_path, "grid": SHEET_GRID},
+        },
     ] + extra
     return {"template": template, "steps": steps, "warnings": warnings}
 
@@ -449,9 +560,19 @@ def preview_pins(sheet: dict[str, Any]) -> dict[str, list[Any]]:
     for p in sheet["parts"]:
         for pin in p.get("pins") or []:
             x, y = _sheet_point(pin["position_mm"], h)
-            out.setdefault(p["reference"], []).append(PinEnd(
-                p["reference"], str(pin["number"]), str(pin["name"]), x, y, x, y, 0,
-                max(1, int(p.get("unit") or 1))))
+            out.setdefault(p["reference"], []).append(
+                PinEnd(
+                    p["reference"],
+                    str(pin["number"]),
+                    str(pin["name"]),
+                    x,
+                    y,
+                    x,
+                    y,
+                    0,
+                    max(1, int(p.get("unit") or 1)),
+                )
+            )
     return out
 
 
@@ -469,23 +590,29 @@ def doc_names(sheets: list[dict[str, Any]]) -> dict[str, str]:
     return out
 
 
-def schematic_plan(project: dict[str, Any], folder: str, prj_path: str,
-                   lib: dict[str, Any], schlib: str) -> dict[str, Any]:
+def schematic_plan(
+    project: dict[str, Any], folder: str, prj_path: str, lib: dict[str, Any], schlib: str
+) -> dict[str, Any]:
     """Sheets created in the project, then each drawn."""
     names = doc_names(project["sheets"])
     steps: list[dict[str, Any]] = []
     warnings: list[str] = []
     for s in project["sheets"]:
         path = os.path.join(folder, names[s["file"]])
-        steps.append({"tool": "app_create_document", "args": {
-            "kind": "SCH", "file_path": path, "project_path": prj_path}})
+        steps.append(
+            {
+                "tool": "app_create_document",
+                "args": {"kind": "SCH", "file_path": path, "project_path": prj_path},
+            }
+        )
     templates = {}
     for s in project["sheets"]:
         path = os.path.join(folder, names[s["file"]])
         child_docs = {}
         for c in s["sheets"]:
-            full = os.path.normcase(os.path.abspath(os.path.join(os.path.dirname(s["file"]),
-                                                                 c["file"])))
+            full = os.path.normcase(
+                os.path.abspath(os.path.join(os.path.dirname(s["file"]), c["file"]))
+            )
             for f, n in names.items():
                 if os.path.normcase(f) == full:
                     child_docs[c["file"]] = n
@@ -510,6 +637,11 @@ def compare_nets(kicad: dict[str, list[str]], altium: dict[str, list[str]]) -> d
     a, b = pin_groups(kicad), pin_groups(altium)
     only_k = sorted(sorted(g) for g in a - b)
     only_a = sorted(sorted(g) for g in b - a)
-    return {"same": not only_k and not only_a, "kicad_nets": len(a), "altium_nets": len(b),
-            "only_in_kicad": only_k[:20], "only_in_altium": only_a[:20],
-            "differences": len(only_k) + len(only_a)}
+    return {
+        "same": not only_k and not only_a,
+        "kicad_nets": len(a),
+        "altium_nets": len(b),
+        "only_in_kicad": only_k[:20],
+        "only_in_altium": only_a[:20],
+        "differences": len(only_k) + len(only_a),
+    }

@@ -31,9 +31,15 @@ from ..units import MM_PER_MIL
 
 #: Solder mask colours, sRGB, as fabs sell them.
 MASKS = {
-    "green": (6, 80, 44), "black": (12, 12, 14), "blue": (8, 32, 92),
-    "red": (118, 12, 14), "white": (222, 222, 218), "purple": (50, 18, 70),
-    "yellow": (196, 156, 10), "matte_black": (16, 16, 18), "matte_green": (18, 70, 34),
+    "green": (6, 80, 44),
+    "black": (12, 12, 14),
+    "blue": (8, 32, 92),
+    "red": (118, 12, 14),
+    "white": (222, 222, 218),
+    "purple": (50, 18, 70),
+    "yellow": (196, 156, 10),
+    "matte_black": (16, 16, 18),
+    "matte_green": (18, 70, 34),
 }
 #: Exposed copper finishes: sRGB colour, roughness, metallic.
 FINISHES = {
@@ -44,8 +50,17 @@ FINISHES = {
 }
 #: How much of the copper under it a mask lets through: the traces of a
 #: green board read lighter and yellower than the bare laminate around them.
-MASK_TRANSLUCENCY = {"green": 0.32, "blue": 0.3, "red": 0.3, "purple": 0.3, "yellow": 0.2,
-                     "white": 0.08, "black": 0.04, "matte_black": 0.03, "matte_green": 0.35}
+MASK_TRANSLUCENCY = {
+    "green": 0.32,
+    "blue": 0.3,
+    "red": 0.3,
+    "purple": 0.3,
+    "yellow": 0.2,
+    "white": 0.08,
+    "black": 0.04,
+    "matte_black": 0.03,
+    "matte_green": 0.35,
+}
 SILKS = {"white": (238, 238, 232), "black": (20, 20, 20), "yellow": (230, 200, 40)}
 #: Reflowed solder: sRGB, roughness.
 SOLDER = ((222, 224, 228), 0.1)
@@ -81,6 +96,7 @@ class Look:
 @dataclass
 class Mesh:
     """Triangles with per-vertex normals and uvs, and a material each."""
+
     pos: list = field(default_factory=list)
     nrm: list = field(default_factory=list)
     uv: list = field(default_factory=list)
@@ -124,8 +140,13 @@ def _arc_points(cx, cy, r, a1, a2, step_deg=4.0):
     """Points along a counter-clockwise arc from a1 to a2, degrees."""
     sweep = (a2 - a1) % 360.0 or 360.0
     n = max(2, int(math.ceil(sweep / step_deg)) + 1)
-    return [(cx + r * math.cos(math.radians(a1 + sweep * i / (n - 1))),
-             cy + r * math.sin(math.radians(a1 + sweep * i / (n - 1)))) for i in range(n)]
+    return [
+        (
+            cx + r * math.cos(math.radians(a1 + sweep * i / (n - 1))),
+            cy + r * math.sin(math.radians(a1 + sweep * i / (n - 1))),
+        )
+        for i in range(n)
+    ]
 
 
 def outline_points(outline: list[dict[str, Any]]) -> list[tuple[float, float]]:
@@ -192,8 +213,10 @@ class Canvas:
 
 def _rotated_rect(x, y, w, h, rot_deg):
     c, s = math.cos(math.radians(rot_deg)), math.sin(math.radians(rot_deg))
-    return [(x + dx * c - dy * s, y + dx * s + dy * c)
-            for dx, dy in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2))]
+    return [
+        (x + dx * c - dy * s, y + dx * s + dy * c)
+        for dx, dy in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2))
+    ]
 
 
 def _pad_shape(cv: Canvas, p: dict[str, Any], grow: float = 0.0, fill: int = 255) -> None:
@@ -228,16 +251,25 @@ def _pad_shape(cv: Canvas, p: dict[str, Any], grow: float = 0.0, fill: int = 255
         return
     if "oct" in shape:
         k = min(w, h) * 0.29
-        pts = [(-w / 2 + k, -h / 2), (w / 2 - k, -h / 2), (w / 2, -h / 2 + k), (w / 2, h / 2 - k),
-               (w / 2 - k, h / 2), (-w / 2 + k, h / 2), (-w / 2, h / 2 - k), (-w / 2, -h / 2 + k)]
+        pts = [
+            (-w / 2 + k, -h / 2),
+            (w / 2 - k, -h / 2),
+            (w / 2, -h / 2 + k),
+            (w / 2, h / 2 - k),
+            (w / 2 - k, h / 2),
+            (-w / 2 + k, h / 2),
+            (-w / 2, h / 2 - k),
+            (-w / 2, -h / 2 + k),
+        ]
         c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
         cv.polygon([(x + a * c - b * s, y + a * s + b * c) for a, b in pts], fill)
         return
     cv.polygon(_rotated_rect(x, y, w, h, rot), fill)
 
 
-def _stadium(cx: float, cy: float, length: float, width: float, angle_deg: float,
-             n: int = 24) -> list[tuple[float, float]]:
+def _stadium(
+    cx: float, cy: float, length: float, width: float, angle_deg: float, n: int = 24
+) -> list[tuple[float, float]]:
     """A slot or oval outline: a stroke ``length`` long overall and
     ``width`` wide, along angle_deg; a circle when length <= width."""
     r = width / 2
@@ -271,23 +303,41 @@ def pad_outline(p: dict[str, Any]) -> list[tuple[float, float]]:
     rot = float(p.get("rotation", 0) or 0)
     shape = str(p.get("shape", "")).lower()
     c, s_ = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+
     def turn(pts):
         return [(x + a * c - b * s_, y + a * s_ + b * c) for a, b in pts]
+
     if "round" in shape and "rect" not in shape:
         return _stadium(x, y, max(w, h), min(w, h), rot + (0 if w >= h else 90))
     if "oct" in shape:
         k = min(w, h) * 0.29
-        return turn([(-w / 2 + k, -h / 2), (w / 2 - k, -h / 2), (w / 2, -h / 2 + k),
-                     (w / 2, h / 2 - k), (w / 2 - k, h / 2), (-w / 2 + k, h / 2),
-                     (-w / 2, h / 2 - k), (-w / 2, -h / 2 + k)])
+        return turn(
+            [
+                (-w / 2 + k, -h / 2),
+                (w / 2 - k, -h / 2),
+                (w / 2, -h / 2 + k),
+                (w / 2, h / 2 - k),
+                (w / 2 - k, h / 2),
+                (-w / 2 + k, h / 2),
+                (-w / 2, h / 2 - k),
+                (-w / 2, -h / 2 + k),
+            ]
+        )
     r = min(w, h) * 0.25 if "round" in shape else 0.0
     pts = []
-    for cx_, cy_, a0 in ((w / 2 - r, -h / 2 + r, -90), (w / 2 - r, h / 2 - r, 0),
-                         (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180)):
+    for cx_, cy_, a0 in (
+        (w / 2 - r, -h / 2 + r, -90),
+        (w / 2 - r, h / 2 - r, 0),
+        (-w / 2 + r, h / 2 - r, 90),
+        (-w / 2 + r, -h / 2 + r, 180),
+    ):
         for i in range(7 if r else 1):
             t = math.radians(a0 + 90 * i / 6) if r else 0.0
-            pts.append((cx_ + r * math.cos(t), cy_ + r * math.sin(t)) if r else
-                       (math.copysign(w / 2, cx_), math.copysign(h / 2, cy_)))
+            pts.append(
+                (cx_ + r * math.cos(t), cy_ + r * math.sin(t))
+                if r
+                else (math.copysign(w / 2, cx_), math.copysign(h / 2, cy_))
+            )
     return turn(pts)
 
 
@@ -318,8 +368,14 @@ def _hole(cv: Canvas, p: dict[str, Any], fill: int = 255) -> None:
     if str(p.get("hole_type", "")).lower().startswith("slot") and width > d:
         ang = math.radians(float(p.get("rotation", 0) or 0) + float(p.get("hole_rotation", 0) or 0))
         half = (width - d) / 2
-        cv.line(x - half * math.cos(ang), y - half * math.sin(ang),
-                x + half * math.cos(ang), y + half * math.sin(ang), d, fill)
+        cv.line(
+            x - half * math.cos(ang),
+            y - half * math.sin(ang),
+            x + half * math.cos(ang),
+            y + half * math.sin(ang),
+            d,
+            fill,
+        )
     else:
         cv.disc(x, y, d, fill)
 
@@ -372,10 +428,16 @@ class SidePicture:
     params: np.ndarray
 
 
-def side_picture(geom: dict[str, Any], pours: list[dict[str, Any]], side: str,
-                 frame: tuple[float, float, float, float], px_per_mil: float,
-                 outline: list[tuple[float, float]], look: Look,
-                 soldered: frozenset = frozenset()) -> SidePicture:
+def side_picture(
+    geom: dict[str, Any],
+    pours: list[dict[str, Any]],
+    side: str,
+    frame: tuple[float, float, float, float],
+    px_per_mil: float,
+    outline: list[tuple[float, float]],
+    look: Look,
+    soldered: frozenset = frozenset(),
+) -> SidePicture:
     """The picture of one side: colour with alpha, and its parameter map
     (roughness, metal, coat, and the surface height in alpha). Pads of
     the ``soldered`` designators show solder instead of their finish."""
@@ -405,16 +467,20 @@ def side_picture(geom: dict[str, Any], pours: list[dict[str, Any]], side: str,
             cu.arc(a["cx"], a["cy"], a["r"], a["start"], a["end"], float(a.get("width", 0) or 0))
     # Altium also reports each pour's outline as a region, without the
     # pour's clearances: drawn, it would fill every gap.
-    outlines = [_box(ring) for pour in pours if pour.get("layer") == copper_layer
-                for piece in pour.get("copper") or [] for ring in piece.get("outlines") or []]
+    outlines = [
+        _box(ring)
+        for pour in pours
+        if pour.get("layer") == copper_layer
+        for piece in pour.get("copper") or []
+        for ring in piece.get("outlines") or []
+    ]
     for r in geom.get("regions") or []:
         if r.get("layer") == copper_layer and len(r.get("pts") or []) >= 3:
             box = _box(r["pts"])
             if any(max(abs(u - v) for u, v in zip(box, o, strict=True)) < 2.0 for o in outlines):
                 continue
             cu.polygon([tuple(p) for p in r["pts"]])
-    pads = [p for p in geom.get("pads") or []
-            if p.get("layer") in (copper_layer, "MultiLayer")]
+    pads = [p for p in geom.get("pads") or [] if p.get("layer") in (copper_layer, "MultiLayer")]
     for p in pads:
         _pad_shape(cu, p)
     for v in geom.get("vias") or []:
@@ -432,7 +498,9 @@ def side_picture(geom: dict[str, Any], pours: list[dict[str, Any]], side: str,
             _pad_shape(tinned, p)
     if not look.tent_vias:
         for v in geom.get("vias") or []:
-            opening.disc(v["x"], v["y"], float(v.get("size", 0) or 0) + 2 * look.mask_expansion_mils)
+            opening.disc(
+                v["x"], v["y"], float(v.get("size", 0) or 0) + 2 * look.mask_expansion_mils
+            )
 
     silk = Canvas(x0, y0, w, h, px_per_mil)
     for t in geom.get("tracks") or []:
@@ -453,8 +521,13 @@ def side_picture(geom: dict[str, Any], pours: list[dict[str, Any]], side: str,
         for v in geom.get("vias") or []:
             holes.disc(v["x"], v["y"], float(v.get("hole_size", 0) or 0))
 
-    on_board, copper, open_, ink, hole = (board.array(), cu.array(), opening.array(),
-                                          silk.array(), holes.array())
+    on_board, copper, open_, ink, hole = (
+        board.array(),
+        cu.array(),
+        opening.array(),
+        silk.array(),
+        holes.array(),
+    )
     solder = tinned.array() if soldered else None
     # One category per texel, coloured through a table: far lighter than
     # a float colour per texel at this size.
@@ -462,7 +535,7 @@ def side_picture(geom: dict[str, Any], pours: list[dict[str, Any]], side: str,
     cat[copper] = MASK_COPPER
     cat[open_ & copper] = EXPOSED_COPPER
     cat[open_ & ~copper] = LAMINATE_OPEN
-    cat[ink & ~open_] = SILK                 # fabs clip silk off exposed copper
+    cat[ink & ~open_] = SILK  # fabs clip silk off exposed copper
     if solder is not None:
         cat[solder & open_] = SOLDERED
     cat[~on_board | hole] = NOTHING
@@ -487,7 +560,9 @@ def _tables(look: Look) -> tuple[np.ndarray, np.ndarray]:
     # Matte masks scatter: little clear gloss on top.
     coat = 0.25 if look.mask.startswith("matte") else 1.0
     t = MASK_TRANSLUCENCY.get(look.mask, 0.2)
-    lift = tuple(min(255, int(c * (1 + 0.9 * t) + t * k)) for c, k in zip(mask, (75, 55, 10), strict=True))
+    lift = tuple(
+        min(255, int(c * (1 + 0.9 * t) + t * k)) for c, k in zip(mask, (75, 55, 10), strict=True)
+    )
     finish_rgb, finish_rough, finish_metal = FINISHES[look.finish]
     rows = {
         NOTHING: ((0, 0, 0, 0), (0.5, 0.0, 0.0)),
@@ -525,6 +600,7 @@ def _downsample_params(a: np.ndarray, k: int, px_per_mm: float) -> np.ndarray:
     if k > 1:
         hs = hs.resize((h.shape[1] // k, h.shape[0] // k), Image.BOX)
     from PIL import ImageFilter
+
     soft = np.asarray(hs.filter(ImageFilter.GaussianBlur(max(0.6, 0.025 * px_per_mm))), np.float32)
     out[..., 3] = np.clip(soft + 0.5, 0, 255).astype(np.uint8)
     return out
@@ -544,9 +620,16 @@ class BoardScene:
     parts: Any = None
 
 
-def build(geom: dict[str, Any], stackup: dict[str, Any], pours: list[dict[str, Any]],
-          look: Look, max_texture: int = 6144, px_per_mm: float = 60.0,
-          supersample: int = 2, soldered: Iterable[str] = ()) -> BoardScene:
+def build(
+    geom: dict[str, Any],
+    stackup: dict[str, Any],
+    pours: list[dict[str, Any]],
+    look: Look,
+    max_texture: int = 6144,
+    px_per_mm: float = 60.0,
+    supersample: int = 2,
+    soldered: Iterable[str] = (),
+) -> BoardScene:
     """The board as triangles, materials and two side textures. Pads of
     the ``soldered`` designators (the parts drawn on it) get solder
     joints instead of their bare finish."""
@@ -564,19 +647,27 @@ def build(geom: dict[str, Any], stackup: dict[str, Any], pours: list[dict[str, A
     longest = max(w_mils, h_mils) * px_per_mil
     if longest > max_texture:
         px_per_mil *= max_texture / longest
-        notes.append(f"texture capped at {max_texture} px: "
-                     f"{px_per_mil / MM_PER_MIL:.0f} px/mm")
+        notes.append(f"texture capped at {max_texture} px: {px_per_mil / MM_PER_MIL:.0f} px/mm")
     thick = board_thickness_mm(stackup)
 
     textures = []
     for side in ("top", "bottom"):
-        pic = side_picture(geom, pours, side, (x0, y0, w_mils, h_mils),
-                           px_per_mil * supersample, outline, look, soldered)
-        rgba = _downsample(pic.rgba, supersample)[::-1]       # rows bottom up
+        pic = side_picture(
+            geom,
+            pours,
+            side,
+            (x0, y0, w_mils, h_mils),
+            px_per_mil * supersample,
+            outline,
+            look,
+            soldered,
+        )
+        rgba = _downsample(pic.rgba, supersample)[::-1]  # rows bottom up
         params = _downsample_params(pic.params, supersample, px_per_mil / MM_PER_MIL)[::-1]
         th, tw = rgba.shape[:2]
-        textures.append((tw, th, np.ascontiguousarray(rgba).tobytes(),
-                         np.ascontiguousarray(params).tobytes()))
+        textures.append(
+            (tw, th, np.ascontiguousarray(rgba).tobytes(), np.ascontiguousarray(params).tobytes())
+        )
 
     mm = MM_PER_MIL
 
@@ -587,19 +678,28 @@ def build(geom: dict[str, Any], stackup: dict[str, Any], pours: list[dict[str, A
         {"base": (0.8, 0.8, 0.8), "roughness": 0.5, "texture": 0, "bump": RELIEF_MM},  # top
         {"base": (0.8, 0.8, 0.8), "roughness": 0.5, "texture": 1, "bump": RELIEF_MM},  # bottom
         {"base": _lin(EDGE), "roughness": 0.8, "texture": 2, "bump": 0.012},  # edge
-        {"base": _lin(FINISHES[look.finish][0]), "roughness": 0.3,
-         "metallic": 1.0},                                                   # plated barrel
-        {"base": _lin(LAMINATE), "roughness": 0.85},                         # unplated wall
+        {
+            "base": _lin(FINISHES[look.finish][0]),
+            "roughness": 0.3,
+            "metallic": 1.0,
+        },  # plated barrel
+        {"base": _lin(LAMINATE), "roughness": 0.85},  # unplated wall
         {"base": _lin(SOLDER[0]), "roughness": SOLDER[1], "metallic": 1.0},  # solder
     ]
     mesh = Mesh()
     # The two faces: one quad each over the texture's frame.
     corners = [(x0, y0), (x0 + w_mils, y0), (x0 + w_mils, y0 + h_mils), (x0, y0 + h_mils)]
     uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
-    top = [mesh.vertex((*at(x, y), thick), (0, 0, 1), uv) for (x, y), uv in zip(corners, uvs, strict=True)]
+    top = [
+        mesh.vertex((*at(x, y), thick), (0, 0, 1), uv)
+        for (x, y), uv in zip(corners, uvs, strict=True)
+    ]
     mesh.face(top[0], top[1], top[2], 0)
     mesh.face(top[0], top[2], top[3], 0)
-    bot = [mesh.vertex((*at(x, y), 0.0), (0, 0, -1), uv) for (x, y), uv in zip(corners, uvs, strict=True)]
+    bot = [
+        mesh.vertex((*at(x, y), 0.0), (0, 0, -1), uv)
+        for (x, y), uv in zip(corners, uvs, strict=True)
+    ]
     mesh.face(bot[0], bot[2], bot[1], 1)
     mesh.face(bot[0], bot[3], bot[2], 1)
     # The edge: a wall along the outline, its texture running along it.
@@ -608,8 +708,7 @@ def build(geom: dict[str, Any], stackup: dict[str, Any], pours: list[dict[str, A
     perimeter = sum(math.dist(pts[i], pts[(i + 1) % n]) for i in range(n)) * MM_PER_MIL
     textures.append(_edge_texture(perimeter, thick, stackup, look))
     walked = 0.0
-    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1]
-               for i in range(n))
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
     ccw = area > 0
     for i in range(n):
         (xa, ya), (xb, yb) = pts[i], pts[(i + 1) % n]
@@ -626,10 +725,19 @@ def build(geom: dict[str, Any], stackup: dict[str, Any], pours: list[dict[str, A
         # what catches the light along a real board's edge.
         r = min(EDGE_ROUND_MM, thick / 4)
         tilt = 0.7071
-        rows = [(0.0, (nx * tilt, ny * tilt, -tilt)), (r, (nx, ny, 0.0)),
-                (thick - r, (nx, ny, 0.0)), (thick, (nx * tilt, ny * tilt, tilt))]
-        ring = [(mesh.vertex((*at(xa, ya), z), n, (ua, z / thick)),
-                 mesh.vertex((*at(xb, yb), z), n, (ub, z / thick))) for z, n in rows]
+        rows = [
+            (0.0, (nx * tilt, ny * tilt, -tilt)),
+            (r, (nx, ny, 0.0)),
+            (thick - r, (nx, ny, 0.0)),
+            (thick, (nx * tilt, ny * tilt, tilt)),
+        ]
+        ring = [
+            (
+                mesh.vertex((*at(xa, ya), z), n, (ua, z / thick)),
+                mesh.vertex((*at(xb, yb), z), n, (ub, z / thick)),
+            )
+            for z, n in rows
+        ]
         for (a0, b0), (a1, b1) in zip(ring, ring[1:], strict=False):
             mesh.face(a0, b0, b1, 2)
             mesh.face(a0, b1, a1, 2)
@@ -646,9 +754,15 @@ def build(geom: dict[str, Any], stackup: dict[str, Any], pours: list[dict[str, A
         joints = solder_joints(mesh, geom, soldered, at, thick, 5)
         if joints:
             notes.append(f"{joints} solder joints")
-    return BoardScene(mesh=mesh, materials=materials, textures=textures, thickness_mm=thick,
-                      size_mm=((max(xs) - min(xs)) * mm, (max(ys) - min(ys)) * mm),
-                      centre_mils=(cx, cy), notes=notes)
+    return BoardScene(
+        mesh=mesh,
+        materials=materials,
+        textures=textures,
+        thickness_mm=thick,
+        size_mm=((max(xs) - min(xs)) * mm, (max(ys) - min(ys)) * mm),
+        centre_mils=(cx, cy),
+        notes=notes,
+    )
 
 
 def _stack_bands(stackup: dict[str, Any], thick: float) -> list[tuple[str, float, float]]:
@@ -672,26 +786,27 @@ def _stack_bands(stackup: dict[str, Any], thick: float) -> list[tuple[str, float
     total = sum(h for _, h in rows) or thick
     k = thick / total
     bands, z = [], thick
-    for kind, h in rows:                       # the stack is listed top down
+    for kind, h in rows:  # the stack is listed top down
         bands.append((kind, z - h * k, z))
         z -= h * k
     return sorted(bands, key=lambda b: b[1])
 
 
-def _edge_texture(length_mm: float, thick: float, stackup: dict[str, Any], look: Look,
-                  seed: int = 3) -> tuple[int, int, bytes, bytes]:
+def _edge_texture(
+    length_mm: float, thick: float, stackup: dict[str, Any], look: Look, seed: int = 3
+) -> tuple[int, int, bytes, bytes]:
     """The routed edge as the cutter leaves it: the laminate's glass weave
     ply by ply in its resin, the resin-rich seams where copper is pulled
     back, the solder mask's lip at both faces, and the router's marks."""
     rng = np.random.default_rng(seed)
     w = int(min(8192, max(256, length_mm * 24)))
     h = int(min(512, max(64, thick * 140)))
-    u = (np.arange(w, dtype=np.float32) + 0.5) * (length_mm / w)            # mm along
-    z = (np.arange(h, dtype=np.float32) + 0.5) * (thick / h)                # mm up
+    u = (np.arange(w, dtype=np.float32) + 0.5) * (length_mm / w)  # mm along
+    z = (np.arange(h, dtype=np.float32) + 0.5) * (thick / h)  # mm up
     Z, U = np.meshgrid(z, u, indexing="ij")
     resin = np.array([158, 146, 104], np.float32)
     glass = np.array([206, 198, 166], np.float32)
-    mix = np.full(Z.shape, 0.45, np.float32)              # share of glass seen
+    mix = np.full(Z.shape, 0.45, np.float32)  # share of glass seen
     height = np.zeros(Z.shape, np.float32)
     tint = np.zeros(Z.shape + (3,), np.float32)
     for kind, z0, z1 in _stack_bands(stackup, thick):
@@ -703,7 +818,7 @@ def _edge_texture(length_mm: float, thick: float, stackup: dict[str, Any], look:
             # Pulled back, it still shows through the laminate as a
             # brown shadow a few times its own thickness wide.
             zc = (z0 + z1) / 2
-            shade = np.exp(-((Z - zc) / max(0.03, 2.5 * (z1 - z0))) ** 2)
+            shade = np.exp(-(((Z - zc) / max(0.03, 2.5 * (z1 - z0))) ** 2))
             tint -= shade[..., None] * np.array([34, 36, 30], np.float32)
             continue
         ply = 0.09 if kind == "core" else 0.06
@@ -712,11 +827,14 @@ def _edge_texture(length_mm: float, thick: float, stackup: dict[str, Any], look:
         for i in range(plies):
             # Plies are pressed, not machined: each waves a little along
             # the board and is a little thicker in places.
-            zc = (z0 + (i + 0.5) * pitch
-                  + pitch * 0.12 * np.sin(U / rng.uniform(6, 18) + rng.uniform(0, 6))
-                  + pitch * 0.06 * np.sin(U / rng.uniform(1.5, 3) + rng.uniform(0, 6)))
+            zc = (
+                z0
+                + (i + 0.5) * pitch
+                + pitch * 0.12 * np.sin(U / rng.uniform(6, 18) + rng.uniform(0, 6))
+                + pitch * 0.06 * np.sin(U / rng.uniform(1.5, 3) + rng.uniform(0, 6))
+            )
             spread = pitch * 0.32 * (1 + 0.25 * np.sin(U / rng.uniform(4, 12) + rng.uniform(0, 6)))
-            across = np.exp(-((Z - zc) / spread) ** 2)
+            across = np.exp(-(((Z - zc) / spread) ** 2))
             # Warp bundles cut across show as lenses, the fill as streaks;
             # the two take turns along the weave.
             phase = rng.uniform(0, 2 * np.pi)
@@ -727,30 +845,39 @@ def _edge_texture(length_mm: float, thick: float, stackup: dict[str, Any], look:
             mix = np.where(inside, np.maximum(mix * (1 - across * 0.6), strength), mix)
             height += inside * across * lens * 0.5
         if kind == "prepreg":
-            tint[inside] += (4, 2, -10)                    # more resin: yellower
+            tint[inside] += (4, 2, -10)  # more resin: yellower
     # The router: fine marks across the cut, and a scuffed, fibrous face.
     marks = rng.standard_normal(w).astype(np.float32)
     marks = np.convolve(marks, np.ones(3) / 3, mode="same")
     marks = (marks / (marks.std() or 1.0))[None, :] * np.ones((h, 1), np.float32)
     fuzz = rng.standard_normal(Z.shape).astype(np.float32)
-    drift = np.repeat(np.repeat(rng.standard_normal((max(2, h // 24), max(2, w // 60))),
-                                24, 0), 60, 1)[:h, :w].astype(np.float32)
-    drift = np.pad(drift, ((0, max(0, h - drift.shape[0])), (0, max(0, w - drift.shape[1]))), "edge")
+    drift = np.repeat(
+        np.repeat(rng.standard_normal((max(2, h // 24), max(2, w // 60))), 24, 0), 60, 1
+    )[:h, :w].astype(np.float32)
+    drift = np.pad(
+        drift, ((0, max(0, h - drift.shape[0])), (0, max(0, w - drift.shape[1]))), "edge"
+    )
     # The odd resin-rich pocket where the weave opened up.
     pockets = np.zeros(Z.shape, np.float32)
     for _ in range(int(length_mm / 3)):
         cu_, cz = rng.uniform(0, length_mm), rng.uniform(0, thick)
-        pockets += np.exp(-(((U - cu_) / rng.uniform(0.15, 0.5)) ** 2
-                            + ((Z - cz) / rng.uniform(0.02, 0.05)) ** 2))
+        pockets += np.exp(
+            -(((U - cu_) / rng.uniform(0.15, 0.5)) ** 2 + ((Z - cz) / rng.uniform(0.02, 0.05)) ** 2)
+        )
     mix = np.clip(mix + 0.05 * fuzz + 0.04 * drift - 0.5 * np.clip(pockets, 0, 1), 0, 1)
     # Resin and glass are never even along a board: broad lighter and
     # darker reaches, seen from afar.
-    reach = np.interp(u, np.linspace(0, length_mm, max(4, int(length_mm / 3))),
-                      rng.normal(0, 1, max(4, int(length_mm / 3))))
+    reach = np.interp(
+        u,
+        np.linspace(0, length_mm, max(4, int(length_mm / 3))),
+        rng.normal(0, 1, max(4, int(length_mm / 3))),
+    )
     reach = np.convolve(reach, np.ones(9) / 9, mode="same").astype(np.float32)[None, :]
     rgb = resin[None, None, :] * (1 - mix[..., None]) + glass[None, None, :] * mix[..., None]
-    rgb = rgb * (1 + 0.012 * marks[..., None] + 0.02 * fuzz[..., None]
-                 + 0.07 * reach[..., None]) + tint
+    rgb = (
+        rgb * (1 + 0.012 * marks[..., None] + 0.02 * fuzz[..., None] + 0.07 * reach[..., None])
+        + tint
+    )
     # Glass fibres the cutter left standing: pale specks.
     specks = rng.uniform(size=Z.shape) > 0.996
     rgb[specks] = rgb[specks] * 0.4 + 0.6 * np.array([236, 234, 222], np.float32)
@@ -765,7 +892,7 @@ def _edge_texture(length_mm: float, thick: float, stackup: dict[str, Any], look:
         height += cover[..., 0] * 0.8
     rgba = np.dstack([np.clip(rgb, 0, 255), np.full((h, w), 255.0)]).astype(np.uint8)
     params = np.zeros((h, w, 4), np.uint8)
-    params[..., 0] = 200                                   # rough cut
+    params[..., 0] = 200  # rough cut
     params[..., 2] = np.clip(np.where(height > 0.75, 120, 0), 0, 255)
     hs = height - height.min()
     params[..., 3] = np.clip(hs / (hs.max() or 1.0) * 255, 0, 255).astype(np.uint8)
@@ -776,11 +903,11 @@ def _lin(rgb: tuple[int, int, int]) -> tuple[float, float, float]:
     def f(c):
         c /= 255.0
         return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
     return tuple(f(float(c)) for c in rgb)
 
 
-def _barrel(mesh: Mesh, outline: list[tuple[float, float]], thick: float,
-            material: int) -> None:
+def _barrel(mesh: Mesh, outline: list[tuple[float, float]], thick: float, material: int) -> None:
     """The inside wall of a drilled hole or slot along its outline (mm),
     facing in."""
     n = len(outline)
@@ -796,8 +923,12 @@ def _barrel(mesh: Mesh, outline: list[tuple[float, float]], thick: float,
         if nx * (cx - x) + ny * (cy - y) < 0:
             nx, ny = -nx, -ny
         k = math.hypot(nx, ny) or 1.0
-        ring.append((mesh.vertex((x, y, 0.0), (nx / k, ny / k, 0)),
-                     mesh.vertex((x, y, thick), (nx / k, ny / k, 0))))
+        ring.append(
+            (
+                mesh.vertex((x, y, 0.0), (nx / k, ny / k, 0)),
+                mesh.vertex((x, y, thick), (nx / k, ny / k, 0)),
+            )
+        )
     for (a0, a1), (b0, b1) in zip(ring, ring[1:], strict=False):
         mesh.face(a0, b1, b0, material)
         mesh.face(a0, a1, b1, material)
@@ -831,15 +962,24 @@ def _grid_mesh(mesh: Mesh, pts: np.ndarray, up: float, material: int) -> None:
                 mesh.face(a, d, c, material)
 
 
-def solder_joints(mesh: Mesh, geom: dict[str, Any], soldered: frozenset, at, thick: float,
-                  material: int, n: int = 16) -> int:
+def solder_joints(
+    mesh: Mesh,
+    geom: dict[str, Any],
+    soldered: frozenset,
+    at,
+    thick: float,
+    material: int,
+    n: int = 16,
+) -> int:
     """Reflowed solder on every pad of a fitted part, as it wets a joint:
     a smooth meniscus climbing from the pad's outer edge towards the
     part's terminal on surface pads, a cone round the pin on through-hole
     pads. Returns how many joints were made."""
     mm = MM_PER_MIL
-    centres = {c.get("des"): (float(c.get("x", 0)), float(c.get("y", 0)), c.get("layer"))
-               for c in geom.get("components") or []}
+    centres = {
+        c.get("des"): (float(c.get("x", 0)), float(c.get("y", 0)), c.get("layer"))
+        for c in geom.get("components") or []
+    }
     count = 0
     g = np.linspace(-1.0, 1.0, n)
     A, B = np.meshgrid(g, g)
@@ -853,12 +993,15 @@ def solder_joints(mesh: Mesh, geom: dict[str, Any], soldered: frozenset, at, thi
         x, y = float(p.get("x", 0)), float(p.get("y", 0))
         rot = math.radians(float(p.get("rotation", 0) or 0))
         c, s_ = math.cos(rot), math.sin(rot)
-        round_ = "round" in str(p.get("shape", "")).lower() and "rect" not in str(p.get("shape", "")).lower()
+        round_ = (
+            "round" in str(p.get("shape", "")).lower()
+            and "rect" not in str(p.get("shape", "")).lower()
+        )
         layer = p.get("layer")
         hole = float(p.get("hole_size", 0) or 0)
         if layer == "MultiLayer" and hole > 0:
             if p.get("plated", True) is False:
-                continue                       # an unplated hole takes no solder
+                continue  # an unplated hole takes no solder
             comp_side = centres.get(des, (0, 0, "TopLayer"))[2]
             # From the drill's edge out to the land's, whatever their shapes:
             # an oblong pad round a slot gets an oblong joint.
@@ -872,12 +1015,20 @@ def solder_joints(mesh: Mesh, geom: dict[str, Any], soldered: frozenset, at, thi
             R, T = np.meshgrid(rad, ang)
             rr = r_in[:, None] + (r_out - r_in)[:, None] * R
             ring_w = float(np.median(r_out - r_in))
-            for z0, up, scale in ((thick, 1.0, 0.35 if comp_side == "TopLayer" else 1.0),
-                                  (0.0, -1.0, 0.35 if comp_side == "BottomLayer" else 1.0)):
+            for z0, up, scale in (
+                (thick, 1.0, 0.35 if comp_side == "TopLayer" else 1.0),
+                (0.0, -1.0, 0.35 if comp_side == "BottomLayer" else 1.0),
+            ):
                 height = min(0.45, ring_w * mm * 0.9) * scale
                 zz = height * (1 - R) ** 2
-                xy = np.array([at(u, v) for u, v in zip((x + rr * np.cos(T)).ravel(),
-                                                        (y + rr * np.sin(T)).ravel(), strict=True)])
+                xy = np.array(
+                    [
+                        at(u, v)
+                        for u, v in zip(
+                            (x + rr * np.cos(T)).ravel(), (y + rr * np.sin(T)).ravel(), strict=True
+                        )
+                    ]
+                )
                 xy = xy.T.reshape(2, *R.shape)
                 pts = np.dstack([xy[0], xy[1], z0 + up * (zz + 0.002)])
                 _grid_mesh(mesh, pts, up, material)
@@ -911,11 +1062,13 @@ def solder_joints(mesh: Mesh, geom: dict[str, Any], soldered: frozenset, at, thi
             inner = np.where(sv > 0.85, 1 - ((sv - 0.85) / 0.15) ** 2, 1.0)
             side = np.sqrt(np.clip(1 - np.abs(across) ** 6, 0, 1))
             zz = pillow * rim + tall * rise * np.clip(inner, 0, 1) * side
-        a_, b_ = (_square_to_disc(A, B) if round_ else (A, B))
+        a_, b_ = _square_to_disc(A, B) if round_ else (A, B)
         lxp, lyp = a_ * hw, b_ * hh
         wx = x + lxp * c - lyp * s_
         wy = y + lxp * s_ + lyp * c
-        xy = np.array([at(u, v) for u, v in zip(wx.ravel(), wy.ravel(), strict=True)]).T.reshape(2, *A.shape)
+        xy = np.array([at(u, v) for u, v in zip(wx.ravel(), wy.ravel(), strict=True)]).T.reshape(
+            2, *A.shape
+        )
         pts = np.dstack([xy[0], xy[1], z0 + up * (zz + 0.002)])
         _grid_mesh(mesh, pts, up, material)
         count += 1

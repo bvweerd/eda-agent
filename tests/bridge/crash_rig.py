@@ -20,11 +20,20 @@ class _Frame:
 
 
 def _box(buttons=("OK",), title="Error"):
-    return {"title": title, "kind": "error", "message": [],
-            "ocr_text": ["x"], "hwnd": 99,
-            "buttons": [{"caption": b, "enabled": True} for b in buttons]}
+    return {
+        "title": title,
+        "kind": "error",
+        "message": [],
+        "ocr_text": ["x"],
+        "hwnd": 99,
+        "buttons": [{"caption": b, "enabled": True} for b in buttons],
+    }
 
 
 def _probe(box):
-    return {"blocked": True, "dialog_count": 1, "dialogs": [box],
-            "summary": f"Altium is BLOCKED by a modal. error: {box['title']!r}"}
+    return {
+        "blocked": True,
+        "dialog_count": 1,
+        "dialogs": [box],
+        "summary": f"Altium is BLOCKED by a modal. error: {box['title']!r}",
+    }

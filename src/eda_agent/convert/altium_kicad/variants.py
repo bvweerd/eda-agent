@@ -37,8 +37,11 @@ def plan(variants: list[dict[str, Any]]) -> dict[str, Any]:
                 continue
             kind = str(row.get("kind") or "").lower().replace("_", " ")
             entry = {"dnp": kind == "not fitted", "fields": {}}
-            given = {str(p.get("name")): str(p.get("value") or "")
-                     for p in row.get("parameters") or [] if p.get("name")}
+            given = {
+                str(p.get("name")): str(p.get("value") or "")
+                for p in row.get("parameters") or []
+                if p.get("name")
+            }
             for pname, pvalue in given.items():
                 if pname == "Comment":
                     if "Value" not in given:
@@ -51,8 +54,9 @@ def plan(variants: list[dict[str, Any]]) -> dict[str, Any]:
                     entry["fields"].setdefault("Value", alt)
                 link = row.get("alternate_link") or {}
                 if link.get("footprint") and link.get("same_footprint") is False:
-                    not_varied.append({"variant": name, "designator": ref,
-                                       "footprint": link["footprint"]})
+                    not_varied.append(
+                        {"variant": name, "designator": ref, "footprint": link["footprint"]}
+                    )
             if entry["dnp"] or entry["fields"]:
                 parts.setdefault(ref, {})[name] = entry
     return {"names": names, "parts": parts, "footprints_not_varied": not_varied}
@@ -85,8 +89,7 @@ def apply_sheet(sheet: list, parts: dict[str, dict[str, Any]]) -> int:
                 mine = parts.get(ref[1]) if ref is not None else None
                 if not mine:
                     continue
-                path[:] = [x for x in path if not (isinstance(x, list) and x
-                                                   and x[0] == "variant")]
+                path[:] = [x for x in path if not (isinstance(x, list) and x and x[0] == "variant")]
                 path.extend(_sch_block(n, e) for n, e in mine.items())
                 done += 1
     return done
@@ -96,8 +99,9 @@ def _q(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def apply_board(text: str, names: list[tuple[str, str]],
-                parts: dict[str, dict[str, Any]]) -> tuple[str, int]:
+def apply_board(
+    text: str, names: list[tuple[str, str]], parts: dict[str, dict[str, Any]]
+) -> tuple[str, int]:
     """The board's variant list after its setup, and each footprint's
     variant blocks before its end."""
     if not names:
@@ -121,9 +125,14 @@ def apply_board(text: str, names: list[tuple[str, str]],
         while end > a and text[end - 1] in " \t\n":
             end -= 1
         edits.append((end, body))
-    head = "\n\t(variants" + "".join(
-        f"\n\t\t(variant (name {_q(n)})" + (f" (description {_q(d)})" if d else "") + ")"
-        for n, d in names) + "\n\t)"
+    head = (
+        "\n\t(variants"
+        + "".join(
+            f"\n\t\t(variant (name {_q(n)})" + (f" (description {_q(d)})" if d else "") + ")"
+            for n, d in names
+        )
+        + "\n\t)"
+    )
     setup = next(iter(blocks(text, "setup")), None)
     at = setup[1] if setup else text.index("\n") + 1
     edits.append((at, head))
@@ -138,7 +147,7 @@ def _reference(item: str) -> str:
     if i < 0:
         return ""
     j = item.find('"', i + len(key))
-    return item[i + len(key):j]
+    return item[i + len(key) : j]
 
 
 def apply_project(pro_path: str, names: list[tuple[str, str]]) -> None:
@@ -153,6 +162,7 @@ def apply_project(pro_path: str, names: list[tuple[str, str]]) -> None:
         rows.append(row)
     data.setdefault("schematic", {})["variants"] = rows
     from ...atomicfile import replace_with_retry
+
     tmp = pro_path + ".eda-tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=2)

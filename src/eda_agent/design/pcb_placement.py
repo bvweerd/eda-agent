@@ -102,6 +102,7 @@ __all__ = [
 # Configuration dataclasses
 # --------------------------------------------------------------------------- #
 
+
 @dataclass
 class DesignRules:
     """Physical constraints the sizer and objective need.
@@ -199,14 +200,14 @@ class ConstructOptions:
     # construct_placement_best_of explores both so each design keeps its winner.
     seed_mode: str = "greedy"
     # Polish schedule.
-    max_moves: int = 0          # 0 => derive a short budget from N
-    cooling: float = 0.95       # geometric temperature decay per epoch
-    start_temp_fraction: float = 0.3   # begin already-cooled, for polish
+    max_moves: int = 0  # 0 => derive a short budget from N
+    cooling: float = 0.95  # geometric temperature decay per epoch
+    start_temp_fraction: float = 0.3  # begin already-cooled, for polish
     min_accept_rate: float = 0.01
     stale_epochs: int = 5
     probe_moves: int = 200
     # Construction.
-    signal_flow_alpha: float = 0.5     # blend of flow-rank vs centroid x
+    signal_flow_alpha: float = 0.5  # blend of flow-rank vs centroid x
     rotation_sweeps: int = 4
     max_shove_rounds: int = 80
     # Board-grow cap for the size<->placement closure loop. The loop stops as
@@ -234,6 +235,7 @@ class ConstructOptions:
 # --------------------------------------------------------------------------- #
 # Result dataclasses
 # --------------------------------------------------------------------------- #
+
 
 @dataclass
 class ObjectiveReport:
@@ -323,6 +325,7 @@ class ConstructResult:
 # in the tool layer can set them), but the engine degrades gracefully
 # when they are absent so it stays usable with the plain dataclass.
 
+
 def _role(comp: PlaceComp) -> str:
     """Best-effort role tag: 'ic' | 'decap' | 'connector' | 'mount' | ''."""
     return str(getattr(comp, "role", "") or "")
@@ -377,6 +380,7 @@ def _assigned_edge(comp: PlaceComp) -> str:
 # Geometry helpers
 # --------------------------------------------------------------------------- #
 
+
 def _eff_wh(comp: PlaceComp, rotation: float) -> tuple[float, float]:
     """Bounding-box (w, h) of ``comp`` at ``rotation`` (90/270 swaps w/h).
 
@@ -407,8 +411,14 @@ def _clamp(value: float, lo: float, hi: float) -> float:
 
 
 def _rect_overlap_area(
-    aw: float, ah: float, ax: float, ay: float,
-    bw: float, bh: float, bx: float, by: float,
+    aw: float,
+    ah: float,
+    ax: float,
+    ay: float,
+    bw: float,
+    bh: float,
+    bx: float,
+    by: float,
     clearance: float,
 ) -> float:
     """Overlap area of two clearance-inflated AABBs (0 if disjoint)."""
@@ -461,6 +471,7 @@ def _pin_world(
 # --------------------------------------------------------------------------- #
 # Decap <-> power-pin pairing
 # --------------------------------------------------------------------------- #
+
 
 def _rail_net_names(
     comps: list[PlaceComp],
@@ -749,6 +760,7 @@ def _pair_decaps_to_power_pins(
 # Side assignment
 # --------------------------------------------------------------------------- #
 
+
 def _assign_sides(
     comps: list[PlaceComp],
     rules: DesignRules,
@@ -766,6 +778,7 @@ def _assign_sides(
 # --------------------------------------------------------------------------- #
 # Board sizing
 # --------------------------------------------------------------------------- #
+
 
 def _quick_hull_aspect(
     comps: list[PlaceComp],
@@ -932,6 +945,7 @@ def _tighten_region(
 # Constructive seed
 # --------------------------------------------------------------------------- #
 
+
 def _golden_nudge(index: int) -> tuple[float, float]:
     """Deterministic spiral offset to break coincidence (sub-mil up)."""
     angle = index * 2.399963  # golden angle in radians
@@ -961,10 +975,7 @@ def _flow_rank(
                 adj[members[i]].add(members[j])
                 adj[members[j]].add(members[i])
 
-    roots = [
-        c.ref for c in comps
-        if _is_connector(c) or c.ref in fixed_pos or c.fixed
-    ]
+    roots = [c.ref for c in comps if _is_connector(c) or c.ref in fixed_pos or c.fixed]
     if not roots:
         return dict.fromkeys(refs, 0.5)
 
@@ -1060,9 +1071,7 @@ def constructive_seed(
     movable.sort(key=lambda c: (-deg.get(c.ref, 0), c.ref))
 
     rank = _flow_rank(comps, nets, fixed_pos)
-    has_roots = any(
-        _is_connector(c) or c.ref in fixed_pos or c.fixed for c in comps
-    )
+    has_roots = any(_is_connector(c) or c.ref in fixed_pos or c.fixed for c in comps)
     alpha = _SEED_FLOW_ALPHA if has_roots else 0.0
 
     nudge_index = 0
@@ -1094,8 +1103,7 @@ def constructive_seed(
         sy = _clamp(sy, ry_lo + hh, ry_hi - hh)
 
         # Nudge off coincidence with anything already placed.
-        if any(abs(pos[p][0] - sx) < 1e-6 and abs(pos[p][1] - sy) < 1e-6
-               for p in placed):
+        if any(abs(pos[p][0] - sx) < 1e-6 and abs(pos[p][1] - sy) < 1e-6 for p in placed):
             dx, dy = _golden_nudge(nudge_index)
             nudge_index += 1
             sx = _clamp(sx + dx, rx_lo + hw, rx_hi - hw)
@@ -1166,7 +1174,7 @@ def spectral_seed(
     norm_lap = inv_sqrt @ (np.diag(deg) - adj) @ inv_sqrt
     # Symmetric -> real eigenvalues; eigh returns them ascending.
     eigvals, eigvecs = np.linalg.eigh(norm_lap)
-    gen_vecs = inv_sqrt @ eigvecs           # back to L v = lambda D v vectors
+    gen_vecs = inv_sqrt @ eigvecs  # back to L v = lambda D v vectors
     order = np.argsort(eigvals)
     # order[0] is the trivial constant mode (lambda ~ 0); take the next two.
     vx = gen_vecs[:, order[1]]
@@ -1195,6 +1203,7 @@ def spectral_seed(
 # --------------------------------------------------------------------------- #
 # Objective
 # --------------------------------------------------------------------------- #
+
 
 def _net_world_points(
     comps: list[PlaceComp],
@@ -1292,7 +1301,7 @@ def _mst_edges(
     in_tree = [False] * n
     best_d = [math.inf] * n
     best_src = [0] * n
-    in_tree[0] = True   # seed the tree with point 0
+    in_tree[0] = True  # seed the tree with point 0
     for j in range(1, n):
         dx = pts[j][0] - pts[0][0]
         dy = pts[j][1] - pts[0][1]
@@ -1321,14 +1330,17 @@ def _mst_edges(
 
 
 def _segments_cross(
-    p1: tuple[float, float], q1: tuple[float, float],
-    p2: tuple[float, float], q2: tuple[float, float],
+    p1: tuple[float, float],
+    q1: tuple[float, float],
+    p2: tuple[float, float],
+    q2: tuple[float, float],
 ) -> bool:
     """True iff segment p1q1 properly crosses p2q2 at an interior point.
 
     Shared endpoints and collinear touching do NOT count -- only a real
     interior crossing (the case a router must resolve with a layer change).
     """
+
     def _orient(a, b, c) -> float:
         return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 
@@ -1340,8 +1352,14 @@ def _segments_cross(
     d3 = _orient(p1, q1, p2)
     d4 = _orient(p1, q1, q2)
     # Strict straddle on both sides => proper crossing.
-    return ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)) \
-        and d1 != 0 and d2 != 0 and d3 != 0 and d4 != 0
+    return (
+        ((d1 > 0) != (d2 > 0))
+        and ((d3 > 0) != (d4 > 0))
+        and d1 != 0
+        and d2 != 0
+        and d3 != 0
+        and d4 != 0
+    )
 
 
 def ratsnest_crossings(
@@ -1524,8 +1542,7 @@ def _nearest_ic_power_pin(
             continue
         rot = rotations.get(ic_ref, ic.rotation)
         side = sides.get(ic_ref, 1)
-        px, py = _pin_world(ic, (pos[ic_ref][0], pos[ic_ref][1]),
-                            rot, side, PlacePin(plx, ply, ""))
+        px, py = _pin_world(ic, (pos[ic_ref][0], pos[ic_ref][1]), rot, side, PlacePin(plx, ply, ""))
         d = math.hypot(dx0 - px, dy0 - py)
         if best_d is None or d < best_d:
             best_d = d
@@ -1544,8 +1561,7 @@ def _decap_term(
     by_ref = {c.ref: c for c in comps}
     total = 0.0
     for decap_ref, candidates in pairs.items():
-        nearest = _nearest_ic_power_pin(
-            decap_ref, candidates, by_ref, pos, rotations, sides)
+        nearest = _nearest_ic_power_pin(decap_ref, candidates, by_ref, pos, rotations, sides)
         if nearest is None:
             continue
         _, px, py = nearest
@@ -1576,14 +1592,12 @@ def decoupling_report(
     by_ref = {c.ref: c for c in comps}
     out: list[dict] = []
     for decap_ref, candidates in pairs.items():
-        nearest = _nearest_ic_power_pin(
-            decap_ref, candidates, by_ref, pos, rotations, sides)
+        nearest = _nearest_ic_power_pin(decap_ref, candidates, by_ref, pos, rotations, sides)
         if nearest is None:
             continue
         ic_ref, px, py = nearest
         dist = math.hypot(pos[decap_ref][0] - px, pos[decap_ref][1] - py)
-        out.append({"decap": decap_ref, "ic": ic_ref,
-                    "distance_mils": round(dist, 1)})
+        out.append({"decap": decap_ref, "ic": ic_ref, "distance_mils": round(dist, 1)})
     out.sort(key=lambda d: (-d["distance_mils"], d["decap"]))
     return out
 
@@ -1615,7 +1629,10 @@ def _conn_term(
         else:
             # No assigned band: distance to the nearest edge.
             d = min(
-                x - rx_lo, rx_hi - x, y - ry_lo, ry_hi - y,
+                x - rx_lo,
+                rx_hi - x,
+                y - ry_lo,
+                ry_hi - y,
             )
         total += d * d
     return total
@@ -1708,8 +1725,9 @@ def _is_legal(
     ``clear_value`` lets a caller that already computed the (O(n^2))
     courtyard-overlap term pass it in to skip recomputing it here.
     """
-    cv = clear_value if clear_value is not None \
-        else _clear_term(comps, pos, rotations, sides, rules)
+    cv = (
+        clear_value if clear_value is not None else _clear_term(comps, pos, rotations, sides, rules)
+    )
     if cv > 1e-3:
         return False
     rx_lo = min(region.x1, region.x2)
@@ -1726,8 +1744,7 @@ def _is_legal(
     return True
 
 
-def _utilization(comps: list[PlaceComp], region: BoardRegion,
-                 rules: DesignRules) -> float:
+def _utilization(comps: list[PlaceComp], region: BoardRegion, rules: DesignRules) -> float:
     board_area = region.width * region.height
     if board_area <= 0:
         return 0.0
@@ -1818,8 +1835,9 @@ def _match_term(
     for refs in groups.values():
         for i in range(len(refs)):
             for j in range(i + 1, len(refs)):
-                dist = math.hypot(pos[refs[i]][0] - pos[refs[j]][0],
-                                  pos[refs[i]][1] - pos[refs[j]][1])
+                dist = math.hypot(
+                    pos[refs[i]][0] - pos[refs[j]][0], pos[refs[i]][1] - pos[refs[j]][1]
+                )
                 total += (dist / diag) ** 2
     return total
 
@@ -1912,7 +1930,7 @@ def _match_centroid_term(
             centroids.append((cx, cy))
         tx = sum(c[0] for c in centroids) / len(centroids)
         ty = sum(c[1] for c in centroids) / len(centroids)
-        for (cx, cy) in centroids:
+        for cx, cy in centroids:
             total += (math.hypot(cx - tx, cy - ty) / diag) ** 2
     return total
 
@@ -1984,8 +2002,7 @@ def score(
         match_axis=match_axis_v,
         match_centroid=match_centroid_v,
         weighted_total=total,
-        legal=_is_legal(comps, pos, rotations, sides, region, rules,
-                        clear_value=clear_v),
+        legal=_is_legal(comps, pos, rotations, sides, region, rules, clear_value=clear_v),
         utilization=_utilization(comps, region, rules),
     )
 
@@ -1998,6 +2015,7 @@ def _default_cong_bins(comps: list[PlaceComp]) -> int:
 # --------------------------------------------------------------------------- #
 # Simulated-annealing polish
 # --------------------------------------------------------------------------- #
+
 
 def _metropolis_accept(
     delta_c: float,
@@ -2068,16 +2086,19 @@ def sa_polish(
         g = _match_group(c)
         if g:
             match_groups.setdefault(g, []).append(c.ref)
-    match_groups = {g: refs for g, refs in match_groups.items()
-                    if len(refs) >= 2 and any(r in movable_refs for r in refs)}
-    member_to_group = {r: g for g, refs in match_groups.items() for r in refs
-                       if r in movable_refs}
+    match_groups = {
+        g: refs
+        for g, refs in match_groups.items()
+        if len(refs) >= 2 and any(r in movable_refs for r in refs)
+    }
+    member_to_group = {r: g for g, refs in match_groups.items() for r in refs if r in movable_refs}
 
     def full_cost() -> float:
         # Pass the once-computed structural decap pairing so score() does not
         # rebuild it on every probe/move (it is position-independent).
-        return score(comps, pos, rotations, sides, nets, region,
-                     rules, weights, decap_pairs=decap_pairs).weighted_total
+        return score(
+            comps, pos, rotations, sides, nets, region, rules, weights, decap_pairs=decap_pairs
+        ).weighted_total
 
     cur_cost = full_cost()
 
@@ -2087,9 +2108,20 @@ def sa_polish(
     for _ in range(max(1, opts.probe_moves)):
         snap = _snapshot(pos, rotations, sides)
         _apply_random_move(
-            movable, by_ref, pos, rotations, sides, region, rules,
-            grid, decap_pairs, two_layer, opts, rng,
-            match_groups, member_to_group,
+            movable,
+            by_ref,
+            pos,
+            rotations,
+            sides,
+            region,
+            rules,
+            grid,
+            decap_pairs,
+            two_layer,
+            opts,
+            rng,
+            match_groups,
+            member_to_group,
         )
         d = abs(full_cost() - cur_cost)
         deltas.append(d)
@@ -2118,9 +2150,20 @@ def sa_polish(
     while moves_done < budget and temp > t_min:
         snap = _snapshot(pos, rotations, sides)
         _apply_random_move(
-            movable, by_ref, pos, rotations, sides, region, rules,
-            grid, decap_pairs, two_layer, opts, rng,
-            match_groups, member_to_group,
+            movable,
+            by_ref,
+            pos,
+            rotations,
+            sides,
+            region,
+            rules,
+            grid,
+            decap_pairs,
+            two_layer,
+            opts,
+            rng,
+            match_groups,
+            member_to_group,
         )
         new_cost = full_cost()
         delta = new_cost - cur_cost
@@ -2186,10 +2229,7 @@ def _restore(
 _ORIENTATIONS = (0.0, 90.0, 180.0, 270.0)
 
 
-_SLOT_DIRS = tuple(
-    (math.cos(k * math.pi / 4.0), math.sin(k * math.pi / 4.0))
-    for k in range(8)
-)
+_SLOT_DIRS = tuple((math.cos(k * math.pi / 4.0), math.sin(k * math.pi / 4.0)) for k in range(8))
 
 
 def _adjacent_slot(
@@ -2239,9 +2279,12 @@ def _adjacent_slot(
             if c.ref == m.ref or c.ref not in pos:
                 continue
             cw, ch = _eff_wh(c, rotations.get(c.ref, c.rotation))
-            if _rect_overlap_area(mw, mh, tx, ty, cw, ch,
-                                   pos[c.ref][0], pos[c.ref][1],
-                                   rules.component_clr) > 0.0:
+            if (
+                _rect_overlap_area(
+                    mw, mh, tx, ty, cw, ch, pos[c.ref][0], pos[c.ref][1], rules.component_clr
+                )
+                > 0.0
+            ):
                 clash = True
                 break
         if not clash:
@@ -2289,25 +2332,37 @@ def _decap_slot(
         sign = 1.0 if dx >= 0 else -1.0
         base_x = icx + sign * (icw / 2.0 + clr + ww / 2.0)
         base_y = py
-        pitch = hh + clr        # tangential step runs along y
+        pitch = hh + clr  # tangential step runs along y
     else:
         sign = 1.0 if dy >= 0 else -1.0
         base_y = icy + sign * (ich / 2.0 + clr + hh / 2.0)
         base_x = px
-        pitch = ww + clr        # tangential step runs along x
+        pitch = ww + clr  # tangential step runs along x
 
     my_side = sides.get(dref, 1)
     others = [
-        o for o in by_ref.values()
+        o
+        for o in by_ref.values()
         if o.ref != dref and o.ref in pos and sides.get(o.ref, 1) == my_side
     ]
 
     def _blocked(tx: float, ty: float) -> bool:
         for o in others:
             ow, oh = _eff_wh(o, rotations.get(o.ref, o.rotation))
-            if _rect_overlap_area(
-                ww, hh, tx, ty, ow, oh, pos[o.ref][0], pos[o.ref][1], clr,
-            ) > 0.0:
+            if (
+                _rect_overlap_area(
+                    ww,
+                    hh,
+                    tx,
+                    ty,
+                    ow,
+                    oh,
+                    pos[o.ref][0],
+                    pos[o.ref][1],
+                    clr,
+                )
+                > 0.0
+            ):
                 return True
         return False
 
@@ -2354,12 +2409,17 @@ def _apply_random_move(
     member_to_group = member_to_group or {}
 
     kinds = ["translate", "rotate", "swap", "flip", "decap", "match"]
-    w = np.array([
-        opts.move_translate, opts.move_rotate, opts.move_swap,
-        opts.move_flip if two_layer else 0.0,
-        opts.move_decap if decap_pairs else 0.0,
-        opts.move_match if match_groups else 0.0,
-    ], dtype=float)
+    w = np.array(
+        [
+            opts.move_translate,
+            opts.move_rotate,
+            opts.move_swap,
+            opts.move_flip if two_layer else 0.0,
+            opts.move_decap if decap_pairs else 0.0,
+            opts.move_match if match_groups else 0.0,
+        ],
+        dtype=float,
+    )
     if w.sum() <= 0:
         w = np.array([1.0, 0.0, 0.0, 0.0, 0.0])
     w = w / w.sum()
@@ -2413,14 +2473,22 @@ def _apply_random_move(
         if not decap_refs:
             return
         dref = decap_refs[int(rng.integers(len(decap_refs)))]
-        nearest = _nearest_ic_power_pin(
-            dref, decap_pairs[dref], by_ref, pos, rotations, sides)
+        nearest = _nearest_ic_power_pin(dref, decap_pairs[dref], by_ref, pos, rotations, sides)
         if nearest is None:
             return
         ic_ref, px, py = nearest
         tx, ty = _decap_slot(
-            dref, ic_ref, px, py, by_ref, pos, rotations, sides, rules,
-            (rx_lo, rx_hi, ry_lo, ry_hi), grid,
+            dref,
+            ic_ref,
+            px,
+            py,
+            by_ref,
+            pos,
+            rotations,
+            sides,
+            rules,
+            (rx_lo, rx_hi, ry_lo, ry_hi),
+            grid,
         )
         pos[dref][0] = tx
         pos[dref][1] = ty
@@ -2432,15 +2500,14 @@ def _apply_random_move(
             return
         mref = members[int(rng.integers(len(members)))]
         grp = member_to_group[mref]
-        mates = [r for r in match_groups.get(grp, ())
-                 if r != mref and r in pos]
+        mates = [r for r in match_groups.get(grp, ()) if r != mref and r in pos]
         if not mates:
             return
-        n = min(mates, key=lambda r: (pos[r][0] - pos[mref][0]) ** 2
-                + (pos[r][1] - pos[mref][1]) ** 2)
+        n = min(
+            mates, key=lambda r: (pos[r][0] - pos[mref][0]) ** 2 + (pos[r][1] - pos[mref][1]) ** 2
+        )
         m = by_ref[mref]
-        tx, ty = _adjacent_slot(
-            m, n, by_ref, pos, rotations, region, rules, grid)
+        tx, ty = _adjacent_slot(m, n, by_ref, pos, rotations, region, rules, grid)
         pos[mref][0] = tx
         pos[mref][1] = ty
 
@@ -2448,6 +2515,7 @@ def _apply_random_move(
 # --------------------------------------------------------------------------- #
 # Top-level constructor
 # --------------------------------------------------------------------------- #
+
 
 def _place_options(rules: DesignRules, opts: ConstructOptions) -> PlaceOptions:
     """Bridge ``DesignRules`` / ``ConstructOptions`` into the refiner's
@@ -2519,8 +2587,7 @@ def construct_placement(
     while True:
         pos = seed_fn(comps, nets, region, rules, rng, fixed_pos)
         # Dedicated greedy rotation pass before any annealing.
-        _optimize_rotations(comps, _as_tuple_pos(pos), nets, place_opts,
-                            rotations)
+        _optimize_rotations(comps, _as_tuple_pos(pos), nets, place_opts, rotations)
         # Hold pinned parts (connectors at their edge band, fixed parts)
         # while the shove spreads everything else around them.
         shove_comps = _pin_for_legalize(comps, fixed_pos)
@@ -2545,7 +2612,16 @@ def construct_placement(
 
     # Short cooled polish on the full objective.
     pos, rotations, sides, accepted, rejected = sa_polish(
-        comps, pos, rotations, sides, nets, region, rules, weights, opts, rng,
+        comps,
+        pos,
+        rotations,
+        sides,
+        nets,
+        region,
+        rules,
+        weights,
+        opts,
+        rng,
     )
 
     # The polish optimizes the weighted objective and can accept a
@@ -2557,10 +2633,7 @@ def construct_placement(
     _hard_shove(shove_comps, region, place_opts, pos, rotations)
     post_overlap = _clear_term(comps, pos, rotations, sides, rules)
     if post_overlap > 1e-3:
-        notes.append(
-            f"courtyard overlap {post_overlap:.0f} remains after post-polish "
-            f"legalization"
-        )
+        notes.append(f"courtyard overlap {post_overlap:.0f} remains after post-polish legalization")
 
     # Fit the outline to the final placement: size_board estimates before
     # placement and the legalizer only grows, so an over-estimated board is
@@ -2632,12 +2705,15 @@ def construct_placement_best_of(
     best: ConstructResult = None
     best_key = None
     for mode, s in jobs:
-        res = construct_placement(
-            comps, nets, rules, replace(base, seed=s, seed_mode=mode))
+        res = construct_placement(comps, nets, rules, replace(base, seed=s, seed_mode=mode))
         # Lower is better: legal beats illegal, then weighted_total. The
         # (mode, seed) tie-break keeps selection fully deterministic.
-        key = (0 if res.report.legal else 1, res.report.weighted_total,
-               0 if mode == "greedy" else 1, s)
+        key = (
+            0 if res.report.legal else 1,
+            res.report.weighted_total,
+            0 if mode == "greedy" else 1,
+            s,
+        )
         if best is None or key < best_key:
             best, best_key = res, key
 
@@ -2654,6 +2730,7 @@ def construct_placement_best_of(
 # --------------------------------------------------------------------------- #
 # Visual-driven repair + selection
 # --------------------------------------------------------------------------- #
+
 
 def _pin_world_points_for_ref(
     comp: PlaceComp,
@@ -2674,8 +2751,7 @@ def _pin_world_points_for_ref(
     for p in comp.pins:
         lx = sf * p.lx
         ly = p.ly
-        out.append((p.net, centroid[0] + lx * ct - ly * st,
-                    centroid[1] + lx * st + ly * ct))
+        out.append((p.net, centroid[0] + lx * ct - ly * st, centroid[1] + lx * st + ly * ct))
     return out
 
 
@@ -2704,9 +2780,7 @@ def _cluster_anchor(
     the cluster has no external signal connection to anchor against.
     """
     by_ref = {c.ref: c for c in comps}
-    group_nets = {
-        p.net for r in members if r in by_ref for p in by_ref[r].pins
-    }
+    group_nets = {p.net for r in members if r in by_ref for p in by_ref[r].pins}
     if not group_nets:
         return None, None
     counts = {n.name: len(set(n.refs)) for n in nets}
@@ -2722,8 +2796,11 @@ def _cluster_anchor(
         hit = [
             (wx, wy)
             for net, wx, wy in _pin_world_points_for_ref(
-                c, (centroids[c.ref][0], centroids[c.ref][1]),
-                rotations.get(c.ref, 0.0), sides.get(c.ref, 1))
+                c,
+                (centroids[c.ref][0], centroids[c.ref][1]),
+                rotations.get(c.ref, 0.0),
+                sides.get(c.ref, 1),
+            )
             if net in signal_nets
         ]
         if hit:
@@ -2786,10 +2863,13 @@ def tighten_match_clusters(
 
     def _combined(res: ConstructResult) -> float:
         cr = ratsnest_crossings(
-            comps, {r: [v[0], v[1]] for r, v in res.centroids.items()},
-            res.rotations, res.sides, nets)
-        vr = _vm.visual_report(comps, res.centroids, res.region,
-                               groups=groups, crossings=cr)
+            comps,
+            {r: [v[0], v[1]] for r, v in res.centroids.items()},
+            res.rotations,
+            res.sides,
+            nets,
+        )
+        vr = _vm.visual_report(comps, res.centroids, res.region, groups=groups, crossings=cr)
         legal_pen = 0.0 if res.report.legal else 1e9
         return res.report.weighted_total + vr.penalty + legal_pen
 
@@ -2801,8 +2881,7 @@ def tighten_match_clusters(
     moved = False
     for grp in scattered:
         members = set(members_by_group[grp])
-        anchor, anchor_ic = _cluster_anchor(
-            comps, nets, members, cen, rot, sides)
+        anchor, anchor_ic = _cluster_anchor(comps, nets, members, cen, rot, sides)
         if anchor is None or anchor_ic is None:
             continue
         ax, ay = anchor
@@ -2816,16 +2895,14 @@ def tighten_match_clusters(
         # Drop the cluster clear of the IC body: gap past the pin anchor,
         # members spaced wide enough on the perpendicular to start nearly
         # overlap-free (a too-tight drop lands the polish in a bad basin).
-        biggest = max(max(by_ref[r].w, by_ref[r].h) for r in members
-                      if r in by_ref)
+        biggest = max(max(by_ref[r].w, by_ref[r].h) for r in members if r in by_ref)
         gap = max(120.0, biggest * 0.75 + rules.component_clr * 2.0)
         cx0, cy0 = ax + dx * gap, ay + dy * gap
         ordered = sorted(members)
         step = max(110.0, biggest + rules.component_clr * 2.0)
         mid = (len(ordered) - 1) / 2.0
         for i, r in enumerate(ordered):
-            cen[r] = [cx0 + px * (i - mid) * step,
-                      cy0 + py * (i - mid) * step]
+            cen[r] = [cx0 + px * (i - mid) * step, cy0 + py * (i - mid) * step]
         moved = True
     if not moved:
         return result
@@ -2856,8 +2933,17 @@ def tighten_match_clusters(
     settle_w = replace(w, match=w.match * 4.0)
     rng = np.random.default_rng(seed)
     cen, rot, sides, _, _ = sa_polish(
-        comps, cen, rot, sides, nets, region, rules, settle_w,
-        ConstructOptions(max_moves=2000, seed=seed), rng)
+        comps,
+        cen,
+        rot,
+        sides,
+        nets,
+        region,
+        rules,
+        settle_w,
+        ConstructOptions(max_moves=2000, seed=seed),
+        rng,
+    )
 
     region = _tighten_region(comps, cen, rot, region, rules)
     report = score(comps, cen, rot, sides, nets, region, rules, w)
@@ -2869,9 +2955,8 @@ def tighten_match_clusters(
         centroids={r: (cen[r][0], cen[r][1]) for r in cen},
         rotations=dict(rot),
         sides=dict(sides),
-        notes=list(result.notes) + [
-            f"visual repair: tightened {len(scattered)} cluster(s) "
-            f"{','.join(scattered)}"],
+        notes=list(result.notes)
+        + [f"visual repair: tightened {len(scattered)} cluster(s) {','.join(scattered)}"],
     )
     if _combined(repaired) < base_combined:
         return repaired
@@ -2893,8 +2978,7 @@ def construct_placement_visual(
     entry point the tool layer uses so a crystal / matched group comes out
     clustered even when no single seed placed it well.
     """
-    best = construct_placement_best_of(
-        comps, nets, rules, seeds=seeds, base_opts=base_opts)
+    best = construct_placement_best_of(comps, nets, rules, seeds=seeds, base_opts=base_opts)
     if best is None:
         return best
     return tighten_match_clusters(comps, nets, rules, best)
@@ -2963,9 +3047,16 @@ def _pin_for_legalize(
         if c.fixed or c.ref in fixed_pos:
             out.append(
                 PlaceComp(
-                    ref=c.ref, w=c.w, h=c.h, cx=c.cx, cy=c.cy,
-                    layer=c.layer, fixed=True, rotation=c.rotation,
-                    pins=c.pins, rotatable=c.rotatable,
+                    ref=c.ref,
+                    w=c.w,
+                    h=c.h,
+                    cx=c.cx,
+                    cy=c.cy,
+                    layer=c.layer,
+                    fixed=True,
+                    rotation=c.rotation,
+                    pins=c.pins,
+                    rotatable=c.rotatable,
                 )
             )
         else:

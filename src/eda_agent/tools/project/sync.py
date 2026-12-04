@@ -60,9 +60,7 @@ def register(mcp):
         params = {}
         if project_path:
             params["project_path"] = project_path
-        result = await bridge.send_command_async(
-            "project.load_project_sheets", params
-        )
+        result = await bridge.send_command_async("project.load_project_sheets", params)
         return result
 
     @mcp.tool()
@@ -94,9 +92,7 @@ def register(mcp):
               - programmatic: True (marks this as the non-interactive path)
         """
         bridge = get_bridge()
-        result = await bridge.send_command_async(
-            "project.annotate", {"order": order}
-        )
+        result = await bridge.send_command_async("project.annotate", {"order": order})
         return result
 
     @mcp.tool()
@@ -119,8 +115,7 @@ def register(mcp):
         if project_path:
             params["project_path"] = project_path
         bridge = get_bridge()
-        return await bridge.send_command_async("project.get_erc_levels", params,
-                                               timeout=30.0)
+        return await bridge.send_command_async("project.get_erc_levels", params, timeout=30.0)
 
     @mcp.tool()
     async def proj_set_erc_levels(
@@ -152,15 +147,15 @@ def register(mcp):
         for kind, level in levels.items():
             # Altium splits each item at its first '=' and items at '~~'.
             if "~~" in str(kind) or "~~" in str(level) or "=" in str(kind):
-                return {"success": False,
-                        "error": f"{kind!r}: '~~' and '=' cannot appear in a type"}
-        params: dict[str, Any] = {
-            "levels": "~~".join(f"{k}={v}" for k, v in levels.items())}
+                return {
+                    "success": False,
+                    "error": f"{kind!r}: '~~' and '=' cannot appear in a type",
+                }
+        params: dict[str, Any] = {"levels": "~~".join(f"{k}={v}" for k, v in levels.items())}
         if project_path:
             params["project_path"] = project_path
         bridge = get_bridge()
-        out = await bridge.send_command_async("project.set_erc_levels", params,
-                                              timeout=30.0)
+        out = await bridge.send_command_async("project.set_erc_levels", params, timeout=30.0)
         if not isinstance(out, dict):
             return out
         out = dict(out)
@@ -169,7 +164,8 @@ def register(mcp):
             target = project_path or out.get("project", "")
             try:
                 reply = await bridge.send_command_async(
-                    "application.save_document", {"file_path": target}, timeout=60.0)
+                    "application.save_document", {"file_path": target}, timeout=60.0
+                )
                 out["saved"] = bool(isinstance(reply, dict) and reply.get("saved"))
             except Exception as exc:  # noqa: BLE001 - the error goes into the result
                 out["save_problem"] = str(exc)
@@ -195,9 +191,7 @@ def register(mcp):
         """
         bridge = get_bridge()
         params = {"project_path": project_path} if project_path else {}
-        return await bridge.send_command_async(
-            "project.force_recompile", params, timeout=120.0
-        )
+        return await bridge.send_command_async("project.force_recompile", params, timeout=120.0)
 
     @mcp.tool()
     async def proj_get_compile_freshness() -> dict[str, Any]:
@@ -217,9 +211,7 @@ def register(mcp):
             dirty_doc_count, dirty_docs[], project.
         """
         bridge = get_bridge()
-        return await bridge.send_command_async(
-            "project.get_compile_freshness", {}
-        )
+        return await bridge.send_command_async("project.get_compile_freshness", {})
 
     # ------------------------------------------------------------------
     # Design verification and cross-probing tools
@@ -247,9 +239,7 @@ def register(mcp):
         params: dict[str, Any] = {}
         if project_path:
             params["project_path"] = project_path
-        result = await bridge.send_command_async(
-            "project.compare_sch_pcb", params
-        )
+        result = await bridge.send_command_async("project.compare_sch_pcb", params)
         return result
 
     @mcp.tool()
@@ -275,8 +265,13 @@ def register(mcp):
         bridge = get_bridge()
         pairs_before = await _pair_names(bridge)
         result, driven = await send_answering(
-            bridge, "project.update_pcb", {}, change_order.TITLE, change_order.STEPS,
-            on_the_way=change_order.ON_THE_WAY)
+            bridge,
+            "project.update_pcb",
+            {},
+            change_order.TITLE,
+            change_order.STEPS,
+            on_the_way=change_order.ON_THE_WAY,
+        )
         failed = _record_change_order(result, driven)
         if isinstance(result, dict):
             try:
@@ -286,8 +281,9 @@ def register(mcp):
         return result
 
     @mcp.tool()
-    async def proj_update_from_libraries(target: str = "schematic",
-                                         document_path: str = "") -> dict[str, Any]:
+    async def proj_update_from_libraries(
+        target: str = "schematic", document_path: str = ""
+    ) -> dict[str, Any]:
         """Update the project's parts from their libraries: Tools > Update
         From Libraries (symbols, parameters, models) or Update From PCB
         Libraries (the board's footprints). Run as Altium's own process,
@@ -313,28 +309,43 @@ def register(mcp):
             return {"ok": False, "reason": 'target is "schematic" or "pcb"'}
         bridge = get_bridge()
         if document_path:
-            await bridge.send_command_async("application.set_active_document",
-                                            {"file_path": document_path})
+            await bridge.send_command_async(
+                "application.set_active_document", {"file_path": document_path}
+            )
         doc = await bridge.send_command_async("application.get_active_document", {})
         kind = str((doc or {}).get("document_kind", "")).upper() if isinstance(doc, dict) else ""
         want = "SCH" if target == "schematic" else "PCB"
         if kind != want:
-            return {"ok": False, "error": "WRONG_FOCUS", "document": (doc or {}).get("file_path"),
-                    "reason": f"a {'sheet' if want == 'SCH' else 'board'} of the project "
-                              f"must be in front (document_path), not {kind or 'nothing'}"}
+            return {
+                "ok": False,
+                "error": "WRONG_FOCUS",
+                "document": (doc or {}).get("file_path"),
+                "reason": f"a {'sheet' if want == 'SCH' else 'board'} of the project "
+                f"must be in front (document_path), not {kind or 'nothing'}",
+            }
         result, driven = await send_answering(
-            bridge, "generic.run_process", change_order.library_update_params(target),
-            change_order.TITLE, change_order.STEPS, timeout=900.0,
-            on_the_way=change_order.library_on_the_way())
-        out: dict[str, Any] = {"ok": isinstance(result, dict) and result.get("success") is not False,
-                               "target": target, "document": doc.get("file_path")}
+            bridge,
+            "generic.run_process",
+            change_order.library_update_params(target),
+            change_order.TITLE,
+            change_order.STEPS,
+            timeout=900.0,
+            on_the_way=change_order.library_on_the_way(),
+        )
+        out: dict[str, Any] = {
+            "ok": isinstance(result, dict) and result.get("success") is not False,
+            "target": target,
+            "document": doc.get("file_path"),
+        }
         _record_change_order(out, driven)
         if driven is None:
-            out["note"] = ("Dialogs is Manual (Config tab): the wizard was left to you "
-                           "and has been closed")
+            out["note"] = (
+                "Dialogs is Manual (Config tab): the wizard was left to you and has been closed"
+            )
         else:
-            out["updated"] = bool(driven.get("appeared")
-                                  and "Execute Changes" in (driven.get("done") or []))
+            out["updated"] = bool(
+                driven.get("appeared") and "Execute Changes" in (driven.get("done") or [])
+            )
             if not driven.get("appeared"):
                 out["note"] = "no change order appeared: nothing to update"
         return out
@@ -352,8 +363,13 @@ def register(mcp):
         """
         bridge = get_bridge()
         result, driven = await send_answering(
-            bridge, "project.update_schematic", {},
-            change_order.TITLE, change_order.STEPS, on_the_way=change_order.ON_THE_WAY)
+            bridge,
+            "project.update_schematic",
+            {},
+            change_order.TITLE,
+            change_order.STEPS,
+            on_the_way=change_order.ON_THE_WAY,
+        )
         _record_change_order(result, driven)
         return result
 
@@ -379,9 +395,7 @@ def register(mcp):
         params: dict[str, Any] = {}
         if project_path:
             params["project_path"] = project_path
-        result = await bridge.send_command_async(
-            "project.get_design_differences", params
-        )
+        result = await bridge.send_command_async("project.get_design_differences", params)
         return result
 
     @mcp.tool()

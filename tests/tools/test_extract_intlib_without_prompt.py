@@ -10,6 +10,7 @@ writes the sources under the names they have INSIDE the .IntLib, which need
 not be the .IntLib's own name, so the script lists the folder for what
 really appeared.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -35,8 +36,7 @@ def test_the_library_manager_extracts_into_the_sibling_folder():
     body = _body()
     assert "ExtractDir := ParentDir + BaseName + '\\';" in body
     make = body.index("ForceDirectories(ExtractDir)")
-    extract = body.index(
-        "IntegratedLibraryManager.ExtractSourcesToPath(IntLibPath, ExtractDir);")
+    extract = body.index("IntegratedLibraryManager.ExtractSourcesToPath(IntLibPath, ExtractDir);")
     assert make < extract
 
 
@@ -85,11 +85,17 @@ def _extract(monkeypatch, reply):
 
 
 def test_the_reply_is_passed_on(monkeypatch):
-    reply = {"extract_dir": r"C:\l\SEAM" + "\\", "extracted": True, "problem": "",
-             "sch_lib_path": r"C:\l\SEAM\SEAM.SchLib", "sch_lib_found": True,
-             "pcb_lib_path": r"C:\l\SEAM\V_SEAM.PcbLib", "pcb_lib_found": True,
-             "sch_libs": [r"C:\l\SEAM\SEAM.SchLib"],
-             "pcb_libs": [r"C:\l\SEAM\V_SEAM.PcbLib"]}
+    reply = {
+        "extract_dir": r"C:\l\SEAM" + "\\",
+        "extracted": True,
+        "problem": "",
+        "sch_lib_path": r"C:\l\SEAM\SEAM.SchLib",
+        "sch_lib_found": True,
+        "pcb_lib_path": r"C:\l\SEAM\V_SEAM.PcbLib",
+        "pcb_lib_found": True,
+        "sch_libs": [r"C:\l\SEAM\SEAM.SchLib"],
+        "pcb_libs": [r"C:\l\SEAM\V_SEAM.PcbLib"],
+    }
     out, sent = _extract(monkeypatch, reply)
     assert sent[0][0] == "library.extract_intlib"
     assert out["pcb_lib_path"].endswith("V_SEAM.PcbLib")
@@ -97,11 +103,18 @@ def test_the_reply_is_passed_on(monkeypatch):
 
 
 def test_nothing_extracted_is_a_failure(monkeypatch):
-    out, _ = _extract(monkeypatch, {
-        "extract_dir": r"C:\l\SEAM" + "\\", "extracted": False,
-        "problem": "the library manager raised an error",
-        "sch_lib_found": False, "pcb_lib_found": False,
-        "sch_libs": [], "pcb_libs": []})
+    out, _ = _extract(
+        monkeypatch,
+        {
+            "extract_dir": r"C:\l\SEAM" + "\\",
+            "extracted": False,
+            "problem": "the library manager raised an error",
+            "sch_lib_found": False,
+            "pcb_lib_found": False,
+            "sch_libs": [],
+            "pcb_libs": [],
+        },
+    )
     assert out["ok"] is False
     assert "nothing was extracted" in out["reason"]
     assert "raised an error" in out["reason"]

@@ -38,8 +38,11 @@ _DROP_FIELDS = ("FOOTPRINT",)
 
 
 def sheets_in(project_dir: str) -> list[str]:
-    return sorted(os.path.join(project_dir, f) for f in os.listdir(project_dir)
-                  if f.lower().endswith(".kicad_sch"))
+    return sorted(
+        os.path.join(project_dir, f)
+        for f in os.listdir(project_dir)
+        if f.lower().endswith(".kicad_sch")
+    )
 
 
 def canonical(lib_id: str, sheet_bases: list[str]) -> tuple[str, str, bool]:
@@ -53,7 +56,7 @@ def canonical(lib_id: str, sheet_bases: list[str]) -> tuple[str, str, bool]:
             break
     mirrored = name.startswith("mirrored_")
     if mirrored:
-        name = name[len("mirrored_"):]
+        name = name[len("mirrored_") :]
     suffix = "_" + lib
     plain = _LIBRARY_SUFFIX.sub("", name)
     if plain != name and plain.endswith(suffix):
@@ -63,7 +66,12 @@ def canonical(lib_id: str, sheet_bases: list[str]) -> tuple[str, str, bool]:
         # the name ends "_*".
         name = name[: -len(suffix)]
     # A unit index the importer appends to a repeated part ("_2").
-    name = re.sub(r"_" + re.escape(lib) + r"\.(IntLib|SchLib|LibPkg|DbLib)_\d+$", "", name, flags=re.IGNORECASE)
+    name = re.sub(
+        r"_" + re.escape(lib) + r"\.(IntLib|SchLib|LibPkg|DbLib)_\d+$",
+        "",
+        name,
+        flags=re.IGNORECASE,
+    )
     return lib, name, mirrored
 
 
@@ -90,8 +98,12 @@ def body(symbol_def: list) -> list:
             if s is not None and e is not None:
                 xs = sorted([float(s[1]), float(e[1])])
                 ys = sorted([float(s[2]), float(e[2])])
-                s[1], e[1], s[2], e[2] = (Sym(num(xs[0])), Sym(num(xs[1])),
-                                          Sym(num(ys[0])), Sym(num(ys[1])))
+                s[1], e[1], s[2], e[2] = (
+                    Sym(num(xs[0])),
+                    Sym(num(xs[1])),
+                    Sym(num(ys[0])),
+                    Sym(num(ys[1])),
+                )
         if x and x[0] == "symbol" and len(x) > 1 and isinstance(x[1], str):
             m = re.search(r"_(\d+)_(\d+)$", x[1])
             x[1] = f"UNIT_{m.group(1)}_{m.group(2)}" if m else "TOP"
@@ -139,6 +151,7 @@ def grid_offset(sheet: list) -> tuple[float, float]:
 
 def move(sheet: list, dx: float, dy: float) -> None:
     """Every coordinate of a sheet by (dx, dy); library symbols keep theirs."""
+
     def walk(x):
         if not isinstance(x, list) or (x and x[0] == "lib_symbols"):
             return
@@ -154,8 +167,7 @@ def move(sheet: list, dx: float, dy: float) -> None:
     walk(sheet)
 
 
-def normalize(project_dir: str, project_name: str,
-              footprints: dict[str, str]) -> dict[str, Any]:
+def normalize(project_dir: str, project_name: str, footprints: dict[str, str]) -> dict[str, Any]:
     """Project libraries, power symbols, fields and the grid, in place.
 
     ``footprints`` maps a designator to the board footprint's library id
@@ -167,8 +179,12 @@ def normalize(project_dir: str, project_name: str,
     libraries: dict[str, dict[str, list]] = {}
     bodies: dict[str, list] = {}
     power_names: dict[str, str] = {}
-    report: dict[str, Any] = {"sheets": [], "power_symbols": 0,
-                              "symbols_kept_apart": [], "fields_dropped": 0}
+    report: dict[str, Any] = {
+        "sheets": [],
+        "power_symbols": 0,
+        "symbols_kept_apart": [],
+        "fields_dropped": 0,
+    }
     power_count = 0
 
     def new_id(old: str, value: str = "") -> tuple[str, str]:
@@ -219,7 +235,7 @@ def normalize(project_dir: str, project_name: str,
             new[1] = nid
             for unit in find(new, "symbol"):
                 if isinstance(unit[1], str) and unit[1].startswith(base):
-                    unit[1] = part + unit[1][len(base):]
+                    unit[1] = part + unit[1][len(base) :]
             defs[nid] = new
 
         for s in instances:
@@ -272,8 +288,11 @@ def normalize(project_dir: str, project_name: str,
 
         for nid, d in defs.items():
             lib, part = nid.split(":", 1)
-            users = [s for s in instances if first(s, "lib_id") is not None
-                     and first(s, "lib_id")[1] == nid]
+            users = [
+                s
+                for s in instances
+                if first(s, "lib_id") is not None and first(s, "lib_id")[1] == nid
+            ]
             if users and lib != power_lib:
                 for name in ("Footprint", "Datasheet", "Description"):
                     pi, pd = prop(users[0], name), prop(d, name)
@@ -292,20 +311,29 @@ def normalize(project_dir: str, project_name: str,
         dx, dy = grid_offset(sheet)
         move(sheet, dx, dy)
         write(path, sheet)
-        report["sheets"].append({"sheet": os.path.basename(path),
-                                 "symbols": len(defs), "moved_mm": [dx, dy]})
+        report["sheets"].append(
+            {"sheet": os.path.basename(path), "symbols": len(defs), "moved_mm": [dx, dy]}
+        )
 
     for lib, parts in libraries.items():
-        out = [Sym("kicad_symbol_lib"), [Sym("version"), Sym("20251024")],
-               [Sym("generator"), "eda_agent"], [Sym("generator_version"), "10.0"]]
+        out = [
+            Sym("kicad_symbol_lib"),
+            [Sym("version"), Sym("20251024")],
+            [Sym("generator"), "eda_agent"],
+            [Sym("generator_version"), "10.0"],
+        ]
         for part, d in sorted(parts.items()):
             e = copy.deepcopy(d)
             e[1] = part
             out.append(e)
         write(os.path.join(project_dir, f"{lib}.kicad_sym"), out)
-    rows = "".join(f'  (lib (name "{lib}")(type "KiCad")(uri "${{KIPRJMOD}}/{lib}.kicad_sym")(options "")(descr ""))\n'
-                   for lib in sorted(libraries))
-    with open(os.path.join(project_dir, "sym-lib-table"), "w", encoding="utf-8", newline="\n") as fh:
+    rows = "".join(
+        f'  (lib (name "{lib}")(type "KiCad")(uri "${{KIPRJMOD}}/{lib}.kicad_sym")(options "")(descr ""))\n'
+        for lib in sorted(libraries)
+    )
+    with open(
+        os.path.join(project_dir, "sym-lib-table"), "w", encoding="utf-8", newline="\n"
+    ) as fh:
         fh.write(f"(sym_lib_table\n  (version 7)\n{rows})\n")
     report["power_symbols"] = power_count
     report["libraries"] = {lib: len(parts) for lib, parts in sorted(libraries.items())}
@@ -314,6 +342,7 @@ def normalize(project_dir: str, project_name: str,
 
 
 # --- wiring ---------------------------------------------------------------
+
 
 def _transform(px: float, py: float, angle: float, mirror: str | None) -> tuple[float, float]:
     """A library pin point placed on the sheet: library y-up to sheet
@@ -373,8 +402,10 @@ def _on_segment(p, a, b, tol: float = 1e-3) -> bool:
     (px, py), (ax, ay), (bx, by) = p, a, b
     if abs((bx - ax) * (py - ay) - (by - ay) * (px - ax)) > tol:
         return False
-    return (min(ax, bx) - tol <= px <= max(ax, bx) + tol
-            and min(ay, by) - tol <= py <= max(ay, by) + tol)
+    return (
+        min(ax, bx) - tol <= px <= max(ax, bx) + tol
+        and min(ay, by) - tol <= py <= max(ay, by) + tol
+    )
 
 
 def trim_stubs(sheet: list) -> dict[str, Any]:
@@ -389,8 +420,9 @@ def trim_stubs(sheet: list) -> dict[str, Any]:
     def connected(p, own):
         if p in points:
             return True
-        return any(k != own and (p in (a, b) or _on_segment(p, a, b))
-                   for k, (a, b) in enumerate(segments))
+        return any(
+            k != own and (p in (a, b) or _on_segment(p, a, b)) for k, (a, b) in enumerate(segments)
+        )
 
     for wi, w in enumerate(wires):
         pts = find(first(w, "pts"), "xy")
@@ -417,10 +449,22 @@ def trim_stubs(sheet: list) -> dict[str, Any]:
 
 
 #: Paper sizes in mm, as KiCad names them.
-_PAPER = {"A5": (210, 148), "A4": (297, 210), "A3": (420, 297), "A2": (594, 420),
-          "A1": (841, 594), "A0": (1189, 841), "A": (279.4, 215.9), "B": (431.8, 279.4),
-          "C": (558.8, 431.8), "D": (863.6, 558.8), "E": (1117.6, 863.6),
-          "USLetter": (279.4, 215.9), "USLegal": (355.6, 215.9), "USLedger": (431.8, 279.4)}
+_PAPER = {
+    "A5": (210, 148),
+    "A4": (297, 210),
+    "A3": (420, 297),
+    "A2": (594, 420),
+    "A1": (841, 594),
+    "A0": (1189, 841),
+    "A": (279.4, 215.9),
+    "B": (431.8, 279.4),
+    "C": (558.8, 431.8),
+    "D": (863.6, 558.8),
+    "E": (1117.6, 863.6),
+    "USLetter": (279.4, 215.9),
+    "USLegal": (355.6, 215.9),
+    "USLedger": (431.8, 279.4),
+}
 
 
 def _coords(node) -> list[tuple[float, float]]:
@@ -460,8 +504,9 @@ def _paper_size(sheet: list) -> tuple[float, float] | None:
     return size
 
 
-def remove_title_block(sheet: list, template_boxes: list | None = None,
-                       width: float = 130.0, height: float = 50.0) -> list[str]:
+def remove_title_block(
+    sheet: list, template_boxes: list | None = None, width: float = 130.0, height: float = 50.0
+) -> list[str]:
     """What the Altium sheet template drew, taken out: KiCad draws its own
     border and title block. ``template_boxes`` are the template objects'
     boxes as Altium reads them ([x1, y1, x2, y2] in mils, y up); a graphic
@@ -482,20 +527,24 @@ def remove_title_block(sheet: list, template_boxes: list | None = None,
             boxes.append((x1 - s, y1 - s, x2 + s, y2 + s))
 
         def drawn(pts):
-            return any(all(x1 <= x <= x2 and y1 <= y <= y2 for x, y in pts)
-                       for x1, y1, x2, y2 in boxes)
+            return any(
+                all(x1 <= x <= x2 and y1 <= y <= y2 for x, y in pts) for x1, y1, x2, y2 in boxes
+            )
     else:
         x0, y0 = size[0] - width, size[1] - height
 
         def drawn(pts):
             return all(x >= x0 and y >= y0 for x, y in pts)
+
     gone = []
     for e in list(sheet):
         if isinstance(e, list) and e and e[0] in _TEMPLATE_KINDS:
             pts = _coords(e)
             if pts and drawn(pts):
                 sheet.remove(e)
-                gone.append(e[1] if e[0] in ("text", "text_box") and isinstance(e[1], str) else str(e[0]))
+                gone.append(
+                    e[1] if e[0] in ("text", "text_box") and isinstance(e[1], str) else str(e[0])
+                )
     return gone
 
 
@@ -507,8 +556,10 @@ def set_title_block(sheet: list, fields: dict[str, str]) -> int:
     block = first(sheet, "title_block")
     if block is None:
         block = [Sym("title_block")]
-        at = next((i for i, e in enumerate(sheet) if isinstance(e, list) and e
-                   and e[0] == "lib_symbols"), len(sheet))
+        at = next(
+            (i for i, e in enumerate(sheet) if isinstance(e, list) and e and e[0] == "lib_symbols"),
+            len(sheet),
+        )
         sheet.insert(at, block)
     for key, value in fields.items():
         if key.startswith("comment "):
@@ -538,8 +589,9 @@ def power_flag_definition(kicad_share: str) -> list | None:
     return None
 
 
-def add_power_flag(sheet: list, at: tuple[float, float], reference: str,
-                   lib_id: str, project: str) -> None:
+def add_power_flag(
+    sheet: list, at: tuple[float, float], reference: str, lib_id: str, project: str
+) -> None:
     """A PWR_FLAG with its pin on ``at``."""
     path = None
     for s in find(sheet, "symbol"):
@@ -552,19 +604,40 @@ def add_power_flag(sheet: list, at: tuple[float, float], reference: str,
     x, y = at
 
     def field(name, value, dy):
-        return [Sym("property"), name, value, [Sym("at"), Sym(num(x)), Sym(num(y + dy)), Sym("0")],
-                [Sym("hide"), Sym("yes")],
-                [Sym("effects"), [Sym("font"), [Sym("size"), Sym("1.27"), Sym("1.27")]]]]
+        return [
+            Sym("property"),
+            name,
+            value,
+            [Sym("at"), Sym(num(x)), Sym(num(y + dy)), Sym("0")],
+            [Sym("hide"), Sym("yes")],
+            [Sym("effects"), [Sym("font"), [Sym("size"), Sym("1.27"), Sym("1.27")]]],
+        ]
 
-    symbol = [Sym("symbol"), [Sym("lib_id"), lib_id],
-              [Sym("at"), Sym(num(x)), Sym(num(y)), Sym("0")], [Sym("unit"), Sym("1")],
-              [Sym("exclude_from_sim"), Sym("no")], [Sym("in_bom"), Sym("yes")],
-              [Sym("on_board"), Sym("yes")], [Sym("dnp"), Sym("no")],
-              [Sym("uuid"), str(uuid.uuid4())],
-              field("Reference", reference, -1.905), field("Value", "PWR_FLAG", -3.81),
-              field("Footprint", "", 0), field("Datasheet", "~", 0),
-              [Sym("pin"), "1", [Sym("uuid"), str(uuid.uuid4())]]]
+    symbol = [
+        Sym("symbol"),
+        [Sym("lib_id"), lib_id],
+        [Sym("at"), Sym(num(x)), Sym(num(y)), Sym("0")],
+        [Sym("unit"), Sym("1")],
+        [Sym("exclude_from_sim"), Sym("no")],
+        [Sym("in_bom"), Sym("yes")],
+        [Sym("on_board"), Sym("yes")],
+        [Sym("dnp"), Sym("no")],
+        [Sym("uuid"), str(uuid.uuid4())],
+        field("Reference", reference, -1.905),
+        field("Value", "PWR_FLAG", -3.81),
+        field("Footprint", "", 0),
+        field("Datasheet", "~", 0),
+        [Sym("pin"), "1", [Sym("uuid"), str(uuid.uuid4())]],
+    ]
     if path is not None:
-        symbol.append([Sym("instances"), [Sym("project"), project,
-                       [Sym("path"), path, [Sym("reference"), reference], [Sym("unit"), Sym("1")]]]])
+        symbol.append(
+            [
+                Sym("instances"),
+                [
+                    Sym("project"),
+                    project,
+                    [Sym("path"), path, [Sym("reference"), reference], [Sym("unit"), Sym("1")]],
+                ],
+            ]
+        )
     sheet.append(symbol)

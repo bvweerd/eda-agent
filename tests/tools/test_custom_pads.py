@@ -8,6 +8,7 @@ designator, layer, anchor and outline, the outline encoded as a region's
 a region and links it to the pad as its custom shape, Altium's own route, and
 reads back whether the pad holds a custom shape.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -31,12 +32,13 @@ def test_the_anchor_defaults_to_a_point_inside_the_copper():
     """The L's box middle (40, 30) is in its notch, off the copper; the
     anchor, where a track is routed to, goes deep inside instead."""
     payload, problems = lib_mod._custom_pads_payload(
-        [{"designator": "1", "shape": "custom", "outline": _L}])
+        [{"designator": "1", "shape": "custom", "outline": _L}]
+    )
     assert problems == []
     f = _fields(payload)
     assert (f["designator"], f["layer"]) == ("1", "TopLayer")
     poly = lib_mod._outline_polygon(_L)
-    assert lib_mod._depth(poly, float(f["x"]), float(f["y"])) > 9.5   # legs are 20 wide
+    assert lib_mod._depth(poly, float(f["x"]), float(f["y"])) > 9.5  # legs are 20 wide
     assert f["points"] == "0,0/80,0/80,20/20,20/20,60/0,60"
     assert "arcs" not in f
 
@@ -53,7 +55,8 @@ def test_a_u_gets_its_anchor_in_a_leg_and_a_square_keeps_its_middle():
 def test_a_thru_hole_custom_pad_sends_its_hole():
     hexagon = [[1.5, 0], [0.75, 1.3], [-0.75, 1.3], [-1.5, 0], [-0.75, -1.3], [0.75, -1.3]]
     payload, problems = lib_mod._custom_pads_payload(
-        [{"designator": "1", "outline": hexagon, "x": 0, "y": 0, "hole_size": 1.0}])
+        [{"designator": "1", "outline": hexagon, "x": 0, "y": 0, "hole_size": 1.0}]
+    )
     assert problems == [] and _fields(payload)["hole_size"] == "1"
 
 
@@ -65,30 +68,42 @@ def test_the_script_puts_a_holed_custom_pad_on_the_multi_layer(fns):
 
 def test_an_anchor_given_outside_the_copper_is_refused():
     payload, problems = lib_mod._custom_pads_payload(
-        [{"designator": "1", "outline": _L, "x": 40, "y": 30}])
+        [{"designator": "1", "outline": _L, "x": 40, "y": 30}]
+    )
     assert payload == "" and "outside the outline" in problems[0]
 
 
 def test_an_arc_edge_goes_out_as_a_region_arc():
-    payload, _ = lib_mod._custom_pads_payload([{"designator": "3", "x": 0, "y": 0,
-        "outline": [[0, 0], [100, 0], [100, 100, 180], [0, 100]]}])
+    payload, _ = lib_mod._custom_pads_payload(
+        [
+            {
+                "designator": "3",
+                "x": 0,
+                "y": 0,
+                "outline": [[0, 0], [100, 0], [100, 100, 180], [0, 100]],
+            }
+        ]
+    )
     f = _fields(payload)
     assert f["arcs"].startswith("3,50,100,50,")
 
 
-@pytest.mark.parametrize("pad, says", [
-    ({"outline": _L}, "no designator"),
-    ({"designator": "1", "outline": [[0, 0], [1, 1]]}, "three points"),
-    ({"designator": "1", "outline": [[0, "a"], [1, 1], [2, 0]]}, "numbers"),
-    ({"designator": "1", "outline": _L, "hole_size": 30}, "inside the copper"),
-])
+@pytest.mark.parametrize(
+    "pad, says",
+    [
+        ({"outline": _L}, "no designator"),
+        ({"designator": "1", "outline": [[0, 0], [1, 1]]}, "three points"),
+        ({"designator": "1", "outline": [[0, "a"], [1, 1], [2, 0]]}, "numbers"),
+        ({"designator": "1", "outline": _L, "hole_size": 30}, "inside the copper"),
+    ],
+)
 def test_a_wrong_pad_is_named(pad, says):
     payload, problems = lib_mod._custom_pads_payload([pad])
     assert payload == "" and says in problems[0]
 
 
 def _Recorder():
-    return RecordingBridge(default={'added': 1})
+    return RecordingBridge(default={"added": 1})
 
 
 @pytest.fixture()
@@ -103,9 +118,14 @@ def tools(monkeypatch):
 
 def test_custom_pads_go_to_their_own_command_and_others_as_before(tools):
     found, rec = tools
-    asyncio.run(found["lib_add_footprint_pads"](pads=[
-        {"designator": "1", "shape": "custom", "outline": _L},
-        {"designator": "2", "x": 100, "y": 0, "shape": "rectangular"}]))
+    asyncio.run(
+        found["lib_add_footprint_pads"](
+            pads=[
+                {"designator": "1", "shape": "custom", "outline": _L},
+                {"designator": "2", "x": 100, "y": 0, "shape": "rectangular"},
+            ]
+        )
+    )
     commands = [c for c, _ in rec.sent]
     assert commands == ["library.add_footprint_custom_pads", "library.add_footprint_pads"]
     assert "custom" not in rec.sent[1][1]["pads"]
@@ -113,9 +133,14 @@ def test_custom_pads_go_to_their_own_command_and_others_as_before(tools):
 
 def test_a_bad_custom_pad_sends_nothing(tools):
     found, rec = tools
-    out = asyncio.run(found["lib_add_footprint_pads"](pads=[
-        {"designator": "1", "shape": "custom", "outline": [[0, 0]]},
-        {"designator": "2", "x": 100, "y": 0}]))
+    out = asyncio.run(
+        found["lib_add_footprint_pads"](
+            pads=[
+                {"designator": "1", "shape": "custom", "outline": [[0, 0]]},
+                {"designator": "2", "x": 100, "y": 0},
+            ]
+        )
+    )
     assert out["ok"] is False and rec.sent == []
 
 
@@ -144,8 +169,7 @@ def test_an_outline_is_rounded_by_kind_of_corner():
     """An L walked counterclockwise: five convex corners take corner_radius
     and turn left (+90), the one inside corner takes inside_radius and
     turns right (-90)."""
-    out, problem = lib_mod.round_outline([[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]],
-                                         0.1, 0.2)
+    out, problem = lib_mod.round_outline([[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]], 0.1, 0.2)
     assert problem == ""
     sweeps = [round(p[2], 6) for p in out if len(p) > 2]
     assert sweeps == [90, 90, 90, -90, 90, 90]
@@ -168,17 +192,33 @@ def test_an_edge_too_short_for_its_fillets_names_what_fits():
 
 
 def test_a_rounded_custom_pad_goes_out_with_its_fillet_arcs():
-    f = _fields(lib_mod._custom_pads_payload([{
-        "designator": "1", "shape": "custom", "outline": _L,
-        "corner_radius_length": 4, "inside_radius": 6}])[0])
+    f = _fields(
+        lib_mod._custom_pads_payload(
+            [
+                {
+                    "designator": "1",
+                    "shape": "custom",
+                    "outline": _L,
+                    "corner_radius_length": 4,
+                    "inside_radius": 6,
+                }
+            ]
+        )[0]
+    )
     assert len(f["arcs"].split("/")) == 6
     assert len(f["points"].split("/")) == 12
 
 
 def test_rounding_an_outline_that_already_has_arcs_is_refused():
-    _, problems = lib_mod._custom_pads_payload([{
-        "designator": "1", "outline": [[0, 0], [10, 0, 90], [10, 10], [0, 10]],
-        "inside_radius": 1}])
+    _, problems = lib_mod._custom_pads_payload(
+        [
+            {
+                "designator": "1",
+                "outline": [[0, 0], [10, 0, 90], [10, 10], [0, 10]],
+                "inside_radius": 1,
+            }
+        ]
+    )
     assert problems and "plain corners" in problems[0]
 
 

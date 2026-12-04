@@ -50,16 +50,22 @@ from scipy.sparse.csgraph import dijkstra
 BLOCKED = 1e12
 
 #: The eight in-plane moves: (dx, dy, length in cells).
-MOVES = ((1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0),
-         (1, 1, math.sqrt(2)), (1, -1, math.sqrt(2)),
-         (-1, 1, math.sqrt(2)), (-1, -1, math.sqrt(2)))
+MOVES = (
+    (1, 0, 1.0),
+    (-1, 0, 1.0),
+    (0, 1, 1.0),
+    (0, -1, 1.0),
+    (1, 1, math.sqrt(2)),
+    (1, -1, math.sqrt(2)),
+    (-1, 1, math.sqrt(2)),
+    (-1, -1, math.sqrt(2)),
+)
 
 
 class Window:
     """A box of the grid, and the cells in it that the search may use."""
 
-    def __init__(self, i0: int, j0: int, w: int, h: int, L: int,
-                 mask: np.ndarray | None = None):
+    def __init__(self, i0: int, j0: int, w: int, h: int, L: int, mask: np.ndarray | None = None):
         self.i0, self.j0, self.w, self.h, self.L = i0, j0, w, h, L
         self.mask = np.ones((h, w), dtype=bool) if mask is None else mask
         self.cy, self.cx = np.nonzero(self.mask)
@@ -106,9 +112,14 @@ class Window:
         return l, self.j0 + int(self.cy[r]), self.i0 + int(self.cx[r])
 
 
-def build_graph(win: Window, cell_cost: np.ndarray, via_cost: np.ndarray,
-                move_factor: np.ndarray, pitch: float,
-                potential: np.ndarray | None = None) -> csr_matrix:
+def build_graph(
+    win: Window,
+    cell_cost: np.ndarray,
+    via_cost: np.ndarray,
+    move_factor: np.ndarray,
+    pitch: float,
+    potential: np.ndarray | None = None,
+) -> csr_matrix:
     """``cell_cost`` (L, M) and ``via_cost`` (M,) per region cell: inf
     where barred.
 
@@ -148,15 +159,14 @@ def build_graph(win: Window, cell_cost: np.ndarray, via_cost: np.ndarray,
     blocked_cell = cc >= BLOCKED
     idx[:, :, 8] = nL + selfid[None, :]
     wt[:, :, 8] = vc[None, :] / 2.0 + blocked_cell * BLOCKED
-    hidx = (layer_base + selfid[None, :]).T                 # (M, L)
+    hidx = (layer_base + selfid[None, :]).T  # (M, L)
     hwt = vc[:, None] / 2.0 + blocked_cell.T * BLOCKED
     keep = wt < BLOCKED
     hkeep = hwt < BLOCKED
     data = np.concatenate([wt[keep], hwt[hkeep]])
     indices = np.concatenate([idx[keep], hidx[hkeep]])
     indptr = np.zeros(win.size + 1, dtype=np.int32)
-    np.cumsum(np.concatenate([keep.sum(axis=2).reshape(-1), hkeep.sum(axis=1)]),
-              out=indptr[1:])
+    np.cumsum(np.concatenate([keep.sum(axis=2).reshape(-1), hkeep.sum(axis=1)]), out=indptr[1:])
     return csr_matrix((data, indices, indptr), shape=(win.size, win.size), copy=False)
 
 
@@ -175,10 +185,15 @@ TURN_CLASS = np.array([[_turn_class(a, b) for b in range(8)] for a in range(8)])
 FRESH = 8
 #: ARRIVE[k]: the moves (a bit each) that reach the end of a stub leaving
 #: its pad by move k: heading back in along it, or 45 degrees off that.
-ARRIVE = [sum(1 << m for m in range(8)
-              if TURN_CLASS[next(j for j in range(8) if MOVES[j][:2] == (-MOVES[k][0],
-                                                                       -MOVES[k][1])), m] <= 1)
-          for k in range(8)]
+ARRIVE = [
+    sum(
+        1 << m
+        for m in range(8)
+        if TURN_CLASS[next(j for j in range(8) if MOVES[j][:2] == (-MOVES[k][0], -MOVES[k][1])), m]
+        <= 1
+    )
+    for k in range(8)
+]
 #: The most search states a search with turns may hold (about 17 bytes
 #: each in the compiled search); a larger region is searched without them.
 TURN_STATES = 6_000_000
@@ -210,9 +225,15 @@ class Turns:
         return w
 
 
-def build_graph_turning(win: Window, cell_cost: np.ndarray, via_cost: np.ndarray,
-                        move_factor: np.ndarray, pitch: float, turns: Turns,
-                        potential: np.ndarray | None = None) -> csr_matrix:
+def build_graph_turning(
+    win: Window,
+    cell_cost: np.ndarray,
+    via_cost: np.ndarray,
+    move_factor: np.ndarray,
+    pitch: float,
+    turns: Turns,
+    potential: np.ndarray | None = None,
+) -> csr_matrix:
     """build_graph for a search that knows which way each step went.
 
     A layer node has nine states, one for each move it was entered by and
@@ -246,7 +267,7 @@ def build_graph_turning(win: Window, cell_cost: np.ndarray, via_cost: np.ndarray
                 hit = np.zeros((L, M), dtype=bool)
                 hit[:, inside] = blocked_cell[:, side[inside]]
                 bar |= hit
-        src_node = layer_base + selfid[None, :]           # (L, M)
+        src_node = layer_base + selfid[None, :]  # (L, M)
         dst_node = layer_base + nb[None, :]
         for h in range(9):
             t = tw[h, k]
@@ -261,7 +282,7 @@ def build_graph_turning(win: Window, cell_cost: np.ndarray, via_cost: np.ndarray
             cols.append((dst_node * 9 + k)[keep])
             data.append(wk[keep])
     # Layer state to its via, and the via to each layer FRESH.
-    hv = vc[None, :] / 2.0 + blocked_cell * BLOCKED      # (L, M)
+    hv = vc[None, :] / 2.0 + blocked_cell * BLOCKED  # (L, M)
     ok = hv < BLOCKED
     via_state = 9 * nL + selfid
     for h in range(9):
@@ -271,12 +292,14 @@ def build_graph_turning(win: Window, cell_cost: np.ndarray, via_cost: np.ndarray
     rows.append(np.broadcast_to(via_state[None, :], (L, M))[ok])
     cols.append(((layer_base + selfid[None, :]) * 9 + FRESH)[ok])
     data.append(hv[ok])
-    return csr_matrix((np.concatenate(data), (np.concatenate(rows), np.concatenate(cols))),
-                      shape=(size, size))
+    return csr_matrix(
+        (np.concatenate(data), (np.concatenate(rows), np.concatenate(cols))), shape=(size, size)
+    )
 
 
-def turning_states(win: Window, sources: np.ndarray, targets: np.ndarray,
-                   heading=None, arrive=None) -> tuple[np.ndarray, np.ndarray]:
+def turning_states(
+    win: Window, sources: np.ndarray, targets: np.ndarray, heading=None, arrive=None
+) -> tuple[np.ndarray, np.ndarray]:
     """The search states of ``sources`` and ``targets`` (node ids) in a
     build_graph_turning graph.
 
@@ -287,21 +310,37 @@ def turning_states(win: Window, sources: np.ndarray, targets: np.ndarray,
     nL = win.n_layer
     sources = np.asarray(sources, dtype=np.int64)
     targets = np.asarray(targets, dtype=np.int64)
-    h = np.full(len(sources), FRESH, dtype=np.int64) if heading is None         else np.asarray(heading, dtype=np.int64)
-    src = np.unique(np.where(sources < nL, sources * 9 + np.minimum(h, FRESH),
-                             9 * nL + (sources - nL)))
-    a = np.full(len(targets), 255, dtype=np.int64) if arrive is None         else np.asarray(arrive, dtype=np.int64)
+    h = (
+        np.full(len(sources), FRESH, dtype=np.int64)
+        if heading is None
+        else np.asarray(heading, dtype=np.int64)
+    )
+    src = np.unique(
+        np.where(sources < nL, sources * 9 + np.minimum(h, FRESH), 9 * nL + (sources - nL))
+    )
+    a = (
+        np.full(len(targets), 255, dtype=np.int64)
+        if arrive is None
+        else np.asarray(arrive, dtype=np.int64)
+    )
     layer = targets < nL
     lt, la = targets[layer], a[layer]
     allowed = ((la[:, None] >> np.arange(8)[None, :]) & 1).astype(bool)
-    allowed = np.concatenate([allowed, (la != 0)[:, None]], axis=1)       # FRESH
+    allowed = np.concatenate([allowed, (la != 0)[:, None]], axis=1)  # FRESH
     states = (lt[:, None] * 9 + np.arange(9)[None, :])[allowed]
     vias = targets[~layer & (a != 0)]
     return src, np.unique(np.concatenate([states, 9 * nL + (vias - nL)]))
 
 
-def _turning_path(graph: csr_matrix, win: Window, sources: np.ndarray, targets: np.ndarray,
-                  limit: float, heading=None, arrive=None) -> list[int] | None:
+def _turning_path(
+    graph: csr_matrix,
+    win: Window,
+    sources: np.ndarray,
+    targets: np.ndarray,
+    limit: float,
+    heading=None,
+    arrive=None,
+) -> list[int] | None:
     """shortest_path on a build_graph_turning graph, in node ids."""
     nL = win.n_layer
     src, tgt = turning_states(win, sources, targets, heading, arrive)
@@ -311,16 +350,23 @@ def _turning_path(graph: csr_matrix, win: Window, sources: np.ndarray, targets: 
     return [s // 9 if s < 9 * nL else nL + (s - 9 * nL) for s in path]
 
 
-def shortest_path(graph: csr_matrix, sources: np.ndarray, targets: np.ndarray,
-                  limit: float) -> list[int] | None:
+def shortest_path(
+    graph: csr_matrix, sources: np.ndarray, targets: np.ndarray, limit: float
+) -> list[int] | None:
     """Cheapest path from any source to any target, as graph node ids."""
     if len(sources) == 0 or len(targets) == 0:
         return None
     # Arcs of BLOCKED or more are not in the graph (build_graph): a limit
     # past it would find nothing more.
     limit = min(limit, BLOCKED / 2)
-    dist, pred, _ = dijkstra(graph, directed=True, indices=np.unique(sources),
-                             return_predecessors=True, min_only=True, limit=limit)
+    dist, pred, _ = dijkstra(
+        graph,
+        directed=True,
+        indices=np.unique(sources),
+        return_predecessors=True,
+        min_only=True,
+        limit=limit,
+    )
     td = dist[targets]
     k = int(np.argmin(td))
     if not np.isfinite(td[k]) or td[k] >= BLOCKED:
@@ -357,11 +403,20 @@ def kernel() -> str:
     return "compiled" if compiled() is not None else "scipy"
 
 
-def find_path(win: Window, cell_cost: np.ndarray, via_cost: np.ndarray,
-              move_factor: np.ndarray, pitch: float, potential: np.ndarray | None,
-              sources: np.ndarray, targets: np.ndarray,
-              limits: tuple[float, ...], turns: Turns | None = None,
-              heading=None, arrive=None) -> list[int] | None:
+def find_path(
+    win: Window,
+    cell_cost: np.ndarray,
+    via_cost: np.ndarray,
+    move_factor: np.ndarray,
+    pitch: float,
+    potential: np.ndarray | None,
+    sources: np.ndarray,
+    targets: np.ndarray,
+    limits: tuple[float, ...],
+    turns: Turns | None = None,
+    heading=None,
+    arrive=None,
+) -> list[int] | None:
     """The cheapest path from any source to any target, as graph node ids,
     or None when none costs the last limit or less. With ``turns`` the
     search knows which way each step went and prices its turns, and
@@ -385,33 +440,49 @@ def find_path(win: Window, cell_cost: np.ndarray, via_cost: np.ndarray,
     lib = compiled()
     if lib is None:
         if turns is not None:
-            graph = build_graph_turning(win, cell_cost, via_cost, move_factor, pitch, turns,
-                                        potential)
+            graph = build_graph_turning(
+                win, cell_cost, via_cost, move_factor, pitch, turns, potential
+            )
+
             def search(limit):
-                return _turning_path(graph, win, sources, targets, limit,
-                                                             heading, arrive)
+                return _turning_path(graph, win, sources, targets, limit, heading, arrive)
         else:
             graph = build_graph(win, cell_cost, via_cost, move_factor, pitch, potential)
+
             def search(limit):
                 return shortest_path(graph, sources, targets, limit)
+
         for limit in limits:
             path = search(limit)
             if path is not None:
                 return path
         return None
+
     def f64(a):
         return np.ascontiguousarray(a, dtype="<f8").tobytes()
+
     def i32(a):
         return np.ascontiguousarray(a, dtype="<i4").tobytes()
+
     def i64(a):
         return np.ascontiguousarray(a, dtype="<i8").tobytes()
+
     return lib.shortest_path(
-        win.w, win.h, win.L, i32(win.cy), i32(win.cx), f64(cell_cost), f64(via_cost),
-        f64(move_factor), float(pitch), i64(sources), i64(targets), float(limits[-1]),
+        win.w,
+        win.h,
+        win.L,
+        i32(win.cy),
+        i32(win.cx),
+        f64(cell_cost),
+        f64(via_cost),
+        f64(move_factor),
+        float(pitch),
+        i64(sources),
+        i64(targets),
+        float(limits[-1]),
         None if potential is None else f64(potential),
         None if turns is None else list(turns.turn),
         bool(turns is not None and turns.no_squeeze),
-        None if turns is None or heading is None
-        else np.asarray(heading, dtype=np.uint8).tobytes(),
-        None if turns is None or arrive is None
-        else np.asarray(arrive, dtype=np.uint8).tobytes())
+        None if turns is None or heading is None else np.asarray(heading, dtype=np.uint8).tobytes(),
+        None if turns is None or arrive is None else np.asarray(arrive, dtype=np.uint8).tobytes(),
+    )

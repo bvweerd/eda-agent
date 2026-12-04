@@ -10,6 +10,7 @@ is a plain string: Altium's IterateRegions.pas reads it, GenerateSamples.pas
 writes it. Empty is allowed and clears the tag; a pad keeps refusing an
 empty name.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,7 +29,7 @@ def _generic():
 def _name_read_branch():
     body = _generic()["GetPCBProperty"]
     start = body.index("Else If PropName = 'Name' Then")
-    return body[start:body.index("Else If", start + 10)]
+    return body[start : body.index("Else If", start + 10)]
 
 
 def _set_body():
@@ -36,14 +37,16 @@ def _set_body():
 
 
 def test_a_region_reads_its_name():
-    assert "If Oid = eRegionObject Then Begin Rgn := Obj; Result := Rgn.Name; End;" \
+    assert (
+        "If Oid = eRegionObject Then Begin Rgn := Obj; Result := Rgn.Name; End;"
         in _name_read_branch()
+    )
 
 
 def test_a_region_writes_its_name_before_the_pad_checks_can_refuse_it():
     body = _set_body()
     start = body.index("Else If (PropName = 'Name') Or (PropName = 'Designator') Then")
-    branch = body[start:body.index("Else If (PropName", start + 10)]
+    branch = body[start : body.index("Else If (PropName", start + 10)]
     region = branch.index("If (Oid = eRegionObject) And (PropName = 'Name') Then")
     pad = branch.index("Else If Oid <> ePadObject Then")
     assert region < pad
@@ -54,8 +57,9 @@ def test_a_region_writes_its_name_before_the_pad_checks_can_refuse_it():
 def test_a_pad_still_refuses_an_empty_name():
     body = _set_body()
     pad = body.index("Else If (PropName = 'Name') Or (PropName = 'Designator') Then")
-    assert "Else If Trim(Value) = '' Then\n                Refused := True" in \
-        body[pad:pad + 400].replace("\r\n", "\n")
+    assert "Else If Trim(Value) = '' Then\n                Refused := True" in body[
+        pad : pad + 400
+    ].replace("\r\n", "\n")
 
 
 def test_place_region_names_the_region_before_it_is_added_and_echoes_it():
@@ -94,8 +98,7 @@ def test_no_name_is_sent_when_none_is_given(monkeypatch):
 
 def test_both_replies_read_the_name_back():
     """The rectangle and the outline branch each return the region's Name."""
-    src = (REPO / "scripts" / "altium"
-           / "PCB.pas").read_text(encoding="utf-8")
+    src = (REPO / "scripts" / "altium" / "PCB.pas").read_text(encoding="utf-8")
     start = src.index("Function PCB_PlaceRegion(")
-    body = src[start:src.index("\nEnd;", start)]
+    body = src[start : src.index("\nEnd;", start)]
     assert body.count("EscapeJsonString(Region.Name)") == 2

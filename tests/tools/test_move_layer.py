@@ -12,6 +12,7 @@ first. On a symmetric stack the move mirrors itself on the opposite
 layers; ``alone`` switches symmetry off for the move and must put it back
 whatever happens.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -57,14 +58,14 @@ def test_a_move_is_asked_for_before_it_is_made():
         assert can < move
     refuse = body.index("If Not Can Then")
     assert refuse < body.index("LayEd.IntelliMoveLayerUp(")
-    assert "Refused := True;" in body[refuse:refuse + 80]
+    assert "Refused := True;" in body[refuse : refuse + 80]
 
 
 def test_each_move_is_applied_to_the_board():
     body = _body()
-    loop = body[body.index("While Done < Steps Do"):body.index("Finally")]
+    loop = body[body.index("While Done < Steps Do") : body.index("Finally")]
     assert loop.index("Doc := LSM.OpenDocumentFromPcb(Board);") < loop.index("IntelliMoveLayerUp(")
-    after = loop[loop.index("IntelliMoveLayerDown("):]
+    after = loop[loop.index("IntelliMoveLayerDown(") :]
     assert after.index("Doc.ApplyToPcb(Board.FileName);") < after.index("Inc(Done);")
 
 
@@ -90,12 +91,11 @@ def test_bad_direction_and_steps_are_refused():
 
 def test_the_reply_says_what_happened():
     body = _body()
-    for key in ("steps_requested", "steps_done", "refused", "symmetric",
-                "alone", "stack"):
+    for key in ("steps_requested", "steps_done", "refused", "symmetric", "alone", "stack"):
         assert f"'{key}'" in body
     assert "JsonBool('mirrored', WasSym And Not Alone)" in body
-    assert '\'"order_before":\' + Before' in body
-    assert '\'"order_after":\' + MoveLayerStackOrder(Board)' in body
+    assert "'\"order_before\":' + Before" in body
+    assert "'\"order_after\":' + MoveLayerStackOrder(Board)" in body
     assert "MarkDocDirtyByPath(Board.FileName);" in body
 
 
@@ -107,19 +107,38 @@ def test_the_command_is_routed():
 _Mcp = FakeMcp
 
 
-_MANAGER = {"layers": [{"name": "L1", "type": "copper", "thickness_mils": 1.4},
-                       {"name": "D1", "type": "core", "thickness_mils": 8.0,
-                        "dielectric_constant": "4", "material": "FR4"}]}
-_BOARD = {"layers": [{"name": "L1", "kind": "copper", "thickness_mils": 1.4},
-                     {"name": "D1", "kind": "dielectric", "thickness_mils": 8.0,
-                      "constant": 4.0, "material": "FR4", "dielectric_type": 1}]}
-_STALE = {"layers": [{"name": "L1", "kind": "copper", "thickness_mils": 2.8},
-                     _BOARD["layers"][1]]}
+_MANAGER = {
+    "layers": [
+        {"name": "L1", "type": "copper", "thickness_mils": 1.4},
+        {
+            "name": "D1",
+            "type": "core",
+            "thickness_mils": 8.0,
+            "dielectric_constant": "4",
+            "material": "FR4",
+        },
+    ]
+}
+_BOARD = {
+    "layers": [
+        {"name": "L1", "kind": "copper", "thickness_mils": 1.4},
+        {
+            "name": "D1",
+            "kind": "dielectric",
+            "thickness_mils": 8.0,
+            "constant": 4.0,
+            "material": "FR4",
+            "dielectric_type": 1,
+        },
+    ]
+}
+_STALE = {"layers": [{"name": "L1", "kind": "copper", "thickness_mils": 2.8}, _BOARD["layers"][1]]}
 
 
 class _Bridge:
     """The two reads the guard makes answer a stack; pcb.move_layer is
     recorded in ``moves``."""
+
     def __init__(self, board=_BOARD):
         self.sent = []
         self.board = board
@@ -148,22 +167,24 @@ def _call(monkeypatch, board=_BOARD, **kw):
 
 def test_params_reach_the_script(monkeypatch):
     _, sent = _call(monkeypatch, layer=" Layer 2 ", direction="Down", steps=2, alone=True)
-    assert sent == [("pcb.move_layer", {
-        "layer": "Layer 2", "direction": "down", "steps": "2", "alone": "true"})]
+    assert sent == [
+        ("pcb.move_layer", {"layer": "Layer 2", "direction": "down", "steps": "2", "alone": "true"})
+    ]
 
 
 def test_defaults(monkeypatch):
     _, sent = _call(monkeypatch, layer="Layer 3", direction="up")
-    assert sent[0][1] == {"layer": "Layer 3", "direction": "up", "steps": "1",
-                          "alone": "false"}
+    assert sent[0][1] == {"layer": "Layer 3", "direction": "up", "steps": "1", "alone": "false"}
 
 
 def test_bad_input_is_refused_before_sending(monkeypatch):
-    for kw in ({"layer": "L2", "direction": "left"},
-               {"layer": "", "direction": "up"},
-               {"layer": "L2", "direction": "up", "steps": 0},
-               {"layer": "L2", "direction": "up", "steps": 65},
-               {"layer": "L2", "direction": "up", "steps": True}):
+    for kw in (
+        {"layer": "L2", "direction": "left"},
+        {"layer": "", "direction": "up"},
+        {"layer": "L2", "direction": "up", "steps": 0},
+        {"layer": "L2", "direction": "up", "steps": 65},
+        {"layer": "L2", "direction": "up", "steps": True},
+    ):
         out, sent = _call(monkeypatch, **kw)
         assert out["ok"] is False and not sent, kw
 
@@ -181,8 +202,9 @@ def test_the_edges_of_steps_are_accepted(monkeypatch):
 def test_a_stale_manager_refuses_the_move(monkeypatch):
     out, moves = _call(monkeypatch, board=_STALE, layer="L1", direction="down")
     assert out["ok"] is False and not moves
-    assert out["out_of_step"] == [{"layer": "L1", "field": "thickness_mils",
-                                   "board": 2.8, "stack_manager": 1.4}]
+    assert out["out_of_step"] == [
+        {"layer": "L1", "field": "thickness_mils", "board": 2.8, "stack_manager": 1.4}
+    ]
 
 
 def test_force_moves_a_stale_board_without_comparing(monkeypatch):

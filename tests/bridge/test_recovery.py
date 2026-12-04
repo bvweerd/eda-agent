@@ -24,8 +24,9 @@ def test_guidance_for_each_fault():
 
 
 def test_stuck_and_dead_differ():
-    assert recovery_guidance(STUCK_HANDLER)["diagnosis"] != \
-        recovery_guidance(DEAD_LOOP)["diagnosis"]
+    assert (
+        recovery_guidance(STUCK_HANDLER)["diagnosis"] != recovery_guidance(DEAD_LOOP)["diagnosis"]
+    )
 
 
 def test_unknown_fault_has_fallback():
@@ -42,8 +43,7 @@ def test_recovery_message_is_numbered_and_actionable():
 
 
 def test_timeout_error_carries_recovery_details():
-    err = AltiumTimeoutError(
-        "boom", details={"recovery": recovery_guidance(STUCK_HANDLER)})
+    err = AltiumTimeoutError("boom", details={"recovery": recovery_guidance(STUCK_HANDLER)})
     assert err.code == "ALTIUM_TIMEOUT"
     assert err.details["recovery"]["fault"] == STUCK_HANDLER
     assert err.details["recovery"]["steps"]

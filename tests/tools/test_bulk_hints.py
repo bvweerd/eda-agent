@@ -46,8 +46,7 @@ class TestBulkHintTracker:
 
     def test_a_tool_that_takes_items_is_pointed_at_them(self):
         for _ in range(2):
-            assert BulkHintTracker.record_and_hint("pcb_place_arc",
-                                                   takes_items=True) is None
+            assert BulkHintTracker.record_and_hint("pcb_place_arc", takes_items=True) is None
         hint = BulkHintTracker.record_and_hint("pcb_place_arc", takes_items=True)
         assert hint["bulk_tool"] == "pcb_place_arc"
         assert "pcb_place_arc items=[" in hint["hint"]
@@ -59,6 +58,7 @@ class TestBulkHintTracker:
 
         async def place_thing(x: float) -> dict:
             return {"placed": x}
+
         tool = with_items(place_thing, "pcb_place_thing")
         replies = [asyncio.run(tool(x=i)) for i in range(3)]
         assert "_hint_bulk" not in replies[0] and "_hint_bulk" not in replies[1]
@@ -66,8 +66,7 @@ class TestBulkHintTracker:
 
     def test_design_authoring_tools_nudge_to_compose(self):
         # looping add_part / add_block / connect_bus steers to compose_netlist
-        for tool in ("design_add_part", "design_add_circuit_block",
-                     "design_connect_bus"):
+        for tool in ("design_add_part", "design_add_circuit_block", "design_connect_bus"):
             BulkHintTracker.reset()
             hint = None
             for _ in range(5):
@@ -80,8 +79,7 @@ class TestBulkHintTracker:
     def test_compose_netlist_never_self_nudges(self):
         # the bulk tool itself must not be registered as a singular source
         for _ in range(10):
-            assert BulkHintTracker.record_and_hint(
-                "design_compose_netlist") is None
+            assert BulkHintTracker.record_and_hint("design_compose_netlist") is None
 
     def test_distinct_tools_tracked_separately(self):
         for _ in range(2):

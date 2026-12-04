@@ -14,14 +14,14 @@ from collections import defaultdict
 from typing import Any
 
 
-def order_by_connectivity(parts: list[dict[str, Any]],
-                          nets: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def order_by_connectivity(
+    parts: list[dict[str, Any]], nets: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
     """Return ``parts`` reordered so net-connected parts are adjacent."""
     refset = {p.get("refdes", "") for p in parts if p.get("refdes")}
     adj: dict[str, set] = defaultdict(set)
     for net in nets:
-        refs = [n.get("refdes") or n.get("reference", "")
-                for n in net.get("nodes", [])]
+        refs = [n.get("refdes") or n.get("reference", "") for n in net.get("nodes", [])]
         refs = [r for r in refs if r in refset]
         for a in refs:
             for b in refs:

@@ -3,6 +3,7 @@
 # Copyright (c) 2026 Vincent Himpe <vincent.himpe@gmail.com>
 """A board's texts and parts as rows kinds, and tracks, arcs and texts made
 and removed in bulk on a board and in a footprint."""
+
 import asyncio
 
 from eda_agent.tools import rows as rows_tools
@@ -20,14 +21,35 @@ _Mcp = FakeMcp
 
 class _Bridge:
     _TRACK = [_w(n, "l") for n in ("x1", "y1", "x2", "y2", "width")] + [_w("layer", "s")]
-    KINDS = {"kinds": [
-        {"doc": "pcb", "kind": "track", "container_guard": "",
-         "fields": [{"name": "id", "type": "s"}, {"name": "net", "type": "s"}] + _TRACK},
-        {"doc": "pcblib", "kind": "track", "container_guard": "footprint",
-         "fields": [{"name": "id", "type": "s"}, {"name": "footprint", "type": "s"}] + _TRACK},
-        {"doc": "pcblib", "kind": "arc", "container_guard": "footprint",
-         "fields": [{"name": "id", "type": "s"}, _w("layer", "s"), _w("x", "l"), _w("y", "l"),
-                    _w("radius", "l")]}]}
+    KINDS = {
+        "kinds": [
+            {
+                "doc": "pcb",
+                "kind": "track",
+                "container_guard": "",
+                "fields": [{"name": "id", "type": "s"}, {"name": "net", "type": "s"}] + _TRACK,
+            },
+            {
+                "doc": "pcblib",
+                "kind": "track",
+                "container_guard": "footprint",
+                "fields": [{"name": "id", "type": "s"}, {"name": "footprint", "type": "s"}]
+                + _TRACK,
+            },
+            {
+                "doc": "pcblib",
+                "kind": "arc",
+                "container_guard": "footprint",
+                "fields": [
+                    {"name": "id", "type": "s"},
+                    _w("layer", "s"),
+                    _w("x", "l"),
+                    _w("y", "l"),
+                    _w("radius", "l"),
+                ],
+            },
+        ]
+    }
 
     def __init__(self):
         self.sent = []
@@ -99,40 +121,52 @@ def test_the_bridge_has_the_board_text_and_part_kinds():
         assert f"'pcb/{kind}':     Result := RowsPcbRead('{kind}', Params, RequestId);" in rows
         assert f"'pcb/{kind}':     Result := RowsPcbWrite('{kind}', Params, RequestId);" in rows
     src = (SCRIPTS / "RowsPcb.pas").read_text(encoding="utf-8")
-    text_set = src[src.index("Function RowsPcbTextSet"):src.index("Function RowsPcbPartSet")]
+    text_set = src[src.index("Function RowsPcbTextSet") : src.index("Function RowsPcbPartSet")]
     # a designator is never renamed; a turn is followed by the zero move (#305)
     assert "If Txt.IsDesignator Then Result := False" in text_set
-    assert text_set.index("Txt.Rotation := RowsAngleDeg(Value);") < text_set.index("Txt.MoveByXY(0, 0);")
-    part_set = src[src.index("Function RowsPcbPartSet"):src.index("{ One field of a board track or arc")]
+    assert text_set.index("Txt.Rotation := RowsAngleDeg(Value);") < text_set.index(
+        "Txt.MoveByXY(0, 0);"
+    )
+    part_set = src[
+        src.index("Function RowsPcbPartSet") : src.index("{ One field of a board track or arc")
+    ]
     # a part is MOVED (assigning x leaves its pads behind); a union goes to all it owns
     assert "Comp.MoveByXY(Delta, 0);" in part_set and "Comp.x :=" not in part_set
     assert "PCBSetComponentUnion(Comp, N);" in part_set
-    walk = src[src.index("Function RowsPcbWalk"):src.index("Function RowsPcbScope(")]
+    walk = src[src.index("Function RowsPcbWalk") : src.index("Function RowsPcbScope(")]
     assert "Try Txt := Comp.Name; Except Txt := Nil; End;" in walk
 
 
 def test_removals_never_take_what_a_part_or_a_pour_owns():
     src = (SCRIPTS / "RowsCreate.pas").read_text(encoding="utf-8")
-    board = src[src.index("Function RowsPcbDelete"):src.index("{ UnitStamp_RowsCreate")]
+    board = src[src.index("Function RowsPcbDelete") : src.index("{ UnitStamp_RowsCreate")]
     assert "OwnerWant := 'free';" in board and "PouredWant := 'exclude';" in board
     assert "And (Everything <> 'true') Then" in board
-    assert board.count("'collect'") == 2          # the find, and the count after
-    lib = src[src.index("Function RowsPcbLibDelete("):src.index("Function RowsPcbCreateSpec")]
+    assert board.count("'collect'") == 2  # the find, and the count after
+    lib = src[src.index("Function RowsPcbLibDelete(") : src.index("Function RowsPcbCreateSpec")]
     # the footprint is off screen while it loses objects, and comes back
     assert lib.index("FootprintToHoldFocus(PcbLib, Target, TempMade)") < lib.index(
-        "Target.RemovePCBObject(Prim);")
+        "Target.RemovePCBObject(Prim);"
+    )
     assert "PcbLib.SetState_CurrentComponent(Target);" in lib
     assert "PCBServer.DestroyPCBLibComp(Holder);" in lib
     # removed while its iterator is open
     assert lib.index("Target.RemovePCBObject(Prim);") < lib.index(
-        "Target.GroupIterator_Destroy(GrpIter);", lib.index("Target.RemovePCBObject(Prim);"))
+        "Target.GroupIterator_Destroy(GrpIter);", lib.index("Target.RemovePCBObject(Prim);")
+    )
 
 
 def test_an_outline_carries_its_arcs_as_sweeps():
-    wire = rows_tools.to_wire("outline", "o", [[0, 0], [10, 0, 90], [10, 10], [0, 10, -45.5]], "mil")
+    wire = rows_tools.to_wire(
+        "outline", "o", [[0, 0], [10, 0, 90], [10, 10], [0, 10, -45.5]], "mil"
+    )
     assert wire == "0,0;100000,0,900000;100000,100000;0,100000,-455000"
     assert rows_tools.from_wire("o", wire, "mil") == [
-        [0.0, 0.0, 0.0], [10.0, 0.0, 90.0], [10.0, 10.0, 0.0], [0.0, 10.0, -45.5]]
+        [0.0, 0.0, 0.0],
+        [10.0, 0.0, 90.0],
+        [10.0, 10.0, 0.0],
+        [0.0, 10.0, -45.5],
+    ]
     assert rows_tools.to_wire("outline", "o", "0,0;1,0;1,1", "coord") == "0,0;1,0;1,1"
     for bad in ([[0, 0], [1, 1]], [[0, 0], [1, 0, 360], [1, 1]], [[0, 0, 1, 2], [1, 0], [1, 1]]):
         try:
@@ -150,13 +184,15 @@ def test_regions_are_made_and_removed_on_a_board_and_in_a_footprint():
     assert "'pcb/region':   Result := RowsPcbRead('region', Params, RequestId);" in rows
     assert "'pcblib/region': Result := RowsPcbLibMoreWrite(Params, RequestId, 'region');" in rows
     core = (SCRIPTS / "RowsCore.pas").read_text(encoding="utf-8")
-    apply = core[core.index("Function RowsOutlineApply"):core.index("Function RowsRegionOwnGet")]
+    apply = core[core.index("Function RowsOutlineApply") : core.index("Function RowsRegionOwnGet")]
     # all straight on a fresh region: the plain contour; else shape segments,
     # checked before the shape is touched, the contour made from the shape last
     assert "If (Not AnyArc) And (Have = 0) Then" in apply
     assert apply.index("Result := False;", apply.index("every arc can be built")) < apply.index(
-        "Region.ShapeSegmentCount := 0;")
+        "Region.ShapeSegmentCount := 0;"
+    )
     assert apply.index("Region.ShapeSegments[I - 1] := Seg;") < apply.index(
-        "Region.UpdateContourFromShape(True);")
+        "Region.UpdateContourFromShape(True);"
+    )
     create = (SCRIPTS / "RowsCreate.pas").read_text(encoding="utf-8")
     assert create.count("a new region needs outline=;") == 2

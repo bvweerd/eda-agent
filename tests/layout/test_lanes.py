@@ -49,6 +49,7 @@ def _segments(out, net):
 def _cross(a, b, c, d) -> bool:
     def o(p, q, r):
         return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
     return (o(a, b, c) * o(a, b, d) < 0) and (o(c, d, a) * o(c, d, b) < 0)
 
 
@@ -71,12 +72,16 @@ def test_a_four_net_bus_is_laid_as_nested_lanes_that_never_cross():
     # clearance, each its neighbour's distance from the next.
     width = max(t.width for t in out.tracks if t.net in nets)
     pitch = width + r.c
-    caps = {n: [geom.capsule(a[0], a[1], c[0], c[1], 0.0) for a, c in _segments(out, n)]
-            for n in nets}
+    caps = {
+        n: [geom.capsule(a[0], a[1], c[0], c[1], 0.0) for a, c in _segments(out, n)] for n in nets
+    }
     for i in range(3):
         a, c = nets[i], nets[i + 1]
-        gaps = [min(geom.clearance(s, t) for t in caps[c]) for s in caps[a]
-                if math.dist(s.pts[0], s.pts[-1]) > 60.0]
+        gaps = [
+            min(geom.clearance(s, t) for t in caps[c])
+            for s in caps[a]
+            if math.dist(s.pts[0], s.pts[-1]) > 60.0
+        ]
         assert gaps and all(abs(g - pitch) < 0.05 for g in gaps), (a, c, gaps)
 
 
@@ -97,13 +102,19 @@ def test_dog_bones_in_a_buss_way_are_taken_up_and_planned_again_round_it():
 
     b = _board(w=360, h=600, layers=("TopLayer", "MidLayer1", "MidLayer2", "BottomLayer"))
     whole = [(-5, -5), (365, -5), (365, 605), (-5, 605)]
-    b.regions = [Region("MidLayer1", whole, [], "GND", "pour_boundary"),
-                 Region("MidLayer2", whole, [], "VCC", "pour_boundary")]
+    b.regions = [
+        Region("MidLayer1", whole, [], "GND", "pour_boundary"),
+        Region("MidLayer2", whole, [], "VCC", "pour_boundary"),
+    ]
     for k in range(4):
         b.pads.append(_long("U1", str(k + 1), 142.5 + 25 * k, 80, f"D{k}"))
         b.pads.append(_long("U2", str(k + 1), 142.5 + 25 * k, 520, f"D{k}"))
-    b.pads += [_pad("C1", "1", 65, 300, "VCC", size=24.0), _pad("C1", "2", 125, 300, "GND", size=24.0),
-               _pad("C2", "1", 295, 300, "VCC", size=24.0), _pad("C2", "2", 235, 300, "GND", size=24.0)]
+    b.pads += [
+        _pad("C1", "1", 65, 300, "VCC", size=24.0),
+        _pad("C1", "2", 125, 300, "GND", size=24.0),
+        _pad("C2", "1", 295, 300, "VCC", size=24.0),
+        _pad("C2", "2", 235, 300, "GND", size=24.0),
+    ]
     r, out, drc, rep = _route(b)
     assert drc.completion == 1.0 and not drc.violations
     (bus,) = rep["buses"]
@@ -117,10 +128,13 @@ def test_dog_bones_in_a_buss_way_are_taken_up_and_planned_again_round_it():
     # Each GND pad still has its via, outside its pad and clear of the bus.
     for name in ("C1", "C2"):
         pad = next(p for p in b.pads if p.comp == name and p.net == "GND")
-        vias = [v for v in out.vias if v.net == "GND"
-                and math.hypot(v.x - pad.x, v.y - pad.y) < 60.0]
-        assert vias and all(geom.clearance(geom.circle(v.x, v.y, v.diameter),
-                                           pad.shape_on("TopLayer")) > 0 for v in vias)
+        vias = [
+            v for v in out.vias if v.net == "GND" and math.hypot(v.x - pad.x, v.y - pad.y) < 60.0
+        ]
+        assert vias and all(
+            geom.clearance(geom.circle(v.x, v.y, v.diameter), pad.shape_on("TopLayer")) > 0
+            for v in vias
+        )
 
 
 def _jog_gap(pos, lat, lead, j, k):

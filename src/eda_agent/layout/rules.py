@@ -97,7 +97,7 @@ class _Unknown(Exception):
 class ObjectFacts:
     """What a scope expression can ask about one object."""
 
-    kind: str                 # pad | via | track | arc | region | fill
+    kind: str  # pad | via | track | arc | region | fill
     net: str = ""
     net_classes: frozenset = frozenset()
     layer: str = ""
@@ -115,8 +115,7 @@ _PROPERTIES = frozenset({"name", "net", "layer", "component"})
 
 def _like(value: str, pattern: str) -> bool:
     """Altium's Like: * any run of characters, ? one; case ignored."""
-    rx = "".join(".*" if ch == "*" else "." if ch == "?" else re.escape(ch)
-                 for ch in pattern)
+    rx = "".join(".*" if ch == "*" else "." if ch == "?" else re.escape(ch) for ch in pattern)
     return re.fullmatch(rx, value, re.IGNORECASE) is not None
 
 
@@ -128,7 +127,7 @@ def _tokens(expr: str) -> list[tuple[str, str]]:
         if not m or m.end() == pos:
             if expr[pos:].strip() == "":
                 break
-            raise _Unknown(f"cannot tokenise scope near {expr[pos:pos + 20]!r}")
+            raise _Unknown(f"cannot tokenise scope near {expr[pos : pos + 20]!r}")
         pos = m.end()
         if m.group(1):
             out.append(("(", "("))
@@ -225,8 +224,7 @@ def _eval(node, f: ObjectFacts) -> bool:
     if op == "not":
         return not _eval(node[1], f)
     if op == "cmp":
-        have = {"name": f.name, "net": f.net, "layer": f.layer,
-                "component": f.comp}[node[1]]
+        have = {"name": f.name, "net": f.net, "layer": f.layer, "component": f.comp}[node[1]]
         if node[2] == "like":
             return _like(have, node[3])
         same = have.lower() == node[3].lower()
@@ -270,11 +268,27 @@ def _eval(node, f: ObjectFacts) -> bool:
 #: when it is read, not when it is first matched: matched, the failure only
 #: made the rule look as if it did not apply, so a check that skipped it
 #: still reported a pass.
-_PREDICATES = frozenset({
-    "all", "innet", "innetclass", "incomponent", "onlayer",
-    "indifferentialpair", "ispad", "isvia", "istrack", "isarc", "isregion",
-    "isfill", "inpolygon", "ispolygon", "issmtpad", "isthpad", "inpad",
-})
+_PREDICATES = frozenset(
+    {
+        "all",
+        "innet",
+        "innetclass",
+        "incomponent",
+        "onlayer",
+        "indifferentialpair",
+        "ispad",
+        "isvia",
+        "istrack",
+        "isarc",
+        "isregion",
+        "isfill",
+        "inpolygon",
+        "ispolygon",
+        "issmtpad",
+        "isthpad",
+        "inpad",
+    }
+)
 
 
 def _check_known(node) -> None:
@@ -292,6 +306,7 @@ def _check_known(node) -> None:
 
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class ResolvedRule:
     rule: Rule
@@ -299,7 +314,7 @@ class ResolvedRule:
     values: dict[str, float]
     scope1: Any = None
     scope2: Any = None
-    unknown: str = ""          # why a scope could not be evaluated
+    unknown: str = ""  # why a scope could not be evaluated
 
 
 @dataclass
@@ -319,8 +334,7 @@ class RuleSet:
         for dp in board.diff_pairs:
             pairs[dp.positive] = dp.name
             pairs[dp.negative] = dp.name
-        out = cls(net_classes={n: frozenset(c) for n, c in classes.items()},
-                  diff_pair_of=pairs)
+        out = cls(net_classes={n: frozenset(c) for n, c in classes.items()}, diff_pair_of=pairs)
         for r in board.rules:
             if not r.enabled:
                 continue
@@ -369,9 +383,11 @@ class RuleSet:
 
     def unevaluated(self, kinds=None) -> list[dict]:
         """Rules whose scope could not be evaluated, of ``kinds`` when given."""
-        return [{"rule": r.rule.name, "type": r.type, "why": r.unknown}
-                for r in self.rules
-                if r.unknown and (kinds is None or r.type in kinds)]
+        return [
+            {"rule": r.rule.name, "type": r.type, "why": r.unknown}
+            for r in self.rules
+            if r.unknown and (kinds is None or r.type in kinds)
+        ]
 
     # -- matching -----------------------------------------------------------
 
@@ -386,10 +402,17 @@ class RuleSet:
             name = f"{pad.comp}-{pad.name}" if pad.comp else str(pad.name)
         elif item.kind == "region":
             in_poly = board.regions[item.idx].kind == "pour"
-        return ObjectFacts(item.kind, item.net,
-                           self.net_classes.get(item.net, frozenset()),
-                           item.layer, comp, in_poly, smd,
-                           self.diff_pair_of.get(item.net, ""), name)
+        return ObjectFacts(
+            item.kind,
+            item.net,
+            self.net_classes.get(item.net, frozenset()),
+            item.layer,
+            comp,
+            in_poly,
+            smd,
+            self.diff_pair_of.get(item.net, ""),
+            name,
+        )
 
     def _matches(self, node, facts: ObjectFacts) -> bool | None:
         key = (id(node), facts)
@@ -457,7 +480,8 @@ class RuleSet:
         if not rr:
             return {}
         v = rr.values
-        return {"min": v.get("min", v.get("minwidth", 0.0)),
-                "preferred": v.get("preferred", v.get("preferedwidth",
-                                   v.get("preferredwidth", 0.0))),
-                "max": v.get("max", v.get("maxwidth", 0.0))}
+        return {
+            "min": v.get("min", v.get("minwidth", 0.0)),
+            "preferred": v.get("preferred", v.get("preferedwidth", v.get("preferredwidth", 0.0))),
+            "max": v.get("max", v.get("maxwidth", 0.0)),
+        }

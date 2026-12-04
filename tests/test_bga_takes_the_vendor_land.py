@@ -6,6 +6,7 @@ The DLPC3430 example board layout gives 0.23 mm lands for its 0.4 mm pitch
 NFBGA. The spec carried it as vendor {"land": 0.23}, the key was dropped
 without a word and the footprint came out with the IPC estimate, 0.20 mm.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -15,9 +16,17 @@ from eda_agent.design.landpattern.spec import PackageSpec, SpecError
 
 
 def _bga(vendor=None):
-    return PackageSpec(family="bga", rows=15, cols=15, pitch=0.4,
-                       ball_diameter=[0.2, 0.25, 0.3], body_x=7.0, body_y=7.0,
-                       vendor=vendor, source={"document": "test", "page": "1"})
+    return PackageSpec(
+        family="bga",
+        rows=15,
+        cols=15,
+        pitch=0.4,
+        ball_diameter=[0.2, 0.25, 0.3],
+        body_x=7.0,
+        body_y=7.0,
+        vendor=vendor,
+        source={"document": "test", "page": "1"},
+    )
 
 
 def _sizes(model):
@@ -35,7 +44,7 @@ def test_land_is_read_as_the_land_diameter():
 
 
 def test_without_a_vendor_land_the_ipc_estimate_stays():
-    (w, h, shape), = _sizes(build_footprint(_bga()))
+    ((w, h, shape),) = _sizes(build_footprint(_bga()))
     assert shape == "circle" and w == h and w != 0.23
 
 

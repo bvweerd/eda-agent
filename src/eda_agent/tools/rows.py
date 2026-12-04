@@ -108,8 +108,7 @@ def _outline(key: str, value: Any) -> list[tuple[Any, Any, Any]]:
         try:
             parts = [list(p) for p in value]
         except TypeError:
-            raise ValueError(f"{key}: takes vertices [[x, y, sweep], ...], "
-                             f"not {value!r}") from None
+            raise ValueError(f"{key}: takes vertices [[x, y, sweep], ...], not {value!r}") from None
     out = []
     for p in parts:
         if len(p) not in (2, 3):
@@ -140,8 +139,9 @@ def to_wire(key: str, ftype: str, value: Any, unit: str) -> str:
         pts = _points(key, value)
         if len(pts) < 2:
             raise ValueError(f"{key}: takes two or more points, not {value!r}")
-        return ";".join(f"{to_wire(key, 'l', x, unit)},{to_wire(key, 'l', y, unit)}"
-                        for x, y in pts)
+        return ";".join(
+            f"{to_wire(key, 'l', x, unit)},{to_wire(key, 'l', y, unit)}" for x, y in pts
+        )
     if ftype in ("l", "a", "i"):
         v = _number(key, value)
         if ftype == "i" or unit == "coord":
@@ -177,8 +177,10 @@ def from_wire(ftype: str, value: Any, unit: str) -> Any:
     (type v) comes back as [[x, y], ...]."""
     if ftype == "v" and isinstance(value, str) and value:
         try:
-            return [[from_wire("l", int(x), unit), from_wire("l", int(y), unit)]
-                    for x, y in (p.split(",") for p in value.split(";"))]
+            return [
+                [from_wire("l", int(x), unit), from_wire("l", int(y), unit)]
+                for x, y in (p.split(",") for p in value.split(";"))
+            ]
         except ValueError:
             return value
     if ftype == "o" and isinstance(value, str) and value:
@@ -187,8 +189,13 @@ def from_wire(ftype: str, value: Any, unit: str) -> Any:
             for p in value.split(";"):
                 c = p.split(",")
                 sweep = int(c[2]) if len(c) > 2 else 0
-                out.append([from_wire("l", int(c[0]), unit), from_wire("l", int(c[1]), unit),
-                            from_wire("a", sweep, unit)])
+                out.append(
+                    [
+                        from_wire("l", int(c[0]), unit),
+                        from_wire("l", int(c[1]), unit),
+                        from_wire("a", sweep, unit),
+                    ]
+                )
             return out
         except (ValueError, IndexError):
             return value
@@ -208,8 +215,9 @@ def _type_of(types: dict[str, str], key: str) -> str:
     return types.get(str(key).strip().lstrip("?").lower(), "")
 
 
-def wire_rows(rows: list[dict[str, Any]], types: dict[str, str] | None = None,
-              unit: str = "coord") -> list[dict[str, str]]:
+def wire_rows(
+    rows: list[dict[str, Any]], types: dict[str, str] | None = None, unit: str = "coord"
+) -> list[dict[str, str]]:
     """Rows with every value as the wire carries it (numbers of a length or
     angle field scaled from unit, see the module head); a None value drops
     its field. A key starting with ``?`` is a guard (compared, not written).
@@ -244,14 +252,16 @@ def join_rows(wired: list[dict[str, str]]) -> str:
     return "~~".join(SEP.join(f"{k}={v}" for k, v in w.items()) for w in wired)
 
 
-def encode_rows(rows: list[dict[str, Any]], types: dict[str, str] | None = None,
-                unit: str = "coord") -> str:
+def encode_rows(
+    rows: list[dict[str, Any]], types: dict[str, str] | None = None, unit: str = "coord"
+) -> str:
     """Rows as the wire format (wire_rows, then join_rows)."""
     return join_rows(wire_rows(rows, types, unit))
 
 
-def encode_where(where: str | list[str], types: dict[str, str] | None = None,
-                 unit: str = "coord") -> str:
+def encode_where(
+    where: str | list[str], types: dict[str, str] | None = None, unit: str = "coord"
+) -> str:
     """A where as the wire carries it: conditions joined by the backtick, a
     number of a length / angle / integer field scaled from unit. A string
     is taken as conditions already joined by the backtick."""
@@ -316,8 +326,9 @@ def table_text(wired: list[dict[str, str]]) -> str:
             if not key or any(c in key for c in ("\r", "\n", *_TABLE_RESERVED)):
                 raise ValueError(f"row {i}: bad field name {key!r}")
             if any(c in value for c in _TABLE_RESERVED):
-                raise ValueError(f"row {i}: {key} holds a control character the rows "
-                                 "table reserves")
+                raise ValueError(
+                    f"row {i}: {key} holds a control character the rows table reserves"
+                )
             if "\r" in value or "\n" in value:
                 if key == "id":
                     raise ValueError(f"row {i}: an id may not hold a line break")
@@ -380,8 +391,7 @@ async def kind_entry(bridge, doc: str, kind: str) -> dict[str, Any]:
         reply = await bridge.send_command_async("rows.list_kinds", {})
         data = reply.get("data", reply) if isinstance(reply, dict) else {}
         entries = data.get("kinds") if isinstance(data, dict) else None
-        known = {(e.get("doc"), e.get("kind")): e for e in entries or []
-                 if isinstance(e, dict)}
+        known = {(e.get("doc"), e.get("kind")): e for e in entries or [] if isinstance(e, dict)}
         if known:
             _KINDS[id(bridge)] = known
     return known.get((doc, kind), {})
@@ -409,12 +419,17 @@ def decode_reply(reply: dict[str, Any], types: dict[str, str], unit: str) -> dic
     fields = data.get("fields")
     if isinstance(fields, list) and isinstance(data.get("rows"), list):
         kinds = [_type_of(types, f) for f in fields]
-        data["rows"] = [[from_wire(t, v, unit) for t, v in zip(kinds, row, strict=False)]
-                        for row in data["rows"]]
+        data["rows"] = [
+            [from_wire(t, v, unit) for t, v in zip(kinds, row, strict=False)]
+            for row in data["rows"]
+        ]
     if isinstance(data.get("results"), list):
         data["results"] = [
             {k: from_wire(_type_of(types, k), v, unit) for k, v in r.items()}
-            if isinstance(r, dict) else r for r in data["results"]]
+            if isinstance(r, dict)
+            else r
+            for r in data["results"]
+        ]
     if "units" in data:
         data["units"] = unit
     return reply
@@ -423,21 +438,35 @@ def decode_reply(reply: dict[str, Any], types: dict[str, str], unit: str) -> dic
 #: The pcblib kinds rows_create makes, and the fields only a create may set
 #: (RowsCreateSpec in Rows.pas).
 #: The drawing kinds of a sheet (doc sch) and of a symbol (doc schlib).
-DRAW_KINDS = ("line", "polyline", "arc", "polygon", "rectangle", "text", "frame",
-              "round_rectangle", "ellipse", "elliptical_arc")
+DRAW_KINDS = (
+    "line",
+    "polyline",
+    "arc",
+    "polygon",
+    "rectangle",
+    "text",
+    "frame",
+    "round_rectangle",
+    "ellipse",
+    "elliptical_arc",
+)
 CREATE_KINDS = ("pad", "via", "track", "pin") + DRAW_KINDS
 #: The copper-side kinds made in a footprint and on a board.
 PCBLIB_CREATE = ("pad", "via", "track", "arc", "text", "region")
 PCB_CREATE = ("track", "arc", "text", "region")
 #: (doc, kind) pairs rows_create makes.
-CREATE_PAIRS = (tuple(("pcblib", k) for k in PCBLIB_CREATE)
-                + tuple(("pcb", k) for k in PCB_CREATE) + (("schlib", "pin"),)
-                + tuple((d, k) for d in ("schlib", "sch") for k in DRAW_KINDS))
+CREATE_PAIRS = (
+    tuple(("pcblib", k) for k in PCBLIB_CREATE)
+    + tuple(("pcb", k) for k in PCB_CREATE)
+    + (("schlib", "pin"),)
+    + tuple((d, k) for d in ("schlib", "sch") for k in DRAW_KINDS)
+)
 #: (doc, kind) pairs rows_delete removes.
-DELETE_KINDS = ((("schlib", "pin"),)
-                + tuple((d, k) for d in ("schlib", "sch") for k in DRAW_KINDS)
-                + tuple((d, k) for d in ("pcblib", "pcb")
-                        for k in ("track", "arc", "text", "region")))
+DELETE_KINDS = (
+    (("schlib", "pin"),)
+    + tuple((d, k) for d in ("schlib", "sch") for k in DRAW_KINDS)
+    + tuple((d, k) for d in ("pcblib", "pcb") for k in ("track", "arc", "text", "region"))
+)
 
 
 def create_fields(doc: str, kind: str) -> tuple[str, ...]:
@@ -470,8 +499,7 @@ def created_results(reply: Any) -> Any:
     data = reply.get("data", reply) if isinstance(reply, dict) else None
     if isinstance(data, dict) and data.get("ids") and not data.get("results"):
         made = [str(v) if str(v) not in ("", "-") else "" for v in data["ids"]]
-        data["results"] = [{"row": str(i + 1), "id": v, "ok": bool(v)}
-                           for i, v in enumerate(made)]
+        data["results"] = [{"row": str(i + 1), "id": v, "ok": bool(v)} for i, v in enumerate(made)]
     return reply
 
 
@@ -481,8 +509,9 @@ def create_entry(entry: dict[str, Any], kind: str, doc: str = "") -> dict[str, A
     if not entry:
         return {}
     extra = create_fields(doc or str(entry.get("doc", "")), kind)
-    fields = [dict(f, writable=True) if f.get("name") in extra else f
-              for f in entry.get("fields") or []]
+    fields = [
+        dict(f, writable=True) if f.get("name") in extra else f for f in entry.get("fields") or []
+    ]
     return dict(entry, fields=fields)
 
 
@@ -563,9 +592,16 @@ def register_rows_tools(mcp) -> None:
         try:
             params: dict[str, Any] = {"doc": doc, "kind": kind}
             params.update(_scope_wire(scope, unit))
-            params.update({"layer": layer, "where": encode_where(where, types, unit),
-                           "fields": fields, "offset": str(int(offset)),
-                           "limit": str(int(limit)), "library_path": library_path})
+            params.update(
+                {
+                    "layer": layer,
+                    "where": encode_where(where, types, unit),
+                    "fields": fields,
+                    "offset": str(int(offset)),
+                    "limit": str(int(limit)),
+                    "library_path": library_path,
+                }
+            )
             if document_path:
                 params["document_path"] = document_path
         except ValueError as exc:
@@ -638,8 +674,11 @@ def register_rows_tools(mcp) -> None:
             return {"success": False, "error": "every row needs an id"}
         for name, on in (("undo", undo), ("verify", verify)):
             if not on and doc not in ("pcblib", "pcb"):
-                return {"success": False, "error": f"BAD_PARAM: {name}=false is for "
-                        f"pcblib and pcb writes only, not {doc}/{kind}"}
+                return {
+                    "success": False,
+                    "error": f"BAD_PARAM: {name}=false is for "
+                    f"pcblib and pcb writes only, not {doc}/{kind}",
+                }
         bridge = get_bridge()
         entry = await kind_entry(bridge, doc, kind)
         t0 = time.perf_counter()
@@ -749,14 +788,24 @@ def register_rows_tools(mcp) -> None:
         """
         doc = create_doc(kind, doc, footprint, symbol)
         if (doc, kind) not in CREATE_PAIRS:
-            return {"success": False, "error": "BAD_KIND: rows_create is not built for "
-                    f"{doc}/{kind}; it makes pcblib {', '.join(PCBLIB_CREATE)}, pcb "
-                    f"{', '.join(PCB_CREATE)}, schlib pin, and for sch and schlib "
-                    f"{', '.join(DRAW_KINDS)}"}
+            return {
+                "success": False,
+                "error": "BAD_KIND: rows_create is not built for "
+                f"{doc}/{kind}; it makes pcblib {', '.join(PCBLIB_CREATE)}, pcb "
+                f"{', '.join(PCB_CREATE)}, schlib pin, and for sch and schlib "
+                f"{', '.join(DRAW_KINDS)}",
+            }
         if str(like).strip() and (doc, kind) not in (
-                ("pcblib", "pad"), ("pcblib", "via"), ("pcblib", "track"), ("schlib", "pin")):
-            return {"success": False, "error": "like is for footprint pads, vias, tracks and "
-                    "symbol pins; here a row carries every field itself"}
+            ("pcblib", "pad"),
+            ("pcblib", "via"),
+            ("pcblib", "track"),
+            ("schlib", "pin"),
+        ):
+            return {
+                "success": False,
+                "error": "like is for footprint pads, vias, tracks and "
+                "symbol pins; here a row carries every field itself",
+            }
         unit = unit_for(doc, units)
         if unit is None:
             return {"success": False, "error": f"units must be one of {UNITS}, not {units!r}"}
@@ -775,8 +824,9 @@ def register_rows_tools(mcp) -> None:
         if not entry:
             return {"success": False, "error": f"BAD_KIND: no rows kind {doc}/{kind}"}
         types = types_of(entry)
-        labelled = [dict(r, id=str(i + 1), **({guard: holder} if guard else {}))
-                    for i, r in enumerate(rows)]
+        labelled = [
+            dict(r, id=str(i + 1), **({guard: holder} if guard else {})) for i, r in enumerate(rows)
+        ]
         try:
             wired = wire_rows(labelled, types, unit)
         except ValueError as exc:
@@ -784,8 +834,12 @@ def register_rows_tools(mcp) -> None:
         code, problem = check_rows(doc, kind, wired, entry)
         if code:
             return {"success": False, "error": f"{code}: {problem}"}
-        params: dict[str, Any] = {"doc": doc, "kind": kind, "like": str(like).strip(),
-                                  "library_path": library_path}
+        params: dict[str, Any] = {
+            "doc": doc,
+            "kind": kind,
+            "like": str(like).strip(),
+            "library_path": library_path,
+        }
         if doc == "schlib":
             if part < 0 or mode < 0:
                 return {"success": False, "error": "part and mode are 0 or more"}
@@ -865,18 +919,26 @@ def register_rows_tools(mcp) -> None:
         """
         if (doc, kind) not in DELETE_KINDS:
             built = ", ".join(f"{d}/{k}" for d, k in DELETE_KINDS)
-            return {"success": False, "error": f"BAD_KIND: rows_delete is built for {built}, "
-                    f"not {doc}/{kind}"}
+            return {
+                "success": False,
+                "error": f"BAD_KIND: rows_delete is built for {built}, not {doc}/{kind}",
+            }
         if doc == "schlib" and not str(symbol).strip():
             return {"success": False, "error": "symbol is required"}
         if doc == "pcblib" and not str(footprint).strip():
             return {"success": False, "error": "footprint is required"}
         if doc == "sch" and not where and not everything:
-            return {"success": False, "error": "on a sheet give where, or everything=True "
-                    "to remove every object of the kind"}
+            return {
+                "success": False,
+                "error": "on a sheet give where, or everything=True "
+                "to remove every object of the kind",
+            }
         if doc == "pcb" and not where and not scope and not everything:
-            return {"success": False, "error": "on a board give where, a scope, or "
-                    "everything=True to remove every free object of the kind"}
+            return {
+                "success": False,
+                "error": "on a board give where, a scope, or "
+                "everything=True to remove every free object of the kind",
+            }
         bridge = get_bridge()
         entry = await kind_entry(bridge, doc, kind)
         if not entry:

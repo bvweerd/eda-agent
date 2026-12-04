@@ -7,6 +7,7 @@ The bridge lists each container with the output types it writes
 drill, ODB++ or IPC-2581 files writes what a fab builds the bare board from,
 so the board is checked against the fab first.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable

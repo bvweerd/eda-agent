@@ -34,8 +34,8 @@ from ..units import OZ_TO_MILS as _OZ_TO_MILS  # 1 oz/ft^2 in mils
 
 _K_EXTERNAL = 0.048
 _K_INTERNAL = 0.024
-_DT_EXP = 0.44            # temperature-rise exponent
-_AREA_EXP = 0.725        # cross-section exponent
+_DT_EXP = 0.44  # temperature-rise exponent
+_AREA_EXP = 0.725  # cross-section exponent
 
 # Annealed copper, IACS: 1.7241e-8 ohm-m at 20 degC, over 2.54e-5 m per mil.
 _RHO_OHM_MIL = 1.7241e-8 / 2.54e-5
@@ -71,13 +71,10 @@ def current_capacity_amps(
     if delta_t_c <= 0:
         raise ValueError("delta_t_c must be positive")
     h = copper_thickness_mils(copper_oz)
-    return _k_for_layer(layer) * (delta_t_c ** _DT_EXP) * \
-        ((h * width_mils) ** _AREA_EXP)
+    return _k_for_layer(layer) * (delta_t_c**_DT_EXP) * ((h * width_mils) ** _AREA_EXP)
 
 
-def trace_resistance_mohm(
-    width_mils: float, copper_oz: float, length_mils: float
-) -> float:
+def trace_resistance_mohm(width_mils: float, copper_oz: float, length_mils: float) -> float:
     """DC resistance of a track in milliohms, ``R = rho * L / (h * w)``."""
     if width_mils <= 0 or length_mils < 0:
         raise ValueError("width_mils > 0 and length_mils >= 0 required")
@@ -90,12 +87,12 @@ class TraceWidthResult:
     """Minimum and recommended track width for a target current."""
 
     current_a: float
-    min_width_mils: float          # exact IPC-2221 minimum
+    min_width_mils: float  # exact IPC-2221 minimum
     recommended_width_mils: float  # min * (1 + margin), rounded up to 0.1 mil
     copper_oz: float
     delta_t_c: float
     layer: str
-    resistance_mohm: float | None = None   # at recommended width, if length
+    resistance_mohm: float | None = None  # at recommended width, if length
     voltage_drop_mv: float | None = None
 
 
@@ -124,19 +121,24 @@ def trace_width_for_current(
     h = copper_thickness_mils(copper_oz)
     k = _k_for_layer(layer)
     # h*w = (I / (k * dT^b))^(1/c)
-    area = (current_a / (k * (delta_t_c ** _DT_EXP))) ** (1.0 / _AREA_EXP)
+    area = (current_a / (k * (delta_t_c**_DT_EXP))) ** (1.0 / _AREA_EXP)
     min_w = area / h
     rec_w = math.ceil(min_w * (1.0 + margin) * 10.0) / 10.0
     res = None
     vdrop = None
     if length_mils > 0:
         res = trace_resistance_mohm(rec_w, copper_oz, length_mils)
-        vdrop = current_a * res        # mV (res is mOhm, current in A)
+        vdrop = current_a * res  # mV (res is mOhm, current in A)
     return TraceWidthResult(
-        current_a=current_a, min_width_mils=min_w,
-        recommended_width_mils=rec_w, copper_oz=copper_oz,
-        delta_t_c=delta_t_c, layer=layer.strip().lower(),
-        resistance_mohm=res, voltage_drop_mv=vdrop)
+        current_a=current_a,
+        min_width_mils=min_w,
+        recommended_width_mils=rec_w,
+        copper_oz=copper_oz,
+        delta_t_c=delta_t_c,
+        layer=layer.strip().lower(),
+        resistance_mohm=res,
+        voltage_drop_mv=vdrop,
+    )
 
 
 __all__ = [

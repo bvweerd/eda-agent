@@ -9,6 +9,7 @@ answers with the stack as it was before the last change. Below AD 22 the
 handlers refuse and point at pcb_physical_stack; AD 22 to 24 are not
 measured and are let through.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -24,14 +25,19 @@ def fns():
     return functions(strip_comments(_PAS.read_text(encoding="utf-8")))
 
 
-@pytest.mark.parametrize("handler", [
-    "PCB_LayerStackManager", "PCB_MoveLayer", "PCB_LoadStackManagerModel"])
+@pytest.mark.parametrize(
+    "handler", ["PCB_LayerStackManager", "PCB_MoveLayer", "PCB_LoadStackManagerModel"]
+)
 def test_the_version_is_asked_before_the_manager_is_reached(fns, handler):
     body = fns[handler]
     gate = body.index("Result := LayerStackManagerRefusal(RequestId);")
     assert body.index("If Result <> '' Then Exit;") > gate
-    for member in ("LayerStackManager", "RemoveLayerStackProvider",
-                   "OpenDocumentFromPcb", "GetLayerStackProvider"):
+    for member in (
+        "LayerStackManager",
+        "RemoveLayerStackProvider",
+        "OpenDocumentFromPcb",
+        "GetLayerStackProvider",
+    ):
         at = body.find(member, gate + len("LayerStackManagerRefusal"))
         if at >= 0:
             assert at > gate, f"{handler} reaches {member} before the gate"

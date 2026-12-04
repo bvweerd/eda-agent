@@ -29,8 +29,7 @@ import pytest
 
 from tests.support import REPO, RecordingBridge, fake_mcp_into
 
-_PASCAL = (REPO
-           / "scripts" / "altium" / "Library.pas")
+_PASCAL = REPO / "scripts" / "altium" / "Library.pas"
 
 
 def _handler(name: str) -> str:
@@ -53,12 +52,13 @@ def _tools(monkeypatch, bridge):
 
 
 def _Bridge():
-    return RecordingBridge(default={'ok': True})
+    return RecordingBridge(default={"ok": True})
 
 
 # --------------------------------------------------------------------
 # The sweep learned a direction.
 # --------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_match_mode_reaches_the_pascal(monkeypatch):
@@ -70,8 +70,8 @@ async def test_match_mode_reaches_the_pascal(monkeypatch):
     command, params = bridge.sent[0]
     assert command == "library.update_footprint_heights_from_3d"
     assert params["mode"] == "match", (
-        "the mode has to cross the bridge, or the tool grew an argument "
-        "that changes nothing")
+        "the mode has to cross the bridge, or the tool grew an argument that changes nothing"
+    )
 
 
 @pytest.mark.asyncio
@@ -99,6 +99,7 @@ async def test_an_unknown_mode_is_refused_before_the_bridge(monkeypatch):
 # --------------------------------------------------------------------
 # The setter that did not exist.
 # --------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_a_height_can_be_set_in_millimetres(monkeypatch):
@@ -138,6 +139,7 @@ async def test_a_nonsense_height_never_reaches_altium(monkeypatch):
 # The Pascal, where the zero rule lives.
 # --------------------------------------------------------------------
 
+
 def test_neither_mode_can_write_a_zero_height():
     """The guard this file exists for.
 
@@ -146,8 +148,7 @@ def test_neither_mode_can_write_a_zero_height():
     """
     body = _handler("Lib_UpdateFootprintHeightsFrom3D")
 
-    assert "If NewH <= 0 Then" in body, (
-        "an unmeasured footprint must be excluded before any write")
+    assert "If NewH <= 0 Then" in body, "an unmeasured footprint must be excluded before any write"
     # The only assignment to Height must be inside the measured branch.
     writes = [m.start() for m in re.finditer(r"Footprint\.Height := ", body)]
     assert len(writes) == 1, f"expected one write, found {len(writes)}"
@@ -160,7 +161,8 @@ def test_an_unmodelled_footprint_is_reported_not_silently_skipped():
 
     assert "without_model" in body
     assert "without_model_names" in body, (
-        "a count alone does not say WHICH parts still have no height")
+        "a count alone does not say WHICH parts still have no height"
+    )
 
 
 def test_match_lowers_and_raise_does_not():

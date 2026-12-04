@@ -7,6 +7,7 @@ symbol, design item, database table and flag, footprint model and its
 library); one written alone is the Not Found state. sch_relink_components
 checks the target first, writes them together and reads each back.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -39,9 +40,15 @@ def test_a_named_sheet_that_is_not_open_is_refused_not_swapped():
 
 def test_every_written_field_is_read_back():
     body = _body()
-    for field in ('"source_library"', '"lib_ref"', '"database_table"',
-                  '"use_db_table_name"', '"design_item_id"', '"footprint"',
-                  '"footprint_library"'):
+    for field in (
+        '"source_library"',
+        '"lib_ref"',
+        '"database_table"',
+        '"use_db_table_name"',
+        '"design_item_id"',
+        '"footprint"',
+        '"footprint_library"',
+    ):
         assert f"Missing := Missing + ',{field}'" in body, field
 
 
@@ -53,8 +60,10 @@ def test_library_identifier_is_reported_never_written():
 def test_a_dry_run_writes_nothing():
     body = _body()
     assert "If Not DryRun Then SchBeginEdit(" in body
-    assert "If Not DryRun Then\n                        Begin" in body \
+    assert (
+        "If Not DryRun Then\n                        Begin" in body
         or "If Not DryRun Then\r\n                        Begin" in body
+    )
 
 
 def test_a_footprint_link_names_a_file_never_a_full_path():
@@ -74,8 +83,10 @@ def test_a_part_with_no_footprint_model_gets_one():
 
 
 def test_the_command_is_routed():
-    assert "'relink_components': Result := Gen_RelinkComponents(Params, " \
+    assert (
+        "'relink_components': Result := Gen_RelinkComponents(Params, "
         "RequestId);" in _GENERIC.read_text(encoding="utf-8")
+    )
 
 
 _Mcp = FakeMcp
@@ -91,8 +102,13 @@ class _Bridge:
         if command == "library.get_dblib_record":
             return self.row
         names = (params or {}).get("designators", "").split(",")
-        return {"success": True, "matched": len(names), "changed": len(names),
-                "failed": 0, "parts": [{"designator": n} for n in names]}
+        return {
+            "success": True,
+            "matched": len(names),
+            "changed": len(names),
+            "failed": 0,
+            "parts": [{"designator": n} for n in names],
+        }
 
 
 def _call(monkeypatch, bridge, **kw):
@@ -105,42 +121,62 @@ def _call(monkeypatch, bridge, **kw):
 @windows_only("a library named by a Windows path")
 def test_a_database_row_fills_the_symbol_and_footprint(monkeypatch):
     # As the handler answers: one row, the whole table read.
-    bridge = _Bridge(row={"found": True, "match_count": 1, "scan_capped": False,
-                          "symbol_ref": "RES",
-                          "symbol_library": "Passives.SchLib",
-                          "footprints": [{"ref": "0603",
-                                          "library": "Passives.PcbLib"}]})
-    out = _call(monkeypatch, bridge, designators=["R1", "R2"],
-                library_path=r"C:\libs\Parts.DbLib", dblib_table="Resistors",
-                dblib_key="RC0603-10K")
+    bridge = _Bridge(
+        row={
+            "found": True,
+            "match_count": 1,
+            "scan_capped": False,
+            "symbol_ref": "RES",
+            "symbol_library": "Passives.SchLib",
+            "footprints": [{"ref": "0603", "library": "Passives.PcbLib"}],
+        }
+    )
+    out = _call(
+        monkeypatch,
+        bridge,
+        designators=["R1", "R2"],
+        library_path=r"C:\libs\Parts.DbLib",
+        dblib_table="Resistors",
+        dblib_key="RC0603-10K",
+    )
     sent = dict(bridge.sent)["generic.relink_components"]
     assert sent["kind"] == "dblib"
     assert sent["design_item_id"] == "RC0603-10K"
-    assert (sent["lib_ref"], sent["footprint"], sent["footprint_library"]) \
-        == ("RES", "0603", "Passives.PcbLib")
+    assert (sent["lib_ref"], sent["footprint"], sent["footprint_library"]) == (
+        "RES",
+        "0603",
+        "Passives.PcbLib",
+    )
     assert out["success"] and out["changed"] == 2 and out["not_found"] == []
 
 
 @windows_only("a library named by a Windows path")
 def test_a_missing_database_row_changes_nothing(monkeypatch):
     bridge = _Bridge(row={"found": False})
-    out = _call(monkeypatch, bridge, designators=["R1"],
-                library_path=r"C:\libs\Parts.DbLib", dblib_table="Resistors",
-                dblib_key="NOPE")
+    out = _call(
+        monkeypatch,
+        bridge,
+        designators=["R1"],
+        library_path=r"C:\libs\Parts.DbLib",
+        dblib_table="Resistors",
+        dblib_key="NOPE",
+    )
     assert out["error"] == "DBLIB_ROW_NOT_FOUND"
     assert [c for c, _ in bridge.sent] == ["library.get_dblib_record"]
 
 
 def test_bad_arguments_are_refused_before_sending(monkeypatch):
     bridge = _Bridge()
-    assert _call(monkeypatch, bridge, designators=[])["error"] == \
-        "MISSING_PARAM"
-    assert _call(monkeypatch, bridge, designators=["R1"],
-                 library_path="x.PcbLib")["error"] == "BAD_PARAM"
-    assert _call(monkeypatch, bridge, designators=["R1"],
-                 library_path="x.DbLib")["error"] == "MISSING_PARAM"
-    assert _call(monkeypatch, bridge, designators=["R1,R2"])["error"] == \
-        "BAD_PARAM"
+    assert _call(monkeypatch, bridge, designators=[])["error"] == "MISSING_PARAM"
+    assert (
+        _call(monkeypatch, bridge, designators=["R1"], library_path="x.PcbLib")["error"]
+        == "BAD_PARAM"
+    )
+    assert (
+        _call(monkeypatch, bridge, designators=["R1"], library_path="x.DbLib")["error"]
+        == "MISSING_PARAM"
+    )
+    assert _call(monkeypatch, bridge, designators=["R1,R2"])["error"] == "BAD_PARAM"
     assert bridge.sent == []
 
 
@@ -148,11 +184,19 @@ def test_an_svndblib_links_a_database_row(monkeypatch):
     # A bare file name is written without the row check; the kind follows
     # the extension, and an SVNDbLib links a row like a DbLib.
     bridge = _Bridge()
-    out = _call(monkeypatch, bridge, designators=["C1"],
-                library_path="Parts.SVNDbLib", dblib_table="Capacitors",
-                dblib_key="A1CC00197", lib_ref="CAP")
+    out = _call(
+        monkeypatch,
+        bridge,
+        designators=["C1"],
+        library_path="Parts.SVNDbLib",
+        dblib_table="Capacitors",
+        dblib_key="A1CC00197",
+        lib_ref="CAP",
+    )
     sent = dict(bridge.sent)["generic.relink_components"]
     assert sent["kind"] == "dblib" and sent["design_item_id"] == "A1CC00197"
     assert sent["library"] == "Parts.SVNDbLib" and out["success"]
-    assert _call(monkeypatch, _Bridge(), designators=["C1"],
-                 library_path="Parts.SVNDbLib")["error"] == "MISSING_PARAM"
+    assert (
+        _call(monkeypatch, _Bridge(), designators=["C1"], library_path="Parts.SVNDbLib")["error"]
+        == "MISSING_PARAM"
+    )

@@ -14,6 +14,7 @@ rediscovered by getting it wrong, so these tests are about it being
 IMPOSSIBLE TO MISS at the point of use rather than about it being
 written down somewhere.
 """
+
 from __future__ import annotations
 
 import re
@@ -33,6 +34,7 @@ CROSS_VALIDATOR = TESTS / "cross_validate_pascal.pas"
 # The arithmetic, mirrored from PinEndX / PinEndY in Generic.pas.
 # ---------------------------------------------------------------------------
 
+
 def pin_end_x(root_x: int, orient: int, pin_len: int) -> int:
     if orient == 0:
         return root_x + pin_len
@@ -49,25 +51,31 @@ def pin_end_y(root_y: int, orient: int, pin_len: int) -> int:
     return root_y
 
 
-@pytest.mark.parametrize("root_x,orient,length,expected", [
-    # The four measured pins: left facing, root 3700, wires at 3400.
-    (3700, 2, 300, 3400),
-    # The right-facing pin on the same component: root 4900, wire at 5200.
-    (4900, 0, 300, 5200),
-    # Vertical pins do not move in x.
-    (3700, 1, 300, 3700),
-    (3700, 3, 300, 3700),
-])
+@pytest.mark.parametrize(
+    "root_x,orient,length,expected",
+    [
+        # The four measured pins: left facing, root 3700, wires at 3400.
+        (3700, 2, 300, 3400),
+        # The right-facing pin on the same component: root 4900, wire at 5200.
+        (4900, 0, 300, 5200),
+        # Vertical pins do not move in x.
+        (3700, 1, 300, 3700),
+        (3700, 3, 300, 3700),
+    ],
+)
 def test_x_matches_the_measured_wires(root_x, orient, length, expected):
     assert pin_end_x(root_x, orient, length) == expected
 
 
-@pytest.mark.parametrize("root_y,orient,length,expected", [
-    (8200, 1, 300, 8500),
-    (8200, 3, 300, 7900),
-    (8200, 0, 300, 8200),
-    (8200, 2, 300, 8200),
-])
+@pytest.mark.parametrize(
+    "root_y,orient,length,expected",
+    [
+        (8200, 1, 300, 8500),
+        (8200, 3, 300, 7900),
+        (8200, 0, 300, 8200),
+        (8200, 2, 300, 8200),
+    ],
+)
 def test_y_follows_orientation(root_y, orient, length, expected):
     assert pin_end_y(root_y, orient, length) == expected
 
@@ -89,6 +97,7 @@ def test_the_offset_is_signed_not_constant():
 # One implementation, not two.
 # ---------------------------------------------------------------------------
 
+
 def test_the_getter_and_the_pin_dump_share_the_helper():
     """Two copies of this arithmetic would drift and disagree per pin.
 
@@ -101,7 +110,8 @@ def test_the_getter_and_the_pin_dump_share_the_helper():
     # Used by the property getter AND by the pin dump.
     assert text.count("PinEndX(") >= 3, (
         "PinEndX should be defined once and called from both the "
-        "ConnectionX getter and the pin dump")
+        "ConnectionX getter and the pin dump"
+    )
 
 
 def test_the_pin_dump_hands_over_the_connection_point():
@@ -118,12 +128,14 @@ def test_no_open_coded_pin_offset_remains():
     stray = re.findall(r"PCoord \+ PLen|PCoord - PLen", text)
     assert not stray, (
         f"open-coded pin offsets left in Generic.pas: {stray}. They should "
-        f"go through PinEndX / PinEndY so there is one definition")
+        f"go through PinEndX / PinEndY so there is one definition"
+    )
 
 
 # ---------------------------------------------------------------------------
 # The hint. Narrow enough not to be noise, present when it matters.
 # ---------------------------------------------------------------------------
+
 
 def test_asking_a_pin_for_its_location_gets_warned():
     assert pin_location_hint("ePin", "Location.X,Location.Y") == HINT
@@ -132,15 +144,13 @@ def test_asking_a_pin_for_its_location_gets_warned():
 
 def test_a_caller_who_already_asked_for_the_connection_is_not_nagged():
     """Repeating it to someone who knows trains them to ignore the field."""
-    assert pin_location_hint(
-        "ePin", "Location.X,Location.Y,ConnectionX,ConnectionY") is None
+    assert pin_location_hint("ePin", "Location.X,Location.Y,ConnectionX,ConnectionY") is None
     assert pin_location_hint("ePin", "ConnectionX") is None
 
 
 def test_it_does_not_fire_on_other_objects():
     """A PCB pad has no root-versus-end split, so warning there is noise."""
-    for obj in ("eSchComponent", "ePadObject", "eWire", "eNetLabel",
-                "ePowerObject", ""):
+    for obj in ("eSchComponent", "ePadObject", "eWire", "eNetLabel", "ePowerObject", ""):
         assert pin_location_hint(obj, "Location.X,Location.Y") is None
 
 
@@ -164,12 +174,13 @@ def test_obj_query_attaches_the_hint():
 
     source = tool_module_text("generic")
     assert "pin_location_hint(object_type, properties)" in source
-    assert '_hint_pin_connection' in source
+    assert "_hint_pin_connection" in source
 
 
 # ---------------------------------------------------------------------------
 # The REAL Pascal, compiled and run. The mirror above only proves itself.
 # ---------------------------------------------------------------------------
+
 
 def _function_source(text: str, name: str) -> str:
     start = text.index("Function " + name)
@@ -181,16 +192,15 @@ def _function_source(text: str, name: str) -> str:
 @pytest.mark.parametrize("name", ["PinEndX", "PinEndY"])
 def test_the_cross_validated_copy_matches_the_real_source(name):
     """A stale copy would go on proving the OLD arithmetic correct."""
-    original = _function_source(
-        GENERIC_PAS.read_text(encoding="utf-8", errors="replace"), name)
-    copy = _function_source(
-        CROSS_VALIDATOR.read_text(encoding="utf-8", errors="replace"), name)
+    original = _function_source(GENERIC_PAS.read_text(encoding="utf-8", errors="replace"), name)
+    copy = _function_source(CROSS_VALIDATOR.read_text(encoding="utf-8", errors="replace"), name)
 
     def flat(text):
         return re.sub(r"\s+", " ", text).strip()
 
     assert flat(original) == flat(copy), (
-        f"{name} in cross_validate_pascal.pas has drifted from Generic.pas")
+        f"{name} in cross_validate_pascal.pas has drifted from Generic.pas"
+    )
 
 
 def test_pascal_agrees_with_the_mirror(fpc_executable, tmp_path):
@@ -214,7 +224,10 @@ def test_pascal_agrees_with_the_mirror(fpc_executable, tmp_path):
     write_inputs(cases, str(input_file))
     result = subprocess.run(
         [fpc_executable, str(input_file), str(output_file)],
-        capture_output=True, text=True, timeout=30)
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
     assert result.returncode == 0, f"{result.stdout} {result.stderr}"
 
     pascal = read_outputs(str(output_file))

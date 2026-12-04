@@ -23,6 +23,7 @@ built below, each sent only after the live schema shows it exists.
 
 Not yet run against a live workspace; that needs an account's token.
 """
+
 from __future__ import annotations
 
 import base64
@@ -45,8 +46,9 @@ from typing import Any
 NEXAR_GRAPHQL = "https://api.nexar.com/graphql"
 NEXAR_UPLOAD = "https://files.nexar.com/File/Upload"
 NEXAR_AUTH = "https://identity.nexar.com/connect"
-NEXAR_SCOPES = " ".join(["openid", "profile", "email", "offline_access",
-                         "user.access", "design.domain"])
+NEXAR_SCOPES = " ".join(
+    ["openid", "profile", "email", "offline_access", "user.access", "design.domain"]
+)
 MEMORY_SECONDS = 600
 _DEFAULT_REDIRECT = "http://localhost:3000/login"
 
@@ -70,12 +72,13 @@ class Altium365Config:
     redirect_uri: str = _DEFAULT_REDIRECT
     allowed_workspaces: tuple[str, ...] = ()
     saved_login: Path = field(
-        default_factory=lambda: Path.home() / ".eda-agent" / "nexar_login.bin")
+        default_factory=lambda: Path.home() / ".eda-agent" / "nexar_login.bin"
+    )
     timeout_s: float = 60.0
 
     @property
     def mode(self) -> str:
-        """"workspace", "nexar", or "" when neither is set up."""
+        """ "workspace", "nexar", or "" when neither is set up."""
         if self.domain:
             return "workspace"
         return "nexar" if self.nexar_app_id else ""
@@ -92,47 +95,66 @@ class Altium365Config:
 def read_environment(env: dict | None = None) -> Altium365Config:
     env = os.environ if env is None else env
     domain = re.sub(r"^https?://", "", env.get("EDA_AGENT_ALTIUM365_DOMAIN", "").strip())
-    allowed = [_workspace_key(u) for u in
-               env.get("EDA_AGENT_ALTIUM365_WORKSPACES", "").split(",") if u.strip()]
+    allowed = [
+        _workspace_key(u)
+        for u in env.get("EDA_AGENT_ALTIUM365_WORKSPACES", "").split(",")
+        if u.strip()
+    ]
     return Altium365Config(
         domain=domain.strip("/"),
         workspace_token=env.get("EDA_AGENT_ALTIUM365_TOKEN", "").strip(),
         nexar_app_id=env.get("EDA_AGENT_NEXAR_APP_ID", "").strip(),
         nexar_client_secret=env.get("EDA_AGENT_NEXAR_CLIENT_SECRET", "").strip(),
         redirect_uri=env.get("EDA_AGENT_NEXAR_REDIRECT", _DEFAULT_REDIRECT),
-        allowed_workspaces=tuple(allowed))
+        allowed_workspaces=tuple(allowed),
+    )
 
 
 # --- what is sent -----------------------------------------------------------
 
 _READS = {
     "workspaces": "query { desWorkspaceInfos { url workspaceId name description } }",
-    "projects": ("query($ws: String!, $after: String) { desProjects(workspaceUrl: $ws, "
-                 "after: $after) { totalCount pageInfo { hasNextPage endCursor } "
-                 "nodes { id name description } } }"),
+    "projects": (
+        "query($ws: String!, $after: String) { desProjects(workspaceUrl: $ws, "
+        "after: $after) { totalCount pageInfo { hasNextPage endCursor } "
+        "nodes { id name description } } }"
+    ),
     "project": "query($id: ID!) { desProjectById(id: $id) { id name description } }",
-    "folders": ("query($ws: String!) { desLibrary(workspaceUrl: $ws) "
-                "{ folders { id name path } } }"),
-    "components": ("query($ws: String!, $after: String) { desLibrary(workspaceUrl: $ws) "
-                   "{ components(after: $after) { pageInfo { hasNextPage endCursor } "
-                   "nodes { id name%s } } } }"),
-    "component": ("query($id: ID!) { desComponentById(id: $id) { id name details "
-                  "{ parameters { type name value } } } }"),
-    "type": ("query($n: String!) { __type(name: $n) { name kind description fields "
-             "{ name description args { name type { name kind ofType { name kind } } } "
-             "type { name kind ofType { name kind ofType { name kind } } } } } }"),
+    "folders": (
+        "query($ws: String!) { desLibrary(workspaceUrl: $ws) { folders { id name path } } }"
+    ),
+    "components": (
+        "query($ws: String!, $after: String) { desLibrary(workspaceUrl: $ws) "
+        "{ components(after: $after) { pageInfo { hasNextPage endCursor } "
+        "nodes { id name%s } } } }"
+    ),
+    "component": (
+        "query($id: ID!) { desComponentById(id: $id) { id name details "
+        "{ parameters { type name value } } } }"
+    ),
+    "type": (
+        "query($n: String!) { __type(name: $n) { name kind description fields "
+        "{ name description args { name type { name kind ofType { name kind } } } "
+        "type { name kind ofType { name kind ofType { name kind } } } } } }"
+    ),
 }
 _PARAMETERS = " details { parameters { type name value } }"
 
 #: Schema fields the reads depend on; check_setup() looks for each one.
-READ_FIELDS = (("Query", "desWorkspaceInfos"), ("Query", "desProjects"),
-               ("Query", "desProjectById"), ("Query", "desLibrary"),
-               ("Query", "desComponentById"))
+READ_FIELDS = (
+    ("Query", "desWorkspaceInfos"),
+    ("Query", "desProjects"),
+    ("Query", "desProjectById"),
+    ("Query", "desLibrary"),
+    ("Query", "desComponentById"),
+)
 #: Each change and the schema field it needs before it is sent.
-CHANGES = {"publish_symbol": ("Mutation", "desCreateSymbol"),
-           "publish_footprint": ("Mutation", "desCreateFootprint"),
-           "release_component": ("Mutation", "desReleaseComponent"),
-           "set_parameters": ("Mutation", "desUpdateComponentRevisionParameters")}
+CHANGES = {
+    "publish_symbol": ("Mutation", "desCreateSymbol"),
+    "publish_footprint": ("Mutation", "desCreateFootprint"),
+    "release_component": ("Mutation", "desReleaseComponent"),
+    "set_parameters": ("Mutation", "desUpdateComponentRevisionParameters"),
+}
 
 
 def refuse_changes(query: str) -> None:
@@ -141,8 +163,9 @@ def refuse_changes(query: str) -> None:
         raise Altium365Error("the query is longer than 20000 characters")
     code = re.sub(r"#[^\n]*", "", re.sub(r'"(?:\\.|[^"\\])*"', '""', query))
     if re.search(r"\b(?:mutation|subscription)\b", code, re.IGNORECASE):
-        raise Altium365Error("only reading queries run here; the altium365 change "
-                             "tools make changes")
+        raise Altium365Error(
+            "only reading queries run here; the altium365 change tools make changes"
+        )
 
 
 class GqlEnum(str):
@@ -158,10 +181,12 @@ def _enums(value: Any, fields: frozenset = frozenset()) -> Any:
     if isinstance(value, list):
         return [_enums(v, fields) for v in value]
     if isinstance(value, dict):
-        return {k: GqlEnum(v) if k in fields and isinstance(v, str)
-                and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", v)
-                else _enums(v, _ENUM_FIELDS.get(k, frozenset()))
-                for k, v in value.items()}
+        return {
+            k: GqlEnum(v)
+            if k in fields and isinstance(v, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", v)
+            else _enums(v, _ENUM_FIELDS.get(k, frozenset()))
+            for k, v in value.items()
+        }
     return value
 
 
@@ -185,33 +210,47 @@ def gql_value(value: Any) -> str:
 
 #: Per kind: the mutation, and the field of its payload that holds the new
 #: item's id (DesCreateFootprintPayload has footprintId, not id).
-PUBLISH = {"symbol": ("desCreateSymbol", "id"),
-           "footprint": ("desCreateFootprint", "footprintId")}
+PUBLISH = {"symbol": ("desCreateSymbol", "id"), "footprint": ("desCreateFootprint", "footprintId")}
 
 
 def publish_operation(kind: str) -> tuple[str, str, str]:
     """(schema field, id field, operation) creating a symbol or footprint
     from a file."""
     name, id_field = PUBLISH[kind]
-    return name, id_field, (
-        "mutation($fileId: String!, $relativePath: String!, $folderId: ID!, "
-        "$ws: String!, $name: String!) { " + name + "(input: { files: { fileId: "
-        "$fileId, relativePath: $relativePath }, folderId: $folderId, name: $name, "
-        "workspaceUrl: $ws }) { errors { message } " + id_field + " } }")
+    return (
+        name,
+        id_field,
+        (
+            "mutation($fileId: String!, $relativePath: String!, $folderId: ID!, "
+            "$ws: String!, $name: String!) { " + name + "(input: { files: { fileId: "
+            "$fileId, relativePath: $relativePath }, folderId: $folderId, name: $name, "
+            "workspaceUrl: $ws }) { errors { message } " + id_field + " } }"
+        ),
+    )
 
 
 def release_operation(spec: dict) -> str:
-    return ("mutation { desReleaseComponent(input: " + gql_value(_enums(spec))
-            + ") { errors { message } } }")
+    return (
+        "mutation { desReleaseComponent(input: "
+        + gql_value(_enums(spec))
+        + ") { errors { message } } }"
+    )
 
 
-def parameters_operation(component_id: str, parameters: list[dict], note: str,
-                         replace: bool) -> str:
-    spec = {"componentId": component_id, "releaseNote": note, "replaceExisting": replace,
-            "parameters": [{"name": str(p["name"]), "value": str(p["value"])}
-                           for p in parameters]}
-    return ("mutation { desUpdateComponentRevisionParameters(input: " + gql_value(spec)
-            + ") { componentId } }")
+def parameters_operation(
+    component_id: str, parameters: list[dict], note: str, replace: bool
+) -> str:
+    spec = {
+        "componentId": component_id,
+        "releaseNote": note,
+        "replaceExisting": replace,
+        "parameters": [{"name": str(p["name"]), "value": str(p["value"])} for p in parameters],
+    }
+    return (
+        "mutation { desUpdateComponentRevisionParameters(input: "
+        + gql_value(spec)
+        + ") { componentId } }"
+    )
 
 
 def reported_errors(data: dict, name: str) -> list[str]:
@@ -219,6 +258,7 @@ def reported_errors(data: dict, name: str) -> list[str]:
 
 
 # --- the Nexar login ----------------------------------------------------------
+
 
 def _windows_crypt(blob: bytes, encrypt: bool) -> bytes:  # pragma: no cover - Windows only
     """DPAPI, scoped to the current Windows user."""
@@ -234,11 +274,13 @@ def _windows_crypt(blob: bytes, encrypt: bool) -> bytes:  # pragma: no cover - W
     api = ctypes.windll.crypt32
     no_ui = 0x01
     if encrypt:
-        done = api.CryptProtectData(ctypes.byref(given), "eda-agent", None, None, None,
-                                    no_ui, ctypes.byref(result))
+        done = api.CryptProtectData(
+            ctypes.byref(given), "eda-agent", None, None, None, no_ui, ctypes.byref(result)
+        )
     else:
-        done = api.CryptUnprotectData(ctypes.byref(given), None, None, None, None,
-                                      no_ui, ctypes.byref(result))
+        done = api.CryptUnprotectData(
+            ctypes.byref(given), None, None, None, None, no_ui, ctypes.byref(result)
+        )
     if not done:
         raise Altium365Error("Windows could not protect or read the saved Nexar login")
     try:
@@ -277,13 +319,13 @@ def code_challenge(verifier: str) -> str:
 #: What Nexar's token errors usually mean here, and what fixes them.
 _TOKEN_ERRORS = {
     "invalid_client": "the app id or its secret is wrong; set "
-                      "EDA_AGENT_NEXAR_CLIENT_SECRET to the app's secret",
+    "EDA_AGENT_NEXAR_CLIENT_SECRET to the app's secret",
     "invalid_grant": "the sign-in code or the saved login is no longer good; "
-                     "run eda-agent altium365-login again",
+    "run eda-agent altium365-login again",
     "unauthorized_client": "the Nexar app does not allow this sign-in; give it "
-                           "the authorization code grant in the Nexar portal",
+    "the authorization code grant in the Nexar portal",
     "invalid_scope": "the Nexar app lacks a scope this asks for; add the "
-                     "Design scopes to the app in the Nexar portal",
+    "Design scopes to the app in the Nexar portal",
 }
 
 
@@ -295,11 +337,15 @@ def _token_form(config: Altium365Config, form: dict) -> dict:
     return out
 
 
-def _ask_for_token(form: dict, timeout_s: float,
-                   urlopen: Callable = urllib.request.urlopen) -> dict:
+def _ask_for_token(
+    form: dict, timeout_s: float, urlopen: Callable = urllib.request.urlopen
+) -> dict:
     request = urllib.request.Request(
-        f"{NEXAR_AUTH}/token", data=urllib.parse.urlencode(form).encode(), method="POST",
-        headers={"Content-Type": "application/x-www-form-urlencoded"})
+        f"{NEXAR_AUTH}/token",
+        data=urllib.parse.urlencode(form).encode(),
+        method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
     try:
         with urlopen(request, timeout=timeout_s) as reply:
             return json.loads(reply.read())
@@ -317,13 +363,16 @@ def _ask_for_token(form: dict, timeout_s: float,
         why = _TOKEN_ERRORS.get(said, "")
         raise Altium365Error(
             f"Nexar turned the sign-in down (HTTP {exc.code}"
-            + (f", {said}" if said else "") + ")"
+            + (f", {said}" if said else "")
+            + ")"
             + (f": {detail}" if detail else "")
-            + (f". Likely {why}" if why else "")) from exc
+            + (f". Likely {why}" if why else "")
+        ) from exc
 
 
-def browser_login(config: Altium365Config, open_url: Callable[[str], Any],
-                  wait_s: float = 300) -> dict:  # pragma: no cover - needs an account
+def browser_login(
+    config: Altium365Config, open_url: Callable[[str], Any], wait_s: float = 300
+) -> dict:  # pragma: no cover - needs an account
     """Sign in to Nexar in the browser and keep the login, encrypted."""
     import http.server
 
@@ -355,19 +404,37 @@ def browser_login(config: Altium365Config, open_url: Callable[[str], Any],
     listener = http.server.HTTPServer(("127.0.0.1", back.port or 80), Catcher)
     threading.Thread(target=listener.serve_forever, daemon=True).start()
     try:
-        open_url(f"{NEXAR_AUTH}/authorize?" + urllib.parse.urlencode({
-            "client_id": config.nexar_app_id, "response_type": "code",
-            "redirect_uri": config.redirect_uri, "scope": NEXAR_SCOPES, "state": nonce,
-            "code_challenge": code_challenge(verifier), "code_challenge_method": "S256"}))
+        open_url(
+            f"{NEXAR_AUTH}/authorize?"
+            + urllib.parse.urlencode(
+                {
+                    "client_id": config.nexar_app_id,
+                    "response_type": "code",
+                    "redirect_uri": config.redirect_uri,
+                    "scope": NEXAR_SCOPES,
+                    "state": nonce,
+                    "code_challenge": code_challenge(verifier),
+                    "code_challenge_method": "S256",
+                }
+            )
+        )
         arrived.wait(wait_s)
     finally:
         listener.shutdown()
     if not codes:
         raise Altium365Error("the browser never came back with a sign-in")
-    token = _ask_for_token(_token_form(config, {
-        "grant_type": "authorization_code", "code": codes[0],
-        "redirect_uri": config.redirect_uri,
-        "code_verifier": verifier}), config.timeout_s)
+    token = _ask_for_token(
+        _token_form(
+            config,
+            {
+                "grant_type": "authorization_code",
+                "code": codes[0],
+                "redirect_uri": config.redirect_uri,
+                "code_verifier": verifier,
+            },
+        ),
+        config.timeout_s,
+    )
     token["saved_at"] = time.time()
     store_login(config.saved_login, token)
     return {"signed_in": True, "expires_in_s": token.get("expires_in")}
@@ -375,14 +442,19 @@ def browser_login(config: Altium365Config, open_url: Callable[[str], Any],
 
 # --- the session --------------------------------------------------------------
 
+
 class Altium365Session:
     """Reads and changes against one configured route, replies kept briefly."""
 
     _BACKOFF_S = (1.0, 2.0, 4.0)
 
-    def __init__(self, config: Altium365Config | None = None,
-                 urlopen: Callable = urllib.request.urlopen,
-                 now: Callable[[], float] = time.time, pause: Callable = time.sleep):
+    def __init__(
+        self,
+        config: Altium365Config | None = None,
+        urlopen: Callable = urllib.request.urlopen,
+        now: Callable[[], float] = time.time,
+        pause: Callable = time.sleep,
+    ):
         self.config = config or read_environment()
         self._urlopen, self._now, self._pause = urlopen, now, pause
         self._recent: dict[tuple[str, str], tuple[float, dict]] = {}
@@ -395,12 +467,16 @@ class Altium365Session:
         if cfg.mode == "workspace":
             if cfg.workspace_token:
                 return cfg.workspace_token
-            raise Altium365Error(f"no token for {cfg.domain}: create one in the workspace "
-                                 "(Admin > Developer) and set EDA_AGENT_ALTIUM365_TOKEN")
+            raise Altium365Error(
+                f"no token for {cfg.domain}: create one in the workspace "
+                "(Admin > Developer) and set EDA_AGENT_ALTIUM365_TOKEN"
+            )
         if cfg.mode != "nexar":
-            raise Altium365Error("Altium 365 is not set up: set EDA_AGENT_ALTIUM365_DOMAIN "
-                                 "and EDA_AGENT_ALTIUM365_TOKEN, or EDA_AGENT_NEXAR_APP_ID "
-                                 "and run eda-agent altium365-login")
+            raise Altium365Error(
+                "Altium 365 is not set up: set EDA_AGENT_ALTIUM365_DOMAIN "
+                "and EDA_AGENT_ALTIUM365_TOKEN, or EDA_AGENT_NEXAR_APP_ID "
+                "and run eda-agent altium365-login"
+            )
         login = fetch_login(cfg.saved_login)
         if not login:
             raise Altium365Error("no Nexar login: run eda-agent altium365-login")
@@ -409,9 +485,13 @@ class Altium365Session:
             return login["access_token"]
         if not login.get("refresh_token"):
             raise Altium365Error("the Nexar login expired: run eda-agent altium365-login")
-        renewed = _ask_for_token(_token_form(cfg, {
-            "grant_type": "refresh_token",
-            "refresh_token": login["refresh_token"]}), cfg.timeout_s, self._urlopen)
+        renewed = _ask_for_token(
+            _token_form(
+                cfg, {"grant_type": "refresh_token", "refresh_token": login["refresh_token"]}
+            ),
+            cfg.timeout_s,
+            self._urlopen,
+        )
         renewed.setdefault("refresh_token", login["refresh_token"])
         renewed["saved_at"] = self._now()
         store_login(cfg.saved_login, renewed)
@@ -422,9 +502,14 @@ class Altium365Session:
         waits = list(self._BACKOFF_S)
         while True:
             request = urllib.request.Request(
-                self.config.graphql_url, data=payload, method="POST",
-                headers={"Authorization": "Bearer " + self._access_token(),
-                         "Content-Type": "application/json"})
+                self.config.graphql_url,
+                data=payload,
+                method="POST",
+                headers={
+                    "Authorization": "Bearer " + self._access_token(),
+                    "Content-Type": "application/json",
+                },
+            )
             try:
                 with self._urlopen(request, timeout=self.config.timeout_s) as reply:
                     answer = json.loads(reply.read())
@@ -434,14 +519,16 @@ class Altium365Session:
                     self._pause(waits.pop(0))
                     continue
                 if exc.code in (401, 403):
-                    raise Altium365Error(f"Altium 365 did not accept the token "
-                                         f"(HTTP {exc.code})") from exc
+                    raise Altium365Error(
+                        f"Altium 365 did not accept the token (HTTP {exc.code})"
+                    ) from exc
                 text = exc.read()[:300].decode(errors="replace")
                 raise Altium365Error(f"Altium 365 answered HTTP {exc.code}: {text}") from exc
         problems = answer.get("errors") or []
         if problems:
-            raise Altium365Error("GraphQL errors: " + "; ".join(
-                str(p.get("message", p)) for p in problems[:5]))
+            raise Altium365Error(
+                "GraphQL errors: " + "; ".join(str(p.get("message", p)) for p in problems[:5])
+            )
         return answer.get("data") or {}
 
     def read(self, query: str, variables: dict | None = None) -> dict:
@@ -473,11 +560,9 @@ class Altium365Session:
     def list_workspaces(self) -> list[dict]:
         found = self.read(_READS["workspaces"]).get("desWorkspaceInfos") or []
         allowed = self.config.allowed_workspaces
-        return [w for w in found if not allowed
-                or _workspace_key(w.get("url") or "") in allowed]
+        return [w for w in found if not allowed or _workspace_key(w.get("url") or "") in allowed]
 
-    def list_projects(self, workspace_url: str, name_contains: str = "",
-                      limit: int = 200) -> dict:
+    def list_projects(self, workspace_url: str, name_contains: str = "", limit: int = 200) -> dict:
         ws = self.permitted(workspace_url)
         needle = name_contains.lower()
         kept: list[dict] = []
@@ -485,28 +570,34 @@ class Altium365Session:
         for _page in range(100):
             page = self.read(_READS["projects"], {"ws": ws, "after": cursor})["desProjects"]
             total = page.get("totalCount", 0)
-            kept.extend(p for p in page.get("nodes") or []
-                        if needle in (p.get("name") or "").lower())
+            kept.extend(
+                p for p in page.get("nodes") or [] if needle in (p.get("name") or "").lower()
+            )
             more = page["pageInfo"]
             if len(kept) >= limit or not more["hasNextPage"]:
                 break
             cursor = more["endCursor"]
-        return {"total_in_workspace": total, "projects": kept[:limit],
-                "cut_short": len(kept) > limit}
+        return {
+            "total_in_workspace": total,
+            "projects": kept[:limit],
+            "cut_short": len(kept) > limit,
+        }
 
     def get_project(self, project_id: str) -> dict:
         project = self.read(_READS["project"], {"id": project_id}).get("desProjectById")
         if project is None:
-            raise Altium365Error(f"project {project_id} was not found or is not shared "
-                                 "with this token")
+            raise Altium365Error(
+                f"project {project_id} was not found or is not shared with this token"
+            )
         return project
 
     def list_library_folders(self, workspace_url: str) -> list[dict]:
         library = self.read(_READS["folders"], {"ws": self.permitted(workspace_url)})
         return (library.get("desLibrary") or {}).get("folders") or []
 
-    def list_components(self, workspace_url: str, name_contains: str = "",
-                        with_parameters: bool = False) -> list[dict]:
+    def list_components(
+        self, workspace_url: str, name_contains: str = "", with_parameters: bool = False
+    ) -> list[dict]:
         query = _READS["components"] % (_PARAMETERS if with_parameters else "")
         ws = self.permitted(workspace_url)
         needle = name_contains.lower()
@@ -517,8 +608,9 @@ class Altium365Session:
         for _page in range(1000):
             library = self.read(query, {"ws": ws, "after": cursor}).get("desLibrary")
             page = (library or {}).get("components") or {}
-            kept.extend(n for n in page.get("nodes") or []
-                        if needle in (n.get("name") or "").lower())
+            kept.extend(
+                n for n in page.get("nodes") or [] if needle in (n.get("name") or "").lower()
+            )
             more = page.get("pageInfo") or {}
             if not more.get("hasNextPage") or not more.get("endCursor"):
                 break
@@ -557,31 +649,44 @@ class Altium365Session:
         while type_ref.get("ofType"):
             type_ref = type_ref["ofType"]
         members = self.describe_type(type_ref["name"]).get("fields") or []
-        plain = [f["name"] for f in members if not f.get("args")
-                 and self._base_type(f["type"]).get("kind") in ("SCALAR", "ENUM")]
-        nested = [f["name"] for f in members
-                  if self._base_type(f["type"]).get("kind") not in ("SCALAR", "ENUM")]
+        plain = [
+            f["name"]
+            for f in members
+            if not f.get("args") and self._base_type(f["type"]).get("kind") in ("SCALAR", "ENUM")
+        ]
+        nested = [
+            f["name"]
+            for f in members
+            if self._base_type(f["type"]).get("kind") not in ("SCALAR", "ENUM")
+        ]
         found = self.read(
-            "query($id: ID!) {{ {}(id: $id) {{ {} }} }}".format(query_field,
-                                                        " ".join(plain[:most_fields])),
-            {"id": object_id}).get(query_field)
+            "query($id: ID!) {{ {}(id: $id) {{ {} }} }}".format(
+                query_field, " ".join(plain[:most_fields])
+            ),
+            {"id": object_id},
+        ).get(query_field)
         if found is None:
             raise Altium365Error(f"{query_field}({object_id}) returned nothing")
         return {"type": type_ref["name"], "fields": found, "nested_fields": nested[:80]}
 
     def check_setup(self) -> dict:
-        self._access_token()       # raises with what is missing
+        self._access_token()  # raises with what is missing
         listed: dict[str, set[str]] = {}
         for type_name in {t for t, _ in READ_FIELDS} | {t for t, _ in CHANGES.values()}:
             try:
-                listed[type_name] = {f["name"] for f in
-                                     self.describe_type(type_name).get("fields") or []}
+                listed[type_name] = {
+                    f["name"] for f in self.describe_type(type_name).get("fields") or []
+                }
             except Altium365Error:
                 listed[type_name] = set()
         absent = [f"{t}.{f}" for t, f in READ_FIELDS if f not in listed[t]]
-        return {"ok": not absent, "route": self.config.mode,
-                "endpoint": self.config.graphql_url, "missing_fields": absent,
-                "changes_offered": {name: f in listed[t] for name, (t, f) in CHANGES.items()}}
+        return {
+            "ok": not absent,
+            "route": self.config.mode,
+            "endpoint": self.config.graphql_url,
+            "missing_fields": absent,
+            "changes_offered": {name: f in listed[t] for name, (t, f) in CHANGES.items()},
+        }
 
     # changes
 
@@ -589,8 +694,9 @@ class Altium365Session:
         type_name, field_name = CHANGES[name]
         offered = {f["name"] for f in self.describe_type(type_name).get("fields") or []}
         if field_name not in offered:
-            raise Altium365Error(f"the schema has no {type_name}.{field_name}, so "
-                                 f"{name} is not sent")
+            raise Altium365Error(
+                f"the schema has no {type_name}.{field_name}, so {name} is not sent"
+            )
 
     def run_change(self, operation: str, variables: dict | None = None) -> dict:
         """One of the fixed operations above, never answered from memory."""
@@ -600,17 +706,25 @@ class Altium365Session:
         """Upload a library file for a publish; the id it returns lasts a day."""
         path = Path(path)
         mark = "eda-agent-" + secrets.token_hex(12)
-        head = (f"--{mark}\r\nContent-Disposition: form-data; name=\"file\"; "
-                f"filename=\"{path.name}\"\r\nContent-Type: application/octet-stream\r\n\r\n")
+        head = (
+            f'--{mark}\r\nContent-Disposition: form-data; name="file"; '
+            f'filename="{path.name}"\r\nContent-Type: application/octet-stream\r\n\r\n'
+        )
         body = head.encode() + path.read_bytes() + f"\r\n--{mark}--\r\n".encode()
         token = self._access_token()
         # The workspace's file service takes a bearer token like its GraphQL
         # endpoint; Nexar's takes the token in a header named "token".
-        auth = ({"Authorization": f"Bearer {token}"} if self.config.mode == "workspace"
-                else {"token": token})
+        auth = (
+            {"Authorization": f"Bearer {token}"}
+            if self.config.mode == "workspace"
+            else {"token": token}
+        )
         request = urllib.request.Request(
-            self.config.upload_url, data=body, method="POST",
-            headers={"Content-Type": f"multipart/form-data; boundary={mark}", **auth})
+            self.config.upload_url,
+            data=body,
+            method="POST",
+            headers={"Content-Type": f"multipart/form-data; boundary={mark}", **auth},
+        )
         with self._urlopen(request, timeout=self.config.timeout_s) as reply:
             file_id = reply.read().decode(errors="replace").strip().strip('"')
         if not file_id:

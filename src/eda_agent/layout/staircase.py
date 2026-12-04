@@ -12,6 +12,7 @@ end, each shorter than STEP track widths, that change direction at three
 or more of their joints. A short stub into a pad or a neck is two or
 three pieces and bends once or twice, so it is not one.
 """
+
 from __future__ import annotations
 
 import math
@@ -56,8 +57,10 @@ def _find(tracks: Iterable[Any], limit: int) -> tuple[dict[str, Any], set[int]]:
         length = math.hypot(x2 - x1, y2 - y1)
         if length <= _SNAP or width <= 0 or length >= STEP * width:
             continue
-        key = (str(_get(t, "net", "net_name", default="")),
-               str(_get(t, "layer", default="TopLayer")))
+        key = (
+            str(_get(t, "net", "net_name", default="")),
+            str(_get(t, "layer", default="TopLayer")),
+        )
         short.append((key, (x1, y1), (x2, y2), length, place))
 
     def at(key, p):
@@ -100,17 +103,26 @@ def _find(tracks: Iterable[Any], limit: int) -> tuple[dict[str, Any], set[int]]:
         key = short[group[0]][0]
         first = min(group)
         stepped.update(short[i][4] for i in group)
-        found.append({"net": key[0], "layer": key[1],
-                      "at": [round(short[first][1][0], 3), round(short[first][1][1], 3)],
-                      "steps": len(group),
-                      "length": round(sum(short[i][3] for i in group), 3)})
+        found.append(
+            {
+                "net": key[0],
+                "layer": key[1],
+                "at": [round(short[first][1][0], 3), round(short[first][1][1], 3)],
+                "steps": len(group),
+                "length": round(sum(short[i][3] for i in group), 3),
+            }
+        )
     found.sort(key=lambda f: -f["steps"])
-    return {"staircases": found[:limit], "staircase_count": len(found),
-            "staircase_tracks": sum(f["steps"] for f in found)}, stepped
+    return {
+        "staircases": found[:limit],
+        "staircase_count": len(found),
+        "staircase_tracks": sum(f["steps"] for f in found),
+    }, stepped
 
 
-def shapes(tracks: Iterable[Any], pads: Iterable[Any] = (), vias: Iterable[Any] = (),
-           limit: int = 20) -> dict[str, Any]:
+def shapes(
+    tracks: Iterable[Any], pads: Iterable[Any] = (), vias: Iterable[Any] = (), limit: int = 20
+) -> dict[str, Any]:
     """``find`` and ``short`` together, a staircase's steps counted once,
     as the staircase."""
     tracks = list(tracks)
@@ -123,7 +135,8 @@ def refusal(found: dict[str, Any], what: str) -> dict[str, Any]:
     """The reply of a tool that will not write ``what`` with staircases in it."""
     worst = found["staircases"][0]
     return {
-        "success": False, "error": "STAIRCASE_TRACKS",
+        "success": False,
+        "error": "STAIRCASE_TRACKS",
         "reason": (
             f"{what} holds {found['staircase_count']} staircase(s), "
             f"{found['staircase_tracks']} tracks: runs drawn as chains of steps "
@@ -131,7 +144,8 @@ def refusal(found: dict[str, Any], what: str) -> dict[str, Any]:
             f"on {worst['net'] or 'no net'} from ({worst['at'][0]}, {worst['at'][1]}) "
             f"on {worst['layer']}. Nothing was placed. Lay each run as one straight "
             "track and one 45 degree track between its ends (a third where "
-            "something is in the way)."),
+            "something is in the way)."
+        ),
         **found,
     }
 
@@ -140,8 +154,7 @@ def _land_cells(pads: Iterable[Any], vias: Iterable[Any]) -> dict[tuple[int, int
     lands = []
     for p in pads:
         for c in getattr(p, "copper", ()) or ():
-            lands.append((c.layer, p.x + c.offset_x, p.y + c.offset_y,
-                          math.hypot(c.w, c.h) / 2))
+            lands.append((c.layer, p.x + c.offset_x, p.y + c.offset_y, math.hypot(c.w, c.h) / 2))
     for v in vias:
         lands.append((None, v.x, v.y, v.diameter / 2))
     cells: dict[tuple[int, int], list] = {}
@@ -154,12 +167,15 @@ def _land_cells(pads: Iterable[Any], vias: Iterable[Any]) -> dict[tuple[int, int
 
 
 def _point_landed(cells: dict[tuple[int, int], list], layer: str, x: float, y: float) -> bool:
-    return any((on is None or on == layer) and math.hypot(x - lx, y - ly) <= r + _SNAP
-               for on, lx, ly, r in cells.get((int(x // 100), int(y // 100)), ()))
+    return any(
+        (on is None or on == layer) and math.hypot(x - lx, y - ly) <= r + _SNAP
+        for on, lx, ly, r in cells.get((int(x // 100), int(y // 100)), ())
+    )
 
 
-def landed_stubs(tracks: Iterable[Any], pads: Iterable[Any] = (),
-                 vias: Iterable[Any] = ()) -> set[int]:
+def landed_stubs(
+    tracks: Iterable[Any], pads: Iterable[Any] = (), vias: Iterable[Any] = ()
+) -> set[int]:
     """Indices of short tracks (length < width) whose end lands on a pad or via."""
     cells = _land_cells(pads, vias)
     stubs: set[int] = set()
@@ -179,8 +195,9 @@ def landed_stubs(tracks: Iterable[Any], pads: Iterable[Any] = (),
     return stubs
 
 
-def short(tracks: Iterable[Any], pads: Iterable[Any] = (), vias: Iterable[Any] = (),
-          limit: int = 20) -> dict[str, Any]:
+def short(
+    tracks: Iterable[Any], pads: Iterable[Any] = (), vias: Iterable[Any] = (), limit: int = 20
+) -> dict[str, Any]:
     """Tracks shorter than their own width that are not a stub into a pad
     or a via: ``short_tracks`` (each ``net``, ``layer``, ``at``, ``length``
     and ``width``, at most ``limit``) and ``short_track_count``. A track
@@ -202,9 +219,15 @@ def short(tracks: Iterable[Any], pads: Iterable[Any] = (), vias: Iterable[Any] =
         layer = str(_get(t, "layer", default="TopLayer"))
         if _point_landed(cells, layer, x1, y1) or _point_landed(cells, layer, x2, y2):
             continue
-        found.append({"net": str(_get(t, "net", "net_name", default="")), "layer": layer,
-                      "at": [round(x1, 3), round(y1, 3)], "length": round(length, 3),
-                      "width": round(width, 3)})
+        found.append(
+            {
+                "net": str(_get(t, "net", "net_name", default="")),
+                "layer": layer,
+                "at": [round(x1, 3), round(y1, 3)],
+                "length": round(length, 3),
+                "width": round(width, 3),
+            }
+        )
     return {"short_tracks": found[:limit], "short_track_count": len(found)}
 
 
@@ -212,14 +235,16 @@ def short_refusal(found: dict[str, Any], what: str) -> dict[str, Any]:
     """The reply of a tool that will not write ``what`` with such tracks in it."""
     first = found["short_tracks"][0]
     return {
-        "success": False, "error": "SHORT_TRACKS",
+        "success": False,
+        "error": "SHORT_TRACKS",
         "reason": (
             f"{what} holds {found['short_track_count']} track(s) shorter than their own "
             f"width, the first {first['length']} long and {first['width']} wide on "
             f"{first['net'] or 'no net'} at ({first['at'][0]}, {first['at'][1]}) on "
             f"{first['layer']}: a blob, not a track. Nothing was placed. Join it to "
             "the run it belongs to, or mark a real stub into a pad or a via with "
-            '"stub": true.'),
+            '"stub": true.'
+        ),
         **found,
     }
 
@@ -232,11 +257,16 @@ def audit(board: Any, limit: int = 20) -> dict[str, Any]:
     got = shapes(routed, board.pads, board.vias, limit)
     return {
         "pass": not got["staircase_count"] and not got["short_track_count"],
-        "counts": {"tracks": len(routed), "staircases": got["staircase_count"],
-                   "staircase_tracks": got["staircase_tracks"],
-                   "short_tracks": got["short_track_count"]},
+        "counts": {
+            "tracks": len(routed),
+            "staircases": got["staircase_count"],
+            "staircase_tracks": got["staircase_tracks"],
+            "short_tracks": got["short_track_count"],
+        },
         "staircases": got["staircases"],
         "short_tracks": got["short_tracks"],
-        "truncated": (got["staircase_count"] > len(got["staircases"])
-                      or got["short_track_count"] > len(got["short_tracks"])),
+        "truncated": (
+            got["staircase_count"] > len(got["staircases"])
+            or got["short_track_count"] > len(got["short_tracks"])
+        ),
     }

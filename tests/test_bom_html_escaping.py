@@ -26,6 +26,7 @@ through the HTML escaper: inside a script element the escaping rules
 are the script element's, and turning the quotes into entities would
 stop the JavaScript parsing instead.
 """
+
 from __future__ import annotations
 
 import itertools
@@ -51,8 +52,7 @@ _BREAKOUTS = [
 
 
 def _script_bodies(html: str) -> list[str]:
-    return re.findall(r"<script[^>]*>(.*?)</script\s*>", html,
-                      re.DOTALL | re.IGNORECASE)
+    return re.findall(r"<script[^>]*>(.*?)</script\s*>", html, re.DOTALL | re.IGNORECASE)
 
 
 def _no_component_field_can_close_the_script_element_case(payload, field):
@@ -61,8 +61,7 @@ def _no_component_field_can_close_the_script_element_case(payload, field):
     Any field a reviewer never inspects is a carrier, so guarding only
     the designator would leave the realistic route open.
     """
-    component = {"designator": "R1", "comment": "10k",
-                 "footprint": "0402", "lib_ref": "RES"}
+    component = {"designator": "R1", "comment": "10k", "footprint": "0402", "lib_ref": "RES"}
     component[field] = payload
 
     html = render_bom_html({"components": [component], "count": 1})
@@ -73,13 +72,15 @@ def _no_component_field_can_close_the_script_element_case(payload, field):
     closes = len(re.findall(r"</script\s*>", html, re.IGNORECASE))
     assert opens == closes, (
         f"{field}={payload!r} left {opens} script opens against "
-        f"{closes} closes, so the element structure changed")
+        f"{closes} closes, so the element structure changed"
+    )
 
     lowered = html.lower()
     # The literal must not survive anywhere outside a comment, because
     # the parser does not care where in the document it sits.
     assert lowered.count("</script") == closes, (
-        f"{field}={payload!r} put a raw closing tag into the page")
+        f"{field}={payload!r} put a raw closing tag into the page"
+    )
 
 
 def test_no_component_field_can_close_the_script_element():
@@ -87,10 +88,12 @@ def test_no_component_field_can_close_the_script_element():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BREAKOUTS), ['designator', 'comment', 'footprint', 'lib_ref'])):
-        if hasattr(_v0, 'marks'):
+    for _i, (_v0, _v1) in enumerate(
+        itertools.product(list(_BREAKOUTS), ["designator", "comment", "footprint", "lib_ref"])
+    ):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
-        if hasattr(_v1, 'marks'):
+        if hasattr(_v1, "marks"):
             _v1 = _v1.values[0]
         payload = _v0
         field = _v1
@@ -108,9 +111,7 @@ def _the_payload_still_arrives_intact_as_data_case(payload):
     above and quietly change somebody's part description, which is a
     worse failure than the one being fixed: it is silent.
     """
-    html = render_bom_html(
-        {"components": [{"designator": "R1", "comment": payload}],
-         "count": 1})
+    html = render_bom_html({"components": [{"designator": "R1", "comment": payload}], "count": 1})
 
     bodies = _script_bodies(html)
     assert bodies, "no script body was rendered at all"
@@ -126,7 +127,8 @@ def _the_payload_still_arrives_intact_as_data_case(payload):
     rows = json.loads(match.group(1))
     assert rows[0]["value"] == payload, (
         f"the payload came back as {rows[0]['value']!r} rather than "
-        f"{payload!r}; escaping changed the data")
+        f"{payload!r}; escaping changed the data"
+    )
 
 
 def test_the_payload_still_arrives_intact_as_data():
@@ -135,7 +137,7 @@ def test_the_payload_still_arrives_intact_as_data():
     The cases that fail are all listed in the failure."""
     failed = []
     for _i, _v0 in enumerate(list(_BREAKOUTS)):
-        if hasattr(_v0, 'marks'):
+        if hasattr(_v0, "marks"):
             _v0 = _v0.values[0]
         payload = _v0
         try:
@@ -152,9 +154,7 @@ def test_the_embedded_json_is_still_valid_json():
     tempting one-line fix that produces a page whose script does not
     run at all.
     """
-    html = render_bom_html(
-        {"components": [{"designator": "R1", "comment": "a&b<c>d"}],
-         "count": 1})
+    html = render_bom_html({"components": [{"designator": "R1", "comment": "a&b<c>d"}], "count": 1})
 
     body = "\n".join(_script_bodies(html))
     for name in ("ROWS_GROUPED", "ROWS_FLAT"):
@@ -163,8 +163,8 @@ def test_the_embedded_json_is_still_valid_json():
         json.loads(found.group(1))
 
     assert "&quot;" not in body, (
-        "the row data was HTML-escaped, so the quotes became entities "
-        "and the script will not parse")
+        "the row data was HTML-escaped, so the quotes became entities and the script will not parse"
+    )
 
 
 def test_an_ampersand_in_a_value_is_not_double_escaped():
@@ -173,9 +173,7 @@ def test_an_ampersand_in_a_value_is_not_double_escaped():
     Part descriptions carry ampersands routinely, and escaping them
     twice renders "a&amp;b" on the page where the value said "a&b".
     """
-    html = render_bom_html(
-        {"components": [{"designator": "R1", "comment": "a&b"}],
-         "count": 1})
+    html = render_bom_html({"components": [{"designator": "R1", "comment": "a&b"}], "count": 1})
 
     body = "\n".join(_script_bodies(html))
     found = re.search(r"const ROWS_FLAT = (\[.*?\]);", body, re.DOTALL)
@@ -190,8 +188,7 @@ def test_the_title_and_project_are_still_escaped():
     they need the HTML escaping the rows must not get. A fix that
     unified the two paths would break this.
     """
-    html = render_bom_html({"components": [], "count": 0},
-                           title="<b>T</b>", project="<i>P</i>")
+    html = render_bom_html({"components": [], "count": 0}, title="<b>T</b>", project="<i>P</i>")
 
     assert "<b>T</b>" not in html
     assert "<i>P</i>" not in html

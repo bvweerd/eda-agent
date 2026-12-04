@@ -40,7 +40,7 @@ def test_a_big_log_moves_to_dot_1_and_keeps_its_last_whole_lines(tmp_path: Path)
     kept = log.read_bytes()
     assert 0 < len(kept) <= 300
     assert original.endswith(kept)
-    assert kept.split(b"\n")[0] in lines      # starts on a whole line
+    assert kept.split(b"\n")[0] in lines  # starts on a whole line
     assert kept.endswith(b"00399 SEND cmd=application.ping\n")
     assert not list(tmp_path.glob("*.tmp"))
 
@@ -53,8 +53,7 @@ def test_a_second_rotation_replaces_the_old_dot_1(tmp_path: Path):
     assert (tmp_path / "activity.log.1").read_bytes().startswith(b"x")
 
 
-def _checkpoint(store: CheckpointStore, cid: str, days_old: float,
-                project: str = ""):
+def _checkpoint(store: CheckpointStore, cid: str, days_old: float, project: str = ""):
     store.manifests.mkdir(parents=True, exist_ok=True)
     store.blobs.mkdir(parents=True, exist_ok=True)
     blob = store.blobs / f"blob{cid}"
@@ -62,11 +61,20 @@ def _checkpoint(store: CheckpointStore, cid: str, days_old: float,
     old = time.time() - 3600
     os.utime(blob, (old, old))
     created = (datetime.now() - timedelta(days=days_old)).isoformat()
-    (store.manifests / f"{cid}.json").write_text(json.dumps({
-        "id": cid, "created": created, "label": "", "project_file": project,
-        "file_count": 1, "total_bytes": 1,
-        "files": {"a.PcbDoc": {"hash": f"blob{cid}", "size": 1}},
-    }), encoding="utf-8")
+    (store.manifests / f"{cid}.json").write_text(
+        json.dumps(
+            {
+                "id": cid,
+                "created": created,
+                "label": "",
+                "project_file": project,
+                "file_count": 1,
+                "total_bytes": 1,
+                "files": {"a.PcbDoc": {"hash": f"blob{cid}", "size": 1}},
+            }
+        ),
+        encoding="utf-8",
+    )
 
 
 def test_a_checkpoint_goes_only_when_old_and_past_the_newest_kept(tmp_path: Path):
@@ -80,8 +88,9 @@ def test_a_checkpoint_goes_only_when_old_and_past_the_newest_kept(tmp_path: Path
     # the 5 recent stay even though only 3 are "kept"; the 5 old go
     assert sorted(removed) == [f"2026{i:04d}" for i in range(5)]
     assert len(store.list()) == 5
-    assert sorted(b.name for b in store.blobs.iterdir()) == \
-        [f"blob2026{i:04d}" for i in range(5, 10)]
+    assert sorted(b.name for b in store.blobs.iterdir()) == [
+        f"blob2026{i:04d}" for i in range(5, 10)
+    ]
 
 
 def test_old_checkpoints_within_the_newest_kept_stay(tmp_path: Path):
@@ -94,9 +103,9 @@ def test_old_checkpoints_within_the_newest_kept_stay(tmp_path: Path):
 
 def test_a_project_left_alone_keeps_its_newest_three(tmp_path: Path):
     store = CheckpointStore(tmp_path / "checkpoints")
-    for i in range(5):                       # old, quiet project
+    for i in range(5):  # old, quiet project
         _checkpoint(store, f"2025{i:04d}", days_old=120, project="quiet.PrjPcb")
-    for i in range(30):                      # busy project, all recent-ish
+    for i in range(30):  # busy project, all recent-ish
         _checkpoint(store, f"2026{i:04d}", days_old=1, project="busy.PrjPcb")
 
     removed = store.prune_aged(keep=20, max_age_days=30, keep_per_project=3)
@@ -122,12 +131,15 @@ def test_only_old_default_screenshots_are_deleted(tmp_path: Path):
 
 def test_run_never_raises_on_an_empty_workspace(tmp_path: Path):
     report = housekeeping.run(tmp_path)
-    assert report == {"rotated": [], "checkpoints_removed": 0,
-                      "screenshots_removed": 0, "server_logs_removed": 0}
+    assert report == {
+        "rotated": [],
+        "checkpoints_removed": 0,
+        "screenshots_removed": 0,
+        "server_logs_removed": 0,
+    }
 
 
 def test_the_server_starts_housekeeping_off_the_main_thread():
-    src = (REPO / "src" / "eda_agent" /
-           "server.py").read_text(encoding="utf-8")
+    src = " ".join((REPO / "src" / "eda_agent" / "server.py").read_text(encoding="utf-8").split())
     assert "target=housekeeping.run, args=(config.workspace_dir,)" in src
-    assert 'name="workspace-housekeeping", daemon=True).start()' in src
+    assert 'name="workspace-housekeeping", daemon=True, ).start()' in src

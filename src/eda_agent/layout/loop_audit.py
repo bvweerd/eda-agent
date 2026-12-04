@@ -33,19 +33,18 @@ AREA_KINDS = ("hot_loop", "output_loop", "decoupling", "crystal")
 PATH_KINDS = ("bootstrap", "feedback", "gate_drive", "kelvin")
 
 MU0 = 4e-7 * math.pi
-MIL = 25.4e-6                      # metres per mil
+MIL = 25.4e-6  # metres per mil
 DEFAULT_TRACE_W_MILS = 10.0
-COPPER_T_MILS = 1.4                # 1 oz
+COPPER_T_MILS = 1.4  # 1 oz
 
 
-def loop_inductance_nh(area_sq_mils: float,
-                       trace_w_mils: float = DEFAULT_TRACE_W_MILS) -> float:
+def loop_inductance_nh(area_sq_mils: float, trace_w_mils: float = DEFAULT_TRACE_W_MILS) -> float:
     """Circular-loop estimate of a loop's inductance, in nH (see module doc)."""
     if area_sq_mils <= 0:
         return 0.0
     r = math.sqrt(area_sq_mils / math.pi) * MIL
     a = 0.2235 * (trace_w_mils + COPPER_T_MILS) * MIL
-    if 8 * r / a <= math.e ** 2:
+    if 8 * r / a <= math.e**2:
         return 0.0
     return MU0 * r * (math.log(8 * r / a) - 2) * 1e9
 
@@ -54,8 +53,9 @@ def _pad_xy(board: LayoutBoard) -> dict[tuple[str, str], tuple[float, float]]:
     return {(p.comp, str(p.name)): (p.x, p.y) for p in board.pads if p.comp}
 
 
-def routed_points(board: LayoutBoard, loop: Loop, pads: dict, planes: set,
-                  copper: dict) -> tuple[list, int, int]:
+def routed_points(
+    board: LayoutBoard, loop: Loop, pads: dict, planes: set, copper: dict
+) -> tuple[list, int, int]:
     """The loop's outline following real copper where it is routed.
 
     Between consecutive stops on one part the path crosses the part body
@@ -103,12 +103,14 @@ def measure_loop(loop: Loop, xy: dict, routed: tuple | None = None) -> dict:
     out = loop.as_dict()
     out["missing_pads"] = missing
     if loop.kind in AREA_KINDS:
-        perimeter = length + (math.dist(dedup[-1], dedup[0]) if len(dedup) > 2
-                              else 0.0)
+        perimeter = length + (math.dist(dedup[-1], dedup[0]) if len(dedup) > 2 else 0.0)
         area = ring_area(dedup) if len(dedup) >= 3 else 0.0
-        out.update(area_sq_mils=round(area, 1), perimeter_mils=round(perimeter, 1),
-                   inductance_nh_est=round(loop_inductance_nh(area), 2),
-                   metric="area_sq_mils")
+        out.update(
+            area_sq_mils=round(area, 1),
+            perimeter_mils=round(perimeter, 1),
+            inductance_nh_est=round(loop_inductance_nh(area), 2),
+            metric="area_sq_mils",
+        )
     else:
         out.update(length_mils=round(length, 1), metric="length_mils")
     if routed is not None:
@@ -117,19 +119,20 @@ def measure_loop(loop: Loop, xy: dict, routed: tuple | None = None) -> dict:
         if hops and done == hops:
             if loop.kind in AREA_KINDS and len(rpts) >= 3:
                 rarea = ring_area(rpts)
-                out.update(routed_area_sq_mils=round(rarea, 1),
-                           routed_inductance_nh_est=round(
-                               loop_inductance_nh(rarea), 2))
+                out.update(
+                    routed_area_sq_mils=round(rarea, 1),
+                    routed_inductance_nh_est=round(loop_inductance_nh(rarea), 2),
+                )
             else:
-                out["routed_length_mils"] = round(sum(
-                    math.dist(rpts[i], rpts[i + 1])
-                    for i in range(len(rpts) - 1)), 1)
+                out["routed_length_mils"] = round(
+                    sum(math.dist(rpts[i], rpts[i + 1]) for i in range(len(rpts) - 1)), 1
+                )
     return out
 
 
-def analyze_loops(board: LayoutBoard,
-                  pin_names: dict[str, dict[str, str]] | None = None,
-                  kinds=None) -> list[dict]:
+def analyze_loops(
+    board: LayoutBoard, pin_names: dict[str, dict[str, str]] | None = None, kinds=None
+) -> list[dict]:
     """Find the loops on ``board`` and measure each, worst first per kind."""
     from eda_agent.layout.copper_path import plane_nets
 
@@ -141,18 +144,30 @@ def analyze_loops(board: LayoutBoard,
     has_copper = bool(board.tracks or board.arcs)
     measured = []
     for loop in find_loops(graph, kinds):
-        routed = routed_points(board, loop, pads, planes, copper)             if has_copper else None
+        routed = routed_points(board, loop, pads, planes, copper) if has_copper else None
         measured.append(measure_loop(loop, xy, routed))
-    order = {k: i for i, k in enumerate(
-        ["hot_loop", "gate_drive", "bootstrap", "output_loop", "kelvin",
-         "crystal", "feedback", "decoupling"])}
-    measured.sort(key=lambda m: (order.get(m["kind"], 99),
-                                 -m.get(m["metric"], 0.0)))
+    order = {
+        k: i
+        for i, k in enumerate(
+            [
+                "hot_loop",
+                "gate_drive",
+                "bootstrap",
+                "output_loop",
+                "kelvin",
+                "crystal",
+                "feedback",
+                "decoupling",
+            ]
+        )
+    }
+    measured.sort(key=lambda m: (order.get(m["kind"], 99), -m.get(m["metric"], 0.0)))
     return measured
 
 
-def loop_audit(board: LayoutBoard, limit: int = 50,
-               pin_names: dict[str, dict[str, str]] | None = None) -> dict:
+def loop_audit(
+    board: LayoutBoard, limit: int = 50, pin_names: dict[str, dict[str, str]] | None = None
+) -> dict:
     """Layout audit check: every recognised loop, measured and ranked.
 
     Advisory: ``pass`` stays True because no limit is known without the
@@ -167,15 +182,17 @@ def loop_audit(board: LayoutBoard, limit: int = 50,
     return {
         "pass": True,
         "advisory": True,
-        "counts": {"loops": len(measured), **{f"{k}s": v
-                                              for k, v in by_kind.items()}},
-        "worst_by_kind": {k: {"parts": v["parts"], v["metric"]: v[v["metric"]]}
-                          for k, v in worst.items()},
+        "counts": {"loops": len(measured), **{f"{k}s": v for k, v in by_kind.items()}},
+        "worst_by_kind": {
+            k: {"parts": v["parts"], v["metric"]: v[v["metric"]]} for k, v in worst.items()
+        },
         "loops": measured[:limit],
-        "note": ("Placement-time measure, pad centre to pad centre. Loops are "
-                 "found from board structure alone unless pin_names are given, "
-                 "so pin-function loops (bootstrap, gate drive, feedback) need "
-                 "them."),
+        "note": (
+            "Placement-time measure, pad centre to pad centre. Loops are "
+            "found from board structure alone unless pin_names are given, "
+            "so pin-function loops (bootstrap, gate drive, feedback) need "
+            "them."
+        ),
     }
 
 

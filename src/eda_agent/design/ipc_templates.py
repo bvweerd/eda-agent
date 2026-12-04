@@ -10,6 +10,7 @@ batch table's own A1 must say, e.g. "QFP" in the PQFP file) and the column
 names in row 2; its Legend sheets say which columns are required and what
 each measures.
 """
+
 from __future__ import annotations
 
 import os
@@ -26,8 +27,7 @@ def template_folders(root: Path | None = None) -> list[Path]:
     base = root or Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "Altium"
     if not base.is_dir():
         return []
-    found = [p / _SUBDIR for p in base.iterdir()
-             if p.is_dir() and (p / _SUBDIR).is_dir()]
+    found = [p / _SUBDIR for p in base.iterdir() if p.is_dir() and (p / _SUBDIR).is_dir()]
     return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
 
 
@@ -38,6 +38,7 @@ def _cells(sheet, row: int) -> list[str]:
 @lru_cache(maxsize=128)
 def _read(path: str, stamp: float) -> dict[str, Any]:
     import xlrd
+
     book = xlrd.open_workbook(path)
     names = book.sheet_names()
     data = book.sheet_by_name("Data") if "Data" in names else book.sheet_by_index(0)
@@ -49,19 +50,29 @@ def _read(path: str, stamp: float) -> dict[str, Any]:
             continue
         sheet = book.sheet_by_name(name)
         head = [h.lower() for h in _cells(sheet, 0)]
-        col = {key: next((i for i, h in enumerate(head) if h.startswith(key)), None)
-               for key in ("name", "value required", "format", "description")}
+        col = {
+            key: next((i for i, h in enumerate(head) if h.startswith(key)), None)
+            for key in ("name", "value required", "format", "description")
+        }
         if col["name"] is None:
             continue
         for r in range(1, sheet.nrows):
             row = _cells(sheet, r)
+
             def pick(k):
                 return row[col[k]] if col[k] is not None and col[k] < len(row) else ""
+
             if not pick("name"):
                 continue
-            legend.append({"name": pick("name"), "required": pick("value required"),
-                           "format": pick("format"), "description": pick("description"),
-                           "sheet": name})
+            legend.append(
+                {
+                    "name": pick("name"),
+                    "required": pick("value required"),
+                    "format": pick("format"),
+                    "description": pick("description"),
+                    "sheet": name,
+                }
+            )
     return {"family": family, "file": path, "columns": columns, "legend": legend}
 
 
@@ -79,8 +90,7 @@ def families(folder: Path) -> list[dict[str, Any]]:
         except Exception as exc:  # noqa: BLE001 - the error goes into the result
             out.append({"family": "", "file": str(path), "error": str(exc)})
             continue
-        out.append({"family": t["family"], "file": str(path),
-                    "columns": len(t["columns"])})
+        out.append({"family": t["family"], "file": str(path), "columns": len(t["columns"])})
     return out
 
 
@@ -89,8 +99,9 @@ def find_template(folder: Path, name: str) -> dict[str, Any] | None:
     one whose file name starts with it."""
     want = name.strip().lower()
     rows = [r for r in families(folder) if not r.get("error")]
-    hit = next((r for r in rows if r["family"].lower() == want), None) \
-        or next((r for r in rows if Path(r["file"]).stem.lower().startswith(want)), None)
+    hit = next((r for r in rows if r["family"].lower() == want), None) or next(
+        (r for r in rows if Path(r["file"]).stem.lower().startswith(want)), None
+    )
     return read_template(Path(hit["file"])) if hit else None
 
 
@@ -112,24 +123,29 @@ def required_columns(template: dict[str, Any]) -> list[str]:
     return out
 
 
-def table_problems(rows: list[list[str]], template: dict[str, Any] | None,
-                   known_families: set[str]) -> tuple[list[str], int]:
+def table_problems(
+    rows: list[list[str]], template: dict[str, Any] | None, known_families: set[str]
+) -> tuple[list[str], int]:
     """What is wrong with a batch table read as rows of cells, and how
     many footprints it holds. ``template`` is the family's, when found."""
     if len(rows) < 3 or not rows[0] or not rows[0][0].strip():
-        return ["the table needs the family in A1, the column names in row 2 "
-                "and one footprint per row after that"], 0
+        return [
+            "the table needs the family in A1, the column names in row 2 "
+            "and one footprint per row after that"
+        ], 0
     family = rows[0][0].strip()
     if known_families and family.lower() not in {f.lower() for f in known_families}:
-        return [f"A1 says {family!r}; the installed templates' families are "
-                + ", ".join(sorted(known_families))], 0
+        return [
+            f"A1 says {family!r}; the installed templates' families are "
+            + ", ".join(sorted(known_families))
+        ], 0
     header = [h.strip() for h in rows[1]]
     named = [h for h in header if h]
     data = [r for r in rows[2:] if any(c.strip() for c in r)]
     problems = []
     if not data:
         problems.append("the table has no footprint rows")
-    if any(len(r) > len(header) and any(c.strip() for c in r[len(header):]) for r in data):
+    if any(len(r) > len(header) and any(c.strip() for c in r[len(header) :]) for r in data):
         problems.append("a row has values beyond the named columns")
     if template:
         unknown = [h for h in named if h not in template["columns"]]
@@ -145,8 +161,11 @@ def table_problems(rows: list[list[str]], template: dict[str, Any] | None,
                     problems.append(f"required column {col} is empty on row(s) {empty}")
     if "DensityLevel" in header:
         i = header.index("DensityLevel")
-        bad = [n + 3 for n, r in enumerate(data)
-               if i < len(r) and r[i].strip() and r[i].strip().upper() not in {"L", "N", "M"}]
+        bad = [
+            n + 3
+            for n, r in enumerate(data)
+            if i < len(r) and r[i].strip() and r[i].strip().upper() not in {"L", "N", "M"}
+        ]
         if bad:
             problems.append(f"DensityLevel is L, N or M (row(s) {bad})")
     return problems, len(data)

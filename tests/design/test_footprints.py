@@ -41,13 +41,13 @@ def test_chip_span_and_gap_agree():
 
 def test_chip_rejects_bad_input():
     with pytest.raises(ValueError):
-        two_pin_chip(1.0, 0.8)                       # no dimension
+        two_pin_chip(1.0, 0.8)  # no dimension
     with pytest.raises(ValueError):
         two_pin_chip(1.0, 0.8, span=2.0, center=1.5)  # two dimensions
     with pytest.raises(ValueError):
-        two_pin_chip(1.0, 0.8, span=0.9)             # span <= pad width
+        two_pin_chip(1.0, 0.8, span=0.9)  # span <= pad width
     with pytest.raises(ValueError):
-        two_pin_chip(-1.0, 0.8, span=2.0)            # negative pad
+        two_pin_chip(-1.0, 0.8, span=2.0)  # negative pad
 
 
 # --------------------------------------------------------------------------- #

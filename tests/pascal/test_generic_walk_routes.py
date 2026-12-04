@@ -22,6 +22,7 @@ board, each routed query equal to the full read it replaces (84 cases):
 a net's tracks 0.5-1.7 s, a component's 0.3-2.2 s, a spatial lookup
 0.04-0.27 s, where the walk took seconds per call.
 """
+
 from __future__ import annotations
 
 import re
@@ -42,7 +43,7 @@ def _routes():
 
 def _route(body, start_marker, end_marker="Exit;"):
     start = body.index(start_marker)
-    return body[start:body.index(end_marker, start)]
+    return body[start : body.index(end_marker, start)]
 
 
 def test_each_route_ends_the_walk_and_the_board_walk_is_last():
@@ -65,12 +66,15 @@ def test_a_route_is_only_taken_for_an_exact_condition():
 
 def test_every_object_a_route_hands_out_is_checked_by_the_filter():
     keep = _generic("PCBKeepMatch")
-    assert keep.index("If Not MatchesFilterPCB(Obj, FilterStr) Then Exit;") \
-        < keep.index("Matches.Add(Obj);")
+    assert keep.index("If Not MatchesFilterPCB(Obj, FilterStr) Then Exit;") < keep.index(
+        "Matches.Add(Obj);"
+    )
     body = _routes()
-    for marker in ("FilterExactValue(FilterStr, 'Net', Wanted)",
-                   "FilterExactValue(FilterStr, 'Component', Wanted)",
-                   "Spatial := Board.SpatialIterator_Create;"):
+    for marker in (
+        "FilterExactValue(FilterStr, 'Net', Wanted)",
+        "FilterExactValue(FilterStr, 'Component', Wanted)",
+        "Spatial := Board.SpatialIterator_Create;",
+    ):
         route = _route(body, marker)
         assert "Matches.Add(" not in route
         assert "PCBKeepMatch(Obj, FilterStr, Matches, Seen);" in route
@@ -105,15 +109,24 @@ def test_the_component_route_leaves_texts_to_the_walk():
 
 def test_the_spatial_route_is_primitives_only_on_every_layer():
     body = _routes()
-    assert re.search(r"HasX := False; HasY := False; X := 0; Y := 0;\s+"
-                     r"If IsPrimitive Then", body)
+    assert re.search(
+        r"HasX := False; HasY := False; X := 0; Y := 0;\s+"
+        r"If IsPrimitive Then",
+        body,
+    )
     # Exactly these: a spatial iterator hands out no group object
     # (component, polygon, dimension).
-    primitive = body[body.index("IsPrimitive := "):]
-    primitive = primitive[:primitive.index(";")]
+    primitive = body[body.index("IsPrimitive := ") :]
+    primitive = primitive[: primitive.index(";")]
     assert set(re.findall(r"\(ObjTypeInt = (\w+)\)", primitive)) == {
-        "eTrackObject", "eArcObject", "eViaObject", "ePadObject",
-        "eFillObject", "eRegionObject", "eTextObject"}
+        "eTrackObject",
+        "eArcObject",
+        "eViaObject",
+        "ePadObject",
+        "eFillObject",
+        "eRegionObject",
+        "eTextObject",
+    }
     route = _route(body, "Spatial := Board.SpatialIterator_Create;")
     assert "Spatial.AddFilter_ObjectSet(MkSet(ObjTypeInt));" in route
     assert "Spatial.AddFilter_IPCB_LayerSet(LayerSet.AllLayers);" in route
@@ -126,33 +139,33 @@ def test_the_spatial_route_is_primitives_only_on_every_layer():
     # One mil round the point, 100 mil for a via or pad: a via whose mask
     # comes from the rules is indexed by a box narrower than its Bounds.
     assert "Margin := MilsToCoordF(1);" in body
-    wide = body[body.index("Margin := MilsToCoordF(1);"):body.index("Margin := MilsToCoordF(100);")]
+    wide = body[
+        body.index("Margin := MilsToCoordF(1);") : body.index("Margin := MilsToCoordF(100);")
+    ]
     assert "eViaObject" in wide and "ePadObject" in wide
 
 
 def test_a_spatial_search_that_finds_nothing_goes_on_to_the_walk():
     body = _routes()
-    route = body[body.index("If HasX Or HasY Then"):]
+    route = body[body.index("If HasX Or HasY Then") :]
     found = route.index("Found := Matches.Count;")
     search = route.index("Spatial.FirstPCBObject")
     leave = route.index("If Matches.Count > Found Then Exit;")
     walk = route.index("Iterator := Board.BoardIterator_Create;")
     assert found < search < leave < walk
     # Nothing between the spatial search and the walk ends the routine.
-    between = route[route.index("Board.SpatialIterator_Destroy(Spatial);"):walk]
+    between = route[route.index("Board.SpatialIterator_Destroy(Spatial);") : walk]
     assert between.count("Exit;") == 2
     assert "(ObjTypeInt <> eViaObject) And (ObjTypeInt <> ePadObject)" in between
 
 
 def test_every_walk_stops_at_the_limit_and_query_counts_what_is_left():
     body = _routes()
-    loops = re.findall(r"While \(\w+ <> Nil\) And PCBStillCollecting\(Matches, Limit\) Do",
-                       body)
+    loops = re.findall(r"While \(\w+ <> Nil\) And PCBStillCollecting\(Matches, Limit\) Do", body)
     # The nets, a net's group, the pours, a pour's group, the components,
     # a component's group, the spatial search and the board walk.
     assert len(loops) == 8
-    assert "Result := (Limit <= 0) Or (Matches.Count < Limit);" in \
-        _generic("PCBStillCollecting")
+    assert "Result := (Limit <= 0) Or (Matches.Count < Limit);" in _generic("PCBStillCollecting")
     query = _generic("ProcessPCBBoardObjects")
     assert "If Limit > 0 Then Remaining := Limit - TotalMatched;" in query
     assert "CollectPCBMatches(Board, ObjTypeInt, FilterStr, Remaining, Victims);" in query
@@ -162,8 +175,11 @@ def test_every_walk_stops_at_the_limit_and_query_counts_what_is_left():
 
 def test_every_iterator_is_destroyed():
     body = _routes()
-    assert body.count("Iterator := Board.BoardIterator_Create;") \
-        == body.count("Board.BoardIterator_Destroy(Iterator);") == 4
+    assert (
+        body.count("Iterator := Board.BoardIterator_Create;")
+        == body.count("Board.BoardIterator_Destroy(Iterator);")
+        == 4
+    )
     assert body.count("Group := ") == 3
     for owner in ("Net", "Owner", "Comp"):
         assert f"{owner}.GroupIterator_Destroy(Group);" in body

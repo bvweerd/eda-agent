@@ -11,6 +11,7 @@ narrows the iterator to that layer. The filter still checks every object
 handed out, so a narrowing can only drop what it would reject. A call
 that matched nothing no longer redraws the board or marks it modified.
 """
+
 from __future__ import annotations
 
 import re
@@ -28,7 +29,7 @@ def _generic(name):
 def _board_walk(body):
     """The last walk of CollectPCBMatches: the board, of the asked type."""
     start = body.rindex("Iterator := Board.BoardIterator_Create;")
-    return body[start:body.index("Iterator.FirstPCBObject", start)]
+    return body[start : body.index("Iterator.FirstPCBObject", start)]
 
 
 def test_query_modify_and_delete_all_collect_through_one_walk():
@@ -48,7 +49,7 @@ def test_the_board_walk_is_narrowed_by_the_filter():
 
 def test_the_filter_still_checks_every_object_the_walk_hands_out():
     body = _generic("CollectPCBMatches")
-    last = body[body.rindex("Iterator := Board.BoardIterator_Create;"):]
+    last = body[body.rindex("Iterator := Board.BoardIterator_Create;") :]
     assert "If MatchesFilterPCB(Obj, FilterStr) Then Matches.Add(Obj);" in last
 
 
@@ -79,8 +80,11 @@ def test_one_layer_past_mechanical16_gets_a_v7_set_of_its_own():
 
 def test_no_narrowing_walks_every_layer_and_every_object_as_before():
     body = _generic("NarrowPCBWalk")
-    assert re.search(r"If OnLayer = eNoLayer Then\s+"
-                     r"Iter\.AddFilter_IPCB_LayerSet\(LayerSet\.AllLayers\)", body)
+    assert re.search(
+        r"If OnLayer = eNoLayer Then\s+"
+        r"Iter\.AddFilter_IPCB_LayerSet\(LayerSet\.AllLayers\)",
+        body,
+    )
 
 
 def test_free_primitives_are_not_narrowed_by_the_walk():
@@ -94,5 +98,8 @@ def test_free_primitives_are_not_narrowed_by_the_walk():
 def test_a_call_that_matched_nothing_does_not_redraw_or_mark_the_board():
     body = _generic("ProcessActivePCBDoc")
     guard = body.index("And (TotalMatched > 0) Then")
-    assert guard < body.index("Board.GraphicalView_ZoomRedraw;") \
+    assert (
+        guard
+        < body.index("Board.GraphicalView_ZoomRedraw;")
         < body.index("MarkDocDirtyByPath(Board.FileName);")
+    )

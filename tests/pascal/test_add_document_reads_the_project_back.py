@@ -9,6 +9,7 @@ an empty or relative path before it changes anything, does not add a file
 the project already lists, and reads the project's own list after the add:
 a file it does not name is NOT_ADDED and the project is not saved.
 """
+
 from __future__ import annotations
 
 from tests.altium_simulator import AltiumSimulator
