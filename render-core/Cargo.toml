@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 description = "Path-tracing core for eda-agent's board renders"
-repository = "https://github.com/salitronic/eda-agent"
+repository = "https://github.com/bvweerd/eda-agent"
 publish = false
 
 [lib]

@@ -14,7 +14,9 @@ version receives security fixes. There are no LTS branches.
 
 Please **do not** open a public GitHub issue for security problems.
 
-Email reports to **info@salitronic.com** with:
+Report it privately through GitHub: on the repository's **Security** tab,
+choose **Report a vulnerability**
+(https://github.com/bvweerd/eda-agent/security/advisories/new). Include:
 
 - A description of the issue and its impact
 - Steps to reproduce, including a minimal `request.json` payload or MCP

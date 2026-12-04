@@ -3,3 +3,7 @@ Copyright 2026 George Saliba <george.saliba@salitronic.com>
 
 This product includes software developed by George Saliba
 (https://github.com/salitronic/eda-agent).
+
+This copy is an independent continuation, maintained by bvweerd
+(https://github.com/bvweerd/eda-agent). It has removed the EasyEDA Pro and
+KiCad backends and the web dashboard, and changed much of the rest.

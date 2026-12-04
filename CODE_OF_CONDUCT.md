@@ -51,7 +51,8 @@ when an individual is officially representing the project in public spaces.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the project maintainer at **info@salitronic.com**.
+reported privately to the project maintainer, @bvweerd on GitHub, through
+the repository's Security tab (Report a vulnerability).
 All complaints will be reviewed and investigated promptly and fairly.
 
 The maintainer is obligated to respect the privacy and security of the

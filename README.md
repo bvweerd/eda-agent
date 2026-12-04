@@ -8,26 +8,15 @@ MCP server that lets an AI (or any MCP-compatible client) **interact with a live
 
 Claude Code with eda-agent designs a round 54 mm, 4-layer RGB LED display board in Altium Designer from a written spec to manufacturing files. It builds a project library from scratch, with a symbol, footprint, 3D model and part numbers for every part. It then draws the schematic, places 61 LEDs in rings, routes the USB pair at 90 ohms, pours stitched ground, gets DRC clean and writes the Gerbers, drill, BOM, pick-and-place and STEP files. A correction round follows: a review prompt lists issues from the first pass, and Claude reroutes the whole USB pair as a coupled differential pair, gives every part a realistic 3D model from its datasheet drawing and finishes the schematics with title blocks. The result would still get a manual tweaking pass before prototyping, but it is already at a very good stage.
 
-[![eda-agent demo: a round RGB LED board from spec to Gerbers in Altium Designer](https://raw.githubusercontent.com/salitronic/eda-agent/main/assets/demo_round_led.jpg)](https://youtu.be/JnQsJlrpzBM)
+[![eda-agent demo: a round RGB LED board from spec to Gerbers in Altium Designer](https://raw.githubusercontent.com/bvweerd/eda-agent/main/assets/demo_round_led.jpg)](https://youtu.be/JnQsJlrpzBM)
 
 Claude Code with eda-agent draws a 12 V to 3.3 V, 2 A step-down supply around the TI TPS62130 in Altium Designer from one sentence. It fetches the datasheet, sizes the inductor, capacitors and feedback divider from it, builds the symbols, draws the schematic and verifies the netlist.
 
-[![eda-agent demo: a schematic from a one-line spec in Altium Designer](https://raw.githubusercontent.com/salitronic/eda-agent/main/assets/demo_schematic.jpg)](https://youtu.be/ZwF9c97ZS6Y)
-
-## Support the project
-
-Developing eda-agent and testing it against Altium's scripting engine takes a significant amount of work. If you find eda-agent useful in your work, sponsorship keeps it free and maintained. Questions and bug reports get an answer whether you sponsor or not.
-
-[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/salitronic)
-<a href="https://buymeacoffee.com/george.saliba"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="28"></a>
-
-### Sponsors
-
-Professional and Company sponsors appear here with their logo, and Backer and Big thanks sponsors by name. Be the first: [github.com/sponsors/salitronic](https://github.com/sponsors/salitronic).
+[![eda-agent demo: a schematic from a one-line spec in Altium Designer](https://raw.githubusercontent.com/bvweerd/eda-agent/main/assets/demo_schematic.jpg)](https://youtu.be/ZwF9c97ZS6Y)
 
 ## Status window
 
-<img src="https://raw.githubusercontent.com/salitronic/eda-agent/main/assets/dashboard.png" alt="eda-agent status window inside Altium Designer, command log" width="320"> <img src="https://raw.githubusercontent.com/salitronic/eda-agent/main/assets/dashboard_config.png" alt="eda-agent status window, Config tab with the AI permission switches" width="320">
+<img src="https://raw.githubusercontent.com/bvweerd/eda-agent/main/assets/dashboard.png" alt="eda-agent status window inside Altium Designer, command log" width="320"> <img src="https://raw.githubusercontent.com/bvweerd/eda-agent/main/assets/dashboard_config.png" alt="eda-agent status window, Config tab with the AI permission switches" width="320">
 
 The **in-Altium status window** is a floating Altium-side window showing live status, request count, cumulative Altium-side time, auto-shutdown countdown, and a per-command log with durations. `Hide pings` filters the 30 s keep-alive traffic; `Slow only` isolates slow calls. The **Config** tab (right) sets what the AI may do: edit designs, delete, close documents, and drive menus and dialogs, plus view options. Changes apply live. The **Detach** button exits the polling loop cleanly; it saves nothing, so unsaved edits stay in the editor.
 
@@ -80,29 +69,17 @@ This is **not** a batch tool that opens a project, runs a script, and exits. It'
 
 ## Installation
 
-From PyPI, into an environment of its own so its dependencies never clash with your other Python tools:
+From GitHub, into an environment of its own so its dependencies never clash with your other Python tools (no clone needed):
 
 ```bash
-pipx install eda-agent
+pipx install "git+https://github.com/bvweerd/eda-agent"
 ```
 
-or `uv tool install eda-agent` with [uv](https://docs.astral.sh/uv/). Either puts the `eda-agent` command on your `PATH` (run `pipx ensurepath` once if pipx says it is not). Without pipx or uv, plain pip works too:
-
-```bash
-python -m pip install eda-agent
-```
-
-That installs tagged releases. To run the latest commits on `main` instead, install from GitHub (no clone needed):
-
-```bash
-pipx install "git+https://github.com/salitronic/eda-agent"
-```
-
-or `python -m pip install "git+https://github.com/salitronic/eda-agent"`.
+or `uv tool install "git+https://github.com/bvweerd/eda-agent"` with [uv](https://docs.astral.sh/uv/). Either puts the `eda-agent` command on your `PATH` (run `pipx ensurepath` once if pipx says it is not). Without pipx or uv, plain pip works too: `python -m pip install "git+https://github.com/bvweerd/eda-agent"`. eda-agent is not published on PyPI; the `eda-agent` package there is the original project's.
 
 Each copy looks for updates where it came from and, when there are some, says the command that upgrades it: `pipx upgrade eda-agent`, `uv tool upgrade eda-agent`, or `python -m pip install --upgrade` with the same source. A clone you install yourself is for working on eda-agent; see [Development](#development).
 
-Two optional parts are compiled, and come as ready-built wheels (no Rust needed): `eda-agent[route]` makes the board router's path search several times faster, and `eda-agent[render3d]` adds the path tracer for `pcb_render_3d`. Without them the same tools run on numpy and scipy.
+Two optional parts are compiled, and come as ready-built wheels (no Rust needed): `eda-agent[route]` makes the board router's path search several times faster, and `eda-agent[render3d]` adds the path tracer for `pcb_render_3d`. Without them the same tools run on numpy and scipy. These two wheels come from PyPI, where the original project publishes them; to use your own changes to `route-core/` or `render-core/`, build them with `maturin develop --release` in that folder (needs Rust).
 
 With pip, use `python -m pip` rather than a bare `pip`. It works even when pip's `Scripts` folder is not on your `PATH`, which is common when Python was installed for you by IT, and it guarantees the package goes into the same Python you will run it with.
 
@@ -253,7 +230,7 @@ default**, and there is no fallback order, so a result always names its
 source.
 
 The providers, their credentials and their access policies are in
-[`docs/PART_SOURCING.md`](https://github.com/salitronic/eda-agent/blob/main/docs/PART_SOURCING.md).
+[`docs/PART_SOURCING.md`](https://github.com/bvweerd/eda-agent/blob/main/docs/PART_SOURCING.md).
 
 ## Altium 365, company policies, simulators
 
@@ -361,7 +338,7 @@ A list given to `pcb_move_components` or `sch_place_components` (or as `items` t
 
 **This tool is experimental. Please read this section before using on a design you haven't backed up.**
 
-> Bridge changes are checked by Free Pascal and a linter before they ship, which cannot prove Altium's own DelphiScript engine accepts them: the two differ on which identifiers exist, and an undeclared one faults at runtime rather than at compile time. [`docs/RELEASE_VERIFICATION.md`](https://github.com/salitronic/eda-agent/blob/main/docs/RELEASE_VERIFICATION.md) is the procedure for closing that gap on a release, starting with a self-test that runs inside Altium and needs no document.
+> Bridge changes are checked by Free Pascal and a linter before they ship, which cannot prove Altium's own DelphiScript engine accepts them: the two differ on which identifiers exist, and an undeclared one faults at runtime rather than at compile time. [`docs/RELEASE_VERIFICATION.md`](https://github.com/bvweerd/eda-agent/blob/main/docs/RELEASE_VERIFICATION.md) is the procedure for closing that gap on a release, starting with a self-test that runs inside Altium and needs no document.
 
 ### UI automation synthesises real keyboard and mouse input
 
@@ -385,7 +362,7 @@ Every synthesised event is then refused. Reading stays available on purpose, bec
 
 One case is not solvable: Altium's menu bar carries entries that are commands rather than menus (Place a Comment, Share, Open Home page, Preferences), and nothing distinguishes them. Measured across all 17 bar items: identical MSAA state including `HASPOPUP`, identical `accDefaultAction`, identical UIA control type. Listing such an entry clicks it, and clicking it runs it.
 
-Full detail in [`docs/ui-automation.md`](https://github.com/salitronic/eda-agent/blob/main/docs/ui-automation.md).
+Full detail in [`docs/ui-automation.md`](https://github.com/bvweerd/eda-agent/blob/main/docs/ui-automation.md).
 
 ### Altium DelphiScript engine can crash
 
@@ -479,7 +456,7 @@ The polling loop goes into idle mode after a second or two of no MCP commands (1
 
 ## Tool reference
 
-[`docs/TOOL_REFERENCE.md`](https://github.com/salitronic/eda-agent/blob/main/docs/TOOL_REFERENCE.md) lists every tool with
+[`docs/TOOL_REFERENCE.md`](https://github.com/bvweerd/eda-agent/blob/main/docs/TOOL_REFERENCE.md) lists every tool with
 its arguments, its **maturity** (offline / simulator / live-verified) and
 its **interaction** badge, flagging the ones that open a blocking dialog
 or leave work incomplete. It is generated by
@@ -562,7 +539,7 @@ Coordinates throughout the API are in **mils** (1 mil = 0.0254 mm).
 To work on eda-agent, install a clone in editable mode, so the code you edit is the code that runs:
 
 ```bash
-git clone https://github.com/salitronic/eda-agent
+git clone https://github.com/bvweerd/eda-agent
 cd eda-agent
 python -m pip install -e ".[dev]"
 python -m pytest tests/ -q
@@ -623,9 +600,7 @@ At wheel build time `scripts/altium/` is copied into `src/eda_agent/scripts/` in
 
 ## License
 
-Apache License 2.0. See [LICENSE](https://github.com/salitronic/eda-agent/blob/main/LICENSE) and [NOTICE](https://github.com/salitronic/eda-agent/blob/main/NOTICE).
-
-<!-- mcp-name: io.github.salitronic/eda-agent -->
+Apache License 2.0. See [LICENSE](https://github.com/bvweerd/eda-agent/blob/main/LICENSE) and [NOTICE](https://github.com/bvweerd/eda-agent/blob/main/NOTICE).
 
 ## Disclaimer
 
@@ -641,6 +616,4 @@ This project is not affiliated with, endorsed by, or sponsored by Altium, the Ki
 
 ## About
 
-eda-agent was created and is maintained by [George Saliba](https://salitronic.com), an independent electronics design engineer. Thanks to everyone who has contributed, see the [contributors](https://github.com/salitronic/eda-agent/graphs/contributors).
-
-If you need hardware designed, I take on design work, see [salitronic.com](https://salitronic.com).
+eda-agent was created by George Saliba ([salitronic/eda-agent](https://github.com/salitronic/eda-agent)). This repository is an independent continuation, maintained by [@bvweerd](https://github.com/bvweerd); see [NOTICE](NOTICE). Thanks to everyone who has contributed, see the [contributors](https://github.com/bvweerd/eda-agent/graphs/contributors).

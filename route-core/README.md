@@ -10,5 +10,5 @@ It takes a region of the routing grid, the cost of each cell and via, and
 the start and end cells, and returns the cheapest path. It knows nothing
 about boards; eda-agent builds the costs.
 
-Source: https://github.com/salitronic/eda-agent (the `route-core` folder).
+Source: https://github.com/bvweerd/eda-agent (the `route-core` folder).
 Apache-2.0.

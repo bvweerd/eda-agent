@@ -12,6 +12,7 @@ license = "Apache-2.0"
 authors = [
     { name = "George Saliba", email = "george.saliba@salitronic.com" }
 ]
+maintainers = [{ name = "bvweerd" }]
 keywords = ["altium", "mcp", "pcb", "eda", "schematic"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -110,9 +111,9 @@ dev = [
 eda-agent = "eda_agent.server:main"
 
 [project.urls]
-Homepage = "https://github.com/salitronic/eda-agent"
-Repository = "https://github.com/salitronic/eda-agent"
-Issues = "https://github.com/salitronic/eda-agent/issues"
+Homepage = "https://github.com/bvweerd/eda-agent"
+Repository = "https://github.com/bvweerd/eda-agent"
+Issues = "https://github.com/bvweerd/eda-agent/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/eda_agent"]

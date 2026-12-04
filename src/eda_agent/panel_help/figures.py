@@ -93,7 +93,6 @@ FIGURES: dict[str, dict] = {
         "labels": [
             ("Tabs", "Log, Perf and Config, each shown below.", 97, 2, "above"),
             ("Order", "The log's newest line is at the top.", 290, 24, "below"),
-            ("Sponsor", "Sponsor eda-agent on GitHub.", 328, 2, "above"),
             ("Copy", "Copies the log or the timings, for a bug report.", 358, 23,
              "below"),
         ],

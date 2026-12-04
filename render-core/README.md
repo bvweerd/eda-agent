@@ -9,5 +9,5 @@ light bounces.
 It takes a scene of triangles, materials and textures, and returns an RGBA
 image. It knows nothing about boards; eda-agent builds the scene.
 
-Source: https://github.com/salitronic/eda-agent (the `render-core` folder).
+Source: https://github.com/bvweerd/eda-agent (the `render-core` folder).
 Apache-2.0.
