@@ -34,7 +34,7 @@ from eda_agent import safety
 from eda_agent.catalog import metadata
 from tests.pascal_source import routine as _routine
 from tests.platform_marks import windows_only
-from tests.support import REPO, FakeMcp
+from tests.support import REPO, FakeMcp, RecordingBridge
 
 SCRIPTS = REPO / "scripts" / "altium"
 
@@ -542,13 +542,8 @@ def test_unwind_reads_the_temporary_file_when_the_journal_is_gone(tmp_path):
 # The tool
 # ---------------------------------------------------------------------------
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, **_):
-        self.sent.append((command, params))
-        return {"documents": [], "lost": []}
+def _Bridge():
+    return RecordingBridge(default={'documents': [], 'lost': []})
 
 
 _Mcp = FakeMcp

@@ -25,7 +25,7 @@ import pytest
 from eda_agent import sch_members as sm
 from eda_agent.tools import generic as generic_tools
 from tests.pascal_source import load
-from tests.support import REPO, FakeMcp
+from tests.support import REPO, FakeMcp, RecordingBridge
 
 _ROOT = REPO
 _GENERIC = _ROOT / "scripts" / "altium" / "Generic.pas"
@@ -223,9 +223,8 @@ def test_a_board_type_or_an_ungoverned_member_is_not_judged():
 _Mcp = FakeMcp
 
 
-class _Bridge:
-    async def send_command_async(self, command, params=None, timeout=None):
-        return {"objects": [], "count": 0, "matched": 0}
+def _Bridge():
+    return RecordingBridge(default={'objects': [], 'count': 0, 'matched': 0})
 
 
 def _tool(monkeypatch, name, **kw):

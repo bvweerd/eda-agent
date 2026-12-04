@@ -17,7 +17,7 @@ import pytest
 
 from eda_agent import footprint_export
 from eda_agent.tools import library
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 LIBRARY = REPO / "scripts" / "altium" / "Library.pas"
 
@@ -29,13 +29,7 @@ def _body(name: str) -> str:
     return text[start:text.index("\nEnd;\n", start)]
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params, **kwargs):
-        self.sent.append((command, params))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 def _tools(monkeypatch):

@@ -17,7 +17,7 @@ import asyncio
 
 from eda_agent.tools import library as library_tools
 from tests.pascal_source import load
-from tests.support import REPO, FakeMcp
+from tests.support import REPO, FakeMcp, RecordingBridge
 
 _LIBRARY = REPO / "scripts" / "altium" / "Library.pas"
 
@@ -92,13 +92,7 @@ def test_a_row_is_read_as_a_batch_op_and_the_request_as_json():
 _Mcp = FakeMcp
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.sent.append((command, dict(params or {})))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 def _call(monkeypatch, **kw):

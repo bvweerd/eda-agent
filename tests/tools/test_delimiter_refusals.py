@@ -24,16 +24,11 @@ import pytest
 from eda_agent.tools.generic import register_generic_tools
 from eda_agent.tools.library import register_library_tools
 from eda_agent.tools.pcb import register_pcb_tools
-from tests.support import fake_mcp_into
+from tests.support import RecordingBridge, fake_mcp_into
 
 
-class _CapturingBridge:
-    def __init__(self) -> None:
-        self.commands: list[tuple[str, dict]] = []
-
-    async def send_command_async(self, command, params=None, **kwargs):
-        self.commands.append((command, params or {}))
-        return {"ok": True, "success": True}
+def _CapturingBridge():
+    return RecordingBridge(default={'ok': True, 'success': True})
 
 
 def _tools() -> dict:
@@ -86,8 +81,8 @@ def _a_separator_carrying_value_refuses_and_sends_nothing_case(
         result.get("reason", ""), (
         f"{name} refused without naming the separator hazard: "
         f"{result.get('reason')!r}")
-    assert fake.commands == [], (
-        f"{name} reached the bridge despite the refusal: {fake.commands}")
+    assert fake.sent == [], (
+        f"{name} reached the bridge despite the refusal: {fake.sent}")
 
 
 def test_a_separator_carrying_value_refuses_and_sends_nothing(tmp_path):
@@ -121,7 +116,7 @@ def test_clean_values_still_pass_through(monkeypatch, tmp_path):
 
     asyncio.run(tools["pcb_lock_net_routing"](
         nets=["VCC", "GND"], lock=True))
-    assert fake.commands, "the clean call never reached the bridge"
-    command, params = fake.commands[-1]
+    assert fake.sent, "the clean call never reached the bridge"
+    command, params = fake.sent[-1]
     assert command == "pcb.lock_net_routing"
     assert params["nets"] == "VCC|GND"

@@ -20,7 +20,7 @@ import pytest
 
 from eda_agent.tools import generic as generic_tools
 from tests.altium_simulator import AltiumSimulator
-from tests.support import REPO, FakeMcp
+from tests.support import REPO, FakeMcp, RecordingBridge
 
 GENERIC = REPO / "scripts" / "altium" / "Generic.pas"
 
@@ -125,13 +125,7 @@ def test_a_missing_name_and_a_short_list_are_refused():
 
 # ------------------------------------------------------------------ the tool
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params):
-        self.sent.append((command, params))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 _Mcp = FakeMcp

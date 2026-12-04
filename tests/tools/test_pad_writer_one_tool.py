@@ -16,16 +16,9 @@ import pytest
 
 from eda_agent.server import mcp
 from eda_agent.tools import library
-from tests.support import REPO, full_server
+from tests.support import REPO, RecordingBridge, full_server
 
-
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.sent.append((command, dict(params or {})))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 @pytest.fixture

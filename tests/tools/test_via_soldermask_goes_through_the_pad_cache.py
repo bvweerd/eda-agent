@@ -22,18 +22,13 @@ from eda_agent.catalog.metadata import tool_metadata
 from eda_agent.tools import pcb as pcb_mod
 from eda_agent.tools.registry import ToolRegistry
 from tests.pascal_source import load
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 ALTIUM = REPO / "scripts" / "altium"
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params, **kwargs):
-        self.sent.append((command, params))
-        return {"vias_matched": 1, "vias_verified": 1}
+def _Bridge():
+    return RecordingBridge(default={'vias_matched': 1, 'vias_verified': 1})
 
 
 @pytest.fixture()

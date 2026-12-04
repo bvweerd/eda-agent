@@ -22,18 +22,9 @@ import asyncio
 
 import pytest
 
-from tests.support import REPO, fake_mcp_into
+from tests.support import REPO, RecordingBridge, fake_mcp_into
 
-
-class _RecordingBridge:
-    """Captures commands instead of talking to Altium."""
-
-    def __init__(self):
-        self.calls: list[tuple[str, dict]] = []
-
-    async def send_command_async(self, command, params=None, **kwargs):
-        self.calls.append((command, dict(params or {})))
-        return {"success": True}
+_RecordingBridge = RecordingBridge
 
 
 @pytest.fixture

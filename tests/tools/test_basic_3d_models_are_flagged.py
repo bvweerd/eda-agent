@@ -22,7 +22,7 @@ from eda_agent import preferences
 from eda_agent.tools import pcb as pcb_tools
 from eda_agent.tools import register_all_tools
 from tests.pascal_source import load
-from tests.support import REPO, FakeMcp
+from tests.support import REPO, FakeMcp, RecordingBridge
 
 _ALTIUM = REPO / "scripts" / "altium"
 
@@ -110,16 +110,8 @@ def test_the_library_check_reads_no_more_when_allowed(monkeypatch):
 _Mcp = FakeMcp
 
 
-class _BoardBridge:
-    async def send_command_async(self, command, params=None, timeout=None):
-        return {"success": True, "count": 3, "components": [
-            {"designator": "U2", "footprint": "SOIC8", "body_count": 1,
-             "step_body_count": 0},
-            {"designator": "U1", "footprint": "SOIC8", "body_count": 1,
-             "step_body_count": 0},
-            {"designator": "C1", "footprint": "C0402", "body_count": 1,
-             "step_body_count": 1},
-        ]}
+def _BoardBridge():
+    return RecordingBridge(default={'success': True, 'count': 3, 'components': [{'designator': 'U2', 'footprint': 'SOIC8', 'body_count': 1, 'step_body_count': 0}, {'designator': 'U1', 'footprint': 'SOIC8', 'body_count': 1, 'step_body_count': 0}, {'designator': 'C1', 'footprint': 'C0402', 'body_count': 1, 'step_body_count': 1}]})
 
 
 def _components(monkeypatch):

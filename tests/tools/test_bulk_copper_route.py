@@ -18,7 +18,7 @@ from eda_agent.geometry_map import build_edits, parse_dump
 from eda_agent.tools import pcb as pcb_tools
 from eda_agent.tools.guidance import guidance_for
 from tests.pascal_source import load
-from tests.support import REPO, FakeMcp
+from tests.support import REPO, FakeMcp, RecordingBridge
 
 _ALTIUM = REPO / "scripts" / "altium"
 C = 10000  # internal units per mil
@@ -104,13 +104,7 @@ def test_pours_are_removed_after_the_reshape_walk_with_their_union_cleared():
 _Mcp = FakeMcp
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.sent.append((command, dict(params or {})))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 def _call(monkeypatch, tool, **kw):

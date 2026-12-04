@@ -27,7 +27,7 @@ import re
 
 import pytest
 
-from tests.support import REPO, fake_mcp_into
+from tests.support import REPO, RecordingBridge, fake_mcp_into
 
 _PASCAL = (REPO
            / "scripts" / "altium" / "Library.pas")
@@ -52,13 +52,8 @@ def _tools(monkeypatch, bridge):
     return captured
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.sent.append((command, params or {}))
-        return {"ok": True}
+def _Bridge():
+    return RecordingBridge(default={'ok': True})
 
 
 # --------------------------------------------------------------------

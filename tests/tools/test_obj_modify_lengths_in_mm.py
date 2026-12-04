@@ -25,18 +25,13 @@ from eda_agent import lengths
 from eda_agent.tools import generic
 from eda_agent.tools.generic import _set_in_mils
 from tests.pascal_source import load
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 ROOT = REPO
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, **kwargs):
-        self.sent.append((command, dict(params or {})))
-        return {"success": True, "matched": 1, "objects": [], "count": 0}
+def _Bridge():
+    return RecordingBridge(default={'success': True, 'matched': 1, 'objects': [], 'count': 0})
 
 
 def _tools(monkeypatch):

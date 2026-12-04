@@ -28,7 +28,7 @@ import pytest
 
 from eda_agent.tools import pcb as pcb_tools
 from tests.pascal_source import functions, strip_comments
-from tests.support import REPO, FakeMcp
+from tests.support import REPO, FakeMcp, RecordingBridge
 
 SCRIPTS = REPO / "scripts" / "altium"
 _PCB = SCRIPTS / "PCB.pas"
@@ -128,13 +128,8 @@ def test_the_reply_reads_the_mirror_back():
 _Mcp = FakeMcp
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.sent.append((command, dict(params or {})))
-        return {"placed": True}
+def _Bridge():
+    return RecordingBridge(default={'placed': True})
 
 
 def _sent(monkeypatch, **kw):

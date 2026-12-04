@@ -22,7 +22,7 @@ import asyncio
 import pytest
 
 from eda_agent.tools.library import _batch_encoding, register_library_tools
-from tests.support import fake_mcp_into
+from tests.support import RecordingBridge, fake_mcp_into
 
 # In CP1252 (and most single-byte ANSI codepages) but NOT latin-1.
 _DASH = chr(0x2014)
@@ -30,13 +30,8 @@ _DASH = chr(0x2014)
 _EMOJI = chr(0x1F600)
 
 
-class _CapturingBridge:
-    def __init__(self) -> None:
-        self.commands: list[tuple[str, dict]] = []
-
-    async def send_command_async(self, command, params=None, **kwargs):
-        self.commands.append((command, params or {}))
-        return {"ok": True, "success": True}
+def _CapturingBridge():
+    return RecordingBridge(default={'ok': True, 'success': True})
 
 
 def _tools() -> dict:

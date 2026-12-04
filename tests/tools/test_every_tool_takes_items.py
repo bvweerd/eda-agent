@@ -20,7 +20,7 @@ import pytest
 import eda_agent.bridge as bridge_pkg
 from eda_agent.bridge import altium_bridge as ab
 from eda_agent.tools import bulk as tool_bulk
-from tests.support import fake_mcp_into, patch_tool_name
+from tests.support import RecordingBridge, fake_mcp_into, patch_tool_name
 
 REAL_SEND_ASYNC = ab.AltiumBridge.send_command_async
 REAL_SEND_BULK = ab.AltiumBridge.send_bulk_async
@@ -196,13 +196,8 @@ def test_every_advertised_tool_that_should_take_items_does():
     assert {t.name for t in tools} >= tool_bulk.LIST_NATIVE
 
 
-class _RecordingBridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.sent.append((command, dict(params or {})))
-        return {"ok": True}
+def _RecordingBridge():
+    return RecordingBridge(default={'ok': True})
 
 
 def _generic_tools(monkeypatch):

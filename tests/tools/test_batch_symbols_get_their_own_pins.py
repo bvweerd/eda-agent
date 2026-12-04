@@ -24,6 +24,7 @@ import pytest
 from eda_agent.bridge import altium_bridge as ab
 from eda_agent.tools import bulk as tool_bulk
 from eda_agent.tools import library as lib_tools
+from tests.support import RecordingBridge
 
 
 class _SchLib:
@@ -150,9 +151,8 @@ def test_pins_found_on_another_symbol_fail_the_item(schlib):
 
 
 def test_an_unreadable_pin_list_does_not_fail_the_tool():
-    class _Quiet:
-        async def send_command_async(self, command, params=None, timeout=None):
-            return {"echo": True}
+    def _Quiet():
+        return RecordingBridge(default={'echo': True})
     out = asyncio.run(lib_tools._pin_check(_Quiet(), "X", _pins(2, "X")))
     assert out["pins_verified"] is None and "ok" not in out
 

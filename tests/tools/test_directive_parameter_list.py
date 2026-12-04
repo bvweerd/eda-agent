@@ -11,20 +11,14 @@ import asyncio
 
 from eda_agent.tools import generic
 from tests.pascal_source import load
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 _ALTIUM = REPO / "scripts" / "altium"
 SEP = "|"
 FILE_SEP = "\u00a6"
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params, **kwargs):
-        self.sent.append((command, params))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 def _gen(monkeypatch, tool, **kwargs):

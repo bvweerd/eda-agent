@@ -25,7 +25,7 @@ import pytest
 
 from eda_agent.tools import pcb
 from tests.pascal_source import load
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 _ALT = REPO / "scripts" / "altium"
 
@@ -133,13 +133,7 @@ def test_add_writes_through_the_existing_path_and_reads_back():
 
 # ---- the MCP tool ---------------------------------------------------------
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params, **kwargs):
-        self.sent.append((command, params))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 def _tools(monkeypatch):

@@ -11,20 +11,15 @@ import re
 import pytest
 
 from eda_agent.tools import pcb
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 _PCB = REPO / "scripts" / "altium" / "PCB.pas"
 _HANDLERS = ("PCB_PlaceTracks", "PCB_PlaceVias", "PCB_PlaceArcs", "PCB_PlacePads",
              "PCB_PlaceCustomPads")
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params, **kw):
-        self.sent.append((command, params))
-        return {"placed": 1}
+def _Bridge():
+    return RecordingBridge(default={'placed': 1})
 
 
 def _tools(monkeypatch):

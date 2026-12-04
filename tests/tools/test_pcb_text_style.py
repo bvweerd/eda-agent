@@ -14,18 +14,13 @@ import re
 import pytest
 
 from eda_agent.tools import pcb as pcb_module
-from tests.support import REPO, fake_mcp_into
+from tests.support import REPO, RecordingBridge, fake_mcp_into
 
 PCB_PAS = REPO / "scripts" / "altium" / "PCB.pas"
 
 
-class _Bridge:
-    def __init__(self):
-        self.calls: list[tuple[str, dict]] = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.calls.append((command, params or {}))
-        return {"success": True, "matched": 1, "changed": 1, "failed": 0}
+def _Bridge():
+    return RecordingBridge(default={'success': True, 'matched': 1, 'changed': 1, 'failed': 0})
 
 
 def _tool(monkeypatch, bridge, name):

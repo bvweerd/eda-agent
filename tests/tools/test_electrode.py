@@ -19,6 +19,7 @@ import pytest
 from eda_agent.design import electrode as e
 from eda_agent.tools import library as lib_mod
 from eda_agent.tools.registry import ToolRegistry
+from tests.support import RecordingBridge
 
 
 @pytest.mark.parametrize("pattern, kw", [
@@ -76,15 +77,8 @@ def test_the_elliptic_integral_matches_known_values():
     assert e._ellipk(math.sqrt(0.5)) == pytest.approx(1.8540746773013719, rel=1e-12)
 
 
-class _Recorder:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, **kwargs):
-        self.sent.append((command, params or {}))
-        if command == "library.create_footprint":
-            return {"success": True}
-        return {"added": 1}
+def _Recorder():
+    return RecordingBridge(replies={'library.create_footprint': {'success': True}}, default={'added': 1})
 
 
 @pytest.fixture()

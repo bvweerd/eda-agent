@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 
 from eda_agent.tools.library import _bring_schlib_forward
-from tests.support import tool_module_text
+from tests.support import RecordingBridge, tool_module_text
 
 
 class _Docs:
@@ -47,13 +47,8 @@ def test_two_open_schlibs_leave_the_choice_to_the_caller():
     assert b.focused == r"C:\lib\Parts.PcbLib"
 
 
-class _Sent:
-    def __init__(self):
-        self.calls = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.calls.append((command, dict(params or {})))
-        return {"dispatched": True}
+def _Sent():
+    return RecordingBridge(default={'dispatched': True})
 
 
 def test_a_new_symbol_is_fitted_clear_of_the_toolbar():

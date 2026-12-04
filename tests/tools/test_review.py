@@ -15,7 +15,7 @@ from eda_agent.tools.review import (
     _extract_unique_parts,
     _guidance_block,
 )
-from tests.support import fake_mcp_into
+from tests.support import RecordingBridge, fake_mcp_into
 
 
 class TestReviewConstants:
@@ -233,9 +233,8 @@ class TestDesignReviewSnapshotOrchestration:
 
     @pytest.mark.asyncio
     async def test_unknown_section_recorded_in_failures(self, monkeypatch):
-        class FakeBridge:
-            async def send_command_async(self, command, params=None, timeout=None):
-                return {"ok": True}
+        def FakeBridge():
+            return RecordingBridge(default={'ok': True})
 
         monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
         )

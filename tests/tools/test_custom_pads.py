@@ -17,7 +17,7 @@ import pytest
 from eda_agent.tools import library as lib_mod
 from eda_agent.tools.registry import ToolRegistry
 from tests.pascal_source import load
-from tests.support import REPO, patch_tool_name
+from tests.support import REPO, RecordingBridge, patch_tool_name
 
 _LIB_PAS = REPO / "scripts" / "altium" / "Library.pas"
 _L = [[0, 0], [80, 0], [80, 20], [20, 20], [20, 60], [0, 60]]
@@ -87,13 +87,8 @@ def test_a_wrong_pad_is_named(pad, says):
     assert payload == "" and says in problems[0]
 
 
-class _Recorder:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, **kwargs):
-        self.sent.append((command, params or {}))
-        return {"added": 1}
+def _Recorder():
+    return RecordingBridge(default={'added': 1})
 
 
 @pytest.fixture()

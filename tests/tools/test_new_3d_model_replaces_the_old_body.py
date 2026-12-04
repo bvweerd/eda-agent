@@ -11,18 +11,11 @@ from __future__ import annotations
 import asyncio
 
 from eda_agent.tools import library
-from tests.support import fake_mcp_into
+from tests.support import RecordingBridge, fake_mcp_into
 
 
-class _Bridge:
-    def __init__(self):
-        self.calls = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.calls.append((command, dict(params or {})))
-        if command == "library.delete_footprint_primitives":
-            return {"removed": 1, "leftover": 0}
-        return {"success": True}
+def _Bridge():
+    return RecordingBridge(replies={'library.delete_footprint_primitives': {'removed': 1, 'leftover': 0}})
 
 
 def _tools(bridge, monkeypatch):

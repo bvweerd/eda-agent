@@ -19,7 +19,7 @@ import asyncio
 
 from eda_agent.tools import pcb as pcb_tools
 from tests.pascal_source import load
-from tests.support import REPO, FakeMcp
+from tests.support import REPO, FakeMcp, RecordingBridge
 
 _ALTIUM = REPO / "scripts" / "altium"
 _PCB = _ALTIUM / "PCB.pas"
@@ -185,13 +185,8 @@ def test_the_reply_is_read_off_the_text():
 _Mcp = FakeMcp
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.sent.append((command, dict(params or {})))
-        return {"placed": True}
+def _Bridge():
+    return RecordingBridge(default={'placed': True})
 
 
 def _call(monkeypatch, **kw):

@@ -17,7 +17,7 @@ import pytest
 from eda_agent.scope import ScopeError, to_compact, to_wire
 from eda_agent.tools import generic
 from tests.pascal_source import functions, strip_comments
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 _SHEET = r"C:\Designs\Hub\PD Controller.SchDoc"
 
@@ -45,13 +45,8 @@ def test_a_value_that_is_no_scope_is_refused(given):
         to_wire(given)
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.sent.append((command, params))
-        return {"success": True, "objects": [], "count": 0, "matched": 0}
+def _Bridge():
+    return RecordingBridge(default={'success': True, 'objects': [], 'count': 0, 'matched': 0})
 
 
 def _tools(monkeypatch):

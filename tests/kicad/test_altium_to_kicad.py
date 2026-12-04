@@ -23,7 +23,7 @@ from eda_agent.convert.altium_kicad import (
     variants,
 )
 from eda_agent.convert.altium_kicad.tree import Sym, dump, find, first, parse, read, write
-from tests.support import fake_mcp_into
+from tests.support import RecordingBridge, fake_mcp_into
 
 # --- names ---------------------------------------------------------------
 
@@ -339,9 +339,8 @@ def test_the_tool_refuses_a_folder_that_is_not_empty(tmp_path, monkeypatch):
     prj = tmp_path / "P.PrjPcb"
     prj.write_text("")
 
-    class Bridge:
-        async def send_command_async(self, command, params=None, timeout=None):
-            return {}
+    def Bridge():
+        return RecordingBridge(default={})
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}

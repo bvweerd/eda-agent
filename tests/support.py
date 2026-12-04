@@ -82,6 +82,11 @@ class RecordingBridge:
     def commands(self) -> list[str]:
         return [c for c, _ in self.sent]
 
+    @property
+    def calls(self) -> list[tuple[str, dict]]:
+        """The same list as ``sent``, under the other name tests use."""
+        return self.sent
+
     def _answer(self, command: str, params: dict | None) -> Any:
         self.sent.append((command, dict(params or {})))
         reply = self.replies.get(command, self.default)

@@ -15,19 +15,13 @@ import pytest
 
 from eda_agent.tools import library as lib_mod
 from eda_agent.tools.registry import ToolRegistry
-from tests.support import patch_tool_name
+from tests.support import RecordingBridge, patch_tool_name
 
 LEFT = [{"designator": "1", "name": "1"}, {"designator": "2", "name": "2"}]
 RIGHT = [{"designator": "3", "name": "3"}]
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, **kwargs):
-        self.sent.append((command, dict(params or {})))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 @pytest.fixture

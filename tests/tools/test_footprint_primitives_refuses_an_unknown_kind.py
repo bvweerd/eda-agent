@@ -15,6 +15,7 @@ import pytest
 
 from eda_agent.tools import library
 from eda_agent.tools.library import _primitive_kinds
+from tests.support import RecordingBridge
 
 
 @pytest.mark.parametrize("given, sent", [
@@ -37,13 +38,8 @@ def test_an_unknown_word_is_named(given, unknown):
     assert _primitive_kinds(given)[1] == unknown
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, **kw):
-        self.sent.append((command, dict(params or {})))
-        return {"name": "FP", "regions": [], "texts": [], "body_models": []}
+def _Bridge():
+    return RecordingBridge(default={'name': 'FP', 'regions': [], 'texts': [], 'body_models': []})
 
 
 def _tool(monkeypatch):

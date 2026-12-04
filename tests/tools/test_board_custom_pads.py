@@ -13,19 +13,14 @@ import asyncio
 import re
 
 from eda_agent.tools import library, pcb
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 _PCB = REPO / "scripts" / "altium" / "PCB.pas"
 _L = [[0, 0], [80, 0], [80, 20], [20, 20], [20, 60], [0, 60]]
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params, **kw):
-        self.sent.append((command, params))
-        return {"added": 1}
+def _Bridge():
+    return RecordingBridge(default={'added': 1})
 
 
 def _tool(monkeypatch):

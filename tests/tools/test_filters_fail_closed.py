@@ -28,7 +28,7 @@ import pytest
 from eda_agent.tools import generic as generic_module
 from eda_agent.tools.generic import filter_problem
 from tests.pascal_source import routine as _routine
-from tests.support import REPO, fake_mcp_into
+from tests.support import REPO, RecordingBridge, fake_mcp_into
 
 SCRIPTS = REPO / "scripts" / "altium"
 QUERY = "OnLayer('TopLayer') Or OnLayer('BottomLayer')"
@@ -56,13 +56,8 @@ def test_only_name_value_pairs_pass(filt, bad):
     assert filter_problem(filt) == bad
 
 
-class _Bridge:
-    def __init__(self):
-        self.calls = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.calls.append((command, params or {}))
-        return {"matched": 1}
+def _Bridge():
+    return RecordingBridge(default={'matched': 1})
 
 
 def _tools(monkeypatch, bridge):

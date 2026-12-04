@@ -21,7 +21,7 @@ import asyncio
 import re
 
 from eda_agent.tools import pcb
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 ALTIUM = REPO / "scripts" / "altium"
 
@@ -32,13 +32,7 @@ def _routine(name: str) -> str:
     return text[at:text.index("\nEnd;", at)]
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, **kwargs):
-        self.sent.append((command, params))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 class _Mcp:

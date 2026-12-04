@@ -11,16 +11,9 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.tools import generic
-from tests.support import fake_mcp_into
+from tests.support import RecordingBridge, fake_mcp_into
 
-
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params, timeout=None):
-        self.sent.append((command, params))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 def _tool(monkeypatch):

@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 
 from eda_agent.tools import pcb
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 ALTIUM = REPO / "scripts" / "altium"
 
@@ -25,14 +25,8 @@ def _body(name: str) -> str:
     return text[start:text.index("\nEnd;\n", start)]
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params, **kwargs):
-        self.sent.append((command, params))
-        return {"success": True, "options": {"DoOnlineDRC": False},
-                "not_applied": [], "refused": []}
+def _Bridge():
+    return RecordingBridge(default={'success': True, 'options': {'DoOnlineDRC': False}, 'not_applied': [], 'refused': []})
 
 
 def _edit_options(monkeypatch):

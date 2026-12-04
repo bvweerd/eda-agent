@@ -28,7 +28,7 @@ import pytest
 from eda_agent.tools import application
 from eda_agent.tools.application import fold_value_text
 from tests.pascal_source import routine as _routine
-from tests.support import REPO, TESTS, FakeMcp
+from tests.support import REPO, TESTS, FakeMcp, RecordingBridge
 
 ROOT = REPO
 SCRIPTS = ROOT / "scripts" / "altium"
@@ -44,13 +44,8 @@ ENGINE = ["VfField", "VfErr", "VfIsDigit", "VfIsMult", "VfKind", "VfUnitOf",
           "VfNumber", "VfAddNote", "VfParse", "VfCleanup"]
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, **_):
-        self.sent.append((command, params))
-        return {"ok": True}
+def _Bridge():
+    return RecordingBridge(default={'ok': True})
 
 
 _Mcp = FakeMcp

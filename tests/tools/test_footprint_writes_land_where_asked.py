@@ -25,7 +25,7 @@ import re
 import pytest
 
 from eda_agent.tools import library as library_module
-from tests.support import REPO, fake_mcp_into
+from tests.support import REPO, RecordingBridge, fake_mcp_into
 
 SCRIPTS = REPO / "scripts" / "altium"
 WRITERS = ["Lib_AddFootprintPads", "Lib_AddFootprintTracks", "Lib_AddFootprintArc"]
@@ -72,13 +72,7 @@ def test_the_target_is_made_current_and_checked_by_name():
     assert body.index("Result := Nil", check) > check, "a switch that did not take writes nothing"
 
 
-class _Bridge:
-    def __init__(self):
-        self.calls = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.calls.append((command, params or {}))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 def _tools(monkeypatch):

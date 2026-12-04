@@ -28,7 +28,7 @@ import pytest
 from eda_agent import safety
 from eda_agent.catalog import metadata
 from tests.pascal_source import routine as _routine
-from tests.support import REPO, FakeMcp
+from tests.support import REPO, FakeMcp, RecordingBridge
 
 SCRIPTS = REPO / "scripts" / "altium"
 
@@ -177,13 +177,8 @@ def test_the_refusal_says_how_it_ends():
     assert "app_release_document" in body and "app_claim_document" in body
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None):
-        self.sent.append((command, params))
-        return {"released": []}
+def _Bridge():
+    return RecordingBridge(default={'released': []})
 
 
 _Mcp = FakeMcp

@@ -25,7 +25,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import project
-from tests.support import REPO
+from tests.support import REPO, RecordingBridge
 
 _SCRIPTS = REPO / "scripts" / "altium"
 
@@ -326,13 +326,8 @@ def test_proj_force_recompile_takes_a_project_and_reports_what_it_saved():
     assert "'\"sheets_saved\":' + IntToStr(Saved)" in body
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.sent.append((command, dict(params or {})))
-        return {"recompiled": True, "sheets_saved": 1}
+def _Bridge():
+    return RecordingBridge(default={'recompiled': True, 'sheets_saved': 1})
 
 
 def _tool(monkeypatch):

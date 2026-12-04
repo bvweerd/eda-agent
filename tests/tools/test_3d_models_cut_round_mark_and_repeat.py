@@ -20,6 +20,7 @@ from eda_agent.bridge import altium_bridge as _altium_bridge
 from eda_agent.design import models3d as m
 from eda_agent.design.model_drawing import check_model_dims
 from eda_agent.tools import library as lib_tools
+from tests.support import RecordingBridge
 
 SRC = "invented drawing, figure 1"
 BODY = {"kind": "box", "role": "body", "x0": -1, "y0": -1, "z0": 0, "x1": 1, "y1": 1, "z1": 0.5}
@@ -143,11 +144,8 @@ def test_compact_pad_rows():
         def __getattr__(self, n):
             return lambda *a, **k: (lambda fn: fn)
 
-    class _Bridge:
-        async def send_command_async(self, command, params=None, timeout=None):
-            return {"name": "BGA", "pad_count": 2, "pads": [
-                {"name": "A1", "x_mm": -0.4, "y_mm": 0.4, "w_mm": 0.3, "shape": "round"},
-                {"name": "A2", "x_mm": 0.4, "y_mm": 0.4, "w_mm": 0.3, "shape": "round"}]}
+    def _Bridge():
+        return RecordingBridge(default={'name': 'BGA', 'pad_count': 2, 'pads': [{'name': 'A1', 'x_mm': -0.4, 'y_mm': 0.4, 'w_mm': 0.3, 'shape': 'round'}, {'name': 'A2', 'x_mm': 0.4, 'y_mm': 0.4, 'w_mm': 0.3, 'shape': 'round'}]})
 
     _altium_bridge._factory = lambda: _Bridge()
     try:

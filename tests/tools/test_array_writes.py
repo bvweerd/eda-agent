@@ -27,7 +27,7 @@ import pytest
 from eda_agent.tools import bulk
 from eda_agent.tools import pcb as pcb_tools
 from tests.pascal_source import load
-from tests.support import REPO, FakeMcp
+from tests.support import REPO, FakeMcp, RecordingBridge
 
 _ALTIUM = REPO / "scripts" / "altium"
 _PCB = _ALTIUM / "PCB.pas"
@@ -267,13 +267,7 @@ def test_both_commands_are_routed():
 _Mcp = FakeMcp
 
 
-class _Bridge:
-    def __init__(self):
-        self.sent = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.sent.append((command, dict(params or {})))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 def _call(monkeypatch, tool, **kw):

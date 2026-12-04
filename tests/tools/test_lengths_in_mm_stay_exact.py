@@ -27,7 +27,7 @@ from eda_agent.tools import library as library_module
 from eda_agent.tools import pcb as pcb_module
 from eda_agent.units import format_length, length_in, normalise_units
 from tests.pascal_source import routine as _routine
-from tests.support import REPO, fake_mcp_into
+from tests.support import REPO, RecordingBridge, fake_mcp_into
 
 SCRIPTS = REPO / "scripts" / "altium"
 MM = [0.1, 0.5, 0.65, 1.0, 1.27, 1.625, 2.54]
@@ -80,13 +80,7 @@ def test_millimetres_reach_the_payload_unrounded():
     assert "x_size=1.524;" in payload
 
 
-class _Bridge:
-    def __init__(self):
-        self.calls = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.calls.append((command, params or {}))
-        return {"success": True}
+_Bridge = RecordingBridge
 
 
 def _tools(monkeypatch, module, register):

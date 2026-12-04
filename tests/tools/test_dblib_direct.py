@@ -16,6 +16,7 @@ import sys
 import pytest
 
 from eda_agent import dblib_direct as dd
+from tests.support import RecordingBridge
 
 DBLIB_TEXT = """[OutputDatabaseLinkFile]
 Version=1.1
@@ -390,12 +391,8 @@ def test_an_installed_svndblib_is_searched(monkeypatch, tmp_path):
         seen.append(path)
         return {"results": [], "rows_scanned": 0, "libraries": []}
 
-    class _Bridge:
-        async def send_command_async(self, command, params=None, timeout=None):
-            return {"libraries": [
-                {"library_path": r"C:\libs\Parts.SVNDbLib", "library_type": "unknown"},
-                {"library_path": r"C:\libs\Old.DbLib", "library_type": "database"},
-                {"library_path": r"C:\libs\R.SchLib", "library_type": "source"}]}
+    def _Bridge():
+        return RecordingBridge(default={'libraries': [{'library_path': 'C:\\libs\\Parts.SVNDbLib', 'library_type': 'unknown'}, {'library_path': 'C:\\libs\\Old.DbLib', 'library_type': 'database'}, {'library_path': 'C:\\libs\\R.SchLib', 'library_type': 'source'}]})
 
     monkeypatch.setattr(lib_tools.dblib_direct, "enabled", lambda: True)
     monkeypatch.setattr(lib_tools.dblib_direct, "answer", fake_answer)

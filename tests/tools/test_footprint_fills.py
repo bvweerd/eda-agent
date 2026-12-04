@@ -23,18 +23,13 @@ import re
 import pytest
 
 from eda_agent.tools import library as library_module
-from tests.support import REPO, fake_mcp_into
+from tests.support import REPO, RecordingBridge, fake_mcp_into
 
 LIBRARY = REPO / "scripts" / "altium" / "Library.pas"
 
 
-class _Bridge:
-    def __init__(self):
-        self.calls = []
-
-    async def send_command_async(self, command, params=None, timeout=None):
-        self.calls.append((command, params or {}))
-        return {"success": True, "added": 1}
+def _Bridge():
+    return RecordingBridge(default={'success': True, 'added': 1})
 
 
 def _tool(monkeypatch):
