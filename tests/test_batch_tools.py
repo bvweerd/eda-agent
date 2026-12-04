@@ -13,6 +13,7 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.tools.bulk_hints import BulkHintTracker
+from tests.support import fake_mcp_into
 
 
 @pytest.fixture(autouse=True)
@@ -46,12 +47,7 @@ def _install_fake_bridge(monkeypatch, module_path: str) -> _Sent:
 def _capture(module, register_fn_name: str):
     captured = {}
 
-    class DummyMcp:
-        def tool(self):
-            def decorator(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return decorator
+    DummyMcp = fake_mcp_into(captured)
 
     getattr(module, register_fn_name)(DummyMcp())
     return captured

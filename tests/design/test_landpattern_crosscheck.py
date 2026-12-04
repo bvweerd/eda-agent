@@ -12,8 +12,6 @@ from __future__ import annotations
 
 import dataclasses
 
-import pytest
-
 from eda_agent.design.landpattern import build_footprint, compare_to_vendor
 from eda_agent.design.landpattern.compare import (
     CROSS_CHECK_TOL,
@@ -30,8 +28,7 @@ def test_twenty_two_cases_carry_a_vendor_pattern():
     assert len(VENDOR_CASES) == 22
 
 
-@pytest.mark.parametrize("name", VENDOR_CASES)
-def test_every_vendor_pattern_agrees_with_its_package(name):
+def _every_vendor_pattern_agrees_with_its_package_case(name):
     spec = cases.ALL_CASES[name]()
     r = cross_check(spec)
     assert r["ran"] and r["ok"], [c["message"] for c in r["checks"] if not c["ok"]]
@@ -41,6 +38,22 @@ def test_every_vendor_pattern_agrees_with_its_package(name):
         assert c["vendor_cite"] == spec.vendor.cite.short()
         if c["quantity"] not in ("pad_count", "position", "size"):
             assert c["ipc_from"], c
+
+
+def test_every_vendor_pattern_agrees_with_its_package():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(VENDOR_CASES)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _every_vendor_pattern_agrees_with_its_package_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 _KEYS = {"span": "span", "span_y": "span", "pad_length": "pad_length",

@@ -29,6 +29,7 @@ import pytest
 
 from eda_agent.tools import application
 from eda_agent.tools.application import fold_value_text
+from tests.support import FakeMcp
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts" / "altium"
@@ -61,15 +62,7 @@ class _Bridge:
         return {"ok": True}
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 def _call(monkeypatch, **kwargs):

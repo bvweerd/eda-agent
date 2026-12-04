@@ -70,8 +70,7 @@ GOLDEN = {
 }
 
 
-@pytest.mark.parametrize("case", sorted(GOLDEN))
-def test_a_hand_calculation(case):
+def _a_hand_calculation_case(case):
     make, calc_name, eq, zgx, rounded, _ = GOLDEN[case]
     m = build_footprint(make())
     c = m.ipc["calcs"][calc_name]
@@ -83,8 +82,23 @@ def test_a_hand_calculation(case):
     assert (c["pad_length"], c["span"], c["pad_width"]) == rounded
 
 
-@pytest.mark.parametrize("case", sorted(GOLDEN))
-def test_b_close_to_vendor_pattern(case):
+def test_a_hand_calculation():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(GOLDEN))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        case = _v0
+        try:
+            _a_hand_calculation_case(case=case)
+        except AssertionError as exc:
+            failed.append(f"case={case!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _b_close_to_vendor_pattern_case(case):
     make, _, _, _, _, count = GOLDEN[case]
     spec = make()
     m = build_footprint(spec)
@@ -102,6 +116,22 @@ def test_b_close_to_vendor_pattern(case):
         p = next(q for q in m.pads if q.group == "right")
         assert p.x - p.width / 2 < v.span / 2 < p.x + p.width / 2, (
             case, p.x, p.width, v.span)
+
+
+def test_b_close_to_vendor_pattern():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(GOLDEN))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        case = _v0
+        try:
+            _b_close_to_vendor_pattern_case(case=case)
+        except AssertionError as exc:
+            failed.append(f"case={case!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_sot223_matches_diodes_z_note():

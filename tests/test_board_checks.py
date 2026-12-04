@@ -10,11 +10,22 @@ import json
 import pytest
 
 from eda_agent.layout.board_checks import (
-    check_orientation, check_routing, netlist_diff, nets_from_nodes, pour_report,
+    check_orientation,
+    check_routing,
+    netlist_diff,
+    nets_from_nodes,
+    pour_report,
 )
 from eda_agent.layout.model import (
-    Component, LayoutBoard, Pad, PadCopper, Region, Track, Via,
+    Component,
+    LayoutBoard,
+    Pad,
+    PadCopper,
+    Region,
+    Track,
+    Via,
 )
+from tests.support import fake_mcp_into
 
 
 def _pad(comp, name, x, y, net, size=20.0):
@@ -179,12 +190,7 @@ def test_compare_netlist_saves_then_compares(monkeypatch, tmp_path):
     monkeypatch.setattr(mod, "_baseline_path", lambda project: tmp_path / "b.json")
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     mod.register_board_check_tools(_Mcp())
     first = asyncio.run(tools["proj_compare_netlist"]())

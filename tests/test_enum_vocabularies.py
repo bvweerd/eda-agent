@@ -32,12 +32,12 @@ docs/RELEASE_VERIFICATION.md covers that half.
 
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
 import re
 from pathlib import Path
 
 import pytest
+
+from tests.support import tool_module_text
 
 REPO = Path(__file__).resolve().parents[1]
 PASCAL_DIR = REPO / "scripts" / "altium"
@@ -191,8 +191,7 @@ def test_both_handlers_default_rather_than_reject():
 # ------------------------------------------------------- dead converters
 
 
-@pytest.mark.parametrize("converter", UNUSED_CONVERTERS)
-def test_the_unused_converters_are_still_unused(converter):
+def _the_unused_converters_are_still_unused_case(converter):
     """If one gets adopted, its vocabulary must be checked, not assumed.
 
     StrToPowerStyle accepts spellings the live chains do not (``rail``,
@@ -212,6 +211,22 @@ def test_the_unused_converters_are_still_unused(converter):
         f"{converter} is now called from {callers} but this file still "
         f"treats it as dead. Add its vocabulary to the checks above, and "
         f"reconcile it with the inline chains it now competes with.")
+
+
+def test_the_unused_converters_are_still_unused():
+    """If one gets adopted, its vocabulary must be checked, not assumed: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(UNUSED_CONVERTERS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        converter = _v0
+        try:
+            _the_unused_converters_are_still_unused_case(converter=converter)
+        except AssertionError as exc:
+            failed.append(f"converter={converter!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 # --------------------------------------------------------- both sides

@@ -95,8 +95,7 @@ ALL_CHECKS = ["pad_count", "numbering", "pin1", "pad_position", "pad_size",
               "mask", "courtyard", "silk", "assembly", "height", "pad_clearance"]
 
 
-@pytest.mark.parametrize("name", sorted(cases.ALL_CASES))
-def test_the_footprint_the_engine_writes_audits_clean(name):
+def _the_footprint_the_engine_writes_audits_clean_case(name):
     spec = cases.ALL_CASES[name]()
     model = build_footprint(spec)
     pads, prims = readback(model)
@@ -105,6 +104,22 @@ def test_the_footprint_the_engine_writes_audits_clean(name):
     assert r["examined"] == ALL_CHECKS
     skipped = {s["check"] for s in r["not_examined"]}
     assert skipped <= {"terminal_coverage", "height"}, r["not_examined"]
+
+
+def test_the_footprint_the_engine_writes_audits_clean():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(cases.ALL_CASES))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _the_footprint_the_engine_writes_audits_clean_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_a_footprint_drawn_to_the_vendor_pattern_passes(soic):

@@ -13,9 +13,9 @@ import asyncio
 from pathlib import Path
 
 from eda_agent.tools import generic as generic_tools
-
 from tests.pascal_source import load
 from tests.platform_marks import windows_only
+from tests.support import FakeMcp
 
 _GENERIC = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Generic.pas"
 
@@ -79,15 +79,7 @@ def test_the_command_is_routed():
         "RequestId);" in _GENERIC.read_text(encoding="utf-8")
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

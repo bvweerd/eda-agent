@@ -10,6 +10,7 @@ import pytest
 from eda_agent.design import fab_library
 from eda_agent.design.fab_check import check_board
 from eda_agent.export.outjob_outputs import fab_kinds
+from tests.support import fake_mcp_into
 
 _STATS = {"num_copper_layers": 2, "min_track_width_mils": 6.0,
           "smallest_hole_mils": 12.0, "min_annular_ring_mils": 6.0,
@@ -61,11 +62,26 @@ def test_an_unknown_fab_names_the_fabs_with_data():
     assert not out["ok"] and "JLCPCB" in out["reason"] and "Eurocircuits" in out["reason"]
 
 
-@pytest.mark.parametrize("vendor", [v["vendor"] for v in fab_library.list_vendors()])
-def test_every_fab_answers_a_two_layer_board(vendor):
+def _every_fab_answers_a_two_layer_board_case(vendor):
     out = check_board(_STATS, _RULES, vendor)
     assert "rows" in out, out
     assert all(r["ok"] in (True, False, None) for r in out["rows"])
+
+
+def test_every_fab_answers_a_two_layer_board():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list([v['vendor'] for v in fab_library.list_vendors()])):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        vendor = _v0
+        try:
+            _every_fab_answers_a_two_layer_board_case(vendor=vendor)
+        except AssertionError as exc:
+            failed.append(f"vendor={vendor!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 _JOB = r"C:\work\Fab.OutJob"
@@ -89,6 +105,7 @@ def test_the_bridge_listing_says_which_containers_write_fab_files():
 
 def test_nothing_reads_the_outjob_or_project_file_itself():
     import inspect
+
     from eda_agent.export import outjob_outputs
     src = inspect.getsource(outjob_outputs)
     assert "open(" not in src and "configparser" not in src and "read_text" not in src
@@ -132,12 +149,7 @@ def _tools(monkeypatch, stats, checks_off=""):
 
     tools = {}
 
-    class Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    Mcp = fake_mcp_into(tools)
 
     proj.register_project_tools(Mcp())
     return tools, sent, ran

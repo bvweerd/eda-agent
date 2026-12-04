@@ -20,6 +20,7 @@ import pytest
 
 from eda_agent.design.report import NOTHING, SECTIONS, build_report, topic_of
 from eda_agent.design.session import STAGES, SessionStore
+from tests.support import fake_mcp_into
 
 
 def _store(tmp_path):
@@ -194,12 +195,7 @@ def tools(tmp_path, monkeypatch):
                         lambda: SimpleNamespace(workspace_dir=tmp_path / "ws"))
     captured = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     from eda_agent.tools.design import register_design_tools
     register_design_tools(_Mcp())
@@ -225,8 +221,9 @@ def test_the_tool_returns_the_report_and_writes_it_where_asked(tools, tmp_path):
 
 
 def test_the_tool_refuses_a_path_inside_the_package(tools):
-    import eda_agent
     from pathlib import Path
+
+    import eda_agent
 
     package = Path(eda_agent.__file__).resolve().parent
     _run(tools["design_session_start"], requirement="x")

@@ -10,17 +10,9 @@ from __future__ import annotations
 import asyncio
 
 from eda_agent.tools import project as project_tools
+from tests.support import FakeMcp
 
-
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

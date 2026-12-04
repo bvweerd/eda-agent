@@ -19,6 +19,7 @@ import pytest
 
 from eda_agent.bridge import altium_bridge as ab
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 ROOT = Path(__file__).resolve().parents[1]
 _ALTIUM = ROOT / "scripts" / "altium"
@@ -211,15 +212,7 @@ def test_the_public_tool_asks_for_what_is_really_in_front(monkeypatch):
             sent.append((command, dict(params or {})))
             return {}
 
-    class _Mcp:
-        def __init__(self):
-            self.tools = {}
-
-        def tool(self, *a, **k):
-            def reg(fn):
-                self.tools[fn.__name__] = fn
-                return fn
-            return reg
+    _Mcp = FakeMcp
 
     import asyncio
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())

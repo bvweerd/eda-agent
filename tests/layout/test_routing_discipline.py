@@ -12,8 +12,15 @@ import json
 import pytest
 
 from eda_agent.layout.model import Pad
-from tests.layout.test_routing_findings_gate import BOARD_FILE, SMD, _board, _Bridge, _job
 from tests.conftest import install_bridge_fake
+from tests.layout.test_routing_findings_gate import (
+    BOARD_FILE,
+    SMD,
+    _board,
+    _Bridge,
+    _job,
+)
+from tests.support import fake_mcp_into
 
 
 @pytest.fixture()
@@ -34,12 +41,7 @@ def tools(monkeypatch, tmp_path):
     monkeypatch.setattr(read_altium, "read_live_board", radio_board)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     route_module.register_route_tools(DummyMcp())
 

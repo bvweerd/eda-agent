@@ -27,7 +27,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
+from tests.support import fake_mcp_into
 
 _ROOT = Path(__file__).resolve().parents[1]
 _README = _ROOT / "README.md"
@@ -94,12 +94,7 @@ def _registered() -> set[str]:
     for backend in ("altium", "kicad", "easyeda"):
         captured: dict = {}
 
-        class _Mcp:
-            def tool(self, *a, **k):
-                def deco(fn):
-                    captured[fn.__name__] = fn
-                    return fn
-                return deco
+        _Mcp = fake_mcp_into(captured)
 
         server = _Mcp()
         register_backend(server, backend)
@@ -143,15 +138,29 @@ def test_the_scan_finds_enough_to_be_worth_running():
         f"the scan broke and this file is guarding a remnant")
 
 
-@pytest.mark.parametrize(
-    "path", _prose_files(), ids=lambda p: p.name)
-def test_every_tool_the_prose_names_exists(path):
+def _every_tool_the_prose_names_exists_case(path):
     unknown = sorted(_candidates(path) - _registered()
                      - set(NOT_TOOLS) - _stage_names())
     assert not unknown, (
         f"{path.name} names {unknown}, which no backend registers. A "
         f"reader following that finds out at the tool call. Fix the "
         f"name, or add it to NOT_TOOLS saying what it really is.")
+
+
+def test_every_tool_the_prose_names_exists():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_prose_files())):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        path = _v0
+        try:
+            _every_tool_the_prose_names_exists_case(path=path)
+        except AssertionError as exc:
+            failed.append(f"path={path!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_exception_list_does_not_go_stale():

@@ -16,8 +16,8 @@ import asyncio
 from pathlib import Path
 
 from eda_agent.tools import library as lib_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _LIB = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Library.pas"
 
@@ -63,15 +63,7 @@ def test_the_source_named_after_the_intlib_is_preferred():
     assert named < first
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

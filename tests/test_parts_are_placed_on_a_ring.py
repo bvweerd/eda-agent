@@ -12,6 +12,7 @@ import asyncio
 import math
 
 from eda_agent.tools import pcb
+from tests.support import fake_mcp_into
 
 
 def _place(monkeypatch, **kw):
@@ -25,12 +26,7 @@ def _place(monkeypatch, **kw):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _B())
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     pcb.register_pcb_tools(_Mcp())
     out = asyncio.run(tools["pcb_place_ring"](**kw))

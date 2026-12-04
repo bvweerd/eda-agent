@@ -19,6 +19,7 @@ from eda_agent.layout.model import Layer, LayoutBoard, Pad, PadCopper, Region, R
 from eda_agent.layout.route import brief as B
 from eda_agent.layout.route.job import route_job
 from tests.conftest import install_bridge_fake
+from tests.support import fake_mcp_into
 
 BOARD_FILE = r"C:\boards\demo\demo.PcbDoc"
 SMD = [PadCopper("TopLayer", "rect", 20, 20)]
@@ -280,12 +281,7 @@ def apply(monkeypatch, tmp_path):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     route_module.register_route_tools(DummyMcp())
     return captured["pcb_autoroute_apply"], bridge

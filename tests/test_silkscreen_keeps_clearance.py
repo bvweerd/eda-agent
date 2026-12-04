@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import pcb as pcb_module
+from tests.support import fake_mcp_into
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -88,12 +89,7 @@ async def test_the_tool_forwards_clearances_and_refuses_nonsense(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     pcb_module.register_pcb_tools(DummyMcp())
     tool = captured["pcb_autoplace_silkscreen"]
@@ -184,12 +180,7 @@ def test_rotations_are_sent_as_a_pipe_list(monkeypatch, rotations, sent):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     captured = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     pcb_module.register_pcb_tools(_Mcp())
     asyncio.run(captured["pcb_autoplace_silkscreen"](
@@ -204,12 +195,7 @@ def test_a_rotation_that_is_not_a_number_is_refused_unsent(monkeypatch):
                         lambda: (_ for _ in ()).throw(AssertionError("sent")))
     captured = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     pcb_module.register_pcb_tools(_Mcp())
     out = asyncio.run(captured["pcb_autoplace_silkscreen"](rotations=["up"]))

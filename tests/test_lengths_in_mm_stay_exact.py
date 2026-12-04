@@ -16,7 +16,6 @@ places exactly what it did before.
 from __future__ import annotations
 
 import asyncio
-import math
 import os
 import re
 import shutil
@@ -28,6 +27,7 @@ import pytest
 from eda_agent.tools import library as library_module
 from eda_agent.tools import pcb as pcb_module
 from eda_agent.units import format_length, length_in, normalise_units
+from tests.support import fake_mcp_into
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 MM = [0.1, 0.5, 0.65, 1.0, 1.27, 1.625, 2.54]
@@ -94,12 +94,7 @@ def _tools(monkeypatch, module, register):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     getattr(module, register)(DummyMcp())
     return captured, bridge
@@ -116,8 +111,7 @@ CALLS = [
 ]
 
 
-@pytest.mark.parametrize("tool,kwargs", CALLS)
-def test_library_tools_name_millimetres_and_only_millimetres(monkeypatch, tool, kwargs):
+def _library_tools_name_millimetres_and_only_millimetres_case(monkeypatch, tool, kwargs):
     tools, bridge = _tools(monkeypatch, library_module, "register_library_tools")
     asyncio.run(tools[tool](**kwargs))
     asyncio.run(tools[tool](units="mm", **kwargs))
@@ -127,12 +121,45 @@ def test_library_tools_name_millimetres_and_only_millimetres(monkeypatch, tool, 
     assert "1.625" in repr(mm), "the value is sent as given"
 
 
-@pytest.mark.parametrize("tool,kwargs", CALLS)
-def test_an_unknown_unit_is_refused_before_sending(monkeypatch, tool, kwargs):
+def test_library_tools_name_millimetres_and_only_millimetres():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(CALLS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        tool, kwargs = _v0
+        try:
+            with pytest.MonkeyPatch.context() as monkeypatch:
+                _library_tools_name_millimetres_and_only_millimetres_case(monkeypatch=monkeypatch, tool=tool, kwargs=kwargs)
+        except AssertionError as exc:
+            failed.append(f"tool={tool!r} kwargs={kwargs!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _an_unknown_unit_is_refused_before_sending_case(monkeypatch, tool, kwargs):
     tools, bridge = _tools(monkeypatch, library_module, "register_library_tools")
     out = asyncio.run(tools[tool](units="inch", **kwargs))
     assert "units must be" in out["error"]
     assert bridge.calls == []
+
+
+def test_an_unknown_unit_is_refused_before_sending():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(CALLS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        tool, kwargs = _v0
+        try:
+            with pytest.MonkeyPatch.context() as monkeypatch:
+                _an_unknown_unit_is_refused_before_sending_case(monkeypatch=monkeypatch, tool=tool, kwargs=kwargs)
+        except AssertionError as exc:
+            failed.append(f"tool={tool!r} kwargs={kwargs!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_pcb_place_pad_takes_millimetres(monkeypatch):

@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import json
 
-import pytest
 from mcp.server.fastmcp import FastMCP
 
 from eda_agent.tools import register_backend
@@ -37,8 +36,7 @@ def _listing(backend: str):
     return asyncio.run(mcp.list_tools())
 
 
-@pytest.mark.parametrize("backend", BACKENDS)
-def test_no_description_grows_past_its_limit(backend):
+def _no_description_grows_past_its_limit_case(backend):
     tools = _listing(backend)
     assert len(tools) > 50, "the listing came back almost empty"
     long = {t.name: len(t.description or "") for t in tools
@@ -46,6 +44,22 @@ def test_no_description_grows_past_its_limit(backend):
     assert not long, (
         f"{long}: keep a description to what the tool does now, its "
         f"arguments, its reply and its hazards")
+
+
+def test_no_description_grows_past_its_limit():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(BACKENDS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        backend = _v0
+        try:
+            _no_description_grows_past_its_limit_case(backend=backend)
+        except AssertionError as exc:
+            failed.append(f"backend={backend!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_schemas_carry_no_generated_titles():

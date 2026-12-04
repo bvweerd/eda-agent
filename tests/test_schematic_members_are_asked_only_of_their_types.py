@@ -14,6 +14,7 @@ GetSchProperty / SetSchProperty ask that gate before touching the object.
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
 import re
 import subprocess
@@ -25,6 +26,7 @@ import pytest
 from eda_agent import sch_members as sm
 from eda_agent.tools import generic as generic_tools
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _ROOT = Path(__file__).resolve().parents[1]
 _GENERIC = _ROOT / "scripts" / "altium" / "Generic.pas"
@@ -110,9 +112,7 @@ def test_no_hand_written_gate_is_left():
         assert old not in raw, old
 
 
-@pytest.mark.parametrize("routine", ["GetSchPropertyGated", "SetSchProperty"])
-@pytest.mark.parametrize("member", sorted(sm.TYPES_BY_MEMBER))
-def test_a_member_is_reached_only_under_its_own_name(routine, member):
+def _a_member_is_reached_only_under_its_own_name_case(routine, member):
     """The gate looks at PropName, so a member read in another property's
     branch would pass it unasked. Every Obj.<member> sits in its own
     branch, or behind a type check of its own."""
@@ -126,15 +126,32 @@ def test_a_member_is_reached_only_under_its_own_name(routine, member):
         assert own or typed, (routine, member, hit.start())
 
 
+def test_a_member_is_reached_only_under_its_own_name():
+    """The gate looks at PropName, so a member read in another property's: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, (_v0, _v1) in enumerate(itertools.product(list(['GetSchPropertyGated', 'SetSchProperty']), list(sorted(sm.TYPES_BY_MEMBER)))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        if hasattr(_v1, 'marks'):
+            _v1 = _v1.values[0]
+        routine = _v0
+        member = _v1
+        try:
+            _a_member_is_reached_only_under_its_own_name_case(routine=routine, member=member)
+        except AssertionError as exc:
+            failed.append(f"routine={routine!r} member={member!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
 # --- the table's evidence ------------------------------------------------------
 
 #: Members the SDK index declares under another name.
 _SDK_NAMES = {"PartCount": "PartCountNoPart0"}
 
 
-@pytest.mark.skipif(not _SDK.exists(), reason="the SDK index is a local reference")
-@pytest.mark.parametrize("row", sm.ROWS, ids=lambda r: r.members[0])
-def test_every_interface_in_a_row_declares_its_members(row):
+def _every_interface_in_a_row_declares_its_members_case(row):
     ifaces = json.loads(_SDK.read_text(encoding="utf-8-sig"))["interfaces"]
     by = {}
     for k, v in ifaces.items():
@@ -157,6 +174,23 @@ def test_every_interface_in_a_row_declares_its_members(row):
         have = members(iface)
         for m in row.members:
             assert _SDK_NAMES.get(m, m) in have, (iface, m)
+
+
+@pytest.mark.skipif(not _SDK.exists(), reason="the SDK index is a local reference")
+def test_every_interface_in_a_row_declares_its_members():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sm.ROWS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        row = _v0
+        try:
+            _every_interface_in_a_row_declares_its_members_case(row=row)
+        except AssertionError as exc:
+            failed.append(f"row={row!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_a_type_without_its_interface_in_the_row_says_why():
@@ -187,15 +221,7 @@ def test_a_board_type_or_an_ungoverned_member_is_not_judged():
     assert sm.member_refusal("", "IOType") is None
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

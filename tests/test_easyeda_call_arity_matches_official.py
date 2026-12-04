@@ -30,12 +30,12 @@ which is what ``createPanel`` was.
 
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
 import pathlib
 import re
 
 import pytest
+
+from tests.support import tool_module_text
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _CLASSES = _ROOT / "reference" / "easyeda-api-skill" / "references" / "classes"
@@ -136,12 +136,7 @@ def test_our_call_sites_were_actually_found():
         f"broke and this guard is checking almost nothing")
 
 
-@pytest.mark.parametrize(
-    "instance,method,line,count",
-    [c for c in _CALLS if c[0] in _OFFICIAL and c[1] in _OFFICIAL[c[0]]],
-    ids=lambda v: str(v),
-)
-def test_no_call_passes_more_arguments_than_the_api_declares(
+def _no_call_passes_more_arguments_than_the_api_declares_case(
         instance, method, line, count):
     declared = _OFFICIAL[instance][method]
     assert count <= declared, (
@@ -149,6 +144,22 @@ def test_no_call_passes_more_arguments_than_the_api_declares(
         f"arguments; the official reference declares {declared}. Extra "
         f"arguments are silently dropped, so the call appears to work "
         f"while doing something else")
+
+
+def test_no_call_passes_more_arguments_than_the_api_declares():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list([c for c in _CALLS if c[0] in _OFFICIAL and c[1] in _OFFICIAL[c[0]]])):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        instance, method, line, count = _v0
+        try:
+            _no_call_passes_more_arguments_than_the_api_declares_case(instance=instance, method=method, line=line, count=count)
+        except AssertionError as exc:
+            failed.append(f"instance={instance!r} method={method!r} line={line!r} count={count!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_every_method_we_call_exists_in_the_reference():
@@ -221,9 +232,7 @@ def test_the_shim_call_sites_were_found():
         f"easyeda.py; the payload shape changed and this reads nothing")
 
 
-@pytest.mark.parametrize("line,cls,method,count", _SHIM_CALLS,
-                         ids=lambda v: str(v))
-def test_shim_calls_pass_an_argument_count_the_api_accepts(
+def _shim_calls_pass_an_argument_count_the_api_accepts_case(
         line, cls, method, count):
     if cls is not None:
         declared = _OFFICIAL.get(cls, {}).get(method)
@@ -248,6 +257,22 @@ def test_shim_calls_pass_an_argument_count_the_api_accepts(
     assert count <= declared, (
         f"easyeda.py:{line} sends {count} arguments to .{method}; the "
         f"documented arity is {declared} ({sorted(arities)})")
+
+
+def test_shim_calls_pass_an_argument_count_the_api_accepts():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_SHIM_CALLS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        line, cls, method, count = _v0
+        try:
+            _shim_calls_pass_an_argument_count_the_api_accepts_case(line=line, cls=cls, method=method, count=count)
+        except AssertionError as exc:
+            failed.append(f"line={line!r} cls={cls!r} method={method!r} count={count!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_drc_confirmation_asks_for_the_array_overload():
@@ -296,15 +321,29 @@ def test_the_library_search_callers_were_found():
         f"helper was renamed or its callers changed shape")
 
 
-@pytest.mark.parametrize("cls", sorted(_library_search_classes()))
-def test_every_dynamically_dispatched_search_exists(cls):
+def _every_dynamically_dispatched_search_exists_case(cls):
     assert cls in _OFFICIAL, f"librarySearch is called with unknown {cls}"
     assert "search" in _OFFICIAL[cls], (
         f"{cls} has no search method in the official reference")
 
 
-@pytest.mark.parametrize("cls", sorted(_library_search_classes()))
-def test_the_symbol_type_split_matches_the_reference(cls):
+def test_every_dynamically_dispatched_search_exists():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_library_search_classes()))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        cls = _v0
+        try:
+            _every_dynamically_dispatched_search_exists_case(cls=cls)
+        except AssertionError as exc:
+            failed.append(f"cls={cls!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _the_symbol_type_split_matches_the_reference_case(cls):
     """The fact the whole argument build hangs off, checked not assumed.
 
     main.js names the classes carrying symbolType in one list. If the
@@ -330,3 +369,19 @@ def test_the_symbol_type_split_matches_the_reference(cls):
         f"but main.js {'omits' if expected_in_list else 'includes'} it in "
         f"LIB_SEARCH_HAS_SYMBOL_TYPE. The paging arguments would land in "
         f"the wrong slots for this class")
+
+
+def test_the_symbol_type_split_matches_the_reference():
+    """The fact the whole argument build hangs off, checked not assumed: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_library_search_classes()))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        cls = _v0
+        try:
+            _the_symbol_type_split_matches_the_reference_case(cls=cls)
+        except AssertionError as exc:
+            failed.append(f"cls={cls!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

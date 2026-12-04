@@ -23,6 +23,7 @@ from eda_agent.tools.datasheet_hints import (
     extract_unique_parts,
     tag_response,
 )
+from tests.support import fake_mcp_into
 
 
 class TestDatasheetRules:
@@ -158,12 +159,7 @@ class TestIntegrationWithRegisteredTools:
 
         captured = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured)
 
         pcb.register_pcb_tools(DummyMcp())
         result = await captured["pcb_get_components"]()
@@ -185,12 +181,7 @@ class TestIntegrationWithRegisteredTools:
 
         captured = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured)
 
         application.register_application_tools(DummyMcp())
         monkeypatch.setattr(application, "_reminder_calls", 0)

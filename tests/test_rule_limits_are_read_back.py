@@ -24,7 +24,6 @@ import pytest
 
 from eda_agent.tools import pcb as pcb_mod
 from eda_agent.tools.registry import ToolRegistry
-
 from tests.pascal_source import load
 
 _PCB_PAS = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "PCB.pas"
@@ -72,8 +71,7 @@ def tools(monkeypatch):
     return run
 
 
-@pytest.mark.parametrize("interface", sorted(_WRITES))
-def test_each_limit_is_written_and_read_back(fns, interface):
+def _each_limit_is_written_and_read_back_case(fns, interface):
     body = fns["RuleLimitsReport"]
     local, props = _WRITES[interface]
     decl = next(ln for ln in body.split("Begin", 1)[0].splitlines()
@@ -83,6 +81,22 @@ def test_each_limit_is_written_and_read_back(fns, interface):
     for prop in props:
         assert f"{local}.{prop} := " in body, f"{interface}.{prop} is never written"
         assert f":= {local}.{prop};" in body, f"{interface}.{prop} is never read back"
+
+
+def test_each_limit_is_written_and_read_back(fns):
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_WRITES))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        interface = _v0
+        try:
+            _each_limit_is_written_and_read_back_case(fns=fns, interface=interface)
+        except AssertionError as exc:
+            failed.append(f"interface={interface!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_a_limit_for_another_kind_is_named_not_written(fns):

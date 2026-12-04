@@ -12,9 +12,18 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.design.jobs import get_job_store
-from eda_agent.layout.model import Layer, LayoutBoard, Pad, PadCopper, Region, Rule, Track
+from eda_agent.layout.model import (
+    Layer,
+    LayoutBoard,
+    Pad,
+    PadCopper,
+    Region,
+    Rule,
+    Track,
+)
 from eda_agent.layout.route.job import route_job
 from tests.conftest import install_bridge_fake
+from tests.support import fake_mcp_into
 
 BOARD_FILE = r"C:\boards\demo\demo.PcbDoc"
 
@@ -77,12 +86,7 @@ def _apply_tool(monkeypatch, tmp_path, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     route_module.register_route_tools(DummyMcp())
     return captured["pcb_autoroute_apply"]
@@ -207,12 +211,7 @@ def _autoroute(monkeypatch, tmp_path, board):
     monkeypatch.setattr("eda_agent.design.jobs.get_job_store", lambda: Store())
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     route_module.register_route_tools(DummyMcp())
     return captured["pcb_autoroute"], sent

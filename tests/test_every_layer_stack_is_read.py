@@ -22,8 +22,8 @@ from pathlib import Path
 
 from eda_agent.layout import stack_model as sm
 from eda_agent.tools import pcb as pcb_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _PCB = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "PCB.pas"
 
@@ -211,15 +211,7 @@ def test_drill_pairs_are_the_boards_own():
 
 # --- the tools ---------------------------------------------------------------
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 
 from eda_agent.tools import project
+from tests.support import fake_mcp_into
 
 
 class _Bridge:
@@ -59,12 +60,7 @@ def _tools(bridge, monkeypatch, driver=None):
     monkeypatch.setattr(answering, "driver", lambda title, steps, on_the_way=None: driver)
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     project.register_project_tools(_Mcp())
     return tools

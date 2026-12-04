@@ -32,6 +32,7 @@ import pytest
 
 from eda_agent import lengths
 from tests.pascal_source import load
+from tests.support import fake_mcp_into
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 _LIB = SCRIPTS / "Library.pas"
@@ -475,12 +476,7 @@ def _tools(monkeypatch, reply=None):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
-    class Mcp:
-        def tool(self):
-            def register(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return register
+    Mcp = fake_mcp_into(tools)
 
     library.register_library_tools(Mcp())
     return tools, sent

@@ -10,8 +10,8 @@ without the manual flag is ignored by Altium, so the flag goes with it.
 from __future__ import annotations
 
 import asyncio
-import re
 
+from tests.support import fake_mcp_into
 from tests.test_handlers_verify_their_outcome import _body, _decommented, _src
 
 
@@ -52,12 +52,7 @@ def test_the_tool_sends_only_what_was_passed(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
-    class Mcp:
-        def tool(self):
-            def register(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return register
+    Mcp = fake_mcp_into(tools)
 
     library.register_library_tools(Mcp())
     set_pad = tools["lib_set_pad_properties"]

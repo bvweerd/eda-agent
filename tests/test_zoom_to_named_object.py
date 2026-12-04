@@ -21,6 +21,7 @@ import pytest
 
 from eda_agent.tools import generic as generic_tools
 from tests.altium_simulator import AltiumSimulator
+from tests.support import FakeMcp
 
 GENERIC = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Generic.pas"
 
@@ -134,15 +135,7 @@ class _Bridge:
         return {"success": True}
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def wrap(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return wrap
+_Mcp = FakeMcp
 
 
 @pytest.fixture

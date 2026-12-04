@@ -19,6 +19,7 @@ from eda_agent.geometry_map import build_edits, parse_dump
 from eda_agent.tools import pcb as pcb_tools
 from eda_agent.tools.guidance import guidance_for
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 C = 10000  # internal units per mil
@@ -101,15 +102,7 @@ def test_pours_are_removed_after_the_reshape_walk_with_their_union_cleared():
 
 # ------------------------------------------------------------- the tools
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

@@ -24,10 +24,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 from tests.pascal_source import strip_comments
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GENERIC_PAS = REPO_ROOT / "scripts" / "altium" / "Generic.pas"
@@ -71,8 +68,7 @@ def test_the_scan_sees_both_sides():
         f"ObjectTypeFromString scan has stopped working")
 
 
-@pytest.mark.parametrize("type_name", sorted(_created_types() - NOT_ADDRESSABLE))
-def test_every_placeable_type_can_be_addressed(type_name: str) -> None:
+def _every_placeable_type_can_be_addressed_case(type_name: str) -> None:
     """One test per type, so a failure names the one that drifted."""
     assert type_name in _resolvable_types(), (
         f"{type_name} can be placed by a sch_place_ tool but "
@@ -80,6 +76,22 @@ def test_every_placeable_type_can_be_addressed(type_name: str) -> None:
         f"obj_delete cannot reach it. The server would be able to put "
         f"this object on a sheet and then neither find nor remove it. "
         f"Add it to ObjectTypeFromString and to SchObjectTypeNames.")
+
+
+def test_every_placeable_type_can_be_addressed():
+    """One test per type, so a failure names the one that drifted: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_created_types() - NOT_ADDRESSABLE))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        type_name = _v0
+        try:
+            _every_placeable_type_can_be_addressed_case(type_name=type_name)
+        except AssertionError as exc:
+            failed.append(f"type_name={type_name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_advertised_list_matches_what_resolves():

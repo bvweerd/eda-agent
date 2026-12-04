@@ -4,9 +4,8 @@
 
 from __future__ import annotations
 
-import pytest
-
 from eda_agent.design.partition import partition_netlist
+from tests.support import fake_mcp_into
 
 
 def _two_block_netlist():
@@ -97,12 +96,7 @@ def test_tool_suggests_partition(monkeypatch):
 
     captured = {}
 
-    class DummyMcp:
-        def tool(self):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     design_module.register_design_tools(DummyMcp())
     tool = captured["design_suggest_partition"]

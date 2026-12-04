@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import library as library_module
+from tests.support import fake_mcp_into
 
 LIBRARY = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Library.pas"
 
@@ -42,12 +43,7 @@ def _tool(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     library_module.register_library_tools(DummyMcp())
     return captured["lib_add_footprint_fills"], bridge

@@ -13,31 +13,23 @@ directory, through one shared check so they cannot disagree.
 """
 from __future__ import annotations
 
+import asyncio
 import os
 import time
 from pathlib import Path
 
-import asyncio
 import pytest
 
 from eda_agent.tools import project as project_tools
-
 from tests.pascal_source import load
 from tests.platform_marks import windows_only
+from tests.support import FakeMcp
 
 _PROJECT_PAS = (Path(__file__).resolve().parents[1] / "scripts" / "altium"
                 / "Project.pas")
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

@@ -9,6 +9,7 @@ import threading
 
 from eda_agent.tools import answering, pcb
 from eda_agent.ui.dialog_answer import Check, Press
+from tests.support import fake_mcp_into
 
 
 class _Bridge:
@@ -51,12 +52,7 @@ def _run(monkeypatch, tool, view="2d", appears=True, **kwargs):
     monkeypatch.setattr(answering, "driver", driver)
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     pcb.register_pcb_tools(_Mcp())
     return asyncio.run(tools[tool](**kwargs)), seen

@@ -7,6 +7,7 @@ import asyncio
 from pathlib import Path
 
 from eda_agent.tools import rows as rows_tools
+from tests.support import FakeMcp
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -15,15 +16,7 @@ def _w(name, t):
     return {"name": name, "type": t, "writable": True}
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

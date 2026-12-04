@@ -15,6 +15,7 @@ import pytest
 
 from eda_agent.library_db import redact_connection_text, redact_reply
 from eda_agent.tools import library as library_module
+from tests.support import fake_mcp_into
 from tests.test_dblib_pascal_helpers import REDACTION_CASES
 
 OPEN_LIB = r"C:\libs\Passives.SchLib"
@@ -84,12 +85,7 @@ def _tools(monkeypatch, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     library_module.register_library_tools(DummyMcp())
     return captured
@@ -302,13 +298,28 @@ async def test_record_and_place_send_what_the_handlers_read(monkeypatch):
 # The Python redactor, on the strings the Pascal one faces
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("conn,gone,kept", REDACTION_CASES)
-def test_the_python_redactor_blanks_every_password(conn, gone, kept):
+def _the_python_redactor_blanks_every_password_case(conn, gone, kept):
     out = redact_connection_text(conn)
     for frag in gone:
         assert frag not in out, f"{frag!r} survived in {out!r}"
     for frag in kept:
         assert frag in out, f"{frag!r} was lost from {out!r}"
+
+
+def test_the_python_redactor_blanks_every_password():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(REDACTION_CASES)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        conn, gone, kept = _v0
+        try:
+            _the_python_redactor_blanks_every_password_case(conn=conn, gone=gone, kept=kept)
+        except AssertionError as exc:
+            failed.append(f"conn={conn!r} gone={gone!r} kept={kept!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_redaction_reaches_nested_values_and_leaves_keys_alone():

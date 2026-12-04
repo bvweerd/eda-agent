@@ -29,8 +29,18 @@ from eda_agent.layout.audit import (
 )
 from eda_agent.layout.bench import copy_board
 from eda_agent.layout.model import (
-    Component, DiffPair, Layer, LayoutBoard, Pad, PadCopper, Region, Rule, Track, Via,
+    Component,
+    DiffPair,
+    Layer,
+    LayoutBoard,
+    Pad,
+    PadCopper,
+    Region,
+    Rule,
+    Track,
+    Via,
 )
+from tests.support import fake_mcp_into
 
 
 def _square(x0, y0, x1, y1):
@@ -480,12 +490,7 @@ def test_audits_do_not_change_the_board():
 def audit_tool():
     captured = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     from eda_agent.tools.design import register_design_tools
     register_design_tools(_Mcp())

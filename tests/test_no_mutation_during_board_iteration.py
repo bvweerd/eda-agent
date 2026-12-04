@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.pascal_source import load, strip_comments
+from tests.pascal_source import strip_comments
 
 _PAS = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "PCB.pas"
 
@@ -141,8 +141,7 @@ def _list_name(body: str) -> str:
     return m.group(1)
 
 
-@pytest.mark.parametrize("name", _COLLECTORS)
-def test_a_collecting_handler_fills_its_list_before_it_reads_it_back(
+def _a_collecting_handler_fills_its_list_before_it_reads_it_back_case(
         source: str, name: str):
     """Collect during the walk, modify after it.
 
@@ -174,8 +173,23 @@ def test_a_collecting_handler_fills_its_list_before_it_reads_it_back(
         f"writes until after it finishes")
 
 
-@pytest.mark.parametrize("name", _COLLECTORS)
-def test_the_collected_item_is_narrowed_after_retrieval(source: str, name: str):
+def test_a_collecting_handler_fills_its_list_before_it_reads_it_back(source):
+    """Collect during the walk, modify after it: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_COLLECTORS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _a_collecting_handler_fills_its_list_before_it_reads_it_back_case(source=source, name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _the_collected_item_is_narrowed_after_retrieval_case(source: str, name: str):
     """A TInterfaceList holds untyped IInterface.
 
     Assigning an item straight to a derived local skips QueryInterface and
@@ -200,11 +214,42 @@ def test_the_collected_item_is_narrowed_after_retrieval(source: str, name: str):
             f"skips QueryInterface and faults in oleaut32")
 
 
-@pytest.mark.parametrize("name", _COLLECTORS)
-def test_the_list_of_primitives_is_not_freed(source: str, name: str):
+def test_the_collected_item_is_narrowed_after_retrieval(source):
+    """A TInterfaceList holds untyped IInterface: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_COLLECTORS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _the_collected_item_is_narrowed_after_retrieval_case(source=source, name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _the_list_of_primitives_is_not_freed_case(source: str, name: str):
     """Releasing board-primitive refs through the COM marshaller faults."""
     body = _body(source, name)
     assert f"{_list_name(body)}.Free" not in body
+
+
+def test_the_list_of_primitives_is_not_freed(source):
+    """Releasing board-primitive refs through the COM marshaller faults: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_COLLECTORS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _the_list_of_primitives_is_not_freed_case(source=source, name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_via_relief_never_assigns_the_expansion_on_the_via(source: str):

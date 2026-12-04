@@ -27,6 +27,7 @@ import pytest
 
 from eda_agent import safety
 from eda_agent.catalog import metadata
+from tests.support import FakeMcp
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -192,15 +193,7 @@ class _Bridge:
         return {"released": []}
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 @pytest.mark.asyncio

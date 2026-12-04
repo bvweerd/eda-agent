@@ -56,8 +56,7 @@ CALLS = {
 }
 
 
-@pytest.mark.parametrize("name", sorted(CALLS))
-def test_the_board_is_sent_only_when_named(monkeypatch, name):
+def _the_board_is_sent_only_when_named_case(monkeypatch, name):
     tools, bridge = _tools(monkeypatch)
     asyncio.run(tools[name](**CALLS[name], board_path=BOARD))
     asyncio.run(tools[name](**CALLS[name]))
@@ -65,8 +64,24 @@ def test_the_board_is_sent_only_when_named(monkeypatch, name):
     assert "board_path" not in bridge.sent[1][1]
 
 
-@pytest.mark.parametrize("handler", _HANDLERS)
-def test_each_handler_takes_its_board_by_that_path(handler):
+def test_the_board_is_sent_only_when_named():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(CALLS))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            with pytest.MonkeyPatch.context() as monkeypatch:
+                _the_board_is_sent_only_when_named_case(monkeypatch=monkeypatch, name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _each_handler_takes_its_board_by_that_path_case(handler):
     text = _PCB.read_text(encoding="utf-8", errors="replace")
     start = text.index(f"Function {handler}(")
     body = re.sub(r"\{[^}]*\}", "", text[start:text.index("\nEnd;", start)])
@@ -74,3 +89,19 @@ def test_each_handler_takes_its_board_by_that_path(handler):
     # Main from these handlers stopped the whole PCB unit loading.
     assert "StackBoard(Params, RequestId" in body
     assert "GetPCBBoardAnywhere" not in body and "ResolvePCBBoard" not in body
+
+
+def test_each_handler_takes_its_board_by_that_path():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_HANDLERS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        handler = _v0
+        try:
+            _each_handler_takes_its_board_by_that_path_case(handler=handler)
+        except AssertionError as exc:
+            failed.append(f"handler={handler!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

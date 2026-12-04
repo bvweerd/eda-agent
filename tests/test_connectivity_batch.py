@@ -11,6 +11,7 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.tools.bulk_hints import BulkHintTracker
+from tests.support import fake_mcp_into
 
 
 @pytest.fixture(autouse=True)
@@ -88,12 +89,7 @@ class TestGetConnectivityManyOrchestration:
 
         captured_tools = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured_tools[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured_tools)
 
         project.register_project_tools(DummyMcp())
         result = await captured_tools["proj_get_connectivity_many"](
@@ -116,12 +112,7 @@ class TestGetConnectivityManyOrchestration:
 
         captured_tools = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured_tools[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured_tools)
 
         project.register_project_tools(DummyMcp())
         result = await captured_tools["proj_get_connectivity_many"](designators=[])
@@ -142,12 +133,7 @@ class TestGetConnectivityManyOrchestration:
 
         captured_tools = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured_tools[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured_tools)
 
         project.register_project_tools(DummyMcp())
         await captured_tools["proj_get_connectivity_many"](
@@ -183,12 +169,7 @@ class TestGetComponentInfoManyOrchestration:
 
         captured_tools = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured_tools[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured_tools)
 
         project.register_project_tools(DummyMcp())
         result = await captured_tools["proj_get_component_info_many"](
@@ -214,12 +195,7 @@ class TestGetComponentInfoManyOrchestration:
 
         captured_tools = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured_tools[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured_tools)
 
         project.register_project_tools(DummyMcp())
         result = await captured_tools["proj_get_component_info_many"](designators=[])
@@ -241,12 +217,7 @@ class TestGetComponentInfoManyOrchestration:
 
         captured_tools = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured_tools[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured_tools)
 
         project.register_project_tools(DummyMcp())
         await captured_tools["proj_get_component_info_many"](

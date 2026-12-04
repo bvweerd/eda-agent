@@ -85,8 +85,7 @@ def _quick(name: str) -> str:
     return code[start:code.index("\nEnd;", start)]
 
 
-@pytest.mark.parametrize("number", sorted(_QUICK_GUARDS))
-def test_a_quick_code_is_given_only_behind_its_type_check(number):
+def _a_quick_code_is_given_only_behind_its_type_check_case(number):
     """SchQuickRead reads Obj.<member> for a code with no check of its own,
     so the code must be given only to a type that has the member."""
     member, guard = _QUICK_GUARDS[number]
@@ -99,6 +98,22 @@ def test_a_quick_code_is_given_only_behind_its_type_check(number):
                      reader), number
     # Each member is read under one code only.
     assert len(re.findall(rf"\bObj\.{member}\b", reader)) == 1, member
+
+
+def test_a_quick_code_is_given_only_behind_its_type_check():
+    """SchQuickRead reads Obj.<member> for a code with no check of its own,: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_QUICK_GUARDS))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        number = _v0
+        try:
+            _a_quick_code_is_given_only_behind_its_type_check_case(number=number)
+        except AssertionError as exc:
+            failed.append(f"number={number!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_quick_reader_is_handed_only_codes_the_giver_gave():
@@ -268,13 +283,27 @@ _UNSUPPORTED = [
 ]
 
 
-@pytest.mark.parametrize("prop,guard,rejected,allowed", _UNSUPPORTED)
-def test_ad21_unsupported_property_contract(prop, guard, rejected, allowed):
+def _ad21_unsupported_property_contract_case(prop, guard, rejected, allowed):
     _assert_property_contract(_source(), prop, guard, rejected, allowed)
 
 
-@pytest.mark.parametrize("prop,guard,rejected,allowed", _UNSUPPORTED)
-def test_property_regression_detects_removed_guards(prop, guard, rejected, allowed):
+def test_ad21_unsupported_property_contract():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_UNSUPPORTED)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        prop, guard, rejected, allowed = _v0
+        try:
+            _ad21_unsupported_property_contract_case(prop=prop, guard=guard, rejected=rejected, allowed=allowed)
+        except AssertionError as exc:
+            failed.append(f"prop={prop!r} guard={guard!r} rejected={rejected!r} allowed={allowed!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _property_regression_detects_removed_guards_case(prop, guard, rejected, allowed):
     """Mutate only an in-memory copy; each original crash must be detected."""
     source = _source()
     _assert_property_contract(source, prop, guard, rejected, allowed)
@@ -301,6 +330,22 @@ def test_property_regression_detects_removed_guards(prop, guard, rejected, allow
     assert mutant != source
     with pytest.raises(AssertionError):
         _assert_property_contract(mutant, prop, guard, rejected, allowed)
+
+
+def test_property_regression_detects_removed_guards():
+    """Mutate only an in-memory copy; each original crash must be detected: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_UNSUPPORTED)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        prop, guard, rejected, allowed = _v0
+        try:
+            _property_regression_detects_removed_guards_case(prop=prop, guard=guard, rejected=rejected, allowed=allowed)
+        except AssertionError as exc:
+            failed.append(f"prop={prop!r} guard={guard!r} rejected={rejected!r} allowed={allowed!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 @pytest.mark.parametrize("name", ["Gen_CreateObject", "Gen_BatchCreate"])

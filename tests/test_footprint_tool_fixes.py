@@ -19,24 +19,14 @@ Every test here fails on the code before the fix:
 
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 
 import pytest
 
+from tests.support import FakeMcp, patch_tool_name
 from tests.test_cross_validate import get_batch_field, next_batch_op
 
-
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 def _ops(payload: str) -> list[str]:

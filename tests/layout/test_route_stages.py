@@ -19,6 +19,7 @@ from tests.layout.test_diffpair import _pair_board
 from tests.layout.test_fanout_dogbone import _plane_board, _qfn
 from tests.layout.test_lanes import _bus_board
 from tests.layout.test_route import _board, _pad, _random_board
+from tests.support import fake_mcp_into
 
 
 def _route(b, **kw):
@@ -135,14 +136,28 @@ def _tqfp_board():
     return b
 
 
-@pytest.mark.parametrize("build", [_tqfp_board, _staircase_board, _pair_board, _bus_board]
-                         + [lambda s=s: _random_board(s) for s in range(4)])
-def test_no_bend_the_router_lays_turns_by_more_than_45_degrees(build):
+def _no_bend_the_router_lays_turns_by_more_than_45_degrees_case(build):
     b = build()
     r, out, drc, rep = _route(b)
     assert not drc.violations
     assert sharp_bends(out.tracks, out.pads, out.vias) == []
     assert rep["sharp_bends"] == 0
+
+
+def test_no_bend_the_router_lays_turns_by_more_than_45_degrees():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list([_tqfp_board, _staircase_board, _pair_board, _bus_board] + [lambda s=s: _random_board(s) for s in range(4)])):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        build = _v0
+        try:
+            _no_bend_the_router_lays_turns_by_more_than_45_degrees_case(build=build)
+        except AssertionError as exc:
+            failed.append(f"build={build!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_an_end_no_stub_can_reach_is_left_open_not_run_through_the_clearance(monkeypatch):
@@ -270,12 +285,7 @@ async def test_the_autoroute_tool_hands_its_stage_switches_to_the_job(monkeypatc
     monkeypatch.setattr(jobs, "get_job_store", lambda: _Store())
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     route_module.register_route_tools(_Mcp())
     out = await tools["pcb_autoroute"](expect_file=r"C:\b\b.PcbDoc", bus_lanes=False,

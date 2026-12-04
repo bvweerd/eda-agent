@@ -22,8 +22,6 @@ others do not, the enums are.
 """
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
 import asyncio
 from pathlib import Path
 
@@ -31,8 +29,8 @@ import pytest
 
 from eda_agent.tools import pcb as pcb_mod
 from eda_agent.tools.registry import ToolRegistry
-
 from tests.pascal_source import load
+from tests.support import tool_module_text
 
 _PCB_PAS = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "PCB.pas"
 
@@ -101,8 +99,7 @@ def _branch(handler: str, rule_type: str) -> str:
     return rest[:end] if end > 0 else rest
 
 
-@pytest.mark.parametrize("rule_type", sorted(_KINDS))
-def test_the_handler_builds_each_kind(handler: str, rule_type: str):
+def _the_handler_builds_each_kind_case(handler: str, rule_type: str):
     enum, interface, prop = _KINDS[rule_type]
     branch = _branch(handler, rule_type)
     assert f"PCBRuleFactory({enum})" in branch, (
@@ -124,11 +121,42 @@ def test_the_handler_builds_each_kind(handler: str, rule_type: str):
         f"{interface} for .{prop} to resolve")
 
 
-@pytest.mark.parametrize("rule_type", sorted(_KINDS))
-def test_each_arm_writes_its_own_scope(handler: str, rule_type: str):
+def test_the_handler_builds_each_kind(handler):
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_KINDS))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        rule_type = _v0
+        try:
+            _the_handler_builds_each_kind_case(handler=handler, rule_type=rule_type)
+        except AssertionError as exc:
+            failed.append(f"rule_type={rule_type!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _each_arm_writes_its_own_scope_case(handler: str, rule_type: str):
     """Scope1Expression is what makes solder_mask_expansion mean "vias
     only". An arm that drops it creates a rule over every pad."""
     assert "Scope1Expression := ScopeStr" in _branch(handler, rule_type)
+
+
+def test_each_arm_writes_its_own_scope(handler):
+    """Scope1Expression is what makes solder_mask_expansion mean "vias: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_KINDS))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        rule_type = _v0
+        try:
+            _each_arm_writes_its_own_scope_case(handler=handler, rule_type=rule_type)
+        except AssertionError as exc:
+            failed.append(f"rule_type={rule_type!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_refusal_list_names_every_kind_that_works(handler: str):
@@ -205,7 +233,6 @@ def test_the_advice_that_used_to_end_in_a_dialog_now_names_the_tool():
     assert "cannot create that kind" not in src
     assert "cannot create that kind" not in text
 
-    from eda_agent.tools import pcb as pcb_tools
 
     relief = tool_module_text("pcb")
     relief = relief[relief.index("async def pcb_set_via_soldermask_relief("):]

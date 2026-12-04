@@ -65,8 +65,7 @@ def test_the_table_was_actually_read():
     assert len(_marker_fields()) == 5
 
 
-@pytest.mark.parametrize("kind,fields", sorted(_EXPECTED.items()))
-def test_each_type_declares_the_fields_the_reference_gives_it(kind, fields):
+def _each_type_declares_the_fields_the_reference_gives_it_case(kind, fields):
     table = _marker_fields()
     assert kind in table, f"{kind} is not a validated marker type"
     assert table[kind] == fields, (
@@ -74,6 +73,22 @@ def test_each_type_declares_the_fields_the_reference_gives_it(kind, fields):
         f"{sorted(fields)}. A field checked that the type does not use "
         f"refuses valid markers; one missing lets a marker through to be "
         f"drawn in the wrong place")
+
+
+def test_each_type_declares_the_fields_the_reference_gives_it():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_EXPECTED.items()))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        kind, fields = _v0
+        try:
+            _each_type_declares_the_fields_the_reference_gives_it_case(kind=kind, fields=fields)
+        except AssertionError as exc:
+            failed.append(f"kind={kind!r} fields={fields!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 @pytest.mark.skipif(not _REF.is_dir(), reason="official reference not cloned")

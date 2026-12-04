@@ -17,15 +17,13 @@ compared before and after: the apply writes into the board.
 """
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
 import asyncio
 from pathlib import Path
 
 from eda_agent.tools import pcb as pcb_tools
 from eda_agent.tools.pcb import board_stack_changes, stack_model_edits
-
 from tests.pascal_source import load
+from tests.support import FakeMcp, tool_module_text
 
 _PCB = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "PCB.pas"
 
@@ -112,15 +110,7 @@ def test_board_stack_changes_names_each_value_that_moved():
 
 # ---- the tool -----------------------------------------------------------------
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 _MANAGER = {"layers": [{"name": "Top Layer", "type": "copper", "thickness_mils": 1.4},

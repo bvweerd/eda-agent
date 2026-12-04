@@ -10,14 +10,28 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 
 import pytest
 
-from eda_agent.convert.altium_kicad import (altium_side, checks, footprints, hierarchy,
-                                            pipeline, schematic, variants)
-from eda_agent.convert.altium_kicad.tree import Sym, dump, find, first, parse, read, write
-
+from eda_agent.convert.altium_kicad import (
+    altium_side,
+    checks,
+    footprints,
+    hierarchy,
+    pipeline,
+    schematic,
+    variants,
+)
+from eda_agent.convert.altium_kicad.tree import (
+    Sym,
+    dump,
+    find,
+    first,
+    parse,
+    read,
+    write,
+)
+from tests.support import fake_mcp_into
 
 # --- names ---------------------------------------------------------------
 
@@ -340,12 +354,7 @@ def test_the_tool_refuses_a_folder_that_is_not_empty(tmp_path, monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
-    class Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    Mcp = fake_mcp_into(tools)
 
     convert.register_convert_tools(Mcp())
     out = asyncio.run(tools["proj_convert_to_kicad"](

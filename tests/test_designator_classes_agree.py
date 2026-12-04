@@ -75,10 +75,25 @@ def test_both_sides_know_the_same_prefixes():
         f"only the audit knows {sorted(python - dashboard)}")
 
 
-@pytest.mark.parametrize("prefix,expected", sorted(_dashboard_table().items()))
-def test_every_dashboard_prefix_classifies_the_same(prefix, expected):
+def _every_dashboard_prefix_classifies_the_same_case(prefix, expected):
     """Through the real function, not the table, so the lookup is covered."""
     assert _component_class_from_designator(prefix + "1") == expected
+
+
+def test_every_dashboard_prefix_classifies_the_same():
+    """Through the real function, not the table, so the lookup is covered: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_dashboard_table().items()))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        prefix, expected = _v0
+        try:
+            _every_dashboard_prefix_classifies_the_same_case(prefix=prefix, expected=expected)
+        except AssertionError as exc:
+            failed.append(f"prefix={prefix!r} expected={expected!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 @pytest.mark.parametrize("designator,expected", [

@@ -104,12 +104,27 @@ def test_the_checkbox_on_the_eco_is_never_pressable():
         c.text for c in _window(ECO_CONTROLS).buttons()}
 
 
-@pytest.mark.parametrize("class_name,text", MAIN_WINDOW_CHROME)
-def test_main_window_chrome_is_not_a_dialog_button(class_name, text):
+def _main_window_chrome_is_not_a_dialog_button_case(class_name, text):
     """Document tabs and panel toggles contain "button" but are chrome."""
     assert _control(class_name, text).is_pressable() is False, (
         f"{class_name} is main-window chrome; pressing it is never what "
         f"a dialog plan intended")
+
+
+def test_main_window_chrome_is_not_a_dialog_button():
+    """Document tabs and panel toggles contain "button" but are chrome: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(MAIN_WINDOW_CHROME)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        class_name, text = _v0
+        try:
+            _main_window_chrome_is_not_a_dialog_button_case(class_name=class_name, text=text)
+        except AssertionError as exc:
+            failed.append(f"class_name={class_name!r} text={text!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_a_stock_win32_checkbox_is_rejected_by_style():
@@ -204,7 +219,6 @@ def test_rows_come_back_as_objects_not_child_ids():
 
     Guarded by shape rather than live, so it holds in CI.
     """
-    from eda_agent.ui import controls
 
     class _Node:
         """A grid that answers AccessibleChildren and not child ids."""
@@ -231,7 +245,6 @@ def test_scrollbars_are_not_rows():
     'RT_UIThemes.ALU.TThemedScrollBar' among the Run Script tree's
     children, ahead of the real entries.
     """
-    from eda_agent.ui import controls
 
     names = ["RT_UIThemes.ALU.TThemedScrollBar", "Dispatcher.pas",
              "StartMCPServer"]

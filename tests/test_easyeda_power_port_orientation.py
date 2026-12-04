@@ -21,26 +21,14 @@ and face a direction, and those are the two this reads.
 
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 
 import pytest
 
 import eda_agent.tools.easyeda as ez
+from tests.support import FakeMcp, patch_tool_name
 
-
-class _FakeMcp:
-    """Only ``.tool()``, which is all registration touches."""
-
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_FakeMcp = FakeMcp
 
 
 @pytest.fixture

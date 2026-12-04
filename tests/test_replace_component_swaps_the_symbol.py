@@ -15,8 +15,8 @@ import asyncio
 from pathlib import Path
 
 from eda_agent.tools import generic as generic_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _GENERIC = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Generic.pas"
 
@@ -108,15 +108,7 @@ def test_replicate_reports_success_when_the_id_was_kept():
     assert "BoolToJsonStr(Shared = MasterId)" not in body
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

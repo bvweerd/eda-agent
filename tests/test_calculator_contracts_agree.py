@@ -19,21 +19,15 @@ from __future__ import annotations
 
 import inspect
 
-import pytest
-
 from eda_agent.tools.calc import register_calc_tools
 from eda_agent.tools.pcb import register_pcb_tools
+from tests.support import fake_mcp_into
 
 
 def _registered(register) -> dict:
     captured: dict = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     register(_Mcp())
     return captured
@@ -70,8 +64,7 @@ def test_the_two_definitions_cover_the_same_tools():
         "duplication this file guards has changed shape")
 
 
-@pytest.mark.parametrize("name", _SHARED)
-def test_a_calculator_takes_the_same_arguments_on_every_backend(name):
+def _a_calculator_takes_the_same_arguments_on_every_backend_case(name):
     """Same name, same arguments, or a caller cannot move between
     backends without rewriting the call."""
     calc_params, pcb_params = _params(_CALC[name]), _params(_PCB[name])
@@ -87,6 +80,22 @@ def test_a_calculator_takes_the_same_arguments_on_every_backend(name):
         f"altium. A caller that learned it on one backend fails on the "
         f"other. Either converge them (task #55) or add an entry to "
         f"KNOWN_DIVERGENT saying what differs and why it is tolerated.")
+
+
+def test_a_calculator_takes_the_same_arguments_on_every_backend():
+    """Same name, same arguments, or a caller cannot move between: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_SHARED)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _a_calculator_takes_the_same_arguments_on_every_backend_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_two_current_capacity_implementations_agree_numerically():

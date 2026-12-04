@@ -9,6 +9,7 @@ import json
 
 from eda_agent.layout.drag import plan_drag
 from eda_agent.layout.model import Arc, LayoutBoard, Track, Via
+from tests.support import fake_mcp_into
 
 
 def _board():
@@ -85,12 +86,7 @@ def test_apply_hands_the_map_to_the_geometry_map(monkeypatch, tmp_path):
     monkeypatch.setattr("eda_agent.config.get_config", lambda: _Config())
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     mod.register_board_check_tools(_Mcp())
     out = asyncio.run(tools["pcb_drag_copper"]("C:/b.PcbDoc", 10, 20, via_at=[100, 0],

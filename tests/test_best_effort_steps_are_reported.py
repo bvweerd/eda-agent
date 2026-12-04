@@ -30,18 +30,14 @@ import pytest
 
 from eda_agent.tools import application as application_module
 from eda_agent.tools import review as review_module
+from tests.support import fake_mcp_into
 
 
 def _capture(module, register_name, tool_name, monkeypatch, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     getattr(module, register_name)(DummyMcp())
     return captured[tool_name]

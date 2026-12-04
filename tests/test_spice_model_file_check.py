@@ -8,6 +8,7 @@ import asyncio
 import pytest
 
 from eda_agent.sim.model_file import check_model_file
+from tests.support import fake_mcp_into
 
 _VENDOR = ("* LMV321 operational amplifier macromodel\n"
            "* Copyright 2019 Texas Instruments Incorporated\n")
@@ -81,12 +82,7 @@ def _attach(monkeypatch, pins=5, checks_off=""):
                         lambda workspace=None: {"checks_off": checks_off})
     tools = {}
 
-    class Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    Mcp = fake_mcp_into(tools)
 
     sim_mod.register_sim_tools(Mcp())
     return tools["sim_attach_model"], sent

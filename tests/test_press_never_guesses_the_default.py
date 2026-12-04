@@ -19,20 +19,13 @@ import pytest
 
 from eda_agent.ui import uia, windows
 from eda_agent.ui.captions import plain
+from tests.support import FakeMcp
 
 CURLY = "Don’t Save"
 TYPED = "Don't Save"
 
 
-class _FakeMcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_FakeMcp = FakeMcp
 
 
 @pytest.fixture

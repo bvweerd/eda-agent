@@ -17,6 +17,7 @@ from eda_agent.design import live
 from eda_agent.design.jobs import get_job_store
 from eda_agent.layout.place.job import place_job
 from tests.layout.test_autoplace_tools import BOARD_FILE, _board, _Bridge, _tool
+from tests.support import fake_mcp_into
 
 
 def _done_place_job():
@@ -74,12 +75,7 @@ def _live_tools(monkeypatch):
     from eda_agent.tools import live as live_tools
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     live_tools.register_live_tools(DummyMcp())
     return captured
@@ -123,12 +119,7 @@ async def test_journal_entries_show_in_the_decision_log():
     from eda_agent.tools import design as design_tools
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     design_tools.register_design_tools(DummyMcp())
     started = await captured["design_session_start"](requirement="a test board")

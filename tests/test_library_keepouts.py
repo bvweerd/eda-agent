@@ -17,9 +17,13 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.tools.library import (KEEPOUT_RESTRICTIONS, _fills_payload,
-                                     _keepout_restrictions, _regions_payload,
-                                     _tracks_payload)
+from eda_agent.tools.library import (
+    KEEPOUT_RESTRICTIONS,
+    _fills_payload,
+    _keepout_restrictions,
+    _regions_payload,
+    _tracks_payload,
+)
 from tests.test_footprint_from_package_tools import _pascal_routine
 from tests.test_handlers_verify_their_outcome import _decommented
 
@@ -78,13 +82,28 @@ def test_restrictions_go_out_in_altiums_order_once_each():
         "TH_Pad", "copper", "via", "copper"]}) == ["copper", "via", "th_pad"]
 
 
-@pytest.mark.parametrize("extra, reason", _BAD)
-def test_a_keepout_that_cannot_be_meant_is_refused_not_sent_plain(extra, reason):
+def _a_keepout_that_cannot_be_meant_is_refused_not_sent_plain_case(extra, reason):
     sent, skipped = _payloads(extra)
     for payload, problems in sent:
         assert payload == ""
         assert len(problems) == 1 and reason in problems[0]
     assert skipped == 1
+
+
+def test_a_keepout_that_cannot_be_meant_is_refused_not_sent_plain():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_BAD)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        extra, reason = _v0
+        try:
+            _a_keepout_that_cannot_be_meant_is_refused_not_sent_plain_case(extra=extra, reason=reason)
+        except AssertionError as exc:
+            failed.append(f"extra={extra!r} reason={reason!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_package_footprint_call_still_drops_a_bad_track_quietly():
@@ -112,8 +131,7 @@ def test_the_shared_helpers_write_and_read_back_every_flag():
     assert "(Asked <> '1') And (Asked <> '0')" in request
 
 
-@pytest.mark.parametrize("routine, var", sorted(_WRITERS.items()))
-def test_each_batch_writer_checks_first_and_counts_what_reads_back(routine, var):
+def _each_batch_writer_checks_first_and_counts_what_reads_back_case(routine, var):
     body = _decommented(_pascal_routine(routine))
     check = body.index("KeepoutRequest(GetBatchField(Op, 'keepout'), KeepFor, Layer,")
     assert body.index(f"{var} := PCBServer.PCBObjectFactory(") > check
@@ -126,6 +144,22 @@ def test_each_batch_writer_checks_first_and_counts_what_reads_back(routine, var)
     assert "Else Inc(KeepoutFailed);" in body
     for key in ('"keepouts":', '"keepout_failures":', '"bad_keepouts":'):
         assert key in body, key
+
+
+def test_each_batch_writer_checks_first_and_counts_what_reads_back():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_WRITERS.items()))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        routine, var = _v0
+        try:
+            _each_batch_writer_checks_first_and_counts_what_reads_back_case(routine=routine, var=var)
+        except AssertionError as exc:
+            failed.append(f"routine={routine!r} var={var!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_arc_writer_refuses_a_bad_keepout_and_reports_the_read_back():

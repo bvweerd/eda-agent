@@ -32,10 +32,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 from tests.pascal_source import strip_comments
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LIBRARY_PAS = REPO_ROOT / "scripts" / "altium" / "Library.pas"
@@ -76,8 +73,7 @@ def test_the_scan_finds_the_adders():
         f"scan has stopped working and this guard checks nothing")
 
 
-@pytest.mark.parametrize("handler", sorted(set(_adders()) - REINDEX_ONLY))
-def test_a_new_component_is_registered(handler: str) -> None:
+def _a_new_component_is_registered_case(handler: str) -> None:
     """Every handler that introduces a NEW component broadcasts it."""
     body = _adders()[handler]
     assert "SCHM_PrimitiveRegistration" in body, (
@@ -87,6 +83,22 @@ def test_a_new_component_is_registered(handler: str) -> None:
         f"told it changed. If this handler only re-adds an existing "
         f"registered component to refresh the index, add it to "
         f"REINDEX_ONLY and say why.")
+
+
+def test_a_new_component_is_registered():
+    """Every handler that introduces a NEW component broadcasts it: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(set(_adders()) - REINDEX_ONLY))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        handler = _v0
+        try:
+            _a_new_component_is_registered_case(handler=handler)
+        except AssertionError as exc:
+            failed.append(f"handler={handler!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_mark_lib_dirty_flags_the_library_it_was_given():
@@ -120,8 +132,7 @@ _CHECK_THEN_EDIT = ("Lib_CopyComponent", "Lib_RenameComponent",
                     "Lib_MoveComponents")
 
 
-@pytest.mark.parametrize("handler", _CHECK_THEN_EDIT)
-def test_an_existence_check_before_an_edit_never_reopens(handler: str) -> None:
+def _an_existence_check_before_an_edit_never_reopens_case(handler: str) -> None:
     """A miss on the reopening lookup closes the library the caller holds.
 
     Live 2026-09-23 (AD 26.10.1.6, scratch library, read back from disk
@@ -144,6 +155,22 @@ def test_an_existence_check_before_an_edit_never_reopens(handler: str) -> None:
         f"{handler} asks the reopening lookup whether a name exists before "
         f"editing. A miss closes the library it is holding, and the edit "
         f"never reaches disk")
+
+
+def test_an_existence_check_before_an_edit_never_reopens():
+    """A miss on the reopening lookup closes the library the caller holds: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_CHECK_THEN_EDIT)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        handler = _v0
+        try:
+            _an_existence_check_before_an_edit_never_reopens_case(handler=handler)
+        except AssertionError as exc:
+            failed.append(f"handler={handler!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_in_memory_lookup_cannot_reopen():

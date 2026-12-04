@@ -21,6 +21,7 @@ import pytest
 
 from eda_agent.tools import generic
 from eda_agent.tools.generic import typed_line_breaks
+from tests.support import fake_mcp_into
 
 ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -84,12 +85,7 @@ def _tool(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
-    class _Server:
-        def tool(self, *a, **k):
-            def keep(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return keep
+    _Server = fake_mcp_into(tools)
 
     generic.register_generic_tools(_Server())
     return tools["sch_place_text_frame"], bridge

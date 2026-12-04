@@ -32,12 +32,27 @@ def _hits(report: dict, check: str, severity: str = "error") -> list[dict]:
     return found
 
 
-@pytest.mark.parametrize("name", sorted(cases.ALL_CASES))
-def test_every_datasheet_case_passes_clean(name):
+def _every_datasheet_case_passes_clean_case(name):
     r = check_package(cases.ALL_CASES[name]())
     assert r["ok"], r["findings"]
     assert r["findings"] == [], r["findings"]
     assert r["examined"] == ["readable", "family", *CHECK_IDS]
+
+
+def test_every_datasheet_case_passes_clean():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(cases.ALL_CASES))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _every_datasheet_case_passes_clean_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_case_file_covers_34_packages():

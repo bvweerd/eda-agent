@@ -16,6 +16,7 @@ import sys
 import pytest
 
 from eda_agent.tools import project
+from tests.support import fake_mcp_into
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32",
                                 reason="file sharing modes are Windows'")
@@ -25,12 +26,7 @@ def _tools(bridge, monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     project.register_project_tools(_Mcp())
     return tools

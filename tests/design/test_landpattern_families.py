@@ -56,8 +56,7 @@ def _inside(inner, outer, eps=1e-6):
 # --- invariants on every family -----------------------------------------------------
 
 
-@pytest.mark.parametrize("name", ALL)
-def test_lands_do_not_collide(name):
+def _lands_do_not_collide_case(name):
     m = _model(name)
     for i, a in enumerate(m.pads):
         for b in m.pads[i + 1:]:
@@ -69,8 +68,23 @@ def test_lands_do_not_collide(name):
             assert dx > 0 or dy > 0, (name, a.number, b.number)
 
 
-@pytest.mark.parametrize("name", ALL)
-def test_silk_keeps_clear_of_copper(name):
+def test_lands_do_not_collide():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _lands_do_not_collide_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _silk_keeps_clear_of_copper_case(name):
     m = _model(name)
     clr = DEFAULT_RULES.silk_clearance
     for g in m.layer("silk"):
@@ -84,8 +98,23 @@ def test_silk_keeps_clear_of_copper(name):
                 assert d >= clr + g.r - 1e-3, (name, p.number, g, d)
 
 
-@pytest.mark.parametrize("name", ALL)
-def test_courtyard_encloses_everything(name):
+def test_silk_keeps_clear_of_copper():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _silk_keeps_clear_of_copper_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _courtyard_encloses_everything_case(name):
     m = _model(name)
     cy = m.courtyard_bbox()
     for p in m.pads:
@@ -107,8 +136,23 @@ def test_courtyard_encloses_everything(name):
         assert abs(v / 0.05 - round(v / 0.05)) < 1e-6, (name, cy)
 
 
-@pytest.mark.parametrize("name", ALL)
-def test_pin1_mark_is_next_to_pin1(name):
+def test_courtyard_encloses_everything():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _courtyard_encloses_everything_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _pin1_mark_is_next_to_pin1_case(name):
     m = _model(name)
     dots = [g for g in m.layer("silk") if isinstance(g, Circle) and g.filled]
     pin1 = m.pin1
@@ -123,8 +167,23 @@ def test_pin1_mark_is_next_to_pin1(name):
     assert nearest.number == p1.number, (name, nearest.number, p1.number)
 
 
-@pytest.mark.parametrize("name", ALL)
-def test_model_round_trips_and_names_its_source(name):
+def test_pin1_mark_is_next_to_pin1():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _pin1_mark_is_next_to_pin1_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _model_round_trips_and_names_its_source_case(name):
     spec = cases.ALL_CASES[name]()
     m = build_footprint(spec)
     text = json.dumps(m.to_dict())
@@ -138,8 +197,23 @@ def test_model_round_trips_and_names_its_source(name):
     assert any(g.layer == "assembly" for g in m.graphics)
 
 
-@pytest.mark.parametrize("name", ALL)
-def test_svg_is_well_formed_and_shows_every_land(name):
+def test_model_round_trips_and_names_its_source():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _model_round_trips_and_names_its_source_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _svg_is_well_formed_and_shows_every_land_case(name):
     m = _model(name)
     svg = render_svg(m)
     root = ET.fromstring(svg)
@@ -149,6 +223,22 @@ def test_svg_is_well_formed_and_shows_every_land(name):
         if p.number:
             assert p.number in texts, (name, p.number)
     assert svg.count("<g") == svg.count("</g>")
+
+
+def test_svg_is_well_formed_and_shows_every_land():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _svg_is_well_formed_and_shows_every_land_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 @pytest.mark.parametrize("name", ["soic8", "sot23_5", "qfn16", "lqfp80", "bga80",

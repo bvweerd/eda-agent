@@ -16,6 +16,7 @@ import asyncio
 import copy
 
 from eda_agent.export import drc_rules
+from tests.support import fake_mcp_into
 
 CLEAR = {"name": "Clearance", "enabled": True, "drc_enabled": True,
          "priority": 1, "scope_1": "All", "scope_2": "All",
@@ -59,12 +60,7 @@ def _run(bridge, detail=None, monkeypatch=None):
 
     captured = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     # The report file is read from report_path; hand its rows in directly.

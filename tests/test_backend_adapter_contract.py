@@ -37,8 +37,7 @@ _CONTRACT = ("health", "snapshot", "run_drc", "run_erc")
 _CHECK_KEYS = {"ok", "source", "violation_count", "violations"}
 
 
-@pytest.mark.parametrize("name", sorted(_BACKENDS))
-def test_every_backend_implements_the_whole_contract(name):
+def _every_backend_implements_the_whole_contract_case(name):
     """A missing method fails at call time, on that backend only."""
     backend = resolve_backend(name)
     for method in _CONTRACT:
@@ -47,10 +46,41 @@ def test_every_backend_implements_the_whole_contract(name):
             f"{name}.{method} must be async; the tools await it")
 
 
-@pytest.mark.parametrize("name", sorted(_BACKENDS))
-def test_every_backend_names_itself(name):
+def test_every_backend_implements_the_whole_contract():
+    """A missing method fails at call time, on that backend only: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_BACKENDS))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _every_backend_implements_the_whole_contract_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _every_backend_names_itself_case(name):
     """`source` in a result comes from here, so it must be right."""
     assert resolve_backend(name).name == name
+
+
+def test_every_backend_names_itself():
+    """`source` in a result comes from here, so it must be right: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_BACKENDS))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _every_backend_names_itself_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_check_result_shape_is_identical_across_backends(monkeypatch):
@@ -131,8 +161,7 @@ def test_a_backend_reports_its_own_name_in_its_results(monkeypatch):
         f"result claims to come from {result['source']!r}")
 
 
-@pytest.mark.parametrize("name", sorted(_BACKENDS))
-def test_an_unreachable_backend_raises_the_shared_error(name, monkeypatch):
+def _an_unreachable_backend_raises_the_shared_error_case(name, monkeypatch):
     """One error type, so the tools can catch it once.
 
     Each adapter reaches a different thing (a file directory, a CLI, a
@@ -168,6 +197,23 @@ def test_an_unreachable_backend_raises_the_shared_error(name, monkeypatch):
             f"{name}.health() raised {type(exc).__name__} rather than "
             f"BackendUnavailableError, so the tools will not catch it: "
             f"{exc}")
+
+
+def test_an_unreachable_backend_raises_the_shared_error():
+    """One error type, so the tools can catch it once: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_BACKENDS))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            with pytest.MonkeyPatch.context() as monkeypatch:
+                _an_unreachable_backend_raises_the_shared_error_case(name=name, monkeypatch=monkeypatch)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_test_fakes_match_the_real_bridge_interface():

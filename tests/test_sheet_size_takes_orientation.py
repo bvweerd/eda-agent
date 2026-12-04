@@ -11,6 +11,7 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.tools import generic
+from tests.support import fake_mcp_into
 
 
 class _Bridge:
@@ -27,12 +28,7 @@ def _tool(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     generic.register_generic_tools(DummyMcp())
     return captured["sch_set_sheet_size"], bridge

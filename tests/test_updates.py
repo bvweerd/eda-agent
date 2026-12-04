@@ -20,6 +20,7 @@ import pytest
 
 from eda_agent import cli, updates
 from tests.platform_marks import windows_only
+from tests.support import fake_mcp_into
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None,
                                 reason="needs git")
@@ -338,6 +339,7 @@ def test_the_server_checks_again_while_it_runs(monkeypatch):
 
 def test_any_tool_reply_carries_the_news():
     from mcp.types import TextContent
+
     from eda_agent.server import add_update_notice
     news = {"update_available": True}
     blocks = [TextContent(type="text", text='{"ok": true}')]
@@ -391,12 +393,7 @@ def test_the_tool_checks_unless_told_to_apply(monkeypatch):
     from eda_agent.tools.update import register_update_tools
     tools = {}
 
-    class _Mcp:
-        def tool(self):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     register_update_tools(_Mcp())
     calls = []

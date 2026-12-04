@@ -28,15 +28,32 @@ class _Recorder:
 
     def tool(self, *args, **kwargs):
         def keep(fn):
-            self.tools[kwargs.get("name") or fn.__name__] = fn
+            self.tools[fn.__name__] = fn
             return fn
         if args and callable(args[0]) and not kwargs:
             return keep(args[0])
         return keep
 
-    def __getattr__(self, name):
-        # prompt(), resource() and the like: accepted, not kept.
-        return lambda *a, **k: (lambda fn: fn)
+    # prompt() and resource(): accepted, not kept. Anything else is
+    # missing, as on a server without it: code that probes for an
+    # attribute (getattr(mcp, "hidden", {})) must see that it is absent.
+    def prompt(self, *a, **k):
+        return lambda fn: fn
+
+    resource = prompt
+
+
+#: The stand-in MCP server: ``FakeMcp().tools`` holds what registered.
+FakeMcp = _Recorder
+
+
+def fake_mcp_into(store: dict) -> type:
+    """A FakeMcp class whose instances keep the tools in ``store``, for a
+    test that reads them from a dict it already holds."""
+    class _Into(_Recorder):
+        def __init__(self) -> None:
+            self.tools = store
+    return _Into
 
 
 def collect_tools(*registrars: Callable) -> dict[str, Callable]:

@@ -24,8 +24,6 @@ from __future__ import annotations
 import pathlib
 import re
 
-import pytest
-
 from eda_agent.design.autonomy import _registered_tools
 
 _SKILLS = sorted((pathlib.Path(__file__).resolve().parents[1] / "skills")
@@ -77,8 +75,7 @@ def test_there_are_skills_to_check():
     assert _SKILLS, "no skill files found; these guards check nothing"
 
 
-@pytest.mark.parametrize("path", _SKILLS, ids=lambda p: p.name)
-def test_every_tool_a_skill_names_exists_somewhere(path):
+def _every_tool_a_skill_names_exists_somewhere_case(path):
     """A name that no backend registers is simply wrong."""
     everywhere = set().union(*(_registered_tools(b) for b in _BACKENDS))
     assert len(everywhere) > 400, (
@@ -90,8 +87,23 @@ def test_every_tool_a_skill_names_exists_somewhere(path):
         f"{path.name} names {unknown}, which no backend registers")
 
 
-@pytest.mark.parametrize("path", _SKILLS, ids=lambda p: p.name)
-def test_a_backend_specific_tool_is_named_with_its_backend(path):
+def test_every_tool_a_skill_names_exists_somewhere():
+    """A name that no backend registers is simply wrong: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_SKILLS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        path = _v0
+        try:
+            _every_tool_a_skill_names_exists_somewhere_case(path=path)
+        except AssertionError as exc:
+            failed.append(f"path={path!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _a_backend_specific_tool_is_named_with_its_backend_case(path):
     """A tool missing on some backend must say which one it belongs to.
 
     The test is deliberately loose about HOW that is said: naming the
@@ -124,6 +136,22 @@ def test_a_backend_specific_tool_is_named_with_its_backend(path):
         f"{path.name} tells the agent to call these without saying which "
         f"editor they need, so a run on another backend follows the "
         f"instruction and fails: {sorted(set(unqualified))}")
+
+
+def test_a_backend_specific_tool_is_named_with_its_backend():
+    """A tool missing on some backend must say which one it belongs to: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_SKILLS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        path = _v0
+        try:
+            _a_backend_specific_tool_is_named_with_its_backend_case(path=path)
+        except AssertionError as exc:
+            failed.append(f"path={path!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_liveness_check_is_a_ping_not_a_status_read():

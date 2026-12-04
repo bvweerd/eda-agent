@@ -30,17 +30,13 @@ import pytest
 
 from eda_agent.tools import uiauto
 from eda_agent.ui import menu
+from tests.support import fake_mcp_into
 
 
 def _tools():
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     uiauto.register_uiauto_tools(DummyMcp())
     return captured

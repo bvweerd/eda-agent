@@ -25,21 +25,14 @@ import pytest
 from eda_agent.bridge.exceptions import AltiumTimeoutError
 from eda_agent.tools import project as project_tools
 from eda_agent.ui import uia, windows
+from tests.support import FakeMcp
 
 PROJECT = r"C:\scratch\CloseTest.PrjPcb"
 SHEET = r"C:\scratch\CloseSheet.SchDoc"
 FOREIGN = r"C:\client\Board.SchDoc"
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Dialog:

@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 
 from eda_agent.ui import altium_processes
+from tests.support import fake_mcp_into
 
 
 def _install(tmp_path):
@@ -61,12 +62,7 @@ def test_the_tool_still_runs_it_and_adds_the_warning(tmp_path, monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     generic.register_generic_tools(_Mcp())
     out = asyncio.run(tools["obj_run_process"]("PCB:Switch3DView"))

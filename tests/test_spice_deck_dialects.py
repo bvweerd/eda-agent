@@ -18,6 +18,7 @@ from eda_agent.design.plan import DesignPlan
 from eda_agent.sim.deck import deck_from_plan
 from eda_agent.sim.dialects import analysis_lines, deck_gaps, write_deck
 from eda_agent.tools import design as design_tools
+from tests.support import FakeMcp
 
 DIVIDER = {
     "spec": "t", "summary": "divider", "sheets": [{"name": "main"}],
@@ -80,15 +81,7 @@ def test_every_gap_is_named():
     assert deck_gaps(deck) == ["U1: no manufacturer model (LM1117)"]
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 def _tool():

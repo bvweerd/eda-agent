@@ -22,6 +22,7 @@ from mcp.server.fastmcp import FastMCP
 
 from eda_agent.tools import DEFAULT_TOOLSET, register_backend
 from eda_agent.tools.registry import MINIMAL_TOOLS, ToolRegistry
+from tests.support import FakeMcp
 
 
 def _unwrap(result):
@@ -313,15 +314,7 @@ def test_easyeda_tools_are_discoverable_under_the_minimal_toolset():
 
     from eda_agent.tools import register_backend
 
-    class Capture:
-        def __init__(self):
-            self.tools = {}
-
-        def tool(self, *a, **k):
-            def deco(fn):
-                self.tools[fn.__name__] = fn
-                return fn
-            return deco
+    Capture = FakeMcp
 
     capture = Capture()
     register_backend(capture, backend="easyeda", toolset="minimal")
@@ -376,15 +369,7 @@ def test_a_narrow_query_returns_the_schema_needed_to_invoke(stub=None):
 
     from eda_agent.tools import register_backend
 
-    class Capture:
-        def __init__(self):
-            self.tools = {}
-
-        def tool(self, *a, **k):
-            def deco(fn):
-                self.tools[fn.__name__] = fn
-                return fn
-            return deco
+    Capture = FakeMcp
 
     capture = Capture()
     register_backend(capture, backend="easyeda", toolset="minimal")
@@ -443,6 +428,7 @@ def test_a_list_argument_is_advertised_as_an_array_not_a_string():
 
 def test_tool_invoke_checks_arguments_as_the_advertised_tool_does():
     import asyncio
+
     import pydantic
     registry = ToolRegistry()
 

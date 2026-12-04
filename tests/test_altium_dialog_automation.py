@@ -18,18 +18,11 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+
 from tests.platform_marks import windows_only
+from tests.support import FakeMcp
 
-
-class _FakeMcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_FakeMcp = FakeMcp
 
 
 @pytest.fixture(autouse=True)

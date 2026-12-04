@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 
 from eda_agent.tools import library
+from tests.support import fake_mcp_into
 
 
 class _Bridge:
@@ -28,12 +29,7 @@ def _tools(bridge, monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     library.register_library_tools(_Mcp())
     return tools

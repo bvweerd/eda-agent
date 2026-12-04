@@ -31,6 +31,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import application as application_module
+from tests.support import fake_mcp_into
 
 PROJECT_PAS = (Path(__file__).resolve().parents[1]
                / "scripts" / "altium" / "Project.pas")
@@ -42,12 +43,7 @@ def _capture(module, register_name, tool_name, monkeypatch, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     getattr(module, register_name)(DummyMcp())
     return captured[tool_name]
@@ -150,12 +146,7 @@ def test_app_run_menu_points_at_the_tool_that_does_verify():
 
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     application_module.register_application_tools(DummyMcp())
     text = captured["app_run_menu"].__doc__
@@ -164,12 +155,7 @@ def test_app_run_menu_points_at_the_tool_that_does_verify():
     # And the tool it names must exist, or the advice is a dead end.
     uiauto_names = {}
 
-    class _Mcp2:
-        def tool(self, *a, **k):
-            def deco(fn):
-                uiauto_names[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp2 = fake_mcp_into(uiauto_names)
 
     uiauto.register_uiauto_tools(_Mcp2())
     assert "app_click_menu" in uiauto_names, (
@@ -202,12 +188,7 @@ def test_the_docstring_names_only_tools_that_exist():
 
     captured = {}
 
-    class _Mcp3:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp3 = fake_mcp_into(captured)
 
     project_module.register_project_tools(_Mcp3())
     text = captured["proj_sync_pcb"].__doc__ or ""

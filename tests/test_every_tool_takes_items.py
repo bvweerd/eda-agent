@@ -13,8 +13,6 @@ gathering, the splitting of the reply and the per-item errors.
 
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 
 import pytest
@@ -22,6 +20,7 @@ import pytest
 import eda_agent.bridge as bridge_pkg
 from eda_agent.bridge import altium_bridge as ab
 from eda_agent.tools import bulk as tool_bulk
+from tests.support import fake_mcp_into, patch_tool_name
 
 REAL_SEND_ASYNC = ab.AltiumBridge.send_command_async
 REAL_SEND_BULK = ab.AltiumBridge.send_bulk_async
@@ -225,12 +224,7 @@ def _generic_tools(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     generic.register_generic_tools(DummyMcp())
     return captured, bridge
@@ -288,12 +282,7 @@ def _library_tools(monkeypatch, tmp_path):
     patch_tool_name(monkeypatch, library, "get_config", lambda: _Config())
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     library.register_library_tools(DummyMcp())
     return captured, bridge

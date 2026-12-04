@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 from eda_agent.tools import generic
+from tests.support import FakeMcp
 
 PCB = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "PCB.pas"
 
@@ -32,15 +33,7 @@ def test_a_zero_length_track_is_not_counted_as_placed():
     assert "'\"zero_length\":'" in body
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

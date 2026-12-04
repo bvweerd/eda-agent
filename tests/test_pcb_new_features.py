@@ -11,6 +11,7 @@ import pytest
 
 from eda_agent.tools import pcb as pcb_module
 from eda_agent.tools import project as project_module
+from tests.support import fake_mcp_into
 
 
 class RecBridge:
@@ -29,12 +30,7 @@ def _capture(module, register_fn, monkeypatch, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     cap: dict = {}
 
-    class M:
-        def tool(self):
-            def d(fn):
-                cap[fn.__name__] = fn
-                return fn
-            return d
+    M = fake_mcp_into(cap)
 
     register_fn(M())
     return cap

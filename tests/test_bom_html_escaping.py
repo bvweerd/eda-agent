@@ -28,10 +28,9 @@ stop the JavaScript parsing instead.
 """
 from __future__ import annotations
 
+import itertools
 import json
 import re
-
-import pytest
 
 from eda_agent.render.bom_html import render_bom_html
 
@@ -56,10 +55,7 @@ def _script_bodies(html: str) -> list[str]:
                       re.S | re.I)
 
 
-@pytest.mark.parametrize("payload", _BREAKOUTS)
-@pytest.mark.parametrize("field", ["designator", "comment", "footprint",
-                                   "lib_ref"])
-def test_no_component_field_can_close_the_script_element(payload, field):
+def _no_component_field_can_close_the_script_element_case(payload, field):
     """The property, stated once and checked over every text field.
 
     Any field a reviewer never inspects is a carrier, so guarding only
@@ -86,8 +82,26 @@ def test_no_component_field_can_close_the_script_element(payload, field):
         f"{field}={payload!r} put a raw closing tag into the page")
 
 
-@pytest.mark.parametrize("payload", _BREAKOUTS)
-def test_the_payload_still_arrives_intact_as_data(payload):
+def test_no_component_field_can_close_the_script_element():
+    """The property, stated once and checked over every text field: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BREAKOUTS), list(['designator', 'comment', 'footprint', 'lib_ref']))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        if hasattr(_v1, 'marks'):
+            _v1 = _v1.values[0]
+        payload = _v0
+        field = _v1
+        try:
+            _no_component_field_can_close_the_script_element_case(payload=payload, field=field)
+        except AssertionError as exc:
+            failed.append(f"payload={payload!r} field={field!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _the_payload_still_arrives_intact_as_data_case(payload):
     """Escaping must not corrupt the value.
 
     A fix that dropped or mangled the characters would pass the guard
@@ -113,6 +127,22 @@ def test_the_payload_still_arrives_intact_as_data(payload):
     assert rows[0]["value"] == payload, (
         f"the payload came back as {rows[0]['value']!r} rather than "
         f"{payload!r}; escaping changed the data")
+
+
+def test_the_payload_still_arrives_intact_as_data():
+    """Escaping must not corrupt the value: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_BREAKOUTS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        payload = _v0
+        try:
+            _the_payload_still_arrives_intact_as_data_case(payload=payload)
+        except AssertionError as exc:
+            failed.append(f"payload={payload!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_embedded_json_is_still_valid_json():

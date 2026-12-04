@@ -12,8 +12,6 @@ reading its source, since it cannot run here.
 
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 import copy
 import re
@@ -24,17 +22,9 @@ import pytest
 from eda_agent.design.landpattern import build_footprint
 from tests.design import _landpattern_cases as cases
 from tests.design.test_landpattern_audit import MECH, readback
+from tests.support import FakeMcp, patch_tool_name
 
-
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 @pytest.fixture

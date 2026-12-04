@@ -16,17 +16,9 @@ import asyncio
 import pytest
 
 from eda_agent.ui import panels
+from tests.support import FakeMcp
 
-
-class _FakeMcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_FakeMcp = FakeMcp
 
 
 def _tools(monkeypatch):

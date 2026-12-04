@@ -19,8 +19,8 @@ from pathlib import Path
 
 from eda_agent.layout import stack_model as sm
 from eda_agent.tools import pcb as pcb_tools
-
 from tests.pascal_source import load, strip_comments
+from tests.support import FakeMcp
 
 _PCB = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "PCB.pas"
 
@@ -200,15 +200,7 @@ def test_a_profile_is_matched_by_name_when_the_order_moved():
 
 # --- the tool -----------------------------------------------------------------
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 _MANAGER = {"layers": [{"name": "L1", "type": "copper", "thickness_mils": 1.4}]}
@@ -295,8 +287,8 @@ def test_a_model_that_does_not_parse_is_said(monkeypatch):
 def test_the_tool_is_known_to_need_altium_and_to_write():
     # "_compute_" in a name reads as a pure calculation; this one runs
     # Altium's solver on the board and writes the result into it.
-    from eda_agent.safety import command_only_looks
     from eda_agent.catalog import metadata as meta
+    from eda_agent.safety import command_only_looks
 
     assert meta.maturity_of("pcb_compute_impedance") == meta.LIVE_ONLY
     assert meta.interaction_of("pcb_compute_impedance") == meta.SILENT

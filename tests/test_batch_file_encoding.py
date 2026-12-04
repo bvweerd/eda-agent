@@ -22,6 +22,7 @@ import asyncio
 import pytest
 
 from eda_agent.tools.library import _batch_encoding, register_library_tools
+from tests.support import fake_mcp_into
 
 # In CP1252 (and most single-byte ANSI codepages) but NOT latin-1.
 _DASH = chr(0x2014)
@@ -41,12 +42,7 @@ class _CapturingBridge:
 def _tools() -> dict:
     captured: dict = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     register_library_tools(_Mcp())
     return captured

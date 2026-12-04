@@ -22,8 +22,6 @@ from __future__ import annotations
 import pathlib
 import re
 
-import pytest
-
 _SCRIPTS = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "altium"
 _MAIN = (_SCRIPTS / "Main.pas").read_text(encoding="latin-1")
 
@@ -220,15 +218,29 @@ def test_the_note_is_defined_before_the_builder_calls_it():
             < _MAIN.index("Function BuildErrorResponseDetailed"))
 
 
-@pytest.mark.parametrize("code", _MUST_HINT)
-def test_every_document_kind_code_carries_a_hint(code):
+def _every_document_kind_code_carries_a_hint_case(code):
     assert f"'{code}'" in _hint_body(), (
         f"{code} refuses without saying where the operation does live, "
         f"which reads as the capability being absent")
 
 
-@pytest.mark.parametrize("code", sorted(_codes_used_in_the_pascal()))
-def test_every_code_is_either_hinted_or_listed_as_not_needing_one(code):
+def test_every_document_kind_code_carries_a_hint():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_MUST_HINT)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        code = _v0
+        try:
+            _every_document_kind_code_carries_a_hint_case(code=code)
+        except AssertionError as exc:
+            failed.append(f"code={code!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _every_code_is_either_hinted_or_listed_as_not_needing_one_case(code):
     """The point of the guard: a NEW code cannot slip in unconsidered."""
     hinted = f"'{code}'" in _hint_body()
     assert hinted or code in _NO_HINT_NEEDED, (
@@ -237,13 +249,44 @@ def test_every_code_is_either_hinted_or_listed_as_not_needing_one(code):
         f"CrossDocumentHint, or record here why it needs none")
 
 
-@pytest.mark.parametrize("code,why", sorted(_NO_HINT_NEEDED.items()))
-def test_the_exemptions_are_still_real_codes(code, why):
+def test_every_code_is_either_hinted_or_listed_as_not_needing_one():
+    """The point of the guard: a NEW code cannot slip in unconsidered: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_codes_used_in_the_pascal()))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        code = _v0
+        try:
+            _every_code_is_either_hinted_or_listed_as_not_needing_one_case(code=code)
+        except AssertionError as exc:
+            failed.append(f"code={code!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _the_exemptions_are_still_real_codes_case(code, why):
     """An exemption for a code nobody raises is dead weight that hides
     the next one."""
     assert code in _codes_used_in_the_pascal(), (
         f"{code} is exempted but no handler raises it any more")
     assert why.strip()
+
+
+def test_the_exemptions_are_still_real_codes():
+    """An exemption for a code nobody raises is dead weight that hides: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_NO_HINT_NEEDED.items()))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        code, why = _v0
+        try:
+            _the_exemptions_are_still_real_codes_case(code=code, why=why)
+        except AssertionError as exc:
+            failed.append(f"code={code!r} why={why!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_hint_names_a_namespace_that_exists():

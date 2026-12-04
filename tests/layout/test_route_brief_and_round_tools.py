@@ -13,6 +13,7 @@ import pytest
 
 from eda_agent.design.jobs import get_job_store
 from eda_agent.layout.model import Layer, LayoutBoard, Pad, PadCopper, Rule
+from tests.support import fake_mcp_into
 
 BOARD_FILE = r"C:\boards\demo\demo.PcbDoc"
 
@@ -44,12 +45,7 @@ def tools(monkeypatch, tmp_path):
     monkeypatch.setattr(read_altium, "read_live_board", lambda expect: board)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     route_module.register_route_tools(DummyMcp())
     return captured

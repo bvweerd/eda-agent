@@ -14,17 +14,9 @@ import asyncio
 import pytest
 
 from eda_agent.sim.simcfg import new_simcfg, read_simcfg, write_simcfg
+from tests.support import FakeMcp
 
-
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 @pytest.fixture
@@ -95,7 +87,6 @@ def test_a_failed_save_stops_before_the_file_is_touched(setup, monkeypatch):
     write_simcfg(new_simcfg(), cfg_path)
     before = cfg_path.read_bytes()
     state["docs"] = [{"file_path": str(cfg_path), "document_kind": "SimCfg"}]
-    from eda_agent.tools import sim as sim_mod
 
     class Refusing:
         async def send_command_async(self, command, params=None, timeout=None):

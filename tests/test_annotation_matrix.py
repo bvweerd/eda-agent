@@ -24,6 +24,7 @@ import pytest
 from eda_agent.tools import annotation_matrix as amx
 from eda_agent.tools import rows as rows_tools
 from eda_agent.tools.rows_rules import check_rows
+from tests.support import FakeMcp
 
 ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 UNIT = "AnnotationMatrix.pas"
@@ -214,15 +215,7 @@ def test_part_rows_are_checked_before_sending(row, code):
     assert got == code
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 class _Bridge:

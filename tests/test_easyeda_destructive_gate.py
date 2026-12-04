@@ -75,16 +75,46 @@ def _refused(method: str, confirm: bool) -> bool:
     return out is not None
 
 
-@pytest.mark.parametrize("method,damage", sorted(_NEWLY_GATED.items()))
-def test_it_refuses_without_confirmation(method, damage):
+def _it_refuses_without_confirmation_case(method, damage):
     assert _refused(method, confirm=False), (
         f"{method} {damage}, and goes through unconfirmed")
 
 
-@pytest.mark.parametrize("method", sorted(_NEWLY_GATED))
-def test_it_proceeds_once_confirmed(method):
+def test_it_refuses_without_confirmation():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_NEWLY_GATED.items()))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        method, damage = _v0
+        try:
+            _it_refuses_without_confirmation_case(method=method, damage=damage)
+        except AssertionError as exc:
+            failed.append(f"method={method!r} damage={damage!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _it_proceeds_once_confirmed_case(method):
     """A gate that cannot be passed is a removal, not a guard."""
     assert not _refused(method, confirm=True)
+
+
+def test_it_proceeds_once_confirmed():
+    """A gate that cannot be passed is a removal, not a guard: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_NEWLY_GATED))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        method = _v0
+        try:
+            _it_proceeds_once_confirmed_case(method=method)
+        except AssertionError as exc:
+            failed.append(f"method={method!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 @pytest.mark.parametrize("method", ["modify", "modifyLayer", "getAllNetClasses",
@@ -100,10 +130,7 @@ def test_ordinary_edits_stay_ungated(method):
         f"{method} is an ordinary edit and must not demand confirmation")
 
 
-@pytest.mark.skipif(not _CLASSES.is_dir(),
-                    reason="official reference not cloned")
-@pytest.mark.parametrize("method", sorted(_NEWLY_GATED))
-def test_every_gated_name_is_a_real_method(method):
+def _every_gated_name_is_a_real_method_case(method):
     """A guard on a name nothing exposes is decoration."""
     where = _DECLARED_IN.get(method, "PCB_Drc.md")
     drc = (_CLASSES / where).read_text(encoding="utf-8")
@@ -111,6 +138,24 @@ def test_every_gated_name_is_a_real_method(method):
         f"{method} is gated but does not appear in {where}; either the "
         f"name is misspelt, in which case the gate never fires, or the "
         f"method was withdrawn and the entry is dead weight")
+
+
+@pytest.mark.skipif(not _CLASSES.is_dir(),
+                    reason="official reference not cloned")
+def test_every_gated_name_is_a_real_method():
+    """A guard on a name nothing exposes is decoration: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_NEWLY_GATED))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        method = _v0
+        try:
+            _every_gated_name_is_a_real_method_case(method=method)
+        except AssertionError as exc:
+            failed.append(f"method={method!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_both_copies_of_the_list_agree():

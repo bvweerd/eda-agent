@@ -13,8 +13,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts" / "altium"
 UNITS = sorted(p for p in SCRIPTS.glob("*.pas") if p.name != "Altium_MCP.pas")
 
@@ -38,9 +36,24 @@ def _doubles(code: str) -> list[str]:
     return found
 
 
-@pytest.mark.parametrize("unit", UNITS, ids=lambda p: p.name)
-def test_no_routine_adds_and_registers_the_same_object(unit):
+def _no_routine_adds_and_registers_the_same_object_case(unit):
     assert _doubles(unit.read_text(encoding="utf-8", errors="replace")) == []
+
+
+def test_no_routine_adds_and_registers_the_same_object():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(UNITS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        unit = _v0
+        try:
+            _no_routine_adds_and_registers_the_same_object_case(unit=unit)
+        except AssertionError as exc:
+            failed.append(f"unit={unit!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_check_finds_the_double_it_exists_for():

@@ -10,19 +10,35 @@ client keeps.
 
 from __future__ import annotations
 
+import itertools
+
 import pytest
 
 from eda_agent.briefings import KINDS, briefing
 from eda_agent.server import build_server_instructions
 from eda_agent.tools.guidance import DOCUMENT_KINDS, guidance_for
-
 from tests.test_server_instructions import _SURFACES, _tools_named
 
 
-@pytest.mark.parametrize("kind", KINDS)
-def test_every_kind_has_an_altium_briefing_and_tool_guide_takes_it(kind):
+def _every_kind_has_an_altium_briefing_and_tool_guide_takes_it_case(kind):
     assert briefing(kind, "altium").strip()
     assert kind in DOCUMENT_KINDS
+
+
+def test_every_kind_has_an_altium_briefing_and_tool_guide_takes_it():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(KINDS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        kind = _v0
+        try:
+            _every_kind_has_an_altium_briefing_and_tool_guide_takes_it_case(kind=kind)
+        except AssertionError as exc:
+            failed.append(f"kind={kind!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_library_gives_both_libraries():
@@ -30,13 +46,30 @@ def test_library_gives_both_libraries():
     assert briefing("pcblib", "altium") in both and briefing("schlib", "altium") in both
 
 
-@pytest.mark.parametrize("backend", ["altium", "kicad", "easyeda"])
-@pytest.mark.parametrize("kind", KINDS)
-def test_every_tool_a_briefing_names_exists_on_its_backend(kind, backend):
+def _every_tool_a_briefing_names_exists_on_its_backend_case(kind, backend):
     for name in _tools_named(briefing(kind, backend)):
         assert name in _SURFACES[backend], (
             f"the {backend} {kind} briefing names {name!r}, which that backend "
             f"does not register")
+
+
+def test_every_tool_a_briefing_names_exists_on_its_backend():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, (_v0, _v1) in enumerate(itertools.product(list(['altium', 'kicad', 'easyeda']), list(KINDS))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        if hasattr(_v1, 'marks'):
+            _v1 = _v1.values[0]
+        backend = _v0
+        kind = _v1
+        try:
+            _every_tool_a_briefing_names_exists_on_its_backend_case(kind=kind, backend=backend)
+        except AssertionError as exc:
+            failed.append(f"backend={backend!r} kind={kind!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_a_kind_with_no_task_returns_its_briefing_and_recipe_titles():

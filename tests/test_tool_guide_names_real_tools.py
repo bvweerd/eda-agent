@@ -86,37 +86,48 @@ def test_the_surface_was_actually_enumerated():
             f"tool_guide is not registered on {backend}")
 
 
-@pytest.mark.parametrize("label,backend,name", sorted(set(_entries())))
-def test_every_named_tool_exists_on_that_backend(label, backend, name):
-    assert name in _SURFACES[backend], (
-        f"{label} names {name!r}, which does not exist on the {backend} "
-        f"backend. Either the tool was renamed and the guide now sends "
-        f"callers nowhere, or the recipe claims a backend it does not "
-        f"apply to")
+def test_every_named_tool_exists_on_that_backend():
+    missing = [f"{label} names {name!r}, missing on {backend}"
+               for label, backend, name in sorted(set(_entries()))
+               if name not in _SURFACES[backend]]
+    assert not missing, (
+        "the guide sends callers to tools that do not exist: either a tool "
+        "was renamed, or a recipe claims a backend it does not apply to:\n  "
+        + "\n  ".join(missing))
 
 
 def test_the_guide_names_at_least_one_tool():
-    """Guards the parametrization above against collapsing to nothing."""
+    """Guards the check above against walking nothing."""
     assert len(set(_entries())) >= 10
 
 
-@pytest.mark.parametrize("recipe", _RECIPES, ids=lambda r: r["task"])
-def test_every_recipe_is_well_formed(recipe):
-    assert recipe["document_kind"] in DOCUMENT_KINDS
-    assert recipe["use"], f"{recipe['task']} names no tool to use"
-    assert recipe["note"].strip(), f"{recipe['task']} has no note"
-    for backend in recipe["backends"]:
-        assert backend in _BACKENDS
+def _recipe_problems(recipe) -> list[str]:
+    task = recipe["task"]
+    out = []
+    if recipe["document_kind"] not in DOCUMENT_KINDS:
+        out.append(f"{task}: document_kind {recipe['document_kind']!r}")
+    if not recipe["use"]:
+        out.append(f"{task} names no tool to use")
+    if not recipe["note"].strip():
+        out.append(f"{task} has no note")
+    out += [f"{task}: backend {b!r}" for b in recipe["backends"] if b not in _BACKENDS]
     # A bare tool name passed every check above: its third letter was read
     # as the backend scope, so it was skipped here and shown as {"tool": "p",
     # "why": "c"} by tool_guide.
     for entry in recipe["avoid"]:
-        assert isinstance(entry, tuple) and len(entry) in (2, 3), (
-            f"{recipe['task']}: avoid entry {entry!r} is not (tool, why[, backends])")
-        assert entry[1].strip(), f"{recipe['task']}: avoid {entry[0]} gives no reason"
-        if len(entry) == 3:
-            assert isinstance(entry[2], tuple), (
-                f"{recipe['task']}: avoid {entry[0]} scope is not a tuple")
+        if not (isinstance(entry, tuple) and len(entry) in (2, 3)):
+            out.append(f"{task}: avoid entry {entry!r} is not (tool, why[, backends])")
+            continue
+        if not entry[1].strip():
+            out.append(f"{task}: avoid {entry[0]} gives no reason")
+        if len(entry) == 3 and not isinstance(entry[2], tuple):
+            out.append(f"{task}: avoid {entry[0]} scope is not a tuple")
+    return out
+
+
+def test_every_recipe_is_well_formed():
+    problems = [p for recipe in _RECIPES for p in _recipe_problems(recipe)]
+    assert not problems, "\n".join(problems)
 
 
 def test_an_unknown_document_kind_is_refused_not_ignored():
@@ -252,11 +263,25 @@ def test_no_dead_end_bundles_two_unrelated_capabilities():
             f"its own words")
 
 
-@pytest.mark.parametrize("entry", _NOT_POSSIBLE,
-                         ids=lambda d: d["capability"])
-def test_every_dead_end_says_why(entry):
+def _every_dead_end_says_why_case(entry):
     """An impossibility with no reason invites re-investigation, which
     is the whole thing this list exists to stop."""
     assert entry["why"].strip()
     assert len(entry["why"]) > 40, (
         f"{entry['capability']!r} gives too thin a reason to be trusted")
+
+
+def test_every_dead_end_says_why():
+    """An impossibility with no reason invites re-investigation, which: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_NOT_POSSIBLE)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        entry = _v0
+        try:
+            _every_dead_end_says_why_case(entry=entry)
+        except AssertionError as exc:
+            failed.append(f"entry={entry!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

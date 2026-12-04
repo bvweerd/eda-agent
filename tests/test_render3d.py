@@ -15,9 +15,9 @@ import math
 import numpy as np
 import pytest
 
-from eda_agent import render3d
 from eda_agent.render3d import board as B
 from eda_agent.render3d import engine as E
+from tests.support import fake_mcp_into
 
 # A 1000 x 1000 mil square board with a semicircular tab on top: the tab's
 # arc starts where its straight side ends.
@@ -279,12 +279,7 @@ def test_the_tool_refuses_bad_choices_before_reading_the_board(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: (_ for _ in ()).throw(AssertionError))
     captured = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     tool.register_render_tools(_Mcp())
     fn = captured["pcb_render_3d"]
@@ -343,12 +338,7 @@ def test_the_tool_asks_for_a_backdrop_before_reading_the_board(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: (_ for _ in ()).throw(AssertionError))
     captured = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     tool.register_render_tools(_Mcp())
     out = asyncio.run(captured["pcb_render_3d"]())

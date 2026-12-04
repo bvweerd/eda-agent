@@ -21,6 +21,7 @@ import pytest
 
 import eda_agent.bridge.kicad_bridge as bridge_mod
 from eda_agent.tools.kicad import register_kicad_tools
+from tests.support import fake_mcp_into
 
 
 class _PermissiveBridge:
@@ -40,12 +41,7 @@ class _PermissiveBridge:
 def _registered() -> dict:
     captured: dict = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     register_kicad_tools(_Mcp())
     return captured
@@ -82,8 +78,7 @@ def test_the_surface_is_broad_enough_to_be_worth_guarding():
         f"path changed and this file is guarding a remnant")
 
 
-@pytest.mark.parametrize("name", _NAMES)
-def test_a_kicad_tool_answers_rather_than_raising(name, monkeypatch):
+def _a_kicad_tool_answers_rather_than_raising_case(name, monkeypatch):
     """Empty arguments of the right type; an answer either way.
 
     NOT asserting success: refusing empty arguments is often correct.
@@ -112,3 +107,20 @@ def test_a_kicad_tool_answers_rather_than_raising(name, monkeypatch):
         reason = result.get("reason")
         assert isinstance(reason, str) and len(reason.split()) >= 3, (
             f"{name} refused with {reason!r}, which names no remedy")
+
+
+def test_a_kicad_tool_answers_rather_than_raising():
+    """Empty arguments of the right type; an answer either way: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_NAMES)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            with pytest.MonkeyPatch.context() as monkeypatch:
+                _a_kicad_tool_answers_rather_than_raising_case(name=name, monkeypatch=monkeypatch)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

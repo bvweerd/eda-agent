@@ -12,19 +12,32 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 _DIR = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 _UNITS = sorted(p for p in _DIR.glob("*.pas") if p.name != "Altium_MCP.pas")
 
 
-@pytest.mark.parametrize("unit", _UNITS, ids=lambda p: p.name)
-def test_no_component_iterator_is_held_to_the_outer_layers(unit):
+def _no_component_iterator_is_held_to_the_outer_layers_case(unit):
     text = unit.read_text(encoding="utf-8-sig")
     for m in re.finditer(r"AddFilter_ObjectSet\(MkSet\(eComponentObject\)\);", text):
         nxt = text[m.end():m.end() + 200]
         assert "AddFilter_LayerSet(MkSet(eTopLayer, eBottomLayer))" not in nxt, (
             unit.name, text.count("\n", 0, m.start()) + 1)
+
+
+def test_no_component_iterator_is_held_to_the_outer_layers():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_UNITS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        unit = _v0
+        try:
+            _no_component_iterator_is_held_to_the_outer_layers_case(unit=unit)
+        except AssertionError as exc:
+            failed.append(f"unit={unit!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_replicator_classifies_nets_on_every_layer():

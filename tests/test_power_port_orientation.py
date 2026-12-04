@@ -22,6 +22,8 @@ import asyncio
 
 import pytest
 
+from tests.support import fake_mcp_into
+
 
 class _RecordingBridge:
     """Captures commands instead of talking to Altium."""
@@ -43,12 +45,7 @@ def tools(monkeypatch):
 
     captured: dict = {}
 
-    class _Capture:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Capture = fake_mcp_into(captured)
 
     generic_mod.register_generic_tools(_Capture())
     return captured, bridge

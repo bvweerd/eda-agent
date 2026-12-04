@@ -11,17 +11,13 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.tools import design as design_module
+from tests.support import fake_mcp_into
 
 
 def _tool():
     captured = {}
 
-    class DummyMcp:
-        def tool(self):
-            def decorator(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return decorator
+    DummyMcp = fake_mcp_into(captured)
 
     design_module.register_design_tools(DummyMcp())
     return captured["design_compute_component_value"]

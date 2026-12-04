@@ -40,9 +40,6 @@ tripwire works, so this guarantee is checked rather than asserted.
 
 from __future__ import annotations
 
-import importlib
-import pkgutil
-
 import pytest
 
 TRIPWIRE = "a REAL AltiumBridge was constructed or used; isolation leaked"
@@ -176,9 +173,10 @@ def _no_argument_bridge_tools(backend="altium"):
     every later test resolves against.
     """
     import asyncio
+
+    from eda_agent.catalog.metadata import tool_metadata
     from eda_agent.core import backends
     from eda_agent.server import register_backend
-    from eda_agent.catalog.metadata import tool_metadata
     from eda_agent.tools.registry import ToolRegistry
 
     previous = backends._REGISTERED
@@ -200,8 +198,7 @@ def _no_argument_bridge_tools(backend="altium"):
 _FLOOR = {"altium": 150, "easyeda": 100, "kicad": 20}
 
 
-@pytest.mark.parametrize("backend", sorted(_FLOOR))
-def test_no_argument_tools_survive_being_called(isolated_bridge, backend):
+def _no_argument_tools_survive_being_called_case(isolated_bridge, backend):
     """EVERY BACKEND, not just Altium.
 
     This covered altium alone, which left 247 EasyEDA wrappers with no
@@ -238,6 +235,22 @@ def test_no_argument_tools_survive_being_called(isolated_bridge, backend):
         "these tools raise a Python-level fault when called with no "
         "arguments, so they would fail the same way for a user:\n  "
         + "\n  ".join(faults))
+
+
+def test_no_argument_tools_survive_being_called(isolated_bridge):
+    """EVERY BACKEND, not just Altium: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_FLOOR))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        backend = _v0
+        try:
+            _no_argument_tools_survive_being_called_case(isolated_bridge=isolated_bridge, backend=backend)
+        except AssertionError as exc:
+            failed.append(f"backend={backend!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_smoke_run_actually_reached_the_bridge(isolated_bridge):

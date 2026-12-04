@@ -14,16 +14,13 @@ from __future__ import annotations
 
 import pytest
 
+from tests.support import fake_mcp_into
+
 
 def _capture(module, register_fn_name: str):
     captured = {}
 
-    class DummyMcp:
-        def tool(self):
-            def decorator(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return decorator
+    DummyMcp = fake_mcp_into(captured)
 
     getattr(module, register_fn_name)(DummyMcp())
     return captured

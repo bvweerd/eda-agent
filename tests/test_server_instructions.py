@@ -95,8 +95,7 @@ def test_it_actually_reaches_the_client():
     assert "tool_guide" in mcp.instructions
 
 
-@pytest.mark.parametrize("backend", _BACKENDS)
-def test_every_tool_the_preamble_names_exists(backend):
+def _every_tool_the_preamble_names_exists_case(backend):
     """Each backend's own wording, against its own surface.
 
     The wording is not shared: the schematic tools differ per backend,
@@ -110,8 +109,23 @@ def test_every_tool_the_preamble_names_exists(backend):
             f"which does not exist on that backend")
 
 
-@pytest.mark.parametrize("backend", _BACKENDS)
-def test_a_backend_says_how_it_draws_a_schematic(backend):
+def test_every_tool_the_preamble_names_exists():
+    """Each backend's own wording, against its own surface: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_BACKENDS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        backend = _v0
+        try:
+            _every_tool_the_preamble_names_exists_case(backend=backend)
+        except AssertionError as exc:
+            failed.append(f"backend={backend!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _a_backend_says_how_it_draws_a_schematic_case(backend):
     """The template route where the template tools exist, nothing
     where they do not. It is the schematic briefing, from tool_guide."""
     from eda_agent.briefings import briefing
@@ -122,6 +136,22 @@ def test_a_backend_says_how_it_draws_a_schematic(backend):
         f"{backend}: the schematic briefing does not match "
         f"its tools")
     assert "DO NOT DRAW A SCHEMATIC BY HAND" not in text
+
+
+def test_a_backend_says_how_it_draws_a_schematic():
+    """The template route where the template tools exist, nothing: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_BACKENDS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        backend = _v0
+        try:
+            _a_backend_says_how_it_draws_a_schematic_case(backend=backend)
+        except AssertionError as exc:
+            failed.append(f"backend={backend!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_it_names_at_least_the_two_it_is_for():
@@ -268,12 +298,27 @@ def test_every_wording_arrives_whole(toolset, backend):
         f"{text[CLIENT_INSTRUCTIONS_LIMIT:][:60]!r}...")
 
 
-@pytest.mark.parametrize("backend", _BACKENDS)
-def test_the_length_rule_outranks_descriptions_that_say_mils(backend):
+def _the_length_rule_outranks_descriptions_that_say_mils_case(backend):
     """Most tool descriptions still say mils for lengths the server reads
     in the session's unit; the preamble is where that is put right."""
     text = " ".join(build_server_instructions("full", backend).split())
     assert "even where its description says mils" in text
+
+
+def test_the_length_rule_outranks_descriptions_that_say_mils():
+    """Most tool descriptions still say mils for lengths the server reads: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_BACKENDS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        backend = _v0
+        try:
+            _the_length_rule_outranks_descriptions_that_say_mils_case(backend=backend)
+        except AssertionError as exc:
+            failed.append(f"backend={backend!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_filter_and_set_text_is_said_to_stay_in_mil():

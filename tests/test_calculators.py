@@ -63,8 +63,7 @@ _TABLE_IV = [
 ]
 
 
-@pytest.mark.parametrize("n, dout, w, s, l_meas, e_whe, e_gmd", _TABLE_IV)
-def test_spiral_inductance_errs_as_the_paper_says(n, dout, w, s, l_meas, e_whe, e_gmd):
+def _spiral_inductance_errs_as_the_paper_says_case(n, dout, w, s, l_meas, e_whe, e_gmd):
     """Our error against the measurement is the paper's own error, to
     within the rounding of its table and its d_in for part turns."""
     mil = 1 / 25.4
@@ -73,6 +72,22 @@ def test_spiral_inductance_errs_as_the_paper_says(n, dout, w, s, l_meas, e_whe, 
     gmd = (l_meas - got["current_sheet_nh"]) / got["current_sheet_nh"] * 100
     assert whe == pytest.approx(e_whe, abs=0.7)
     assert gmd == pytest.approx(e_gmd, abs=0.7)
+
+
+def test_spiral_inductance_errs_as_the_paper_says():
+    """Our error against the measurement is the paper's own error, to: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_TABLE_IV)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        n, dout, w, s, l_meas, e_whe, e_gmd = _v0
+        try:
+            _spiral_inductance_errs_as_the_paper_says_case(n=n, dout=dout, w=w, s=s, l_meas=l_meas, e_whe=e_whe, e_gmd=e_gmd)
+        except AssertionError as exc:
+            failed.append(f"n={n!r} dout={dout!r} w={w!r} s={s!r} l_meas={l_meas!r} e_whe={e_whe!r} e_gmd={e_gmd!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 @pytest.mark.parametrize("awg, mm", [(24, 0.511), (-3, 11.684), (40, 0.0799), (10, 2.588), (0, 8.251)])
@@ -130,7 +145,6 @@ def test_the_cli_reads_inputs_against_the_signature(capsys):
 
 def test_every_calculator_is_on_every_backend():
     """Left in register_calc_tools they would be missing on Altium."""
-    import asyncio
 
     from eda_agent.server import register_backend
     from eda_agent.tools.registry import ToolRegistry

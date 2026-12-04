@@ -23,8 +23,8 @@ import pytest
 
 from eda_agent import safety
 from eda_agent.tools import generic
-
 from tests.pascal_source import load
+from tests.support import fake_mcp_into
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 _GENERIC = SCRIPTS / "Generic.pas"
@@ -34,12 +34,7 @@ def _tools(monkeypatch, sent):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(sent))
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     generic.register_generic_tools(_Mcp())
     return tools

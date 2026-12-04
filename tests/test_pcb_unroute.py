@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 
 from tests.conftest import install_bridge_fake
+from tests.support import fake_mcp_into
 
 BOARD = r"C:\boards\demo\demo.PcbDoc"
 
@@ -37,12 +38,7 @@ def _tool(monkeypatch, tmp_path, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     pcb_module.register_pcb_tools(DummyMcp())
     return captured["pcb_unroute"]

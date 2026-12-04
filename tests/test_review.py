@@ -15,6 +15,7 @@ from eda_agent.tools.review import (
     _extract_unique_parts,
     _guidance_block,
 )
+from tests.support import fake_mcp_into
 
 
 class TestReviewConstants:
@@ -195,12 +196,7 @@ class TestDesignReviewSnapshotOrchestration:
         # Rebuild the tool by registering against a dummy MCP.
         captured = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured)
 
         review_mod.register_review_tools(DummyMcp())
         snapshot = captured["design_review_snapshot"]
@@ -248,12 +244,7 @@ class TestDesignReviewSnapshotOrchestration:
 
         captured = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured)
 
         review_mod.register_review_tools(DummyMcp())
         snapshot = captured["design_review_snapshot"]
@@ -277,12 +268,7 @@ class TestDesignReviewSnapshotOrchestration:
 
         captured = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured)
 
         review_mod.register_review_tools(DummyMcp())
         checklist = captured["design_datasheet_checklist"]

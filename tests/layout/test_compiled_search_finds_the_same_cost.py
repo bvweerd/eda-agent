@@ -49,9 +49,7 @@ def _cost(graph, path):
     return sum(graph[a, b] for a, b in zip(path, path[1:]))
 
 
-@needs_wheel
-@pytest.mark.parametrize("seed", range(120))
-def test_the_same_cost_as_scipy(seed, monkeypatch):
+def _the_same_cost_as_scipy_case(seed, monkeypatch):
     win, cell, via, move, pitch, pot, src, tgt = _case(seed)
     graph = build_graph(win, cell, via, move, pitch, pot)
     limits = (40.0 * pitch, 1e11)
@@ -66,6 +64,24 @@ def test_the_same_cost_as_scipy(seed, monkeypatch):
     assert math.isclose(_cost(graph, got), _cost(graph, want), rel_tol=0, abs_tol=1e-9 * max(1.0, _cost(graph, want)))
     best = dijkstra(graph, indices=np.unique(src), min_only=True)[tgt].min()
     assert math.isclose(_cost(graph, got), best, rel_tol=1e-12, abs_tol=1e-9)
+
+
+@needs_wheel
+def test_the_same_cost_as_scipy():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(range(120))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        seed = _v0
+        try:
+            with pytest.MonkeyPatch.context() as monkeypatch:
+                _the_same_cost_as_scipy_case(seed=seed, monkeypatch=monkeypatch)
+        except AssertionError as exc:
+            failed.append(f"seed={seed!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 @needs_wheel
@@ -120,9 +136,7 @@ def _turning_cost(graph, win, path, src):
     return min(best.values())
 
 
-@needs_wheel
-@pytest.mark.parametrize("seed", range(60))
-def test_with_turns_the_same_cost_as_scipy(seed, monkeypatch):
+def _with_turns_the_same_cost_as_scipy_case(seed, monkeypatch):
     win, cell, via, move, pitch, pot, src, tgt = _case(seed)
     graph = search.build_graph_turning(win, cell, via, move, pitch, TURNS, pot)
     limits = (40.0 * pitch, 1e11)
@@ -135,6 +149,24 @@ def test_with_turns_the_same_cost_as_scipy(seed, monkeypatch):
     assert got[0] in src and got[-1] in tgt
     a, b = _turning_cost(graph, win, got, src), _turning_cost(graph, win, want, src)
     assert math.isclose(a, b, rel_tol=0, abs_tol=1e-9 * max(1.0, b)), (a, b)
+
+
+@needs_wheel
+def test_with_turns_the_same_cost_as_scipy():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(range(60))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        seed = _v0
+        try:
+            with pytest.MonkeyPatch.context() as monkeypatch:
+                _with_turns_the_same_cost_as_scipy_case(seed=seed, monkeypatch=monkeypatch)
+        except AssertionError as exc:
+            failed.append(f"seed={seed!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_with_turns_a_shallow_run_bends_once(monkeypatch):
@@ -198,9 +230,7 @@ def _path_cost_between(graph, win, path, starts, ends):
     return min(c for s, c in best.items() if s in ends)
 
 
-@needs_wheel
-@pytest.mark.parametrize("seed", range(40))
-def test_with_headings_and_arrivals_the_same_cost_as_scipy(seed, monkeypatch):
+def _with_headings_and_arrivals_the_same_cost_as_scipy_case(seed, monkeypatch):
     win, cell, via, move, pitch, pot, src, tgt = _case(seed)
     rng = np.random.default_rng(1000 + seed)
     heading = rng.integers(0, 9, len(src))
@@ -218,3 +248,21 @@ def test_with_headings_and_arrivals_the_same_cost_as_scipy(seed, monkeypatch):
     for path in (got, want):
         c = _path_cost_between(graph, win, path, starts, ends)
         assert math.isclose(c, best, rel_tol=1e-12, abs_tol=1e-9), (c, best)
+
+
+@needs_wheel
+def test_with_headings_and_arrivals_the_same_cost_as_scipy():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(range(40))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        seed = _v0
+        try:
+            with pytest.MonkeyPatch.context() as monkeypatch:
+                _with_headings_and_arrivals_the_same_cost_as_scipy_case(seed=seed, monkeypatch=monkeypatch)
+        except AssertionError as exc:
+            failed.append(f"seed={seed!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

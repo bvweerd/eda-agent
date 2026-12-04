@@ -22,6 +22,7 @@ import pytest
 
 from eda_agent.design.autonomy import _EQUIVALENTS, autonomy_guide
 from eda_agent.design.state_machine import STAGE_PLAYBOOKS
+from tests.support import fake_mcp_into
 
 
 def _registered(backend: str) -> set:
@@ -29,12 +30,7 @@ def _registered(backend: str) -> set:
 
     captured: dict = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     register_backend(_Mcp(), backend)
     return set(captured)

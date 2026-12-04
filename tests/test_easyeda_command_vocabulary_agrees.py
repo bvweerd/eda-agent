@@ -26,12 +26,10 @@ Two directions, and they fail differently:
 
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
 import pathlib
 import re
 
-import pytest
+from tests.support import tool_module_text
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _JS = _ROOT / "extensions" / "easyeda" / "main.js"
@@ -86,8 +84,7 @@ def test_every_handler_is_reachable_or_listed_as_deliberate():
         "the reason:\n  " + "\n  ".join(orphans))
 
 
-@pytest.mark.parametrize("command,reason", sorted(_INTENTIONAL_ORPHANS.items()))
-def test_the_deliberate_orphans_still_exist(command, reason):
+def _the_deliberate_orphans_still_exist_case(command, reason):
     """An exemption for a handler nobody kept is dead weight that hides
     the next one."""
     assert command in _HANDLED, (
@@ -97,3 +94,19 @@ def test_the_deliberate_orphans_still_exist(command, reason):
         f"{command} is exempted as having no caller, but Python calls it "
         f"now; remove the exemption so the orphan check covers it")
     assert len(reason) > 40
+
+
+def test_the_deliberate_orphans_still_exist():
+    """An exemption for a handler nobody kept is dead weight that hides: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_INTENTIONAL_ORPHANS.items()))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        command, reason = _v0
+        try:
+            _the_deliberate_orphans_still_exist_case(command=command, reason=reason)
+        except AssertionError as exc:
+            failed.append(f"command={command!r} reason={reason!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

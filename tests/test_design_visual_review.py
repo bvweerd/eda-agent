@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import render as render_module
+from tests.support import fake_mcp_into
 
 
 def _capture_tool(monkeypatch, fake_bridge):
@@ -26,12 +27,7 @@ def _capture_tool(monkeypatch, fake_bridge):
                         lambda geom, opts: '<svg viewBox="0 0 1000 500">pcb</svg>')
     captured = {}
 
-    class DummyMcp:
-        def tool(self):
-            def decorator(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return decorator
+    DummyMcp = fake_mcp_into(captured)
 
     render_module.register_render_tools(DummyMcp())
     return captured["design_visual_review"]

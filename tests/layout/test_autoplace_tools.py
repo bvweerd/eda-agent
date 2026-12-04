@@ -18,6 +18,7 @@ from eda_agent.layout.bench import scramble_placement
 from eda_agent.layout.model import Component, Layer, LayoutBoard, Pad, PadCopper, Rule
 from eda_agent.layout.place.job import place_job
 from tests.conftest import install_bridge_fake
+from tests.support import fake_mcp_into
 
 BOARD_FILE = r"C:\boards\demo\demo.PcbDoc"
 
@@ -96,12 +97,7 @@ def _tool(monkeypatch, tmp_path, bridge, name):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     route_module.register_route_tools(DummyMcp())
     return captured[name]

@@ -9,6 +9,7 @@ import math
 
 from eda_agent.layout.fanout import plan_fanout
 from eda_agent.layout.model import Component, LayoutBoard, Pad, PadCopper, Track, Via
+from tests.support import fake_mcp_into
 
 
 def _smd(comp, name, x, y, net, w=20.0, h=20.0, layer="TopLayer"):
@@ -101,12 +102,7 @@ def test_apply_sends_vias_then_tracks(monkeypatch):
     monkeypatch.setattr(mod, "_board", fake_board)
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     mod.register_board_check_tools(_Mcp())
     dry = asyncio.run(tools["pcb_fanout_pads"](["U1"], "C:/b.PcbDoc", clearance_mils=6))

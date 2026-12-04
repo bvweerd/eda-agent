@@ -14,19 +14,12 @@ from pathlib import Path
 
 from eda_agent.tools import generic as generic_tools
 from tests.pascal_source import load, strip_comments
+from tests.support import FakeMcp
 
 _SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 def test_pascal_batch_modify_preflights_readonly_pcb_properties():

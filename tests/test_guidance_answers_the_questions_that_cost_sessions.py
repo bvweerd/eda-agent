@@ -62,14 +62,29 @@ _QUESTIONS = [
 ]
 
 
-@pytest.mark.parametrize("question,expected", _QUESTIONS)
-def test_a_stuck_caller_is_pointed_at_the_right_tool(question, expected, docs):
+def _a_stuck_caller_is_pointed_at_the_right_tool_case(question, expected, docs):
     found = [n for r in derived_recipes(question, docs, limit=6)
              for n in r["use"]]
     assert expected in found, (
         f"asking {question!r} did not surface {expected}. It returned "
         f"{found}. A caller who cannot find the tool concludes the "
         f"capability is absent, which is how this list was written.")
+
+
+def test_a_stuck_caller_is_pointed_at_the_right_tool(docs):
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_QUESTIONS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        question, expected = _v0
+        try:
+            _a_stuck_caller_is_pointed_at_the_right_tool_case(question=question, expected=expected, docs=docs)
+        except AssertionError as exc:
+            failed.append(f"question={question!r} expected={expected!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_redirect_in_a_docstring_becomes_a_see_also(docs):

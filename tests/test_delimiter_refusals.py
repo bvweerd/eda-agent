@@ -24,6 +24,7 @@ import pytest
 from eda_agent.tools.generic import register_generic_tools
 from eda_agent.tools.library import register_library_tools
 from eda_agent.tools.pcb import register_pcb_tools
+from tests.support import fake_mcp_into
 
 
 class _CapturingBridge:
@@ -38,12 +39,7 @@ class _CapturingBridge:
 def _tools() -> dict:
     captured: dict = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     for register in (register_generic_tools, register_library_tools,
                      register_pcb_tools):
@@ -74,9 +70,7 @@ _CASES = [
 ]
 
 
-@pytest.mark.parametrize("name,kwargs", _CASES,
-                         ids=[c[0] for c in _CASES])
-def test_a_separator_carrying_value_refuses_and_sends_nothing(
+def _a_separator_carrying_value_refuses_and_sends_nothing_case(
         name, kwargs, monkeypatch, tmp_path):
     from tests.conftest import install_bridge_fake
 
@@ -94,6 +88,26 @@ def test_a_separator_carrying_value_refuses_and_sends_nothing(
         f"{result.get('reason')!r}")
     assert fake.commands == [], (
         f"{name} reached the bridge despite the refusal: {fake.commands}")
+
+
+def test_a_separator_carrying_value_refuses_and_sends_nothing(tmp_path):
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    _base_tmp = tmp_path
+    failed = []
+    for _i, _v0 in enumerate(list(_CASES)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        name, kwargs = _v0
+        tmp_path = _base_tmp / f"case{_i}"
+        tmp_path.mkdir()
+        try:
+            with pytest.MonkeyPatch.context() as monkeypatch:
+                _a_separator_carrying_value_refuses_and_sends_nothing_case(name=name, kwargs=kwargs, monkeypatch=monkeypatch, tmp_path=tmp_path)
+        except AssertionError as exc:
+            failed.append(f"name={name!r} kwargs={kwargs!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_clean_values_still_pass_through(monkeypatch, tmp_path):

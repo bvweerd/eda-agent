@@ -13,8 +13,6 @@ under Free Pascal, so what is tested is what Altium runs.
 """
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
 import json
 import os
 import re
@@ -26,6 +24,7 @@ import pytest
 
 from eda_agent import prjpcb, saving
 from tests.pascal_source import functions, strip_comments
+from tests.support import fake_mcp_into, tool_module_text
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 SOURCES = [p for p in sorted(SCRIPTS.glob("*.pas")) if p.name != "Altium_MCP.pas"]
@@ -346,12 +345,7 @@ def test_no_outjob_is_written_while_saving_is_off(tmp_path, monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
-    class Mcp:
-        def tool(self, *args, **kwargs):
-            def register(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return register
+    Mcp = fake_mcp_into(tools)
     project_tools.register_project_tools(Mcp())
     import asyncio
     out = asyncio.run(tools["proj_create_outjob"](

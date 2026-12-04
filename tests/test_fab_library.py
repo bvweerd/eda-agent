@@ -23,6 +23,7 @@ from eda_agent.design import fab_library as fl
 from eda_agent.design.fab_profile import Stackup, StackupLayer
 from eda_agent.design.impedance_sizing import z0_microstrip, z0_stripline
 from eda_agent.tools import pcb as pcb_tools
+from tests.support import FakeMcp
 
 _ROOT = Path(__file__).resolve().parents[1]
 _DATA = _ROOT / "src" / "eda_agent" / "design" / "fab_data"
@@ -282,15 +283,7 @@ def test_a_centred_inner_layer_is_sized_as_stripline():
 
 # --- the board tools ---------------------------------------------------------
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

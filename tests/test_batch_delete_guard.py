@@ -30,18 +30,14 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.tools import generic as generic_module
+from tests.support import fake_mcp_into
 
 
 def _capture_tool(monkeypatch, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     generic_module.register_generic_tools(DummyMcp())
     return captured

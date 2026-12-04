@@ -15,18 +15,14 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.tools import pcb as pcb_module
+from tests.support import fake_mcp_into
 
 
 def _capture_tool(monkeypatch, fake_bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake_bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self):
-            def decorator(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return decorator
+    DummyMcp = fake_mcp_into(captured)
 
     pcb_module.register_pcb_tools(DummyMcp())
     return captured["pcb_plan_placement"]

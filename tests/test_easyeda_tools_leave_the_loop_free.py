@@ -9,24 +9,14 @@ review's read cache belongs to the thread running that review.
 
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 import threading
 import time
 
 from eda_agent.tools import easyeda as ez
+from tests.support import FakeMcp, patch_tool_name
 
-
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 def test_a_slow_editor_reply_leaves_the_loop_free(monkeypatch):

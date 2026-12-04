@@ -16,8 +16,8 @@ import asyncio
 from pathlib import Path
 
 from eda_agent.tools import pcb as pcb_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -49,15 +49,7 @@ def test_layer_thicknesses_are_parsed_as_fractions():
     assert "StrToIntDef(HeightStr" not in body
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 def test_one_ounce_copper_reaches_the_script(monkeypatch):

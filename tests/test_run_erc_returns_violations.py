@@ -14,8 +14,8 @@ import asyncio
 from pathlib import Path
 
 from eda_agent.tools import generic as generic_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _GENERIC = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Generic.pas"
 
@@ -35,15 +35,7 @@ def test_the_reader_is_defined_before_the_runner():
             < text.index("Function Gen_RunERC("))
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

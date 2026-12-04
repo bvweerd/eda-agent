@@ -19,6 +19,7 @@ import pytest
 
 from eda_agent.design.sch_template import place_symbol_pins
 from eda_agent.tools import sch_template as mod
+from tests.support import fake_mcp_into
 
 PASSIVE = [
     {"designator": "1", "name": "1", "x": -100, "y": 0, "orientation": 2, "length": 100},
@@ -76,12 +77,7 @@ class _Bridge:
 def draw(monkeypatch):
     captured = {}
 
-    class _Capture:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Capture = fake_mcp_into(captured)
 
     mod.register_sch_template_tools(_Capture())
 

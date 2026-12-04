@@ -16,6 +16,7 @@ import pytest
 
 from eda_agent.tools import rows as rows_tools
 from eda_agent.tools import rows_rules as R
+from tests.support import FakeMcp
 
 #: (check, arguments, whether a problem is expected), from the Pascal tests.
 CASES = [
@@ -98,9 +99,24 @@ CASES = [
 ]
 
 
-@pytest.mark.parametrize("fn,args,bad", CASES)
-def test_the_checks_the_pascal_writers_made(fn, args, bad):
+def _the_checks_the_pascal_writers_made_case(fn, args, bad):
     assert bool(getattr(R, fn)(*args)) is bad
+
+
+def test_the_checks_the_pascal_writers_made():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(CASES)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        fn, args, bad = _v0
+        try:
+            _the_checks_the_pascal_writers_made_case(fn=fn, args=args, bad=bad)
+        except AssertionError as exc:
+            failed.append(f"fn={fn!r} args={args!r} bad={bad!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_a_whole_number_type_is_checked_before_any_rule():
@@ -178,15 +194,7 @@ class _Bridge:
         return {"success": True}
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 def test_a_refused_write_never_reaches_the_bridge(monkeypatch):

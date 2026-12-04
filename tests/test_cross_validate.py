@@ -16,16 +16,16 @@ Architecture:
 If FPC is not installed, tests are skipped with a clear message.
 """
 
-from eda_agent.bridge import altium_bridge as _altium_bridge
 import base64
-import math
 import os
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 import pytest
+
+from eda_agent.bridge import altium_bridge as _altium_bridge
+from tests.support import fake_mcp_into
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -1547,7 +1547,10 @@ def generate_batch_field_cases():
     # manual paste and mask expansion), and the regions handler's points.
     try:
         from eda_agent.design.landpattern.emit import (
-            altium_plan, model_from_package, resolve_altium_layers)
+            altium_plan,
+            model_from_package,
+            resolve_altium_layers,
+        )
     except Exception:  # pragma: no cover - engine absent
         return cases
     layers = resolve_altium_layers([], assembly_layer="Mechanical13",
@@ -2063,12 +2066,7 @@ class TestPayloadSurvivesHostileInput:
                                                     [200, -200], "R1.2"]}]}
         tools = {}
 
-        class _M:
-            def tool(self, *a, **k):
-                def deco(fn):
-                    tools[fn.__name__] = fn
-                    return fn
-                return deco
+        _M = fake_mcp_into(tools)
 
         _altium_bridge._factory = lambda: _Bridge()
         try:

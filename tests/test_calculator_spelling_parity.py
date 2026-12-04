@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import itertools
 
 import pytest
 
@@ -78,9 +79,7 @@ def _comparable(reply):
             if isinstance(v, (int, float)) and not isinstance(v, bool)}
 
 
-@pytest.mark.parametrize("backend", _BACKENDS)
-@pytest.mark.parametrize("name", sorted(_CASES))
-def test_both_spellings_are_accepted(backend, name, registries):
+def _both_spellings_are_accepted_case(backend, name, registries):
     registry = registries[backend]
     if name not in set(registry.names):
         pytest.skip(f"{name} is not registered on {backend}")
@@ -104,9 +103,26 @@ def test_both_spellings_are_accepted(backend, name, registries):
         f"not aliases")
 
 
-@pytest.mark.parametrize("backend", _BACKENDS)
-@pytest.mark.parametrize("name", sorted(_CASES))
-def test_omitting_the_quantity_entirely_is_a_clean_refusal(
+def test_both_spellings_are_accepted(registries):
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BACKENDS), list(sorted(_CASES)))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        if hasattr(_v1, 'marks'):
+            _v1 = _v1.values[0]
+        backend = _v0
+        name = _v1
+        try:
+            _both_spellings_are_accepted_case(backend=backend, name=name, registries=registries)
+        except AssertionError as exc:
+            failed.append(f"backend={backend!r} name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _omitting_the_quantity_entirely_is_a_clean_refusal_case(
         backend, name, registries):
     """Making a required argument optional moves the error from schema
     validation to runtime, so the runtime message has to be as good.
@@ -154,9 +170,26 @@ def test_omitting_the_quantity_entirely_is_a_clean_refusal(
         f"documented default, so it computed with a missing input")
 
 
-@pytest.mark.parametrize("backend", _BACKENDS)
-@pytest.mark.parametrize("name", sorted(_CASES))
-def test_two_spellings_that_disagree_are_refused(backend, name, registries):
+def test_omitting_the_quantity_entirely_is_a_clean_refusal(registries):
+    """Making a required argument optional moves the error from schema: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BACKENDS), list(sorted(_CASES)))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        if hasattr(_v1, 'marks'):
+            _v1 = _v1.values[0]
+        backend = _v0
+        name = _v1
+        try:
+            _omitting_the_quantity_entirely_is_a_clean_refusal_case(backend=backend, name=name, registries=registries)
+        except AssertionError as exc:
+            failed.append(f"backend={backend!r} name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _two_spellings_that_disagree_are_refused_case(backend, name, registries):
     """Silently preferring one would compute with a number the caller
     did not intend, and report success."""
     registry = registries[backend]
@@ -172,6 +205,25 @@ def test_two_spellings_that_disagree_are_refused(backend, name, registries):
     assert reply.get("ok") is False, (
         f"{name} on {backend} was given {key} and {aliases[key]} with "
         f"different values and picked one silently")
+
+
+def test_two_spellings_that_disagree_are_refused(registries):
+    """Silently preferring one would compute with a number the caller: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BACKENDS), list(sorted(_CASES)))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        if hasattr(_v1, 'marks'):
+            _v1 = _v1.values[0]
+        backend = _v0
+        name = _v1
+        try:
+            _two_spellings_that_disagree_are_refused_case(backend=backend, name=name, registries=registries)
+        except AssertionError as exc:
+            failed.append(f"backend={backend!r} name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_every_shared_calculator_is_covered_or_known_different(registries):
@@ -214,7 +266,6 @@ def _defined_once() -> set[str]:
 
 def test_the_defined_once_exemption_is_real():
     import re
-    from pathlib import Path
 
     once = _defined_once()
     assert once, "the exemption came out empty: the derivation broke"
@@ -224,8 +275,7 @@ def test_the_defined_once_exemption_is_real():
     assert not twice, f"also defined for Altium, so they CAN drift: {twice}"
 
 
-@pytest.mark.parametrize("name", sorted(_CASES))
-def test_the_aliases_are_documented(name, registries):
+def _the_aliases_are_documented_case(name, registries):
     """An alias a caller cannot discover is not much of an alias."""
     for backend in _BACKENDS:
         registry = registries[backend]
@@ -237,3 +287,19 @@ def test_the_aliases_are_documented(name, registries):
                 f"{name} on {backend} accepts {alias} but its docstring "
                 f"never mentions it, so an MCP client reading the schema "
                 f"cannot find it")
+
+
+def test_the_aliases_are_documented(registries):
+    """An alias a caller cannot discover is not much of an alias: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_CASES))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _the_aliases_are_documented_case(name=name, registries=registries)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

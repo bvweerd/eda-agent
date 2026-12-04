@@ -30,10 +30,10 @@ from pathlib import Path
 
 import pytest
 
-from tests.platform_marks import windows_only
-
 from eda_agent import safety
 from eda_agent.catalog import metadata
+from tests.platform_marks import windows_only
+from tests.support import FakeMcp
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -558,15 +558,7 @@ class _Bridge:
         return {"documents": [], "lost": []}
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def wrap(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return wrap
+_Mcp = FakeMcp
 
 
 def test_the_tool_reads_and_acknowledges(monkeypatch):

@@ -29,10 +29,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 from tests.pascal_source import load
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = REPO_ROOT / "scripts" / "altium"
@@ -104,11 +101,7 @@ def _risky_call_sites():
     return sites
 
 
-@pytest.mark.parametrize(
-    "unit,func,call,arg",
-    _risky_call_sites(),
-    ids=[f"{u}:{n}:{c}:{a[:24]}" for u, n, c, a in _risky_call_sites()])
-def test_every_library_open_is_resolved_first(
+def _every_library_open_is_resolved_first_case(
         unit: str, func: str, call: str, arg: str) -> None:
     """No single call may open a library from an unresolved path."""
     body = dict(
@@ -142,6 +135,22 @@ def test_every_library_open_is_resolved_first(
         f"reassigned from ResolveSchLibForLoad in this function. The path "
         f"reaching Altium may still be an .IntLib, which raises the "
         f"uncatchable modal.")
+
+
+def test_every_library_open_is_resolved_first():
+    """No single call may open a library from an unresolved path: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_risky_call_sites())):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        unit, func, call, arg = _v0
+        try:
+            _every_library_open_is_resolved_first_case(unit=unit, func=func, call=call, arg=arg)
+        except AssertionError as exc:
+            failed.append(f"unit={unit!r} func={func!r} call={call!r} arg={arg!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_resolver_refuses_intlib_rather_than_passing_it_through():

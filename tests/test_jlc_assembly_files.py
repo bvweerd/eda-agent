@@ -12,6 +12,7 @@ import asyncio
 import csv
 
 from eda_agent.tools import project
+from tests.support import fake_mcp_into
 
 
 class _B:
@@ -48,12 +49,7 @@ def test_both_files_come_from_the_board(tmp_path, monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _B())
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     project.register_project_tools(_Mcp())
     refused = asyncio.run(tools["proj_export_jlc_assembly"](str(tmp_path)))
@@ -76,12 +72,7 @@ def _tool(monkeypatch, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(tools)
 
     project.register_project_tools(_Mcp())
     return tools["proj_export_jlc_assembly"]

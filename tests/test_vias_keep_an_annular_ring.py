@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import pcb as pcb_module
+from tests.support import fake_mcp_into
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -211,12 +212,7 @@ def _tools(monkeypatch, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     pcb_module.register_pcb_tools(DummyMcp())
     return captured

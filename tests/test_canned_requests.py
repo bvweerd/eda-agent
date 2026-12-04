@@ -13,7 +13,10 @@ from mcp.server.fastmcp import FastMCP
 from eda_agent.tools import _register_full, register_backend
 from eda_agent.tools.registry import ToolRegistry
 from eda_agent.tools.requests import (
-    BUILT_IN, REPORT_ONLY, load_requests, register_request_prompts,
+    BUILT_IN,
+    REPORT_ONLY,
+    load_requests,
+    register_request_prompts,
 )
 
 BACKENDS = ("altium", "kicad", "easyeda", "both")
@@ -29,8 +32,7 @@ def surfaces():
     return out
 
 
-@pytest.mark.parametrize("backend", BACKENDS)
-def test_every_named_tool_exists_on_its_backend(surfaces, backend):
+def _every_named_tool_exists_on_its_backend_case(surfaces, backend):
     """A request must never send the AI after a tool this server lacks."""
     for req in BUILT_IN:
         tools = req.tools_for(backend)
@@ -41,6 +43,22 @@ def test_every_named_tool_exists_on_its_backend(surfaces, backend):
         reachable = set(surfaces[backend].names) | set(surfaces[backend].hidden)
         missing = [t for t in tools if t not in reachable]
         assert not missing, f"{req.name} on {backend} names {missing}"
+
+
+def test_every_named_tool_exists_on_its_backend(surfaces):
+    """A request must never send the AI after a tool this server lacks: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(BACKENDS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        backend = _v0
+        try:
+            _every_named_tool_exists_on_its_backend_case(surfaces=surfaces, backend=backend)
+        except AssertionError as exc:
+            failed.append(f"backend={backend!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_every_backend_named_in_a_request_is_real():

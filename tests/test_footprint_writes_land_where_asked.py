@@ -26,6 +26,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import library as library_module
+from tests.support import fake_mcp_into
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 WRITERS = ["Lib_AddFootprintPad", "Lib_AddFootprintPads", "Lib_AddFootprintTrack",
@@ -42,12 +43,27 @@ def _routine(name: str) -> str:
                   lambda m: m[0] if m[0].startswith("'") else " ", body)
 
 
-@pytest.mark.parametrize("name", WRITERS)
-def test_every_writer_resolves_the_named_footprint(name):
+def _every_writer_resolves_the_named_footprint_case(name):
     body = _routine(name)
     assert ("PcbLibTarget(PcbLib, ExtractJsonValue(Params, 'footprint_name'), "
             "TargetProblem)") in body
     assert "Footprint := PcbLib.CurrentComponent" not in body
+
+
+def test_every_writer_resolves_the_named_footprint():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(WRITERS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _every_writer_resolves_the_named_footprint_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_target_is_made_current_and_checked_by_name():
@@ -72,12 +88,7 @@ def _tools(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     library_module.register_library_tools(DummyMcp())
     return captured, bridge

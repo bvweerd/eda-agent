@@ -17,8 +17,8 @@ import asyncio
 from pathlib import Path
 
 from eda_agent.tools import library as library_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _LIBRARY = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Library.pas"
 
@@ -90,15 +90,7 @@ def test_a_row_is_read_as_a_batch_op_and_the_request_as_json():
     assert "Else Result := ExtractJsonValue(Src, Key);" in arg
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

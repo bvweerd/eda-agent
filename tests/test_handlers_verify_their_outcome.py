@@ -16,10 +16,10 @@ each test names what was MEASURED rather than describing an intention.
 
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
 import pathlib
 import re
+
+from tests.support import FakeMcp, tool_module_text
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PASCAL = ROOT / "scripts" / "altium"
@@ -305,8 +305,9 @@ def test_drc_runs_without_its_dialog_unless_asked():
     """pcb_run_drc's default is the batch check, measured with no dialog;
     the Design Rule Checker dialog is only reached with allow_modal."""
     import asyncio
-    from eda_agent.tools import pcb as pcb_tools
+
     from eda_agent.catalog.metadata import INTERACTION_OVERRIDES, SILENT
+    from eda_agent.tools import pcb as pcb_tools
 
     assert INTERACTION_OVERRIDES.get("pcb_run_drc") == SILENT
     sent = []
@@ -320,15 +321,7 @@ def test_drc_runs_without_its_dialog_unless_asked():
             sent.append((command, dict(params or {})))
             return {}
 
-    class _Mcp:
-        def __init__(self):
-            self.tools = {}
-
-        def tool(self, *a, **k):
-            def reg(fn):
-                self.tools[fn.__name__] = fn
-                return fn
-            return reg
+    _Mcp = FakeMcp
 
     import pytest
     mp = pytest.MonkeyPatch()

@@ -16,8 +16,8 @@ from pathlib import Path
 
 from eda_agent.tools import application as app_tools
 from eda_agent.tools import project as project_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _ALT = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -79,15 +79,7 @@ def test_the_file_check_matches_on_the_file_name():
     assert "(UpperCase(ExtractFileName(One)) = Want)" in body
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:
@@ -129,6 +121,7 @@ def test_a_new_sheet_never_opens_a_file_left_on_disk():
     """proj_delete_sheet leaves the file; a sheet created again under the
     same name opened it, old drawing and all (retake 07b)."""
     from pathlib import Path
+
     from tests.pascal_source import load
     body = load(Path(__file__).resolve().parents[1] / "scripts" / "altium"
                 / "Generic.pas")["Gen_AddSheet"]

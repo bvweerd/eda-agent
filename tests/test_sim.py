@@ -11,6 +11,7 @@ from eda_agent.tools.sim import (
     _guidance_block,
     _suggest_vendor_search,
 )
+from tests.support import fake_mcp_into
 
 
 class TestSpiceModelRules:
@@ -132,12 +133,7 @@ class TestSimToolsOrchestration:
 
         captured = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured)
 
         sim_mod.register_sim_tools(DummyMcp())
         result = await captured["sim_get_readiness"]()
@@ -171,12 +167,7 @@ class TestSimToolsOrchestration:
 
         captured = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured)
 
         sim_mod.register_sim_tools(DummyMcp())
         await captured["sim_attach_model"](
@@ -205,12 +196,7 @@ class TestSimToolsOrchestration:
 
         captured = {}
 
-        class DummyMcp:
-            def tool(self):
-                def decorator(fn):
-                    captured[fn.__name__] = fn
-                    return fn
-                return decorator
+        DummyMcp = fake_mcp_into(captured)
 
         sim_mod.register_sim_tools(DummyMcp())
         await captured["sim_run"](analysis="transient")

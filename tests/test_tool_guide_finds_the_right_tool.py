@@ -218,9 +218,7 @@ HELD_OUT = [
 HELD_OUT_FLOOR = 0.6
 
 
-@pytest.mark.parametrize("question,wanted", QUESTIONS,
-                         ids=[q for q, _ in QUESTIONS])
-def test_a_question_that_cost_a_session_is_answered(question, wanted, docs):
+def _a_question_that_cost_a_session_is_answered_case(question, wanted, docs):
     tools = answer(question, docs)
     rank = _found(tools, wanted)
     assert rank is not None, (
@@ -228,6 +226,22 @@ def test_a_question_that_cost_a_session_is_answered(question, wanted, docs):
         f"its top {TOP_N}. It returned {tools[:TOP_N]}. An agent reading "
         f"this concludes the capability does not exist, and the fallback "
         f"it reaches for is driving Altium's dialogs by hand.")
+
+
+def test_a_question_that_cost_a_session_is_answered(docs):
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(QUESTIONS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        question, wanted = _v0
+        try:
+            _a_question_that_cost_a_session_is_answered_case(question=question, wanted=wanted, docs=docs)
+        except AssertionError as exc:
+            failed.append(f"question={question!r} wanted={wanted!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_held_out_paraphrases_generalise(docs):
@@ -280,9 +294,7 @@ TRAPS = [
 ]
 
 
-@pytest.mark.parametrize("question,trap", TRAPS,
-                         ids=[f"{q} / {t}" for q, t in TRAPS])
-def test_the_trap_a_session_fell_into_is_named(question, trap, docs):
+def _the_trap_a_session_fell_into_is_named_case(question, trap, docs):
     """Finding the right tool is half of it. The other half is the warning.
 
     The docstring search can find lib_clear_source_library on its own, so
@@ -299,3 +311,19 @@ def test_the_trap_a_session_fell_into_is_named(question, trap, docs):
         f"tool_guide({question!r}) leads with "
         f"{out['recipes'][0].get('task')!r}, which does not warn off {trap}. "
         f"It warns off {avoided}.")
+
+
+def test_the_trap_a_session_fell_into_is_named(docs):
+    """Finding the right tool is half of it. The other half is the warning: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(TRAPS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        question, trap = _v0
+        try:
+            _the_trap_a_session_fell_into_is_named_case(question=question, trap=trap, docs=docs)
+        except AssertionError as exc:
+            failed.append(f"question={question!r} trap={trap!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

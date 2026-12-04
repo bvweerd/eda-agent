@@ -22,25 +22,15 @@ on this side is that a bad request never reaches the bridge at all.
 
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 import base64
 
 import pytest
 
 import eda_agent.tools.easyeda as ez
+from tests.support import FakeMcp, patch_tool_name
 
-
-class _FakeMcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_FakeMcp = FakeMcp
 
 
 @pytest.fixture

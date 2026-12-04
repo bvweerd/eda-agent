@@ -28,6 +28,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import rows as rows_tools
+from tests.support import FakeMcp
 
 ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -472,15 +473,7 @@ def test_rows_as_dicts():
         {"id": "1", "width": 0.15}, {"id": "2", "width": 0.1}]
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 class _Bridge:

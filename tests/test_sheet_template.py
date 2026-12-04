@@ -17,8 +17,8 @@ import asyncio
 from pathlib import Path
 
 from eda_agent.tools import generic as generic_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _GEN = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Generic.pas"
 
@@ -89,15 +89,7 @@ def test_the_vault_link_is_read_only_when_asked():
     assert "SchDoc.TemplateVaultGUID" in units["SheetTemplateVaultJson"]
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:
@@ -173,6 +165,7 @@ def test_a_named_sheet_is_the_one_acted_on_and_the_view_comes_back():
 
 def test_the_tool_passes_the_sheet_it_names(monkeypatch):
     import asyncio
+
     from eda_agent.tools import generic
 
     sent = []

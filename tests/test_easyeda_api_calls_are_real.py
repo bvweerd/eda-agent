@@ -30,8 +30,6 @@ import json
 import re
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[1]
 MAIN_JS = ROOT / "extensions" / "easyeda" / "main.js"
 SURFACE = ROOT / "tests" / "fixtures" / "easyeda_live_api_surface.json"
@@ -142,8 +140,7 @@ def test_extension_calls_only_methods_the_runtime_has():
         + "\n  ".join(missing))
 
 
-@pytest.mark.parametrize("cls,method", sorted(_EXPECTED_ABSENT))
-def test_expected_absences_are_still_absent(cls, method):
+def _expected_absences_are_still_absent_case(cls, method):
     """An allowance that is no longer needed must be removed, not kept.
 
     A stale entry here silently excuses a real call from the check
@@ -153,3 +150,19 @@ def test_expected_absences_are_still_absent(cls, method):
     assert method not in classes.get(cls, []), (
         f"{cls}.{method} now EXISTS in the runtime, so its entry in "
         f"_EXPECTED_ABSENT is stale and is hiding it from the guard")
+
+
+def test_expected_absences_are_still_absent():
+    """An allowance that is no longer needed must be removed, not kept: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(sorted(_EXPECTED_ABSENT))):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values
+        cls, method = _v0
+        try:
+            _expected_absences_are_still_absent_case(cls=cls, method=method)
+        except AssertionError as exc:
+            failed.append(f"cls={cls!r} method={method!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

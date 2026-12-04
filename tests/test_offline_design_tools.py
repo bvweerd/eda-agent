@@ -24,6 +24,7 @@ import inspect
 import pytest
 
 from eda_agent.tools import OFFLINE_DESIGN_TOOLS
+from tests.support import fake_mcp_into
 
 
 class _Tripwire(Exception):
@@ -71,8 +72,6 @@ def _arguments_for(fn) -> dict:
 @pytest.fixture
 def design_tools(monkeypatch):
     """Every design tool, with the Altium bridge replaced by a tripwire."""
-    import eda_agent.bridge as bridge_mod
-    import eda_agent.bridge.altium_bridge as altium_bridge
 
     hits: list[str] = []
 
@@ -85,12 +84,7 @@ def design_tools(monkeypatch):
 
     captured: dict = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     from eda_agent.tools.design import register_design_tools
 
@@ -108,8 +102,6 @@ def test_an_offline_review_tool_never_reaches_the_altium_bridge(
     which editor is open, so withholding it from a backend taught
     nothing except that the rules were Altium's. They are not.
     """
-    import eda_agent.bridge as bridge_mod
-    import eda_agent.bridge.altium_bridge as altium_bridge
     from eda_agent.tools import OFFLINE_REVIEW_TOOLS
     from eda_agent.tools.review import register_review_tools
 
@@ -126,12 +118,7 @@ def test_an_offline_review_tool_never_reaches_the_altium_bridge(
 
     captured: dict = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     register_review_tools(_Mcp())
     result = asyncio.run(captured[name](**_arguments_for(captured[name])))
@@ -151,12 +138,7 @@ def test_the_offline_review_tool_is_actually_on_those_backends():
     for backend in ("easyeda", "kicad"):
         captured: dict = {}
 
-        class _Mcp:
-            def tool(self, *a, **k):
-                def deco(fn):
-                    captured[fn.__name__] = fn
-                    return fn
-                return deco
+        _Mcp = fake_mcp_into(captured)
 
         register_backend(_Mcp(), backend)
         assert "design_datasheet_checklist" in captured, (
@@ -164,8 +146,7 @@ def test_the_offline_review_tool_is_actually_on_those_backends():
             f"checklist, so OFFLINE_REVIEW_TOOLS is inert")
 
 
-@pytest.mark.parametrize("name", OFFLINE_DESIGN_TOOLS)
-def test_the_tool_never_reaches_the_altium_bridge(name, design_tools):
+def _the_tool_never_reaches_the_altium_bridge_case(name, design_tools):
     """Registered on EasyEDA, so reaching for Altium is a defect.
 
     Not "does not raise": a tool that reaches the bridge and CATCHES the
@@ -195,6 +176,22 @@ def test_the_tool_never_reaches_the_altium_bridge(name, design_tools):
         f"degraded result rather than an error, so nothing reports it.")
 
 
+def test_the_tool_never_reaches_the_altium_bridge(design_tools):
+    """Registered on EasyEDA, so reaching for Altium is a defect: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(OFFLINE_DESIGN_TOOLS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _the_tool_never_reaches_the_altium_bridge_case(name=name, design_tools=design_tools)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
 #: Excluded from the sweep below because invoking it starts work that
 #: outlives the test rather than answering: the job runs in the
 #: background and the tool returns its id.
@@ -202,8 +199,8 @@ _NOT_PROBED = ("design_job_start",)
 
 
 def _design_tool_names() -> list[str]:
-    from eda_agent.tools.registry import ToolRegistry
     from eda_agent.tools.design import register_design_tools
+    from eda_agent.tools.registry import ToolRegistry
 
     registry = ToolRegistry()
     register_design_tools(registry)
@@ -218,8 +215,7 @@ def _offline_claimed() -> list[str]:
             if maturity_of(n) == "offline" and n not in _NOT_PROBED]
 
 
-@pytest.mark.parametrize("name", _offline_claimed())
-def test_a_tool_published_as_offline_does_not_reach_the_bridge(
+def _a_tool_published_as_offline_does_not_reach_the_bridge_case(
         name, design_tools, tmp_path):
     """The maturity in docs/TOOL_REFERENCE.md is a claim about the code.
 
@@ -262,6 +258,25 @@ def test_a_tool_published_as_offline_does_not_reach_the_bridge(
         f"{name} is published as offline in docs/TOOL_REFERENCE.md and "
         f"reaches the Altium bridge. Add it to _DESIGN_BRIDGE in "
         f"catalog/metadata.py so it publishes as live_only.")
+
+
+def test_a_tool_published_as_offline_does_not_reach_the_bridge(design_tools, tmp_path):
+    """The maturity in docs/TOOL_REFERENCE.md is a claim about the code: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    _base_tmp = tmp_path
+    failed = []
+    for _i, _v0 in enumerate(list(_offline_claimed())):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        tmp_path = _base_tmp / f"case{_i}"
+        tmp_path.mkdir()
+        try:
+            _a_tool_published_as_offline_does_not_reach_the_bridge_case(name=name, design_tools=design_tools, tmp_path=tmp_path)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_sweep_actually_reaches_a_tool_that_reads_the_sheet():

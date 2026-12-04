@@ -27,8 +27,8 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import pcb as pcb_tools
-
 from tests.pascal_source import functions, strip_comments
+from tests.support import FakeMcp
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 _PCB = SCRIPTS / "PCB.pas"
@@ -125,15 +125,7 @@ def test_the_reply_reads_the_mirror_back():
 
 # ---------------------------------------------------------------- the tool
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

@@ -20,6 +20,7 @@ import pytest
 
 from eda_agent.design import sch_template as st
 from tests.pascal_source import load
+from tests.support import fake_mcp_into
 
 _ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -158,12 +159,7 @@ class _Bridge:
 def _draw(mod, monkeypatch, bridge, tmp_path):
     captured = {}
 
-    class _Capture:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Capture = fake_mcp_into(captured)
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(mod, "_render", lambda d, p, t: {})

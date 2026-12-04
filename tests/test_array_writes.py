@@ -27,8 +27,8 @@ import pytest
 
 from eda_agent.tools import bulk
 from eda_agent.tools import pcb as pcb_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 _PCB = _ALTIUM / "PCB.pas"
@@ -92,14 +92,29 @@ def test_a_token_still_needs_its_round_trip():
     assert take < body.index("Result := Candidate;")
 
 
-@pytest.mark.parametrize("name", _LIST_HANDLERS)
-def test_list_handlers_resolve_rows_through_the_cache(name):
+def _list_handlers_resolve_rows_through_the_cache_case(name):
     body = _pcb()[name]
     rows = _loop(body)
     assert "ResolveLayerIdCached(" in rows or "ListRowLayer(" in rows
     assert not re.search(r"\bResolveLayerId\(", rows), (
         f"{name} resolves a row's layer uncached: up to 0.7 s per row")
     assert body.index("LayerCache := '';") < body.index("PcbBeginEdit(0);")
+
+
+def test_list_handlers_resolve_rows_through_the_cache():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_LIST_HANDLERS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _list_handlers_resolve_rows_through_the_cache_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_a_row_layer_is_current_empty_or_a_cached_name():
@@ -134,13 +149,28 @@ def test_the_reply_names_the_layer_only_when_one_went_there():
     assert body.index("If OnCurrent <= 0 Then Exit;") < body.index("LayerDisplayName(CurLayer)")
 
 
-@pytest.mark.parametrize("name", _LIST_HANDLERS)
-def test_list_handlers_search_a_net_only_when_the_name_changes(name):
+def _list_handlers_search_a_net_only_when_the_name_changes_case(name):
     rows = _loop(_pcb()[name])
     find = rows.index("LastNet := FindNetByName(Board,")
     guard = rows.rfind("<> LastNetName Then", 0, find)
     assert guard != -1 and find - guard < 120
     assert rows.count("FindNetByName(") == 1
+
+
+def test_list_handlers_search_a_net_only_when_the_name_changes():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_LIST_HANDLERS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _list_handlers_search_a_net_only_when_the_name_changes_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 @pytest.mark.parametrize("name", ("PCB_PlaceArcs", "PCB_PlacePads"))
@@ -235,15 +265,7 @@ def test_both_commands_are_routed():
 
 # ------------------------------------------------------------- the tools
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

@@ -23,6 +23,8 @@ import inspect
 
 import pytest
 
+from tests.support import fake_mcp_into
+
 
 class _PermissiveBridge:
     """Answers any command with a minimal successful reply."""
@@ -47,18 +49,12 @@ class _PermissiveBridge:
 
 
 def _registered() -> dict:
-    from mcp.server.fastmcp import FastMCP
 
     from eda_agent.tools import register_all_tools
 
     captured: dict = {}
 
-    class _Mcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Mcp = fake_mcp_into(captured)
 
     register_all_tools(_Mcp())
     return captured
@@ -102,9 +98,14 @@ def test_the_surface_is_broad_enough_to_be_worth_guarding():
         f"path changed and this file is guarding a remnant")
 
 
-@pytest.mark.parametrize("name", _NAMES)
-def test_an_altium_tool_does_not_raise_at_its_caller(name, monkeypatch,
-                                                     tmp_path):
+def test_no_altium_tool_raises_at_its_caller(tmp_path):
+    """Every Altium tool, called with empty required arguments against a
+    bridge that accepts anything, answers with an object.
+
+    One test over the whole surface: the failure lists every tool that
+    raised or answered something else, which a case per tool told no
+    better and cost seven hundred test items.
+    """
     # The first version of this file patched the get_bridge NAME on two
     # modules and called that isolation. Tool modules bind the name at
     # import time, so every test drove the real bridge and 33 request
@@ -115,20 +116,21 @@ def test_an_altium_tool_does_not_raise_at_its_caller(name, monkeypatch,
     # test_tool_wrappers_smoke.py.
     from tests.conftest import install_bridge_fake
 
-    fake = _PermissiveBridge()
-    install_bridge_fake(monkeypatch, tmp_path, fake)
-
-    fn = _TOOLS[name]
-    kwargs = {pname: _empty_for(p.annotation)
-              for pname, p in inspect.signature(fn).parameters.items()
-              if p.default is inspect.Parameter.empty}
-    try:
-        result = asyncio.run(fn(**kwargs))
-    except Exception as exc:                       # noqa: BLE001
-        raise AssertionError(
-            f"{name} raised {type(exc).__name__}: {exc}. A tool refuses "
-            f"or reports; it does not throw at its caller") from exc
-
-    assert isinstance(result, dict), (
-        f"{name} returned {type(result).__name__}; a reply an MCP "
-        f"client can read is an object")
+    problems = []
+    for name in _NAMES:
+        with pytest.MonkeyPatch.context() as mp:
+            install_bridge_fake(mp, tmp_path, _PermissiveBridge())
+            fn = _TOOLS[name]
+            kwargs = {pname: _empty_for(p.annotation)
+                      for pname, p in inspect.signature(fn).parameters.items()
+                      if p.default is inspect.Parameter.empty}
+            try:
+                result = asyncio.run(fn(**kwargs))
+            except Exception as exc:                       # noqa: BLE001
+                problems.append(f"{name} raised {type(exc).__name__}: {exc}")
+                continue
+            if not isinstance(result, dict):
+                problems.append(f"{name} returned {type(result).__name__}")
+    assert not problems, (
+        "a tool refuses or reports; it does not throw at its caller, and a "
+        "reply an MCP client can read is an object:\n  " + "\n  ".join(problems))

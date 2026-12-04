@@ -13,8 +13,8 @@ import asyncio
 from pathlib import Path
 
 from eda_agent.tools import project as project_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _PROJECT = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Project.pas"
 
@@ -62,15 +62,7 @@ _PINS = [{"pin_number": "D10", "pin_name": "USB_C_D_P", "net": "EXT_USB1_D_P"},
          {"pin_number": "A1", "pin_name": "GND", "net": "GND"}]
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

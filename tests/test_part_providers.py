@@ -30,6 +30,7 @@ from eda_agent.libimport.providers import (
     get_provider,
     search_all,
 )
+from tests.support import fake_mcp_into
 
 
 class _Fake:
@@ -136,12 +137,7 @@ def test_there_is_no_default_provider_setting():
 
     captured = {}
 
-    class _Capture:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Capture = fake_mcp_into(captured)
 
     register_parts_tools(_Capture())
     sig = inspect.signature(captured["part_fetch"])
@@ -212,12 +208,7 @@ def test_no_reachable_provider_is_stated_explicitly():
 
     captured = {}
 
-    class _Capture:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Capture = fake_mcp_into(captured)
 
     register_parts_tools(_Capture())
 
@@ -563,12 +554,7 @@ def test_a_source_with_nothing_to_download_says_so(only_fakes,
 
     captured = {}
 
-    class _Capture:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Capture = fake_mcp_into(captured)
 
     register_parts_tools(_Capture())
     out = asyncio.run(captured["part_fetch"](
@@ -590,12 +576,7 @@ def test_provider_without_download_says_so_rather_than_failing():
 
     captured = {}
 
-    class _Capture:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Capture = fake_mcp_into(captured)
 
     register_parts_tools(_Capture())
     out = asyncio.run(captured["part_fetch"](

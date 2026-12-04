@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from eda_agent.design.motifs import (
     BOOT_CAP,
     BYPASS_CAP,
@@ -19,23 +17,18 @@ from eda_agent.design.motifs import (
     PULL_DOWN_R,
     PULL_UP_R,
     RC_COMPENSATION,
-    RC_HIGHPASS,
-    RC_LOWPASS,
     RC_SNUBBER,
     VOLTAGE_DIVIDER,
-    Match,
     Motif,
+    _infer_power_nets,
+    _kind_from_refdes,
+    _net_role_tag,
     build_circuit_graph,
     find_all_matches,
     find_motif_matches,
     recognize_motifs,
     resolve_matches,
     splat_motif,
-)
-from eda_agent.design.motifs import (
-    _infer_power_nets,
-    _kind_from_refdes,
-    _net_role_tag,
 )
 from eda_agent.design.plan import (
     DesignPlan,
@@ -45,7 +38,6 @@ from eda_agent.design.plan import (
     Sheet,
     Zone,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -572,8 +564,7 @@ def test_recognize_motifs_end_to_end() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("motif", MOTIF_CATALOGUE)
-def test_each_catalogue_motif_has_canonical_for_every_pattern_component(motif: Motif) -> None:
+def _each_catalogue_motif_has_canonical_for_every_pattern_component_case(motif: Motif) -> None:
     """canonical positions every pattern component EXCEPT the
     ``ic_anchor`` U (which keeps its placed position from FD)."""
     pattern_components = {
@@ -586,6 +577,22 @@ def test_each_catalogue_motif_has_canonical_for_every_pattern_component(motif: M
         f"{motif.name}: canonical={set(motif.canonical)} "
         f"vs expected={expected}"
     )
+
+
+def test_each_catalogue_motif_has_canonical_for_every_pattern_component():
+    """canonical positions every pattern component EXCEPT the: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(MOTIF_CATALOGUE)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        motif = _v0
+        try:
+            _each_catalogue_motif_has_canonical_for_every_pattern_component_case(motif=motif)
+        except AssertionError as exc:
+            failed.append(f"motif={motif!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 # ---------------------------------------------------------------------------

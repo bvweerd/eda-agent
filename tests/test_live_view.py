@@ -17,8 +17,18 @@ import time
 import pytest
 
 from eda_agent.design import live
-from eda_agent.layout.model import (Component, Layer, LayoutBoard, Pad, PadCopper,
-                                    Region, Rule, Track, Via)
+from eda_agent.layout.model import (
+    Component,
+    Layer,
+    LayoutBoard,
+    Pad,
+    PadCopper,
+    Region,
+    Rule,
+    Track,
+    Via,
+)
+from tests.support import fake_mcp_into
 
 LAYERS = [Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)]
 CLEARANCE = [Rule("Clearance", "0", "All", "All", 1, True, {"gap": 6.0},
@@ -416,12 +426,7 @@ def _tools(monkeypatch, tmp_path):
     from eda_agent.tools import live as live_tools
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     live_tools.register_live_tools(DummyMcp())
     return captured, ws

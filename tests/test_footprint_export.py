@@ -18,6 +18,7 @@ from eda_agent import footprint_export as fe
 from eda_agent.tools import library as lib_tools
 from tests.pascal_source import functions, strip_comments
 from tests.platform_marks import windows_only
+from tests.support import fake_mcp_into
 
 _PAS = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "Library.pas"
 _STEP = b"ISO-10303-21;\r\nHEADER;\r\n"
@@ -120,12 +121,7 @@ def test_the_tool_exports_every_footprint_altium_lists(monkeypatch, tmp_path):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
-    class Mcp:
-        def tool(self, *a, **k):
-            def reg(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return reg
+    Mcp = fake_mcp_into(tools)
     lib_tools.register_library_tools(Mcp())
     got = asyncio.run(tools["lib_extract_embedded_models"](library_path=str(libfile)))
     assert [w["name"] for w in got["written"]] == ["a.step", "b.step"]

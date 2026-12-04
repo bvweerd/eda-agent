@@ -28,6 +28,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.support import fake_mcp_into
+
 _PASCAL = (Path(__file__).resolve().parents[1]
            / "scripts" / "altium" / "Library.pas")
 
@@ -45,12 +47,7 @@ def _tools(monkeypatch, bridge):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
-    class DummyMcp:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    DummyMcp = fake_mcp_into(captured)
 
     library_module.register_library_tools(DummyMcp())
     return captured

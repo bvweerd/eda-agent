@@ -16,8 +16,8 @@ import asyncio
 from pathlib import Path
 
 from eda_agent.tools import pcb as pcb_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _ALTIUM = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -67,15 +67,7 @@ def test_place_region_names_the_region_before_it_is_added_and_echoes_it():
     assert "EscapeJsonString(Region.Name)" in body
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 class _Bridge:

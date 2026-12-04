@@ -79,8 +79,7 @@ def _raise(monkeypatch, exc):
 
 # ---- refusing to run unconfigured ------------------------------------
 
-@pytest.mark.parametrize("cls", ALL_DISTRIBUTORS)
-def test_unconfigured_is_unavailable_not_empty(cls):
+def _unconfigured_is_unavailable_not_empty_case(cls):
     """"No key" must never look like "no such part".
 
     An empty list here would end the search: the caller has no way to
@@ -95,8 +94,23 @@ def test_unconfigured_is_unavailable_not_empty(cls):
             f"something the user can act on")
 
 
-@pytest.mark.parametrize("cls", ALL_DISTRIBUTORS)
-def test_no_credential_ships_with_the_project(cls):
+def test_unconfigured_is_unavailable_not_empty():
+    """"No key" must never look like "no such part": every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        cls = _v0
+        try:
+            _unconfigured_is_unavailable_not_empty_case(cls=cls)
+        except AssertionError as exc:
+            failed.append(f"cls={cls!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _no_credential_ships_with_the_project_case(cls):
     """No default key, for the same reason no default registry ships.
 
     A bundled credential would make this project the operator's client
@@ -105,6 +119,22 @@ def test_no_credential_ships_with_the_project(cls):
     provider = cls()
     with pytest.raises(ProviderUnavailable):
         provider._credentials()
+
+
+def test_no_credential_ships_with_the_project():
+    """No default key, for the same reason no default registry ships: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        cls = _v0
+        try:
+            _no_credential_ships_with_the_project_case(cls=cls)
+        except AssertionError as exc:
+            failed.append(f"cls={cls!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 # ---- the measured trap ------------------------------------------------
@@ -228,8 +258,7 @@ def test_a_transport_failure_does_not_echo_the_credential(monkeypatch):
 
 # ---- what a catalogue is ----------------------------------------------
 
-@pytest.mark.parametrize("cls", ALL_DISTRIBUTORS)
-def test_a_catalogue_yields_no_geometry(cls):
+def _a_catalogue_yields_no_geometry_case(cls):
     """The distinction that stops a caller choosing an unbuildable part."""
     provider = cls()
     assert provider.kind == "catalogue"
@@ -237,8 +266,23 @@ def test_a_catalogue_yields_no_geometry(cls):
     assert provider.native_to == ()
 
 
-@pytest.mark.parametrize("cls", ALL_DISTRIBUTORS)
-def test_endpoints_are_https_and_not_placeholders(cls):
+def test_a_catalogue_yields_no_geometry():
+    """The distinction that stops a caller choosing an unbuildable part: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        cls = _v0
+        try:
+            _a_catalogue_yields_no_geometry_case(cls=cls)
+        except AssertionError as exc:
+            failed.append(f"cls={cls!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _endpoints_are_https_and_not_placeholders_case(cls):
     """Every URL here was probed live before being written down."""
     provider = cls()
     urls = [v for k, v in vars(cls).items()
@@ -249,8 +293,23 @@ def test_endpoints_are_https_and_not_placeholders(cls):
         assert "example" not in url and "TODO" not in url
 
 
-@pytest.mark.parametrize("cls", ALL_DISTRIBUTORS)
-def test_the_unverified_claim_is_published_not_hidden(cls):
+def test_endpoints_are_https_and_not_placeholders():
+    """Every URL here was probed live before being written down: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        cls = _v0
+        try:
+            _endpoints_are_https_and_not_placeholders_case(cls=cls)
+        except AssertionError as exc:
+            failed.append(f"cls={cls!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _the_unverified_claim_is_published_not_hidden_case(cls):
     """The endpoint was measured; the response shape was not.
 
     Saying so is the same discipline the tool catalog already applies to
@@ -259,6 +318,22 @@ def test_the_unverified_claim_is_published_not_hidden(cls):
     assert cls.verified_live is False, (
         "flip this only when the client has actually run against the "
         "live API with a real credential")
+
+
+def test_the_unverified_claim_is_published_not_hidden():
+    """The endpoint was measured; the response shape was not: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        cls = _v0
+        try:
+            _the_unverified_claim_is_published_not_hidden_case(cls=cls)
+        except AssertionError as exc:
+            failed.append(f"cls={cls!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_a_catalogue_hit_states_it_carries_no_symbol(monkeypatch):

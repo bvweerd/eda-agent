@@ -9,18 +9,14 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.tools import pcb as pcb_module
+from tests.support import fake_mcp_into
 
 
 def _tool(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: None)
     cap: dict = {}
 
-    class M:
-        def tool(self):
-            def d(fn):
-                cap[fn.__name__] = fn
-                return fn
-            return d
+    M = fake_mcp_into(cap)
 
     pcb_module.register_pcb_tools(M())
     return cap["pcb_calc_trace_width_for_current"]
@@ -53,12 +49,7 @@ async def test_capacity_resistance_is_the_shared_figure(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: None)
     cap: dict = {}
 
-    class M:
-        def tool(self):
-            def d(fn):
-                cap[fn.__name__] = fn
-                return fn
-            return d
+    M = fake_mcp_into(cap)
 
     pcb_module.register_pcb_tools(M())
     out = await cap["pcb_calc_track_current_capacity"](
@@ -83,12 +74,7 @@ def _imp_tool(monkeypatch):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: None)
     cap: dict = {}
 
-    class M:
-        def tool(self):
-            def d(fn):
-                cap[fn.__name__] = fn
-                return fn
-            return d
+    M = fake_mcp_into(cap)
 
     pcb_module.register_pcb_tools(M())
     return cap["pcb_calc_trace_width_for_impedance"]

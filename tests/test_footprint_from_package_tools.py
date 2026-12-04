@@ -12,26 +12,16 @@ parsed back by two independent readers.
 
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 import os
 
 import pytest
 
 from tests.design import _landpattern_cases as cases
+from tests.support import FakeMcp, patch_tool_name
 from tests.test_cross_validate import get_batch_field, next_batch_op
 
-
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 def _ops(payload: str) -> list[str]:
@@ -545,6 +535,7 @@ def test_kicad_refuses_a_bad_package_and_a_path_name(kicad, tmp_path):
 
 def test_the_3d_body_is_a_step_model_from_the_drawing_first(altium, monkeypatch):
     import pytest
+
     from eda_agent.design import models3d
     if "cadquery" not in models3d.available_writers():
         pytest.skip("CadQuery is not installed")
@@ -804,8 +795,8 @@ def test_custom_lands_need_the_comparison_with_the_figure(altium):
 
 
 def test_a_land_outline_becomes_copper_and_mask_regions():
-    from eda_agent.design.landpattern.emit import altium_plan, model_from_package
     from eda_agent.design.landpattern.compare_figure import land_outlines
+    from eda_agent.design.landpattern.emit import altium_plan, model_from_package
     pkg = {"family": "custom", "name": "CUT", "body_x": 4, "body_y": 4,
            "custom_pads": [{"number": "1", "x": 0.2, "y": -0.2, "width": 1.0,
                             "height": 1.0, "outline": [[1, 1], [1, -1], [-1, -1],

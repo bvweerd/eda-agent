@@ -15,8 +15,8 @@ them; the rest is checked in the source and through the tools.
 """
 from __future__ import annotations
 
-import os
 import asyncio
+import os
 import re
 import shutil
 import subprocess
@@ -27,6 +27,7 @@ import pytest
 from eda_agent import safety
 from eda_agent.bridge.exceptions import AltiumError
 from eda_agent.catalog import metadata
+from tests.support import FakeMcp
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "altium"
 
@@ -222,15 +223,7 @@ class _Bridge:
         return {"project_path": (params or {}).get("project_path", ""), "files": []}
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def wrap(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return wrap
+_Mcp = FakeMcp
 
 
 def _tools(monkeypatch, bridge):

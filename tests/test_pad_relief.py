@@ -22,10 +22,10 @@ from pathlib import Path
 
 import pytest
 
-from tests.pascal_source import load
-
 from eda_agent.layout import pad_relief
 from eda_agent.tools import pcb
+from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _ALTIUM = Path(__file__).resolve().parent.parent / "scripts" / "altium"
 
@@ -484,15 +484,7 @@ def test_an_exact_point_outside_the_outline_is_refused():
 
 # --- the tools -------------------------------------------------------------
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def reg(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return reg
+_Mcp = FakeMcp
 
 
 class _Bridge:

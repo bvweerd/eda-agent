@@ -13,18 +13,12 @@ from pathlib import Path
 
 import pytest
 
+from tests.support import FakeMcp
+
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "sim"
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 @pytest.fixture

@@ -32,13 +32,28 @@ def fns():
     return load(_PCB)
 
 
-@pytest.mark.parametrize("member", STATE_ONLY)
-def test_no_unit_uses_the_member_as_a_property(member):
+def _no_unit_uses_the_member_as_a_property_case(member):
     bare = re.compile(r"\." + member + r"\b")
     for pas in sorted(_DIR.glob("*.pas")):
         text = strip_comments(pas.read_text(encoding="utf-8", errors="replace"))
         hits = [line.strip() for line in text.splitlines() if bare.search(line)]
         assert not hits, f"{pas.name} uses .{member} as a property: {hits}"
+
+
+def test_no_unit_uses_the_member_as_a_property():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(STATE_ONLY)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        member = _v0
+        try:
+            _no_unit_uses_the_member_as_a_property_case(member=member)
+        except AssertionError as exc:
+            failed.append(f"member={member!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_reply_reads_the_max_width_through_its_getter(fns):

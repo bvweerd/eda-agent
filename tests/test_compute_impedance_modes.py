@@ -17,6 +17,7 @@ import asyncio
 
 from eda_agent.layout import stack_model as sm
 from eda_agent.tools import pcb as pcb_tools
+from tests.support import FakeMcp
 
 _MODEL = "\ufeff" + "|".join([
     "STACKUPVERSION=1",
@@ -137,15 +138,7 @@ def test_a_line_named_twice_is_refused():
 
 # --- the tool ----------------------------------------------------------------
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 _LAYERS = {"layers": [{"name": "Top Layer", "type": "copper", "thickness_mils": 1.4}]}

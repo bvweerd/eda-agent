@@ -18,17 +18,9 @@ from types import SimpleNamespace
 
 from eda_agent.layout import staircase
 from eda_agent.tools import pcb as pcb_tools
+from tests.support import FakeMcp
 
-
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+_Mcp = FakeMcp
 
 
 def test_tidy_tracks_marks_landed_short_stubs_and_still_refuses_floating_blobs(

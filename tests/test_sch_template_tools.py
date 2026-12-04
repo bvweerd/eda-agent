@@ -9,6 +9,8 @@ import asyncio
 
 import pytest
 
+from tests.support import fake_mcp_into
+
 PASSIVE = [
     {"designator": "1", "name": "1", "x": -100, "y": 0, "orientation": 2, "length": 100},
     {"designator": "2", "name": "2", "x": 100, "y": 0, "orientation": 0, "length": 100},
@@ -58,12 +60,7 @@ def tools(monkeypatch, tmp_path):
     from eda_agent.tools import sch_template as mod
     captured = {}
 
-    class _Capture:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Capture = fake_mcp_into(captured)
 
     mod.register_sch_template_tools(_Capture())
     return captured, mod, monkeypatch, tmp_path

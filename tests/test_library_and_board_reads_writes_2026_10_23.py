@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import re
 
+from tests.support import fake_mcp_into
 from tests.test_handlers_verify_their_outcome import _body, _decommented, _src
 
 
@@ -31,12 +32,7 @@ def _tools(module_name: str):
     module = importlib.import_module(f"eda_agent.tools.{module_name}")
     tools = {}
 
-    class Mcp:
-        def tool(self, *a, **k):
-            def register(fn):
-                tools[fn.__name__] = fn
-                return fn
-            return register
+    Mcp = fake_mcp_into(tools)
 
     import pytest
     mp = pytest.MonkeyPatch()

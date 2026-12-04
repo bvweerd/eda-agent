@@ -16,6 +16,7 @@ import pytest
 
 from eda_agent.tools import application
 from eda_agent.tools.application import si_value_text
+from tests.support import FakeMcp
 
 
 class _Bridge:
@@ -27,15 +28,7 @@ class _Bridge:
         return dict(self.reply)
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
-
-    def tool(self, *a, **k):
-        def deco(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return deco
+_Mcp = FakeMcp
 
 
 def _call(monkeypatch, tmp_path, prefs, reply, **kwargs):

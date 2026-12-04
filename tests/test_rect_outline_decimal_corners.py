@@ -20,16 +20,15 @@ from pathlib import Path
 import pytest
 
 from eda_agent.tools import pcb as pcb_tools
-
 from tests.pascal_source import load
+from tests.support import FakeMcp
 
 _PCB = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "PCB.pas"
 
 _ROUTINES = ("PCB_PlacePolygonRect", "PCB_SetBoardShape")
 
 
-@pytest.mark.parametrize("name", _ROUTINES)
-def test_corners_are_read_as_decimal_mils(name):
+def _corners_are_read_as_decimal_mils_case(name):
     body = load(_PCB)[name]
     for key in ("x1", "y1", "x2", "y2"):
         assert (f"{key.upper()} := StrToFloatDef(ExtractJsonValue(Params, "
@@ -42,8 +41,23 @@ def test_corners_are_read_as_decimal_mils(name):
     assert "X1, Y1, X2, Y2, TmpF : Double;" in body
 
 
-@pytest.mark.parametrize("name", _ROUTINES)
-def test_corners_reach_the_board_unrounded(name):
+def test_corners_are_read_as_decimal_mils():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_ROUTINES)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _corners_are_read_as_decimal_mils_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _corners_reach_the_board_unrounded_case(name):
     body = load(_PCB)[name]
     for corner in ("Cx1 := MilsToCoordF(X1);", "Cy1 := MilsToCoordF(Y1);",
                    "Cx2 := MilsToCoordF(X2);", "Cy2 := MilsToCoordF(Y2);"):
@@ -51,23 +65,46 @@ def test_corners_reach_the_board_unrounded(name):
     assert "MilsToCoord(" not in body
 
 
-@pytest.mark.parametrize("name", _ROUTINES)
-def test_the_reply_echoes_the_corners_used(name):
+def test_corners_reach_the_board_unrounded():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_ROUTINES)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _corners_reach_the_board_unrounded_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+def _the_reply_echoes_the_corners_used_case(name):
     body = load(_PCB)[name]
     for key in ("X1", "Y1", "X2", "Y2"):
         assert f"FloatToJsonStr({key})" in body
     assert "IntToStr(X" not in body and "IntToStr(Y" not in body
 
 
-class _Mcp:
-    def __init__(self):
-        self.tools = {}
+def test_the_reply_echoes_the_corners_used():
+    """Every case below: every case, one test.
 
-    def tool(self, *args, **kwargs):
-        def register(fn):
-            self.tools[fn.__name__] = fn
-            return fn
-        return register
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(_ROUTINES)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        name = _v0
+        try:
+            _the_reply_echoes_the_corners_used_case(name=name)
+        except AssertionError as exc:
+            failed.append(f"name={name!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+
+
+_Mcp = FakeMcp
 
 
 class _Bridge:

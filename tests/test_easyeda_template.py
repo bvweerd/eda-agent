@@ -11,6 +11,8 @@ import json
 
 import pytest
 
+from tests.support import fake_mcp_into
+
 PLAN = {
     "spec": "divider", "summary": "two resistors",
     "sheets": [{"name": "main"}],
@@ -37,12 +39,7 @@ def tools():
     from eda_agent.tools.easyeda import register_easyeda_tools
     captured = {}
 
-    class _Capture:
-        def tool(self, *a, **k):
-            def deco(fn):
-                captured[fn.__name__] = fn
-                return fn
-            return deco
+    _Capture = fake_mcp_into(captured)
 
     register_easyeda_tools(_Capture())
     return captured

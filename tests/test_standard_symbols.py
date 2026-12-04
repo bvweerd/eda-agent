@@ -11,17 +11,21 @@ from a triangle elsewhere in the library.
 
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 from pathlib import Path
 
 import pytest
 
 from eda_agent.design.symbol_gen import (
-    PASSIVE_KINDS, classify_amplifier_pins, generate_amplifier_symbol,
-    generate_passive_symbol, generate_transistor_symbol, looks_like_amplifier)
+    PASSIVE_KINDS,
+    classify_amplifier_pins,
+    generate_amplifier_symbol,
+    generate_passive_symbol,
+    generate_transistor_symbol,
+    looks_like_amplifier,
+)
 from tests.pascal_source import load
+from tests.support import patch_tool_name
 
 
 @pytest.fixture(autouse=True)
@@ -104,14 +108,29 @@ def test_amplifier_detection():
     assert classify_amplifier_pins(LDO) is None
 
 
-@pytest.mark.parametrize("kind", PASSIVE_KINDS)
-def test_every_discrete_kind_draws_on_the_pin_grid(kind):
+def _every_discrete_kind_draws_on_the_pin_grid_case(kind):
     g = generate_passive_symbol(kind)
     assert g.lines or g.rectangles or g.polygons or g.arcs
     first = g.pins[0]
     assert (first["x"] - first["length"], first["y"]) == (0, 0)
     for p in g.pins:
         assert _on_grid(p["x"]) and _on_grid(p["y"]), p
+
+
+def test_every_discrete_kind_draws_on_the_pin_grid():
+    """Every case below: every case, one test.
+
+    The cases that fail are all listed in the failure."""
+    failed = []
+    for _i, _v0 in enumerate(list(PASSIVE_KINDS)):
+        if hasattr(_v0, 'marks'):
+            _v0 = _v0.values[0]
+        kind = _v0
+        try:
+            _every_discrete_kind_draws_on_the_pin_grid_case(kind=kind)
+        except AssertionError as exc:
+            failed.append(f"kind={kind!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 @pytest.mark.parametrize("kind", ["resistor", "fuse"])
