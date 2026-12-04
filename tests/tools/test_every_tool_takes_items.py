@@ -176,7 +176,8 @@ def test_the_schema_offers_items_and_no_longer_requires_the_rest():
 def test_every_advertised_tool_that_should_take_items_does():
     """The guard: a tool registered some other way would quietly have no
     bulk form, and one on the no-bulk list must not offer it."""
-    from eda_agent.server import mcp
+    from tests.support import full_server
+    mcp = full_server()
 
     tools = asyncio.run(mcp.list_tools())
     lacking = []
@@ -193,19 +194,6 @@ def test_every_advertised_tool_that_should_take_items_does():
             lacking.append(t.name)
     assert not lacking, f"no bulk form: {lacking}"
     assert {t.name for t in tools} >= tool_bulk.LIST_NATIVE
-
-
-def test_the_folded_batch_names_are_unadvertised_and_still_reachable():
-    from eda_agent.server import mcp
-    from eda_agent.tools.folds import FOLDED_BATCH, call_form, reach_of
-
-    advertised = {t.name for t in asyncio.run(mcp.list_tools())}
-    hidden = set(getattr(mcp, "hidden", {}) or {})
-    for old, new in FOLDED_BATCH.items():
-        assert old not in advertised and old in hidden, old
-        assert new in advertised, new
-        assert call_form(old) == new
-        assert f"{new}(items=" in reach_of(old)
 
 
 class _RecordingBridge:
@@ -228,27 +216,6 @@ def _generic_tools(monkeypatch):
 
     generic.register_generic_tools(DummyMcp())
     return captured, bridge
-
-
-@pytest.mark.parametrize("single,batch,shared,items,extra", [
-    ("obj_modify", "obj_batch_modify", {"object_type": "ePin",
-                                        "scope": "lib_component:U1"},
-     [{"filter": "Designator=1", "set": "Name=VDD"},
-      {"filter": "Designator=2", "set": "Name=GND|Electrical=4"}], {}),
-    ("obj_create", "obj_batch_create", {"object_type": "eNetLabel"},
-     [{"properties": "Text=A|Location.X=100|Location.Y=0"},
-      {"properties": "Text=B|Location.X=100|Location.Y=100"}], {}),
-    ("obj_delete", "obj_batch_delete", {"object_type": "eJunction"},
-     [{"filter": "Location.X=100"}, {"filter": "Location.X=200"}], {}),
-])
-def test_a_list_runs_the_same_handler_the_batch_tool_ran(monkeypatch, single, batch,
-                                                         shared, items, extra):
-    tools, bridge = _generic_tools(monkeypatch)
-    asyncio.run(tools[single](items=items, **shared, **extra))
-    asyncio.run(tools[batch]([{**shared, **i} for i in items], **extra))
-    (first, second) = bridge.sent
-    assert first == second, "the list form must send what the batch tool sent"
-    assert first[0].startswith("generic.batch_")
 
 
 def test_a_list_delete_with_an_empty_filter_still_needs_confirmation(monkeypatch):

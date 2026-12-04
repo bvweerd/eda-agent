@@ -5,8 +5,7 @@
 It picks pads by name, by the editor's selection, or by the id the read
 gives. Items that all carry an id go to the id writer as ONE call (every
 row checked first, one walk, all or nothing); items by name run one by
-one as before. lib_set_pad_geometry stays callable by name but is not
-advertised, so an agent finds one pad writer, not two.
+one as before.
 """
 from __future__ import annotations
 
@@ -17,7 +16,7 @@ import pytest
 
 from eda_agent.server import mcp
 from eda_agent.tools import library
-from tests.support import REPO
+from tests.support import REPO, full_server
 
 
 class _Bridge:
@@ -90,26 +89,13 @@ def test_the_position_guard_belongs_to_a_pad_named_by_id(bridge):
     assert bridge.sent == []
 
 
-def test_one_pad_writer_is_advertised_and_the_id_writer_stays_reachable():
-    advertised = {t.name for t in asyncio.run(mcp.list_tools())}
-    assert "lib_set_pad_properties" in advertised
-    assert "lib_set_pad_geometry" not in advertised
-    assert "lib_set_pad_geometry" in (getattr(mcp, "hidden", {}) or {})
-
-
 def test_every_field_the_id_writer_takes_can_be_given_by_id():
     """The fields passed on for an id are the tool's own arguments, so a
     new pad field cannot be added to one writer and silently dropped."""
-    import inspect
-
-    from eda_agent.tools.bulk import single
-
-    tool = next(t for t in asyncio.run(mcp.list_tools())
+    tool = next(t for t in asyncio.run(full_server().list_tools())
                 if t.name == "lib_set_pad_properties")
     props = set(tool.inputSchema["properties"])
     assert set(library._PAD_CALL_FIELDS) <= props
-    fn = mcp.hidden["lib_set_pad_geometry"].fn
-    assert "rows" in inspect.signature(single(fn)).parameters
     expected = props - {"pad_name", "selected", "items"}
     assert expected == set(library._PAD_CALL_FIELDS)
 

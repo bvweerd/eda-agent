@@ -63,9 +63,9 @@ _SWEEP = {"scope": "project", "object_type": "eJunction", "filter": ""}
 @pytest.mark.asyncio
 async def test_a_filtered_batch_needs_no_confirmation(monkeypatch):
     bridge = _Bridge()
-    tool = _capture_tool(monkeypatch, bridge)["obj_batch_delete"]
+    tool = _capture_tool(monkeypatch, bridge)["obj_delete"]
 
-    out = await tool(operations=[_FILTERED])
+    out = await tool(items=[_FILTERED])
 
     assert out["operations_processed"] == 2
     assert "generic.batch_delete" in bridge.commands()
@@ -74,9 +74,9 @@ async def test_a_filtered_batch_needs_no_confirmation(monkeypatch):
 @pytest.mark.asyncio
 async def test_an_unfiltered_operation_is_refused(monkeypatch):
     bridge = _Bridge()
-    tool = _capture_tool(monkeypatch, bridge)["obj_batch_delete"]
+    tool = _capture_tool(monkeypatch, bridge)["obj_delete"]
 
-    out = await tool(operations=[_SWEEP])
+    out = await tool(items=[_SWEEP])
 
     assert "error" in out
     assert out["operations_processed"] == 0
@@ -90,9 +90,9 @@ async def test_an_unfiltered_operation_is_refused(monkeypatch):
 async def test_one_unfiltered_operation_blocks_the_whole_batch(monkeypatch):
     """A partly-applied batch is worse than one that did nothing."""
     bridge = _Bridge()
-    tool = _capture_tool(monkeypatch, bridge)["obj_batch_delete"]
+    tool = _capture_tool(monkeypatch, bridge)["obj_delete"]
 
-    out = await tool(operations=[_FILTERED, _SWEEP])
+    out = await tool(items=[_FILTERED, _SWEEP])
 
     assert "error" in out
     assert bridge.commands() == []
@@ -103,9 +103,9 @@ async def test_one_unfiltered_operation_blocks_the_whole_batch(monkeypatch):
 async def test_confirming_lets_the_sweep_through(monkeypatch):
     """The capability is preserved, only made explicit."""
     bridge = _Bridge()
-    tool = _capture_tool(monkeypatch, bridge)["obj_batch_delete"]
+    tool = _capture_tool(monkeypatch, bridge)["obj_delete"]
 
-    out = await tool(operations=[_SWEEP], confirm_delete_all=True)
+    out = await tool(items=[_SWEEP], confirm_delete_all=True)
 
     assert out["operations_processed"] == 2
     sent = bridge.calls[0][1]["operations"]
@@ -116,9 +116,9 @@ async def test_confirming_lets_the_sweep_through(monkeypatch):
 async def test_a_whitespace_filter_counts_as_empty(monkeypatch):
     """'  ' is not a filter, and reaches the handler as an empty one."""
     bridge = _Bridge()
-    tool = _capture_tool(monkeypatch, bridge)["obj_batch_delete"]
+    tool = _capture_tool(monkeypatch, bridge)["obj_delete"]
 
-    out = await tool(operations=[
+    out = await tool(items=[
         {"scope": "active_doc", "object_type": "eNoERC", "filter": "   "}])
 
     assert "error" in out

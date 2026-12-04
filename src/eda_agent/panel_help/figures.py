@@ -63,11 +63,10 @@ FIGURES: dict[str, dict] = {
     },
     "buttons": {
         "picture": "window-buttons.png",
-        "alt": "The window's six buttons.",
+        "alt": "The window's buttons.",
         "labels": [
-            ("Dashboard", "Opens a browser page, if a tool serves one.", 66, 4, "above"),
-            ("Pause", "Holds the AI's commands until you resume.", 189, 4, "above"),
-            ("Renew", "Starts the auto-off countdown again.", 312, 4, "above"),
+            ("Pause", "Holds the AI's commands until you resume.", 98, 4, "above"),
+            ("Renew", "Starts the auto-off countdown again.", 282, 4, "above"),
             ("Clear log", "Empties the log. Nothing else changes.", 66, 56, "below"),
             ("Saving", "On: saves when a command asks. Off: every save "
              "refused; you save.", 189, 56, "below"),
@@ -128,15 +127,6 @@ FIGURES: dict[str, dict] = {
              "skips a check.", 211, 29, "above"),
             ("Other choice", "Click to change; it takes effect on the next "
              "command.", 307, 29, "above"),
-        ],
-    },
-    "footer": {
-        "picture": "window-footer.png",
-        "alt": "The bottom of the window.",
-        "labels": [
-            ("Standalone dashboard", "The command that runs the dashboard without "
-             "an AI client.", 142, 2, "above"),
-            ("Copy command", "Copies that command.", 358, 23, "below"),
         ],
     },
 }

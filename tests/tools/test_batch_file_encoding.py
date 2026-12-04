@@ -91,14 +91,14 @@ def test_an_unrepresentable_value_is_refused_before_writing(batch_env):
 
 def test_batch_rename_applies_the_same_contract(batch_env):
     fake, workspace, tools = batch_env
-    ok_result = asyncio.run(tools["lib_batch_rename"](
-        assignments=[{"old_name": "OLD", "new_name": f"NEW{_DASH}1"}]))
+    ok_result = asyncio.run(tools["lib_rename_component"](
+        items=[{"component_name": "OLD", "new_name": f"NEW{_DASH}1"}]))
     assert ok_result.get("ok", True) is not False, ok_result
     written = (workspace / "batch_rename.txt").read_text(
         encoding=_batch_encoding())
     assert f"NEW{_DASH}1" in written
 
-    bad = asyncio.run(tools["lib_batch_rename"](
-        assignments=[{"old_name": "OLD", "new_name": f"NEW{_EMOJI}"}]))
+    bad = asyncio.run(tools["lib_rename_component"](
+        items=[{"component_name": "OLD", "new_name": f"NEW{_EMOJI}"}]))
     assert bad.get("ok") is False
     assert "cannot represent" in bad.get("reason", "")

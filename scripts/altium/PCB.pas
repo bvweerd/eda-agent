@@ -10296,125 +10296,6 @@ Begin
         + Applied));
 End;
 
-Function PCB_PlaceVia(Params : String; RequestId : String) : String;
-Var
-    Board : IPCB_Board;
-    Via : IPCB_Via;
-    XStr, YStr, NetStr, SizeStr, HoleSizeStr, LowLayerStr, HighLayerStr : String;
-    FoundNet : IPCB_Net;
-    ViaX, ViaY : Double;   { sub-mil coordinates: local patch 2026-09-18 }
-    { Fractional too: whole mils turned a 1.2/0.6 mm via into 1.194/0.610 }
-    { and broke a metric Routing Via rule.                                 }
-    ViaSize, ViaHole : Double;
-    LowLayer, HighLayer : TLayer;
-Begin
-    Board := GetPCBBoardAnywhere(0);
-    If Board = Nil Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'NO_PCB', 'No PCB document is active');
-        Exit;
-    End;
-
-    XStr := ExtractJsonValue(Params, 'x');
-    YStr := ExtractJsonValue(Params, 'y');
-    NetStr := ExtractJsonValue(Params, 'net');
-    SizeStr := ExtractJsonValue(Params, 'size');
-    HoleSizeStr := ExtractJsonValue(Params, 'hole_size');
-    LowLayerStr := ExtractJsonValue(Params, 'low_layer');
-    HighLayerStr := ExtractJsonValue(Params, 'high_layer');
-
-    If (XStr = '') Or (YStr = '') Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'MISSING_PARAM', 'Missing "x" and/or "y" parameters');
-        Exit;
-    End;
-
-    ViaX := StrToFloatDef(XStr, 0);
-    ViaY := StrToFloatDef(YStr, 0);
-    ViaSize := StrToFloatDef(SizeStr, 50);    // Default 50 mils pad size
-    ViaHole := StrToFloatDef(HoleSizeStr, 28); // Default 28 mils hole
-    { The same refusal obj_modify makes: a hole as wide as the pad leaves }
-    { no annular ring, and nothing downstream would say so.              }
-    If (ViaHole <= 0) Or (ViaSize <= ViaHole) Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'BAD_SIZE',
-            'size must be larger than hole_size, and hole_size above 0 (got '
-            + FloatToJsonStr(ViaSize) + ' / ' + FloatToJsonStr(ViaHole) + ' mils)');
-        Exit;
-    End;
-
-    { Resolve BEFORE PreProcess: an unresolvable name has to end the call, and }
-    { returning from inside the Try would skip PostProcess.                    }
-    If LowLayerStr = '' Then LowLayer := eTopLayer
-    Else LowLayer := ResolveLayerId(Board, LowLayerStr);
-    If LowLayer = eNoLayer Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'UNKNOWN_LAYER',
-            'Unknown low_layer name: ' + LowLayerStr + '. ' + BoardLayerNamesHint(Board));
-        Exit;
-    End;
-
-    If HighLayerStr = '' Then HighLayer := eBottomLayer
-    Else HighLayer := ResolveLayerId(Board, HighLayerStr);
-    If HighLayer = eNoLayer Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'UNKNOWN_LAYER',
-            'Unknown high_layer name: ' + HighLayerStr + '. ' + BoardLayerNamesHint(Board));
-        Exit;
-    End;
-
-    If (NetStr <> '') And (FindNetByName(Board, NetStr) = Nil) Then
-    Begin
-        Result := NetNotFoundError(RequestId, NetStr);
-        Exit;
-    End;
-
-    PcbBeginEdit(0);
-    Try
-        Via := PCBServer.PCBObjectFactory(eViaObject, eNoDimension, eCreate_Default);
-        If Via = Nil Then
-        Begin
-            Result := BuildErrorResponse(RequestId, 'CREATE_FAILED', 'Failed to create via object');
-            Exit;
-        End;
-
-        Via.x := MilsToCoordF(ViaX);
-        Via.y := MilsToCoordF(ViaY);
-        Via.Size := MilsToCoordF(ViaSize);
-        Via.HoleSize := MilsToCoordF(ViaHole);
-
-        // Set layers
-        Via.LowLayer := LowLayer;
-        Via.HighLayer := HighLayer;
-
-        // Assign net
-        If NetStr <> '' Then
-        Begin
-            FoundNet := FindNetByName(Board, NetStr);
-            If FoundNet <> Nil Then
-                BindPrimitiveToNet(FoundNet, Via);
-        End;
-
-        Board.AddPCBObject(Via);
-
-        PCBServer.SendMessageToRobots(Board.I_ObjectAddress, c_Broadcast,
-            PCBM_BoardRegisteration, Via.I_ObjectAddress);
-    Finally
-        PcbEndEdit(0);
-    End;
-
-    MarkDocDirtyByPath(Board.FileName);
-
-    Result := BuildSuccessResponse(RequestId,
-        '{"placed":true,'
-        + '"x":' + FloatToJsonStr(ViaX) + ','
-        + '"y":' + FloatToJsonStr(ViaY) + ','
-        + '"size":' + FloatToJsonStr(ViaSize) + ','
-        + '"hole_size":' + FloatToJsonStr(ViaHole) + ','
-        + '"low_layer":"' + EscapeJsonString(LayerDisplayName(LowLayer)) + '",'
-        + '"high_layer":"' + EscapeJsonString(LayerDisplayName(HighLayer)) + '"}');
-End;
-
 {..............................................................................}
 { PCB_PlaceTrack - Place a track segment between two XY points               }
 { Params: x1, y1, x2, y2 (mils), width (mils), layer, net_name             }
@@ -24737,51 +24618,6 @@ Begin
     Result := BuildSuccessResponse(RequestId, JsonObj(JsonRaw('pair', DrillPairJson(Pair, PairIdx))));
 End;
 
-{..............................................................................}
-{ PCB_SaveComponentModel - write a placed part's 3D model to a STEP file:     }
-{ IPCB_Component.SaveModelToFile. The part's own bodies, as    }
-{ placed, in one file. written is true only when a new file is there.         }
-{ Params: designator, out_path (both required).                               }
-{..............................................................................}
-Function PCB_SaveComponentModel(Params : String; RequestId : String) : String;
-Var
-    Board : IPCB_Board;
-    Comp : IPCB_Component;
-    Desig, OutPath : String;
-    Said : Boolean;
-    AgeBefore, AgeAfter : Integer;
-Begin
-    Desig := ExtractJsonValue(Params, 'designator');
-    OutPath := ExtractJsonValue(Params, 'out_path');
-    If (Desig = '') Or (OutPath = '') Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'MISSING_PARAM', 'designator and out_path are required');
-        Exit;
-    End;
-    Board := GetPCBBoardAnywhere(0);
-    If Board = Nil Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'NO_PCB', 'No PCB document is active');
-        Exit;
-    End;
-    Comp := FindPCBComponentByDesignator(Board, Desig);
-    If Comp = Nil Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'NO_COMPONENT', 'No component ' + Desig);
-        Exit;
-    End;
-    AgeBefore := -1;
-    Try If FileExists(OutPath) Then AgeBefore := FileAge(OutPath); Except End;
-    Said := Comp.SaveModelToFile(OutPath);
-    AgeAfter := -1;
-    Try If FileExists(OutPath) Then AgeAfter := FileAge(OutPath); Except End;
-    Result := BuildSuccessResponse(RequestId, JsonObj(
-        JsonStr('designator', Desig) + ','
-        + JsonStr('out_path', OutPath) + ','
-        + JsonBool('reported', Said) + ','
-        + JsonBool('written', (AgeAfter <> -1) And (AgeAfter <> AgeBefore))));
-End;
-
 { One xSignal (pin pair) as JSON: its name, lengths in mils, node count, the }
 { pads and parts it runs through as Altium names them, and how many tracks,  }
 { arcs and vias carry it.                                                    }
@@ -35282,7 +35118,6 @@ Begin
         'clean_net':               Result := PCB_CleanNet(Params, RequestId);
         'get_drill_pairs':         Result := PCB_GetDrillPairs(Params, RequestId);
         'set_drill_pair':          Result := PCB_SetDrillPair(Params, RequestId);
-        'save_component_model':    Result := PCB_SaveComponentModel(Params, RequestId);
         'get_xsignals':            Result := PCB_GetXSignals(Params, RequestId);
         'create_xsignals':         Result := PCB_CreateXSignals(Params, RequestId);
         'find_same_package':       Result := PCB_FindSamePackage(Params, RequestId);
@@ -35335,7 +35170,6 @@ Begin
         'layer_info':              Result := PCB_LayerInfo(Params, RequestId);
         'view':                    Result := PCB_View(Params, RequestId);
         'repour_polygons':         Result := PCB_RepourPolygons(Params, RequestId);
-        'place_via':               Result := PCB_PlaceVia(Params, RequestId);
         'place_3d_body':           Result := PCB_Place3DBody(Params, RequestId);
         'place_extruded_body':     Result := PCB_PlaceExtrudedBody(Params, RequestId);
         'place_track':             Result := PCB_PlaceTrack(Params, RequestId);

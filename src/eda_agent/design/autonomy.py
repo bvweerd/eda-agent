@@ -117,10 +117,8 @@ AUDIT_CHECKS = ("placement_audit", "connectivity_summary", "drc",
                 "loop_audit", "pad_entry_audit", "rotation_audit")
 
 _DRC = Criterion("drc", "violations", "==", 0,
-                 also=(("pcb_run_drc", "violation_count"),
-                       ("run_drc", "violation_count")))
-_ERC = Criterion("proj_run_erc", "violation_count", "==", 0,
-                 also=(("run_erc", "violation_count"),))
+                 also=(("pcb_run_drc", "violation_count"),))
+_ERC = Criterion("proj_run_erc", "violation_count", "==", 0)
 _PLACEMENT = (
     Criterion("placement_audit", "overlaps"),
     Criterion("placement_audit", "pad_gaps_below_rule"),

@@ -154,8 +154,8 @@ def test_a_pad_read_guards_the_write_in_either_unit(server, sent, unit):
     row = {"id": "A", **guard, "rotation": 90}
     for name, args in (
             ("lib_set_pad_properties", {"footprint_name": "F", "items": [row]}),
-            ("tool_invoke", {"name": "lib_set_pad_geometry",
-                             "arguments": {"footprint_name": "F", "rows": [row]}})):
+            ("tool_invoke", {"name": "lib_set_pad_properties",
+                             "arguments": {"footprint_name": "F", "items": [row]}})):
         calls.clear()
         out = _call(server, name, args)
         assert "error" not in json.dumps(out), (name, out)

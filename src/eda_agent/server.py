@@ -106,10 +106,10 @@ def setup_logging() -> None:
         pass
 
 
-# Some MCP clients cap tool count or stall serializing hundreds of schemas
-# at startup. EDA_AGENT_TOOLSET=minimal advertises only tool_catalog and
-# tool_invoke while keeping every other tool reachable through them. The
-# default stays "full" so existing installs are unaffected.
+# Every listed tool's schema is sent before the first call, so the
+# default ("core") lists the everyday tools and keeps the rest one
+# tool_invoke away. EDA_AGENT_TOOLSET=full lists all of them, =minimal
+# only tool_catalog and tool_invoke.
 ACTIVE_TOOLSET = os.environ.get("EDA_AGENT_TOOLSET", DEFAULT_TOOLSET)
 
 # WHY THERE ARE SERVER INSTRUCTIONS AT ALL.
@@ -186,10 +186,17 @@ def build_server_instructions(toolset: str = DEFAULT_TOOLSET) -> str:
     it for a document_kind (briefings.py).
     """
     from .briefings import KINDS, briefing
-    if (toolset or DEFAULT_TOOLSET).strip().lower() == "minimal":
+    toolset = (toolset or DEFAULT_TOOLSET).strip().lower()
+    if toolset == "minimal":
         reach = 'reach tool_guide through tool_invoke'
     else:
         reach = "call tool_guide"
+    listed = "" if toolset == "full" else (
+        "NOT EVERY TOOL IS LISTED. Hundreds more run through\n"
+        "tool_invoke(name, arguments); a tool named here or in a reply that\n"
+        "you do not see is one. Get its arguments first with\n"
+        "tool_catalog(query=\"<name>\", with_schema=True).\n"
+        "\n")
     kinds = [k for k in KINDS if briefing(k)]
     briefed = (f"Before working on a document, {reach} with its\n"
                f"document_kind and no task ({', '.join(kinds)}):\n"
@@ -222,6 +229,7 @@ def build_server_instructions(toolset: str = DEFAULT_TOOLSET) -> str:
         "with the reason. tool_catalog searches the surface by name or\n"
         "category.\n"
         "\n"
+        + listed
         + briefed
         + ui
         + items
@@ -593,6 +601,27 @@ class _CompactFastMCP(FastMCP):
     indentation.
     """
 
+    async def _run_tool(self, name: str, arguments: dict):
+        """Run a listed tool, or one the toolset keeps unlisted: a client
+        that knows its name gets the same checks and reply either way."""
+        tool = self._tool_manager.get_tool(name) or self._unlisted_tool(name)
+        if tool is None:
+            from mcp.server.fastmcp.exceptions import ToolError
+            raise ToolError(f"Unknown tool: {name}")
+        return await tool.run(arguments, context=self.get_context(),
+                              convert_result=True)
+
+    def _unlisted_tool(self, name: str):
+        spec = (getattr(self, "hidden", {}) or {}).get(name)
+        if spec is None:
+            return None
+        cache = self.__dict__.setdefault("_unlisted", {})
+        if name not in cache:
+            from mcp.server.fastmcp.tools import Tool
+            cache[name] = Tool.from_function(spec.fn, name=name,
+                                             description=spec.description)
+        return cache[name]
+
     async def run_stdio_async(self) -> None:
         from io import TextIOWrapper
 
@@ -631,7 +660,7 @@ class _CompactFastMCP(FastMCP):
             with tool_call(name):
                 if target:
                     await _ensure_target(target)
-                result = await super().call_tool(name, arguments)
+                result = await self._run_tool(name, arguments)
         except BaseException:
             if outermost:
                 _count_usage(name, given, None, time.monotonic() - started, ok=False)
@@ -829,11 +858,10 @@ def main() -> int:
         parser.add_argument(legacy, action="store_true", help=argparse.SUPPRESS)
     parser.add_argument(
         "--toolset", choices=TOOLSETS, default=None,
-        help=("How many tools to advertise (default: full). 'minimal' "
-              "exposes only tool_catalog and tool_invoke, keeping every "
-              "other tool reachable through them, for MCP clients that "
-              "limit tool count or are slow to load hundreds of schemas. "
-              "Equivalent to setting EDA_AGENT_TOOLSET."),
+        help=("How many tools to advertise (default: core, the everyday "
+              "ones). 'full' lists every tool, 'minimal' only tool_catalog "
+              "and tool_invoke; whatever is not listed runs through "
+              "tool_invoke. Equivalent to setting EDA_AGENT_TOOLSET."),
     )
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
 

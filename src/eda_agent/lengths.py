@@ -152,11 +152,9 @@ NOT_LENGTHS: dict[str, frozenset[str]] = {
 ADDED: dict[str, frozenset[str]] = {
     "footprint_check_3d_model": frozenset({"tolerance"}),
     "lib_add_footprint_text": frozenset({"size"}),
-    "lib_add_footprint_via": frozenset({"size"}),
     "lib_add_footprint_vias": frozenset({"size"}),
     "lib_set_via_properties": frozenset({"size"}),
     "lib_set_footprint_mask": frozenset({"solder_expansion"}),
-    "pcb_place_via": frozenset({"size"}),
     "pcb_place_via_array": frozenset({"size"}),
     "pcb_place_vias": frozenset({"size"}),
     "pcb_drag_copper": frozenset({"via_at", "track"}),
@@ -204,7 +202,6 @@ LENGTH_STRINGS: dict[str, frozenset[str]] = {
 #: renamed and converted to it.
 NESTED_NAMES: dict[str, frozenset[str]] = {
     # The guard a lib_get_pad_geometry read gives (x_mils in a mil session).
-    "lib_set_pad_geometry": frozenset({"x_mm", "y_mm"}),
     "pcb_place_vias": frozenset({"size_mm", "hole_size_mm"}),
 }
 
@@ -231,10 +228,10 @@ CONDITIONAL: dict[str, Callable[[dict], frozenset[str]]] = {
 SELF_CONVERTING = frozenset({
     "lib_add_footprint_arc", "lib_add_footprint_bodies", "lib_add_footprint_fills",
     "lib_create_electrode",
-    "lib_add_footprint_pad", "lib_add_footprint_pads", "lib_add_footprint_regions",
-    "lib_add_footprint_text", "lib_add_footprint_track", "lib_add_footprint_tracks",
-    "lib_add_footprint_via", "lib_add_footprint_vias", "lib_redraw_assembly",
-    "lib_set_3d_body", "lib_set_pad_geometry", "lib_set_pad_properties",
+    "lib_add_footprint_pads", "lib_add_footprint_regions",
+    "lib_add_footprint_text", "lib_add_footprint_tracks",
+    "lib_add_footprint_vias", "lib_redraw_assembly",
+    "lib_set_3d_body", "lib_set_pad_properties",
     "lib_set_via_properties", "pcb_place_pad", "pcb_place_pads",
     "pcb_place_custom_pads",
 })
@@ -285,7 +282,6 @@ AS_GIVEN: dict[str, frozenset[str]] = {
 ALTIUM_NAMES: dict[str, str] = {
     "obj_query": "properties",
     "obj_modify": "set",
-    "obj_batch_modify": "operations",
 }
 
 
@@ -307,12 +303,8 @@ def plain_board_lengths(tool: str, args: Any) -> list[str]:
     key = ALTIUM_NAMES.get(tool)
     if key is None or not isinstance(args, dict):
         return []
-    if tool == "obj_batch_modify":
-        ops = [op for op in args.get(key) or [] if isinstance(op, dict)]
-        key = "set"
-    else:
-        ops = [args] + [{"object_type": args.get("object_type"), **item}
-                        for item in args.get("items") or [] if isinstance(item, dict)]
+    ops = [args] + [{"object_type": args.get("object_type"), **item}
+                    for item in args.get("items") or [] if isinstance(item, dict)]
     sep = "," if key == "properties" else "|"
     names: list[str] = []
     for op in ops:

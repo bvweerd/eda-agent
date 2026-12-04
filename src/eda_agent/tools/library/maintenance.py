@@ -383,7 +383,6 @@ def register(mcp):
         )
         return result
 
-    @mcp.tool()
     async def lib_batch_rename(
         assignments: list[dict[str, str]],
         library_path: str | None = None,

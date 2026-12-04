@@ -25,27 +25,9 @@ class TestExpensiveThreshold:
     def test_expensive_tools_registered(self):
         for name in (
             "proj_get_nets",
-            "proj_get_connectivity",
-            "proj_get_component_info",
             "proj_get_bom",
         ):
             assert name in BulkHintTracker._EXPENSIVE
-
-    def test_get_connectivity_trips_at_second_call(self):
-        first = BulkHintTracker.record_and_hint("proj_get_connectivity")
-        assert first is None
-        second = BulkHintTracker.record_and_hint("proj_get_connectivity")
-        assert second is not None
-        assert second["bulk_tool"] == "proj_get_connectivity_many"
-        assert "proj_get_connectivity_many" in second["hint"]
-
-    def test_get_component_info_trips_at_second_call(self):
-        first = BulkHintTracker.record_and_hint("proj_get_component_info")
-        assert first is None
-        second = BulkHintTracker.record_and_hint("proj_get_component_info")
-        assert second is not None
-        assert second["bulk_tool"] == "proj_get_component_info_many"
-        assert "proj_get_component_info_many" in second["hint"]
 
     def test_get_nets_trips_at_second_call_and_points_to_unfiltered(self):
         BulkHintTracker.record_and_hint("proj_get_nets")

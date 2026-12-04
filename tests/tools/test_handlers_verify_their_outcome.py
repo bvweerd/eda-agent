@@ -227,8 +227,7 @@ def test_footprint_primitives_are_placed_relative_to_the_footprint():
     PcbLib footprint sits at Altium's library origin.
     """
     text = _src("Library.pas")
-    for func in ("Lib_AddFootprintPad", "Lib_AddFootprintPads",
-                 "Lib_AddFootprintTrack", "Lib_AddFootprintTracks",
+    for func in ("Lib_AddFootprintPads", "Lib_AddFootprintTracks",
                  "Lib_AddFootprintArc", "Lib_AddFootprintText"):
         body = _decommented(_body(text, func))
         writes = re.findall(r"(?:Pad|Track|Arc|Text)\.\w*"

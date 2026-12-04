@@ -32,7 +32,7 @@ from tests.platform_marks import windows_only
 def tools():
     from eda_agent.tools import register_tools
     registry = ToolRegistry()
-    register_tools(registry)
+    register_tools(registry, "full")
     return registry
 
 

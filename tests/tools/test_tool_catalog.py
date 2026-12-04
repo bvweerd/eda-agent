@@ -98,7 +98,7 @@ def test_tool_invoke_runs_an_offline_tool(mcp):
 def test_tool_invoke_bad_args_returns_error(mcp):
     # An argument mistake surfaces as an error dict, not a raised exception.
     res = _invoke(mcp, "pcb_calc_impedance", {"geometry": "microstrip"})
-    assert "error" in res
+    assert "error" in res or res["result"]["ok"] is False
 
 
 def test_tool_invoke_catalog_through_invoke(mcp):

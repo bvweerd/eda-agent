@@ -51,28 +51,28 @@ def _gen(monkeypatch, tool, **kwargs):
 
 def test_a_batch_delete_filter_may_hold_a_semicolon(monkeypatch):
     """A signal harness's Vertices read x1,y1;x2,y2."""
-    _, sent = _gen(monkeypatch, "obj_batch_delete", operations=[
+    _, sent = _gen(monkeypatch, "obj_delete", items=[
         {"object_type": "eSignalHarness", "filter": "Vertices=1,1;2,2"}])
     assert sent and sent[0][1]["operations"].endswith(";filter=Vertices=1,1;2,2")
 
 
 def test_a_batch_delete_still_refuses_the_op_separator(monkeypatch):
-    out, sent = _gen(monkeypatch, "obj_batch_delete", operations=[
+    out, sent = _gen(monkeypatch, "obj_delete", items=[
         {"object_type": "eWire", "filter": "Name=a~~scope=project;object_type=eWire;filter="}])
     assert sent == [] and out["ok"] is False and "'~~'" in out["reason"]
 
 
 def test_a_batch_delete_still_refuses_a_semicolon_in_the_type(monkeypatch):
-    out, sent = _gen(monkeypatch, "obj_batch_delete", operations=[
+    out, sent = _gen(monkeypatch, "obj_delete", items=[
         {"object_type": "eWire;filter=", "filter": "Name=a"}])
     assert sent == [] and out["ok"] is False
 
 
 def test_a_batch_modify_filter_may_hold_a_semicolon_but_not_a_set(monkeypatch):
-    _, sent = _gen(monkeypatch, "obj_batch_modify", operations=[
+    _, sent = _gen(monkeypatch, "obj_modify", items=[
         {"object_type": "eSignalHarness", "filter": "Vertices=1,1;2,2", "set": "LineWidth=1"}])
     assert sent and "filter=Vertices=1,1;2,2;set=LineWidth=1" in sent[0][1]["operations"]
-    out, sent = _gen(monkeypatch, "obj_batch_modify", operations=[
+    out, sent = _gen(monkeypatch, "obj_modify", items=[
         {"object_type": "eLabel", "filter": "Text=a;SET=b", "set": "Text=c"}])
     assert sent == [] and out["ok"] is False
 

@@ -33,14 +33,14 @@ works elsewhere cannot be an undeclared identifier:
 | 17, component UniqueId | `UniqueId` on a placed component | no, nowhere | highest, and a wrong id costs the next Update PCB |
 | 18, pin owner part | `OwnerPartId` | yes, by two independent reference scripts | medium, behavioural not declarative |
 | 6, mirrored text | `MirrorFlag` | yes, `PCB.pas` | lowest |
-| 20, bulk vias | `Size`, `HoleSize`, `LowLayer`, `HighLayer` on a via | yes, `PCB_PlaceVia` | low |
+| 20, bulk vias | `Size`, `HoleSize`, `LowLayer`, `HighLayer` on a via | yes, `PCB_PlaceVias` | low |
 | 20, track width | `Width` on a track, now in fractions of a mil | yes, `PCB_PlaceTrack` | low |
 | 22, text size | `Size`, `Width` on a board text | yes, `Lib_AddFootprintText` | low |
 | 22, silkscreen restore | `MoveToXY` on a designator | yes, `Generic.pas`, on components | low |
 | 22, silkscreen anchors | `ChangeNameAutoposition` | yes, `PCB_AutoplaceSilkscreen` before this change | low |
 | 23, via template | `CopyTo` on a via's template link | yes, `Library.pas`, on footprints only | highest, and it can stop the loop |
 | 23, via mode | `Mode` on a via | yes, on pads, `PCB.pas` | medium |
-| 23, via size | `Size`, `HoleSize` on a via | yes, `PCB_PlaceVia` | low |
+| 23, via size | `Size`, `HoleSize` on a via | yes, `PCB_PlaceVias` | low |
 | 23, Routing Via rule | `PreferedWidth`, `PreferedHoleWidth`, `MinHoleWidth`, `MaxHoleWidth` | no, nowhere | high, and it can stop the loop |
 | 25, DbLib connection | `ConnectionString`, `LoginPrompt`, `Connected` on an ADO connection | no, nowhere | highest, and it can stop the loop |
 | 25, DbLib query | `Connection` on an ADO query | no, nowhere | highest, and it can stop the loop |
@@ -49,7 +49,7 @@ works elsewhere cannot be an undeclared identifier:
 | 25, DbLib placement | `AddSchObject`, `SetState_Orientation` | yes, `Gen_PlaceSchComponentFromLibrary` | low |
 | 26, repour | `PolygonRepour` on the system options | no, nowhere | high, and it can stop the loop |
 | 26, ECO direction | `AddStringParameter` with `Action=UpdateMe` | yes, `Proj_UpdatePCB` | high, and executing it edits the board |
-| 26, exact vias | `Size`, `HoleSize` on a via, in fractions of a mil | yes, `PCB_PlaceVia` | low |
+| 26, exact vias | `Size`, `HoleSize` on a via, in fractions of a mil | yes, `PCB_PlaceVias` | low |
 | 26, replicated part | `RegisterSchObjectInContainer` | yes, `Generic.pas` | medium |
 | 26, footprint target | `CurrentComponent` | yes, `Lib_SetDesignator` | low |
 | 26, copied footprint | `MoveByXY` on a footprint's primitives | yes, `Library.pas`, on a 3D body | medium |
@@ -131,7 +131,6 @@ works elsewhere cannot be an undeclared identifier:
 | 42, rule answers | `FindDominantRuleForObject`, `FindDominantRuleForObjectPair`, `Scope1Includes`, `CheckUnaryScope` | no, nowhere | low, reads only; ran live |
 | 42, net clean-up | `CleanNet` on the board | no, nowhere | medium, edits routing; ran live |
 | 42, drill pairs | `IsBackdrill`, `PlotDrillGuide`, `PlotDrillDrawing` on a drill pair | no, nowhere | low, ran live and restored |
-| 42, part 3D | `SaveModelToFile` on a placed part | no, nowhere | low, writes a file only; ran live |
 | 42, fast lookup | `GetPcbComponentByRefDes` on the board | no, nowhere | medium, every designator lookup runs it first; ran live, with the walk behind it |
 | 42, generic board properties | `HolePositiveTolerance`, `MitreCorners`, `BorderWidth`, `EnablePinSwapping`, `BarCodeShowText` | no, nowhere | low, ran live and read back |
 | 42, multiline text | `Multiline` on a board text | yes, `PCB_PlaceText` (a justified text is framed) | low, ran live and read back |

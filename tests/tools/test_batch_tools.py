@@ -62,8 +62,7 @@ class TestBulkHintEquivalents:
         assert "obj_create" in BulkHintTracker.BULK_EQUIVALENTS
         assert "obj_delete" in BulkHintTracker.BULK_EQUIVALENTS
         assert "obj_modify" in BulkHintTracker.BULK_EQUIVALENTS
-        assert "proj_get_connectivity" in BulkHintTracker.BULK_EQUIVALENTS
-        assert "proj_get_component_info" in BulkHintTracker.BULK_EQUIVALENTS
+        assert "proj_get_nets" in BulkHintTracker.BULK_EQUIVALENTS
 
     def test_bulk_nudge_targets_are_valid(self):
         # Every nudged tool must point at a bulk equivalent whose name
@@ -84,7 +83,7 @@ class TestBatchCreate:
         sent = _install_fake_bridge(monkeypatch, "eda_agent.tools.generic")
         from eda_agent.tools import generic as g
         tools = _capture(g, "register_generic_tools")
-        await tools["obj_batch_create"](operations=[
+        await tools["obj_create"](items=[
             {"object_type": "eNetLabel",
              "properties": "Text=VCC|Location.X=100|Location.Y=200"},
             {"object_type": "eNetLabel",
@@ -102,8 +101,8 @@ class TestBatchCreate:
         _install_fake_bridge(monkeypatch, "eda_agent.tools.generic")
         from eda_agent.tools import generic as g
         tools = _capture(g, "register_generic_tools")
-        result = await tools["obj_batch_create"](operations=[])
-        assert "error" in result
+        result = await tools["obj_create"](items=[])
+        assert "error" in result or result.get("ok") is False
 
     @pytest.mark.asyncio
     async def test_missing_object_type_is_refused_not_dropped(self, monkeypatch):
@@ -111,7 +110,7 @@ class TestBatchCreate:
         sent = _install_fake_bridge(monkeypatch, "eda_agent.tools.generic")
         from eda_agent.tools import generic as g
         tools = _capture(g, "register_generic_tools")
-        out = await tools["obj_batch_create"](operations=[
+        out = await tools["obj_create"](items=[
             {"object_type": "eJunction", "properties": "Location.X=1"},
             {"properties": "Text=orphan"},
         ])
@@ -127,7 +126,7 @@ class TestBatchDelete:
         tools = _capture(g, "register_generic_tools")
         # Both filters are empty, so this really is a delete-all sweep
         # and needs the same confirmation obj_delete demands.
-        await tools["obj_batch_delete"](confirm_delete_all=True, operations=[
+        await tools["obj_delete"](confirm_delete_all=True, items=[
             {"scope": "active_doc", "object_type": "eNoERC", "filter": ""},
             {"scope": "project", "object_type": "eJunction", "filter": ""},
         ])

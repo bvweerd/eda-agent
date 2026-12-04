@@ -59,12 +59,12 @@ SESSION = {
     "SlotSession", "SlotStartTick", "QueueNoteTick",
     # The tool call holding the turn, and when its last command finished.
     "HoldCall", "HoldStartTick", "LastDoneTick", "JustPicked",
-    # Dashboard.
+    # The status window.
     "HidePingsFlag", "OnlySlowFlag", "AlwaysOnTopFlag", "PausedFlag",
     "RenewRequested", "SpinnerFrame", "InFlightCommand", "InFlightStartMs",
     "InFlightActive", "FilterText", "PerfNames", "PerfCountStrs",
-    "PerfTotalStrs", "PerfMaxStrs", "LastActivityTick", "LastPingMs",
-    "OpenWebEnabled", "SavedHintHidePause", "StatusStartTick",
+    "PerfTotalStrs", "PerfMaxStrs", "LastActivityTick",
+    "SavedHintHidePause", "StatusStartTick",
     "StatusRequestCount", "StatusLastCommand", "StatusTotalAltiumMs",
 }
 

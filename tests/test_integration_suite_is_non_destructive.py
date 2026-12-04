@@ -112,7 +112,7 @@ def test_the_scan_sees_the_commands_it_should():
 def test_the_detector_recognises_a_mutating_command():
     """Pin the classifier, so the check cannot pass by never matching."""
     assert _is_mutating("library.add_pins")
-    assert _is_mutating("pcb.place_via")
+    assert _is_mutating("pcb.place_vias")
     assert _is_mutating("generic.batch_modify")
     assert not _is_mutating("application.ping")
     assert not _is_mutating("pcb.get_components")

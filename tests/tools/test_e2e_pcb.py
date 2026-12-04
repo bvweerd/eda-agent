@@ -91,30 +91,6 @@ def test_pcb_batch_move_components(e2e_bridge):
     assert comps["R2"]["rotation"] == 90
 
 
-def test_pcb_place_via_roundtrip(e2e_bridge):
-    # Board starts with no vias.
-    assert e2e_bridge.send_command("pcb.get_vias", timeout=5.0)["count"] == 0
-
-    res = e2e_bridge.send_command(
-        "pcb.place_via",
-        {"x": "500", "y": "600", "net": "GND", "size": "50", "hole_size": "28"},
-        timeout=5.0,
-    )
-    assert res["placed"] is True and res["x"] == 500 and res["y"] == 600
-
-    vias = e2e_bridge.send_command("pcb.get_vias", timeout=5.0)
-    assert vias["count"] == 1
-    v = vias["vias"][0]
-    assert v["x"] == 500 and v["y"] == 600 and v["net"] == "GND"
-    assert set(v) == {"x", "y", "net", "size", "hole_size", "low_layer", "high_layer"}
-
-
-def test_pcb_place_via_requires_coords(e2e_bridge):
-    from eda_agent.bridge.altium_bridge import AltiumCommandError
-    with pytest.raises(AltiumCommandError):
-        e2e_bridge.send_command("pcb.place_via", {"net": "GND"}, timeout=5.0)
-
-
 def test_pcb_get_unrouted_nets(e2e_bridge):
     res = e2e_bridge.send_command("pcb.get_unrouted_nets", timeout=5.0)
     assert res["net_count"] == 1

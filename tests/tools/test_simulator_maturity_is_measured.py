@@ -120,6 +120,10 @@ def _commands_by_tool() -> dict[str, list[str]]:
                 continue
             if tool_metadata(fn.name)["category"] == "other":
                 continue
+            # A tool is registered with @mcp.tool(); an inner helper that
+            # shares a tool-like name is not one.
+            if not any("tool" in ast.unparse(d) for d in fn.decorator_list):
+                continue
             cmds = _literal_sends(fn)
             seen, todo = set(), list(_called_names(fn))
             while todo:

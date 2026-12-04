@@ -49,14 +49,11 @@ longer advertised on their own; every one still runs by name through
   `app_menu(how="run")`), `pcb_body` and
   `app_checkpoints` (`app_checkpoint` is `app_checkpoints(action="make")`).
   Their names carry no verb.
-- A single tool whose list twin takes the same fields is hidden behind the
-  twin: `pcb_place_via` behind `pcb_place_vias`, `proj_get_component_info`
-  behind `proj_get_component_info_many`, `proj_get_connectivity` behind
-  `proj_get_connectivity_many`, and the single footprint pad, track and via
-  writers behind their list tools.
-- The batch tools are the single tool's `items`: `obj_batch_modify`,
-  `obj_batch_create` and `obj_batch_delete` are `obj_modify`,
-  `obj_create` and `obj_delete` given `items`.
+- No tool has a single-item twin: a list tool with a list of one does the
+  single job (`pcb_place_vias`, `proj_get_component_info_many`,
+  `proj_get_connectivity_many`, the footprint pad, track and via writers),
+  and a batch is the single tool's `items` (`obj_modify`, `obj_create`,
+  `obj_delete`, `lib_rename_component`, `lib_set_pad_properties`).
 
 ## Rename map
 
@@ -100,7 +97,7 @@ longer advertised on their own; every one still runs by name through
 | compile_project | proj_compile |
 | load_project_sheets | proj_load_sheets |
 | get_bom | proj_get_bom |
-| get_component_info | proj_get_component_info |
+| get_component_info | proj_get_component_info_many |
 | get_component_info_many | proj_get_component_info_many |
 | export_pdf | proj_export_pdf |
 | cross_probe | proj_cross_probe |
@@ -123,7 +120,7 @@ longer advertised on their own; every one still runs by name through
 | get_open_projects | proj_list_open |
 | get_messages | proj_get_messages |
 | find_component | proj_find_component |
-| get_connectivity | proj_get_connectivity |
+| get_connectivity | proj_get_connectivity_many |
 | get_connectivity_many | proj_get_connectivity_many |
 | force_recompile | proj_force_recompile |
 | get_compile_freshness | proj_get_compile_freshness |
@@ -145,9 +142,9 @@ longer advertised on their own; every one still runs by name through
 | modify_objects | obj_modify |
 | create_object | obj_create |
 | delete_objects | obj_delete |
-| batch_modify | obj_batch_modify |
-| batch_create | obj_batch_create |
-| batch_delete | obj_batch_delete |
+| batch_modify | obj_modify (items) |
+| batch_create | obj_create (items) |
+| batch_delete | obj_delete (items) |
 | copy_objects | obj_copy |
 | get_object_count | obj_count |
 | select_objects | obj_select |

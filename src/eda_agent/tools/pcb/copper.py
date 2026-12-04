@@ -997,56 +997,6 @@ def register(mcp):
         return result
 
     @mcp.tool()
-    async def pcb_place_via(
-        x: float,
-        y: float,
-        net: str = "",
-        size: float = 50,
-        hole_size: float = 28,
-        low_layer: str = "TopLayer",
-        high_layer: str = "BottomLayer",
-        size_mm: float | None = None,
-        hole_size_mm: float | None = None,
-    ) -> dict[str, Any]:
-        """Place a via at specific coordinates on the active PCB.
-
-        Sizes take fractions of a mil, or millimetres through ``size_mm``
-        and ``hole_size_mm``. A hole as wide as the pad is refused.
-
-        Args:
-            x: Via X position in mils
-            y: Via Y position in mils
-            net: Net name to assign (optional, empty = no net)
-            size: Via pad diameter in mils (default 50)
-            hole_size: Drill hole diameter in mils (default 28)
-            low_layer: Start layer (default "TopLayer")
-            high_layer: End layer (default "BottomLayer")
-            size_mm: pad diameter in mm, used instead of ``size``
-            hole_size_mm: hole diameter in mm, used instead of
-                ``hole_size``
-
-        Returns:
-            Dictionary with placed via position and size (mils)
-        """
-        if size_mm is not None:
-            size = float(size_mm) * MILS_PER_MM
-        if hole_size_mm is not None:
-            hole_size = float(hole_size_mm) * MILS_PER_MM
-        bridge = get_bridge()
-        params: dict[str, Any] = {
-            "x": _mils(x),
-            "y": _mils(y),
-            "size": _mils(size),
-            "hole_size": _mils(hole_size),
-            "low_layer": low_layer,
-            "high_layer": high_layer,
-        }
-        if net:
-            params["net"] = net
-        result = await bridge.send_command_async("pcb.place_via", params)
-        return result
-
-    @mcp.tool()
     async def pcb_place_tracks(
         tracks: list[dict[str, Any]] | None = None,
         board_path: str = "",

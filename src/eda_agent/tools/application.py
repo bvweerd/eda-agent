@@ -269,11 +269,10 @@ def register_meta_tools(mcp):
         loading every schema.
 
         Filters (all optional, AND-combined):
-            category: core, application, project, library, generic,
+            category: application, project, library, generic,
                 schematic, pcb, audit, design, simulation, routing, meta,
-                parts, altium365. "core" is the
-                EDA-agnostic main flow and the usual start. No filter
-                returns the live ``categories`` map.
+                parts, altium365. No filter returns the live
+                ``categories`` map.
             maturity: ``offline`` (no Altium), ``simulator`` or
                 ``live_only``.
             interaction: readonly | silent | modal | partial. ``modal``
@@ -281,9 +280,9 @@ def register_meta_tools(mcp):
                 incomplete.
             query: case-insensitive substring of the name or description.
             with_description: include the one-line summary per tool.
-            with_schema: include parameters and required list; needed
-                before tool_invoke under the minimal toolset. Capped, so
-                filter first.
+            with_schema: include the whole description, parameters and
+                required list; needed before tool_invoke on a tool that
+                is not listed. Capped, so filter first.
 
         Returns ``{count, tools:[{name, category, maturity, interaction
         [, description][, parameters, required]}], categories:{cat: n}}``.
@@ -323,6 +322,8 @@ def register_meta_tools(mcp):
                 # A FastMCP tool and a captured ToolSpec both expose
                 # inputSchema, so this reads the same in either toolset.
                 schema = getattr(t, "inputSchema", None) or {}
+                # The whole docstring: the listing leaves out Returns.
+                rec["description"] = desc
                 rec["parameters"] = schema.get("properties", {})
                 rec["required"] = schema.get("required", [])
             out.append(rec)
@@ -354,8 +355,8 @@ def register_meta_tools(mcp):
         name without ever loading its schema. ``arguments`` is the tool's
         keyword-argument dict.
 
-        GET THE ARGUMENT NAMES FIRST. Under the minimal toolset no schema
-        is loaded up front, so call
+        GET THE ARGUMENT NAMES FIRST. A tool that is not listed has no
+        schema loaded up front, so call
         ``tool_catalog(query="<name>", with_schema=True)`` and use the
         ``parameters``/``required`` it returns. Guessing is a real failure
         mode: several tools take names that look obvious but are not
@@ -390,10 +391,6 @@ def register_meta_tools(mcp):
                 out = {"tool": name, "result": content[0].text}
         else:
             out = {"tool": name, "result": content}
-        from .folds import FOLDED_BATCH
-        if name in FOLDED_BATCH:
-            out["note"] = (f"{name} is now {FOLDED_BATCH[name]}(items=[...]), "
-                           "which runs the same handler")
         return out
 
 

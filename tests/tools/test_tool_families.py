@@ -40,9 +40,6 @@ def test_no_member_is_advertised_and_every_member_is_kept(altium):
         assert members, f"{fold_name} captured no member"
         assert not advertised & set(members.values())
         assert set(members.values()) <= set(altium.hidden)
-    for single, bulk in folds.HIDDEN.items():
-        assert single in altium.hidden and single not in advertised
-        assert bulk in advertised
 
 
 def test_the_named_members_all_exist(altium):
@@ -94,11 +91,6 @@ def test_the_catalog_lists_members_with_how_to_reach_them(altium):
     out = _run(altium.call_tool("tool_catalog", {"query": "pcb_place_3d_body"}))
     rows = {t["name"]: t for t in out["tools"]}
     assert rows["pcb_place_3d_body"]["reach"].startswith("pcb_body(kind='step'")
-    out = _run(altium.call_tool("tool_catalog", {
-        "query": "pcb_place_via", "with_schema": True}))
-    rows = {t["name"]: t for t in out["tools"]}
-    assert rows["pcb_place_via"]["reach"].startswith("pcb_place_vias")
-    assert "size_mm" in rows["pcb_place_via"]["parameters"]
 
 
 def test_the_description_names_every_kind_and_its_arguments(altium):
@@ -120,7 +112,6 @@ def test_a_family_takes_its_members_most_demanding_metadata(altium):
 def test_call_form_and_reach_name_the_advertised_tool():
     assert folds.call_form("audit_find_acute_angles") == "audit kind=acute_angles"
     assert folds.call_form("app_run_ui_command") == "app_menu how=drive"
-    assert folds.call_form("pcb_place_via") == "pcb_place_vias"
     assert folds.call_form("pcb_get_vias") == "pcb_get_vias"
     assert folds.reach_of("pcb_get_vias") is None
 

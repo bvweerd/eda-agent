@@ -214,7 +214,7 @@ _NO_EDIT_VERBS_EXACT = (
     "autosave", "stop_server", "exit_active_command", "compile",
     "force_recompile", "cross_probe", "run_erc", "run_drc",
     "generate_output", "footprint_export", "extract_intlib", "search",
-    "library_lookup", "dashboard_snapshot", "output_panel", "explain_pin",
+    "library_lookup", "output_panel", "explain_pin",
     "crossref_net", "run_simulation", "run_spice_deck", "diag_workspace",
     "set_current_component", "set_current_footprint", "rewrite_file",
     "load_project_sheets",

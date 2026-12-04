@@ -91,9 +91,9 @@ def test_no_handler_assigns_a_net_without_joining_it(functions):
 
 
 def test_the_handlers_that_were_reported_are_bound(functions):
-    """The two the report named, by name, so a rename cannot quietly
-    drop them from the sweep above."""
-    for name in ("PCB_PlaceVia", "PCB_PlaceComponent"):
+    """The one the report named that is still a handler, by name, so a
+    rename cannot quietly drop it from the sweep above."""
+    for name in ("PCB_PlaceComponent",):
         assert "BindPrimitiveToNet(" in functions[name], (
             f"{name} is back to assigning the net without joining it")
 

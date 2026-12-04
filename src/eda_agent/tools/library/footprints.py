@@ -22,7 +22,6 @@ from ...preferences import if_the_user_insists
 from ...units import MILS_PER_MM, format_length, length_in, normalise_units
 from ...via_structures import via_structure_number
 from ..bulk import bulk_items_by
-from ..bulk_hints import BulkHintTracker
 from . import (
     _GEOMETRY_TIMEOUT,
     _LAST_NEW,
@@ -47,7 +46,6 @@ from . import (
     _links_together,
     _only_open_pcblib,
     _open_document,
-    _pad_corner_pct,
     _pad_geometry_problem,
     _pad_summary,
     _pads_payload,
@@ -787,141 +785,6 @@ def register(mcp):
         }
 
     @mcp.tool()
-    async def lib_add_footprint_pad(
-        designator: str,
-        x: float,
-        y: float,
-        x_size: float | None = None,
-        y_size: float | None = None,
-        hole_size: float = 0,
-        shape: str = "rectangular",
-        layer: str = "TopLayer",
-        rotation: int = 0,
-        corner_radius: int = 25,
-        footprint_name: str = "",
-        units: str = "mil",
-        corner_radius_length: float | None = None,
-        compared: str = "",
-    ) -> dict[str, Any]:
-        """Add a pad to a footprint: the named one, or the current one.
-
-        A footprint new from lib_create_footprint takes lands only with
-        ``compared``, the id footprint_compare_drawing returned for them.
-
-        Args:
-            designator: Pad designator (e.g., "1", "2")
-            x, y: Pad position.
-            x_size, y_size: Pad size (default 60 mil).
-            hole_size: Drill size; 0 for SMD. A drilled pad is
-                through-hole (MultiLayer); a hole-less one is SMD on
-                ``layer``.
-            shape: "round", "rectangular", "octagonal" or "roundrect".
-                An oval is "round" with x_size != y_size. Another word
-                (e.g. "rectangle") is refused and no pad is added.
-            layer: SMD pad layer ("TopLayer"/"BottomLayer").
-            rotation: Pad rotation in degrees
-            corner_radius: roundrect corner radius, % (Altium's unit).
-            corner_radius_length: or the radius as a length, converted to
-                that % of half the shortest side (so resizing the pad
-                later changes it).
-            footprint_name: footprint to write into; empty uses the
-                current one. A name is made current first, refusing if
-                it cannot.
-            units: "mil" (default) or "mm", for every length and
-                coordinate here; mm values are kept exact.
-
-        Returns:
-            Dictionary confirming pad addition
-        """
-        if _grouped_designators([{"designator": designator}]):
-            return {"ok": False, "reason": f"one pad per designator; split {designator!r}"}
-        unchecked = _unchecked_lands(footprint_name, 1, compared)
-        if unchecked:
-            return unchecked
-        skipped = _lands_skipped(footprint_name)
-        refusal = _units_refusal(units)
-        if refusal:
-            return refusal
-        bridge = get_bridge()
-        params_x = length_in(units, 60) if x_size is None else x_size
-        params_y = length_in(units, 60) if y_size is None else y_size
-        params: dict[str, Any] = {
-            "designator": designator,
-            "x": format_length(x),
-            "y": format_length(y),
-            "x_size": format_length(
-                length_in(units, 60) if x_size is None else x_size),
-            "y_size": format_length(
-                length_in(units, 60) if y_size is None else y_size),
-            "hole_size": format_length(hole_size),
-            "shape": shape,
-            "layer": layer,
-            "rotation": rotation,
-            "corner_radius": _pad_corner_pct(
-                {"corner_radius": corner_radius,
-                 "corner_radius_length": corner_radius_length,
-                 "x_size": params_x, "y_size": params_y}, units),
-        }
-        if footprint_name:
-            params["footprint_name"] = footprint_name
-        result = await bridge.send_command_async(
-            "library.add_footprint_pad", _with_units(params, units))
-        hint = BulkHintTracker.record_and_hint("lib_add_footprint_pad")
-        if hint and isinstance(result, dict):
-            result["_hint_bulk"] = hint
-        if skipped and isinstance(result, dict):
-            result["unchecked"] = skipped
-        return result
-
-    @mcp.tool()
-    async def lib_add_footprint_via(
-        x: float,
-        y: float,
-        size: float = 40,
-        hole_size: float = 20,
-        footprint_name: str = "",
-        units: str = "mil",
-        library_path: str = "",
-    ) -> dict[str, Any]:
-        """Add a through-stack via to a footprint: the named one, or the current one.
-
-        The via spans top to bottom. Its position is relative to the
-        footprint origin, like a pad's. It goes into the focused PCB
-        library; give ``library_path`` to refuse when that is not the one
-        you mean.
-
-        Args:
-            x, y: Via centre, relative to the footprint origin.
-            size: Via diameter (default 40 mil).
-            hole_size: Drill diameter (default 20 mil). Must be below size.
-            footprint_name: footprint to write into; empty uses the
-                current one.
-            units: "mil" (default) or "mm", for every length here.
-            library_path: Full path to the .PcbLib. When given, the call
-                refuses unless that library is the focused one.
-
-        Returns:
-            Dictionary confirming the via was added
-        """
-        refusal = _units_refusal(units)
-        if refusal:
-            return refusal
-        bridge = get_bridge()
-        params: dict[str, Any] = {
-            "x": format_length(x),
-            "y": format_length(y),
-            "size": format_length(size),
-            "hole_size": format_length(hole_size),
-        }
-        if footprint_name:
-            params["footprint_name"] = footprint_name
-        if library_path:
-            params["library_path"] = library_path
-        result = await bridge.send_command_async(
-            "library.add_footprint_via", _with_units(params, units))
-        return result
-
-    @mcp.tool()
     async def lib_add_footprint_vias(
         vias: list[dict[str, Any]],
         size: float = 40,
@@ -1326,58 +1189,6 @@ def register(mcp):
             result["unchecked"] = skipped
         if custom_result and isinstance(result, dict):
             result["custom_pads"] = custom_result
-        return result
-
-    @mcp.tool()
-    async def lib_add_footprint_track(
-        x1: float,
-        y1: float,
-        x2: float,
-        y2: float,
-        width: float | None = None,
-        layer: str = "TopOverlay",
-        footprint_name: str = "",
-        units: str = "mil",
-    ) -> dict[str, Any]:
-        """Add a track to the current footprint (for silkscreen/courtyard).
-
-        Args:
-            x1: Start X in mils
-            y1: Start Y in mils
-            x2: End X in mils
-            y2: End Y in mils
-            width: Track width in mils
-            layer: Layer name. Default "TopOverlay" (silkscreen). Any
-                Altium layer is accepted, e.g. "BottomOverlay" or
-                "Mechanical1".."Mechanical16" for courtyard / assembly
-                outlines.
-            footprint_name: footprint to write into. Empty uses the
-                editor's current footprint; a name makes that footprint
-                current first and refuses if it cannot.
-            units: "mil" (default) or "mm", for every length and
-                coordinate here, kept exact rather than rounded to
-                whole mils.
-
-        Returns:
-            Dictionary confirming track addition
-        """
-        bridge = get_bridge()
-        refusal = _units_refusal(units)
-        if refusal:
-            return refusal
-        params: dict[str, Any] = {
-            "x1": format_length(x1), "y1": format_length(y1),
-            "x2": format_length(x2), "y2": format_length(y2),
-            "width": format_length(
-                length_in(units, 10) if width is None else width),
-            "layer": layer}
-        if footprint_name:
-            params["footprint_name"] = footprint_name
-        result = await bridge.send_command_async(
-            "library.add_footprint_track", _with_units(params, units))
-        hint = BulkHintTracker.record_and_hint("lib_add_footprint_track")
-        if hint and isinstance(result, dict):
-            result["_hint_bulk"] = hint
         return result
 
     @mcp.tool()
@@ -2924,7 +2735,6 @@ def register(mcp):
         return await bridge.send_command_async(
             "library.set_pad_properties", _with_units(params, units))
 
-    @mcp.tool()
     async def lib_set_pad_geometry(
         footprint_name: str,
         rows: list[dict[str, Any]],

@@ -45,11 +45,9 @@ _MATURITY_NOTE = {
 }
 
 _CATEGORY_ORDER = [
-    # "core" first: it holds the EDA-agnostic main flow (review_design,
-    # get_board_info, list_components, list_nets, run_drc, run_erc), which
-    # is where a reader starts. Unlisted categories are appended after
-    # these, so a new one is never dropped, only badly placed.
-    "core", "meta", "parts", "application", "project", "library", "schematic",
+    # Unlisted categories are appended after these, so a new one is never
+    # dropped, only badly placed.
+    "meta", "parts", "application", "project", "library", "schematic",
     "generic", "pcb", "audit", "design", "simulation", "routing", "other",
 ]
 
@@ -61,7 +59,7 @@ def _collect() -> list[dict]:
     from eda_agent.tools import register_tools
 
     mcp = FastMCP("gen")
-    register_tools(mcp)
+    register_tools(mcp, "full")
     from eda_agent.tools.folds import call_form
 
     tools = list(asyncio.run(mcp.list_tools()))

@@ -28,8 +28,7 @@ from eda_agent.tools import library as library_module
 from tests.support import REPO, fake_mcp_into
 
 SCRIPTS = REPO / "scripts" / "altium"
-WRITERS = ["Lib_AddFootprintPad", "Lib_AddFootprintPads", "Lib_AddFootprintTrack",
-           "Lib_AddFootprintTracks", "Lib_AddFootprintArc"]
+WRITERS = ["Lib_AddFootprintPads", "Lib_AddFootprintTracks", "Lib_AddFootprintArc"]
 
 
 def _routine(name: str) -> str:
@@ -94,9 +93,7 @@ def _tools(monkeypatch):
 
 
 @pytest.mark.parametrize("tool,kwargs", [
-    ("lib_add_footprint_pad", {"designator": "1", "x": 0, "y": 0}),
     ("lib_add_footprint_pads", {"pads": [{"designator": "1", "x": 0, "y": 0}]}),
-    ("lib_add_footprint_track", {"x1": 0, "y1": 0, "x2": 10, "y2": 0}),
     ("lib_add_footprint_tracks", {"tracks": [{"x1": 0, "y1": 0, "x2": 10, "y2": 0}]}),
     ("lib_add_footprint_arc", {"x_center": 0, "y_center": 0, "radius": 10}),
 ])

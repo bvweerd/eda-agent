@@ -101,10 +101,10 @@ def test_an_unknown_scope_sends_nothing(monkeypatch, tool, kw):
 
 
 @pytest.mark.parametrize("tool,kw", [
-    ("obj_batch_modify", {"operations": [
+    ("obj_modify", {"items": [
         {"scope": _SHEET, "object_type": "eNetLabel", "filter": "Text=A",
          "set": "Text=B"}]}),
-    ("obj_batch_delete", {"operations": [
+    ("obj_delete", {"items": [
         {"scope": _SHEET, "object_type": "eNetLabel", "filter": "Text=A"}]}),
 ])
 def test_batches_name_the_document_too(monkeypatch, tool, kw):
@@ -112,7 +112,7 @@ def test_batches_name_the_document_too(monkeypatch, tool, kw):
     asyncio.run(tools[tool](**kw))
     assert "scope=doc:" + _SHEET + ";" in bridge.sent[-1][1]["operations"]
     tools, bridge = _tools(monkeypatch)
-    kw["operations"][0]["scope"] = "PD Controller"
+    kw["items"][0]["scope"] = "PD Controller"
     out = asyncio.run(tools[tool](**kw))
     assert out["error"] == "INVALID_SCOPE" and not bridge.sent
 
@@ -135,7 +135,7 @@ def test_a_create_refuses_a_scope_it_would_ignore(monkeypatch):
     """A create goes on the document in front; a scope naming another
     sheet was dropped without a word."""
     tools, bridge = _tools(monkeypatch)
-    out = asyncio.run(tools["obj_batch_create"](operations=[
+    out = asyncio.run(tools["obj_create"](items=[
         {"scope": _SHEET, "object_type": "eNetLabel",
          "properties": "Text=A"}]))
     assert out["error"] == "SCOPE_NOT_SUPPORTED" and not bridge.sent

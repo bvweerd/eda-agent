@@ -320,47 +320,10 @@ object StatusForm: TStatusForm
     Align = alTop
     BevelOuter = bvNone
     Color = $00353535
-    object btn_OpenWeb: TPanel
+    object btn_Pause: TPanel
       Left = 8
       Top = 4
-      Width = 118
-      Height = 24
-      BevelOuter = bvNone
-      Caption = 'Dashboard'
-      Color = $00404040
-      Cursor = crDefault
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = $00808080
-      Font.Height = -11
-      Font.Name = 'Segoe UI'
-      Font.Style = []
-      ParentFont = False
-      TabOrder = 0
-      OnClick = btn_OpenWebClick
-      OnMouseEnter = btn_OpenWebEnter
-      OnMouseLeave = btn_OpenWebLeave
-      object ico_OpenWeb: TLabel
-        Left = 9
-        Top = 5
-        Width = 16
-        Height = 16
-        AutoSize = False
-        Caption = #59252
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = $00808080
-        Font.Height = -12
-        Font.Name = 'Segoe MDL2 Assets'
-        Font.Style = []
-        ParentFont = False
-        Transparent = True
-        OnClick = btn_OpenWebClick
-        OnMouseEnter = btn_OpenWebEnter
-      end
-    end
-    object btn_Pause: TPanel
-      Left = 131
-      Top = 4
-      Width = 118
+      Width = 180
       Height = 24
       BevelOuter = bvNone
       Caption = 'Pause'
@@ -377,7 +340,7 @@ object StatusForm: TStatusForm
       OnMouseEnter = btn_PauseEnter
       OnMouseLeave = btn_PauseLeave
       object ico_Pause: TLabel
-        Left = 16
+        Left = 47
         Top = 5
         Width = 16
         Height = 16
@@ -394,7 +357,7 @@ object StatusForm: TStatusForm
         OnMouseEnter = btn_PauseEnter
       end
       object ico_Resume: TLabel
-        Left = 16
+        Left = 47
         Top = 5
         Width = 16
         Height = 16
@@ -413,9 +376,9 @@ object StatusForm: TStatusForm
       end
     end
     object btn_Renew: TPanel
-      Left = 254
+      Left = 192
       Top = 4
-      Width = 118
+      Width = 180
       Height = 24
       BevelOuter = bvNone
       Caption = 'Renew'
@@ -432,7 +395,7 @@ object StatusForm: TStatusForm
       OnMouseEnter = btn_RenewEnter
       OnMouseLeave = btn_RenewLeave
       object ico_Renew: TLabel
-        Left = 19
+        Left = 50
         Top = 5
         Width = 16
         Height = 16
@@ -2211,62 +2174,6 @@ object StatusForm: TStatusForm
         Font.Style = []
         ParentFont = False
       end
-    end
-  end
-  object pnl_Footer: TPanel
-    Left = 0
-    Top = 576
-    Width = 380
-    Height = 24
-    Align = alBottom
-    BevelOuter = bvNone
-    Color = $00404040
-    object lbl_FooterHint: TLabel
-      Left = 8
-      Top = 5
-      Width = 60
-      Height = 14
-      AutoSize = False
-      Caption = 'Standalone:'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = $00808080
-      Font.Height = -10
-      Font.Name = 'Segoe UI'
-      Font.Style = []
-      ParentFont = False
-    end
-    object lbl_LaunchCmd: TLabel
-      Left = 68
-      Top = 5
-      Width = 272
-      Height = 14
-      AutoSize = False
-      EllipsisPosition = epEndEllipsis
-      Caption = 'python -m eda_agent.server dashboard --port 8766'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = $00A0A0A0
-      Font.Height = -10
-      Font.Name = 'Consolas'
-      Font.Style = []
-      ParentFont = False
-    end
-    object btn_CopyCmd: TPanel
-      Left = 344
-      Top = 3
-      Width = 28
-      Height = 18
-      BevelOuter = bvNone
-      Caption = #59592
-      Color = $00545454
-      Cursor = crHandPoint
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = $00E5E5E5
-      Font.Height = -12
-      Font.Name = 'Segoe MDL2 Assets'
-      Font.Style = []
-      ParentFont = False
-      TabOrder = 0
-      OnClick = btn_CopyCmdClick
     end
   end
   object btn_Wake: TButton

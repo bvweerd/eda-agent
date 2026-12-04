@@ -31,8 +31,6 @@ class BulkHintTracker:
     _EXPENSIVE_THRESHOLD = 2
     _EXPENSIVE: frozenset[str] = frozenset({
         "proj_get_nets",
-        "proj_get_connectivity",
-        "proj_get_component_info",
         "proj_get_stats",
         "proj_get_bom",
     })
@@ -55,25 +53,9 @@ class BulkHintTracker:
             "obj_delete",
             "Give obj_delete items=[{object_type, filter}, ...] to delete them all in one call.",
         ),
-        "proj_get_connectivity": (
-            "proj_get_connectivity_many",
-            "Pass a list of designators to proj_get_connectivity_many to pull them all in one round-trip instead of ~700 ms per call.",
-        ),
-        "proj_get_component_info": (
-            "proj_get_component_info_many",
-            "Pass a list of designators to proj_get_component_info_many to pull them all in one round-trip. The compile (when with_pin_nets=True) happens once for the whole batch, not once per designator.",
-        ),
         "proj_get_nets": (
             "proj_get_nets",
             "Call proj_get_nets ONCE with no filters (component='', net_name='', raise limit) to pull the entire pin-net table, then filter locally. Each filtered call is ~700 ms and compiles the project.",
-        ),
-        "lib_add_footprint_pad": (
-            "lib_add_footprint_pads",
-            "Pass a list of pads to lib_add_footprint_pads to place the whole footprint in one IPC call instead of one per pad. lib_create_standard_footprint emits a full standard package in a single call.",
-        ),
-        "lib_add_footprint_track": (
-            "lib_add_footprint_tracks",
-            "Pass a list of tracks to lib_add_footprint_tracks to draw the silkscreen / courtyard in one IPC call instead of one per segment.",
         ),
         # Plan-authoring tools (pure Python -- the cost is LLM round-trips
         # and a full-plan echo per call, not IPC). compose_netlist batches

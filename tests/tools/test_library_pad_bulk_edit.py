@@ -106,7 +106,10 @@ def _call(monkeypatch, **kw):
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     library_tools.register_library_tools(mcp)
-    out = asyncio.run(mcp.tools["lib_set_pad_geometry"](**kw))
+    # Items that all carry an id go to the id writer as one call.
+    from eda_agent.tools.bulk import with_items
+    tool = with_items(mcp.tools["lib_set_pad_properties"], "lib_set_pad_properties")
+    out = asyncio.run(tool(items=kw.pop("rows"), **kw))
     return out, bridge.sent
 
 
@@ -135,4 +138,5 @@ def test_a_value_cannot_split_its_row(monkeypatch):
 def test_bad_rows_are_refused_before_sending(monkeypatch):
     for rows in ([], [{"x_size": 1}], [{"id": "1", "colour": "red"}]):
         out, sent = _call(monkeypatch, footprint_name="F", rows=rows)
-        assert out["success"] is False and not sent, rows
+        refused = out.get("success") is False or out.get("ok") is False or out.get("failed")
+        assert refused and not sent, rows

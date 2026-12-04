@@ -16,6 +16,7 @@ New tools should match the family they belong to rather than invent a third
 shape.
 """
 
+import re
 from typing import Any
 
 from .altium365 import register_altium365_tools
@@ -48,13 +49,12 @@ from .sim import register_sim_tools
 from .uiauto import register_uiauto_tools
 from .update import register_update_tools
 
-# "full" advertises every tool. "minimal" registers them all internally
-# but advertises only tool_catalog + tool_invoke, for MCP clients that
-# cap tool count or stall serializing hundreds of schemas at startup.
-# See eda_agent.tools.registry for why this beats merging tools into
-# generic dispatchers.
-TOOLSETS = ("full", "minimal")
-DEFAULT_TOOLSET = "full"
+# "core" advertises the everyday tools (catalog/core.py) and keeps the
+# rest one tool_invoke away; "full" advertises every tool; "minimal" only
+# tool_catalog + tool_invoke, for MCP clients that cap the tool count.
+# Every tool is registered under each; only what is listed differs.
+TOOLSETS = ("core", "full", "minimal")
+DEFAULT_TOOLSET = "core"
 
 def register_all_tools(mcp):
     """Register all Altium tools with the MCP server."""
@@ -95,17 +95,20 @@ def register_tools(mcp, toolset: str = DEFAULT_TOOLSET) -> None:
     """Register the whole tool surface.
 
     Args:
-        toolset: "full" advertises every tool. "minimal" advertises only
-            tool_catalog and tool_invoke while keeping all the others
-            reachable through them, for clients that cannot cope with a
-            few hundred tools.
+        toolset: "core" (the default) advertises the everyday tools,
+            "full" every tool, "minimal" only tool_catalog and tool_invoke.
+            Whatever is not advertised runs through tool_invoke.
     """
     toolset = (toolset or DEFAULT_TOOLSET).strip().lower()
     if toolset == "minimal":
         _register_minimal(mcp)
-    else:
+    elif toolset == "full":
         _register_full(mcp)
+    else:
+        from ..catalog.core import CORE_TOOLS
+        _register_full(mcp, CORE_TOOLS)
     _drop_schema_titles(mcp)
+    _drop_returns_sections(mcp)
     # The canned requests go on the real server under either toolset: a
     # minimal server hides tools, not the prompts a user picks from.
     register_request_prompts(mcp)
@@ -141,6 +144,34 @@ def _drop_schema_titles(mcp) -> None:
         tool.parameters = _without_titles(tool.parameters)
 
 
+_SECTION = re.compile(r"^(Args|Arguments|Returns|Raises|Examples?|Notes?|Yields):\s*$")
+
+
+def without_returns(doc: str) -> str:
+    """A docstring without its ``Returns:`` section.
+
+    The reply shows what a tool returns; the listing is sent before every
+    session, so it carries what a caller needs to make the call.
+    tool_catalog(with_schema=True) still gives the whole docstring.
+    """
+    out, skipping = [], False
+    for line in doc.splitlines():
+        head = _SECTION.match(line.strip())
+        if head and not line[:1].isspace():
+            skipping = head.group(1) == "Returns"
+        if not skipping:
+            out.append(line)
+    return "\n".join(out).rstrip()
+
+
+def _drop_returns_sections(mcp) -> None:
+    manager = getattr(mcp, "_tool_manager", None)
+    if manager is None:
+        return
+    for tool in manager.list_tools():
+        tool.description = without_returns(tool.description or "")
+
+
 def _register_minimal(mcp) -> None:
     """Capture the whole surface, then advertise only the meta-tools."""
     from .registry import MINIMAL_TOOLS, ToolRegistry
@@ -160,11 +191,12 @@ def _register_minimal(mcp) -> None:
         mcp.tool()(registry.get(tool_name).fn)
 
 
-def _register_full(server) -> None:
+def _register_full(server, advertised: frozenset[str] | None = None) -> None:
     # Families of tools that differ by a mode register as one tool each;
-    # see folds.py. The members stay reachable through tool_invoke.
+    # see folds.py. The members, and whatever is not advertised, stay
+    # reachable through tool_invoke.
     from .folds import FoldingServer
-    mcp = FoldingServer(server)
+    mcp = FoldingServer(server, advertised)
     register_all_tools(mcp)
     mcp.finish()
 

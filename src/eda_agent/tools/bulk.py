@@ -28,7 +28,7 @@ from pydantic import Field
 NO_BULK_PREFIXES = ("app_", "tool_", "server_", "design_session_",
                     "design_job_", "altium365_")
 NO_BULK = frozenset({
-    "run_drc", "run_erc", "pcb_run_drc", "pcb_smart_drc", "proj_run_erc",
+    "pcb_run_drc", "pcb_smart_drc", "proj_run_erc",
     "proj_run_outjob", "proj_run_outjob_all", "proj_run_output",
     "proj_generate_fab_package", "proj_open", "proj_close", "proj_save",
     "proj_create", "proj_compile", "proj_force_recompile", "proj_sync_pcb",

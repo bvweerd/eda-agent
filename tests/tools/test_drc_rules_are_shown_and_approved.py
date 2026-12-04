@@ -152,22 +152,6 @@ def test_generic_writes_to_rules_are_logged_too():
     assert not drc_rules.is_rule_type("eTrackObject")
 
 
-def test_the_backend_drc_carries_the_verdict(tmp_path, monkeypatch):
-    from eda_agent.core import backends
-
-    board = tmp_path / "B.PcbDoc"
-    bridge = _Bridge(board, [CLEAR], drc=_drc(board_path=str(board)))
-    be = backends.AltiumBackend() if hasattr(backends, "AltiumBackend") else None
-    if be is None:
-        pytest.skip("no Altium backend class")
-
-    async def fake_bridge():
-        return bridge, RuntimeError
-    monkeypatch.setattr(be, "_bridge", fake_bridge)
-    out = asyncio.run(be.run_drc())
-    assert out["verdict"] == "pass_unapproved_rules" and "rules" in out
-
-
 def test_the_baseline_is_readable_beside_the_board(tmp_path):
     board = tmp_path / "B.PcbDoc"
     done = drc_rules.write_baseline(str(board), [CLEAR], note="ok")

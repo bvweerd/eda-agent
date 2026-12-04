@@ -50,9 +50,6 @@ def test_pads_into_a_new_footprint_are_refused_unchecked(tools, name):
     out = asyncio.run(t["lib_add_footprint_pads"](pads=_PADS, footprint_name=name))
     assert not out["ok"] and "lib_create_footprint_from_package" in out["reason"]
     assert "do not build the lands another way" in out["reason"]
-    one = asyncio.run(t["lib_add_footprint_pad"](designator="1", x=0, y=0,
-                                                 footprint_name=name))
-    assert not one["ok"]
     assert bridge.calls == ["library.create_footprint"]
 
 
@@ -64,8 +61,6 @@ def test_a_compared_id_lets_the_lands_in(tools):
     compare_figure.ISSUED["abc"] = 2
     ok = asyncio.run(t["lib_add_footprint_pads"](pads=_PADS, compared="abc"))
     assert ok["success"] and bridge.calls[-1] == "library.add_footprint_pads"
-    more = asyncio.run(t["lib_add_footprint_pad"](designator="3", x=2, y=0))
-    assert more["success"]
 
 
 def test_an_existing_footprint_takes_pads_as_before(tools):
@@ -92,5 +87,4 @@ def test_the_panel_can_let_unchecked_lands_in_and_says_so(tools, monkeypatch):
     asyncio.run(t["lib_create_footprint"](name="LGA16"))
     out = asyncio.run(t["lib_add_footprint_pads"](pads=_PADS))
     assert out["success"] and "switched off" in out["unchecked"]["skipped"]
-    one = asyncio.run(t["lib_add_footprint_pad"](designator="3", x=2, y=0))
-    assert one["success"] and one["unchecked"]["check"] == "footprint_drawing"
+    assert out["unchecked"]["check"] == "footprint_drawing"

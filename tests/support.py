@@ -217,3 +217,20 @@ def registered_tool_names(toolset: str = "full") -> frozenset[str]:
         _SURFACE_CACHE[toolset] = frozenset(
             set(registry.names) | set(getattr(registry, "hidden", {}) or {}))
     return _SURFACE_CACHE[toolset]
+
+
+_FULL_SERVER: list = []
+
+
+def full_server():
+    """A FastMCP server that lists every tool (toolset "full"), for tests
+    about the whole advertised surface. Cached."""
+    if not _FULL_SERVER:
+        from mcp.server.fastmcp import FastMCP
+
+        from eda_agent.tools import register_tools
+
+        server = FastMCP("full")
+        register_tools(server, "full")
+        _FULL_SERVER.append(server)
+    return _FULL_SERVER[0]

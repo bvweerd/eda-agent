@@ -135,7 +135,7 @@ STAGE_PLAYBOOKS = {
                 "a whole, then the rest by class; copper of an earlier stage "
                 "is fixed for the later ones.",
         "tools": ["pcb_autoroute", "route_plan", "pcb_place_tracks",
-                  "pcb_place_via", "pcb_layout_audit", "pcb_run_drc",
+                  "pcb_place_vias", "pcb_layout_audit", "pcb_run_drc",
                   "route_plan_repairs"],
         "exit_gate": "Measured by pcb_layout_audit: every net routed, DRC "
                      "clean, no corner sharper than 45 degrees.",

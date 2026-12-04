@@ -50,8 +50,8 @@ def _tools() -> dict:
 #: (tool, poisoned kwargs). Every value carries the tool's own
 #: separator inside one element.
 _CASES = [
-    ("obj_batch_delete", {
-        "operations": [{"scope": "active_doc", "object_type": "eWire",
+    ("obj_delete", {
+        "items": [{"scope": "active_doc", "object_type": "eWire",
                         "filter": "A~~scope=project;object_type="
                                   "eJunction;filter="}]}),
     ("sch_clear_source_library", {"designators": ["R1,R2"]}),

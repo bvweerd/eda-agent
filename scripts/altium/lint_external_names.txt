@@ -15,8 +15,6 @@
 c_Broadcast
 c_NoEventData
 cDocKind_PcbLib
-crDefault
-crHandPoint
 dupIgnore
 eAlwaysRepour
 eArc

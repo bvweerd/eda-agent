@@ -10,12 +10,8 @@ member, which is unchanged. Every member keeps its name and stays
 reachable through ``tool_invoke``, and ``tool_catalog`` still returns its
 own description and schema, so nothing a member did is lost.
 
-``HIDDEN`` lists single-item tools whose bulk twin takes the same fields
-per item, and ``FOLDED_BATCH`` batch tools whose single tool takes their
-list as ``items``. Neither is advertised; both stay callable by name.
-
 :class:`FoldingServer` sits between the registrars and the server: it
-captures the members and hidden tools as they register, passes everything
+captures the members (and, under a smaller listing, the unlisted tools) as they register, passes everything
 else through, and :meth:`FoldingServer.finish` registers the family tools.
 """
 
@@ -27,23 +23,11 @@ from typing import Any
 
 # The tables and lookups live in catalog.folds, below the tool modules;
 # they are re-exported here for the tools.
-from ..catalog.folds import (
-    _BUILT,
-    FOLDED_BATCH,
-    FOLDS,
-    HIDDEN,
-    Fold,
-    _fold_of,
-    built_members,
-    call_form,
-    reach_of,
-)
+from ..catalog.folds import _BUILT, FOLDS, Fold, _fold_of, built_members, call_form, reach_of
 from .registry import ToolSpec
 
 __all__ = [
-    "FOLDED_BATCH",
     "FOLDS",
-    "HIDDEN",
     "Fold",
     "FoldingServer",
     "built_members",
@@ -158,8 +142,11 @@ def _make_dispatcher(fold_name: str, fold: Fold,
 class FoldingServer:
     """Stands in for the server while the registrars run."""
 
-    def __init__(self, server: Any) -> None:
+    def __init__(self, server: Any, advertised: frozenset[str] | None = None) -> None:
         self._server = server
+        #: The names to advertise; None advertises every tool. The others
+        #: are kept here and run through tool_invoke.
+        self._advertised = advertised
         #: Every member and hidden tool, by its own name.
         self.hidden: dict[str, ToolSpec] = {}
         self._finished = False
@@ -167,29 +154,33 @@ class FoldingServer:
     def tool(self, *args: Any, **kwargs: Any):
         def deco(fn: Callable) -> Callable:
             name = kwargs.get("name") or fn.__name__
-            if name in HIDDEN or name in FOLDED_BATCH or _fold_of(name):
-                self.hidden[name] = ToolSpec(
-                    name=name, description=inspect.getdoc(fn) or "", fn=fn)
+            if _fold_of(name):
+                self._hide(name, fn)
                 return fn
             # Every advertised tool takes one item or a list of them; see
             # bulk.py. Family members are reached through their family.
             from .bulk import with_items
-            return self._server.tool(*args, **kwargs)(with_items(fn, name))
+            self._offer(name, with_items(fn, name), *args, **kwargs)
+            return fn
         return deco
+
+    def _hide(self, name: str, fn: Callable) -> None:
+        self.hidden[name] = ToolSpec(name=name, description=inspect.getdoc(fn) or "",
+                                     fn=fn)
+
+    def _offer(self, name: str, fn: Callable, *args: Any, **kwargs: Any) -> None:
+        """Advertise ``fn``, or keep it for tool_invoke when it is not in
+        the advertised set."""
+        if self._advertised is None or name in self._advertised:
+            self._server.tool(*args, **kwargs)(fn)
+        else:
+            self._hide(name, fn)
 
     def finish(self) -> None:
         """Register one tool per family that captured any member."""
         if self._finished:
             return
         self._finished = True
-        # The server object keeps the unadvertised tools too, so whatever
-        # holds it can still find and describe them.
-        try:
-            merged = dict(getattr(self._server, "hidden", {}) or {})
-            merged.update(self.hidden)
-            self._server.hidden = merged
-        except AttributeError:
-            pass
         for fold_name, fold in FOLDS.items():
             members: dict[str, ToolSpec] = {}
             for name, spec in self.hidden.items():
@@ -202,8 +193,16 @@ class FoldingServer:
             # A family tool takes a list too: one dict of kind and args
             # per item, kinds mixed freely.
             from .bulk import with_items
-            self._server.tool()(with_items(
+            self._offer(fold_name, with_items(
                 _make_dispatcher(fold_name, fold, members), fold_name))
+        # The server object keeps the unadvertised tools too, so whatever
+        # holds it can still find and describe them.
+        try:
+            merged = dict(getattr(self._server, "hidden", {}) or {})
+            merged.update(self.hidden)
+            self._server.hidden = merged
+        except AttributeError:
+            pass
 
     async def call_tool(self, name: str, arguments: dict | None = None):
         from ..bridge.altium_bridge import name_tool_call
@@ -211,10 +210,9 @@ class FoldingServer:
         spec = self.hidden.get(name)
         if spec is None:
             return await self._server.call_tool(name, arguments or {})
-        result = spec.fn(**(arguments or {}))
-        if inspect.isawaitable(result):
-            result = await result
-        return result
+        # Checked and coerced against the tool's own signature, as the
+        # server does for an advertised tool.
+        return await _call_validated(spec.fn, arguments or {})
 
     def __getattr__(self, attr: str) -> Any:
         return getattr(self._server, attr)

@@ -89,14 +89,6 @@ def _body(name: str) -> str:
     return _routine(_code(), name)
 
 
-def test_the_single_pad_creator_refuses_before_making_the_pad():
-    body = _body("Lib_AddFootprintPad")
-    ask = body.index("Shape := CanonicalPadShape(ExtractJsonValue(Params, 'shape'));")
-    refuse = body.index("'INVALID_SHAPE'")
-    assert ask < refuse < body.index("PcbBeginEdit(")
-    assert refuse < body.index("PCBObjectFactory(ePadObject")
-
-
 def test_the_batch_creator_checks_every_op_before_making_any_pad():
     body = _body("Lib_AddFootprintPads")
     refuse = body.index("'INVALID_SHAPE'")
@@ -112,7 +104,7 @@ def test_the_batch_creator_checks_every_op_before_making_any_pad():
 
 
 def test_no_pad_writer_reads_the_shape_word_raw():
-    for name in ("Lib_AddFootprintPad", "Lib_AddFootprintPads"):
+    for name in ("Lib_AddFootprintPads",):
         body = _body(name)
         assert "Shape := ExtractJsonValue(Params, 'shape')" not in body, name
         assert "Shape := GetBatchField(Op, 'shape')" not in body, name
@@ -125,7 +117,6 @@ def test_the_helpers_come_before_their_callers():
     code = _code()
     for helper in ("CanonicalPadShape", "PadShapeRefusal"):
         at = code.index(f"Function {helper}(")
-        assert at < code.index("Function Lib_AddFootprintPad(")
         assert at < code.index("Function Lib_AddFootprintPads(")
 
 
@@ -152,10 +143,3 @@ def test_the_simulator_takes_a_batch_of_known_words(tmp_path):
     sim, reply = _sim(tmp_path, "add_footprint_pads", {"pads": pads})
     assert reply["success"] is True
     assert len(sim.lib_pads) == 3
-
-
-def test_the_simulator_refuses_one_pad_with_an_unknown_shape(tmp_path):
-    _sim_, reply = _sim(tmp_path, "add_footprint_pad",
-                        {"designator": "1", "shape": "rect"})
-    assert reply["success"] is False
-    assert reply["error"]["code"] == "INVALID_SHAPE"

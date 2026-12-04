@@ -29,7 +29,7 @@ def tool_names() -> list[str]:
     from eda_agent.tools import register_tools
 
     mcp = FastMCP("test")
-    register_tools(mcp)
+    register_tools(mcp, "full")
     tools = asyncio.run(mcp.list_tools())
     return sorted(t.name for t in tools)
 

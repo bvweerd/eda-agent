@@ -81,9 +81,11 @@ def _tool(monkeypatch, name, **kw):
 
 
 def test_pins_by_number_or_name(monkeypatch):
-    out = _tool(monkeypatch, "proj_get_connectivity", designator="U20", pins=["d10", "GND"])
-    assert [p["pin_number"] for p in out["pins"]] == ["D10", "A1"]
-    assert out["pins_left_out"] == 1
+    out = _tool(monkeypatch, "proj_get_connectivity_many", designators=["U20"],
+                pins=["d10", "GND"])
+    (comp,) = out["components"]
+    assert [p["pin_number"] for p in comp["pins"]] == ["D10", "A1"]
+    assert comp["pins_left_out"] == 1
 
 
 def test_connected_only_drops_pins_on_no_net(monkeypatch):
@@ -95,5 +97,6 @@ def test_connected_only_drops_pins_on_no_net(monkeypatch):
 
 
 def test_no_filter_leaves_the_reply_whole(monkeypatch):
-    out = _tool(monkeypatch, "proj_get_connectivity", designator="U20")
-    assert len(out["pins"]) == 3 and "pins_left_out" not in out
+    out = _tool(monkeypatch, "proj_get_connectivity_many", designators=["U20"])
+    (comp,) = out["components"]
+    assert len(comp["pins"]) == 3 and "pins_left_out" not in comp

@@ -76,7 +76,7 @@ def test_the_paste_flag_makes_the_paste_manual_before_writing():
 
 def test_tools_that_take_a_library_path_refuse_another_focused_library():
     for func in ("Lib_SetViaProperties", "Lib_CountLayerObjects",
-                 "Lib_GetLibraryOrigin", "Lib_AddFootprintVia"):
+                 "Lib_GetLibraryOrigin"):
         body = _lib(func)
         assert "PcbLibPathProblem(PcbLib, LibPath)" in body, func
         assert "'WRONG_LIBRARY'" in body, func
@@ -90,7 +90,7 @@ def test_the_library_path_check_ignores_slash_direction():
 
 def test_a_via_add_settles_the_footprint_like_every_other_add():
     body = _lib("LibActionAddsToFootprint")
-    assert "'add_footprint_via'" in body
+    assert "'add_footprint_vias'" in body
 
 
 def test_set_via_properties_sends_only_what_was_given(monkeypatch):
@@ -125,14 +125,6 @@ def test_set_via_properties_refuses_contradictions_before_sending(monkeypatch):
         got = asyncio.run(tools["lib_set_via_properties"](0, 0, **kwargs))
         assert got["success"] is False, kwargs
     assert len(sent) == before
-
-
-def test_add_footprint_via_passes_the_library_path_only_when_given(monkeypatch):
-    tools, sent = _tools(monkeypatch)
-    asyncio.run(tools["lib_add_footprint_via"](1, 2))
-    assert "library_path" not in sent[-1][1]
-    asyncio.run(tools["lib_add_footprint_via"](1, 2, library_path="C:/x.PcbLib"))
-    assert sent[-1][1]["library_path"] == "C:/x.PcbLib"
 
 
 def test_count_layer_objects_allows_a_large_library_time(monkeypatch):

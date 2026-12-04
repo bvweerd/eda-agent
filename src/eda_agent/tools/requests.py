@@ -79,7 +79,7 @@ BUILT_IN: tuple[Request, ...] = (
               "would before release. Rank the findings by severity; give each one's "
               "location (designator, net, sheet or board coordinates), why it matters "
               "and the fix. {focus}\n\n" + REPORT_ONLY),
-        tools=('review_design', 'run_drc', 'pcb_layout_audit', 'audit_find_acute_angles', 'audit_find_via_antennas'),
+        tools=('review_design', 'pcb_run_drc', 'pcb_layout_audit', 'audit_find_acute_angles', 'audit_find_via_antennas'),
         arguments=(Argument("focus", "An area to concentrate on, for example "
                                      "'the power stage'", required=False,
                             phrase="Concentrate on {}."),),
@@ -92,7 +92,7 @@ BUILT_IN: tuple[Request, ...] = (
               "by rule and, for each group, say what causes it, whether it is a real "
               "defect or a rule that does not fit this board, and how to fix it. Put "
               "the groups that would stop fabrication first.\n\n" + REPORT_ONLY),
-        tools=('run_drc', 'pcb_get_design_rules', 'pcb_get_clearance_violations'),
+        tools=('pcb_run_drc', 'pcb_get_design_rules', 'pcb_get_clearance_violations'),
     ),
     Request(
         name="explain_erc",
@@ -101,7 +101,7 @@ BUILT_IN: tuple[Request, ...] = (
         text=("Run the electrical rule check on the project. Group the messages, "
               "separate real connection problems from warnings that are expected in "
               "this design, and give the fix for each real one.\n\n" + REPORT_ONLY),
-        tools=('run_erc', 'proj_get_erc_violations', 'proj_get_messages'),
+        tools=('proj_run_erc', 'proj_get_erc_violations', 'proj_get_messages'),
     ),
     Request(
         name="check_sync",
@@ -152,7 +152,7 @@ BUILT_IN: tuple[Request, ...] = (
               "in sync, parts inside the outline, pads near the edge, mirrored text, "
               "overlapping designators, datasheets) with pass or fail and the "
               "blocking items, then a go or no-go.\n\n" + REPORT_ONLY),
-        tools=('run_drc', 'run_erc', 'proj_compare_sch_pcb', 'audit_find_components_outside_board_outline', 'audit_find_pads_near_board_edge', 'audit_find_mirrored_pcb_text', 'audit_find_designator_collisions', 'audit_find_missing_datasheets'),
+        tools=('pcb_run_drc', 'proj_run_erc', 'proj_compare_sch_pcb', 'audit_find_components_outside_board_outline', 'audit_find_pads_near_board_edge', 'audit_find_mirrored_pcb_text', 'audit_find_designator_collisions', 'audit_find_missing_datasheets'),
     ),
     Request(
         name="check_part",
@@ -162,7 +162,7 @@ BUILT_IN: tuple[Request, ...] = (
               "footprint, its ratings against what this circuit puts on it, and the "
               "support parts the datasheet asks for (decoupling, pull-ups, "
               "compensation). Cite the datasheet page for each point.\n\n" + REPORT_ONLY),
-        tools=('design_datasheet_checklist', 'list_components', 'proj_get_component_info', 'lib_audit_footprint_vs_datasheet'),
+        tools=('design_datasheet_checklist', 'pcb_get_components', 'proj_get_component_info_many', 'lib_audit_footprint_vs_datasheet'),
         arguments=(Argument("designator", "The part to check, for example U3"),),
     ),
     Request(
@@ -173,7 +173,7 @@ BUILT_IN: tuple[Request, ...] = (
               "leaves a sheet, and whether anything on it looks wrong (a missing "
               "pull-up, a pin of the wrong direction, a single connection).\n\n"
               + REPORT_ONLY),
-        tools=('list_nets', 'obj_crossref_net', 'proj_get_connectivity'),
+        tools=('proj_get_nets', 'obj_crossref_net', 'proj_get_connectivity_many'),
         arguments=(Argument("net", "The net name, for example VBUS"),),
     ),
     Request(
@@ -184,7 +184,7 @@ BUILT_IN: tuple[Request, ...] = (
               "does, its functional blocks, the supply rails and where they come "
               "from, the external interfaces and the key parts. Mark anything you "
               "infer rather than read as an inference."),
-        tools=('get_board_info', 'list_components', 'list_nets'),
+        tools=('proj_get_board_info', 'pcb_get_components', 'proj_get_nets'),
     ),
     Request(
         name="convert_to_kicad",

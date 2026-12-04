@@ -1427,19 +1427,7 @@ class AltiumSimulator:
                 rid, '{"success":true,"name":"' + _escape_json_string(name) + '"}'
             )
 
-        elif action == "add_footprint_pad":
-            word = _pad_shape_word(params.get("shape", ""))
-            if word.startswith("?"):
-                return _build_error_response(
-                    rid, "INVALID_SHAPE",
-                    _pad_shape_refusal(word[1:]) + "; no pad was added")
-            designator = params.get("designator", "")
-            return _build_success_response(
-                rid,
-                '{"success":true,"designator":"' + _escape_json_string(designator) + '"}'
-            )
-
-        elif action == "add_footprint_track" or action == "add_footprint_arc":
+        elif action == "add_footprint_arc":
             return _build_success_response(rid, '{"success":true}')
 
         elif action == "link_footprint":
@@ -2285,33 +2273,6 @@ class AltiumSimulator:
                     '"high_layer":"' + _escape_json_string(v.high_layer) + '"}'
                 )
             data = '{"vias":[' + ",".join(items) + '],"count":' + str(len(items)) + '}'
-            return _build_success_response(rid, data)
-
-        elif action == "place_via":
-            x = params.get("x", "")
-            y = params.get("y", "")
-            if x in ("", None) or y in ("", None):
-                return _build_error_response(rid, "MISSING_PARAM",
-                                             "place_via requires x and y")
-            # Sizes in fractions of a mil, as PCB_PlaceVia reads them, and
-            # the same refusal of a via with no annular ring.
-            size = float(params["size"]) if params.get("size") not in ("", None) else 50.0
-            hole = (float(params["hole_size"])
-                    if params.get("hole_size") not in ("", None) else 28.0)
-            if hole <= 0 or size <= hole:
-                return _build_error_response(rid, "BAD_SIZE",
-                                             "size must be larger than hole_size")
-            via = MockVia(
-                x=int(float(x)), y=int(float(y)),
-                net=params.get("net", ""),
-                size=size, hole_size=hole,
-                low_layer=params.get("low_layer") or "Top Layer",
-                high_layer=params.get("high_layer") or "Bottom Layer",
-            )
-            board.vias.append(via)
-            data = ('{"placed":true,"x":' + str(via.x) + ',"y":' + str(via.y) +
-                    ',"size":' + json.dumps(via.size) +
-                    ',"hole_size":' + json.dumps(via.hole_size) + '}')
             return _build_success_response(rid, data)
 
         elif action == "batch_move_components":

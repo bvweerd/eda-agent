@@ -215,7 +215,7 @@ def test_every_object_type_the_docstrings_name_is_accepted():
         return w[1:] if len(w) > 1 and w.startswith("e") else w
 
     unknown: list[str] = []
-    for tool in ("obj_query", "obj_delete", "obj_batch_delete",
+    for tool in ("obj_query", "obj_delete",
                  "obj_modify", "obj_count", "obj_select"):
         doc = (_TOOLS.get(tool) or (lambda: None)).__doc__ or ""
         for word in set(re.findall(r'"(e[A-Z]\w+)"', doc)):

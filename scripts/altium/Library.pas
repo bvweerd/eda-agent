@@ -1684,119 +1684,6 @@ Begin
         + Words + ')';
 End;
 
-Function Lib_AddFootprintPad(Params : String; RequestId : String) : String;
-Var
-    Designator, Shape, LayerStr : String;
-    CornerRadius : Integer;
-    X, Y, XSize, YSize, HoleSize : Double;
-    UnitsStr : String;
-    Rotation : Double;
-    PcbLib : IPCB_Library;
-    Footprint : IPCB_LibComponent;
-    TargetProblem : String;
-    Pad : IPCB_Pad;
-    PadLayer : TLayer;
-Begin
-    UnitsStr := ExtractJsonValue(Params, 'units');
-    If UnitsProblem(UnitsStr) <> '' Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'BAD_UNITS', UnitsProblem(UnitsStr));
-        Exit;
-    End;
-    Designator := ExtractJsonValue(Params, 'designator');
-    X := StrToFloatDef(ExtractJsonValue(Params, 'x'), 0);
-    Y := StrToFloatDef(ExtractJsonValue(Params, 'y'), 0);
-    XSize := StrToFloatDef(ExtractJsonValue(Params, 'x_size'), MilsInUnits(60, UnitsStr));
-    YSize := StrToFloatDef(ExtractJsonValue(Params, 'y_size'), MilsInUnits(60, UnitsStr));
-    HoleSize := StrToFloatDef(ExtractJsonValue(Params, 'hole_size'), 0);
-    Shape := CanonicalPadShape(ExtractJsonValue(Params, 'shape'));
-    If Copy(Shape, 1, 1) = '?' Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'INVALID_SHAPE',
-            PadShapeRefusal(Copy(Shape, 2, Length(Shape))) + '; no pad was added');
-        Exit;
-    End;
-    LayerStr := ExtractJsonValue(Params, 'layer');
-    Rotation := StrToFloatDef(ExtractJsonValue(Params, 'rotation'), 0);
-    CornerRadius := StrToIntDef(ExtractJsonValue(Params, 'corner_radius'), 25);
-
-    PcbLib := PCBServer.GetCurrentPCBLibrary;
-    If PcbLib = Nil Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'NO_PCBLIB', 'No PCB library is active');
-        Exit;
-    End;
-
-    Footprint := PcbLibTarget(PcbLib, ExtractJsonValue(Params, 'footprint_name'), TargetProblem);
-    If Footprint = Nil Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'NO_FOOTPRINT', TargetProblem);
-        Exit;
-    End;
-
-    { Layer FIRST (the rounded-rect setters below are layer-aware): a drilled  }
-    { pad is through-hole (MultiLayer); a hole-less pad is SMD on a single      }
-    { layer (the named layer, default Top). Resolved before PreProcess so an    }
-    { unresolvable name ends the call rather than reaching the old eTopLayer    }
-    { fallback and putting a silkscreen pad on top copper.                      }
-    If HoleSize > 0 Then PadLayer := eMultiLayer
-    Else If LayerStr = '' Then PadLayer := eTopLayer
-    Else PadLayer := ResolveLayerId(PcbLib.Board, LayerStr);
-    If PadLayer = eNoLayer Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'UNKNOWN_LAYER',
-            'Unknown layer name: ' + LayerStr + '. ' + BoardLayerNamesHint(PcbLib.Board));
-        Exit;
-    End;
-
-    PcbBeginEdit(0);
-
-    Pad := PCBServer.PCBObjectFactory(ePadObject, eNoDimension, eCreate_Default);
-    If Pad <> Nil Then
-    Begin
-        Pad.Name := Designator;
-        Pad.X := FootprintOriginX(Footprint) + CoordFromUnits(X, UnitsStr);
-        Pad.Y := FootprintOriginY(Footprint) + CoordFromUnits(Y, UnitsStr);
-        Pad.TopXSize := CoordFromUnits(XSize, UnitsStr);
-        Pad.TopYSize := CoordFromUnits(YSize, UnitsStr);
-        Pad.HoleSize := CoordFromUnits(HoleSize, UnitsStr);
-        Pad.Rotation := Rotation;
-
-        Pad.Layer := PadLayer;
-
-        { Shape. roundrect = the modern IPC default: set the layer-stack shape }
-        { then the corner-radius percentage (Altium stores RR radius as a %).  }
-        If Shape = 'rectangular' Then Pad.TopShape := eRectangular
-        Else If Shape = 'octagonal' Then Pad.TopShape := eOctagonal
-        Else If (Shape = 'roundrect') Or (Shape = 'rounded_rectangular') Then
-        Begin
-            SetPadRoundRect(Pad, CornerRadius);
-        End
-        Else Pad.TopShape := eRounded;
-
-        Footprint.AddPCBObject(Pad);
-        { The primitive must be registered with the library's backing Board as
-          well as with the footprint, and the registration broadcast to both.
-          Footprint.AddPCBObject alone is not enough: the object exists in the
-          working copy, every read reports it, and the save discards it. That
-          cost an afternoon on an LCSC import, where pads and tracks reported
-          success and the footprint came back empty, and it was read as Altium
-          refusing to author land patterns at all. Lib_AddFootprintText had the
-          full sequence and was the only authoring call that survived a save. }
-        PcbLib.Board.AddPCBObject(Pad);
-        { Only the board is told of it: told to the footprint, it stopped Altium on AD 26.1 and 26.10. }
-        PCBServer.SendMessageToRobots(PcbLib.Board.I_ObjectAddress,
-            c_Broadcast, PCBM_BoardRegisteration, Pad.I_ObjectAddress);
-
-        Result := BuildSuccessResponse(RequestId, '{"success":true,"designator":"' + EscapeJsonString(Designator) + '"}');
-    End
-    Else
-        Result := BuildErrorResponse(RequestId, 'CREATE_FAILED', 'Failed to create pad');
-
-    PcbEndEdit(0);
-    MarkDocDirtyByPath(PcbLib.Board.FileName);
-End;
-
 { Why the focused PCB library is not the one the caller named, or '' when it }
 { is (or when no path was given). PCBServer only hands out the focused       }
 { library, so a tool that takes a path must refuse rather than read or write }
@@ -2421,75 +2308,6 @@ Begin
     Result := Via;
 End;
 
-{ Add a through-stack via to a footprint (issue #79). Same registration      }
-{ sequence as Lib_AddFootprintPad, which the save depends on. Params: x, y   }
-{ (footprint-relative, in the call's units), size (via diameter), hole_size, }
-{ footprint_name (optional), library_path (optional: when given, the focused }
-{ library must be that one), units. The via spans top to bottom.            }
-Function Lib_AddFootprintVia(Params : String; RequestId : String) : String;
-Var
-    UnitsStr, TargetProblem, LibPath : String;
-    X, Y, Size, HoleSize : Double;
-    PcbLib : IPCB_Library;
-    Footprint : IPCB_LibComponent;
-    Via : IPCB_Via;
-Begin
-    UnitsStr := ExtractJsonValue(Params, 'units');
-    If UnitsProblem(UnitsStr) <> '' Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'BAD_UNITS', UnitsProblem(UnitsStr));
-        Exit;
-    End;
-    X := StrToFloatDef(ExtractJsonValue(Params, 'x'), 0);
-    Y := StrToFloatDef(ExtractJsonValue(Params, 'y'), 0);
-    Size := StrToFloatDef(ExtractJsonValue(Params, 'size'), MilsInUnits(40, UnitsStr));
-    HoleSize := StrToFloatDef(ExtractJsonValue(Params, 'hole_size'), MilsInUnits(20, UnitsStr));
-    If (Size <= 0) Or (HoleSize <= 0) Or (HoleSize >= Size) Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'BAD_SIZE',
-            'A via needs 0 < hole_size < size');
-        Exit;
-    End;
-
-    LibPath := ExtractJsonValue(Params, 'library_path');
-    If LibPath <> '' Then
-    Begin
-        If Client.GetDocumentByPath(LibPath) = Nil Then
-        Begin
-            Result := BuildErrorResponse(RequestId, 'NOT_OPEN',
-                'Open the PCB library in Altium first: the PCB server loads with it.');
-            Exit;
-        End;
-    End;
-    PcbLib := PCBServer.GetCurrentPCBLibrary;
-    If PcbLib = Nil Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'NO_PCBLIB', 'No PCB library is active');
-        Exit;
-    End;
-    If PcbLibPathProblem(PcbLib, LibPath) <> '' Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'WRONG_LIBRARY', PcbLibPathProblem(PcbLib, LibPath));
-        Exit;
-    End;
-
-    Footprint := PcbLibTarget(PcbLib, ExtractJsonValue(Params, 'footprint_name'), TargetProblem);
-    If Footprint = Nil Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'NO_FOOTPRINT', TargetProblem);
-        Exit;
-    End;
-
-    PcbBeginEdit(0);
-    Via := AddLibVia(PcbLib, Footprint, X, Y, Size, HoleSize, UnitsStr);
-    If Via <> Nil Then
-        Result := BuildSuccessResponse(RequestId, '{"success":true,"kind":"via"}')
-    Else
-        Result := BuildErrorResponse(RequestId, 'CREATE_FAILED', 'Failed to create via');
-    PcbEndEdit(0);
-    MarkDocDirtyByPath(PcbLib.Board.FileName);
-End;
-
 { The solder mask a new footprint via can be born with: optional fields on  }
 { one add_footprint_vias op. Flags are true / false; expansions are lengths  }
 { in the units of the call (negative allowed). Without them a via is created as   }
@@ -2988,90 +2806,6 @@ Begin
         + ',"expansions":' + IntToStr(Expanded)
         + ',"property_failures":' + IntToStr(PropFailed)
         + ',"total":' + IntToStr(OpCount) + '}');
-End;
-
-Function Lib_AddFootprintTrack(Params : String; RequestId : String) : String;
-Var
-    X1, Y1, X2, Y2, Width : Double;
-    UnitsStr : String;
-    LayerStr : String;
-    PcbLib : IPCB_Library;
-    Footprint : IPCB_LibComponent;
-    TargetProblem : String;
-    Track : IPCB_Track;
-    Layer : TLayer;
-Begin
-    UnitsStr := ExtractJsonValue(Params, 'units');
-    If UnitsProblem(UnitsStr) <> '' Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'BAD_UNITS', UnitsProblem(UnitsStr));
-        Exit;
-    End;
-    X1 := StrToFloatDef(ExtractJsonValue(Params, 'x1'), 0);
-    Y1 := StrToFloatDef(ExtractJsonValue(Params, 'y1'), 0);
-    X2 := StrToFloatDef(ExtractJsonValue(Params, 'x2'), 0);
-    Y2 := StrToFloatDef(ExtractJsonValue(Params, 'y2'), 0);
-    Width := StrToFloatDef(ExtractJsonValue(Params, 'width'), MilsInUnits(10, UnitsStr));
-    LayerStr := ExtractJsonValue(Params, 'layer');
-
-    PcbLib := PCBServer.GetCurrentPCBLibrary;
-    If PcbLib = Nil Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'NO_PCBLIB', 'No PCB library is active');
-        Exit;
-    End;
-
-    Footprint := PcbLibTarget(PcbLib, ExtractJsonValue(Params, 'footprint_name'), TargetProblem);
-    If Footprint = Nil Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'NO_FOOTPRINT', TargetProblem);
-        Exit;
-    End;
-
-    { Empty -> silkscreen (the safe default); any named layer is honoured so   }
-    { courtyard/assembly tracks can go on Mechanical layers, not just overlay. }
-    If LayerStr = '' Then Layer := eTopOverlay
-    Else Layer := ResolveLayerId(PcbLib.Board, LayerStr);
-    If Layer = eNoLayer Then
-    Begin
-        Result := BuildErrorResponse(RequestId, 'UNKNOWN_LAYER',
-            'Unknown layer name: ' + LayerStr + '. ' + BoardLayerNamesHint(PcbLib.Board));
-        Exit;
-    End;
-
-    PcbBeginEdit(0);
-
-    Track := PCBServer.PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default);
-    If Track <> Nil Then
-    Begin
-        Track.X1 := FootprintOriginX(Footprint) + CoordFromUnits(X1, UnitsStr);
-        Track.Y1 := FootprintOriginY(Footprint) + CoordFromUnits(Y1, UnitsStr);
-        Track.X2 := FootprintOriginX(Footprint) + CoordFromUnits(X2, UnitsStr);
-        Track.Y2 := FootprintOriginY(Footprint) + CoordFromUnits(Y2, UnitsStr);
-        Track.Width := CoordFromUnits(Width, UnitsStr);
-        Track.Layer := Layer;
-
-        Footprint.AddPCBObject(Track);
-        { The primitive must be registered with the library's backing Board as
-          well as with the footprint, and the registration broadcast to both.
-          Footprint.AddPCBObject alone is not enough: the object exists in the
-          working copy, every read reports it, and the save discards it. That
-          cost an afternoon on an LCSC import, where pads and tracks reported
-          success and the footprint came back empty, and it was read as Altium
-          refusing to author land patterns at all. Lib_AddFootprintText had the
-          full sequence and was the only authoring call that survived a save. }
-        PcbLib.Board.AddPCBObject(Track);
-        { Only the board is told of it: told to the footprint, it stopped Altium on AD 26.1 and 26.10. }
-        PCBServer.SendMessageToRobots(PcbLib.Board.I_ObjectAddress,
-            c_Broadcast, PCBM_BoardRegisteration, Track.I_ObjectAddress);
-
-        Result := BuildSuccessResponse(RequestId, '{"success":true}');
-    End
-    Else
-        Result := BuildErrorResponse(RequestId, 'CREATE_FAILED', 'Failed to create track');
-
-    PcbEndEdit(0);
-    MarkDocDirtyByPath(PcbLib.Board.FileName);
 End;
 
 { Keepouts on the footprint primitives that can be keepouts: tracks, arcs,  }
@@ -23615,12 +23349,9 @@ End;
 { the duplicate is gone.                                                     }
 Function LibActionAddsToFootprint(Action : String) : Boolean;
 Begin
-    Result := (Action = 'add_footprint_pad')
-           Or (Action = 'add_footprint_via')
+    Result := (Action = 'add_footprint_pads')
            Or (Action = 'add_footprint_vias')
            Or (Action = 'add_footprint_bodies')
-           Or (Action = 'add_footprint_pads')
-           Or (Action = 'add_footprint_track')
            Or (Action = 'add_footprint_tracks')
            Or (Action = 'add_footprint_regions')
            Or (Action = 'add_footprint_custom_pads')
@@ -23800,13 +23531,10 @@ Begin
         'add_symbol_line':      Result := Lib_AddSymbolLine(Params, RequestId);
         'add_symbol_lines':     Result := Lib_AddSymbolLines(Params, RequestId);
         'create_footprint':     Result := Lib_CreateFootprint(Params, RequestId);
-        'add_footprint_pad':    Result := Lib_AddFootprintPad(Params, RequestId);
-        'add_footprint_via':    Result := Lib_AddFootprintVia(Params, RequestId);
         'get_library_origin':   Result := Lib_GetLibraryOrigin(Params, RequestId);
         'count_layer_objects':  Result := Lib_CountLayerObjects(Params, RequestId);
         'set_via_properties':   Result := Lib_SetViaProperties(Params, RequestId);
         'add_footprint_pads':   Result := Lib_AddFootprintPads(Params, RequestId);
-        'add_footprint_track':  Result := Lib_AddFootprintTrack(Params, RequestId);
         'add_footprint_tracks': Result := Lib_AddFootprintTracks(Params, RequestId);
         'add_footprint_regions': Result := Lib_AddFootprintRegions(Params, RequestId);
         'add_footprint_custom_pads': Result := Lib_AddFootprintCustomPads(Params, RequestId);

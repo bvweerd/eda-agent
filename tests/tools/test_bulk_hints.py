@@ -64,25 +64,6 @@ class TestBulkHintTracker:
         assert "_hint_bulk" not in replies[0] and "_hint_bulk" not in replies[1]
         assert "items=" in replies[2]["_hint_bulk"]["hint"]
 
-    def test_library_footprint_pad_nudges_to_bulk(self):
-        # looping the singular footprint-pad tool steers to the batch tool
-        hint = None
-        for _ in range(8):
-            hint = BulkHintTracker.record_and_hint("lib_add_footprint_pad")
-            if hint:
-                break
-        assert hint is not None
-        assert hint["bulk_tool"] == "lib_add_footprint_pads"
-
-    def test_library_footprint_track_nudges_to_bulk(self):
-        hint = None
-        for _ in range(8):
-            hint = BulkHintTracker.record_and_hint("lib_add_footprint_track")
-            if hint:
-                break
-        assert hint is not None
-        assert hint["bulk_tool"] == "lib_add_footprint_tracks"
-
     def test_design_authoring_tools_nudge_to_compose(self):
         # looping add_part / add_block / connect_bus steers to compose_netlist
         for tool in ("design_add_part", "design_add_circuit_block",

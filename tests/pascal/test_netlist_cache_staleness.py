@@ -135,7 +135,7 @@ from eda_agent.safety import command_is_read_only
 @pytest.mark.parametrize("command", [
     "generic.set_component_part_id",
     "generic.create_object",
-    "pcb.place_via",
+    "pcb.place_vias",
     "project.compile",
     "library.rename_component",
     "generic.some_tool_added_next_year",

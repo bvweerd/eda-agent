@@ -786,7 +786,6 @@ def register(mcp):
             result = {**result, "margin": "zoomed out one step"}
         return result
 
-    @mcp.tool()
     async def obj_batch_modify(
         operations: list[dict[str, str]],
     ) -> dict[str, Any]:
@@ -1245,7 +1244,6 @@ def register(mcp):
     # Batch tools using the '~~'-separator format.
     # --------------------------------------------------------------
 
-    @mcp.tool()
     async def obj_batch_create(
         operations: list[dict[str, str]],
     ) -> dict[str, Any]:
@@ -1325,7 +1323,6 @@ def register(mcp):
             "obj_batch_create", [str(op.get("object_type", "")) for op in operations], wire,
             lambda: get_bridge().send_command_async("generic.batch_create", wire))
 
-    @mcp.tool()
     async def obj_batch_delete(
         operations: list[dict[str, str]],
         confirm_delete_all: bool = False,

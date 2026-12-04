@@ -66,19 +66,6 @@ class TestForceRecompileThreading:
         assert "force_recompile" not in fake.sent[1][1]
 
     @pytest.mark.asyncio
-    async def test_get_connectivity_threads_force_flag(self, monkeypatch):
-        fake = _FakeBridge({"designator": "U1", "pins": []})
-        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake
-        )
-        from eda_agent.tools import project
-        tools = _capture(project, "register_project_tools")
-
-        await tools["proj_get_connectivity"](
-            designator="U1", force_recompile=True
-        )
-        assert fake.sent[0][1].get("force_recompile") == "true"
-
-    @pytest.mark.asyncio
     async def test_get_connectivity_many_threads_force_flag(self, monkeypatch):
         fake = _FakeBridge({
             "components": [], "matched": 0, "requested": 2, "not_found": []

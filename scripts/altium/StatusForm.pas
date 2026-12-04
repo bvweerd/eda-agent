@@ -1,14 +1,12 @@
 { SPDX-License-Identifier: Apache-2.0                                   }
 { Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>                                      }
 {..............................................................................}
-{ StatusForm.pas - DFM-backed MCP dashboard.                                  }
+{ StatusForm.pas - DFM-backed MCP status window.                              }
 {                                                                              }
 { Modern dark UI with:                                                        }
 {   - Status pill (dot color + label + spinner glyph during in-flight calls)  }
 {   - Four KPI cards (uptime, requests, busy time, idle timeout)              }
 {   - Inline last-error display                                                }
-{   - Prominent "Open Dashboard" button (writes a sentinel the Python bridge  }
-{     watches and opens the user's default browser at the web dashboard)      }
 {   - Pause / Cancel-current / Renew / Clear / Detach action row, and the   }
 {     Saving switch, which stops every save the bridge makes (kept across   }
 {     restarts in saving.json in the workspace)                             }
@@ -66,10 +64,6 @@ Var
     { Idle-timeout state (mirrored from Dispatcher for the Renew button). }
     LastActivityTick : Cardinal;
 
-    { MCP liveness: GetTickCount at the most-recently-processed command.   }
-    { Open Dashboard button only enables when this is within the last 60s. }
-    LastPingMs       : Cardinal;
-    OpenWebEnabled   : Boolean;
 
     { Altium's own tooltip timeout, put back when the form is hidden. Its  }
     { 2.5 s default hid a tip while the pointer was still on the button.  }
@@ -448,10 +442,6 @@ Begin
 End;
 
 Const
-    TIP_OPENWEB_ON = 'Open the web dashboard in your browser: design review, '
-        + 'components, nets, libraries and the plan for the open project.';
-    TIP_OPENWEB_OFF = 'The web dashboard is not running. Start it with the '
-        + 'command at the bottom of this window, then this button opens it.';
     TIP_PAUSE = 'Stop handling commands from the AI. New requests wait until '
         + 'you resume (the AI may give up on them if the pause is long), and '
         + 'the bridge does not switch itself off while paused.';
@@ -491,7 +481,6 @@ Begin
     Tip := 'The latest error or notice from the bridge.';
     SetTip(pnl_ErrBar, Tip);  SetTip(lbl_LastErr, Tip);
 
-    SetTip(btn_OpenWeb, TIP_OPENWEB_OFF);  SetTip(ico_OpenWeb, TIP_OPENWEB_OFF);
     SetTip(btn_Pause, TIP_PAUSE);  SetTip(ico_Pause, TIP_PAUSE);
     SetTip(ico_Resume, TIP_RESUME);
     Tip := 'Start the auto-off countdown again, so the bridge stays '
@@ -596,13 +585,6 @@ Begin
 End;
 
 
-{ Open-Dashboard button reflects actual dashboard availability via a         }
-{ heartbeat file the Python dashboard process writes every ~3s: a Unix      }
-{ epoch timestamp in workspace/dashboard.heartbeat. If the timestamp is     }
-{ within the last 15s the dashboard is up (could be the in-process one      }
-{ MCP spawned OR a standalone `python -m eda_agent.server dashboard` run    }
-{ -- both refresh the same file), button is active. Otherwise grey it out  }
-{ and tell the user via caption that no dashboard is reachable.            }
 { Update badge: the MCP server writes update_available.flag to the        }
 { workspace when its update check finds a newer eda-agent, and removes it  }
 { once this copy is current. FileExists reads the directory entry only, so }
@@ -628,61 +610,6 @@ Begin Try btn_Update.Color := COLOR_BG_HOVER; Except End; End;
 
 Procedure btn_UpdateLeave(Sender : TObject);
 Begin Try btn_Update.Color := COLOR_BG_CARD; Except End; End;
-
-Procedure UpdateOpenWebState(Dummy : Integer);
-Var
-    HeartbeatPath : String;
-    HeartbeatStamp, ThresholdStamp : Integer;
-    NewEnabled : Boolean;
-Begin
-    NewEnabled := False;
-    Try
-        HeartbeatPath := WorkspaceDir + 'dashboard.heartbeat';
-        { Read the heartbeat's MODIFICATION TIME, not its content. The      }
-        { dashboard rewrites this file every ~3s, so its file timestamp is  }
-        { the last-seen time. Opening the file content (ReadFileContent)    }
-        { trips a Windows sharing violation whenever the dashboard is       }
-        { mid-write, and the script engine surfaces that as a modal that    }
-        { stalls the loop. FileAge queries the directory entry instead of   }
-        { locking the content, so it never raises here regardless of how    }
-        { the dashboard writes. It returns a DOS date-time stamp (-1 if     }
-        { missing); DOS stamps are chronologically ordered, so a plain >=   }
-        { against the threshold stamp tests "updated within 15s".           }
-        HeartbeatStamp := FileAge(HeartbeatPath);
-        If HeartbeatStamp >= 0 Then
-        Begin
-            ThresholdStamp := DateTimeToFileDate(Now - (15.0 / 86400.0));
-            If HeartbeatStamp >= ThresholdStamp Then
-                NewEnabled := True;
-        End;
-    Except End;
-
-    { Avoid pointless repaints on every tick. }
-    If NewEnabled = OpenWebEnabled Then Exit;
-    OpenWebEnabled := NewEnabled;
-
-    Try
-        If NewEnabled Then
-        Begin
-            btn_OpenWeb.Color := COLOR_BG_ELEVATED;
-            btn_OpenWeb.Font.Color := COLOR_TEXT_BODY;
-            Try ico_OpenWeb.Font.Color := COLOR_TEXT_BODY; Except End;
-            btn_OpenWeb.Cursor := crHandPoint;
-            SetTip(btn_OpenWeb, TIP_OPENWEB_ON);
-            SetTip(ico_OpenWeb, TIP_OPENWEB_ON);
-        End
-        Else
-        Begin
-            btn_OpenWeb.Color := COLOR_BG_CARD;
-            btn_OpenWeb.Font.Color := COLOR_TEXT_FAINT;
-            Try ico_OpenWeb.Font.Color := COLOR_TEXT_FAINT; Except End;
-            btn_OpenWeb.Cursor := crDefault;
-            SetTip(btn_OpenWeb, TIP_OPENWEB_OFF);
-            SetTip(ico_OpenWeb, TIP_OPENWEB_OFF);
-        End;
-    Except End;
-End;
-
 
 { Color the IDLE TIMEOUT KPI according to remaining seconds.                }
 Procedure ColorCountdown(IdleSecToShutdown : Integer);
@@ -758,7 +685,6 @@ Begin
     Try lbl_ValReq.Caption := IntToStr(Requests); Except End;
     Try lbl_ValMs.Caption  := MsStr; Except End;
     ColorCountdown(IdleSecToShutdown);
-    UpdateOpenWebState(0);
     UpdateUpdateBadge(0);
 End;
 
@@ -832,14 +758,12 @@ Begin
     OwnPanelColours(pnl_KPIs);      OwnPanelColours(pnl_K1);
     OwnPanelColours(pnl_K2);        OwnPanelColours(pnl_K3);
     OwnPanelColours(pnl_K4);        OwnPanelColours(pnl_ErrBar);
-    OwnPanelColours(btn_OpenWeb);
     OwnPanelColours(pnl_Controls);  OwnPanelColours(btn_Pause);
     OwnPanelColours(btn_Renew);     OwnPanelColours(btn_ClearLog);
     OwnPanelColours(btn_Detach);    OwnPanelColours(chk_HidePings);
     OwnPanelColours(chk_OnlySlow);  OwnPanelColours(chk_OnTop);
     OwnPanelColours(pnl_TabBar);    OwnPanelColours(tab_Log);
-    OwnPanelColours(tab_Perf);      OwnPanelColours(pnl_Footer);
-    OwnPanelColours(btn_CopyCmd);   OwnPanelColours(btn_Saving);
+    OwnPanelColours(tab_Perf);      OwnPanelColours(btn_Saving);
     OwnPanelColours(btn_CopyLog);   OwnPanelColours(tab_Config);
     OwnPanelColours(btn_Update);
     OwnPanelColours(btn_Help);
@@ -1135,8 +1059,6 @@ Begin
         InFlightActive  := False;
         SpinnerFrame    := 0;
         FilterText      := '';
-        LastPingMs      := 0;
-        OpenWebEnabled  := False;
 
         OwnAllPanelColours(0);
         Try
@@ -1192,8 +1114,6 @@ Begin
         Try pnl_StatusDot.Color := COLOR_ACCENT_GREEN; Except End;
         Try lbl_Status.Caption := 'idle'; Except End;
         ShowNotice('');
-        { Button is always enabled: dashboard can run standalone. }
-        UpdateOpenWebState(0);
     Except End;
 End;
 
@@ -1288,44 +1208,6 @@ Begin
         Try LastActivityTick := GetTickCount; Except End;
     End;
     ColorCountdown(AutoShutdownMs Div 1000);
-End;
-
-
-{ Open the web dashboard. Writes a sentinel file the Python dashboard polls }
-{ and calls webbrowser.open() on. Sync round-trip would freeze the UI,      }
-{ this hand-off is fire-and-forget. If the heartbeat says no dashboard is   }
-{ running we surface the hint instead of writing a sentinel nobody reads.   }
-Procedure btn_OpenWebClick(Sender : TObject);
-Var
-    SentinelPath : String;
-Begin
-    If Not OpenWebEnabled Then
-    Begin
-        ShowNotice('no dashboard running - copy the command below');
-        Exit;
-    End;
-    Try
-        SentinelPath := WorkspaceDir + 'open_dashboard.url';
-        WriteFileContent(SentinelPath, 'http://127.0.0.1:8766/');
-        ShowNotice('');
-    Except End;
-End;
-
-
-{ Copy the dashboard standalone-launch command to the Windows clipboard. }
-{ The status form's footer shows `eda-agent dashboard --port 8766` and  }
-{ a Copy button so the user can paste it into a terminal to run the     }
-{ dashboard without needing Claude / any MCP client open.                }
-Procedure btn_CopyCmdClick(Sender : TObject);
-Begin
-    Try
-        { Use the `python -m` form so the command works regardless of  }
-        { whether the user has added Python's Scripts dir to PATH. The }
-        { `eda-agent` console script is installed there by pip but the }
-        { directory isn't on PATH by default on Windows.                }
-        Clipboard.AsText := 'python -m eda_agent.server dashboard --port 8766';
-        Try btn_CopyCmd.Caption := 'Copied'; Except End;
-    Except End;
 End;
 
 
@@ -1441,19 +1323,6 @@ Procedure btn_RenewEnter(Sender : TObject);
 Begin Try btn_Renew.Color := COLOR_BG_HOVER; Except End; End;
 Procedure btn_RenewLeave(Sender : TObject);
 Begin Try btn_Renew.Color := COLOR_BG_ELEVATED; Except End; End;
-
-Procedure btn_OpenWebEnter(Sender : TObject);
-Begin
-    If OpenWebEnabled Then
-        Try btn_OpenWeb.Color := COLOR_BG_HOVER; Except End;
-End;
-Procedure btn_OpenWebLeave(Sender : TObject);
-Begin
-    If OpenWebEnabled Then
-        Try btn_OpenWeb.Color := COLOR_BG_ELEVATED; Except End
-    Else
-        Try btn_OpenWeb.Color := COLOR_BG_CARD; Except End;
-End;
 
 Procedure chk_HidePingsEnter(Sender : TObject);
 Begin Try chk_HidePings.Color := COLOR_BG_HOVER; Except End; End;
@@ -2367,7 +2236,6 @@ Begin
         Or (Verb = 'extract_intlib')
         Or (Verb = 'search')
         Or (Verb = 'library_lookup')
-        Or (Verb = 'dashboard_snapshot')
         Or (Verb = 'output_panel')
         Or (Verb = 'explain_pin')
         Or (Verb = 'crossref_net')
@@ -3237,9 +3105,6 @@ Begin
     StartMs := GetTickCount;
     ResultTag := 'OK';
 
-    { MCP liveness: any inbound command (typically application.ping every }
-    { 30 s) keeps the Open Dashboard button enabled.                       }
-    LastPingMs := StartMs;
 
     { Spinner + in-flight readout on the dashboard. Reset on exit so the }
     { status pill drops back to idle/paused/green when we're done.       }

@@ -18,30 +18,6 @@ def register(mcp):
     """Register these 21 pcb tools."""
 
     @mcp.tool()
-    async def pcb_export_component_3d(designator: str, out_path: str) -> dict[str, Any]:
-        """Write a placed part's 3D model to a STEP file.
-
-        The part's own bodies as placed on the board, through Altium.
-
-        Args:
-            designator: The part, e.g. "U3".
-            out_path: Full path of the .step file.
-
-        Returns:
-            ``written`` (a new file is at out_path) and ``reported``
-            (what Altium said).
-        """
-        import os
-        if not designator.strip():
-            return {"ok": False, "reason": "designator is required"}
-        if not out_path or not os.path.isabs(out_path):
-            return {"ok": False, "reason": "out_path must be a full path"}
-        os.makedirs(os.path.dirname(out_path), exist_ok=True)
-        return await get_bridge().send_command_async(
-            "pcb.save_component_model",
-            {"designator": designator.strip(), "out_path": out_path}, timeout=120.0)
-
-    @mcp.tool()
     async def pcb_gerber_options(
         units: int | None = None,
         decimals: int | None = None,

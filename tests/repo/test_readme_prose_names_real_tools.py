@@ -36,9 +36,11 @@ _README = _ROOT / "README.md"
 def _prose_files() -> list[Path]:
     files = [_README, _ROOT / "CONTRIBUTING.md"]
     files += [p for p in sorted((_ROOT / "docs").glob("*.md"))
-              # Generated from the tool surface, and guarded for
-              # freshness by tests/tools/test_gen_tool_reference.py.
-              if p.name != "TOOL_REFERENCE.md"]
+              # TOOL_REFERENCE is generated from the tool surface and
+              # guarded by tests/tools/test_gen_tool_reference.py;
+              # RELEASE_VERIFICATION is a dated log of what was checked,
+              # and names tools as they were then.
+              if p.name not in ("TOOL_REFERENCE.md", "RELEASE_VERIFICATION.md")]
     return [p for p in files if p.exists()]
 
 #: A backticked token has to start with one of these to be treated as
@@ -53,13 +55,8 @@ _FAMILIES = ("easyeda_", "lib_", "pcb_", "sch_", "proj_", "obj_", "app_",
 NOT_TOOLS: dict[str, str] = {
     "kicad_local": "a part provider id, listed in the provider table",
     "part_count": "a parameter of lib_create_symbol",
-    "part_id": "a parameter of sch_place_dblib_component",
-    "part_id_applied": "a reply field of sch_place_dblib_component",
     "pcb_only": "a reply field of the schematic/PCB comparison",
     "sch_only": "a reply field of the schematic/PCB comparison",
-    "sch_libs": "a reply field of lib_extract_intlib",
-    "pcb_libs": "a reply field of lib_extract_intlib",
-    "sch_arc": "an object_type of obj_query",
     "lib_ref": "a field of the rows kind project/part (ROWS_CONTRACT.md)",
     "part_locked": "a field of the rows kind project/part (ROWS_CONTRACT.md)",
     # The namespace PREFIXES, which the readme names when explaining

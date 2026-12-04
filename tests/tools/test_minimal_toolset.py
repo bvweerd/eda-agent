@@ -121,16 +121,20 @@ async def test_minimal_hides_nothing_it_cannot_reach(full_server,
         f"unreachable in minimal mode: {sorted(advertised - reachable)}")
 
 
-def test_unknown_toolset_falls_back_to_full_not_empty():
+def test_unknown_toolset_falls_back_to_core_not_empty():
     """A typo in the env must never leave the server with no tools."""
+    from eda_agent.catalog.core import CORE_TOOLS
+
     registry = ToolRegistry()
     register_tools(registry, "nonsense-value")
-    assert len(registry) > 100
+    assert set(registry.names) == CORE_TOOLS
+    assert len(registry.hidden) > 500
 
 
-def test_default_toolset_is_full():
-    """Existing installs must be unaffected by the new option."""
-    assert DEFAULT_TOOLSET == "full"
+def test_default_toolset_is_core():
+    """The listing is sent before every session; the default keeps it to
+    the everyday tools."""
+    assert DEFAULT_TOOLSET == "core"
 
 
 @pytest.mark.anyio

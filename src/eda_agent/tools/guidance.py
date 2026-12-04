@@ -424,8 +424,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             ("lib_rename_component", "changes LibReference, which placed "
                                      "designs link through, and recreates "
                                      "the Not Found state it was meant to fix"),
-            ("lib_batch_rename", "changes LibReference; same trap as "
-                                 "lib_rename_component"),
             ("app_set_dialog_control", "the Properties panel's Design Item ID "
                                        "field is one symbol at a time and may "
                                        "rename the component; driving Altium's own dialogs through UI automation is a last resort, not a route; it is how placement ended in a crash"),
@@ -494,7 +492,7 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "task": "Run DRC or ERC",
         "keywords": ("drc", "erc", "rules", "check", "violations"),
         "document_kind": "any",
-        "use": ["run_drc", "run_erc"],
+        "use": ["pcb_run_drc", "proj_run_erc"],
         "avoid": [
             ("app_run_menu", "the menu path reports success for a run that "
                              "did nothing, and returns no violations"),

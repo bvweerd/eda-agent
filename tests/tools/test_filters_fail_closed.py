@@ -81,9 +81,9 @@ def _tools(monkeypatch, bridge):
     ("obj_select", {"object_type": "eTextObject", "filter": "IsDesignator"}),
     ("obj_modify", {"object_type": "eTrackObject", "set": "Width=10", "filter": QUERY}),
     ("obj_count", {"object_type": "eTrackObject", "filter": QUERY}),
-    ("obj_batch_delete", {"operations": [{"object_type": "eTrackObject", "filter": QUERY}],
+    ("obj_delete", {"items": [{"object_type": "eTrackObject", "filter": QUERY}],
                           "confirm_delete_all": True}),
-    ("obj_batch_modify", {"operations": [{"object_type": "eTrackObject", "filter": QUERY,
+    ("obj_modify", {"items": [{"object_type": "eTrackObject", "filter": QUERY,
                                           "set": "Width=10"}]}),
 ])
 def test_the_tools_refuse_before_sending(monkeypatch, name, kwargs):

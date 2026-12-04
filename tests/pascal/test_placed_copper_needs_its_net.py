@@ -43,4 +43,4 @@ def test_the_guard_sees_the_placements():
     names = {n for n, b in _handlers().items()
              if "FindNetByName(" in b and BINDS.search(b) and CREATES.search(b)}
     assert {"PCB_PlaceTracks", "PCB_PlaceVias", "PCB_PlacePad", "PCB_PlaceRegion",
-            "PCB_PlaceFill", "PCB_PlaceVia", "PCB_PlaceTrack"} <= names
+            "PCB_PlaceFill", "PCB_PlaceTrack"} <= names

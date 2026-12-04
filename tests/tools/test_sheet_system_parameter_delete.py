@@ -432,4 +432,3 @@ def test_obj_delete_hands_back_the_kept_names(monkeypatch):
 def test_the_delete_tools_document_the_kept_parameters(monkeypatch):
     tools, _ = _tools(monkeypatch, {})
     assert "kept_system_parameters" in tools["obj_delete"].__doc__
-    assert "kept system parameters" in tools["obj_batch_delete"].__doc__

@@ -135,7 +135,7 @@ def _tools(monkeypatch, module_name, register, reply=None, raises=None):
 async def test_a_set_string_keeps_its_semicolon(monkeypatch):
     tools, sent = _tools(monkeypatch, "eda_agent.tools.generic",
                          "register_generic_tools", reply={"ok": True})
-    await tools["obj_batch_modify"](operations=[
+    await tools["obj_modify"](items=[
         {"scope": "active_doc", "object_type": "eLabel",
          "filter": "Location.X=100", "set": "Text=first;second"},
         {"scope": "active_doc", "object_type": "eLabel",
@@ -159,7 +159,7 @@ async def test_a_delimiter_the_wire_cannot_carry_is_refused(monkeypatch, field, 
     op = {"scope": "active_doc", "object_type": "eLabel",
           "filter": "Location.X=100", "set": "Text=x"}
     op[field] = value
-    out = await tools["obj_batch_modify"](operations=[op])
+    out = await tools["obj_modify"](items=[op])
     assert out["ok"] is False and field in out["reason"]
     assert sent.command is None
 

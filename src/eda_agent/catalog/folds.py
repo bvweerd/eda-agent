@@ -13,9 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 __all__ = [
-    "FOLDED_BATCH",
     "FOLDS",
-    "HIDDEN",
     "Fold",
     "built_members",
     "call_form",
@@ -108,26 +106,6 @@ FOLDS: dict[str, Fold] = {
     ),
 }
 
-#: Single-item tools, by the bulk tool that takes the same fields per item.
-HIDDEN: dict[str, str] = {
-    "pcb_place_via": "pcb_place_vias",
-    "lib_add_footprint_pad": "lib_add_footprint_pads",
-    "lib_add_footprint_track": "lib_add_footprint_tracks",
-    "lib_add_footprint_via": "lib_add_footprint_vias",
-    "proj_get_component_info": "proj_get_component_info_many",
-    "proj_get_connectivity": "proj_get_connectivity_many",
-}
-
-#: Batch tools whose single tool now takes their list as ``items`` and
-#: runs it through the same handler, by that single tool.
-FOLDED_BATCH: dict[str, str] = {
-    "obj_batch_modify": "obj_modify",
-    "obj_batch_create": "obj_create",
-    "obj_batch_delete": "obj_delete",
-    "lib_batch_rename": "lib_rename_component",
-    "lib_set_pad_geometry": "lib_set_pad_properties",
-}
-
 #: Members of every family tool built so far, fold name -> {kind: tool}.
 _BUILT: dict[str, dict[str, str]] = {}
 
@@ -155,22 +133,17 @@ def reach_of(name: str) -> str | None:
     if found:
         fold_name, kind = found
         return f"{fold_name}({FOLDS[fold_name].key}='{kind}', args={{...}})"
-    if name in HIDDEN:
-        return f"{HIDDEN[name]} with a list of one, or tool_invoke('{name}')"
-    if name in FOLDED_BATCH:
-        return f"{FOLDED_BATCH[name]}(items=[...]), or tool_invoke('{name}')"
     return None
 
 
 def call_form(name: str) -> str:
     """How to name a tool to an agent: the advertised tool that runs it.
 
-    A family member reads ``audit kind=acute_angles``; a single-item tool
-    reads as its bulk twin; a folded batch tool reads as its single tool;
-    any other name is returned unchanged.
+    A family member reads ``audit kind=acute_angles``; any other name is
+    returned unchanged.
     """
     found = _fold_of(name)
     if found:
         fold_name, kind = found
         return f"{fold_name} {FOLDS[fold_name].key}={kind}"
-    return HIDDEN.get(name) or FOLDED_BATCH.get(name, name)
+    return name

@@ -111,11 +111,11 @@ _SIMULATOR_TOOLS = frozenset({
     "audit_find_missing_decoupling",
     "audit_find_pin_net_name_mismatches",
     "audit_find_unconnected_ic_pins", "design_lint_report",
-    "lib_add_footprint_arc", "lib_add_footprint_pad",
-    "lib_add_footprint_pads", "lib_add_footprint_track",
+    "lib_add_footprint_arc",
+    "lib_add_footprint_pads",
     "lib_add_footprint_tracks", "lib_add_pins",
     "lib_add_symbol_polygon", "lib_add_symbol_rectangle", "lib_add_symbol_text",
-    "lib_audit_footprint_vs_datasheet", "lib_batch_rename", "lib_batch_set_params", "lib_create_3d_model",
+    "lib_audit_footprint_vs_datasheet", "lib_batch_set_params", "lib_create_3d_model",
     "lib_create_footprint",
     "lib_create_ic_symbol",
     "lib_create_symbol", "lib_delete_footprint_primitives", "lib_diff_libraries",
@@ -129,11 +129,11 @@ _SIMULATOR_TOOLS = frozenset({
     "pcb_get_board_outline", "pcb_get_board_statistics",
     "pcb_get_components", "pcb_get_nets", "pcb_get_unrouted_nets",
     "pcb_get_vias", "pcb_move_components", "pcb_place_components",
-    "pcb_place_tracks", "pcb_place_via", "pcb_run_drc",
+    "pcb_place_tracks", "pcb_run_drc",
     "proj_add_document", "proj_annotate", "proj_close", "proj_compile",
     "proj_create", "proj_cross_probe", "proj_export_bom_html",
     "proj_export_netlist", "proj_export_pdf", "proj_get_board_info",
-    "proj_get_bom", "proj_get_component_info", "proj_get_focused",
+    "proj_get_bom", "proj_get_focused",
     "proj_get_nets", "proj_get_parameters", "proj_get_stats",
     "proj_import_from_kicad", "proj_list_documents", "proj_list_open", "proj_list_variants", "proj_open",
     "proj_remove_document", "proj_run_output", "proj_save",
@@ -355,18 +355,9 @@ _READONLY_SUBSTRINGS = (
 )
 
 
-# The EDA-agnostic main-flow tools carry no prefix, so prefix derivation
-# alone dropped them into "other" -- and "other" is not one of the
-# categories tool_catalog documents. That made the product's own headline
-# entry points invisible to a client discovering by category, which bites
-# hardest under the minimal toolset where the catalog IS the interface.
+# Tools without a category prefix; "other" is a defect a test catches.
 _CATEGORY_BY_NAME = {
-    "review_design": "core",
-    "get_board_info": "core",
-    "list_components": "core",
-    "list_nets": "core",
-    "run_drc": "core",
-    "run_erc": "core",
+    "review_design": "design",
     # Updates eda-agent itself: about the tool surface,
     # like tool_catalog, rather than about any one EDA tool.
     "server_update": "meta",
