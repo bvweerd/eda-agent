@@ -38,8 +38,9 @@ _TOOL_VERBS = frozenset({
 def _tool_defs() -> dict[str, set[str]]:
     """Map every @mcp.tool name to its parameter names."""
     defs: dict[str, set[str]] = {}
-    for f in (_ROOT / "src" / "eda_agent" / "tools").glob("*.py"):
-        for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+    from tests.support import tool_module_texts
+    for text in tool_module_texts().values():
+        for node in ast.walk(ast.parse(text)):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
                 getattr(d, "attr", "") == "tool"
                 or (isinstance(d, ast.Call) and getattr(d.func, "attr", "") == "tool")

@@ -43,8 +43,8 @@ SECTION_FILES: dict[str, tuple[str, ...]] = {
 
 def _count_mcp_tools(filename: str) -> int:
     """Count @mcp.tool() decorators on async functions in a file."""
-    path = TOOLS_DIR / filename
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    from tests.support import tool_module_text
+    tree = ast.parse(tool_module_text(filename.removesuffix(".py")))
     count = 0
     for node in ast.walk(tree):
         if isinstance(node, (ast.AsyncFunctionDef, ast.FunctionDef)):

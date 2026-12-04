@@ -39,7 +39,7 @@ def _install_fake_bridge(monkeypatch, module_path: str) -> _Sent:
             sent.timeout = timeout
             return {"ok": True}
 
-    monkeypatch.setattr(f"{module_path}.get_bridge", lambda: FakeBridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
     return sent
 
 

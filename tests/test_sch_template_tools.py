@@ -87,7 +87,7 @@ def _commands(bridge):
 def test_a_clean_template_is_drawn_in_order(tools):
     fns, mod, mp, tmp = tools
     bridge = _Bridge()
-    mp.setattr(mod, "get_bridge", lambda: bridge)
+    mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     out = asyncio.run(fns["sch_draw_template"](TEMPLATE, "S.SchDoc",
                                                png_path=str(tmp / "p.png")))
     assert out["stage"] == "done" and out["ok"], out
@@ -108,7 +108,7 @@ def test_a_clean_template_is_drawn_in_order(tools):
 def test_parts_that_land_elsewhere_are_not_wired(tools):
     fns, mod, mp, tmp = tools
     bridge = _Bridge(shift=50)
-    mp.setattr(mod, "get_bridge", lambda: bridge)
+    mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     out = asyncio.run(fns["sch_draw_template"](TEMPLATE, "S.SchDoc"))
     assert out["stage"] == "placement" and not out["ok"]
     assert "generic.place_wires" not in _commands(bridge)
@@ -117,7 +117,7 @@ def test_parts_that_land_elsewhere_are_not_wired(tools):
 def test_a_designator_already_on_the_sheet_is_refused_before_placing(tools):
     fns, mod, mp, tmp = tools
     bridge = _Bridge(existing=("R1",))
-    mp.setattr(mod, "get_bridge", lambda: bridge)
+    mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     out = asyncio.run(fns["sch_draw_template"](TEMPLATE, "S.SchDoc"))
     assert out["stage"] == "sheet"
     assert "generic.place_sch_components_from_library" not in _commands(bridge)
@@ -126,7 +126,7 @@ def test_a_designator_already_on_the_sheet_is_refused_before_placing(tools):
 def test_a_short_stops_before_anything_is_placed(tools):
     fns, mod, mp, tmp = tools
     bridge = _Bridge()
-    mp.setattr(mod, "get_bridge", lambda: bridge)
+    mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     bad = dict(TEMPLATE, wires=TEMPLATE["wires"] + [
         {"net": "GND", "path": [[800, 600], [800, 400]]}])
     out = asyncio.run(fns["sch_draw_template"](bad, "S.SchDoc",
@@ -174,7 +174,7 @@ POSITIONS = {
 def test_the_plan_fills_the_parts_and_stamps_its_part_data(tools):
     fns, mod, mp, tmp = tools
     bridge = _Bridge()
-    mp.setattr(mod, "get_bridge", lambda: bridge)
+    mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     out = asyncio.run(fns["sch_draw_template"](POSITIONS, "S.SchDoc",
                                                png_path=str(tmp / "p.png"),
                                                plan_json=_plan(), sheet="main"))
@@ -191,7 +191,7 @@ def test_the_plan_fills_the_parts_and_stamps_its_part_data(tools):
 def test_a_drawing_that_differs_from_the_plan_is_not_wired(tools):
     fns, mod, mp, tmp = tools
     bridge = _Bridge()
-    mp.setattr(mod, "get_bridge", lambda: bridge)
+    mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     wrong = dict(POSITIONS, ports=[{"net": "VCC", "at": "R2.2"},
                                    {"net": "GND", "at": "R1.2"}])
     out = asyncio.run(fns["sch_draw_template"](wrong, "S.SchDoc",
@@ -233,7 +233,7 @@ def test_a_redraw_keeps_each_parts_unique_id(tools):
             return await super().send_command_async(command, params, **kw)
 
     bridge = _IdBridge()
-    mp.setattr(mod, "get_bridge", lambda: bridge)
+    mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     template = {**TEMPLATE, "parts": [dict(p, unique_id=ids[p["designator"]])
                                       for p in TEMPLATE["parts"]]}
     out = asyncio.run(fns["sch_draw_template"](template, "S.SchDoc",

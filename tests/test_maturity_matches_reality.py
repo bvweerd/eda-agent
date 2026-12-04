@@ -22,6 +22,8 @@ filtered on "offline" precisely to avoid that.
 
 from __future__ import annotations
 
+from tests.support import tool_module_files
+
 import ast
 from pathlib import Path
 
@@ -57,7 +59,7 @@ def _touches_bridge(fn: ast.AST) -> bool:
 
 def _tool_functions():
     """(name, module, node) for every function that looks like a tool."""
-    for path in sorted(TOOLS_DIR.glob("*.py")):
+    for path in tool_module_files():
         try:
             tree = ast.parse(path.read_text(encoding="utf-8",
                                             errors="replace"))

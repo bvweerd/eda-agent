@@ -22,6 +22,8 @@ others do not, the enums are.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import asyncio
 from pathlib import Path
 
@@ -205,7 +207,7 @@ def test_the_advice_that_used_to_end_in_a_dialog_now_names_the_tool():
 
     from eda_agent.tools import pcb as pcb_tools
 
-    relief = Path(pcb_tools.__file__).read_text(encoding="utf-8")
+    relief = tool_module_text("pcb")
     relief = relief[relief.index("async def pcb_set_via_soldermask_relief("):]
     relief = relief[:relief.index("@mcp.tool()")]
     assert 'rule_type="solder_mask_expansion"' in relief, (

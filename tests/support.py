@@ -80,3 +80,57 @@ def use_bridge(monkeypatch, bridge: Any) -> Any:
     """Every get_bridge() answers ``bridge`` for this test."""
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     return bridge
+
+
+# --- tool sources ------------------------------------------------------------
+
+TOOLS_DIR = (__import__("pathlib").Path(__file__).resolve().parents[1]
+             / "src" / "eda_agent" / "tools")
+
+
+def tool_module_text(name: str) -> str:
+    """The source of ``tools/<name>.py``, or of the ``tools/<name>/``
+    package as one module (its ``__init__`` first), so a test that reads a
+    tool's source does not care whether its module was split."""
+    single = TOOLS_DIR / f"{name}.py"
+    if single.exists():
+        return single.read_text(encoding="utf-8")
+    pkg = TOOLS_DIR / name
+    parts = [pkg / "__init__.py"] + sorted(p for p in pkg.glob("*.py")
+                                           if p.name != "__init__.py")
+    texts = [p.read_text(encoding="utf-8") for p in parts]
+    # One __future__ import, at the top, keeps the whole parseable.
+    rest = ["\n".join(line for line in t.split("\n")
+                      if line.strip() != "from __future__ import annotations")
+            for t in texts[1:]]
+    return "\n\n".join([texts[0], *rest])
+
+
+def tool_module_texts() -> dict[str, str]:
+    """``{file name: source}`` for every tool module, a package counting as
+    one ``<name>.py``; tools/__init__.py is left out."""
+    out = {p.name: p.read_text(encoding="utf-8")
+           for p in sorted(TOOLS_DIR.glob("*.py")) if p.name != "__init__.py"}
+    for pkg in sorted(TOOLS_DIR.iterdir()):
+        if pkg.is_dir() and (pkg / "__init__.py").exists():
+            out[f"{pkg.name}.py"] = tool_module_text(pkg.name)
+    return dict(sorted(out.items()))
+
+
+class ToolSource:
+    """A tool module's source, standing in for its path in scans that
+    read ``.name`` and ``.read_text()``."""
+
+    def __init__(self, name: str, text: str) -> None:
+        self.name, self.stem, self._text = name, name.removesuffix(".py"), text
+
+    def read_text(self, *args, **kwargs) -> str:
+        return self._text
+
+    def __repr__(self) -> str:
+        return f"ToolSource({self.name!r})"
+
+
+def tool_module_files() -> list[ToolSource]:
+    """Every tool module (a package as one), for scans written over paths."""
+    return [ToolSource(n, t) for n, t in tool_module_texts().items()]

@@ -69,7 +69,7 @@ def _registered_tools() -> set[str]:
 
     tools_dir = _ROOT / "src" / "eda_agent" / "tools"
     for path in sorted(tools_dir.rglob("*.py")):
-        if path.name == "__init__.py":
+        if path == tools_dir / "__init__.py":
             continue
         dotted = (path.relative_to(tools_dir).with_suffix("")
                   .as_posix().replace("/", "."))

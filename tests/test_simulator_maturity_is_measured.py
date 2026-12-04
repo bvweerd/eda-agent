@@ -46,6 +46,8 @@ spends the effort twice:
 
 from __future__ import annotations
 
+from tests.support import tool_module_files
+
 import ast
 import json
 import tempfile
@@ -108,7 +110,7 @@ def _commands_by_tool() -> dict[str, list[str]]:
     that moved into _focus_sheet, though the tool still sends it.
     """
     out: dict[str, list[str]] = {}
-    for path in sorted(TOOLS_DIR.glob("*.py")):
+    for path in tool_module_files():
         try:
             tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except SyntaxError:  # pragma: no cover - caught by the parse guard

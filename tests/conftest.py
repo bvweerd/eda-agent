@@ -124,10 +124,10 @@ def install_bridge_fake(monkeypatch, tmp_path, fake):
     monkeypatch.setattr(kicad_ipc.KiCadIpc, "call", kicad_wall)
 
     import eda_agent.tools as tools_pkg
-    for mod_info in pkgutil.iter_modules(tools_pkg.__path__):
-        mod = importlib.import_module(f"eda_agent.tools.{mod_info.name}")
-        if hasattr(mod, "get_bridge"):
-            monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
+    # walk_packages: a split tool module's parts each hold their own name.
+    for mod_info in pkgutil.walk_packages(tools_pkg.__path__, "eda_agent.tools."):
+        mod = importlib.import_module(mod_info.name)
         if hasattr(mod, "get_config"):
             monkeypatch.setattr(mod, "get_config", sandboxed_config)
 

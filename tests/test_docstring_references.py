@@ -24,6 +24,8 @@ or in the explicit allowlist below.
 
 from __future__ import annotations
 
+from tests.support import tool_module_files
+
 import ast
 import re
 from pathlib import Path
@@ -62,7 +64,7 @@ ALLOWED_NON_MCP_REFS = {
 def _registered_mcp_tools() -> set[str]:
     """Names of every @mcp.tool()-decorated function across tools/."""
     names = set()
-    for py_file in TOOLS_DIR.glob("*.py"):
+    for py_file in tool_module_files():
         if py_file.name == "__init__.py" or ".tmp." in py_file.name:
             continue
         tree = ast.parse(py_file.read_text(encoding="utf-8"))
@@ -121,7 +123,7 @@ def test_no_lying_docstring_function_refs():
     real MCP tool, a builtin, or an explicit allowlisted name."""
     registered = _registered_mcp_tools()
     bad: list[str] = []
-    for py_file in TOOLS_DIR.glob("*.py"):
+    for py_file in tool_module_files():
         if py_file.name == "__init__.py" or ".tmp." in py_file.name:
             continue
         for tool_name, ref_name, lineno in _docstring_refs_in_file(py_file):
@@ -180,7 +182,7 @@ def _backticked_tool_names():
     import ast
 
     out = []
-    for py_file in sorted(TOOLS_DIR.glob("*.py")):
+    for py_file in tool_module_files():
         if py_file.name == "__init__.py" or ".tmp." in py_file.name:
             continue
         tree = ast.parse(py_file.read_text(encoding="utf-8",

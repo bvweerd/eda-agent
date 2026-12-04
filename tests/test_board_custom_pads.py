@@ -13,7 +13,7 @@ import asyncio
 import re
 from pathlib import Path
 
-from eda_agent.tools import pcb
+from eda_agent.tools import library, pcb
 
 _PCB = Path(__file__).resolve().parents[1] / "scripts" / "altium" / "PCB.pas"
 _L = [[0, 0], [80, 0], [80, 20], [20, 20], [20, 60], [0, 60]]
@@ -64,13 +64,13 @@ def test_a_board_pad_goes_out_with_its_net_and_an_anchor_in_the_copper(monkeypat
 
 
 def test_a_board_pad_may_have_no_name():
-    payload, problems = pcb._custom_pads_payload([{"outline": _L}], board=True)
+    payload, problems = library._custom_pads_payload([{"outline": _L}], board=True)
     assert problems == [] and _fields(payload)["designator"] == ""
     assert "net" not in _fields(payload)
 
 
 def test_a_footprint_pad_still_needs_its_designator():
-    _, problems = pcb._custom_pads_payload([{"outline": _L}])
+    _, problems = library._custom_pads_payload([{"outline": _L}])
     assert problems == ["custom pad 0 has no designator"]
 
 

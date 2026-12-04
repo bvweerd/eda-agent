@@ -17,7 +17,7 @@ import re
 from typing import Any
 
 from ..bridge import get_bridge
-from .pcb import _mils
+from .library import _mils
 
 
 _NC_PIN_NAME = re.compile(

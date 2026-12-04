@@ -17,6 +17,8 @@ compared before and after: the apply writes into the board.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import asyncio
 from pathlib import Path
 
@@ -254,7 +256,7 @@ def test_modify_layer_brings_the_manager_in_step_after_the_write(monkeypatch):
 
 
 def test_a_rebuild_that_matches_brings_the_manager_in_step():
-    text = Path(pcb_tools.__file__).read_text(encoding="utf-8")
+    text = tool_module_text("pcb")
     body = text[text.index("async def pcb_make_layer_stack("):
                 text.index("async def pcb_set_dielectric(")]
     done = body.index('result["done"] = trouble is None and not result["mismatches"]')

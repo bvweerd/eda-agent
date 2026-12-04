@@ -40,7 +40,7 @@ def _tools(module_name: str):
 
     import pytest
     mp = pytest.MonkeyPatch()
-    mp.setattr(module, "get_bridge", lambda: Bridge())
+    mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     getattr(module, f"register_{module_name}_tools")(Mcp())
     return tools, sent, mp
 

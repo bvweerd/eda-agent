@@ -331,7 +331,7 @@ def test_drc_runs_without_its_dialog_unless_asked():
     import pytest
     mp = pytest.MonkeyPatch()
     try:
-        mp.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+        mp.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
         mcp = _Mcp()
         pcb_tools.register_pcb_tools(mcp)
         asyncio.run(mcp.tools["pcb_run_drc"]())

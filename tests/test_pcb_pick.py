@@ -18,6 +18,8 @@ reply gives resolves back to the same object kind in obj_query.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import asyncio
 import os
 import re
@@ -194,7 +196,7 @@ def _routine(name: str, unit: str) -> str:
 
 
 def _documented_kinds() -> list[str]:
-    src = Path(pcb_tools.__file__).read_text(encoding="utf-8")
+    src = tool_module_text("pcb")
     start = src.index("async def pcb_pick(")
     text = src[start:src.index('"""', src.index('"""', start) + 3)]
     listed = text[text.index("text with commas:") + len("text with commas:"):

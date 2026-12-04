@@ -8,6 +8,8 @@ which that session had brought forward between the focus and the click.
 """
 from __future__ import annotations
 
+from tests.support import tool_module_text
+
 import asyncio
 
 from eda_agent.tools import pcb as pcb_tools
@@ -81,6 +83,6 @@ def test_it_lives_with_the_bridge_tools_not_the_app_tools():
     board through the bridge, so it is registered with the PCB tools."""
     import inspect
     assert "pcb_set_view_configuration" not in inspect.getsource(uiauto)
-    reads = inspect.getsource(pcb_tools)
+    reads = tool_module_text("pcb")
     start = reads.index("async def pcb_set_view_configuration(")
     assert "reads_only=not name" in reads[start:start + 3000]
