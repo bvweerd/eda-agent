@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
-"""Turn a :class:`FootprintModel` into what each backend's calls take.
+"""Turn a :class:`FootprintModel` into what Altium's calls take.
 
 Pure data, no bridge. The package footprint tools in ``tools/library.py``
-and ``tools/easyeda.py`` send what these functions return, and
+send what these functions return, and
 ``core/kicad_footprint.py`` writes the KiCad file from the same model, so
 every coordinate can be checked offline before anything reaches an
 editor.
@@ -15,7 +15,6 @@ editor.
   classifies them: the mechanical layer KIND first, then the layer name.
 * :func:`altium_plan` / :func:`verify_altium_readback` are the Altium
   emitter and the check of what ``library.get_pad_geometry`` reads back.
-* :func:`easyeda_plan` is the EasyEDA emitter, in mils.
 
 Lengths stay in millimetres for Altium and KiCad. Altium takes them with
 ``units="mm"`` on the existing library calls, through the same
@@ -35,13 +34,12 @@ from eda_agent.design.landpattern.builder import build_footprint
 from eda_agent.design.landpattern.drafting import DEFAULT_RULES, DraftingRules
 from eda_agent.design.landpattern.model import Arc, Circle, FootprintModel, Line, Pad, Polygon, Text
 from eda_agent.design.landpattern.spec import PackageSpec, SpecError
-from eda_agent.units import MILS_PER_MM, MM_PER_MIL
+from eda_agent.units import MM_PER_MIL
 
 __all__ = [
     "ALTIUM_UNIT_MM",
     "LayerRoleError",
     "altium_plan",
-    "easyeda_plan",
     "model_from_package",
     "package_spec",
     "resolve_altium_layers",
@@ -560,167 +558,3 @@ def verify_altium_readback(plan: dict, readback: Any, *,
     return {"ok": not mismatches, "pads_expected": len(sent),
             "pads_read": len(read), "tolerance_mm": tol,
             "mismatches": mismatches}
-
-
-# --- EasyEDA -------------------------------------------------------------------
-
-#: Model pad shape -> EasyEDA's pad shape names (the extension's padShape).
-_EASYEDA_SHAPE = {
-    "roundrect": "RECTANGLE", "rect": "RECTANGLE", "rectangle": "RECTANGLE",
-    "rectangular": "RECTANGLE", "circle": "ELLIPSE", "round": "ELLIPSE",
-    "ellipse": "ELLIPSE", "oval": "OBLONG",
-}
-
-#: Graphic roles -> EasyEDA layer names. EasyEDA has fixed assembly and
-#: silkscreen layers; the courtyard defaults to DOCUMENT, where
-#: easyeda_create_standard_footprint already puts it.
-EASYEDA_LAYERS = {"silk": "TOP_SILKSCREEN", "assembly": "TOP_ASSEMBLY",
-                  "courtyard": "DOCUMENT", "paste": "TOP_PASTE_MASK"}
-
-
-def _mil(v: float) -> float:
-    return round(float(v) * MILS_PER_MM, 6)
-
-
-def _circle_points(x: float, y: float, r: float, n: int = 24) -> list[list[float]]:
-    return [[_mil(x + r * math.cos(2 * math.pi * k / n)),
-             _mil(y + r * math.sin(2 * math.pi * k / n))] for k in range(n)]
-
-
-def _chain_lines(lines: list[Line]) -> list[tuple[list[list[float]], float]]:
-    """Consecutive touching silk lines of one width as one polyline each."""
-    runs: list[tuple[list[list[float]], float]] = []
-    for g in lines:
-        a, b = [_mil(g.x1), _mil(g.y1)], [_mil(g.x2), _mil(g.y2)]
-        w = _mil(g.width)
-        if runs and runs[-1][1] == w and runs[-1][0][-1] == a:
-            runs[-1][0].append(b)
-        else:
-            runs.append(([a, b], w))
-    return runs
-
-
-def easyeda_plan(model: FootprintModel, *, courtyard_layer: str = "") -> dict:
-    """Everything the EasyEDA calls take, in mils (the PCB canvas unit).
-
-    Returns ``pads`` (for ``easyeda_add_pads``), ``polylines``, ``fills``
-    (paste windows and the pin 1 dot), ``arcs``, ``texts``, ``unsupported``
-    (model features the extension cannot express, which the tool refuses
-    on) and ``notes``.
-    """
-    lay = dict(EASYEDA_LAYERS)
-    if courtyard_layer:
-        lay["courtyard"] = str(courtyard_layer).strip().upper()
-    pads: list[dict] = []
-    unsupported: list[str] = []
-    notes: list[str] = []
-    for p in model.pads:
-        shape = _EASYEDA_SHAPE.get(str(p.shape or "").strip().lower())
-        if shape is None:
-            unsupported.append(f"pad {p.number}: shape {p.shape!r}")
-            continue
-        if p.kind == "npth" or (p.kind != "smd" and not p.plated):
-            unsupported.append(
-                f"pad {p.number}: a non-plated hole; the extension's pad call "
-                "passes no plating flag, so it would come out plated")
-        entry = {
-            "pad_number": p.number, "x": _mil(p.x), "y": _mil(p.y),
-            "width": _mil(p.width), "height": _mil(p.height),
-            "shape": shape, "rotation": float(p.rotation),
-            "layer": "TOP" if p.kind == "smd" else "MULTI",
-            "hole_diameter": _mil(p.hole) if p.kind != "smd" else 0.0,
-            "hole_length": (_mil(p.hole_length)
-                            if p.kind != "smd" and p.hole_length > p.hole else 0.0),
-            "corner_radius": _mil(p.corner_radius) if shape == "RECTANGLE" else 0.0,
-        }
-        pads.append(entry)
-        if p.mask_expansion or (p.kind == "smd" and p.paste_expansion):
-            unsupported.append(
-                f"pad {p.number}: a manual paste or mask expansion; the "
-                "extension's pad call passes none")
-    polylines: list[dict] = []
-    fills: list[dict] = []
-    arcs: list[dict] = []
-    texts: list[dict] = []
-    silk_lines = [g for g in model.graphics if isinstance(g, Line)]
-    by_layer: dict[str, list[Line]] = {}
-    for g in silk_lines:
-        by_layer.setdefault(g.layer, []).append(g)
-    for role, group in by_layer.items():
-        for pts, w in _chain_lines(group):
-            polylines.append({"points": pts, "layer": lay[role], "width": w})
-
-    def ring(points: list, layer: str, width: float, closed: bool) -> None:
-        pts = [[_mil(x), _mil(y)] for x, y in points]
-        polylines.append({"points": pts, "layer": layer, "width": _mil(width)})
-        if closed and len(pts) > 2:
-            # The extension drops a repeated closing point, so the closing
-            # edge goes as its own two-point run.
-            polylines.append({"points": [pts[-1], pts[0]], "layer": layer,
-                              "width": _mil(width)})
-
-    for g in list(model.graphics) + [model.courtyard]:
-        layer = lay[g.layer]
-        if isinstance(g, Polygon):
-            if g.filled:
-                fills.append({"points": [[_mil(x), _mil(y)] for x, y in g.points],
-                              "layer": layer})
-            else:
-                ring(g.points, layer, g.width, g.closed)
-        elif isinstance(g, Circle):
-            if g.filled:
-                fills.append({"points": _circle_points(g.x, g.y, g.r),
-                              "layer": layer})
-            else:
-                for a in (0.0, 180.0):
-                    s = math.radians(a)
-                    e = math.radians(a + 180.0)
-                    arcs.append({
-                        "start_x": _mil(g.x + g.r * math.cos(s)),
-                        "start_y": _mil(g.y + g.r * math.sin(s)),
-                        "end_x": _mil(g.x + g.r * math.cos(e)),
-                        "end_y": _mil(g.y + g.r * math.sin(e)),
-                        "angle": 180.0, "layer": layer, "width": _mil(g.width)})
-        elif isinstance(g, Arc):
-            s = math.radians(g.start)
-            e = math.radians(g.start + g.sweep)
-            arcs.append({"start_x": _mil(g.x + g.r * math.cos(s)),
-                         "start_y": _mil(g.y + g.r * math.sin(s)),
-                         "end_x": _mil(g.x + g.r * math.cos(e)),
-                         "end_y": _mil(g.y + g.r * math.sin(e)),
-                         "angle": float(g.sweep), "layer": layer,
-                         "width": _mil(g.width)})
-        elif isinstance(g, Text):
-            texts.append({"text": g.text, "x": _mil(g.x), "y": _mil(g.y),
-                          "font_size": _mil(g.height),
-                          "width": _mil(g.thickness), "layer": layer,
-                          "align": "CENTER"})
-    for p in model.pads:
-        for a in p.paste_apertures:
-            hw, hh = a.width / 2.0, a.height / 2.0
-            fills.append({"layer": lay["paste"], "points": [
-                [_mil(a.x - hw), _mil(a.y - hh)], [_mil(a.x + hw), _mil(a.y - hh)],
-                [_mil(a.x + hw), _mil(a.y + hh)], [_mil(a.x - hw), _mil(a.y + hh)]]})
-    r = model.ref
-    texts.append({"text": r.text, "x": _mil(r.x), "y": _mil(r.y),
-                  "font_size": _mil(r.height), "width": _mil(r.thickness),
-                  "layer": lay[r.layer], "align": "CENTER"})
-    windowed = [p.number for p in model.pads if p.paste_apertures]
-    if windowed:
-        notes.append(
-            "paste: pad(s) " + ", ".join(windowed) + " get paste windows on "
-            f"{lay['paste']}, but the extension's pad call cannot close the "
-            "pad's own paste opening, so until that pad's paste expansion is "
-            "set to minus its larger side in the editor the windows sit "
-            "inside a full opening")
-    notes.append(
-        "reference text: the literal model text " + repr(r.text) + " on "
-        f"{lay[r.layer]}; EasyEDA's designator placeholder for footprint text "
-        "is unmeasured")
-    notes.append(
-        "coordinates: mils, Y up as the model is, with no flip; whether the "
-        "footprint canvas is Y up has not been measured live")
-    notes.append("3D body: not drawn; the extension has no body or height call")
-    return {"pads": pads, "polylines": polylines, "fills": fills,
-            "arcs": arcs, "texts": texts, "layers": lay,
-            "unsupported": unsupported, "notes": notes}

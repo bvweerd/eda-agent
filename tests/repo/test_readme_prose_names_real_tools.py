@@ -27,7 +27,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from tests.support import REPO, fake_mcp_into
+from tests.support import REPO
 
 _ROOT = REPO
 _README = _ROOT / "README.md"
@@ -88,21 +88,9 @@ def _stage_names() -> set[str]:
 
 
 def _registered() -> set[str]:
-    from eda_agent.tools import register_backend
+    from tests.support import registered_tool_names
 
-    names: set[str] = set()
-    for backend in ("altium", "kicad", "easyeda"):
-        captured: dict = {}
-
-        _Mcp = fake_mcp_into(captured)
-
-        server = _Mcp()
-        register_backend(server, backend)
-        names |= set(captured)
-        # Reached through a family tool or a bulk tool; the reference
-        # lists each with the tool that runs it.
-        names |= set(getattr(server, "hidden", {}) or {})
-    return names
+    return set(registered_tool_names())
 
 
 def _candidates(path: Path) -> set[str]:
@@ -142,7 +130,7 @@ def _every_tool_the_prose_names_exists_case(path):
     unknown = sorted(_candidates(path) - _registered()
                      - set(NOT_TOOLS) - _stage_names())
     assert not unknown, (
-        f"{path.name} names {unknown}, which no backend registers. A "
+        f"{path.name} names {unknown}, which the server does not register. A "
         f"reader following that finds out at the tool call. Fix the "
         f"name, or add it to NOT_TOOLS saying what it really is.")
 

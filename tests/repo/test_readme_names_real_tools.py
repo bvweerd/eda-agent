@@ -76,7 +76,7 @@ def _registered_tools() -> set[str]:
             if name.startswith("register_") and fn.__module__ == module.__name__:
                 try:
                     fn(_Mcp())
-                except Exception:  # noqa: BLE001 - a backend may decline
+                except Exception:  # noqa: BLE001 - a registrar may decline a stand-in server
                     pass
     # The family tools are made at registration from their members.
     from eda_agent.tools.folds import FOLDS
@@ -149,43 +149,3 @@ def test_a_registered_tool_is_recognised():
         "tests/repo/test_bridge_handlers_reachable.py; if that changed, this "
         "assertion should be updated deliberately rather than deleted"
     )
-
-
-def test_the_readme_documents_every_backend_the_code_offers():
-    """The backend list is stated in the README and in BACKENDS.
-
-    Nothing connects them. A backend added to the code but missing from
-    the docs is invisible to anyone deciding whether this project drives
-    their EDA tool, which is the one question the README exists to
-    answer.
-    """
-    from eda_agent.tools import BACKENDS
-
-    docs = documentation_set.prose_text()
-
-    for backend in BACKENDS:
-        assert f"`{backend}`" in docs, (
-            f"backend {backend!r} is selectable but no documentation file "
-            f"names it")
-
-
-def test_the_readme_names_the_easyeda_environment_variables():
-    """A variable nobody can find is a feature nobody can enable."""
-    import pathlib
-    import re
-
-    from eda_agent.bridge import easyeda_bridge
-
-    docs = documentation_set.prose_text()
-
-    source = pathlib.Path(easyeda_bridge.__file__).read_text(encoding="utf-8")
-    variables = set(re.findall(r'environ\.get\(\s*"(EDA_AGENT_\w+)"', source))
-    assert variables, "no environment variables parsed; the pattern drifted"
-
-    for name in variables:
-        # Word boundary, not substring: documenting EDA_AGENT_EASYEDA_PORTS
-        # would satisfy a plain `in` check while leaving the real
-        # variable unset.
-        assert re.search(rf"\b{re.escape(name)}\b", docs), (
-            f"{name} is read by the bridge but named in no documentation "
-            f"file")

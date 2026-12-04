@@ -238,19 +238,4 @@ too.
 Check the result against the manufacturer land pattern with
 `lib_audit_footprint_vs_datasheet` before using it.
 
-## KiCad
-
-KiCad support talks to a running KiCad over its API socket, so - unlike the Altium side - there are no scripts to install and no extra packages. Requirements: KiCad 10, its API enabled (Preferences → Plugins → Enable KiCad API), and the board open in the PCB editor. KiCad 10.0 answers board requests only, so schematic work goes through the `.kicad_sch` file and `kicad-cli`.
-
-The KiCad backend covers, at parity with what KiCad's API and CLI expose:
-
-- **Review** - an EDA-agnostic design review (annotation, connectivity, shorts, decoupling, net classes) that runs the same engine on the PCB and, via the netlist, on the schematic; plus a one-call `kicad_full_review` that adds DRC, ERC, and schematic↔PCB comparison.
-- **Checks** - geometric DRC and schematic ERC via KiCad's own `kicad-cli`.
-- **Reads** - footprints, pads, tracks, vias, zones, shapes, text, stackup, layers, net classes, board outline, project info, netlist, and a consolidated BOM.
-- **Exports** - every `kicad-cli` format: Gerbers, drill, STEP/GLB/VRML/STL/3D-PDF, PDF/SVG/DXF, position files, IPC-2581, ODB++, IPC-D-356, plus schematic BOM/netlist/PDF/SVG.
-- **Authoring** - place/move/rotate/lock components, edit values, and create tracks, vias, zones, text, and graphics.
-- **Calculators** - the same trace-width, impedance, termination, length-match, and thermal-via sizing tools as the Altium backend (pure physics, EDA-independent).
-
-The neutral tools (`review_design`, `run_drc`, `run_erc`, `get_board_info`, `list_components`, `list_nets`) work on whichever backend is active.
-
 > If you'd rather not register the script globally, you can also open `Altium_API.PrjScr` via **File > Open...** and launch `StartMCPServer` from the **Run Script...** dialog the same way; the dialog picks up any loaded script project.

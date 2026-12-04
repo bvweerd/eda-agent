@@ -6,9 +6,7 @@ Each request is an MCP prompt. The client lists them (Claude Desktop under
 "+", Claude Code as /mcp__<server>__<name>, VS Code as /<server>.<name>) and
 sends the text as the user's own message, so nothing here calls a model.
 
-A request names the tools that answer it, per backend, and registers only on
-a backend that has a list. The text is the same everywhere; only the tool
-line differs, so a request never points at a tool the server does not have.
+A request names the tools that answer it, in a line after its text.
 
 Users add their own, or replace a built-in by name, in ``requests.json`` in
 the workspace: a list of ``{"name", "title", "description", "text",
@@ -22,7 +20,7 @@ import inspect
 import json
 import logging
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -55,28 +53,19 @@ class Request:
     title: str
     description: str
     text: str
-    #: Tools per backend. A backend absent here does not get the request;
-    #: "*" is added to every backend's list.
-    tools: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    #: The tools that answer it.
+    tools: tuple[str, ...] = ()
     arguments: tuple[Argument, ...] = ()
 
-    def tools_for(self, backend: str) -> tuple[str, ...] | None:
-        own = self.tools.get("altium" if backend == "both" else backend)
-        if own is None and "*" not in self.tools:
-            return None
-        shared = self.tools.get("*", ())
-        return tuple(shared) + tuple(own or ())
-
-    def render(self, backend: str, values: dict[str, str]) -> str:
+    def render(self, values: dict[str, str]) -> str:
         text = self.text
         for arg in self.arguments:
             value = (values.get(arg.name) or "").strip()
             text = text.replace("{" + arg.name + "}", arg.phrase.format(value) if value else "")
         text = re.sub(r"[ \t]+\n", "\n", text)
-        tools = self.tools_for(backend)
-        if tools:
+        if self.tools:
             from .folds import call_form
-            shown = list(dict.fromkeys(call_form(t) for t in tools))
+            shown = list(dict.fromkeys(call_form(t) for t in self.tools))
             text += "\n\nTools for this: " + ", ".join(f"`{t}`" for t in shown) + "."
         return text
 
@@ -90,11 +79,7 @@ BUILT_IN: tuple[Request, ...] = (
               "would before release. Rank the findings by severity; give each one's "
               "location (designator, net, sheet or board coordinates), why it matters "
               "and the fix. {focus}\n\n" + REPORT_ONLY),
-        tools={"*": ("review_design", "run_drc"),
-               "altium": ("pcb_layout_audit", "audit_find_acute_angles",
-                          "audit_find_via_antennas"),
-               "kicad": ("kicad_full_review",),
-               "easyeda": ()},
+        tools=('review_design', 'run_drc', 'pcb_layout_audit', 'audit_find_acute_angles', 'audit_find_via_antennas'),
         arguments=(Argument("focus", "An area to concentrate on, for example "
                                      "'the power stage'", required=False,
                             phrase="Concentrate on {}."),),
@@ -107,9 +92,7 @@ BUILT_IN: tuple[Request, ...] = (
               "by rule and, for each group, say what causes it, whether it is a real "
               "defect or a rule that does not fit this board, and how to fix it. Put "
               "the groups that would stop fabrication first.\n\n" + REPORT_ONLY),
-        tools={"*": ("run_drc",),
-               "altium": ("pcb_get_design_rules", "pcb_get_clearance_violations"),
-               "kicad": (), "easyeda": ()},
+        tools=('run_drc', 'pcb_get_design_rules', 'pcb_get_clearance_violations'),
     ),
     Request(
         name="explain_erc",
@@ -118,9 +101,7 @@ BUILT_IN: tuple[Request, ...] = (
         text=("Run the electrical rule check on the project. Group the messages, "
               "separate real connection problems from warnings that are expected in "
               "this design, and give the fix for each real one.\n\n" + REPORT_ONLY),
-        tools={"*": ("run_erc",),
-               "altium": ("proj_get_erc_violations", "proj_get_messages"),
-               "kicad": (), "easyeda": ()},
+        tools=('run_erc', 'proj_get_erc_violations', 'proj_get_messages'),
     ),
     Request(
         name="check_sync",
@@ -130,9 +111,7 @@ BUILT_IN: tuple[Request, ...] = (
               "(missing or extra parts, net changes, footprint or value changes) "
               "and say for each whether the board should follow the schematic or "
               "the schematic was changed on purpose.\n\n" + REPORT_ONLY),
-        tools={"altium": ("proj_compare_sch_pcb", "proj_get_differences"),
-               "kicad": ("kicad_compare_sch_pcb",),
-               "easyeda": ("easyeda_compare_schematic_pcb",)},
+        tools=('proj_compare_sch_pcb', 'proj_get_differences'),
     ),
     Request(
         name="schematic_check",
@@ -143,16 +122,7 @@ BUILT_IN: tuple[Request, ...] = (
               "conflicting or orphan net labels, unmatched ports, placeholder values "
               "and parts without a datasheet. Say which hits are real and which are "
               "intended.\n\n" + REPORT_ONLY),
-        tools={"altium": ("audit_find_unconnected_ic_pins", "audit_find_single_pin_nets",
-                          "audit_find_missing_decoupling", "audit_find_net_label_conflicts",
-                          "audit_find_orphan_net_labels", "audit_find_unmatched_ports",
-                          "audit_find_placeholder_values", "audit_find_missing_datasheets"),
-               "kicad": ("run_erc", "kicad_review_schematic", "kicad_get_unconnected_pins"),
-               "easyeda": ("easyeda_audit_unconnected_schematic_pins",
-                           "easyeda_audit_single_pin_nets_schematic",
-                           "easyeda_audit_decoupling_schematic",
-                           "easyeda_audit_placeholder_values_schematic",
-                           "easyeda_audit_missing_datasheets")},
+        tools=('audit_find_unconnected_ic_pins', 'audit_find_single_pin_nets', 'audit_find_missing_decoupling', 'audit_find_net_label_conflicts', 'audit_find_orphan_net_labels', 'audit_find_unmatched_ports', 'audit_find_placeholder_values', 'audit_find_missing_datasheets'),
     ),
     Request(
         name="bom_check",
@@ -162,12 +132,7 @@ BUILT_IN: tuple[Request, ...] = (
               "number, the same value with different part numbers, placeholder "
               "values, and parts not fitted or left out of the BOM. List what needs "
               "fixing before the parts can be ordered.\n\n" + REPORT_ONLY),
-        tools={"altium": ("proj_get_bom", "audit_find_mpn_inconsistencies",
-                          "audit_find_placeholder_values", "audit_variant_not_fitted"),
-               "kicad": ("kicad_get_bom",),
-               "easyeda": ("easyeda_audit_mpn_inconsistencies",
-                           "easyeda_audit_placeholder_values",
-                           "easyeda_audit_parts_excluded_from_bom")},
+        tools=('proj_get_bom', 'audit_find_mpn_inconsistencies', 'audit_find_placeholder_values', 'audit_variant_not_fitted'),
     ),
     Request(
         name="routing_status",
@@ -176,8 +141,7 @@ BUILT_IN: tuple[Request, ...] = (
         text=("List the nets that are not fully routed on the open board, grouped "
               "by net class, and propose the order to route them in (critical and "
               "power first), with anything that blocks a route.\n\n" + REPORT_ONLY),
-        tools={"altium": ("pcb_get_unrouted_nets", "pcb_get_net_classes"),
-               "easyeda": ("easyeda_get_unrouted_nets", "easyeda_get_net_classes")},
+        tools=('pcb_get_unrouted_nets', 'pcb_get_net_classes'),
     ),
     Request(
         name="release_check",
@@ -188,15 +152,7 @@ BUILT_IN: tuple[Request, ...] = (
               "in sync, parts inside the outline, pads near the edge, mirrored text, "
               "overlapping designators, datasheets) with pass or fail and the "
               "blocking items, then a go or no-go.\n\n" + REPORT_ONLY),
-        tools={"*": ("run_drc", "run_erc"),
-               "altium": ("proj_compare_sch_pcb", "audit_find_components_outside_board_outline",
-                          "audit_find_pads_near_board_edge", "audit_find_mirrored_pcb_text",
-                          "audit_find_designator_collisions", "audit_find_missing_datasheets"),
-               "kicad": ("kicad_compare_sch_pcb",),
-               "easyeda": ("easyeda_compare_schematic_pcb",
-                           "easyeda_audit_components_outside_outline",
-                           "easyeda_audit_pads_near_board_edge", "easyeda_audit_mirrored_text",
-                           "easyeda_audit_designator_collisions")},
+        tools=('run_drc', 'run_erc', 'proj_compare_sch_pcb', 'audit_find_components_outside_board_outline', 'audit_find_pads_near_board_edge', 'audit_find_mirrored_pcb_text', 'audit_find_designator_collisions', 'audit_find_missing_datasheets'),
     ),
     Request(
         name="check_part",
@@ -206,10 +162,7 @@ BUILT_IN: tuple[Request, ...] = (
               "footprint, its ratings against what this circuit puts on it, and the "
               "support parts the datasheet asks for (decoupling, pull-ups, "
               "compensation). Cite the datasheet page for each point.\n\n" + REPORT_ONLY),
-        tools={"*": ("design_datasheet_checklist", "list_components"),
-               "altium": ("proj_get_component_info", "lib_audit_footprint_vs_datasheet"),
-               "kicad": ("kicad_get_component_details",),
-               "easyeda": ("easyeda_audit_footprint_vs_datasheet",)},
+        tools=('design_datasheet_checklist', 'list_components', 'proj_get_component_info', 'lib_audit_footprint_vs_datasheet'),
         arguments=(Argument("designator", "The part to check, for example U3"),),
     ),
     Request(
@@ -220,10 +173,7 @@ BUILT_IN: tuple[Request, ...] = (
               "leaves a sheet, and whether anything on it looks wrong (a missing "
               "pull-up, a pin of the wrong direction, a single connection).\n\n"
               + REPORT_ONLY),
-        tools={"*": ("list_nets",),
-               "altium": ("obj_crossref_net", "proj_get_connectivity"),
-               "kicad": ("kicad_get_net",),
-               "easyeda": ("easyeda_get_netlist",)},
+        tools=('list_nets', 'obj_crossref_net', 'proj_get_connectivity'),
         arguments=(Argument("net", "The net name, for example VBUS"),),
     ),
     Request(
@@ -234,7 +184,7 @@ BUILT_IN: tuple[Request, ...] = (
               "does, its functional blocks, the supply rails and where they come "
               "from, the external interfaces and the key parts. Mark anything you "
               "infer rather than read as an inference."),
-        tools={"*": ("get_board_info", "list_components", "list_nets")},
+        tools=('get_board_info', 'list_components', 'list_nets'),
     ),
     Request(
         name="convert_to_kicad",
@@ -245,7 +195,7 @@ BUILT_IN: tuple[Request, ...] = (
               "Altium's own netlist still put the same pins together. Then list "
               "what is left for me: the ERC and DRC findings by kind and the "
               "rules that were not ported. Do not change the Altium project."),
-        tools={"altium": ("proj_convert_to_kicad",)},
+        tools=('proj_convert_to_kicad',),
         arguments=(Argument("folder", "An empty folder for the KiCad project, "
                                       "for example D:/Work/Board_KiCad"),),
     ),
@@ -270,7 +220,7 @@ def _from_json(entry: Any) -> Request | None:
                                  bool(a.get("required", True))))
     return Request(name=name, title=str(entry.get("title") or name),
                    description=str(entry.get("description") or ""),
-                   text=text, tools={"*": ()}, arguments=tuple(args))
+                   text=text, arguments=tuple(args))
 
 
 def load_requests(workspace: Path | None = None) -> list[Request]:
@@ -294,10 +244,10 @@ def load_requests(workspace: Path | None = None) -> list[Request]:
     return list(merged.values())
 
 
-def _prompt_fn(req: Request, backend: str):
+def _prompt_fn(req: Request):
     """A function whose signature is the request's arguments, for FastMCP."""
     def fn(**values: str) -> str:
-        return req.render(backend, values)
+        return req.render(values)
 
     params = []
     for arg in sorted(req.arguments, key=lambda a: not a.required):
@@ -312,16 +262,13 @@ def _prompt_fn(req: Request, backend: str):
     return fn
 
 
-def register_request_prompts(mcp, backend: str,
-                             workspace: Path | None = None) -> list[str]:
-    """Register the canned requests that apply to ``backend``; return their names."""
+def register_request_prompts(mcp, workspace: Path | None = None) -> list[str]:
+    """Register the canned requests; return their names."""
     if not hasattr(mcp, "prompt"):
         return []
     names = []
     for req in load_requests(workspace):
-        if req.tools_for(backend) is None:
-            continue
         mcp.prompt(name=req.name, title=req.title,
-                   description=req.description)(_prompt_fn(req, backend))
+                   description=req.description)(_prompt_fn(req))
         names.append(req.name)
     return names

@@ -50,9 +50,6 @@ if os.environ.get("EDA_AGENT_INTEGRATION") != "1" and os.environ.get(_NESTED_MAR
     os.environ[_NESTED_MARKER] = "1"
     atexit.register(shutil.rmtree, _scratch_ws, True)
 
-# As in the server: the tools are loaded, which installs the registrar the
-# design layer's guides reach through catalog.backends.
-import eda_agent.tools  # noqa: F401
 from tests.altium_simulator import SIM_PROTOCOL_VERSION, AltiumSimulator
 
 #: Bridge-command verb prefixes that change the design. Defined once
@@ -116,20 +113,8 @@ def install_bridge_fake(monkeypatch, tmp_path, fake):
     monkeypatch.setattr(ab, "_bridge", fake, raising=False)
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
 
-    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
-
-    # A running KiCad is as live as Altium: a no-argument sweep would
-    # save, revert or renumber whatever project is open in it. Every
-    # KiCad request goes through KiCadIpc.call, so the wall is there.
-    from eda_agent.bridge import kicad_ipc
-
-    def kicad_wall(*_args, **_kwargs):
-        raise kicad_ipc.KiCadNotReachableError("KiCad is walled off in this test")
-
-    monkeypatch.setattr(kicad_ipc.KiCadIpc, "call", kicad_wall)
 
     import eda_agent.tools as tools_pkg
-    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
     # walk_packages: a split tool module's parts each hold their own name.
     for mod_info in pkgutil.walk_packages(tools_pkg.__path__, "eda_agent.tools."):
         mod = importlib.import_module(mod_info.name)
@@ -289,40 +274,6 @@ def _no_usage_records(monkeypatch):
     them into the real workspace's usage folder). A test of the counting
     turns it back on for itself."""
     monkeypatch.setenv("EDA_AGENT_USAGE_OFF", "1")
-
-
-@pytest.fixture(autouse=True)
-def _restore_active_backend():
-    """Undo any backend a test registers, so the next one starts clean.
-
-    ``register_backend`` records which backend it registered in a
-    process-global, and 16 test files call it without putting the
-    previous value back. Nothing sets ``EDA_AGENT_BACKEND`` in CI or
-    here, so ``active_backend_name`` falls back to that global and a
-    leak is not masked: a later test can resolve against a backend it
-    never asked for and still pass, or fail for a reason that has
-    nothing to do with the file it is in.
-
-    That is not hypothetical. A pair of files enumerating all three
-    backends flipped the active one to easyeda and broke
-    ``tests/design/test_autonomy.py``, which neither imports nor
-    mentions them.
-
-    THIS DOES NOT COVER MODULE-LEVEL REGISTRATION. Fixtures run per
-    test; a ``register_backend`` call at module scope runs during
-    COLLECTION, before any fixture exists, and poisons the whole
-    session whatever the order. Helpers that register at import time
-    must still restore for themselves, which is why the two in
-    ``test_tool_guide_names_real_tools`` and ``test_server_instructions``
-    do so rather than relying on this.
-    """
-    from eda_agent.core import backends
-
-    previous = backends._REGISTERED
-    try:
-        yield
-    finally:
-        backends._REGISTERED = previous
 
 
 @pytest.fixture
@@ -703,36 +654,6 @@ def pytest_sessionfinish(session, exitstatus):
     import gc
 
     gc.collect()
-
-
-@pytest.fixture(autouse=True)
-def _no_leaked_easyeda_server():
-    """Stop the global EasyEDA bridge if a test left it listening.
-
-    Tools start it on first use and nothing in the library stops it,
-    which is right for the server process and wrong here: the socket
-    outlives the test, so the next test that starts its own bridge gets
-    the NEXT port in the discovery range while the extension harness
-    scans and finds the stale one first. It presents as the harness
-    timing out with no error on either side.
-
-    Function-scoped rather than session-scoped for that reason: the
-    collision is between tests, so waiting until the session ends fixes
-    nothing. A test that wants its own bridge still manages it itself;
-    this only reclaims the module-global one.
-    """
-    yield
-
-    from eda_agent.bridge import easyeda_bridge
-
-    leaked = getattr(easyeda_bridge, "_BRIDGE", None)
-    if leaked is not None:
-        try:
-            if leaked.status()["listening"]:
-                leaked.stop()
-        except Exception:  # noqa: BLE001 - teardown
-            pass
-        easyeda_bridge._BRIDGE = None
 
 
 @pytest.fixture(autouse=True)

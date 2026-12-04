@@ -36,27 +36,6 @@ def cmd_scripts_path() -> int:
 
 
 # --------------------------------------------------------------------------
-# easyeda-extension
-# --------------------------------------------------------------------------
-
-def cmd_easyeda_extension(action: str, out: str | None = None) -> int:
-    """Print the EasyEDA extension source folder, or build its .eext."""
-    from . import easyeda_extension
-
-    if action == "path":
-        folder = easyeda_extension.source_dir()
-        if folder is None:
-            print("ERROR: no EasyEDA extension source in this install",
-                  file=sys.stderr)
-            return 1
-        print(str(folder))
-        return 0
-    code, message = easyeda_extension.build(out)
-    print(message, file=sys.stdout if code == 0 else sys.stderr)
-    return code
-
-
-# --------------------------------------------------------------------------
 # relaunch
 # --------------------------------------------------------------------------
 

@@ -10,71 +10,34 @@ client keeps.
 
 from __future__ import annotations
 
-import itertools
-
-import pytest
-
 from eda_agent.briefings import KINDS, briefing
 from eda_agent.server import build_server_instructions
 from eda_agent.tools.guidance import DOCUMENT_KINDS, guidance_for
-from tests.tools.test_server_instructions import _SURFACES, _tools_named
+from tests.support import registered_tool_names
+from tests.tools.test_server_instructions import _tools_named
 
 
-def _every_kind_has_an_altium_briefing_and_tool_guide_takes_it_case(kind):
-    assert briefing(kind, "altium").strip()
-    assert kind in DOCUMENT_KINDS
-
-
-def test_every_kind_has_an_altium_briefing_and_tool_guide_takes_it():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(KINDS)):
-        if hasattr(_v0, 'marks'):
-            _v0 = _v0.values[0]
-        kind = _v0
-        try:
-            _every_kind_has_an_altium_briefing_and_tool_guide_takes_it_case(kind=kind)
-        except AssertionError as exc:
-            failed.append(f"kind={kind!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+def test_every_kind_has_a_briefing_and_tool_guide_takes_it():
+    for kind in KINDS:
+        assert briefing(kind).strip(), kind
+        assert kind in DOCUMENT_KINDS
 
 
 def test_library_gives_both_libraries():
-    both = briefing("library", "altium")
-    assert briefing("pcblib", "altium") in both and briefing("schlib", "altium") in both
+    both = briefing("library")
+    assert briefing("pcblib") in both and briefing("schlib") in both
 
 
-def _every_tool_a_briefing_names_exists_on_its_backend_case(kind, backend):
-    for name in _tools_named(briefing(kind, backend)):
-        assert name in _SURFACES[backend], (
-            f"the {backend} {kind} briefing names {name!r}, which that backend "
-            f"does not register")
-
-
-def test_every_tool_a_briefing_names_exists_on_its_backend():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, (_v0, _v1) in enumerate(itertools.product(['altium', 'kicad', 'easyeda'], list(KINDS))):
-        if hasattr(_v0, 'marks'):
-            _v0 = _v0.values[0]
-        if hasattr(_v1, 'marks'):
-            _v1 = _v1.values[0]
-        backend = _v0
-        kind = _v1
-        try:
-            _every_tool_a_briefing_names_exists_on_its_backend_case(kind=kind, backend=backend)
-        except AssertionError as exc:
-            failed.append(f"backend={backend!r} kind={kind!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+def test_every_tool_a_briefing_names_exists():
+    surface = registered_tool_names()
+    missing = {kind: sorted(_tools_named(briefing(kind)) - surface) for kind in KINDS}
+    missing = {k: v for k, v in missing.items() if v}
+    assert not missing, f"briefings name tools that are not registered: {missing}"
 
 
 def test_a_kind_with_no_task_returns_its_briefing_and_recipe_titles():
     got = guidance_for("", "board")
-    assert got["briefing"] == briefing("board", "altium")
+    assert got["briefing"] == briefing("board")
     assert got["recipe_titles"] and all(isinstance(t, str) for t in got["recipe_titles"])
     assert "recipes" not in got
 
@@ -90,17 +53,8 @@ def test_a_library_recipe_answers_either_library():
     assert set(titles) <= set(guidance_for("", "library")["recipe_titles"])
 
 
-def test_the_briefing_follows_the_backend_asked_or_the_servers():
-    assert "easyeda_emit_template" in guidance_for("", "schematic", "easyeda")["briefing"]
-    assert "sch_draw_template" in guidance_for(
-        "", "schematic", server_backend="altium")["briefing"]
-    assert guidance_for("", "board", "kicad")["briefing"] == ""
-
-
-@pytest.mark.parametrize("backend", ["altium", "both", "easyeda", "kicad"])
-def test_the_preamble_points_at_the_briefings_only_where_there_are_some(backend):
-    text = build_server_instructions("full", backend)
-    kinds = [k for k in KINDS if briefing(k, backend)]
-    assert ("document_kind and no task" in text) is bool(kinds)
-    for k in kinds:
+def test_the_preamble_points_at_the_briefings():
+    text = build_server_instructions("full")
+    assert "document_kind and no task" in text
+    for k in KINDS:
         assert k in text

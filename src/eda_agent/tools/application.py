@@ -253,13 +253,8 @@ def _other_servers() -> tuple[list, str | None]:
 
 
 def register_meta_tools(mcp):
-    """Register the backend-agnostic discovery/dispatch pair.
-
-    These are deliberately NOT part of register_application_tools. They
-    describe the tool surface itself rather than Altium, so every backend
-    needs them: the KiCad backend previously had no tool_catalog at all,
-    which also made the minimal toolset impossible there.
-    """
+    """Register the discovery/dispatch pair that describes the tool surface
+    itself, which the minimal toolset advertises alone."""
 
     @mcp.tool()
     async def tool_catalog(
@@ -276,7 +271,7 @@ def register_meta_tools(mcp):
         Filters (all optional, AND-combined):
             category: core, application, project, library, generic,
                 schematic, pcb, audit, design, simulation, routing, meta,
-                parts, altium365 (and kicad on the KiCad backend). "core" is the
+                parts, altium365. "core" is the
                 EDA-agnostic main flow and the usual start. No filter
                 returns the live ``categories`` map.
             maturity: ``offline`` (no Altium), ``simulator`` or
@@ -364,8 +359,7 @@ def register_meta_tools(mcp):
         ``tool_catalog(query="<name>", with_schema=True)`` and use the
         ``parameters``/``required`` it returns. Guessing is a real failure
         mode: several tools take names that look obvious but are not
-        (``current_amps``, not ``current_a``), and the same tool can differ
-        between backends.
+        (``current_amps``, not ``current_a``).
 
         Returns the tool's own result (JSON-decoded), or ``{"error": ...}``
         for an unknown/disallowed name. Note: bypassing the schema means

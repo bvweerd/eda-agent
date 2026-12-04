@@ -1,6 +1,6 @@
 # eda-agent
 
-MCP server that lets an AI (or any MCP-compatible client) **interact with a live Altium Designer session**, with KiCad and EasyEDA Pro available as additional backends. It exposes around 650 tools on Altium, covering schematic, PCB, library, project, and design-agent operations, over a persistent DelphiScript bridge. The AI reads the design you currently have open, asks questions about it, and can modify it in place while you watch. The [backend](#eda-backends) is selected at startup, so each user sees only their own tool set.
+MCP server that lets an AI (or any MCP-compatible client) **interact with a live Altium Designer session**. It exposes around 650 tools on Altium, covering schematic, PCB, library, project, and design-agent operations, over a persistent DelphiScript bridge. The AI reads the design you currently have open, asks questions about it, and can modify it in place while you watch.
 
 > **⚠️ Experimental.** Not all tools are extensively tested. Some can crash the Altium DelphiScript engine. See [Known limitations](#known-limitations) before using on any design you haven't backed up.
 
@@ -46,7 +46,7 @@ This is **not** a batch tool that opens a project, runs a script, and exits. It'
 
 ## Features
 
-- **~650 tools on the default Altium backend** (650+ with both registered) across application, project, library, schematic/general, PCB, and design-agent categories
+- **~650 tools** across application, project, library, schematic/general, PCB, and design-agent categories
 - **Generic primitives** (`obj_query`, `obj_modify`, `obj_create`, `obj_delete`, `obj_run_process`) that work on almost any schematic or PCB object type via late-binding, avoiding per-type handler proliferation (`obj_create` makes schematic objects only). On a board, a filter on an exact `Net=`, `Component=`, `Layer=` or `BoundsLeft`/`BoundsBottom` goes straight to its objects; any other condition is checked on every object of the type
 - **Every tool takes a list**: give nearly any tool `items`, a list of its own arguments, and up to 200 items are one call, one request to Altium and one undo step (`pcb_place_arc(items=[...])` places twenty arcs that one Undo takes back; in a PcbLib each pad is its own undo step). The reply gives each item's result in order. Some tools take their list directly: `pcb_place_tracks`, `pcb_place_vias`, `pcb_place_arcs`, `pcb_place_pads`, `pcb_move_components`, `sch_place_wires`, `sch_place_components`, `sch_set_components_parameters`, `lib_add_pins`, `proj_get_connectivity_many`, `sim_attach_primitives`. `obj_modify` with `items` sends one request, but each item is its own search and edit. Typical wall-time savings: 10 to 100x on multi-item edits
 - **Design review snapshot**: `design_review_snapshot` bundles 8 to 12 review reads (project info, components, nets, rules, diff, messages, stats, unrouted, BOM) into a single call. One LLM turn instead of a dozen
@@ -70,7 +70,7 @@ This is **not** a batch tool that opens a project, runs a script, and exits. It'
 - **Activity logs**: every command is appended to `workspace/activity.log` (one CSV line per command: timestamp, duration, command name, status, response size and the full response). The bridge also writes `bridge_trace.log` for IPC-level diagnostics
 - **Bulk-tool nudge**: when a singular tool is hit 2 to 3 times in 10 s, the response carries a `_hint_bulk` field pointing at the batch variant. Clients that missed the bulk tool in the docstring learn about it at runtime
 - **Design agent surface**: MCP tools (`design_get_discipline`, `design_snapshot_inventory`, `design_validate_plan`, `design_audit_schematic`, `design_validate`) that let an MCP-client LLM produce a structured `DesignPlan` JSON, audit the drawn sheet for layout problems, and validate ERC + connectivity. Datasheet-first, NDA-isolated by construction
-- **Schematics drawn from a hand template**: the LLM plans the sheet the way an engineer draws it, every coordinate on the grid (rails as straight wires, capacitors hanging to ground, a divider whose midpoint runs straight to its pin), writing wires through pin anchors such as `U1.EN`. `sch_preview_template` checks the template and draws it to a PNG without touching the sheet; `sch_draw_template` places the parts, reads their pins back, checks the wiring against those pins and the plan's nets, refuses a short or a misplaced part before the first wire, then draws the wires, power ports and labels and stamps the part data. On EasyEDA, `easyeda_emit_template` and `easyeda_emit_template_connections` do the same in two passes
+- **Schematics drawn from a hand template**: the LLM plans the sheet the way an engineer draws it, every coordinate on the grid (rails as straight wires, capacitors hanging to ground, a divider whose midpoint runs straight to its pin), writing wires through pin anchors such as `U1.EN`. `sch_preview_template` checks the template and draws it to a PNG without touching the sheet; `sch_draw_template` places the parts, reads their pins back, checks the wiring against those pins and the plan's nets, refuses a short or a misplaced part before the first wire, then draws the wires, power ports and labels and stamps the part data.
 - **Atomic-parts contract**: every existing-status Part must carry `mpn`, `footprint`, `datasheet_url`; the inventory snapshot exposes those fields per component; `design_validate` emits `atomic_parts` warnings when the contract is missed. Aligns with the KiCad Atomic / Digi-Key Library / atopile / JITX convention
 - **Schematic audit**: `design_audit_schematic` returns structured `{overlaps, wire_crossings, stacked_ports}` for the active schematic - pairs of components whose bboxes intersect, wire segments crossing a non-endpoint component body (real Pascal-side `Vertex.*` + `BoundingRectangle.*` accessors), and clusters of 3+ rail glyphs of the same net. Each violation carries enough geometry for the planner to compute a corrective move. Programmatic feedback loop without needing a visual snapshot
 - **Health and doctor preflight**: `eda-agent health` (offline checks: workspace dir, pointer file, bundled scripts) and `eda-agent doctor` (full preflight talking to Altium: process running, script polling responsive, version match, a read-only command canary, optional `--library` lib-path checks). `--json` for machine-readable output
@@ -79,12 +79,7 @@ This is **not** a batch tool that opens a project, runs a script, and exits. It'
 ## Requirements
 
 - Python 3.11+
-- An EDA tool, one of:
-  - **Altium Designer** (recent versions, AD20+ preferred) - Windows only
-  - **KiCad 10** with its API enabled (Preferences → Plugins → Enable KiCad API) and the board open in the PCB editor; nothing extra to install
-  - **EasyEDA Pro** with the bundled extension installed (see [`extensions/easyeda/README.md`](https://github.com/salitronic/eda-agent/blob/main/extensions/easyeda/README.md))
-
-The server picks a backend at startup (`EDA_AGENT_BACKEND`, default `altium`), so one install drives any of them. See [EDA backends](#eda-backends).
+- **Altium Designer** (recent versions, AD20+ preferred) - Windows only
 
 ## Installation
 
@@ -181,28 +176,13 @@ eda-agent update --check  # only shows what is new
 
 A clone with uncommitted changes, commits of its own or another branch checked out is never touched; the update says why and stops. Set `EDA_AGENT_UPDATE_CHECK=0` to stop the background check from reaching the network.
 
-## EDA backends
+## KiCad files
 
-One tool surface, chosen at startup by `EDA_AGENT_BACKEND` (or `--backend`).
-
-| Backend | Reached through | Status |
-|---|---|---|
-| `altium` | a persistent DelphiScript bridge | default, most complete |
-| `kicad` | KiCad's IPC API and `kicad-cli` | optional |
-| `easyeda` | a browser extension you import into EasyEDA Pro | optional |
-
-Altium Designer is the tool this project is built around, and it needs
-your own licensed install; the other two backends serve people who work in
-those editors. None is offered in place of another. A design can be
-exchanged with KiCad in both directions (`proj_import_from_kicad`,
-`proj_convert_to_kicad`), for handing it to someone who works in the other
-tool or for review.
-
-The EasyEDA connection runs the other way round: the editor dials out to
-this server, so nothing here can start it or make it connect.
-
-Full detail, including what differs between them and what each one
-cannot do, is in [`docs/BACKENDS.md`](https://github.com/salitronic/eda-agent/blob/main/docs/BACKENDS.md).
+Altium Designer is the only editor this server drives. A design can still
+be exchanged with KiCad in both directions as files (`proj_import_from_kicad`,
+`proj_convert_to_kicad`), for handing it to someone who works in KiCad or for
+review. No running KiCad is needed; `kicad-cli`, where installed, is used
+for an extra netlist check.
 
 ## Finding the right tool
 
@@ -264,7 +244,7 @@ mistake surfaces as the target tool's own error rather than a schema
 validation message. Call `tool_catalog(query=..., with_schema=True)` to get a
 tool's parameters and required list before invoking it, rather than guessing
 argument names - some are not what they look like (`current_amps`, not
-`current_a`), and the same tool can differ between backends. Prefer `full`
+`current_a`). Prefer `full`
 (the default) unless your client forces otherwise.
 
 ## Part sourcing
@@ -557,7 +537,6 @@ All intelligence lives in Python. The DelphiScript side is a pass-through layer 
 | `eda-agent install-scripts [--dest PATH] [--force]` | Copy scripts to every folder Altium loads them from, or to PATH |
 | `eda-agent relaunch [--restart] [--force] [--dry-run]` | Have the running Altium start the polling loop from the installed script project; `--restart` stops the running loop after its current command and starts it again (after `install-scripts`), and other sessions' calls wait through it |
 | `eda-agent update [--check] [--yes] [--no-relaunch]` | Show the new commits on the repository and, once you agree, update this clone, the Altium scripts and the polling loop |
-| `eda-agent easyeda-extension path\|build [--out DIR]` | Print where the EasyEDA extension source is, or build the `.eext` to import into EasyEDA Pro (needs Node.js) |
 | `eda-agent dashboard [--port P]` | Start the local web dashboard on its own (`http://127.0.0.1:8766`); it listens on this computer only |
 | `eda-agent stop-dashboard` | Stop a dashboard that was launched detached |
 | `eda-agent calc [NAME] [KEY=VALUE...] [--json]` | Run an engineering calculator; with no name, list them |
@@ -611,7 +590,7 @@ python build.py
 ```
 eda-agent/
 ├── src/eda_agent/          Python package
-│   ├── bridge/             Communication with each editor (Altium IPC, EasyEDA WebSocket)
+│   ├── bridge/             Communication with Altium (file IPC)
 │   ├── schemas/            Pydantic IPC envelope + per-command schemas
 │   ├── tools/              MCP tool implementations
 │   ├── core/               EDA-agnostic design snapshot and review
@@ -628,9 +607,8 @@ eda-agent/
 ├── scripts/altium/         DelphiScript sources (dev source of truth)
 │   ├── Main.pas, Utils.pas, Dispatcher.pas, …
 │   └── Altium_API.PrjScr   Altium script project
-├── extensions/easyeda/     The EasyEDA Pro extension (the editor half of that backend)
 ├── skills/                 Client skill files (autodesign)
-├── docs/                   Backends, tool reference, release verification and other guides
+├── docs/                   Tool reference, release verification and other guides
 └── tests/                  Python + Free Pascal test suite
 ```
 
@@ -666,7 +644,7 @@ Apache License 2.0. See [LICENSE](https://github.com/salitronic/eda-agent/blob/m
 
 This software is provided "as is", without warranty of any kind, express or implied. The authors and contributors are not liable for any damage to your designs, projects, data, or installation.
 
-This project is not affiliated with, endorsed by, or sponsored by Altium, the KiCad project, or EasyEDA, and none of them develops, reviews or supports it. "Altium" and "Altium Designer" are trademarks of Altium or its affiliates; "KiCad" and "EasyEDA" are trademarks of their respective owners. `eda-agent` is an independent community tool that interoperates with each of these applications through its own published API: Altium Designer via its scripting API, KiCad via its IPC API and command line, and EasyEDA Pro via its extension API.
+This project is not affiliated with, endorsed by, or sponsored by Altium, the KiCad project, or EasyEDA, and none of them develops, reviews or supports it. "Altium" and "Altium Designer" are trademarks of Altium or its affiliates; "KiCad" and "EasyEDA" are trademarks of their respective owners. `eda-agent` is an independent community tool that interoperates with each of these applications through its own published interfaces: Altium Designer via its scripting API, KiCad via its file formats and command line, and EasyEDA/LCSC via its public part library.
 
 ## About
 

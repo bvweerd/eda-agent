@@ -2125,9 +2125,7 @@ step 29 only, with its SOIC-8 and QFN-16 footprints in it.
    folder that opens as the datasheet, and `pages` close to its page
    count; the same call again answers `cache` hit at once.
 
-Not run yet: the handler has not executed in Altium. The EasyEDA twin,
-`easyeda_audit_footprint_vs_package`, reads pads only and is not part of
-this step; it needs the same Y-direction check as step 29's EasyEDA tool.
+Not run yet: the handler has not executed in Altium.
 
 ---
 

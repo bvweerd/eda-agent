@@ -10,8 +10,6 @@ and that the Altium readback check fails on any difference.
 
 from __future__ import annotations
 
-import math
-
 import pytest
 
 from eda_agent.design.landpattern import SpecError
@@ -19,12 +17,10 @@ from eda_agent.design.landpattern.emit import (
     ALTIUM_UNIT_MM,
     LayerRoleError,
     altium_plan,
-    easyeda_plan,
     model_from_package,
     resolve_altium_layers,
     verify_altium_readback,
 )
-from eda_agent.units import MILS_PER_MM
 from tests.design import _landpattern_cases as cases
 
 LAYERS = resolve_altium_layers([], assembly_layer="Mechanical13",
@@ -339,54 +335,3 @@ def test_a_slot_that_came_back_round_fails():
     out = verify_altium_readback(plan, _readback(plan, hole_type="round",
                                                  hole_w_mm=0))
     assert {"hole_type", "slot_length"} <= {m["check"] for m in out["mismatches"]}
-
-
-# --- the EasyEDA plan --------------------------------------------------------------
-
-
-def test_easyeda_plan_is_in_mils_on_easyedas_layers():
-    m = _model("qfn16")
-    plan = easyeda_plan(m)
-    assert plan["unsupported"] == []
-    p1, pad = plan["pads"][0], m.pads[0]
-    assert p1["x"] == pytest.approx(pad.x * MILS_PER_MM)
-    assert p1["width"] == pytest.approx(pad.width * MILS_PER_MM)
-    assert p1["shape"] == "RECTANGLE" and p1["layer"] == "TOP"
-    assert p1["corner_radius"] == pytest.approx(pad.corner_radius * MILS_PER_MM)
-    layers = {pl["layer"] for pl in plan["polylines"]}
-    assert layers == {"TOP_SILKSCREEN", "TOP_ASSEMBLY", "DOCUMENT"}
-    paste = [f for f in plan["fills"] if f["layer"] == "TOP_PASTE_MASK"]
-    assert len(paste) == 4
-    assert plan["texts"][-1]["layer"] == "TOP_ASSEMBLY"
-
-
-def test_easyeda_closed_outlines_get_their_closing_edge():
-    """The extension drops a repeated closing point, so the last edge of
-    a closed outline has to go as its own two-point run."""
-    m = _model("soic8")
-    plan = easyeda_plan(m)
-    court = [pl for pl in plan["polylines"] if pl["layer"] == "DOCUMENT"]
-    assert len(court) == 2
-    ring, closing = court
-    assert len(ring["points"]) == 4 and closing["points"] == [
-        ring["points"][-1], ring["points"][0]]
-
-
-def test_easyeda_refuses_what_the_extension_cannot_draw():
-    m = model_from_package({
-        "family": "custom", "body_x": 6, "body_y": 4, "custom_pads": [
-            {"number": "MH", "x": 0, "y": 0, "width": 1.0, "height": 1.0,
-             "shape": "circle", "hole": 1.0, "plated": False}]})
-    assert any("non-plated" in u for u in easyeda_plan(m)["unsupported"])
-    m = _model("soic8", drafting={"mask_expansion": 0.05})
-    assert any("expansion" in u for u in easyeda_plan(m)["unsupported"])
-
-
-def test_easyeda_pin1_dot_is_a_filled_polygon_round_its_centre():
-    m = _model("soic8")
-    dot = next(g for g in m.layer("silk") if g.kind == "circle")
-    plan = easyeda_plan(m)
-    fill = next(f for f in plan["fills"] if f["layer"] == "TOP_SILKSCREEN")
-    for x, y in fill["points"]:
-        assert math.hypot(x - dot.x * MILS_PER_MM, y - dot.y * MILS_PER_MM) == \
-            pytest.approx(dot.r * MILS_PER_MM, rel=1e-6)

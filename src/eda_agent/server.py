@@ -13,7 +13,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from .config import get_config
-from .tools import BACKENDS, DEFAULT_BACKEND, DEFAULT_TOOLSET, TOOLSETS, register_backend
+from .tools import DEFAULT_TOOLSET, TOOLSETS, register_tools
 
 logger = logging.getLogger("eda_agent")
 
@@ -109,14 +109,6 @@ def setup_logging() -> None:
         pass
 
 
-# Which EDA tool this server drives. Resolved once, at import, from the
-# environment so it is settled before the dashboard (which reads the
-# registered tool set) or any subcommand touches ``mcp``. MCP clients select
-# it in their server config's ``env``; the ``--backend`` CLI flag re-execs
-# with this set for terminal use. Altium is the default so existing installs
-# are unaffected.
-ACTIVE_BACKEND = os.environ.get("EDA_AGENT_BACKEND", DEFAULT_BACKEND)
-
 # Some MCP clients cap tool count or stall serializing hundreds of schemas
 # at startup. EDA_AGENT_TOOLSET=minimal advertises only tool_catalog and
 # tool_invoke while keeping every other tool reachable through them. The
@@ -144,7 +136,7 @@ ACTIVE_TOOLSET = os.environ.get("EDA_AGENT_TOOLSET", DEFAULT_TOOLSET)
 # reached a client reading descriptions that say mils (#448).
 CLIENT_INSTRUCTIONS_LIMIT = 4096
 
-# Altium only: it is the backend with tools that drive the interface. The
+# Tools that drive the interface come second. The
 # week of 2026-09-19 produced three separate sessions that fell back to
 # them after an API tool seemed to fail or be missing. Placement ended in
 # the Place Part dialog and a crashed Altium, a text-frame delete in an
@@ -172,15 +164,7 @@ _UI_AUTOMATION_ALTIUM = (
     "\n"
 )
 
-_UI_AUTOMATION_PARAGRAPHS = {
-    "altium": _UI_AUTOMATION_ALTIUM,
-    "both": _UI_AUTOMATION_ALTIUM,
-    "easyeda": "",
-    "kicad": "",
-}
-
-
-#: The length rule, the same on every backend (lengths.py).
+#: The length rule (lengths.py).
 _UNITS = (
     "LENGTHS IN MILS OR MM. Each session works in one unit, mil or mm\n"
     "(length_units reads or sets it; mil unless set otherwise). A length\n"
@@ -192,9 +176,7 @@ _UNITS = (
     "arguments sets the unit for that call alone.\n"
 )
 
-def build_server_instructions(
-    toolset: str = DEFAULT_TOOLSET, backend: str = DEFAULT_BACKEND
-) -> str:
+def build_server_instructions(toolset: str = DEFAULT_TOOLSET) -> str:
     """The preamble, worded for the surface the client will actually see.
 
     Under the minimal toolset only tool_catalog and tool_invoke are
@@ -204,34 +186,26 @@ def build_server_instructions(
     end for the clients that most need the guidance.
 
     What applies to one kind of document is not here: tool_guide gives
-    it for a document_kind (briefings.py), and the line pointing there is
-    left out for a backend that has no briefing.
+    it for a document_kind (briefings.py).
     """
     from .briefings import KINDS, briefing
     if (toolset or DEFAULT_TOOLSET).strip().lower() == "minimal":
         reach = 'reach tool_guide through tool_invoke'
     else:
         reach = "call tool_guide"
-    kinds = [k for k in KINDS if briefing(k, backend or DEFAULT_BACKEND)]
+    kinds = [k for k in KINDS if briefing(k)]
     briefed = (f"Before working on a document, {reach} with its\n"
                f"document_kind and no task ({', '.join(kinds)}):\n"
                "it gives what to know for that kind first.\n\n") if kinds else ""
-    ui = _UI_AUTOMATION_PARAGRAPHS.get(
-        (backend or DEFAULT_BACKEND).strip().lower(), _UI_AUTOMATION_ALTIUM)
-    ui = ui.replace("{reach}", reach)
-    altium = (backend or DEFAULT_BACKEND).strip().lower() in ("altium", "both")
+    ui = _UI_AUTOMATION_ALTIUM.replace("{reach}", reach)
     items = (
         "ONE CALL FOR MANY. Nearly every tool takes items: a list of its own\n"
         "arguments, one dict per item; arguments beside it apply to all.\n"
-        "Twenty arcs or ten pin renames are one call"
-        + (" and one undo step in Altium\n"
-           "(up to 200 items a request). The reply gives each item's result\n"
-           "in order and which failed; items before a failure stay applied.\n"
-           "A plural tool (pcb_place_arcs) takes its list directly.\n"
-           if altium else
-           ", not twenty. The reply lists\n"
-           "each item's result in order.\n")
-        + "A single call works as it always has.\n"
+        "Twenty arcs or ten pin renames are one call and one undo step in\n"
+        "Altium (up to 200 items a request). The reply gives each item's\n"
+        "result in order and which failed; items before a failure stay\n"
+        "applied. A plural tool (pcb_place_arcs) takes its list directly.\n"
+        "A single call works as it always has.\n"
         "\n"
         "NO SERVER OF YOUR OWN. Call these tools through this connection.\n"
         "A script that starts eda-agent as its own MCP server is refused;\n"
@@ -246,10 +220,7 @@ def build_server_instructions(
         "success for work you never asked for.\n"
         "\n"
         f"Before concluding that this server cannot do something, {reach}\n"
-        "with what you are trying to do"
-        + (',\nand backend="altium" (or other backends\' dead ends come too)'
-           if (backend or DEFAULT_BACKEND).strip().lower() == "altium" else "")
-        + ".\nIt names the tool and what it needs first, the tool you probably\n"
+        "with what you are trying to do.\nIt names the tool and what it needs first, the tool you probably\n"
         "meant and why it acts on another document, and what is impossible,\n"
         "with the reason. tool_catalog searches the surface by name or\n"
         "category.\n"
@@ -265,7 +236,7 @@ def build_server_instructions(
     )
 
 
-SERVER_INSTRUCTIONS = build_server_instructions(ACTIVE_TOOLSET, ACTIVE_BACKEND)
+SERVER_INSTRUCTIONS = build_server_instructions(ACTIVE_TOOLSET)
 
 
 def compact_text_blocks(blocks):
@@ -482,9 +453,6 @@ def _take_target(name: str, arguments: dict) -> tuple[dict, dict | None]:
                 raise ValueError(f"{key} is named twice, as {target[key]} and {value}")
             target[key] = value
         arguments = {**arguments, "arguments": inner}
-    if target and str(ACTIVE_BACKEND).strip().lower() not in ("altium", "both"):
-        raise ValueError(", ".join(target) + " names an Altium document; "
-                         f"this server runs the {ACTIVE_BACKEND} backend")
     return arguments, (target or None)
 
 
@@ -709,16 +677,8 @@ def _count_usage(name: str, arguments: Any, result: Any, seconds: float,
         pass
 
 
-# Create global FastMCP instance, named for the backend so a client that
-# lists several eda-agent servers can tell them apart.
-mcp = _CompactFastMCP(
-    f"eda-agent-{ACTIVE_BACKEND.strip().lower() or DEFAULT_BACKEND}",
-    instructions=SERVER_INSTRUCTIONS,
-)
-
-# Register only the selected backend's tools. Returns the normalised name
-# (an unrecognised value falls back to the default).
-ACTIVE_BACKEND = register_backend(mcp, ACTIVE_BACKEND, ACTIVE_TOOLSET)
+mcp = _CompactFastMCP("eda-agent-altium", instructions=SERVER_INSTRUCTIONS)
+register_tools(mcp, ACTIVE_TOOLSET)
 
 
 def _probe_port_owner(host: str, port: int) -> int | None:
@@ -1024,7 +984,6 @@ def main() -> int:
       serve             -- run the MCP server (default when no args given)
       scripts-path      -- print the path to the bundled DelphiScript files
       install-scripts   -- copy bundled scripts to a chosen directory
-      easyeda-extension -- locate or build the EasyEDA extension
       relaunch          -- start the bridge script in the running Altium
 
     IMPORTANT: when invoked with no arguments, this MUST start the MCP
@@ -1059,23 +1018,6 @@ def main() -> int:
         "--headless", action="store_true",
         help="Alias for --no-dashboard.",
     )
-    # Top-level so `eda-agent --backend kicad` works with no subcommand, the
-    # way MCP clients invoke the binary. The real selection happens at import
-    # from EDA_AGENT_BACKEND; when this flag names a different backend we
-    # re-exec with that env set so registration runs against the right one.
-    parser.add_argument(
-        # Choices come from BACKENDS rather than a literal list: adding a
-        # backend to the registry and forgetting this line rejects the new
-        # name here while EDA_AGENT_BACKEND accepts it, so the flag and the
-        # variable disagree about what exists. That is how 'easyeda' was
-        # unreachable from the CLI after the backend itself worked.
-        "--backend", choices=BACKENDS, default=None,
-        help=("Which EDA tool to drive (default: altium). Selects the tool "
-              "surface: 'altium' is the full Altium suite, 'kicad' the "
-              "KiCad-native tools, 'easyeda' the EasyEDA Pro tools, 'both' "
-              "the union of Altium and KiCad. Equivalent to setting "
-              "EDA_AGENT_BACKEND."),
-    )
     parser.add_argument(
         "--toolset", choices=TOOLSETS, default=None,
         help=("How many tools to advertise (default: full). 'minimal' "
@@ -1099,10 +1041,6 @@ def main() -> int:
         "--headless", action="store_true",
         help="Alias for --no-dashboard.",
     )
-    serve_p.add_argument(
-        "--backend", choices=BACKENDS, default=None,
-        help="Which EDA tool to drive (see top-level flag).",
-    )
 
     # scripts-path
     subparsers.add_parser(
@@ -1123,21 +1061,6 @@ def main() -> int:
         "--force",
         action="store_true",
         help="Overwrite existing scripts without prompting",
-    )
-
-    # easyeda-extension -- where the editor half is, and building it
-    ext_p = subparsers.add_parser(
-        "easyeda-extension",
-        help=("Print where the EasyEDA extension source is (path), or "
-              "build the .eext to import into EasyEDA Pro (build; needs "
-              "Node.js)."),
-    )
-    ext_p.add_argument("action", choices=["path", "build"])
-    ext_p.add_argument(
-        "--out", default=None, metavar="DIR",
-        help=("Folder to build in. An installed copy is built beside the "
-              "default workspace unless this is given; a checkout builds "
-              "in place."),
     )
 
     # relaunch -- start the bridge script in the running Altium, on request
@@ -1277,25 +1200,14 @@ def main() -> int:
 
     args = parser.parse_args()
 
-    # Backend was already registered at import from EDA_AGENT_BACKEND. If
-    # --backend asks for a different one, re-exec once with the env set so the
-    # reload registers the right tool surface. MCP clients pass the backend via
-    # env, not this flag, so their startup never re-execs. A sentinel prevents
-    # an exec loop if the child somehow disagrees.
-    # --toolset needs the same treatment for the same reason: the surface
-    # is chosen at import, so changing it after parsing is too late.
-    requested = getattr(args, "backend", None)
+    # The tool surface is registered at import from EDA_AGENT_TOOLSET. If
+    # --toolset asks for another, re-exec once with the variable set so the
+    # child registers that surface. A sentinel prevents an exec loop.
     requested_toolset = getattr(args, "toolset", None)
-    needs_backend = bool(requested) and requested != ACTIVE_BACKEND
-    needs_toolset = (bool(requested_toolset)
-                     and requested_toolset != ACTIVE_TOOLSET)
-    if ((needs_backend or needs_toolset)
-            and not os.environ.get("_EDA_AGENT_BACKEND_REEXEC")):
-        if needs_backend:
-            os.environ["EDA_AGENT_BACKEND"] = requested
-        if needs_toolset:
-            os.environ["EDA_AGENT_TOOLSET"] = requested_toolset
-        os.environ["_EDA_AGENT_BACKEND_REEXEC"] = "1"
+    if (requested_toolset and requested_toolset != ACTIVE_TOOLSET
+            and not os.environ.get("_EDA_AGENT_TOOLSET_REEXEC")):
+        os.environ["EDA_AGENT_TOOLSET"] = requested_toolset
+        os.environ["_EDA_AGENT_TOOLSET_REEXEC"] = "1"
         return _start_again([sys.executable, "-m", "eda_agent.server",
                              *sys.argv[1:]])
 
@@ -1323,8 +1235,6 @@ def main() -> int:
         return cli.cmd_scripts_path()
     if args.command == "install-scripts":
         return cli.cmd_install_scripts(dest=args.dest, force=args.force)
-    if args.command == "easyeda-extension":
-        return cli.cmd_easyeda_extension(args.action, out=args.out)
     if args.command == "relaunch":
         return cli.cmd_relaunch(prjscr=args.prjscr, dry_run=args.dry_run,
                                 force=args.force, restart=args.restart)

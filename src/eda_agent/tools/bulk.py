@@ -53,10 +53,6 @@ LIST_NATIVE = frozenset({
     "lib_batch_set_params",
 })
 
-#: Items run one after another, not together, for backends whose transport
-#: takes one request at a time and gathers nothing.
-SEQUENTIAL_PREFIXES = ("easyeda_", "kicad_")
-
 #: Tools that create a symbol and then add its body and pins to "the symbol
 #: just created": the symbol writers take no symbol name. Gathered, every
 #: item's create ran before any item's pins, so all the pins landed on the
@@ -216,7 +212,7 @@ async def run_bulk(fn: Callable, name: str, items: list, shared: dict,
             continue
         calls.append(functools.partial(_call_item, fn, {**common, **item}))
 
-    if name.startswith(SEQUENTIAL_PREFIXES) or name in SEQUENTIAL_TOOLS             or _several_documents(items, common):
+    if name in SEQUENTIAL_TOOLS or _several_documents(items, common):
         results = []
         for call in calls:
             try:

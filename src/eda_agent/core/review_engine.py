@@ -4,13 +4,12 @@
 
 One function, :func:`review_snapshot`, runs every check on a
 :class:`DesignSnapshot` and returns a single result. Because it only touches the
-normalized snapshot, the exact same review runs against an Altium board and a
-KiCad board -- the backend adapter is the only thing that differs.
+normalized snapshot, it is pure and testable without Altium.
 
 Checks (annotation + connectivity + power) mirror the netlist-level core of the
 Altium review: annotation hygiene, single-pin nets, shorts, unconnected parts
-and pads, and decoupling presence. Geometric DRC (clearances, courtyards) is a
-backend concern layered on top, not part of this netlist-level pass.
+and pads, and decoupling presence. Geometric DRC (clearances, courtyards) is
+Altium's own and not part of this netlist-level pass.
 """
 
 from __future__ import annotations

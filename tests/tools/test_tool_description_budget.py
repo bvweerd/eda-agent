@@ -13,9 +13,7 @@ import json
 
 from mcp.server.fastmcp import FastMCP
 
-from eda_agent.tools import register_backend
-
-BACKENDS = ("altium", "easyeda", "kicad")
+from eda_agent.tools import register_tools
 
 # One tool's description. Those already longer are capped at their size.
 TOOL_LIMIT = 3_000
@@ -30,14 +28,14 @@ OVER_LIMIT = {
 }
 
 
-def _listing(backend: str):
-    mcp = FastMCP(backend)
-    register_backend(mcp, backend, "full")
+def _listing():
+    mcp = FastMCP("budget")
+    register_tools(mcp, "full")
     return asyncio.run(mcp.list_tools())
 
 
-def _no_description_grows_past_its_limit_case(backend):
-    tools = _listing(backend)
+def test_no_description_grows_past_its_limit():
+    tools = _listing()
     assert len(tools) > 50, "the listing came back almost empty"
     long = {t.name: len(t.description or "") for t in tools
             if len(t.description or "") > OVER_LIMIT.get(t.name, TOOL_LIMIT)}
@@ -46,24 +44,8 @@ def _no_description_grows_past_its_limit_case(backend):
         f"arguments, its reply and its hazards")
 
 
-def test_no_description_grows_past_its_limit():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(BACKENDS)):
-        if hasattr(_v0, 'marks'):
-            _v0 = _v0.values[0]
-        backend = _v0
-        try:
-            _no_description_grows_past_its_limit_case(backend=backend)
-        except AssertionError as exc:
-            failed.append(f"backend={backend!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
-
-
 def test_schemas_carry_no_generated_titles():
-    for tool in _listing("altium"):
+    for tool in _listing():
         assert '"title": "' not in json.dumps(
             {k: v for k, v in tool.inputSchema.items() if k != "properties"})
         for prop in tool.inputSchema.get("properties", {}).values():

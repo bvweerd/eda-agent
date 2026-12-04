@@ -29,8 +29,7 @@ blocks.
 
 - `eda-agent` version: <output of `eda-agent --version`>
 - Python version: <output of `python --version`>
-- EDA tool and version: <Altium Designer: Help > About; KiCad or
-  EasyEDA Pro: their About dialog>
+- Altium Designer version: <Help > About>
 - Windows version:
 - MCP client (Claude Code / Claude Desktop / other):
 

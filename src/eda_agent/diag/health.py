@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 from eda_agent.config import get_config, workspace_pointer_file
-from eda_agent.diag.checks import Check, Severity, Status
+from eda_agent.diag.checks import Check, Status
 
 
 def _check_workspace_dir() -> Check:
@@ -269,98 +269,6 @@ def _stamped_build_id(built: Path) -> str | None:
     return match.group(1) if match else None
 
 
-def _easyeda_build_id(source: Path) -> str | None:
-    """What the build WOULD stamp for this source.
-
-    The hash is imported from the build script rather than reimplemented
-    here. Two copies of a hash definition drift, and the drift would show
-    up as a staleness warning nobody could clear by rebuilding.
-    """
-    build_script = source.parent / "build.py"
-    if not build_script.is_file():
-        return None
-    try:
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location(
-            "_easyeda_build_for_health", build_script)
-        if spec is None or spec.loader is None:
-            return None
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module.build_id(source.read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001 - diagnostic only
-        return None
-
-
-def _check_easyeda_extension_built() -> Check:
-    """Is the editor half of the EasyEDA bridge ready to install?
-
-    Reported even on an Altium install, because the failure it prevents
-    is silent and confusing: EasyEDA DIALS OUT to this server, so a
-    missing extension looks exactly like a server that is not listening.
-    Someone debugging that will check ports and firewalls for a while
-    before suspecting the half that lives inside the editor.
-    """
-    from ..easyeda_extension import default_build_dir, is_packaged, source_dir
-
-    folder = source_dir()
-    source = (folder or Path("extensions/easyeda")) / "main.js"
-    # A wheel's copy is built into a folder of the user's, not in place.
-    built = ((default_build_dir() if is_packaged(folder) else source.parent)
-             / "dist" / "index.js")
-
-    if not source.is_file():
-        # Not an error on a source install that omits the extension.
-        return Check(
-            name="easyeda extension",
-            status=Status.SKIP,
-            message="no extensions/easyeda/main.js in this install",
-        )
-
-    if not built.is_file():
-        return Check(
-            name="easyeda extension",
-            status=Status.WARN,
-            severity=Severity.MINOR,
-            message="the extension is not built, so EasyEDA has nothing "
-                    "to install and will never connect",
-            fix="Run `python extensions/easyeda/build.py`, then install "
-                "the folder from EasyEDA Pro: Settings > Extensions.",
-        )
-
-    # Compared by BUILD_ID, not by bytes. The build is not a copy: it
-    # stamps the id and strips `export`, so the two files ALWAYS differ
-    # and a byte comparison warns even seconds after a successful build.
-    # BUILD_ID exists for exactly this question, being a hash of the
-    # source with its own id line canonicalised out.
-    want = _easyeda_build_id(source)
-    have = _stamped_build_id(built)
-    if want is None or have is None:
-        return Check(
-            name="easyeda extension",
-            status=Status.WARN,
-            severity=Severity.MINOR,
-            message="could not read BUILD_ID from the extension source or "
-                    "its build, so staleness cannot be determined",
-            fix="Rebuild with `python extensions/easyeda/build.py`.",
-        )
-    if want != have:
-        return Check(
-            name="easyeda extension",
-            status=Status.WARN,
-            severity=Severity.MINOR,
-            message=f"the built extension is stale: it carries {have} and "
-                    f"main.js now hashes to {want}, so EasyEDA is running "
-                    f"code that no longer matches this server",
-            fix="Rebuild with `python extensions/easyeda/build.py` and "
-                "reload the extension in EasyEDA.",
-        )
-
-    return Check(name="easyeda extension", status=Status.PASS,
-                 message=f"built from main.js, {have}")
-
-
 def _check_script_registration() -> Check:
     """Which script project Altium loads, and whether it exists.
 
@@ -409,5 +317,4 @@ def run_health_checks() -> list[Check]:
         _check_script_registration(),
         _check_deployed_scripts_current(),
         _check_bridge_constructable(),
-        _check_easyeda_extension_built(),
     ]

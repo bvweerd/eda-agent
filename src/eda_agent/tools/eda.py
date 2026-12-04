@@ -1,66 +1,52 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
-"""EDA-agnostic tools: the main flows, backend-independent.
+"""The main review flows over a normalized snapshot of the open design.
 
-These are the same operation whichever EDA is active -- they pull a normalized
-snapshot from the active backend (Altium or KiCad) and run shared logic on it.
-An optional ``backend`` argument targets a specific tool when the server runs in
-``both`` mode. Failures report ``{"ok": False, "reason": ...}`` (the offline
-error family).
+Each tool reads a :class:`DesignSnapshot` from Altium and runs the shared
+review logic on it. Failures report ``{"ok": False, "reason": ...}``.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from ..core.backends import BackendUnavailableError, resolve_backend
+from ..core.backends import AltiumBackend, BackendUnavailableError
 from ..core.review_engine import review_snapshot
 
 
-async def _snapshot(backend: str | None):
-    """Resolve the backend and pull its snapshot, or return a reason string."""
-    be = None
+async def _snapshot():
+    """The snapshot of the open design, or None and the reason."""
     try:
-        # Inside the guard: an unrecognised name is refused here rather
-        # than quietly resolving to another EDA, and that refusal has to
-        # reach the caller as a reason instead of a traceback.
-        be = resolve_backend(backend)
-        snap = await be.snapshot()
+        snap = await AltiumBackend().snapshot()
     except BackendUnavailableError as e:
         return None, str(e)
-    except Exception as e:  # noqa: BLE001 - keep a raw backend traceback out of the response
-        # Named from the request when resolution itself failed, since
-        # there is no adapter to ask for a name in that case.
-        who = be.name if be is not None else (backend or "the active backend")
-        return None, f"{who} snapshot failed: {e}"
+    except Exception as e:  # noqa: BLE001 - keep a raw traceback out of the response
+        return None, f"snapshot failed: {e}"
     return snap, None
 
 
 def register_eda_tools(mcp) -> None:
 
     @mcp.tool()
-    async def review_design(backend: str | None = None) -> dict[str, Any]:
-        """EDA-agnostic design review of the open board.
+    async def review_design() -> dict[str, Any]:
+        """Design review of the open board.
 
-        Runs the same netlist-level review regardless of the active EDA
-        (Altium or KiCad): board stats and net classes, annotation hygiene
+        A netlist-level review: board stats and net classes, annotation hygiene
         (unannotated, duplicate references, missing values), and connectivity
         (single-pin nets, shorted pins/components, unconnected parts and pads,
-        missing decoupling). ``backend`` ("altium" | "kicad") targets one tool
-        when the server runs in "both" mode; omit it to use the active backend.
+        missing decoupling).
 
-        Geometric DRC (clearances, courtyards) is separate and backend-specific.
+        Geometric DRC (clearances, courtyards) is ``run_drc``.
         """
-        snap, reason = await _snapshot(backend)
+        snap, reason = await _snapshot()
         if snap is None:
             return {"ok": False, "reason": reason}
         return review_snapshot(snap)
 
     @mcp.tool()
-    async def get_board_info(backend: str | None = None) -> dict[str, Any]:
-        """Object counts and net-class summary for the open board, from the
-        active backend (or the one named by ``backend``)."""
-        snap, reason = await _snapshot(backend)
+    async def get_board_info() -> dict[str, Any]:
+        """Object counts and net-class summary for the open board."""
+        snap, reason = await _snapshot()
         if snap is None:
             return {"ok": False, "reason": reason}
         result = review_snapshot(snap)
@@ -71,10 +57,10 @@ def register_eda_tools(mcp) -> None:
         return out
 
     @mcp.tool()
-    async def list_components(backend: str | None = None) -> dict[str, Any]:
+    async def list_components() -> dict[str, Any]:
         """Every component on the open board (reference, value, footprint,
-        kind), from the active backend (or the one named by ``backend``)."""
-        snap, reason = await _snapshot(backend)
+        kind)."""
+        snap, reason = await _snapshot()
         if snap is None:
             return {"ok": False, "reason": reason}
         comps = [{"reference": p.refdes, "value": p.value,
@@ -87,49 +73,36 @@ def register_eda_tools(mcp) -> None:
         return out
 
     @mcp.tool()
-    async def run_drc(backend: str | None = None) -> dict[str, Any]:
+    async def run_drc() -> dict[str, Any]:
         """Run geometric design-rule check (DRC) on the open board.
 
-        Dispatches to the active backend: Altium runs its native DRC; KiCad
-        runs ``kicad-cli pcb drc`` (KiCad's own CLI) on the board file on disk,
-        so save pending edits first for current results. Returns violation
-        counts and a normalized list. ``backend`` targets one tool in "both"
-        mode.
+        Altium's own DRC. Returns violation counts and a normalized list.
         """
-        be = None
         try:
-            be = resolve_backend(backend)
-            return await be.run_drc()
+            return await AltiumBackend().run_drc()
         except BackendUnavailableError as e:
             return {"ok": False, "reason": str(e)}
         except Exception as e:  # noqa: BLE001 - the error goes into the result
-            who = be.name if be is not None else (backend or "the active backend")
-            return {"ok": False, "reason": f"{who} DRC failed: {e}"}
+            return {"ok": False, "reason": f"DRC failed: {e}"}
 
     @mcp.tool()
-    async def run_erc(backend: str | None = None) -> dict[str, Any]:
+    async def run_erc() -> dict[str, Any]:
         """Run the schematic Electrical Rules Check (ERC) on the open design.
 
-        Dispatches to the active backend: Altium runs its native ERC; KiCad runs
-        ``kicad-cli sch erc`` on the schematic file on disk (save pending edits
-        first). Returns violation counts and a normalized list. ``backend``
-        targets one tool in "both" mode.
+        Altium's own ERC. Returns violation counts and a normalized list.
         """
-        be = None
         try:
-            be = resolve_backend(backend)
-            return await be.run_erc()
+            return await AltiumBackend().run_erc()
         except BackendUnavailableError as e:
             return {"ok": False, "reason": str(e)}
         except Exception as e:  # noqa: BLE001 - the error goes into the result
-            who = be.name if be is not None else (backend or "the active backend")
-            return {"ok": False, "reason": f"{who} ERC failed: {e}"}
+            return {"ok": False, "reason": f"ERC failed: {e}"}
 
     @mcp.tool()
-    async def list_nets(backend: str | None = None) -> dict[str, Any]:
+    async def list_nets() -> dict[str, Any]:
         """Every net on the open board with pin count and class (power / ground
-        / signal), from the active backend (or the one named by ``backend``)."""
-        snap, reason = await _snapshot(backend)
+        / signal)."""
+        snap, reason = await _snapshot()
         if snap is None:
             return {"ok": False, "reason": reason}
         nets = [{"name": n.name, "pin_count": len(n.pins),

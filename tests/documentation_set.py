@@ -9,7 +9,7 @@ than half the file moved out, and the guards that read the README had to
 follow them.
 
 They cannot simply point at the README any more, because a tool named in
-BACKENDS or PART_SOURCING is exactly as much a promise to a reader as
+PART_SOURCING is exactly as much a promise to a reader as
 one named in the README, and a guard that stops looking at it stops
 protecting it. So the set is named in one place and every documentation
 guard reads the same list.
@@ -29,7 +29,6 @@ from tests.support import REPO
 ROOT = REPO
 
 README = ROOT / "README.md"
-BACKENDS = ROOT / "docs" / "BACKENDS.md"
 PART_SOURCING = ROOT / "docs" / "PART_SOURCING.md"
 TOOL_REFERENCE = ROOT / "docs" / "TOOL_REFERENCE.md"
 
@@ -37,7 +36,6 @@ TOOL_REFERENCE = ROOT / "docs" / "TOOL_REFERENCE.md"
 #: reading order, not a priority.
 DOC_FILES: tuple[pathlib.Path, ...] = (
     README,
-    BACKENDS,
     PART_SOURCING,
     TOOL_REFERENCE,
 )
@@ -46,7 +44,7 @@ DOC_FILES: tuple[pathlib.Path, ...] = (
 #: from the code, so a claim in it cannot be wrong about the code, and
 #: including it would let a generated mention satisfy a guard that meant
 #: to check what a human wrote.
-PROSE_FILES: tuple[pathlib.Path, ...] = (README, BACKENDS, PART_SOURCING)
+PROSE_FILES: tuple[pathlib.Path, ...] = (README, PART_SOURCING)
 
 
 def _read(paths) -> str:

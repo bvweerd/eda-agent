@@ -18,7 +18,6 @@ Closes #
 
 - [ ] Python MCP server (`src/eda_agent/`)
 - [ ] DelphiScript bridge (`scripts/altium/`)
-- [ ] EasyEDA extension (`extensions/easyeda/`)
 - [ ] Tests
 - [ ] Docs
 

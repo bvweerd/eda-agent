@@ -160,61 +160,40 @@ _WRAPPER_FAULTS = (TypeError, NameError, AttributeError, UnboundLocalError,
                    IndexError, ZeroDivisionError)
 
 
-def _no_argument_bridge_tools(backend="altium"):
+def _no_argument_bridge_tools():
     """Registered tools that take no required argument and use the bridge.
 
     Offline tools are excluded on purpose. They are the ones that touch
     the network and the local filesystem (part_search queries providers,
     the session and job tools read state), and a fake bridge does not
     isolate any of that. Their logic is covered at module level.
-
-    RESTORES THE ACTIVE BACKEND, because register_backend records it in
-    a process global and leaving easyeda selected would change what
-    every later test resolves against.
     """
     import asyncio
 
     from eda_agent.catalog.metadata import tool_metadata
-    from eda_agent.core import backends
-    from eda_agent.server import register_backend
+    from eda_agent.tools import register_tools
     from eda_agent.tools.registry import ToolRegistry
 
-    previous = backends._REGISTERED
-    try:
-        registry = ToolRegistry()
-        register_backend(registry, backend, "full")
-        tools = asyncio.run(registry.list_tools())
-    finally:
-        backends.set_active_backend(previous or "")
+    registry = ToolRegistry()
+    register_tools(registry, "full")
+    tools = asyncio.run(registry.list_tools())
     names = [t.name for t in tools
              if not (t.inputSchema or {}).get("required")
              and tool_metadata(t.name)["maturity"] != "offline"]
     return registry, sorted(names)
 
 
-#: The smallest count each backend must produce. A registry that
-#: returned almost nothing would make the whole check vacuous, and this
-#: file has no other way to notice.
-_FLOOR = {"altium": 150, "easyeda": 100, "kicad": 20}
-
-
-def _no_argument_tools_survive_being_called_case(isolated_bridge, backend):
-    """EVERY BACKEND, not just Altium.
-
-    This covered altium alone, which left 247 EasyEDA wrappers with no
-    Python-level exercise at all. That is not theoretical: a bulk edit
-    once gave three EasyEDA search tools a reference to a parameter
-    they did not declare, and the module still imported cleanly because
-    the failure is at CALL time. Calling each tool once finds that in a
-    second.
-    """
+def test_no_argument_tools_survive_being_called(isolated_bridge):
+    """Calling each no-argument tool once finds a wrapper that refers to a
+    parameter it does not declare: the module imports cleanly and the
+    failure only shows at call time."""
     import asyncio
 
-    registry, names = _no_argument_bridge_tools(backend)
-    assert len(names) > _FLOOR[backend], (
-        f"only {len(names)} no-argument bridge tools found on {backend}; "
-        f"the registry or the schema shape changed and this guard is not "
-        f"covering what it thinks")
+    registry, names = _no_argument_bridge_tools()
+    assert len(names) > 150, (
+        f"only {len(names)} no-argument bridge tools found; the registry "
+        f"or the schema shape changed and this guard is not covering what "
+        f"it thinks")
 
     faults = []
 
@@ -235,22 +214,6 @@ def _no_argument_tools_survive_being_called_case(isolated_bridge, backend):
         "these tools raise a Python-level fault when called with no "
         "arguments, so they would fail the same way for a user:\n  "
         + "\n  ".join(faults))
-
-
-def test_no_argument_tools_survive_being_called(isolated_bridge):
-    """EVERY BACKEND, not just Altium: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(_FLOOR)):
-        if hasattr(_v0, 'marks'):
-            _v0 = _v0.values[0]
-        backend = _v0
-        try:
-            _no_argument_tools_survive_being_called_case(isolated_bridge=isolated_bridge, backend=backend)
-        except AssertionError as exc:
-            failed.append(f"backend={backend!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_the_smoke_run_actually_reached_the_bridge(isolated_bridge):

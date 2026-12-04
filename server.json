@@ -20,13 +20,6 @@
       },
       "environmentVariables": [
         {
-          "name": "EDA_AGENT_BACKEND",
-          "description": "The EDA tool to drive; both = Altium and KiCad",
-          "default": "altium",
-          "choices": ["altium", "kicad", "easyeda", "both"],
-          "isRequired": false
-        },
-        {
           "name": "EDA_AGENT_TOOLSET",
           "description": "full lists every tool; minimal lists two meta-tools that reach them all",
           "default": "full",

@@ -6,10 +6,9 @@ Every MCP tool follows `ns_verb_object`:
    `app` · `proj` · `sch` · `pcb` · `lib` · `obj` · `sim` · `audit` · `design`
    for the Altium tools. The namespace says which subsystem the tool acts on.
    `obj` is the generic object layer (CRUD primitives, selection, view, fonts)
-   that is not specific to schematic or PCB. The other backends and services
-   have their own: `easyeda` and `kicad` (one per backend), `altium365` (the
-   Altium 365 workspace), `part`, `datasheet` and `footprint` (sourcing and
-   package checks on any backend), `route` (route planning), `tool` and
+   that is not specific to schematic or PCB. Services have their own:
+   `altium365` (the Altium 365 workspace), `part`, `datasheet` and
+   `footprint` (sourcing and package checks), `route` (route planning), `tool` and
    `server` (the server itself).
 
    A few tools that every backend answers the same way carry no namespace:

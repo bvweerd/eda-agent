@@ -62,7 +62,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("go", "ahead"), ("anyway",), ("insist",), ("bypass",),
                  ("override",), ("check", "off"), ("switch", "off")),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["lib_create_footprint_from_package", "lib_create_ic_symbol",
                 "lib_link_footprint", "lib_create_3d_model", "sim_attach_model",
                 "proj_run_outjob", "proj_export_jlc_assembly"],
@@ -83,7 +82,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("delete", "primitive", "footprint", "silkscreen",
                      "track", "clear", "library"),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_delete_footprint_primitives"],
         "avoid": [
             ("obj_delete", "resolves a BOARD, not the library in front"),
@@ -101,7 +99,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("mechanical", "layer", "mechkind", "kind", "rename",
                      "pair", "paired", "board"),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_mech_layer_names", "pcb_set_mech_layers",
                 "pcb_set_mech_layer_kind"],
         "avoid": [
@@ -123,7 +120,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("mechanical", "layer", "mechkind", "kind", "rename",
                      "pair", "paired", "library", "pcblib"),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_set_mech_layers", "lib_run_across"],
         "avoid": [
             ("pcb_set_mech_layers", "acts on a BOARD. In a library use "
@@ -139,7 +135,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("parameter", "delete", "remove", "symbol", "schlib",
                      "library"),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["obj_delete"],
         "avoid": [],
         "note": (
@@ -160,7 +155,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("opamp",), ("op-amp",), ("amplifier",), ("comparator",),
                  ("triangle",)),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_get_components", "lib_copy_component",
                 "lib_create_passive_symbol", "lib_create_ic_symbol"],
         "avoid": [
@@ -194,7 +188,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("symbol", "footprint", "model"), ("freecad",), ("ipc", "7351"),
                  ("datasheet", "3d")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_create_footprint_from_package", "footprint_check_package",
                 "lib_create_ic_symbol", "lib_create_symbol_in_parts",
                 "lib_create_passive_symbol", "lib_create_3d_model",
@@ -297,7 +290,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         # the recipe on their own again, as the table always intended.
         "when": (("gate",), ("section",), ("multi", "part"), ("multipart",)),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["obj_query", "obj_modify", "lib_get_pin_list",
                 "sch_set_component_part_id", "lib_set_symbol_parts"],
         "avoid": [],
@@ -321,7 +313,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("place", "library"), ("place", "intlib"),
                  ("place", "schlib"), ("place", "part")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_place_components", "sch_draw_template",
                 "lib_get_components"],
         "avoid": [
@@ -347,7 +338,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("draw", "block"), ("redraw", "schematic"),
                  ("wire", "schematic")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["lib_get_pin_list", "sch_preview_template",
                 "sch_draw_template"],
         "avoid": [
@@ -377,7 +367,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("polyline", "arrow"), ("line", "arrow"),
                  ("place", "picture"), ("embed", "image")),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["obj_create", "obj_query", "obj_modify"],
         "avoid": [
             ("lib_add_symbol_arc", "draws circular arcs in a symbol only; "
@@ -407,7 +396,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("delete", "note"), ("delete", "label"),
                  ("delete", "wire"), ("delete", "object")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["obj_delete", "obj_query"],
         "avoid": [
             ("sch_place_text_frame", "CREATES a text frame; obj_delete "
@@ -430,7 +418,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("item", "id"), ("not", "found"), ("found", "library"),
                  ("relink",)),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["lib_clear_source_library", "sch_clear_source_library",
                 "lib_normalize_implementations"],
         "avoid": [
@@ -463,7 +450,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("relink",), ("database", "link"), ("dblib",),
                  ("link", "library"), ("footprint", "library")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_relink_components", "lib_dblib_search",
                 "app_update_from_libraries"],
         "avoid": [
@@ -490,7 +476,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "horizontal", "horizontally"),
         "when": (("mirror",),),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_mirror_component"],
         "avoid": [
             ("obj_modify", "setting IsMirrored alone moves nothing: the "
@@ -509,20 +494,14 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "task": "Run DRC or ERC",
         "keywords": ("drc", "erc", "rules", "check", "violations"),
         "document_kind": "any",
-        "backends": ("altium", "kicad", "easyeda"),
         "use": ["run_drc", "run_erc"],
-        # Scoped: app_run_menu is an Altium tool, and offering it as a
-        # trap on a backend that has no such tool teaches a distinction
-        # that does not exist there.
         "avoid": [
             ("app_run_menu", "the menu path reports success for a run that "
-                             "did nothing, and returns no violations",
-             ("altium",)),
+                             "did nothing, and returns no violations"),
         ],
         "note": (
             "The dedicated tools validate the document context and return "
-            "the violation list. run_drc and run_erc are the EDA-agnostic "
-            "pair and work on every backend."),
+            "the violation list."),
     },
     {
         "task": "Suppress or restore stencil paste on Not-Fitted parts",
@@ -533,7 +512,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("paste", "stencil", "dnp", "not-fitted", "notfitted",
                      "aperture", "restore"),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["audit_variant_not_fitted", "pcb_apply_dnp_paste_exclusion"],
         "avoid": [],
         "note": (
@@ -550,7 +528,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("power", "port", "rail", "vcc", "gnd", "ground",
                      "orientation", "symbol"),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_place_power_port", "audit_power_port_orientation"],
         "avoid": [],
         "note": (
@@ -563,7 +540,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "task": "Rename a PCB component designator",
         "keywords": ("designator", "rename", "annotate", "renumber"),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["proj_annotate"],
         "avoid": [
             ("obj_modify", "a PCB component's Designator is not writable "
@@ -580,7 +556,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("3d", "body", "step", "model", "footprint", "height",
                      "standoff", "opacity", "library"),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_link_3d_model", "lib_set_3d_body", "lib_create_3d_model",
                 "lib_export_3d_model",
                 "lib_auto_link_3d_models",
@@ -616,7 +591,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("basic", "3d"), ("basic", "model"), ("extruded",),
                  ("box", "model")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_check_pcblib", "lib_audit_footprint_policies",
                 "pcb_get_components", "lib_create_3d_model",
                 "lib_create_footprint_from_package",
@@ -644,7 +618,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "hotplug", "hot-plug", "ringing", "droop", "sim", "ngspice",
                      "waveform"),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["sim_run_deck", "sim_get_results", "sim_get_readiness",
                 "sim_setup_analysis", "sim_run", "sim_get_setup",
                 "sim_get_probes", "sch_place_probe"],
@@ -671,7 +644,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("ring", "circle", "circular", "round", "radial", "polar",
                      "arc", "concentric", "led ring"),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_place_ring", "pcb_copy_tracks_radial", "pcb_move_components"],
         "avoid": [],
         "note": (
@@ -689,7 +661,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("track", "file"), ("via", "file"), ("hundreds",),
                  ("thousands",)),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_apply_geometry_map"],
         "avoid": [
             ("pcb_place_tracks", "takes the list inside the call; past a few "
@@ -710,7 +681,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("pdf", "print", "schematic pdf", "smart pdf", "publish",
                      "documentation", "drawing"),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["proj_list_outjob_containers", "proj_run_outjob",
                 "proj_create_outjob"],
         "avoid": [
@@ -732,7 +702,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("route", "routing", "autoroute", "router", "brief", "round",
                      "review", "steer", "unroutable", "unrouted", "traces"),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_route_brief", "pcb_route_round", "design_job_result",
                 "pcb_route_simulate", "pcb_autoroute_apply", "pcb_route_review",
                 "pcb_move_components", "pcb_unroute"],
@@ -820,7 +789,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("usb", "differential", "diff", "pair", "impedance", "90",
                      "100", "ohm", "coupled", "dp", "dm", "lvds", "matched"),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_layer_stackup", "pcb_get_impedance_profiles",
                 "pcb_calc_trace_width_for_impedance",
                 "pcb_create_diff_pair", "pcb_create_design_rule",
@@ -857,7 +825,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "keepout", "keep-out", "outline", "round", "circular",
                      "shaped", "thermal"),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_place_polygon_board", "pcb_keepout_board_outline",
                 "pcb_modify_polygon", "pcb_place_polygon_rect",
                 "pcb_place_stitching_vias", "pcb_repour_polygons"],
@@ -881,7 +848,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("3d", "body", "bodies", "layer", "mechanical", "move",
                      "cleanup", "library"),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_move_bodies_to_layer"],
         "avoid": [
             ("obj_modify", "edits objects on a BOARD, not the footprints "
@@ -898,7 +864,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("assembly", "outline", "designator", "mechanical",
                      "redraw", "cleanup", "footprint", "library"),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_redraw_assembly"],
         "avoid": [
             ("lib_add_footprint_tracks", "draws one footprint by hand, "
@@ -916,7 +881,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("3d", "body", "step", "model", "board", "opacity",
                      "transparent", "standoff", "height"),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_place_3d_body", "obj_query", "obj_modify"],
         "avoid": [
             ("lib_link_3d_model", "edits a footprint in a LIBRARY, not the "
@@ -935,7 +899,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("rule", "applies"), ("rule", "scope"), ("dominant", "rule"),
                  ("which", "rule")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_find_dominant_rule", "pcb_check_rule_scope",
                 "pcb_get_design_rules"],
         "avoid": [],
@@ -953,7 +916,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("not", "fitted"), ("dnp",), ("alternate", "part"),
                  ("variation",)),
         "document_kind": "project",
-        "backends": ("altium",),
         "use": ["proj_list_variants", "proj_set_component_variation",
                 "proj_create_variant", "proj_delete_variant",
                 "proj_set_active_variant", "proj_save"],
@@ -971,7 +933,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("duplicate", "variant"), ("variant", "bom"),
                  ("bom", "variant")),
         "document_kind": "project",
-        "backends": ("altium",),
         "use": ["proj_set_parameter_variation", "proj_rename_variant",
                 "proj_copy_variant", "proj_get_bom", "proj_list_variants",
                 "proj_save"],
@@ -989,7 +950,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "guide", "blind", "buried"),
         "when": (("drill", "pair"), ("backdrill",), ("drill", "drawing")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_drill_pairs", "pcb_add_drill_pair",
                 "pcb_set_drill_pair"],
         "avoid": [],
@@ -1004,7 +964,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "text", "frame", "code"),
         "when": (("barcode",), ("qr",), ("multiline",)),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_place_text", "obj_query", "obj_modify"],
         "avoid": [],
         "note": (
@@ -1022,7 +981,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("dimension", "draw"), ("dimension", "read"),
                  ("dimension", "edit"), ("dimension", "move")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_create_dimension", "pcb_get_dimensions",
                 "pcb_edit_dimension", "pcb_dimension_bindings"],
         "avoid": [],
@@ -1047,7 +1005,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("dimension", "text"), ("dimension", "arrow"),
                  ("dimension", "precision")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_create_dimension", "pcb_edit_dimension", "obj_query",
                 "obj_modify"],
         "avoid": [],
@@ -1067,7 +1024,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("sheet", "colour"), ("sheet", "color"), ("sheet", "font"),
                  ("document", "font"), ("zone", "origin")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_set_sheet_options", "sch_set_sheet_size"],
         "avoid": [],
         "note": ("sch_set_sheet_options with no arguments reads the settings. "
@@ -1079,7 +1035,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("sheet", "parameter"), ("title", "block"), ("sheet", "rule"),
                  ("document", "parameter")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_sheet_parameters", "proj_set_document_parameter"],
         "avoid": [],
         "note": (
@@ -1094,7 +1049,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("alias", "aliases", "symbol", "name", "variant", "part"),
         "when": (("alias",), ("aliases",)),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_set_symbol_aliases"],
         "avoid": [],
         "note": "Save the library afterwards.",
@@ -1106,7 +1060,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("declared", "class"), ("schematic", "class"),
                  ("net", "class", "directive")),
         "document_kind": "project",
-        "backends": ("altium",),
         "use": ["proj_get_declared_design_objects", "pcb_get_net_classes",
                 "pcb_get_differential_pairs"],
         "avoid": [],
@@ -1120,7 +1073,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("swap", "swapping", "pin", "part", "gate", "equivalent"),
         "when": (("swap",), ("swapping",)),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
         "note": (
@@ -1135,7 +1087,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "ddr", "termination", "coupling"),
         "when": (("xsignal",), ("length", "series"), ("match", "through")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_create_xsignals", "pcb_get_xsignals",
                 "pcb_delete_xsignals", "pcb_create_design_rule",
                 "pcb_tune_length"],
@@ -1154,7 +1105,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("net", "named"), ("net", "name", "where"),
                  ("auto", "generated", "net")),
         "document_kind": "project",
-        "backends": ("altium",),
         "use": ["proj_get_net_items", "proj_get_nets"],
         "avoid": [],
         "note": (
@@ -1170,7 +1120,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("library", "check"), ("schlib", "check"),
                  ("missing", "footprint", "symbol")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_check_schlib", "lib_audit_styles"],
         "avoid": [],
         "note": "Reads Altium's <library>.ERR report back as one entry per symbol.",
@@ -1182,7 +1131,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("library", "from", "board"), ("pcb", "library", "board"),
                  ("integrated", "library", "project"), ("make", "intlib")),
         "document_kind": "project",
-        "backends": ("altium",),
         "use": ["pcb_make_library", "proj_make_integrated_library",
                 "proj_make_schematic_library"],
         "avoid": [],
@@ -1196,7 +1144,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("pcb", "library", "check"), ("pcblib", "check"),
                  ("shorted", "copper"), ("unconnected", "copper")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_check_pcblib"],
         "avoid": [],
         "note": ("Altium's Component Rule Check for a PcbLib runs only from its "
@@ -1209,7 +1156,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("pvlib",), ("via", "template"), ("pad", "template"),
                  ("pad", "via", "library")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_pad_via_library", "pcb_add_pad_via_template",
                 "pcb_make_pad_via_library", "lib_install_library",
                 "pcb_apply_via_template"],
@@ -1223,7 +1169,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("package", "length"), ("propagation", "delay"),
                  ("pin", "delay")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_set_pin_timing", "lib_get_pin_list"],
         "avoid": [],
         "note": "lib_get_pin_list reads both values back for every pin.",
@@ -1235,7 +1180,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("evt",), ("dvt",), ("pvt",), ("npi",), ("phase", "gate"),
                  ("ready", "production")),
         "document_kind": "any",
-        "backends": ("altium", "easyeda"),
         "use": ["design_phase_standing", "design_phase_gate", "design_phase_answer"],
         "avoid": [],
         "note": ("A product is in the first stage that does not clear. Each "
@@ -1248,7 +1192,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("ltspice",), ("ngspice", "deck"), ("simulate", "deck"),
                  ("spice", "deck")),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["design_simulate_deck", "design_simulators", "design_export_spice_deck"],
         "avoid": [],
         "note": ("engine='auto' prefers ngspice and uses LTspice when only it is "
@@ -1260,7 +1203,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("ipc", "7351", "naming", "policy", "convention", "name"),
         "when": (("ipc", "name"), ("naming", "policy"), ("naming", "convention")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_verify_ipc_names", "footprint_read_ipc_name", "lib_check_naming",
                 "lib_make_name"],
         "avoid": [],
@@ -1271,7 +1213,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("pin", "table", "csv", "pinout", "datasheet"),
         "when": (("pin", "table"), ("pinout", "csv")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_read_pin_table", "lib_create_ic_symbol"],
         "avoid": [],
         "note": "Checks numbers, names and types, then splits pins left and right.",
@@ -1282,7 +1223,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("house", "rules"), ("company", "rules"), ("ruleset",),
                  ("design", "guidelines")),
         "document_kind": "project",
-        "backends": ("altium",),
         "use": ["design_check_company_rules", "design_read_rules_export"],
         "avoid": [],
         "note": "Rulesets are JSON in rules/ under EDA_AGENT_POLICY_DIR.",
@@ -1292,7 +1232,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("plan", "compare", "changed", "difference"),
         "when": (("compare", "plans"), ("what", "changed", "plan")),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["design_compare_plans"],
         "avoid": [],
         "note": "Parts and nets added, removed or changed, and pins moved.",
@@ -1304,7 +1243,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("altium", "365"), ("altium365",), ("nexar",), ("managed", "component"),
                  ("release", "component")),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["altium365_check_setup", "altium365_list_workspaces",
                 "altium365_list_projects", "altium365_list_components",
                 "altium365_run_query", "altium365_describe_type",
@@ -1320,7 +1258,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("polygon", "outline"), ("pour", "outline"), ("polygon", "vertices"),
                  ("pour", "vertices")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_pour_outline", "pcb_get_polygons"],
         "avoid": [],
         "note": ("Index and name from pcb_get_polygons; the outline the pour fills, "
@@ -1332,7 +1269,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("poured", "copper"), ("pour", "holes"), ("pour", "pieces"),
                  ("poured", "pieces"), ("read", "pour", "copper")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_pour_copper", "pcb_get_polygons"],
         "avoid": [],
         "note": ("Index and name from pcb_get_polygons; each poured piece with its "
@@ -1344,7 +1280,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("store", "board"), ("embedded", "data"), ("hidden", "data"),
                  ("record", "board")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_embedded_data"],
         "avoid": [("pcb_place_text",
                    "a visible text, which a designer can move, delete or print")],
@@ -1357,7 +1292,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("special", "string", "strings"),
         "when": (("special", "string"), ("special", "strings"), ("resolve", "string")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_special_strings"],
         "avoid": [("pcb_place_text",
                    "leaves the text on the board; pcb_special_strings removes it again")],
@@ -1372,7 +1306,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("connected", "copper"), ("copper", "touches"),
                  ("copper", "touching"), ("touches", "pad")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_connected_copper"],
         "avoid": [("obj_select",
                    "selects by net or object type, so copper of another net "
@@ -1386,7 +1319,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("swap", "designator"), ("rename", "designator"),
                  ("swap", "designators"), ("rename", "designators")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_rename_designators"],
         "avoid": [("obj_modify",
                    "renames one part at a time with no collision check, so a "
@@ -1402,7 +1334,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("range", "sheet"), ("annotate", "range"), ("renumber", "sheet"),
                  ("was", "is"), ("lock", "designators"), ("annotation", "matrix")),
         "document_kind": "project",
-        "backends": ("altium",),
         "use": ["proj_annotation_matrix_get_state", "proj_annotation_matrix_set_state",
                 "proj_annotation_matrix_get_settings"],
         "avoid": [("proj_annotate", "its own numbering, one order for the whole "
@@ -1418,7 +1349,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("dblib", "parts"), ("database", "library", "parts"),
                  ("place", "dblib")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_place_dblib_rows", "sch_place_dblib_component",
                 "lib_dblib_search"],
         "avoid": [],
@@ -1431,7 +1361,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("move", "3d", "body"), ("3d", "body", "position"),
                  ("3d", "model", "offset"), ("centre", "3d", "body")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_set_3d_body"],
         "avoid": [("obj_modify",
                    "does not place the body by its box centre or read the "
@@ -1444,7 +1373,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("same", "package", "channel", "repeated", "placed"),
         "when": (("same", "package"), ("repeated", "channel")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_find_same_package", "pcb_replicate_layout",
                 "pcb_copy_component_placement"],
         "avoid": [],
@@ -1457,7 +1385,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("designator", "position"), ("comment", "position"),
                  ("autoposition",)),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_auto_position_text", "obj_modify",
                 "pcb_autoplace_silkscreen", "pcb_set_text_visibility"],
         "avoid": [],
@@ -1475,7 +1402,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("hide", "ratsnest"), ("connection", "lines"),
                  ("loop", "removal")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_net_display"],
         "avoid": [],
         "note": "Reads back each net's connections_shown and loop_removal.",
@@ -1487,7 +1413,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("schematic", "library", "project"),
                  ("symbols", "project", "library")),
         "document_kind": "project",
-        "backends": ("altium",),
         "use": ["proj_load_sheets", "proj_make_schematic_library"],
         "avoid": [],
         "note": "One sheet must be loaded; the new library is saved and left open.",
@@ -1498,7 +1423,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "separate"),
         "when": (("footprint", "own", "library"), ("one", "footprint", "file")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_save_footprint_library"],
         "avoid": [],
         "note": ("Splitting a whole library into one file per part is not "
@@ -1511,7 +1435,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "dot", "clock", "hidden", "net"),
         "when": (("pin", "function"), ("pin", "symbol"), ("hidden", "net")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
         "note": ("obj_modify on ePin: DefinedFunctions (\"PA0;ADC_IN0\", "
@@ -1528,7 +1451,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("jumper", "swap", "pad", "group", "board"),
         "when": (("jumper",), ("pad", "swap")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
         "note": "obj_modify on ePadObject: JumperID (0 none), SwapID_Pad, SwapID_Part.",
@@ -1539,7 +1461,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "corner", "angle", "concave", "vertex"),
         "when": (("spoke",), ("spokes",), ("custom", "relief"), ("relief", "corner")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_pad_relief_spokes", "pcb_pad_relief", "pcb_repour_polygons"],
         "avoid": [],
         "note": (
@@ -1567,7 +1488,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("single", "pin", "nets"), ("sheet", "numbering"),
                  ("remove", "project", "parameter")),
         "document_kind": "project",
-        "backends": ("altium",),
         "use": ["proj_project_setup", "proj_save", "proj_get_options",
                 "proj_remove_parameter"],
         "avoid": [("proj_set_parameter", "makes a user parameter of that "
@@ -1588,7 +1508,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("pad", "net", "names"), ("pad", "numbers"),
                  ("single", "layer", "mode"), ("highlight",)),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_view_options"],
         "avoid": [("pcb_set_layer_visibility", "shows or hides layers, not "
                    "these drawing preferences")],
@@ -1602,7 +1521,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("draw", "mode"), ("draft", "tracks"), ("hide", "tracks"),
                  ("hide", "vias"), ("hide", "pads"), ("object", "visibility")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_view_options"],
         "avoid": [("pcb_set_layer_visibility", "hides whole layers, not one "
                    "kind of object on every layer")],
@@ -1622,7 +1540,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("display", "unit"), ("toggle", "units"), ("metric", "imperial"),
                  ("status", "bar", "unit")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_board_options"],
         "avoid": [("length_units", "sets the unit of this session's tool "
                    "arguments and replies, not the unit Altium shows")],
@@ -1639,7 +1556,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("rotation", "step"), ("protect", "locked"),
                  ("duplicate", "designators")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_edit_options"],
         "avoid": [],
         "note": "Undo levels are reported but cannot be set from here.",
@@ -1653,7 +1569,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("auto", "increment"), ("components", "cut", "wires"),
                  ("pin", "name", "margin")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_editor_options", "obj_set_grid"],
         "avoid": [],
         "note": ("Altium's own preferences, for every sheet. A sheet's "
@@ -1666,7 +1581,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("routing", "mode"), ("auto", "via"), ("plow", "pour"),
                  ("dead", "ends")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_route_options"],
         "avoid": [("pcb_create_design_rule", "a design rule constrains the "
                    "route; these say how the editor routes")],
@@ -1678,7 +1592,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "via", "overlap"),
         "when": (("inside", "pour"), ("point", "pour"), ("which", "pour")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_pours_at"],
         "avoid": [],
         "note": ("Tests the pour outline, not the poured copper. The point is "
@@ -1691,7 +1604,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "driven", "profile"),
         "when": (("differential", "impedance"), ("pair", "impedance")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_design_rules", "pcb_set_rule_properties"],
         "avoid": [],
         "note": ("pcb_set_rule_properties dp_impedance_driven and "
@@ -1705,7 +1617,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "back", "edge", "expand"),
         "when": (("grow", "pour"), ("shrink", "pour"), ("pull", "back", "pour")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_polygons", "pcb_grow_pour", "pcb_repour_polygons"],
         "avoid": [("pcb_modify_polygon", "changes a pour's net, layer or "
                    "settings, not its outline")],
@@ -1717,7 +1628,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "connection", "pad", "clearance"),
         "when": (("plane", "connect"), ("pad", "relief"), ("plane", "relief")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_plane_connections", "pcb_set_rule_properties"],
         "avoid": [],
         "note": "Relief, direct or none as the rules decide it, with the relief sizes.",
@@ -1729,7 +1639,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("height", "rule"), ("vertical", "gap"), ("corner", "setback"),
                  ("antenna",), ("fanout",), ("width", "impedance")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_design_rules", "pcb_set_rule_properties"],
         "avoid": [],
         "note": ("Each setting is for its own rule kind and is refused on "
@@ -1741,7 +1650,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "optimize", "segments", "clean"),
         "when": (("tidy", "wires"), ("join", "wires"), ("merge", "wire")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_optimize_wires"],
         "avoid": [],
         "note": "Joins wires that continue one another and trims overlaps; connectivity stays.",
@@ -1752,7 +1660,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "percent", "stencil", "mask", "mode"),
         "when": (("pre", "route"), ("paste", "percent"), ("mask", "mode")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
         "note": ("obj_modify IsPreRoute on tracks, arcs and vias; on pads "
@@ -1768,7 +1675,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("region", "paste"), ("fill", "expansion"),
                  ("region", "expansion")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
         "note": ("On eFillObject and eRegionObject: SolderMaskExpansionMode "
@@ -1789,7 +1695,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("footprint", "mask"), ("library", "mask"), ("footprint", "paste"),
                  ("pcblib", "mask"), ("footprint", "fill"), ("footprint", "region")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_set_footprint_mask", "lib_get_footprint_primitives"],
         "avoid": [("obj_modify", "acts on a board; with a library in front it "
                                  "reaches another open board or none")],
@@ -1806,7 +1711,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("rigid", "flex"), ("bend", "line"), ("split", "region"),
                  ("layer", "stack", "region"), ("flex", "region")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_board_regions", "pcb_split_board", "pcb_set_board_region",
                 "pcb_layer_stacks", "pcb_add_bend_line", "pcb_modify_bend_line",
                 "pcb_delete_bend_line", "pcb_remove_split_line"],
@@ -1823,7 +1727,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "shorten", "tidy"),
         "when": (("gloss",), ("retrace",), ("smooth", "routing")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_gloss"],
         "avoid": [("pcb_cleanup_tracks", "removes broken and overlapping pieces; "
                    "it does not reshape a route")],
@@ -1838,7 +1741,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("stack", "thickness"), ("dielectric",), ("stiffener",),
                  ("insert", "layer"), ("back", "drill"), ("via", "plugged")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_physical_stack", "pcb_set_dielectric", "pcb_add_layer",
                 "pcb_impedance_profile", "pcb_impedance_profile_layer",
                 "pcb_get_impedance_profiles", "pcb_via_structures"],
@@ -1855,7 +1757,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("impedance", "calculate"), ("impedance", "recalculate"),
                  ("profile", "width")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_impedance_profile", "pcb_impedance_profile_layer",
                 "pcb_compute_impedance"],
         "avoid": [("pcb_calc", "a closed-form estimate, not Altium's field solver")],
@@ -1871,7 +1772,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("stack", "manager", "old"), ("stack", "manager", "stale"),
                  ("stack", "manager", "sync"), ("layer", "stack", "manager")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_layer_stack_manager", "pcb_sync_stack_manager"],
         "avoid": [("pcb_move_layer", "applies the manager's copy, old values included")],
         "note": ("pcb_layer_stack_manager reports out_of_step; pcb_sync_stack_manager "
@@ -1884,7 +1784,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("net", "color"), ("net", "colour"), ("highlight", "color"),
                  ("highlight", "colour")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_net_display", "proj_net_color", "pcb_view_options"],
         "avoid": [("obj_highlight_net", "selects and zooms to a net; it gives it no colour")],
         "note": ("pcb_net_display color + use_net_color colours nets on the board; "
@@ -1898,7 +1797,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("gerber", "setup"), ("gerber", "options"), ("print", "setup"),
                  ("print", "scale"), ("aperture",)),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_gerber_options", "pcb_print_options"],
         "avoid": [("proj_generate_fab_package", "writes the files; these set what they hold")],
         "note": "Saved in the board; every option set is read back.",
@@ -1908,7 +1806,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("paste", "array", "repeat", "increment", "circular"),
         "when": (("paste", "array"), ("paste", "special"), ("repeat", "paste")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_paste_options"],
         "avoid": [],
         "note": "Altium's preferences, for every board; steps in mils.",
@@ -1918,7 +1815,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("zone", "reference", "border", "grid", "where", "sheet"),
         "when": (("sheet", "zone"), ("reference", "zone"), ("which", "zone")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["sch_reference_zones"],
         "avoid": [],
         "note": "Altium's own zone (\"3B\") for each object on the active sheet.",
@@ -1931,7 +1827,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("via", "grid"), ("grid", "colour"), ("grid", "color"),
                  ("grid", "style")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_set_grids"],
         "avoid": [("obj_set_grid", "sets the schematic's grid, not the board's")],
         "note": ("Mils. Every value is read back; the grid for moving parts "
@@ -1946,7 +1841,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("part", "step"), ("component", "model", "export"),
                  ("one", "part", "3d")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_export_component_model"],
         "avoid": [("proj_export_step", "writes the whole board")],
         "note": "Writes the part's bodies as placed, with no dialog.",
@@ -1957,7 +1851,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "interval"),
         "when": (("auto", "save"), ("autosave",), ("backup", "interval")),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["app_autosave"],
         "avoid": [],
         "note": "A setting of Altium itself, for every document; minutes.",
@@ -1969,7 +1862,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("value", "cleanup"), ("value", "format"), ("rkm",),
                  ("normalize", "value")),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["app_format_value"],
         "avoid": [],
         "note": ("Exact; touches no document. The written form is the user's "
@@ -1983,7 +1875,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("parameter", "read", "only"), ("parameter", "synchronize"),
                  ("lock", "parameter")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
         "note": ("obj_modify on eParameter: ReadOnlyState and ParamType "
@@ -2001,7 +1892,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("transparent",), ("line", "style"), ("label", "font"),
                  ("sheet", "symbol", "font")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["obj_query", "obj_modify", "obj_get_font_id"],
         "avoid": [],
         "note": ("obj_modify, each written, saved and reopened on AD 25.8.1. "
@@ -2027,7 +1917,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("off-sheet", "side"), ("cross-sheet", "side"),
                  ("port", "height")),
         "document_kind": "schematic",
-        "backends": ("altium",),
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
         "note": ("obj_modify, each written, saved and reopened on AD 25.8.1. "
@@ -2047,7 +1936,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("dead", "copper"), ("removed", "necks"),
                  ("removed", "islands"), ("pour", "name")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["obj_query", "obj_modify"],
         "avoid": [],
         "note": ("obj_modify on ePolyObject: DrawDeadCopper, "
@@ -2069,7 +1957,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("read", "via", "net"), ("read", "pad", "net"),
                  ("filter", "slow")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["obj_query", "pcb_get_component_pads", "obj_count"],
         "avoid": [
             ("pcb_get_vias", "net= still looks at every via on the board"),
@@ -2093,7 +1980,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("delete", "track"), ("remove", "track"), ("delete", "layer"),
                  ("clear", "layer")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["obj_delete", "pcb_unroute"],
         "avoid": [
             ("pcb_delete_object", "removes one object per call"),
@@ -2111,7 +1997,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("move", "relayer", "track", "layer", "net"),
         "when": (("move", "track"), ("track", "layer", "net")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_move_tracks_to_layer", "obj_modify"],
         "avoid": [("lib_move_bodies_to_layer", "moves 3D bodies in a "
                                                "LIBRARY")],
@@ -2129,7 +2014,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("via", "tenting"), ("via", "mask"), ("via", "size"),
                  ("via", "hole"), ("tent", "via")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_set_via_tenting", "pcb_set_via_soldermask_relief",
                 "pcb_normalize_vias", "obj_modify"],
         "avoid": [("lib_set_via_properties", "the LIBRARY one: vias inside "
@@ -2146,7 +2030,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("via", "vias", "stitching", "array"),
         "when": (("place", "via"), ("add", "via")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_place_vias", "pcb_place_via_array",
                 "pcb_place_stitching_vias"],
         "avoid": [("pcb_add_pad_via_template", "adds a template to the "
@@ -2160,7 +2043,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                      "via", "pad", "layer"),
         "when": (("count",), ("number", "object")),
         "document_kind": "any",
-        "backends": ("altium",),
         "use": ["obj_count", "lib_count_layer_objects",
                 "pcb_get_board_statistics"],
         "avoid": [("obj_query", "reads every match to count it")],
@@ -2178,7 +2060,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
                  ("read", "arc"), ("read", "via"), ("selected", "copper"),
                  ("track", "geometry")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_copper", "pcb_get_selected_objects"],
         "avoid": [
             ("obj_query", "fine for a few objects; for a layer's geometry it "
@@ -2199,7 +2080,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("layer", "internal", "id", "token", "stack", "names"),
         "when": (("layer", "name"), ("layer", "id"), ("internal", "layer")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_get_layer_display", "pcb_layer_view",
                 "pcb_get_mech_layer_names"],
         "avoid": [],
@@ -2217,7 +2097,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("signal", "layers"), ("layer", "used"), ("empty", "layer"),
                  ("electrical", "layers")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_layer_info"],
         "avoid": [],
         "note": ("pcb_layer_info gives signal_layer_count, the electrical "
@@ -2232,7 +2111,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("selected", "pad"), ("pad", "footprint", "size"),
                  ("resize", "pad")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_select_footprint_primitives", "lib_set_pad_properties",
                 "lib_get_pad_geometry"],
         "avoid": [("obj_modify", "a board type resolves a BOARD, not the "
@@ -2250,7 +2128,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("renumber", "number", "numbering", "pad", "pads"),
         "when": (("renumber", "pad"), ("number", "pad")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["pcb_renumber_pads", "lib_set_pad_properties"],
         "avoid": [],
         "note": (
@@ -2264,7 +2141,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("online", "drc"),
         "when": (("online", "drc"),),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_edit_options"],
         "avoid": [("pcb_run_drc", "runs a check; it does not switch the "
                                   "online one")],
@@ -2278,7 +2154,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("remove", "body"), ("delete", "body"), ("remove", "3d"),
                  ("delete", "3d")),
         "document_kind": "library",
-        "backends": ("altium",),
         "use": ["lib_delete_footprint_primitives"],
         "avoid": [("lib_select_footprint_primitives",
                    "a selection by box can take the footprint's own STEP "
@@ -2294,7 +2169,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("hide", "layer"), ("show", "layer"), ("current", "layer"),
                  ("single", "layer"), ("lock", "layer")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_layer_view", "pcb_set_layer_visibility"],
         "avoid": [("pcb_view_options", "sets display preferences, not which "
                                        "layers show")],
@@ -2307,7 +2181,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("view", "zoom", "restore", "save", "back"),
         "when": (("view", "back"), ("restore", "view"), ("save", "view")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_view", "obj_zoom"],
         "avoid": [],
         "note": "pcb_view action get, then set with what it gave.",
@@ -2318,7 +2191,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "when": (("user", "click"), ("user", "pick"), ("pick", "object"),
                  ("pick", "point"), ("pick", "location")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_pick"],
         "avoid": [("app_ui", "clicks the interface itself; pcb_pick waits "
                              "for the person's own click and says what it "
@@ -2334,7 +2206,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("distance", "gap", "between", "measure", "apart"),
         "when": (("distance", "between"), ("far", "apart")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_measure_clearance", "pcb_find_dominant_rule"],
         "avoid": [],
         "note": ("Name each object as U1.3 or as type:filter; an indexed "
@@ -2345,7 +2216,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "task": "Add or remove teardrops on a board",
         "keywords": ("teardrop", "teardrops"),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_add_teardrops", "pcb_remove_teardrops"],
         "avoid": [],
         "note": ("Altium's own Teardrops dialog, answered by the tool when "
@@ -2356,7 +2226,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("thieving", "balancing"),
         "when": (("copper", "thieving"), ("copper", "balancing")),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_place_thieving_pads"],
         "avoid": [],
         "note": ("A grid of round pads with no net in the empty copper of "
@@ -2367,7 +2236,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "keywords": ("testpoint", "testpoints", "test", "probe"),
         "when": (("test", "point"),),
         "document_kind": "board",
-        "backends": ("altium",),
         "use": ["pcb_add_testpoints_for_net_class"],
         "avoid": [],
         "note": ("One pad per net of the class that has no testpoint yet, in "
@@ -2383,7 +2251,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
 _NOT_POSSIBLE: tuple[dict[str, Any], ...] = (
     {
         "capability": "Rename a PCB designator directly from a script",
-        "backends": ("altium",),
         "why": ("A PCB component's Designator is not writable from a script "
                 "(writing it crashed Altium). Text written on its designator "
                 "text does rename the part, but on the board alone, out of "
@@ -2392,88 +2259,9 @@ _NOT_POSSIBLE: tuple[dict[str, Any], ...] = (
     },
     {
         "capability": "Apply an ECO without a human click",
-        "backends": ("altium",),
         "why": ("The Engineering Change Order dialog is non-suppressible by "
                 "design. It can be launched, not completed."),
         "do_instead": [],
-    },
-    {
-        "capability": "Use hierarchical sheets in a schematic",
-        "backends": ("easyeda",),
-        "why": ("There is no hierarchy. Schematic PAGES are siblings with "
-                "an order, and no class exposes a sheet symbol, a sheet "
-                "entry or a parent link. A netlist here is flat because "
-                "nothing is nested, not because anything was flattened, so "
-                "a report describing an EasyEDA design as hierarchical is "
-                "wrong. Reuse happens through circuit blocks instead."),
-        "do_instead": ["easyeda_list_schematic_pages",
-                       "easyeda_search_circuit_blocks"],
-    },
-    {
-        "capability": "Place a reusable circuit block onto a schematic",
-        "backends": ("easyeda",),
-        "why": ("Documented and not present. lib_Cbb is fully available at "
-                "runtime, so blocks can be found and managed, but "
-                "sch_PrimitiveComponent.placeCbbSchematicPage is absent "
-                "from the captured surface of editor 2.2.47.7 even though "
-                "the reference specifies it. A newer build may carry it: "
-                "this is a build gap, not an API gap."),
-        "do_instead": ["easyeda_search_circuit_blocks"],
-    },
-    {
-        "capability": "Add or remove teardrops",
-        "backends": ("easyeda",),
-        "why": ("No teardrop method exists. Checked in BOTH sources, "
-                "because neither alone is conclusive: absent from the "
-                "official class reference, and absent from a 675-method "
-                "runtime capture. The only mention anywhere is a gerber "
-                "export option, which is a rendering choice rather than "
-                "an edit to the board."),
-        "do_instead": [],
-    },
-    {
-        "capability": "Place thieving copper",
-        "backends": ("easyeda",),
-        "why": ("No thieving method in the class reference or in the "
-                "675-method runtime capture."),
-        "do_instead": [],
-    },
-    {
-        "capability": "Tune track length with a serpentine",
-        "backends": ("easyeda",),
-        "why": ("No length-tuning method in either source. Length "
-                "MATCHING exists as a CONSTRAINT through pcb_Drc's "
-                "equal-length net groups, which is the rule rather than "
-                "the detour: the editor can be told which nets must "
-                "match, and cannot be asked to draw the serpentine that "
-                "makes them."),
-        "do_instead": ["easyeda_create_length_match_group",
-                       "easyeda_add_nets_to_length_match_group"],
-    },
-    {
-        "capability": "Create test points on the board",
-        "backends": ("easyeda",),
-        "why": ("Only the EXPORT exists: getTestPointFile writes the "
-                "flying-probe file for whatever the board already has. "
-                "Nothing creates a test point, in either source."),
-        "do_instead": ["easyeda_export_test_points"],
-    },
-    {
-        "capability": "Delete a whole project",
-        "backends": ("easyeda",),
-        "why": ("EasyEDA's API has no project delete. dmt_Project offers "
-                "create, open, move and the info reads, and no other class "
-                "deletes one. The document tree can remove a board, folder, "
-                "panel, PCB, schematic or schematic page, never the project."),
-        "do_instead": ["easyeda_delete_schematic", "easyeda_delete_pcb",
-                       "easyeda_delete_panel"],
-    },
-    {
-        "capability": "Run DRC or ERC over the IPC API",
-        "backends": ("kicad",),
-        "why": ("KiCad's IPC API does not expose them. They run through "
-                "kicad-cli instead, which this server drives for you."),
-        "do_instead": ["run_drc", "run_erc"],
     },
 )
 
@@ -2665,22 +2453,9 @@ def _matches(recipe: dict, task: str, document_kind: str) -> bool:
     return _score(recipe, task, document_kind) > 0
 
 
-def avoid_entries(recipe: dict, backend: str = ""):
-    """The ``avoid`` list for one recipe, narrowed to a backend.
-
-    An entry may carry its own backend tuple as a third element. Without
-    that narrowing a trap belonging to one editor is presented on every
-    editor, which is the same wrong-tool-for-this-context error the
-    guide exists to prevent.
-    """
-    out = []
-    for entry in recipe["avoid"]:
-        name, why = entry[0], entry[1]
-        scope = entry[2] if len(entry) > 2 else recipe["backends"]
-        if backend and backend not in scope:
-            continue
-        out.append({"tool": name, "why": why})
-    return out
+def avoid_entries(recipe: dict):
+    """The ``avoid`` list for one recipe, as tool/why pairs."""
+    return [{"tool": entry[0], "why": entry[1]} for entry in recipe["avoid"]]
 
 
 #: Phrases a docstring uses to send the reader somewhere else. Each is
@@ -2700,7 +2475,7 @@ _REDIRECT_MARKERS = (
 #: Written like a tool name. Used to pull the target out of a redirect
 #: sentence rather than guessing which words are tools.
 _TOOLNAME = re.compile(r"(?<![a-z0-9_])((?:app|lib|pcb|sch|obj|proj|design|audit|run|part"
-                       r"|easyeda|kicad|sim|route|tool)_[a-z0-9_]+)")
+                       r"|sim|route|tool)_[a-z0-9_]+)")
 
 
 def derived_recipes(task: str, docs: dict[str, str],
@@ -2772,50 +2547,40 @@ def derived_recipes(task: str, docs: dict[str, str],
 
 
 def guidance_for(task: str = "", document_kind: str = "",
-                 backend: str = "",
                  docs: dict[str, str] | None = None,
-                 server_backend: str = "altium", brief: bool = True) -> dict[str, Any]:
+                 brief: bool = True) -> dict[str, Any]:
     """The recipes and dead ends matching one question. Pure, testable.
 
     A document_kind with no task is a request for what to know about that
-    kind: the reply is its ``briefing`` (briefings.py, for ``backend`` or
-    else ``server_backend``) and the titles of its recipes."""
+    kind: the reply is its ``briefing`` (briefings.py) and the titles of
+    its recipes."""
     task = (task or "").strip()
     document_kind = (document_kind or "").strip().lower()
-    backend = (backend or "").strip().lower()
 
     if document_kind and document_kind not in DOCUMENT_KINDS:
         return {"ok": False, "reason": (
             f"document_kind must be one of {', '.join(DOCUMENT_KINDS)}")}
     if brief and document_kind and document_kind != "any" and not task:
         from ..briefings import briefing
-        result = guidance_for("", document_kind, backend, None, server_backend, brief=False)
+        result = guidance_for("", document_kind, None, brief=False)
         result.pop("note", None)
         return {"ok": True, "document_kind": document_kind,
-                "briefing": briefing(document_kind, backend or server_backend),
+                "briefing": briefing(document_kind),
                 "recipe_titles": [r["task"] for r in result["recipes"]],
                 "not_possible": [d["capability"] for d in result["not_possible"]],
                 "note": "Give a task for a recipe in full."}
 
-    def on_backend(entry) -> bool:
-        return not backend or backend in entry["backends"]
-
     ranked = sorted(
         ((_score(r, task, document_kind), i, r)
-         for i, r in enumerate(_RECIPES) if on_backend(r)),
+         for i, r in enumerate(_RECIPES)),
         key=lambda t: (-t[0], t[1]))
     recipes = []
     for score, _i, r in ranked:
         if score <= 0:
             continue
-        # Copied, not mutated: the module-level table is shared by every
-        # caller and narrowing it in place would leak one request's
-        # backend filter into the next.
-        recipes.append(dict(r, avoid=avoid_entries(r, backend)))
+        recipes.append(dict(r, avoid=avoid_entries(r)))
     scored_dead = []
     for i, d in enumerate(_NOT_POSSIBLE):
-        if not on_backend(d):
-            continue
         shim = {"task": d["capability"], "keywords": (),
                 "use": d["do_instead"], "document_kind": "any",
                 "dead_end": True}
@@ -2834,12 +2599,6 @@ def guidance_for(task: str = "", document_kind: str = "",
     # just no longer hide everything else. Tools already named by a
     # curated recipe are not repeated.
     derived: list[dict[str, Any]] = []
-    if task and docs and backend:
-        # Another backend's own tools answer nothing here: with every
-        # backend registered, kicad_lib_copy outranked lib_copy_component
-        # for an Altium caller.
-        others = tuple(f"{b}_" for b in ("kicad", "easyeda") if b != backend)
-        docs = {n: d for n, d in docs.items() if not n.startswith(others)}
     if task and docs:
         named = {t for r in recipes for t in r.get("use", [])}
         derived = [d for d in derived_recipes(task, docs)
@@ -2889,8 +2648,7 @@ def register_guidance_tools(mcp):
     """Register the guidance tool. Backend-agnostic, like the meta pair."""
 
     @mcp.tool()
-    async def tool_guide(task: str = "", document_kind: str = "",
-                         backend: str = "") -> dict[str, Any]:
+    async def tool_guide(task: str = "", document_kind: str = "") -> dict[str, Any]:
         """How to do something correctly, and what is genuinely impossible.
 
         USE THIS BEFORE CONCLUDING A CAPABILITY IS MISSING. The costly
@@ -2917,8 +2675,6 @@ def register_guidance_tools(mcp):
                 Given with no task, the reply is what to know before
                 working on that kind (``briefing``) and the titles of its
                 recipes.
-            backend: altium, kicad or easyeda. Optional; omit to see
-                every backend's answer.
 
         Returns:
             Dict with ``recipes`` (each with ``use``, ``avoid`` and a
@@ -2937,8 +2693,5 @@ def register_guidance_tools(mcp):
                 docs[spec.name] = getattr(spec, "description", "") or ""
         except Exception:  # noqa: BLE001 - no docs: the guide lists names only
             docs = {}
-        # The server is named for its backend (eda-agent-altium), and a
-        # briefing is the server's own unless another backend is asked.
-        own = str(getattr(mcp, "name", "") or "").rsplit("-", 1)[-1] or "altium"
-        result = guidance_for(task, document_kind, backend, docs, server_backend=own)
+        result = guidance_for(task, document_kind, docs)
         return with_reach(result, reach_of)

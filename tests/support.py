@@ -200,3 +200,20 @@ def patch_tool_name(monkeypatch, module, name: str, value: Any) -> None:
     for part in parts:
         if name in vars(part) and vars(part)[name] is old:
             monkeypatch.setattr(part, name, value)
+
+
+_SURFACE_CACHE: dict[str, frozenset[str]] = {}
+
+
+def registered_tool_names(toolset: str = "full") -> frozenset[str]:
+    """Every tool the server registers, advertised or reached through a
+    family tool, under ``toolset``. Cached: a registration takes a second."""
+    if toolset not in _SURFACE_CACHE:
+        from eda_agent.tools import register_tools
+        from eda_agent.tools.registry import ToolRegistry
+
+        registry = ToolRegistry()
+        register_tools(registry, toolset)
+        _SURFACE_CACHE[toolset] = frozenset(
+            set(registry.names) | set(getattr(registry, "hidden", {}) or {}))
+    return _SURFACE_CACHE[toolset]

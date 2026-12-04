@@ -13,7 +13,7 @@ import json
 import re
 import tomllib
 
-from eda_agent.tools import BACKENDS, TOOLSETS
+from eda_agent.tools import TOOLSETS
 from tests.support import REPO
 
 ROOT = REPO
@@ -35,7 +35,6 @@ def test_the_readme_names_the_entry_for_the_registry_to_find():
 
 def test_the_settings_offered_are_the_ones_the_server_takes():
     env = {v["name"]: v for v in PACKAGE["environmentVariables"]}
-    assert set(env["EDA_AGENT_BACKEND"]["choices"]) == set(BACKENDS)
     assert set(env["EDA_AGENT_TOOLSET"]["choices"]) == set(TOOLSETS)
 
 

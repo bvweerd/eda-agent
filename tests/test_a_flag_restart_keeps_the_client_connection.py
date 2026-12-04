@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
-"""--toolset and --backend start the server again, and the client stays
+"""--toolset starts the server again, and the client stays
 connected.
 
 The tool surface is chosen at import, so a flag that asks for another one
@@ -25,7 +25,7 @@ def _other_toolset() -> str:
 
 @pytest.fixture
 def flag(monkeypatch):
-    monkeypatch.delenv("_EDA_AGENT_BACKEND_REEXEC", raising=False)
+    monkeypatch.delenv("_EDA_AGENT_TOOLSET_REEXEC", raising=False)
     monkeypatch.setenv("EDA_AGENT_TOOLSET", server.ACTIVE_TOOLSET)
     monkeypatch.setattr(server, "serve_mcp", lambda **k: pytest.fail("served without the restart"))
     monkeypatch.setattr("sys.argv", ["eda-agent", "--toolset", _other_toolset()])
@@ -44,7 +44,7 @@ def test_on_windows_the_restart_is_a_child_on_the_same_pipes(monkeypatch, flag):
     # No stdin, stdout or stderr given: the child inherits this process's.
     assert not {"stdin", "stdout", "stderr"} & set(kwargs)
     assert os.environ["EDA_AGENT_TOOLSET"] == flag
-    assert os.environ["_EDA_AGENT_BACKEND_REEXEC"] == "1"
+    assert os.environ["_EDA_AGENT_TOOLSET_REEXEC"] == "1"
 
 
 def test_elsewhere_the_process_is_replaced(monkeypatch, flag):
@@ -63,7 +63,7 @@ def test_elsewhere_the_process_is_replaced(monkeypatch, flag):
 
 
 def test_the_server_started_again_does_not_start_a_third(monkeypatch, flag):
-    monkeypatch.setenv("_EDA_AGENT_BACKEND_REEXEC", "1")
+    monkeypatch.setenv("_EDA_AGENT_TOOLSET_REEXEC", "1")
     monkeypatch.setattr(server, "serve_mcp", lambda **k: 0)
     monkeypatch.setattr(subprocess, "call", lambda *a, **k: pytest.fail("a second restart"))
     monkeypatch.setattr(os, "execv", lambda *a: pytest.fail("a second restart"))

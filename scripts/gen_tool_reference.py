@@ -40,13 +40,6 @@ _MATURITY_NOTE = {
     # classification means the tool needs a running editor, and says
     # nothing about whether anyone has ever run it. Exactly the mistake
     # the simulator label above was already corrected for.
-    #
-    # And it named ALTIUM for 182 EasyEDA tools. A live EasyEDA session
-    # had 64 of 65 reads fail, so "verified" was false for that backend
-    # in both halves of the sentence.
-    #
-    # What IS measured lives in extensions/easyeda/verified.json, per
-    # command, written only by a real session.
     "live_only": "needs a running editor; being listed here is not "
                  "evidence that it has been run against one",
 }
@@ -57,9 +50,7 @@ _CATEGORY_ORDER = [
     # is where a reader starts. Unlisted categories are appended after
     # these, so a new one is never dropped, only badly placed.
     "core", "meta", "parts", "application", "project", "library", "schematic",
-    "generic", "pcb", "audit", "design", "simulation", "routing", "kicad",
-    "easyeda",
-    "other",
+    "generic", "pcb", "audit", "design", "simulation", "routing", "other",
 ]
 
 
@@ -67,21 +58,10 @@ def _collect() -> list[dict]:
     from mcp.server.fastmcp import FastMCP
 
     from eda_agent.catalog import metadata as M
-
-    # "both" is Altium plus KiCad plus the EDA-agnostic tools. It does NOT
-    # include EasyEDA, deliberately: "both" names the two desktop tools a
-    # user runs side by side, and widening it would change what an existing
-    # setting means.
-    #
-    # The reference documents every tool that exists, which is a different
-    # question from what any one backend advertises, so the EasyEDA-native
-    # tools are added on top. They share no names with the others, so
-    # nothing is registered twice.
-    from eda_agent.tools import register_backend, register_easyeda_tools
+    from eda_agent.tools import register_tools
 
     mcp = FastMCP("gen")
-    register_backend(mcp, "both")
-    register_easyeda_tools(mcp)
+    register_tools(mcp)
     from eda_agent.tools.folds import call_form
 
     tools = list(asyncio.run(mcp.list_tools()))
@@ -105,15 +85,6 @@ def build_reference() -> str:
     by_cat: dict[str, list[dict]] = {}
     for r in records:
         category = r["category"]
-        # At RUNTIME the EasyEDA tools carry subject categories, so
-        # tool_catalog can be browsed the same way on either backend.
-        # This document lists every backend at once, where that would
-        # interleave two tool sets under one heading and leave a reader
-        # unable to see which surface they are looking at. So the
-        # subject becomes a sub-heading of the backend here, the way
-        # kicad already reads.
-        if r["name"].startswith("easyeda_"):
-            category = f"easyeda / {category}"
         by_cat.setdefault(category, []).append(r)
 
     lines = [

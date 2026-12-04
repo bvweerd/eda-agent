@@ -11,7 +11,7 @@ eda-agent servers, and several sessions share one Altium, so it is kept
 in the workspace under the session tag every server of that session
 shares.
 
-The rule, for every tool on every backend:
+The rule, for every tool:
 
 * A length whose name carries no unit (``x``, ``width``, ``hole_size``)
   is given and returned in the session's unit.
@@ -23,7 +23,7 @@ The rule, for every tool on every backend:
 
 The conversion happens here, at the boundary between the client and the
 tools: the tools themselves keep working in their own unit (mils, or mm
-on the KiCad tools), so nothing inside the server changes meaning.
+on the land-pattern tools), so nothing inside the server changes meaning.
 
 Which plain names are lengths is declared, never guessed from a name
 alone: ``width`` is mils on a track and pixels on a rendered picture,
@@ -132,7 +132,7 @@ NO_LENGTHS = frozenset({
     "length_units", "design_visual_review", "proj_export_image",
     "pcb_render_3d", "pcb_render_png", "pcb_render_svg", "sch_render_svg",
     "lib_render_footprint", "footprint_render_package", "design_live_view",
-    "design_live_snapshot", "easyeda_render_image", "kicad_get_board_view",
+    "design_live_snapshot",
 })
 
 #: Plain names in LENGTH_KEYS that are not lengths in one tool, with what
@@ -165,12 +165,6 @@ ADDED: dict[str, frozenset[str]] = {
     "sch_place_text_frame": frozenset({"text_margin"}),
     "pcb_set_grids": frozenset({"track", "via", "visible", "visible_big",
                                 "component_x", "component_y"}),
-    "easyeda_add_text": frozenset({"font_size"}),
-    "easyeda_mark_findings": frozenset({"line_width"}),
-    "easyeda_audit_dangling_track_ends": frozenset({"tolerance"}),
-    "easyeda_add_schematic_rectangle": frozenset({"corner_radius"}),
-    "easyeda_create_standard_footprint": frozenset({"corner_radius"}),
-    "easyeda_add_pad": frozenset({"corner_radius"}),
     "pcb_view": frozenset({"left", "bottom", "right", "top"}),
     # An arc's centre and radius, a text's height.
     "lib_get_footprint_primitives": frozenset({"xc", "yc", "r", "size"}),
@@ -181,9 +175,7 @@ ADDED: dict[str, frozenset[str]] = {
     "pcb_get_dimensions": frozenset({"text_x", "text_y", "size", "line_width",
                                      "text_locations"}),
     # Containers of lengths keyed by name: pin, net, constraint.
-    "easyeda_emit_template_connections": frozenset({"pin_positions"}),
     "pcb_calc_length_match": frozenset({"lengths"}),
-    "kicad_set_design_rules": frozenset({"constraints"}),
 }
 
 #: Lists of vertices ``[x, y]`` or ``[x, y, sweep]``, by tool and name (a
@@ -333,16 +325,13 @@ def plain_board_lengths(tool: str, args: Any) -> list[str]:
     return names
 
 #: The tools whose own unit is the millimetre; every other tool's is the
-#: mil. KiCad's tools work in its unit; the land-pattern tools in the
-#: datasheet's, on every backend.
-MM_NATIVE_PREFIXES = ("kicad_", "footprint_")
+#: mil. The land-pattern tools work in the datasheet's.
+MM_NATIVE_PREFIXES = ("footprint_",)
 MM_NATIVE = frozenset({
     "lib_create_footprint_from_package", "lib_audit_footprint_vs_datasheet",
     "lib_audit_footprint_vs_package", "lib_create_3d_model",
     "lib_export_kicad_symbol", "lib_export_kicad_footprint",
     "lib_get_footprint_primitives", "lib_select_footprint_primitives",
-    "easyeda_create_footprint_from_package", "easyeda_audit_footprint_vs_datasheet",
-    "easyeda_audit_footprint_vs_package",
 })
 
 

@@ -136,11 +136,8 @@ def impedance_validity(z0: float, width_mils: float,
                        dielectric_constant: float) -> dict:
     """Whether a computed Z0 can be trusted, and why not.
 
-    Lives in the engine because the tool layer has TWO copies of the
-    impedance tool, one in tools/calc.py serving KiCad and EasyEDA and
-    one in tools/pcb.py serving Altium. Guarding only the first left
-    Altium still returning a negative impedance, which is exactly the
-    drift a shared helper prevents.
+    Lives in the engine so every caller of the impedance maths gets the
+    same guard against a negative or out-of-range Z0.
 
     Returns ``{"usable": bool, "reason": str|None,
     "outside_validity_range": bool, "warning": str|None,

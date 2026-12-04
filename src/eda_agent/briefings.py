@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
-"""What to know before working on one kind of document, per backend.
+"""What to know before working on one kind of document.
 
 The server instructions carry only what applies to every document: a
 client keeps the first 4096 characters of them and drops the rest. What
 applies to one kind (how a schematic is drawn, how a board filter is
 looked up) is here, and tool_guide returns it for a document_kind given
-with no task. Tool names here are checked against each backend's surface
-by tests/tools/test_briefings.py.
+with no task. Tool names here are checked against the registered tools by
+tests/tools/test_briefings.py.
 """
 
 from __future__ import annotations
@@ -31,19 +31,6 @@ _SCHEMATIC_ALTIUM = (
     "sch_draw_template, which refuses a short or a misplaced part before\n"
     "the first wire. To CHANGE a block, redraw it from a template on a\n"
     "fresh sheet; the sch_ and obj_ tools are for small repairs.\n"
-)
-
-_SCHEMATIC_EASYEDA = (
-    "A SCHEMATIC IS DRAWN FROM A HAND TEMPLATE. Build the DesignPlan,\n"
-    "then plan the sheet the way an engineer draws it, every coordinate\n"
-    "on the 100 mil grid: the IC in the middle, rails as straight wires\n"
-    "with their capacitors hanging straight down to ground, a divider\n"
-    "whose midpoint runs straight across to its pin, net labels only\n"
-    "where a signal leaves the block. easyeda_emit_template returns the\n"
-    "calls that place the parts there; run them, read the pins back with\n"
-    "easyeda_get_schematic_pins, and easyeda_emit_template_connections\n"
-    "checks the template's wiring against those pins and the plan's\n"
-    "nets and returns the calls that draw it.\n"
 )
 
 #: Altium only: a filter or set string goes to Altium as written, so its
@@ -99,24 +86,18 @@ _OUTJOB_ALTIUM = (
     "proj_run_outjob_all every one; proj_run_output runs one output.\n"
 )
 
-_BRIEFINGS: dict[str, dict[str, str]] = {
-    "altium": {
-        "board": _BOARD_ALTIUM + "\n" + _OBJ_TEXT_ALTIUM + "\n" + _TARGET_ALTIUM,
-        "schematic": _SCHEMATIC_ALTIUM + "\n" + _OBJ_TEXT_ALTIUM + "\n" + _TARGET_ALTIUM,
-        "pcblib": _PCBLIB_ALTIUM,
-        "schlib": _SCHLIB_ALTIUM,
-        "project": _PROJECT_ALTIUM + "\n" + _TARGET_ALTIUM,
-        "outjob": _OUTJOB_ALTIUM,
-    },
-    "easyeda": {"schematic": _SCHEMATIC_EASYEDA},
-    "kicad": {},
+_BRIEFINGS: dict[str, str] = {
+    "board": _BOARD_ALTIUM + "\n" + _OBJ_TEXT_ALTIUM + "\n" + _TARGET_ALTIUM,
+    "schematic": _SCHEMATIC_ALTIUM + "\n" + _OBJ_TEXT_ALTIUM + "\n" + _TARGET_ALTIUM,
+    "pcblib": _PCBLIB_ALTIUM,
+    "schlib": _SCHLIB_ALTIUM,
+    "project": _PROJECT_ALTIUM + "\n" + _TARGET_ALTIUM,
+    "outjob": _OUTJOB_ALTIUM,
 }
-_BRIEFINGS["both"] = _BRIEFINGS["altium"]
 
 
-def briefing(kind: str, backend: str = "altium") -> str:
-    """The briefing for one document kind on ``backend``: ``library``
-    gives both libraries'. '' when there is none."""
+def briefing(kind: str) -> str:
+    """The briefing for one document kind: ``library`` gives both
+    libraries'. '' when there is none."""
     kinds = ALIASES.get(kind, (kind,))
-    table = _BRIEFINGS.get((backend or "altium").strip().lower(), {})
-    return "\n".join(table[k] for k in kinds if k in table)
+    return "\n".join(_BRIEFINGS[k] for k in kinds if k in _BRIEFINGS)

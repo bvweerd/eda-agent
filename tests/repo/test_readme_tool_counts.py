@@ -132,25 +132,25 @@ PYPROJECT = REPO_ROOT / "pyproject.toml"
 _APPROX_TOLERANCE = 50
 
 
-def _registered(backend: str) -> int:
+def _registered() -> int:
     import asyncio
 
-    from eda_agent.server import register_backend
+    from eda_agent.tools import register_tools
     from eda_agent.tools.registry import ToolRegistry
 
     registry = ToolRegistry()
-    register_backend(registry, backend, "full")
+    register_tools(registry, "full")
     return len(asyncio.run(registry.list_tools()))
 
 
 def test_the_approximate_altium_count_is_still_fair():
-    actual = _registered("altium")
+    actual = _registered()
     readme = README.read_text(encoding="utf-8", errors="replace")
 
     claims = [int(m) for m in
               re.findall(r"(?:around|~)\s*(\d{3})\s*tools", readme, re.IGNORECASE)]
     assert claims, (
-        "the README no longer states an approximate Altium tool count; "
+        "the README no longer states an approximate tool count; "
         "if the wording changed, update this test to match it")
 
     wrong = sorted({c for c in claims if abs(c - actual) > _APPROX_TOLERANCE})
@@ -160,28 +160,13 @@ def test_the_approximate_altium_count_is_still_fair():
         f"update every headline claim.")
 
 
-def test_the_both_backend_lower_bound_is_still_true():
-    actual = _registered("both")
-    readme = README.read_text(encoding="utf-8", errors="replace")
-
-    bounds = [int(m) for m in re.findall(r"(\d{3})\+\s*with both", readme, re.IGNORECASE)]
-    assert bounds, (
-        "the README no longer states a '<N>+ with both' lower bound; if "
-        "the wording changed, update this test to match it")
-
-    broken = sorted({b for b in bounds if actual < b})
-    assert not broken, (
-        f"the README promises more than {broken} tools with both "
-        f"backends but only {actual} register, so the claim is false.")
-
-
 def test_the_pypi_description_agrees_with_the_readme():
     """pyproject is the copy nobody thinks to update.
 
     It is not rendered anywhere in the repo, so a stale count there
     survives every review and shows up only on the PyPI page.
     """
-    actual = _registered("altium")
+    actual = _registered()
     text = PYPROJECT.read_text(encoding="utf-8", errors="replace")
     description = re.search(r'^description\s*=\s*"(.*)"', text, re.MULTILINE)
     assert description, "no description in pyproject.toml"
@@ -195,8 +180,8 @@ def test_the_pypi_description_agrees_with_the_readme():
 
     wrong = sorted({c for c in claims if abs(c - actual) > _APPROX_TOLERANCE})
     assert not wrong, (
-        f"pyproject.toml advertises {wrong} tools on PyPI but the Altium "
-        f"backend registers {actual}.")
+        f"pyproject.toml advertises {wrong} tools on PyPI but the server "
+        f"registers {actual}.")
 
 
 # ---------------------------------------------------------------------
@@ -257,28 +242,9 @@ def _tools_named_in_catalog_sections() -> dict[str, str]:
 
 
 def _registered_both() -> set[str]:
-    """Every tool any backend registers.
+    from tests.support import registered_tool_names
 
-    "both" means Altium plus KiCad, and EasyEDA is a third backend that
-    it does not include. Once the documentation set grew to cover all
-    three, comparing against "both" alone reported every easyeda_* tool
-    as undocumented, which said nothing about the tools and everything
-    about the comparison set.
-    """
-    import asyncio
-
-    from eda_agent.server import register_backend
-    from eda_agent.tools import BACKENDS
-    from eda_agent.tools.registry import ToolRegistry
-
-    names: set[str] = set()
-    for backend in BACKENDS:
-        registry = ToolRegistry()
-        register_backend(registry, backend, "full")
-        names |= {t.name for t in asyncio.run(registry.list_tools())}
-        # Reached through a family tool or a bulk tool, and listed so.
-        names |= set(getattr(registry, "hidden", {}) or {})
-    return names
+    return set(registered_tool_names())
 
 
 def test_every_tool_named_in_the_readme_exists():

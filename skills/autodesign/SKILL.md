@@ -1,6 +1,6 @@
 ---
 name: autodesign
-description: Drive an autonomous spec-to-board PCB design with the eda-agent MCP server (Altium Designer or EasyEDA Pro). Apply when the user asks to design a board/schematic from a requirement, wants an end-to-end autonomous design run, or mentions the design harness, design_next_action, design sessions, or spec-to-board. Requires the eda-agent MCP server connected to a running Altium Designer or EasyEDA Pro; the KiCad backend does not register the design harness.
+description: Drive an autonomous spec-to-board PCB design with the eda-agent MCP server (Altium Designer). Apply when the user asks to design a board/schematic from a requirement, wants an end-to-end autonomous design run, or mentions the design harness, design_next_action, design sessions, or spec-to-board. Requires the eda-agent MCP server connected to a running Altium Designer.
 ---
 
 # Autonomous PCB design (eda-agent)
@@ -13,8 +13,7 @@ pipeline, because the integrity lives server-side.
 
 ## Before you start
 
-- Confirm the editor is actually answering, with `app_ping` on Altium or
-  `easyeda_ping` on EasyEDA. Ping, not `app_get_status`: status reports
+- Confirm the editor is actually answering, with `app_ping`. Ping, not `app_get_status`: status reports
   that the process exists and that something once called attach, and
   neither of those proves the bridge replies. If it does not answer, tell
   the user how to start it; don't guess.
@@ -30,8 +29,7 @@ pipeline, because the integrity lives server-side.
    its reason before acting on it (`design_live_note`).
 2. If a project is open or will be modified, checkpoint first so the whole
    run is revertible in one step:
-   `app_checkpoints(action="make", args={"label": "before autonomous run"})`
-   on Altium, `easyeda_checkpoint` on EasyEDA.
+   `app_checkpoints(action="make", args={"label": "before autonomous run"})`.
 3. Loop: `design_next_action(session_id)` and act on `status`:
    - **proceed / retry**: do the stage using its `suggested_tools` until the
      `exit_gate` is met, then

@@ -28,34 +28,20 @@ from eda_agent.server import SERVER_INSTRUCTIONS, build_server_instructions
 #: fit goes to a document kind's briefing.
 PREAMBLE_BUDGET = 3200
 
-_BACKENDS = ("altium", "kicad", "easyeda")
-
-
-def _surface(backend: str, toolset: str = "full") -> set[str]:
-    """Register one backend into a throwaway registry and list it.
-
-    RESTORES THE ACTIVE BACKEND. register_backend records which backend
-    was registered in a process-global, so enumerating all three at
-    import time leaves the LAST one active for every test collected
-    afterwards. That is not hypothetical: it flipped the active backend
-    to easyeda and made the autonomy guide's stage tools disagree with
-    the state-machine playbooks, in a test file that neither imports nor
-    mentions this one.
-    """
-    from eda_agent.core.backends import _REGISTERED, set_active_backend
-    from eda_agent.server import register_backend
+def _registry(toolset: str = "full"):
+    from eda_agent.tools import register_tools
     from eda_agent.tools.registry import ToolRegistry
 
-    previous = _REGISTERED
-    try:
-        registry = ToolRegistry()
-        register_backend(registry, backend, toolset)
-        return {t.name for t in asyncio.run(registry.list_tools())}
-    finally:
-        set_active_backend(previous or "")
+    registry = ToolRegistry()
+    register_tools(registry, toolset)
+    return asyncio.run(registry.list_tools())
 
 
-_SURFACES = {b: _surface(b) for b in _BACKENDS}
+def _surface(toolset: str = "full") -> set[str]:
+    return {t.name for t in _registry(toolset)}
+
+
+SURFACE = _surface()
 
 
 #: Every namespace the preamble is allowed to name a tool from. The
@@ -65,7 +51,7 @@ _SURFACES = {b: _surface(b) for b in _BACKENDS}
 # tools. Without it those names were never checked against the surface,
 # so a renamed app_ tool would have gone on being named to every client.
 _TOOL_NAME = re.compile(
-    r"\b(?:tool|design|sch|obj|pcb|lib|proj|audit|part|easyeda|kicad|app)"
+    r"\b(?:tool|design|sch|obj|pcb|lib|proj|audit|part|app)"
     r"_[a-z][a-z_]+\b")
 
 
@@ -95,63 +81,18 @@ def test_it_actually_reaches_the_client():
     assert "tool_guide" in mcp.instructions
 
 
-def _every_tool_the_preamble_names_exists_case(backend):
-    """Each backend's own wording, against its own surface.
-
-    The wording is not shared: the schematic tools differ per backend,
-    and a paragraph naming Altium's once went out to KiCad clients too,
-    telling them to call five tools that backend never registers.
-    """
-    text = build_server_instructions("full", backend)
-    for name in _tools_named(text):
-        assert name in _SURFACES[backend], (
-            f"the {backend} preamble tells the client to use {name!r}, "
-            f"which does not exist on that backend")
-
-
 def test_every_tool_the_preamble_names_exists():
-    """Each backend's own wording, against its own surface: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_BACKENDS)):
-        if hasattr(_v0, 'marks'):
-            _v0 = _v0.values[0]
-        backend = _v0
-        try:
-            _every_tool_the_preamble_names_exists_case(backend=backend)
-        except AssertionError as exc:
-            failed.append(f"backend={backend!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    for name in _tools_named(build_server_instructions("full")):
+        assert name in SURFACE, (
+            f"the preamble tells the client to use {name!r}, which does "
+            f"not exist")
 
 
-def _a_backend_says_how_it_draws_a_schematic_case(backend):
-    """The template route where the template tools exist, nothing
-    where they do not. It is the schematic briefing, from tool_guide."""
+def test_the_schematic_briefing_names_the_template_route():
     from eda_agent.briefings import briefing
-    text = briefing("schematic", backend)
-    has_template = bool({"sch_draw_template", "easyeda_emit_template"}
-                        & set(_SURFACES[backend]))
-    assert ("A SCHEMATIC IS DRAWN FROM A HAND TEMPLATE" in text) is has_template, (
-        f"{backend}: the schematic briefing does not match "
-        f"its tools")
+    text = briefing("schematic")
+    assert "A SCHEMATIC IS DRAWN FROM A HAND TEMPLATE" in text
     assert "DO NOT DRAW A SCHEMATIC BY HAND" not in text
-
-
-def test_a_backend_says_how_it_draws_a_schematic():
-    """The template route where the template tools exist, nothing: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_BACKENDS)):
-        if hasattr(_v0, 'marks'):
-            _v0 = _v0.values[0]
-        backend = _v0
-        try:
-            _a_backend_says_how_it_draws_a_schematic_case(backend=backend)
-        except AssertionError as exc:
-            failed.append(f"backend={backend!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_it_names_at_least_the_two_it_is_for():
@@ -163,7 +104,7 @@ def test_it_names_at_least_the_two_it_is_for():
 def test_every_namespace_it_teaches_is_real(namespace):
     """The document-to-namespace split is the preamble's central claim."""
     assert namespace in SERVER_INSTRUCTIONS
-    assert any(t.startswith(namespace) for t in _SURFACES["altium"]), (
+    assert any(t.startswith(namespace) for t in SURFACE), (
         f"the preamble teaches the {namespace} namespace, which no tool "
         f"uses any more")
 
@@ -172,7 +113,7 @@ def test_it_names_the_tools_that_draw_a_schematic():
     """The schematic briefing sends a schematic down the template route,
     checked before it is drawn."""
     from eda_agent.briefings import briefing
-    named = _tools_named(briefing("schematic", "altium"))
+    named = _tools_named(briefing("schematic"))
     assert {"sch_preview_template", "sch_draw_template",
             "lib_get_pin_list"} <= named
 
@@ -180,62 +121,44 @@ def test_it_names_the_tools_that_draw_a_schematic():
 def test_the_minimal_wording_does_not_name_an_unadvertised_tool():
     """Under minimal a client sees two tools. Telling it to call a third
     is a dead end for exactly the clients that most need the pointer."""
-    advertised = _surface("altium", "minimal")
+    advertised = _surface("minimal")
     assert "tool_guide" not in advertised, (
         "this test encodes the minimal toolset as two tools; if tool_guide "
         "is now advertised there, the full wording applies and this guard "
         "should be retired")
 
-    text = build_server_instructions("minimal", "altium")
+    text = build_server_instructions("minimal")
     assert "through tool_invoke" in text
     assert "call tool_guide" not in text
     # A named tool need not be ADVERTISED under minimal, but it must
     # exist, because tool_invoke dispatches across the whole captured
     # surface. A name that is on neither list is a dead end.
     for name in _tools_named(text):
-        assert name in advertised or name in _SURFACES["altium"], (
+        assert name in advertised or name in SURFACE, (
             f"the minimal preamble names {name!r}, which a minimal client "
             f"can neither see nor reach")
 
 
 def test_the_full_wording_says_call_it_directly():
-    text = build_server_instructions("full", "altium")
+    text = build_server_instructions("full")
     assert "call tool_guide" in text
     assert "through tool_invoke" not in text
 
 
 def test_an_unknown_toolset_falls_back_rather_than_crashing():
-    """register_backend tolerates a stray value, so this must too."""
+    """register_tools tolerates a stray value, so this must too."""
     assert build_server_instructions("nonsense").strip()
     assert build_server_instructions("").strip()
 
 
 def test_the_mils_claim_matches_the_rest_of_the_surface():
-    """Stated to every client, so it has to hold on every backend."""
     assert "mils" in SERVER_INSTRUCTIONS
-    for backend in _BACKENDS:
-        assert any("mils" in (t or "") for t in _tool_descriptions(backend)), (
-            f"the preamble promises mils everywhere but no {backend} tool "
-            f"documents them")
-
-
-def _tool_descriptions(backend: str):
-    """Same restore discipline as _surface: this registers too."""
-    from eda_agent.core.backends import _REGISTERED, set_active_backend
-    from eda_agent.server import register_backend
-    from eda_agent.tools.registry import ToolRegistry
-
-    previous = _REGISTERED
-    try:
-        registry = ToolRegistry()
-        register_backend(registry, backend, "full")
-        return [t.description for t in asyncio.run(registry.list_tools())]
-    finally:
-        set_active_backend(previous or "")
+    assert any("mils" in (t.description or "") for t in _registry()), (
+        "the preamble promises mils but no tool documents them")
 
 
 # --------------------------------------------------------------------------
-# UI automation is a last resort, and only Altium has it
+# UI automation is a last resort
 # --------------------------------------------------------------------------
 
 def test_altium_is_told_api_first_then_the_interface_without_asking():
@@ -248,7 +171,7 @@ def test_altium_is_told_api_first_then_the_interface_without_asking():
     route, drive the interface without asking. The preamble is the one
     place every agent reads before choosing a tool.
     """
-    text = build_server_instructions("full", "altium")
+    text = build_server_instructions("full")
     assert "API FIRST" in text
     assert "drive the interface yourself" in text
     assert "never ask the user to click" in " ".join(text.split())
@@ -257,17 +180,9 @@ def test_altium_is_told_api_first_then_the_interface_without_asking():
         "name the tools, or an agent does not recognise the ones meant")
 
 
-@pytest.mark.parametrize("backend", ["kicad", "easyeda"])
-def test_backends_without_ui_tools_are_not_told_about_them(backend):
-    """KiCad and EasyEDA register no app_ interface tools."""
-    text = build_server_instructions("full", backend)
-    assert "app_menu" not in text
-    assert "API FIRST" not in text
-
-
 def test_the_ui_paragraph_reaches_tool_guide_the_same_way_minimal_can():
     """Under minimal, 'call tool_guide' names a tool the client cannot see."""
-    text = build_server_instructions("minimal", "altium")
+    text = build_server_instructions("minimal")
     assert "API FIRST" in text
     assert "call tool_guide" not in text
 
@@ -277,8 +192,7 @@ def test_the_ui_paragraph_reaches_tool_guide_the_same_way_minimal_can():
 # --------------------------------------------------------------------------
 
 @pytest.mark.parametrize("toolset", ["full", "minimal"])
-@pytest.mark.parametrize("backend", ["altium", "both", "kicad", "easyeda"])
-def test_every_wording_arrives_whole(toolset, backend):
+def test_every_wording_arrives_whole(toolset):
     """Claude Code hands a session only the first 4096 characters of a
     server's instructions. At 4,683 the preamble lost its end there,
     mid-word in the length rule, so the sentence that overrides the mils
@@ -291,34 +205,18 @@ def test_every_wording_arrives_whole(toolset, backend):
 
     assert CLIENT_INSTRUCTIONS_LIMIT == 4096, (
         "the limit is the client's, measured, not ours to raise")
-    text = build_server_instructions(toolset, backend)
+    text = build_server_instructions(toolset)
     assert len(text) <= PREAMBLE_BUDGET < CLIENT_INSTRUCTIONS_LIMIT, (
-        f"the {toolset} {backend} preamble is {len(text)} characters; a "
+        f"the {toolset} preamble is {len(text)} characters; a "
         f"client keeps {CLIENT_INSTRUCTIONS_LIMIT} and drops the rest: "
         f"{text[CLIENT_INSTRUCTIONS_LIMIT:][:60]!r}...")
 
 
-def _the_length_rule_outranks_descriptions_that_say_mils_case(backend):
+def test_the_length_rule_outranks_descriptions_that_say_mils():
     """Most tool descriptions still say mils for lengths the server reads
     in the session's unit; the preamble is where that is put right."""
-    text = " ".join(build_server_instructions("full", backend).split())
+    text = " ".join(build_server_instructions("full").split())
     assert "even where its description says mils" in text
-
-
-def test_the_length_rule_outranks_descriptions_that_say_mils():
-    """Most tool descriptions still say mils for lengths the server reads: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_BACKENDS)):
-        if hasattr(_v0, 'marks'):
-            _v0 = _v0.values[0]
-        backend = _v0
-        try:
-            _the_length_rule_outranks_descriptions_that_say_mils_case(backend=backend)
-        except AssertionError as exc:
-            failed.append(f"backend={backend!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
 
 
 def test_filter_and_set_text_is_said_to_stay_in_mil():
@@ -330,13 +228,10 @@ def test_filter_and_set_text_is_said_to_stay_in_mil():
     from eda_agent.briefings import briefing
     from eda_agent.tools.generic import _mm_properties
 
-    for backend in ("altium", "both"):
-        for kind in ("board", "schematic"):
-            text = " ".join(briefing(kind, backend).split())
-            assert "filter and set text goes to Altium as written" in text
-            assert "mil in any session" in text
-    for backend in ("kicad", "easyeda"):
-        assert "filter and set text" not in briefing("board", backend)
+    for kind in ("board", "schematic"):
+        text = " ".join(briefing(kind).split())
+        assert "filter and set text goes to Altium as written" in text
+        assert "mil in any session" in text
 
     for tool, args in (
             ("obj_query", {"object_type": "eTrackObject", "filter": "Y1=472.4409",

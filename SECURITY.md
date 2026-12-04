@@ -20,7 +20,7 @@ Email reports to **info@salitronic.com** with:
 - Steps to reproduce, including a minimal `request.json` payload or MCP
   call sequence if relevant
 - The affected `eda-agent` version, and the EDA tool and version it was
-  driving (Altium Designer, KiCad or EasyEDA Pro)
+  driving (Altium Designer)
 - Any suggested mitigation
 
 You should receive an acknowledgement within 7 days. If the report is
@@ -31,16 +31,13 @@ timing will be agreed with the reporter.
 
 In scope:
 
-- The Python MCP server (`src/eda_agent/`), with its Altium, KiCad and
-  EasyEDA backends
+- The Python MCP server (`src/eda_agent/`)
 - The DelphiScript bridge (`scripts/altium/`) and its file-based IPC
   protocol
-- The EasyEDA Pro extension (`extensions/easyeda/`) and its local
-  WebSocket connection to the server
 
 Out of scope:
 
-- Vulnerabilities in Altium Designer, KiCad or EasyEDA Pro themselves:
+- Vulnerabilities in Altium Designer or KiCad themselves:
   report those to their makers
 - Vulnerabilities in upstream Python packages: report those to the
   package maintainers (we will bump pins once a fix is available)

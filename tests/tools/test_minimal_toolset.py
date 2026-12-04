@@ -20,7 +20,7 @@ import json
 import pytest
 from mcp.server.fastmcp import FastMCP
 
-from eda_agent.tools import DEFAULT_TOOLSET, register_backend
+from eda_agent.tools import DEFAULT_TOOLSET, register_tools
 from eda_agent.tools.registry import MINIMAL_TOOLS, ToolRegistry
 from tests.support import FakeMcp
 
@@ -39,14 +39,14 @@ def _unwrap(result):
 @pytest.fixture(scope="module")
 def full_server():
     mcp = FastMCP("full")
-    register_backend(mcp, "altium", "full")
+    register_tools(mcp, "full")
     return mcp
 
 
 @pytest.fixture(scope="module")
 def minimal_server():
     mcp = FastMCP("minimal")
-    register_backend(mcp, "altium", "minimal")
+    register_tools(mcp, "minimal")
     return mcp
 
 
@@ -113,7 +113,7 @@ async def test_minimal_hides_nothing_it_cannot_reach(full_server,
     is worse than not offering the mode at all.
     """
     registry = ToolRegistry()
-    register_backend(registry, "altium", "full")
+    register_tools(registry, "full")
 
     advertised = {t.name for t in await full_server.list_tools()}
     reachable = set(registry.names)
@@ -124,7 +124,7 @@ async def test_minimal_hides_nothing_it_cannot_reach(full_server,
 def test_unknown_toolset_falls_back_to_full_not_empty():
     """A typo in the env must never leave the server with no tools."""
     registry = ToolRegistry()
-    register_backend(registry, "altium", "nonsense-value")
+    register_tools(registry, "nonsense-value")
     assert len(registry) > 100
 
 
@@ -219,8 +219,7 @@ async def test_schema_shape_is_identical_in_both_toolsets(full_server,
 # invisible to a client that browses by category.
 # --------------------------------------------------------------------
 
-@pytest.mark.parametrize("backend", ["altium", "kicad"])
-def test_no_tool_falls_into_the_other_bucket(backend):
+def test_no_tool_falls_into_the_other_bucket():
     """"other" is not a documented category, so anything landing there
     cannot be found by browsing.
 
@@ -232,131 +231,47 @@ def test_no_tool_falls_into_the_other_bucket(backend):
     from eda_agent.catalog.metadata import tool_metadata
 
     registry = ToolRegistry()
-    register_backend(registry, backend, "full")
+    register_tools(registry, "full")
     orphans = [n for n in registry.names
                if tool_metadata(n)["category"] == "other"]
     assert not orphans, (
-        f"{backend}: uncategorised tools are undiscoverable by category: "
+        f"uncategorised tools are undiscoverable by category: "
         f"{orphans}. Add an explicit entry to metadata._CATEGORY_BY_NAME "
         f"or give the tool a recognised prefix.")
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("backend", ["altium", "kicad"])
-async def test_documented_categories_match_reality(backend):
+async def test_documented_categories_match_reality():
     """Every live category must appear in tool_catalog's own docstring.
 
     A hardcoded list in prose drifts silently as tools are added, and a
     model filtering by a category the docs omit gets an empty result and
     concludes the tool does not exist.
     """
-    mcp = FastMCP(f"cat-{backend}")
-    register_backend(mcp, backend, "minimal")
+    mcp = FastMCP("cat")
+    register_tools(mcp, "minimal")
     listed = {t.name: t for t in await mcp.list_tools()}
     doc = (listed["tool_catalog"].description or "")
 
     got = _unwrap(await mcp.call_tool("tool_catalog", {}))
     undocumented = [c for c in got["categories"] if c not in doc]
     assert not undocumented, (
-        f"{backend}: categories present but not documented in "
+        f"categories present but not documented in "
         f"tool_catalog's docstring: {undocumented}")
 
 
-@pytest.mark.parametrize("backend", ["altium", "kicad", "both"])
-def test_meta_tools_exist_on_every_backend(backend):
-    """tool_catalog/tool_invoke describe the tool surface, not an EDA tool.
-
-    They lived inside register_application_tools, which only runs for
-    Altium, so the KiCad backend shipped without any way to discover its
-    own tools -- and the minimal toolset was impossible there. They are
-    backend-agnostic like register_eda_tools and must register everywhere.
-    """
-    registry = ToolRegistry()
-    register_backend(registry, backend, "full")
-    missing = [t for t in MINIMAL_TOOLS if t not in registry]
-    assert not missing, f"{backend} is missing {missing}"
-
-
-@pytest.mark.parametrize("backend,minimum", [
-    ("altium", 350), ("kicad", 90), ("both", 450),
-])
-def test_tool_surface_has_not_silently_shrunk(backend, minimum):
+def test_tool_surface_has_not_silently_shrunk():
     """A registration error drops tools without failing anything.
 
     A decorator typo or an import that raises inside a registrar leaves
     the server running with a smaller surface and no error anywhere.
-    Counts today: altium 391, kicad 101, both 476.
     """
+    minimum = 350
     registry = ToolRegistry()
-    register_backend(registry, backend, "full")
+    register_tools(registry, "full")
     assert len(registry) >= minimum, (
-        f"{backend} registered only {len(registry)} tools (expected at "
+        f"registered only {len(registry)} tools (expected at "
         f"least {minimum}); a registrar probably failed silently")
-
-
-def test_easyeda_tools_are_discoverable_under_the_minimal_toolset():
-    """Under `minimal`, the catalog is the ONLY way to find a tool.
-
-    So a family the catalog cannot classify is unreachable in practice,
-    even though it is registered and `tool_invoke` would run it. That is
-    exactly what happened: every easyeda_ tool fell into `other` because
-    no prefix was registered, and browsing returned nothing.
-
-    Nothing raises in that state. The backend simply appears empty.
-
-    The fix has since moved: the tools no longer share one "easyeda"
-    heading, they file under the same SUBJECT headings Altium uses, so
-    a client browsing "pcb" finds them on either backend. This checks
-    the property that matters either way, which is that every tool is
-    reachable through some category, rather than checking whichever
-    heading happens to be current.
-    """
-    import asyncio
-
-    from eda_agent.tools import register_backend
-
-    Capture = FakeMcp
-
-    capture = Capture()
-    register_backend(capture, backend="easyeda", toolset="minimal")
-    assert sorted(capture.tools) == ["tool_catalog", "tool_invoke"]
-
-    everything = asyncio.run(capture.tools["tool_catalog"]())
-    categories = everything["categories"]
-    assert categories, "the catalog reports no categories at all"
-
-    # Catch-alls do not count as found. Browsing reaches a tool filed
-    # under "other" too, so counting every listed category would pass in
-    # exactly the broken state this test describes: the tools were in
-    # "other" the whole time, and the complaint was that a caller
-    # looking for them by subject got nothing.
-    catch_all = {"other", "easyeda"}
-
-    reachable: set[str] = set()
-    for category in categories:
-        if category in catch_all:
-            continue
-        listing = asyncio.run(
-            capture.tools["tool_catalog"](category=category))
-        reachable |= {t["name"] for t in listing["tools"]}
-
-    easyeda_tools = {n for n in reachable if n.startswith("easyeda_")}
-    assert len(easyeda_tools) > 100, (
-        f"only {len(easyeda_tools)} easyeda tools sit under a subject "
-        f"category; the rest are in a catch-all, where a caller "
-        f"browsing by subject will not find them")
-
-    # And browsing must not have dropped any of them, which is what a
-    # tool filed under a category the catalog does not list would do.
-    from eda_agent.tools.registry import ToolRegistry
-
-    full = ToolRegistry()
-    register_backend(full, backend="easyeda", toolset="full")
-    registered = {n for n in full.names if n.startswith("easyeda_")}
-    missing = sorted(registered - easyeda_tools)
-    assert not missing, (
-        f"these easyeda tools are registered but reachable through no "
-        f"category, so a minimal client cannot find them: {missing}")
 
 
 def test_a_narrow_query_returns_the_schema_needed_to_invoke(stub=None):
@@ -368,26 +283,20 @@ def test_a_narrow_query_returns_the_schema_needed_to_invoke(stub=None):
     """
     import asyncio
 
-    from eda_agent.tools import register_backend
-
-    Capture = FakeMcp
-
-    capture = Capture()
-    register_backend(capture, backend="easyeda", toolset="minimal")
+    capture = FakeMcp()
+    register_tools(capture, "minimal")
 
     catalog = asyncio.run(capture.tools["tool_catalog"](
-        query="net_length", with_schema=True))
+        query="pcb_tune_length", with_schema=True))
 
     # Narrow enough to stay under the schema cap, which is the property
-    # being tested. NOT "exactly one result": that held only while one
-    # tool happened to match, and adding easyeda_get_net_lengths broke
-    # it without changing anything the test cares about.
+    # being tested.
     assert 0 < catalog["count"] <= 5, (
         f"{catalog['count']} results for a narrow query; either the "
         f"query stopped matching or it is no longer narrow")
 
     by_name = {t["name"]: t for t in catalog["tools"]}
-    entry = by_name.get("easyeda_get_net_length")
+    entry = by_name.get("pcb_tune_length")
     assert entry is not None, (
         f"the query no longer finds the tool it was written for: "
         f"{sorted(by_name)}")

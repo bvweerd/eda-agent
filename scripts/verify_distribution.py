@@ -22,9 +22,6 @@ REQUIRED = [
     "eda_agent/scripts/Main.pas",
     "eda_agent/scripts/Altium_API.PrjScr",
     "eda_agent/scripts/StatusForm.dfm",
-    "eda_agent/easyeda_extension/main.js",
-    "eda_agent/easyeda_extension/extension.json",
-    "eda_agent/easyeda_extension/build.py",
     "eda_agent/server.py",
 ]
 
@@ -49,17 +46,12 @@ def main(dist: str) -> int:
         subprocess.run([str(python), "-m", "pip", "install", "-q", str(wheel)],
                        check=True)
         exe = bindir / ("eda-agent.exe" if sys.platform == "win32" else "eda-agent")
-        for args in (["--version"], ["scripts-path"],
-                     ["easyeda-extension", "path"]):
+        for args in (["--version"], ["scripts-path"]):
             done = subprocess.run([str(exe), *args], capture_output=True,
                                   text=True)
             print(f"eda-agent {' '.join(args)} -> {done.returncode}: "
                   f"{(done.stdout or done.stderr).strip()}")
             if done.returncode != 0:
-                return 1
-            if args[0] == "easyeda-extension" and "site-packages" not in done.stdout:
-                print("the installed command found a source checkout, not "
-                      "the wheel's own copy")
                 return 1
     return 0
 

@@ -126,9 +126,6 @@ def test_the_named_gates_are_the_ones_the_stages_were_asked_for():
 
 
 def test_the_guide_serves_the_measured_gate(monkeypatch):
-    monkeypatch.setenv("EDA_AGENT_BACKEND", "altium")
-    import eda_agent.design.autonomy as mod
-    monkeypatch.setattr(mod, "_BACKEND_TOOLS", {})
     for entry in autonomy_guide()["stages"]:
         if entry["stage"] in MEASURED_GATES:
             assert entry["exit_gate"] == gate_text(entry["stage"])
@@ -330,7 +327,6 @@ def _walk_to(mcp, sid, last):
 
 
 def test_the_tools_log_numbers_judge_them_and_send_the_stage_back(mcp, monkeypatch):
-    monkeypatch.setenv("EDA_AGENT_BACKEND", "altium")
     sid = _call(mcp, "design_session_start", {"requirement": "x"})["session_id"]
     _walk_to(mcp, sid, "placement")
     act = _call(mcp, "design_next_action", {"session_id": sid})
@@ -361,27 +357,6 @@ def test_data_may_arrive_as_json_text_and_bad_json_is_refused(mcp):
         "event": "stage_result", "session_id": sid, "stage": "placement",
         "status": "ok", "data": "{not json"})
     assert "error" in bad
-
-
-def test_the_measured_gate_is_adapted_for_another_backend(mcp, monkeypatch):
-    """A tool name in a gate gets the same treatment as before: swapped
-    where the backend has an equivalent, left in place where it has not."""
-    monkeypatch.setenv("EDA_AGENT_BACKEND", "easyeda")
-    sid = _call(mcp, "design_session_start", {"requirement": "x"})["session_id"]
-    _walk_to(mcp, sid, "placement")
-    act = _call(mcp, "design_next_action", {"session_id": sid})
-    assert "easyeda_render_image" in act["exit_gate"]
-    assert "design_visual_review" not in act["exit_gate"]
-    assert "pcb_layout_audit" in act["exit_gate"]
-    assert "not available on this backend" not in act["exit_gate"]
-
-    _walk_to(mcp, sid, "routing")
-    _call(mcp, "design_session_log", {"event": "stage_result", "session_id": sid,
-                                      "stage": "placement", "status": "ok"})
-    act = _call(mcp, "design_next_action", {"session_id": sid})
-    assert act["stage"] == "routing"
-    assert "run_drc violation_count" in act["exit_gate"]
-    assert "pcb_run_drc" not in act["exit_gate"]
 
 
 def test_the_playbook_summaries_point_at_the_measured_check():
