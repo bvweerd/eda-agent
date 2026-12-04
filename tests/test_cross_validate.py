@@ -1940,8 +1940,8 @@ class TestPayloadSurvivesHostileInput:
         Asserted on BEHAVIOUR rather than on the import, so a fresh
         local copy fails here even if it happens to look right.
         """
-        from eda_agent.tools import generic as gen
         from eda_agent.tools import library as lib
+        from eda_agent.tools.generic import components as gen
 
         for value in ("A;x=99", "B~~designator=9", "~~~", "~{RESET}",
                       "OC=OUT", "plain"):
@@ -1951,7 +1951,7 @@ class TestPayloadSurvivesHostileInput:
     def test_a_hostile_stamp_designator_cannot_inject_a_field(self):
         """generic.py escaped every stamp value EXCEPT the designator,
         which is the one field guaranteed to come from the caller."""
-        from eda_agent.tools import generic as gen
+        from eda_agent.tools.generic import components as gen
 
         clean = gen.payload_safe("R1;Value=999")
         assert ";" not in clean

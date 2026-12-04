@@ -11,11 +11,12 @@ from tests.support import RecordingBridge, collect_tools, use_bridge
 
 def test_use_bridge_reaches_every_module(monkeypatch):
     from eda_agent.bridge import get_bridge
-    from eda_agent.tools import pcb, project
+    from eda_agent.tools import pcb
+    from eda_agent.tools.project import documents
 
     bridge = use_bridge(monkeypatch, RecordingBridge({"x": lambda p: p["n"] * 2}))
     assert get_bridge() is bridge and pcb.get_bridge() is bridge
-    assert project.get_bridge() is bridge
+    assert documents.get_bridge() is bridge
     assert asyncio.run(bridge.send_command_async("x", {"n": 2})) == 4
     assert bridge.commands == ["x"]
 
