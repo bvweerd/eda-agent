@@ -62,6 +62,16 @@ def _tool(monkeypatch, tmp_path, titles, writes=True, exporter_writes=False):
     monkeypatch.setattr(windows, "click", _click)
     monkeypatch.setattr(windows, "wait_for_close", lambda hwnd, timeout: True)
 
+    # The export waits up to 15 s for a file that lands late; a test that
+    # writes none would sit those out for real. The waiting is not what
+    # these tests check.
+    real_sleep = asyncio.sleep
+
+    async def _no_wait(seconds, *a, **k):
+        await real_sleep(0)
+
+    monkeypatch.setattr(asyncio, "sleep", _no_wait)
+
     tools = {}
 
     class _Mcp:

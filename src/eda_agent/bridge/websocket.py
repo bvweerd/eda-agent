@@ -105,6 +105,19 @@ def handshake_response(headers: dict[str, str]) -> bytes:
     ).encode("ascii")
 
 
+def _apply_mask(payload: bytes, key: bytes) -> bytes:
+    """XOR ``payload`` with the repeating 4-byte ``key`` (RFC 6455 5.3).
+
+    As one big-integer XOR: byte by byte in Python, a 30 MB message took
+    seconds to unmask.
+    """
+    n = len(payload)
+    if not n:
+        return b""
+    stream = (key * (n // 4 + 1))[:n]
+    return (int.from_bytes(payload, "big") ^ int.from_bytes(stream, "big")).to_bytes(n, "big")
+
+
 def build_frame(payload: bytes, opcode: int = OPCODE_TEXT,
                 mask: bool = False) -> bytes:
     """One unfragmented frame.
@@ -140,7 +153,7 @@ def build_frame(payload: bytes, opcode: int = OPCODE_TEXT,
         return bytes(header) + payload
 
     key = os.urandom(4)
-    masked = bytes(b ^ key[i % 4] for i, b in enumerate(payload))
+    masked = _apply_mask(payload, key)
     return bytes(header) + key + masked
 
 
@@ -242,6 +255,6 @@ def _parse_single(data: bytes) -> Optional[tuple[bool, int, bytes, int]]:
 
     payload = data[offset:offset + length]
     if masked:
-        payload = bytes(b ^ key[i % 4] for i, b in enumerate(payload))
+        payload = _apply_mask(payload, key)
 
     return fin, opcode, payload, offset + length

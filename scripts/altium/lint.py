@@ -14,6 +14,7 @@ Severity:
 
 from __future__ import annotations
 
+import functools
 import os
 import re
 import sys
@@ -936,6 +937,12 @@ _DELPHI_BUILTINS = {
 }
 
 
+#: An identifier and the "(" of a call after it.
+_IDENT_CALL = re.compile(r"(?<![.\w])([A-Za-z_]\w*)\s*\(")
+#: An identifier, and the "(" after it when there is one.
+_IDENT_ANY = re.compile(r"(?<![.\w])([A-Za-z_]\w*)(\s*\()?")
+
+
 def _scan_call_before_definition(path: str, lines: list[str]) -> list[Finding]:
     findings: list[Finding] = []
     stripped = [strip_comments_and_strings(l) for l in lines]
@@ -952,15 +959,15 @@ def _scan_call_before_definition(path: str, lines: list[str]) -> list[Finding]:
     if not def_line:
         return findings
 
-    call_re = re.compile(
-        r"(?<![.\w])(" + "|".join(re.escape(n) for n in def_line) + r")\s*\(",
-        re.IGNORECASE,
-    )
     for i, line in enumerate(stripped, 1):
+        if "(" not in line:
+            continue
         header = _DEF_RE.match(line)
         header_key = header.group(1).lower() if header else None
-        for m in call_re.finditer(line):
+        for m in _IDENT_CALL.finditer(line):
             key = m.group(1).lower()
+            if key not in def_line:
+                continue
             if key == header_key:
                 continue  # the definition header itself, not a call
             if key in _DELPHI_BUILTINS:
@@ -982,13 +989,19 @@ def _scan_call_before_definition(path: str, lines: list[str]) -> list[Finding]:
 # 'single-quoted' string literals (Pascal escapes doubled-quotes only).
 # ---------------------------------------------------------------------------
 
+@functools.lru_cache(maxsize=None)
 def strip_comments_and_strings(line: str) -> str:
     """Return ``line`` with comment and string bodies blanked.
 
     Length is preserved so column numbers stay accurate. We blank with
     spaces inside strings/comments; the rule patterns then can't match
     inside them.
+
+    Cached: it depends on the line alone, and the rules ask for the same
+    line some forty times over, which made it the lint's biggest cost.
     """
+    if "{" not in line and "'" not in line and "//" not in line and "(*" not in line:
+        return line
     out = list(line)
     i = 0
     n = len(line)
@@ -1127,16 +1140,19 @@ def _scan_call_order_across_files(targets: list) -> list:
     if not def_at:
         return []
 
-    call_re = re.compile(
-        r"(?<![.\w])(" + "|".join(re.escape(n) for n in def_at) + r")\s*\(",
-        re.IGNORECASE,
-    )
+    # Any identifier followed by "(", then looked up: one alternation of
+    # every routine name made the regex engine try thousands of names at
+    # every position, and this check took a minute.
     findings = []
     for pos, (rel, i, raw, line) in enumerate(order):
+        if "(" not in line:
+            continue
         header = _DEF_RE.match(line)
         header_key = header.group(1).lower() if header else None
-        for m in call_re.finditer(line):
+        for m in _IDENT_CALL.finditer(line):
             key = m.group(1).lower()
+            if key not in def_at:
+                continue
             if key == header_key or key in _DELPHI_BUILTINS:
                 continue
             if pos < def_at[key]:
@@ -1266,15 +1282,15 @@ def _scan_call_arity(targets: list) -> list:
     if not arity:
         return []
 
-    call_re = re.compile(
-        r"(?<![.\w])(" + "|".join(re.escape(n) for n in arity) + r")\b(\s*\()?",
-        re.IGNORECASE)
+    # Every identifier, then looked up (see _scan_call_order_across_files).
     findings = []
     for rel, text in texts:
-        for m in call_re.finditer(text):
+        for m in _IDENT_ANY.finditer(text):
+            key = m.group(1).lower()
+            if key not in arity:
+                continue
             if (rel, m.start(1)) in headers:
                 continue
-            key = m.group(1).lower()
             least, most = arity[key]
             if m.group(2):
                 got = _call_args(text, m.end(2) - 1)

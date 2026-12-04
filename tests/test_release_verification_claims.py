@@ -34,6 +34,7 @@ a step is caught, deleting one of a step's several rows is not.
 
 from __future__ import annotations
 
+import functools
 import pathlib
 import re
 
@@ -54,6 +55,7 @@ _IDENT = re.compile(r"`(\w+)`")
 _CITED = re.compile(r"`([\w.]+)`")
 
 
+@functools.lru_cache(maxsize=1)
 def _modules() -> dict[str, list[str]]:
     return {
         p.name: p.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -62,6 +64,12 @@ def _modules() -> dict[str, list[str]]:
     }
 
 
+@functools.lru_cache(maxsize=1)
+def _lowered() -> dict[str, list[str]]:
+    return {name: [line.lower() for line in lines] for name, lines in _modules().items()}
+
+
+@functools.lru_cache(maxsize=None)
 def _use_sites(ident: str) -> list[tuple[str, int, str]]:
     """Where `ident` is exercised, ignoring comments.
 
@@ -87,8 +95,14 @@ def _use_sites(ident: str) -> list[tuple[str, int, str]]:
     declares = re.compile(r"\s*(?:Function|Procedure)\s+" + re.escape(ident)
                           + r"\b", re.I)
     out: list[tuple[str, int, str]] = []
+    needle = ident.lower()
+    lowered = _lowered()
     for name, lines in _modules().items():
+        low = lowered[name]
         for lineno, line in enumerate(lines, 1):
+            # Cheap test first: a line without the name cannot use it.
+            if needle not in low[lineno - 1]:
+                continue
             stripped = line.strip()
             if stripped.startswith("//") or stripped.startswith("{"):
                 continue
