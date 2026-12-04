@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
+# Copyright (c) 2026 Bastiaan van Weerd
 """Read a database library (.DbLib) straight from Python over ADO.
 
 ``library.query_dblib`` and ``library.get_dblib_record`` in the Altium
@@ -313,17 +315,30 @@ def _key_from_where(where: str, lq: str, rq: str) -> str:
     return key
 
 
+def _unquote(name: str, lq: str, rq: str) -> str:
+    if lq and rq and len(name) > len(lq) + len(rq) \
+            and name.startswith(lq) and name.endswith(rq):
+        return name[len(lq):-len(rq)].strip()
+    return name
+
+
 def key_field(d: DbLibDef, cols: list[str], table: str) -> tuple[str, str]:
+    """The column Altium looks a row up by, and where that answer came from.
+
+    The table's ``Key`` setting wins, as it does for Altium: the bridge
+    handler takes the key from Altium's own document
+    (``IsParameterDatabaseKey``), which never consults the where clause,
+    and placement matches on that column. A ``UserWhereText`` naming
+    another column (an SVNDbLib with ``Key=IPN`` whose clause matched on
+    ``PartID``) must not replace it, or a search hands out keys that
+    ``sch_place_dblib_component`` cannot find.
+    """
     lq, rq = d.g("LeftQuote"), d.g("RightQuote")
-    user_where = d.table_attr(table, "UserWhere").strip().lower()
     from_where = _key_from_where(d.table_attr(table, "UserWhereText"), lq, rq)
     name, src = "", ""
-    if user_where in ("1", "true") and from_where:
-        name, src = from_where, "where_clause"
-    if not name:
-        name = d.table_attr(table, "Key").strip()
-        if name:
-            src = "key_setting"
+    name = _unquote(d.table_attr(table, "Key").strip(), lq, rq)
+    if name:
+        src = "key_setting"
     if not name and from_where:
         name, src = from_where, "where_clause"
     if not name and _index(cols, "Part Number") >= 0:
@@ -410,7 +425,7 @@ class _Ado:
     def close(self) -> None:
         try:
             self.conn.Close()
-        except Exception:
+        except Exception:  # noqa: BLE001 - closing is best effort; the read is already done
             pass
 
     def columns(self, qtable: str) -> list[str]:
@@ -457,11 +472,11 @@ def _open(d: DbLibDef) -> Optional[_Ado]:
     try:
         import pythoncom
         pythoncom.CoInitialize()
-    except Exception:
+    except Exception:  # noqa: BLE001 - no pywin32 / COM here: None hands the call to Altium
         return None
     try:
         return _Ado(connection_for_read(d))
-    except Exception:
+    except Exception:  # noqa: BLE001 - provider or connection refused: None hands the call to Altium
         return None
 
 
@@ -511,7 +526,7 @@ def search(library_path: str, query: str, table: str = "", fields: tuple[str, ..
                 continue
             try:
                 cols, rows, more = ado.read(qt, max_rows - scanned)
-            except Exception:
+            except Exception:  # noqa: BLE001 - the table is reported under tables_failed
                 failed.append({"table": t, "reason": "QUERY_FAILED"})
                 continue
             if fields:
@@ -587,7 +602,7 @@ def get_record(library_path: str, table: str, key: str, key_field_override: str 
     try:
         try:
             cols = ado.columns(qt)
-        except Exception:
+        except Exception:  # noqa: BLE001 - columns unreadable: None hands the call to Altium
             return None
         if key_field_override.strip():
             kf, src = key_field_override.strip(), "caller"
@@ -608,7 +623,7 @@ def get_record(library_path: str, table: str, key: str, key_field_override: str 
             try:
                 _, rows, _ = ado.read_where(qt, qkey, key)
                 lookup = "parameter"
-            except Exception:
+            except Exception:  # noqa: BLE001 - a refused parameter query falls back to the scan below
                 lookup = ""
         if not lookup:
             lookup = "scan"

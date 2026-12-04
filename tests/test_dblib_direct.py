@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
+# Copyright (c) 2026 Bastiaan van Weerd
 """dblib_direct: the DbLib read from Python instead of row by row in Altium.
 
 The pure parts (the .DbLib file, the connection string, quoting, which
@@ -18,7 +20,7 @@ from eda_agent import dblib_direct as dd
 DBLIB_TEXT = """[OutputDatabaseLinkFile]
 Version=1.1
 [DatabaseLinks]
-ConnectionString=Provider=Microsoft.ACE.OLEDB.12.0;Data Source=C:\\Users\\someoneelse\\old\\Parts.mdb;Persist Security Info=False
+ConnectionString=Provider=Microsoft.ACE.OLEDB.12.0;Data Source=D:\\Shared\\Old\\Parts.mdb;Persist Security Info=False
 LeftQuote=[
 RightQuote=]
 QuoteTableNames=1
@@ -61,7 +63,7 @@ def test_a_stale_data_source_gives_way_to_the_database_beside_the_dblib(dblib):
     conn = dd.connection_for_read(dd.load_definition(dblib))
     want = os.path.join(os.path.dirname(dblib), "Parts.mdb")
     assert f"Data Source={want}" in conn
-    assert "someoneelse" not in conn
+    assert "Shared" not in conn
     assert "Mode=Read" in conn
 
 
@@ -86,6 +88,38 @@ def test_the_key_column_falls_back_like_altium(dblib):
     d = dd.load_definition(dblib)
     assert dd.key_field(d, ["ID", "Part Number"], "Resistors") == ("Part Number", "part_number_column")
     assert dd.key_field(d, ["ID", "Value"], "Resistors") == ("ID", "first_column")
+
+
+SVN_TABLE = """[DatabaseLinks]
+ConnectionString=Provider=Microsoft.ACE.OLEDB.12.0;Data Source=Parts.mdb
+LeftQuote=[
+RightQuote=]
+[Table1]
+SchemaName=
+TableName=Capacitors
+Enabled=True
+Key={key}
+UserWhere=1
+UserWhereText=[PartID] = '{{PartID}}'
+"""
+
+
+@pytest.mark.parametrize("key_line", ["IPN", "[IPN]"])
+def test_the_key_setting_wins_over_a_where_clause_on_another_column(tmp_path, key_line):
+    # An SVNDbLib with Key=IPN whose where clause matches on PartID: Altium
+    # places by IPN, so a search must hand out the IPN, not the PartID.
+    p = tmp_path / "Parts.SVNDbLib"
+    p.write_text(SVN_TABLE.format(key=key_line), encoding="utf-8")
+    d = dd.load_definition(str(p))
+    cols = ["PartID", "IPN", "Description"]
+    assert dd.key_field(d, cols, "Capacitors") == ("IPN", "key_setting")
+
+
+def test_without_a_key_setting_the_where_clause_names_the_key(tmp_path):
+    p = tmp_path / "Parts.SVNDbLib"
+    p.write_text(SVN_TABLE.replace("Key={key}\n", ""), encoding="utf-8")
+    d = dd.load_definition(str(p))
+    assert dd.key_field(d, ["PartID", "IPN"], "Capacitors") == ("PartID", "where_clause")
 
 
 def test_values_read_like_asstring():
