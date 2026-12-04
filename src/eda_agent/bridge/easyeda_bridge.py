@@ -139,6 +139,13 @@ class EasyEdaBridge:
         self._client: Optional[socket.socket] = None
         self._buffer = bytearray()
         self._lock = threading.Lock()
+        # One request on the wire at a time: replies are read off the
+        # socket and a frame whose id is not ours is dropped, so two
+        # callers reading at once would eat each other's answers. Tools
+        # run in worker threads (so the server's event loop never waits
+        # on the editor), which makes this the line that keeps them in
+        # turn. Re-entrant: routing pings the editors from inside a send.
+        self._request_lock = threading.RLock()
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
         self._connected_at: Optional[float] = None
@@ -409,6 +416,11 @@ class EasyEdaBridge:
     def send_editor_command(self, command: str, params: Optional[dict] = None,
                      timeout: float = _DEFAULT_TIMEOUT) -> dict[str, Any]:
         """Run one command in the editor and return its reply."""
+        with self._request_lock:
+            return self._send_editor_command(command, params, timeout)
+
+    def _send_editor_command(self, command: str, params: Optional[dict],
+                             timeout: float) -> dict[str, Any]:
         # Route to the runtime that owns this namespace. Only when more
         # than one editor is connected: with a single connection there
         # is nothing to choose, and identifying it would spend a round

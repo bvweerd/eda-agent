@@ -25,7 +25,11 @@ it against the real editor, not before.
 
 from __future__ import annotations
 
+import asyncio
+import functools
+import inspect
 import json
+import threading
 from typing import Any, Optional
 
 __all__ = ["register_easyeda_tools"]
@@ -97,7 +101,19 @@ def _edges_from(segments: list) -> list[tuple[float, float, float, float]]:
 #: one. Only parameterless reads are cached, so nothing has to reason
 #: about argument equality, and only successful replies, so a transient
 #: refusal is not remembered as the answer.
-_READ_CACHE: "dict | None" = None
+#:
+#: Per thread: each tool runs in a worker thread of its own (see
+#: register_easyeda_tools), so a review's cache belongs to the thread
+#: running that review and another tool called meanwhile never reads it.
+_CACHE = threading.local()
+
+
+def _read_cache() -> "dict | None":
+    return getattr(_CACHE, "reads", None)
+
+
+def _set_read_cache(cache: "dict | None") -> None:
+    _CACHE.reads = cache
 
 
 def _call(command: str, params: dict | None = None,
@@ -113,9 +129,10 @@ def _call(command: str, params: dict | None = None,
         get_easyeda_bridge,
     )
 
-    cacheable = _READ_CACHE is not None and not params
-    if cacheable and command in _READ_CACHE:
-        return _READ_CACHE[command]
+    cache = _read_cache()
+    cacheable = cache is not None and not params
+    if cacheable and command in cache:
+        return cache[command]
 
     bridge = get_easyeda_bridge()
     try:
@@ -210,7 +227,7 @@ def _call(command: str, params: dict | None = None,
     out["verified_live"] = (per_command(command) if callable(per_command)
                             else bridge.verified_live)
     if cacheable:
-        _READ_CACHE[command] = out
+        cache[command] = out
     return out
 
 
@@ -727,8 +744,46 @@ def _easyeda_pad_rows(raw: list) -> list[dict[str, Any]]:
     return rows
 
 
+class _OffLoop:
+    """The server, with tool() registering each async tool off its loop.
+
+    Every EasyEDA tool talks to the editor through _call, which blocks on
+    the socket for up to its timeout (and a few wait with time.sleep).
+    Run on the server's event loop, one slow editor reply froze every
+    other request, the server's own pings and cancellations included.
+    Each registered tool now runs in a worker thread with an event loop
+    of its own; the bridge keeps the editor's requests in turn.
+
+    The function handed back is the tool itself, unwrapped, so a tool
+    that awaits other tools (the reviews and the snapshot) runs them in
+    its own thread rather than starting a thread for each.
+    """
+
+    def __init__(self, mcp):
+        self._mcp = mcp
+
+    def __getattr__(self, name):
+        return getattr(self._mcp, name)
+
+    def tool(self, *args, **kwargs):
+        register = self._mcp.tool(*args, **kwargs)
+
+        def decorate(fn):
+            if not inspect.iscoroutinefunction(fn):
+                return register(fn)
+
+            @functools.wraps(fn)
+            async def off_loop(*a, **k):
+                return await asyncio.to_thread(asyncio.run, fn(*a, **k))
+
+            register(off_loop)
+            return fn
+        return decorate
+
+
 def register_easyeda_tools(mcp):
     """Register the EasyEDA-native tools."""
+    mcp = _OffLoop(mcp)
 
     @mcp.tool()
     async def easyeda_ping() -> dict[str, Any]:
@@ -13022,9 +13077,8 @@ def register_easyeda_tools(mcp):
         # same few hundred rows fetched again and again. Restored in the
         # finally without exception, because a cache outliving this call
         # would hand a later reader an older board.
-        global _READ_CACHE
-        outer_cache = _READ_CACHE
-        _READ_CACHE = {}
+        outer_cache = _read_cache()
+        _set_read_cache({})
         try:
             for name in wanted:
                 try:
@@ -13041,7 +13095,7 @@ def register_easyeda_tools(mcp):
                     continue
                 fetched[name] = reply
         finally:
-            _READ_CACHE = outer_cache
+            _set_read_cache(outer_cache)
 
         # How much each section actually CARRIED.
         #
@@ -13199,14 +13253,13 @@ def register_easyeda_tools(mcp):
         # the same 813 segments fetched again and again. Cleared in the
         # finally below without exception, because a cache that
         # outlived the review would hand a later audit an older board.
-        global _READ_CACHE
-        outer_cache = _READ_CACHE
-        _READ_CACHE = {}
+        outer_cache = _read_cache()
+        _set_read_cache({})
         try:
             return await _review(_AUDITS, findings, clean, refused,
                                  unreadable, include_clean, examined)
         finally:
-            _READ_CACHE = outer_cache
+            _set_read_cache(outer_cache)
 
     async def _review(audits, findings, clean, refused, unreadable,
                       include_clean, examined):
