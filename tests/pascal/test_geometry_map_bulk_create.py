@@ -76,7 +76,7 @@ def test_an_unknown_net_creates_nothing_and_is_listed():
     for net_var, factory in (("A5", "eViaObject"), ("A4", "ePolyObject"),
                              ("A4", "eRegionObject")):
         check = body.index(f"RNet := FindNetByName(Board, {net_var});",
-                           body.index(f"Hdr = 'V'") if factory == "eViaObject" else 0)
+                           body.index("Hdr = 'V'") if factory == "eViaObject" else 0)
         assert check < body.index(f"PCBObjectFactory({factory}")
     assert body.count("NoteCreateRefused(Refused, NRefused, CIdx, 'no net '") >= 3
 

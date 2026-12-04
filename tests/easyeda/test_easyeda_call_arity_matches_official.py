@@ -150,7 +150,7 @@ def test_no_call_passes_more_arguments_than_the_api_declares():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list([c for c in _CALLS if c[0] in _OFFICIAL and c[1] in _OFFICIAL[c[0]]])):
+    for _i, _v0 in enumerate([c for c in _CALLS if c[0] in _OFFICIAL and c[1] in _OFFICIAL[c[0]]]):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values
         instance, method, line, count = _v0
@@ -200,7 +200,7 @@ _SHIM = re.compile(
     r'"class_name"\s*:\s*(?P<cls>"[A-Za-z0-9_]+"|[A-Za-z_][A-Za-z0-9_]*)\s*,'
     r'\s*"method"\s*:\s*"(?P<meth>[A-Za-z0-9_]+)"\s*,'
     r'\s*"args"\s*:\s*\[(?P<args>[^\]]*)\]',
-    re.S)
+    re.DOTALL)
 
 
 def _shim_calls():
@@ -331,7 +331,7 @@ def test_every_dynamically_dispatched_search_exists():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_library_search_classes()))):
+    for _i, _v0 in enumerate(sorted(_library_search_classes())):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         cls = _v0
@@ -375,7 +375,7 @@ def test_the_symbol_type_split_matches_the_reference():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_library_search_classes()))):
+    for _i, _v0 in enumerate(sorted(_library_search_classes())):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         cls = _v0

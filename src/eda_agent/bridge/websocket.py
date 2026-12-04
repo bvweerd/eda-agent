@@ -29,15 +29,14 @@ import base64
 import hashlib
 import os
 import struct
-from typing import Optional
 
 __all__ = [
-    "FrameError",
     "OPCODE_BINARY",
     "OPCODE_CLOSE",
     "OPCODE_PING",
     "OPCODE_PONG",
     "OPCODE_TEXT",
+    "FrameError",
     "accept_key",
     "build_frame",
     "handshake_response",
@@ -157,7 +156,7 @@ def build_frame(payload: bytes, opcode: int = OPCODE_TEXT,
     return bytes(header) + key + masked
 
 
-def parse_frame(data: bytes) -> Optional[tuple[int, bytes, int]]:
+def parse_frame(data: bytes) -> tuple[int, bytes, int] | None:
     """Parse one MESSAGE from the front of ``data``.
 
     Returns ``(opcode, payload, bytes_consumed)``, or None when ``data``
@@ -212,7 +211,7 @@ def parse_frame(data: bytes) -> Optional[tuple[int, bytes, int]]:
             return opcode, b"".join(fragments), total
 
 
-def _parse_single(data: bytes) -> Optional[tuple[bool, int, bytes, int]]:
+def _parse_single(data: bytes) -> tuple[bool, int, bytes, int] | None:
     """One raw frame: ``(fin, opcode, payload, consumed)`` or None."""
     if len(data) < 2:
         return None

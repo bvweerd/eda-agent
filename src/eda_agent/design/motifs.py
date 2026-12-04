@@ -43,14 +43,13 @@ References:
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
-from typing import Iterable, Iterator, Optional
 
 import networkx as nx
 from networkx.algorithms.isomorphism import GraphMatcher
 
 from eda_agent.design.plan import DesignPlan, Net
-
 
 # ---------------------------------------------------------------------------
 # Component kind classification
@@ -261,7 +260,7 @@ class Motif:
     internal_nets: frozenset[str]
     canonical: dict[str, tuple[int, int]]
     specificity: int = 0
-    ic_anchor: Optional[str] = None
+    ic_anchor: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -311,14 +310,7 @@ class _MotifMatcher(GraphMatcher):
             return False
         # If pattern node is an internal net, host node must match its
         # degree exactly -- no external fan-out allowed.
-        if (
-            isinstance(g2_node, tuple)
-            and g2_node[0] == "N"
-            and g2_node[1] in self._motif.internal_nets
-        ):
-            if self.G1.degree(g1_node) != self.G2.degree(g2_node):
-                return False
-        return True
+        return not ((isinstance(g2_node, tuple) and g2_node[0] == "N" and g2_node[1] in self._motif.internal_nets) and self.G1.degree(g1_node) != self.G2.degree(g2_node))
 
 
 # ---------------------------------------------------------------------------
@@ -356,7 +348,7 @@ class Match:
             if pat_node[0] == "N"
         }
 
-    def host_refdes(self, pattern_name: str) -> Optional[str]:
+    def host_refdes(self, pattern_name: str) -> str | None:
         """Return the actual refdes the pattern's component name maps to."""
         host = self.mapping.get(("C", pattern_name))
         return None if host is None else host[1]
@@ -405,7 +397,7 @@ def find_motif_matches(
 
 def find_all_matches(
     plan: DesignPlan,
-    motifs: Optional[Iterable[Motif]] = None,
+    motifs: Iterable[Motif] | None = None,
     *,
     require_same_zone: bool = True,
 ) -> list[Match]:
@@ -421,7 +413,7 @@ def find_all_matches(
     return out
 
 
-def _claimed_components(match: Match, motif: Optional[Motif]) -> set[str]:
+def _claimed_components(match: Match, motif: Motif | None) -> set[str]:
     """Components a match exclusively claims for arbitration.
 
     IC-anchored motifs do NOT claim their ``ic_anchor`` -- multiple
@@ -438,7 +430,7 @@ def _claimed_components(match: Match, motif: Optional[Motif]) -> set[str]:
 
 def resolve_matches(
     matches: list[Match],
-    motifs: Optional[Iterable[Motif]] = None,
+    motifs: Iterable[Motif] | None = None,
 ) -> list[Match]:
     """Greedy MIS: keep highest-score matches whose components are unused.
 
@@ -504,7 +496,7 @@ def resolve_matches(
 
 def recognize_motifs(
     plan: DesignPlan,
-    motifs: Optional[Iterable[Motif]] = None,
+    motifs: Iterable[Motif] | None = None,
     *,
     require_same_zone: bool = True,
 ) -> list[Match]:
@@ -1124,7 +1116,7 @@ MOTIF_CATALOGUE: list[Motif] = [
 ]
 
 
-def get_motif_by_name(name: str) -> Optional[Motif]:
+def get_motif_by_name(name: str) -> Motif | None:
     """Look up a motif in the default catalogue by name."""
     for m in MOTIF_CATALOGUE:
         if m.name == name:
@@ -1133,16 +1125,13 @@ def get_motif_by_name(name: str) -> Optional[Motif]:
 
 
 __all__ = [
-    "Match",
-    "Motif",
-    "MotifPlacement",
-    "MOTIF_CATALOGUE",
     "BOOT_CAP",
     "BYPASS_CAP",
     "CRYSTAL_LOAD",
     "DIODE_BRIDGE",
     "FB_DIVIDER",
     "LC_OUTPUT",
+    "MOTIF_CATALOGUE",
     "OPAMP_INVERTING",
     "PI_FILTER",
     "PULL_DOWN_R",
@@ -1152,6 +1141,9 @@ __all__ = [
     "RC_LOWPASS",
     "RC_SNUBBER",
     "VOLTAGE_DIVIDER",
+    "Match",
+    "Motif",
+    "MotifPlacement",
     "build_circuit_graph",
     "find_all_matches",
     "find_motif_matches",

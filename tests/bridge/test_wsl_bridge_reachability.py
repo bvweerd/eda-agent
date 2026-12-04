@@ -37,7 +37,6 @@ import pytest
 from eda_agent import config as cfg
 from eda_agent.bridge import process_manager as pm
 
-
 # --------------------------------------------------------------------------
 # "cannot look" must never be recorded as "not running"
 # --------------------------------------------------------------------------

@@ -9,7 +9,6 @@ import pytest
 from eda_agent.design.hierarchy import apply_hierarchy, plan_hierarchy
 from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet, Zone
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------

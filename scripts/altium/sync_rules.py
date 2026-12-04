@@ -18,8 +18,7 @@ HERE = Path(__file__).resolve().parent
 STATUS_FORM = HERE / "StatusForm.pas"
 sys.path.insert(0, str(HERE.parents[1] / "src"))
 
-from eda_agent.safety import (  # noqa: E402
-    PASCAL_RULES_BEGIN, PASCAL_RULES_END, pascal_command_rules)
+from eda_agent.safety import PASCAL_RULES_BEGIN, PASCAL_RULES_END, pascal_command_rules
 
 
 def synced(text: str) -> str:

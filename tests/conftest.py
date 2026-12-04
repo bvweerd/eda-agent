@@ -9,9 +9,8 @@ Any divergence between the Python reimplementation and expected behavior IS a bu
 
 import atexit
 import inspect
-import os
 import json
-import pytest
+import os
 import re
 import shutil
 import tempfile
@@ -19,6 +18,7 @@ import threading
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 
 # THE WHOLE SESSION GETS A SCRATCH IPC WORKSPACE, AND IT IS SET HERE, BEFORE
 # ANYTHING IMPORTS eda_agent. ``eda_agent.config`` builds its global config
@@ -39,19 +39,16 @@ from unittest.mock import patch
 # workspace inherited WITHOUT the marker is not trusted, because that is a
 # user's own EDA_AGENT_WORKSPACE, which is their real one.
 _NESTED_MARKER = "EDA_AGENT_TEST_WORKSPACE_ISOLATED"
-if os.environ.get("EDA_AGENT_INTEGRATION") != "1":
-    if os.environ.get(_NESTED_MARKER) != "1":
-        _scratch_ws = tempfile.mkdtemp(prefix="eda-agent-test-ws-")
-        os.environ["EDA_AGENT_WORKSPACE"] = _scratch_ws
-        os.environ[_NESTED_MARKER] = "1"
-        atexit.register(shutil.rmtree, _scratch_ws, True)
-
-from tests.altium_simulator import AltiumSimulator, SIM_PROTOCOL_VERSION
+if os.environ.get("EDA_AGENT_INTEGRATION") != "1" and os.environ.get(_NESTED_MARKER) != "1":
+    _scratch_ws = tempfile.mkdtemp(prefix="eda-agent-test-ws-")
+    os.environ["EDA_AGENT_WORKSPACE"] = _scratch_ws
+    os.environ[_NESTED_MARKER] = "1"
+    atexit.register(shutil.rmtree, _scratch_ws, True)
 
 # As in the server: the tools are loaded, which installs the registrar the
 # design layer's guides reach through catalog.backends.
-import eda_agent.tools  # noqa: E402,F401
-
+import eda_agent.tools  # noqa: F401
+from tests.altium_simulator import SIM_PROTOCOL_VERSION, AltiumSimulator
 
 #: Bridge-command verb prefixes that change the design. Defined once
 #: here because two guards classify commands with it and a second copy
@@ -114,7 +111,6 @@ def install_bridge_fake(monkeypatch, tmp_path, fake):
     monkeypatch.setattr(ab, "_bridge", fake, raising=False)
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
 
-    import eda_agent.bridge as bridge_pkg
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
 
     # A running KiCad is as live as Altium: a no-argument sweep would
@@ -376,8 +372,8 @@ def e2e_bridge(altium_sim):
     ``__new__`` was the source of repeated test breakage as bridge internals
     evolved; don't reintroduce that pattern.
     """
-    from eda_agent.config import AltiumConfig, MCPRuntimeConfig
     from eda_agent.bridge.altium_bridge import AltiumBridge
+    from eda_agent.config import AltiumConfig, MCPRuntimeConfig
 
     test_config = AltiumConfig(
         workspace_dir=altium_sim.workspace_dir,
@@ -453,7 +449,7 @@ def validate_success_response(resp: dict, request_id: str) -> None:
 
 
 def validate_error_response(resp: dict, request_id: str,
-                            expected_code: str = None) -> None:
+                            expected_code: str | None = None) -> None:
     """Assert that a response dict is a valid error response."""
     assert resp["id"] == request_id
     assert resp["success"] is False
@@ -661,7 +657,7 @@ def altium_tool_harness(monkeypatch):
     from eda_agent.tools import library as lib_mod
 
     bridge = RecordingBridge()
-    for mod in (app_mod, lib_mod):
+    for _mod in (app_mod, lib_mod):
         monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
 
     captured: dict = {}
@@ -751,8 +747,8 @@ def _library_session_marks_start_clear():
     asked for a datasheet it was never meant to need. Cleared after each
     test."""
     yield
-    from eda_agent.tools import library
     from eda_agent.design import pin_table
+    from eda_agent.tools import library
     library._NEW_SYMBOL.clear()
     library._NEW_FOOTPRINTS.clear()
     pin_table.IMPORTED.clear()

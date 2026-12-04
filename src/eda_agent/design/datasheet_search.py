@@ -9,8 +9,9 @@ This lists the pages that mention it, so the drawing can be read there.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 #: Phrases a manufacturer's recommended land pattern is published under.
 LAND_PATTERN_TERMS = (

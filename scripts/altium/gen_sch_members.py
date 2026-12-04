@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from eda_agent.sch_members import ROWS  # noqa: E402
+from eda_agent.sch_members import ROWS
 
 GENERIC = ROOT / "scripts" / "altium" / "Generic.pas"
 BEGIN = "{ BEGIN GENERATED SchMemberGate: scripts/altium/gen_sch_members.py }"
@@ -49,18 +49,18 @@ def render(nl: str = "\n") -> str:
         "    Result := -1;",
     ]
     for i, row in enumerate(ROWS):
-        names = ["(PropName = '%s')" % m for m in row.members]
-        types = ["(Id = %s)" % t for t in row.types]
+        names = [f"(PropName = '{m}')" for m in row.members]
+        types = [f"(Id = {t})" for t in row.types]
         cond = _or(types, "        ", nl)
         if row.min_version:
             cond = "(%s) And (AltiumVersionCode(0) >= %d)" % (cond, row.min_version)
         out += [
-            "    %sIf %s Then" % ("" if i == 0 else "Else ", _or(names, "        ", nl)),
+            "    {}If {} Then".format("" if i == 0 else "Else ", _or(names, "        ", nl)),
             "    Begin",
             "        Result := 0;",
             "        If Obj = Nil Then Exit;",
             "        Id := Obj.ObjectId;",
-            "        If %s Then" % cond,
+            f"        If {cond} Then",
             "            Result := 1;",
             "    End" + (";" if i == len(ROWS) - 1 else ""),
         ]

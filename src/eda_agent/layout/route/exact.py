@@ -36,7 +36,7 @@ class CopperIndex:
         self.tags: dict = {}             # tag -> [item ids]
 
     @classmethod
-    def from_grid(cls, grid, bucket: float = 50.0) -> "CopperIndex":
+    def from_grid(cls, grid, bucket: float = 50.0) -> CopperIndex:
         """Every fixed shape the grid was built from, keep-outs and the
         board edge included (the edge on every layer)."""
         idx = cls(len(grid.layers), bucket)

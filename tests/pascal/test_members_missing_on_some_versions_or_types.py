@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from eda_agent import cli, sch_members, script_paths
+from eda_agent import sch_members, script_paths
 from eda_agent.bridge import script_crash
 from tests.tools.test_handlers_verify_their_outcome import _body, _decommented, _src
 

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import os
 from pathlib import PureWindowsPath
-from typing import Any, Optional
+from typing import Any
 
 #: Set for a command run in Claude Code's shell, never for its MCP servers.
 SHELL_MARKERS = ("CLAUDE_PID", "CLAUDE_CODE_CHILD_SESSION")
@@ -52,7 +52,7 @@ def _marked(env) -> bool:
     return any(str(env.get(key, "")).strip() for key in SHELL_MARKERS)
 
 
-def script_launcher() -> Optional[dict[str, Any]]:
+def script_launcher() -> dict[str, Any] | None:
     """The script that started this server, or None when a client did (or
     nothing says otherwise). ``pid``, ``name`` and ``command``."""
     try:

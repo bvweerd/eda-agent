@@ -29,7 +29,7 @@ ALLOWED = {
 }
 
 RAW = re.compile(r"PCBServer\.(PreProcess|PostProcess)\b")
-ROUTINE = re.compile(r"^(Procedure|Function)\s+\w+", re.I)
+ROUTINE = re.compile(r"^(Procedure|Function)\s+\w+", re.IGNORECASE)
 
 
 def _raw_calls():
@@ -59,7 +59,7 @@ def test_no_handler_calls_pre_or_post_process_directly():
 def test_the_allowed_places_still_exist():
     """A rename would turn the allow-list into dead entries."""
     seen = {(name, routine) for name, routine, _ in _raw_calls()}
-    assert ALLOWED <= seen, sorted(ALLOWED - seen)
+    assert seen >= ALLOWED, sorted(ALLOWED - seen)
 
 
 #: Schematic edits likewise go through SchBeginEdit / SchEndEdit; the raw
@@ -98,7 +98,7 @@ def test_no_handler_opens_a_schematic_edit_directly():
         "use SchBeginEdit(Doc, '') / SchEndEdit(Doc, 'Edit'); a raw call "
         "splits a bulk call into separate undo steps:\n  " + "\n  ".join(stray))
     seen = {(name, routine) for name, routine, _ in _sch_raw_calls()}
-    assert SCH_ALLOWED <= seen, sorted(SCH_ALLOWED - seen)
+    assert seen >= SCH_ALLOWED, sorted(SCH_ALLOWED - seen)
 
 
 def test_the_bulk_loop_holds_schematic_edits_and_lets_go_after():

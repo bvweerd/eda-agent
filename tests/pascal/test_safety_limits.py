@@ -20,12 +20,7 @@ import re
 
 import pytest
 
-from eda_agent.safety import (
-    READONLY_ENV,
-    command_is_read_only,
-    refuse_command,
-    refuse_process,
-)
+from eda_agent.safety import READONLY_ENV, command_is_read_only, refuse_command, refuse_process
 from tests.support import REPO
 
 REPO_ROOT = REPO

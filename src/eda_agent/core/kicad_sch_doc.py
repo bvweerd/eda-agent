@@ -12,11 +12,25 @@ from __future__ import annotations
 
 import math
 import os
-from typing import Any, Optional
+from typing import Any
 
-from .kicad_sexpr_edit import (Span, all_of, children, cut, find_children, first, forms,
-                               head, insert_before_close, new_uuid, num, parse, q,
-                               read_file, write_file)
+from .kicad_sexpr_edit import (
+    Span,
+    all_of,
+    children,
+    cut,
+    find_children,
+    first,
+    forms,
+    head,
+    insert_before_close,
+    new_uuid,
+    num,
+    parse,
+    q,
+    read_file,
+    write_file,
+)
 
 GRID_MM = 1.27
 
@@ -27,7 +41,7 @@ def _at(node: list) -> tuple[float, float, float]:
     return vals[0], vals[1], vals[2]
 
 
-def _prop(node: list, name: str) -> Optional[str]:
+def _prop(node: list, name: str) -> str | None:
     for p in all_of(node, "property"):
         if len(p) > 2 and p[1] == name:
             return p[2]
@@ -92,14 +106,14 @@ class SchDoc:
     def __init__(self, path: str):
         self.path = path
         self.text = read_file(path)
-        self._parsed: Optional[list] = None
+        self._parsed: list | None = None
 
     # -- structure --------------------------------------------------------------
     @property
     def root(self) -> Span:
         return forms(self.text)[0]
 
-    def top(self, tag: Optional[str] = None) -> list[Span]:
+    def top(self, tag: str | None = None) -> list[Span]:
         spans = children(self.text, self.root)
         return [s for s in spans if tag is None or head(self.text, s) == tag]
 
@@ -117,7 +131,7 @@ class SchDoc:
         libs = first(self.tree, "lib_symbols") or []
         return {b[1]: b for b in all_of(libs, "symbol")}
 
-    def lib_symbol_text(self, lib_id: str) -> Optional[str]:
+    def lib_symbol_text(self, lib_id: str) -> str | None:
         spans = self.top("lib_symbols")
         if not spans:
             return None
@@ -162,7 +176,7 @@ class SchDoc:
     def save(self) -> None:
         write_file(self.path, self.text)
 
-    def find_uuid(self, uid: str) -> Optional[Span]:
+    def find_uuid(self, uid: str) -> Span | None:
         for s in self.top():
             node = parse(self.text, s)
             u = first(node, "uuid")

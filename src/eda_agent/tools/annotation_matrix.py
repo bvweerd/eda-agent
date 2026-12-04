@@ -27,8 +27,17 @@ from __future__ import annotations
 from typing import Any
 
 from ..bridge import get_bridge
-from .rows import (PER_MIL, _table_file, decode_reply, encode_where, join_rows,
-                   kind_entry, rows_as_dicts, types_of, wire_rows)
+from .rows import (
+    PER_MIL,
+    _table_file,
+    decode_reply,
+    encode_where,
+    join_rows,
+    kind_entry,
+    rows_as_dicts,
+    types_of,
+    wire_rows,
+)
 from .rows_rules import check_rows
 
 #: The bridge's command family (AnnotationMatrix.pas,

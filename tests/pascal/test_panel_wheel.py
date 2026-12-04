@@ -17,7 +17,7 @@ if sys.platform != "win32":
     pytest.skip("Windows only: panel_wheel builds its hooks with ctypes.WINFUNCTYPE",
                 allow_module_level=True)
 
-from eda_agent.ui import panel_wheel  # noqa: E402
+from eda_agent.ui import panel_wheel
 from eda_agent.ui.panel_wheel import PIXELS_PER_NOTCH, wheel_position
 
 ROOT = REPO

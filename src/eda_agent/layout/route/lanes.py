@@ -219,8 +219,8 @@ def straighten(cells, ok, first=None, last=None):
     n = len(cells)
 
     def within(a, b):
-        return a is None or (a[0] * b[0] + a[1] * b[1]) > 0 and \
-            2 * (a[0] * b[0] + a[1] * b[1]) ** 2 >= (a[0] ** 2 + a[1] ** 2) * (b[0] ** 2 + b[1] ** 2)
+        return a is None or ((a[0] * b[0] + a[1] * b[1]) > 0 and \
+            2 * (a[0] * b[0] + a[1] * b[1]) ** 2 >= (a[0] ** 2 + a[1] ** 2) * (b[0] ** 2 + b[1] ** 2))
 
     def path(i, j):
         for diag_first in (True, False):
@@ -901,7 +901,7 @@ def _crossed_tags(ctx, plan: GroupPlan, soft) -> list:
         nid = r.grid.net_id[net]
         for a, b in zip(pts, pts[1:], strict=False):
             s = geom.capsule(a[0], a[1], b[0], b[1], plan.width)
-            for owner, tag in ctx.index.blockers(s, plan.li, {nid}, ctx.clearance(nid),
+            for _owner, tag in ctx.index.blockers(s, plan.li, {nid}, ctx.clearance(nid),
                                                  edge=r.rr.edge_clearance, reach=ctx.reach(nid)):
                 if tag in soft and tag not in out:
                     out.append(tag)

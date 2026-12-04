@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import math
-from typing import Any, Optional, Union
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -200,7 +200,7 @@ def register(mcp):
         start_angle: float = 90.0,
         clockwise: bool = True,
         span: float = 360.0,
-        rotation: Optional[float] = None,
+        rotation: float | None = None,
         rotation_offset: float = 0.0,
         side: str = "",
     ) -> dict[str, Any]:
@@ -370,26 +370,26 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_plan_placement(
-        designators: Optional[list[str]] = None,
-        fixed: Optional[list[str]] = None,
-        region: Optional[dict[str, float]] = None,
+        designators: list[str] | None = None,
+        fixed: list[str] | None = None,
+        region: dict[str, float] | None = None,
         iterations: int = 400,
         grid_mils: float = 5.0,
         clearance_mils: float = 15.0,
         max_net_fanout: int = 0,
-        exclude_nets: Optional[list[str]] = None,
-        critical_nets: Optional[list[str]] = None,
+        exclude_nets: list[str] | None = None,
+        critical_nets: list[str] | None = None,
         critical_weight: float = 3.0,
-        edge_parts: Optional[dict[str, str]] = None,
-        keepout_groups: Optional[dict[str, str]] = None,
-        match_groups: Optional[dict[str, str]] = None,
-        match_roles: Optional[dict[str, str]] = None,
-        plan_json: Optional[Union[str, dict]] = None,
+        edge_parts: dict[str, str] | None = None,
+        keepout_groups: dict[str, str] | None = None,
+        match_groups: dict[str, str] | None = None,
+        match_roles: dict[str, str] | None = None,
+        plan_json: str | dict | None = None,
         reseed_grid: bool = False,
         optimize_rotation: bool = True,
         engine: str = "refine",
         restarts: int = 1,
-        render_png: Optional[str] = None,
+        render_png: str | None = None,
         apply: bool = False,
     ) -> dict[str, Any]:
         """Auto-place components to shorten wirelength, legally. Dry-run by
@@ -501,7 +501,7 @@ def register(mcp):
         # back to an Altium move (which sets the origin and rotates about
         # it).
         def _is_orthogonal(deg: float) -> bool:
-            return abs((deg % 90.0)) < 0.5 or abs((deg % 90.0) - 90.0) < 0.5
+            return abs(deg % 90.0) < 0.5 or abs((deg % 90.0) - 90.0) < 0.5
 
         fixed_set = {str(d).strip() for d in (fixed or []) if str(d).strip()}
         selected = {str(d).strip() for d in (designators or []) if str(d).strip()}
@@ -1022,7 +1022,7 @@ def register(mcp):
     @mcp.tool()
     async def pcb_replicate_layout(
         mapping: dict[str, str],
-        nets: Optional[list[str]] = None,
+        nets: list[str] | None = None,
         move_components: bool = False,
     ) -> dict[str, Any]:
         """Copy one channel's routing onto a matching channel.
@@ -1133,7 +1133,7 @@ def register(mcp):
         designator: str,
         x: float,
         y: float,
-        rotation: Optional[float] = None,
+        rotation: float | None = None,
         margin_mils: float = 0,
     ) -> dict[str, Any]:
         """Check, without moving it, whether a component at (x, y[,
@@ -1213,7 +1213,7 @@ def register(mcp):
     async def pcb_place_simple_body(shape: str, x: float, y: float, radius: float,
                                     height: float = 0, standoff: float = 0,
                                     layer: str = "Mechanical1", side: str = "top",
-                                    color: Optional[int] = None,
+                                    color: int | None = None,
                                     identifier: str = "") -> dict[str, Any]:
         """Place a cylinder or sphere 3D body on the board, with no STEP file.
 
@@ -1389,7 +1389,7 @@ def register(mcp):
     @mcp.tool()
     async def pcb_place_extruded_body(
         overall_height: float,
-        points: Optional[list[Any]] = None,
+        points: list[Any] | None = None,
         x1: float = 0,
         y1: float = 0,
         x2: float = 0,
@@ -1397,8 +1397,8 @@ def register(mcp):
         standoff_height: float = 0,
         layer: str = "TopLayer",
         identifier: str = "",
-        color: Optional[int] = None,
-        opacity: Optional[float] = None,
+        color: int | None = None,
+        opacity: float | None = None,
     ) -> dict[str, Any]:
         """Place an extruded 3D body on the open PCB: an outline lifted
         from ``standoff_height`` to ``overall_height``.
@@ -1590,7 +1590,7 @@ def register(mcp):
         col_spacing_mils: float = 0,
         mirror: bool = False,
         layer: str = "TopLayer",
-        rotation: Optional[int] = None,
+        rotation: int | None = None,
     ) -> dict[str, Any]:
         """Place an embedded-board array (panel) referencing a child PCB.
 

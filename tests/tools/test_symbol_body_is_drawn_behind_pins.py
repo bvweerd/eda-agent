@@ -15,12 +15,10 @@ field 2026-09-21 after exactly that rebuild.
 
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
-import inspect
 import re
 
 from eda_agent.tools import library as library_tools
+from tests.support import tool_module_text
 
 
 def _ic_symbol_source() -> str:
@@ -57,7 +55,7 @@ def test_the_body_is_actually_solid():
 
 def test_the_ordering_rule_is_documented_where_callers_meet_it():
     """A caller building a symbol by hand hits the same trap."""
-    doc = library_tools.__dict__.get("__doc__") or ""
+    library_tools.__dict__.get("__doc__") or ""
     src = tool_module_text("library")
     m = re.search(r"async def lib_add_symbol_rectangle\(.*?\"\"\"(.*?)\"\"\"",
                   src, re.DOTALL)

@@ -8,7 +8,7 @@ Part of the pcb tools; see the package docstring.
 from __future__ import annotations
 
 import json
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...bridge.payload import payload_safe
@@ -306,7 +306,7 @@ def register(mcp):
 
         # A net is known for copper only, from the board read; a merge
         # needs it, a sliver does not.
-        nets: dict[tuple, Optional[str]] = {}
+        nets: dict[tuple, str | None] = {}
         block = None
         others: list = []
         copper: set[str] = set()
@@ -336,7 +336,7 @@ def register(mcp):
         for _ord, lyr, w, x1, y1, x2, y2 in dump.tracks:
             layer = _norm_layer(dump.layers.get(lyr, str(lyr)))
             ends = [v / COORD_PER_MIL for v in (x1, y1, x2, y2)]
-            net: Optional[str] = ""
+            net: str | None = ""
             if layer in copper:
                 net = nets.get((layer, frozenset(((round(ends[0], 2), round(ends[1], 2)),
                                                   (round(ends[2], 2), round(ends[3], 2))))))
@@ -365,7 +365,7 @@ def register(mcp):
     @mcp.tool()
     async def pcb_unroute(
         expect_file: str,
-        nets: Optional[list[str]] = None,
+        nets: list[str] | None = None,
         include_locked: bool = False,
         checkpoint: bool = True,
     ) -> dict[str, Any]:
@@ -481,7 +481,7 @@ def register(mcp):
         center_x: float,
         center_y: float,
         count: int,
-        angle_step: Optional[float] = None,
+        angle_step: float | None = None,
     ) -> dict[str, Any]:
         """Array the selected tracks/arcs/vias radially about a center point.
 
@@ -649,8 +649,8 @@ def register(mcp):
     @mcp.tool()
     async def pcb_tidy_tracks(
         board_path: str,
-        nets: Optional[list[str]] = None,
-        layers: Optional[list[str]] = None,
+        nets: list[str] | None = None,
+        layers: list[str] | None = None,
         dry_run: bool = False,
     ) -> dict[str, Any]:
         """Lay the board's free tracks again as the shortest clean 45/90 runs.
@@ -827,7 +827,7 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_apply_dnp_paste_exclusion(
-        designators: Optional[list[str]] = None,
+        designators: list[str] | None = None,
         restore: bool = False,
         dry_run: bool = False,
         use_current_variant: bool = False,
@@ -1048,7 +1048,7 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_place_tracks(
-        tracks: Optional[list[dict[str, Any]]] = None,
+        tracks: list[dict[str, Any]] | None = None,
         board_path: str = "",
         file: str = "",
     ) -> dict[str, Any]:
@@ -1122,7 +1122,7 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_place_vias(
-        vias: Optional[list[dict[str, Any]]] = None,
+        vias: list[dict[str, Any]] | None = None,
         board_path: str = "",
         file: str = "",
     ) -> dict[str, Any]:
@@ -1199,7 +1199,7 @@ def register(mcp):
         end_angle: float = 360,
         width: float = 10,
         layer: str = "TopLayer",
-        keepout: Optional[bool] = None,
+        keepout: bool | None = None,
     ) -> dict[str, Any]:
         """Place an arc on the active PCB.
 
@@ -1244,7 +1244,7 @@ def register(mcp):
         width: float = 10,
         layer: str = "",
         net: str = "",
-        keepout: Optional[bool] = None,
+        keepout: bool | None = None,
         board_path: str = "",
     ) -> dict[str, Any]:
         """Place many arcs on the active PCB in ONE call and one Altium edit.
@@ -1305,15 +1305,15 @@ def register(mcp):
     async def pcb_place_pads(
         pads: list[dict[str, Any]],
         shape: str = "round",
-        x_size: Optional[float] = None,
-        y_size: Optional[float] = None,
+        x_size: float | None = None,
+        y_size: float | None = None,
         corner_radius: int = 25,
         hole_size: float = 0,
         hole_length: float = 0,
         hole_rotation: float = 0,
         plated: bool = True,
-        mask_expansion: Optional[float] = None,
-        paste_expansion: Optional[float] = None,
+        mask_expansion: float | None = None,
+        paste_expansion: float | None = None,
         layer: str = "",
         net: str = "",
         units: str = "mil",
@@ -1482,10 +1482,10 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_set_via_tenting(
-        points: Optional[list[dict[str, float]]] = None,
+        points: list[dict[str, float]] | None = None,
         net: str = "",
-        top: Optional[bool] = None,
-        bottom: Optional[bool] = None,
+        top: bool | None = None,
+        bottom: bool | None = None,
     ) -> dict[str, Any]:
         """Set a board via's own Tenting Top / Bottom flags.
 
@@ -1651,8 +1651,8 @@ def register(mcp):
         name: str = "",
         net: str = "",
         shape: str = "round",
-        x_size: Optional[float] = None,
-        y_size: Optional[float] = None,
+        x_size: float | None = None,
+        y_size: float | None = None,
         hole_size: float = 0,
         layer: str = "TopLayer",
         units: str = "mil",

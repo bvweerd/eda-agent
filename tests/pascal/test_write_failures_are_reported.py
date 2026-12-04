@@ -28,14 +28,14 @@ _MUTATOR = re.compile(
     r"\.(SetState_\w+|Add(?!Filter)\w*Object\w*|Remove\w*Object\w*|AddSchObject|"
     r"RemoveSchObject|MoveByXY|MoveToXY|RotateBy\w*|Rebuild\w*|SetFileName|"
     r"DoFileSave|ClearAllVertices|InsertVertex|RemoveVertex|"
-    r"RegisterSchObjectInContainer|SetModified)\s*\(", re.I)
+    r"RegisterSchObjectInContainer|SetModified)\s*\(", re.IGNORECASE)
 
 #: The status window's own controls. A write to one paints the bridge's
 #: window and touches no design, so a failed one has nothing to report.
 _STATUS_CONTROLS = re.compile(
     r"^\s*(?:Try\s+)?(?:If\b.*?\bThen\s+)?(lbl_|btn_|pnl_|ico_|chk_|tab_|mmo_|opt_|"
     r"tmr_Spinner|StatusForm\.|Application\.HintHidePause|Clipboard\.|"
-    r"Ctl\.|Pnl\.)", re.I)
+    r"Ctl\.|Pnl\.)", re.IGNORECASE)
 
 
 def _is_write(body: str) -> bool:
@@ -47,7 +47,7 @@ def _only_status_controls(body: str) -> bool:
     writes = [s for s in re.split(r";|\bElse\b|\bBegin\b|\bEnd\b|\bExcept\b", body)
               if ":=" in s or _MUTATOR.search(s)]
     return bool(writes) and all(
-        _STATUS_CONTROLS.search(s) or not _MEMBER_WRITE.search(s) and not _MUTATOR.search(s)
+        _STATUS_CONTROLS.search(s) or (not _MEMBER_WRITE.search(s) and not _MUTATOR.search(s))
         or re.match(r"^\s*\w+\s*:=", s)          # a local, not a member
         for s in writes)
 
@@ -56,20 +56,20 @@ def _silent_write_handlers(path: Path) -> list[str]:
     """Empty handlers (no statement, no comment) whose Try body writes."""
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     found = []
-    one = re.compile(r"\bTry\b(?P<body>.*?)\bExcept\s+End\b", re.I)
+    one = re.compile(r"\bTry\b(?P<body>.*?)\bExcept\s+End\b", re.IGNORECASE)
     for i, line in enumerate(lines):
         for m in one.finditer(line):
             if _is_write(m.group("body")):
                 found.append((i, m.group("body")))
     for k, line in enumerate(lines):
         s = line.strip()
-        if re.fullmatch(r"Except\s+End\s*;?", s, re.I):
+        if re.fullmatch(r"Except\s+End\s*;?", s, re.IGNORECASE):
             closing = k
-        elif re.fullmatch(r"Except", s, re.I):
+        elif re.fullmatch(r"Except", s, re.IGNORECASE):
             j = k + 1
             while j < len(lines) and not lines[j].strip():
                 j += 1
-            if j >= len(lines) or not re.fullmatch(r"End\s*;?", lines[j].strip(), re.I):
+            if j >= len(lines) or not re.fullmatch(r"End\s*;?", lines[j].strip(), re.IGNORECASE):
                 continue
             closing = k
         else:

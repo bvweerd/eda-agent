@@ -43,7 +43,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 PREFERENCES_FILE = "preferences.json"
 
@@ -70,7 +70,7 @@ CHOICES: dict[str, tuple[str, ...]] = {
 DEFAULTS: dict[str, str] = {key: allowed[0] for key, allowed in CHOICES.items()}
 
 
-def _read(workspace: Optional[Path]) -> dict[str, Any]:
+def _read(workspace: Path | None) -> dict[str, Any]:
     if workspace is None:
         from .config import get_config
         workspace = Path(get_config().workspace_dir)
@@ -82,7 +82,7 @@ def _read(workspace: Optional[Path]) -> dict[str, Any]:
     return stored if isinstance(stored, dict) else {}
 
 
-def preferences(workspace: Optional[Path] = None) -> dict[str, str]:
+def preferences(workspace: Path | None = None) -> dict[str, str]:
     """Every preference, each one the stored choice or its default."""
     stored = _read(workspace)
     out = dict(DEFAULTS)
@@ -95,47 +95,47 @@ def preferences(workspace: Optional[Path] = None) -> dict[str, str]:
     return out
 
 
-def value_format(workspace: Optional[Path] = None) -> str:
+def value_format(workspace: Path | None = None) -> str:
     """'none', 'rkm' or 'si', as chosen on the Config tab."""
     return preferences(workspace)["value_format"]
 
 
-def value_unit(workspace: Optional[Path] = None) -> str:
+def value_unit(workspace: Path | None = None) -> str:
     """'with' or 'without' the unit symbol, as chosen on the Config tab."""
     return preferences(workspace)["value_unit"]
 
 
-def edits_read_only(workspace: Optional[Path] = None) -> bool:
+def edits_read_only(workspace: Path | None = None) -> bool:
     """True when edits are set to read-only on the Config tab."""
     return preferences(workspace)["edits"] == "readonly"
 
 
-def deleting_refused(workspace: Optional[Path] = None) -> bool:
+def deleting_refused(workspace: Path | None = None) -> bool:
     """True when deleting is switched off on the Config tab."""
     return preferences(workspace)["deleting"] == "refused"
 
 
-def closing_refused(workspace: Optional[Path] = None) -> bool:
+def closing_refused(workspace: Path | None = None) -> bool:
     """True when closing documents is switched off on the Config tab."""
     return preferences(workspace)["closing"] == "refused"
 
 
-def ui_automation_off(workspace: Optional[Path] = None) -> bool:
+def ui_automation_off(workspace: Path | None = None) -> bool:
     """True when menus, dialogs and keys are switched off on the Config tab."""
     return preferences(workspace)["ui_automation"] == "off"
 
 
-def keep_in_view(workspace: Optional[Path] = None) -> bool:
+def keep_in_view(workspace: Path | None = None) -> bool:
     """True when the board is to be kept in view after each edit."""
     return preferences(workspace)["keep_in_view"] == "on"
 
 
-def usage_on(workspace: Optional[Path] = None) -> bool:
+def usage_on(workspace: Path | None = None) -> bool:
     """True when tool calls are to be counted (the Token count switch)."""
     return preferences(workspace)["usage"] == "on"
 
 
-def dialogs_auto(workspace: Optional[Path] = None) -> bool:
+def dialogs_auto(workspace: Path | None = None) -> bool:
     """True when a tool answers the dialog it opens (the change order, the
     Teardrops options) itself."""
     return preferences(workspace)["dialogs"] == "auto"
@@ -155,18 +155,18 @@ ROUTING: dict[str, str] = {
 }
 
 
-def routing_discipline(workspace: Optional[Path] = None) -> str:
+def routing_discipline(workspace: Path | None = None) -> str:
     """'enforced', 'advisory' or 'off', as chosen on the Config tab."""
     return preferences(workspace)["routing"]
 
 
-def altium_autorouter_allowed(workspace: Optional[Path] = None) -> bool:
+def altium_autorouter_allowed(workspace: Path | None = None) -> bool:
     """True when the AI may start Altium's own autorouter (the Config tab's
     "Altium autorouter" set to Allowed)."""
     return preferences(workspace)["altium_autorouter"] == "allowed"
 
 
-def basic_3d_models_allowed(workspace: Optional[Path] = None) -> bool:
+def basic_3d_models_allowed(workspace: Path | None = None) -> bool:
     """True when a footprint may keep a basic 3D model (the Config tab's
     "Basic 3D models" set to Allowed)."""
     return preferences(workspace)["basic_3d_models"] == "allowed"
@@ -183,7 +183,7 @@ def is_basic_3d_model(bodies: int, step_bodies: int) -> bool:
 
 
 def basic_3d_models_report(names: list[str],
-                           workspace: Optional[Path] = None) -> dict[str, Any]:
+                           workspace: Path | None = None) -> dict[str, Any]:
     """What a reply carries about footprints whose 3D model is basic.
 
     Empty when there are none or the Config tab allows them. Otherwise the
@@ -226,13 +226,13 @@ CHECKS: dict[str, str] = {
 }
 
 
-def checks_off(workspace: Optional[Path] = None) -> set[str]:
+def checks_off(workspace: Path | None = None) -> set[str]:
     """The checks switched off on the Config tab (names from CHECKS)."""
     raw = str(_read(workspace).get("checks_off", "") or "").lower()
     return {n.strip() for n in raw.split(",") if n.strip() in CHECKS}
 
 
-def check_on(name: str, workspace: Optional[Path] = None) -> bool:
+def check_on(name: str, workspace: Path | None = None) -> bool:
     """True unless check ``name`` is switched off on the Config tab."""
     if name not in CHECKS:
         raise KeyError(f"no check named {name!r}")

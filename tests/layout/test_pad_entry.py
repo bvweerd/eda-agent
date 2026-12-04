@@ -5,8 +5,7 @@
 from __future__ import annotations
 
 from eda_agent.layout.audit import CHECKS
-from eda_agent.layout.model import (Component, Layer, LayoutBoard, Pad,
-                                    PadCopper, Region, Track)
+from eda_agent.layout.model import Component, Layer, LayoutBoard, Pad, PadCopper, Region, Track
 from eda_agent.layout.pad_entry import pad_entry_audit
 
 

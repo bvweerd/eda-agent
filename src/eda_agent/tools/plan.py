@@ -13,17 +13,18 @@ constraints and net classes), so both backends are plan-analysis-equivalent.
 from __future__ import annotations
 
 import json
-from typing import Any, Union
+from typing import Any
 
 
 def register_plan_tools(mcp) -> None:
 
     @mcp.tool()
-    async def design_validate_plan(plan_json: Union[str, dict]) -> dict[str, Any]:
+    async def design_validate_plan(plan_json: str | dict) -> dict[str, Any]:
         """Validate a candidate DesignPlan JSON against the schema, cross-check
         references, and run offline ERC-lite. Returns ``{"ok": True,
         "summary": ...}`` or ``{"ok": False, "errors": [...]}``."""
         from pydantic import ValidationError
+
         from ..design.plan import DesignPlan
         from ..design.plan_erc import check_plan_erc
 
@@ -63,17 +64,18 @@ def register_plan_tools(mcp) -> None:
                 "erc": erc_payload}
 
     @mcp.tool()
-    async def design_review_plan(plan_json: Union[str, dict]) -> dict[str, Any]:
+    async def design_review_plan(plan_json: str | dict) -> dict[str, Any]:
         """One-call offline pre-flight for a DesignPlan: bundles stats, ERC-lite,
         recognised circuit behaviour, auto-derived placement constraints, and
         net classes -- everything the planner would otherwise call one by one."""
         from pydantic import ValidationError
-        from ..design.plan import DesignPlan
-        from ..design.plan_stats import summarize_plan
-        from ..design.plan_erc import check_plan_erc
-        from ..design.placement_constraints import infer_placement_constraints
+
         from ..design.motif_descriptions import describe_motifs
         from ..design.net_classes import classify_nets
+        from ..design.placement_constraints import infer_placement_constraints
+        from ..design.plan import DesignPlan
+        from ..design.plan_erc import check_plan_erc
+        from ..design.plan_stats import summarize_plan
 
         if isinstance(plan_json, dict):
             payload = plan_json

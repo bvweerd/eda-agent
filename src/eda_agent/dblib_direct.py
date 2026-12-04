@@ -26,7 +26,7 @@ import functools
 import os
 import sys
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 _JET_ACE = ("microsoft.jet.oledb", "microsoft.ace.oledb")
 _SQL_QUOTE_PAIRS = ("[]", '""', "``")
@@ -43,7 +43,7 @@ def enabled() -> bool:
         "0", "false", "no", "off")
 
 
-async def answer(fn, *args) -> Optional[dict[str, Any]]:
+async def answer(fn, *args) -> dict[str, Any] | None:
     """Run ``search`` or ``get_record`` in a worker thread; None means ask Altium.
 
     Reading the database from Python over ADO takes well under a second
@@ -163,7 +163,7 @@ def _parse_options(body: str) -> dict[str, str]:
     return out
 
 
-def load_definition(path: str) -> Optional[DbLibDef]:
+def load_definition(path: str) -> DbLibDef | None:
     """The .DbLib parsed the way the Pascal helpers read Altium's copy."""
     try:
         with open(path, "rb") as fh:
@@ -185,7 +185,7 @@ def load_definition(path: str) -> Optional[DbLibDef]:
         # cp1252 leaves five bytes undefined; latin-1 reads any byte.
         text = raw.decode("latin-1")
     d = DbLibDef(path=path)
-    current: Optional[dict[str, str]] = None
+    current: dict[str, str] | None = None
     in_table = False
     for line in text.splitlines():
         s = line.strip()
@@ -450,7 +450,7 @@ def as_string(v: Any) -> str:
     if isinstance(v, float):
         if v.is_integer() and abs(v) < 1e15:
             return str(int(v))
-        return "%.15g" % v
+        return f"{v:.15g}"
     return str(v)
 
 
@@ -516,7 +516,7 @@ class _Ado:
         finally:
             rs.Close()
 
-    def open_read(self, qtable: str) -> "_Reader":
+    def open_read(self, qtable: str) -> _Reader:
         return _Reader(self.conn.Execute(f"SELECT * FROM {qtable}")[0])
 
     def read(self, qtable: str, cap: int) -> tuple[list[str], list[list[str]], bool]:
@@ -574,7 +574,7 @@ class _Reader:
             pass
 
 
-def _open(d: DbLibDef) -> Optional[_Ado]:
+def _open(d: DbLibDef) -> _Ado | None:
     if not d.g("ConnectionString").strip():
         return None
     try:
@@ -589,7 +589,7 @@ def _open(d: DbLibDef) -> Optional[_Ado]:
 
 @_with_com
 def search(library_path: str, query: str, table: str = "", fields: tuple[str, ...] = (),
-           limit: int = 50, max_rows: int = 20000) -> Optional[dict[str, Any]]:
+           limit: int = 50, max_rows: int = 20000) -> dict[str, Any] | None:
     """A ``library.query_dblib`` reply for one .DbLib, or None to ask Altium."""
     if not enabled() or not os.path.isfile(library_path):
         return None
@@ -691,7 +691,7 @@ def _search_reply(query, limit, path, hits, scanned, capped, error,
 
 @_with_com
 def get_record(library_path: str, table: str, key: str, key_field_override: str = "",
-               max_rows: int = 100000) -> Optional[dict[str, Any]]:
+               max_rows: int = 100000) -> dict[str, Any] | None:
     """A ``library.get_dblib_record`` reply, or None to ask Altium.
 
     An answer that is an error code (unknown table, unknown key column)

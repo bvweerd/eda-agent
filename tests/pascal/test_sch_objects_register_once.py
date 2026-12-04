@@ -17,7 +17,7 @@ from tests.support import REPO
 SCRIPTS = REPO / "scripts" / "altium"
 UNITS = sorted(p for p in SCRIPTS.glob("*.pas") if p.name != "Altium_MCP.pas")
 
-_COMMENTS = re.compile(r"\{[^}]*\}|//[^\n]*|\(\*.*?\*\)", re.S)
+_COMMENTS = re.compile(r"\{[^}]*\}|//[^\n]*|\(\*.*?\*\)", re.DOTALL)
 _ROUTINE = re.compile(r"(?mi)^(?:Function|Procedure)\s+\w+")
 _CALL = re.compile(
     r"(\w+(?:\.\w+)*)\.(AddSchObject|RegisterSchObjectInContainer)\(\s*(\w+)\s*\)")

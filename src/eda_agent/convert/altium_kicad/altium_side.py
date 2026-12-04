@@ -16,15 +16,15 @@ Altium; ``read_board`` is the only part that talks to the bridge.
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Any
 
 from ...units import MM_PER_MIL as MIL
 
 _ALL = {"all", ""}
 
 
-def _mils(text: str, key: str) -> Optional[float]:
-    m = re.search(re.escape(key) + r"\s*=\s*(-?[\d.]+)\s*mil", text, re.I)
+def _mils(text: str, key: str) -> float | None:
+    m = re.search(re.escape(key) + r"\s*=\s*(-?[\d.]+)\s*mil", text, re.IGNORECASE)
     return float(m.group(1)) * MIL if m else None
 
 
@@ -122,7 +122,7 @@ def net_classes(classes: list[dict[str, Any]]) -> list[dict[str, Any]]:
             for c in classes or [] if not c.get("super_class") and c.get("name")]
 
 
-_TOKENS = re.compile(r"\s*(\(|\)|[A-Za-z_]\w*\s*\(\s*'[^']*'\s*\)|[A-Za-z_]\w*)", re.S)
+_TOKENS = re.compile(r"\s*(\(|\)|[A-Za-z_]\w*\s*\(\s*'[^']*'\s*\)|[A-Za-z_]\w*)", re.DOTALL)
 _CALL = re.compile(r"^([A-Za-z_]\w*)\s*\(\s*'([^']*)'\s*\)$")
 #: Altium object tests with a KiCad equivalent. Anything else (IsKeepOut,
 #: a query function with no counterpart) leaves the rule unported.
@@ -132,7 +132,7 @@ _PLAIN = {"ispad": "{s}.Type == 'Pad'", "isvia": "{s}.Type == 'Via'",
           "inanynet": "{s}.NetName != ''", "all": "true"}
 
 
-def kicad_condition(scope: str, net_names: dict[str, str], side: str = "A") -> Optional[str]:
+def kicad_condition(scope: str, net_names: dict[str, str], side: str = "A") -> str | None:
     """A KiCad rule condition for one Altium scope, or None when it does
     not translate. ``and`` / ``or`` / ``not`` and brackets carry over;
     InNet, InNetClass, InComponent and the object tests in ``_PLAIN`` are
@@ -185,11 +185,11 @@ def classes_named(rules: list[dict[str, Any]]) -> set[str]:
     out = set()
     for r in rules or []:
         for key in ("scope_1", "scope_2"):
-            out.update(re.findall(r"InNetClass\('([^']+)'\)", str(r.get(key) or ""), re.I))
+            out.update(re.findall(r"InNetClass\('([^']+)'\)", str(r.get(key) or ""), re.IGNORECASE))
     return out
 
 
-def _condition(rule: dict, net_names: dict[str, str]) -> Optional[str]:
+def _condition(rule: dict, net_names: dict[str, str]) -> str | None:
     a = kicad_condition(str(rule.get("scope_1", "")), net_names, "A")
     b = kicad_condition(str(rule.get("scope_2", "All")), net_names, "B")
     if a is None or b is None:
@@ -202,7 +202,7 @@ def _mm(v: float) -> str:
     return f"{round(v, 4)}mm"
 
 
-def _rule_kind(descriptor: str) -> Optional[str]:
+def _rule_kind(descriptor: str) -> str | None:
     """Which ported rule an Altium rule description is, or None."""
     for prefix, kind in (("Clearance Constraint", "clearance"), ("Width Constraint", "width"),
                          ("Polygon Connect Rule", "connect"), ("Differential Pairs", "diffpair"),

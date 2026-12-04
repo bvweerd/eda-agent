@@ -11,10 +11,11 @@ auto-placement/routing is a later refinement.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
-from .kicad_symbol import _esc, _num
 from .kicad_footprint import embed_footprint
+from .kicad_symbol import _esc, _num
 from .placement_order import order_by_connectivity
 
 _LAYERS = """\t(layers
@@ -52,10 +53,10 @@ def _pad(number: str, dx: float, dy: float, net_num: int, net_name: str,
 
 
 def build_pcb(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
-              uid: Optional[Callable[[], str]] = None,
+              uid: Callable[[], str] | None = None,
               title: str = "",
-              mod_texts: Optional[dict[str, str]] = None,
-              placeholders: Optional[list[str]] = None) -> str:
+              mod_texts: dict[str, str] | None = None,
+              placeholders: list[str] | None = None) -> str:
     """Build a valid .kicad_pcb string with declared nets and placed footprints.
 
     ``parts``: ``[{refdes, value?}]``. ``nets``: ``[{name, nodes:[{refdes,pin}]}]``.

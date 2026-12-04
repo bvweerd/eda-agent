@@ -14,13 +14,26 @@ reach the command.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 from . import geom
 from .model import (
-    Arc, Component, DiffPair, Layer, LayoutBoard, Pad, PadCopper, Region,
-    Room, Rule, Track, Via, BOTTOM, TOP,
+    BOTTOM,
+    TOP,
+    Arc,
+    Component,
+    DiffPair,
+    Layer,
+    LayoutBoard,
+    Pad,
+    PadCopper,
+    Region,
+    Room,
+    Rule,
+    Track,
+    Via,
 )
 
 Send = Callable[[str, dict], Any]
@@ -537,7 +550,7 @@ class _CopperPoints:
 
 
 def _foreign_copper(board: LayoutBoard, region: Region, net: str,
-                    points: Optional[_CopperPoints] = None) -> bool:
+                    points: _CopperPoints | None = None) -> bool:
     """Whether copper of a net other than ``net`` (or of none) sits in the
     body of ``region``: a via spanning its layer, a pad on it (a plated
     hole counts on every layer) or a track on it, by its midpoint."""
@@ -744,7 +757,7 @@ _READS: dict[str, tuple[dict, bytes]] = {}
 _READS_KEPT = 4
 
 
-def board_stamp(send: Send) -> Optional[dict]:
+def board_stamp(send: Send) -> dict | None:
     """What says, in well under a second, whether the focused board may
     have changed since a read: the commands that did more than look since
     the script's loop started (from every session), the board's object

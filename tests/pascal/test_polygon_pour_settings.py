@@ -53,7 +53,7 @@ def test_every_setting_is_read_from_a_polygon_only():
     assert "ePolyObject" not in reader
     for prop in _ALL:
         assert re.search(rf"PropName = '{prop}' Then\s*(?:Begin\s*)?.*Poly\.{prop}",
-                         reader, re.S), prop
+                         reader, re.DOTALL), prop
 
 
 def test_lengths_read_and_write_as_decimal_mils():
@@ -142,7 +142,7 @@ def test_a_polygon_name_is_read_and_written_and_an_empty_one_refused():
     arm = writer[writer.index("If PropName = 'Name' Then"):writer.index("If PropName = 'UseOctagons'")]
     # Auto Naming is turned off first and the name read back (issue #150).
     assert re.search(r"If Trim\(Value\) = '' Then Exit;.*Poly\.AutoGenerateName := False;.*"
-                     r"Poly\.Name := Value;\s*Result := Poly\.Name = Value;", arm, re.S)
+                     r"Poly\.Name := Value;\s*Result := Poly\.Name = Value;", arm, re.DOTALL)
 
 
 def test_every_setting_is_a_known_and_advertised_property():

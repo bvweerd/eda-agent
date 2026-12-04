@@ -20,8 +20,9 @@ again, or accepts it with its reason.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any
 
 from ..model import LayoutBoard
 from .brief import Brief
@@ -40,7 +41,7 @@ def open_nets(board: LayoutBoard) -> set[str]:
 
 
 def rounds(board: LayoutBoard, brief: Brief, critical: dict[str, str],
-           open_: Optional[set[str]] = None) -> list[dict[str, Any]]:
+           open_: set[str] | None = None) -> list[dict[str, Any]]:
     """The rounds still to route, in order: {kind, nets}."""
     left = open_nets(board) if open_ is None else set(open_)
     out = []
@@ -500,10 +501,10 @@ def loop_measures(board: LayoutBoard, routed: LayoutBoard, brief: Brief,
     net hops follow routed copper. A hop on a plane or pour net (as read or
     as routed) is a return straight under the path; a hop on one part
     crosses its body."""
+    from ...design.loops import Loop
     from ..copper_path import plane_nets
     from ..geom import ring_area
     from ..loop_audit import loop_inductance_nh, routed_points
-    from ...design.loops import Loop
 
     nets = set(nets)
     pads = {(p.comp, str(p.name)): p for p in routed.pads if p.comp}
@@ -541,7 +542,7 @@ def loop_measures(board: LayoutBoard, routed: LayoutBoard, brief: Brief,
 
 
 def area_intrusions(board: LayoutBoard, brief: Brief,
-                    poured: Optional[LayoutBoard] = None) -> list[dict]:
+                    poured: LayoutBoard | None = None) -> list[dict]:
     """Copper inside an area of the brief that bars its net: the tracks and
     vias of ``board``, and the poured copper and regions of ``poured`` (the
     board as read, its pours as Altium last poured them: a pour with a
@@ -580,7 +581,7 @@ def area_intrusions(board: LayoutBoard, brief: Brief,
 
 def findings(board: LayoutBoard, routed: LayoutBoard, tracks: list[dict], vias: list[dict],
              brief: Brief, nets: Iterable[str], metrics: dict, held: dict, unrouted: dict,
-             advice: dict, planes: Iterable[str] = (), entries: Optional[dict] = None,
+             advice: dict, planes: Iterable[str] = (), entries: dict | None = None,
              judge: bool = True) -> list[dict]:
     """Everything the AI must answer before the round is applied, each with
     an ``id`` the answer names. The brief's rules measured on the routed
@@ -627,12 +628,12 @@ def findings(board: LayoutBoard, routed: LayoutBoard, tracks: list[dict], vias: 
         if e is None or net in unrouted or net in held:
             continue
         L = lengths.get(net, 0.0)
-        if e.max_length is not None and L > e.max_length + 1e-6:
+        if e.max_length is not None and e.max_length + 1e-6 < L:
             out.append(_finding(f"length:{net}", "length",
                                 f"{net}: {L:.0f} mil long, over its max_length {e.max_length:g} "
                                 f"({e.source or 'no source'}).", net=net, measured=round(L, 1),
                                 limit=e.max_length))
-        if e.min_length is not None and L < e.min_length - 1e-6:
+        if e.min_length is not None and e.min_length - 1e-6 > L:
             out.append(_finding(f"length:{net}", "length",
                                 f"{net}: {L:.0f} mil long, under its min_length {e.min_length:g}.",
                                 net=net, measured=round(L, 1), limit=e.min_length))
@@ -876,7 +877,7 @@ def unanswered(found: list[dict], accept: Iterable[dict]) -> tuple[list[dict], l
 
 
 def picture(before: LayoutBoard, tracks: list[dict], vias: list[dict], nets: Iterable[str],
-            brief: Brief, unreached: list[dict], path: Path) -> Optional[str]:
+            brief: Brief, unreached: list[dict], path: Path) -> str | None:
     """A PNG of the round: the board as it was in grey, the round's copper
     by layer, its vias, the brief's areas, and every pad left unreached.
     None when matplotlib is not installed."""
@@ -900,7 +901,9 @@ def picture(before: LayoutBoard, tracks: list[dict], vias: list[dict], nets: Ite
         xs, ys = zip(*(list(before.outline) + [before.outline[0]]), strict=False)
         ax.plot(xs, ys, color="#888", lw=1)
     from matplotlib.collections import PatchCollection
-    from matplotlib.patches import Circle, Polygon as Patch
+    from matplotlib.patches import Circle
+    from matplotlib.patches import Polygon as Patch
+
     from .. import geom
 
     # Everything at its true size: whether a track enters a pad straight
@@ -1267,5 +1270,12 @@ def advise(board: LayoutBoard, routed: LayoutBoard, unrouted: Iterable[str], bri
     return out
 
 
-__all__ = ["ROUND_ORDER", "open_nets", "rounds", "net_metrics", "picture",
-           "moved", "advise"]
+__all__ = [
+    "ROUND_ORDER",
+    "advise",
+    "moved",
+    "net_metrics",
+    "open_nets",
+    "picture",
+    "rounds",
+]

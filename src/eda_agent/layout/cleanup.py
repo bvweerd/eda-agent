@@ -10,8 +10,9 @@ so the cost grows with the number of tracks, not its square.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterable, Optional
+from typing import Any
 
 #: Two ends closer than this are one point (mils).
 SNAP = 0.01
@@ -28,7 +29,7 @@ class Piece:
     x2: float
     y2: float
     width: float
-    net: Optional[str] = ""
+    net: str | None = ""
 
     @property
     def length(self) -> float:
@@ -81,7 +82,7 @@ class _Grid:
 
 
 def plan(tracks: Iterable[Piece], mode: str = "slivers", min_length: float = 1.0,
-         blocked: Optional[Callable[[str, tuple[float, float]], str]] = None,
+         blocked: Callable[[str, tuple[float, float]], str] | None = None,
          others: Iterable[Piece] = ()) -> Plan:
     """What ``mode`` (slivers, merge or both) does to ``tracks``.
 

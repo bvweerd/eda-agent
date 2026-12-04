@@ -20,17 +20,13 @@ real fab's capabilities.
 
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import json
 import zipfile
 from pathlib import Path
 
-import pytest
-
 from eda_agent.tools import design as design_module
 from eda_agent.tools import library as library_module
-
+from tests.support import patch_tool_name
 
 # ---------------------------------------------------------------------------
 # Harness: capture the @mcp.tool-decorated closures without a real server.

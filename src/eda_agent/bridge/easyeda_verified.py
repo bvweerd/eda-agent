@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 __all__ = ["load_verified", "record_verified", "sample_of", "shape_of",
            "verified_path"]
@@ -82,10 +82,10 @@ def load_verified() -> dict[str, Any]:
     return data
 
 
-def record_verified(commands: dict[str, bool], editor: Optional[str],
+def record_verified(commands: dict[str, bool], editor: str | None,
                     recorded_at: str,
-                    shapes: "Optional[dict[str, str]]" = None,
-                    samples: "Optional[dict[str, str]]" = None) -> Path:
+                    shapes: dict[str, str] | None = None,
+                    samples: dict[str, str] | None = None) -> Path:
     """Write the record. Only a live harness may call this.
 
     Two do: ``easyeda_smoke.py`` and the shape-harvest half of

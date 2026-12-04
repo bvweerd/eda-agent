@@ -15,12 +15,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from eda_agent.render import (
-    PcbRenderOptions,
-    SchRenderOptions,
-    render_pcb_svg,
-    render_sch_svg,
-)
+from eda_agent.render import PcbRenderOptions, SchRenderOptions, render_pcb_svg, render_sch_svg
 
 
 def _g_balanced(svg: str) -> bool:

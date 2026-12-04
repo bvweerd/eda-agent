@@ -4,8 +4,8 @@
 """AD21 TextColor crash: exercise the real guards, not a permissive mock API."""
 from __future__ import annotations
 
-import re
 import os
+import re
 import shutil
 import subprocess
 

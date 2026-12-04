@@ -39,7 +39,7 @@ def _routine(unit: str, name: str) -> str:
     end = re.search(r"(?m)^End;", code[start.start():])
     body = code[start.start():start.start() + end.end()]
     return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.S)
+                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 @pytest.mark.parametrize("filt,bad", [

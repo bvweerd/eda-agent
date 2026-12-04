@@ -17,11 +17,13 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any
 
 from pydantic import ValidationError
 
+from ..design import fab_library
 from ..design.audit import audit_schematic as run_audit_schematic
+from ..design.bom import bom_summary, generate_bom
 from ..design.component_values import (
     buck_inductor,
     capacitor_energy,
@@ -41,22 +43,12 @@ from ..design.component_values import (
     resistor_divider,
 )
 from ..design.discipline import get_discipline
-from ..design import fab_library
 from ..design.fab_profile import load_fab_profile
 from ..design.hierarchy import apply_hierarchy, plan_hierarchy
-from ..design.requirement import (
-    DesignRequirement,
-    summarize_requirement,
-    validate_requirement,
-)
-from ..design.rule_synthesis import synthesize_rules
 from ..design.inventory import snapshot_live
-from ..design.sheet_plan import plan_from_live_sheet
 from ..design.motif_descriptions import describe_motifs
 from ..design.net_classes import classify_nets
 from ..design.placement_constraints import infer_placement_constraints
-from .bulk_hints import BulkHintTracker
-from ..design.bom import bom_summary, generate_bom
 from ..design.plan import DesignPlan
 from ..design.plan_blocks import (
     add_block,
@@ -68,7 +60,11 @@ from ..design.plan_blocks import (
 from ..design.plan_edit import edit_plan
 from ..design.plan_erc import check_plan_erc
 from ..design.plan_stats import summarize_plan
+from ..design.requirement import DesignRequirement, summarize_requirement, validate_requirement
+from ..design.rule_synthesis import synthesize_rules
+from ..design.sheet_plan import plan_from_live_sheet
 from ..design.validator import validate as run_validate
+from .bulk_hints import BulkHintTracker
 
 
 def _divider_payload(r, series: str, mode: str) -> dict[str, Any]:
@@ -165,8 +161,7 @@ def register_design_tools(mcp) -> None:
         EasyEDA client naming tools it does not register.
         """
         from ..core.backends import active_backend_name
-        from ..design.autonomy import (_EQUIVALENTS, _adapt_lines,
-                                       _registered_tools)
+        from ..design.autonomy import _EQUIVALENTS, _adapt_lines, _registered_tools
 
         backend = active_backend_name()
         if backend == "altium":
@@ -256,7 +251,7 @@ def register_design_tools(mcp) -> None:
         question: str = "",
         revision: int = 0,
         topic: str = "",
-        data: Optional[Union[dict, str]] = None,
+        data: dict | str | None = None,
     ) -> dict[str, Any]:
         """Append one event to a design-session journal.
 
@@ -454,10 +449,10 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def pcb_layout_audit(
-        checks: Optional[list[str]] = None,
+        checks: list[str] | None = None,
         expect_file: str = "",
         board_json_path: str = "",
-        nets: Optional[list[str]] = None,
+        nets: list[str] | None = None,
         max_distance_mils: float = 40.0,
         limit: int = 50,
     ) -> dict[str, Any]:
@@ -613,7 +608,7 @@ def register_design_tools(mcp) -> None:
         if wait and store.get(job_id) is not None:
             await asyncio.to_thread(store.wait, job_id, wait)
         rec = store.status(job_id)
-        return rec if rec else {"error": f"no such job: {job_id}"}
+        return rec or {"error": f"no such job: {job_id}"}
 
     @mcp.tool()
     async def design_job_cancel(job_id: str) -> dict[str, Any]:
@@ -631,7 +626,7 @@ def register_design_tools(mcp) -> None:
         """
         from ..design.jobs import get_job_store
         rec = get_job_store().cancel(job_id)
-        return rec if rec else {"error": f"no such job: {job_id}"}
+        return rec or {"error": f"no such job: {job_id}"}
 
     @mcp.tool()
     async def design_job_result(job_id: str, full: bool = False) -> dict[str, Any]:
@@ -731,7 +726,7 @@ def register_design_tools(mcp) -> None:
         return {"libraries": out_libs}
 
     @mcp.tool()
-    async def design_validate_plan(plan_json: Union[str, dict]) -> dict[str, Any]:
+    async def design_validate_plan(plan_json: str | dict) -> dict[str, Any]:
         """Validate a candidate DesignPlan JSON against the schema + cross-check.
 
         Run this before drawing to catch schema problems and
@@ -826,7 +821,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_add_circuit_block(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         block: str,
         params: dict,
     ) -> dict[str, Any]:
@@ -931,21 +926,21 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_add_part(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         refdes: str,
         lib_ref: str,
         connections: dict,
-        value: Optional[str] = None,
-        footprint: Optional[str] = None,
-        lib_path: Optional[str] = None,
+        value: str | None = None,
+        footprint: str | None = None,
+        lib_path: str | None = None,
         sheet: str = "main",
-        manufacturer: Optional[str] = None,
-        mpn: Optional[str] = None,
-        datasheet_url: Optional[str] = None,
-        role: Optional[str] = None,
-        power_nets: Optional[list] = None,
-        ground_nets: Optional[list] = None,
-        net_roles: Optional[dict] = None,
+        manufacturer: str | None = None,
+        mpn: str | None = None,
+        datasheet_url: str | None = None,
+        role: str | None = None,
+        power_nets: list | None = None,
+        ground_nets: list | None = None,
+        net_roles: dict | None = None,
     ) -> dict[str, Any]:
         """Add one part and wire its pins to named nets, in one call.
 
@@ -1041,9 +1036,9 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_connect_bus(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         endpoints: list,
-        net_names: Optional[list] = None,
+        net_names: list | None = None,
         net_prefix: str = "D",
         start_index: int = 0,
     ) -> dict[str, Any]:
@@ -1132,7 +1127,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_compose_netlist(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         operations: list,
     ) -> dict[str, Any]:
         """Apply many authoring operations to a plan in ONE call.
@@ -1217,7 +1212,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_generate_bom(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         set_on_plan: bool = True,
     ) -> dict[str, Any]:
         """Derive the bill of materials from a plan's parts in one call.
@@ -1274,7 +1269,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_edit_plan(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         operations: list,
     ) -> dict[str, Any]:
         """Edit an existing plan instead of re-emitting it. The tool does
@@ -1366,39 +1361,39 @@ def register_design_tools(mcp) -> None:
     async def design_compute_component_value(
         kind: str,
         series: str = "E96",
-        v_in: Optional[float] = None,
-        v_out: Optional[float] = None,
-        v_ref: Optional[float] = None,
-        v_supply: Optional[float] = None,
-        v_forward: Optional[float] = None,
-        i_led_ma: Optional[float] = None,
-        f_cutoff_hz: Optional[float] = None,
-        r_ohms: Optional[float] = None,
-        c_farads: Optional[float] = None,
-        r_bottom_ohms: Optional[float] = None,
-        value: Optional[float] = None,
-        c_load_pf: Optional[float] = None,
+        v_in: float | None = None,
+        v_out: float | None = None,
+        v_ref: float | None = None,
+        v_supply: float | None = None,
+        v_forward: float | None = None,
+        i_led_ma: float | None = None,
+        f_cutoff_hz: float | None = None,
+        r_ohms: float | None = None,
+        c_farads: float | None = None,
+        r_bottom_ohms: float | None = None,
+        value: float | None = None,
+        c_load_pf: float | None = None,
         c_stray_pf: float = 5.0,
-        v_bus: Optional[float] = None,
-        c_bus_pf: Optional[float] = None,
-        t_rise_ns: Optional[float] = None,
-        r_top_ohms: Optional[float] = None,
+        v_bus: float | None = None,
+        c_bus_pf: float | None = None,
+        t_rise_ns: float | None = None,
+        r_top_ohms: float | None = None,
         tol_pct: float = 1.0,
-        gain: Optional[float] = None,
+        gain: float | None = None,
         config: str = "inverting",
-        i_out_a: Optional[float] = None,
-        f_sw_khz: Optional[float] = None,
+        i_out_a: float | None = None,
+        f_sw_khz: float | None = None,
         ripple_pct: float = 30.0,
-        voltage: Optional[float] = None,
-        i_load_a: Optional[float] = None,
-        t_s: Optional[float] = None,
-        v_drop: Optional[float] = None,
-        v_initial: Optional[float] = None,
-        v_final: Optional[float] = None,
-        power_w: Optional[float] = None,
-        theta_ja: Optional[float] = None,
+        voltage: float | None = None,
+        i_load_a: float | None = None,
+        t_s: float | None = None,
+        v_drop: float | None = None,
+        v_initial: float | None = None,
+        v_final: float | None = None,
+        power_w: float | None = None,
+        theta_ja: float | None = None,
         t_ambient: float = 25.0,
-        tj_max: Optional[float] = None,
+        tj_max: float | None = None,
     ) -> dict[str, Any]:
         """Compute a component value snapped to an E-series, with the value
         actually achieved and its error. Use it instead of hand arithmetic.
@@ -1623,7 +1618,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_describe_circuits(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
     ) -> dict[str, Any]:
         """Report the electrical behaviour of each recognised sub-circuit.
 
@@ -1660,7 +1655,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_suggest_diff_pair_traces(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         target_ohms: float = 90.0,
         geometry: str = "microstrip_diff",
         dielectric_height_mils: float = 7.0,
@@ -1713,11 +1708,11 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_find_loops(
-        plan_json: Union[str, dict, None] = None,
+        plan_json: str | dict | None = None,
         board_json_path: str = "",
         expect_file: str = "",
-        pin_names: Optional[dict[str, dict[str, str]]] = None,
-        kinds: Optional[list[str]] = None,
+        pin_names: dict[str, dict[str, str]] | None = None,
+        kinds: list[str] | None = None,
         limit: int = 200,
     ) -> dict[str, Any]:
         """Find the circuit loops whose physical size matters, and measure
@@ -1820,7 +1815,7 @@ def register_design_tools(mcp) -> None:
     async def design_simulate_deck(
         deck: str,
         engine: str = "auto",
-        waves: Optional[list[str]] = None,
+        waves: list[str] | None = None,
         points: int = 0,
         timeout_s: float = 120,
     ) -> dict[str, Any]:
@@ -1866,10 +1861,10 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_simulate_loops(
-        plan_json: Union[str, dict],
-        models: Optional[dict[str, dict]] = None,
-        supplies: Optional[dict[str, float]] = None,
-        pin_names: Optional[dict[str, dict[str, str]]] = None,
+        plan_json: str | dict,
+        models: dict[str, dict] | None = None,
+        supplies: dict[str, float] | None = None,
+        pin_names: dict[str, dict[str, str]] | None = None,
         f_start: float = 1.0,
         f_stop: float = 100e6,
     ) -> dict[str, Any]:
@@ -1981,12 +1976,12 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_export_spice_deck(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         dialect: str = "ngspice",
-        analyses: Optional[dict] = None,
-        models: Optional[dict[str, dict]] = None,
-        supplies: Optional[dict[str, float]] = None,
-        pin_names: Optional[dict[str, dict[str, str]]] = None,
+        analyses: dict | None = None,
+        models: dict[str, dict] | None = None,
+        supplies: dict[str, float] | None = None,
+        pin_names: dict[str, dict[str, str]] | None = None,
         path: str = "",
         allow_partial: bool = False,
     ) -> dict[str, Any]:
@@ -2045,7 +2040,7 @@ def register_design_tools(mcp) -> None:
             return out
         try:
             text = write_deck(deck["netlist"], dialect, analyses,
-                              gaps if gaps else None)
+                              gaps or None)
         except ValueError as exc:
             out["reason"] = str(exc)
             return out
@@ -2074,8 +2069,8 @@ def register_design_tools(mcp) -> None:
         expect_file: str = "",
         spacing_mils: float = 40.0,
         probe_mils: float = 100.0,
-        currents: Optional[dict[str, float]] = None,
-        pin_names: Optional[dict[str, dict[str, str]]] = None,
+        currents: dict[str, float] | None = None,
+        pin_names: dict[str, dict[str, str]] | None = None,
         limit: int = 50,
     ) -> dict[str, Any]:
         """Design checks from TEMPORARY rules, evaluated offline. Writes no
@@ -2127,7 +2122,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_review_plan(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
     ) -> dict[str, Any]:
         """One-call offline pre-flight: bundle every plan-level analysis.
 
@@ -2207,7 +2202,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_suggest_partition(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         n_groups: int = 2,
         max_fanout: int = 8,
     ) -> dict[str, Any]:
@@ -2317,7 +2312,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_audit_schematic(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         cluster_radius_mils: int = 600,
     ) -> dict[str, Any]:
         """Structured visual/layout audit of the active schematic.
@@ -2351,7 +2346,7 @@ def register_design_tools(mcp) -> None:
         return report.to_dict()
 
     @mcp.tool()
-    async def design_validate(project_path: Optional[str] = None) -> dict[str, Any]:
+    async def design_validate(project_path: str | None = None) -> dict[str, Any]:
         """ERC + connectivity sanity report on the focused project.
 
         Runs run_erc, project.get_messages, and get_unconnected_pins,
@@ -2476,7 +2471,7 @@ def register_design_tools(mcp) -> None:
         copper_layers: int = 0,
         outer_oz: float = 1.0,
         tier: str = "standard",
-        fill: Optional[dict] = None,
+        fill: dict | None = None,
     ) -> dict[str, Any]:
         """A fab profile for one build at a fab, ready for
         ``design_synthesize_rules``, with every value's source.
@@ -2538,8 +2533,8 @@ def register_design_tools(mcp) -> None:
     @mcp.tool()
     async def design_get_stackup(
         name: str,
-        impedance_targets: Optional[list] = None,
-        board_stackup: Optional[dict] = None,
+        impedance_targets: list | None = None,
+        board_stackup: dict | None = None,
     ) -> dict[str, Any]:
         """One fab stack-up ply by ply, with optional trace widths for
         target impedances and an optional comparison against a board.
@@ -2601,9 +2596,9 @@ def register_design_tools(mcp) -> None:
     @mcp.tool()
     async def design_synthesize_rules(
         profile: dict,
-        plan_json: Union[str, dict] = "",
-        net_class_map: Optional[dict] = None,
-        options: Optional[dict] = None,
+        plan_json: str | dict = "",
+        net_class_map: dict | None = None,
+        options: dict | None = None,
     ) -> dict[str, Any]:
         """Synthesize PCB design rules + stackup ops from a fab profile.
 
@@ -2658,7 +2653,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_plan_hierarchy(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         max_parts_per_sheet: int = 20,
     ) -> dict[str, Any]:
         """Propose a multi-sheet hierarchy for a dense DesignPlan.
@@ -2693,7 +2688,7 @@ def register_design_tools(mcp) -> None:
 
     @mcp.tool()
     async def design_apply_hierarchy(
-        plan_json: Union[str, dict],
+        plan_json: str | dict,
         hierarchy: dict,
     ) -> dict[str, Any]:
         """Rewrite a DesignPlan onto the sheets a hierarchy proposes.

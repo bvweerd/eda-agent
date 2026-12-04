@@ -10,14 +10,13 @@ mark drawn as a plate stands proud of the face or wraps over its edge.
 
 from __future__ import annotations
 
-from eda_agent.bridge import altium_bridge as _altium_bridge
-
 import asyncio
 import importlib.util
 import math
 
 import pytest
 
+from eda_agent.bridge import altium_bridge as _altium_bridge
 from eda_agent.design import models3d as m
 from eda_agent.design.model_drawing import check_model_dims
 from eda_agent.tools import library as lib_tools
@@ -97,8 +96,8 @@ def test_a_seated_ball_is_cut_flat_at_the_board_and_the_underside():
 
 
 def test_a_package_bga_seats_its_balls_too():
-    from tests.design import _landpattern_cases as cases
     from eda_agent.design.landpattern import build_footprint
+    from tests.design import _landpattern_cases as cases
 
     spec = cases.bga80()
     plan = m.plan_model(spec, build_footprint(spec))

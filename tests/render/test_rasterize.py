@@ -10,8 +10,6 @@ exists.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from eda_agent.render import rasterize as R
 
 

@@ -26,7 +26,6 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
 
 #: Altium's resource folders (Windows LCIDs, as Altium names them) and
 #: the language each one is.
@@ -56,7 +55,7 @@ def plain_caption(text: str) -> str:
     return text.replace("&", "").strip().rstrip(".").rstrip(">").strip().lower()
 
 
-def install_dir() -> Optional[Path]:
+def install_dir() -> Path | None:
     """Altium's install folder: the override, the running X2.EXE, or the
     newest one under Program Files.
 
@@ -70,7 +69,7 @@ def install_dir() -> Optional[Path]:
 
 
 @lru_cache(maxsize=1)
-def _found_install() -> Optional[Path]:
+def _found_install() -> Path | None:
     exe = _running_altium_exe()
     if exe:
         return Path(exe).parent
@@ -79,7 +78,7 @@ def _found_install() -> Optional[Path]:
     return Path(found[-1]).parent if found else None
 
 
-def _running_altium_exe() -> Optional[str]:
+def _running_altium_exe() -> str | None:
     """X2.EXE's path, from the process that owns Altium's main window.
 
     Through the window rather than a process scan: a scan took over three
@@ -116,7 +115,7 @@ def _resources(install: Path) -> Path:
     return install / "System" / "Resources"
 
 
-def installed_languages(install: Optional[Path] = None) -> dict:
+def installed_languages(install: Path | None = None) -> dict:
     """{LCID folder: language} for the translations this install has."""
     install = install or install_dir()
     if install is None or not _resources(install).is_dir():
@@ -223,7 +222,7 @@ def _stamp(install: Path) -> str:
     return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
-def _cache_dir() -> Optional[Path]:
+def _cache_dir() -> Path | None:
     try:
         from ..config import get_config
         return Path(get_config().workspace_dir) / "cache" / "altium_ui"
@@ -267,7 +266,7 @@ def disk_cache_write(name: str, install: Path, value) -> None:
         pass
 
 
-def translations(english: str, install: Optional[Path] = None) -> dict:
+def translations(english: str, install: Path | None = None) -> dict:
     """{language: {captions}} Altium shows for an English caption."""
     install = install or install_dir()
     if install is None:
@@ -281,7 +280,7 @@ def translations(english: str, install: Optional[Path] = None) -> dict:
     return out
 
 
-def all_captions_for(english: str, install: Optional[Path] = None) -> set:
+def all_captions_for(english: str, install: Path | None = None) -> set:
     """The English caption and every translation of it, plain."""
     found = {plain_caption(english)}
     for texts in translations(english, install).values():
@@ -309,7 +308,7 @@ def windows_captions() -> dict:
     return out
 
 
-def language_of(captions, install: Optional[Path] = None) -> Optional[str]:
+def language_of(captions, install: Path | None = None) -> str | None:
     """Which language a set of captions on screen is in: "en", one of
     LANGUAGES, or None when nothing matches. Judged from the menu bar's
     top-level names, which every language translates."""

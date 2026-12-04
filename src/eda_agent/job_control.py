@@ -16,7 +16,6 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Optional
 
 
 class Cancelled(BaseException):
@@ -48,11 +47,11 @@ class Control:
 _local = threading.local()
 
 
-def bind(control: Optional[Control]) -> None:
+def bind(control: Control | None) -> None:
     _local.control = control
 
 
-def current() -> Optional[Control]:
+def current() -> Control | None:
     return getattr(_local, "control", None)
 
 

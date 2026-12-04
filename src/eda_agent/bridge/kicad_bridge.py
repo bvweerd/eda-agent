@@ -14,13 +14,18 @@ schematic is read and written through its file.
 from __future__ import annotations
 
 import os
-from typing import Any, Optional
+from typing import Any
 
 from . import kicad_api as api
 from .kicad_ipc import KiCadApiError, KiCadIpc, KiCadNotReachableError
 
-__all__ = ["KiCadBridge", "KiCadNotReachableError", "KiCadApiError",
-           "get_kicad_bridge", "reset_kicad_bridge"]
+__all__ = [
+    "KiCadApiError",
+    "KiCadBridge",
+    "KiCadNotReachableError",
+    "get_kicad_bridge",
+    "reset_kicad_bridge",
+]
 
 _mm = api.mm
 
@@ -29,7 +34,7 @@ class KiCadBridge:
     """The running KiCad, reconnecting when it has been closed and reopened."""
 
     def __init__(self) -> None:
-        self._ipc: Optional[KiCadIpc] = None
+        self._ipc: KiCadIpc | None = None
 
     # -- connection ---------------------------------------------------------
     def ipc(self) -> KiCadIpc:
@@ -416,7 +421,7 @@ class KiCadBridge:
         return {"saved": True}
 
 
-def _arc_length(start, mid, end) -> Optional[float]:
+def _arc_length(start, mid, end) -> float | None:
     """Length of the circular arc through three points, in mm."""
     import math
     (x1, y1), (x2, y2), (x3, y3) = start, mid, end
@@ -437,7 +442,7 @@ def _arc_length(start, mid, end) -> Optional[float]:
     return round(r * sweep, 6)
 
 
-_bridge: Optional[KiCadBridge] = None
+_bridge: KiCadBridge | None = None
 
 
 def get_kicad_bridge() -> KiCadBridge:

@@ -18,11 +18,11 @@ import math
 import os
 import shutil
 import tempfile
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from ..bridge import kicad_api as api
-from ..bridge.kicad_bridge import (KiCadApiError, KiCadNotReachableError,
-                                   get_kicad_bridge)
+from ..bridge.kicad_bridge import KiCadApiError, KiCadNotReachableError, get_kicad_bridge
 
 _FAILURES = (KiCadNotReachableError, KiCadApiError, ValueError, KeyError,
              TypeError, IndexError, OSError, RuntimeError)
@@ -45,7 +45,7 @@ def _board() -> api.KiCadBoard:
     return get_kicad_bridge().board()
 
 
-def _merge(items: Optional[list], shared: dict[str, Any]) -> list[dict[str, Any]]:
+def _merge(items: list | None, shared: dict[str, Any]) -> list[dict[str, Any]]:
     """Each item's arguments over the shared ones; one item when none given."""
     shared = {k: v for k, v in shared.items() if v is not None}
     if items is None:
@@ -111,7 +111,7 @@ def _create_all(board: api.KiCadBoard, built: list[tuple[int, Any]],
             replies = board.create([it for _, it in good])
         for (i, _), r in zip(good, replies, strict=False):
             if r["ok"]:
-                results[i] = {"ok": True, **{k: v for k, v in _brief(r["item"]).items()}}
+                results[i] = {"ok": True, **dict(_brief(r["item"]).items())}
             else:
                 results[i] = {"ok": False, "reason": f"KiCad refused it: {r['status']} "
                                                      f"{r.get('error', '')}".strip()}
@@ -174,10 +174,10 @@ def _inside(d: dict[str, Any], box: list[float]) -> bool:
     return bool(pts) and all(x1 <= p[0] <= x2 and y1 <= p[1] <= y2 for p in pts)
 
 
-def _find(board: api.KiCadBoard, *, kinds: Optional[list] = None, ids: Optional[list] = None,
-          nets: Optional[list] = None, layers: Optional[list] = None,
-          references: Optional[list] = None, selected: bool = False,
-          inside_mm: Optional[list] = None, net_classes: Optional[list] = None
+def _find(board: api.KiCadBoard, *, kinds: list | None = None, ids: list | None = None,
+          nets: list | None = None, layers: list | None = None,
+          references: list | None = None, selected: bool = False,
+          inside_mm: list | None = None, net_classes: list | None = None
           ) -> list[api.Item]:
     """The board items matching every filter given."""
     kinds = [str(k).lower() for k in (kinds or [])]
@@ -229,7 +229,7 @@ def _on_layers(d: dict[str, Any], want: set) -> bool:
     return False
 
 
-def _addressed(board: api.KiCadBoard, spec: dict[str, Any], fps: Optional[dict] = None
+def _addressed(board: api.KiCadBoard, spec: dict[str, Any], fps: dict | None = None
                ) -> list[api.Item]:
     """The items one modify/delete entry names: an id, a reference, or a
     reference and pad number."""
@@ -432,14 +432,14 @@ def register_kicad_board_tools(mcp) -> None:
 
     # -- reading ------------------------------------------------------------------
     @mcp.tool()
-    async def kicad_query_items(kinds: Optional[list[str]] = None,
-                                ids: Optional[list[str]] = None,
-                                nets: Optional[list[str]] = None,
-                                net_classes: Optional[list[str]] = None,
-                                layers: Optional[list[str]] = None,
-                                references: Optional[list[str]] = None,
+    async def kicad_query_items(kinds: list[str] | None = None,
+                                ids: list[str] | None = None,
+                                nets: list[str] | None = None,
+                                net_classes: list[str] | None = None,
+                                layers: list[str] | None = None,
+                                references: list[str] | None = None,
                                 selected: bool = False,
-                                inside_mm: Optional[list[float]] = None,
+                                inside_mm: list[float] | None = None,
                                 count_only: bool = False,
                                 limit: int = 500) -> dict[str, Any]:
         """Find board items in the open PCB and read them (mm, degrees).
@@ -500,9 +500,9 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_get_connected_items(ids: Optional[list[str]] = None,
+    async def kicad_get_connected_items(ids: list[str] | None = None,
                                         reference: str = "", pad: str = "",
-                                        kinds: Optional[list[str]] = None) -> dict[str, Any]:
+                                        kinds: list[str] | None = None) -> dict[str, Any]:
         """Copper connected to the given items (by id, or a footprint's pad
         by reference and pad number), as KiCad's connectivity sees it:
         tracks, arcs, vias, pads and zones touching it physically."""
@@ -520,8 +520,8 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_get_zone_fill(ids: Optional[list[str]] = None,
-                                  names: Optional[list[str]] = None) -> dict[str, Any]:
+    async def kicad_get_zone_fill(ids: list[str] | None = None,
+                                  names: list[str] | None = None) -> dict[str, Any]:
         """The filled copper of zones (by id or name; all zones when none
         given): per layer, each polygon's outline and holes in mm, plus its
         area in mm2. Empty when the zone is unfilled: refill first."""
@@ -562,7 +562,7 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_check_placement_collision(references: Optional[list[str]] = None,
+    async def kicad_check_placement_collision(references: list[str] | None = None,
                                               clearance_mm: float = 0.0) -> dict[str, Any]:
         """Footprints whose bodies overlap (bounding boxes without text,
         grown by clearance_mm), among the references given or all."""
@@ -631,8 +631,9 @@ def register_kicad_board_tools(mcp) -> None:
         saved with the project's rules, so unsaved edits count). Lists each
         violation with its type, severity, description, position and items,
         and the unconnected items grouped by net."""
-        from ..core.kicad_export import run_cli
         import json
+
+        from ..core.kicad_export import run_cli
 
         def prepare():
             br = get_kicad_bridge()
@@ -761,7 +762,7 @@ def register_kicad_board_tools(mcp) -> None:
 
     @mcp.tool()
     async def kicad_place_via_array(net: str, pitch_mm: float,
-                                    area_mm: Optional[list[float]] = None,
+                                    area_mm: list[float] | None = None,
                                     zone_id: str = "", clearance_mm: float = 0.2,
                                     diameter_mm: float = 0.6, drill_mm: float = 0.3,
                                     max_vias: int = 500, dry_run: bool = False,
@@ -954,9 +955,9 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_set_board_outline(points: Optional[list[list[float]]] = None,
-                                      rect_mm: Optional[list[float]] = None,
-                                      fit_components_margin_mm: Optional[float] = None,
+    async def kicad_set_board_outline(points: list[list[float]] | None = None,
+                                      rect_mm: list[float] | None = None,
+                                      fit_components_margin_mm: float | None = None,
                                       width_mm: float = 0.1, save: bool = False) -> dict[str, Any]:
         """Replace the board edge: every Edge.Cuts graphic is removed and one
         closed outline drawn. Give points (a polygon), rect_mm [x1,y1,x2,y2],
@@ -1006,9 +1007,9 @@ def register_kicad_board_tools(mcp) -> None:
 
     # -- changing -----------------------------------------------------------------
     @mcp.tool()
-    async def kicad_modify_items(items: Optional[list[dict[str, Any]]] = None,
-                                 where: Optional[dict[str, Any]] = None,
-                                 set: Optional[dict[str, Any]] = None,
+    async def kicad_modify_items(items: list[dict[str, Any]] | None = None,
+                                 where: dict[str, Any] | None = None,
+                                 set: dict[str, Any] | None = None,
                                  save: bool = False) -> dict[str, Any]:
         """Change fields of board items in one commit, keeping the rest.
 
@@ -1058,11 +1059,11 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_move_items(ids: Optional[list[str]] = None,
-                               references: Optional[list[str]] = None,
+    async def kicad_move_items(ids: list[str] | None = None,
+                               references: list[str] | None = None,
                                dx_mm: float = 0.0, dy_mm: float = 0.0,
                                rotate_deg: float = 0.0,
-                               about_mm: Optional[list[float]] = None,
+                               about_mm: list[float] | None = None,
                                save: bool = False) -> dict[str, Any]:
         """Move items (by id, or footprints by reference) by dx_mm, dy_mm,
         and/or turn them by rotate_deg counter-clockwise about about_mm
@@ -1102,8 +1103,8 @@ def register_kicad_board_tools(mcp) -> None:
     @mcp.tool()
     async def kicad_copy_items(ids: list[str], dx_mm: float = 0.0, dy_mm: float = 0.0,
                                count: int = 1, rotate_deg: float = 0.0,
-                               about_mm: Optional[list[float]] = None,
-                               net: Optional[str] = None, layer: Optional[str] = None,
+                               about_mm: list[float] | None = None,
+                               net: str | None = None, layer: str | None = None,
                                save: bool = False) -> dict[str, Any]:
         """Copy items (tracks, arcs, vias, shapes, text, zones, dimensions)
         count times, each copy offset by dx_mm, dy_mm and turned by
@@ -1143,8 +1144,8 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_delete_items(ids: Optional[list[str]] = None,
-                                 where: Optional[dict[str, Any]] = None,
+    async def kicad_delete_items(ids: list[str] | None = None,
+                                 where: dict[str, Any] | None = None,
                                  save: bool = False) -> dict[str, Any]:
         """Delete board items by id, or every item matching where (the
         filters of kicad_query_items, e.g. {"nets": ["SDA"], "kinds":
@@ -1312,7 +1313,7 @@ def register_kicad_board_tools(mcp) -> None:
 
     @mcp.tool()
     async def kicad_snap_components_to_grid(grid_mm: float = 0.5,
-                                            references: Optional[list[str]] = None,
+                                            references: list[str] | None = None,
                                             skip_locked: bool = True,
                                             save: bool = False) -> dict[str, Any]:
         """Move footprints (the references given, or all) to the nearest
@@ -1357,9 +1358,9 @@ def register_kicad_board_tools(mcp) -> None:
 
     # -- editor state ---------------------------------------------------------------
     @mcp.tool()
-    async def kicad_select_items(ids: Optional[list[str]] = None,
-                                 references: Optional[list[str]] = None,
-                                 nets: Optional[list[str]] = None,
+    async def kicad_select_items(ids: list[str] | None = None,
+                                 references: list[str] | None = None,
+                                 nets: list[str] | None = None,
                                  mode: str = "replace",
                                  highlight: bool = False) -> dict[str, Any]:
         """Select items in the PCB editor: by id, footprints by reference,
@@ -1424,9 +1425,9 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_set_board_layers(copper_layers: Optional[int] = None,
-                                     enable: Optional[list[str]] = None,
-                                     disable: Optional[list[str]] = None) -> dict[str, Any]:
+    async def kicad_set_board_layers(copper_layers: int | None = None,
+                                     enable: list[str] | None = None,
+                                     disable: list[str] | None = None) -> dict[str, Any]:
         """Set the board's copper layer count and enable or disable the
         technical and user layers (e.g. "User.1", "F.Adhes"). Copper layers
         are added or removed at the inside of the stack."""
@@ -1453,9 +1454,9 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_set_board_view(visible_layers: Optional[list[str]] = None,
-                                   show: Optional[list[str]] = None,
-                                   hide: Optional[list[str]] = None,
+    async def kicad_set_board_view(visible_layers: list[str] | None = None,
+                                   show: list[str] | None = None,
+                                   hide: list[str] | None = None,
                                    active_layer: str = "", inactive_layers: str = "",
                                    net_colors: str = "", ratsnest: str = "",
                                    board_flip: str = "") -> dict[str, Any]:
@@ -1502,10 +1503,10 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_set_title_block(title: Optional[str] = None, date: Optional[str] = None,
-                                    revision: Optional[str] = None,
-                                    company: Optional[str] = None,
-                                    comments: Optional[dict[str, str]] = None,
+    async def kicad_set_title_block(title: str | None = None, date: str | None = None,
+                                    revision: str | None = None,
+                                    company: str | None = None,
+                                    comments: dict[str, str] | None = None,
                                     save: bool = False) -> dict[str, Any]:
         """Set the board's title block: title, date, revision, company, and
         comments {"1": "...", ...} for comment1 to comment9. Fields not
@@ -1527,8 +1528,8 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_set_net_classes(items: Optional[list[dict[str, Any]]] = None,
-                                    delete: Optional[list[str]] = None) -> dict[str, Any]:
+    async def kicad_set_net_classes(items: list[dict[str, Any]] | None = None,
+                                    delete: list[str] | None = None) -> dict[str, Any]:
         """Add or change net classes (each item: name, and clearance_mm,
         track_width_mm, diff_pair_width_mm, diff_pair_gap_mm,
         via_diameter_mm, via_drill_mm, priority) live in the editor, or
@@ -1719,10 +1720,10 @@ def register_kicad_board_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_set_design_rules(constraints: Optional[dict[str, float]] = None,
-                                     rules: Optional[list[dict[str, Any]]] = None,
-                                     delete_rules: Optional[list[str]] = None,
-                                     netclass_patterns: Optional[list[dict[str, str]]] = None,
+    async def kicad_set_design_rules(constraints: dict[str, float] | None = None,
+                                     rules: list[dict[str, Any]] | None = None,
+                                     delete_rules: list[str] | None = None,
+                                     netclass_patterns: list[dict[str, str]] | None = None,
                                      replace_patterns: bool = False) -> dict[str, Any]:
         """Write design rules to the project files.
 

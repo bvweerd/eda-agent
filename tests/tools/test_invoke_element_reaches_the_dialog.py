@@ -53,7 +53,7 @@ def test_no_dialog_title_means_the_frontmost_dialog(tools, monkeypatch):
 def test_a_handleless_button_is_pressed_by_name_before_any_key(tools, monkeypatch):
     registered, uiauto = tools
     dialog = SimpleNamespace(hwnd=88, title="Silkscreen Preparation",
-                             find_button=lambda caption: None, buttons=lambda: [])
+                             find_button=lambda caption: None, buttons=list)
     monkeypatch.setattr(uiauto.windows, "dialogs", lambda pid: [dialog])
     monkeypatch.setattr(uiauto.windows, "wait_for_close", lambda hwnd, timeout=5.0: True)
     keys = []

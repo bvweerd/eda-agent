@@ -26,7 +26,7 @@ from tests.support import REPO
 
 ALTIUM = REPO / "scripts" / "altium"
 sys.path.insert(0, str(ALTIUM))
-import lint  # noqa: E402
+import lint
 
 
 def _routine(name: str) -> str:

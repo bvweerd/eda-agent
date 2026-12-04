@@ -148,7 +148,7 @@ def test_a_scope_naming_a_pad_is_evaluated():
     assert rs.unevaluated() == []
     rr = next(r for r in rs.rules if r.rule.name == "Clr_Side")
     pads = {p.name: p for p in b.pads}
-    from eda_agent.layout.rules import _eval, ObjectFacts
+    from eda_agent.layout.rules import ObjectFacts, _eval
     hit = [n for n in ("2", "3", "4")
            if _eval(rr.scope1, ObjectFacts("pad", pads[n].net, comp="U9", name=f"U9-{n}"))]
     assert hit == ["2", "3"]

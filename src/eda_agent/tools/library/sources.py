@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import os
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ... import dblib_direct
 from ...bridge import get_bridge
@@ -75,7 +75,7 @@ def register(mcp):
 
     @mcp.tool()
     async def lib_get_components(
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
         with_parameters: bool = False,
         with_designator: bool = False,
         exact_part_counts: bool = False,
@@ -129,7 +129,7 @@ def register(mcp):
     async def lib_search(
         query: str,
         search_type: str = "all",
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
         limit: int = 100,
         include_dblibs: bool = True,
     ) -> dict[str, Any]:
@@ -253,9 +253,9 @@ def register(mcp):
     @mcp.tool()
     async def lib_dblib_search(
         query: str,
-        library_path: Optional[str] = None,
-        table: Optional[str] = None,
-        fields: Optional[list[str]] = None,
+        library_path: str | None = None,
+        table: str | None = None,
+        fields: list[str] | None = None,
         limit: int = 50,
         max_rows: int = 20000,
     ) -> dict[str, Any]:
@@ -328,7 +328,7 @@ def register(mcp):
         library_path: str,
         table: str,
         key: str,
-        key_field: Optional[str] = None,
+        key_field: str | None = None,
     ) -> dict[str, Any]:
         """Every column of one row of a database library table.
 
@@ -385,9 +385,9 @@ def register(mcp):
         x: float,
         y: float,
         rotation: int = 0,
-        designator: Optional[str] = None,
-        sheet_path: Optional[str] = None,
-        part_id: Optional[int] = None,
+        designator: str | None = None,
+        sheet_path: str | None = None,
+        part_id: int | None = None,
     ) -> dict[str, Any]:
         """Place one database library (DbLib) part on a schematic sheet.
 
@@ -447,7 +447,7 @@ def register(mcp):
         rows: list[dict[str, Any]],
         library_path: str = "",
         table: str = "",
-        sheet_path: Optional[str] = None,
+        sheet_path: str | None = None,
     ) -> dict[str, Any]:
         """Place many database library (DbLib) rows on one sheet in ONE call.
 
@@ -527,8 +527,8 @@ def register(mcp):
     @mcp.tool()
     async def lib_get_component_details(
         component_name: str = "",
-        library_path: Optional[str] = None,
-        component_index: Optional[int] = None,
+        library_path: str | None = None,
+        component_index: int | None = None,
     ) -> dict[str, Any]:
         """Everything about one library symbol in one call: metadata, pins,
         parameters, models, and the style (font_id, color, is_hidden, x,
@@ -720,7 +720,7 @@ def register(mcp):
     async def lib_get_vault_component(
         design_item_id: str,
         vault: str = "",
-        lib_identifier_kind: Optional[int] = None,
+        lib_identifier_kind: int | None = None,
     ) -> dict[str, Any]:
         """Check one managed (Workspace) component can be placed, without placing it.
 
@@ -971,10 +971,7 @@ def register(mcp):
             {"ok": true, "count": N, "results": [{lcsc_id, mpn,
              manufacturer, package, description}]}.
         """
-        from eda_agent.libimport.easyeda.fetch import (
-            EasyEdaFetchError,
-            search_components,
-        )
+        from eda_agent.libimport.easyeda.fetch import EasyEdaFetchError, search_components
         try:
             rows = await asyncio.to_thread(search_components, query, limit)
         except EasyEdaFetchError as exc:
@@ -1135,10 +1132,7 @@ def register(mcp):
             parse_component,
             symbol_to_kicad_sym,
         )
-        from eda_agent.libimport.easyeda.fetch import (
-            EasyEdaFetchError,
-            fetch_component_json,
-        )
+        from eda_agent.libimport.easyeda.fetch import EasyEdaFetchError, fetch_component_json
 
         if not lcsc_id and not payload_path:
             return {"ok": False,
@@ -1188,9 +1182,7 @@ def register(mcp):
                     # material library inlined; model3d converts it to
                     # the VRML KiCad renders natively.
                     try:
-                        from eda_agent.libimport.easyeda.fetch import (
-                            fetch_3d_model,
-                        )
+                        from eda_agent.libimport.easyeda.fetch import fetch_3d_model
                         from eda_agent.libimport.easyeda.model3d import (
                             obj_to_wrl,
                             parse_easyeda_obj,

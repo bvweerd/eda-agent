@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from eda_agent.libimport.easyeda.shapes import (
     EASYEDA_UNIT_MIL,
@@ -59,8 +59,8 @@ class EasyEdaFootprint:
 
     name: str = ""
     shapes: list[EeShape] = field(default_factory=list)
-    model_3d_uuid: Optional[str] = None
-    model_3d_name: Optional[str] = None
+    model_3d_uuid: str | None = None
+    model_3d_name: str | None = None
     #: Reference to a 3D model FILE, as the source recorded it. KiCad
     #: writes "${KICAD10_3DMODEL_DIR}/Lib.3dshapes/Name.step", which
     #: resolves to a real STEP file, and Altium's linker wants STEP. The
@@ -81,7 +81,7 @@ class EasyEdaComponent:
     #: states it; blank when it does not say.
     jlc_part_class: str = ""
     #: LCSC stock when the source reports it, else None (not zero).
-    lcsc_stock: Optional[int] = None
+    lcsc_stock: int | None = None
     mpn: str = ""
     manufacturer: str = ""
     package: str = ""
@@ -104,8 +104,8 @@ class EasyEdaComponent:
     #: requested. Meaningless when all units were read (the pins carry
     #: their own), and left at 1 by sources with no sub-part concept.
     unit: int = 1
-    symbol: Optional[EasyEdaSymbol] = None
-    footprint: Optional[EasyEdaFootprint] = None
+    symbol: EasyEdaSymbol | None = None
+    footprint: EasyEdaFootprint | None = None
     warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -184,7 +184,7 @@ def _to_mils_yup(shapes: list[EeShape], ox: float, oy: float) -> None:
             # neutral direction d = (-cos t, +sin t)   [Y-up]
             #                     = (cos(180 - t), sin(180 - t))
             s.rotation = (180.0 - s.rotation) % 360.0
-        elif kind in ("rect",):
+        elif kind == "rect":
             # Rect y is the TOP edge on a Y-down canvas; after flipping
             # it becomes the BOTTOM edge, which is what Y-up consumers
             # expect from (x, y, w, h).

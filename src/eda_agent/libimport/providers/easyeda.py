@@ -22,11 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from eda_agent.libimport.providers.base import (
-    PartHit,
-    ProviderError,
-    ProviderUnavailable,
-)
+from eda_agent.libimport.providers.base import PartHit, ProviderError, ProviderUnavailable
 
 __all__ = ["EasyEdaProvider"]
 
@@ -55,10 +51,7 @@ class EasyEdaProvider:
             "number still works.")
 
     def fetch(self, part_id: str) -> dict[str, Any]:
-        from eda_agent.libimport.easyeda.fetch import (
-            EasyEdaFetchError,
-            fetch_component_json,
-        )
+        from eda_agent.libimport.easyeda.fetch import EasyEdaFetchError, fetch_component_json
 
         try:
             return fetch_component_json(str(part_id))

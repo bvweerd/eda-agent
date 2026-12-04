@@ -72,7 +72,7 @@ def test_the_gated_stages_are_the_four_layout_stages():
 def test_the_audit_check_names_are_the_ones_the_audits_run():
     from eda_agent.layout.audit import CHECKS
 
-    assert AUDIT_CHECKS == tuple(CHECKS)
+    assert tuple(CHECKS) == AUDIT_CHECKS
 
 
 def test_every_number_a_gate_names_is_one_the_audits_report():

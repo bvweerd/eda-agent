@@ -9,14 +9,13 @@ and putting that right took a write per primitive.
 """
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 
 import pytest
 
 from eda_agent.tools import library as lib_mod
 from eda_agent.tools.registry import ToolRegistry
+from tests.support import patch_tool_name
 
 LEFT = [{"designator": "1", "name": "1"}, {"designator": "2", "name": "2"}]
 RIGHT = [{"designator": "3", "name": "3"}]

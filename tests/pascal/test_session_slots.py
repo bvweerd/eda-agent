@@ -138,8 +138,8 @@ def test_a_queued_request_waits_past_its_window(bridge, tmp_path):
             time.sleep(0.2)
         (tmp_path / f"request_{rid}.json").unlink()
         (tmp_path / f"response_{rid}.json").write_text(
-            '{"protocol_version": 2, "id": "%s", "success": true, '
-            '"data": {"ok": 1}, "error": null}' % rid)
+            f'{{"protocol_version": 2, "id": "{rid}", "success": true, '
+            '"data": {"ok": 1}, "error": null}')
         stop.set()
 
     t = threading.Thread(target=altium_busy_with_another_session)

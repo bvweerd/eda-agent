@@ -7,21 +7,20 @@ microstrip FR4 ~= 138-148 ps/in; the famous "~1 inch per nanosecond" critical
 length; the classic 100/100 ohm Thevenin pair on a 50 ohm line at 3.3 V.
 """
 
-import math
 
 import pytest
 
 from eda_agent.design.signal_integrity import (
-    effective_dielectric_constant,
-    propagation_delay_ns_per_inch,
-    flight_time_ns,
-    critical_length,
-    is_electrically_long,
-    series_termination,
-    parallel_termination,
-    thevenin_termination,
     ac_termination,
+    critical_length,
+    effective_dielectric_constant,
+    flight_time_ns,
+    is_electrically_long,
+    parallel_termination,
+    propagation_delay_ns_per_inch,
     recommend_termination,
+    series_termination,
+    thevenin_termination,
 )
 
 

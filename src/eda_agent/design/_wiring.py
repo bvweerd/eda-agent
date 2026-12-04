@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Optional
 
 from eda_agent.design.plan import DesignPlan, Net, Part
 
@@ -34,14 +33,14 @@ def _sheet_path(project_path: Path, sheet_name: str) -> Path:
     return project_path.parent / f"{project_path.stem}__{sheet_name}.SchDoc"
 
 
-def _bom_lookup(plan: DesignPlan) -> dict[str, tuple[Optional[str], Optional[str]]]:
+def _bom_lookup(plan: DesignPlan) -> dict[str, tuple[str | None, str | None]]:
     """Map refdes -> (manufacturer, mpn) drawn from plan.bom for fallback.
 
     Built once per execution so the per-part lookup is O(1). Multiple BomLines
     can reference the same refdes only if there's a planner bug; first match
     wins.
     """
-    lookup: dict[str, tuple[Optional[str], Optional[str]]] = {}
+    lookup: dict[str, tuple[str | None, str | None]] = {}
     for line in plan.bom:
         for refdes in line.refdes_list:
             lookup.setdefault(refdes, (line.manufacturer, line.mpn))
@@ -50,7 +49,7 @@ def _bom_lookup(plan: DesignPlan) -> dict[str, tuple[Optional[str], Optional[str
 
 def _part_parameters(
     part: Part,
-    bom_lookup: dict[str, tuple[Optional[str], Optional[str]]],
+    bom_lookup: dict[str, tuple[str | None, str | None]],
 ) -> dict[str, str]:
     """Build the parameter sub-object the Pascal handler will stamp.
 
@@ -62,7 +61,7 @@ def _part_parameters(
     mfr = part.manufacturer or bom_mfr
     mpn = part.mpn or bom_mpn
 
-    candidate: dict[str, Optional[str]] = {
+    candidate: dict[str, str | None] = {
         "Value": part.value,
         "Manufacturer": mfr,
         "Manufacturer Part Number": mpn,
@@ -107,7 +106,7 @@ def _is_power_net(net: Net) -> bool:
 
 def _net_representation(
     net: Net,
-    refdes_to_zone: dict[str, Optional[str]],
+    refdes_to_zone: dict[str, str | None],
 ) -> str:
     """Pick the visual representation for a net per discipline rule 3.
 

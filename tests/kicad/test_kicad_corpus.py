@@ -158,11 +158,11 @@ def findings():
     for path in sorted(root.glob("*.kicad_sym")):
         text = path.read_text(encoding="utf-8", errors="replace")
         lib = path.stem
-        names = re.findall(r'^\t\(symbol "([^"]+)"', text, re.M)
+        names = re.findall(r'^\t\(symbol "([^"]+)"', text, re.MULTILINE)
         for name in names[:_PER_LIBRARY]:
             block = re.search(
                 r'^\t\(symbol "' + re.escape(name)
-                + r'"(.*?)(?=^\t\(symbol "|\Z)', text, re.S | re.M)
+                + r'"(.*?)(?=^\t\(symbol "|\Z)', text, re.DOTALL | re.MULTILINE)
             is_derived = bool(block) and '(extends "' in block.group(1)
 
             try:
@@ -198,9 +198,7 @@ def findings():
             # which nothing else does: lib_easyeda_import(target=kicad)
             # uses this writer, and its only other cover is fixtures.
             try:
-                from eda_agent.libimport.easyeda.kicad import (
-                    symbol_to_kicad_sym,
-                )
+                from eda_agent.libimport.easyeda.kicad import symbol_to_kicad_sym
 
                 again = read_kicad_symbol(symbol_to_kicad_sym(comp))
             except Exception as exc:  # noqa: BLE001
@@ -527,9 +525,7 @@ def fp_findings():
             # hole on any horizontal slot), and a falsy-zero corner ratio
             # rounding pads the source left square.
             try:
-                from eda_agent.libimport.easyeda.kicad import (
-                    footprint_to_kicad_mod,
-                )
+                from eda_agent.libimport.easyeda.kicad import footprint_to_kicad_mod
 
                 again = read_kicad_footprint(footprint_to_kicad_mod(comp))
             except Exception as exc:  # noqa: BLE001

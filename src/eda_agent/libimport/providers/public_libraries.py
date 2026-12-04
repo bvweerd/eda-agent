@@ -44,11 +44,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from eda_agent.libimport.providers.base import (
-    PartHit,
-    ProviderError,
-    ProviderUnavailable,
-)
+from eda_agent.libimport.providers.base import PartHit, ProviderError, ProviderUnavailable
 
 __all__ = ["PublicLibrariesProvider"]
 

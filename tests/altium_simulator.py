@@ -18,14 +18,11 @@ The simulator mirrors the behavior of:
 
 import json
 import os
-import re
 import string
 import threading
 import time
 import traceback
 from pathlib import Path
-from typing import Any, Optional
-
 
 _VALID_ID_CHARS = set(string.ascii_letters + string.digits + "-_")
 
@@ -60,8 +57,8 @@ class MockComponent:
         footprint: str = "",
         lib_ref: str = "",
         sheet: str = "",
-        parameters: Optional[dict[str, str]] = None,
-        pins: Optional[list[dict[str, str]]] = None,
+        parameters: dict[str, str] | None = None,
+        pins: list[dict[str, str]] | None = None,
     ):
         self.designator = designator
         self.comment = comment
@@ -143,7 +140,7 @@ class MockBoard:
 class MockSchObject:
     """Mirrors an ISch_GraphicalObject with late-bound properties."""
 
-    def __init__(self, object_id: int, props: Optional[dict[str, str]] = None):
+    def __init__(self, object_id: int, props: dict[str, str] | None = None):
         self.object_id = object_id
         self.properties: dict[str, str] = props or {}
 
@@ -163,9 +160,9 @@ class MockProject:
         self,
         project_name: str,
         project_path: str,
-        documents: Optional[list[MockDocument]] = None,
-        parameters: Optional[list[dict[str, str]]] = None,
-        components: Optional[list[MockComponent]] = None,
+        documents: list[MockDocument] | None = None,
+        parameters: list[dict[str, str]] | None = None,
+        components: list[MockComponent] | None = None,
     ):
         self.project_name = project_name
         self.project_path = project_path
@@ -181,7 +178,7 @@ class MockLibComponent:
         self,
         name: str,
         description: str = "",
-        parameters: Optional[dict[str, str]] = None,
+        parameters: dict[str, str] | None = None,
     ):
         self.name = name
         self.description = description
@@ -230,7 +227,7 @@ def _build_error_response(
     error_msg = error_msg.replace("\r", "\\r")
     error_msg = error_msg.replace("\n", "\\n")
     error_msg = error_msg.replace("\t", "\\t")
-    details_field = details_json if details_json else "null"
+    details_field = details_json or "null"
     return (
         '{"protocol_version":' + str(SIM_PROTOCOL_VERSION) + ','
         '"id":"' + request_id + '",'
@@ -306,7 +303,7 @@ def _pad_shape_word(raw: str) -> str:
 def _pad_shape_refusal(words: str) -> str:
     """Mirrors PadShapeRefusal."""
     return ("shape must be round, rectangular, octagonal or roundrect "
-            "(got: %s)" % words)
+            f"(got: {words})")
 
 
 def _int_or_zero(text: str) -> int:
@@ -361,7 +358,7 @@ class AltiumSimulator:
         self.workspace_dir = Path(workspace_dir)
         self.workspace_dir.mkdir(parents=True, exist_ok=True)
         self.running = False
-        self._thread: Optional[threading.Thread] = None
+        self._thread: threading.Thread | None = None
         self._poll_interval = 0.01  # 10ms for fast tests
         #: Anything the poll loop caught. Empty is the normal
         #: state; a non-empty list explains a timeout that would
@@ -625,7 +622,7 @@ class AltiumSimulator:
             path.write_text(
                 _build_error_response(request_id, code, message),
                 encoding="utf-8")
-        except (IOError, OSError):
+        except OSError:
             pass
 
     def _trace(self, did: bool, gap_ms: float) -> None:
@@ -649,8 +646,7 @@ class AltiumSimulator:
         try:
             with open(self.workspace_dir / "sim_trace.log", "a",
                       encoding="utf-8") as handle:
-                handle.write("%.3f did=%s gap=%.0fms\n"
-                             % (time.time(), did, gap_ms))
+                handle.write(f"{time.time():.3f} did={did} gap={gap_ms:.0f}ms\n")
         except Exception:
             pass
 
@@ -670,7 +666,7 @@ class AltiumSimulator:
         "polling loop dead", letting legitimately slow handlers run past
         the per-call deadline without false timeouts.
         """
-        request_path: Optional[Path] = None
+        request_path: Path | None = None
         for entry in self.workspace_dir.glob("request_*.json"):
             request_path = entry
             break
@@ -700,7 +696,7 @@ class AltiumSimulator:
         try:
             # utf-8-sig, as LoadFromStream does: the bridge writes a mark.
             content = request_path.read_text(encoding="utf-8-sig")
-        except (IOError, OSError, UnicodeDecodeError) as exc:
+        except (OSError, UnicodeDecodeError) as exc:
             key = str(request_path)
             attempts = self._read_failures.get(key, 0) + 1
             self._read_failures[key] = attempts
@@ -749,7 +745,7 @@ class AltiumSimulator:
                 json.dumps({"started_ms": int(time.monotonic() * 1000)}),
                 encoding="utf-8",
             )
-        except (IOError, OSError):
+        except OSError:
             pass
 
         try:
@@ -794,7 +790,7 @@ class AltiumSimulator:
             response_path = self.workspace_dir / f"response_{request_id}.json"
             try:
                 response_path.write_text(response_content, encoding="utf-8")
-            except (IOError, OSError):
+            except OSError:
                 pass
         finally:
             # Delete progress AFTER the response is written so there is never
@@ -902,7 +898,7 @@ class AltiumSimulator:
     # Project commands (mirrors Project.pas)
     # ------------------------------------------------------------------
 
-    def _get_project(self, params: dict) -> Optional[MockProject]:
+    def _get_project(self, params: dict) -> MockProject | None:
         """Find a project by path or return the focused one."""
         project_path = params.get("project_path", "")
         project_path = project_path.replace("\\\\", "\\")
@@ -932,13 +928,7 @@ class AltiumSimulator:
                 rid, '{"projects":[' + ",".join(items) + '],"count":'
                 + str(len(items)) + '}')
 
-        elif action == "save":
-            project = self._get_project(params)
-            if project is None:
-                return _build_error_response(rid, "PROJECT_NOT_FOUND", "Project not found")
-            return _build_success_response(rid, '{"success":true}')
-
-        elif action == "close":
+        elif action == "save" or action == "close":
             project = self._get_project(params)
             if project is None:
                 return _build_error_response(rid, "PROJECT_NOT_FOUND", "Project not found")
@@ -1212,7 +1202,7 @@ class AltiumSimulator:
             name = params.get("component_name", "")
             pins = [p for p in self.lib_pins if p.get("component") == name]
             body = ",".join(
-                '{"designator":"%s","name":"%s"}' % (
+                '{{"designator":"{}","name":"{}"}}'.format(
                     _escape_json_string(p["designator"]),
                     _escape_json_string(p["name"])) for p in pins)
             return _build_success_response(
@@ -1449,10 +1439,7 @@ class AltiumSimulator:
                 '{"success":true,"designator":"' + _escape_json_string(designator) + '"}'
             )
 
-        elif action == "add_footprint_track":
-            return _build_success_response(rid, '{"success":true}')
-
-        elif action == "add_footprint_arc":
+        elif action == "add_footprint_track" or action == "add_footprint_arc":
             return _build_success_response(rid, '{"success":true}')
 
         elif action == "link_footprint":
@@ -1474,11 +1461,11 @@ class AltiumSimulator:
             for p in self.lib_pads:
                 rows.append(
                     '{"name":"' + _escape_json_string(p.get("designator", "")) + '",'
-                    '"x_mm":%.6f,"y_mm":%.6f,"w_mm":%.6f,"h_mm":%.6f,' % (
+                    '"x_mm":{:.6f},"y_mm":{:.6f},"w_mm":{:.6f},"h_mm":{:.6f},'.format(
                         _mm(p.get("x")), _mm(p.get("y")),
                         _mm(p.get("x_size")), _mm(p.get("y_size")))
                     + '"shape":"' + _escape_json_string(p.get("shape", "")) + '",'
-                    + '"rotation":%.3f}' % float(p.get("rotation") or 0))
+                    + '"rotation":{:.3f}}}'.format(float(p.get("rotation") or 0)))
             fp = params.get("footprint_name", "")
             return _build_success_response(
                 rid, '{"name":"' + _escape_json_string(fp) + '","pad_count":'
@@ -1577,7 +1564,7 @@ class AltiumSimulator:
             failed = 0
             line_num = 0
             try:
-                with open(batch_path, "r", encoding="latin-1") as f:
+                with open(batch_path, encoding="latin-1") as f:
                     for line in f:
                         line = line.rstrip("\n").rstrip("\r")
                         line_num += 1
@@ -1606,7 +1593,7 @@ class AltiumSimulator:
                         else:
                             comp_found.parameters[param_name] = param_value
                             created += 1
-            except (IOError, OSError):
+            except OSError:
                 failed += 1
             data = ('{"updated":' + str(updated) +
                     ',"created":' + str(created) +
@@ -1625,7 +1612,7 @@ class AltiumSimulator:
             failed = 0
             line_num = 0
             try:
-                with open(batch_path, "r", encoding="latin-1") as f:
+                with open(batch_path, encoding="latin-1") as f:
                     for line in f:
                         line = line.rstrip("\n").rstrip("\r")
                         line_num += 1
@@ -1646,7 +1633,7 @@ class AltiumSimulator:
                             continue
                         comp_found.name = new_name
                         renamed += 1
-            except (IOError, OSError):
+            except OSError:
                 failed += 1
             data = ('{"renamed":' + str(renamed) +
                     ',"failed":' + str(failed) +
@@ -1886,7 +1873,6 @@ class AltiumSimulator:
 
         # For project scope, add _doc and sheets_processed
         is_project = scope.startswith("project")
-        doc_path = "C:\\Projects\\TestProject\\Sheet1.SchDoc" if not is_project else ""
 
         items = []
         count = 0
@@ -1959,7 +1945,7 @@ class AltiumSimulator:
     def _gen_create_object(self, params: dict, rid: str) -> str:
         obj_type_str = params.get("object_type", "")
         props_str = params.get("properties", "")
-        container = params.get("container", "document")
+        params.get("container", "document")
 
         obj_type_int = self._resolve_object_type(obj_type_str)
         if obj_type_int == -1:
@@ -2051,15 +2037,14 @@ class AltiumSimulator:
                     "true" if restore else "false",
                     len([d for d in desigs.split("|") if d]),
                     len(matched), pads_changed,
-                    ",".join('{"designator":"%s","pads_changed":2}'
-                             % _escape_json_string(d) for d in matched))))
+                    ",".join(f'{{"designator":"{_escape_json_string(d)}","pads_changed":2}}' for d in matched))))
 
         if action == "get_components":
             mode = (params.get("body_heights") or "max").strip().lower()
             if mode not in ("max", "all"):
                 return _build_error_response(
                     rid, "BAD_BODY_HEIGHTS",
-                    'body_heights must be max or all, got "%s"' % mode)
+                    f'body_heights must be max or all, got "{mode}"')
             items = []
             for c in board.components:
                 x1, y1 = c.x - c.width // 2, c.y - c.height // 2

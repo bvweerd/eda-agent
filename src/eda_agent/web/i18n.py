@@ -23,7 +23,6 @@ import sys
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
 
 from ..ui import altium_locale
 
@@ -75,7 +74,7 @@ def _altium_prefs() -> dict:
                 return out
 
 
-def _windows_lcid(system_locale: bool) -> Optional[int]:
+def _windows_lcid(system_locale: bool) -> int | None:
     try:
         k32 = ctypes.windll.kernel32
         return int(k32.GetSystemDefaultLCID() if system_locale
@@ -148,4 +147,4 @@ UNTRANSLATED = ("Alt", "Enter", "Esc", "PageDown", "Shift", "Space",
                 "J / →", "K / ←", "EDA Agent", "PCB", "IC", "audit.*")
 
 
-__all__ = ["altium_language", "available", "catalog", "NAMES"]
+__all__ = ["NAMES", "altium_language", "available", "catalog"]

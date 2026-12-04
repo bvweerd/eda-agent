@@ -12,7 +12,7 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...bridge.path_spelling import same_file
@@ -136,21 +136,21 @@ def register(mcp):
         name: str,
         pattern: str = "interdigitated",
         fingers: int = 5,
-        finger_width: Optional[float] = None,
-        gap: Optional[float] = None,
-        finger_length: Optional[float] = None,
-        bus_width: Optional[float] = None,
+        finger_width: float | None = None,
+        gap: float | None = None,
+        finger_length: float | None = None,
+        bus_width: float | None = None,
         round_tips: bool = True,
-        segments: Optional[int] = None,
-        segment_width: Optional[float] = None,
-        height: Optional[float] = None,
+        segments: int | None = None,
+        segment_width: float | None = None,
+        height: float | None = None,
         teeth: int = 2,
-        outer_diameter: Optional[float] = None,
-        inner_diameter: Optional[float] = None,
+        outer_diameter: float | None = None,
+        inner_diameter: float | None = None,
         turns: int = 6,
-        trace_width: Optional[float] = None,
-        run_length: Optional[float] = None,
-        pad_size: Optional[float] = None,
+        trace_width: float | None = None,
+        run_length: float | None = None,
+        pad_size: float | None = None,
         layer: str = "TopLayer",
         dielectric_constant: float = 4.4,
         description: str = "",
@@ -289,7 +289,7 @@ def register(mcp):
         rows: int = 0,
         cols: int = 0,
         exposed_pad: float = 0.0,
-        skip: list[str] = None,
+        skip: list[str] | None = None,
         tab_w: float = 0.0,
         tab_h: float = 0.0,
         description: str = "",
@@ -412,7 +412,7 @@ def register(mcp):
         description: str = "",
         assembly_layer: str = "",
         courtyard_layer: str = "",
-        drafting: Optional[dict[str, Any]] = None,
+        drafting: dict[str, Any] | None = None,
         set_height: bool = True,
         model_3d: str = "auto",
         library_path: str = "",
@@ -791,8 +791,8 @@ def register(mcp):
         designator: str,
         x: float,
         y: float,
-        x_size: Optional[float] = None,
-        y_size: Optional[float] = None,
+        x_size: float | None = None,
+        y_size: float | None = None,
         hole_size: float = 0,
         shape: str = "rectangular",
         layer: str = "TopLayer",
@@ -800,7 +800,7 @@ def register(mcp):
         corner_radius: int = 25,
         footprint_name: str = "",
         units: str = "mil",
-        corner_radius_length: Optional[float] = None,
+        corner_radius_length: float | None = None,
         compared: str = "",
     ) -> dict[str, Any]:
         """Add a pad to a footprint: the named one, or the current one.
@@ -989,19 +989,19 @@ def register(mcp):
         library_path: str = "",
         footprint_name: str = "",
         units: str = "mil",
-        hole_size: Optional[float] = None,
-        size: Optional[float] = None,
-        dia_mid: Optional[float] = None,
-        dia_bottom: Optional[float] = None,
-        stack_mode: Optional[str] = None,
-        tenting_top: Optional[bool] = None,
-        tenting_bottom: Optional[bool] = None,
-        mask_expansion: Optional[float] = None,
-        mask_bottom_expansion: Optional[float] = None,
-        mask_separate: Optional[bool] = None,
-        mask_manual: Optional[bool] = None,
-        mask_from_hole_edge: Optional[bool] = None,
-        structure_type: Optional[int | str] = None,
+        hole_size: float | None = None,
+        size: float | None = None,
+        dia_mid: float | None = None,
+        dia_bottom: float | None = None,
+        stack_mode: str | None = None,
+        tenting_top: bool | None = None,
+        tenting_bottom: bool | None = None,
+        mask_expansion: float | None = None,
+        mask_bottom_expansion: float | None = None,
+        mask_separate: bool | None = None,
+        mask_manual: bool | None = None,
+        mask_from_hole_edge: bool | None = None,
+        structure_type: int | str | None = None,
     ) -> dict[str, Any]:
         """Modify one via inside a footprint of an open PCB library.
 
@@ -1111,10 +1111,10 @@ def register(mcp):
         kind: str = "both",
         layer: str = "",
         selected: bool = False,
-        solder_mode: Optional[str] = None,
-        solder_expansion: Optional[float] = None,
-        paste_mode: Optional[str] = None,
-        paste_expansion: Optional[float] = None,
+        solder_mode: str | None = None,
+        solder_expansion: float | None = None,
+        paste_mode: str | None = None,
+        paste_expansion: float | None = None,
     ) -> dict[str, Any]:
         """Set the solder and paste mask of the fills and regions in a
         footprint of an open PCB library (Altium's Solder / Paste Mask
@@ -1334,7 +1334,7 @@ def register(mcp):
         y1: float,
         x2: float,
         y2: float,
-        width: Optional[float] = None,
+        width: float | None = None,
         layer: str = "TopOverlay",
         footprint_name: str = "",
         units: str = "mil",
@@ -1546,12 +1546,12 @@ def register(mcp):
         radius: float,
         start_angle: float = 0,
         end_angle: float = 360,
-        width: Optional[float] = None,
+        width: float | None = None,
         layer: str = "TopOverlay",
         footprint_name: str = "",
         units: str = "mil",
         keepout: bool = False,
-        keepout_for: Optional[list[str]] = None,
+        keepout_for: list[str] | None = None,
     ) -> dict[str, Any]:
         """Add an arc to the current footprint.
 
@@ -1611,14 +1611,14 @@ def register(mcp):
         text: str,
         x: float = 0,
         y: float = 0,
-        size: Optional[float] = None,
-        width: Optional[float] = None,
+        size: float | None = None,
+        width: float | None = None,
         rotation: int = 0,
         layer: str = "TopOverlay",
         use_ttfont: bool = False,
         mirror: bool = False,
-        library_path: Optional[str] = None,
-        component_name: Optional[str] = None,
+        library_path: str | None = None,
+        component_name: str | None = None,
         units: str = "mil",
     ) -> dict[str, Any]:
         """Add a text primitive to a PcbLib footprint.
@@ -1670,7 +1670,7 @@ def register(mcp):
 
     @mcp.tool()
     async def lib_get_footprints(
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
     ) -> dict[str, Any]:
         """Enumerate every footprint in a PcbLib.
 
@@ -1699,8 +1699,8 @@ def register(mcp):
 
     @mcp.tool()
     async def lib_audit_footprint_policies(
-        library_path: Optional[str] = None,
-        policy: Optional[dict] = None,
+        library_path: str | None = None,
+        policy: dict | None = None,
     ) -> dict[str, Any]:
         """Sweep a PcbLib and flag footprints that break the library's own
         conventions: inconsistent layer usage, pad rules, pin-1 markings,
@@ -1724,10 +1724,7 @@ def register(mcp):
         extruded, cylinder or sphere bodies and the Config tab does not
         allow basic 3D models: tell the user and ask before replacing any.
         """
-        from ...design.footprint_policy import (
-            audit_footprint_library,
-            plan_footprint_fixes,
-        )
+        from ...design.footprint_policy import audit_footprint_library, plan_footprint_fixes
         from ...preferences import basic_3d_models_report, is_basic_3d_model
 
         bridge = get_bridge()
@@ -1745,7 +1742,7 @@ def register(mcp):
 
     @mcp.tool()
     async def lib_convert_designators_to_stroke(
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
     ) -> dict[str, Any]:
         """Convert every TrueType ``.Designator`` in a PcbLib to a stroke font.
 
@@ -1782,7 +1779,7 @@ def register(mcp):
     @mcp.tool()
     async def lib_probe_designator(
         footprint_name: str,
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
     ) -> dict[str, Any]:
         """Diagnostic: dump one footprint's raw designator geometry.
 
@@ -1802,13 +1799,13 @@ def register(mcp):
 
     @mcp.tool()
     async def lib_fix_designators(
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
         dry_run: bool = True,
         fix_layer: bool = True,
         fix_center: bool = True,
         fix_height: bool = False,
         add_missing: bool = False,
-        policy: Optional[dict] = None,
+        policy: dict | None = None,
     ) -> dict[str, Any]:
         """Bring every footprint's ``.Designator`` onto the library's OWN
         convention: the layer, height and centring the majority already use.
@@ -2008,7 +2005,7 @@ def register(mcp):
     @mcp.tool()
     async def lib_set_mech_layers(
         layers: list[dict[str, Any]],
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
         tidy_pairs: bool = False,
         timeout: float = 180.0,
     ) -> dict[str, Any]:
@@ -2249,7 +2246,7 @@ def register(mcp):
     async def lib_move_footprints(
         source_pcblib: str,
         dest_pcblib: str,
-        names: Optional[list[str]] = None,
+        names: list[str] | None = None,
         name_regex: str = "",
         delete_from_source: bool = True,
         overwrite: bool = False,
@@ -2459,10 +2456,10 @@ def register(mcp):
     @mcp.tool()
     async def lib_redraw_assembly(
         layer: str,
-        footprint_names: Optional[list[str]] = None,
+        footprint_names: list[str] | None = None,
         outline_from: str = "auto",
         courtyard_layer: str = "",
-        width: Optional[float] = None,
+        width: float | None = None,
         designator: bool = True,
         text_height: float = 0,
         replace: bool = True,
@@ -2742,35 +2739,35 @@ def register(mcp):
         pad_name: str = "",
         selected: bool = False,
         id: str = "",
-        x_mm: Optional[float] = None,
-        y_mm: Optional[float] = None,
+        x_mm: float | None = None,
+        y_mm: float | None = None,
         library_path: str = "",
         units: str = "mil",
-        x_size: Optional[float] = None,
-        y_size: Optional[float] = None,
-        bottom_x_size: Optional[float] = None,
-        bottom_y_size: Optional[float] = None,
-        shape: Optional[str] = None,
-        corner_radius_pct: Optional[float] = None,
-        stack_mode: Optional[str] = None,
-        rotation: Optional[float] = None,
-        hole_type: Optional[str] = None,
-        hole_size: Optional[float] = None,
-        hole_width: Optional[float] = None,
-        hole_rotation: Optional[float] = None,
-        plated: Optional[bool] = None,
-        paste_expansion: Optional[float] = None,
-        paste_manual: Optional[bool] = None,
-        mask_expansion: Optional[float] = None,
-        mask_bottom_expansion: Optional[float] = None,
-        mask_separate: Optional[bool] = None,
-        mask_manual: Optional[bool] = None,
-        mask_from_hole_edge: Optional[bool] = None,
-        paste_top_enabled: Optional[bool] = None,
-        x: Optional[float] = None,
-        y: Optional[float] = None,
+        x_size: float | None = None,
+        y_size: float | None = None,
+        bottom_x_size: float | None = None,
+        bottom_y_size: float | None = None,
+        shape: str | None = None,
+        corner_radius_pct: float | None = None,
+        stack_mode: str | None = None,
+        rotation: float | None = None,
+        hole_type: str | None = None,
+        hole_size: float | None = None,
+        hole_width: float | None = None,
+        hole_rotation: float | None = None,
+        plated: bool | None = None,
+        paste_expansion: float | None = None,
+        paste_manual: bool | None = None,
+        mask_expansion: float | None = None,
+        mask_bottom_expansion: float | None = None,
+        mask_separate: bool | None = None,
+        mask_manual: bool | None = None,
+        mask_from_hole_edge: bool | None = None,
+        paste_top_enabled: bool | None = None,
+        x: float | None = None,
+        y: float | None = None,
         new_name: str = "",
-        clear_name: Optional[bool] = None,
+        clear_name: bool | None = None,
     ) -> dict[str, Any]:
         """Change existing pads in a PcbLib footprint, only the fields
         given, each read back. Pick pads by ``pad_name`` (every pad of
@@ -2992,9 +2989,7 @@ def register(mcp):
             for key, value in row.items():
                 if value is None:
                     continue
-                if key in lengths:
-                    text = format_length(value)
-                elif key in numbers:
+                if key in lengths or key in numbers:
                     text = format_length(value)
                 elif key in flags:
                     text = "true" if value else "false"
@@ -3367,10 +3362,7 @@ def register(mcp):
         """
         import json as _json
 
-        from eda_agent.design.footprint_audit import (
-            LandPatternSpec,
-            audit_footprint_against_spec,
-        )
+        from eda_agent.design.footprint_audit import LandPatternSpec, audit_footprint_against_spec
 
         if isinstance(spec_json, str):
             try:
@@ -3470,7 +3462,7 @@ def register(mcp):
             return out
         lib_path = str(footprint.get("library_path") or library_path or "")
 
-        prims: Optional[dict[str, Any]] = None
+        prims: dict[str, Any] | None = None
         prims_reason = ""
         try:
             reply = await bridge.send_command_async(
@@ -3485,7 +3477,7 @@ def register(mcp):
                             "deployed script older than this tool has no "
                             "get_footprint_primitives handler")
 
-        mech: Optional[list[dict[str, Any]]] = None
+        mech: list[dict[str, Any]] | None = None
         notes: list[str] = []
         try:
             # Named, so the kinds come from the library being audited, not

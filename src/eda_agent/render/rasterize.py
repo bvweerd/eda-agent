@@ -18,7 +18,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..noconsole import no_window
 
@@ -70,7 +70,7 @@ _EDGE_CANDIDATES = (
 _PATH_NAMES = ("msedge", "chrome", "google-chrome", "chromium", "chromium-browser")
 
 
-def find_browser(explicit: Optional[str] = None) -> Optional[str]:
+def find_browser(explicit: str | None = None) -> str | None:
     """Return a usable Chromium-family executable path, or None."""
     if explicit and Path(explicit).exists():
         return explicit
@@ -90,7 +90,7 @@ def build_screenshot_cmd(
     png_path: str,
     width: int,
     height: int,
-    profile_dir: Optional[str] = None,
+    profile_dir: str | None = None,
 ) -> list[str]:
     """Build the headless-screenshot argument list (pure / testable).
 
@@ -120,10 +120,10 @@ def build_screenshot_cmd(
 
 def rasterize_svg(
     svg_path: str,
-    png_path: Optional[str] = None,
+    png_path: str | None = None,
     width: int = 1600,
-    height: Optional[int] = None,
-    browser_path: Optional[str] = None,
+    height: int | None = None,
+    browser_path: str | None = None,
     timeout: float = 60.0,
 ) -> dict[str, Any]:
     """Rasterize an SVG file to PNG. Best-effort; never raises.
@@ -186,7 +186,7 @@ def rasterize_svg(
     }
 
 
-def _kill_tree(proc: "subprocess.Popen") -> None:
+def _kill_tree(proc: subprocess.Popen) -> None:
     """Stop the browser and the helper processes it started."""
     if os.name == "nt":
         try:

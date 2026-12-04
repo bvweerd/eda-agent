@@ -40,7 +40,7 @@ PYPROJECT = REPO / "pyproject.toml"
 def _declared_version() -> str:
     text = PYPROJECT.read_text(encoding="utf-8")
     head = text.split("\n[tool.", 1)[0]
-    match = re.search(r'^version\s*=\s*"([^"]+)"', head, re.M)
+    match = re.search(r'^version\s*=\s*"([^"]+)"', head, re.MULTILINE)
     assert match, "no [project] version found in pyproject.toml"
     return match.group(1)
 

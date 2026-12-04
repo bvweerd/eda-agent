@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Any, Optional
+from typing import Any
 
 from . import (
     _I2C_CB_MAX_PF,
@@ -115,9 +115,9 @@ def register(mcp):
 
     @mcp.tool()
     async def easyeda_plan_placement(
-        designators: Optional[list[str]] = None,
-        fixed: Optional[list[str]] = None,
-        region: Optional[dict[str, float]] = None,
+        designators: list[str] | None = None,
+        fixed: list[str] | None = None,
+        region: dict[str, float] | None = None,
         iterations: int = 400,
         grid_mils: float = 5.0,
         clearance_mils: float = 15.0,
@@ -457,7 +457,7 @@ def register(mcp):
 
     @mcp.tool()
     async def easyeda_route_plan(
-        nets: Optional[list[str]] = None,
+        nets: list[str] | None = None,
         clearance_mils: float = 8.0,
         track_width_mils: float = 10.0,
         via_size_mils: float = 24.0,
@@ -1050,7 +1050,7 @@ def register(mcp):
         # Fetched only when a layer does not resolve by name, and once
         # per call. A board whose text already carries names costs no
         # extra read at all, which is most of them.
-        lookup: Optional[dict[str, str]] = None
+        lookup: dict[str, str] | None = None
 
         wrong, unchecked, checked = [], [], 0
         for item in strings.get("strings") or []:
@@ -2486,7 +2486,7 @@ def register(mcp):
 
         # net -> [(designator, prefix)]
         members: dict[str, list] = {}
-        for designator, props, pins, unique_id in rows:
+        for designator, _props, pins, _unique_id in rows:
             kind = _component_class_from_designator(designator)
             for net in pins.values():
                 name = str(net or "").strip()
@@ -2499,7 +2499,7 @@ def register(mcp):
         def _caps_on(net: str) -> list:
             """Capacitors on this net that also reach ground."""
             found = []
-            for designator, kind in members.get(net, []):
+            for designator, _kind in members.get(net, []):
                 if not designator.upper().startswith("C"):
                     continue
                 own = next((pins for d, _, pins, _ in rows
@@ -2516,7 +2516,7 @@ def register(mcp):
         rails: dict[str, dict] = {}
         checked = 0
         unrecognised: set = set()
-        for designator, props, pins, unique_id in rows:
+        for designator, _props, pins, _unique_id in rows:
             if _component_class_from_designator(designator) != "ic":
                 continue
             checked += 1
@@ -2613,7 +2613,7 @@ def register(mcp):
     @mcp.tool()
     async def easyeda_audit_open_drain_pullups(
             bus_speed_khz: int = 100,
-            bus_capacitance_pf: "float | None" = None) -> dict[str, Any]:
+            bus_capacitance_pf: float | None = None) -> dict[str, Any]:
         """Open-drain buses with a missing or badly sized pull-up.
 
         An I2C or SMBus line is driven low and released, never driven
@@ -2672,7 +2672,7 @@ def register(mcp):
 
         buses = []
         findings = []
-        for designator, props, pins, unique_id in rows:
+        for designator, props, pins, _unique_id in rows:
             for net in pins.values():
                 name = str(net or "").strip()
                 base = _base_net(name).upper()
@@ -2859,7 +2859,7 @@ def register(mcp):
         checked = 0
         unknown_rail = []
         unknown_rating = []
-        for designator, props, pins, unique_id in rows:
+        for designator, props, pins, _unique_id in rows:
             if not designator.upper().startswith("C"):
                 continue
             rails = [str(v or "").strip() for v in pins.values()
@@ -2949,7 +2949,7 @@ def register(mcp):
             return reply
 
         by_net: dict[str, list] = {}
-        for designator, props, pins, unique_id in rows:
+        for designator, props, pins, _unique_id in rows:
             for number, net in pins.items():
                 name = str(net or "").strip()
                 if name:
@@ -2962,7 +2962,7 @@ def register(mcp):
         findings = []
         crystals = []
         skipped = []
-        for designator, props, pins, unique_id in rows:
+        for designator, props, pins, _unique_id in rows:
             letters = "".join(c for c in designator if c.isalpha()).upper()
             if letters not in ("Y", "X", "XTAL"):
                 continue
@@ -2983,7 +2983,7 @@ def register(mcp):
             caps = []
             for number, net in signal_pins:
                 found = None
-                for other, other_pin in by_net.get(net, []):
+                for other, _other_pin in by_net.get(net, []):
                     if other == designator:
                         continue
                     if not other.upper().startswith("C"):
@@ -3193,7 +3193,7 @@ def register(mcp):
 
         findings = []
         checked = 0
-        for designator, props, pins, unique_id in rows:
+        for designator, props, _pins, _unique_id in rows:
             checked += 1
             for field in bulk_fields:
                 if str(props.get(field) or "").strip().startswith("="):
@@ -3316,7 +3316,7 @@ def register(mcp):
             return reply
 
         members: dict[str, list] = {}
-        for designator, props, pins, unique_id in rows:
+        for designator, _props, pins, _unique_id in rows:
             for number, net in pins.items():
                 name = str(net or "").strip()
                 if name:
@@ -3341,7 +3341,7 @@ def register(mcp):
 
     @mcp.tool()
     async def easyeda_audit_unconnected_schematic_pins(
-        ignore_prefixes: Optional[list[str]] = None,
+        ignore_prefixes: list[str] | None = None,
     ) -> dict[str, Any]:
         """Schematic pins that sit on no net.
 
@@ -3648,10 +3648,7 @@ def register(mcp):
         """
         import json as _json
 
-        from eda_agent.design.footprint_audit import (
-            LandPatternSpec,
-            audit_footprint_against_spec,
-        )
+        from eda_agent.design.footprint_audit import LandPatternSpec, audit_footprint_against_spec
 
         if isinstance(spec_json, str):
             try:
@@ -3721,9 +3718,7 @@ def register(mcp):
             ``{ok, errors, warnings, findings, examined, not_examined,
             alignment, metrics, notes}``.
         """
-        from eda_agent.design.landpattern.audit import (
-            audit_footprint_vs_package,
-        )
+        from eda_agent.design.landpattern.audit import audit_footprint_vs_package
         from eda_agent.design.landpattern.check import read_package
         from eda_agent.design.landpattern.emit import model_from_package
         from eda_agent.design.landpattern.spec import SpecError

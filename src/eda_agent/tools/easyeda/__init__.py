@@ -30,7 +30,7 @@ import functools
 import inspect
 import json
 import threading
-from typing import Any, Optional
+from typing import Any
 
 __all__ = ["register_easyeda_tools"]
 
@@ -108,11 +108,11 @@ def _edges_from(segments: list) -> list[tuple[float, float, float, float]]:
 _CACHE = threading.local()
 
 
-def _read_cache() -> "dict | None":
+def _read_cache() -> dict | None:
     return getattr(_CACHE, "reads", None)
 
 
-def _set_read_cache(cache: "dict | None") -> None:
+def _set_read_cache(cache: dict | None) -> None:
     _CACHE.reads = cache
 
 
@@ -124,10 +124,7 @@ def _call(command: str, params: dict | None = None,
     state on a machine where EasyEDA simply is not open, and an agent
     reading the result should be able to act on it rather than catch it.
     """
-    from ...bridge.easyeda_bridge import (
-        EasyEdaNotReachableError,
-        get_easyeda_bridge,
-    )
+    from ...bridge.easyeda_bridge import EasyEdaNotReachableError, get_easyeda_bridge
 
     cache = _read_cache()
     cacheable = cache is not None and not params
@@ -435,7 +432,7 @@ def _search_params(query: str, library_uuid: str,
     return params
 
 
-def _destructive_refusal(class_name, method, confirm) -> "dict | None":
+def _destructive_refusal(class_name, method, confirm) -> dict | None:
     """Refuse a destructive call that was not confirmed, or None."""
     name = str(method or "")
     lowered = name.lower()
@@ -455,10 +452,10 @@ def _destructive_refusal(class_name, method, confirm) -> "dict | None":
     }
 
 
-_LOCAL_BUILD: "list[str | None]" = []
+_LOCAL_BUILD: list[str | None] = []
 
 
-def _local_extension_build() -> "str | None":
+def _local_extension_build() -> str | None:
     """The build id this tree's extension source would stamp.
 
     Computed with the BUILDER's own hash rather than a second copy of
@@ -595,10 +592,7 @@ def _is_power_or_ground_net(net_name: str) -> bool:
         return True
     if "GND" in upper:
         return True
-    if (len(upper) >= 2 and upper[0] in "V+-"
-            and (upper[1].isdigit() or upper[1] in "CDEBS")):
-        return True
-    return False
+    return bool(len(upper) >= 2 and upper[0] in "V+-" and (upper[1].isdigit() or upper[1] in "CDEBS"))
 
 
 #: EasyEDA pad shape (the runtime value in a pad's ``pad`` tuple, or the
@@ -915,7 +909,7 @@ def _schematic_scope() -> dict[str, Any]:
             f"which this is")
     return out
 
-def _suffix_from_magic(data: bytes) -> Optional[str]:
+def _suffix_from_magic(data: bytes) -> str | None:
     """The extension a file's own first bytes imply, or None.
 
     Needed because the editor does not always report a media type:
@@ -1085,7 +1079,7 @@ _MIME_SUFFIX = {
     "image/png": ".png",
 }
 
-def _suffix_for_mime(mime) -> Optional[str]:
+def _suffix_for_mime(mime) -> str | None:
     """The extension a reported media type implies, or None.
 
     Generic types are deliberately absent from the table. A 3D
@@ -1237,7 +1231,7 @@ def _layer_table() -> dict[str, dict]:
 #: through-hole pad sits on.
 _COPPER_TYPES = frozenset({"TOP", "BOTTOM", "SIGNAL", "MULTI"})
 
-def _side_of_layer(raw: Any, table: dict) -> Optional[str]:
+def _side_of_layer(raw: Any, table: dict) -> str | None:
     """"top", "bottom", or None when it is not established.
 
     None is a real answer and the important one. Anything that
@@ -1279,7 +1273,7 @@ def _side_of_layer(raw: Any, table: dict) -> Optional[str]:
         return "top"
     return None
 
-def _is_copper(raw: Any, table: dict) -> Optional[bool]:
+def _is_copper(raw: Any, table: dict) -> bool | None:
     """Whether a layer carries copper. None when unknown.
 
     Kept apart from the side on purpose. BOT_SILK is a bottom layer
@@ -1387,7 +1381,7 @@ _NUMBER_KEYS = ("number", "pinNumber", "padNumber", "designator",
 #: lists them, so a new mode cannot be accepted and undocumented.
 _ALIGNMENTS = ("left", "right", "top", "bottom", "center_x", "center_y")
 
-async def _components_by_designator(wanted: "list[str] | None"):
+async def _components_by_designator(wanted: list[str] | None):
     """Positions of the named components, plus what could not be read.
 
     ``wanted`` of None means every component on the board, which is
@@ -1560,7 +1554,7 @@ _I2C_CB_MAX_PF = {100: 400.0, 400: 400.0, 1000: 550.0}
 #: resistance limit: Rp(max) = tr / (0.8473 Cb).
 _I2C_RC_FACTOR = 0.8473
 
-def _resistance_ohms(value: str) -> "float | None":
+def _resistance_ohms(value: str) -> float | None:
     """Ohms from a printed resistor value, including RKM notation."""
     import re as _re
 
@@ -1591,7 +1585,7 @@ def _resistance_ohms(value: str) -> "float | None":
 #: +VSYS or +VBAT has a voltage set by the design, not by its name,
 #: and inventing one would produce a confident wrong answer about
 #: derating. Those are reported as unknown instead.
-def _rail_volts(net: str) -> "float | None":
+def _rail_volts(net: str) -> float | None:
     import re as _re
 
     name = _base_net(net).upper().lstrip("+")
@@ -1608,12 +1602,12 @@ def _rail_volts(net: str) -> "float | None":
         return 5.0
     return None
 
-def _rated_volts(description: str) -> "float | None":
+def _rated_volts(description: str) -> float | None:
     """The voltage rating stated in a part description."""
     import re as _re
 
     for match in _re.finditer(r"(\d+(?:\.\d+)?)\s*V\b",
-                              str(description or ""), _re.I):
+                              str(description or ""), _re.IGNORECASE):
         try:
             value = float(match.group(1))
         except ValueError:

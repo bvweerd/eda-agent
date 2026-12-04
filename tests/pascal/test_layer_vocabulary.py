@@ -35,7 +35,7 @@ def _accepted_layer_names() -> set[str]:
     text = _UTILS.read_text(encoding="utf-8", errors="replace")
     start = text.index("Function GetLayerFromString")
     end = text.index("\nEnd;", start)
-    names = set(re.findall(r"^\s*'([A-Za-z0-9_]+)'\s*:", text[start:end], re.M))
+    names = set(re.findall(r"^\s*'([A-Za-z0-9_]+)'\s*:", text[start:end], re.MULTILINE))
     assert len(names) > 40, (
         f"only parsed {len(names)} layer names; the Pascal shape changed "
         f"and this test is no longer reading what it thinks it is")
@@ -68,10 +68,7 @@ def test_the_bottom_side_layer_ids_all_resolve_to_bottom_layers():
     """_BOTTOM_SIDE_LAYERS drives text mirroring. An id that is not
     actually a bottom layer would mirror top-side text, which reads
     backwards on the finished board."""
-    from eda_agent.libimport.easyeda.altium import (
-        _ALTIUM_LAYER,
-        _BOTTOM_SIDE_LAYERS,
-    )
+    from eda_agent.libimport.easyeda.altium import _ALTIUM_LAYER, _BOTTOM_SIDE_LAYERS
 
     for layer_id in _BOTTOM_SIDE_LAYERS:
         name = _ALTIUM_LAYER.get(layer_id)
@@ -84,10 +81,7 @@ def test_the_bottom_side_layer_ids_all_resolve_to_bottom_layers():
 
 def test_no_top_layer_id_is_marked_bottom_side():
     """The inverse, which is the one that silently mirrors good text."""
-    from eda_agent.libimport.easyeda.altium import (
-        _ALTIUM_LAYER,
-        _BOTTOM_SIDE_LAYERS,
-    )
+    from eda_agent.libimport.easyeda.altium import _ALTIUM_LAYER, _BOTTOM_SIDE_LAYERS
 
     for layer_id, name in _ALTIUM_LAYER.items():
         if name.startswith("Top"):

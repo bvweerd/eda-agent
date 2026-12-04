@@ -26,13 +26,13 @@ from tests.conftest import (
     write_request,
     write_response,
 )
-from tests.support import REPO
 from tests.pascal.test_json_parsing import (
     build_error_response,
     build_success_response,
     escape_json_string,
     extract_json_value,
 )
+from tests.support import REPO
 
 _SCRIPTS = REPO / "scripts" / "altium"
 _MAIN_PAS = _SCRIPTS / "Main.pas"
@@ -467,7 +467,7 @@ class TestResponseJsonWellFormedness:
             try:
                 parsed = json.loads(result)
             except json.JSONDecodeError as e:
-                raise AssertionError(f"Pattern {i} produced invalid JSON: {data}\nError: {e}")
+                raise AssertionError(f"Pattern {i} produced invalid JSON: {data}\nError: {e}") from e
             assert parsed['success'] is True
             assert parsed['error'] is None
 
@@ -505,6 +505,6 @@ class TestResponseJsonWellFormedness:
             try:
                 parsed = json.loads(result)
             except json.JSONDecodeError as e:
-                raise AssertionError(f"Error code {code} produced invalid JSON\nMessage: {msg}\nError: {e}")
+                raise AssertionError(f"Error code {code} produced invalid JSON\nMessage: {msg}\nError: {e}") from e
             assert parsed['success'] is False
             assert parsed['error']['code'] == code

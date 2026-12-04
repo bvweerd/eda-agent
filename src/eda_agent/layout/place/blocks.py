@@ -279,7 +279,7 @@ def _spread_decaps(rail: str, caps: list[str], heads: dict[str, str], nl: Netlis
     for h in cands:
         alike.setdefault((comp[h].footprint if h in comp else h, len(pins[h]), heads[h]), []).append(h)
     classes = sorted(alike.values(), key=lambda g: cands.index(g[0]))
-    given = {h: 0 for h in cands}
+    given = dict.fromkeys(cands, 0)
     plan: list[str] = []
     for h in cands[:len(caps)]:
         plan.append(h)
@@ -342,7 +342,7 @@ def _attach(pool: list[str], heads: dict[str, str], nl: Netlist, signal, power,
         nxt = []
         for q in sorted(reach, key=natural):
             par = min(reach[q], key=lambda m: (-reach[q][m], natural(m)))
-            link = sorted(signal[q] & signal[par])[0]
+            link = min(signal[q] & signal[par])
             member[q] = Member(q, "chain", rank, member[par].anchor, member[par].anchor2,
                                par, link)
             owner[q] = owner[par]

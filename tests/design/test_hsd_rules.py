@@ -6,10 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.design.hsd_rules import (
-    assess_diff_pair_skew,
-    suggest_diff_pair_traces,
-)
+from eda_agent.design.hsd_rules import assess_diff_pair_skew, suggest_diff_pair_traces
 from eda_agent.design.impedance_sizing import trace_width_for_impedance
 from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet
 

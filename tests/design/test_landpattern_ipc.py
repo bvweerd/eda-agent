@@ -16,13 +16,7 @@ import math
 
 import pytest
 
-from eda_agent.design.landpattern import (
-    Dim,
-    PackageSpec,
-    SpecError,
-    build_footprint,
-    dim,
-)
+from eda_agent.design.landpattern import Dim, PackageSpec, SpecError, build_footprint, dim
 from eda_agent.design.landpattern import ipc7351 as ipc
 from tests.design import _landpattern_cases as cases
 
@@ -64,9 +58,9 @@ def test_pcb_libraries_calculator_cells_reproduced():
                       F=0.10, P=0.05, size_round=0.01, span_round=0.02)
     assert c.s_tol_rms == pytest.approx(1.279179, abs=1e-6)
     assert c.s_max_rms == pytest.approx(4.99459, abs=1e-5)
-    assert c.Z == pytest.approx(6.91742, abs=1e-5)
-    assert c.G == pytest.approx(3.01053, abs=1e-5)
-    assert c.X == pytest.approx(0.59913, abs=1e-5)
+    assert pytest.approx(6.91742, abs=1e-5) == c.Z
+    assert pytest.approx(3.01053, abs=1e-5) == c.G
+    assert pytest.approx(0.59913, abs=1e-5) == c.X
     assert (c.span, c.pad_length, c.pad_width) == (4.96, 1.95, 0.60)
 
 
@@ -312,9 +306,9 @@ def test_dim_forms():
 
 
 def _soic(**kw):
-    base = dict(family="soic", pins=8, pitch=1.27, lead_span_x=(5.80, 6.19),
-                lead_length=(0.41, 1.27), lead_width=(0.31, 0.51),
-                body_x=(3.81, 3.98), body_y=(4.81, 5.00))
+    base = {"family": "soic", "pins": 8, "pitch": 1.27, "lead_span_x": (5.80, 6.19),
+                "lead_length": (0.41, 1.27), "lead_width": (0.31, 0.51),
+                "body_x": (3.81, 3.98), "body_y": (4.81, 5.00)}
     base.update(kw)
     return PackageSpec(**base)
 

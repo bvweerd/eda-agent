@@ -10,8 +10,7 @@ and clears everything else.
 from __future__ import annotations
 
 from eda_agent.layout.drc import run_drc
-from eda_agent.layout.model import (Layer, LayoutBoard, Pad, PadCopper, Region,
-                                    Rule, Track)
+from eda_agent.layout.model import Layer, LayoutBoard, Pad, PadCopper, Region, Rule, Track
 from eda_agent.layout.route import Router
 
 
@@ -188,14 +187,15 @@ def test_every_step_between_two_open_cells_clears_a_pad_corner():
     # either end. The margin for that must cover every step, so walk them
     # all round a pad set off the grid and measure each exactly. At this
     # offset a step came within 5.58 mil of the corner without it.
-    from eda_agent.layout import geom
     import numpy as np
+
+    from eda_agent.layout import geom
     b = _board(w=200, h=200)
     b.pads = [_pad("R1", "1", 20, 20, "A"), _pad("R2", "1", 180, 180, "A"),
               Pad("U6", "11", 100.5, 100.5, net="B",
                   copper=[PadCopper("TopLayer", "rect", 14.76, 64.96)])]
     r = Router(b)
-    job = [j for j in r.jobs if j.name == "A"][0]
+    job = next(j for j in r.jobs if j.name == "A")
     row = r.rr.clearance_row(job.id)
     ok = r._slack(job.id, 0, (slice(None), slice(None)), row) >= job.width / 2 + r._bow(job) - 1e-3
     pad = b.pads[2].shape_on("TopLayer")
@@ -539,8 +539,9 @@ def test_a_stub_to_a_cell_the_track_overhangs_the_pad_at_stays_in_the_pad():
     # pad, where no other net's route was ever judged against it; one
     # passed another net's via at 5.4 mil where 6 was required. The stub
     # goes out along the pad to where the track still fits, then over.
-    from eda_agent.layout.route.grid import inner_depth
     import numpy as np
+
+    from eda_agent.layout.route.grid import inner_depth
     b = _board(width=10.0)
     b.pads = [Pad("U1", "1", 300, 200, net="A", copper=[PadCopper("TopLayer", "round", 80.0, 20.0)]),
               _pad("R1", "1", 500, 200, "A")]

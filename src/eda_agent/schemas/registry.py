@@ -11,11 +11,10 @@ of truth, no drift.
 
 import json
 from pathlib import Path
-from typing import Optional, Type
-
-from eda_agent.atomicfile import replace_with_retry
 
 from pydantic import BaseModel
+
+from eda_agent.atomicfile import replace_with_retry
 
 
 class CommandSpec:
@@ -24,8 +23,8 @@ class CommandSpec:
     def __init__(
         self,
         command: str,
-        params_model: Optional[Type[BaseModel]] = None,
-        response_model: Optional[Type[BaseModel]] = None,
+        params_model: type[BaseModel] | None = None,
+        response_model: type[BaseModel] | None = None,
         description: str = "",
     ):
         self.command = command
@@ -33,12 +32,12 @@ class CommandSpec:
         self.response_model = response_model
         self.description = description
 
-    def params_schema(self) -> Optional[dict]:
+    def params_schema(self) -> dict | None:
         if self.params_model is None:
             return None
         return self.params_model.model_json_schema()
 
-    def response_schema(self) -> Optional[dict]:
+    def response_schema(self) -> dict | None:
         if self.response_model is None:
             return None
         return self.response_model.model_json_schema()
@@ -50,8 +49,8 @@ _registry: dict[str, CommandSpec] = {}
 def register_command(
     command: str,
     *,
-    params_model: Optional[Type[BaseModel]] = None,
-    response_model: Optional[Type[BaseModel]] = None,
+    params_model: type[BaseModel] | None = None,
+    response_model: type[BaseModel] | None = None,
     description: str = "",
 ) -> CommandSpec:
     """Register a command with its request/response models.
@@ -69,7 +68,7 @@ def register_command(
     return spec
 
 
-def get_command_spec(command: str) -> Optional[CommandSpec]:
+def get_command_spec(command: str) -> CommandSpec | None:
     return _registry.get(command)
 
 

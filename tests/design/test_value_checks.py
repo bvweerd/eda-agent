@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from eda_agent.design.value_checks import check_matched_values
 from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet
+from eda_agent.design.value_checks import check_matched_values
 
 
 def _net(name, pins, **kw):

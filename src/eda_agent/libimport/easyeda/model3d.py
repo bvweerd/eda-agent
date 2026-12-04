@@ -33,7 +33,6 @@ Two conventions worth stating because they are easy to get backwards:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 __all__ = ["Material", "Model3D", "obj_to_wrl", "parse_easyeda_obj"]
 
@@ -82,7 +81,7 @@ def _floats(parts: list[str], n: int) -> tuple[float, ...]:
     return tuple(out)
 
 
-def _face_index(token: str) -> Optional[int]:
+def _face_index(token: str) -> int | None:
     """First field of an OBJ face token: ``5``, ``5/1``, ``5//`` all give 5."""
     head = token.split("/", 1)[0].strip()
     if not head:
@@ -96,7 +95,7 @@ def _face_index(token: str) -> Optional[int]:
 def parse_easyeda_obj(text: str) -> Model3D:
     """Parse the OBJ/MTL hybrid EasyEDA serves for a footprint model."""
     model = Model3D()
-    current_mtl: Optional[Material] = None
+    current_mtl: Material | None = None
     dropped_faces = [0]
     active = ""
     # Faces are appended to the group opened by the most recent usemtl.

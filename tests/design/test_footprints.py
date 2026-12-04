@@ -4,12 +4,7 @@
 
 import pytest
 
-from eda_agent.design.footprints import (
-    two_pin_chip,
-    dual_row,
-    pattern_bbox,
-    row_pitch,
-)
+from eda_agent.design.footprints import dual_row, pattern_bbox, row_pitch, two_pin_chip
 
 
 # --------------------------------------------------------------------------- #

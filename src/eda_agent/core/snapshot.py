@@ -18,7 +18,7 @@ see them).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from .net_naming import is_ground_net, is_power_net
 
@@ -72,8 +72,8 @@ class SnapPart:
     value: str = ""
     footprint: str = ""
     lib_ref: str = ""
-    layer: Optional[Any] = None
-    locked: Optional[bool] = None
+    layer: Any | None = None
+    locked: bool | None = None
     dnp: bool = False
 
     @property
@@ -114,8 +114,8 @@ class DesignSnapshot:
         *,
         board_name: str = "",
         unconnected_pad_count: int = 0,
-        raw_stats: Optional[dict[str, Any]] = None,
-    ) -> "DesignSnapshot":
+        raw_stats: dict[str, Any] | None = None,
+    ) -> DesignSnapshot:
         """Assemble a snapshot from flat part and pin dicts.
 
         ``parts`` items: ``{refdes, value?, footprint?, lib_ref?, layer?,

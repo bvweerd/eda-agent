@@ -102,7 +102,7 @@ def test_the_handler_targets_by_name_and_refuses_a_missing_layer():
     """The script handler goes through PcbLibTarget, as the other writers
     do, and treats an empty layer as unresolved rather than defaulting."""
     text = LIBRARY.read_text(encoding="utf-8-sig")
-    start = re.search(r"^Function Lib_AddFootprintFills\(", text, re.M)
+    start = re.search(r"^Function Lib_AddFootprintFills\(", text, re.MULTILINE)
     assert start, "Lib_AddFootprintFills is missing from Library.pas"
     body = text[start.start():text.index("\nEnd;", start.start())]
     assert "PcbLibTarget(" in body

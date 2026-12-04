@@ -11,9 +11,18 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.sim.simcfg import (SimCfgError, analysis_changes, apply, describe,
-                                  new_simcfg, only_analyses, parse_simcfg,
-                                  read_simcfg, spice_number, write_simcfg)
+from eda_agent.sim.simcfg import (
+    SimCfgError,
+    analysis_changes,
+    apply,
+    describe,
+    new_simcfg,
+    only_analyses,
+    parse_simcfg,
+    read_simcfg,
+    spice_number,
+    write_simcfg,
+)
 from tests.platform_marks import windows_only
 
 FILE = (

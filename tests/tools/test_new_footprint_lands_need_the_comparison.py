@@ -8,14 +8,13 @@ lib_add_footprint_pads, which checks nothing: three parts went unchecked.
 """
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 
 import pytest
 
 from eda_agent.design.landpattern import compare_figure
 from eda_agent.tools import library
+from tests.support import patch_tool_name
 from tests.tools.test_link_footprint_reads_the_link_back import _tools
 
 

@@ -12,11 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.design._wiring import (
-    _is_ground_net,
-    _is_power_net,
-    _net_representation,
-)
+from eda_agent.design._wiring import _is_ground_net, _is_power_net, _net_representation
 from eda_agent.design.plan import Net, PinRef
 
 

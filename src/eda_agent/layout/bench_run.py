@@ -35,15 +35,25 @@ import statistics
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from ..atomicfile import replace_with_retry
 from ..noconsole import no_window
-from .bench import (copy_board, detour_stats, hpwl, overlaps, routing_stats, score,
-                    scramble_placement, strip_routing, via_clusters)
+from .bench import (
+    copy_board,
+    detour_stats,
+    hpwl,
+    overlaps,
+    routing_stats,
+    score,
+    scramble_placement,
+    strip_routing,
+    via_clusters,
+)
 from .model import LayoutBoard
 
 MODES = ("route", "place", "place_route")
@@ -640,7 +650,7 @@ def main(argv: list[str] | None = None) -> int:
     import numpy
     import scipy
 
-    started = datetime.now(timezone.utc)
+    started = datetime.now(UTC)
     t0 = time.perf_counter()
     run: dict[str, Any] = {
         "tool": "eda_agent.layout.bench_run",
@@ -676,7 +686,7 @@ def main(argv: list[str] | None = None) -> int:
 
     results = run_many(paths, opts, jobs=args.jobs, timeout=args.timeout, done=done)
     run["boards"] = dict(sorted(results.items()))
-    run["finished"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    run["finished"] = datetime.now(UTC).isoformat(timespec="seconds")
     run["wall_seconds"] = round(time.perf_counter() - t0, 1)
     end_hash = source_hash()
     run["code"]["source_hash_end"] = end_hash

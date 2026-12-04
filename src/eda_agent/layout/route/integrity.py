@@ -24,7 +24,8 @@ from __future__ import annotations
 
 import heapq
 import math
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 from .. import geom
 from ..copper_path import NetCopper
@@ -35,7 +36,7 @@ STEP = 10.0
 
 
 def _dijkstra(adj, sources: Iterable) -> tuple[dict, dict]:
-    dist = {s: 0.0 for s in sources}
+    dist = dict.fromkeys(sources, 0.0)
     prev: dict = {}
     heap = [(0.0, k, s) for k, s in enumerate(dist)]
     heapq.heapify(heap)
@@ -54,7 +55,7 @@ def _dijkstra(adj, sources: Iterable) -> tuple[dict, dict]:
     return dist, prev
 
 
-def copper_distance(board: LayoutBoard, net: str, a: Pad, b: Pad) -> Optional[float]:
+def copper_distance(board: LayoutBoard, net: str, a: Pad, b: Pad) -> float | None:
     """Mils along ``net``'s copper from pad ``a`` to pad ``b``, or None when
     the copper does not join them."""
     nc = NetCopper(board, net)
@@ -235,7 +236,7 @@ def decaps_of(board: LayoutBoard, rule) -> dict[str, list[Pad]]:
 
 
 def _vias_near(board: LayoutBoard, net: str, x: float, y: float, reach: float,
-               skip: Optional[Pad] = None) -> int:
+               skip: Pad | None = None) -> int:
     n = sum(1 for v in board.vias if v.net == net and math.hypot(v.x - x, v.y - y) <= reach)
     # A plated hole of the net counts as a via to its planes.
     n += sum(1 for p in board.pads if p.net == net and p.hole > 0 and p.plated and p is not skip
@@ -298,5 +299,12 @@ def pdn_misses(routed: LayoutBoard, brief, nets: Iterable[str]) -> list[dict]:
     return out
 
 
-__all__ = ["termination_misses", "guard_misses", "broadside", "neighbour_layers",
-           "pdn_misses", "decaps_of", "copper_distance"]
+__all__ = [
+    "broadside",
+    "copper_distance",
+    "decaps_of",
+    "guard_misses",
+    "neighbour_layers",
+    "pdn_misses",
+    "termination_misses",
+]

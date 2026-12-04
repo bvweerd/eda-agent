@@ -132,6 +132,7 @@ def test_the_dashboard_will_not_listen_beyond_loopback(host):
 
 def test_the_cli_will_not_start_it_beyond_loopback(monkeypatch):
     import sys
+
     from eda_agent import server
 
     monkeypatch.setattr(sys, "argv", ["eda-agent", "dashboard",

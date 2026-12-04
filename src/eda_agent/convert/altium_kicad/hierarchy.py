@@ -158,4 +158,4 @@ def child_files(project_dir: str, project: str) -> list[str]:
     return out
 
 
-__all__ = ["build_root", "child_files", "globalize_labels", "is_flat", "first"]
+__all__ = ["build_root", "child_files", "first", "globalize_labels", "is_flat"]

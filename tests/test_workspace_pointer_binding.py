@@ -16,8 +16,12 @@ import pytest
 
 from eda_agent import config
 from eda_agent.config import (
-    CONFIG_FILE_NAME, WORKSPACE_POINTER_ENV, WORKSPACE_POINTER_FILE, AltiumConfig,
-    pointer_mismatch, read_workspace_pointer,
+    CONFIG_FILE_NAME,
+    WORKSPACE_POINTER_ENV,
+    WORKSPACE_POINTER_FILE,
+    AltiumConfig,
+    pointer_mismatch,
+    read_workspace_pointer,
 )
 
 

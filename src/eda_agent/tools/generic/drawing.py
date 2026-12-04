@@ -8,15 +8,13 @@ Part of the generic tools; see the package docstring.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...scope import to_wire as scope_to_wire
 from ...units import format_length
 from ..library import _mils
-from . import (
-    POWER_PORT_STYLES,
-)
+from . import POWER_PORT_STYLES
 
 
 def register(mcp):
@@ -101,7 +99,7 @@ def register(mcp):
     @mcp.tool()
     async def sch_stub_pins(
         stub_length_mils: float = 100,
-        only_designators: Optional[list[str]] = None,
+        only_designators: list[str] | None = None,
     ) -> dict[str, Any]:
         """Draw a short wire stub + net label on every unconnected schematic pin.
 
@@ -246,7 +244,7 @@ def register(mcp):
 
     @mcp.tool()
     async def sch_autoposition_labels(
-        names: Optional[list[str]] = None,
+        names: list[str] | None = None,
         method: str = "rotate",
     ) -> dict[str, Any]:
         """Put part designators and comments, and sheet-symbol names and file

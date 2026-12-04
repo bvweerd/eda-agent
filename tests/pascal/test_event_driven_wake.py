@@ -37,7 +37,7 @@ def _main() -> dict:
 def test_status_form_dfm_declares_offscreen_wake_button():
     dfm = (_ALTIUM / "StatusForm.dfm").read_text(encoding="utf-8")
     block = re.search(
-        r"object btn_Wake: TButton(.*?)\n\s*(object |end)", dfm, re.S)
+        r"object btn_Wake: TButton(.*?)\n\s*(object |end)", dfm, re.DOTALL)
     assert block, "btn_Wake: TButton missing from StatusForm.dfm"
     body = block.group(1)
     assert "Caption = 'eda_wake'" in body

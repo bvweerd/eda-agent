@@ -403,7 +403,7 @@ def test_search_still_works_with_no_network(monkeypatch, tmp_path):
 
 def test_correlation_groups_across_providers(only_fakes):
     """Answers "who has this part", the question a fan-out raises."""
-    a = _Fake("aaa"); b = _Fake("zzz")
+    a, b = _Fake("aaa"), _Fake("zzz")
     a.search = lambda q, limit=20: [
         PartHit(provider="aaa", part_id="a1", mpn="LM358")]
     b.search = lambda q, limit=20: [
@@ -425,7 +425,7 @@ def test_correlation_does_not_fold_wildcard_part_numbers(only_fakes):
     packages and temperature grades. Merging them would assert an
     equivalence this code cannot support.
     """
-    a = _Fake("aaa"); b = _Fake("zzz")
+    a, b = _Fake("aaa"), _Fake("zzz")
     a.search = lambda q, limit=20: [
         PartHit(provider="aaa", part_id="a1", mpn="STM32F103C8T6")]
     b.search = lambda q, limit=20: [
@@ -755,9 +755,7 @@ def test_altium_usability_matches_the_converters_that_exist():
     an intention: a provider advertising Altium usability for a format
     nothing reads sends the user down a path that dead-ends.
     """
-    from eda_agent.libimport.providers.base import (
-        ALTIUM_CONVERTIBLE_FORMATS,
-    )
+    from eda_agent.libimport.providers.base import ALTIUM_CONVERTIBLE_FORMATS
 
     for provider in available_providers():
         if "altium" not in getattr(provider, "usable_in", ()):
@@ -794,9 +792,7 @@ def test_every_declared_converter_is_a_registered_tool():
     A renamed or removed importer would otherwise leave a provider
     advertising a path that no longer exists.
     """
-    from eda_agent.libimport.providers.base import (
-        ALTIUM_CONVERTIBLE_FORMATS,
-    )
+    from eda_agent.libimport.providers.base import ALTIUM_CONVERTIBLE_FORMATS
     from eda_agent.tools import register_backend
     from eda_agent.tools.registry import ToolRegistry
 
@@ -963,10 +959,7 @@ def test_a_footprint_reference_cannot_escape_the_library_root(
     fails if the containment check is removed rather than passing
     because the path happened to lead nowhere.
     """
-    from eda_agent.libimport.providers.kicad_local import (
-        KicadLocalProvider,
-        _resolve_footprint,
-    )
+    from eda_agent.libimport.providers.kicad_local import KicadLocalProvider, _resolve_footprint
 
     escaped = fake_kicad_tree / "outside.pretty" / "SECRET.kicad_mod"
     assert escaped.is_file(), "fixture must present a reachable target"

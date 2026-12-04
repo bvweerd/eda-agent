@@ -22,8 +22,8 @@ from __future__ import annotations
 
 import math
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from typing import Callable
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt
@@ -33,13 +33,21 @@ from .. import geom
 from ..drc import pad_barrels
 from ..model import LayoutBoard, Pad, Region, Track, Via
 from ..rules import RuleSet
-from .grid import (EDGE, KEEPOUT, NETLESS, RouteGrid, _seg_dist, fill_polygon, inner_depth,
-                   shape_distance)
-from .params import PAD_OWNER, RouteRules, ViaStyle
 from . import pour as pour_mod
 from .fanout import FanoutPlan, find_bgas, find_exposed_pads, plan_fanout
-from .pour import find_pours
 from .global_route import GlobalRouter, prim_pairs
+from .grid import (
+    EDGE,
+    KEEPOUT,
+    NETLESS,
+    RouteGrid,
+    _seg_dist,
+    fill_polygon,
+    inner_depth,
+    shape_distance,
+)
+from .params import PAD_OWNER, RouteRules, ViaStyle
+from .pour import find_pours
 from .search import ARRIVE, FRESH, MOVES, Turns, Window, find_path
 
 EPS = 1e-3
@@ -2085,7 +2093,7 @@ class Router:
 
     # -- warm start ----------------------------------------------------------
 
-    def warm_from(self, prev: "Router") -> list[NetJob]:
+    def warm_from(self, prev: Router) -> list[NetJob]:
         """Take over another attempt's routes where they still hold.
 
         Between two attempts only the layer set changes (a plane given
@@ -2179,7 +2187,7 @@ class Router:
                 return False
         return True
 
-    def run(self, stall_abort: bool = False, warm: "Router | None" = None) -> RouteReport:
+    def run(self, stall_abort: bool = False, warm: Router | None = None) -> RouteReport:
         t0 = time.perf_counter()
         rep = RouteReport(nets=len(self.jobs), pitch=self.pitch,
                           grid=(self.L, self.ny, self.nx))
@@ -3673,7 +3681,7 @@ def releasable(router: Router, allowed=None) -> str | None:
         return order[i - 1] in outer or (i + 1 < len(order) and order[i + 1] in outer)
 
     spare = []
-    for net, layers in per_net.items():
+    for layers in per_net.values():
         if len(set(layers)) < 2:
             continue
         for layer in set(layers):

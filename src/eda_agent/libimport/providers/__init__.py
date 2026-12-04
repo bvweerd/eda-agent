@@ -28,15 +28,13 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from eda_agent.libimport.providers.altium_local import AltiumLocalProvider
 from eda_agent.libimport.providers.base import (
     ALTIUM_CONVERTIBLE_FORMATS,
     PartHit,
     PartProvider,
     ProviderError,
     ProviderUnavailable,
-)
-from eda_agent.libimport.providers.altium_local import (
-    AltiumLocalProvider,
 )
 from eda_agent.libimport.providers.distributors import (
     DigiKeyProvider,
@@ -48,9 +46,7 @@ from eda_agent.libimport.providers.distributors import (
 from eda_agent.libimport.providers.easyeda import EasyEdaProvider
 from eda_agent.libimport.providers.kicad_local import KicadLocalProvider
 from eda_agent.libimport.providers.partreel import PartReelProvider
-from eda_agent.libimport.providers.public_libraries import (
-    PublicLibrariesProvider,
-)
+from eda_agent.libimport.providers.public_libraries import PublicLibrariesProvider
 
 __all__ = [
     "PartHit",

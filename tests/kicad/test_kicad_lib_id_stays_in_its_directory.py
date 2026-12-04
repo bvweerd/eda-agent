@@ -27,8 +27,7 @@ import os
 
 import pytest
 
-from eda_agent.core.kicad_footprint import (find_footprint_file, is_inside,
-                                            is_plain_name)
+from eda_agent.core.kicad_footprint import find_footprint_file, is_inside, is_plain_name
 from eda_agent.core.kicad_symbol import extract_symbol
 
 _SYMBOL_BODY = '(symbol "SECRET" (property "Reference" "U"))'

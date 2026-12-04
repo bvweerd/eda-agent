@@ -91,7 +91,7 @@ def shape_distance(s: geom.Shape, X: np.ndarray, Y: np.ndarray) -> np.ndarray:
                 crosses = (ay > Y) != (by > Y)
                 with np.errstate(divide="ignore", invalid="ignore"):
                     xc = ax + (Y - ay) * (bx - ax) / (by - ay)
-                inside ^= crosses & (X < xc)
+                inside ^= crosses & (xc > X)
         d = np.where(inside, 0.0, d)
     return np.maximum(d - s.r, 0.0)
 
@@ -115,7 +115,7 @@ def inner_depth(s: geom.Shape, X: np.ndarray, Y: np.ndarray) -> np.ndarray:
             crosses = (ay > Y) != (by > Y)
             with np.errstate(divide="ignore", invalid="ignore"):
                 xc = ax + (Y - ay) * (bx - ax) / (by - ay)
-            inside ^= crosses & (X < xc)
+            inside ^= crosses & (xc > X)
     return np.where(inside, s.r + d, s.r - d)
 
 
@@ -272,17 +272,17 @@ class RouteGrid:
         d2 = self.fd2[f, layer][win]
         i1 = self.fid1[f, layer][win]
         i2 = self.fid2[f, layer][win]
-        closer = D < d1
+        closer = d1 > D
         shift = closer & (i1 != owner)
         d2[shift] = d1[shift]
         i2[shift] = i1[shift]
         d1[closer] = D[closer]
         i1[closer] = owner
-        second = ~closer & (i1 != owner) & (D < d2)
+        second = ~closer & (i1 != owner) & (d2 > D)
         d2[second] = D[second]
         i2[second] = owner
 
-    def build(self) -> "RouteGrid":
+    def build(self) -> RouteGrid:
         b = self.board
         L = len(self.layers)
         for p in b.pads:

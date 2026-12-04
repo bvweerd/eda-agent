@@ -15,7 +15,6 @@ from __future__ import annotations
 import base64
 import html
 from pathlib import Path
-from typing import Optional
 
 HERE = Path(__file__).parent / "dashboard_static" / "help"
 
@@ -191,7 +190,7 @@ def _text(x: float, y: float, title: str, lines: list[str], anchor: str) -> list
     return out
 
 
-def svg(name: str) -> Optional[str]:
+def svg(name: str) -> str | None:
     """The labelled strip ``name`` as an inline SVG, its picture inlined."""
     fig = FIGURES.get(name)
     if fig is None:

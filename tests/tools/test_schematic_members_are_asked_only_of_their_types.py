@@ -38,7 +38,7 @@ def _units():
 
 
 def _decommented(text: str) -> str:
-    text = re.sub(r"\{[^}]*\}", " ", text, flags=re.S)
+    text = re.sub(r"\{[^}]*\}", " ", text, flags=re.DOTALL)
     return re.sub(r"//[^\n]*", " ", text)
 
 
@@ -58,9 +58,9 @@ def test_the_generated_gate_matches_each_row():
     text = gen.render()
     for row in sm.ROWS:
         for m in row.members:
-            assert "(PropName = '%s')" % m in text
+            assert f"(PropName = '{m}')" in text
         for t in row.types:
-            assert "(Id = %s)" % t in text
+            assert f"(Id = {t})" in text
 
 
 def test_a_member_is_in_one_row_only():
@@ -78,7 +78,7 @@ def test_the_gate_is_asked_before_the_object_is_touched(routine):
     assert gate < body.index("Try")
     refusal = body[gate:body.index("Try")]
     word = "unreadable" if reads else "unknown"
-    assert "NotePropertyDiag('%s', PropName);" % word in refusal
+    assert f"NotePropertyDiag('{word}', PropName);" in refusal
     assert "Exit;" in refusal
 
 
@@ -116,7 +116,7 @@ def _a_member_is_reached_only_under_its_own_name_case(routine, member):
     branch would pass it unasked. Every Obj.<member> sits in its own
     branch, or behind a type check of its own."""
     code = _decommented(_units()[routine])
-    for hit in re.finditer(r"\bObj\.%s\b" % member, code):
+    for hit in re.finditer(rf"\bObj\.{member}\b", code):
         before = code[:hit.start()]
         names = re.findall(r"PropName = '([A-Za-z.]+)'", before[-700:])
         own = names and names[-1] == member
@@ -130,7 +130,7 @@ def test_a_member_is_reached_only_under_its_own_name():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, (_v0, _v1) in enumerate(itertools.product(list(['GetSchPropertyGated', 'SetSchProperty']), list(sorted(sm.TYPES_BY_MEMBER)))):
+    for _i, (_v0, _v1) in enumerate(itertools.product(['GetSchPropertyGated', 'SetSchProperty'], sorted(sm.TYPES_BY_MEMBER))):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         if hasattr(_v1, 'marks'):

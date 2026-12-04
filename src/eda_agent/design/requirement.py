@@ -18,13 +18,12 @@ Electrical units are SI with the unit in the field name (``voltage_v``,
 
 from __future__ import annotations
 
-from enum import Enum
-from typing import Optional
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-class IOKind(str, Enum):
+class IOKind(StrEnum):
     """Electrical/physical nature of an external interface."""
 
     POWER = "power"            # supply input or regulated output rail
@@ -54,31 +53,31 @@ class IOSpec(BaseModel):
         "'UART_DEBUG', 'MOTOR_OUT'. Unique across inputs+outputs.",
     )
     kind: IOKind
-    voltage_v: Optional[float] = Field(
+    voltage_v: float | None = Field(
         default=None,
         description="Nominal voltage in volts. Negative for negative rails.",
     )
-    voltage_min_v: Optional[float] = Field(
+    voltage_min_v: float | None = Field(
         default=None,
         description="Lower bound of the acceptable voltage range in volts, "
         "e.g. 9.0 for a '9-36V' automotive input.",
     )
-    voltage_max_v: Optional[float] = Field(
+    voltage_max_v: float | None = Field(
         default=None,
         description="Upper bound of the acceptable voltage range in volts.",
     )
-    current_a: Optional[float] = Field(
+    current_a: float | None = Field(
         default=None,
         ge=0.0,
         description="Maximum continuous current in amperes (sourced for an "
         "output, drawn for an input).",
     )
-    protocol: Optional[str] = Field(
+    protocol: str | None = Field(
         default=None,
         description="Protocol/standard for comms or digital IO, e.g. 'I2C', "
         "'UART 115200', 'USB 2.0 FS', 'CAN FD', '4-20mA'. Free-form.",
     )
-    notes: Optional[str] = Field(
+    notes: str | None = Field(
         default=None,
         description="Free-text qualifiers that don't fit the typed fields, "
         "e.g. 'isolated', 'hot-pluggable', 'ESD exposed'.",
@@ -103,12 +102,12 @@ class SupplyRail(BaseModel):
     voltage_v: float = Field(
         description="Rail voltage in volts. Negative for negative rails."
     )
-    current_a: Optional[float] = Field(
+    current_a: float | None = Field(
         default=None,
         ge=0.0,
         description="Maximum load current in amperes the rail must supply.",
     )
-    tolerance_pct: Optional[float] = Field(
+    tolerance_pct: float | None = Field(
         default=None,
         gt=0.0,
         description="Allowed deviation from nominal in percent, e.g. 2.0 "
@@ -127,20 +126,20 @@ class Environment(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    temp_min_c: Optional[float] = Field(
+    temp_min_c: float | None = Field(
         default=None,
         description="Minimum ambient operating temperature in Celsius.",
     )
-    temp_max_c: Optional[float] = Field(
+    temp_max_c: float | None = Field(
         default=None,
         description="Maximum ambient operating temperature in Celsius.",
     )
-    ingress: Optional[str] = Field(
+    ingress: str | None = Field(
         default=None,
         description="Ingress protection requirement, e.g. 'IP67', "
         "'conformal coating', 'indoor dry'. Free-form.",
     )
-    vibration: Optional[str] = Field(
+    vibration: str | None = Field(
         default=None,
         description="Vibration/shock exposure, e.g. 'automotive', "
         "'handheld drops', 'none (benchtop)'. Free-form.",
@@ -152,22 +151,22 @@ class Constraints(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    board_size_mm: Optional[tuple[float, float]] = Field(
+    board_size_mm: tuple[float, float] | None = Field(
         default=None,
         description="Maximum board envelope (width, height) in MILLIMETRES.",
     )
-    layer_count_max: Optional[int] = Field(
+    layer_count_max: int | None = Field(
         default=None,
         ge=1,
         description="Maximum PCB layer count, e.g. 2 or 4.",
     )
-    height_max_mm: Optional[float] = Field(
+    height_max_mm: float | None = Field(
         default=None,
         gt=0.0,
         description="Maximum assembled component height in MILLIMETRES "
         "(enclosure clearance).",
     )
-    cost_ceiling_usd: Optional[float] = Field(
+    cost_ceiling_usd: float | None = Field(
         default=None,
         gt=0.0,
         description="Maximum BOM cost per unit in USD.",
@@ -181,8 +180,8 @@ class Constraints(BaseModel):
     @field_validator("board_size_mm")
     @classmethod
     def _positive_board_size(
-        cls, v: Optional[tuple[float, float]]
-    ) -> Optional[tuple[float, float]]:
+        cls, v: tuple[float, float] | None
+    ) -> tuple[float, float] | None:
         if v is not None and (v[0] <= 0.0 or v[1] <= 0.0):
             raise ValueError("board_size_mm dimensions must be positive")
         return v
@@ -198,7 +197,7 @@ class BoardIntent(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    stackup: Optional[str] = Field(
+    stackup: str | None = Field(
         default=None,
         description="Layer stack as the fab or user states it, e.g. "
         "'4 layer, 1.6 mm, signal/GND/PWR/signal'. Free-form.",
@@ -213,27 +212,27 @@ class BoardIntent(BaseModel):
         description="Peak current by net or rail in amps, e.g. "
         "{'VMOTOR': 8}. Sizes copper, vias and connectors.",
     )
-    fastest_edge_ns: Optional[float] = Field(
+    fastest_edge_ns: float | None = Field(
         default=None,
         gt=0.0,
         description="Fastest signal rise time on the board in ns. Decides "
         "which traces need termination and length matching.",
     )
-    enclosure: Optional[str] = Field(
+    enclosure: str | None = Field(
         default=None,
         description="Enclosure or mounting, e.g. 'DIN rail', 'Hammond "
         "1591', 'none'. Free-form.",
     )
-    assembly: Optional[str] = Field(
+    assembly: str | None = Field(
         default=None,
         description="Assembly style, e.g. 'single-sided SMT', 'SMT both "
         "sides plus THT', 'hand assembled'.",
     )
-    surface_finish: Optional[str] = Field(
+    surface_finish: str | None = Field(
         default=None,
         description="Board finish, e.g. 'ENIG', 'HASL lead-free'.",
     )
-    test_strategy: Optional[str] = Field(
+    test_strategy: str | None = Field(
         default=None,
         description="How boards are tested, e.g. 'flying probe', 'bed of "
         "nails', 'functional only'. Decides test point placement.",
@@ -331,7 +330,7 @@ class DesignRequirement(BaseModel):
         return rails
 
     @model_validator(mode="after")
-    def _unique_io_names(self) -> "DesignRequirement":
+    def _unique_io_names(self) -> DesignRequirement:
         # IOs are referenced by name in discussion and downstream plans, so
         # the name must be unique across BOTH lists for the reference to
         # resolve unambiguously.
@@ -343,9 +342,9 @@ class DesignRequirement(BaseModel):
         return self
 
 
-def _power_input_max_v(req: DesignRequirement) -> Optional[float]:
+def _power_input_max_v(req: DesignRequirement) -> float | None:
     """Highest available input-supply magnitude in volts, None if unstated."""
-    best: Optional[float] = None
+    best: float | None = None
     for io in req.inputs:
         if io.kind != IOKind.POWER:
             continue

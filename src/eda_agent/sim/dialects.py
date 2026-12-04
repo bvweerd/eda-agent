@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any, Optional
+from typing import Any
 
 DIALECTS = ("ngspice", "ltspice")
 _SOURCE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
@@ -36,7 +36,7 @@ def _number(spec: dict, key: str, *, positive: bool = True) -> float:
     return value
 
 
-def analysis_lines(analyses: Optional[dict]) -> list[str]:
+def analysis_lines(analyses: dict | None) -> list[str]:
     """SPICE directives for ``analyses``; ValueError names a bad one."""
     out: list[str] = []
     for kind, spec in (analyses or {"op": True}).items():
@@ -70,8 +70,8 @@ def analysis_lines(analyses: Optional[dict]) -> list[str]:
     return out
 
 
-def write_deck(netlist: str, dialect: str, analyses: Optional[dict] = None,
-               gaps: Optional[list[str]] = None) -> str:
+def write_deck(netlist: str, dialect: str, analyses: dict | None = None,
+               gaps: list[str] | None = None) -> str:
     """``netlist`` (ending in .end) as a complete file for ``dialect``.
 
     ``gaps`` are written as comments at the top: what a partial deck is

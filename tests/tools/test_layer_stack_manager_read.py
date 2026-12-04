@@ -164,7 +164,8 @@ def test_agreeing_stacks_give_no_difference():
 
 
 def test_each_field_that_differs_is_reported():
-    fields = lambda m, p: sorted(d["field"] for d in pcb_tools.stack_manager_out_of_step(m, p))
+    def fields(m, p):
+        return sorted(d["field"] for d in pcb_tools.stack_manager_out_of_step(m, p))
     assert fields(_manager(), _physical(dk=4.35)) == ["dielectric_constant"]
     assert fields(_manager(), _physical(thick=10.0)) == ["thickness_mils"]
     assert fields(_manager(), _physical(copper=2.8)) == ["thickness_mils"]

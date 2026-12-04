@@ -37,7 +37,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from typing import Any, Optional
+from typing import Any
 
 from eda_agent.bridge.payload import unsendable_chars
 from eda_agent.libimport.easyeda.document import EasyEdaComponent
@@ -146,10 +146,10 @@ def build_altium_plan(
     schlib_path: str,
     pcblib_path: str,
     *,
-    symbol_name: Optional[str] = None,
-    footprint_name: Optional[str] = None,
+    symbol_name: str | None = None,
+    footprint_name: str | None = None,
     include_body_art: bool = True,
-    grid: Optional[int] = None,
+    grid: int | None = None,
     exact: bool = False,
 ) -> dict[str, Any]:
     """Ordered MCP-tool plan that recreates ``comp`` in Altium.
@@ -305,8 +305,9 @@ def build_altium_plan(
         if pins:
             # Pins read from a library, not typed from a pin table: they
             # carry their own id so a new symbol takes them.
-            from ...design.pin_table import IMPORTED
             import hashlib
+
+            from ...design.pin_table import IMPORTED
             imported = "imported-" + hashlib.sha1(
                 repr(pins).encode()).hexdigest()[:12]
             IMPORTED[imported] = len(pins)
@@ -455,8 +456,9 @@ def build_altium_plan(
         if pads:
             # Lands read from a vendor library, not drawn by hand: they
             # carry their own id so a new footprint takes them.
-            from ...design.landpattern.compare_figure import ISSUED
             import hashlib
+
+            from ...design.landpattern.compare_figure import ISSUED
             imported = "imported-" + hashlib.sha1(
                 repr((fp_name, pads)).encode()).hexdigest()[:12]
             ISSUED[imported] = len(pads)
@@ -586,7 +588,7 @@ def _ccw(arc) -> tuple[float, float]:
     return round(s % 360.0, 3), round(e % 360.0 if e - s < 360.0 else s % 360.0 + 360.0, 3)
 
 
-def _owners(shape, part_count: int) -> list[Optional[int]]:
+def _owners(shape, part_count: int) -> list[int | None]:
     """The parts a symbol primitive goes on: None for a one-part symbol
     (the current part), its own unit, or every part for unit 0 (art the
     source shares across units)."""
@@ -598,7 +600,7 @@ def _owners(shape, part_count: int) -> list[Optional[int]]:
 
 def _symbol_art_steps(
     comp: EasyEdaComponent, schlib_path: str, sym_name: str,
-    part_count: int = 1, grid: Optional[int] = None,
+    part_count: int = 1, grid: int | None = None,
 ) -> list[dict[str, Any]]:
     # These tools take neither library_path nor component_name: they act
     # on the current symbol, which lib_create_symbol has just made
@@ -703,7 +705,7 @@ def _is_real_region(shape) -> bool:
 
 def _footprint_art_steps(
     comp: EasyEdaComponent, pcblib_path: str, fp_name: str,
-    warnings: Optional[list[str]] = None,
+    warnings: list[str] | None = None,
     L=None,
 ) -> list[dict[str, Any]]:
     # Like the symbol art, these act on the CURRENT footprint.
@@ -805,9 +807,7 @@ def _footprint_art_steps(
             # The layer decides, because it is the physical fact; a
             # source flag is honoured only where the layer leaves the
             # question open.
-            if getattr(s, "layer", 3) in _BOTTOM_SIDE_LAYERS:
-                text_args["mirror"] = True
-            elif getattr(s, "mirror", False):
+            if getattr(s, "layer", 3) in _BOTTOM_SIDE_LAYERS or getattr(s, "mirror", False):
                 text_args["mirror"] = True
             steps.append({"tool": "lib_add_footprint_text",
                           "args": text_args})

@@ -9,18 +9,17 @@ just compose lists of checks; the printer is shared.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Optional
+from enum import StrEnum
 
 
-class Status(str, Enum):
+class Status(StrEnum):
     PASS = "pass"
     FAIL = "fail"
     SKIP = "skip"
     WARN = "warn"
 
 
-class Severity(str, Enum):
+class Severity(StrEnum):
     """How fatal is a FAIL on this check.
 
     A 'critical' fail makes the whole run exit non-zero.
@@ -35,7 +34,7 @@ class Check:
     name: str
     status: Status
     message: str = ""
-    fix: Optional[str] = None
+    fix: str | None = None
     severity: Severity = Severity.CRITICAL
     details: dict = field(default_factory=dict)
 

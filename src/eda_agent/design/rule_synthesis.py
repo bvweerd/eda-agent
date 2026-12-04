@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Optional, Union
 
 from eda_agent.design.fab_profile import (
     FabProfile,
@@ -67,9 +66,9 @@ def _altium_layer_name(index: int, copper_count: int) -> str:
 
 
 def synthesize_rules(
-    profile: Union[FabProfile, dict, str],
+    profile: FabProfile | dict | str,
     net_class_map,
-    options: Optional[dict] = None,
+    options: dict | None = None,
 ) -> dict:
     """Synthesize PCB design rules + stackup ops from ``profile`` and the
     net-class assignment.
@@ -214,7 +213,7 @@ def synthesize_rules(
             "notes": notes, "stackup": stk.name if stk else None}
 
 
-def _pick_stackup(prof: FabProfile, name: Optional[str]):
+def _pick_stackup(prof: FabProfile, name: str | None):
     """The requested (or first) stackup, None when the profile has none, or
     an ``{"ok": False, ...}`` dict for an unknown name."""
     if name:
@@ -227,7 +226,7 @@ def _pick_stackup(prof: FabProfile, name: Optional[str]):
     return prof.stackups[0] if prof.stackups else None
 
 
-def _resolve_copper_oz(opts: dict, stk: Optional[Stackup]) -> Optional[float]:
+def _resolve_copper_oz(opts: dict, stk: Stackup | None) -> float | None:
     """Copper weight for the calculators: explicit option, else the outer
     copper ply's weight, else None (the calculator's own default applies)."""
     if "copper_oz" in opts:

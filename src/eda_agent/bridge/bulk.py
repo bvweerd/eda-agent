@@ -19,7 +19,7 @@ from __future__ import annotations
 import asyncio
 import contextvars
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 #: The collector of the bulk call this task belongs to, if any.
 _COLLECTOR: contextvars.ContextVar = contextvars.ContextVar(
@@ -42,7 +42,7 @@ class _Pending:
     item: int
     command: str
     params: dict
-    timeout: Optional[float]
+    timeout: float | None
     future: asyncio.Future
 
 
@@ -58,7 +58,7 @@ class Collector:
     _flushing: bool = False
 
     async def submit(self, command: str, params: dict,
-                     timeout: Optional[float]) -> Any:
+                     timeout: float | None) -> Any:
         future = asyncio.get_running_loop().create_future()
         self.pending.append(_Pending(_ITEM.get(), command, params, timeout,
                                      future))
@@ -122,7 +122,7 @@ class Collector:
 
 
 def _settle(future: asyncio.Future, result: Any = None,
-            exc: Optional[BaseException] = None) -> None:
+            exc: BaseException | None = None) -> None:
     if future.done():
         return
     if exc is not None:
@@ -131,7 +131,7 @@ def _settle(future: asyncio.Future, result: Any = None,
         future.set_result(result)
 
 
-def current() -> Optional[Collector]:
+def current() -> Collector | None:
     """The collector of the bulk call running in this task, or None."""
     return _COLLECTOR.get()
 

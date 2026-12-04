@@ -158,7 +158,7 @@ def test_expected_absences_are_still_absent():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_EXPECTED_ABSENT))):
+    for _i, _v0 in enumerate(sorted(_EXPECTED_ABSENT)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values
         cls, method = _v0

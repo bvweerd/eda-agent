@@ -27,7 +27,7 @@ CREATES = re.compile(r"PCBObjectFactory\(")
 def _handlers() -> dict[str, str]:
     text = PCB.read_text(encoding="utf-8", errors="replace")
     out = {}
-    for m in re.finditer(r"^Function (PCB_\w+)\(.*?^End;", text, re.S | re.M):
+    for m in re.finditer(r"^Function (PCB_\w+)\(.*?^End;", text, re.DOTALL | re.MULTILINE):
         out[m.group(1)] = m.group(0)
     return out
 

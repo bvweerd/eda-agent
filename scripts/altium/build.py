@@ -39,12 +39,14 @@ OUTPUT = os.path.join(SCRIPT_DIR, 'Altium_MCP.pas')
 
 # Lint gate. Walks the same FILES list before producing the merged unit.
 import sync_rules
+
 if sync_rules.main(['--check']):
     print('\nbuild aborted: run python scripts/altium/sync_rules.py first.',
           file=sys.stderr)
     sys.exit(1)
 
 import gen_sch_members
+
 if gen_sch_members.main(['--check']):
     print('\nbuild aborted: run python scripts/altium/gen_sch_members.py first.',
           file=sys.stderr)
@@ -73,7 +75,7 @@ with open(OUTPUT, 'w', encoding='utf-8') as out:
     out.write(header)
     for fname in FILES:
         path = os.path.join(SCRIPT_DIR, fname)
-        with open(path, 'r', encoding='utf-8') as f:
+        with open(path, encoding='utf-8') as f:
             content = f.read()
         out.write(f'{{=== {fname} ===}}\n')
         out.write(content)

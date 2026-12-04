@@ -33,12 +33,17 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from eda_agent.atomicfile import replace_with_retry
 
-__all__ = ["MAX_BYTES", "TIMEOUT_S", "datasheet_dir", "fetch_datasheet",
-           "count_pages"]
+__all__ = [
+    "MAX_BYTES",
+    "TIMEOUT_S",
+    "count_pages",
+    "datasheet_dir",
+    "fetch_datasheet",
+]
 
 #: Largest datasheet accepted, bytes. Big enough for a full family
 #: reference manual, small enough to bound memory and disk.
@@ -57,8 +62,8 @@ _CHUNK = 1024 * 1024
 _UA = "eda-agent datasheet fetch (+https://github.com/salitronic/eda-agent)"
 
 _PAGE_RE = re.compile(rb"/Type\s*/Page(?![A-Za-z])")
-_COUNT_RE = re.compile(rb"/Type\s*/Pages\b(?:(?!>>).)*?/Count\s+(\d+)", re.S)
-_COUNT_RE2 = re.compile(rb"/Count\s+(\d+)(?:(?!>>).)*?/Type\s*/Pages\b", re.S)
+_COUNT_RE = re.compile(rb"/Type\s*/Pages\b(?:(?!>>).)*?/Count\s+(\d+)", re.DOTALL)
+_COUNT_RE2 = re.compile(rb"/Count\s+(\d+)(?:(?!>>).)*?/Type\s*/Pages\b", re.DOTALL)
 
 
 def datasheet_dir() -> Path:
@@ -67,7 +72,7 @@ def datasheet_dir() -> Path:
     return get_config().workspace_dir / "datasheets"
 
 
-def count_pages(data: bytes) -> tuple[Optional[int], str]:
+def count_pages(data: bytes) -> tuple[int | None, str]:
     """Approximate page count and how it was found."""
     n = len(_PAGE_RE.findall(data))
     if n:
@@ -120,7 +125,7 @@ def _reply(meta: dict, path: Path, side: Path, cache: str) -> dict:
 
 
 def fetch_datasheet(url: str, part_number: str = "", *,
-                    directory: Optional[Path] = None,
+                    directory: Path | None = None,
                     max_bytes: int = MAX_BYTES,
                     timeout: float = TIMEOUT_S) -> dict:
     """Fetch ``url`` into the datasheet cache, or answer from the cache.
@@ -217,7 +222,7 @@ def fetch_datasheet(url: str, part_number: str = "", *,
     meta = {
         "url": url, "final_url": final_url, "part_number": str(part_number or ""),
         "sha256": hashlib.sha256(data).hexdigest(), "size": len(data),
-        "fetched_at": _dt.datetime.now(_dt.timezone.utc).isoformat(
+        "fetched_at": _dt.datetime.now(_dt.UTC).isoformat(
             timespec="seconds"),
         "content_type": content_type, "pages": pages, "pages_method": method,
     }

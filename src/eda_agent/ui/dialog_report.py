@@ -96,12 +96,12 @@ def classify(title: str, message: list) -> str:
     haystack = " ".join([title or ""] + list(message or [])).lower()
     for kind, patterns in _KINDS:
         for pattern in patterns:
-            if re.search(pattern, haystack, re.I):
+            if re.search(pattern, haystack, re.IGNORECASE):
                 return kind
     caption = (title or "").strip().lower()
     for kind, patterns in _TITLE_ONLY_KINDS:
         for pattern in patterns:
-            if re.search(pattern, caption, re.I):
+            if re.search(pattern, caption, re.IGNORECASE):
                 return kind
     return "unknown"
 

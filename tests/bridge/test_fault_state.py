@@ -4,12 +4,7 @@
 
 from __future__ import annotations
 
-from eda_agent.bridge.fault_state import (
-    FAULT_FILE,
-    clear_fault,
-    read_fault,
-    record_fault,
-)
+from eda_agent.bridge.fault_state import FAULT_FILE, clear_fault, read_fault, record_fault
 from eda_agent.bridge.recovery import DEAD_LOOP, recovery_guidance
 
 

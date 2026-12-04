@@ -16,21 +16,21 @@ from eda_agent.tools import project
 from tests.platform_marks import windows_only
 
 _SRC = (
-    "[OutputJobFile]\r\nVersion=1.0\r\nItemGUID={ABC}\r\nRevisionId=7\r\n\r\n"
-    "[OutputGroup1]\r\nOutputType1=Gerber\r\nOutputName1=Gerber\r\n"
-    "OutputDocumentPath1=Old.PcbDoc\r\nOutputEnabled1=1\r\n"
-    "OutputEnabled1_OutputMedium1=1\r\n"
-    "Configuration1_Item1=GerberUnit=Metric|NumberOfDecimals=6\r\n"
-    "OutputType2=Assembly Drawings\r\nOutputName2=Drawing\r\n"
-    "OutputDocumentPath2=Old.PCBDwf\r\nOutputEnabled2=0\r\n"
-    "OutputType3=BOM_PartType\r\nOutputName3=BOM\r\n"
-    "OutputDocumentPath3=\r\nOutputEnabled3=1\r\n\r\n"
-    "[PublishSettings]\r\nOutputFilePath2=Fab.pdf\r\nReleaseManaged2=1\r\n"
-    "OutputBasePath2=Project Outputs for Old\r\n"
-    "OutputFilePath3=C:\\Old\\Project Outputs for Old\\\r\nReleaseManaged3=1\r\n\r\n"
-    "[GeneratedFilesSettings]\r\n"
-    "RelativeOutputPath3=C:\\Old\\Project Outputs for Old\\\r\nOpenOutputs3=0\r\n"
-).encode("utf-8")
+    b"[OutputJobFile]\r\nVersion=1.0\r\nItemGUID={ABC}\r\nRevisionId=7\r\n\r\n"
+    b"[OutputGroup1]\r\nOutputType1=Gerber\r\nOutputName1=Gerber\r\n"
+    b"OutputDocumentPath1=Old.PcbDoc\r\nOutputEnabled1=1\r\n"
+    b"OutputEnabled1_OutputMedium1=1\r\n"
+    b"Configuration1_Item1=GerberUnit=Metric|NumberOfDecimals=6\r\n"
+    b"OutputType2=Assembly Drawings\r\nOutputName2=Drawing\r\n"
+    b"OutputDocumentPath2=Old.PCBDwf\r\nOutputEnabled2=0\r\n"
+    b"OutputType3=BOM_PartType\r\nOutputName3=BOM\r\n"
+    b"OutputDocumentPath3=\r\nOutputEnabled3=1\r\n\r\n"
+    b"[PublishSettings]\r\nOutputFilePath2=Fab.pdf\r\nReleaseManaged2=1\r\n"
+    b"OutputBasePath2=Project Outputs for Old\r\n"
+    b"OutputFilePath3=C:\\Old\\Project Outputs for Old\\\r\nReleaseManaged3=1\r\n\r\n"
+    b"[GeneratedFilesSettings]\r\n"
+    b"RelativeOutputPath3=C:\\Old\\Project Outputs for Old\\\r\nOpenOutputs3=0\r\n"
+)
 
 _PRJ = r"C:\New\New.PrjPcb"
 _DOCS = [r"C:\New\New.PcbDoc", r"C:\New\A.SchDoc", r"C:\New\B.SchDoc"]

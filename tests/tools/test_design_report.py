@@ -29,7 +29,7 @@ def _store(tmp_path):
 
 def _sections(md: str) -> dict[str, str]:
     """Heading -> body, in order."""
-    parts = re.split(r"^## (.+)$", md, flags=re.M)
+    parts = re.split(r"^## (.+)$", md, flags=re.MULTILINE)
     return {parts[i].strip(): parts[i + 1].strip() for i in range(1, len(parts), 2)}
 
 
@@ -82,7 +82,7 @@ ORDER = ["Placement strategy", "Stack-up and impedance", "Critical routes",
 
 def test_every_section_appears_in_order(tmp_path):
     md = build_report(_full_run(tmp_path))
-    headings = re.findall(r"^## (.+)$", md, flags=re.M)
+    headings = re.findall(r"^## (.+)$", md, flags=re.MULTILINE)
     # The preamble comes first, the ordered body after it.
     assert headings == ["Requirement", "Stage outcomes", "Decisions"] + ORDER
     assert [h for _, h in SECTIONS] == ORDER
@@ -153,7 +153,7 @@ def test_a_stage_the_harness_sent_back_is_reported_as_failing(tmp_path):
         "counts": {"overlaps": 2}, "overlaps": [{"a": "R1", "b": "R2", "at": [5, 6]}]}})
     md = build_report(j)
     sections = _sections(md)
-    assert re.search(r"^\| placement \| ok \| 1 \| fail \|$", md, flags=re.M)
+    assert re.search(r"^\| placement \| ok \| 1 \| fail \|$", md, flags=re.MULTILINE)
     assert "Gate for placement fails: placement_audit.overlaps = 2, wants == 0" \
         in sections["Open issues"]
     assert "overlap: a R1, b R2 at (5, 6)" in sections["Placement strategy"]

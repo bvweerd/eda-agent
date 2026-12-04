@@ -26,7 +26,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 DATASHEET_RULES: list[str] = [
     "MANDATORY: Before stating ANY device-related fact (pin "
     "function, pin number, voltage rating, current limit, package, "

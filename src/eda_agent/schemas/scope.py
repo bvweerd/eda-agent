@@ -7,7 +7,7 @@ pulling in the full schemas package, but the schema generator needs it
 in the same registry as command schemas.
 """
 
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -16,4 +16,4 @@ class ScopeSchema(BaseModel):
     """Structured scope object as it appears on the wire inside params."""
 
     type: Literal["active_doc", "project", "doc"] = "active_doc"
-    file_path: Optional[str] = Field(default=None)
+    file_path: str | None = Field(default=None)

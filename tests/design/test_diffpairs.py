@@ -4,13 +4,8 @@
 
 from __future__ import annotations
 
-from eda_agent.design.diffpairs import (
-    DiffPair,
-    detect_diff_pairs,
-    diff_pair_match_groups,
-)
+from eda_agent.design.diffpairs import detect_diff_pairs, diff_pair_match_groups
 from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet
-
 
 # ---------------------------------------------------------------------------
 # Helpers

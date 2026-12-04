@@ -83,7 +83,7 @@ def _units():
 
 
 def _mentions(var, text):
-    return re.search(r"(?<![.\w])%s\b" % re.escape(var), text) is not None
+    return re.search(rf"(?<![.\w]){re.escape(var)}\b", text) is not None
 
 
 def _top_level_terms(expr):
@@ -156,7 +156,7 @@ def test_no_length_parameter_is_read_with_strtointdef():
         keys = re.findall(
             r"StrToIntDef\(\s*(?:ExtractJsonValue\(\s*Params\s*,|"
             r"GetBatchField\(\s*\w+\s*,)\s*'(\w+)'", body)
-        strs = dict((v, k) for v, k in re.findall(
+        strs = dict(re.findall(
             r"(?<![.\w])(\w+)\s*:=\s*(?:ExtractJsonValue\(\s*Params\s*,|"
             r"GetBatchField\(\s*\w+\s*,)\s*'(\w+)'\s*\)", body))
         keys += [strs[v] for v in re.findall(r"StrToIntDef\(\s*(\w+)\s*,", body)
@@ -210,7 +210,7 @@ def test_mils_to_coord_takes_only_whole_constants():
 def test_place_arc_keeps_every_decimal():
     body = load(_DIR / "PCB.pas", minimum=20)["PCB_PlaceArc"]
     for v in ("ArcXC", "ArcYC", "ArcRad", "ArcWidth"):
-        assert re.search(r"%s := StrToFloatDef\(" % v, body), v
+        assert re.search(rf"{v} := StrToFloatDef\(", body), v
         assert f"MilsToCoordF({v})" in body, v
         assert f"FloatToJsonStr({v})" in body, v
 
@@ -218,7 +218,7 @@ def test_place_arc_keeps_every_decimal():
 def test_via_array_positions_do_not_drift_with_a_decimal_pitch():
     body = load(_DIR / "PCB.pas", minimum=20)["PCB_PlaceViaArray"]
     for v in ("X1", "Y1", "X2", "Y2", "Pitch"):
-        assert re.search(r"%s := StrToFloatDef\(" % v, body), v
+        assert re.search(rf"{v} := StrToFloatDef\(", body), v
         assert f"FloatToJsonStr({v})" in body, v
     # X1 + n * Pitch, not a running sum of a decimal pitch.
     assert "Ix := X1 + Nx * Pitch;" in body

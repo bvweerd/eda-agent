@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any, Optional
+from typing import Any
 
 from ..datasheet_search import land_pattern_pages
 
@@ -34,7 +34,7 @@ def cited_pages(page: str) -> set[int]:
     return out
 
 
-def check_land_source(source: Any) -> Optional[dict[str, Any]]:
+def check_land_source(source: Any) -> dict[str, Any] | None:
     """``None`` when there is nothing to check (no path), else ``{ok, ...}``;
     ``ok`` false is a refusal with the pages and the lines that show why."""
     path = str(getattr(source, "path", "") or "")

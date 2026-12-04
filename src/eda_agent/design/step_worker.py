@@ -38,8 +38,9 @@ def _plan(data: dict):
 def main() -> int:
     out = sys.stdout
     try:
-        import cadquery  # noqa: F401
         from pathlib import Path
+
+        import cadquery  # noqa: F401
 
         from eda_agent.design.models3d import _write_cadquery_here
     except Exception as exc:                    # noqa: BLE001

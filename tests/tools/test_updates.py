@@ -68,7 +68,7 @@ def clones(tmp_path, monkeypatch):
     monkeypatch.setattr(updates, "_step", fake_step)
     monkeypatch.setattr(updates, "_altium_running", lambda: True)
     # Never the real launchers of the eda-agent running these tests.
-    monkeypatch.setattr(updates, "_launchers", lambda: [])
+    monkeypatch.setattr(updates, "_launchers", list)
     return pub, user, steps
 
 

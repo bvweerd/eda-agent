@@ -9,30 +9,25 @@ serialises. Drift between Python and Pascal is impossible by construction:
 both read the same generated artifact.
 """
 
-from .envelope import (
-    IPCRequest,
-    IPCResponse,
-    IPCError,
-    PROTOCOL_VERSION,
-)
+from .envelope import PROTOCOL_VERSION, IPCError, IPCRequest, IPCResponse
 from .registry import (
     CommandSpec,
-    register_command,
     get_command_spec,
     list_commands,
+    register_command,
     write_schemas_to,
 )
 from .scope import ScopeSchema
 
 __all__ = [
-    "IPCRequest",
-    "IPCResponse",
-    "IPCError",
     "PROTOCOL_VERSION",
     "CommandSpec",
-    "register_command",
+    "IPCError",
+    "IPCRequest",
+    "IPCResponse",
+    "ScopeSchema",
     "get_command_spec",
     "list_commands",
+    "register_command",
     "write_schemas_to",
-    "ScopeSchema",
 ]

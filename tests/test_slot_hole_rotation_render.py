@@ -75,7 +75,7 @@ def _same_way(a, b):
 
 
 def _footprint_slot(svg):
-    holes = re.search(r'<g id="holes">(.*?)</g>', svg, re.S)
+    holes = re.search(r'<g id="holes">(.*?)</g>', svg, re.DOTALL)
     assert holes, svg
     found = re.findall(r"<rect [^>]*/>", holes.group(1))
     assert len(found) == 1, svg

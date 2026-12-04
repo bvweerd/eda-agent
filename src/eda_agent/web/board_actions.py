@@ -14,7 +14,8 @@ import contextlib
 import logging
 import threading
 import time
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 logger = logging.getLogger("eda_agent.web.board_actions")
 
@@ -31,7 +32,7 @@ NEEDS = {
 }
 
 
-def plan(action: str, args: dict, selected: dict, view: Optional[dict],
+def plan(action: str, args: dict, selected: dict, view: dict | None,
          board_file: str) -> list[tuple[str, dict]]:
     """The tool calls one action makes, as (tool name, arguments).
     ValueError when the selection does not fit the action."""
@@ -111,7 +112,7 @@ def _failed(reply: Any) -> str:
 class Runner:
     """Runs one action at a time and keeps what happened."""
 
-    def __init__(self, call: Optional[Callable[[str, dict], Any]] = None) -> None:
+    def __init__(self, call: Callable[[str, dict], Any] | None = None) -> None:
         self._call = call
         self._lock = threading.Lock()
         self.current: dict[str, Any] = {}
@@ -137,7 +138,7 @@ class Runner:
             return get_bridge().send_command(command, params, timeout=30.0)
 
     def start(self, action: str, calls: Any,
-              done: Optional[Callable[[str], None]] = None,
+              done: Callable[[str], None] | None = None,
               board: str = "") -> dict[str, Any]:
         """Run ``calls`` (a list, or a function of the board's selection
         that returns one). With ``board`` the action is for that file:
@@ -154,7 +155,7 @@ class Runner:
         return {"ok": True, "started": action}
 
     def _run(self, record: dict, calls: Any,
-             done: Optional[Callable[[str], None]], board: str = "") -> None:
+             done: Callable[[str], None] | None, board: str = "") -> None:
         # One turn in Altium for the whole action, so another session's
         # command cannot move the focus between its steps.
         turn = contextlib.nullcontext()
@@ -194,7 +195,7 @@ class Runner:
                 logger.debug("after-action hook failed", exc_info=True)
 
     def _run_calls(self, record: dict, calls: list[tuple[str, dict]],
-                   problems: Optional[list] = None) -> None:
+                   problems: list | None = None) -> None:
         problems = problems if problems is not None else []
         for name, args in calls:
             try:
@@ -229,7 +230,7 @@ def _result_line(r: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-_RUNNER: Optional[Runner] = None
+_RUNNER: Runner | None = None
 
 
 def _same(a: str, b: str) -> bool:
@@ -243,6 +244,6 @@ def get_runner() -> Runner:
     return _RUNNER
 
 
-def after(action: str) -> Optional[str]:
+def after(action: str) -> str | None:
     """What the cockpit should do after an action: "refresh" for copper."""
     return "refresh" if action in _COPPER else None

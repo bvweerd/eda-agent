@@ -31,8 +31,6 @@ contents, only for finding the container.
 """
 from __future__ import annotations
 
-from typing import Optional
-
 from . import controls, menu
 from . import windows as win
 
@@ -179,7 +177,7 @@ def _content_for(every: list, button) -> list:
     return out
 
 
-def find(pid: int, name: str) -> Optional[dict]:
+def find(pid: int, name: str) -> dict | None:
     """One open panel by name, ignoring case."""
     wanted = str(name or "").strip().lower()
     for panel in list_open(pid):

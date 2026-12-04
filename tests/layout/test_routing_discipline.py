@@ -13,13 +13,7 @@ import pytest
 
 from eda_agent.layout.model import Pad
 from tests.conftest import install_bridge_fake
-from tests.layout.test_routing_findings_gate import (
-    BOARD_FILE,
-    SMD,
-    _board,
-    _Bridge,
-    _job,
-)
+from tests.layout.test_routing_findings_gate import BOARD_FILE, SMD, _board, _Bridge, _job
 from tests.support import fake_mcp_into
 
 

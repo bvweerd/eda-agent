@@ -14,8 +14,8 @@ import json
 
 import pytest
 
-from eda_agent.tools import folds
 from eda_agent.catalog.metadata import tool_metadata
+from eda_agent.tools import folds
 from eda_agent.tools.registry import ToolRegistry
 
 

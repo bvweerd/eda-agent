@@ -22,11 +22,12 @@ else through, and :meth:`FoldingServer.finish` registers the family tools.
 from __future__ import annotations
 
 import inspect
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 # The tables and lookups live in catalog.folds, below the tool modules;
 # they are re-exported here for the tools.
-from ..catalog.folds import (  # noqa: F401
+from ..catalog.folds import (
     _BUILT,
     FOLDED_BATCH,
     FOLDS,
@@ -39,8 +40,16 @@ from ..catalog.folds import (  # noqa: F401
 )
 from .registry import ToolSpec
 
-__all__ = ["FOLDS", "HIDDEN", "FOLDED_BATCH", "Fold", "FoldingServer", "built_members",
-           "call_form", "reach_of"]
+__all__ = [
+    "FOLDED_BATCH",
+    "FOLDS",
+    "HIDDEN",
+    "Fold",
+    "FoldingServer",
+    "built_members",
+    "call_form",
+    "reach_of",
+]
 
 
 def _signature_line(kind: str, fn: Callable) -> str:
@@ -136,9 +145,9 @@ def _make_dispatcher(fold_name: str, fold: Fold,
     dispatch.__signature__ = inspect.Signature([
         inspect.Parameter(key, inspect.Parameter.KEYWORD_ONLY, annotation=str),
         inspect.Parameter("args", inspect.Parameter.KEYWORD_ONLY,
-                          annotation=Optional[dict], default=None),
+                          annotation=dict | None, default=None),
     ], return_annotation=dict[str, Any])
-    dispatch.__annotations__ = {key: str, "args": Optional[dict],
+    dispatch.__annotations__ = {key: str, "args": dict | None,
                                 "return": dict[str, Any]}
     dispatch.__name__ = fold_name
     dispatch.__qualname__ = fold_name
@@ -196,7 +205,7 @@ class FoldingServer:
             self._server.tool()(with_items(
                 _make_dispatcher(fold_name, fold, members), fold_name))
 
-    async def call_tool(self, name: str, arguments: Optional[dict] = None):
+    async def call_tool(self, name: str, arguments: dict | None = None):
         from ..bridge.altium_bridge import name_tool_call
         name_tool_call(name)
         spec = self.hidden.get(name)

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from ..units import MILS_PER_MM
 from .model import LayoutBoard, Rule
@@ -245,7 +245,7 @@ def _eval(node, f: ObjectFacts) -> bool:
         return f.kind == "pad" and f.name.lower() == a0.lower()
     if name == "onlayer":
         return f.layer == a0 or f.layer.replace(" ", "") == a0.replace(" ", "")
-    if name in ("indifferentialpair",):
+    if name == "indifferentialpair":
         return f.diff_pair == a0
     if name == "ispad":
         return f.kind == "pad"
@@ -310,7 +310,7 @@ class RuleSet:
     _memo: dict = field(default_factory=dict)
 
     @classmethod
-    def from_board(cls, board: LayoutBoard) -> "RuleSet":
+    def from_board(cls, board: LayoutBoard) -> RuleSet:
         classes: dict[str, set] = {}
         for cname, nets in board.net_classes.items():
             for n in nets:
@@ -391,7 +391,7 @@ class RuleSet:
                            item.layer, comp, in_poly, smd,
                            self.diff_pair_of.get(item.net, ""), name)
 
-    def _matches(self, node, facts: ObjectFacts) -> Optional[bool]:
+    def _matches(self, node, facts: ObjectFacts) -> bool | None:
         key = (id(node), facts)
         if key in self._memo:
             return self._memo[key]
@@ -402,7 +402,7 @@ class RuleSet:
         self._memo[key] = v
         return v
 
-    def binary(self, kind: str, fa: ObjectFacts, fb: ObjectFacts) -> Optional[ResolvedRule]:
+    def binary(self, kind: str, fa: ObjectFacts, fb: ObjectFacts) -> ResolvedRule | None:
         """The rule of ``kind`` that governs the pair, highest priority first."""
         for rr in self.rules:
             if rr.type != kind or rr.unknown:
@@ -415,7 +415,7 @@ class RuleSet:
                 return rr
         return None
 
-    def unary(self, kind: str, fa: ObjectFacts) -> Optional[ResolvedRule]:
+    def unary(self, kind: str, fa: ObjectFacts) -> ResolvedRule | None:
         for rr in self.rules:
             if rr.type != kind or rr.unknown:
                 continue

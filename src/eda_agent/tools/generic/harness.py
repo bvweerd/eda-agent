@@ -7,13 +7,11 @@ Part of the generic tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...units import format_length
-from . import (
-    directive_parameter_fields,
-)
+from . import directive_parameter_fields
 
 
 def register(mcp):
@@ -286,8 +284,8 @@ def register(mcp):
     @mcp.tool()
     async def sch_place_harness_wires(
         document_path: str,
-        wires: Optional[list[dict[str, Any]]] = None,
-        splices: Optional[list[dict[str, Any]]] = None,
+        wires: list[dict[str, Any]] | None = None,
+        splices: list[dict[str, Any]] | None = None,
         connect: bool = True,
     ) -> dict[str, Any]:
         """Draw harness wires and splices on a harness wiring diagram.
@@ -426,7 +424,7 @@ def register(mcp):
         width: float = 500,
         height: float = 800,
         harness_type: str = "",
-        entries: Optional[list[str]] = None,
+        entries: list[str] | None = None,
         entry_side: str = "left",
         entry_pitch: float = 100,
     ) -> dict[str, Any]:

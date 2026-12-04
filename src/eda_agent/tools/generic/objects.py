@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import re
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...bridge.payload import payload_safe
@@ -273,7 +273,7 @@ def register(mcp):
         set: str | dict[str, Any] | list[str] = "",
         scope: str = "active_doc",
         filter: str = "",
-        items: Optional[list[dict[str, Any]]] = None,
+        items: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Apply ONE set of property values to every object matching ONE filter.
 
@@ -443,7 +443,7 @@ def register(mcp):
         object_type: str = "",
         properties: str = "",
         container: str = "document",
-        items: Optional[list[dict[str, Any]]] = None,
+        items: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Create and place a schematic object.
 
@@ -516,7 +516,7 @@ def register(mcp):
         scope: str = "active_doc",
         filter: str = "",
         confirm_delete_all: bool = False,
-        items: Optional[list[dict[str, Any]]] = None,
+        items: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Find and delete schematic or PCB objects.
 
@@ -717,12 +717,12 @@ def register(mcp):
     @mcp.tool()
     async def obj_zoom(
         action: str = "fit",
-        x: Optional[float] = None,
-        y: Optional[float] = None,
-        radius: Optional[float] = None,
+        x: float | None = None,
+        y: float | None = None,
+        radius: float | None = None,
         name: str = "",
-        scale: Optional[float] = None,
-        index: Optional[int] = None,
+        scale: float | None = None,
+        index: int | None = None,
     ) -> dict[str, Any]:
         """Control the viewport zoom level of the focused document.
 
@@ -1202,10 +1202,10 @@ def register(mcp):
     async def obj_set_grid(
         snap_grid: float = 0,
         visible_grid: float = 0,
-        snap_grid_on: Optional[bool] = None,
-        visible_grid_on: Optional[bool] = None,
+        snap_grid_on: bool | None = None,
+        visible_grid_on: bool | None = None,
         hotspot_grid: float = 0,
-        hotspot_grid_on: Optional[bool] = None,
+        hotspot_grid_on: bool | None = None,
     ) -> dict[str, Any]:
         """Set the snap, visible and electrical grids for the active
         schematic. pcb_set_grids sets a board's grids.

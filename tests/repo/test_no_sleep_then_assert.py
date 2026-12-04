@@ -36,8 +36,6 @@ import ast
 
 from tests.support import TESTS
 
-TESTS = TESTS
-
 #: How many statements after the sleep still count as "immediately".
 #: Two, not more. At three, a sleep that simulates timing and is
 #: followed by the work and then a check on the work reads as a race
@@ -64,7 +62,7 @@ def _offenders_in(tree: ast.AST) -> list[int]:
     found: list[int] = []
 
     def visit(node: ast.AST, in_loop: bool) -> None:
-        for field, value in ast.iter_fields(node):
+        for _field, value in ast.iter_fields(node):
             if not isinstance(value, list):
                 if isinstance(value, ast.AST):
                     visit(value, in_loop)

@@ -20,7 +20,7 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 
@@ -37,7 +37,7 @@ MATERIALS: dict[str, dict[str, Any]] = {
     "ceramic": None,      # its own colour, matte
     "pin1": None,         # its own colour, painted
 }
-ROLE = re.compile(r"^([a-z0-9]+?)(?:_\d+)?$", re.I)
+ROLE = re.compile(r"^([a-z0-9]+?)(?:_\d+)?$", re.IGNORECASE)
 
 
 @dataclass
@@ -65,7 +65,7 @@ def _srgb_to_linear(c: float) -> float:
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-def material_for(role: str, colour: Optional[tuple[float, float, float]]) -> dict[str, Any]:
+def material_for(role: str, colour: tuple[float, float, float] | None) -> dict[str, Any]:
     """A physical material from a solid's role, else from its colour.
 
     STEP colours are written in sRGB terms by nearly every tool; they
@@ -304,7 +304,7 @@ def _convert(step: Path, deflection: float, skip: tuple[str, ...]) -> PartsMesh:
                      np.concatenate(grp), mats, designators, stats)
 
 
-def model_findings(mesh: Optional[PartsMesh], fitted: list[str]) -> dict[str, Any]:
+def model_findings(mesh: PartsMesh | None, fitted: list[str]) -> dict[str, Any]:
     """What about the parts' 3D models holds a picture back: fitted parts
     with no model in the export, and models that are placeholders (one or
     two solids in one material, as an extruded body or a plain box is)."""

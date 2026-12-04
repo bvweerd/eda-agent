@@ -23,6 +23,7 @@ The caller supplies the side groupings; this is purely the geometry.
 
 from __future__ import annotations
 
+import re as _re
 from dataclasses import dataclass
 
 PIN_LENGTH = 200
@@ -387,7 +388,7 @@ def generate_transistor_symbol(kind: str,
     if k is None:
         raise ValueError(f"unknown transistor kind {kind!r}; use "
                          f"nmos/pmos/npn/pnp")
-    bad = set(k_.upper() for k_ in (pin_map or {})) - set(
+    bad = {k_.upper() for k_ in (pin_map or {})} - set(
         TRANSISTOR_DEFAULT_PINS[k])
     if bad:
         raise ValueError(f"pin_map roles for {k} are "
@@ -400,25 +401,24 @@ def generate_transistor_symbol(kind: str,
 # Amplifiers: the triangle
 # ---------------------------------------------------------------------------
 
-import re as _re
 
 _AMP_WORDS = _re.compile(
     r"op[\s\-_]?amp|operational amplifier|comparator|current[\s\-_]?sense|"
     r"current[\s\-_]?shunt|instrumentation amplifier|difference amplifier|"
-    r"differential amplifier|in[\s\-_]?amp\b|amplifier", _re.I)
+    r"differential amplifier|in[\s\-_]?amp\b|amplifier", _re.IGNORECASE)
 
 # Role patterns are matched against the pin NAME with an optional unit
 # letter or number (A/B/C/D or 1-4) before or after, e.g. "+INA", "INA+",
 # "IN1-", "OUTB", "VOUT_A".
 _IN_POS = _re.compile(r"^(?:\+IN|IN\+|INP|IN_?P|VIN\+|\+VIN|NONINV|NI|\+)$",
-                      _re.I)
-_IN_NEG = _re.compile(r"^(?:-IN|IN-|INN|IN_?N|VIN-|-VIN|INV|-)$", _re.I)
-_OUT = _re.compile(r"^(?:V?OUT|VO|O|OUTPUT)$", _re.I)
+                      _re.IGNORECASE)
+_IN_NEG = _re.compile(r"^(?:-IN|IN-|INN|IN_?N|VIN-|-VIN|INV|-)$", _re.IGNORECASE)
+_OUT = _re.compile(r"^(?:V?OUT|VO|O|OUTPUT)$", _re.IGNORECASE)
 _SUPPLY_POS = _re.compile(
-    r"^(?:V\+|\+V|VCC\+?|VDD|AVDD|VS\+?|\+VS|VPOS|V_?POS|VCC|VS|PWR)$", _re.I)
+    r"^(?:V\+|\+V|VCC\+?|VDD|AVDD|VS\+?|\+VS|VPOS|V_?POS|VCC|VS|PWR)$", _re.IGNORECASE)
 _SUPPLY_NEG = _re.compile(
-    r"^(?:V-|-V|VEE|VSS|AVSS|VS-|-VS|VNEG|V_?NEG|GND|AGND|DGND|PGND)$", _re.I)
-_UNIT = _re.compile(r"^(?P<a>[A-D1-4])?(?P<core>.+?)(?P<b>[A-D1-4])?$", _re.I)
+    r"^(?:V-|-V|VEE|VSS|AVSS|VS-|-VS|VNEG|V_?NEG|GND|AGND|DGND|PGND)$", _re.IGNORECASE)
+_UNIT = _re.compile(r"^(?P<a>[A-D1-4])?(?P<core>.+?)(?P<b>[A-D1-4])?$", _re.IGNORECASE)
 
 
 def _norm(name: str) -> str:
@@ -569,7 +569,7 @@ def _triangle_part(unit: dict, part: int, supply_pos: list[dict],
     pins.append(_pin(unit["out"], apex_x, yc, 0, part, show_name=False))
 
     # Slanted edges: y = y_top - (x-200)/2 on top, y_bot + (x-200)/2 below.
-    slots = [x for x in range(400, apex_x - 100, 200)]
+    slots = list(range(400, apex_x - 100, 200))
     if len(supply_pos) > len(slots) or len(supply_neg) > len(slots):
         raise ValueError(
             f"{max(len(supply_pos), len(supply_neg))} supply pins on one "
@@ -654,9 +654,19 @@ def generate_amplifier_symbol(pins: list[dict], *,
     return AmplifierSymbol(parts=tuple(parts), part_count=len(parts))
 
 
-__all__ = ["SymbolGeometry", "generate_ic_symbol",
-           "PassiveSymbol", "generate_passive_symbol", "PASSIVE_KINDS",
-           "generate_transistor_symbol", "TRANSISTOR_DEFAULT_PINS",
-           "AmplifierSymbol", "generate_amplifier_symbol",
-           "classify_amplifier_pins", "looks_like_amplifier", "BODY_FILL",
-           "PIN_LENGTH", "PIN_PITCH"]
+__all__ = [
+    "BODY_FILL",
+    "PASSIVE_KINDS",
+    "PIN_LENGTH",
+    "PIN_PITCH",
+    "TRANSISTOR_DEFAULT_PINS",
+    "AmplifierSymbol",
+    "PassiveSymbol",
+    "SymbolGeometry",
+    "classify_amplifier_pins",
+    "generate_amplifier_symbol",
+    "generate_ic_symbol",
+    "generate_passive_symbol",
+    "generate_transistor_symbol",
+    "looks_like_amplifier",
+]

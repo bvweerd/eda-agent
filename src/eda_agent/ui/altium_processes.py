@@ -19,7 +19,6 @@ import difflib
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
 
 from . import altium_locale
 
@@ -54,7 +53,7 @@ def _declared(install: str) -> dict[str, str]:
     return names
 
 
-def unlisted(process: str, install: Optional[Path] = None) -> Optional[dict]:
+def unlisted(process: str, install: Path | None = None) -> dict | None:
     """A warning when ``process`` is declared nowhere in the install.
 
     None when it is declared, when it is not Server:Command shaped, or

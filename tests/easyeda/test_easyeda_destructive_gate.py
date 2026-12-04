@@ -29,11 +29,7 @@ import re
 
 import pytest
 
-from eda_agent.tools.easyeda import (
-    _DESTRUCTIVE_EXACT,
-    _DESTRUCTIVE_PREFIX,
-    _destructive_refusal,
-)
+from eda_agent.tools.easyeda import _DESTRUCTIVE_EXACT, _DESTRUCTIVE_PREFIX, _destructive_refusal
 from tests.support import REPO
 
 _ROOT = REPO
@@ -85,7 +81,7 @@ def test_it_refuses_without_confirmation():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_NEWLY_GATED.items()))):
+    for _i, _v0 in enumerate(sorted(_NEWLY_GATED.items())):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values
         method, damage = _v0
@@ -106,7 +102,7 @@ def test_it_proceeds_once_confirmed():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_NEWLY_GATED))):
+    for _i, _v0 in enumerate(sorted(_NEWLY_GATED)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         method = _v0
@@ -147,7 +143,7 @@ def test_every_gated_name_is_a_real_method():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_NEWLY_GATED))):
+    for _i, _v0 in enumerate(sorted(_NEWLY_GATED)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         method = _v0

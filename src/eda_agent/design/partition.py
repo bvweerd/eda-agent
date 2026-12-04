@@ -24,7 +24,7 @@ largest group.
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
 
 def _build_adjacency(
@@ -153,7 +153,7 @@ def partition_netlist(
     nets = [list(n) for n in nets]
     n_groups = max(1, int(n_groups))
     if n_groups == 1 or len(refdes) <= 1:
-        group_of = {r: 0 for r in refdes}
+        group_of = dict.fromkeys(refdes, 0)
         return _result(group_of, nets, 1)
 
     adj = _build_adjacency(refdes, nets, max_fanout)

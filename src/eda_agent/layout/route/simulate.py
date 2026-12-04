@@ -34,7 +34,7 @@ import math
 import re
 import sys
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from .. import geom
 from ..model import LayoutBoard
@@ -195,7 +195,7 @@ def pdn_deck(board: LayoutBoard, brief, name: str, models: dict, band: dict) -> 
 
 
 def run_ngspice(prep: dict, board: LayoutBoard, what: str, name: str,
-                target: Optional[float] = None) -> dict[str, Any]:
+                target: float | None = None) -> dict[str, Any]:
     """Run a deck from loop_deck or pdn_deck and say what it gave."""
     from ...sim.ngspice import parse_wrdata_complex, run_deck
     if "error" in prep:
@@ -282,7 +282,7 @@ def openems_model(board: LayoutBoard, brief, what: str, net: str,
     stack = board.meta.get("stack") or []
     xs = [x for t in tracks for x in (t.x1, t.x2)]
     ys = [y for t in tracks for y in (t.y1, t.y2)]
-    margin = 10 * max(max(t.width for t in tracks), stack_thickness(board) / 4)
+    margin = 10 * max(*(t.width for t in tracks), stack_thickness(board) / 4)
     box = (min(xs) - margin, min(ys) - margin, max(xs) + margin, max(ys) + margin)
     sheets = []
     for l in board.layers:
@@ -413,7 +413,7 @@ print("written", os.path.join(HERE, "result.json"))
 '''
 
 
-def openems_available() -> Optional[str]:
+def openems_available() -> str | None:
     """A Python that imports openEMS and CSXCAD: this one, or the one
     EDA_AGENT_OPENEMS_PYTHON names."""
     import importlib.util
@@ -465,5 +465,14 @@ def run_openems(board: LayoutBoard, model: dict, timeout: float = 3600.0) -> dic
     return res
 
 
-__all__ = ["loop_deck", "pdn_deck", "run_ngspice", "openems_model", "run_openems",
-           "via_nh", "track_nh", "track_ohm", "openems_available"]
+__all__ = [
+    "loop_deck",
+    "openems_available",
+    "openems_model",
+    "pdn_deck",
+    "run_ngspice",
+    "run_openems",
+    "track_nh",
+    "track_ohm",
+    "via_nh",
+]

@@ -170,8 +170,8 @@ def test_no_extension_helper_is_defined_twice():
     source = (_ROOT / "extensions" / "easyeda" / "main.js").read_text(
         encoding="utf-8")
 
-    functions = re.findall(r"^function (\w+)\(", source, re.M)
-    constants = re.findall(r"^const ([A-Za-z_][A-Za-z_0-9]*) =", source, re.M)
+    functions = re.findall(r"^function (\w+)\(", source, re.MULTILINE)
+    constants = re.findall(r"^const ([A-Za-z_][A-Za-z_0-9]*) =", source, re.MULTILINE)
     assert len(functions) > 10 and len(constants) > 5, (
         "the function or constant scan has drifted and is finding almost "
         "nothing")

@@ -24,11 +24,11 @@ import math
 import pytest
 
 from eda_agent.design.thermal_vias import (
-    via_barrel_area_mm2,
+    assess_thermal_vias,
     single_via_thermal_resistance,
     via_array_thermal_resistance,
+    via_barrel_area_mm2,
     vias_for_thermal_resistance,
-    assess_thermal_vias,
 )
 
 

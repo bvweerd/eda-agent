@@ -13,13 +13,7 @@ whole path is unit-testable offline.
 
 from __future__ import annotations
 
-from typing import Optional
-
-from eda_agent.libimport.easyeda.document import (
-    EasyEdaComponent,
-    EasyEdaFootprint,
-    EasyEdaSymbol,
-)
+from eda_agent.libimport.easyeda.document import EasyEdaComponent, EasyEdaFootprint, EasyEdaSymbol
 from eda_agent.libimport.easyeda.geometry import svg_arc_to_center
 from eda_agent.libimport.easyeda.shapes import PIN_ELECTRIC
 
@@ -94,7 +88,7 @@ def _esc(text: str) -> str:
     return str(text).replace("\\", "\\\\").replace('"', '\\"')
 
 
-def _shape_extent(s) -> Optional[tuple[float, float, float, float]]:
+def _shape_extent(s) -> tuple[float, float, float, float] | None:
     """(x1, y1, x2, y2) of one shape in the neutral frame, or None."""
     k = s.kind
     if k == "pad":
@@ -189,7 +183,7 @@ def symbol_to_kicad_sym(
     comp: EasyEdaComponent, lib_name: str = "easyeda",
 ) -> str:
     """A complete ``.kicad_sym`` document holding this one symbol."""
-    sym: Optional[EasyEdaSymbol] = comp.symbol
+    sym: EasyEdaSymbol | None = comp.symbol
     if sym is None:
         raise ValueError("component has no symbol geometry")
 
@@ -339,7 +333,7 @@ def symbol_to_kicad_sym(
 
 
 def footprint_to_kicad_mod(
-    comp: EasyEdaComponent, model_path: Optional[str] = None,
+    comp: EasyEdaComponent, model_path: str | None = None,
 ) -> str:
     """A complete ``.kicad_mod`` document for this component.
 
@@ -348,7 +342,7 @@ def footprint_to_kicad_mod(
             omitted a ``.wrl`` beside the project is assumed,
             matching what model3d writes.
     """
-    fp: Optional[EasyEdaFootprint] = comp.footprint
+    fp: EasyEdaFootprint | None = comp.footprint
     if fp is None:
         raise ValueError("component has no footprint geometry")
 

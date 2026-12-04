@@ -102,8 +102,8 @@ def _aliases(cursor: str, body: str) -> set[str]:
     """
     found = {cursor}
     for _ in range(3):                      # aliases of aliases
-        for name in list(found):
-            for hit in re.finditer(r"\b(\w+)\s*:=\s*%s\s*;" % re.escape(name),
+        for name in list(found):         # found grows inside the loop
+            for hit in re.finditer(rf"\b(\w+)\s*:=\s*{re.escape(name)}\s*;",
                                    body):
                 found.add(hit.group(1))
     return found
@@ -199,14 +199,14 @@ def _the_collected_item_is_narrowed_after_retrieval_case(source: str, name: str)
     """
     body = _body(source, name)
     listname = _list_name(body)
-    targets = re.findall(r"(\w+)\s*:=\s*%s\.Items\[" % re.escape(listname),
+    targets = re.findall(rf"(\w+)\s*:=\s*{re.escape(listname)}\.Items\[",
                          body)
     assert targets, f"{name} never retrieves from {listname}"
 
     decls = body.split("Begin", 1)[0]
     for target in set(targets):
         line = next((ln for ln in decls.splitlines()
-                     if re.search(r"\b%s\b\s*[,:]" % re.escape(target), ln)),
+                     if re.search(rf"\b{re.escape(target)}\b\s*[,:]", ln)),
                     "")
         assert "IPCB_Primitive" in line, (
             f"{name} assigns {listname}.Items straight to {target}, declared "

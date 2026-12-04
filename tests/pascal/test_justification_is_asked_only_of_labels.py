@@ -34,7 +34,7 @@ def test_the_generated_gate_carries_it():
     at = gate.index("(PropName = 'Justification')")
     branch = gate[at:gate.index("Result := 1;", at)]
     for t in _LABELS:
-        assert "(Id = %s)" % t in branch, t
+        assert f"(Id = {t})" in branch, t
 
 
 def test_a_text_frame_is_told_to_use_alignment():

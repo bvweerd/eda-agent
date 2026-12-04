@@ -19,12 +19,7 @@ import asyncio
 
 import pytest
 
-from eda_agent.tools.guidance import (
-    _NOT_POSSIBLE,
-    _RECIPES,
-    DOCUMENT_KINDS,
-    guidance_for,
-)
+from eda_agent.tools.guidance import _NOT_POSSIBLE, _RECIPES, DOCUMENT_KINDS, guidance_for
 
 _BACKENDS = ("altium", "kicad", "easyeda")
 
@@ -225,7 +220,7 @@ def test_enumerating_a_backend_does_not_leave_it_active():
     before = backends._REGISTERED
     for backend in _BACKENDS:
         _surface(backend)
-        assert backends._REGISTERED == before, (
+        assert before == backends._REGISTERED, (
             f"enumerating {backend} left it active; every test that runs "
             f"after this module now resolves against the wrong backend")
 

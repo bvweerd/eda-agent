@@ -457,7 +457,7 @@ def _seed_positions(
     # Refinement: seed from current centroids, nudging exact duplicates.
     pos = {}
     seen: dict[tuple[float, float], int] = {}
-    for idx, c in enumerate(sorted(comps, key=lambda c: c.ref)):
+    for _idx, c in enumerate(sorted(comps, key=lambda c: c.ref)):
         key = (round(c.cx, 3), round(c.cy, 3))
         if key in seen:
             dx, dy = _deterministic_nudge(seen[key])

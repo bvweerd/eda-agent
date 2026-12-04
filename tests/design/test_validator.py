@@ -6,12 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from eda_agent.design.validator import (
-    Issue,
-    ValidationReport,
-    _classify_severity,
-    validate,
-)
+from eda_agent.design.validator import _classify_severity, validate
 
 
 class _FakeBridge:

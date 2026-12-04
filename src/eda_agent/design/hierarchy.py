@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any, Optional, Union
+from typing import Any
 
 from eda_agent.design._wiring import _is_ground_net, _is_power_net
 from eda_agent.design.partition import partition_netlist
@@ -60,7 +60,7 @@ _DEFAULT_TOP_NAME = "top"
 
 
 def plan_hierarchy(
-    plan: Union[DesignPlan, dict],
+    plan: DesignPlan | dict,
     max_parts_per_sheet: int = 20,
 ) -> dict[str, Any]:
     """Propose a multi-sheet hierarchy for ``plan``.
@@ -144,7 +144,7 @@ def plan_hierarchy(
 
 
 def apply_hierarchy(
-    plan: Union[DesignPlan, dict],
+    plan: DesignPlan | dict,
     hierarchy: dict[str, Any],
 ) -> DesignPlan:
     """Return a NEW DesignPlan with parts/zones re-homed per ``hierarchy``.
@@ -199,7 +199,7 @@ def apply_hierarchy(
 # ---------------------------------------------------------------------------
 
 
-def _coerce_plan(plan: Union[DesignPlan, dict]) -> Union[DesignPlan, str]:
+def _coerce_plan(plan: DesignPlan | dict) -> DesignPlan | str:
     """Validate dict input; pass DesignPlan through. Returns an error string
     (not an exception) on failure so callers keep the {"ok": False} shape."""
     if isinstance(plan, DesignPlan):
@@ -212,7 +212,7 @@ def _coerce_plan(plan: Union[DesignPlan, dict]) -> Union[DesignPlan, str]:
 
 def _cluster_units(
     plan: DesignPlan,
-) -> tuple[dict[str, str], dict[str, list[str]], dict[str, Optional[str]]]:
+) -> tuple[dict[str, str], dict[str, list[str]], dict[str, str | None]]:
     """Partition units: one node per zone, one per unzoned part.
 
     Returns (refdes -> cluster id, cluster id -> sorted refdes list,
@@ -221,7 +221,7 @@ def _cluster_units(
     """
     cluster_of: dict[str, str] = {}
     cluster_parts: dict[str, list[str]] = {}
-    cluster_zone: dict[str, Optional[str]] = {}
+    cluster_zone: dict[str, str | None] = {}
     for part in plan.parts:
         if part.zone:
             cid = f"zone:{part.zone}"
@@ -300,7 +300,7 @@ def _sanitize_sheet_name(raw: str) -> str:
 def _name_groups(
     groups: list[list[str]],
     cluster_parts: dict[str, list[str]],
-    cluster_zone: dict[str, Optional[str]],
+    cluster_zone: dict[str, str | None],
     plan: DesignPlan,
     reserved: set[str],
 ) -> list[str]:

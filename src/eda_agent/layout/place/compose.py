@@ -67,7 +67,7 @@ class Layout:
     box: Box
     groups: dict[str, str] = field(default_factory=dict)
 
-    def turned(self, o: float) -> "Layout":
+    def turned(self, o: float) -> Layout:
         poses = {}
         for r, (x, y, rot) in self.poses.items():
             tx, ty = turn_point(x, y, o)
@@ -144,7 +144,7 @@ def compose(block: Block, sh: Shapes, grid: float, gap: float, head_rot: float =
         poses, groups = _compose_head(block, sh, grid, gap, head_rot, sides)
     else:
         poses = _compose_rows(block, sh, grid, gap)
-        groups = {r: "rows" for r in poses}
+        groups = dict.fromkeys(poses, "rows")
     return Layout(poses, _cover(poses, sh), groups)
 
 
@@ -361,8 +361,8 @@ def _first_clash(placed, gap):
         for kb in keys[i + 1:]:
             if ka[0] != kb[0]:
                 continue        # other side of the board
-            for ra, a in placed[ka].items():
-                for rb, b in placed[kb].items():
+            for a in placed[ka].values():
+                for b in placed[kb].values():
                     if _closer(a[3], b[3], gap):
                         return (ka, a[3]), (kb, b[3])
     return None

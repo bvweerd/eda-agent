@@ -74,7 +74,7 @@ _NAME_HINTS = (("courtyard", "CrtYd"), ("assembly", "Fab"), ("assy", "Fab"),
 
 
 def _side(name: str) -> str:
-    return "B" if re.search(r"\b(bottom|bot)\b", name, re.I) else "F"
+    return "B" if re.search(r"\b(bottom|bot)\b", name, re.IGNORECASE) else "F"
 
 
 def layer_map(mech_layers: list[dict[str, Any]]) -> dict[str, str]:

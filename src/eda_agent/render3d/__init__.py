@@ -7,5 +7,18 @@ from . import engine, parts
 from .board import FINISHES, MASKS, SILKS, BoardScene, Look, build
 from .engine import QUALITY, VIEWS, render, tracer, view_for
 
-__all__ = ["FINISHES", "MASKS", "SILKS", "QUALITY", "VIEWS", "BoardScene", "Look",
-           "build", "engine", "parts", "render", "tracer", "view_for"]
+__all__ = [
+           "FINISHES",
+           "MASKS",
+           "QUALITY",
+           "SILKS",
+           "VIEWS",
+           "BoardScene",
+           "Look",
+           "build",
+           "engine",
+           "parts",
+           "render",
+           "tracer",
+           "view_for",
+]

@@ -24,7 +24,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any
 
 from pydantic import Field
 
@@ -60,7 +60,7 @@ class Request:
     tools: dict[str, tuple[str, ...]] = field(default_factory=dict)
     arguments: tuple[Argument, ...] = ()
 
-    def tools_for(self, backend: str) -> Optional[tuple[str, ...]]:
+    def tools_for(self, backend: str) -> tuple[str, ...] | None:
         own = self.tools.get("altium" if backend == "both" else backend)
         if own is None and "*" not in self.tools:
             return None
@@ -252,7 +252,7 @@ BUILT_IN: tuple[Request, ...] = (
 )
 
 
-def _from_json(entry: Any) -> Optional[Request]:
+def _from_json(entry: Any) -> Request | None:
     """One user request, or None with a warning when it cannot be used."""
     if not isinstance(entry, dict):
         logger.warning("%s: skipped an entry that is not an object", REQUESTS_FILE)
@@ -273,7 +273,7 @@ def _from_json(entry: Any) -> Optional[Request]:
                    text=text, tools={"*": ()}, arguments=tuple(args))
 
 
-def load_requests(workspace: Optional[Path] = None) -> list[Request]:
+def load_requests(workspace: Path | None = None) -> list[Request]:
     """The built-ins, with the workspace file's entries added or replacing by name."""
     if workspace is None:
         from ..config import get_config
@@ -313,7 +313,7 @@ def _prompt_fn(req: Request, backend: str):
 
 
 def register_request_prompts(mcp, backend: str,
-                             workspace: Optional[Path] = None) -> list[str]:
+                             workspace: Path | None = None) -> list[str]:
     """Register the canned requests that apply to ``backend``; return their names."""
     if not hasattr(mcp, "prompt"):
         return []

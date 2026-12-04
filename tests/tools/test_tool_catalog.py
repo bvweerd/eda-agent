@@ -13,6 +13,7 @@ import pytest
 @pytest.fixture(scope="module")
 def mcp():
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_backend
 
     # register_backend, not register_all_tools: the latter is the

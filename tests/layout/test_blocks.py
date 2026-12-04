@@ -36,7 +36,7 @@ def test_an_ics_block_holds_its_decoupling_pull_up_and_chain_in_their_roles():
     u1 = blocks["U1"]
     role = {m.ref: m for m in u1.members}
     assert set(role) == {"U1", "C1", "C2", "R1", "R2", "D1"}
-    pad = {i: p for i, p in enumerate(b.pads)}
+    pad = dict(enumerate(b.pads))
     assert role["C1"].role == role["C2"].role == "decap"
     assert pad[role["C1"].anchor].name == "4" == pad[role["C2"].anchor].name
     assert role["R1"].role == "pull" and pad[role["R1"].anchor].name == "21"

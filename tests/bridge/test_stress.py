@@ -8,7 +8,6 @@ merely loop the simulator 100+ times (proving nothing new about bridge
 behavior) have been removed.
 """
 
-import asyncio
 import json
 import threading
 import time
@@ -17,19 +16,11 @@ from pathlib import Path
 
 import pytest
 
-from tests.altium_simulator import (
-    AltiumSimulator,
-    MockSchObject,
-    _build_success_response,
-)
-from tests.conftest import wait_until
 from eda_agent.bridge.altium_bridge import AltiumBridge, CommandRequest
-from eda_agent.bridge.exceptions import (
-    AltiumCommandError,
-    AltiumTimeoutError,
-)
+from eda_agent.bridge.exceptions import AltiumCommandError, AltiumTimeoutError
 from eda_agent.config import AltiumConfig
-
+from tests.altium_simulator import AltiumSimulator, MockSchObject, _build_success_response
+from tests.conftest import wait_until
 
 # ---------------------------------------------------------------------------
 # Helpers

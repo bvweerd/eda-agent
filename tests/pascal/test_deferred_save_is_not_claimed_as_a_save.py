@@ -43,7 +43,7 @@ def _pascal_sources():
 
 
 def _decommented(text: str) -> str:
-    text = re.sub(r"\{[^}]*\}", " ", text, flags=re.S)
+    text = re.sub(r"\{[^}]*\}", " ", text, flags=re.DOTALL)
     return re.sub(r"//.*", " ", text)
 
 
@@ -86,11 +86,11 @@ def test_the_library_writers_do_not_claim_to_save(tool):
     block = text[start:text.index('"""', text.index('"""', start) + 3)]
 
     claim = re.search(r"(then saves|saves the \.PcbLib|saved to disk)", block,
-                      re.I)
+                      re.IGNORECASE)
     assert claim is None, (
         f"{tool} claims {claim.group(0)!r}. It marks the library dirty and "
         f"app_save_all is what writes")
-    assert re.search(r"\bmarks?\b", block, re.I), (
+    assert re.search(r"\bmarks?\b", block, re.IGNORECASE), (
         f"{tool} should say what it actually does to the library")
 
 

@@ -28,7 +28,7 @@ import re
 import string
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 # --- IPC-7351 names -----------------------------------------------------------
 
@@ -48,7 +48,7 @@ _IPC_FORMS = (
 _TENTHS = {"length", "width"}
 
 
-def read_ipc_name(name: str) -> Optional[dict[str, Any]]:
+def read_ipc_name(name: str) -> dict[str, Any] | None:
     """The package an IPC-7351 footprint name describes, in mm, or None."""
     text = (name or "").strip().upper()
     for family, form in _IPC_FORMS:
@@ -68,7 +68,7 @@ def read_ipc_name(name: str) -> Optional[dict[str, Any]]:
     return None
 
 
-def smallest_pitch(pads: list[dict], snap_mm: float = 0.01) -> Optional[float]:
+def smallest_pitch(pads: list[dict], snap_mm: float = 0.01) -> float | None:
     """The closest spacing between neighbouring pads in any row or column (mm)."""
     gaps: list[float] = []
     for across, along in (("x_mm", "y_mm"), ("y_mm", "x_mm")):
@@ -110,7 +110,7 @@ def compare_ipc_name(name: str, pads: list[dict]) -> dict[str, Any]:
 NAME_KINDS = ("footprint", "symbol", "component")
 
 
-def policy_folder() -> Optional[Path]:
+def policy_folder() -> Path | None:
     where = os.environ.get("EDA_AGENT_POLICY_DIR", "").strip()
     return Path(where) if where else None
 
@@ -121,7 +121,7 @@ class NamingPolicy:
     abbreviations: dict[str, str]
 
     @classmethod
-    def load(cls, path: Optional[Path] = None) -> Optional["NamingPolicy"]:
+    def load(cls, path: Path | None = None) -> NamingPolicy | None:
         """The user's policy, or None when there is no naming.json."""
         if path is None:
             folder = policy_folder()
@@ -140,10 +140,10 @@ class NamingPolicy:
             rules[kind] = rule
         return cls(rules, dict(raw.get("manufacturer_abbreviations") or {}))
 
-    def pattern(self, kind: str) -> Optional[str]:
+    def pattern(self, kind: str) -> str | None:
         return (self.rules.get(kind) or {}).get("pattern")
 
-    def breach(self, kind: str, name: str) -> Optional[str]:
+    def breach(self, kind: str, name: str) -> str | None:
         """Why a name does not follow the policy, or None when it does."""
         wanted = self.pattern(kind)
         if wanted and not re.fullmatch(wanted, name or ""):
@@ -192,7 +192,7 @@ PIN_TYPE_OF = {spelling: kind for kind, spellings in _TYPE_SPELLINGS.items()
 _RIGHT_SIDE_TYPES = {"output", "io", "bidirectional", "open_collector", "open_emitter", "hiz"}
 _PIN_NUMBER = re.compile(r"(?:[A-Z]{0,2}\d{1,4}|EP|TAB|PAD)")
 _SUPPLY_NAME = re.compile(
-    r"(?:V(?:CC|DD|IN|OUT|BAT|REF|S|IO)\w*|GND\w*|VSS\w*|[ADP]GND|AVDD|DVDD)", re.I)
+    r"(?:V(?:CC|DD|IN|OUT|BAT|REF|S|IO)\w*|GND\w*|VSS\w*|[ADP]GND|AVDD|DVDD)", re.IGNORECASE)
 
 
 @dataclass
@@ -204,7 +204,7 @@ class PinRow:
     description: str = ""
 
     @property
-    def kind(self) -> Optional[str]:
+    def kind(self) -> str | None:
         return PIN_TYPE_OF.get(self.type)
 
 
@@ -223,7 +223,7 @@ def read_pin_table(text: str) -> list[PinRow]:
     return rows
 
 
-def review_pin_table(rows: list[PinRow], package_pins: Optional[int] = None
+def review_pin_table(rows: list[PinRow], package_pins: int | None = None
                      ) -> tuple[list[str], list[str]]:
     """(errors that make the table unusable, warnings someone should check)."""
     errors: list[str] = [] if rows else ["the table has no rows"]

@@ -195,10 +195,10 @@ def assess_thermal_vias(
 
 __all__ = [
     "K_COPPER",
-    "via_barrel_area_mm2",
-    "single_via_thermal_resistance",
-    "via_array_thermal_resistance",
-    "vias_for_thermal_resistance",
     "ThermalViaReport",
     "assess_thermal_vias",
+    "single_via_thermal_resistance",
+    "via_array_thermal_resistance",
+    "via_barrel_area_mm2",
+    "vias_for_thermal_resistance",
 ]

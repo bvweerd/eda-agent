@@ -31,9 +31,9 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import math
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..units import MILS_PER_MM, OZ_TO_MILS
 from .fab_profile import FabProfile, Stackup, StackupLayer, dielectric_spans
@@ -54,7 +54,7 @@ _FIELDS = {
 }
 
 
-@lru_cache(maxsize=None)
+@cache
 def _load(name: str) -> dict:
     return json.loads((_DATA / f"{name}.json").read_text(encoding="utf-8"))
 
@@ -69,7 +69,7 @@ def _vendor_files() -> dict[str, str]:
     return out
 
 
-def _age(retrieved: str, today: Optional[_dt.date]) -> dict:
+def _age(retrieved: str, today: _dt.date | None) -> dict:
     today = today or _dt.date.today()
     days = (today - _dt.date.fromisoformat(retrieved)).days
     out = {"retrieved": retrieved, "age_days": days,
@@ -80,7 +80,7 @@ def _age(retrieved: str, today: Optional[_dt.date]) -> dict:
     return out
 
 
-def _mils(fig: dict) -> Optional[float]:
+def _mils(fig: dict) -> float | None:
     if "mm" in fig:
         return round(fig["mm"] * MILS_PER_MM, 3)
     if "mil" in fig:
@@ -128,7 +128,7 @@ def figure(name: str, key: str, *, copper_layers: int, outer_oz: float = 1.0,
     return {"ok": False, "reason": why}
 
 
-def list_vendors(today: Optional[_dt.date] = None) -> list[dict]:
+def list_vendors(today: _dt.date | None = None) -> list[dict]:
     """Every vendor with data: its tiers, page and how old the reading is."""
     out = []
     for stem in _vendor_files().values():
@@ -140,7 +140,7 @@ def list_vendors(today: Optional[_dt.date] = None) -> list[dict]:
     return out
 
 
-def vendor(name: str, today: Optional[_dt.date] = None) -> dict:
+def vendor(name: str, today: _dt.date | None = None) -> dict:
     """A vendor's figures exactly as stored: every value with its quote."""
     stem = _vendor_files().get(name.strip().lower())
     if stem is None:
@@ -151,8 +151,8 @@ def vendor(name: str, today: Optional[_dt.date] = None) -> dict:
 
 
 def fab_profile(name: str, *, copper_layers: int, outer_oz: float = 1.0,
-                tier: str = "standard", fill: Optional[dict] = None,
-                today: Optional[_dt.date] = None) -> dict:
+                tier: str = "standard", fill: dict | None = None,
+                today: _dt.date | None = None) -> dict:
     """A :class:`FabProfile` for one build at one fab, each value cited.
 
     ``fill`` supplies figures the fab does not publish, as {FabProfile
@@ -223,8 +223,8 @@ def _stackup_files() -> list[dict]:
     return [_load(p.stem) for p in sorted(_DATA.glob("*_stackups.json"))]
 
 
-def stackup_templates(vendor_name: Optional[str] = None,
-                      copper_layers: Optional[int] = None) -> list[dict]:
+def stackup_templates(vendor_name: str | None = None,
+                      copper_layers: int | None = None) -> list[dict]:
     """Summaries of the shipped stack-ups, optionally one vendor's or one
     copper-layer count's."""
     out = []
@@ -242,7 +242,7 @@ def stackup_templates(vendor_name: Optional[str] = None,
     return out
 
 
-def stackup_template(name: str, today: Optional[_dt.date] = None) -> dict:
+def stackup_template(name: str, today: _dt.date | None = None) -> dict:
     """One shipped stack-up as a :class:`Stackup`, with its source."""
     for data in _stackup_files():
         for s in data["stackups"]:
@@ -286,7 +286,7 @@ def laminate(name: str) -> dict:
             "laminates": [x["name"] for x in _load("laminates")["laminates"]]}
 
 
-def design_dk(name: str, frequency_ghz: Optional[float] = None) -> dict:
+def design_dk(name: str, frequency_ghz: float | None = None) -> dict:
     """The Dk to size an impedance with: the maker's design value if it
     publishes one, else its typical value nearest ``frequency_ghz`` (the
     highest frequency listed when none is given). Never a process value,
@@ -300,7 +300,7 @@ def design_dk(name: str, frequency_ghz: Optional[float] = None) -> dict:
     typical = [d for d in lam["dk"] if d["kind"] == "typical"]
     if not typical:
         return {"ok": False, "reason": f"{lam['name']} has only a process Dk"}
-    f = frequency_ghz if frequency_ghz else max(d["frequency_ghz"] for d in typical)
+    f = frequency_ghz or max(d["frequency_ghz"] for d in typical)
     pick = min(typical, key=lambda d: abs(math.log(d["frequency_ghz"] / f)))
     return {"ok": True, "dk": pick["value"], "used": pick}
 
@@ -455,7 +455,17 @@ def impedance_widths(template: str | Stackup, targets: list[dict]) -> dict:
 
 
 __all__ = [
-    "STALE_AFTER_DAYS", "list_vendors", "vendor", "fab_profile", "figure",
-    "stackup_templates", "stackup_template", "list_laminates", "laminate",
-    "design_dk", "compare_stackup", "plan_apply", "impedance_widths",
+    "STALE_AFTER_DAYS",
+    "compare_stackup",
+    "design_dk",
+    "fab_profile",
+    "figure",
+    "impedance_widths",
+    "laminate",
+    "list_laminates",
+    "list_vendors",
+    "plan_apply",
+    "stackup_template",
+    "stackup_templates",
+    "vendor",
 ]

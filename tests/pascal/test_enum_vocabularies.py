@@ -70,9 +70,9 @@ BY_FALLING_THROUGH = {"passive", "circle"}
 
 def _function_body(path: Path, name: str) -> str:
     text = path.read_text(encoding="utf-8", errors="replace")
-    match = re.search(r"^Function\s+" + name + r"\b", text, re.M)
+    match = re.search(r"^Function\s+" + name + r"\b", text, re.MULTILINE)
     assert match, f"{name} not found in {path.name}"
-    nxt = re.search(r"^(?:Function|Procedure)\s+\w+", text[match.end():], re.M)
+    nxt = re.search(r"^(?:Function|Procedure)\s+\w+", text[match.end():], re.MULTILINE)
     return text[match.start():match.end() + (nxt.start() if nxt else 0)]
 
 

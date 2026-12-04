@@ -18,7 +18,7 @@ GENERIC = (ALTIUM / "Generic.pas").read_text(encoding="utf-8")
 def _routines_creating_net_labels() -> dict[str, str]:
     """Name -> body of every Generic.pas routine that creates a net label."""
     found = {}
-    for m in re.finditer(r"^Function (\w+)\(.*?^End;", GENERIC, re.M | re.S):
+    for m in re.finditer(r"^Function (\w+)\(.*?^End;", GENERIC, re.MULTILINE | re.DOTALL):
         if "SchObjectFactory(eNetLabel" in m.group(0):
             found[m.group(1)] = m.group(0)
     return found
@@ -26,7 +26,7 @@ def _routines_creating_net_labels() -> dict[str, str]:
 
 def test_the_colour_is_the_native_maroon():
     main = (ALTIUM / "Main.pas").read_text(encoding="utf-8")
-    assert re.search(r"^\s*NET_LABEL_COLOR = 128;", main, re.M)
+    assert re.search(r"^\s*NET_LABEL_COLOR = 128;", main, re.MULTILINE)
     # BGR packing: 128 is red 128, green 0, blue 0.
     assert (128 & 0xFF, (128 >> 8) & 0xFF, (128 >> 16) & 0xFF) == (128, 0, 0)
 
@@ -46,5 +46,5 @@ def test_every_net_label_writer_sets_it_unconditionally():
 
 
 def test_the_sheet_majority_picks_only_the_font():
-    m = re.search(r"^Function InferNetLabelStyle\(.*?^End;", GENERIC, re.M | re.S)
+    m = re.search(r"^Function InferNetLabelStyle\(.*?^End;", GENERIC, re.MULTILINE | re.DOTALL)
     assert m and "Color" not in m.group(0).split("Begin", 1)[1]

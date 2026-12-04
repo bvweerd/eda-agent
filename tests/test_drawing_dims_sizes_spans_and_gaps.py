@@ -78,7 +78,10 @@ def test_unlike_edges_and_the_centre_lines():
 
 def test_every_printed_number_must_be_placed():
     from eda_agent.design.landpattern.drawing_dims import (
-        drawing_refusal, read_numbers, unplaced_numbers)
+        drawing_refusal,
+        read_numbers,
+        unplaced_numbers,
+    )
     dims = read_dims([{"pad": "1", "axis": "x", "mm": 0.8},
                       {"from": "1", "to": "2", "axis": "y", "mm": 0.5}])
     nums = read_numbers([3.5, 0.8, 0.5, 0.925])

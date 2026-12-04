@@ -23,7 +23,7 @@ def _css() -> str:
 
 
 def _block(css: str, selector: str) -> dict[str, str]:
-    body = re.search(re.escape(selector) + r"\s*\{(.*?)\}", css, re.S).group(1)
+    body = re.search(re.escape(selector) + r"\s*\{(.*?)\}", css, re.DOTALL).group(1)
     return dict(re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", body))
 
 

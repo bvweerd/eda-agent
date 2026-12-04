@@ -194,8 +194,8 @@ def test_a_free_copy_is_its_own_file_not_the_other_projects(tmp_path):
     document. The copy is the copy, wherever the name also occurs."""
     out = _run(tmp_path, _RESOLVER, [
         f"  Workspace(Project(Member({_pas(A)}), nil), nil, Project(FreeDoc({_pas(B)}), nil));",
-        f"  WriteLn(DocFullPath(TheWorkspace.Free.Docs[0]));",
-        f"  WriteLn(DocFullPath(TheWorkspace.Projects[0].Docs[0]));",
+        "  WriteLn(DocFullPath(TheWorkspace.Free.Docs[0]));",
+        "  WriteLn(DocFullPath(TheWorkspace.Projects[0].Docs[0]));",
     ])
     assert out == [B, A]
 

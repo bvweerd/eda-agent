@@ -20,9 +20,9 @@ from eda_agent.design.pcb_placement import (
     _cong_term,
     _conn_term,
     _decap_term,
-    _is_legal,
     _infer_crystal_groups,
     _infer_switch_node_groups,
+    _is_legal,
     _match_axis_term,
     _match_centroid_term,
     _match_term,
@@ -42,7 +42,6 @@ from eda_agent.design.pcb_placement import (
     tighten_match_clusters,
 )
 from eda_agent.placement import PlaceComp, PlaceNet, PlacePin
-
 
 # --------------------------------------------------------------------------- #
 # Fixtures
@@ -218,7 +217,7 @@ def test_final_placement_stays_inside_board():
     # the edge term being zero where parts are comfortably inside.
     assert result.report.legal is True
     region = result.region
-    for ref, p in result.placements.items():
+    for p in result.placements.values():
         assert 0.0 <= p.x <= region.width
         assert 0.0 <= p.y <= region.height
 
@@ -319,7 +318,7 @@ def test_objective_report_exposes_every_term():
         assert hasattr(r, term)
         assert isinstance(getattr(r, term), float)
     assert isinstance(r.weighted_total, float)
-    assert 0.0 <= r.utilization
+    assert r.utilization >= 0.0
 
 
 # --------------------------------------------------------------------------- #
@@ -431,7 +430,7 @@ def test_via_term_counts_per_net_layer_split():
     # min(top, bot) = min(3, 1) = 1, degree-normalised by (members - 1) = 3.
     assert _via_term(comps, sides, nets) == 1.0 / 3.0
     # All on one side -> 0; the split is what costs layer changes.
-    assert _via_term(comps, {r: 1 for r in sides}, nets) == 0.0
+    assert _via_term(comps, dict.fromkeys(sides, 1), nets) == 0.0
 
 
 def test_construct_via_term_zero_on_single_layer_board():
@@ -895,8 +894,8 @@ def test_engine_balances_cross_quad():
 
     def sub_centroid_gap(res):
         c = res.centroids
-        ax = (c["R1"][0] + c["R4"][0]) / 2; ay = (c["R1"][1] + c["R4"][1]) / 2
-        bx = (c["R2"][0] + c["R3"][0]) / 2; by = (c["R2"][1] + c["R3"][1]) / 2
+        ax, ay = (c["R1"][0] + c["R4"][0]) / 2, (c["R1"][1] + c["R4"][1]) / 2
+        bx, by = (c["R2"][0] + c["R3"][0]) / 2, (c["R2"][1] + c["R3"][1]) / 2
         return math.hypot(ax - bx, ay - by)
 
     roled = [sub_centroid_gap(construct_placement(
@@ -1020,7 +1019,6 @@ def test_engine_clusters_crystal_with_its_load_caps():
 
 def _combined_objective(comps, nets, res):
     """The repair's accept metric: analytic weighted_total + visual penalty."""
-    import math
     from eda_agent.design import visual_metrics as vm
     groups = {c.ref: getattr(c, "match_group", "") for c in comps
               if getattr(c, "match_group", "")}
@@ -1291,8 +1289,7 @@ def test_realistic_board_places_professionally():
 
     # 2. HPWL beat the scattered input.
     init_pos = {c.ref: [c.cx, c.cy] for c in comps}
-    from eda_agent.design.pcb_placement import score, _via_term, _decap_term, \
-        _pair_decaps_to_power_pins
+    from eda_agent.design.pcb_placement import _decap_term, _pair_decaps_to_power_pins, score
     init = score(comps, init_pos, {c.ref: c.rotation for c in comps},
                  {c.ref: 1 for c in comps}, nets, region, rules,
                  ObjectiveWeights())
@@ -1542,10 +1539,7 @@ def test_placement_is_routable_low_signal_crossings():
     not a real signal via. On a tiny fixture a rail has fanout 3-4 and the
     fanout cap alone would still count it -- the role filter is what keeps
     this measuring SIGNAL-vs-SIGNAL tangling only."""
-    from eda_agent.design.pcb_placement import (
-        _rail_net_names,
-        ratsnest_crossings,
-    )
+    from eda_agent.design.pcb_placement import _rail_net_names, ratsnest_crossings
 
     for fixture in (_realistic_board, _scattered_board):
         comps, nets = fixture()

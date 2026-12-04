@@ -20,7 +20,7 @@ The repair loop for copper placed from a plan:
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ..bridge import get_bridge
 from ..route.repair import plan_drc_repairs
@@ -190,7 +190,7 @@ def register_route_tools(mcp):
     @mcp.tool()
     async def pcb_autoroute(
         expect_file: str,
-        nets: Optional[list[str]] = None,
+        nets: list[str] | None = None,
         use_planes: bool = True,
         diff_pairs: bool = True,
         plane_fanout: bool = False,
@@ -200,7 +200,7 @@ def register_route_tools(mcp):
         axis_entry: bool = False,
         neck_pads: bool = True,
         join_existing: bool = False,
-        exclude_layers: Optional[list[str]] = None,
+        exclude_layers: list[str] | None = None,
         time_limit_s: float = DEFAULT_TIME_LIMIT_S,
     ) -> dict[str, Any]:
         """Route many nets in one run; to route a board use pcb_route_round.
@@ -299,7 +299,7 @@ def register_route_tools(mcp):
                     "brief_errors": chk["errors"], "fix": "pcb_route_brief"}
         level, said = _discipline()
         unbriefed = _unbriefed(chk["needed"], level)
-        asked_for = [n for n in (nets or _routable(board))]
+        asked_for = list(nets or _routable(board))
         open_ = brief_mod.undecided(brief, asked_for, skip=[x["net"] for x in chk["needed"]])
         undecided = _undecided(open_, level)
         left_out = ({x["net"] for x in chk["needed"]} | {x["net"] for x in open_}
@@ -339,24 +339,24 @@ def register_route_tools(mcp):
     @mcp.tool()
     async def pcb_route_brief(
         expect_file: str,
-        add: Optional[list[dict[str, Any]]] = None,
-        drop: Optional[list[dict[str, Any]]] = None,
-        remove: Optional[list[str]] = None,
-        replace: Optional[list[dict[str, Any]]] = None,
-        areas: Optional[list[dict[str, Any]]] = None,
-        remove_areas: Optional[list[str]] = None,
-        loops: Optional[list[dict[str, Any]]] = None,
-        remove_loops: Optional[list[str]] = None,
-        barriers: Optional[list[dict[str, Any]]] = None,
-        remove_barriers: Optional[list[str]] = None,
-        assembly: Optional[dict[str, Any]] = None,
-        orient: Optional[list[dict[str, Any]]] = None,
-        remove_orient: Optional[list[str]] = None,
-        pdn: Optional[list[dict[str, Any]]] = None,
-        remove_pdn: Optional[list[str]] = None,
-        thermal: Optional[list[dict[str, Any]]] = None,
-        remove_thermal: Optional[list[str]] = None,
-        confirm: Optional[list[dict[str, Any]]] = None,
+        add: list[dict[str, Any]] | None = None,
+        drop: list[dict[str, Any]] | None = None,
+        remove: list[str] | None = None,
+        replace: list[dict[str, Any]] | None = None,
+        areas: list[dict[str, Any]] | None = None,
+        remove_areas: list[str] | None = None,
+        loops: list[dict[str, Any]] | None = None,
+        remove_loops: list[str] | None = None,
+        barriers: list[dict[str, Any]] | None = None,
+        remove_barriers: list[str] | None = None,
+        assembly: dict[str, Any] | None = None,
+        orient: list[dict[str, Any]] | None = None,
+        remove_orient: list[str] | None = None,
+        pdn: list[dict[str, Any]] | None = None,
+        remove_pdn: list[str] | None = None,
+        thermal: list[dict[str, Any]] | None = None,
+        remove_thermal: list[str] | None = None,
+        confirm: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Set, change or read the board's routing brief: how the nets that
         matter are to be routed, which the router obeys.
@@ -569,7 +569,7 @@ def register_route_tools(mcp):
     @mcp.tool()
     async def pcb_route_round(
         expect_file: str,
-        nets: Optional[list[str]] = None,
+        nets: list[str] | None = None,
         advise: bool = True,
         use_planes: bool = True,
         time_limit_s: float = DEFAULT_TIME_LIMIT_S,
@@ -688,7 +688,7 @@ def register_route_tools(mcp):
     @mcp.tool()
     async def pcb_route_review(
         expect_file: str,
-        nets: Optional[list[str]] = None,
+        nets: list[str] | None = None,
         picture: bool = True,
     ) -> dict[str, Any]:
         """Review the copper on the board against the routing brief, without
@@ -780,7 +780,7 @@ def register_route_tools(mcp):
         expect_file: str,
         checkpoint: bool = True,
         repour: bool = True,
-        accept: Optional[list[dict[str, Any]]] = None,
+        accept: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Write a finished ``pcb_autoroute`` job's tracks and vias to the board.
 
@@ -914,14 +914,14 @@ def register_route_tools(mcp):
     async def pcb_route_simulate(
         expect_file: str,
         what: str,
-        name: Optional[str] = None,
-        net: Optional[str] = None,
-        other: Optional[str] = None,
-        job_id: Optional[str] = None,
-        drive: Optional[dict[str, Any]] = None,
-        models: Optional[dict[str, dict[str, Any]]] = None,
-        band: Optional[dict[str, Any]] = None,
-        target_ohm: Optional[float] = None,
+        name: str | None = None,
+        net: str | None = None,
+        other: str | None = None,
+        job_id: str | None = None,
+        drive: dict[str, Any] | None = None,
+        models: dict[str, dict[str, Any]] | None = None,
+        band: dict[str, Any] | None = None,
+        target_ohm: float | None = None,
         f_max_ghz: float = 10.0,
     ) -> dict[str, Any]:
         """Simulate what a routing finding asks, on the board's real copper.
@@ -1014,9 +1014,9 @@ def register_route_tools(mcp):
     @mcp.tool()
     async def pcb_autoplace(
         expect_file: str,
-        parts: Optional[list[str]] = None,
+        parts: list[str] | None = None,
         compact: bool = False,
-        strategy: Optional[str] = None,
+        strategy: str | None = None,
     ) -> dict[str, Any]:
         """Place the focused board's parts with the in-house placer, as a job.
 
@@ -1161,10 +1161,10 @@ def register_route_tools(mcp):
 
     @mcp.tool()
     async def route_plan(
-        geometry: Optional[dict[str, Any]] = None,
-        rules: Optional[dict[str, Any]] = None,
-        nets: Optional[list[str]] = None,
-        net_classes: Optional[dict[str, str]] = None,
+        geometry: dict[str, Any] | None = None,
+        rules: dict[str, Any] | None = None,
+        nets: list[str] | None = None,
+        net_classes: dict[str, str] | None = None,
         fetch_geometry: bool = False,
     ) -> dict[str, Any]:
         """Route a board given as a geometry dict and return the copper to
@@ -1207,11 +1207,10 @@ def register_route_tools(mcp):
             return {"ok": False,
                     "reason": "no geometry: pass the geometry dict or set "
                               "fetch_geometry=True"}
-        if nets is not None:
-            if (not isinstance(nets, list)
-                    or not all(isinstance(n, str) and n for n in nets)):
-                return {"ok": False,
-                        "reason": "nets must be a list of net names"}
+        if nets is not None and (not isinstance(nets, list)
+                or not all(isinstance(n, str) and n for n in nets)):
+            return {"ok": False,
+                    "reason": "nets must be a list of net names"}
         try:
             result = await asyncio.to_thread(plan, geom, rules, nets, net_classes)
         except (ValueError, TypeError) as exc:

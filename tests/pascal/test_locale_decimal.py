@@ -88,7 +88,7 @@ def test_no_bare_locale_conversion_outside_the_wrappers():
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         # Strip block comments so prose about FloatToStr is not a call.
-        text = re.sub(r"\{[^}]*\}", " ", text, flags=re.S)
+        text = re.sub(r"\{[^}]*\}", " ", text, flags=re.DOTALL)
         for i, line in enumerate(text.splitlines(), 1):
             for name in _LOCALE_SENSITIVE:
                 if name not in line:
@@ -144,7 +144,7 @@ def test_the_parse_side_pre_validates_rather_than_relying_on_except():
     # "IsFloatStr above guarantees S is in dot form" satisfied this guard
     # with the pre-check deleted. Caught by mutating it out, not by
     # reading the test.
-    code = re.sub(r"\{[^}]*\}", " ", source, flags=re.S)
+    code = re.sub(r"\{[^}]*\}", " ", source, flags=re.DOTALL)
     assert "IsFloatStr" in code, (
         "StrToFloatDef no longer calls IsFloatStr, so a non-numeric value "
         "reaches StrToFloat and raises, which ends the polling loop")

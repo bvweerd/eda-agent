@@ -25,8 +25,8 @@ from __future__ import annotations
 
 import json
 import math
-import re
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -34,20 +34,20 @@ import tempfile
 import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..noconsole import no_window
 
 __all__ = [
-    "Solid",
-    "ModelPlan",
     "ASSUMED",
     "MODELLED_FAMILIES",
-    "plan_model",
-    "plan_from_solids",
-    "terminal_solids",
-    "strip_terminals",
+    "ModelPlan",
+    "Solid",
     "available_writers",
+    "plan_from_solids",
+    "plan_model",
+    "strip_terminals",
+    "terminal_solids",
     "write_step",
 ]
 
@@ -142,8 +142,8 @@ class Solid:
     bold: bool = False
     angle: float = 0.0
     depth: float = 0.0
-    clip_z0: Optional[float] = None
-    clip_z1: Optional[float] = None
+    clip_z0: float | None = None
+    clip_z1: float | None = None
     rot: float = 0.0
     dx: float = 0.0
     dy: float = 0.0
@@ -174,7 +174,7 @@ class ModelPlan:
                 "solids": [s.to_dict() for s in self.solids]}
 
 
-def _nom(d: Any) -> Optional[float]:
+def _nom(d: Any) -> float | None:
     return None if d is None else float(d.nom)
 
 
@@ -192,7 +192,7 @@ class _Ctx:
         src = getattr(spec, "source", None)
         self.package_source = src.short() if src is not None else ""
 
-    def get(self, name: str, fallback_key: Optional[str] = None) -> Optional[float]:
+    def get(self, name: str, fallback_key: str | None = None) -> float | None:
         d = getattr(self.spec, name, None)
         # The HEIGHT is the maximum: drawings often give only "A max",
         # written (0, max), whose midpoint is no height at all, and the
@@ -572,7 +572,7 @@ _TEXT_FIELDS = ("kind", "role", "axis", "profile", "outline", "name",
                 "cut_from", "text", "bold", "clip_z0", "clip_z1")
 
 
-def _expand_instances(solids: list, groups: Optional[dict],
+def _expand_instances(solids: list, groups: dict | None,
                       problems: list[str]) -> list:
     """Each ``{"kind": "instance", "group": name, rot, dx, dy, dz}`` as
     the group's solids placed there. A name inside a group (and the
@@ -667,7 +667,7 @@ def _solid_problem(s: Solid) -> str:
 
 
 def plan_from_solids(solids: list[dict], source: str,
-                     groups: Optional[dict] = None) -> tuple[Optional[ModelPlan], list[str]]:
+                     groups: dict | None = None) -> tuple[ModelPlan | None, list[str]]:
     """A model drawn as a list of primitives, for a part no family covers.
 
     A connector, a LED with a lens or a header has a shape no package
@@ -813,7 +813,7 @@ def chamfered_outline(x0: float, y0: float, x1: float, y1: float,
 
 def terminal_solids(lands: list[dict], kind: str, height: float,
                     diameter: float = 0.0,
-                    chamfered: Optional[dict] = None) -> tuple[list[Solid], list[str]]:
+                    chamfered: dict | None = None) -> tuple[list[Solid], list[str]]:
     """One terminal for every land of the footprint, where the land is.
 
     ``lands`` are ``{name, x, y, w, h, shape, rotation}`` in mm.
@@ -875,7 +875,7 @@ def strip_terminals(solids: list[Solid], lands: list[dict]) -> list[str]:
     return problems
 
 
-def plan_model(spec: Any, model: Any) -> Optional[ModelPlan]:
+def plan_model(spec: Any, model: Any) -> ModelPlan | None:
     """The solids for ``spec`` with its land pattern ``model``, or None
     when the family is not modelled or the description lacks a dimension
     the shape needs (the caller then uses the extruded fallback)."""
@@ -900,7 +900,7 @@ def plan_model(spec: Any, model: Any) -> Optional[ModelPlan]:
 # Writers
 # --------------------------------------------------------------------------
 
-def _freecadcmd() -> Optional[str]:
+def _freecadcmd() -> str | None:
     found = shutil.which("freecadcmd") or shutil.which("FreeCADCmd")
     if found:
         return found
@@ -1016,11 +1016,10 @@ def _cq_placed(s: Solid, shape):
 
 
 def _cq_solid(s: Solid):
-    import cadquery as cq
 
     if s.kind in ("text", "dot"):
         return _cq_placed(s, _cq_mark(s))
-    if s.kind in ("extrude",) or (s.kind == "box" and (s.corner_r or s.edge_r or s.taper)):
+    if s.kind == "extrude" or (s.kind == "box" and (s.corner_r or s.edge_r or s.taper)):
         return _cq_placed(s, _cq_profile(s))
     return _cq_placed(s, _cq_plain(s))
 
@@ -1085,7 +1084,7 @@ def _worker_proc():
 
 
 def _write_cadquery(plan: ModelPlan, path: Path, name: str,
-                    review: Optional[Path] = None) -> None:
+                    review: Path | None = None) -> None:
     """Write through the worker process, never by importing CadQuery
     here: in the server the first import took up to 224 s (see
     step_worker.py). A worker that died is started again once. With
@@ -1093,7 +1092,7 @@ def _write_cadquery(plan: ModelPlan, path: Path, name: str,
     req = json.dumps({"plan": plan.to_dict(), "path": str(path), "name": name,
                       "review": str(review) if review else ""}) + "\n"
     with _worker_lock:
-        for attempt in (1, 2):
+        for _attempt in (1, 2):
             proc = _worker_proc()
             try:
                 proc.stdin.write(req)
@@ -1182,10 +1181,10 @@ def render_review(shapes: list[tuple[str, Any, tuple]], png: Path,
                   size: int = 700) -> None:
     """Two views of the model side by side as a PNG, drawn offscreen
     (VTK, which CadQuery brings): from above and from below."""
-    import vtk
-    from vtk.util.numpy_support import vtk_to_numpy
     import numpy as np
+    import vtk
     from PIL import Image
+    from vtk.util.numpy_support import vtk_to_numpy
 
     pictures = []
     for direction in REVIEW_VIEWS.values():
@@ -1228,7 +1227,7 @@ def render_review(shapes: list[tuple[str, Any, tuple]], png: Path,
 
 
 def _write_cadquery_here(plan: ModelPlan, path: Path, name: str,
-                         review: Optional[Path] = None) -> None:
+                         review: Path | None = None) -> None:
     import cadquery as cq
 
     shapes = build_shapes(plan)
@@ -1294,7 +1293,7 @@ def _write_freecad(plan: ModelPlan, path: Path) -> None:
     _colour_step(path, [_COLOURS.get(s.role, _COLOURS["metal"]) for s in plan.solids])
 
 
-_STEP_ENTITY = re.compile(r"^#(\d+)\s*=\s*([A-Z_0-9]+)\s*\(", re.M)
+_STEP_ENTITY = re.compile(r"^#(\d+)\s*=\s*([A-Z_0-9]+)\s*\(", re.MULTILINE)
 
 
 def _colour_step(path: Path, colours: list[tuple[float, float, float]]) -> bool:
@@ -1314,7 +1313,7 @@ def _colour_step(path: Path, colours: list[tuple[float, float, float]]) -> bool:
         return False
     ctx = next((n for n, kind in found if kind == "GEOMETRIC_REPRESENTATION_CONTEXT"), "")
     if not ctx:
-        m = re.search(r"^#(\d+)\s*=\s*\(\s*GEOMETRIC_REPRESENTATION_CONTEXT", text, re.M)
+        m = re.search(r"^#(\d+)\s*=\s*\(\s*GEOMETRIC_REPRESENTATION_CONTEXT", text, re.MULTILINE)
         ctx = m.group(1) if m else ""
     if not ctx:
         return False
@@ -1359,8 +1358,8 @@ def _cadquery_only(plan: ModelPlan) -> list[str]:
 
 
 def write_step(plan: ModelPlan, path: str | Path, *, name: str = "part",
-               writers: Optional[list[str]] = None,
-               review: Optional[str | Path] = None) -> dict[str, Any]:
+               writers: list[str] | None = None,
+               review: str | Path | None = None) -> dict[str, Any]:
     """Write ``plan`` as a STEP file with the first writer that works.
 
     A model is designed from the datasheet's mechanical drawing: a plan

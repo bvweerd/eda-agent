@@ -7,15 +7,14 @@ import os
 import re
 import sys
 import unicodedata
-from typing import Any, Optional
-from .. import __version__ as _mcp_server_version
-from ..bridge import get_bridge, AltiumNotRunningError
-from ..bridge.exceptions import AltiumCommandError
-from .. import script_paths
-from .datasheet_hints import DATASHEET_RULES
-from ..atomicfile import replace_with_retry
-from .. import updates
+from typing import Any
 
+from .. import __version__ as _mcp_server_version
+from .. import script_paths, updates
+from ..atomicfile import replace_with_retry
+from ..bridge import AltiumNotRunningError, get_bridge
+from ..bridge.exceptions import AltiumCommandError
+from .datasheet_hints import DATASHEET_RULES
 
 _VERSION_RE = re.compile(r"SCRIPT_VERSION\s*=\s*'([^']+)'")
 
@@ -90,7 +89,7 @@ def _reports_update(fn):
     return wrapper
 
 
-def _screen_capture_warning() -> Optional[str]:
+def _screen_capture_warning() -> str | None:
     """Say which Python lacks the screen capture packages, when one does:
     a server started from another Python than the one updated reads the
     screen through nothing, and app_screenshot is the first to find out."""
@@ -107,7 +106,7 @@ def _screen_capture_warning() -> Optional[str]:
             f"with: \"{sys.executable}\" -m pip install pywin32 Pillow")
 
 
-def _bundled_script_version() -> Optional[str]:
+def _bundled_script_version() -> str | None:
     """Read SCRIPT_VERSION from the bundled Main.pas.
 
     Deliberately NOT cached: install-scripts can replace the bundle while
@@ -128,7 +127,7 @@ def _bundled_script_version() -> Optional[str]:
     return m.group(1) if m else None
 
 
-def _bundled_script_path() -> Optional[str]:
+def _bundled_script_path() -> str | None:
     """The Main.pas that _bundled_script_version reads, as a string."""
     return str(script_paths.get_bundled_scripts_path() / "Main.pas")
 
@@ -142,7 +141,7 @@ def _folder_of(file_path: str) -> str:
     return text.rsplit("/", 1)[0].rstrip("/").lower()
 
 
-def _script_location(loaded: Any) -> tuple[Optional[bool], list[str]]:
+def _script_location(loaded: Any) -> tuple[bool | None, list[str]]:
     """Whether Altium's open script project is one this server compares with.
 
     ``loaded`` is the list of open Altium_API.PrjScr paths the running
@@ -241,7 +240,7 @@ def _server_workspace_dir() -> str:
         return ""
 
 
-def _other_servers() -> tuple[list, Optional[str]]:
+def _other_servers() -> tuple[list, str | None]:
     """Other eda-agent servers on this workspace, and the warning for them."""
     from .. import server_registry
     from ..config import get_config
@@ -351,7 +350,7 @@ def register_meta_tools(mcp):
         return result
 
     @mcp.tool()
-    async def tool_invoke(name: str, arguments: Optional[dict] = None) -> dict[str, Any]:
+    async def tool_invoke(name: str, arguments: dict | None = None) -> dict[str, Any]:
         """Invoke any registered tool by name: the companion to
         `tool_catalog`.
 
@@ -494,7 +493,7 @@ _KIND_ALIASES = {"r": "ohm", "c": "farad", "l": "henry", "v": "volt",
                  "a": "ampere", "%": "percent"}
 
 
-def si_value_text(value: str, kind: str, with_unit: bool) -> Optional[str]:
+def si_value_text(value: str, kind: str, with_unit: bool) -> str | None:
     """``value`` (an exact decimal in the base unit) written with a decimal
     point and an SI prefix, or None for a kind it does not know. Exact: the
     digits are moved, never rounded. Resistors never carry a unit; volts,
@@ -805,7 +804,7 @@ def register_application_tools(mcp):
         )
         return result
 
-    async def _resolve_project_dir() -> tuple[Optional[str], Optional[str], Optional[dict]]:
+    async def _resolve_project_dir() -> tuple[str | None, str | None, dict | None]:
         """Return (project_dir, project_file, error_payload).
 
         Fetches the focused project's path from the bridge. On failure the
@@ -823,8 +822,8 @@ def register_application_tools(mcp):
         return project_dir, (info or {}).get("project_name", ""), None
 
     def _checkpoint_store():
-        from ..config import get_config
         from ..checkpoint import CheckpointStore
+        from ..config import get_config
         return CheckpointStore(get_config().workspace_dir / "checkpoints")
 
     @mcp.tool()
@@ -865,7 +864,7 @@ def register_application_tools(mcp):
 
     @mcp.tool()
     async def app_close_opened_documents(dry_run: bool = True,
-                                         keep: Optional[list[str]] = None) -> dict[str, Any]:
+                                         keep: list[str] | None = None) -> dict[str, Any]:
         """Close the documents this session's commands opened, and no other.
 
         Each reply names the documents its command loaded that were not
@@ -978,7 +977,7 @@ def register_application_tools(mcp):
             not.
         """
         import os
-        saved: Optional[bool] = None
+        saved: bool | None = None
         save_error = ""
         if not project_path:
             project_dir, project_file, err = await _resolve_project_dir()
@@ -1263,6 +1262,7 @@ def register_application_tools(mcp):
             workspace_exists, and a file_counts breakdown.
         """
         import time
+
         from ..config import get_config
 
         bridge = get_bridge()
@@ -1291,9 +1291,9 @@ def register_application_tools(mcp):
 
         bundled = _bundled_script_version()
         running = bridge.is_altium_running()
-        altium_ver: Optional[str] = None
+        altium_ver: str | None = None
         match = False
-        round_trip_ms: Optional[float] = None
+        round_trip_ms: float | None = None
         if running:
             start = time.perf_counter()
             ping = bridge.ping_with_version()
@@ -1318,7 +1318,7 @@ def register_application_tools(mcp):
     async def app_create_document(
         kind: str,
         file_path: str,
-        name: Optional[str] = None,
+        name: str | None = None,
         add_to_project: bool = True,
         project_path: str = "",
     ) -> dict[str, Any]:
@@ -1678,8 +1678,8 @@ def register_application_tools(mcp):
 
     @mcp.tool()
     async def app_autosave(
-        enabled: Optional[bool] = None,
-        interval_minutes: Optional[int] = None,
+        enabled: bool | None = None,
+        interval_minutes: int | None = None,
     ) -> dict[str, Any]:
         """Read, or set, Altium's auto-save: whether it saves backup
         copies of open documents, and how often.
@@ -1705,10 +1705,10 @@ def register_application_tools(mcp):
     @mcp.tool()
     async def app_format_value(
         action: str,
-        text: Optional[str] = None,
-        value: Optional[Any] = None,
-        kind: Optional[str] = None,
-        decimal: Optional[str] = None,
+        text: str | None = None,
+        value: Any | None = None,
+        kind: str | None = None,
+        decimal: str | None = None,
     ) -> dict[str, Any]:
         """Read, write or clean up a component value. HOW IT IS WRITTEN IS
         THE USER'S CHOICE on the Config tab of the bridge panel in Altium,

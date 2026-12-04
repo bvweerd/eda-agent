@@ -131,7 +131,7 @@ def test_layer_stack_and_planes():
 def test_an_empty_stack_entry_falls_back_to_the_pads_own_size():
     send, _ = _replies()
     mh = read_board(send).pads[1]
-    top = [c for c in mh.copper if c.layer == "TopLayer"][0]
+    top = next(c for c in mh.copper if c.layer == "TopLayer")
     assert top.w == 120.0, "the empty top entry should fall back to the top size"
     assert mh.hole == 110.0 and not mh.is_smd
 

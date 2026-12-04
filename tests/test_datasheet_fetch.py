@@ -47,7 +47,7 @@ class FakeNet:
     """Serves one body per URL and records every request."""
 
     def __init__(self, body: bytes = PDF, ctype: str = "application/pdf",
-                 final_url: str = "", error: Exception = None):
+                 final_url: str = "", error: Exception | None = None):
         self.body, self.ctype = body, ctype
         self.final_url, self.error = final_url, error
         self.calls: list[str] = []

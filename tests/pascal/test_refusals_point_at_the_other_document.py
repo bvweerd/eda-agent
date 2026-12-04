@@ -255,7 +255,7 @@ def test_every_code_is_either_hinted_or_listed_as_not_needing_one():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_codes_used_in_the_pascal()))):
+    for _i, _v0 in enumerate(sorted(_codes_used_in_the_pascal())):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         code = _v0
@@ -279,7 +279,7 @@ def test_the_exemptions_are_still_real_codes():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_NO_HINT_NEEDED.items()))):
+    for _i, _v0 in enumerate(sorted(_NO_HINT_NEEDED.items())):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values
         code, why = _v0

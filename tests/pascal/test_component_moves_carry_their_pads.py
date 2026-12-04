@@ -33,7 +33,7 @@ from tests.support import REPO
 _PAS = REPO / "scripts" / "altium" / "PCB.pas"
 
 #: Assignment to a component's own position.
-_ASSIGN = re.compile(r"\b(Comp|Component|PcbComp)\w*\.(x|y)\s*:=", re.I)
+_ASSIGN = re.compile(r"\b(Comp|Component|PcbComp)\w*\.(x|y)\s*:=", re.IGNORECASE)
 
 
 def _functions(text: str) -> list[tuple[str, str]]:

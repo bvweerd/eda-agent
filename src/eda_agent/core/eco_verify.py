@@ -21,7 +21,8 @@ split in several pieces for example, and each copy is checked.
 
 from __future__ import annotations
 
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 DEFAULT_LIMIT = 200
 

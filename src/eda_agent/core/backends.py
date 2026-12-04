@@ -11,7 +11,7 @@ Adding another EDA is a matter of writing one more adapter here.
 from __future__ import annotations
 
 import os
-from typing import Any, Optional
+from typing import Any
 
 from .snapshot import DesignSnapshot
 
@@ -22,7 +22,7 @@ class BackendUnavailableError(RuntimeError):
 
 #: The backend whose tools were actually registered, once something has
 #: registered them. Set by ``tools.register_backend``.
-_REGISTERED: Optional[str] = None
+_REGISTERED: str | None = None
 
 
 def set_active_backend(name: str) -> None:
@@ -72,14 +72,14 @@ class KiCadBackend:
     name = "kicad"
 
     async def health(self) -> dict[str, Any]:
-        from ..bridge.kicad_bridge import get_kicad_bridge, KiCadNotReachableError
+        from ..bridge.kicad_bridge import KiCadNotReachableError, get_kicad_bridge
         try:
             return get_kicad_bridge().ping()
         except KiCadNotReachableError as e:
             raise BackendUnavailableError(str(e)) from None
 
     async def snapshot(self) -> DesignSnapshot:
-        from ..bridge.kicad_bridge import get_kicad_bridge, KiCadNotReachableError
+        from ..bridge.kicad_bridge import KiCadNotReachableError, get_kicad_bridge
         br = get_kicad_bridge()
         try:
             parts, pins, unconnected = br.component_pins()
@@ -96,7 +96,7 @@ class KiCadBackend:
         )
 
     async def run_drc(self) -> dict[str, Any]:
-        from ..bridge.kicad_bridge import get_kicad_bridge, KiCadNotReachableError
+        from ..bridge.kicad_bridge import KiCadNotReachableError, get_kicad_bridge
         from .kicad_drc import run_kicad_cli_drc
         br = get_kicad_bridge()
         try:
@@ -107,7 +107,7 @@ class KiCadBackend:
         return await run_kicad_cli_drc(cli, board)
 
     async def run_erc(self) -> dict[str, Any]:
-        from ..bridge.kicad_bridge import get_kicad_bridge, KiCadNotReachableError
+        from ..bridge.kicad_bridge import KiCadNotReachableError, get_kicad_bridge
         from .kicad_drc import run_kicad_cli_erc
         br = get_kicad_bridge()
         try:
@@ -249,10 +249,7 @@ class EasyEdaBackend:
     name = "easyeda"
 
     def _bridge(self):
-        from ..bridge.easyeda_bridge import (
-            EasyEdaNotReachableError,
-            get_easyeda_bridge,
-        )
+        from ..bridge.easyeda_bridge import EasyEdaNotReachableError, get_easyeda_bridge
         try:
             return get_easyeda_bridge(), EasyEdaNotReachableError
         except Exception as exc:  # noqa: BLE001 - surfaced as unavailable
@@ -390,7 +387,7 @@ _BACKENDS = {
 }
 
 
-def resolve_backend(name: Optional[str] = None):
+def resolve_backend(name: str | None = None):
     """Return the adapter for ``name`` (or the active backend if None).
 
     Under the ``both`` backend the default (Altium) is used; pass an

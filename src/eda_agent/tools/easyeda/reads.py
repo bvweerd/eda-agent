@@ -10,10 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from . import (
-    _call,
-    _schematic_scope,
-)
+from . import _call, _schematic_scope
 
 
 def register(mcp):

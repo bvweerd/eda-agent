@@ -1471,7 +1471,7 @@ def register(mcp):
                         {"side": side,
                          "reason": netlist_reply.get("reason")})
                     continue
-                for designator, props, pins, unique_id in rows:
+                for designator, props, _pins, unique_id in rows:
                     searched += 1
                     value = str(props.get("Value")
                                 or props.get("DeviceName") or "").strip()

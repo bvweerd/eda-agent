@@ -12,7 +12,8 @@ the description and the record of the calculation.
 from __future__ import annotations
 
 import json
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from eda_agent.design.landpattern import ipc7351 as ipc
 from eda_agent.design.landpattern.drafting import (
@@ -88,15 +89,15 @@ class Builder:
         self.tables: dict[str, dict] = {}
         self.notes: list[str] = []
         self.warnings: list[str] = list(warnings)
-        self.body: Optional[Box] = None
+        self.body: Box | None = None
         self.excess: float = ipc.goal_table("gullwing").at(density).courtyard
-        self.silk_path: Optional[list[tuple[float, float]]] = None
+        self.silk_path: list[tuple[float, float]] | None = None
         self.silk_closed = True
         self.extra_silk_paths: list[tuple[list[tuple[float, float]], bool]] = []
         self.pin1_candidates: list[tuple[float, float]] = []
         self.marker = True
         self.chamfer = True
-        self.assembly_shape: Optional[Polygon] = None
+        self.assembly_shape: Polygon | None = None
         self.extra_assembly: list[Any] = []
         #: Copper and solder-mask outlines of lands that are not rectangles.
         self.land_outlines: list[Polygon] = []
@@ -112,7 +113,7 @@ class Builder:
             shape: str = "roundrect", role: str = "signal", group: str = "",
             kind: str = "smd", hole: float = 0.0, hole_length: float = 0.0,
             plated: bool = True, rotation: float = 0.0,
-            paste_apertures: Optional[list[Rect]] = None) -> Pad:
+            paste_apertures: list[Rect] | None = None) -> Pad:
         if w <= 0 or h <= 0:
             raise SpecError(
                 f"land {number} came out {w:.3f} x {h:.3f} mm; check the "
@@ -127,7 +128,7 @@ class Builder:
         self.pads.append(p)
         return p
 
-    def record(self, name: str, calc: Any, table_key: Optional[str] = None,
+    def record(self, name: str, calc: Any, table_key: str | None = None,
                **extra: Any) -> None:
         d = calc.to_dict() if hasattr(calc, "to_dict") else dict(calc)
         if table_key:
@@ -137,7 +138,7 @@ class Builder:
         d.update(extra)
         self.calcs[name] = d
 
-    def set_body(self, bx: Optional[float], by: Optional[float],
+    def set_body(self, bx: float | None, by: float | None,
                  cx: float = 0.0, cy: float = 0.0) -> None:
         if bx and by:
             self.body = (round(cx - bx / 2, 6), round(cy - by / 2, 6),
@@ -163,7 +164,7 @@ class Builder:
             return [(x0 - c - r, my), (mx, y0 - c - r)]
         return [(x0 - c - r, my)]
 
-    def add_ep(self, default_number: str) -> Optional[Pad]:
+    def add_ep(self, default_number: str) -> Pad | None:
         """The exposed (thermal) pad, with its paste windows."""
         s = self.spec
         if s.ep_x is None or s.ep_y is None:
@@ -415,10 +416,10 @@ def _pads_box(pads: Sequence[Pad]) -> Box:
             max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
-def build_footprint(spec: PackageSpec, density: Optional[str] = None,
-                    rules: Optional[DraftingRules] = None, *,
-                    fab_tol: Optional[float] = None,
-                    place_tol: Optional[float] = None) -> FootprintModel:
+def build_footprint(spec: PackageSpec, density: str | None = None,
+                    rules: DraftingRules | None = None, *,
+                    fab_tol: float | None = None,
+                    place_tol: float | None = None) -> FootprintModel:
     """Validate ``spec`` and build its land pattern.
 
     ``density`` overrides ``spec.density`` (``L``, ``N`` or ``M``).

@@ -140,7 +140,7 @@ def test_the_dump_reads_kinds_and_a_layer_and_refuses_what_it_cannot_walk():
 def test_every_kind_is_walked_only_when_asked_and_on_the_narrowed_set():
     body = _routine("PCB_DumpFreePrimitives")
     for kind in ("track", "arc", "via", "text", "fill", "region", "polygon"):
-        assert "If GmWants(Kinds, '%s') Then" % kind in body, kind
+        assert f"If GmWants(Kinds, '{kind}') Then" in body, kind
     assert body.count("Iter.AddFilter_IPCB_LayerSet(Walk);") == 7
     assert body.count("If Walk = Nil Then") == 7
 
@@ -182,13 +182,13 @@ def test_every_kind_writes_through_the_filters_but_counts_every_walked_object():
     assert "GmNameOk(PName, NameMask)" in body
     # the ordinal counts every object of the walk, written or not
     for n in ("NT", "NA", "NV", "NX", "NF", "NR", "NP"):
-        assert re.search(r"Inc\(%s\);\s*End;\s*Inc\(Idx\);" % n, body), n
+        assert re.search(rf"Inc\({n}\);\s*End;\s*Inc\(Idx\);", body), n
 
 
 def test_the_write_filters_are_read_and_bad_bounds_refused():
     body = _routine("PCB_DumpFreePrimitives")
     for key in ("'nets'", "'selected'", "'name'", "'bounds'"):
-        assert "ExtractJsonValue(Params, %s)" % key in body, key
+        assert f"ExtractJsonValue(Params, {key})" in body, key
     assert "'BAD_BOUNDS'" in body and "If BoxV.Count <> 4 Then" in body
 
 

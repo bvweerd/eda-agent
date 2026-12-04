@@ -19,15 +19,10 @@ relying on whatever the model happens to remember:
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ..bridge import get_bridge
-from .datasheet_hints import (
-    DATASHEET_RULES,
-    build_guidance_block,
-    extract_unique_parts,
-)
-
+from .datasheet_hints import DATASHEET_RULES, build_guidance_block, extract_unique_parts
 
 REVIEW_SECTIONS: dict[str, tuple[str, dict[str, Any], float]] = {
     # section_name: (command, params, timeout_seconds)
@@ -412,7 +407,7 @@ def register_review_tools(mcp):
     async def design_lint_report(
         run_drc: bool = False,
         bad_connection_tolerance_mils: float = 1.0,
-        checks: Optional[list[str]] = None,
+        checks: list[str] | None = None,
     ) -> dict[str, Any]:
         """Run every design-lint audit and return one report.
 
@@ -489,9 +484,9 @@ def register_review_tools(mcp):
                        "find_missing_decoupling")
         try:
             from .audit import (
-                find_unconnected_ic_pins_from_bom,
-                find_pin_net_name_mismatches_from_bom,
                 find_missing_decoupling_from_bom,
+                find_pin_net_name_mismatches_from_bom,
+                find_unconnected_ic_pins_from_bom,
             )
             # Only pay for the BOM fetch if a BOM-side check is wanted.
             bom = (await bridge.send_command_async(

@@ -7,10 +7,9 @@ All intelligence lives in the Python/MCP side, the DelphiScript is just
 a pass-through layer for object iteration, property access, and process execution.
 """
 
-import asyncio
 import difflib
 import re
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...lengths import BOARD_LENGTH_PROPERTIES, board_type
@@ -58,14 +57,14 @@ MANAGED_PLACEMENT_KEYS = frozenset({
 def unknown_placement_keys(
     placements: list[dict[str, Any]],
     valid: frozenset[str] = PLACEMENT_KEYS,
-) -> dict[str, Optional[str]]:
+) -> dict[str, str | None]:
     """``{unrecognised_key: nearest_valid_key_or_None}``.
 
     The suggestion matters more than the rejection: ``source_library``
     resolves to ``library_path`` and ``lib_ref`` to ``lib_reference``,
     which are exactly the two mistakes that have actually been made.
     """
-    found: dict[str, Optional[str]] = {}
+    found: dict[str, str | None] = {}
     for item in placements:
         if not isinstance(item, dict):
             continue
@@ -80,7 +79,7 @@ def unknown_placement_keys(
 
 def _unknown_keys_refusal(placements: list[dict[str, Any]],
                           valid: frozenset[str],
-                          consequence: str) -> Optional[dict[str, Any]]:
+                          consequence: str) -> dict[str, Any] | None:
     """The reply for placement dicts with keys nothing reads, or None."""
     unknown = unknown_placement_keys(placements, valid)
     if not unknown:
@@ -101,7 +100,7 @@ def _unknown_keys_refusal(placements: list[dict[str, Any]],
 
 
 async def _focus_sheet(bridge: Any,
-                       document_path: Optional[str]) -> Optional[dict[str, Any]]:
+                       document_path: str | None) -> dict[str, Any] | None:
     """Make ``document_path`` the active sheet; the reply if that failed.
 
     Placement lands on the active schematic, and a sheet just created is
@@ -136,9 +135,9 @@ _MANUAL_LAYOUT_EMPTY = 2
 async def _refuse_manual_sheet_layout(
     bridge,
     n_placements: int,
-    document_path: "Optional[str]",
+    document_path: "str | None",
     allow_manual_layout: bool,
-) -> "Optional[dict[str, Any]]":
+) -> "dict[str, Any] | None":
     """Refuse a bulk placement that is really a schematic being hand-drawn.
 
     An LLM asked to draw a schematic reaches for this tool and places
@@ -211,7 +210,7 @@ def typed_line_breaks(text: str, typed_breaks: bool = True) -> str:
 _FILTER_NAME = re.compile(r"[A-Za-z0-9_.]+")
 # Name, operator, value. The operator is the first = ! < > or ~ (names hold
 # none), as the script's FilterOpPos reads it; a lone '!' is no operator.
-_FILTER_COND = re.compile(r"([^=!<>~]*)(!=|!~|<=|>=|=|<|>|~)(.*)", re.S)
+_FILTER_COND = re.compile(r"([^=!<>~]*)(!=|!~|<=|>=|=|<|>|~)(.*)", re.DOTALL)
 
 
 def _names(value: Any) -> Any:
@@ -510,7 +509,7 @@ async def _send_rule_aware(tool: str, object_types: list[str],
     return await logged_rule_edit(get_bridge(), tool, params, run)
 
 
-def _hex_to_bgr(colour: str) -> Optional[int]:
+def _hex_to_bgr(colour: str) -> int | None:
     """"#RRGGBB" as Altium's packed blue-green-red integer; None if malformed."""
     hexpart = colour.strip().lstrip("#")
     if len(hexpart) != 6 or any(c not in "0123456789abcdefABCDEF" for c in hexpart):
@@ -523,7 +522,7 @@ def _bgr_to_hex(bgr: Any) -> Any:
     """Altium's packed blue-green-red integer as "#RRGGBB"; else unchanged."""
     if not isinstance(bgr, int) or isinstance(bgr, bool) or not 0 <= bgr <= 0xFFFFFF:
         return bgr
-    return "#%02X%02X%02X" % (bgr & 0xFF, (bgr >> 8) & 0xFF, (bgr >> 16) & 0xFF)
+    return f"#{bgr & 0xFF:02X}{(bgr >> 8) & 0xFF:02X}{(bgr >> 16) & 0xFF:02X}"
 
 
 def _cursor_to_view_centre() -> bool:
@@ -689,7 +688,7 @@ TEMPLATE_PARAMETER_ACTIONS = ("none", "add_new", "override_all", "auto")
 _TEMPLATE_GUID = re.compile(r"[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}")
 
 
-def template_guid(value: Any) -> Optional[str]:
+def template_guid(value: Any) -> str | None:
     """A vault or revision GUID as Altium writes it (8-4-4-4-12 hex digits,
     upper case, no braces), or None when ``value`` is not one. Case and
     braces round it are forgiven; nothing else reaches the server call."""

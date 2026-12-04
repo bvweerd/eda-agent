@@ -53,7 +53,7 @@ def test_every_part_is_read_back():
 
 def test_the_single_move_turns_before_it_moves():
     pcb = _pcb()
-    body = pcb["PCB_MoveComponent"] if "PCB_MoveComponent" in pcb else None
+    body = pcb.get("PCB_MoveComponent", None)
     if body is None:
         text = (_ALTIUM / "PCB.pas").read_text(encoding="utf-8")
         i = text.index("If HasRot Then Comp.Rotation := NewRot;")

@@ -34,9 +34,9 @@ def _branch(body: str) -> str:
 def test_the_allowlist_holds_the_filled_shapes_and_no_line():
     gate = _units()["SchObjectHasIsSolid"]
     for t in _FILLED:
-        assert "(Obj.ObjectId = %s)" % t in gate, t
+        assert f"(Obj.ObjectId = {t})" in gate, t
     for t in ("eLine", "eArc", "eLabel", "ePin", "eWire", "eEllipticalArc"):
-        assert "(Obj.ObjectId = %s)" % t not in gate, t
+        assert f"(Obj.ObjectId = {t})" not in gate, t
 
 
 def test_the_getter_asks_first():

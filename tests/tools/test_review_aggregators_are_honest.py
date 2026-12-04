@@ -25,11 +25,11 @@ be mistakable for a healthy design.
 
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
 import asyncio
 
 import pytest
+
+from tests.support import tool_module_text
 
 
 class _Mcp:
@@ -96,9 +96,8 @@ def test_the_easyeda_review_does_not_call_an_unreadable_board_clean(
 def test_the_kicad_review_does_not_report_success_with_every_section_failed(
         monkeypatch, tmp_path):
     """Every section fails when there is no project to read."""
-    from eda_agent.tools.kicad import register_kicad_tools
-
     from eda_agent.tools import kicad as kicad_mod
+    from eda_agent.tools.kicad import register_kicad_tools
 
     mcp = _Mcp()
     try:
@@ -208,7 +207,6 @@ def test_every_review_aggregator_reports_what_it_examined():
     """
     import inspect
 
-    from eda_agent.tools import easyeda as easyeda_mod
     from eda_agent.tools import kicad as kicad_mod
 
     easyeda_src = tool_module_text("easyeda")

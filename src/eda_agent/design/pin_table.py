@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 from .landpattern.land_source import cited_pages
 
@@ -51,7 +52,7 @@ def norm(name: str) -> str:
 
 def _number_in(number: str, line: str) -> bool:
     return re.search(rf"(?<![A-Za-z0-9.]){re.escape(number)}{_AFTER_NUMBER}",
-                     line, re.I) is not None
+                     line, re.IGNORECASE) is not None
 
 
 def _name_in(name: str, line: str) -> bool:
@@ -80,7 +81,7 @@ _PAD_NAMES = {"EP", "EPAD", "PAD", "EXPOSEDPAD", "THERMALPAD", "TAB", "SLUG"}
 #: Ground pin names, for an exposed pad the table calls ground.
 _GROUND_NAMES = {"GND", "GROUND", "VSS", "AGND", "PGND", "DGND", "EPGND"}
 #: A table row for the exposed pad, which tables print without a number.
-_PAD_ROW = re.compile(r"\b(exposed|thermal|e-?pad|power ?pad|die ?pad|slug)\b", re.I)
+_PAD_ROW = re.compile(r"\b(exposed|thermal|e-?pad|power ?pad|die ?pad|slug)\b", re.IGNORECASE)
 
 
 #: A span of pin numbers, "36-53", standing clear of letters and decimals.
@@ -100,7 +101,7 @@ def _is_number_list(line: str) -> bool:
                                                  or _RANGE.search(line) is not None)
 
 
-def _span(match: "re.Match[str]") -> list[str]:
+def _span(match: re.Match[str]) -> list[str]:
     first, last = int(match.group(1)), int(match.group(2))
     if not 0 < last - first <= _RANGE_SPAN:
         return []
@@ -168,7 +169,7 @@ def _tokens(lines: list[str]) -> list[tuple[str, str, int]]:
 
 
 def _wrapped_hit(number: str, name: str, tokens: list[tuple[str, str, int]],
-                 lines: list[str]) -> Optional[str]:
+                 lines: list[str]) -> str | None:
     """The rows of a name wrapped over lines of its cell, when its number
     is the word just before or just after it.
 
@@ -244,7 +245,7 @@ def _without_page_breaks(pages: dict[int, list[str]]) -> list[str]:
 
 
 def _as_exposed_pad(number: str, name: str, pad_rows: list[str], lines: list[str],
-                    found: list[dict[str, Any]]) -> Optional[str]:
+                    found: list[dict[str, Any]]) -> str | None:
     """The exposed pad's row, when this pin is it: the table prints the pad
     without a number, the pin's number is nowhere in the table, its name
     is the pad's (as the row prints it, or EP, EPAD, PAD...), and no other
@@ -258,7 +259,7 @@ def _as_exposed_pad(number: str, name: str, pad_rows: list[str], lines: list[str
         if want in _PAD_NAMES or _name_in(name, row):
             return row
         # "Exposed pad: ground" is the GND pin by any of its usual names.
-        if want in _GROUND_NAMES and re.search(r"\b(ground|gnd|vss)\b", row, re.I):
+        if want in _GROUND_NAMES and re.search(r"\b(ground|gnd|vss)\b", row, re.IGNORECASE):
             return row
     return None
 
@@ -284,7 +285,7 @@ def numbered_only(pins: list[dict[str, Any]]) -> bool:
                for p in pins)
 
 
-def _page_lines(path: str, pages: Optional[set[int]]) -> tuple[dict[int, list[str]], str]:
+def _page_lines(path: str, pages: set[int] | None) -> tuple[dict[int, list[str]], str]:
     try:
         from pypdf import PdfReader
     except ImportError:
@@ -355,7 +356,7 @@ def _words(chars: list[tuple[str, int, float, float, float, float]]
             counts[turns] += 1
     body = counts.index(max(counts))
     words: list[dict[str, Any]] = []
-    cur: Optional[dict[str, Any]] = None
+    cur: dict[str, Any] | None = None
     for ch, turns, *box in chars:
         if ch == " ":
             cur = None
@@ -420,7 +421,7 @@ def _lines_of_column(words: list[dict[str, Any]], columns: dict[str, float],
 _FOOTNOTE = re.compile(r"\(\d{1,2}\)")
 
 
-def _package_page_lines(path: str, pages: Optional[set[int]], package: str
+def _package_page_lines(path: str, pages: set[int] | None, package: str
                         ) -> tuple[dict[int, list[str]], str]:
     """The pin table's lines as the column headed ``package`` gives them.
 

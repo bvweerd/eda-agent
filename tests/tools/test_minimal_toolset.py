@@ -414,11 +414,10 @@ def test_a_tool_reached_through_the_registry_takes_items():
 
 def test_a_list_argument_is_advertised_as_an_array_not_a_string():
     import asyncio
-    from typing import Optional
     registry = ToolRegistry()
 
     @registry.tool()
-    async def demo_nets(nets: list[str], label: Optional[str] = None) -> dict:
+    async def demo_nets(nets: list[str], label: str | None = None) -> dict:
         return {}
 
     props = {t.name: t for t in asyncio.run(registry.list_tools())}["demo_nets"].inputSchema["properties"]

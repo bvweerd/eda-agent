@@ -16,7 +16,8 @@ import json
 import logging
 import threading
 import time
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 logger = logging.getLogger("eda_agent.web.cockpit")
 
@@ -88,7 +89,7 @@ class SectionCache:
         return wrapped
 
 
-def stale_sections(before: Optional[dict], now: dict) -> Optional[set[str]]:
+def stale_sections(before: dict | None, now: dict) -> set[str] | None:
     """The sections to read again after a state change; None when nothing
     changed. A new document reads every section."""
     if not now.get("board"):
@@ -106,7 +107,7 @@ def stale_sections(before: Optional[dict], now: dict) -> Optional[set[str]]:
     return fresh | {"board", "rules", "classes"}
 
 
-def _at(item: dict) -> Optional[list[float]]:
+def _at(item: dict) -> list[float] | None:
     at = item.get("at")
     if isinstance(at, (list, tuple)) and len(at) == 2:
         return [float(at[0]), float(at[1])]
@@ -183,13 +184,13 @@ class BoardMemo:
         self.file = file
         self.cache = SectionCache()
         self.cache.file = file
-        self.read_state: Optional[dict] = None
-        self.view: Optional[dict] = None
+        self.read_state: dict | None = None
+        self.view: dict | None = None
         self.findings: list[dict] = []
         self.summary: dict[str, Any] = {}
         self.walk_stamp = ""
         self.read_seconds = 0.0
-        self.diff: Optional[dict] = None
+        self.diff: dict | None = None
         self.view_time = 0.0
 
 
@@ -204,18 +205,18 @@ class Cockpit:
     the person had in front back. ``follow`` makes it follow the front
     instead."""
 
-    def __init__(self, send: Optional[Callable[[str, dict, float], Any]] = None) -> None:
+    def __init__(self, send: Callable[[str, dict, float], Any] | None = None) -> None:
         self._send = send
         self._lock = threading.Lock()
-        self._thread: Optional[threading.Thread] = None
+        self._thread: threading.Thread | None = None
         self._seen = 0.0
         self._memos: dict[str, BoardMemo] = {}
-        self.memo: Optional[BoardMemo] = None      # the board shown
+        self.memo: BoardMemo | None = None      # the board shown
         self.pinned = ""
         self.follow = False
         self.loading = ""                          # the board being loaded
         self.front = ""                            # the document in front
-        self.state: Optional[dict] = None          # last pcb.cockpit_state
+        self.state: dict | None = None          # last pcb.cockpit_state
         self.view_version = 0
         self.checks_version = 0
         self.checks_pending: list[str] = []
@@ -225,12 +226,12 @@ class Cockpit:
         self.refresh_asked = False
         self._polls = 0
         self._walk_next = True
-        self._pending: Optional[dict] = None
+        self._pending: dict | None = None
 
     # -- what the browser reads ----------------------------------------------
 
     @property
-    def view(self) -> Optional[dict]:
+    def view(self) -> dict | None:
         return self.memo.view if self.memo else None
 
     @property
@@ -268,7 +269,7 @@ class Cockpit:
         """Stay on this board ("" takes the next board seen in front)."""
         self.pinned = file or ""
 
-    def load(self, file: str, done: Optional[Callable[[], None]] = None) -> dict[str, Any]:
+    def load(self, file: str, done: Callable[[], None] | None = None) -> dict[str, Any]:
         """Show this board: read it now, in one turn in Altium that brings
         it to the front, reads it and puts back the document that was in
         front. Runs on its own thread; ``loading`` names the board."""
@@ -399,7 +400,7 @@ class Cockpit:
         self.refresh(memo, state)
 
     def refresh(self, memo: BoardMemo, state: dict, force: bool = False,
-                after_read: Optional[Callable[[], None]] = None) -> None:
+                after_read: Callable[[], None] | None = None) -> None:
         """Read the changed sections, publish the view, run the checks."""
         from ..layout import read_altium
         from ..layout.audit import run_audits
@@ -464,7 +465,7 @@ def _check_groups(names: list[str]) -> set[str]:
     return {labels[n] for n in names if n in labels}
 
 
-_COCKPIT: Optional[Cockpit] = None
+_COCKPIT: Cockpit | None = None
 
 
 def get_cockpit() -> Cockpit:

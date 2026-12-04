@@ -38,7 +38,7 @@ import logging
 import os
 import time
 from pathlib import Path
-from typing import Optional, Union
+from typing import Union
 
 logger = logging.getLogger("eda_agent.atomicfile")
 
@@ -93,7 +93,7 @@ def discard(tmp: _PathLike) -> None:
         pass
 
 
-def take_file_text(path: _PathLike) -> Optional[str]:
+def take_file_text(path: _PathLike) -> str | None:
     """Read and remove a file that several processes watch, in one claim.
 
     The file is first renamed to a name only this process uses. A rename

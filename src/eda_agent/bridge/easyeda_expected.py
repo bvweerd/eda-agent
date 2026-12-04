@@ -17,8 +17,7 @@ from __future__ import annotations
 
 import json
 import pathlib
-from typing import Any, Optional
-
+from typing import Any
 
 
 def _extension_dir() -> pathlib.Path:
@@ -60,7 +59,7 @@ def _source_stamp() -> float:
         return 0.0
 
 
-def expected_build() -> Optional[str]:
+def expected_build() -> str | None:
     """The build id this tree's main.js would stamp, or None."""
     stamp = _source_stamp()
     if _cache.get("stamp") == stamp and "build" in _cache:
@@ -75,7 +74,7 @@ def expected_build() -> Optional[str]:
 
         sys.path.insert(0, str(folder))
         try:
-            from build import build_id            # type: ignore[import]
+            from build import build_id  # type: ignore[import]
 
             value = build_id(main_js.read_text(encoding="utf-8"))
         except Exception:                          # noqa: BLE001
@@ -87,7 +86,7 @@ def expected_build() -> Optional[str]:
     return value
 
 
-def expected_version() -> Optional[str]:
+def expected_version() -> str | None:
     """The version in extension.json, for a message a reader can act on."""
     expected_build()          # refreshes the cache when the source moved
     if "version" in _cache:
@@ -104,7 +103,7 @@ def expected_version() -> Optional[str]:
     return _cache["version"]
 
 
-def package_path() -> Optional[str]:
+def package_path() -> str | None:
     """The .eext to import, so the message names a file to open."""
     from ..easyeda_extension import default_build_dir, is_packaged
 
@@ -115,7 +114,7 @@ def package_path() -> Optional[str]:
     return str(candidate) if candidate.exists() else None
 
 
-def check(reported_build: Optional[str]) -> dict[str, Any]:
+def check(reported_build: str | None) -> dict[str, Any]:
     """Compare the reported build against this tree's.
 
     Returns an empty dict when the two agree or when either side cannot

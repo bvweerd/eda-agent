@@ -9,14 +9,17 @@ rendered to SVG in Python here. The output is interactive-ready
 LLM tool can hook click / hover / cross-probe without re-parsing).
 """
 
-from .sch_svg import render_sch_svg, SchRenderOptions
-from .pcb_svg import render_pcb_svg, PcbRenderOptions
+from .pcb_svg import PcbRenderOptions, render_pcb_svg
 from .rasterize import rasterize_svg, size_svg_for_raster
 from .review_rubric import visual_review_guidance
+from .sch_svg import SchRenderOptions, render_sch_svg
 
 __all__ = [
-    "render_sch_svg", "SchRenderOptions",
-    "render_pcb_svg", "PcbRenderOptions",
-    "rasterize_svg", "size_svg_for_raster",
+    "PcbRenderOptions",
+    "SchRenderOptions",
+    "rasterize_svg",
+    "render_pcb_svg",
+    "render_sch_svg",
+    "size_svg_for_raster",
     "visual_review_guidance",
 ]

@@ -20,7 +20,8 @@ from __future__ import annotations
 import os
 import subprocess
 import time
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 FILE_DIALOG = "Import Altium Project Files"
 FOLDER_DIALOG = "KiCad Project Destination"
@@ -34,7 +35,7 @@ MAIN_TITLE = "KiCad"
 
 
 class ImportFailed(RuntimeError):
-    def __init__(self, stage: str, reason: str, seen: Optional[list] = None):
+    def __init__(self, stage: str, reason: str, seen: list | None = None):
         super().__init__(f"{stage}: {reason}")
         self.stage, self.reason, self.seen = stage, reason, seen or []
 
@@ -59,7 +60,7 @@ def _clean(text: str) -> str:
     return text.split("\t")[0].replace("&", "").strip().lower()
 
 
-def menu_command(hwnd: int, path: list[str]) -> Optional[int]:
+def menu_command(hwnd: int, path: list[str]) -> int | None:
     """The command id at ``path`` in a window's menu bar, matched by text
     without accelerators, case ignored, by prefix."""
     import win32gui

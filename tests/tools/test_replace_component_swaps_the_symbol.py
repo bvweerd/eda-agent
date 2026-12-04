@@ -42,9 +42,9 @@ def test_the_swap_compares_pins_before_removing_the_old_part():
     body = fns["SwapLoadedSymbol"]
     # Each loader loads before it hands the part to the swap, whose edit
     # opens there: the load never nests inside the sheet's transaction.
-    for loader, load in (("SwapSchSymbol", "SchServer.LoadComponentFromLibrary("),
+    for loader, call in (("SwapSchSymbol", "SchServer.LoadComponentFromLibrary("),
                          ("SwapVaultSymbol", "SchServer.LoadComponent(")):
-        assert fns[loader].index(load) < fns[loader].index("Result := SwapLoadedSymbol(")
+        assert fns[loader].index(call) < fns[loader].index("Result := SwapLoadedSymbol(")
         assert "SchBeginEdit" not in fns[loader]
     pre = body.index("SchBeginEdit(SchDoc")
     old_map = body.index("OldMap := SchPinMap(OldComp);")

@@ -11,8 +11,8 @@ from __future__ import annotations
 import asyncio
 
 from eda_agent.bridge.exceptions import AltiumError
-from tests.tools.test_link_footprint_reads_the_link_back import _tools
 from tests.platform_marks import windows_only
+from tests.tools.test_link_footprint_reads_the_link_back import _tools
 
 _SCH = r"C:\work\Chk.SchLib"
 _MINE = r"C:\work\Chk.PcbLib"

@@ -83,7 +83,7 @@ def test_every_placeable_type_can_be_addressed():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_created_types() - NOT_ADDRESSABLE))):
+    for _i, _v0 in enumerate(sorted(_created_types() - NOT_ADDRESSABLE)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         type_name = _v0

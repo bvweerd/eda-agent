@@ -20,8 +20,6 @@ ask. The fix is the same, say so on the reply.
 """
 from __future__ import annotations
 
-from typing import Optional
-
 #: Names that are project OPTIONS rather than parameters, with what to do
 #: instead. Read from Proj_GetOptions in Project.pas, which is the list of
 #: options this bridge can currently see at all.
@@ -47,7 +45,7 @@ _OPTIONS = {
 }
 
 
-def project_option_collision(name: str) -> Optional[str]:
+def project_option_collision(name: str) -> str | None:
     """The warning to attach when a parameter name is really an option."""
     key = str(name or "").strip().lower()
     meaning = _OPTIONS.get(key)

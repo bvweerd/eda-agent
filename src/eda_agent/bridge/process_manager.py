@@ -6,10 +6,10 @@ import logging
 import subprocess
 import sys
 import time
-from pathlib import Path
-import psutil
-from typing import Optional
 from dataclasses import dataclass
+from pathlib import Path
+
+import psutil
 
 logger = logging.getLogger("eda_agent.bridge.process")
 
@@ -58,7 +58,7 @@ def _under_wsl() -> bool:
     return "microsoft" in release or "wsl" in release
 
 
-def _windows_tasklist_rows() -> Optional[list]:
+def _windows_tasklist_rows() -> list | None:
     """``(pid, name)`` for every Windows process, or None when there is no
     Windows side to ask.
 
@@ -146,7 +146,7 @@ if sys.platform == "win32":
         logger.debug("Toolhelp process scan unavailable: %s", _e)
 
 
-def _scan_process_names_native(wanted_upper: set) -> Optional[bool]:
+def _scan_process_names_native(wanted_upper: set) -> bool | None:
     """Return True/False if any wanted process name is running, via the
     Toolhelp snapshot. Returns None if the native path is unavailable."""
     if _th_kernel32 is None:
@@ -171,7 +171,7 @@ def _scan_process_names_native(wanted_upper: set) -> Optional[bool]:
         return None
 
 
-def _native_process_pids(wanted_upper: set) -> Optional[list[tuple[int, str]]]:
+def _native_process_pids(wanted_upper: set) -> list[tuple[int, str]] | None:
     """``(pid, name)`` of every running process with a wanted name, via the
     Toolhelp snapshot (milliseconds). None if the native path is unavailable.
     """
@@ -205,8 +205,8 @@ class AltiumProcessInfo:
     pid: int
     name: str
     exe_path: str
-    version: Optional[str] = None
-    cmdline: Optional[list[str]] = None
+    version: str | None = None
+    cmdline: list[str] | None = None
 
 
 @dataclass
@@ -219,7 +219,7 @@ class AltiumSelection:
     names the candidates.
     """
 
-    process: Optional[AltiumProcessInfo]
+    process: AltiumProcessInfo | None
     candidates: list[AltiumProcessInfo]
     selected_by: str
     reason: str = ""
@@ -237,7 +237,7 @@ class AltiumProcessManager:
     _RUNNING_TTL = 3.0
 
     def __init__(self):
-        self._running_cache: Optional[tuple[float, bool]] = None
+        self._running_cache: tuple[float, bool] | None = None
 
     #: Caption of the bridge's status window, which StartMCPServer opens.
     #: The process owning a window with this caption is, by construction,
@@ -298,7 +298,7 @@ class AltiumProcessManager:
         return out
 
     @staticmethod
-    def _window_owner_pids(title_prefix: Optional[str] = None) -> Optional[set]:
+    def _window_owner_pids(title_prefix: str | None = None) -> set | None:
         """Pids owning a top-level window, or None if windows cannot be read.
 
         With ``title_prefix``: windows whose caption starts with it,
@@ -384,7 +384,7 @@ class AltiumProcessManager:
             f"bridge in the one you do, so its status window identifies it.")
         return AltiumSelection(None, candidates, "ambiguous", reason)
 
-    def find_altium_process(self) -> Optional[AltiumProcessInfo]:
+    def find_altium_process(self) -> AltiumProcessInfo | None:
         """The Altium process to act on, or None.
 
         None also when several are running and none can be identified;
@@ -448,7 +448,7 @@ class AltiumProcessManager:
         self._running_cache = (now, val)
         return val
 
-    def get_altium_info(self) -> Optional[AltiumProcessInfo]:
+    def get_altium_info(self) -> AltiumProcessInfo | None:
         """Get information about the running Altium process.
 
         Returns:
@@ -458,7 +458,7 @@ class AltiumProcessManager:
         """
         return self.select_altium_process().process
 
-    def get_altium_pid(self) -> Optional[int]:
+    def get_altium_pid(self) -> int | None:
         """Get the PID of the running Altium process.
 
         Returns:

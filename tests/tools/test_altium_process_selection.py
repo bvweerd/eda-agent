@@ -219,6 +219,6 @@ def test_the_title_matches_the_form_the_script_opens():
     is renamed and this constant is not, every multi-instance machine
     silently falls back to guessing by visibility."""
     text = _DFM.read_text(encoding="utf-8", errors="replace")
-    m = re.search(r"^\s*Caption = '([^']*)'", text, re.M)
+    m = re.search(r"^\s*Caption = '([^']*)'", text, re.MULTILINE)
     assert m, "no Caption found in StatusForm.dfm"
     assert m.group(1).startswith(AltiumProcessManager.STATUS_FORM_TITLE)

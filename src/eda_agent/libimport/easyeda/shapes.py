@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Optional
 
 __all__ = [
     "ATTR_SEP",
@@ -39,6 +38,7 @@ __all__ = [
     "SHAPE_SEP",
     "EeArc",
     "EeCircle",
+    "EeHole",
     "EePad",
     "EePin",
     "EePolyline",
@@ -46,7 +46,6 @@ __all__ = [
     "EeShape",
     "EeText",
     "EeTrack",
-    "EeHole",
     "parse_footprint_shapes",
     "parse_symbol_shapes",
     "split_shapes",
@@ -161,8 +160,9 @@ def parse_path_points(raw: str) -> list[tuple[float, float]]:
     tokens = _PATH_TOKEN_RE.findall(raw)
     if not any(t.isalpha() for t in tokens):
         return parse_points(raw)
-    from .geometry import svg_arc_to_center
     import math
+
+    from .geometry import svg_arc_to_center
 
     pts: list[tuple[float, float]] = []
     x = y = 0.0
@@ -260,7 +260,7 @@ class EeCircle(EeShape):
     stroke_width: float = 0.0
     layer: int = 0
     # Ellipses carry a second radius; circles repeat rx.
-    ry: Optional[float] = None
+    ry: float | None = None
 
 
 @dataclass

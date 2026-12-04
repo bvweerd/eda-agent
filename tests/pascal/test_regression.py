@@ -21,17 +21,9 @@ import json
 
 import pytest
 
-from eda_agent.bridge.altium_bridge import (
-    AltiumBridge,
-)
-from eda_agent.bridge.exceptions import (
-    AltiumCommandError,
-    AltiumTimeoutError,
-)
-from tests.altium_simulator import (
-    MockComponent,
-    _escape_json_string,
-)
+from eda_agent.bridge.altium_bridge import AltiumBridge
+from eda_agent.bridge.exceptions import AltiumCommandError, AltiumTimeoutError
+from tests.altium_simulator import MockComponent, _escape_json_string
 from tests.conftest import wait_until
 from tests.support import REPO
 

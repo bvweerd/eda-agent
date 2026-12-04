@@ -37,7 +37,7 @@ def _pyproject_version() -> str:
     # The [project] version, not a dependency pin: anchored to the start
     # of a line and taken before any [tool.*] section begins.
     head = text.split("\n[tool.", 1)[0]
-    match = re.search(r'^version\s*=\s*"([^"]+)"', head, re.M)
+    match = re.search(r'^version\s*=\s*"([^"]+)"', head, re.MULTILINE)
     assert match, "no [project] version found in pyproject.toml"
     return match.group(1)
 

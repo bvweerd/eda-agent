@@ -21,7 +21,7 @@ cannot account for (a layer it does not know, a link to nothing) raises
 from __future__ import annotations
 
 import re
-from typing import Iterable
+from collections.abc import Iterable
 
 #: Altium's internal units in one mil.
 _PER_MIL = 10000

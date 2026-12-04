@@ -19,7 +19,6 @@ from typing import Any
 from ..bridge import get_bridge
 from .library import _mils
 
-
 _NC_PIN_NAME = re.compile(
     r"^(NC|N\.C\.|DNC|N/C|NO[ _-]?CONNECT|RSVD|RESERVED)\b",
     re.IGNORECASE,
@@ -45,10 +44,7 @@ def _net_is_power(name: str) -> bool:
     if not name:
         return False
     n = name.upper()
-    if n == "GND" or n.startswith("GND") or n.startswith("VCC") \
-       or n.startswith("VDD") or n.startswith("VSS") \
-       or (n and n[0] == "+") or n.startswith("AGND") \
-       or n.startswith("DGND"):
+    if n == "GND" or n.startswith(("GND", "VCC", "VDD", "VSS", "AGND", "DGND")) or (n and n[0] == "+"):
         return True
     # Other common supply rails whose IC pins still want decoupling: analog
     # supplies, battery/USB/reference/negative rails. Prefix-matched so e.g.
@@ -59,9 +55,7 @@ def _net_is_power(name: str) -> bool:
         return True
     if "V3V3" in n or "V5V" in n:
         return True
-    if len(n) >= 2 and n[0] == "V" and n[1].isdigit():
-        return True
-    return False
+    return bool(len(n) >= 2 and n[0] == "V" and n[1].isdigit())
 
 
 def _net_is_ground(name: str) -> bool:
@@ -70,9 +64,7 @@ def _net_is_ground(name: str) -> bool:
     n = name.upper()
     if n == "GND" or n == "VSS":
         return True
-    return (n.startswith("GND") or n.startswith("AGND")
-            or n.startswith("DGND") or n.startswith("PGND")
-            or n.startswith("SGND") or n.startswith("EARTH"))
+    return (n.startswith(("GND", "AGND", "DGND", "PGND", "SGND", "EARTH")))
 
 
 def find_pin_net_name_mismatches_from_bom(bom: dict[str, Any]) -> dict[str, Any]:
@@ -155,9 +147,7 @@ def find_missing_decoupling_from_bom(bom: dict[str, Any]) -> dict[str, Any]:
             pin_name = str(p.get("name") or "")
             net = str(p.get("net") or "")
             is_power = False
-            if net and (_net_is_power(net) or _net_is_ground(net)):
-                is_power = True
-            elif pin_name and _DECOUPLING_PIN_NAME.match(pin_name):
+            if (net and (_net_is_power(net) or _net_is_ground(net))) or (pin_name and _DECOUPLING_PIN_NAME.match(pin_name)):
                 is_power = True
             if is_power:
                 power_pins.append(p)

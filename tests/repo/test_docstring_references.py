@@ -76,9 +76,8 @@ def _registered_mcp_tools() -> set[str]:
                         if isinstance(dec.func, ast.Attribute) and \
                                 dec.func.attr == "tool":
                             is_tool = True
-                    elif isinstance(dec, ast.Attribute):
-                        if dec.attr == "tool":
-                            is_tool = True
+                    elif isinstance(dec, ast.Attribute) and dec.attr == "tool":
+                        is_tool = True
                     if is_tool:
                         names.add(node.name)
                         break

@@ -10,8 +10,8 @@ which tool is underneath. Adding a new EDA means writing one adapter, not a new
 tool surface.
 """
 
-from .snapshot import DesignSnapshot, SnapNet, SnapPart, SnapPin
 from .review_engine import review_snapshot
+from .snapshot import DesignSnapshot, SnapNet, SnapPart, SnapPin
 
 __all__ = [
     "DesignSnapshot",

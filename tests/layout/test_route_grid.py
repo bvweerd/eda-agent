@@ -9,8 +9,7 @@ import pytest
 
 from eda_agent.layout import geom
 from eda_agent.layout.model import Layer, LayoutBoard, Pad, PadCopper, Track
-from eda_agent.layout.route.grid import (EDGE, KEEPOUT, NETLESS, RouteGrid,
-                                         fill_polygon, inner_depth)
+from eda_agent.layout.route.grid import NETLESS, RouteGrid, fill_polygon, inner_depth
 
 
 def _grid(board, pitch=1.0, reach=40.0):

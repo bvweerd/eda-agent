@@ -270,7 +270,7 @@ def register(mcp, tools):
 
     #: Captured the same way _AUDITS is, so a renamed tool breaks the
     #: build of this table rather than silently dropping a section.
-    _registered_here = dict({**tools, **locals()})
+    _registered_here = {**tools, **locals()}
 
     def _section_tool(name):
         tool = _registered_here.get(name)
@@ -307,7 +307,7 @@ def register(mcp, tools):
 
     @mcp.tool()
     async def easyeda_review_snapshot(
-        sections: "list[str] | None" = None,
+        sections: list[str] | None = None,
         run_drc: bool = False,
         run_erc: bool = False,
     ) -> dict[str, Any]:

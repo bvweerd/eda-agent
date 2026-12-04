@@ -148,7 +148,7 @@ def test_the_approximate_altium_count_is_still_fair():
     readme = README.read_text(encoding="utf-8", errors="replace")
 
     claims = [int(m) for m in
-              re.findall(r"(?:around|~)\s*(\d{3})\s*tools", readme, re.I)]
+              re.findall(r"(?:around|~)\s*(\d{3})\s*tools", readme, re.IGNORECASE)]
     assert claims, (
         "the README no longer states an approximate Altium tool count; "
         "if the wording changed, update this test to match it")
@@ -164,7 +164,7 @@ def test_the_both_backend_lower_bound_is_still_true():
     actual = _registered("both")
     readme = README.read_text(encoding="utf-8", errors="replace")
 
-    bounds = [int(m) for m in re.findall(r"(\d{3})\+\s*with both", readme, re.I)]
+    bounds = [int(m) for m in re.findall(r"(\d{3})\+\s*with both", readme, re.IGNORECASE)]
     assert bounds, (
         "the README no longer states a '<N>+ with both' lower bound; if "
         "the wording changed, update this test to match it")
@@ -183,12 +183,12 @@ def test_the_pypi_description_agrees_with_the_readme():
     """
     actual = _registered("altium")
     text = PYPROJECT.read_text(encoding="utf-8", errors="replace")
-    description = re.search(r'^description\s*=\s*"(.*)"', text, re.M)
+    description = re.search(r'^description\s*=\s*"(.*)"', text, re.MULTILINE)
     assert description, "no description in pyproject.toml"
 
     claims = [int(m) for m in
               re.findall(r"(?:around|~)\s*(\d{3})\s*tools",
-                         description.group(1), re.I)]
+                         description.group(1), re.IGNORECASE)]
     assert claims, (
         "the PyPI description no longer states a tool count; if that is "
         "deliberate, drop this test")

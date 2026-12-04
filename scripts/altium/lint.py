@@ -18,8 +18,8 @@ import functools
 import os
 import re
 import sys
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Callable, Iterable, Optional
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -81,7 +81,7 @@ class LineRule:
     # Optional callable that gets the match and returns True only if the
     # finding is real -- used to suppress false positives that regex alone
     # can't filter out.
-    confirm: Optional[Callable[[re.Match, str], bool]] = None
+    confirm: Callable[[re.Match, str], bool] | None = None
 
 
 # Empty-string literal as a function call argument -- specifically the
@@ -707,7 +707,7 @@ def _scan_interfacelist_free(path: str, lines: list[str]) -> list[Finding]:
 # by an arm starting with `e[A-Z]`.
 def _scan_case_on_enum(path: str, lines: list[str]) -> list[Finding]:
     findings: list[Finding] = []
-    case_start: Optional[int] = None
+    case_start: int | None = None
     for i, raw in enumerate(lines, 1):
         line = strip_comments_and_strings(raw)
         if re.match(r"^\s*Case\b.*\bOf\b", line, re.IGNORECASE):
@@ -756,19 +756,23 @@ def _scan_comment_brace(path: str, text: str) -> list[Finding]:
             i += 1
             continue
         if in_line_comment:
-            i += 1; col += 1
+            i += 1
+            col += 1
             continue
         if in_paren_star:
             if ch == "*" and nxt == ")":
                 in_paren_star = False
-                i += 2; col += 2
+                i += 2
+                col += 2
                 continue
-            i += 1; col += 1
+            i += 1
+            col += 1
             continue
         if in_string:
             if ch == "'":
                 in_string = False
-            i += 1; col += 1
+            i += 1
+            col += 1
             continue
         if in_brace:
             if ch == "{":
@@ -782,26 +786,32 @@ def _scan_comment_brace(path: str, text: str) -> list[Finding]:
                 ))
             elif ch == "}":
                 in_brace = False
-            i += 1; col += 1
+            i += 1
+            col += 1
             continue
         # Outside any comment/string.
         if ch == "/" and nxt == "/":
             in_line_comment = True
-            i += 2; col += 2
+            i += 2
+            col += 2
             continue
         if ch == "(" and nxt == "*":
             in_paren_star = True
-            i += 2; col += 2
+            i += 2
+            col += 2
             continue
         if ch == "{":
             in_brace = True
-            i += 1; col += 1
+            i += 1
+            col += 1
             continue
         if ch == "'":
             in_string = True
-            i += 1; col += 1
+            i += 1
+            col += 1
             continue
-        i += 1; col += 1
+        i += 1
+        col += 1
     return findings
 
 
@@ -824,7 +834,6 @@ _DOLLAR_I_RE = re.compile(r"\{\s*\$I\b")
 def _scan_dollar_i(path: str, text: str) -> list[Finding]:
     findings: list[Finding] = []
     line_no = 1
-    pos = 0
     for raw in text.split("\n"):
         m = _DOLLAR_I_RE.search(raw)
         if m:
@@ -989,7 +998,7 @@ def _scan_call_before_definition(path: str, lines: list[str]) -> list[Finding]:
 # 'single-quoted' string literals (Pascal escapes doubled-quotes only).
 # ---------------------------------------------------------------------------
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def strip_comments_and_strings(line: str) -> str:
     """Return ``line`` with comment and string bodies blanked.
 
@@ -1067,7 +1076,7 @@ def strip_comments_and_strings(line: str) -> str:
 
 def lint_file(path: str) -> list[Finding]:
     rel = os.path.relpath(path, SCRIPT_DIR)
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         text = f.read()
     raw_lines = text.split("\n")
     stripped = [strip_comments_and_strings(l) for l in raw_lines]
@@ -1124,7 +1133,7 @@ def _scan_call_order_across_files(targets: list) -> list:
     for path in targets:
         if not os.path.exists(path):
             continue
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             lines = handle.read().split("\n")
         rel = os.path.basename(path)
         for i, raw in enumerate(lines, 1):
@@ -1182,7 +1191,7 @@ def _scan_duplicate_definitions(targets: list) -> list:
     for path in targets:
         if not os.path.exists(path):
             continue
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             lines = handle.read().split("\n")
         rel = os.path.basename(path)
         for i, raw in enumerate(lines, 1):
@@ -1227,7 +1236,7 @@ def _param_range(params: str) -> tuple:
     return (least, most)
 
 
-def _call_args(text: str, start: int) -> Optional[int]:
+def _call_args(text: str, start: int) -> int | None:
     """The number of arguments of the call whose '(' is at ``start``, or
     None when its closing bracket is not found."""
     depth, count, saw = 0, 0, False
@@ -1264,7 +1273,7 @@ def _scan_call_arity(targets: list) -> list:
     for path in targets:
         if not os.path.exists(path):
             continue
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             texts.append((os.path.basename(path), _blank_comments_and_strings(handle.read())))
 
     arity: dict = {}
@@ -1317,7 +1326,7 @@ def _scan_call_arity(targets: list) -> list:
     return findings
 
 
-def run_lint(files: Optional[Iterable[str]] = None, verbose: bool = True) -> int:
+def run_lint(files: Iterable[str] | None = None, verbose: bool = True) -> int:
     """Lint every Pascal file. Returns the count of error-level findings."""
     targets = list(files) if files else [
         os.path.join(SCRIPT_DIR, f) for f in PAS_FILES
@@ -1764,12 +1773,7 @@ def _scan_undeclared_local(path: str, lines: list[str]) -> list[Finding]:
 
 
 #: Words of the language itself, never declared anywhere.
-_PASCAL_WORDS = frozenset("""
-and or not xor div mod shl shr in is as begin end if then else while do
-for to downto repeat until case of with try except finally raise exit var
-const type record set function procedure result true false nil break
-continue array string integer boolean double
-""".split())
+_PASCAL_WORDS = frozenset(["and", "or", "not", "xor", "div", "mod", "shl", "shr", "in", "is", "as", "begin", "end", "if", "then", "else", "while", "do", "for", "to", "downto", "repeat", "until", "case", "of", "with", "try", "except", "finally", "raise", "exit", "var", "const", "type", "record", "set", "function", "procedure", "result", "true", "false", "nil", "break", "continue", "array", "string", "integer", "boolean", "double"])
 
 #: Names Altium and DelphiScript provide: API constants (eTrackObject),
 #: server globals (PCBServer), RTL routines (StringReplace), classes
@@ -1782,7 +1786,7 @@ def load_external_names(path: str = EXTERNAL_NAMES_FILE) -> set:
     """The reviewed external names, lower case. '#' starts a comment."""
     names = set()
     if os.path.exists(path):
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             for line in handle:
                 word = line.split("#", 1)[0].strip()
                 if word:
@@ -1794,7 +1798,7 @@ def _form_control_names() -> set:
     path = os.path.join(SCRIPT_DIR, "StatusForm.dfm")
     if not os.path.exists(path):
         return set()
-    with open(path, "r", encoding="utf-8", errors="replace") as handle:
+    with open(path, encoding="utf-8", errors="replace") as handle:
         text = handle.read()
     return {n.lower() for n in re.findall(r"^\s*object\s+(\w+)\s*:", text,
                                           re.MULTILINE)}
@@ -1813,7 +1817,7 @@ def _form_control_names() -> set:
 #: Routines that nest another routine are skipped, as by the other scope
 #: rules.
 def _scan_undeclared_read(targets: list,
-                          external: Optional[set] = None) -> list:
+                          external: set | None = None) -> list:
     """Bare identifiers that no scope declares and no list allows."""
     findings: list[Finding] = []
     if external is None:
@@ -1822,7 +1826,7 @@ def _scan_undeclared_read(targets: list,
     for path in targets:
         if not os.path.exists(path):
             continue
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             lines = _blank_block_comments(handle.read().split("\n"))
         loaded.append((path, lines))
         shared |= _file_level_names(lines)

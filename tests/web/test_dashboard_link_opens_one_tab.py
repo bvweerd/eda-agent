@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import inspect
 import multiprocessing
-from pathlib import Path
 
 from eda_agent.atomicfile import take_file_text
 from eda_agent.bridge import altium_bridge as ab

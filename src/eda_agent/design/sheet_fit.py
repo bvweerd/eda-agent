@@ -21,9 +21,9 @@ when one is known, which also covers custom templates.
 from __future__ import annotations
 
 import math
-
+import re as _re
 from dataclasses import dataclass, field
-from typing import Optional
+from pathlib import Path as _Path
 
 #: Altium sheet styles, frame (width, height) in mils, landscape.
 ALTIUM_FRAMES: dict[str, tuple[int, int]] = {
@@ -63,11 +63,11 @@ def normalise(size: str) -> str:
     return _ALIASES.get(s, s.replace(" ", ""))
 
 
-def altium_frame(size: str) -> Optional[tuple[int, int]]:
+def altium_frame(size: str) -> tuple[int, int] | None:
     return ALTIUM_FRAMES.get(normalise(size))
 
 
-def next_size(size: str) -> Optional[str]:
+def next_size(size: str) -> str | None:
     """The next larger style in ``size``'s family, or None at the top."""
     s = normalise(size)
     for fam in FAMILIES:
@@ -112,7 +112,7 @@ class Area:
 
 
 def usable_area(frame: tuple[float, float], margin: float = DEFAULT_MARGIN,
-                title_block: Optional[tuple[float, float]] = DEFAULT_TITLE_BLOCK
+                title_block: tuple[float, float] | None = DEFAULT_TITLE_BLOCK
                 ) -> Area:
     w, h = frame
     keep = []
@@ -143,9 +143,9 @@ def outside(boxes: list[Box], area: Area) -> list[dict]:
 
 
 def fit_report(boxes: list[Box], size: str,
-               frame: Optional[tuple[float, float]] = None,
+               frame: tuple[float, float] | None = None,
                margin: float = DEFAULT_MARGIN,
-               title_block: Optional[tuple[float, float]] = DEFAULT_TITLE_BLOCK,
+               title_block: tuple[float, float] | None = DEFAULT_TITLE_BLOCK,
                grid: float = 100.0) -> dict:
     """Does the drawing fit ``size``; if not, shift it or name the first
     larger size of the same family that holds it.
@@ -174,7 +174,7 @@ def fit_report(boxes: list[Box], size: str,
         report["verdict"] = "fits"
         return report
 
-    def minimal_move(a: Area) -> Optional[tuple[float, float]]:
+    def minimal_move(a: Area) -> tuple[float, float] | None:
         """The SMALLEST (dx, dy) that puts every box inside ``a`` and off
         its keep-outs, or None when no translation can. Smallest, because
         a drawing that is a little over the edge should move a little:
@@ -245,26 +245,33 @@ def fit_report(boxes: list[Box], size: str,
     return report
 
 
-__all__ = ["ALTIUM_FRAMES", "FAMILIES", "altium_frame", "next_size",
-           "usable_area", "outside", "fit_report", "normalise",
-           "template_size_token", "template_for_size"]
+__all__ = [
+    "ALTIUM_FRAMES",
+    "FAMILIES",
+    "altium_frame",
+    "fit_report",
+    "next_size",
+    "normalise",
+    "outside",
+    "template_for_size",
+    "template_size_token",
+    "usable_area",
+]
 
 
 # ---------------------------------------------------------------------------
 # Template families
 # ---------------------------------------------------------------------------
 
-import re as _re
-from pathlib import Path as _Path
 
 #: Size tokens as they appear in template file names, longest first so
 #: "ORCAD_A" is not read as "A".
 _TOKEN = _re.compile(
     r"(?<![A-Za-z0-9])(ORCAD[ _-]?[A-E]|ANSI[ _-]?[A-E]|A[0-4]|LETTER|LEGAL|"
-    r"TABLOID|LEDGER|[A-E])(?![A-Za-z0-9])", _re.I)
+    r"TABLOID|LEDGER|[A-E])(?![A-Za-z0-9])", _re.IGNORECASE)
 
 
-def template_size_token(path: str) -> Optional[str]:
+def template_size_token(path: str) -> str | None:
     """The sheet size a template's file name declares (``Co_A3.SchDot`` ->
     A3), or None when the name carries no size."""
     stem = _Path(path).stem
@@ -273,7 +280,7 @@ def template_size_token(path: str) -> Optional[str]:
 
 
 def template_for_size(template_path: str, size: str,
-                      search: Optional[list[str]] = None) -> Optional[str]:
+                      search: list[str] | None = None) -> str | None:
     """The template of the same family for ``size``: the file whose name is
     ``template_path``'s with its size token swapped, looked for beside it
     and then in ``search`` folders. Lists file names only; reads nothing."""

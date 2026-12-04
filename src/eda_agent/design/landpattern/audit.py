@@ -30,7 +30,8 @@ lists what it covered under ``examined``.
 from __future__ import annotations
 
 import math
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 from eda_agent.design.footprint_audit import pad_position_mm
 from eda_agent.design.landpattern.compare import CROSS_CHECK_TOL
@@ -65,7 +66,7 @@ _TERMINAL_FAMILIES = ("chip", "melf", "molded", "sod", "crystal2", "soic",
 # --- terminals -------------------------------------------------------------------
 
 
-def _span_value(spec: PackageSpec, axis: str) -> Optional[float]:
+def _span_value(spec: PackageSpec, axis: str) -> float | None:
     if axis == "x":
         d = spec.lead_span_x or spec.body_x
     elif spec.lead_span_y is not None:
@@ -205,7 +206,7 @@ def _seg_box(a, b, hw: float, hh: float) -> float:
     edges = list(zip(corners, corners[1:] + corners[:1], strict=False))
     if any(_segs_cross(a, b, c, d) for c, d in edges):
         return 0.0
-    return min(min(_seg_seg(a, b, c, d) for c, d in edges), 1e9)
+    return min(*(_seg_seg(a, b, c, d) for c, d in edges), 1000000000.0)
 
 
 def _seg_to_pad(a, b, row: dict, grow: float) -> float:
@@ -279,10 +280,7 @@ def classify_layer(name: str, mech: dict[str, dict], *,
     """Role of one layer name: silk, paste, copper, mask, courtyard,
     assembly or other, the way the package footprint tool picks its
     layers (named layer first, then the mechanical KIND, then the name)."""
-    from eda_agent.design.footprint_policy import (
-        _ASSEMBLY_HINTS,
-        _COURTYARD_HINTS,
-    )
+    from eda_agent.design.footprint_policy import _ASSEMBLY_HINTS, _COURTYARD_HINTS
     from eda_agent.design.landpattern.emit import _is_bottom
 
     n = str(name or "")
@@ -369,16 +367,16 @@ def _group_axis(group: str) -> str:
     return "y" if group in ("left", "right") else "x"
 
 
-def _row_pitch(points: list[tuple[float, float]], axis: str) -> Optional[float]:
+def _row_pitch(points: list[tuple[float, float]], axis: str) -> float | None:
     vals = sorted(round(p[1] if axis == "y" else p[0], 6) for p in points)
     gaps = [b - a for a, b in zip(vals, vals[1:], strict=False) if b - a > 1e-6]
     return min(gaps) if gaps else None
 
 
 def audit_footprint_vs_package(spec: PackageSpec, pads: list[dict], *,
-                               model: Optional[FootprintModel] = None,
-                               primitives: Optional[dict] = None,
-                               mech_layers: Optional[list[dict]] = None,
+                               model: FootprintModel | None = None,
+                               primitives: dict | None = None,
+                               mech_layers: list[dict] | None = None,
                                density: str = "N",
                                courtyard_layer: str = "",
                                assembly_layer: str = "",
@@ -495,7 +493,7 @@ def audit_footprint_vs_package(spec: PackageSpec, pads: list[dict], *,
     if not terms:
         r.skip("terminal_coverage", f"terminals are not modelled for the "
                f"{spec.family} family")
-    custom = spec.family in ("custom",)
+    custom = spec.family == "custom"
     pos_tol = (CUSTOM_TOL if custom else tol["span"] / 2.0)
     for i, j, dist in pairs:
         mp, fr = mpads[i], fp[j]
@@ -693,7 +691,7 @@ def _lead_max(model: FootprintModel) -> float:
         return 0.0
 
 
-def _body_in_fp(model: FootprintModel, to_fp) -> Optional[tuple]:
+def _body_in_fp(model: FootprintModel, to_fp) -> tuple | None:
     b = model.body
     if b.x1 <= b.x0 or b.y1 <= b.y0:
         return None

@@ -14,19 +14,18 @@ have a handful of rule classes and hundreds of nets.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 import numpy as np
 
 from ..model import LayoutBoard
 from ..rules import ObjectFacts, RuleSet
+from .grid import EDGE, KEEPOUT, NETLESS, NONE
 
 #: Scope predicates a net alone answers; any other in a clearance rule
 #: (a component, a layer, a pad's type, polygon copper) makes the rule
 #: object-specific.
 NET_PREDICATES = {"all", "innet", "innetclass", "indifferentialpair",
                   "ispad", "isvia", "istrack", "isarc", "isregion", "isfill"}
-from .grid import EDGE, KEEPOUT, NETLESS, NONE
 
 OBSTACLE_KINDS = ("pad", "track", "via", "region")
 
@@ -65,7 +64,7 @@ class RouteRules:
         self.spacing: dict[tuple[str, str], float] = {}
         # The brief's isolation barriers (Brief.barrier_sides): (one side,
         # the other or None for every other net, the distance between).
-        self.barriers: list[tuple[frozenset, Optional[frozenset], float]] = []
+        self.barriers: list[tuple[frozenset, frozenset | None, float]] = []
         edge = rules.of_type("board_outline")
         self.edge_clearance = edge[0].values.get("gap", 0.0) if edge else 0.0
         self._sig: dict[int, tuple] = {}
@@ -117,7 +116,7 @@ class RouteRules:
         ``polygon``) to copper of ``owner``."""
         if owner == EDGE:
             return self.edge_clearance
-        if owner == KEEPOUT or owner == NONE:
+        if owner in (KEEPOUT, NONE):
             return 0.0
         key = (self._signature(routed), self._signature(owner), polygon)
         if key in self._pair:

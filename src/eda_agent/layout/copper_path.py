@@ -19,7 +19,6 @@ from __future__ import annotations
 import heapq
 import math
 from collections import defaultdict
-from typing import Optional
 
 from eda_agent.layout import geom
 from eda_agent.layout.model import LayoutBoard, Pad
@@ -113,7 +112,7 @@ class NetCopper:
         # Track ends that touch without sharing an exact endpoint (a track
         # ending on a via pad or on another track's end within its width)
         # are joined by a short, zero-length hop.
-        for layer, ends in self.ends_by_layer.items():
+        for ends in self.ends_by_layer.values():
             uniq = sorted(set(ends))
             for i, a in enumerate(uniq):
                 ax, ay = _xy(a)
@@ -154,7 +153,7 @@ class NetCopper:
                     out.append((layer, ex, ey))
         return out
 
-    def path(self, a: Pad, b: Pad) -> Optional[list[tuple[float, float]]]:
+    def path(self, a: Pad, b: Pad) -> list[tuple[float, float]] | None:
         """Points along the shortest copper path from pad ``a`` to ``b``,
         both pad centres included, or None when copper does not join them."""
         src, dst = self.attach_pad(a), self.attach_pad(b)

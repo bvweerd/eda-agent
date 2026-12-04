@@ -7,15 +7,11 @@ Part of the pcb tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ..editor_options import run_options
-from . import (
-    _GERBER_OPTIONS,
-    _PRINT_OPTIONS,
-    source_pcblib,
-)
+from . import _GERBER_OPTIONS, _PRINT_OPTIONS, source_pcblib
 
 
 def register(mcp):
@@ -47,23 +43,23 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_gerber_options(
-        units: Optional[int] = None,
-        decimals: Optional[int] = None,
-        sort_output: Optional[bool] = None,
-        software_arcs: Optional[bool] = None,
-        centre_on_film: Optional[bool] = None,
-        embed_apertures: Optional[bool] = None,
-        panelize: Optional[bool] = None,
-        g54: Optional[bool] = None,
-        relief_shapes_allowed: Optional[bool] = None,
-        flash_pads_only: Optional[bool] = None,
-        flash_all_fills: Optional[bool] = None,
-        plus_tolerance_mils: Optional[float] = None,
-        minus_tolerance_mils: Optional[float] = None,
-        film_x_mils: Optional[float] = None,
-        film_y_mils: Optional[float] = None,
-        border_mils: Optional[float] = None,
-        max_aperture_mils: Optional[float] = None,
+        units: int | None = None,
+        decimals: int | None = None,
+        sort_output: bool | None = None,
+        software_arcs: bool | None = None,
+        centre_on_film: bool | None = None,
+        embed_apertures: bool | None = None,
+        panelize: bool | None = None,
+        g54: bool | None = None,
+        relief_shapes_allowed: bool | None = None,
+        flash_pads_only: bool | None = None,
+        flash_all_fills: bool | None = None,
+        plus_tolerance_mils: float | None = None,
+        minus_tolerance_mils: float | None = None,
+        film_x_mils: float | None = None,
+        film_y_mils: float | None = None,
+        border_mils: float | None = None,
+        max_aperture_mils: float | None = None,
     ) -> dict[str, Any]:
         """Read, or set, the Gerber setup saved in the active board: the
         units and decimals, apertures, flashing, film size and border.
@@ -113,18 +109,18 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_print_options(
-        scale: Optional[float] = None,
-        scale_to_fit_page: Optional[bool] = None,
-        x_correction: Optional[float] = None,
-        y_correction: Optional[float] = None,
-        show_holes: Optional[bool] = None,
-        printer_fonts: Optional[bool] = None,
-        software_arcs: Optional[bool] = None,
-        pad_nets: Optional[bool] = None,
-        pad_numbers: Optional[bool] = None,
-        border_mils: Optional[float] = None,
-        composite_type: Optional[int] = None,
-        batch_type: Optional[int] = None,
+        scale: float | None = None,
+        scale_to_fit_page: bool | None = None,
+        x_correction: float | None = None,
+        y_correction: float | None = None,
+        show_holes: bool | None = None,
+        printer_fonts: bool | None = None,
+        software_arcs: bool | None = None,
+        pad_nets: bool | None = None,
+        pad_numbers: bool | None = None,
+        border_mils: float | None = None,
+        composite_type: int | None = None,
+        batch_type: int | None = None,
     ) -> dict[str, Any]:
         """Read, or set, the print setup saved in the active board:
         scale, fit to page, corrections, holes and pad labels.
@@ -360,8 +356,8 @@ def register(mcp):
     async def pcb_add_pad_via_template(
         component: str = "",
         pad: str = "",
-        x: Optional[float] = None,
-        y: Optional[float] = None,
+        x: float | None = None,
+        y: float | None = None,
         board_path: str = "",
     ) -> dict[str, Any]:
         """Make a pad or via template in the board's own pad/via library.
@@ -788,10 +784,7 @@ def register(mcp):
         from pathlib import Path
 
         from ...config import get_config
-        from ...export.stackup_csv import (
-            format_stackup_csv,
-            stackup_total_thickness_mils,
-        )
+        from ...export.stackup_csv import format_stackup_csv, stackup_total_thickness_mils
 
         bridge = get_bridge()
         from ...bridge.stackup import layer_stackup
@@ -825,7 +818,7 @@ def register(mcp):
         # str, not Optional[str]: offered "string or null", Claude Code
         # parsed JSON-looking text into an object and the call was refused.
         # The None default still tells a missing text from an empty one.
-        action: str, name: str = "", text: str = None,  # type: ignore[assignment]
+        action: str, name: str = "", text: str = None,  # type: ignore[assignment]  # noqa: RUF013
     ) -> dict[str, Any]:
         """Keep named text records inside the board file, out of sight.
 

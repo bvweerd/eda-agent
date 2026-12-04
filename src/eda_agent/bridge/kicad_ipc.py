@@ -23,7 +23,6 @@ import sys
 import tempfile
 import threading
 import time
-from typing import Optional
 
 from .kicad_wire import Message
 
@@ -58,7 +57,7 @@ def default_socket_path() -> str:
     """Where KiCad's API server listens, as KiCad works it out."""
     given = os.environ.get("KICAD_API_SOCKET", "")
     if given:
-        return given[len("ipc://"):] if given.startswith("ipc://") else given
+        return given.removeprefix("ipc://")
     base = "/tmp" if sys.platform != "win32" else tempfile.gettempdir()
     return os.path.join(base, "kicad", "api.sock")
 
@@ -154,7 +153,7 @@ class _UnixSocket:
             self._s.settimeout(max(deadline - time.monotonic(), 0.001))
             try:
                 chunk = self._s.recv(n - len(out))
-            except socket.timeout:
+            except TimeoutError:
                 raise TimeoutError("KiCad did not answer in time") from None
             if not chunk:
                 raise OSError("KiCad closed the connection")
@@ -168,8 +167,8 @@ class _UnixSocket:
 class KiCadIpc:
     """One connection to KiCad's API server; calls are serialised."""
 
-    def __init__(self, socket_path: Optional[str] = None,
-                 token: Optional[str] = None, client_name: Optional[str] = None,
+    def __init__(self, socket_path: str | None = None,
+                 token: str | None = None, client_name: str | None = None,
                  timeout: float = 30.0):
         self.socket_path = socket_path or default_socket_path()
         self.token = token if token is not None else os.environ.get("KICAD_API_TOKEN", "")
@@ -222,8 +221,8 @@ class KiCadIpc:
                 return reply[4:]
             # A reply to an earlier request that timed out here: skip it.
 
-    def call(self, command: str, body: Optional[Message] = None,
-             timeout: Optional[float] = None) -> Message:
+    def call(self, command: str, body: Message | None = None,
+             timeout: float | None = None) -> Message:
         """Send ``command`` (a full type name such as
         ``kiapi.common.commands.GetVersion``) and return the response.
 

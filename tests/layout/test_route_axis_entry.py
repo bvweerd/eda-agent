@@ -50,7 +50,8 @@ def _entries(out: LayoutBoard, pad: Pad):
     """(inside end, outside end) of each track of the pad's net that
     starts in its copper and leaves it."""
     s = pad.shape_on("TopLayer")
-    inside = lambda x, y: geom.clearance(geom.circle(x, y, 0.0), s) <= 1e-3
+    def inside(x, y):
+        return geom.clearance(geom.circle(x, y, 0.0), s) <= 1e-3
     for t in out.tracks:
         if t.net != pad.net:
             continue
@@ -152,6 +153,6 @@ def test_the_stubs_come_back_from_straightening_as_laid():
     post = [(pin.x + 200, pin.y + 40), (pin.x + 200, pin.y)]
     spec = r.grid.spec
     ci, cj = spec.cell(pin.x + 5, pin.y + 40)
-    cells = [(cj, ci + k) for k in range(0, 36)]
+    cells = [(cj, ci + k) for k in range(36)]
     pts = r._straighten(job, li, cells, {}, pre, post, 0)
     assert pts[:2] == pre and pts[-2:] == post

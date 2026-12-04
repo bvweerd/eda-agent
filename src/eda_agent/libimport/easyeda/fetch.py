@@ -29,8 +29,8 @@ from typing import Any
 
 __all__ = [
     "EasyEdaFetchError",
-    "fetch_component_json",
     "fetch_3d_model",
+    "fetch_component_json",
     "search_components",
 ]
 

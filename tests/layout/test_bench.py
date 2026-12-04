@@ -4,11 +4,17 @@
 
 from __future__ import annotations
 
-from eda_agent.layout.bench import (connection_lengths, copy_board, detour_stats,
-                                    octilinear, route_benchmark, routing_stats,
-                                    strip_routing, via_clusters)
-from eda_agent.layout.model import (Arc, Layer, LayoutBoard, Pad, PadCopper,
-                                    Region, Rule, Track, Via)
+from eda_agent.layout.bench import (
+    connection_lengths,
+    copy_board,
+    detour_stats,
+    octilinear,
+    route_benchmark,
+    routing_stats,
+    strip_routing,
+    via_clusters,
+)
+from eda_agent.layout.model import Arc, Layer, LayoutBoard, Pad, PadCopper, Region, Rule, Track, Via
 
 
 def _board() -> LayoutBoard:

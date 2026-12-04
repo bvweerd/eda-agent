@@ -17,7 +17,6 @@ import json
 
 from eda_agent.design.plan import DesignPlan
 
-
 _DISCIPLINE = """\
 # Design Discipline
 

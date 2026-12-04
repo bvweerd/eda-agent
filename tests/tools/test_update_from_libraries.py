@@ -73,7 +73,7 @@ def test_the_board_update_is_answered_to_the_end(monkeypatch):
     assert ("Confirm", "Yes") in fake.pressed
     assert ("Component(s) Update Options", "OK") in fake.pressed
     assert out["done"][0] == "Execute Changes" and fake.executed
-    said = [p for p in out["passed"] if p["dialog"] == "Confirm"][0]["said"]
+    said = next(p for p in out["passed"] if p["dialog"] == "Confirm")["said"]
     assert "155 footprints were not found" in said
 
 

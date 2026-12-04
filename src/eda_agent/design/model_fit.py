@@ -23,7 +23,7 @@ import math
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..noconsole import no_window
 
@@ -35,7 +35,7 @@ _UNDERSIDE = 0.06
 #: the body or a shield, not a terminal.
 _TERMINAL_AREA = 4.0
 
-_FREECAD_SCRIPT = r'''
+_FREECAD_SCRIPT = rf'''
 import json, sys
 import FreeCAD  # noqa: F401
 import Part
@@ -44,7 +44,7 @@ step, out = sys.argv[-2], sys.argv[-1]
 shape = Part.Shape()
 shape.read(step)
 box = shape.BoundBox
-tol = max(1e-3, (box.ZMax - box.ZMin) * %(flat)r)
+tol = max(1e-3, (box.ZMax - box.ZMin) * {_FLAT!r})
 faces = []
 for face in shape.Faces:
     fb = face.BoundBox
@@ -56,11 +56,11 @@ for face in shape.Faces:
         continue
     if normal.z > -0.99:
         continue
-    faces.append({"z": (fb.ZMin + fb.ZMax) / 2, "area": face.Area,
-                  "box": [fb.XMin, fb.YMin, fb.XMax, fb.YMax]})
-json.dump({"box": [box.XMin, box.YMin, box.ZMin, box.XMax, box.YMax, box.ZMax],
-           "solids": len(shape.Solids), "down_faces": faces}, open(out, "w"))
-''' % {"flat": _FLAT}
+    faces.append({{"z": (fb.ZMin + fb.ZMax) / 2, "area": face.Area,
+                  "box": [fb.XMin, fb.YMin, fb.XMax, fb.YMax]}})
+json.dump({{"box": [box.XMin, box.YMin, box.ZMin, box.XMax, box.YMax, box.ZMax],
+           "solids": len(shape.Solids), "down_faces": faces}}, open(out, "w"))
+'''
 
 
 def step_facts(path: str | Path) -> dict[str, Any]:
@@ -153,7 +153,7 @@ def _match(pads: list[dict[str, Any]], pad_boxes: list[list[float]],
 def check_fit(facts: dict[str, Any], pads: list[dict[str, Any]], *,
               rotation: float = 0.0, offset_x: float = 0.0, offset_y: float = 0.0,
               tolerance: float = 0.1,
-              courtyard: Optional[list[float]] = None) -> dict[str, Any]:
+              courtyard: list[float] | None = None) -> dict[str, Any]:
     """Whether the model's terminals lie over the footprint's pads as placed.
 
     ``pads``: ``{designator, x, y, x_size, y_size, rotation?}`` in mm, in
@@ -333,8 +333,8 @@ def render_fit(result: dict[str, Any], pads: list[dict[str, Any]], png: str | Pa
 
 def fit_report(step_path: str, pads: list[dict[str, Any]], *, rotation: float = 0.0,
                offset_x: float = 0.0, offset_y: float = 0.0, tolerance: float = 0.1,
-               courtyard: Optional[list[float]] = None,
-               png_path: Optional[str] = None) -> dict[str, Any]:
+               courtyard: list[float] | None = None,
+               png_path: str | None = None) -> dict[str, Any]:
     """step_facts, check_fit and the picture in one reply."""
     try:
         facts = step_facts(step_path)

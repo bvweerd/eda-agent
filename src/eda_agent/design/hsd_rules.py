@@ -140,8 +140,8 @@ def assess_diff_pair_skew(
 
 
 __all__ = [
-    "DiffPairTrace",
-    "suggest_diff_pair_traces",
     "DiffPairSkew",
+    "DiffPairTrace",
     "assess_diff_pair_skew",
+    "suggest_diff_pair_traces",
 ]

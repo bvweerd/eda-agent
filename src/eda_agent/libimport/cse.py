@@ -31,7 +31,7 @@ from __future__ import annotations
 import shutil
 import zipfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import Any, Optional
+from typing import Any
 
 _SCHLIB_EXT = ".schlib"
 _PCBLIB_EXT = ".pcblib"
@@ -81,7 +81,7 @@ def _strip_lib_prefix(name: str) -> str:
 
 
 def _best_effort_mpn(
-    zip_path: Path, schlib: Optional[str], pcblib: Optional[str]
+    zip_path: Path, schlib: str | None, pcblib: str | None
 ) -> str:
     """MPN from the SchLib stem, else PcbLib stem, else the zip filename.
 
@@ -121,7 +121,7 @@ def inspect_cse_zip(path: str | Path) -> dict[str, Any]:
     with zipfile.ZipFile(zip_path) as zf:
         names = sorted(n for n in zf.namelist() if not n.endswith("/"))
 
-    def pick(predicate) -> Optional[str]:
+    def pick(predicate) -> str | None:
         for name in names:
             if predicate(_suffix(name)):
                 return name
@@ -201,7 +201,7 @@ def extract_cse_zip(path: str | Path, dest_dir: str | Path) -> dict[str, Any]:
         if info[key] is not None
     }
 
-    extracted: dict[str, Optional[str]] = {
+    extracted: dict[str, str | None] = {
         "schlib": None,
         "pcblib": None,
         "step": None,

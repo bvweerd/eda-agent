@@ -8,16 +8,13 @@ Part of the project tools; see the package docstring.
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...export.variant_bom import apply_variant, find_variant
 from ...units import MM_PER_MIL
 from ..datasheet_hints import tag_response
-from . import (
-    _netlist_nodes,
-    _step_option_params,
-)
+from . import _netlist_nodes, _step_option_params
 
 
 def register(mcp):
@@ -25,9 +22,9 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_export_netlist(
-        output_path: Optional[str] = None,
+        output_path: str | None = None,
         net_format: str = "pads",
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Write the compiled connectivity to a flat netlist file.
 
@@ -103,7 +100,7 @@ def register(mcp):
         output_dir: str,
         lcsc_parameter: str = "",
         name: str = "",
-        not_placed: Optional[list[str]] = None,
+        not_placed: list[str] | None = None,
         board_path: str = "",
     ) -> dict[str, Any]:
         """Write the BOM and pick-and-place (CPL) files JLCPCB assembly takes.
@@ -174,7 +171,7 @@ def register(mcp):
                     return v
             return ""
 
-        groups: "OrderedDict[tuple, list[str]]" = OrderedDict()
+        groups: OrderedDict[tuple, list[str]] = OrderedDict()
         missing = []
         for c in comps:
             ref = str(c["designator"])
@@ -231,9 +228,9 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_get_bom(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         limit: int = 1000,
-        variant: Optional[str] = None,
+        variant: str | None = None,
     ) -> dict[str, Any]:
         """Export a full BOM from the compiled project.
 
@@ -348,7 +345,7 @@ def register(mcp):
     async def proj_export_step(output_path: str,
                                board_path: str = "",
                                overwrite: bool = False,
-                               options: Optional[dict] = None) -> dict[str, Any]:
+                               options: dict | None = None) -> dict[str, Any]:
         """Export a board to a STEP 3D model with Altium's own exporter.
 
         First with no dialog, on the options last used in File > Export >
@@ -530,7 +527,7 @@ def register(mcp):
             driven["answered"] = driven.get("answered", []) + late
         try:
             await asyncio.wait_for(call, timeout=30.0)
-        except (AltiumError, asyncio.TimeoutError):
+        except (TimeoutError, AltiumError):
             pass
 
         # The file can land a few seconds after the last dialog closes.
@@ -1091,7 +1088,7 @@ def register(mcp):
         fab: str = "",
         fab_tier: str = "standard",
         outer_oz: float = 1.0,
-        fab_limits: Optional[dict[str, Any]] = None,
+        fab_limits: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Execute a specific output container from an OutJob file.
 
@@ -1480,7 +1477,7 @@ def register(mcp):
         fab: str = "",
         fab_tier: str = "standard",
         outer_oz: float = 1.0,
-        fab_limits: Optional[dict[str, Any]] = None,
+        fab_limits: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Run every container in an OutJob and report what each produced.
 
@@ -1578,8 +1575,7 @@ def register(mcp):
                 "no container wrote a file under its output_dir; each "
                 "result says what was checked"),
             "outjob_path": (
-                (per_container[0].get("output_dir") if per_container else "")
-                if not outjob_path else outjob_path
+                outjob_path or (per_container[0].get("output_dir") if per_container else "")
             ),
             "containers_run": [r["container"] for r in per_container],
             "results": per_container,
@@ -1595,7 +1591,7 @@ def register(mcp):
         fab: str = "",
         fab_tier: str = "standard",
         outer_oz: float = 1.0,
-        fab_limits: Optional[dict[str, Any]] = None,
+        fab_limits: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Generate a fabrication package from an OutJob (Gerbers, NC drill,
         IPC-356, pick-and-place, assembly, BOM) and report every file produced.
@@ -1736,7 +1732,7 @@ def register(mcp):
         }
 
     @mcp.tool()
-    async def proj_step_export_options(options: Optional[dict] = None) -> dict[str, Any]:
+    async def proj_step_export_options(options: dict | None = None) -> dict[str, Any]:
         """Read, or change, the settings Altium's STEP exporter keeps.
 
         These are the settings File > Export > STEP 3D last used, kept
@@ -1804,7 +1800,7 @@ def register(mcp):
     async def proj_make_schematic_library(
         out_path: str,
         add_to_project: bool = False,
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Make a schematic library of every symbol placed in the project.
 
@@ -1847,7 +1843,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_make_integrated_library(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Make an integrated library of every part the project places.
 

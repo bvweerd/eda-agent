@@ -21,7 +21,6 @@ from pathlib import Path
 
 from eda_agent.tools.review import LINT_AUDIT_LIST, LINT_SEVERITY
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 AUDIT_PAS = REPO_ROOT / "scripts" / "altium" / "Audit.pas"
 DASHBOARD_HTML = REPO_ROOT / "src" / "eda_agent" / "web" / "dashboard_static" / "index.html"
@@ -69,7 +68,7 @@ def test_pascal_dispatcher_matches_lint_audit_list():
     dispatcher_actions = _audit_pas_dispatcher_actions()
     list_commands = set()
     for _name, command in LINT_AUDIT_LIST:
-        suffix = command[len("audit."):] if command.startswith("audit.") else command
+        suffix = command.removeprefix("audit.")
         list_commands.add(suffix)
     only_in_dispatcher = dispatcher_actions - list_commands
     only_in_list = list_commands - dispatcher_actions

@@ -29,7 +29,7 @@ def _text() -> str:
 
 
 def _body(text: str, name: str) -> str:
-    start = re.search(rf"^(Function|Procedure) {name}\(", text, re.M).start()
+    start = re.search(rf"^(Function|Procedure) {name}\(", text, re.MULTILINE).start()
     return text[start:text.index("\nEnd;\n", start)]
 
 

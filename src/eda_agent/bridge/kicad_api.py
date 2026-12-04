@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import contextlib
 import math
-from typing import Any, Iterable, Iterator, Optional
+from collections.abc import Iterable, Iterator
+from typing import Any
 
 from .kicad_ipc import KiCadApiError, KiCadIpc, KiCadNotReachableError
 from .kicad_wire import Message
@@ -81,7 +82,7 @@ def layer_name(num: int) -> str:
     return _LAYER_FILE_NAMES.get(int(num), str(num))
 
 
-def layer_number(name: Any, board_names: Optional[dict[str, int]] = None) -> int:
+def layer_number(name: Any, board_names: dict[str, int] | None = None) -> int:
     """A layer given by name (file, display or the board's own) or number."""
     if isinstance(name, int):
         return name
@@ -109,7 +110,7 @@ def vec(x_mm: float, y_mm: float) -> Message:
     return Message().set_int(1, to_nm(x_mm)).set_int(2, to_nm(y_mm))
 
 
-def read_vec(m: Optional[Message]) -> Optional[list[float]]:
+def read_vec(m: Message | None) -> list[float] | None:
     return None if m is None else [mm(m.sint(1)), mm(m.sint(2))]
 
 
@@ -117,7 +118,7 @@ def dist(value_mm: float) -> Message:
     return Message().set_int(1, to_nm(value_mm))
 
 
-def read_dist(m: Optional[Message]) -> Optional[float]:
+def read_dist(m: Message | None) -> float | None:
     return None if m is None else mm(m.sint(1))
 
 
@@ -125,7 +126,7 @@ def angle(degrees: float) -> Message:
     return Message().set_double(1, degrees)
 
 
-def read_angle(m: Optional[Message]) -> float:
+def read_angle(m: Message | None) -> float:
     return 0.0 if m is None else m.double(1)
 
 
@@ -137,7 +138,7 @@ def net(name: str) -> Message:
     return Message().set_str(2, name)
 
 
-def read_net(m: Optional[Message]) -> str:
+def read_net(m: Message | None) -> str:
     return "" if m is None else m.str(2)
 
 
@@ -145,7 +146,7 @@ def locked_state(locked: bool) -> int:
     return 2 if locked else 1
 
 
-def read_locked(value: int) -> Optional[bool]:
+def read_locked(value: int) -> bool | None:
     return {1: False, 2: True}.get(value)
 
 
@@ -172,14 +173,14 @@ def polyset(outlines: Iterable[Iterable[Iterable[float]]]) -> Message:
                                   for o in outlines])
 
 
-def read_polyset(m: Optional[Message]) -> list[dict[str, Any]]:
+def read_polyset(m: Message | None) -> list[dict[str, Any]]:
     if m is None:
         return []
     return [{"outline": read_polyline(p.msg(1) or Message()),
              "holes": [read_polyline(h) for h in p.msgs(2)]} for p in m.msgs(1)]
 
 
-def read_text(m: Optional[Message]) -> dict[str, Any]:
+def read_text(m: Message | None) -> dict[str, Any]:
     """A Text message: the string, its position and its size."""
     if m is None:
         return {"text": ""}
@@ -339,7 +340,7 @@ def _id(m: Message, num: int) -> str:
     return sub.str(1) if sub is not None else ""
 
 
-def _field_text(field: Optional[Message]) -> str:
+def _field_text(field: Message | None) -> str:
     if field is None:
         return ""
     board_text = field.msg(3) or Message()
@@ -350,7 +351,7 @@ def _field_text(field: Optional[Message]) -> str:
 class Item:
     """A board item as KiCad sent it: its packed type and its message."""
 
-    __slots__ = ("type_name", "message")
+    __slots__ = ("message", "type_name")
 
     def __init__(self, type_name: str, message: Message):
         self.type_name, self.message = type_name, message
@@ -381,7 +382,7 @@ class KiCadBoard:
 
     def __init__(self, ipc: KiCadIpc, document: Message):
         self.ipc, self.document = ipc, document
-        self._layer_names: Optional[dict[str, int]] = None
+        self._layer_names: dict[str, int] | None = None
         self._open_commit = False
         self._deleting: list[dict[str, Any]] = []
 
@@ -397,7 +398,7 @@ class KiCadBoard:
     def _header(self) -> Message:
         return Message().set_msg(1, self.document)
 
-    def call(self, command: str, body: Optional[Message] = None) -> Message:
+    def call(self, command: str, body: Message | None = None) -> Message:
         return self.ipc.call(command, body)
 
     # -- reading ------------------------------------------------------------
@@ -930,7 +931,7 @@ def make_shape(layer: int, width_mm: float, *, segment=None, rectangle=None, arc
 
 def make_text(text: str, position, layer: int, size_mm: float = 1.0,
               thickness_mm: float = 0.15, angle_deg: float = 0.0,
-              mirrored: Optional[bool] = None, knockout: bool = False) -> Item:
+              mirrored: bool | None = None, knockout: bool = False) -> Item:
     if mirrored is None:
         mirrored = layer in (34, 39, 41, 37, 35, 49, 51)  # back-side layers read mirrored
     attrs = Message().set_int(2, 2).set_int(3, 2).set_msg(4, angle(angle_deg)) \
@@ -942,9 +943,9 @@ def make_text(text: str, position, layer: int, size_mm: float = 1.0,
 
 
 def make_zone(outline, layers: list[int], *, net_name: str = "", name: str = "",
-              priority: int = 0, clearance_mm: Optional[float] = None,
-              min_width_mm: Optional[float] = None, connection: Optional[str] = None,
-              keepout: Optional[dict[str, bool]] = None) -> Item:
+              priority: int = 0, clearance_mm: float | None = None,
+              min_width_mm: float | None = None, connection: str | None = None,
+              keepout: dict[str, bool] | None = None) -> Item:
     m = Message().set_ints(3, layers).set_msg(4, polyset([outline]))
     if name:
         m.set_str(5, name)
@@ -974,7 +975,7 @@ def make_zone(outline, layers: list[int], *, net_name: str = "", name: str = "",
 # positions in the update, so moving or turning one means moving every
 # child with it.
 
-def _map_vec(m: Optional[Message], fn) -> Optional[Message]:
+def _map_vec(m: Message | None, fn) -> Message | None:
     if m is None:
         return None
     x, y = fn(m.sint(1), m.sint(2))
@@ -1206,8 +1207,8 @@ def make_group(name: str, ids: Iterable[str]) -> Item:
     return Item("Group", Message().set_str(2, name).set_msgs(3, [kiid(i) for i in ids]))
 
 
-def _place_footprint(m: Message, new_pos: Optional[tuple[float, float]],
-                     new_angle: Optional[float]) -> Message:
+def _place_footprint(m: Message, new_pos: tuple[float, float] | None,
+                     new_angle: float | None) -> Message:
     """Move and turn a footprint and everything it carries."""
     pos = m.msg(2) or Message()
     ox, oy = pos.sint(1), pos.sint(2)
@@ -1248,7 +1249,7 @@ def _place_footprint(m: Message, new_pos: Optional[tuple[float, float]],
 
 
 # -- patching items -------------------------------------------------------------
-def patch(item: Item, changes: dict[str, Any], board: Optional[KiCadBoard] = None) -> Item:
+def patch(item: Item, changes: dict[str, Any], board: KiCadBoard | None = None) -> Item:
     """The item with ``changes`` applied and every other field kept.
 
     Takes the keys ``read_item`` gives for the item's kind. A key that

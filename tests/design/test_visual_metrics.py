@@ -9,10 +9,8 @@ the tight-pack target, quadrant whitespace balance, and the combined penalty
 
 from __future__ import annotations
 
-import math
-
 from eda_agent.design import visual_metrics as vm
-from eda_agent.placement import PlaceComp, PlaceNet, PlacePin
+from eda_agent.placement import PlaceComp
 from eda_agent.placement.autoplace import BoardRegion
 
 

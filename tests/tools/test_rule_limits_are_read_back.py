@@ -88,7 +88,7 @@ def test_each_limit_is_written_and_read_back(fns):
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_WRITES))):
+    for _i, _v0 in enumerate(sorted(_WRITES)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         interface = _v0

@@ -16,15 +16,7 @@ from eda_agent.layout.board_checks import (
     nets_from_nodes,
     pour_report,
 )
-from eda_agent.layout.model import (
-    Component,
-    LayoutBoard,
-    Pad,
-    PadCopper,
-    Region,
-    Track,
-    Via,
-)
+from eda_agent.layout.model import Component, LayoutBoard, Pad, PadCopper, Region, Track, Via
 from tests.support import fake_mcp_into
 
 

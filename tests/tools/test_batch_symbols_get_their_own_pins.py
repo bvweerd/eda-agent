@@ -21,7 +21,6 @@ import asyncio
 
 import pytest
 
-import eda_agent.bridge as bridge_pkg
 from eda_agent.bridge import altium_bridge as ab
 from eda_agent.tools import bulk as tool_bulk
 from eda_agent.tools import library as lib_tools

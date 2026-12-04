@@ -27,20 +27,13 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Iterable
 from dataclasses import fields as dc_fields
-from typing import Any, Iterable, Optional
+from typing import Any
 
 from eda_agent.design.landpattern.builder import build_footprint
 from eda_agent.design.landpattern.drafting import DEFAULT_RULES, DraftingRules
-from eda_agent.design.landpattern.model import (
-    Arc,
-    Circle,
-    FootprintModel,
-    Line,
-    Pad,
-    Polygon,
-    Text,
-)
+from eda_agent.design.landpattern.model import Arc, Circle, FootprintModel, Line, Pad, Polygon, Text
 from eda_agent.design.landpattern.spec import PackageSpec, SpecError
 from eda_agent.units import MILS_PER_MM, MM_PER_MIL
 
@@ -66,7 +59,7 @@ class LayerRoleError(ValueError):
 # --- the request -----------------------------------------------------------
 
 
-def _drafting_rules(drafting: Optional[dict]) -> DraftingRules:
+def _drafting_rules(drafting: dict | None) -> DraftingRules:
     if not drafting:
         return DEFAULT_RULES
     if not isinstance(drafting, dict):
@@ -87,7 +80,7 @@ def _drafting_rules(drafting: Optional[dict]) -> DraftingRules:
         try:
             number = float(value)
         except (TypeError, ValueError):
-            raise SpecError(f"drafting {key} must be a number, got {value!r}")
+            raise SpecError(f"drafting {key} must be a number, got {value!r}") from None
         if not math.isfinite(number):
             raise SpecError(f"drafting {key} must be finite, got {value!r}")
         kw[key] = number
@@ -104,7 +97,7 @@ def package_spec(package: Any) -> PackageSpec:
             package = json.loads(package)
         except json.JSONDecodeError as exc:
             raise SpecError(f"package is not valid JSON ({exc}); pass the "
-                            "PackageSpec as an object or its JSON text")
+                            "PackageSpec as an object or its JSON text") from exc
     if isinstance(package, PackageSpec):
         spec = PackageSpec.from_dict(package.to_dict())
     elif isinstance(package, dict):
@@ -116,7 +109,7 @@ def package_spec(package: Any) -> PackageSpec:
         except SpecError:
             raise
         except (TypeError, ValueError) as exc:
-            raise SpecError(f"package could not be read: {exc}")
+            raise SpecError(f"package could not be read: {exc}") from exc
     else:
         raise SpecError(f"package must be an object (a PackageSpec as JSON), "
                         f"got {type(package).__name__}")
@@ -125,7 +118,7 @@ def package_spec(package: Any) -> PackageSpec:
 
 def model_from_package(package: Any, *, density: str = "", name: str = "",
                        description: str = "",
-                       drafting: Optional[dict] = None) -> FootprintModel:
+                       drafting: dict | None = None) -> FootprintModel:
     """Build the land pattern a package description asks for.
 
     ``package`` is a :class:`PackageSpec`, its ``to_dict`` form, or that
@@ -149,7 +142,7 @@ def model_from_package(package: Any, *, density: str = "", name: str = "",
         raise
     except ValueError as exc:
         # normalise_density and the dimension readers raise ValueError.
-        raise SpecError(str(exc))
+        raise SpecError(str(exc)) from exc
 
 
 # --- layers by role ----------------------------------------------------------
@@ -158,10 +151,7 @@ def model_from_package(package: Any, *, density: str = "", name: str = "",
 def _role_hints():
     # The same substrings lib_audit_footprint_policies classifies by, so a
     # footprint this tool writes is attributed to the role it was written for.
-    from eda_agent.design.footprint_policy import (
-        _ASSEMBLY_HINTS,
-        _COURTYARD_HINTS,
-    )
+    from eda_agent.design.footprint_policy import _ASSEMBLY_HINTS, _COURTYARD_HINTS
     return {"assembly": _ASSEMBLY_HINTS, "courtyard": _COURTYARD_HINTS}
 
 

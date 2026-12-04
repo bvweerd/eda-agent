@@ -79,7 +79,7 @@ def _raw(name: str) -> str:
     end = re.search(r"(?m)^End;", code[start.start():])
     body = code[start.start():start.start() + end.end()]
     return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.S)
+                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 def _branches(body: str) -> dict[str, str]:
@@ -284,7 +284,7 @@ def _routine(unit: str, name: str) -> str:
     end = re.search(r"(?m)^End;", code[start.start():])
     body = code[start.start():start.start() + end.end()]
     return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.S)
+                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 #: (routine call, wanted result as Pascal text)
@@ -326,7 +326,7 @@ def test_line_shapes_angles_and_owners_run_under_free_pascal(tmp_path):
         check(f"SchShapeOwner('{member}') > 0")
     for member in ("Location.X", "Color", "FileName", "Corner.X", "Vertices", "radius"):
         check(f"SchShapeOwner('{member}') = 0")
-    labels = [c for c in checks]
+    labels = list(checks)
 
     program = "\n".join([
         "program shapes;", "{$mode delphi}", "uses SysUtils;",

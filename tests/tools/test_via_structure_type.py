@@ -44,8 +44,8 @@ def test_the_table_is_altiums_list_in_order():
 
 def test_the_pascal_table_is_the_same_table():
     body = _fn("Utils.pas", "ViaStructureName")
-    pascal = dict((int(n), name) for n, name in
-                  re.findall(r"N = (\d+) Then Result := '(\w+)'", body))
+    pascal = {int(n): name for n, name in
+                  re.findall(r"N = (\d+) Then Result := '(\w+)'", body)}
     assert pascal == {n: name for n, (name, _) in enumerate(VIA_STRUCTURES)}
     label = _fn("Utils.pas", "ViaStructureLabel")
     for _, words in VIA_STRUCTURES:

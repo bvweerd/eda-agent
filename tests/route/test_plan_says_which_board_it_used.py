@@ -15,8 +15,6 @@ from __future__ import annotations
 
 import asyncio
 
-import pytest
-
 from eda_agent.tools import route as route_mod
 from eda_agent.tools.registry import ToolRegistry
 

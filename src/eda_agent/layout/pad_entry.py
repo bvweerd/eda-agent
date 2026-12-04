@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from typing import Optional
 
 from eda_agent.layout import geom
 from eda_agent.layout.copper_path import pad_layers
@@ -81,7 +80,7 @@ def _segment_hits_pad(pad: Pad, t) -> bool:
 
 
 def pad_entry_audit(board: LayoutBoard, limit: int = LIMIT,
-                    refs: Optional[list[str]] = None) -> dict:
+                    refs: list[str] | None = None) -> dict:
     """Audit every surface-mount pad (or those of ``refs``) for how traces
     enter it. Changes nothing."""
     wanted = set(refs) if refs else None
@@ -114,7 +113,7 @@ def pad_entry_audit(board: LayoutBoard, limit: int = LIMIT,
         for layer in pad_layers(board, pad):
             if any(geom.point_in_poly(pad.x, pad.y, s)
                    for s in fill.get((layer, pad.net), ())):
-                fed = max(fed, max(w, h))            # a fill feeds the whole pad
+                fed = max(fed, w, h)            # a fill feeds the whole pad
             for t in by_layer_net.get((layer, pad.net), ()):
                 in1, in2 = _inside(pad, t.x1, t.y1, 0.5), _inside(pad, t.x2, t.y2, 0.5)
                 if in1 and in2:

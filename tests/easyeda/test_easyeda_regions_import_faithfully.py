@@ -18,11 +18,7 @@ import json
 
 from eda_agent.libimport.easyeda import parse_component
 from eda_agent.libimport.easyeda.altium import build_altium_plan
-from eda_agent.libimport.easyeda.shapes import (
-    EePolyline,
-    parse_footprint_shapes,
-    parse_path_points,
-)
+from eda_agent.libimport.easyeda.shapes import EePolyline, parse_footprint_shapes, parse_path_points
 from tests.support import TESTS
 
 FIXTURE = TESTS / "fixtures" / "easyeda_soic8.json"

@@ -7,11 +7,10 @@ next one was being prepared; in the footprint demo it read as the wrong part.
 """
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
 import asyncio
 
 from eda_agent.tools.library import _bring_schlib_forward
+from tests.support import tool_module_text
 
 
 class _Docs:

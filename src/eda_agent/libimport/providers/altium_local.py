@@ -26,14 +26,11 @@ drive is not a thing a search tool should do behind the user's back.
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
-from eda_agent.libimport.providers.base import (
-    PartHit,
-    ProviderError,
-    ProviderUnavailable,
-)
+from eda_agent.libimport.providers.base import PartHit, ProviderError, ProviderUnavailable
 
 __all__ = ["AltiumLocalProvider"]
 

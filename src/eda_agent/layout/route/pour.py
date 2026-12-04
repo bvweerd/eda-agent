@@ -238,7 +238,7 @@ def stitch(router, job, pres: float = 1.0, hard: bool = True) -> int:
             else:
                 tree.add((l, y, x))
         tree.update(tuple(c) for c in g["cells"].tolist())
-        tree_cells = np.array([c for c in tree], dtype=np.int64)
+        tree_cells = np.array(list(tree), dtype=np.int64)
     router._stamp(job)
     job.failed = failed
     return failed

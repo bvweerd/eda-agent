@@ -499,7 +499,7 @@ _EASYEDA_CATEGORY_OVERRIDE = {
 _easyeda_categories: dict[str, str] | None = None
 
 
-def _easyeda_category(name: str) -> "str | None":
+def _easyeda_category(name: str) -> str | None:
     """Category for one EasyEDA tool, from the command it sends.
 
     Built once, by reading the tool module, so adding a tool files it
@@ -567,9 +567,7 @@ def _is_offline(name: str, category: str) -> bool:
         return False
     if any(s in name for s in _OFFLINE_SUBSTRINGS):
         return True
-    if category == "design" and name not in _DESIGN_BRIDGE:
-        return True
-    return False
+    return bool(category == "design" and name not in _DESIGN_BRIDGE)
 
 
 def maturity_of(name: str, category: str | None = None) -> str:
@@ -600,7 +598,7 @@ def interaction_of(name: str, category: str | None = None) -> str:
     return SILENT
 
 
-def _fold_metadata(name: str) -> "dict[str, str] | None":
+def _fold_metadata(name: str) -> dict[str, str] | None:
     """A family tool takes its members' category and their most demanding
     maturity and interaction, since any kind may be the one called."""
     from .folds import FOLDS, built_members

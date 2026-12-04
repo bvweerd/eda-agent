@@ -28,8 +28,8 @@ actually close.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable
 
 from . import geom
 from .model import LayoutBoard
@@ -232,7 +232,7 @@ BIG_POLY = 48
 class _Distances:
     """Core distances, with big polygons answered through their index."""
 
-    def __init__(self, items: list["Item"]):
+    def __init__(self, items: list[Item]):
         self.index: dict[int, geom.PolyIndex] = {}
         for n, it in enumerate(items):
             s = it.shape
@@ -326,8 +326,8 @@ def pad_barrels(board: LayoutBoard) -> dict[int, list[tuple[float, float]]]:
     return out
 
 
-def _joined(board: LayoutBoard, items: list[Item], grid: "_Grid | None" = None,
-            dist: "_Distances | None" = None) -> _UF:
+def _joined(board: LayoutBoard, items: list[Item], grid: _Grid | None = None,
+            dist: _Distances | None = None) -> _UF:
     """Union of every pair of items copper joins (see connectivity)."""
     grid = grid or _Grid(items, _cell_size(items, TOUCH), TOUCH)
     dist = dist or _Distances(items)
@@ -483,12 +483,11 @@ def run_drc(board: LayoutBoard, rules: RuleSet | None = None,
             continue
         report.checked_pairs += 1
         gap = dist.gap(a, ia.shape, b, ib.shape, required)
-        if gap < required - TOLERANCE:
-            if len(report.violations) < limit:
-                bx = ia.shape.bbox
-                report.violations.append(Violation(
-                    "clearance", ia.layer, ia.label, ib.label,
-                    gap, required, ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)))
+        if gap < required - TOLERANCE and len(report.violations) < limit:
+            bx = ia.shape.bbox
+            report.violations.append(Violation(
+                "clearance", ia.layer, ia.label, ib.label,
+                gap, required, ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)))
     return report
 
 

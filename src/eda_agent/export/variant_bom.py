@@ -11,13 +11,13 @@ parameter values replace the base ones.
 from __future__ import annotations
 
 import copy
-from typing import Any, Optional
+from typing import Any
 
 _KINDS = {"fitted": "fitted", "not fitted": "not_fitted",
           "alternate": "alternate"}
 
 
-def find_variant(variants: list[dict[str, Any]], wanted: str) -> Optional[dict[str, Any]]:
+def find_variant(variants: list[dict[str, Any]], wanted: str) -> dict[str, Any] | None:
     """The variant whose name or description is ``wanted``, ignoring case."""
     key = wanted.strip().upper()
     for v in variants:

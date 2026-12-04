@@ -14,8 +14,7 @@ import pytest
 
 from eda_agent.design.plan import DesignPlan
 from eda_agent.sim.deck import deck_from_plan, rail_voltage, subckt_nodes
-from eda_agent.sim.ngspice import (find_ngspice, loop_gain,
-                                   simulator_backends, stability_margins)
+from eda_agent.sim.ngspice import find_ngspice, loop_gain, simulator_backends, stability_margins
 
 needs_ngspice = pytest.mark.skipif(find_ngspice() is None,
                                    reason="ngspice not installed")
@@ -43,7 +42,7 @@ def test_rail_voltage_reads_the_name():
 def test_margins_of_a_known_two_pole_loop():
     # T = A0 / ((1 + jf/p1)(1 + jf/p2)): unity crossover and phase by hand.
     a0, p1, p2 = 1e5, 10.0, 1e6
-    freqs = [10 ** (k / 100) for k in range(0, 801)]
+    freqs = [10 ** (k / 100) for k in range(801)]
     gain = [a0 / ((1 + 1j * f / p1) * (1 + 1j * f / p2)) for f in freqs]
     m = stability_margins(freqs, gain)
     # |T| = 1: f^2 (1 + f^2/p2^2) = (a0 p1)^2 (p1 negligible)

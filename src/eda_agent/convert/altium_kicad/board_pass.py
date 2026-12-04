@@ -24,6 +24,7 @@ Nothing here imports eda_agent: KiCad's interpreter does not have it.
 import json
 import os
 import sys
+
 # The stdlib parser, not defusedxml: KiCad's interpreter has only the
 # stdlib, and the netlist read here is one kicad-cli just wrote.
 import xml.etree.ElementTree as ET

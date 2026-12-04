@@ -17,19 +17,19 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import asdict, dataclass, field, fields
-from typing import Any, Union
+from typing import Any
 
 __all__ = [
-    "Rect",
-    "Pad",
-    "Line",
-    "Circle",
-    "Arc",
-    "Polygon",
-    "Text",
-    "Body3D",
-    "FootprintModel",
     "LAYERS",
+    "Arc",
+    "Body3D",
+    "Circle",
+    "FootprintModel",
+    "Line",
+    "Pad",
+    "Polygon",
+    "Rect",
+    "Text",
 ]
 
 #: Graphic layer roles. A backend maps each to its own layer.
@@ -109,7 +109,7 @@ class Pad:
         return d
 
     @classmethod
-    def from_dict(cls, d: dict) -> "Pad":
+    def from_dict(cls, d: dict) -> Pad:
         kw = {k: v for k, v in d.items() if k in {f.name for f in fields(cls)}}
         kw["paste_apertures"] = [Rect(**a) for a in d.get("paste_apertures") or []]
         return cls(**kw)
@@ -172,7 +172,7 @@ class Text:
     kind: str = "text"
 
 
-Graphic = Union[Line, Circle, Arc, Polygon, Text]
+Graphic = Line | Circle | Arc | Polygon | Text
 _GRAPHIC_KINDS = {"line": Line, "circle": Circle, "arc": Arc,
                   "polygon": Polygon, "text": Text}
 
@@ -267,7 +267,7 @@ class FootprintModel:
         }
 
     @classmethod
-    def from_dict(cls, d: dict) -> "FootprintModel":
+    def from_dict(cls, d: dict) -> FootprintModel:
         court = graphic_from_dict(d["courtyard"])
         ref = graphic_from_dict(d["ref"])
         if not isinstance(court, Polygon) or not isinstance(ref, Text):
@@ -288,5 +288,5 @@ class FootprintModel:
         return json.dumps(self.to_dict(), **kw)
 
     @classmethod
-    def from_json(cls, text: str) -> "FootprintModel":
+    def from_json(cls, text: str) -> FootprintModel:
         return cls.from_dict(json.loads(text))

@@ -44,7 +44,7 @@ from dataclasses import dataclass, field
 
 from ... import job_control
 from .. import geom
-from ..drc import BIG_POLY, Item, conductive_items, net_ties, _tied
+from ..drc import BIG_POLY, Item, _tied, conductive_items, net_ties
 from ..model import LayoutBoard, Pad, Track
 from ..rules import RuleSet
 from .exact import CopperIndex

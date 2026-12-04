@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Optional
+
 from eda_agent.atomicfile import replace_with_retry
 
 FAULT_FILE = "last_fault.json"
@@ -35,7 +35,7 @@ def record_fault(workspace_dir: Path, guidance: dict, *, when: str = "") -> None
         pass  # a fault record is best-effort; never mask the real error
 
 
-def read_fault(workspace_dir: Path) -> Optional[dict]:
+def read_fault(workspace_dir: Path) -> dict | None:
     """Return the recorded fault payload, or None if the loop is healthy."""
     path = Path(workspace_dir) / FAULT_FILE
     if not path.exists():

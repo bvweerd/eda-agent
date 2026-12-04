@@ -126,7 +126,7 @@ def test_the_handler_builds_each_kind(handler):
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_KINDS))):
+    for _i, _v0 in enumerate(sorted(_KINDS)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         rule_type = _v0
@@ -148,7 +148,7 @@ def test_each_arm_writes_its_own_scope(handler):
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_KINDS))):
+    for _i, _v0 in enumerate(sorted(_KINDS)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         rule_type = _v0

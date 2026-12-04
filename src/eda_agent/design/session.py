@@ -25,7 +25,6 @@ import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
 
 # The 13-stage spec->board pipeline (see the roadmap's grade table). Order is
 # load-bearing: the state machine walks it front to back.
@@ -76,10 +75,10 @@ class SessionState:
     created: str
     event_count: int
     stage_status: dict          # stage -> "ok"|"blocked"|"failed"
-    current_stage: Optional[str]
-    next_stage: Optional[str]
+    current_stage: str | None
+    next_stage: str | None
     plan_revision: int
-    open_question: Optional[str]
+    open_question: str | None
     artifacts: list
     complete: bool
     attempts: dict = field(default_factory=dict)  # stage -> stage_result count
@@ -93,7 +92,7 @@ class SessionJournal:
         self.session_id = session_id
 
     # --- writing ---------------------------------------------------------
-    def _append(self, kind: str, payload: dict, now: Optional[datetime] = None) -> JournalEvent:
+    def _append(self, kind: str, payload: dict, now: datetime | None = None) -> JournalEvent:
         seq = self._next_seq()
         ts = (now or datetime.now()).isoformat(timespec="seconds")
         ev = JournalEvent(seq=seq, ts=ts, kind=kind, payload=payload)
@@ -105,7 +104,7 @@ class SessionJournal:
     def _next_seq(self) -> int:
         return sum(1 for _ in self._raw_lines()) + 1
 
-    def start(self, requirement: str, *, now: Optional[datetime] = None) -> JournalEvent:
+    def start(self, requirement: str, *, now: datetime | None = None) -> JournalEvent:
         return self._append(
             KIND_SESSION_START,
             {"session_id": self.session_id, "requirement": requirement},
@@ -117,7 +116,7 @@ class SessionJournal:
         return self._append(KIND_STAGE_ENTER, {"stage": stage}, now=now)
 
     def stage_result(self, stage: str, status: str, *, verdict: str = "",
-                     data: Optional[dict] = None, now=None) -> JournalEvent:
+                     data: dict | None = None, now=None) -> JournalEvent:
         _check_stage(stage)
         if status not in (STATUS_OK, STATUS_BLOCKED, STATUS_FAILED):
             raise ValueError(f"invalid stage status: {status}")
@@ -144,7 +143,7 @@ class SessionJournal:
     def resolved(self, answer: str = "", *, now=None) -> JournalEvent:
         return self._append(KIND_RESOLVED, {"answer": answer}, now=now)
 
-    def note(self, text: str, *, topic: str = "", data: Optional[dict] = None,
+    def note(self, text: str, *, topic: str = "", data: dict | None = None,
              now=None) -> JournalEvent:
         """A free-form record. ``topic`` files it under a section of the
         design report (see ``design.report``); ``data`` carries numbers
@@ -257,8 +256,8 @@ class SessionStore:
     def _path(self, session_id: str) -> Path:
         return self.root / f"{session_id}.jsonl"
 
-    def start(self, requirement: str, session_id: Optional[str] = None,
-              *, now: Optional[datetime] = None) -> SessionJournal:
+    def start(self, requirement: str, session_id: str | None = None,
+              *, now: datetime | None = None) -> SessionJournal:
         now = now or datetime.now()
         sid = session_id or now.strftime("%Y%m%d-%H%M%S")
         journal = SessionJournal(self._path(sid), sid)
@@ -273,7 +272,7 @@ class SessionStore:
             return []
         return sorted((p.stem for p in self.root.glob("*.jsonl")), reverse=True)
 
-    def active(self) -> Optional[SessionJournal]:
+    def active(self) -> SessionJournal | None:
         if not self.root.is_dir():
             return None
         files = sorted(self.root.glob("*.jsonl"), key=lambda p: p.stat().st_mtime,

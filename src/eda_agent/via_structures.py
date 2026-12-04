@@ -55,8 +55,7 @@ def via_structure_number(value: Any) -> int:
         return int(text)
     if text == "none":
         return 0
-    if text.startswith("type"):
-        text = text[4:]
+    text = text.removeprefix("type")
     for n, (name, _) in enumerate(VIA_STRUCTURES):
         if n and name[4:] == text:
             return n

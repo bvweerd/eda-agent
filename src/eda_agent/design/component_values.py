@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Optional
 
 # --------------------------------------------------------------------------- #
 # E-series preferred-value mantissas (IEC 60063), one decade, 1.00 .. 9.xx.
@@ -85,7 +84,7 @@ def nearest_preferred(value: float, series: str = "E24") -> float:
     decade = math.floor(math.log10(value))
     # Consider the decade below, at, and above so a value near a decade edge can
     # snap across it (e.g. 980 -> 1000, or 1.02 -> 1.00).
-    best: Optional[float] = None
+    best: float | None = None
     best_err = math.inf
     for d in (decade - 1, decade, decade + 1):
         scale = 10.0 ** d
@@ -145,7 +144,7 @@ class CrystalCapResult:
 class I2cPullupResult:
     r_min: float           # ohms, sink-current floor (VOL with IOL)
     r_max: float           # ohms, rise-time ceiling
-    recommended: Optional[float]  # snapped value in [r_min, r_max], or None
+    recommended: float | None  # snapped value in [r_min, r_max], or None
     feasible: bool         # a preferred value exists in the window
 
 
@@ -200,7 +199,7 @@ def resistor_divider(
         raise ValueError("require v_in > v_out > 0 for a divider")
     mantissas = series_mantissas(series)
     candidates = _values_in_range(mantissas, r_low, r_high)
-    best: Optional[DividerResult] = None
+    best: DividerResult | None = None
     for rb in candidates:
         # v_out/v_in = Rb/(Rt+Rb)  ->  Rt = Rb * (v_in - v_out) / v_out
         rt_ideal = rb * (v_in - v_out) / v_out
@@ -219,7 +218,7 @@ def feedback_divider(
     v_ref: float,
     *,
     series: str = "E96",
-    r_bottom: Optional[float] = None,
+    r_bottom: float | None = None,
     r_low: float = 1.0e3,
     r_high: float = 1.0e5,
 ) -> DividerResult:
@@ -236,7 +235,7 @@ def feedback_divider(
         candidates = [r_bottom]
     else:
         candidates = _values_in_range(mantissas, r_low, r_high)
-    best: Optional[DividerResult] = None
+    best: DividerResult | None = None
     for rb in candidates:
         # v_out/v_ref = 1 + Rt/Rb  ->  Rt = Rb * (v_out/v_ref - 1)
         rt_ideal = rb * (v_out / v_ref - 1.0)
@@ -276,8 +275,8 @@ def led_series_resistor(
 def rc_lowpass(
     f_cutoff: float,
     *,
-    r: Optional[float] = None,
-    c: Optional[float] = None,
+    r: float | None = None,
+    c: float | None = None,
     series: str = "E24",
 ) -> RcResult:
     """Size a first-order RC low-pass for ``f = 1 / (2*pi*R*C)``.
@@ -435,7 +434,7 @@ def opamp_gain_resistors(
         raise ValueError("config must be 'inverting' or 'non_inverting'")
 
     candidates = _values_in_range(series_mantissas(series), r_low, r_high)
-    best: Optional[OpampGainResult] = None
+    best: OpampGainResult | None = None
     for r_in in candidates:
         rf = nearest_preferred(ratio * r_in, series)
         achieved = rf / r_in if cfg == "inverting" else 1.0 + rf / r_in
@@ -596,29 +595,29 @@ def _values_in_range(mantissas: list[float], lo: float, hi: float) -> list[float
 
 
 __all__ = [
-    "DividerResult",
-    "LedResult",
-    "RcResult",
-    "CrystalCapResult",
-    "I2cPullupResult",
-    "DividerToleranceResult",
-    "series_mantissas",
-    "nearest_preferred",
-    "resistor_divider",
-    "feedback_divider",
-    "led_series_resistor",
-    "rc_lowpass",
-    "crystal_load_caps",
-    "i2c_pullup",
-    "divider_tolerance",
-    "OpampGainResult",
     "BuckInductorResult",
-    "opamp_gain_resistors",
+    "CrystalCapResult",
+    "DividerResult",
+    "DividerToleranceResult",
+    "I2cPullupResult",
+    "LedResult",
+    "OpampGainResult",
+    "RcResult",
     "buck_inductor",
     "capacitor_energy",
-    "holdup_capacitance",
+    "crystal_load_caps",
     "discharge_resistor",
+    "divider_tolerance",
+    "feedback_divider",
+    "holdup_capacitance",
+    "i2c_pullup",
     "junction_temperature",
+    "led_series_resistor",
     "max_power_dissipation",
+    "nearest_preferred",
+    "opamp_gain_resistors",
+    "rc_lowpass",
     "required_theta_ja",
+    "resistor_divider",
+    "series_mantissas",
 ]

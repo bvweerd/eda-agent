@@ -73,8 +73,10 @@ def test_routes_that_meet_join_the_pieces_they_each_touch():
     # route there, as a route of a tree does. Joined only through that
     # meeting; counted by the pieces each route touches, they were not,
     # and a pour's connection counted unmade.
-    import numpy as np
     from types import SimpleNamespace
+
+    import numpy as np
+
     from eda_agent.layout.route.pour import _components
     gs = [{"cells": np.array([[0, 0, 0]])}, {"cells": np.array([[0, 0, 9]])}]
     owner = {(0, 0, 0): 0, (0, 0, 9): 1}

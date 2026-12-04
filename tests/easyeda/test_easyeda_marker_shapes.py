@@ -55,7 +55,7 @@ _EXPECTED = {
 def _marker_fields() -> dict[str, set]:
     """The MARKER_FIELDS table as the extension actually declares it."""
     src = _JS.read_text(encoding="utf-8")
-    block = re.search(r"const MARKER_FIELDS = \{(.*?)\n\};", src, re.S)
+    block = re.search(r"const MARKER_FIELDS = \{(.*?)\n\};", src, re.DOTALL)
     assert block, "MARKER_FIELDS is gone; marker validation is not happening"
     out = {}
     for name, fields in re.findall(r"(\w+):\s*\[([^\]]*)\]", block.group(1)):
@@ -82,7 +82,7 @@ def test_each_type_declares_the_fields_the_reference_gives_it():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_EXPECTED.items()))):
+    for _i, _v0 in enumerate(sorted(_EXPECTED.items())):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values
         kind, fields = _v0
@@ -137,9 +137,9 @@ def _run_validation(marker) -> str:
         pytest.skip("node is not available to execute the extension code")
     src = _JS.read_text(encoding="utf-8")
 
-    table = re.search(r"const MARKER_FIELDS = \{.*?\n\};", src, re.S)
+    table = re.search(r"const MARKER_FIELDS = \{.*?\n\};", src, re.DOTALL)
     loop = re.search(
-        r"  const markers = raw\.map\(\(m, i\) => \{.*?\n  \}\);", src, re.S)
+        r"  const markers = raw\.map\(\(m, i\) => \{.*?\n  \}\);", src, re.DOTALL)
     assert table and loop, "the marker table or its validation loop is gone"
 
     harness = "\n".join([

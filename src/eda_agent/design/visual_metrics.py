@@ -30,8 +30,8 @@ state.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Mapping, Optional, Sequence
 
 
 @dataclass
@@ -172,7 +172,7 @@ def visual_report(
     centroids: Mapping[str, Sequence[float]],
     region,
     *,
-    groups: Optional[Mapping[str, str]] = None,
+    groups: Mapping[str, str] | None = None,
     crossings: int = 0,
 ) -> VisualReport:
     """Assemble a :class:`VisualReport` from a placement's centroids.

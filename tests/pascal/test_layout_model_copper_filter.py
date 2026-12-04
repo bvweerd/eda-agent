@@ -33,8 +33,7 @@ def _pcb(name):
 def test_each_kind_filters_the_iterator_to_its_own_object_type():
     body = _pcb("LmCopperSection")
     for kind, obj in _KINDS.items():
-        assert re.search(r"If Kind = '%s' Then Iter\.AddFilter_ObjectSet\(MkSet\(%s\)\)"
-                         % (kind, obj), body), kind
+        assert re.search(rf"If Kind = '{kind}' Then Iter\.AddFilter_ObjectSet\(MkSet\({obj}\)\)", body), kind
 
 
 def test_no_kinds_is_one_pass_over_every_kind_as_before():

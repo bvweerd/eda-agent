@@ -8,8 +8,7 @@ import threading
 import pytest
 
 from eda_agent.bridge import altium_bridge
-from eda_agent.ui import change_order
-from eda_agent.ui import windows
+from eda_agent.ui import change_order, windows
 
 
 class _Button:

@@ -12,10 +12,10 @@ from __future__ import annotations
 
 import math
 import os
-from typing import Any, Optional
+from typing import Any
 
 
-def standard_footprint_dirs(cli_path: Optional[str] = None) -> list[str]:
+def standard_footprint_dirs(cli_path: str | None = None) -> list[str]:
     """Directories that hold KiCad ``.pretty`` footprint libraries.
 
     Checks the ``KICAD*_FOOTPRINT_DIR`` environment variables, then derives the
@@ -80,7 +80,7 @@ def is_inside(base: str, candidate: str) -> bool:
     return c == b or c.startswith(b + os.sep)
 
 
-def find_footprint_file(lib_id: str, search_dirs: list[str]) -> Optional[str]:
+def find_footprint_file(lib_id: str, search_dirs: list[str]) -> str | None:
     """Resolve a footprint lib_id ("Lib:Name") to its .kicad_mod path, or None.
 
     A bare name (no ``:``) is looked up across every library.
@@ -131,7 +131,7 @@ def _block_end(text: str, start: int) -> int:
 
 def embed_footprint(mod_text: str, refdes: str, value: str,
                     x_mm: float, y_mm: float, pad_nets: dict[str, str],
-                    net_num: dict[str, int], uid) -> Optional[str]:
+                    net_num: dict[str, int], uid) -> str | None:
     """Adapt a .kicad_mod footprint into a placed board footprint.
 
     Sets the position and uuid, overrides the Reference/Value, and injects

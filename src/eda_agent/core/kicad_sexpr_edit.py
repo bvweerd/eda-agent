@@ -13,7 +13,8 @@ touched keeps its bytes. Values are read with the parser in
 from __future__ import annotations
 
 import uuid as _uuid
-from typing import Any, Iterator, Optional
+from collections.abc import Iterator
+from typing import Any
 
 from ..atomicfile import replace_with_retry
 from ..libimport.kicad.sexpr import loads
@@ -55,7 +56,7 @@ def form_end(text: str, start: int) -> int:
     raise ValueError("unbalanced parentheses")
 
 
-def forms(text: str, start: int = 0, end: Optional[int] = None,
+def forms(text: str, start: int = 0, end: int | None = None,
           comments: bool = False) -> list[Span]:
     """Spans of the forms at the top of ``text[start:end]``.
 
@@ -148,7 +149,7 @@ def num(value: float) -> str:
 
 
 def read_file(path: str) -> str:
-    with open(path, "r", encoding="utf-8", newline="") as fh:
+    with open(path, encoding="utf-8", newline="") as fh:
         return fh.read()
 
 
@@ -170,7 +171,7 @@ def walk(node: Any, tag: str) -> Iterator[list]:
             yield from walk(child, tag)
 
 
-def first(node: list, tag: str) -> Optional[list]:
+def first(node: list, tag: str) -> list | None:
     for c in node:
         if isinstance(c, list) and c and c[0] == tag:
             return c

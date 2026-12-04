@@ -49,7 +49,7 @@ def test_the_modify_reply_is_not_the_answer():
             rf"\s*Begin\s*Result\s*:=\s*{name}\s*;", body)
         assert len(guarded) == handed_back.count(name), (
             f"Result := {name} is returned without checking it is a refusal")
-    replies = re.findall(r"BuildSuccessResponse\(RequestId,(.*?)\);", body, re.S)
+    replies = re.findall(r"BuildSuccessResponse\(RequestId,(.*?)\);", body, re.DOTALL)
     assert replies, "no success reply found"
     for reply in replies:
         assert '"matched"' in reply and '"selected"' in reply, reply

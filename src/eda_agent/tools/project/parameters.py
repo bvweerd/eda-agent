@@ -7,7 +7,7 @@ Part of the project tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ..option_hints import project_option_collision
@@ -18,7 +18,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_get_parameters(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> list[dict[str, Any]]:
         """Get all parameters defined at the project level.
 
@@ -37,7 +37,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_set_parameter(
-        name: str, value: str, project_path: Optional[str] = None
+        name: str, value: str, project_path: str | None = None
     ) -> dict[str, Any]:
         """Set a project-level parameter, new or existing, and write the
         project file (only that file).
@@ -68,7 +68,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_remove_parameter(
-        name: str, project_path: Optional[str] = None
+        name: str, project_path: str | None = None
     ) -> dict[str, Any]:
         """Remove a project-level parameter and write the project file
         (only that file).
@@ -112,8 +112,8 @@ def register(mcp):
     async def proj_set_parameter_variation(
         variant: str,
         designator: str,
-        parameters: dict[str, Optional[str]],
-        project_path: Optional[str] = None,
+        parameters: dict[str, str | None],
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Set or clear the parameter values one part takes in a variant,
         e.g. R5's Value 4k7 in variant "Lite" while the base design has 10k.

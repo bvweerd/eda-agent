@@ -63,7 +63,8 @@ def test_a_rule_that_cannot_be_met_leaves_the_net_unrouted_not_bent():
 
 
 def test_copper_breaking_the_brief_is_held_back():
-    from eda_agent.layout.model import Track as T, Via as V
+    from eda_agent.layout.model import Track as T
+    from eda_agent.layout.model import Via as V
     brief = B.Brief.from_list([{"nets": ["A"], "layers": ["TopLayer"], "max_vias": 1}])
     held = B.broken(brief, [T("BottomLayer", 0, 0, 10, 0, 6, net="A")],
                     [V(0, 0, 20, 10, net="A"), V(5, 5, 20, 10, net="A")])

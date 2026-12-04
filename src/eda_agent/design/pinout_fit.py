@@ -18,7 +18,7 @@ right.
 from __future__ import annotations
 
 import statistics
-from typing import Any, Optional
+from typing import Any
 
 #: Fewer shared numbers than this cannot place a figure on a footprint.
 _MIN_SHARED = 4
@@ -26,7 +26,7 @@ _MIN_SHARED = 4
 _OUTLIER = 4.0
 
 
-def _line(us: list[float], xs: list[float]) -> Optional[tuple[float, float]]:
+def _line(us: list[float], xs: list[float]) -> tuple[float, float] | None:
     """x = a * u + b by least squares, or None when u does not vary."""
     n = len(us)
     mu, mx = sum(us) / n, sum(xs) / n
@@ -38,7 +38,7 @@ def _line(us: list[float], xs: list[float]) -> Optional[tuple[float, float]]:
 
 
 def _fit(pairs: list[tuple[tuple[float, float], tuple[float, float]]]
-         ) -> Optional[tuple[tuple[float, float], tuple[float, float], list[int]]]:
+         ) -> tuple[tuple[float, float], tuple[float, float], list[int]] | None:
     """Scale and shift per axis from (figure point, pad point) pairs, the
     pairs that do not follow the rest left out. Returns the two lines and
     the indices of the pairs kept."""

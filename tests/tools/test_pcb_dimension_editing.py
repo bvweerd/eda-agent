@@ -46,7 +46,7 @@ def test_references_count_is_never_written():
     # Writing References_Count raised an access violation in Altium's
     # script engine on AD 25: references are only added and deleted.
     for name, body in _pcb().items():
-        assert not re.search(r"References_Count\s*:=", body, re.I), name
+        assert not re.search(r"References_Count\s*:=", body, re.IGNORECASE), name
 
 
 def test_text_locations_are_asked_of_a_baseline_only():
@@ -55,10 +55,10 @@ def test_text_locations_are_asked_of_a_baseline_only():
     funcs = _pcb()
     body = funcs["DimSetTextLocations"]
     first_use = body.find("Dim.TextLocations")
-    assert re.search(r"If\s+Dim\.DimensionKind\s*<>\s*6\s+Then\s+Exit", body[:first_use], re.I)
+    assert re.search(r"If\s+Dim\.DimensionKind\s*<>\s*6\s+Then\s+Exit", body[:first_use], re.IGNORECASE)
     json = funcs["DimJson"]
     loop = json.lower().find("textlocationscount")
-    assert re.search(r"If\s+K\s*=\s*6\s+Then", json[:loop], re.I)
+    assert re.search(r"If\s+K\s*=\s*6\s+Then", json[:loop], re.IGNORECASE)
 
 
 def test_a_point_is_placed_by_moving_from_the_fresh_x_and_y():

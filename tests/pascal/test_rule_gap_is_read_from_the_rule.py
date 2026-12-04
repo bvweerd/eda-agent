@@ -20,7 +20,7 @@ PCB = REPO / "scripts" / "altium" / "PCB.pas"
 
 def _body(name: str) -> str:
     text = PCB.read_text(encoding="utf-8-sig")
-    start = re.search(rf"^Function {name}\(", text, re.M).start()
+    start = re.search(rf"^Function {name}\(", text, re.MULTILINE).start()
     return text[start:text.index("\nEnd;\n", start)]
 
 

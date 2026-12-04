@@ -31,8 +31,9 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Callable
 from dataclasses import replace
-from typing import Any, Callable, Optional
+from typing import Any
 
 from ..core.net_naming import is_ground_net
 from . import geom
@@ -531,7 +532,7 @@ def return_nets(board: LayoutBoard) -> set[str]:
     return nets
 
 
-def return_via_audit(board: LayoutBoard, nets: Optional[list[str]] = None,
+def return_via_audit(board: LayoutBoard, nets: list[str] | None = None,
                      max_distance_mils: float = 40.0, limit: int = LIMIT) -> dict:
     """Signal vias with no ground or plane via within ``max_distance_mils``.
 
@@ -545,7 +546,7 @@ def return_via_audit(board: LayoutBoard, nets: Optional[list[str]] = None,
     """
     returns = return_nets(board)
     if nets:
-        scope_nets: Optional[set[str]] = set(nets)
+        scope_nets: set[str] | None = set(nets)
         scope = "the nets asked for"
     else:
         pairs = {n for d in board.diff_pairs for n in (d.positive, d.negative) if n}
@@ -757,8 +758,8 @@ CHECKS: dict[str, Callable[..., dict]] = {
 }
 
 
-def run_audits(board: LayoutBoard, checks: Optional[list[str]] = None, *,
-               nets: Optional[list[str]] = None, max_distance_mils: float = 40.0,
+def run_audits(board: LayoutBoard, checks: list[str] | None = None, *,
+               nets: list[str] | None = None, max_distance_mils: float = 40.0,
                limit: int = LIMIT) -> dict:
     """Run the named checks (all of ``CHECKS`` when None) on one board.
 

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.design.footprint_gen import generate_footprint, FootprintGeometry
+from eda_agent.design.footprint_gen import FootprintGeometry, generate_footprint
 
 
 def test_chip_two_pads_symmetric():

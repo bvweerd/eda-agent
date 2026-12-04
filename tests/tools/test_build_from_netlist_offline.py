@@ -18,7 +18,6 @@ from eda_agent.tools.pcb import (
     parse_tabular_netlist,
 )
 
-
 CSV_555 = """component,pin,pin_name,net
 C1,1,1,N_CTRL
 C1,2,2,GND

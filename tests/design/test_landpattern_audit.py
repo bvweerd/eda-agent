@@ -111,7 +111,7 @@ def test_the_footprint_the_engine_writes_audits_clean():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(cases.ALL_CASES))):
+    for _i, _v0 in enumerate(sorted(cases.ALL_CASES)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         name = _v0

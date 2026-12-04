@@ -260,7 +260,7 @@ def command_leaves_documents(command: str, params: dict | None = None) -> bool:
     proc = _process_action(command, params)
     return (command_only_looks(command) or verb.startswith(_NO_EDIT_VERB_PREFIXES)
             or verb in _NO_EDIT_VERBS_EXACT or action in _NO_EDIT_ACTIONS
-            or bool(proc) and proc.startswith(_NO_EDIT_PROCESS_PREFIXES))
+            or (bool(proc) and proc.startswith(_NO_EDIT_PROCESS_PREFIXES)))
 
 
 #: The markers around the generated rules in StatusForm.pas.

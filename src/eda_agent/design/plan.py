@@ -14,11 +14,9 @@ helpers.
 
 from __future__ import annotations
 
-from enum import Enum
-from typing import Optional
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-
 
 _REFDES_PATTERN = r"^[A-Z]+[0-9]+[A-Z]?$"
 
@@ -40,7 +38,7 @@ _REFDES_PATTERN = r"^[A-Z]+[0-9]+[A-Z]?$"
 _NET_PATTERN = r"^[A-Za-z_+\-][A-Za-z0-9_+\-/]*$"
 
 
-class PartStatus(str, Enum):
+class PartStatus(StrEnum):
     """Whether the planner found this part in the user's libraries."""
 
     EXISTING = "existing"           # lib_ref resolves in the user's libs
@@ -63,29 +61,29 @@ class Part(BaseModel):
 
     refdes: str = Field(pattern=_REFDES_PATTERN)
     lib_ref: str = Field(min_length=1, description="Library reference (symbol name)")
-    lib_path: Optional[str] = Field(
+    lib_path: str | None = Field(
         default=None,
         description="Absolute path to the SchLib. Optional, executor falls "
         "back to project-installed libs when omitted.",
     )
-    value: Optional[str] = Field(
+    value: str | None = Field(
         default=None,
         description="Component value (e.g. '10k', '100nF', 'LM7805'). For "
         "actives this often equals lib_ref; for passives it carries the value.",
     )
-    footprint: Optional[str] = Field(
+    footprint: str | None = Field(
         default=None,
         description="Footprint name. The executor only stamps it when set; "
         "leave None to defer to the symbol's default.",
     )
-    manufacturer: Optional[str] = Field(
+    manufacturer: str | None = Field(
         default=None,
         description="Manufacturer name (e.g. 'Texas Instruments'). Stamped on "
         "the placed symbol as the 'Manufacturer' parameter so downstream BOM "
         "extraction sees a populated column. Optional, may also come from "
         "the BomLine that references this refdes.",
     )
-    mpn: Optional[str] = Field(
+    mpn: str | None = Field(
         default=None,
         description="Manufacturer Part Number (e.g. 'LM7805CT'). Stamped on "
         "the placed symbol as the 'Manufacturer Part Number' parameter. "
@@ -93,11 +91,11 @@ class Part(BaseModel):
     )
     status: PartStatus = PartStatus.EXISTING
     sheet: str = Field(default="main", description="Sheet name (matches Sheet.name)")
-    zone: Optional[str] = Field(
+    zone: str | None = Field(
         default=None,
         description="Optional Zone.name to place the part inside.",
     )
-    role: Optional[str] = Field(
+    role: str | None = Field(
         default=None,
         description="Topology-aware role tag the planner assigns so the layout "
         "stage can reason about each part's purpose. For a buck converter the "
@@ -105,14 +103,14 @@ class Part(BaseModel):
         "'rfb_top', 'rfb_bot', 'cff', 'cboot', 'vin_conn', 'vout_conn'. Free-"
         "form, but stable per topology so downstream tools can match on it.",
     )
-    datasheet_url: Optional[str] = Field(
+    datasheet_url: str | None = Field(
         default=None,
         description="Manufacturer datasheet URL for this part. Populated by "
         "the synthesis solvers so the auditor can trace every spec back to a "
         "primary source. Stamped on the placed symbol as the 'Datasheet' "
         "parameter when present.",
     )
-    rationale: Optional[str] = Field(
+    rationale: str | None = Field(
         default=None,
         description="One-line why-this-part, for audit logs, not sent to "
         "Altium. Useful when the planner re-iterates after a validation fail.",
@@ -176,7 +174,7 @@ class Net(BaseModel):
         "net the rules would render as ports or labels. Mutually exclusive "
         "with force_label.",
     )
-    role: Optional[str] = Field(
+    role: str | None = Field(
         default=None,
         description="Generic electrical role tag the planner asserts so "
         "downstream tools can apply principles without knowing the "
@@ -202,7 +200,7 @@ class Net(BaseModel):
         return pins
 
     @model_validator(mode="after")
-    def _force_flags_exclusive(self) -> "Net":
+    def _force_flags_exclusive(self) -> Net:
         if self.force_label and self.force_wires:
             raise ValueError(
                 f"net {self.name!r}: force_label and force_wires are "
@@ -226,7 +224,7 @@ class Zone(BaseModel):
     sheet: str = Field(default="main")
     origin_mm: tuple[float, float] = Field(default=(0.0, 0.0))
     size_mm: tuple[float, float] = Field(default=(40.0, 40.0))
-    role: Optional[str] = Field(
+    role: str | None = Field(
         default=None,
         description="Free-text role tag, e.g. 'power_in', 'mcu', 'usb_front_end'.",
     )
@@ -238,7 +236,7 @@ class Sheet(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1)
-    title: Optional[str] = Field(default=None)
+    title: str | None = Field(default=None)
     size: str = Field(default="A4", description="Altium sheet size code (A4, A3, ...)")
 
 
@@ -260,32 +258,32 @@ class DesignRuleDelta(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    rule_kind: Optional[str] = Field(
+    rule_kind: str | None = Field(
         default=None, description="Legacy: e.g. 'Width', 'Clearance'"
     )
-    scope: Optional[str] = Field(
+    scope: str | None = Field(
         default=None, description="Legacy: net class or 'all'"
     )
     parameters: dict[str, str] = Field(default_factory=dict)
 
-    rule_type: Optional[str] = Field(
+    rule_type: str | None = Field(
         default=None,
         description="One of 'width', 'clearance'. Drives which of the typed "
         "fields below are populated.",
     )
-    net: Optional[str] = Field(
+    net: str | None = Field(
         default=None, description="Single-net scope, used for width rules."
     )
-    from_net: Optional[str] = Field(
+    from_net: str | None = Field(
         default=None, description="Clearance: source net."
     )
-    to_net: Optional[str] = Field(
+    to_net: str | None = Field(
         default=None, description="Clearance: target net."
     )
-    min_width_mils: Optional[float] = None
-    preferred_width_mils: Optional[float] = None
-    max_width_mils: Optional[float] = None
-    gap_mils: Optional[float] = Field(
+    min_width_mils: float | None = None
+    preferred_width_mils: float | None = None
+    max_width_mils: float | None = None
+    gap_mils: float | None = Field(
         default=None, description="Clearance gap in mils."
     )
 
@@ -296,9 +294,9 @@ class BomLine(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     refdes_list: list[str] = Field(min_length=1)
-    manufacturer: Optional[str] = None
-    mpn: Optional[str] = Field(default=None, description="Manufacturer part number")
-    description: Optional[str] = None
+    manufacturer: str | None = None
+    mpn: str | None = Field(default=None, description="Manufacturer part number")
+    description: str | None = None
     qty: int = Field(ge=1, default=1)
 
 
@@ -317,7 +315,7 @@ class DesignPlan(BaseModel):
         description="One-paragraph explanation of the topology choice, for "
         "the human reviewer, not the executor.",
     )
-    topology: Optional[str] = Field(
+    topology: str | None = Field(
         default=None,
         description="Topology tag the planner asserts, e.g. 'buck', 'boost', "
         "'ldo', 'opamp_filter'. Free-form, layout passes and review tools "

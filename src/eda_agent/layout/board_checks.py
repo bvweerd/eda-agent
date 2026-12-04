@@ -19,7 +19,8 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 from . import geom
 from .model import LayoutBoard, Pad
@@ -164,7 +165,7 @@ def _net_copper(board: LayoutBoard, layer: str, net: str) -> list[geom.Shape]:
     return shapes
 
 
-def pour_report(board: LayoutBoard, hatch: Optional[dict[str, str]] = None,
+def pour_report(board: LayoutBoard, hatch: dict[str, str] | None = None,
                 min_area_sq_mils: float = 400.0, min_width_mils: float = 8.0,
                 limit: int = 100) -> dict[str, Any]:
     """What each pour poured, and the problems in it.

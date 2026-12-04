@@ -13,11 +13,7 @@ from __future__ import annotations
 import dataclasses
 
 from eda_agent.design.landpattern import build_footprint, compare_to_vendor
-from eda_agent.design.landpattern.compare import (
-    CROSS_CHECK_TOL,
-    RATIO_LIMIT,
-    cross_check,
-)
+from eda_agent.design.landpattern.compare import CROSS_CHECK_TOL, RATIO_LIMIT, cross_check
 from tests.design import _landpattern_cases as cases
 
 VENDOR_CASES = sorted(n for n, f in cases.ALL_CASES.items()

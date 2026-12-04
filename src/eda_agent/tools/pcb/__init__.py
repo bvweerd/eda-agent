@@ -9,7 +9,7 @@ component placement, trace lengths, layer stackup, board outline, etc.
 import json
 import math
 import re
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...bridge.exceptions import AltiumCommandError
@@ -36,8 +36,8 @@ def _list_field(value: Any, what: str) -> str:
     return text
 
 
-def items_from_file(inline: Optional[list], file: str, key: str
-                    ) -> tuple[Optional[list], Optional[dict[str, Any]]]:
+def items_from_file(inline: list | None, file: str, key: str
+                    ) -> tuple[list | None, dict[str, Any] | None]:
     """The list a place tool works on: given inline or read from a JSON
     file, so hundreds of objects need not ride in the call.
 
@@ -146,7 +146,7 @@ def stack_manager_out_of_step(manager: dict[str, Any],
     return out
 
 
-async def _stack_model(bridge: Any) -> tuple[Optional[dict[str, Any]], str]:
+async def _stack_model(bridge: Any) -> tuple[dict[str, Any] | None, str]:
     """Every layer stack of the board, from the Layer Stack Manager's model.
 
     Returns the parsed model (layout.stack_model.read_stack_model) and the
@@ -165,7 +165,7 @@ async def _stack_model(bridge: Any) -> tuple[Optional[dict[str, Any]], str]:
     try:
         return read_stack_model(xml), xml
     except (ValueError, SyntaxError) as exc:  # ET.ParseError is a SyntaxError
-        return None, "the Layer Stack Manager's model did not parse: %s" % exc
+        return None, f"the Layer Stack Manager's model did not parse: {exc}"
 
 
 #: The Layer Stack Manager's type ids for a core and a prepreg, and the
@@ -467,7 +467,7 @@ def _build_placement_summary(
     objective_report: dict[str, Any],
     ratsnest: dict[str, Any],
     decoupling: list,
-    suggested_board: Optional[dict[str, Any]],
+    suggested_board: dict[str, Any] | None,
 ) -> str:
     """One-line, human/LLM-readable assessment of the placement, synthesising
     the detailed reports so a caller can judge quality at a glance."""
@@ -709,7 +709,7 @@ def scope_problem(expr: str) -> tuple[str, str]:
         f"||, which bind after comparisons. Nothing was sent."), fixed
 
 
-def _scope_refusal(expr: str, **extra: Any) -> Optional[dict[str, Any]]:
+def _scope_refusal(expr: str, **extra: Any) -> dict[str, Any] | None:
     """The reply for a scope Altium would misread, or None to go ahead."""
     reason, fixed = scope_problem(expr)
     if not reason:
@@ -760,12 +760,12 @@ def clearance_table_spec(cells: dict[str, Any]) -> tuple[str, str]:
 
 
 def create_rule_params(name: str, rule_type: str = "clearance", value: float = 10,
-                       max_value: Optional[float] = None,
-                       favored_value: Optional[float] = None,
-                       max_uncoupled_length: Optional[float] = None, scope: str = "",
-                       net_scope: str = "different_nets", allowed: Optional[bool] = None,
+                       max_value: float | None = None,
+                       favored_value: float | None = None,
+                       max_uncoupled_length: float | None = None, scope: str = "",
+                       net_scope: str = "different_nets", allowed: bool | None = None,
                        connect_style: str = "direct",
-                       match_mode: Optional[str] = None) -> dict[str, Any]:
+                       match_mode: str | None = None) -> dict[str, Any]:
     """pcb.create_design_rule's request, or a refusal (which has no name).
 
     ``match_mode`` is a Matched Lengths rule's mode, "group" or
@@ -814,7 +814,7 @@ def create_rule_params(name: str, rule_type: str = "clearance", value: float = 1
     return params
 
 
-def source_pcblib(library: str) -> Optional[str]:
+def source_pcblib(library: str) -> str | None:
     """The .PcbLib a footprint is loaded from. An integrated library is
     replaced by its source .PcbLib of the same name, found beside it or up
     to three folders above (an IntLib package builds into "Project Outputs
@@ -918,7 +918,7 @@ def _outline_vertices(points: list) -> tuple[str, str]:
     """
     import math
 
-    verts: list[tuple[float, float, Optional[tuple[float, float]], bool]] = []
+    verts: list[tuple[float, float, tuple[float, float] | None, bool]] = []
     for i, p in enumerate(points):
         try:
             if isinstance(p, dict):
@@ -1079,7 +1079,7 @@ _TEXT_ANCHORS = (
 )
 
 
-def _text_anchor(value: Any) -> Optional[int]:
+def _text_anchor(value: Any) -> int | None:
     """An anchor name or number to Altium's number, or None."""
     text = str(value).strip().lower().replace("-", "_").replace(" ", "_")
     if text in _TEXT_ANCHORS:
@@ -1131,7 +1131,7 @@ _PCB_DRAW_MODES = ("full", "draft", "hidden")
 _DRAW_MODE_ARG = "draw_mode_"
 
 
-def _draw_mode_values(draw_modes: Any) -> tuple[dict[str, str], Optional[dict[str, Any]]]:
+def _draw_mode_values(draw_modes: Any) -> tuple[dict[str, str], dict[str, Any] | None]:
     """``draw_modes`` as run_options values (``draw_mode_<kind>``), or a
     refusal when it is not a dict of offered kinds to offered modes.
     Nothing is sent when a refusal comes back."""
@@ -1210,7 +1210,7 @@ _PCB_EDIT_OPTIONS = {
 }
 
 def _option_number_refusal(counts: dict[str, Any],
-                           colors: dict[str, Any]) -> Optional[dict[str, Any]]:
+                           colors: dict[str, Any]) -> dict[str, Any] | None:
     """A refusal for a whole number below 0 or a colour outside 0 to
     16777215 (Altium's colour number), else None."""
     for key, value in counts.items():
@@ -1296,7 +1296,7 @@ _TESTPOINT_SETTINGS = {
 }
 
 
-async def _teardrop_count(bridge) -> Optional[int]:
+async def _teardrop_count(bridge) -> int | None:
     """Teardrop objects on the active board; None if any count failed."""
     total = 0
     for kind in ("eRegionObject", "eTrackObject", "eArcObject"):
@@ -1310,7 +1310,7 @@ async def _teardrop_count(bridge) -> Optional[int]:
 
 
 async def _teardrops(action: str, scope: str,
-                     options: dict[str, Optional[bool]]) -> dict[str, Any]:
+                     options: dict[str, bool | None]) -> dict[str, Any]:
     """Run the Teardrops dialog for ``action`` (Add or Remove)."""
     from ...ui.dialog_answer import Check, Press
     from ..answering import send_answering
@@ -1355,7 +1355,7 @@ async def _rule_edit(tool: str, args: dict[str, Any], command: str,
 
 
 
-def _pour_choice(index: Any, name: str) -> Optional[dict[str, Any]]:
+def _pour_choice(index: Any, name: str) -> dict[str, Any] | None:
     """A refusal when neither a valid index nor a name picks a pour."""
     if index is not None and (
             isinstance(index, bool) or not isinstance(index, int) or index < 0):
@@ -1367,7 +1367,7 @@ def _pour_choice(index: Any, name: str) -> Optional[dict[str, Any]]:
     return None
 
 
-def _pour_params(index: Optional[int], name: str) -> dict[str, Any]:
+def _pour_params(index: int | None, name: str) -> dict[str, Any]:
     """The bridge's pour selector: index and / or the trimmed name."""
     ask: dict[str, Any] = {}
     if index is not None:
@@ -1496,18 +1496,7 @@ def register_pcb_tools(mcp):
 
     The tools live in this package's modules, one per subject.
     """
-    from . import (
-        board,
-        copper,
-        nets,
-        outputs,
-        placement,
-        pours,
-        rules,
-        stackup,
-        text,
-        view,
-    )
+    from . import board, copper, nets, outputs, placement, pours, rules, stackup, text, view
 
     nets.register(mcp)
     view.register(mcp)

@@ -7,7 +7,7 @@ Part of the generic tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...bridge.payload import payload_safe
@@ -362,7 +362,7 @@ def register(mcp):
         allow_pin_changes: bool = False,
         design_item_id: str = "",
         vault: str = "",
-        lib_identifier_kind: Optional[int] = None,
+        lib_identifier_kind: int | None = None,
     ) -> dict[str, Any]:
         """Replace a part on the active sheet with another library part.
 
@@ -592,7 +592,7 @@ def register(mcp):
     @mcp.tool()
     async def sch_clear_source_library(
         sheet_path: str = "",
-        designators: Optional[list[str]] = None,
+        designators: list[str] | None = None,
         clear_source_library: bool = True,
         sync_design_item_id: bool = True,
     ) -> dict[str, Any]:
@@ -672,8 +672,8 @@ def register(mcp):
     @mcp.tool()
     async def sch_toggle_pin_visibility(
         designator: str = "",
-        show_name: Optional[bool] = None,
-        show_designator: Optional[bool] = None,
+        show_name: bool | None = None,
+        show_designator: bool | None = None,
     ) -> dict[str, Any]:
         """Show or hide pin name / designator labels on schematic symbols.
 
@@ -772,8 +772,8 @@ def register(mcp):
     async def sch_replicate_component(
         designator: str,
         part_id: int = 0,
-        x: Optional[int] = None,
-        y: Optional[int] = None,
+        x: int | None = None,
+        y: int | None = None,
         new_designator: str = "",
     ) -> dict[str, Any]:
         """Copy a placed schematic part and share the master's UniqueId.
@@ -843,7 +843,7 @@ def register(mcp):
     @mcp.tool()
     async def sch_place_components(
         placements: list[dict[str, Any]],
-        document_path: Optional[str] = None,
+        document_path: str | None = None,
         allow_manual_layout: bool = False,
         tidy: bool = True,
     ) -> dict[str, Any]:
@@ -922,8 +922,8 @@ def register(mcp):
     async def sch_place_vault_components(
         placements: list[dict[str, Any]],
         vault: str = "",
-        document_path: Optional[str] = None,
-        lib_identifier_kind: Optional[int] = None,
+        document_path: str | None = None,
+        lib_identifier_kind: int | None = None,
         allow_manual_layout: bool = False,
     ) -> dict[str, Any]:
         """Place MANY managed (Workspace) components in ONE call.

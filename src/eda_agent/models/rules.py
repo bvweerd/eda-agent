@@ -2,12 +2,12 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Design rule definitions."""
 
-from typing import Optional
-from enum import Enum
+from enum import StrEnum
+
 from pydantic import BaseModel
 
 
-class RuleType(str, Enum):
+class RuleType(StrEnum):
     """Types of design rules."""
 
     # Electrical Rules
@@ -99,13 +99,13 @@ class Clearance(Rule):
     rule_type: RuleType = RuleType.CLEARANCE
     minimum: float = 10  # mils
     # Specific clearances for different object types
-    track_to_track: Optional[float] = None
-    track_to_pad: Optional[float] = None
-    track_to_via: Optional[float] = None
-    pad_to_pad: Optional[float] = None
-    pad_to_via: Optional[float] = None
-    via_to_via: Optional[float] = None
-    track_to_polygon: Optional[float] = None
+    track_to_track: float | None = None
+    track_to_pad: float | None = None
+    track_to_via: float | None = None
+    pad_to_pad: float | None = None
+    pad_to_via: float | None = None
+    via_to_via: float | None = None
+    track_to_polygon: float | None = None
 
 
 class Width(Rule):

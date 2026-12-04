@@ -383,7 +383,7 @@ def test_library_lookups_fall_back_to_walking_the_document():
 
     # Every caller goes through a wrapper; only the in-memory half may
     # touch the raw index lookup, and LookupLibComponent is built on it.
-    raw = [m for m in re.finditer(r"\w+\.GetState_SchComponentByLibRef\(", text)]
+    raw = list(re.finditer(r"\w+\.GetState_SchComponentByLibRef\(", text))
     inside_helper = _body(text, "FindLibComponentInMemory")
     assert len(raw) == inside_helper.count(".GetState_SchComponentByLibRef("), (
         "a by-name lookup bypasses the wrappers, so it cannot see a "

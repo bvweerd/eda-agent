@@ -8,8 +8,9 @@ sent with confirm=True.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 
 def _session():
@@ -106,7 +107,7 @@ def register_altium365_tools(mcp) -> None:
 
     @mcp.tool()
     async def altium365_run_query(query: str,
-                                  variables: Optional[dict] = None) -> dict[str, Any]:
+                                  variables: dict | None = None) -> dict[str, Any]:
         """Run a reading GraphQL query against Altium 365. Queries that change
         anything (mutation, subscription) are refused; library changes are
         altium365_publish_library_file, altium365_release_component and

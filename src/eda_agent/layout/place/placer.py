@@ -185,8 +185,8 @@ class Placer:
         # the analytic strategy (None: its default; 0: never).
         self.grid = grid
         self.fallback = fallback
-        self._args = dict(movable=movable, spacing=spacing, cell=cell, seed=seed,
-                          decap_pull=decap_pull, spread_density=spread_density)
+        self._args = {"movable": movable, "spacing": spacing, "cell": cell, "seed": seed,
+                          "decap_pull": decap_pull, "spread_density": spread_density}
         self.board = board
         from ..rules import RuleSet as _RS
         # Parts sit at least a clearance apart: pads keep out their own
@@ -224,7 +224,7 @@ class Placer:
         self.by_ref = {p.ref: p for p in self.parts}
         # Nets as lists of (part index, pad index); pads of no part are fixed.
         self.nets = []
-        for net, pads in board.pads_by_net().items():
+        for pads in board.pads_by_net().values():
             if len(pads) < 2 or len(pads) > BIG_NET:
                 continue
             self.nets.append([(self.by_ref[p.comp].idx if p.comp and p.comp in self.by_ref else -1,
@@ -584,8 +584,8 @@ class Placer:
         # found no edge to keep away from.
         dist = distance_transform_edt(np.pad(inside, 1))[1:-1, 1:-1]
         inside &= dist * c > margin
-        occ = {s: ~inside for s in ("top", "bottom")}
-        occ_cu = {s: ~inside for s in ("top", "bottom")}
+        occ = dict.fromkeys(("top", "bottom"), ~inside)
+        occ_cu = dict.fromkeys(("top", "bottom"), ~inside)
         # Pads that belong to no part (a mounting hole, a test pad placed
         # on its own) stay where they are and keep their room.
         grow = self.spacing / 2 + 0.71 * c
@@ -720,7 +720,7 @@ class Placer:
         size = math.sqrt(max(p.area, c * c))
         step = max(1, int(size / (4 * c)))
         found_at = None
-        for r in range(0, int(search / (c * step)) + 1):
+        for r in range(int(search / (c * step)) + 1):
             for di, dj in self._ring(r):
                 J, I = gj + dj * step, gi + di * step
                 x, y = self._cell_xy(J, I)

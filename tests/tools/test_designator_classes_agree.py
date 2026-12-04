@@ -28,10 +28,7 @@ import re
 
 import pytest
 
-from eda_agent.tools.audit import (
-    _DESIGNATOR_CLASSES,
-    _component_class_from_designator,
-)
+from eda_agent.tools.audit import _DESIGNATOR_CLASSES, _component_class_from_designator
 from tests.support import REPO
 
 _DASHBOARD = (REPO / "src" / "eda_agent"
@@ -85,7 +82,7 @@ def test_every_dashboard_prefix_classifies_the_same():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_dashboard_table().items()))):
+    for _i, _v0 in enumerate(sorted(_dashboard_table().items())):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values
         prefix, expected = _v0

@@ -84,9 +84,9 @@ def test_the_tools_send_entries_and_vertices(monkeypatch):
 
 
 @pytest.mark.parametrize("kwargs,words", [
-    (dict(entries=["A;B"]), "';'"),
-    (dict(entries=["A"], entry_side="up"), "left, right"),
-    (dict(entries=["A"], entry_pitch=0), "above 0"),
+    ({"entries": ["A;B"]}, "';'"),
+    ({"entries": ["A"], "entry_side": "up"}, "left, right"),
+    ({"entries": ["A"], "entry_pitch": 0}, "above 0"),
 ])
 def test_a_bad_entry_request_is_refused_before_sending(monkeypatch, kwargs, words):
     tools, sent = _tools(monkeypatch)

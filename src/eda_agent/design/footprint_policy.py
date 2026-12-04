@@ -44,7 +44,7 @@ Footprint schema (all keys optional; richer data → more checks):
 from __future__ import annotations
 
 from collections import Counter
-from typing import Any, Optional
+from typing import Any
 
 ERROR = "error"
 WARNING = "warning"
@@ -67,7 +67,7 @@ def _finding(footprint: str, dimension: str, severity: str, message: str,
             "target": target}  # the specific object (e.g. pad name), if any
 
 
-def _dominant(values) -> Optional[Any]:
+def _dominant(values) -> Any | None:
     """Most common non-None value, or None if there are none."""
     counts = Counter(v for v in values if v is not None)
     if not counts:
@@ -149,7 +149,7 @@ def _texts(fp: dict) -> list[dict]:
     return fp.get("texts") or []
 
 
-def _designator_text(fp: dict) -> Optional[dict]:
+def _designator_text(fp: dict) -> dict | None:
     for t in _texts(fp):
         if (t.get("kind") or "").lower() == "designator":
             return t
@@ -211,7 +211,7 @@ def _body_count(fp: dict) -> int:
     return b if isinstance(b, int) else 0
 
 
-def _pin1_pad(fp: dict) -> Optional[dict]:
+def _pin1_pad(fp: dict) -> dict | None:
     for pad in fp.get("pads") or []:
         if str(pad.get("name")).strip() in ("1", "A1", "A"):
             return pad
@@ -335,7 +335,7 @@ def _pad_schemes_of(fp: dict) -> set:
     is_array = (len(grid_like) * 2 > len(names)  # grid cells dominate the part
                 and len(rows) >= _GRID_MIN_ROWS)  # spread over several rows
     schemes = set()
-    for n, s in zip(names, raw, strict=True):
+    for _n, s in zip(names, raw, strict=True):
         if s == "grid" and not is_array:
             schemes.add("named")   # mounting / shield / test pad
         else:
@@ -576,7 +576,7 @@ def plan_designator_repairs(
     fix_center: bool = True,
     fix_height: bool = False,
     add_missing: bool = False,
-    policy: Optional[dict[str, Any]] = None,
+    policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Concrete per-footprint repairs bringing designators onto the library's
     own convention. Returns ``{conventions, actions, skipped}``.
@@ -673,7 +673,7 @@ def _check_designator_height(footprints, policy):
 
 def audit_footprint_library(
     footprints: list[dict[str, Any]],
-    policy: Optional[dict[str, Any]] = None,
+    policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Audit a footprint library for inconsistent policy application.
 

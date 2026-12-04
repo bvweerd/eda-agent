@@ -45,7 +45,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, _NET_PATTERN
+from eda_agent.design.plan import _NET_PATTERN, DesignPlan, Net, Part, PinRef
 
 # Nets are materialized leniently (model_construct) so a net can grow one
 # pin at a time, which also skips the schema's name-pattern check. Validate
@@ -924,6 +924,11 @@ def compose_netlist(plan: DesignPlan, operations: list[dict]) -> BlockResult:
 
 
 __all__ = [
-    "BlockResult", "add_block", "add_component", "compose_netlist",
-    "connect_bus", "describe_blocks", "BLOCK_SPECS",
+    "BLOCK_SPECS",
+    "BlockResult",
+    "add_block",
+    "add_component",
+    "compose_netlist",
+    "connect_bus",
+    "describe_blocks",
 ]

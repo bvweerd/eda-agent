@@ -21,9 +21,9 @@ from __future__ import annotations
 
 import html
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Iterable
-
+from typing import Any
 
 # Pin-orientation enum -> unit vector pointing from the body OUT to the
 # electrical end. Altium stores 0/1/2/3 as 0/90/180/270 degrees.
@@ -790,8 +790,7 @@ def _power_glyph(x: float, y: float, rot: int, style: int, text: str,
             )
             text_offset = 110
         else:
-            bar_count = 3 if style == 6 else 3
-            half_widths = [60, 40, 22] if bar_count == 3 else [60, 40]
+            half_widths = [60, 40, 22]
             spacing = 22
             for i, hw in enumerate(half_widths):
                 step = i * spacing

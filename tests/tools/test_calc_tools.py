@@ -20,6 +20,7 @@ def _payload(result):
 @pytest.fixture(scope="module")
 def calc_mcp():
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_calc_tools
     m = FastMCP("test")
     register_calc_tools(m)
@@ -32,6 +33,7 @@ def _call(mcp, name, **kw):
 
 def test_kicad_backend_registers_calculators():
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_backend
     m = FastMCP("test")
     register_backend(m, "kicad")
@@ -48,6 +50,7 @@ def test_both_backend_does_not_double_register_calculators():
     # Altium's register_all_tools already defines pcb_calc_*, so "both" must not
     # add them again (that would be a duplicate-tool registration error).
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_backend
     m = FastMCP("test")
     # Would raise on a duplicate tool name if calc were double-registered.

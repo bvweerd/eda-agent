@@ -12,8 +12,18 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.layout.model import (
-    Arc, Component, DiffPair, Layer, LayoutBoard, Pad, PadCopper, Region,
-    Room, Rule, Track, Via,
+    Arc,
+    Component,
+    DiffPair,
+    Layer,
+    LayoutBoard,
+    Pad,
+    PadCopper,
+    Region,
+    Room,
+    Rule,
+    Track,
+    Via,
 )
 
 

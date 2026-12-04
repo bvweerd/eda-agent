@@ -31,8 +31,8 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional
 
 from ..server_log import LOG_DIR
 
@@ -58,7 +58,7 @@ def is_script_error_dialog(dialog: dict) -> bool:
     return dialog.get("kind") == "error" and captions == {"ok"}
 
 
-def script_error_dialog(probe: Optional[dict]) -> Optional[dict]:
+def script_error_dialog(probe: dict | None) -> dict | None:
     """The script error box in a dialog report, or None."""
     if not probe or not probe.get("blocked"):
         return None
@@ -115,7 +115,7 @@ def _press_ok(hwnd: int) -> str:
         return f"pressing OK failed: {exc}"
 
 
-def clear_error_boxes(pid: int, folder: Optional[Path] = None,
+def clear_error_boxes(pid: int, folder: Path | None = None,
                       base: str = "") -> dict:
     """Press OK on every script error box Altium has up, and say what else
     blocks it.
@@ -178,7 +178,7 @@ def note_script_projects(paths) -> None:
         _open_projects = [str(p) for p in paths if p]
 
 
-def running_project() -> Optional[str]:
+def running_project() -> str | None:
     """The script project the loop ran from, or None when it is not known.
 
     A project opened by hand need not be in the folder Altium loads at
@@ -248,9 +248,9 @@ def another_call_running(workspace_dir) -> bool:
 
 
 def recover(workspace_dir, pid: int, command: str, request_id: str,
-            dialog: Optional[dict], reply_came: Callable[[float], bool],
+            dialog: dict | None, reply_came: Callable[[float], bool],
             force: bool = False,
-            on_restarted: Optional[Callable[[], None]] = None) -> dict:
+            on_restarted: Callable[[], None] | None = None) -> dict:
     """Clear a crashed handler and restart the loop.
 
     With ``on_restarted`` the restart runs in the background and this

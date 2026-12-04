@@ -36,7 +36,7 @@ def _server():
     @mcp.tool()
     async def easyeda_put_track(x1: float, y1: float, width: float = 10,
                                 clearance_mils: float = 5,
-                                layers: typing.Optional[list] = None) -> dict:
+                                layers: list | None = None) -> dict:
         seen["track"] = {"x1": x1, "y1": y1, "width": width,
                          "clearance_mils": clearance_mils, "layers": layers}
         return {"x1": x1, "y1": y1, "width": width, "count": 3,
@@ -316,8 +316,8 @@ def families():
 
 def _server_with_family():
     from eda_agent.server import _CompactFastMCP
-    from eda_agent.tools.folds import FoldingServer
     from eda_agent.tools import register_meta_tools
+    from eda_agent.tools.folds import FoldingServer
     server = _CompactFastMCP("lengths-family")
     seen: dict = {}
     mcp = FoldingServer(server)
@@ -399,7 +399,7 @@ def test_a_list_given_as_a_file_is_converted_like_the_same_list_inline(workspace
     seen: dict = {}
 
     @server.tool()
-    async def pcb_place_tracks(tracks: typing.Optional[list] = None, file: str = "") -> dict:
+    async def pcb_place_tracks(tracks: list | None = None, file: str = "") -> dict:
         seen["tracks"], seen["file"] = tracks, file
         return {"placed": len(tracks or [])}
 
@@ -441,7 +441,7 @@ def test_an_argument_the_tool_takes_in_no_spelling_is_refused(workspace):
 def test_an_item_naming_an_argument_the_tool_does_not_take_fails_alone():
     from eda_agent.tools.folds import _call_validated
 
-    async def brief(expect_file: str, add: typing.Optional[list] = None) -> dict:
+    async def brief(expect_file: str, add: list | None = None) -> dict:
         return {"saved": bool(add)}
 
     got = asyncio.run(_call_validated(brief, {"expect_file": "b", "nets": ["A"],

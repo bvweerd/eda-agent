@@ -214,7 +214,7 @@ def _path_cost_between(graph, win, path, starts, ends):
     def states(n):
         return [n * 9 + h for h in range(9)] if n < nL else [9 * nL + n - nL]
 
-    starts, ends = set(int(s) for s in starts), set(int(e) for e in ends)
+    starts, ends = {int(s) for s in starts}, {int(e) for e in ends}
     best = {s: 0.0 for s in states(path[0]) if s in starts}
     for b in path[1:]:
         nxt = {}

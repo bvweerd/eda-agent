@@ -70,7 +70,7 @@ def _lowered() -> dict[str, list[str]]:
     return {name: [line.lower() for line in lines] for name, lines in _modules().items()}
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _use_sites(ident: str) -> list[tuple[str, int, str]]:
     """Where `ident` is exercised, ignoring comments.
 
@@ -91,10 +91,10 @@ def _use_sites(ident: str) -> list[tuple[str, int, str]]:
     """
     # An indexed property, X.Prop[Layer] :=, counts like X.Prop :=.
     member = re.compile(r"\.\s*" + re.escape(ident) + r"(?:\[[^\]]*\])?"
-                        + r"(?:\s*(?::=|\(|;)|\s+Then\b)", re.I)
+                        + r"(?:\s*(?::=|\(|;)|\s+Then\b)", re.IGNORECASE)
     plain = re.compile(r"(?<![.\w])" + re.escape(ident) + r"\s*\(")
     declares = re.compile(r"\s*(?:Function|Procedure)\s+" + re.escape(ident)
-                          + r"\b", re.I)
+                          + r"\b", re.IGNORECASE)
     out: list[tuple[str, int, str]] = []
     needle = ident.lower()
     lowered = _lowered()
@@ -105,7 +105,7 @@ def _use_sites(ident: str) -> list[tuple[str, int, str]]:
             if needle not in low[lineno - 1]:
                 continue
             stripped = line.strip()
-            if stripped.startswith("//") or stripped.startswith("{"):
+            if stripped.startswith(("//", "{")):
                 continue
             if declares.match(line):
                 continue
@@ -330,7 +330,7 @@ def _assert_function_writes(step, func, idents, claim):
         start = None
         for lineno, line in enumerate(lines, 1):
             if re.match(r"\s*(?:Function|Procedure)\s+" + func + r"\b",
-                        line, re.I):
+                        line, re.IGNORECASE):
                 start = lineno
                 break
         if start is None:
@@ -361,6 +361,6 @@ def _end_of_routine(lines: list[str], start: int) -> int:
     """
     for lineno in range(start + 1, len(lines) + 1):
         if re.match(r"\s*(?:Function|Procedure)\s+\w+", lines[lineno - 1],
-                    re.I):
+                    re.IGNORECASE):
             return lineno - 1
     return len(lines)

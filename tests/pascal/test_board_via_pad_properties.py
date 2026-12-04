@@ -91,12 +91,7 @@ def test_every_new_property_is_known_and_listed():
     fns = _fns()
     known = fns["IsKnownPCBProperty"]
     listed = fns["KnownPCBPropertyList"]
-    new = ("TopShapeName BotXSize BotYSize Plated HoleType HoleWidth HoleRotation "
-           "SizeTop SizeMid SizeBottom SolderMaskExpansion SolderMaskBottomExpansion "
-           "SolderMaskSeparate SolderMaskManual SolderMaskFromHoleEdge IsTenting_Top "
-           "IsTenting_Bottom IsTestpoint_Top IsTestpoint_Bottom IsAssyTestpoint_Top "
-           "IsAssyTestpoint_Bottom BoundsLeft BoundsBottom BoundsRight BoundsTop "
-           "UnionIndex Identifier").split()
+    new = ["TopShapeName", "BotXSize", "BotYSize", "Plated", "HoleType", "HoleWidth", "HoleRotation", "SizeTop", "SizeMid", "SizeBottom", "SolderMaskExpansion", "SolderMaskBottomExpansion", "SolderMaskSeparate", "SolderMaskManual", "SolderMaskFromHoleEdge", "IsTenting_Top", "IsTenting_Bottom", "IsTestpoint_Top", "IsTestpoint_Bottom", "IsAssyTestpoint_Top", "IsAssyTestpoint_Bottom", "BoundsLeft", "BoundsBottom", "BoundsRight", "BoundsTop", "UnionIndex", "Identifier"]
     assert len(new) == 27
     for prop in new:
         assert f"(PropName = '{prop}')" in known, prop

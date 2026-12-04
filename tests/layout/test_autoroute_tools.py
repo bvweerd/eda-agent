@@ -12,15 +12,7 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.design.jobs import get_job_store
-from eda_agent.layout.model import (
-    Layer,
-    LayoutBoard,
-    Pad,
-    PadCopper,
-    Region,
-    Rule,
-    Track,
-)
+from eda_agent.layout.model import Layer, LayoutBoard, Pad, PadCopper, Region, Rule, Track
 from eda_agent.layout.route.job import route_job
 from tests.conftest import install_bridge_fake
 from tests.support import fake_mcp_into

@@ -179,7 +179,7 @@ PATHS = [
 
 
 def test_only_an_absolute_long_path_passes(tmp_path):
-    body = [f"  WriteLn(EnsurePathProblem({_pas(p)}, {str(prj)}));" for p, prj, _ in PATHS]
+    body = [f"  WriteLn(EnsurePathProblem({_pas(p)}, {prj!s}));" for p, prj, _ in PATHS]
     out = _run(tmp_path, body)
     for (path, _, want), got in zip(PATHS, out):
         assert got.startswith(want) if want else got == "", (path, got)

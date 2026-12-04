@@ -32,9 +32,9 @@ def _branch(body: str) -> str:
 def test_the_allowlist_holds_the_sized_types_and_no_image():
     gate = _units()["SchObjectHasSize"]
     for t in ("eSheetSymbol", "eHarnessConnector"):
-        assert "(Obj.ObjectId = %s)" % t in gate, t
+        assert f"(Obj.ObjectId = {t})" in gate, t
     for t in ("eImage", "eRectangle", "eLabel", "ePin", "eTextFrame", "eNote"):
-        assert "(Obj.ObjectId = %s)" % t not in gate, t
+        assert f"(Obj.ObjectId = {t})" not in gate, t
 
 
 def test_the_getter_asks_first():

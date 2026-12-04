@@ -36,7 +36,7 @@ def _routine(code: str, name: str) -> str:
     end = re.search(r"(?m)^End;", code[start.start():])
     body = code[start.start():start.start() + end.end()]
     return re.sub(r"'(?:(?:'')|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.S)
+                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 def _fpc():
@@ -135,9 +135,9 @@ def test_a_turned_pad_near_a_round_edge_is_measured_to_the_arc(tmp_path):
         ("OutlineDistMils(Round_, 0, 0)", R_BOARD),
         # A point on the 45 degree diagonal, which no vertex is near.
         ("OutlineDistMils(Round_, 500 * Cos(Pi / 4), 500 * Sin(Pi / 4))", R_BOARD - 500),
-        ("OutlineDistMils(Round_, %r, %r)" % (x, y), R_BOARD - centre),
+        (f"OutlineDistMils(Round_, {x!r}, {y!r})", R_BOARD - centre),
         # The pad itself: its farthest corner, 0.5 mm in.
-        ("PadEdgeGapMils(Round_, %s)" % pad, gap),
+        (f"PadEdgeGapMils(Round_, {pad})", gap),
     ]
     assert _run(tmp_path, _program(checks)) == 0
 

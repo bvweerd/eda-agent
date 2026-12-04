@@ -8,13 +8,12 @@ which that session had brought forward between the focus and the click.
 """
 from __future__ import annotations
 
-from tests.support import tool_module_text
-
 import asyncio
 
 from eda_agent.tools import pcb as pcb_tools
 from eda_agent.tools import uiauto
 from tests.platform_marks import windows_only
+from tests.support import tool_module_text
 
 _MINE = r"C:\scratch\Mine.PcbDoc"
 _THEIRS = r"C:\other\Theirs.PcbDoc"

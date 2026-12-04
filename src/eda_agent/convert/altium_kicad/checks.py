@@ -11,10 +11,11 @@ are left out: the sides name unconnected pins differently.
 
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Iterable
+from typing import Any
 
 import defusedxml.ElementTree as safe_xml
-from collections import defaultdict
-from typing import Any, Iterable
 
 Pin = tuple[str, str]
 

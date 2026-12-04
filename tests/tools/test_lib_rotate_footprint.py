@@ -62,7 +62,7 @@ def test_every_kind_walks_into_its_own_typed_local(lib):
                         ("Txt", "eTextObject"), ("Body", "eComponentBodyObject")):
         assert f"GrpIter.AddFilter_ObjectSet(MkSet({kind}));" in body
         assert f"{local} := GrpIter.FirstPCBObject;" in body
-        assert f"FirstSighting(Seen, Addr)" in body
+        assert "FirstSighting(Seen, Addr)" in body
     assert "TInterfaceList" not in body
 
 

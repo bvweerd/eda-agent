@@ -6,8 +6,6 @@ from __future__ import annotations
 
 import asyncio
 
-import pytest
-
 from eda_agent.design.session import STAGES, STATUS_FAILED, STATUS_OK, SessionStore
 from eda_agent.design.state_machine import (
     BLOCKED,
@@ -91,6 +89,7 @@ def test_no_extra_playbook_stages():
 def test_suggested_tools_are_real_tools():
     # Guard against playbook tool-name drift as the surface evolves.
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_all_tools
 
     mcp = FastMCP("t")

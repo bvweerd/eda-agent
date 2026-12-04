@@ -25,19 +25,19 @@ factor of 25.4).
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
-
-from eda_agent.units import MM_PER_MIL
+from typing import Any
 
 from eda_agent.design.landpattern.spec import (
+    _DIM_FIELDS,
     FAMILIES,
     Dim,
     PackageSpec,
     SpecError,
-    _DIM_FIELDS,
     dim,
 )
+from eda_agent.units import MM_PER_MIL
 
 __all__ = ["Finding", "check_package", "describe_dim", "read_package"]
 
@@ -88,7 +88,7 @@ def _fmt(v: float) -> str:
     return "0" if s in ("", "-0") else s
 
 
-def _cite_text(d: Optional[Dim], spec: PackageSpec) -> str:
+def _cite_text(d: Dim | None, spec: PackageSpec) -> str:
     if d is not None and d.cite is not None and d.cite.short():
         return d.cite.short()
     if spec.source is not None and spec.source.short():
@@ -96,7 +96,7 @@ def _cite_text(d: Optional[Dim], spec: PackageSpec) -> str:
     return "no citation"
 
 
-def describe_dim(name: str, d: Optional[Dim], spec: PackageSpec) -> str:
+def describe_dim(name: str, d: Dim | None, spec: PackageSpec) -> str:
     """``lead_width 0.31 to 0.51 mm (TI ..., p. 54)``."""
     if d is None:
         return f"{name} (not given)"
@@ -109,7 +109,7 @@ def describe_dim(name: str, d: Optional[Dim], spec: PackageSpec) -> str:
     return f"{name} {vals} ({_cite_text(d, spec)})"
 
 
-def _dim_record(name: str, d: Optional[Dim], spec: PackageSpec) -> dict:
+def _dim_record(name: str, d: Dim | None, spec: PackageSpec) -> dict:
     out: dict[str, Any] = {"name": name}
     if d is not None:
         out.update({"min": d.min, "nom": d.nom, "max": d.max})
@@ -129,7 +129,7 @@ def read_package(package: Any) -> PackageSpec:
             package = json.loads(package)
         except json.JSONDecodeError as exc:
             raise SpecError(f"package is not valid JSON ({exc}); pass the "
-                            "PackageSpec as an object or its JSON text")
+                            "PackageSpec as an object or its JSON text") from exc
     if not isinstance(package, dict) or not package:
         raise SpecError("package must be a non-empty object: the family and "
                         "the dimensions that family needs")
@@ -138,7 +138,7 @@ def read_package(package: Any) -> PackageSpec:
     except SpecError:
         raise
     except (TypeError, ValueError) as exc:
-        raise SpecError(f"package could not be read: {exc}")
+        raise SpecError(f"package could not be read: {exc}") from exc
 
 
 class _Ctx:
@@ -153,12 +153,12 @@ class _Ctx:
         self.skipped: list[dict] = []
         self.notes: list[str] = []
 
-    def d(self, name: str) -> Optional[Dim]:
+    def d(self, name: str) -> Dim | None:
         if name in self.bad:
             return None
         return getattr(self.spec, name, None)
 
-    def txt(self, name: str, d: Optional[Dim] = None) -> str:
+    def txt(self, name: str, d: Dim | None = None) -> str:
         return describe_dim(name, d if d is not None else self.d(name), self.spec)
 
     def rec(self, *names: str) -> list[dict]:
@@ -166,7 +166,7 @@ class _Ctx:
                 for n in names]
 
     def add(self, check: str, severity: str, message: str, dims: list[str],
-            hint: str = "", extra: Optional[list[dict]] = None) -> None:
+            hint: str = "", extra: list[dict] | None = None) -> None:
         recs = self.rec(*dims) + list(extra or [])
         self.findings.append(Finding(check, severity, message, recs, hint))
 
@@ -414,12 +414,11 @@ def _check_span_vs_body(c: _Ctx) -> None:
                       f"{c.txt(sname)} (the outer terminal edges) reaches past "
                       f"{c.txt(bname)}; bottom terminations sit under the body",
                       [sname, bname])
-        elif f in _NOLEAD:
-            if abs(ds.nom - db.nom) > 0.3 + 1e-9:
-                c.add("span_vs_body", "warning",
-                      f"{c.txt(sname)} differs from {c.txt(bname)} by "
-                      f"{_fmt(abs(ds.nom - db.nom))} mm; the terminals of a "
-                      "no-lead part end at the body edge", [sname, bname])
+        elif f in _NOLEAD and abs(ds.nom - db.nom) > 0.3 + 1e-9:
+            c.add("span_vs_body", "warning",
+                  f"{c.txt(sname)} differs from {c.txt(bname)} by "
+                  f"{_fmt(abs(ds.nom - db.nom))} mm; the terminals of a "
+                  "no-lead part end at the body edge", [sname, bname])
 
 
 def _check_terminal_length(c: _Ctx) -> None:
@@ -458,13 +457,12 @@ def _check_terminal_length(c: _Ctx) -> None:
     # Asymmetric parts: a lead and the tab across one span.
     if f in ("sot89", "dpak") or (f == "sot223" and s.tab_length is not None):
         ds, dtab = c.d("lead_span_x"), c.d("tab_length")
-        if ds is not None and dtab is not None:
-            if dt.nom + dtab.nom >= ds.nom - 1e-9:
-                c.add("terminal_length", "error",
-                      f"{c.txt('lead_length')} plus {c.txt('tab_length')} do "
-                      f"not fit in {c.txt('lead_span_x')}: the lead foot and "
-                      "the tab would overlap", ["lead_length", "tab_length",
-                                                "lead_span_x"])
+        if ds is not None and dtab is not None and dt.nom + dtab.nom >= ds.nom - 1e-9:
+            c.add("terminal_length", "error",
+                  f"{c.txt('lead_length')} plus {c.txt('tab_length')} do "
+                  f"not fit in {c.txt('lead_span_x')}: the lead foot and "
+                  "the tab would overlap", ["lead_length", "tab_length",
+                                            "lead_span_x"])
     # Gull wing: the foot sits outside the body, within the lead's reach.
     if f in ("soic", "sot23", "sot223", "qfp", "sod"):
         pairs = [("lead_span_x", "body_x")]
@@ -721,7 +719,7 @@ def _check_vendor(c: _Ctx) -> None:
     cite = v.cite.short() if v.cite is not None and v.cite.short() else \
         "no citation"
 
-    def vrec(*pairs: tuple[str, Optional[float]]) -> list[dict]:
+    def vrec(*pairs: tuple[str, float | None]) -> list[dict]:
         return [{"name": f"vendor.{n}", "value": val, "cite": cite}
                 for n, val in pairs]
 

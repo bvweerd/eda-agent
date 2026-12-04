@@ -16,10 +16,9 @@ sees one consistent shape.
 """
 
 from pathlib import PureWindowsPath
-from typing import Literal, Optional, Union
+from typing import Literal
 
 from pydantic import BaseModel, Field
-
 
 ScopeType = Literal["active_doc", "project", "doc", "lib_component"]
 
@@ -33,10 +32,10 @@ class Scope(BaseModel):
     """
 
     type: ScopeType = "active_doc"
-    file_path: Optional[str] = Field(default=None)
+    file_path: str | None = Field(default=None)
 
 
-ScopeInput = Union[Scope, dict, str, None]
+ScopeInput = Scope | dict | str | None
 
 
 # A bare path is taken as the document or project it names, by extension.
@@ -50,7 +49,7 @@ class ScopeError(ValueError):
     """A scope string that names no scope. Nothing is sent for it."""
 
 
-def to_compact(scope: Optional[str]) -> str:
+def to_compact(scope: str | None) -> str:
     """The compact string form ("doc:PATH", "active_doc", ...).
 
     A bare path becomes "doc:PATH", or "project:PATH" for a project

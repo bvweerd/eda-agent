@@ -2,15 +2,15 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Tests for Altium Bridge."""
 
-import pytest
 import json
 import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
+
+import pytest
 
 from eda_agent.bridge import AltiumBridge, AltiumProcessManager
 from eda_agent.bridge.exceptions import AltiumNotRunningError, AltiumTimeoutError
-from eda_agent.config import AltiumConfig
 
 
 class TestAltiumProcessManager:
@@ -63,17 +63,17 @@ class TestAltiumBridge:
 
     def test_attach_raises_when_not_running(self, bridge):
         """Test that attach raises error when Altium is not running."""
-        with patch.object(bridge, 'is_altium_running', return_value=False):
-            with pytest.raises(AltiumNotRunningError):
-                bridge.attach()
+        with patch.object(bridge, 'is_altium_running', return_value=False), \
+                pytest.raises(AltiumNotRunningError):
+            bridge.attach()
 
     def test_attach_success(self, bridge):
         """Test successful attachment."""
-        with patch.object(bridge, 'is_altium_running', return_value=True):
-            with patch.object(bridge, 'ping', return_value=True):
-                result = bridge.attach()
-                assert result is True
-                assert bridge._attached is True
+        with patch.object(bridge, 'is_altium_running', return_value=True), \
+                patch.object(bridge, 'ping', return_value=True):
+            result = bridge.attach()
+            assert result is True
+            assert bridge._attached is True
 
     def test_detach(self, bridge):
         """Test detachment."""
@@ -83,7 +83,7 @@ class TestAltiumBridge:
 
     def test_write_request(self, bridge, temp_workspace):
         """Test writing a per-request file."""
-        from eda_agent.bridge.altium_bridge import CommandRequest, PROTOCOL_VERSION
+        from eda_agent.bridge.altium_bridge import PROTOCOL_VERSION, CommandRequest
 
         bridge.ensure_workspace()
         request = CommandRequest(command="test.command", params={"key": "value"})
@@ -141,7 +141,6 @@ class TestAltiumBridge:
         with open(other_path, "w", encoding="utf-8") as f:
             json.dump(response_data, f)
 
-        from eda_agent.bridge.exceptions import AltiumTimeoutError
         import pytest
         with pytest.raises(AltiumTimeoutError):
             bridge._poll_response("expectedid", timeout=1)
@@ -155,7 +154,7 @@ class TestCommandRequest:
 
     def test_to_dict(self):
         """Test conversion to dictionary."""
-        from eda_agent.bridge.altium_bridge import CommandRequest, PROTOCOL_VERSION
+        from eda_agent.bridge.altium_bridge import PROTOCOL_VERSION, CommandRequest
 
         request = CommandRequest(
             command="test.command",

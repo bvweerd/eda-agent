@@ -7,7 +7,7 @@ Part of the project tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ..bulk import bulk_items_by, removals_together
@@ -84,7 +84,7 @@ def register(mcp):
         return result
 
     @mcp.tool()
-    async def proj_save(project_path: Optional[str] = None) -> dict[str, Any]:
+    async def proj_save(project_path: str | None = None) -> dict[str, Any]:
         """Save the current or specified project.
 
         Args:
@@ -102,7 +102,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_close(
-        project_path: Optional[str] = None, save: bool = True
+        project_path: str | None = None, save: bool = True
     ) -> dict[str, Any]:
         """Close a project, saving its documents (default) or discarding
         their unsaved edits (save=False).
@@ -376,7 +376,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_list_documents(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> list[dict[str, Any]]:
         """List all documents in a project.
 
@@ -398,7 +398,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_add_document(
-        document_path: str, project_path: Optional[str] = None
+        document_path: str, project_path: str | None = None
     ) -> dict[str, Any]:
         """Add an existing document to a project.
 
@@ -424,7 +424,7 @@ def register(mcp):
     @bulk_items_by(removals_together("project.remove_document", _removal_params))
     async def proj_remove_document(
         document_path: str,
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         save_project: bool = True,
     ) -> dict[str, Any]:
         """Remove a document from a project.
@@ -469,7 +469,7 @@ def register(mcp):
     async def proj_rename_document(
         document_path: str,
         new_name: str,
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Rename a project document, keeping the project and its sheet
         symbols pointing at it.
@@ -560,22 +560,22 @@ def register(mcp):
     @mcp.tool()
     async def proj_project_setup(
         move_document: str = "",
-        move_to_index: Optional[int] = None,
+        move_to_index: int | None = None,
         add_search_path: str = "",
         include_subfolders: bool = False,
-        allow_port_net_names: Optional[bool] = None,
-        allow_sheet_entry_net_names: Optional[bool] = None,
-        hierarchy_mode: Optional[str] = None,
+        allow_port_net_names: bool | None = None,
+        allow_sheet_entry_net_names: bool | None = None,
+        hierarchy_mode: str | None = None,
         output_path: str = "",
-        append_sheet_number_to_local_nets: Optional[bool] = None,
-        pin_swap_by_net_label: Optional[bool] = None,
-        pin_swap_by_pin: Optional[bool] = None,
-        single_pin_nets: Optional[bool] = None,
-        auto_sheet_numbering: Optional[bool] = None,
-        class_generation: Optional[dict[str, bool]] = None,
+        append_sheet_number_to_local_nets: bool | None = None,
+        pin_swap_by_net_label: bool | None = None,
+        pin_swap_by_pin: bool | None = None,
+        single_pin_nets: bool | None = None,
+        auto_sheet_numbering: bool | None = None,
+        class_generation: dict[str, bool] | None = None,
         class_gen_document: str = "",
-        sheet_class_generation: Optional[dict[str, Any]] = None,
-        project_path: Optional[str] = None,
+        sheet_class_generation: dict[str, Any] | None = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Read, or change, a project's document order, library search
         paths, net naming options, net identifier scope, output path,
@@ -757,7 +757,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_get_options(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Get project options: output path, hierarchy mode, compiler settings.
 

@@ -53,7 +53,7 @@ def _functions() -> dict:
     src = strip_comments(LIBRARY_PAS.read_text(encoding="utf-8",
                                                errors="replace"))
     starts = [(m.group(1), m.start())
-              for m in re.finditer(r"^Function\s+(\w+)", src, re.M)]
+              for m in re.finditer(r"^Function\s+(\w+)", src, re.MULTILINE)]
     out = {}
     for i, (name, start) in enumerate(starts):
         end = starts[i + 1][1] if i + 1 < len(starts) else len(src)
@@ -90,7 +90,7 @@ def test_a_new_component_is_registered():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(set(_adders()) - REINDEX_ONLY))):
+    for _i, _v0 in enumerate(sorted(set(_adders()) - REINDEX_ONLY)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         handler = _v0
@@ -108,7 +108,7 @@ def test_mark_lib_dirty_flags_the_library_it_was_given():
     leaves the edited one clean, which cannot be distinguished from
     success afterwards.
     """
-    body = _functions()["MarkLibDirty"] if "MarkLibDirty" in _functions() else ""
+    body = _functions().get("MarkLibDirty", "")
     if not body:
         src = strip_comments(LIBRARY_PAS.read_text(encoding="utf-8",
                                                    errors="replace"))

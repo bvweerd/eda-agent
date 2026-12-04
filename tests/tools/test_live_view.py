@@ -148,7 +148,7 @@ def test_status_tells_routed_partly_and_not_started_apart(tmp_path):
     assert st["missing_connections"] == 3
     rats = live.read_board(tmp_path)["snapshot"]["rats"]
     assert len(rats) == 3 and {r[4] for r in rats} == {"HALF", "OPEN", "SELF"}
-    half = [r for r in rats if r[4] == "HALF"][0]
+    half = next(r for r in rats if r[4] == "HALF")
     assert half[:4] in ([300, 200, 600, 200], [600, 200, 300, 200]), \
         "the missing link runs from the nearest joined pad"
 

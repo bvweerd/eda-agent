@@ -16,8 +16,6 @@ Copper layers of the stack are matched to the board's in order, top down.
 
 from __future__ import annotations
 
-from typing import Optional
-
 from ...design import impedance_sizing as zs
 from ...units import OZ_TO_MILS
 from ..model import LayoutBoard
@@ -51,7 +49,7 @@ def geometry(board: LayoutBoard) -> dict[str, dict]:
     return out
 
 
-def z0(geo: dict, width: float, gap: Optional[float] = None) -> Optional[float]:
+def z0(geo: dict, width: float, gap: float | None = None) -> float | None:
     """The impedance of a ``width`` track on the layer ``geo`` describes:
     single-ended, or differential with ``gap``. None where the closed form
     gives no physical answer."""
@@ -66,7 +64,7 @@ def z0(geo: dict, width: float, gap: Optional[float] = None) -> Optional[float]:
     return se
 
 
-def width_for(geo: dict, target: float, gap: Optional[float] = None) -> Optional[float]:
+def width_for(geo: dict, target: float, gap: float | None = None) -> float | None:
     """The width that gives ``target`` ohms on the layer, or None if none can."""
     g = geo["geometry"] + ("_diff" if gap else "")
     r = zs.trace_width_for_impedance(target, g, geo["h"], dielectric_constant=geo["er"],
@@ -74,4 +72,4 @@ def width_for(geo: dict, target: float, gap: Optional[float] = None) -> Optional
     return round(r.width_mils, 2) if r.feasible else None
 
 
-__all__ = ["geometry", "z0", "width_for"]
+__all__ = ["geometry", "width_for", "z0"]

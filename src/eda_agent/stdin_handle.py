@@ -30,5 +30,5 @@ def private_stdin() -> BinaryIO:
     os.dup2(nul, 0)
     os.close(nul)
     ctypes.windll.kernel32.SetStdHandle(-10, msvcrt.get_osfhandle(0))  # STD_INPUT_HANDLE
-    sys.stdin = open(os.devnull, encoding="utf-8")
+    sys.stdin = open(os.devnull, encoding="utf-8")  # noqa: SIM115 -- lives as long as the process
     return os.fdopen(fd, "rb")

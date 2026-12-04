@@ -3,10 +3,9 @@
 """IPC envelope schema, must agree with Pascal Main.pas BuildSuccessResponse
 and BuildErrorResponseDetailed."""
 
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
-
 
 PROTOCOL_VERSION = 2
 
@@ -25,7 +24,7 @@ class IPCError(BaseModel):
 
     code: str
     message: str
-    details: Optional[Any] = None
+    details: Any | None = None
 
 
 class IPCResponse(BaseModel):
@@ -34,5 +33,5 @@ class IPCResponse(BaseModel):
     protocol_version: int = Field(default=PROTOCOL_VERSION)
     id: str
     success: bool
-    data: Optional[Any] = None
-    error: Optional[IPCError] = None
+    data: Any | None = None
+    error: IPCError | None = None

@@ -213,18 +213,9 @@ def generated_corpus(tmp_path_factory):
     """One symbol and one footprint from every installed library."""
     import re
 
-    from eda_agent.libimport.easyeda.kicad import (
-        footprint_to_kicad_mod,
-        symbol_to_kicad_sym,
-    )
-    from eda_agent.libimport.kicad.reader import (
-        read_kicad_footprint,
-        read_kicad_symbol,
-    )
-    from eda_agent.libimport.providers.kicad_local import (
-        _footprint_dir,
-        _symbol_dir,
-    )
+    from eda_agent.libimport.easyeda.kicad import footprint_to_kicad_mod, symbol_to_kicad_sym
+    from eda_agent.libimport.kicad.reader import read_kicad_footprint, read_kicad_symbol
+    from eda_agent.libimport.providers.kicad_local import _footprint_dir, _symbol_dir
 
     base = tmp_path_factory.mktemp("generated")
     sym_root, fp_root = _symbol_dir(), _footprint_dir()
@@ -243,7 +234,7 @@ def generated_corpus(tmp_path_factory):
     taken: set[str] = set()
     for lib in sorted(sym_root.glob("*.kicad_sym")):
         text = lib.read_text(encoding="utf-8", errors="replace")
-        for name in re.findall(r'^\t\(symbol "([^"]+)"', text, re.M)[:1]:
+        for name in re.findall(r'^\t\(symbol "([^"]+)"', text, re.MULTILINE)[:1]:
             comp = read_kicad_symbol(text, name=name)
             if not any(s.kind == "pin" for s in comp.symbol.shapes):
                 continue
@@ -340,10 +331,7 @@ def test_kicad_considers_our_files_already_current(kicad_cli, source_symbol,
     already current, so "was not updated" is KiCad stating that the file
     matches what it would have written itself.
     """
-    from eda_agent.libimport.easyeda.kicad import (
-        footprint_to_kicad_mod,
-        symbol_to_kicad_sym,
-    )
+    from eda_agent.libimport.easyeda.kicad import footprint_to_kicad_mod, symbol_to_kicad_sym
     from eda_agent.libimport.kicad.reader import read_kicad_footprint
     from eda_agent.libimport.providers.kicad_local import _footprint_dir
 

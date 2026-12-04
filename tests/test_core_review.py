@@ -6,8 +6,8 @@ classification, and the shared review engine. No live EDA required."""
 from __future__ import annotations
 
 from eda_agent.core.net_naming import is_ground_net, is_power_net
-from eda_agent.core.snapshot import DesignSnapshot
 from eda_agent.core.review_engine import review_snapshot
+from eda_agent.core.snapshot import DesignSnapshot
 
 
 def _snap(parts, pins, **kw):

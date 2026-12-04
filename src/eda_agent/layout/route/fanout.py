@@ -71,7 +71,7 @@ def find_bgas(board: LayoutBoard, min_balls: int = 16) -> list[BGA]:
         xs = np.array([board.pads[i].x for i in idx])
         ys = np.array([board.pads[i].y for i in idx])
         rot = board.pads[idx[0]].rotation
-        if abs((rot % 90.0)) > 0.01 and abs((rot % 90.0) - 90.0) > 0.01:
+        if abs(rot % 90.0) > 0.01 and abs((rot % 90.0) - 90.0) > 0.01:
             continue    # a lattice at an angle: not handled yet
         ux = np.unique(np.round(xs, 2))
         uy = np.unique(np.round(ys, 2))
@@ -357,7 +357,7 @@ def _dogbone(ctx, i: int) -> bool:
         out = outward(pad, centre)
     perp = (-out[1], out[0])
     dirs = [out, perp, (-perp[0], -perp[1]), _rot(out, 45.0), _rot(out, -45.0)]
-    width = min(ctx.width(net), min(pad.copper[0].w, pad.copper[0].h))
+    width = min(ctx.width(net), pad.copper[0].w, pad.copper[0].h)
     lane = ctx.lane_depth(i)
     # Every place a via could go, cheapest first: a short stub, the
     # preferred style, the axis before the other directions, and a via
@@ -467,7 +467,7 @@ def _stub_to(ctx, q: int, e: int) -> bool:
     elif u[0] * dx + u[1] * dy < 0:
         u = (-u[0], -u[1])
     esh = ep.shape_on(layer)
-    width = min(ctx.width(pin.net), min(pin.copper[0].w, pin.copper[0].h))
+    width = min(ctx.width(pin.net), pin.copper[0].w, pin.copper[0].h)
     reach = 2.0 * max(pin.copper[0].w, pin.copper[0].h) + r.c
     step = r.pitch / 4
     d = 0.0

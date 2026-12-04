@@ -11,10 +11,16 @@ tools. tools/folds.py builds the family tools from these tables.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
-__all__ = ["FOLDS", "HIDDEN", "FOLDED_BATCH", "Fold", "built_members",
-           "call_form", "reach_of"]
+__all__ = [
+    "FOLDED_BATCH",
+    "FOLDS",
+    "HIDDEN",
+    "Fold",
+    "built_members",
+    "call_form",
+    "reach_of",
+]
 
 
 @dataclass(frozen=True)
@@ -131,7 +137,7 @@ def built_members(fold_name: str) -> dict[str, str]:
     return dict(_BUILT.get(fold_name, {}))
 
 
-def _fold_of(name: str) -> Optional[tuple[str, str]]:
+def _fold_of(name: str) -> tuple[str, str] | None:
     """(fold name, kind) for a member tool, or None."""
     for fold_name, fold in FOLDS.items():
         for kind, member in fold.members.items():
@@ -143,7 +149,7 @@ def _fold_of(name: str) -> Optional[tuple[str, str]]:
     return None
 
 
-def reach_of(name: str) -> Optional[str]:
+def reach_of(name: str) -> str | None:
     """How an unadvertised tool is reached, or None for an advertised one."""
     found = _fold_of(name)
     if found:

@@ -325,7 +325,7 @@ def test_lga_renamed_grid_and_pin1_corner():
     assert [p[n].x > 0 for n in "1234"] == [True] * 4
     assert p["1"].y > p["2"].y > p["3"].y > p["4"].y
     assert p["5"].x < 0 and p["5"].y < p["8"].y
-    outline = [g for g in m.layer("assembly") if isinstance(g, Polygon)][0]
+    outline = next(g for g in m.layer("assembly") if isinstance(g, Polygon))
     x1 = max(x for x, _ in outline.points)
     y1 = max(y for _, y in outline.points)
     assert (x1, y1) not in outline.points            # top right chamfered

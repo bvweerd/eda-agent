@@ -11,9 +11,13 @@ from __future__ import annotations
 
 import copy
 
-from eda_agent.design.landpattern.live import (compare_live, layer_roles,
-                                               model_from_live, role_summary,
-                                               silk_over_copper)
+from eda_agent.design.landpattern.live import (
+    compare_live,
+    layer_roles,
+    model_from_live,
+    role_summary,
+    silk_over_copper,
+)
 from eda_agent.design.landpattern.model import Circle
 from eda_agent.design.landpattern.svg import render_svg
 

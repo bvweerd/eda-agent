@@ -41,7 +41,9 @@ def test_prompt_text_embeds_requirement():
 
 def test_guide_tool_and_prompt_registered():
     import asyncio
+
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_all_tools
 
     m = FastMCP("t")

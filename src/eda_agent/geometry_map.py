@@ -24,9 +24,10 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from itertools import product
-from typing import Any, Iterable, Optional
+from typing import Any
 
 COORD_PER_MIL = 10000
 
@@ -49,10 +50,10 @@ class Dump:
     layers: dict = field(default_factory=dict)    # id -> name
     # The walk a narrowed dump used: (kinds, layer); None for the whole board.
     # The apply pass must walk the same set, so its ordinals count the same.
-    walk: Optional[tuple] = None
+    walk: tuple | None = None
 
 
-def _int(text: str) -> Optional[int]:
+def _int(text: str) -> int | None:
     try:
         return int(text)
     except ValueError:
@@ -121,7 +122,7 @@ class LayerResolver:
             self.by_name.setdefault(_norm_layer(name), lid)
         self.names = sorted(layers.values())
 
-    def __call__(self, layer: Any) -> Optional[int]:
+    def __call__(self, layer: Any) -> int | None:
         if isinstance(layer, int):
             return layer
         return self.by_name.get(_norm_layer(layer))
@@ -151,7 +152,7 @@ def _arc_fits(cx: Any, cy: Any, r: Any) -> None:
         _mil(abs(float(c)) + abs(float(r)))
 
 
-def _refuse(rep: "KindReport", i: int, exc: Exception, usage: str) -> None:
+def _refuse(rep: KindReport, i: int, exc: Exception, usage: str) -> None:
     """Count a refused entry, naming the value when it was out of range."""
     rep.refused += 1
     if isinstance(exc, OutOfRange):
@@ -264,7 +265,7 @@ def _settle(report: KindReport, picks: dict, pending: dict, entries: list) -> di
     return chosen
 
 
-def _segments_lines(segments: Iterable, report: KindReport, index: int) -> Optional[list]:
+def _segments_lines(segments: Iterable, report: KindReport, index: int) -> list | None:
     lines = []
     for seg in segments:
         try:
@@ -664,8 +665,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
                 size, hole = _mil(e["size"]), _mil(e["hole"])
                 assert 0 < hole < size
                 x, y = _mil(e["x"]), _mil(e["y"])
-                out.setdefault("C", []).append((i, "C\tV\tMultiLayer\t{}\t{}\t{}\t{}\t{}".format(
-                    size, x, y, hole, net)))
+                out.setdefault("C", []).append((i, f"C\tV\tMultiLayer\t{size}\t{x}\t{y}\t{hole}\t{net}"))
                 rep.matched += 1
                 continue
             layer = str(e["layer"]).strip()
@@ -739,7 +739,7 @@ def build_edits(geometry_map: dict, dump: Dump, tolerance_mil: float = 0.01,
     ordered = []
     if dump.walk:
         # The narrowed walk goes first: the apply pass walks the same set.
-        ordered.append("W\t%s\t%s" % dump.walk)
+        ordered.append("W\t{}\t{}".format(*dump.walk))
     for kind in "TAVXFRPOC":
         for _o, text in sorted(out.get(kind, []), key=lambda t: t[0]):
             ordered.extend(text.split("\n"))

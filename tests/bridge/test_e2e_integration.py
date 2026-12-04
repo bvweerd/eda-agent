@@ -18,11 +18,10 @@ from pathlib import Path
 
 import pytest
 
-from tests.altium_simulator import AltiumSimulator, SIM_PROTOCOL_VERSION
-from tests.conftest import wait_until
-from eda_agent.bridge.altium_bridge import AltiumBridge, CommandRequest, PROTOCOL_VERSION
+from eda_agent.bridge.altium_bridge import PROTOCOL_VERSION
 from eda_agent.bridge.exceptions import AltiumCommandError
-
+from tests.altium_simulator import SIM_PROTOCOL_VERSION, AltiumSimulator
+from tests.conftest import wait_until
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -165,7 +164,7 @@ class TestEncoding:
         while time.monotonic() < deadline:
             if response_path.exists():
                 try:
-                    with open(response_path, "r", encoding="utf-8") as f:
+                    with open(response_path, encoding="utf-8") as f:
                         data = json.load(f)
                     break
                 except (json.JSONDecodeError, UnicodeDecodeError):

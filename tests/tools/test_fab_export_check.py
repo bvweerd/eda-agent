@@ -73,7 +73,7 @@ def test_every_fab_answers_a_two_layer_board():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list([v['vendor'] for v in fab_library.list_vendors()])):
+    for _i, _v0 in enumerate([v['vendor'] for v in fab_library.list_vendors()]):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         vendor = _v0
@@ -134,7 +134,7 @@ def _tools(monkeypatch, stats, checks_off=""):
                 if params["project_path"].startswith(r"C:\work"):
                     return [{"file_path": _BOARD}, {"file_path": _JOB}]
                 return [{"file_path": r"C:\other\Other.PcbDoc"}]
-            if command in ("pcb.focus_board",):
+            if command == "pcb.focus_board":
                 return {"success": True}
             return {"success": True}
 

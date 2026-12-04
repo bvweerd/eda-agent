@@ -26,7 +26,7 @@ def _routine(code, name):
     body = code[start.start():start.start() + end.end()]
     # comments out, strings kept
     return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.S)
+                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 # ---------------------------------------------------------------- the type
@@ -73,7 +73,7 @@ def test_every_spelling_resolves_through_the_real_resolver(tmp_path):
     got = dict(line.split("|") for line in subprocess.run(
         [str(exe)], capture_output=True, text=True).stdout.splitlines())
     want = got.pop("want")
-    assert got == {w: want for w in spellings}
+    assert got == dict.fromkeys(spellings, want)
 
 
 def test_the_client_takes_it_for_a_board_type():
@@ -90,7 +90,7 @@ def test_the_array_fields_belong_to_the_array_only():
     gen = _code("PCBGeneric.pas")
     owner = _routine(gen, "ExtraPCBPropertyOwner")
     for f in FIELDS:
-        assert re.search(rf"PropName = '{f}'[^;]*Then Result := 10", owner, flags=re.S), f
+        assert re.search(rf"PropName = '{f}'[^;]*Then Result := 10", owner, flags=re.DOTALL), f
     fits = _routine(gen, "ExtraPCBPropertyFits")
     assert re.search(r"\(Owner = 10\) And \(Oid = eEmbeddedBoardObject\)", fits)
 
@@ -115,8 +115,8 @@ def test_a_bad_count_spacing_or_path_is_refused_before_anything_is_written():
     assert re.search(r"'ColSpacing'\)\)\s+And\s+\(F <= 0\)\s+Then Exit", guards)
     assert "MilsToCoordF(F)" in branch[first_write:]
     kinds = _routine(_code("PCBGeneric.pas"), "PCBSetExtra")
-    assert re.search(r"IsText :=[^;]*'DocumentPath'", kinds, flags=re.S)
-    assert re.search(r"IsInt :=[^;]*'RowCount'[^;]*'ColCount'", kinds, flags=re.S)
+    assert re.search(r"IsText :=[^;]*'DocumentPath'", kinds, flags=re.DOTALL)
+    assert re.search(r"IsInt :=[^;]*'RowCount'[^;]*'ColCount'", kinds, flags=re.DOTALL)
 
 
 def test_the_pitch_is_a_length():

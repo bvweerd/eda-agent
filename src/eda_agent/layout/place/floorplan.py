@@ -46,12 +46,12 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ...units import MILS_PER_MM
 from .. import geom
 from ..route.grid import GridSpec, fill_polygon, shape_distance
 from .blocks import ROLE_ORDER, Block, Netlist, find_blocks, natural, supply_nets
 from .compose import Layout, Shapes, compose
 from .placer import BIG_NET, TURNS
-from ...units import MILS_PER_MM
 
 MM = MILS_PER_MM
 #: Parts are snapped to this lattice, mils.
@@ -299,7 +299,7 @@ class Floorplan:
         inside = fill_polygon(spec, [self.board.outline] + list(self.board.cutouts))
         dist = distance_transform_edt(np.pad(inside, 1))[1:-1, 1:-1]
         inside &= dist * fc > max(self.pl.edge_margin, 0.0) + fc / 2
-        occ = {s: ~inside for s in SIDES}
+        occ = dict.fromkeys(SIDES, ~inside)
         half = 0.71 * fc
         for pad in self.board.pads:
             if pad.comp:
@@ -391,7 +391,7 @@ class Floorplan:
         # The open sides, each of them alone, then any side: the first
         # whose columns land on nothing already there (another connector's
         # parts, a fixed part beside it), else the one that lands on least.
-        trials = [found] + ([s for s in found] if len(found) > 1 else []) + \
+        trials = [found] + (list(found) if len(found) > 1 else []) + \
             (["RTLB"] if found != "RTLB" else [])
         best = None
         for sides in trials:
@@ -550,7 +550,7 @@ class Floorplan:
     def _next(self, todo: list[int]) -> int:
         """The block most wired to what is placed (fixed parts included),
         then the largest."""
-        pull = {k: 0.0 for k in todo}
+        pull = dict.fromkeys(todo, 0.0)
         for net in self.nets:
             terms = [self._terminal(c, p) for c, p in net]
             fixed = sum(1 for t in terms if t[0] == "f")

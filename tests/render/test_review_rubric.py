@@ -12,7 +12,7 @@ def test_schematic_rubric_shape():
     assert g["rubric"], "schematic rubric must be non-empty"
     assert g["loop_protocol"], "loop protocol must be present"
     for item in g["rubric"]:
-        assert "check" in item and item["check"]
+        assert item.get("check")
         assert "audits" in item and isinstance(item["audits"], list)
 
 

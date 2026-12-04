@@ -29,23 +29,23 @@ def _dimension_branch():
 
 def _member(member):
     branch = _dimension_branch()
-    m = re.search(r"PropName = '%s' Then\s*Begin(.*?)End\s*Else" % member, branch, re.S)
-    assert m, "%s is not written in a Begin ... End block of its own" % member
+    m = re.search(rf"PropName = '{member}' Then\s*Begin(.*?)End\s*Else", branch, re.DOTALL)
+    assert m, f"{member} is not written in a Begin ... End block of its own"
     return m.group(1)
 
 
 def test_each_text_is_written_then_read_back():
     for member in _TEXTS:
         block = _member(member)
-        write = block.index("Dim.%s := Value;" % member)
-        check = block.index("If Dim.%s <> Value Then" % member)
+        write = block.index(f"Dim.{member} := Value;")
+        check = block.index(f"If Dim.{member} <> Value Then")
         assert write < check, member
 
 
 def test_a_value_altium_did_not_keep_is_refused():
     for member in _TEXTS:
         block = _member(member)
-        after = block[block.index("If Dim.%s <> Value Then" % member):]
+        after = block[block.index(f"If Dim.{member} <> Value Then"):]
         assert re.search(r"Result := -1;\s*Exit;", after), member
 
 

@@ -70,8 +70,8 @@ def test_standard_footprint_tracks_keep_fractional_mils(monkeypatch):
 
     bridge = _Recorder()
     tools = _library_tools(monkeypatch, bridge)
-    kw = dict(pitch=59.055, pad_w=31.496, pad_h=39.37, body_w=78.74,
-              body_h=49.213, courtyard=9.843)
+    kw = {"pitch": 59.055, "pad_w": 31.496, "pad_h": 39.37, "body_w": 78.74,
+              "body_h": 49.213, "courtyard": 9.843}
     asyncio.run(tools["lib_create_standard_footprint"](
         name="R_1206", family="chip", pin_count=2, **kw))
     tracks = next(p for c, p in bridge.calls

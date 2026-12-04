@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import pytest
 
+from eda_agent import footprint_export
 from eda_agent.tools import library
 from tests.support import REPO
 
@@ -143,10 +144,10 @@ def test_a_body_listed_twice_is_moved_once():
 def _saved(monkeypatch, bodies):
     async def export(bridge, path, name):
         if bodies is None:
-            raise library.footprint_export.ExportFailed("no export")
+            raise footprint_export.ExportFailed("no export")
         return {"Primitives": []}
-    monkeypatch.setattr(library.footprint_export, "read_export", export)
-    monkeypatch.setattr(library.footprint_export, "body_models", lambda export: bodies)
+    monkeypatch.setattr(footprint_export, "read_export", export)
+    monkeypatch.setattr(footprint_export, "body_models", lambda export: bodies)
 
 
 @pytest.mark.asyncio

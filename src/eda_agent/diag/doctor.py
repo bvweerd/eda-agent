@@ -15,8 +15,8 @@ any naming scheme.
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Optional, Sequence
 
 from eda_agent.diag.checks import Check, Severity, Status
 from eda_agent.diag.health import run_health_checks
@@ -57,7 +57,7 @@ def _altium_process_running() -> Check:
     )
 
 
-def _ping_altium() -> Optional[dict]:
+def _ping_altium() -> dict | None:
     """Send a ping. Returns the response dict, or None on any failure."""
     try:
         from eda_agent.bridge import get_bridge
@@ -67,7 +67,7 @@ def _ping_altium() -> Optional[dict]:
         return None
 
 
-def _check_script_responsive(ping: Optional[dict]) -> Check:
+def _check_script_responsive(ping: dict | None) -> Check:
     if ping is None:
         return Check(
             name="DelphiScript polling loop responsive",
@@ -85,7 +85,7 @@ def _check_script_responsive(ping: Optional[dict]) -> Check:
     )
 
 
-def _check_script_version_match(ping: Optional[dict]) -> Check:
+def _check_script_version_match(ping: dict | None) -> Check:
     if ping is None:
         return Check(
             name="script version match",
@@ -239,7 +239,7 @@ def _check_lib_paths(library_paths: Sequence[str]) -> list[Check]:
     return checks
 
 
-def run_doctor_checks(library_paths: Optional[Sequence[str]] = None) -> list[Check]:
+def run_doctor_checks(library_paths: Sequence[str] | None = None) -> list[Check]:
     """Compose health + Altium-side preflight."""
     checks: list[Check] = []
 

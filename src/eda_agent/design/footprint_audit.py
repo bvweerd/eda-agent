@@ -30,7 +30,7 @@ but a wrong pitch does not.
 from __future__ import annotations
 
 import math
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -42,7 +42,7 @@ def pad_position_mm(row: dict) -> tuple[float, float]:
     need not be centred on; ``copper_x_mm``/``copper_y_mm`` are the copper
     centre, used when the read carries them. A datasheet gives copper.
     """
-    def num(key: str) -> Optional[float]:
+    def num(key: str) -> float | None:
         try:
             value = row.get(key)
             return None if value is None else float(value)
@@ -160,9 +160,9 @@ def copper_clearance_findings(pads: list[dict],
 
 
 __all__ = [
+    "MIN_PAD_GAP_MM",
     "AuditFinding",
     "LandPatternSpec",
-    "MIN_PAD_GAP_MM",
     "SpecPad",
     "SpecSource",
     "audit_footprint_against_spec",
@@ -200,14 +200,14 @@ class SpecPad(BaseModel):
     y: float
     w: float = Field(gt=0)
     h: float = Field(gt=0)
-    shape: Optional[str] = Field(
+    shape: str | None = Field(
         default=None,
         description=(
             "round | rectangular | roundrectangle | octagonal. None = "
             "don't check shape for this pad."
         ),
     )
-    hole: Optional[float] = Field(
+    hole: float | None = Field(
         default=None,
         description="Drill diameter, mm. None/0 = SMD pad.",
     )
@@ -229,7 +229,7 @@ class LandPatternSpec(BaseModel):
 
     source: SpecSource
     pads: list[SpecPad] = Field(default_factory=list)
-    dual_row: Optional[dict[str, Any]] = Field(
+    dual_row: dict[str, Any] | None = Field(
         default=None,
         description=(
             "{count, pitch, span, pad_w, pad_h, shape?} -- count is "
@@ -238,7 +238,7 @@ class LandPatternSpec(BaseModel):
             "quad uses pad_w the other way, along the row."
         ),
     )
-    quad: Optional[dict[str, Any]] = Field(
+    quad: dict[str, Any] | None = Field(
         default=None,
         description=(
             "{count, pitch, span_x, span_y, pad_w, pad_h, shape?} -- "
@@ -249,7 +249,7 @@ class LandPatternSpec(BaseModel):
             "dual_row, where pad_w runs across it)."
         ),
     )
-    thermal_pad: Optional[SpecPad] = Field(
+    thermal_pad: SpecPad | None = Field(
         default=None,
         description="Exposed pad, usually named after the last pin + 1.",
     )
@@ -258,7 +258,7 @@ class LandPatternSpec(BaseModel):
     # Paste policy the datasheet/assembly note prescribes for the
     # thermal pad: full aperture ('full') or segmented windows
     # ('windowed'). Signal pads are expected rule-driven full paste.
-    thermal_paste: Optional[str] = None
+    thermal_paste: str | None = None
 
 
 def expand_spec_pads(spec: LandPatternSpec) -> list[SpecPad]:
@@ -343,9 +343,9 @@ class AuditFinding(BaseModel):
     check: str
     severity: str  # "error" | "warning"
     message: str
-    pad: Optional[str] = None
-    expected: Optional[str] = None
-    actual: Optional[str] = None
+    pad: str | None = None
+    expected: str | None = None
+    actual: str | None = None
 
 
 def _centroid(pts: list[tuple[float, float]]) -> tuple[float, float]:

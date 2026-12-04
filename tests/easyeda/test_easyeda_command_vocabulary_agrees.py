@@ -100,7 +100,7 @@ def test_the_deliberate_orphans_still_exist():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_INTENTIONAL_ORPHANS.items()))):
+    for _i, _v0 in enumerate(sorted(_INTENTIONAL_ORPHANS.items())):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values
         command, reason = _v0

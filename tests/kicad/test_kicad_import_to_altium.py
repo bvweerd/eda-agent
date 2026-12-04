@@ -264,7 +264,7 @@ def test_every_step_is_a_real_tool_call(project):
 
 # --- board -----------------------------------------------------------------------
 
-from eda_agent.convert.kicad_altium import board as B  # noqa: E402
+from eda_agent.convert.kicad_altium import board as B
 
 
 def _outline_board() -> dict:
@@ -367,9 +367,9 @@ def test_every_board_step_is_a_real_tool_call(tmp_path):
 
 # --- the library check: Altium's symbols and footprints against KiCad's ----------
 
-from eda_agent.convert.kicad_altium import verify as V  # noqa: E402
-from eda_agent.libimport.easyeda.altium import build_altium_plan  # noqa: E402
-from eda_agent.libimport.kicad.reader import read_kicad_footprint, read_kicad_symbol  # noqa: E402
+from eda_agent.convert.kicad_altium import verify as V
+from eda_agent.libimport.easyeda.altium import build_altium_plan
+from eda_agent.libimport.kicad.reader import read_kicad_footprint, read_kicad_symbol
 
 _ARC_SYMBOL = """(symbol "L:ARC"
 	(symbol "ARC_1_1"
@@ -537,9 +537,10 @@ def test_a_filled_body_goes_in_before_the_pins_so_their_names_show():
 
 
 def test_a_part_in_several_units_is_stamped_once():
-    unit = lambda u: {"reference": "U4", "lib_id": "L:X", "unit": u, "angle_deg": 0,
-                      "position_mm": [10, 10], "pins": [{"number": str(u)}],
-                      "properties": {"MPN": "X1"}}
+    def unit(u):
+        return {"reference": "U4", "lib_id": "L:X", "unit": u, "angle_deg": 0,
+                          "position_mm": [10, 10], "pins": [{"number": str(u)}],
+                          "properties": {"MPN": "X1"}}
     sheet = {"paper_mm": [297.0, 210.0], "parts": [unit(1), unit(2)], "power": [],
              "wires": [], "junctions": [], "no_connects": [], "labels": [], "sheets": []}
     steps = P.sheet_plan(sheet, {"L:X": "X"}, "s.SchLib", {}, "x.SchDoc", {})["steps"]
@@ -656,7 +657,9 @@ def test_a_part_keeps_kicads_designator_and_comment_text():
 
 def test_place_components_passes_the_texts_on(monkeypatch):
     import asyncio
+
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import pcb as pcb_tools
 
     sent = {}
@@ -715,6 +718,7 @@ def test_footprints_are_linked_after_every_symbol_in_one_row(project):
 
 def test_a_list_of_links_reads_each_footprint_once(monkeypatch):
     import asyncio
+
     from eda_agent.tools import library as L
 
     sent = []

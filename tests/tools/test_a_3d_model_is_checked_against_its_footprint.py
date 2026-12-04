@@ -119,8 +119,8 @@ def test_the_picture_is_drawn(tmp_path):
 
 
 def test_the_tool_is_registered_as_one_that_needs_no_editor():
-    from eda_agent.tools import footprint as fp_tools
     from eda_agent.catalog.metadata import _OFFLINE_BY_NAME
+    from eda_agent.tools import footprint as fp_tools
     from eda_agent.tools.registry import ToolRegistry
 
     registry = ToolRegistry()

@@ -31,13 +31,13 @@ draws a plausible-looking schematic.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from .plan import DesignPlan, PartStatus
 
 __all__ = [
-    "EmittedCall",
     "EasyEdaPlan",
+    "EmittedCall",
     "emit_easyeda_plan",
     "emit_template_connections",
 ]
@@ -88,7 +88,7 @@ class EasyEdaPlan:
     #: a caller can see the sequence is a stage rather than the whole
     #: job without having to read the note.
     nets_pending: int = 0
-    next_step: Optional[str] = None
+    next_step: str | None = None
 
     @property
     def runnable(self) -> bool:
@@ -112,7 +112,7 @@ class EasyEdaPlan:
         }
 
 
-def _library_uuid(ref: dict) -> Optional[str]:
+def _library_uuid(ref: dict) -> str | None:
     """The library uuid from a resolution entry, either spelling.
 
     ``lib.search_devices`` answers with ``libraryUuid``, because that is
@@ -129,7 +129,7 @@ def _library_uuid(ref: dict) -> Optional[str]:
     return ref.get("library_uuid") or ref.get("libraryUuid")
 
 
-def _search_terms(part: Any) -> Optional[str]:
+def _search_terms(part: Any) -> str | None:
     """What to search the EasyEDA library for, for one part.
 
     MPN first: it identifies one physical part, and it is what the
@@ -147,8 +147,8 @@ def _search_terms(part: Any) -> Optional[str]:
 def emit_easyeda_plan(
     plan: DesignPlan,
     *,
-    placements: Optional[dict[str, tuple[float, float, float]]] = None,
-    resolved_parts: Optional[dict[str, dict[str, str]]] = None,
+    placements: dict[str, tuple[float, float, float]] | None = None,
+    resolved_parts: dict[str, dict[str, str]] | None = None,
 ) -> EasyEdaPlan:
     """Emit the EasyEDA call sequence for ``plan``.
 

@@ -27,7 +27,6 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Optional
 
 from ..noconsole import no_window
 
@@ -55,7 +54,7 @@ INSTALL_OFFERS = {
 }
 
 
-def find_ngspice() -> Optional[str]:
+def find_ngspice() -> str | None:
     for name in NGSPICE_NAMES:
         path = shutil.which(name)
         if path:
@@ -68,7 +67,7 @@ def find_ngspice() -> Optional[str]:
     return None
 
 
-def find_ltspice() -> Optional[str]:
+def find_ltspice() -> str | None:
     """LTspice 24 (Analog Devices) or XVII (Linear), per-user or system
     install, or the file EDA_AGENT_LTSPICE_EXE names."""
     import os
@@ -130,14 +129,14 @@ def simulator_backends() -> dict:
 
 
 def run_deck(deck: str, outputs: tuple[str, ...] = (), timeout: float = 120,
-             ngspice: Optional[str] = None) -> dict:
+             ngspice: str | None = None) -> dict:
     """Run a deck in batch mode in a scratch folder; return the text of the
     files its .control block writes (``outputs``) with the log."""
     exe = ngspice or find_ngspice()
     if not exe:
         return {"ok": False, "reason": "ngspice is not installed",
                 "install_offer": INSTALL_OFFERS["ngspice"]}
-    from .deck_runner import unsafe_control     # it imports this module
+    from .deck_runner import unsafe_control  # it imports this module
     refused = unsafe_control(deck, Path(tempfile.gettempdir()))
     if refused:
         return {"ok": False, "reason": "the deck was not run", "problems": refused}
@@ -223,7 +222,7 @@ def stability_margins(freqs: list[float], gain: list[complex]) -> dict:
 def loop_gain(netlist: str, driver_node: str, load_node: str,
               f_start: float = 1.0, f_stop: float = 100e6,
               points_per_decade: int = 40, timeout: float = 120,
-              ngspice: Optional[str] = None) -> dict:
+              ngspice: str | None = None) -> dict:
     """Loop gain at a break between ``driver_node`` (the output that drives
     the loop) and ``load_node`` (everything it drives). The netlist must
     already have the driver's pin on ``driver_node`` and the rest of the

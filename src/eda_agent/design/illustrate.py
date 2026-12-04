@@ -10,7 +10,7 @@ module is cheap and headless-safe.
 
 from __future__ import annotations
 
-from typing import Mapping, Optional, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def placement_png(
@@ -21,8 +21,8 @@ def placement_png(
     path: str,
     *,
     title: str = "",
-    rotations: Optional[Mapping[str, float]] = None,
-    sides: Optional[Mapping[str, int]] = None,
+    rotations: Mapping[str, float] | None = None,
+    sides: Mapping[str, int] | None = None,
     report=None,
 ) -> str:
     """Draw a PCB placement (board outline, courtyards, net stars).

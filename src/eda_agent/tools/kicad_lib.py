@@ -14,14 +14,26 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from ..bridge.kicad_bridge import KiCadApiError, KiCadNotReachableError, get_kicad_bridge
 from ..core import kicad_libtables as libtables
 from ..core.kicad_sch_doc import _at, _reindent, lib_pins
-from ..core.kicad_sexpr_edit import (all_of, cut, find_children, first, forms,
-                                     insert_before_close, new_uuid, num, parse, q,
-                                     read_file, write_file)
+from ..core.kicad_sexpr_edit import (
+    all_of,
+    cut,
+    find_children,
+    first,
+    forms,
+    insert_before_close,
+    new_uuid,
+    num,
+    parse,
+    q,
+    read_file,
+    write_file,
+)
 
 RELOAD_NOTE = ("Written to the library file. An open symbol or footprint editor does not "
                "reload it; reopen the library there to see it.")
@@ -49,7 +61,7 @@ def _project_dir() -> str:
         return ""
 
 
-def _cli() -> Optional[str]:
+def _cli() -> str | None:
     try:
         return get_kicad_bridge().kicad_cli_path()
     except KiCadNotReachableError:  # the tables still resolve, without the bundled paths
@@ -644,11 +656,11 @@ def register_kicad_lib_tools(mcp) -> None:
 
     @mcp.tool()
     async def kicad_lib_set_footprint_properties(library: str, name: str,
-                                                 description: Optional[str] = None,
-                                                 tags: Optional[str] = None,
-                                                 mounting: Optional[str] = None,
-                                                 add_models: Optional[list[dict[str, Any]]] = None,
-                                                 remove_models: Optional[list[str]] = None
+                                                 description: str | None = None,
+                                                 tags: str | None = None,
+                                                 mounting: str | None = None,
+                                                 add_models: list[dict[str, Any]] | None = None,
+                                                 remove_models: list[str] | None = None
                                                  ) -> dict[str, Any]:
         """Set a library footprint's description, tags, mounting (smd,
         through_hole, unspecified), and 3D models: add_models [{path,

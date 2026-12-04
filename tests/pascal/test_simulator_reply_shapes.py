@@ -109,7 +109,7 @@ def _pascal_bodies() -> dict[str, dict[str, str]]:
         text = path.read_text(encoding="latin-1")
         starts = [(m.start(), m.group(1)) for m in
                   re.finditer(r"^(?:Function|Procedure)\s+(\w+)", text,
-                              re.M)]
+                              re.MULTILINE)]
         table: dict[str, str] = {}
         for i, (pos, fname) in enumerate(starts):
             end = starts[i + 1][0] if i + 1 < len(starts) else len(text)

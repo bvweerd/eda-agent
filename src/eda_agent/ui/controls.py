@@ -33,7 +33,6 @@ from __future__ import annotations
 import ctypes
 import time
 from ctypes import POINTER, byref, c_long, wintypes
-from typing import Optional
 
 from . import windows as win
 from .captions import plain
@@ -170,7 +169,7 @@ def describe_all(window) -> list:
     return out
 
 
-def find(window, label: str, role: Optional[str] = None):
+def find(window, label: str, role: str | None = None):
     """One control by its visible label, ignoring & , case and chrome.
 
     Matching on the label rather than an index is the same choice made
@@ -756,11 +755,10 @@ def set_cell(hwnd: int, row_name: str, column: str, text: str,
 
     # Put the cell into edit mode. A grid that answers the default action
     # opens its editor without the pointer moving; otherwise click it.
-    if not _default_action(cell):
-        if not _click_node(cell, hwnd):
-            return {"ok": False, "reason": (
-                "that cell has no screen rectangle and refused its default "
-                "action, so there is no way to start editing it")}
+    if not _default_action(cell) and not _click_node(cell, hwnd):
+        return {"ok": False, "reason": (
+            "that cell has no screen rectangle and refused its default "
+            "action, so there is no way to start editing it")}
 
     focused = win32gui.GetFocus()
     if not focused:

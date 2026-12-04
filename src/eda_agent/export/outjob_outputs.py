@@ -9,7 +9,8 @@ so the board is checked against the fab first.
 """
 from __future__ import annotations
 
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 #: Output types a fab builds the bare board from.
 FAB_OUTPUT_TYPES = ("gerber", "gerber x2", "nc drill", "odb", "odb++", "ipc2581")

@@ -14,7 +14,6 @@ Altium refuses.
 from __future__ import annotations
 
 import asyncio
-import typing
 from types import SimpleNamespace
 
 import pytest
@@ -53,13 +52,13 @@ class _Bridge:
 
 def _server(bridge):
     from eda_agent.server import _CompactFastMCP
-    from eda_agent.tools.folds import FoldingServer
     from eda_agent.tools import register_meta_tools
+    from eda_agent.tools.folds import FoldingServer
     server = _CompactFastMCP("target-test")
     mcp = FoldingServer(server)
 
     @mcp.tool()
-    async def pcb_count_vias(layer: typing.Optional[str] = None) -> dict:
+    async def pcb_count_vias(layer: str | None = None) -> dict:
         await bridge.send_command_async("generic.get_object_count",
                                         {"object_type": "via"})
         return {"count": 3}

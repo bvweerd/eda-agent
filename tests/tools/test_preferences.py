@@ -266,7 +266,7 @@ _DISPATCH_UNITS = {"Application": "application", "Project": "project",
 def _every_dispatched_command() -> list[tuple[str, dict]]:
     commands = []
     for unit, category in _DISPATCH_UNITS.items():
-        for verb in sorted(set(re.findall(r"^\s+'(\w+)':", _code(f"{unit}.pas"), flags=re.M))):
+        for verb in sorted(set(re.findall(r"^\s+'(\w+)':", _code(f"{unit}.pas"), flags=re.MULTILINE))):
             commands.append((f"{category}.{verb}", {}))
     assert len(commands) > 300, "the dispatch scan found almost nothing"
     return commands
@@ -310,7 +310,7 @@ def test_every_deleting_verb_in_the_dispatch_tables_is_caught():
     verbs = set()
     for unit in ("Application", "Project", "Library", "Generic", "PCB", "Audit"):
         verbs |= set(re.findall(r"^\s+'((?:delete|remove)_\w+|batch_delete)':",
-                                _code(f"{unit}.pas"), flags=re.M))
+                                _code(f"{unit}.pas"), flags=re.MULTILINE))
     from eda_agent import safety
     assert len(verbs) >= 15, verbs
     assert all(safety.command_deletes(f"x.{v}") for v in verbs)

@@ -9,7 +9,6 @@ import json
 
 from mcp.server.fastmcp import FastMCP
 
-import eda_agent.tools.library as lib
 from eda_agent.tools import register_all_tools
 
 

@@ -5,11 +5,7 @@
 from __future__ import annotations
 
 from eda_agent.design import illustrate as ill
-from eda_agent.design.pcb_placement import (
-    ConstructOptions,
-    DesignRules,
-    construct_placement,
-)
+from eda_agent.design.pcb_placement import ConstructOptions, DesignRules, construct_placement
 from eda_agent.placement import PlaceComp, PlaceNet, PlacePin
 
 

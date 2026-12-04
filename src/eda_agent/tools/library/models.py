@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import math
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ... import footprint_export
 from ...bridge import get_bridge
@@ -38,9 +38,9 @@ def register(mcp):
         source: str,
         output_dir: str = "",
         replace_existing: bool = True,
-        terminals: Optional[dict[str, Any]] = None,
-        drawing: Optional[dict[str, Any]] = None,
-        groups: Optional[dict[str, list[dict[str, Any]]]] = None,
+        terminals: dict[str, Any] | None = None,
+        drawing: dict[str, Any] | None = None,
+        groups: dict[str, list[dict[str, Any]]] | None = None,
         review: bool = True,
     ) -> dict[str, Any]:
         """Build a STEP model from the datasheet drawing and link it to a
@@ -118,14 +118,13 @@ def register(mcp):
                     return {"ok": False, "problems": problems}
             else:
                 plan.solids.extend(extra)
-                plan.height = round(max(plan.height, max(
-                    models3d._top(x) for x in extra)), 6)
+                plan.height = round(max(plan.height, *(models3d._top(x) for x in extra)), 6)
             placed = len(extra)
         strips = models3d.strip_terminals(plan.solids, lands)
         if strips:
             return {"ok": False, "problems": strips}
         from ...preferences import check_on, check_skipped
-        dims: Optional[dict[str, Any]] = None
+        dims: dict[str, Any] | None = None
         if check_on("model_body"):
             from ...design.model_drawing import check_model_dims
             dims = check_model_dims(plan.solids, drawing or {})
@@ -367,7 +366,7 @@ def register(mcp):
     @mcp.tool()
     async def lib_auto_link_3d_models(
         model_dir: str,
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
     ) -> dict[str, Any]:
         """Batch-link STEP models to footprints by matching file names.
 
@@ -433,8 +432,8 @@ def register(mcp):
     @mcp.tool()
     async def lib_move_bodies_to_layer(
         layer: str,
-        footprint_names: Optional[list[str]] = None,
-        keep_layers: Optional[list[str]] = None,
+        footprint_names: list[str] | None = None,
+        keep_layers: list[str] | None = None,
     ) -> dict[str, Any]:
         """Put the 3D bodies of the focused PCB library on one mechanical
         layer.
@@ -530,14 +529,14 @@ def register(mcp):
     async def lib_set_3d_body(
         footprint_name: str,
         library_path: str = "",
-        standoff_height: Optional[float] = None,
-        overall_height: Optional[float] = None,
-        opacity: Optional[float] = None,
+        standoff_height: float | None = None,
+        overall_height: float | None = None,
+        opacity: float | None = None,
         layer: str = "",
-        body_index: Optional[int] = None,
+        body_index: int | None = None,
         units: str = "mil",
-        center_x: Optional[float] = None,
-        center_y: Optional[float] = None,
+        center_x: float | None = None,
+        center_y: float | None = None,
     ) -> dict[str, Any]:
         """Read or change the 3D bodies already in a PcbLib footprint.
 
@@ -631,7 +630,7 @@ def register(mcp):
             params["library_path"] = path
         bridge = get_bridge()
 
-        async def exported_bodies(lib: str) -> Optional[list[dict[str, Any]]]:
+        async def exported_bodies(lib: str) -> list[dict[str, Any]] | None:
             if not lib:
                 return None
             try:
@@ -706,7 +705,7 @@ def register(mcp):
         component_name: str,
         source_library: str,
         model_name: str = "",
-        use_component_library: Optional[bool] = None,
+        use_component_library: bool | None = None,
         library_path: str = "",
     ) -> dict[str, Any]:
         """Write the datafile-link Location (source library) on a footprint model.
@@ -781,7 +780,7 @@ def register(mcp):
     async def lib_extract_embedded_models(
         library_path: str,
         footprint_name: str = "",
-        model_names: Optional[list] = None,
+        model_names: list | None = None,
         out_dir: str = "",
         overwrite: bool = False,
     ) -> dict[str, Any]:

@@ -19,7 +19,7 @@ LIBRARY = REPO / "scripts" / "altium" / "Library.pas"
 
 
 def _routine(text: str, name: str) -> str:
-    m = re.search(rf"\nFunction {name}\b.*?\nEnd;", text, re.S)
+    m = re.search(rf"\nFunction {name}\b.*?\nEnd;", text, re.DOTALL)
     assert m, f"{name} is missing from Library.pas"
     return m.group(0)
 

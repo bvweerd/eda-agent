@@ -24,8 +24,6 @@ a caller that already knows the distinction is never nagged.
 """
 from __future__ import annotations
 
-from typing import Optional
-
 #: Only ISch_Pin has this root-versus-end split. PCB pads do not, and
 #: matching them would be noise on an unrelated tool.
 _PIN_TYPES = ("epin", "pin")
@@ -49,7 +47,7 @@ def _fields(properties: str) -> list:
     return [p.strip().lower() for p in str(properties or "").split(",")]
 
 
-def pin_location_hint(object_type: str, properties: str) -> Optional[str]:
+def pin_location_hint(object_type: str, properties: str) -> str | None:
     """The warning to attach, or None when it does not apply."""
     if str(object_type or "").strip().lower() not in _PIN_TYPES:
         return None

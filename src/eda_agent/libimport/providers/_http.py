@@ -28,6 +28,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
+
 from eda_agent.atomicfile import replace_with_retry
 
 __all__ = ["FetchError", "cache_dir", "get_bytes", "get_json_cached"]

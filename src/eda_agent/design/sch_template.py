@@ -38,8 +38,9 @@ one connected piece of copper is a short and is refused.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Optional
+from typing import Any
 
 #: Direction of a pin's orientation code (0 right, 1 up, 2 left, 3 down).
 _DIRS = {0: (1, 0), 1: (0, 1), 2: (-1, 0), 3: (0, -1)}
@@ -221,7 +222,7 @@ def pins_from_positions(positions: dict[str, Any]) -> dict[str, list[PinEnd]]:
     return out
 
 
-def body_box(pins: list[PinEnd]) -> Optional[tuple[int, int, int, int]]:
+def body_box(pins: list[PinEnd]) -> tuple[int, int, int, int] | None:
     """The part body estimated from where its pins meet it."""
     if not pins or all((p.x, p.y) == (p.root_x, p.root_y) for p in pins):
         return None
@@ -237,7 +238,7 @@ def body_box(pins: list[PinEnd]) -> Optional[tuple[int, int, int, int]]:
 
 
 def _pin_lookup(pins: dict[str, list[PinEnd]], anchor: str
-                ) -> tuple[Optional[PinEnd], str]:
+                ) -> tuple[PinEnd | None, str]:
     ref, _, key = anchor.partition(".")
     if not key:
         return None, f"pin anchor {anchor!r} must read DESIGNATOR.PIN, e.g. U1.11 or U1.EN"
@@ -260,7 +261,7 @@ def _pin_lookup(pins: dict[str, list[PinEnd]], anchor: str
 
 
 def _point(raw: Any, pins: dict[str, list[PinEnd]], where: str,
-           errors: list[dict]) -> Optional[tuple[int, int]]:
+           errors: list[dict]) -> tuple[int, int] | None:
     if isinstance(raw, str):
         pin, problem = _pin_lookup(pins, raw.strip())
         if pin is None:
@@ -519,7 +520,7 @@ def text_boxes(d: Drawing) -> list[tuple[str, tuple[int, int, int, int]]]:
     by_ref = {body_name(str(p.get("designator", "")), part_number(p)): p
               for p in d.parts}
     out: list[tuple[str, tuple[int, int, int, int]]] = []
-    for ref, (x0, y0, x1, y1) in d.bodies.items():
+    for ref, (_x0, y0, x1, y1) in d.bodies.items():
         part = by_ref.get(ref, {})
         name = str(part.get("designator", ref))
         out.append((f"{ref} designator",
@@ -575,7 +576,7 @@ def _check_text(d: Drawing) -> None:
                                    "detail": f"{what} lies on {ref}'s body (approximate)"})
 
 
-def _connectivity(d: Drawing, expected: Optional[dict]) -> None:
+def _connectivity(d: Drawing, expected: dict | None) -> None:
     u = _Union()
     all_pins = [p for plist in d.pins.values() for p in plist]
     pin_at: dict[tuple[int, int], list[PinEnd]] = {}
@@ -650,7 +651,7 @@ def _connectivity(d: Drawing, expected: Optional[dict]) -> None:
             d.unconnected_pins.append(members[0])
             continue
         if ns:
-            name = sorted(ns)[0]
+            name = min(ns)
         else:
             anon += 1
             name = f"N{anon:03d}"

@@ -13,7 +13,7 @@ package dimensions than a design choice.
 from __future__ import annotations
 
 import math
-from typing import Any, Optional
+from typing import Any
 
 from eda_agent.design.landpattern.model import FootprintModel, Pad
 from eda_agent.design.landpattern.spec import VendorLandPattern
@@ -26,7 +26,7 @@ def _signal(model: FootprintModel) -> list[Pad]:
     return [p for p in model.pads if p.role == "signal" and p.kind != "npth"]
 
 
-def _pitch(pads: list[Pad], axis: str) -> Optional[float]:
+def _pitch(pads: list[Pad], axis: str) -> float | None:
     vals = sorted(round(p.y if axis == "y" else p.x, 6) for p in pads)
     gaps = [round(b - a, 6) for a, b in zip(vals, vals[1:], strict=False) if b - a > 1e-6]
     return min(gaps) if gaps else None
@@ -116,8 +116,8 @@ def compare_to_vendor(model: FootprintModel, vendor: VendorLandPattern, *,
                       span_tol: float = 0.5, length_tol: float = 0.5,
                       width_tol: float = 0.3, ep_tol: float = 0.2,
                       pitch_tol: float = 1e-6,
-                      tab_tol: Optional[float] = None,
-                      land_tol: Optional[float] = None) -> dict[str, Any]:
+                      tab_tol: float | None = None,
+                      land_tol: float | None = None) -> dict[str, Any]:
     """Compare a model with the vendor pattern; every check carries both
     numbers, the difference and the tolerance it was held to.
 
@@ -127,7 +127,7 @@ def compare_to_vendor(model: FootprintModel, vendor: VendorLandPattern, *,
     met = pattern_metrics(model)
     checks: list[dict[str, Any]] = []
 
-    def check(name: str, ours: Optional[float], theirs: Optional[float],
+    def check(name: str, ours: float | None, theirs: float | None,
               tol: float) -> None:
         if ours is None or theirs is None:
             return
@@ -238,9 +238,9 @@ def _ipc_sources(spec: Any, quantity: str) -> list[str]:
     return []
 
 
-def cross_check(spec: Any, *, model: Optional[FootprintModel] = None,
+def cross_check(spec: Any, *, model: FootprintModel | None = None,
                 density: str = "N",
-                tolerances: Optional[dict[str, float]] = None) -> dict[str, Any]:
+                tolerances: dict[str, float] | None = None) -> dict[str, Any]:
     """The IPC pattern from the package drawing against the vendor's own
     recommended pattern from the same datasheet.
 

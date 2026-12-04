@@ -53,7 +53,7 @@ def test_the_setter_writes_both_radii_through_the_typed_interface():
 def test_the_typed_local_is_a_round_rectangle_in_both():
     raw = _GENERIC.read_text(encoding="utf-8-sig")
     for name in ("GetSchPropertyGated", "SetSchProperty"):
-        at = raw.index("Function %s(" % name)
+        at = raw.index(f"Function {name}(")
         head = raw[at:raw.index("Begin", at)]
         assert re.search(r"RR\s*:\s*ISch_RoundRectangle;", head), name
 

@@ -11,7 +11,7 @@ counter-clockwise from pin 1.
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
 from eda_agent.design.landpattern import ipc7351 as ipc
 from eda_agent.design.landpattern.builder import Builder
@@ -25,7 +25,7 @@ __all__ = ["FAMILY_BUILDERS", "bga_row_label"]
 
 
 def _gullwing(b: Builder, name: str, L: Dim, T: Dim, W: Dim,
-              pitch: Optional[float], body_across: Optional[Dim]) -> ipc.LandCalc:
+              pitch: float | None, body_across: Dim | None) -> ipc.LandCalc:
     """One gull-wing row pair: picks coarse/fine and gull-wing/outward-L."""
     s_min = L.min - 2.0 * T.max
     form = b.spec.lead_form or ipc.gullwing_form(
@@ -57,7 +57,7 @@ def _plain(b: Builder, name: str, form: str, L: Dim, T: Dim, W: Dim, *,
 
 
 def _rows(b: Builder, calc: ipc.LandCalc, left: list, right: list,
-          w: Optional[float] = None) -> None:
+          w: float | None = None) -> None:
     """Lands for (number, y) lists on the left and right of the span."""
     xl, xr = -calc.span / 2.0, calc.span / 2.0
     width = calc.pad_width if w is None else w
@@ -261,10 +261,10 @@ def _sot223(b: Builder) -> None:
 
 
 def _asym_tab(b: Builder, n_slots: int, p: float, *,
-              lead_table: Optional[str], tab_table: str,
-              lead_numbers: Optional[tuple[str, ...]] = None,
-              tab_number: Optional[str] = None,
-              center_width: Optional[Dim] = None,
+              lead_table: str | None, tab_table: str,
+              lead_numbers: tuple[str, ...] | None = None,
+              tab_number: str | None = None,
+              center_width: Dim | None = None,
               body_from_tab: bool = False) -> ipc.AsymLandCalc:
     """Leads on the left, one tab on the right, different T each side."""
     s = b.spec

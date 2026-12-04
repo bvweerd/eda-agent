@@ -69,7 +69,7 @@ def test_the_board_is_sent_only_when_named():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(CALLS))):
+    for _i, _v0 in enumerate(sorted(CALLS)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         name = _v0

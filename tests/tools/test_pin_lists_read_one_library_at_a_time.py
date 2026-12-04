@@ -172,8 +172,8 @@ def test_the_library_in_front_is_read_before_another_comes_forward(libs):
 
 def test_the_handler_reads_a_list_split_on_the_bar():
     code = (SCRIPTS / "Library.pas").read_text(encoding="utf-8", errors="replace")
-    body = re.search(r"(?m)^Function Lib_GetPinList\b.*?^End;", code, re.S).group(0)
+    body = re.search(r"(?m)^Function Lib_GetPinList\b.*?^End;", code, re.DOTALL).group(0)
     assert "ExtractJsonValue(Params, 'component_names')" in body
     assert "PinListsJson(SchLib, Names)" in body
-    lists = re.search(r"(?m)^Function PinListsJson\b.*?^End;", code, re.S).group(0)
+    lists = re.search(r"(?m)^Function PinListsJson\b.*?^End;", code, re.DOTALL).group(0)
     assert "Pos('|', Rest)" in lists and "LookupLibComponent(SchLib, Name)" in lists

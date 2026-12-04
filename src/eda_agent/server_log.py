@@ -27,7 +27,6 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import Optional
 
 from .library_db import redact_connection_text
 
@@ -75,7 +74,7 @@ class RedactingFilter(logging.Filter):
         return True
 
 
-def install(root: logging.Logger, workspace: Path) -> Optional[Path]:
+def install(root: logging.Logger, workspace: Path) -> Path | None:
     """Add the redacting filter to ``root``'s handlers and a capped file
     handler in ``workspace/logs``. Returns the file, or None when it could
     not be opened."""

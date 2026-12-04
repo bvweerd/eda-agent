@@ -69,7 +69,7 @@ def is_dblib_path(path: Any) -> bool:
     return isinstance(path, str) and path.strip().lower().endswith(DBLIB_EXTENSIONS)
 
 
-def dblib_path_refusal(path: Any) -> "dict[str, Any] | None":
+def dblib_path_refusal(path: Any) -> dict[str, Any] | None:
     """A refusal for a library_path the DbLib tools cannot use, else None."""
     if not isinstance(path, str) or not path.strip():
         return {"success": False,

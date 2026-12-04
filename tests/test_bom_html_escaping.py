@@ -52,7 +52,7 @@ _BREAKOUTS = [
 
 def _script_bodies(html: str) -> list[str]:
     return re.findall(r"<script[^>]*>(.*?)</script\s*>", html,
-                      re.S | re.I)
+                      re.DOTALL | re.IGNORECASE)
 
 
 def _no_component_field_can_close_the_script_element_case(payload, field):
@@ -69,8 +69,8 @@ def _no_component_field_can_close_the_script_element_case(payload, field):
 
     # One script element in, one script element out. A payload that
     # terminated the element early would split it in two.
-    opens = len(re.findall(r"<script[^>]*>", html, re.I))
-    closes = len(re.findall(r"</script\s*>", html, re.I))
+    opens = len(re.findall(r"<script[^>]*>", html, re.IGNORECASE))
+    closes = len(re.findall(r"</script\s*>", html, re.IGNORECASE))
     assert opens == closes, (
         f"{field}={payload!r} left {opens} script opens against "
         f"{closes} closes, so the element structure changed")
@@ -87,7 +87,7 @@ def test_no_component_field_can_close_the_script_element():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BREAKOUTS), list(['designator', 'comment', 'footprint', 'lib_ref']))):
+    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BREAKOUTS), ['designator', 'comment', 'footprint', 'lib_ref'])):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         if hasattr(_v1, 'marks'):
@@ -117,7 +117,7 @@ def _the_payload_still_arrives_intact_as_data_case(payload):
 
     match = None
     for body in bodies:
-        found = re.search(r"const ROWS_FLAT = (\[.*?\]);", body, re.S)
+        found = re.search(r"const ROWS_FLAT = (\[.*?\]);", body, re.DOTALL)
         if found:
             match = found
             break
@@ -158,7 +158,7 @@ def test_the_embedded_json_is_still_valid_json():
 
     body = "\n".join(_script_bodies(html))
     for name in ("ROWS_GROUPED", "ROWS_FLAT"):
-        found = re.search(rf"const {name} = (\[.*?\]);", body, re.S)
+        found = re.search(rf"const {name} = (\[.*?\]);", body, re.DOTALL)
         assert found, f"{name} is missing from the page"
         json.loads(found.group(1))
 
@@ -178,7 +178,7 @@ def test_an_ampersand_in_a_value_is_not_double_escaped():
          "count": 1})
 
     body = "\n".join(_script_bodies(html))
-    found = re.search(r"const ROWS_FLAT = (\[.*?\]);", body, re.S)
+    found = re.search(r"const ROWS_FLAT = (\[.*?\]);", body, re.DOTALL)
     rows = json.loads(found.group(1))
     assert rows[0]["value"] == "a&b"
 

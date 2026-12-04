@@ -288,7 +288,6 @@ def test_an_activation_pending_on_a_busy_target_is_waited_out(busy_window):
     "belongs to process None" while Altium was visibly in front, busy
     with a bridge command.
     """
-    import ctypes
     import threading
 
     busy_window.go_busy()
@@ -303,7 +302,6 @@ def test_an_activation_pending_on_a_busy_target_is_waited_out(busy_window):
 
 def test_a_target_that_stays_busy_is_refused_as_busy(busy_window):
     """Still refused when it never pumps, and the reason says why."""
-    import ctypes
 
     busy_window.go_busy()
     _activate_pending(busy_window)

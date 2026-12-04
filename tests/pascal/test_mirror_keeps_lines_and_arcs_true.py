@@ -46,7 +46,7 @@ def test_no_local_hides_the_arc_kind():
     previous version of this test asserted that very code and passed."""
     body = _body(_src("Generic.pas"), "Gen_MirrorSchComponent")
     decls = body.split("Begin", 1)[0]
-    assert not re.search(r"^\s*EArc\s*:", decls, re.M | re.I)
+    assert not re.search(r"^\s*EArc\s*:", decls, re.MULTILINE | re.IGNORECASE)
 
 
 def test_the_designator_moves_with_the_parameters():

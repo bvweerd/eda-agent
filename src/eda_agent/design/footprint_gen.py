@@ -113,7 +113,7 @@ def generate_footprint(
     rows: int = 0,
     cols: int = 0,
     exposed_pad: float = 0.0,
-    skip: list = None,
+    skip: list | None = None,
     tab_w: float = 0.0,
     tab_h: float = 0.0,
 ) -> FootprintGeometry:
@@ -563,4 +563,4 @@ def _dress(geom: FootprintGeometry, fam: str, silk: bool, courtyard: float,
         width_mils=geom.width_mils, height_mils=geom.height_mils)
 
 
-__all__ = ["FootprintGeometry", "SILK_CLEARANCE", "generate_footprint"]
+__all__ = ["SILK_CLEARANCE", "FootprintGeometry", "generate_footprint"]

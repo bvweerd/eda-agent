@@ -59,7 +59,7 @@ def test_the_tool_does_not_promise_a_disk_write():
     start = text.index("async def proj_set_document_parameter(")
     doc = text[start:text.index('"""', text.index('"""', start) + 3)]
     claim = re.search(r"(goes to disk|no `?app_save_all`? is needed|"
-                      r"disk write already happened)", doc, re.I)
+                      r"disk write already happened)", doc, re.IGNORECASE)
     assert claim is None, (
         f"proj_set_document_parameter claims {claim.group(0)!r}; the sheet "
         f"is only marked modified")

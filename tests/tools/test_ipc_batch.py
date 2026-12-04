@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
 from eda_agent.tools import ipc_batch
 
 
@@ -23,7 +24,7 @@ class FakeBridge:
             self.dispatch_params = args['params']
             if self.create:
                 (self.output / 'test.PcbLib').write_bytes(b'fake')
-                (self.output / 'report.html').write_text('<tr><td>input.csv</td><td>0</td><td>%s</td><td>1</td></tr>' % int(self.error))
+                (self.output / 'report.html').write_text(f'<tr><td>input.csv</td><td>0</td><td>{int(self.error)}</td><td>1</td></tr>')
             return {'dispatched': True}
         if command == 'library.get_footprints':
             return {'footprints': [{'name': 'QFN20'}]}
@@ -120,7 +121,6 @@ class BatchTests(unittest.IsolatedAsyncioTestCase):
 
 class ModelExportTests(unittest.TestCase):
     def test_duplicate_names_keep_distinct_footprints(self):
-        import asyncio
         from eda_agent import footprint_export as fe
         blobs = {'A': b'ISO-10303-21;FIRST', 'B': b'ISO-10303-21;SECOND'}
 

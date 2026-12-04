@@ -13,8 +13,9 @@ from __future__ import annotations
 
 import re
 import threading
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 #: PDFium is not thread safe: three pages rendered at once from one batched
 #: call left it answering "Data format error" for every file after, for the

@@ -26,7 +26,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..units import MILS_PER_MM
 
@@ -98,7 +98,7 @@ def rule_problems(rules: Any) -> list[str]:
     return out
 
 
-def load_board_rules(folder: Optional[Path]) -> list[dict]:
+def load_board_rules(folder: Path | None) -> list[dict]:
     """The policy's board rules; [] when it has none."""
     path = folder / "board_rules.json" if folder else None
     if path is None or not path.is_file():
@@ -193,7 +193,7 @@ def plan_board_rules(targets: list[dict], board: list[dict]) -> dict[str, Any]:
     return {"create": create, "update": update, "extra": extra}
 
 
-def erc_set_names(folder: Optional[Path]) -> list[str]:
+def erc_set_names(folder: Path | None) -> list[str]:
     """The named ERC sets in the policy, and "" for erc_levels.json."""
     if folder is None:
         return []
@@ -210,7 +210,7 @@ def _erc_file(folder: Path, name: str) -> Path:
     return folder / "erc_levels.json" if not name else folder / "erc_levels" / f"{name}.json"
 
 
-def load_erc_levels(folder: Optional[Path], name: str = "") -> dict[str, Any]:
+def load_erc_levels(folder: Path | None, name: str = "") -> dict[str, Any]:
     """An ERC set with what it extends folded in, nearest file winning.
 
     Returns ``levels`` ({violation: level}) and ``chain``, the files
@@ -220,7 +220,7 @@ def load_erc_levels(folder: Optional[Path], name: str = "") -> dict[str, Any]:
         raise FileNotFoundError("set EDA_AGENT_POLICY_DIR to a policy folder")
     chain: list[str] = []
     layers: list[dict] = []
-    current: Optional[str] = name
+    current: str | None = name
     while current is not None:
         path = _erc_file(folder, current)
         if not path.is_file():

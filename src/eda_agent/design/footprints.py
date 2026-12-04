@@ -170,10 +170,10 @@ def row_pitch(lp: LandPattern) -> float | None:
 
 
 __all__ = [
-    "Pad",
     "LandPattern",
-    "two_pin_chip",
+    "Pad",
     "dual_row",
     "pattern_bbox",
     "row_pitch",
+    "two_pin_chip",
 ]

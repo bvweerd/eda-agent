@@ -26,14 +26,18 @@ draws labelled bounding-box bodies with pin stubs, not the symbol art).
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..bridge import get_bridge
 from ..config import get_config
 from ..render import (
-    render_sch_svg, SchRenderOptions,
-    render_pcb_svg, PcbRenderOptions,
-    rasterize_svg, size_svg_for_raster, visual_review_guidance,
+    PcbRenderOptions,
+    SchRenderOptions,
+    rasterize_svg,
+    render_pcb_svg,
+    render_sch_svg,
+    size_svg_for_raster,
+    visual_review_guidance,
 )
 from ..render.bom_html import render_bom_html
 
@@ -82,7 +86,7 @@ def register_render_tools(mcp):
 
     @mcp.tool()
     async def sch_render_svg(
-        output_path: Optional[str] = None,
+        output_path: str | None = None,
         margin_mils: int = 200,
         flip_y: bool = True,
     ) -> dict[str, Any]:
@@ -141,8 +145,8 @@ def register_render_tools(mcp):
 
     @mcp.tool()
     async def pcb_render_svg(
-        output_path: Optional[str] = None,
-        layers: Optional[list[str]] = None,
+        output_path: str | None = None,
+        layers: list[str] | None = None,
         margin_mils: int = 250,
         flip_y: bool = True,
         show_drills: bool = True,
@@ -215,8 +219,8 @@ def register_render_tools(mcp):
         width: int = 2560,
         height: int = 1600,
         quality: str = "normal",
-        azimuth: Optional[float] = None,
-        elevation: Optional[float] = None,
+        azimuth: float | None = None,
+        elevation: float | None = None,
         zoom: float = 1.0,
         mask_color: str = "green",
         finish: str = "enig",
@@ -317,7 +321,7 @@ def register_render_tools(mcp):
                 pours.append(await bridge.send_command_async(
                     "pcb.pour_copper", {"index": str(p["index"])}, timeout=120.0))
         notes: list[str] = []
-        step_path: Optional[Path] = None
+        step_path: Path | None = None
         if show_components:
             step_path, why = await _export_parts(bridge)
             if why:
@@ -368,7 +372,7 @@ def register_render_tools(mcp):
                           "Ask the user before changing any 3D model."),
         }
 
-    async def _export_parts(bridge) -> tuple[Optional[Path], str]:
+    async def _export_parts(bridge) -> tuple[Path | None, str]:
         """The board's parts as STEP, from Altium's exporter, or why not."""
         from .. import render3d
         from ..bridge.exceptions import AltiumError
@@ -443,11 +447,11 @@ def register_render_tools(mcp):
     @mcp.tool()
     async def design_visual_review(
         target: str = "auto",
-        output_path: Optional[str] = None,
+        output_path: str | None = None,
         rasterize: bool = True,
         width: int = 1600,
-        margin_mils: Optional[int] = None,
-        layers: Optional[list[str]] = None,
+        margin_mils: int | None = None,
+        layers: list[str] | None = None,
     ) -> dict[str, Any]:
         """Render the active sheet or board to a PNG you can Read, with a
         critique ``rubric`` naming the audit tool that measures each item.
@@ -594,7 +598,7 @@ def register_render_tools(mcp):
 
     @mcp.tool()
     async def proj_export_bom_html(
-        output_path: Optional[str] = None,
+        output_path: str | None = None,
         title: str = "Bill of Materials",
         limit: int = 5000,
     ) -> dict[str, Any]:

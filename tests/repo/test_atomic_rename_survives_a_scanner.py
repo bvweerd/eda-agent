@@ -195,7 +195,7 @@ def _rename_calls(path: Path) -> list[str]:
             recv = f.value
             name = getattr(recv, "id", None) or getattr(recv, "attr", "")
             if f.attr == "replace" and len(node.args) == 1:
-                if re.search(r"tmp|temp", str(name), re.I):
+                if re.search(r"tmp|temp", str(name), re.IGNORECASE):
                     out.append(f"{path.name}:{node.lineno} {name}.replace(...)")
             elif isinstance(recv, ast.Name) and recv.id in ("os", "shutil", "_os"):
                 out.append(f"{path.name}:{node.lineno} {recv.id}.{f.attr}(...)")
@@ -235,7 +235,7 @@ def test_the_bridge_request_publish_does_not_swallow_a_failed_rename():
     body = body.split('"""', 2)[-1]
     code = _code_only(body)
     assert "replace_with_retry" in code
-    assert re.search(r"^\s*raise\s*$", code, re.M), (
+    assert re.search(r"^\s*raise\s*$", code, re.MULTILINE), (
         "the bridge request publish is swallowing a failed rename; the "
         "command would never reach Altium and nothing would say so")
 

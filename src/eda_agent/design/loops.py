@@ -26,8 +26,8 @@ the caller may pass a pin-function map read from the libraries.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable, Optional
 
 from eda_agent.core.net_naming import is_ground_net, is_power_net
 from eda_agent.design.motifs import _kind_from_refdes
@@ -87,7 +87,7 @@ class CircuitGraph:
         n = self.nets.get(net)
         return sorted({p for p, _ in n.pins}) if n else []
 
-    def two_pin(self, refdes: str) -> Optional[tuple[PinKey, PinKey]]:
+    def two_pin(self, refdes: str) -> tuple[PinKey, PinKey] | None:
         pins = self.pins_of(refdes)
         return (pins[0], pins[1]) if len(pins) == 2 else None
 
@@ -95,13 +95,13 @@ class CircuitGraph:
         part = self.parts[refdes]
         return part.kind in ("U", "IC") or len(self.pins_of(refdes)) >= 5
 
-    def pin_on(self, refdes: str, net: str) -> Optional[PinKey]:
+    def pin_on(self, refdes: str, net: str) -> PinKey | None:
         for k in self.pins_of(refdes):
             if self.pin_net[k] == net:
                 return k
         return None
 
-    def through(self, refdes: Optional[str], entry_net: Optional[str]
+    def through(self, refdes: str | None, entry_net: str | None
                 ) -> list[PinKey]:
         """A two-pin part's pins in the order a path crosses it: the pin on
         ``entry_net`` first. Loop geometry is drawn through members in
@@ -142,7 +142,7 @@ def _is_number(pin: str) -> bool:
     return bool(re.fullmatch(r"[A-Za-z]?\d+", pin.strip()))
 
 
-def graph_from_plan(plan, pin_names: Optional[dict[str, dict[str, str]]] = None
+def graph_from_plan(plan, pin_names: dict[str, dict[str, str]] | None = None
                     ) -> CircuitGraph:
     """CircuitGraph from a DesignPlan. A pin given by NAME in the plan is its
     own function; ``pin_names`` ({refdes: {pin_number: name}}) supplies the
@@ -171,7 +171,7 @@ def graph_from_plan(plan, pin_names: Optional[dict[str, dict[str, str]]] = None
     return CircuitGraph(parts, nets, pin_net, pin_function)
 
 
-def graph_from_board(board, pin_names: Optional[dict[str, dict[str, str]]] = None
+def graph_from_board(board, pin_names: dict[str, dict[str, str]] | None = None
                      ) -> CircuitGraph:
     """CircuitGraph from a LayoutBoard (pads carry numbers, not functions)."""
     parts = {c.ref: PartInfo(c.ref, _kind_from_refdes(c.ref), c.comment or "",
@@ -220,7 +220,7 @@ def _fn(graph: CircuitGraph, key: PinKey, what: str) -> bool:
                                if what != "osc" else graph.function(key)))
 
 
-def _pin_with(graph: CircuitGraph, refdes: str, what: str) -> Optional[PinKey]:
+def _pin_with(graph: CircuitGraph, refdes: str, what: str) -> PinKey | None:
     for k in graph.pins_of(refdes):
         if _fn(graph, k, what):
             return k
@@ -310,7 +310,7 @@ def _crystal(graph: CircuitGraph) -> list[Loop]:
     return loops
 
 
-def _shunt_ohms(graph: CircuitGraph, ref: str) -> Optional[float]:
+def _shunt_ohms(graph: CircuitGraph, ref: str) -> float | None:
     v = try_parse_value(graph.parts[ref].value or "")
     return v if v is not None and 0 < v <= 1.0 else None
 
@@ -475,7 +475,7 @@ def _feedback(graph: CircuitGraph) -> list[Loop]:
     from eda_agent.design.symbol_gen import classify_amplifier_pins
 
     loops: list[Loop] = []
-    for ic, part in graph.parts.items():
+    for ic in graph.parts:
         if not graph.is_ic(ic):
             continue
         fb = _pin_with(graph, ic, "fb")
@@ -560,11 +560,11 @@ DETECTORS = {
 
 
 def find_loops(graph: CircuitGraph,
-               kinds: Optional[Iterable[str]] = None) -> list[Loop]:
+               kinds: Iterable[str] | None = None) -> list[Loop]:
     """Every loop the detectors recognise, hot loops first."""
     wanted = set(kinds) if kinds else None
     found: list[Loop] = []
-    for name, detect in DETECTORS.items():
+    for detect in DETECTORS.values():
         for loop in detect(graph):
             if wanted is None or loop.kind in wanted:
                 found.append(loop)
@@ -574,5 +574,13 @@ def find_loops(graph: CircuitGraph,
     return found
 
 
-__all__ = ["CircuitGraph", "Loop", "PartInfo", "NetInfo", "graph_from_plan",
-           "graph_from_board", "find_loops", "DETECTORS"]
+__all__ = [
+    "DETECTORS",
+    "CircuitGraph",
+    "Loop",
+    "NetInfo",
+    "PartInfo",
+    "find_loops",
+    "graph_from_board",
+    "graph_from_plan",
+]

@@ -153,7 +153,7 @@ def test_every_reader_of_the_stack_goes_through_the_fill():
     for f in root.rglob("*.py"):
         if f.name == "stackup.py":
             continue
-        for m in re.finditer(r'send_command_async\(\s*"pcb\.get_layer_stackup"',
+        for _m in re.finditer(r'send_command_async\(\s*"pcb\.get_layer_stackup"',
                              f.read_text(encoding="utf-8")):
             direct.append(f.relative_to(root).as_posix())
     # The outjob reads only the layer ids, which the fill does not touch.

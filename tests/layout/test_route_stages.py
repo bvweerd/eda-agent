@@ -309,7 +309,7 @@ async def test_the_autoroute_tool_hands_its_stage_switches_to_the_job(monkeypatc
     assert sent["params"]["stages"] is False
     assert plain.legacy()
     # Necking at narrow pads is the router's default; only "off" is sent.
-    await tools["pcb_autoroute"](expect_file=r"C:.PcbDoc", neck_pads=False)
+    await tools["pcb_autoroute"](expect_file=r"C:\board.PcbDoc", neck_pads=False)
     assert sent["params"]["stages"]["neck_pads"] is False
     assert not StageOptions.coerce(sent["params"]["stages"]).neck_pads
 

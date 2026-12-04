@@ -21,9 +21,15 @@ from __future__ import annotations
 from typing import Any
 
 from .autonomy import MEASURED_GATES, apply_measured_gates, stage_evidence
-from .session import (KIND_ARTIFACT, KIND_BLOCKED, KIND_NOTE,
-                      KIND_PLAN_REVISION, KIND_RESOLVED, KIND_STAGE_RESULT,
-                      STAGES)
+from .session import (
+    KIND_ARTIFACT,
+    KIND_BLOCKED,
+    KIND_NOTE,
+    KIND_PLAN_REVISION,
+    KIND_RESOLVED,
+    KIND_STAGE_RESULT,
+    STAGES,
+)
 
 NOTHING = "Nothing recorded."
 

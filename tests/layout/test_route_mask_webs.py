@@ -22,8 +22,9 @@ def _board(mask_read: bool = True) -> LayoutBoard:
     b = LayoutBoard(name="t", outline=[(0, 0), (600, 0), (600, 500), (0, 500)],
                     layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
                     rules=list(RULES))
-    pad = lambda comp, num, x, y, net: Pad(comp, num, x, y, net=net,
-                                           copper=[PadCopper("TopLayer", "rect", 30.0, 30.0)])
+    def pad(comp, num, x, y, net):
+        return Pad(comp, num, x, y, net=net,
+                                               copper=[PadCopper("TopLayer", "rect", 30.0, 30.0)])
     # A on two resistors either side of a wall of X on the top layer,
     # each pad close to it: A must drop through a via beside each pad.
     b.pads = [pad("R1", "1", 300, 200, "A"), pad("R1", "2", 300, 120, "N1"),

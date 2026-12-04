@@ -33,9 +33,10 @@ import os
 import threading
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any
 
 from ..atomicfile import discard, replace_with_retry
 
@@ -66,7 +67,7 @@ _memory: dict[str, dict[str, Any]] = {}
 #: result to the EDA can republish exactly the board that job published
 #: rather than whatever was published last.
 KEEP_VERSIONS = 20
-_history: dict[str, "OrderedDict[int, tuple]"] = {}
+_history: dict[str, OrderedDict[int, tuple]] = {}
 # Per live directory: the last decision's sequence number, read from the
 # file once and counted on from there.
 _seq: dict[str, int] = {}
@@ -109,7 +110,7 @@ def _pad_owner(pad) -> str:
     return pad.comp or pad.key
 
 
-def board_status(board: "LayoutBoard") -> tuple[dict[str, Any], list[list]]:
+def board_status(board: LayoutBoard) -> tuple[dict[str, Any], list[list]]:
     """How far the board is routed, from the exact connectivity in
     ``layout.drc``, and the ratsnest of what is still missing.
 
@@ -155,7 +156,7 @@ def board_status(board: "LayoutBoard") -> tuple[dict[str, Any], list[list]]:
     return status, rats[:MAX_RATS]
 
 
-def _rats(board: "LayoutBoard", net: str, parts: list[set[int]]) -> list[list]:
+def _rats(board: LayoutBoard, net: str, parts: list[set[int]]) -> list[list]:
     """The shortest lines joining a net's copper groups: Prim's tree over
     its pads, where pads copper already joins cost nothing."""
     import numpy as np
@@ -190,7 +191,7 @@ def _rats(board: "LayoutBoard", net: str, parts: list[set[int]]) -> list[list]:
     return out
 
 
-def snapshot(board: "LayoutBoard", extra: dict | None = None) -> dict[str, Any]:
+def snapshot(board: LayoutBoard, extra: dict | None = None) -> dict[str, Any]:
     """The board as the Layout tab draws it, in mils.
 
     ``extra`` carries what the board does not: ``blocks`` (a list of
@@ -420,7 +421,7 @@ def _read_json(path: Path) -> Any:
         return None
 
 
-def publish(board: "LayoutBoard", note: str = "", kind: str = "",
+def publish(board: LayoutBoard, note: str = "", kind: str = "",
             extra: dict | None = None, *, root: str | Path | None = None) -> dict[str, Any]:
     """Write a snapshot of ``board`` as the next version of ``board.json``.
 
@@ -460,7 +461,7 @@ def publish(board: "LayoutBoard", note: str = "", kind: str = "",
             "seconds": round(time.perf_counter() - t0, 3)}
 
 
-def publish_safe(board: "LayoutBoard", note: str = "", kind: str = "",
+def publish_safe(board: LayoutBoard, note: str = "", kind: str = "",
                  extra: dict | None = None, *, root: str | Path | None = None) -> dict | None:
     """``publish`` for an engine job: a failure is logged and ignored.
 
@@ -494,7 +495,7 @@ def publish_applied(version, note: str, *, root: str | Path | None = None) -> di
     return publish_safe(board, note, "applied", extra, root=root)
 
 
-def last_board(root: str | Path | None = None) -> "LayoutBoard | None":
+def last_board(root: str | Path | None = None) -> LayoutBoard | None:
     """The board this process last published to ``root``, if any."""
     mem = _memory.get(str(live_dir(root)))
     return mem["board"] if mem else None

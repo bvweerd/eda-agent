@@ -8,16 +8,9 @@ Part of the easyeda tools; see the package docstring.
 from __future__ import annotations
 
 import json
-from typing import Any, Optional
+from typing import Any
 
-from . import (
-    _FAB_OPTIONAL,
-    _FAB_PARTS,
-    _bom_flag,
-    _call,
-    _save_export,
-    _suffix_for_mime,
-)
+from . import _FAB_OPTIONAL, _FAB_PARTS, _bom_flag, _call, _save_export, _suffix_for_mime
 
 
 def register(mcp):
@@ -83,7 +76,7 @@ def register(mcp):
                 practice: the editor returns whole-file data, and
                 without a destination the tool refuses rather than
                 returning megabytes of base64.
-        
+
         """
         return _save_export(_call("export.sch_bom", timeout=120.0), save_to)
 
@@ -101,7 +94,7 @@ def register(mcp):
                 practice: the editor returns whole-file data, and
                 without a destination the tool refuses rather than
                 returning megabytes of base64.
-        
+
         """
         return _save_export(_call("export.simulation_netlist", timeout=120.0), save_to)
 
@@ -120,7 +113,7 @@ def register(mcp):
     @mcp.tool()
     async def easyeda_generate_fab_package(
         output_dir: str,
-        include: Optional[list[str]] = None,
+        include: list[str] | None = None,
     ) -> dict[str, Any]:
         """Everything a fab house needs, in one folder, with a manifest.
 
@@ -247,7 +240,7 @@ def register(mcp):
                 practice: the editor returns whole-file data, and
                 without a destination the tool refuses rather than
                 returning megabytes of base64.
-        
+
         """
         return _save_export(_call("export.ipc2581", timeout=180.0), save_to)
 
@@ -407,7 +400,7 @@ def register(mcp):
                 practice: the editor returns whole-file data, and
                 without a destination the tool refuses rather than
                 returning megabytes of base64.
-        
+
         """
         return _save_export(_call("export.altium", timeout=180.0), save_to)
 
@@ -471,7 +464,7 @@ def register(mcp):
                 practice: the editor returns whole-file data, and
                 without a destination the tool refuses rather than
                 returning megabytes of base64.
-        
+
         """
         return _save_export(_call("export.pick_and_place", timeout=120.0), save_to)
 
@@ -671,7 +664,7 @@ def register(mcp):
                 practice: the editor returns whole-file data, and
                 without a destination the tool refuses rather than
                 returning megabytes of base64.
-        
+
         """
         return _save_export(_call("export.flying_probe", timeout=120.0), save_to)
 
@@ -687,7 +680,7 @@ def register(mcp):
                 practice: the editor returns whole-file data, and
                 without a destination the tool refuses rather than
                 returning megabytes of base64.
-        
+
         """
         return _save_export(_call("export.dsn", timeout=180.0), save_to)
 
@@ -703,7 +696,7 @@ def register(mcp):
                 practice: the editor returns whole-file data, and
                 without a destination the tool refuses rather than
                 returning megabytes of base64.
-        
+
         """
         return _save_export(_call("export.pcb_info", timeout=120.0), save_to)
 
@@ -732,7 +725,7 @@ def register(mcp):
                 practice: the editor returns whole-file data, and
                 without a destination the tool refuses rather than
                 returning megabytes of base64.
-        
+
         """
         return _save_export(_call("export.schematic_netlist", timeout=120.0), save_to)
 

@@ -6,12 +6,7 @@ from __future__ import annotations
 
 import threading
 
-from eda_agent.design.jobs import (
-    DONE,
-    ERROR,
-    JOB_KINDS,
-    JobStore,
-)
+from eda_agent.design.jobs import DONE, ERROR, JOB_KINDS, JobStore
 
 
 def test_submit_runs_and_completes():

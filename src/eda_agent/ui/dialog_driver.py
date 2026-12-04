@@ -335,7 +335,7 @@ def _least_final(captions: list):
                 return i
         return len(_ADVANCE_PREFERENCE)
 
-    return sorted(captions, key=rank)[0]
+    return min(captions, key=rank)
 
 
 def drive(pid: int, intent: str = "proceed", allow_commit: bool = False,

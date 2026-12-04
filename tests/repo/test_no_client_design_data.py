@@ -154,6 +154,6 @@ def test_this_guard_names_no_project():
     a literal project name would bake it into the repository forever.
     """
     text = Path(__file__).read_text(encoding="utf-8")
-    hits = [h for h in _leaks(text)]
+    hits = list(_leaks(text))
     assert not hits, (
         f"this file must not contain a real path either: {hits}")

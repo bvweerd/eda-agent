@@ -55,8 +55,8 @@ def test_a_call_waits_through_a_restart(bridge, tmp_path):
         # Response first: removing the request first left a moment with
         # neither file, and a window check landing in it gave up (CI).
         (tmp_path / f"response_{rid}.json").write_text(
-            '{"protocol_version": 2, "id": "%s", "success": true, '
-            '"data": {"ok": 1}, "error": null}' % rid)
+            f'{{"protocol_version": 2, "id": "{rid}", "success": true, '
+            '"data": {"ok": 1}, "error": null}')
         (tmp_path / f"request_{rid}.json").unlink()
 
     t = threading.Thread(target=new_loop_comes_up)

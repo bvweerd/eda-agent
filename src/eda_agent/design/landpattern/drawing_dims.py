@@ -41,8 +41,9 @@ is built, so it is not a ``not_built`` number, and no pad box measures it:
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from .spec import SpecError
 
@@ -83,7 +84,7 @@ class DrawingDim:
     part: str = ""          # hole: diameter or length (of a slot)
 
     @classmethod
-    def from_any(cls, value: Any) -> "DrawingDim":
+    def from_any(cls, value: Any) -> DrawingDim:
         if isinstance(value, DrawingDim):
             return value
         if not isinstance(value, Mapping):

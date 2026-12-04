@@ -14,11 +14,10 @@ from __future__ import annotations
 import asyncio
 import json
 
-import pytest
-
 
 def _reg(e2e_bridge, monkeypatch):
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_all_tools
     # design_lint_report + audit tools resolve the bridge via their module's
     # get_bridge at call time.

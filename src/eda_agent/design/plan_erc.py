@@ -220,8 +220,8 @@ def check_plan_erc(
 
 
 __all__ = [
+    "DEFAULT_IC_PIN_THRESHOLD",
     "ErcIssue",
     "PlanErcReport",
     "check_plan_erc",
-    "DEFAULT_IC_PIN_THRESHOLD",
 ]

@@ -12,8 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.layout.model import (Component, Layer, LayoutBoard, Pad, PadCopper, Rule,
-                                    Track, Via)
+from eda_agent.layout.model import Component, Layer, LayoutBoard, Pad, PadCopper, Rule, Track, Via
 from eda_agent.layout.route import brief as B
 from eda_agent.layout.route import integrity as I
 from eda_agent.layout.route import review
@@ -237,7 +236,8 @@ def test_the_router_keeps_a_loop_net_inside_its_loop(monkeypatch):
     from eda_agent.layout.route import router as R
 
     sys.path.insert(0, str(Path(__file__).parent))
-    from test_routing_loops import HOT, _board as loop_board
+    from test_routing_loops import HOT
+    from test_routing_loops import _board as loop_board
 
     def route(steer):
         monkeypatch.setattr(R, "LOOP_STEER", steer)

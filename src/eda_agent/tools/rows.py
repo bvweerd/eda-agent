@@ -50,7 +50,7 @@ PER_DEGREE = 10000
 INT_MAX = 2147483647
 
 #: A where condition: field, operator, value. Longest operators first.
-_COND = re.compile(r"^\s*([A-Za-z_][\w]*)\s*(!=|<=|>=|!~|=|<|>|~)(.*)$", re.S)
+_COND = re.compile(r"^\s*([A-Za-z_][\w]*)\s*(!=|<=|>=|!~|=|<|>|~)(.*)$", re.DOTALL)
 
 
 def unit_for(doc: str, units: str) -> str | None:
@@ -165,7 +165,7 @@ def _mm(n: int) -> float:
     """A coordinate in mm, the SHORTEST decimal that comes back to n: 59055
     reads 0.15, yet any coordinate read and written back is unchanged."""
     exact = n * MM_PER_MIL / PER_MIL
-    for places in range(0, 8):
+    for places in range(8):
         x = round(exact, places)
         if round(x / MM_PER_MIL * PER_MIL) == n:
             return x

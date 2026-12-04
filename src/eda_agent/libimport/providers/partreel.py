@@ -32,16 +32,8 @@ import time as _time
 from typing import Any
 
 from eda_agent.libimport._names import safe_filename
-from eda_agent.libimport.providers._http import (
-    FetchError,
-    get_bytes,
-    get_json_cached,
-)
-from eda_agent.libimport.providers.base import (
-    PartHit,
-    ProviderError,
-    ProviderUnavailable,
-)
+from eda_agent.libimport.providers._http import FetchError, get_bytes, get_json_cached
+from eda_agent.libimport.providers.base import PartHit, ProviderError, ProviderUnavailable
 
 __all__ = ["PartReelProvider"]
 

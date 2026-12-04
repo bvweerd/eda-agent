@@ -4,13 +4,7 @@
 
 from __future__ import annotations
 
-from eda_agent.diag.checks import (
-    Check,
-    Severity,
-    Status,
-    format_report,
-    overall_exit_code,
-)
+from eda_agent.diag.checks import Check, Severity, Status, format_report, overall_exit_code
 
 
 def test_format_report_groups_pass_fail_warn() -> None:

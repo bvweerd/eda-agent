@@ -282,7 +282,7 @@ def test_half_a_unit_passes_and_two_units_fail():
     # One Altium internal unit is 1/10000 mil, stated here independently
     # of the module's constant so a widened tolerance cannot follow along.
     unit = 0.0254 / 10000
-    assert ALTIUM_UNIT_MM == pytest.approx(unit, rel=1e-12)
+    assert pytest.approx(unit, rel=1e-12) == ALTIUM_UNIT_MM
     plan = altium_plan(_model("soic8"), LAYERS)
     x0 = plan["pads"][0]["x"]
     assert verify_altium_readback(

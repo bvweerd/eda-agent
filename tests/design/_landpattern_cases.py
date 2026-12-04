@@ -10,13 +10,7 @@ comment says how. These feed the land pattern tests and the render check.
 
 from __future__ import annotations
 
-from eda_agent.design.landpattern import (
-    Citation,
-    CustomPad,
-    Dim,
-    PackageSpec,
-    VendorLandPattern,
-)
+from eda_agent.design.landpattern import Citation, CustomPad, Dim, PackageSpec, VendorLandPattern
 
 # --- sources -----------------------------------------------------------------
 

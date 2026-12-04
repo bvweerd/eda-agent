@@ -4,10 +4,7 @@
 
 from __future__ import annotations
 
-from eda_agent.design.placement_constraints import (
-    infer_placement_constraints,
-    merge_groups,
-)
+from eda_agent.design.placement_constraints import infer_placement_constraints, merge_groups
 from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet
 
 

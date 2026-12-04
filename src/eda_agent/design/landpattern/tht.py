@@ -17,7 +17,7 @@ minimum.
 from __future__ import annotations
 
 import math
-from typing import Callable
+from collections.abc import Callable
 
 from eda_agent.design.landpattern import ipc7351 as ipc
 from eda_agent.design.landpattern.builder import Builder

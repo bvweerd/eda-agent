@@ -27,6 +27,7 @@ def _call(mcp, name, **kwargs):
 
 def _surface(backend):
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_backend
     m = FastMCP("test")
     used = register_backend(m, backend)
@@ -40,7 +41,7 @@ _NEUTRAL = {"review_design", "get_board_info", "list_components", "list_nets",
 def test_altium_backend_has_neutral_tools_but_no_kicad_native():
     used, names = _surface("altium")
     assert used == "altium"
-    assert _NEUTRAL <= names
+    assert names >= _NEUTRAL
     assert not any(n.startswith("kicad_") for n in names)
     assert "proj_get_bom" in names
 
@@ -48,13 +49,13 @@ def test_altium_backend_has_neutral_tools_but_no_kicad_native():
 def test_kicad_backend_has_neutral_and_native_no_altium():
     used, names = _surface("kicad")
     assert used == "kicad"
-    assert _NEUTRAL <= names
+    assert names >= _NEUTRAL
     # KiCad-native reads and exports are present...
     assert {"kicad_ping", "kicad_list_tracks", "kicad_export_gerbers",
             "kicad_export_step", "kicad_export_bom"} <= names
     # ...and no Altium live tools leak in.
     assert "proj_get_bom" not in names
-    assert not any(n.startswith("proj_") or n.startswith("audit_")
+    assert not any(n.startswith(("proj_", "audit_"))
                    for n in names)
 
 
@@ -69,7 +70,7 @@ def test_both_backend_is_the_union():
 def test_unknown_backend_falls_back_to_default():
     used, names = _surface("nonsense")
     assert used == "altium"
-    assert _NEUTRAL <= names
+    assert names >= _NEUTRAL
 
 
 # -- neutral tools over a fake backend --------------------------------------
@@ -87,6 +88,7 @@ class _FakeBackend:
 @pytest.fixture
 def eda_mcp():
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_eda_tools
     m = FastMCP("test")
     register_eda_tools(m)
@@ -225,6 +227,7 @@ def test_altium_adapter_builds_snapshot_from_bom(monkeypatch):
 @pytest.fixture
 def kicad_native_mcp():
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_kicad_tools
     m = FastMCP("test")
     register_kicad_tools(m)
@@ -492,7 +495,6 @@ def test_kicad_generic_pcb_export_file_and_dir(monkeypatch, kicad_native_mcp):
 
 
 def test_kicad_run_spice_no_ngspice(monkeypatch, kicad_native_mcp):
-    import eda_agent.tools.kicad as k
     import shutil
     monkeypatch.setattr(shutil, "which", lambda name: None)
     r = _call(kicad_native_mcp, "kicad_run_spice")
@@ -627,8 +629,7 @@ def test_kicad_export_reports_failure(monkeypatch, kicad_native_mcp):
 
 
 def test_find_footprint_file(tmp_path):
-    from eda_agent.core.kicad_footprint import (find_footprint_file,
-                                                standard_footprint_dirs)
+    from eda_agent.core.kicad_footprint import find_footprint_file, standard_footprint_dirs
     pretty = tmp_path / "Resistor_SMD.pretty"
     pretty.mkdir()
     (pretty / "R_0402.kicad_mod").write_text("(footprint)")
@@ -665,7 +666,6 @@ def test_build_footprint_sexpr():
 
 
 def test_kicad_create_footprint_writes_file(monkeypatch, kicad_native_mcp, tmp_path):
-    import eda_agent.tools.kicad as k
     lib = str(tmp_path / "test.pretty")
     pads = [{"number": "1", "x_mm": 0, "y_mm": 0, "w_mm": 1, "h_mm": 1}]
     # Dict form so the tool's own "name" arg doesn't clash with _call's.
@@ -753,8 +753,8 @@ def test_build_pcb_structure():
 
 
 def test_build_pcb_uses_real_footprint_with_box_fallback():
-    from eda_agent.core.kicad_pcb import build_pcb
     from eda_agent.core.kicad_footprint import build_footprint
+    from eda_agent.core.kicad_pcb import build_pcb
     real = build_footprint("R_TEST", [
         {"number": "1", "x_mm": -0.5, "y_mm": 0, "w_mm": 0.6, "h_mm": 0.6},
         {"number": "2", "x_mm": 0.5, "y_mm": 0, "w_mm": 0.6, "h_mm": 0.6}])
@@ -1158,9 +1158,10 @@ def test_kicad_authoring_reports_reason(monkeypatch, kicad_native_mcp):
 
 def test_kicad_ping_reports_reason_when_unreachable(monkeypatch):
     from mcp.server.fastmcp import FastMCP
-    from eda_agent.tools import register_kicad_tools
+
     import eda_agent.tools.kicad as k
     from eda_agent.bridge.kicad_bridge import KiCadNotReachableError
+    from eda_agent.tools import register_kicad_tools
 
     m = FastMCP("test")
     register_kicad_tools(m)

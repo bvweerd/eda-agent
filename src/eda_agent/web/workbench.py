@@ -14,7 +14,7 @@ import asyncio
 import math
 import threading
 import time
-from typing import Any, Optional
+from typing import Any
 
 from flask import Flask, Response, jsonify, request
 
@@ -32,7 +32,7 @@ def _problem_refs(findings: list[dict]) -> dict[str, list[int]]:
     return out
 
 
-def parts_index(snap: dict, findings: list[dict], bom: Optional[dict] = None) -> list[dict]:
+def parts_index(snap: dict, findings: list[dict], bom: dict | None = None) -> list[dict]:
     """One row per part: where it is, its footprint, its nets, its
     problems, and its BOM fields when the BOM has been read."""
     nets_of: dict[str, set] = {}
@@ -99,7 +99,7 @@ def nets_index(snap: dict, findings: list[dict]) -> list[dict]:
     return out
 
 
-def summary(snap: Optional[dict], findings: list[dict]) -> dict[str, Any]:
+def summary(snap: dict | None, findings: list[dict]) -> dict[str, Any]:
     """The status strip: what is left before the board is done."""
     if not snap:
         return {}
@@ -145,7 +145,7 @@ class Engine:
         return self.run.get("state") in ("running", "applying")
 
     def snapshot(self) -> dict[str, Any]:
-        out = {k: v for k, v in self.run.items() if k not in ("result",)}
+        out = {k: v for k, v in self.run.items() if k != "result"}
         if self.run.get("job_id") and self.run.get("state") == "running":
             st = self.jobs().status(self.run["job_id"]) or {}
             out["job"] = {"status": st.get("status"), "started": st.get("started")}
@@ -328,7 +328,7 @@ _ENGINE = Engine()
 _BOM: dict[str, Any] = {"file": "", "rows": None, "at": 0.0}
 
 
-def _bom(project_hint: str) -> Optional[dict]:
+def _bom(project_hint: str) -> dict | None:
     """The BOM by designator, read once per board and kept."""
     if _BOM["file"] == project_hint and _BOM["rows"] is not None:
         return _BOM["rows"]
@@ -428,7 +428,7 @@ def register(app: Flask) -> None:
         row["problem_ids"] = sorted(set(probs.get(ident, ())))
         return jsonify({"ok": True, "kind": kind, "item": row})
 
-    def _shown(c) -> Optional[str]:
+    def _shown(c) -> str | None:
         """The board the page shows, or None before one is read."""
         return c.memo.file if c.memo else (c.pinned or None)
 

@@ -13,8 +13,8 @@ import json
 
 import pytest
 
-from tests.support import REPO
 from tests.pascal.test_sch_properties_match_their_interface import _ORIENTATION_TYPES
+from tests.support import REPO
 
 INDEX = REPO / "reference" / "altium_sdk" / "altium_sdk_index.json"
 

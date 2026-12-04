@@ -68,7 +68,7 @@ def test_two_parts_get_two_bodies_and_anchors_find_the_right_part():
     assert set(d.bodies) == {"U2", "U2/2"}
     assert d.bodies["U2"][2] < d.bodies["U2/2"][0], "the parts' bodies stay apart"
     # U2.2 lives on part 2, at x = 3000 + 200.
-    seg = [s for s in d.segments if s.net == "B"][0]
+    seg = next(s for s in d.segments if s.net == "B")
     assert {seg.x1, seg.x2} == {3200, 3300}
 
 
@@ -180,8 +180,8 @@ def test_a_multi_part_symbol_is_drawn_with_each_part_set(mod, monkeypatch, tmp_p
     bridge = _Bridge()
     out = _draw(mod, monkeypatch, bridge, tmp_path)
     assert out["stage"] == "done", out
-    placements = [p for c, p in bridge.calls
-                  if c == "generic.place_sch_components_from_library"][0]["placements"]
+    placements = next(p for c, p in bridge.calls
+                  if c == "generic.place_sch_components_from_library")["placements"]
     ops = placements.split("~~")
     assert ops[0].endswith("part_id=1") and ops[1].endswith("part_id=2")
     stamps = [p for c, p in bridge.calls if c == "generic.set_sch_components_parameters"]

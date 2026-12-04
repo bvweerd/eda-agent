@@ -98,7 +98,7 @@ def format_value(value: float, unit: str = "") -> str:
 
 
 __all__ = [
+    "format_value",
     "parse_value",
     "try_parse_value",
-    "format_value",
 ]

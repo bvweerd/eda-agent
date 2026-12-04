@@ -16,7 +16,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..bridge import get_bridge
 
@@ -171,7 +171,7 @@ def register_board_check_tools(mcp):
 
     @mcp.tool()
     async def proj_compare_netlist(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         save: bool = False,
         limit: int = 200,
     ) -> dict[str, Any]:
@@ -230,10 +230,10 @@ def register_board_check_tools(mcp):
     async def pcb_fanout_pads(
         designators: list[str],
         expect_file: str,
-        nets: Optional[list[str]] = None,
-        pads: Optional[list[str]] = None,
+        nets: list[str] | None = None,
+        pads: list[str] | None = None,
         width_mils: float = 8.0,
-        clearance_mils: Optional[float] = None,
+        clearance_mils: float | None = None,
         via_diameter_mils: float = 24.0,
         via_hole_mils: float = 12.0,
         max_distance_mils: float = 80.0,
@@ -316,10 +316,10 @@ def register_board_check_tools(mcp):
         expect_file: str,
         dx: float,
         dy: float,
-        via_at: Optional[list[float]] = None,
-        track: Optional[list[float]] = None,
+        via_at: list[float] | None = None,
+        track: list[float] | None = None,
         layer: str = "",
-        clearance_mils: Optional[float] = None,
+        clearance_mils: float | None = None,
         apply: bool = False,
     ) -> dict[str, Any]:
         """Move a via or a track segment by (dx, dy) mils and keep it

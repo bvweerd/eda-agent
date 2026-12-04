@@ -21,7 +21,7 @@ def _pcb():
 
 
 def _safe_placement(body):
-    assert not re.search(r"\bBody\.[xy]\b", body, re.I)
+    assert not re.search(r"\bBody\.[xy]\b", body, re.IGNORECASE)
     assert "BeforeBox := Body.BoundingRectangle" in body
     assert "AfterBox := Body.BoundingRectangle" in body
     assert "JsonBool('position_verified', PositionOk)" in body
@@ -38,7 +38,7 @@ def test_body_placement_never_probes_the_missing_xy_members():
         _safe_placement(body.replace("BeforeBox := Body.BoundingRectangle;",
                                      "CurX := Body.x;"))
     generic = load(ROOT / "scripts/altium/PCBGeneric.pas")["PCBPrimitivePos"]
-    for m in re.finditer(r"\bBody\.[xy]\b", generic, re.I):
+    for m in re.finditer(r"\bBody\.[xy]\b", generic, re.IGNORECASE):
         before = generic[:m.start()]
         assert before.rfind("If AltiumVersionCode(0) >= 2500 Then") > \
             before.rfind("Else If Oid ="), "a body x/y read outside the version gate"

@@ -26,7 +26,7 @@ Points per kind:
 from __future__ import annotations
 
 import math
-from typing import Any, Optional
+from typing import Any
 
 from ..units import MM_PER_MIL
 
@@ -93,8 +93,8 @@ def baseline_lines(points: list[tuple[float, float]], angle: float,
     return out
 
 
-def radial_callout(points: list[tuple[float, float]], radius: Optional[float],
-                   unit: str = "", precision: Optional[int] = None
+def radial_callout(points: list[tuple[float, float]], radius: float | None,
+                   unit: str = "", precision: int | None = None
                    ) -> tuple[tuple[float, float], tuple[float, float],
                               tuple[float, float], str]:
     """A radius called out by a leader: its tip on the arc, a bend out along
@@ -129,9 +129,9 @@ def radial_callout(points: list[tuple[float, float]], radius: Optional[float],
 
 
 def params_for(kind: str, points: Any, *, angle: float = 0.0,
-               offset: Optional[float] = 300.0, spacing: Optional[float] = 300.0,
-               radius: Optional[float] = None, label_unit: str = "",
-               label_precision: Optional[int] = None) -> dict[str, str]:
+               offset: float | None = 300.0, spacing: float | None = 300.0,
+               radius: float | None = None, label_unit: str = "",
+               label_precision: int | None = None) -> dict[str, str]:
     """The geometry parameters of ``pcb.create_dimension`` / ``edit_dimension``.
 
     ``offset`` sets how far the line (linear), the callout row (datum) or the

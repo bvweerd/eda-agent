@@ -38,7 +38,7 @@ def _code(unit: str) -> str:
 
 def _strip(body: str) -> str:
     return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.S)
+                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 def _routine(unit: str, name: str) -> str:
@@ -52,7 +52,7 @@ def _routine(unit: str, name: str) -> str:
 # --- the unit's shape --------------------------------------------------------
 
 def test_the_table_follows_the_contract():
-    spec = re.search(r"Result := (.*?);\s*End;", _routine(UNIT, "RowsSchLibPinSpec"), re.S)[1]
+    spec = re.search(r"Result := (.*?);\s*End;", _routine(UNIT, "RowsSchLibPinSpec"), re.DOTALL)[1]
     table = "".join(re.findall(r"'([^']*)'", spec))
     names = [e.split(":")[0] for e in table.split("|")]
     assert names[:4] == ["id", "symbol", "part", "mode"]

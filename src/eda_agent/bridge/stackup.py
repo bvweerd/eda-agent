@@ -13,10 +13,10 @@ impedance) worked from nothing. Everything reads the stack through here.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 
-async def layer_stackup(bridge, timeout: Optional[float] = None) -> Any:
+async def layer_stackup(bridge, timeout: float | None = None) -> Any:
     """``pcb.get_layer_stackup``, its dielectrics filled (see the module)."""
     kw = {} if timeout is None else {"timeout": timeout}
     result = await bridge.send_command_async("pcb.get_layer_stackup", {}, **kw)
@@ -50,4 +50,4 @@ async def fill_dielectrics(bridge, result: Any) -> Any:
     return result
 
 
-__all__ = ["layer_stackup", "fill_dielectrics"]
+__all__ = ["fill_dielectrics", "layer_stackup"]

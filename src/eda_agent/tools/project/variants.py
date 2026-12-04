@@ -7,7 +7,7 @@ Part of the project tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 
@@ -21,7 +21,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_list_variants(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """List all project variants with their component overrides.
 
@@ -51,7 +51,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_get_active_variant(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Get the currently active project variant.
 
@@ -74,7 +74,7 @@ def register(mcp):
     @mcp.tool()
     async def proj_set_active_variant(
         variant_name: str,
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Switch the active project variant, or back to the base design.
 
@@ -100,7 +100,7 @@ def register(mcp):
     @mcp.tool()
     async def proj_export_variant_matrix_csv(
         output_path: str = "",
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Write the variant fitted/not-fitted matrix to a CSV.
 
@@ -150,7 +150,7 @@ def register(mcp):
     @mcp.tool()
     async def proj_print_all_variants(
         output_dir: str = "",
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Export a PDF for every project variant.
 
@@ -221,7 +221,7 @@ def register(mcp):
         # variant-sensitive operation after it acts on the wrong set:
         # an export, a BOM, or pcb_apply_dnp_paste_exclusion stripping
         # paste off the components the OTHER variant does not fit.
-        restored: Optional[str] = None
+        restored: str | None = None
         restore_error = ""
         if original:
             try:
@@ -252,7 +252,7 @@ def register(mcp):
     async def proj_create_variant(
         name: str,
         description: str = "",
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Create a new project variant.
 
@@ -288,7 +288,7 @@ def register(mcp):
     async def proj_rename_variant(
         variant: str,
         new_name: str,
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Rename a project variant.
 
@@ -319,7 +319,7 @@ def register(mcp):
     async def proj_copy_variant(
         source: str,
         name: str,
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Start a new variant from an existing variant's entries.
 
@@ -353,7 +353,7 @@ def register(mcp):
     @mcp.tool()
     async def proj_delete_variant(
         variant_name: str,
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Delete a project variant, with every component variation in it.
 

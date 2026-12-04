@@ -8,13 +8,12 @@ import os
 import sys
 import threading
 import time
-from typing import Any, Optional
+from typing import Any
+
 from mcp.server.fastmcp import FastMCP
 
-from .tools import (
-    BACKENDS, DEFAULT_BACKEND, DEFAULT_TOOLSET, TOOLSETS, register_backend,
-)
 from .config import get_config
+from .tools import BACKENDS, DEFAULT_BACKEND, DEFAULT_TOOLSET, TOOLSETS, register_backend
 
 logger = logging.getLogger("eda_agent")
 
@@ -32,7 +31,7 @@ class _ThreadAwareStdout:
     safe, while the main thread's MCP I/O stays untouched.
     """
 
-    __slots__ = ("_real_stdout", "_real_stderr")
+    __slots__ = ("_real_stderr", "_real_stdout")
 
     def __init__(self, real_stdout, real_stderr):
         self._real_stdout = real_stdout
@@ -299,6 +298,7 @@ def add_update_notice(result, news):
     copy and in the JSON text copy when the reply is an object, else as a
     text block of its own. A reply that already says ``update`` is kept."""
     import json
+
     from mcp.types import TextContent
     blocks, structured = (result if isinstance(result, tuple) else (result, None))
     if not isinstance(blocks, list):
@@ -336,7 +336,7 @@ def _tool_fn(server, name: str):
     return fn
 
 
-def _tool_params(server, name: str) -> Optional[set]:
+def _tool_params(server, name: str) -> set | None:
     """The argument names ``name`` takes, or None for an unknown tool."""
     import inspect
     fn = _tool_fn(server, name)
@@ -452,7 +452,7 @@ def _text_as_values(server, name: str, args):
 TARGET_KEYS = ("target_document", "target_project")
 
 
-def _take_target(name: str, arguments: dict) -> tuple[dict, Optional[dict]]:
+def _take_target(name: str, arguments: dict) -> tuple[dict, dict | None]:
     """The call's arguments without ``target_document`` / ``target_project``,
     and the target they named (None when they named none). tool_invoke's
     may be given in its own arguments or in the tool's."""
@@ -506,7 +506,7 @@ def _lengths_in(server, name: str, arguments: dict):
     reply: ``(arguments, plan)``. A tool run through another (tool_invoke,
     a family tool, a list of items) is converted as itself."""
     from . import lengths
-    from .tools.folds import FOLDS, _BUILT
+    from .tools.folds import _BUILT, FOLDS
     arguments, unit = lengths.call_unit(arguments)
     # tool_invoke's arguments, a family tool's args, a list of items.
     arguments = _text_as_values(server, name, arguments)
@@ -721,7 +721,7 @@ mcp = _CompactFastMCP(
 ACTIVE_BACKEND = register_backend(mcp, ACTIVE_BACKEND, ACTIVE_TOOLSET)
 
 
-def _probe_port_owner(host: str, port: int) -> Optional[int]:
+def _probe_port_owner(host: str, port: int) -> int | None:
     """Return the OS pid that owns ``host:port`` if it's already bound, else None.
 
     Used at startup to detect the orphan-MCP-server situation: a previous
@@ -772,6 +772,7 @@ def _take_over_dashboard(host: str, port: int, owner_pid: int,
     import json
     import time
     import urllib.request
+
     from .web.dashboard import code_stamp
     base = f"http://{host}:{port}"
     try:
@@ -801,7 +802,7 @@ def _take_over_dashboard(host: str, port: int, owner_pid: int,
     return False
 
 
-def _spawn_dashboard_background(host: str, port: int) -> "Optional[object]":
+def _spawn_dashboard_background(host: str, port: int) -> "object | None":
     """Start the local web dashboard on a background thread.
 
     Two ways the dashboard runs:
@@ -839,6 +840,7 @@ def _spawn_dashboard_background(host: str, port: int) -> "Optional[object]":
     def _run():
         try:
             from werkzeug.serving import make_server
+
             from .web.dashboard import create_app
             app = create_app()
             import logging as _log
@@ -1339,7 +1341,8 @@ def main() -> int:
     if args.command == "stop-dashboard":
         # Read the PID written by the dashboard process and SIGTERM it.
         # No PID file = no dashboard running -> success (idempotent stop).
-        import os as _os, signal as _sig
+        import os as _os
+        import signal as _sig
         pid_path = get_config().workspace_dir / "dashboard.pid"
         if not pid_path.exists():
             print("dashboard.pid not found -- dashboard not running "
@@ -1355,20 +1358,24 @@ def main() -> int:
                 # On Windows, SIGTERM isn't honoured for native procs;
                 # use TerminateProcess via taskkill for reliability.
                 import subprocess as _sp
+
                 from .noconsole import no_window
                 _sp.run(["taskkill", "/PID", str(pid), "/F"],
                         capture_output=True, check=False, **no_window())
             else:
                 _os.kill(pid, _sig.SIGTERM)
             print(f"stopped dashboard pid {pid}")
-            try: pid_path.unlink()
-            except OSError: pass
+            try:
+                pid_path.unlink()
+            except OSError:
+                pass
             return 0
         except Exception as e:
             print(f"could not stop dashboard pid {pid}: {e}")
             return 1
     if args.command == "altium365-login":
         import webbrowser
+
         from .altium365 import Altium365Error, browser_login, read_environment
         try:
             print(browser_login(read_environment(), webbrowser.open))
@@ -1378,6 +1385,7 @@ def main() -> int:
             return 1
     if args.command == "usage":
         import json as _json
+
         from .diag import usage
         if args.gaps:
             g = usage.gaps(args.days, top=args.top)
@@ -1420,6 +1428,7 @@ def main() -> int:
         return 0
     if args.command == "sdk-reach":
         import json
+
         from .diag import sdk_reach
         path = sdk_reach.index_path()
         if not path.is_file():

@@ -8,15 +8,9 @@ Part of the easyeda tools; see the package docstring.
 from __future__ import annotations
 
 import json
-from typing import Any, Optional
+from typing import Any
 
-from . import (
-    _as_list,
-    _call,
-    _checkpoint_dir,
-    _destructive_refusal,
-    _local_extension_build,
-)
+from . import _as_list, _call, _checkpoint_dir, _destructive_refusal, _local_extension_build
 
 
 def register(mcp):
@@ -127,7 +121,7 @@ def register(mcp):
     async def easyeda_invoke(
         class_name: str,
         method: str,
-        args: Optional[list[Any]] = None,
+        args: list[Any] | None = None,
         confirm: bool = False,
     ) -> dict[str, Any]:
         """Call any EasyEDA API method directly.

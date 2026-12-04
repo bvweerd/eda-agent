@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import NamedTuple, Optional
+from typing import NamedTuple
 
 __all__ = ["ArcGeometry", "parse_svg_arc", "svg_arc_to_center"]
 
@@ -75,7 +75,7 @@ _ARC_RE = re.compile(
 )
 
 
-def parse_svg_arc(path: str) -> Optional[ArcGeometry]:
+def parse_svg_arc(path: str) -> ArcGeometry | None:
     """Parse an EasyEDA arc path into centre form, or None if it is not
     a single ``M ... A ...`` arc."""
     if not path:
@@ -97,7 +97,7 @@ def svg_arc_to_center(
     rx: float, ry: float, phi_deg: float,
     large_arc: int, sweep: int,
     x2: float, y2: float,
-) -> Optional[ArcGeometry]:
+) -> ArcGeometry | None:
     """Endpoint to centre parameterization, per SVG 1.1 F.6.5.
 
     Returns None for a degenerate arc (zero radius, or coincident

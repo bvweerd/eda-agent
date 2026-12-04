@@ -20,7 +20,6 @@ from __future__ import annotations
 import hashlib
 import re
 from pathlib import Path
-from typing import Optional
 
 #: The stamp function's return line, with the value in group 2.
 _STAMP = re.compile(
@@ -52,9 +51,9 @@ def has_stamp(text: str) -> bool:
     return _STAMP.search(text) is not None
 
 
-def expected_stamps(folder: Path) -> dict[str, Optional[str]]:
+def expected_stamps(folder: Path) -> dict[str, str | None]:
     """``{unit: stamp}`` computed from the .pas files in ``folder``."""
-    out: dict[str, Optional[str]] = {}
+    out: dict[str, str | None] = {}
     for unit in STAMPED_UNITS:
         path = folder / f"{unit}.pas"
         try:

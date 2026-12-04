@@ -7,19 +7,12 @@ Part of the project tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ..bulk_hints import BulkHintTracker
 from ..datasheet_hints import tag_response
-from . import (
-    _NO_NET_COLOR,
-    OWN_TEXT,
-    _rows,
-    hierarchy_problems,
-    name_entries,
-    own_texts,
-)
+from . import _NO_NET_COLOR, OWN_TEXT, _rows, hierarchy_problems, name_entries, own_texts
 
 
 def register(mcp):
@@ -29,7 +22,7 @@ def register(mcp):
     async def proj_get_nets(
         component: str = "",
         net_name: str = "",
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         limit: int = 500,
         force_recompile: bool = False,
     ) -> dict[str, Any]:
@@ -93,10 +86,10 @@ def register(mcp):
     @mcp.tool()
     async def proj_get_component_info(
         designator: str,
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         with_pin_nets: bool = True,
         with_parameters: bool = True,
-        timeout: Optional[float] = None,
+        timeout: float | None = None,
     ) -> dict[str, Any]:
         """Get full information about one placed component.
 
@@ -162,10 +155,10 @@ def register(mcp):
     @mcp.tool()
     async def proj_get_component_info_many(
         designators: list[str],
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         with_pin_nets: bool = True,
         with_parameters: bool = True,
-        timeout: Optional[float] = None,
+        timeout: float | None = None,
     ) -> dict[str, Any]:
         """Full per-component info for MANY designators in ONE round-trip.
 
@@ -272,7 +265,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_get_stats(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Get design statistics from the compiled project.
 
@@ -313,7 +306,7 @@ def register(mcp):
         designator: str,
         kind: str,
         alternate_part: str = "",
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         alternate_library: str = "",
         alternate_lib_ref: str = "",
         alternate_footprint: str = "",
@@ -378,7 +371,7 @@ def register(mcp):
     async def proj_net_color(
         net: str,
         color: str = "",
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Read, or set, the colour the project gives a net.
 
@@ -413,7 +406,7 @@ def register(mcp):
                 return "none"
             if not isinstance(bgr, int) or bgr < 0:
                 return bgr
-            return "#%02X%02X%02X" % (bgr & 0xFF, (bgr >> 8) & 0xFF, (bgr >> 16) & 0xFF)
+            return f"#{bgr & 0xFF:02X}{(bgr >> 8) & 0xFF:02X}{(bgr >> 16) & 0xFF:02X}"
 
         if isinstance(reply, dict):
             for key in ("color_before", "color"):
@@ -427,7 +420,7 @@ def register(mcp):
         net: str = "",
         named_only: bool = False,
         limit: int = 500,
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         structure: bool = False,
     ) -> dict[str, Any]:
         """Show what gives each compiled net its name, and where.
@@ -559,8 +552,8 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_get_physical_designators(
-        project_path: Optional[str] = None,
-        designators: Optional[list[str]] = None,
+        project_path: str | None = None,
+        designators: list[str] | None = None,
         pins: bool = False,
     ) -> dict[str, Any]:
         """List each compiled component's designators on every sheet instance.
@@ -634,7 +627,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_get_declared_design_objects(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """The net classes, component classes, differential pairs and rooms
         the project's schematics declare, from the compiled project.
@@ -661,7 +654,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_get_messages(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Get all messages from the Messages panel (compile errors, ERC violations, etc.).
 
@@ -684,7 +677,7 @@ def register(mcp):
     async def proj_find_component(
         search_text: str,
         search_by: str = "designator",
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Search for components across all project sheets.
 
@@ -724,9 +717,9 @@ def register(mcp):
     @mcp.tool()
     async def proj_get_connectivity(
         designator: str,
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         force_recompile: bool = False,
-        pins: Optional[list[str]] = None,
+        pins: list[str] | None = None,
         connected_only: bool = False,
     ) -> dict[str, Any]:
         """Get pin-to-net connectivity for a specific component.
@@ -780,7 +773,7 @@ def register(mcp):
             )
         return result
 
-    def _trim_pins(entry: Any, pins: Optional[list[str]], connected_only: bool) -> None:
+    def _trim_pins(entry: Any, pins: list[str] | None, connected_only: bool) -> None:
         """Keep the pins asked for (number or name, case ignored) and, with
         connected_only, only those on a net; the count left out is said."""
         if not isinstance(entry, dict) or not isinstance(entry.get("pins"), list):
@@ -802,9 +795,9 @@ def register(mcp):
     @mcp.tool()
     async def proj_get_connectivity_many(
         designators: list[str],
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         force_recompile: bool = False,
-        pins: Optional[list[str]] = None,
+        pins: list[str] | None = None,
         connected_only: bool = False,
     ) -> dict[str, Any]:
         """Pin-net connectivity for MANY components in ONE round-trip.

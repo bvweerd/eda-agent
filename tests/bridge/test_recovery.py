@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from eda_agent.bridge.exceptions import AltiumTimeoutError
 from eda_agent.bridge.recovery import (
     CORRUPT_RESPONSE,
     DEAD_LOOP,
@@ -11,7 +12,6 @@ from eda_agent.bridge.recovery import (
     recovery_guidance,
     recovery_message,
 )
-from eda_agent.bridge.exceptions import AltiumTimeoutError
 
 
 def test_guidance_for_each_fault():

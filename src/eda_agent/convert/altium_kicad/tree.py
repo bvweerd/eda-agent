@@ -13,7 +13,7 @@ span for edits that must leave the rest of a file's bytes alone.
 from __future__ import annotations
 
 import re
-from typing import Iterator, Optional
+from collections.abc import Iterator
 
 
 class Sym(str):
@@ -102,12 +102,12 @@ def find(node: list, tag: str) -> list:
     return [c for c in node if isinstance(c, list) and c and c[0] == tag]
 
 
-def first(node: list, tag: str) -> Optional[list]:
+def first(node: list, tag: str) -> list | None:
     found = find(node, tag)
     return found[0] if found else None
 
 
-def prop(symbol: list, name: str) -> Optional[list]:
+def prop(symbol: list, name: str) -> list | None:
     """A symbol's ``(property "name" ...)``."""
     for p in find(symbol, "property"):
         if len(p) > 1 and p[1] == name:

@@ -10,9 +10,16 @@ import json
 import pytest
 
 from eda_agent.layout import bench_run
-from eda_agent.layout.bench_run import (BenchOptions, fixture_paths, options_from,
-                                        parse_args, read_board_list, run_board,
-                                        run_many, summarize)
+from eda_agent.layout.bench_run import (
+    BenchOptions,
+    fixture_paths,
+    options_from,
+    parse_args,
+    read_board_list,
+    run_board,
+    run_many,
+    summarize,
+)
 from eda_agent.layout.model import Layer, LayoutBoard, Pad, PadCopper, Rule, Track
 from tests.layout.test_placer import _chain_board
 
@@ -241,7 +248,7 @@ def test_a_locked_output_file_does_not_stop_the_run(tmp_path, monkeypatch, capsy
     monkeypatch.setattr(bench_run, "FINAL_WAIT", 0.0)
     assert bench_run.main(["--fixtures", str(fixtures), "--jobs", "0", "--out", str(out),
                            "--quiet"]) == 0
-    others = [p for p in tmp_path.glob("out.*.json")]
+    others = list(tmp_path.glob("out.*.json"))
     assert not out.exists() and len(others) == 1
     assert json.loads(others[0].read_text(encoding="utf-8"))["summary"]["scored"] == 1
     assert "instead" in capsys.readouterr().out

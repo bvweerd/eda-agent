@@ -30,13 +30,9 @@ from __future__ import annotations
 import math
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
-from eda_agent.libimport.easyeda.document import (
-    EasyEdaComponent,
-    EasyEdaFootprint,
-    EasyEdaSymbol,
-)
+from eda_agent.libimport.easyeda.document import EasyEdaComponent, EasyEdaFootprint, EasyEdaSymbol
 from eda_agent.libimport.easyeda.shapes import (
     EeArc,
     EeCircle,
@@ -48,7 +44,7 @@ from eda_agent.libimport.easyeda.shapes import (
 )
 from eda_agent.libimport.kicad.sexpr import find, find_all, loads, value
 
-__all__ = ["read_kicad_footprint", "read_kicad_symbol", "MM_TO_MIL"]
+__all__ = ["MM_TO_MIL", "read_kicad_footprint", "read_kicad_symbol"]
 
 from eda_agent.units import MILS_PER_MM as MM_TO_MIL
 
@@ -175,7 +171,7 @@ def _text_is_mirrored(node: list) -> bool:
     return any(item == "mirror" for item in justify if isinstance(item, str))
 
 
-def _unit_style_of(sub: list) -> Optional[tuple[int, int]]:
+def _unit_style_of(sub: list) -> tuple[int, int] | None:
     """``(unit, style)`` for a sub-symbol, or None if unreadable."""
     if len(sub) < 2:
         return None
@@ -185,8 +181,8 @@ def _unit_style_of(sub: list) -> Optional[tuple[int, int]]:
     return int(match.group(1)), int(match.group(2))
 
 
-def read_kicad_symbol(text: str, name: Optional[str] = None,
-                      unit: Optional[int] = None) -> EasyEdaComponent:
+def read_kicad_symbol(text: str, name: str | None = None,
+                      unit: int | None = None) -> EasyEdaComponent:
     """Parse a ``.kicad_sym`` document into the neutral model.
 
     ``name`` selects one symbol from a multi-symbol library; the first
@@ -217,7 +213,7 @@ def read_kicad_symbol(text: str, name: Optional[str] = None,
     points and still looks like a part that converted.
     """
     root = loads(text)
-    symbols = [n for n in find_all(root, "symbol")]
+    symbols = list(find_all(root, "symbol"))
     if not symbols:
         raise ValueError("no symbol found in this .kicad_sym")
 
@@ -490,7 +486,7 @@ def _symbol_shapes(body: list) -> list[Any]:
     return out
 
 
-def _arc_from_three_points(start, mid, end) -> Optional[EeArc]:
+def _arc_from_three_points(start, mid, end) -> EeArc | None:
     """Neutral arc from KiCad's start/mid/end form.
 
     The neutral model stores SVG endpoint form (radii plus the
@@ -754,7 +750,7 @@ def _footprint_shape(tag: str, node: list, k: float, fy):
         # its polygons were filled.
         fill_node = find(node, "fill")
         fill_word = str(fill_node[1]).lower() if fill_node and len(fill_node) > 1 else ""
-        if fill_word in ("type",) and len(fill_node) > 2:
+        if fill_word == "type" and len(fill_node) > 2:
             fill_word = str(fill_node[2]).lower()
         poly.fill = "none" if fill_word in ("none", "no") else "solid"
         poly.stroke_width = _num(_stroke_width(node)) * k
@@ -824,10 +820,10 @@ def _stroke_width(node: list) -> float:
     return _num(value(node, "width", 1, 0))
 
 
-def read_kicad_files(symbol_path: Optional[str] = None,
-                     footprint_path: Optional[str] = None,
-                     symbol_name: Optional[str] = None,
-                     unit: Optional[int] = None) -> EasyEdaComponent:
+def read_kicad_files(symbol_path: str | None = None,
+                     footprint_path: str | None = None,
+                     symbol_name: str | None = None,
+                     unit: int | None = None) -> EasyEdaComponent:
     """Build one neutral component from a .kicad_sym and/or .kicad_mod.
 
     ``unit`` defaults to None, meaning every unit of a multi-unit
@@ -837,7 +833,7 @@ def read_kicad_files(symbol_path: Optional[str] = None,
     here silently collapsed every multi-part component to its first
     sub-part for any caller that did not pass the argument.
     """
-    comp: Optional[EasyEdaComponent] = None
+    comp: EasyEdaComponent | None = None
     if symbol_path:
         comp = read_kicad_symbol(
             Path(symbol_path).read_text(encoding="utf-8"), symbol_name,

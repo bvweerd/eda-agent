@@ -15,12 +15,10 @@ covered by the tests.
 
 from __future__ import annotations
 
-from typing import Union
-
 __all__ = ["SExpr", "dumps", "loads"]
 
 #: A parsed node: either an atom (str) or a list of nodes.
-SExpr = Union[str, list]
+SExpr = str | list
 
 
 def loads(text: str) -> list:

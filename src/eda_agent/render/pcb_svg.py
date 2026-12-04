@@ -18,8 +18,9 @@ from __future__ import annotations
 import html
 import logging
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
-from typing import Any, Iterable
+from typing import Any
 
 
 def _tcolor_to_hex(value: Any) -> str | None:
@@ -256,10 +257,10 @@ def render_pcb_svg(geometry: dict[str, Any],
 
     layer_list = list(_LAYER_ORDER_TOPVIEW)
     if bottom_view:
-        layer_list = list(reversed(layer_list))
+        layer_list.reverse()
     # Append any unknown layers we saw (so we still draw them, but at the
     # very top -- they're usually mech / overlay extras).
-    for lay in by_layer.keys():
+    for lay in by_layer:
         if lay not in layer_list and lay != "_outline":
             layer_list.append(lay)
 

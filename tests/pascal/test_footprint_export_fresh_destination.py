@@ -8,9 +8,9 @@ import re
 
 import pytest
 
+from tests.bridge.test_library_command_focuses_its_only_library import _bridge
 from tests.pascal_source import load
 from tests.support import REPO
-from tests.bridge.test_library_command_focuses_its_only_library import _bridge
 
 ALTIUM = REPO / "scripts" / "altium"
 

@@ -25,7 +25,7 @@ def _units() -> dict:
 def test_underlying_string_belongs_to_the_text_group():
     owner = _units()["ExtraPCBPropertyOwner"]
     # Group 3 is the board text; the name must be in the list that returns 3.
-    group = re.search(r"\(PropName = 'BarCodeKind'\).*?Then Result := 3", owner, re.S)
+    group = re.search(r"\(PropName = 'BarCodeKind'\).*?Then Result := 3", owner, re.DOTALL)
     assert group and "'UnderlyingString'" in group.group(0)
 
 

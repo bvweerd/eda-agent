@@ -21,7 +21,15 @@ import pytest
 from eda_agent.layout.audit import drc_summary, run_audits
 from eda_agent.layout.drc import mask_slivers, verdict
 from eda_agent.layout.model import (
-    Component, Layer, LayoutBoard, Pad, PadCopper, Region, Rule, Track, Via,
+    Component,
+    Layer,
+    LayoutBoard,
+    Pad,
+    PadCopper,
+    Region,
+    Rule,
+    Track,
+    Via,
 )
 from eda_agent.layout.place.job import place_job
 from eda_agent.layout.rules import RuleSet

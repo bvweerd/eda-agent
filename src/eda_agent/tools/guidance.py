@@ -31,7 +31,7 @@ a caller somewhere empty.
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Any
 
 from ..preferences import checks_guide
 
@@ -2773,7 +2773,7 @@ def derived_recipes(task: str, docs: dict[str, str],
 
 def guidance_for(task: str = "", document_kind: str = "",
                  backend: str = "",
-                 docs: Optional[dict[str, str]] = None,
+                 docs: dict[str, str] | None = None,
                  server_backend: str = "altium", brief: bool = True) -> dict[str, Any]:
     """The recipes and dead ends matching one question. Pure, testable.
 

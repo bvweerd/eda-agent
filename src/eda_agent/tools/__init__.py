@@ -18,44 +18,41 @@ shape.
 
 from typing import Any
 
-from .application import (
-    register_application_tools,
-    register_meta_tools,
-)
-from .guidance import register_guidance_tools
-from .update import register_update_tools
-from .length_units import register_length_units_tools
-from .uiauto import register_uiauto_tools
-from .project import register_project_tools
-from .convert import register_convert_tools
-from .library import register_library_tools
-from .ipc_batch import register_ipc_batch_tools
-from .generic import register_generic_tools
-from .pcb import register_pcb_tools
-from .review import register_review_tools
-from .board_checks import register_board_check_tools
-from .sim import register_sim_tools
-from .design import register_design_tools
-from .render import register_render_tools
-from .audit import register_audit_tools
-from .rows import register_rows_tools
+from .altium365 import register_altium365_tools
 from .annotation_matrix import register_annotation_matrix_tools
-from .route import register_route_tools
-from .sch_template import register_sch_template_tools
+from .application import register_application_tools, register_meta_tools
+from .audit import register_audit_tools
+from .board_checks import register_board_check_tools
+from .calc import register_calc_tools, register_physics_calc_tools
+from .conventions import register_convention_tools
+from .convert import register_convert_tools
+from .design import register_design_tools
 from .easyeda import register_easyeda_tools
+from .eda import register_eda_tools
+from .footprint import register_footprint_tools
+from .generic import register_generic_tools
+from .guidance import register_guidance_tools
+from .ipc_batch import register_ipc_batch_tools
 from .kicad import register_kicad_tools
 from .kicad_board import register_kicad_board_tools
-from .kicad_sch import register_kicad_sch_tools
 from .kicad_lib import register_kicad_lib_tools
-from .eda import register_eda_tools
-from .calc import register_calc_tools, register_physics_calc_tools
-from .plan import register_plan_tools
-from .parts import register_parts_tools
+from .kicad_sch import register_kicad_sch_tools
+from .length_units import register_length_units_tools
+from .library import register_library_tools
 from .live import register_live_tools
-from .footprint import register_footprint_tools
-from .conventions import register_convention_tools
-from .altium365 import register_altium365_tools
+from .parts import register_parts_tools
+from .pcb import register_pcb_tools
+from .plan import register_plan_tools
+from .project import register_project_tools
+from .render import register_render_tools
 from .requests import register_request_prompts
+from .review import register_review_tools
+from .route import register_route_tools
+from .rows import register_rows_tools
+from .sch_template import register_sch_template_tools
+from .sim import register_sim_tools
+from .uiauto import register_uiauto_tools
+from .update import register_update_tools
 
 # Recognised backends. "altium" is the default and stays the full historical
 # suite; "kicad" exposes only the KiCad-native tools; "easyeda" drives
@@ -377,54 +374,53 @@ def _register_surface(mcp, backend: str = DEFAULT_BACKEND) -> str:
 
 
 __all__ = [
-    "register_all_tools",
-    "register_board_check_tools",
-    "register_backend",
-    "register_easyeda_tools",
-    "register_kicad_tools",
-    "register_kicad_board_tools",
-    "register_kicad_sch_tools",
-    "register_kicad_lib_tools",
-    "register_eda_tools",
-    "register_calc_tools",
-    "register_physics_calc_tools",
-    "register_plan_tools",
-    "register_offline_design_tools",
-    "OFFLINE_DESIGN_TOOLS",
-    "register_offline_review_tools",
-    "OFFLINE_REVIEW_TOOLS",
     "BACKENDS",
     "DEFAULT_BACKEND",
-    "TOOLSETS",
     "DEFAULT_TOOLSET",
-    "register_application_tools",
-    "register_guidance_tools",
-    "register_uiauto_tools",
-    "register_meta_tools",
-    "register_update_tools",
-    "register_length_units_tools",
-    "register_parts_tools",
-    "register_live_tools",
-    "register_footprint_tools",
-    "register_convention_tools",
+    "OFFLINE_DESIGN_TOOLS",
+    "OFFLINE_REVIEW_TOOLS",
+    "TOOLSETS",
+    "register_all_tools",
     "register_altium365_tools",
-    "register_request_prompts",
-    "register_project_tools",
-    "register_convert_tools",
-    "register_library_tools",
-    "register_ipc_batch_tools",
-    "register_generic_tools",
-    "register_pcb_tools",
-    "register_review_tools",
-    "register_sim_tools",
-    "register_design_tools",
-    "register_render_tools",
+    "register_annotation_matrix_tools",
+    "register_application_tools",
     "register_audit_tools",
+    "register_backend",
+    "register_board_check_tools",
+    "register_calc_tools",
+    "register_convention_tools",
+    "register_convert_tools",
+    "register_design_tools",
+    "register_easyeda_tools",
+    "register_eda_tools",
+    "register_footprint_tools",
+    "register_generic_tools",
+    "register_guidance_tools",
+    "register_ipc_batch_tools",
+    "register_kicad_board_tools",
+    "register_kicad_lib_tools",
+    "register_kicad_sch_tools",
+    "register_kicad_tools",
+    "register_length_units_tools",
+    "register_library_tools",
+    "register_live_tools",
+    "register_meta_tools",
+    "register_offline_design_tools",
+    "register_offline_review_tools",
+    "register_parts_tools",
+    "register_pcb_tools",
+    "register_physics_calc_tools",
+    "register_plan_tools",
+    "register_project_tools",
+    "register_render_tools",
+    "register_request_prompts",
+    "register_review_tools",
     "register_route_tools",
     "register_rows_tools",
-    "register_annotation_matrix_tools",
     "register_sch_template_tools",
-    "register_kicad_tools",
+    "register_sim_tools",
+    "register_uiauto_tools",
+    "register_update_tools",
 ]
 
 

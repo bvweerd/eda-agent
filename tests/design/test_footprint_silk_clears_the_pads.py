@@ -12,8 +12,8 @@ import pytest
 
 from eda_agent.design.footprint_gen import SILK_CLEARANCE, generate_footprint
 
-TDFN12 = dict(pitch=19.685, pad_w=27.559, pad_h=9.843, row_span=62.992,
-              body_w=78.74, body_h=118.11)
+TDFN12 = {"pitch": 19.685, "pad_w": 27.559, "pad_h": 9.843, "row_span": 62.992,
+              "body_w": 78.74, "body_h": 118.11}
 
 
 def _gap(track, pad):
@@ -32,14 +32,14 @@ def _gap(track, pad):
 
 @pytest.mark.parametrize("family,n,kw", [
     ("dual", 12, TDFN12),
-    ("dual", 8, dict(pitch=50, pad_w=60, pad_h=24, row_span=210, body_w=154,
-                     body_h=193)),
-    ("quad", 32, dict(pitch=19.685, pad_w=11, pad_h=30, row_span=180,
-                      body_w=197, body_h=197)),
-    ("header", 10, dict(pitch=100, pad_w=60, pad_h=60, row_span=100,
-                        hole=40, body_w=600, body_h=200)),
-    ("sip", 4, dict(pitch=100, pad_w=60, pad_h=60, hole=40)),
-    ("chip", 2, dict(pitch=60, pad_w=30, pad_h=40)),
+    ("dual", 8, {"pitch": 50, "pad_w": 60, "pad_h": 24, "row_span": 210, "body_w": 154,
+                     "body_h": 193}),
+    ("quad", 32, {"pitch": 19.685, "pad_w": 11, "pad_h": 30, "row_span": 180,
+                      "body_w": 197, "body_h": 197}),
+    ("header", 10, {"pitch": 100, "pad_w": 60, "pad_h": 60, "row_span": 100,
+                        "hole": 40, "body_w": 600, "body_h": 200}),
+    ("sip", 4, {"pitch": 100, "pad_w": 60, "pad_h": 60, "hole": 40}),
+    ("chip", 2, {"pitch": 60, "pad_w": 30, "pad_h": 40}),
 ])
 def test_no_ink_comes_near_a_pad(family, n, kw):
     g = generate_footprint(family, n, **kw)

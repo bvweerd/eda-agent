@@ -189,7 +189,7 @@ def test_a_profile_is_matched_by_name_when_the_order_moved():
     before = _model()
     swapped = re.sub(r"(<ImpedanceProfile Id=\"p0\".*?</ImpedanceProfile>)"
                      r"(<ImpedanceProfile Id=\"p1\".*?</ImpedanceProfile>)",
-                     r"\2\1", _model(s50_width="3mil", s50_z="51ohm"), flags=re.S)
+                     r"\2\1", _model(s50_width="3mil", s50_z="51ohm"), flags=re.DOTALL)
     rep = sm.impedance_solve_report(before, swapped)
     s50 = rep["lines"][0]
     assert s50["profile"] == "SE-50"

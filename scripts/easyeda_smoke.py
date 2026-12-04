@@ -32,10 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from eda_agent.bridge.easyeda_bridge import (  # noqa: E402
-    EasyEdaBridge,
-    EasyEdaNotReachableError,
-)
+from eda_agent.bridge.easyeda_bridge import EasyEdaBridge, EasyEdaNotReachableError
 
 #: (command, params, what a healthy answer looks like). The third item
 #: names the key whose emptiness would mean a misread shape rather than
@@ -250,7 +247,7 @@ KNOWN_HANGING = frozenset({
 HANG_RECHECK_TIMEOUT = 10.0
 
 
-def local_build_id() -> "str | None":
+def local_build_id() -> str | None:
     """The build id this tree's main.js would stamp, or None."""
     import pathlib
     import sys
@@ -261,14 +258,14 @@ def local_build_id() -> "str | None":
         return None
     sys.path.insert(0, str(root / "extensions" / "easyeda"))
     try:
-        from build import build_id            # type: ignore[import]
+        from build import build_id  # type: ignore[import]
 
         return build_id(source.read_text(encoding="utf-8"))
     except Exception:                          # noqa: BLE001
         return None
 
 
-def report_stale_build(reported: "str | None") -> bool:
+def report_stale_build(reported: str | None) -> bool:
     """Say loudly when the editor is running a DIFFERENT build.
 
     build_id() has always existed and main.js has always reported it,
@@ -329,8 +326,8 @@ def _populated_field_count(item) -> int:
 
 
 def run(bridge: EasyEdaBridge, probes, outcomes: dict,
-        shapes: "dict | None" = None,
-        samples: "dict | None" = None,
+        shapes: dict | None = None,
+        samples: dict | None = None,
         timeout: float = 90.0) -> tuple[int, int, int]:
     worked = empty = failed = 0
     for command, params, key in probes:

@@ -20,7 +20,7 @@ from tests.support import REPO
 _DIR = REPO / "scripts" / "altium"
 _EXCEPT_FIELD_WRITE = re.compile(
     r"\bExcept\b(?:(?!\bEnd\b).)*?\b\w+\.(?:Left|Right|Top|Bottom|X1|Y1|X2|Y2)\s*:=",
-    re.S | re.I)
+    re.DOTALL | re.IGNORECASE)
 
 
 def test_no_except_block_writes_a_rectangle_field():
@@ -52,4 +52,4 @@ def test_room_listing_reports_from_locals():
     assert "BR.Left :=" not in body
     assert "BL := BR.Left; BB := BR.Bottom; BRt := BR.Right; BT := BR.Top;" in body
     for v in ("BL", "BB", "BRt", "BT"):
-        assert "CoordToMilsF(%s)" % v in body
+        assert f"CoordToMilsF({v})" in body

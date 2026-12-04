@@ -28,8 +28,9 @@ Neither function needs to know which mode it is running in.
 from __future__ import annotations
 
 import inspect
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, Optional
+from typing import Any
 
 __all__ = ["MINIMAL_TOOLS", "ToolRegistry", "ToolSpec"]
 
@@ -91,7 +92,7 @@ class ToolSpec:
 class ToolRegistry:
     """Collects tool registrations and can dispatch to them by name."""
 
-    def __init__(self, delegate: Optional[Any] = None) -> None:
+    def __init__(self, delegate: Any | None = None) -> None:
         """
         Args:
             delegate: when given, every captured tool is ALSO registered
@@ -133,7 +134,7 @@ class ToolRegistry:
     async def list_tools(self) -> list[ToolSpec]:
         return sorted(self._tools.values(), key=lambda t: t.name)
 
-    async def call_tool(self, name: str, arguments: Optional[dict] = None):
+    async def call_tool(self, name: str, arguments: dict | None = None):
         """Invoke a captured tool by name.
 
         Returns the tool's own return value. ``tool_invoke`` already
@@ -158,7 +159,7 @@ class ToolRegistry:
     def names(self) -> list[str]:
         return sorted(self._tools)
 
-    def get(self, name: str) -> Optional[ToolSpec]:
+    def get(self, name: str) -> ToolSpec | None:
         return self._tools.get(name)
 
     def __len__(self) -> int:

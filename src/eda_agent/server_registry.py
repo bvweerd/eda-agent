@@ -21,7 +21,7 @@ import json
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import psutil
 
@@ -37,7 +37,7 @@ def _record_path(workspace: Path, pid: int) -> Path:
     return Path(workspace) / SERVERS_DIR / f"server_{pid}.json"
 
 
-def _started(create_time: Optional[float]) -> Optional[str]:
+def _started(create_time: float | None) -> str | None:
     if create_time is None:
         return None
     try:
@@ -46,14 +46,14 @@ def _started(create_time: Optional[float]) -> Optional[str]:
         return None
 
 
-def _create_time(pid: int) -> Optional[float]:
+def _create_time(pid: int) -> float | None:
     try:
         return psutil.Process(pid).create_time()
     except (psutil.Error, OSError):
         return None
 
 
-def register(workspace: Path) -> Optional[Path]:
+def register(workspace: Path) -> Path | None:
     """Record this server in the workspace. Best effort: None on failure."""
     pid = os.getpid()
     created = _create_time(pid)
@@ -158,7 +158,7 @@ def others(workspace: Path) -> list[dict[str, Any]]:
     return sorted(found, key=lambda r: r["pid"])
 
 
-def duplicate_warning(servers: list[dict[str, Any]]) -> Optional[str]:
+def duplicate_warning(servers: list[dict[str, Any]]) -> str | None:
     """The warning for ``others()``, or None when there are none."""
     left = [s for s in servers if s.get("orphaned")]
     if not left:

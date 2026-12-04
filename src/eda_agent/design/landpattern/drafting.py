@@ -12,8 +12,9 @@ and drafting recommendations"), each cited where it is set.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Any, Iterable, Optional, Sequence
+from typing import Any
 
 from eda_agent.design.landpattern.ipc7351 import (
     COURTYARD_ROUND,
@@ -24,16 +25,16 @@ from eda_agent.design.landpattern.ipc7351 import (
 from eda_agent.design.landpattern.model import Circle, Line, Pad, Polygon, Rect
 
 __all__ = [
-    "DraftingRules",
     "DEFAULT_RULES",
-    "corner_ratio_for",
-    "silk_outline",
-    "pick_pin1_dot",
-    "assembly_outline",
-    "courtyard_rect",
-    "ep_paste_windows",
-    "enforce_pad_gaps",
     "Box",
+    "DraftingRules",
+    "assembly_outline",
+    "corner_ratio_for",
+    "courtyard_rect",
+    "enforce_pad_gaps",
+    "ep_paste_windows",
+    "pick_pin1_dot",
+    "silk_outline",
 ]
 
 Box = tuple[float, float, float, float]
@@ -126,7 +127,7 @@ def box_gap(a: Box, b: Box) -> float:
     return max(dx, dy)
 
 
-def _segment_inside_t(x1, y1, x2, y2, b: Box) -> Optional[tuple[float, float]]:
+def _segment_inside_t(x1, y1, x2, y2, b: Box) -> tuple[float, float] | None:
     """Liang-Barsky: the parameter range of the segment inside box ``b``."""
     dx, dy = x2 - x1, y2 - y1
     t0, t1 = 0.0, 1.0
@@ -267,8 +268,8 @@ def silk_arc_points(cx: float, cy: float, r: float, a0: float, a1: float,
 
 
 def pick_pin1_dot(candidates: Sequence[tuple[float, float]], pads: Sequence[Pad],
-                  rules: DraftingRules, inside: Optional[Box] = None
-                  ) -> Optional[Circle]:
+                  rules: DraftingRules, inside: Box | None = None
+                  ) -> Circle | None:
     """The first candidate centre whose dot clears every land.
 
     A candidate that also fits inside ``inside`` (the courtyard before any
@@ -335,7 +336,7 @@ def ref_height(box: Box, rules: DraftingRules) -> float:
 # --- courtyard ------------------------------------------------------------
 
 
-def courtyard_rect(pads: Sequence[Pad], body: Optional[Box], excess: float,
+def courtyard_rect(pads: Sequence[Pad], body: Box | None, excess: float,
                    rules: DraftingRules, extra: Sequence[Box] = (),
                    copper: Sequence[Box] = ()) -> tuple[Box, dict]:
     """IPC courtyard: the larger of land pattern and body, plus the excess,

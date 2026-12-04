@@ -23,7 +23,7 @@ _SRC = REPO / "src"
 def test_the_factors_are_the_definitions():
     assert units.MM_PER_MIL == 0.0254
     assert units.MM_PER_INCH == 25.4
-    assert units.MILS_PER_MM == pytest.approx(39.37007874, abs=1e-8)
+    assert pytest.approx(39.37007874, abs=1e-8) == units.MILS_PER_MM
     # The inch relation holds exactly, not approximately: both numbers
     # are definitions, so drift between them is an edit, not rounding.
     assert units.MM_PER_INCH == units.MM_PER_MIL * 1000

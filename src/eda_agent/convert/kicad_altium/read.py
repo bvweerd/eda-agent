@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import math
 import os
-from typing import Any, Optional
+from typing import Any
 
 from ...core.kicad_sch_doc import SchDoc, _at, _prop
 from ...core.kicad_sexpr_edit import all_of, first
@@ -134,7 +134,7 @@ def read_schematics(root: str) -> tuple[list[dict], dict[str, str], list[str]]:
     warnings: list[str] = []
     used: dict[str, str] = {}
 
-    def visit(path: str, inst: str, name: str, parent: Optional[str], depth: int) -> None:
+    def visit(path: str, inst: str, name: str, parent: str | None, depth: int) -> None:
         key = os.path.normcase(os.path.abspath(path))
         if depth > 20:
             warnings.append(f"{path}: hierarchy deeper than 20 sheets, not read")
@@ -171,14 +171,14 @@ def read_schematics(root: str) -> tuple[list[dict], dict[str, str], list[str]]:
 # --- board ------------------------------------------------------------------------
 
 
-def _num(node: Optional[list], i: int = 1, default: float = 0.0) -> float:
+def _num(node: list | None, i: int = 1, default: float = 0.0) -> float:
     try:
         return float(node[i]) if node is not None and len(node) > i else default
     except (TypeError, ValueError):
         return default
 
 
-def _point(node: list, tag: str) -> Optional[list[float]]:
+def _point(node: list, tag: str) -> list[float] | None:
     p = first(node, tag)
     return [float(p[1]), float(p[2])] if p and len(p) > 2 else None
 
@@ -212,7 +212,7 @@ def _flag(node: list, tag: str) -> bool:
     return v is not None and (len(v) < 2 or v[1] == "yes")
 
 
-def _label(fp: list, fp_at: tuple[float, float, float], which: str) -> Optional[dict[str, Any]]:
+def _label(fp: list, fp_at: tuple[float, float, float], which: str) -> dict[str, Any] | None:
     """A footprint's Reference or Value text as KiCad draws it on the board:
     the board point (mm, Y down) of its anchor, the angle it reads at, its
     layer, height and stroke (mm), mirror, justification and whether it is

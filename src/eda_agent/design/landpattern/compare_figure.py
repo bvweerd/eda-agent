@@ -16,7 +16,8 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 #: Rows or columns closer than this are one line of lands.
 _SAME = 0.002

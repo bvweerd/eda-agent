@@ -6,9 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.design.symbol_gen import (
-    generate_ic_symbol, SymbolGeometry, PIN_LENGTH, PIN_PITCH,
-)
+from eda_agent.design.symbol_gen import PIN_LENGTH, PIN_PITCH, SymbolGeometry, generate_ic_symbol
 
 
 def _pins(names, start=1):
@@ -104,7 +102,7 @@ def test_deterministic():
 
 # --- passive symbols --------------------------------------------------------
 
-from eda_agent.design.symbol_gen import generate_passive_symbol, PassiveSymbol
+from eda_agent.design.symbol_gen import PassiveSymbol, generate_passive_symbol
 
 
 def test_passive_two_pins_origin():

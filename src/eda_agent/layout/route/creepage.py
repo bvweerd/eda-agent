@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import heapq
 import math
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 from .. import geom
 from ..model import LayoutBoard
@@ -166,8 +166,8 @@ def _box(s: geom.Shape, grow: float):
     return (x0 - grow, y0 - grow, x1 + grow, y1 + grow)
 
 
-def measure(board: LayoutBoard, side_a: set[str], side_b: Optional[set[str]],
-            creepage: Optional[float], clearance: Optional[float]) -> dict[str, dict]:
+def measure(board: LayoutBoard, side_a: set[str], side_b: set[str] | None,
+            creepage: float | None, clearance: float | None) -> dict[str, dict]:
     """Layer -> the worst place each distance falls short: ``creepage``
     (outer layers, along the surface) and ``clearance`` (every layer,
     straight), each {gap, need, at}. ``side_b`` None is every other net."""

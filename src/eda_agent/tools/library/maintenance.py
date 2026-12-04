@@ -8,7 +8,7 @@ Part of the library tools; see the package docstring.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...config import get_config
@@ -47,14 +47,14 @@ def register(mcp):
 
     @mcp.tool()
     async def lib_audit_styles(
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
         with_comment: bool = False,
         with_parameters: bool = False,
         with_pins: bool = False,
-        expect_designator_font_id: Optional[int] = None,
-        expect_designator_color: Optional[int] = None,
+        expect_designator_font_id: int | None = None,
+        expect_designator_color: int | None = None,
         limit: int = 5000,
-        timeout: Optional[float] = None,
+        timeout: float | None = None,
         check_standard_symbols: bool = False,
         refresh: bool = False,
     ) -> dict[str, Any]:
@@ -117,11 +117,11 @@ def register(mcp):
     @mcp.tool()
     async def lib_set_label_formats(
         ops: list[dict[str, Any]],
-        component_name: Optional[str] = None,
-        library_path: Optional[str] = None,
+        component_name: str | None = None,
+        library_path: str | None = None,
         only_mismatched: bool = True,
         limit: int = 5000,
-        timeout: Optional[float] = None,
+        timeout: float | None = None,
     ) -> dict[str, Any]:
         """Set label styles on SchLib symbols, several targets in ONE call
         (no single-target variant), across one symbol or the whole library.
@@ -228,7 +228,7 @@ def register(mcp):
     async def lib_run_across(
         action: str,
         libraries: list[str],
-        params: Optional[dict[str, Any]] = None,
+        params: dict[str, Any] | None = None,
         timeout: float = 600.0,
     ) -> dict[str, Any]:
         """Run one library command against several libraries in one call
@@ -309,7 +309,7 @@ def register(mcp):
     @mcp.tool()
     async def lib_batch_set_params(
         assignments: list[dict[str, str]],
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
     ) -> dict[str, Any]:
         """Batch set parameters on library components.
 
@@ -386,7 +386,7 @@ def register(mcp):
     @mcp.tool()
     async def lib_batch_rename(
         assignments: list[dict[str, str]],
-        library_path: Optional[str] = None,
+        library_path: str | None = None,
     ) -> dict[str, Any]:
         """Batch rename components in a schematic library.
 
@@ -485,9 +485,9 @@ def register(mcp):
     @mcp.tool()
     async def lib_copy_component(
         source_name: str,
-        new_name: Optional[str] = None,
-        source_library: Optional[str] = None,
-        dest_library: Optional[str] = None,
+        new_name: str | None = None,
+        source_library: str | None = None,
+        dest_library: str | None = None,
         overwrite: bool = False,
     ) -> dict[str, Any]:
         """Copy a component WITHIN or BETWEEN schematic libraries.
@@ -535,7 +535,7 @@ def register(mcp):
     async def lib_move_components(
         source_schlib: str,
         dest_schlib: str,
-        names: Optional[list[str]] = None,
+        names: list[str] | None = None,
         name_regex: str = "",
         delete_from_source: bool = True,
         overwrite: bool = False,
@@ -620,7 +620,7 @@ def register(mcp):
     async def lib_delete_component(
         component_name: str = "",
         library_path: str = "",
-        component_index: Optional[int] = None,
+        component_index: int | None = None,
     ) -> dict[str, Any]:
         """Delete one symbol from a schematic library (.SchLib).
 
@@ -658,8 +658,8 @@ def register(mcp):
         new_name: str = "",
         component_name: str = "",
         library_path: str = "",
-        component_index: Optional[int] = None,
-        items: Optional[list[dict[str, Any]]] = None,
+        component_index: int | None = None,
+        items: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Rename one symbol's LibReference in a schematic library (.SchLib).
 
@@ -732,7 +732,7 @@ def register(mcp):
     @mcp.tool()
     async def lib_check_schlib(
         library_path: str = "",
-        checks: Optional[list[str]] = None,
+        checks: list[str] | None = None,
     ) -> dict[str, Any]:
         """Run Altium's own component rule check on a schematic library.
 
@@ -781,7 +781,7 @@ def register(mcp):
     @mcp.tool()
     async def lib_check_pcblib(
         library_path: str = "",
-        checks: Optional[list[str]] = None,
+        checks: list[str] | None = None,
         footprint_name: str = "",
     ) -> dict[str, Any]:
         """Check a PCB library's footprints, as Altium's Component Rule Check.
@@ -930,7 +930,7 @@ def register(mcp):
     @mcp.tool()
     async def lib_clear_source_library(
         library_path: str = "",
-        component_names: Optional[list[str]] = None,
+        component_names: list[str] | None = None,
         clear_target_file_name: bool = True,
         sync_design_item_id: bool = True,
     ) -> dict[str, Any]:
@@ -981,10 +981,10 @@ def register(mcp):
     @mcp.tool()
     async def lib_normalize_implementations(
         library_path: str = "",
-        rename_map: Optional[dict[str, str]] = None,
+        rename_map: dict[str, str] | None = None,
         dedupe_only: bool = False,
         source_library: str = "",
-        use_component_library: Optional[bool] = None,
+        use_component_library: bool | None = None,
     ) -> dict[str, Any]:
         """Clean up every component's models in a SchLib for a self-contained package.
 

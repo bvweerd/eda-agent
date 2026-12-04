@@ -15,18 +15,43 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from ..bridge import kicad_api as api
-from ..bridge.kicad_bridge import (KiCadApiError, KiCadNotReachableError,
-                                   get_kicad_bridge)
+from ..bridge.kicad_bridge import KiCadApiError, KiCadNotReachableError, get_kicad_bridge
 from ..core import kicad_libtables as libtables
-from ..core.kicad_sch_doc import (SchDoc, _at, _prop, _reindent, effects, instance_reference,
-                                  junction_block, label_block, lib_pins, no_connect_block,
-                                  project_of, sheet_paths, symbol_transform, text_block,
-                                  wire_block)
-from ..core.kicad_sexpr_edit import (all_of, children, find_children, first, forms, head,
-                                     new_uuid, num, parse, q, read_file, write_file)
+from ..core.kicad_sch_doc import (
+    SchDoc,
+    _at,
+    _prop,
+    _reindent,
+    effects,
+    instance_reference,
+    junction_block,
+    label_block,
+    lib_pins,
+    no_connect_block,
+    project_of,
+    sheet_paths,
+    symbol_transform,
+    text_block,
+    wire_block,
+)
+from ..core.kicad_sexpr_edit import (
+    all_of,
+    children,
+    find_children,
+    first,
+    forms,
+    head,
+    new_uuid,
+    num,
+    parse,
+    q,
+    read_file,
+    write_file,
+)
 
 RELOAD_NOTE = ("Written to the file only. KiCad's open schematic editor does not reload "
                "it: use File > Revert or reopen the schematic to see it, and do not save "
@@ -92,7 +117,7 @@ def _instance_path(path: str) -> str:
     return paths[key]
 
 
-def _merge(items: Optional[list], shared: dict[str, Any]) -> list[dict[str, Any]]:
+def _merge(items: list | None, shared: dict[str, Any]) -> list[dict[str, Any]]:
     shared = {k: v for k, v in shared.items() if v is not None}
     if items is None:
         return [shared]
@@ -103,7 +128,7 @@ def _merge(items: Optional[list], shared: dict[str, Any]) -> list[dict[str, Any]
     return [{**shared, **i} for i in items]
 
 
-def _reply(results: list[dict[str, Any]], doc: Optional[SchDoc], wrote: bool) -> dict[str, Any]:
+def _reply(results: list[dict[str, Any]], doc: SchDoc | None, wrote: bool) -> dict[str, Any]:
     failed = [i for i, r in enumerate(results) if not r.get("ok")]
     out: dict[str, Any] = {"ok": not failed, "count": len(results),
                            "succeeded": len(results) - len(failed), "failed": len(failed),
@@ -144,14 +169,14 @@ def _xy(a: dict[str, Any], prefix: str = "") -> tuple[float, float]:
 
 
 # -- library symbols ------------------------------------------------------------------
-def _cli() -> Optional[str]:
+def _cli() -> str | None:
     try:
         return get_kicad_bridge().kicad_cli_path()
     except KiCadNotReachableError:  # libraries resolve from the tables alone
         return None
 
 
-def _find_in_library(path: str, name: str) -> Optional[str]:
+def _find_in_library(path: str, name: str) -> str | None:
     text = read_file(path)
     root = forms(text)[0]
     for s in find_children(text, root, "symbol"):
@@ -305,7 +330,7 @@ def _locate_symbol(doc: SchDoc, a: dict[str, Any], inst_path: str):
 def register_kicad_sch_tools(mcp) -> None:
 
     @mcp.tool()
-    async def kicad_sch_get_items(sheet: str = "", kinds: Optional[list[str]] = None
+    async def kicad_sch_get_items(sheet: str = "", kinds: list[str] | None = None
                                   ) -> dict[str, Any]:
         """Read a schematic sheet from its file (default the root). kinds:
         symbols, wires, buses, labels, junctions, no_connects, texts,
@@ -605,7 +630,7 @@ def register_kicad_sch_tools(mcp) -> None:
     @mcp.tool()
     async def kicad_sch_place_sheet(name: str, file: str, x_mm: float, y_mm: float,
                                     width_mm: float = 25.4, height_mm: float = 25.4,
-                                    pins: Optional[list[dict[str, Any]]] = None,
+                                    pins: list[dict[str, Any]] | None = None,
                                     sheet: str = "") -> dict[str, Any]:
         """Add a hierarchical sheet: name, file (a .kicad_sch in the project
         folder, made empty when missing), position and size (mm), and pins
@@ -699,8 +724,8 @@ def register_kicad_sch_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_sch_delete_items(uuids: Optional[list[str]] = None,
-                                     references: Optional[list[str]] = None,
+    async def kicad_sch_delete_items(uuids: list[str] | None = None,
+                                     references: list[str] | None = None,
                                      sheet: str = "") -> dict[str, Any]:
         """Delete schematic items by uuid (any item: symbol, wire, label,
         junction, sheet...) or symbols by reference, from one sheet file."""
@@ -791,10 +816,10 @@ def register_kicad_sch_tools(mcp) -> None:
         return _guard(body)
 
     @mcp.tool()
-    async def kicad_sch_set_page(paper: str = "", title: Optional[str] = None,
-                                 date: Optional[str] = None, revision: Optional[str] = None,
-                                 company: Optional[str] = None,
-                                 comments: Optional[dict[str, str]] = None,
+    async def kicad_sch_set_page(paper: str = "", title: str | None = None,
+                                 date: str | None = None, revision: str | None = None,
+                                 company: str | None = None,
+                                 comments: dict[str, str] | None = None,
                                  sheet: str = "") -> dict[str, Any]:
         """Set a sheet's paper size (A4, A3, A2, A1, A0, A, B, C, D, E,
         USLetter, USLegal) and title block: title, date, revision, company,

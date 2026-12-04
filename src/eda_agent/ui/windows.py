@@ -50,9 +50,9 @@ import ctypes
 import os
 import re
 import time
+from collections.abc import Callable
 from ctypes import byref, wintypes
 from dataclasses import dataclass, field
-from typing import Callable, Optional
 
 from .captions import plain
 
@@ -760,7 +760,7 @@ def dialogs(pid: int) -> list:
     return out
 
 
-def enumerate_windows(pid: Optional[int] = None,
+def enumerate_windows(pid: int | None = None,
                       visible_only: bool = True) -> list:
     """Every top-level window, optionally limited to one process.
 
@@ -792,7 +792,7 @@ def enumerate_windows(pid: Optional[int] = None,
     return out
 
 
-def window_rect(hwnd: int) -> Optional[tuple]:
+def window_rect(hwnd: int) -> tuple | None:
     """``(left, top, right, bottom)`` of a window in screen pixels, or None.
 
     A screenshot is the window at its real size, so its pixel (x, y) is
@@ -809,7 +809,7 @@ def window_rect(hwnd: int) -> Optional[tuple]:
         return None
 
 
-def capture(hwnd: int) -> Optional[Window]:
+def capture(hwnd: int) -> Window | None:
     """One window with its child controls read, or None if it is gone.
 
     A window can be destroyed between being found and being inspected,
@@ -857,8 +857,8 @@ def capture(hwnd: int) -> Optional[Window]:
 
 
 def wait_for_window(match: Callable, timeout: float,
-                    pid: Optional[int] = None,
-                    poll: float = 0.25) -> Optional[Window]:
+                    pid: int | None = None,
+                    poll: float = 0.25) -> Window | None:
     """Wait for a window satisfying ``match``, captured with controls.
 
     ``match`` receives a Window WITHOUT controls (the cheap form) and

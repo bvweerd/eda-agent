@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from eda_agent.design.plan_erc import check_plan_erc
 from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet
+from eda_agent.design.plan_erc import check_plan_erc
 
 
 def _net(name, pins, **kw):

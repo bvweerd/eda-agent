@@ -87,4 +87,4 @@ def bom_summary(lines: list[BomLine]) -> dict:
     }
 
 
-__all__ = ["generate_bom", "bom_summary"]
+__all__ = ["bom_summary", "generate_bom"]

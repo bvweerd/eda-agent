@@ -13,17 +13,9 @@ from __future__ import annotations
 
 import html
 import math
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
-from eda_agent.design.landpattern.model import (
-    Arc,
-    Circle,
-    FootprintModel,
-    Line,
-    Pad,
-    Polygon,
-    Text,
-)
+from eda_agent.design.landpattern.model import Arc, Circle, FootprintModel, Line, Pad, Polygon, Text
 
 __all__ = ["render_svg"]
 
@@ -82,7 +74,7 @@ def _hole(p: Pad) -> str:
             'stroke-width="0.02"/>')
 
 
-def _graphic(g, colour: str, dash: Optional[str] = None) -> str:
+def _graphic(g, colour: str, dash: str | None = None) -> str:
     d = f' stroke-dasharray="{dash}"' if dash else ""
     if isinstance(g, Line):
         return (f'<line x1="{_f(g.x1)}" y1="{_f(-g.y1)}" x2="{_f(g.x2)}" '
@@ -147,8 +139,8 @@ def _bounds(model: FootprintModel) -> tuple[float, float, float, float]:
 
 
 def render_svg(model: FootprintModel, *, show_numbers: bool = True,
-               show_paste: bool = True, title: Optional[str] = None,
-               margin: Optional[float] = None, notes: Sequence[str] = (),
+               show_paste: bool = True, title: str | None = None,
+               margin: float | None = None, notes: Sequence[str] = (),
                terminals: Sequence[dict] = ()) -> str:
     """The footprint as an SVG string (viewBox in mm).
 

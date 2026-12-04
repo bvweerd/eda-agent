@@ -17,8 +17,14 @@ import pytest
 from eda_agent.design.landpattern.builder import build_footprint
 from eda_agent.design.landpattern.check import read_package
 from eda_agent.design.landpattern.drawing_dims import (
-    body_box, check_dims, drawing_refusal, outlines_of, read_dims,
-    read_numbers, unplaced_numbers)
+    body_box,
+    check_dims,
+    drawing_refusal,
+    outlines_of,
+    read_dims,
+    read_numbers,
+    unplaced_numbers,
+)
 from eda_agent.design.landpattern.spec import SpecError
 
 _PACKAGE = {

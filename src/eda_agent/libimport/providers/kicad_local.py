@@ -39,19 +39,15 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
-from eda_agent.libimport.providers.base import (
-    PartHit,
-    ProviderError,
-    ProviderUnavailable,
-)
+from eda_agent.libimport.providers.base import PartHit, ProviderError, ProviderUnavailable
 
 __all__ = ["KicadLocalProvider"]
 
 #: Top-level symbol definitions only. Nested unit symbols are indented
 #: and named ``NAME_0_1`` / ``NAME_1_1``, which are not parts.
-_SYMBOL_RE = re.compile(r'^\s{0,2}\(symbol\s+"([^"]+)"', re.M)
+_SYMBOL_RE = re.compile(r'^\s{0,2}\(symbol\s+"([^"]+)"', re.MULTILINE)
 
 def _windows_kicad_roots() -> tuple[str, ...]:
     """Where KiCad's Windows installer puts a tree.
@@ -99,7 +95,7 @@ _POSIX_ROOTS = (
 )
 
 
-def _library_dir(kind: str, env_vars: tuple[str, ...]) -> Optional[Path]:
+def _library_dir(kind: str, env_vars: tuple[str, ...]) -> Path | None:
     for var in env_vars:
         raw = os.environ.get(var)
         if raw and Path(raw).is_dir():
@@ -138,12 +134,12 @@ def _wildcard_match(symbol: str, needle: str) -> bool:
     return re.fullmatch(re.escape(low).replace("x", "[a-z0-9]"), needle) is not None
 
 
-def _symbol_dir() -> Optional[Path]:
+def _symbol_dir() -> Path | None:
     return _library_dir(
         "symbols", ("EDA_AGENT_KICAD_SYMBOL_DIR", "KICAD_SYMBOL_DIR"))
 
 
-def _footprint_dir() -> Optional[Path]:
+def _footprint_dir() -> Path | None:
     """Where the ``.pretty`` footprint libraries live.
 
     Searched independently of the symbols rather than derived from them,
@@ -154,14 +150,14 @@ def _footprint_dir() -> Optional[Path]:
         ("EDA_AGENT_KICAD_FOOTPRINT_DIR", "KICAD_FOOTPRINT_DIR"))
 
 
-def _model_dir() -> Optional[Path]:
+def _model_dir() -> Path | None:
     """Where the shipped STEP/WRL 3D models live."""
     return _library_dir(
         "3dmodels",
         ("EDA_AGENT_KICAD_3DMODEL_DIR", "KICAD_3DMODEL_DIR"))
 
 
-def resolve_model_3d(ref: str) -> Optional[Path]:
+def resolve_model_3d(ref: str) -> Path | None:
     """Resolve a footprint's 3D model reference to a file here.
 
     KiCad writes ``${KICAD10_3DMODEL_DIR}/Lib.3dshapes/Name.step``. The
@@ -207,7 +203,7 @@ def resolve_model_3d(ref: str) -> Optional[Path]:
     return None
 
 
-def _resolve_footprint(ref: str) -> Optional[Path]:
+def _resolve_footprint(ref: str) -> Path | None:
     """Turn a symbol's ``Library:Name`` reference into a real file.
 
     This is what makes a hit a whole part instead of half of one: 18003
@@ -253,7 +249,7 @@ class KicadLocalProvider:
     usable_in = ("kicad", "altium")
 
     def __init__(self) -> None:
-        self._cache: Optional[list[tuple[str, str]]] = None
+        self._cache: list[tuple[str, str]] | None = None
         self._resolved: dict[str, dict[str, Any]] = {}
 
     def _index(self) -> list[tuple[str, str]]:
@@ -366,9 +362,7 @@ class KicadLocalProvider:
         model_3d = ""
         if fp_path is not None:
             try:
-                from eda_agent.libimport.kicad.reader import (
-                    read_kicad_footprint,
-                )
+                from eda_agent.libimport.kicad.reader import read_kicad_footprint
 
                 fp_comp = read_kicad_footprint(
                     fp_path.read_text(encoding="utf-8", errors="replace"))

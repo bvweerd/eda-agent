@@ -6,7 +6,6 @@ behind and the same line was taken in again every poll, hundreds of
 times."""
 from __future__ import annotations
 
-
 from eda_agent.web.dashboard import ActivityTailer
 
 
@@ -21,8 +20,7 @@ def test_new_lines_are_read_once_each(tmp_path):
     tailer = ActivityTailer(log)
     offset = tailer.read_new(0)
     with open(log, "a", encoding="utf-8", newline="") as f:
-        for i in range(2, 6):
-            f.write(_line(i))
+        f.writelines(_line(i) for i in range(2, 6))
         f.write(_line(6)[:30])                       # a partial line
     # Polled again and again, as the reader's loop does: each line once.
     for _ in range(5):

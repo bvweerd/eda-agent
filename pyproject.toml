@@ -107,6 +107,10 @@ dev = [
     # The dashboard tests import the Flask app, so dev pulls the web extra
     # for the same reason.
     "flask>=3.0",
+    # Lint and type checks; pre-commit runs both (see .pre-commit-config.yaml).
+    "ruff>=0.16",
+    "mypy>=2.0",
+    "pre-commit>=4.0",
 ]
 # The local web dashboard. Flask is the only runtime dep; the rest is
 # stdlib.
@@ -195,3 +199,53 @@ exclude = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["tests/fixtures"]
+
+[tool.ruff.lint]
+# Linter only: `ruff format` would rewrite most files' hand-aligned layout.
+select = [
+    "E", "W", "F", "I", "UP", "B", "C4", "PIE", "SIM", "RUF", "PERF",
+    "PLE", "PLW", "FURB", "ISC", "T10", "LOG",
+]
+ignore = [
+    "E501",     # long lines: no formatter, the layout is by hand
+    "E741",     # l / I / O names follow the geometry maths
+    "B007",     # unpacking names every part of a row, used or not
+    "B023",     # closures in loops here are all called within the iteration
+    "B905",     # zip(strict=) on every call is noise
+    "ISC002",   # backslash-continued f-strings are the house style
+    "ISC004",   # long strings split inside lists, on purpose
+    "PERF101",  # list(x) copies a collection the loop body changes
+    "PERF401",
+    "PERF403",  # the loops carry comments a comprehension would lose  # an explicit loop is sometimes the clearer form
+    "PLW0108",  # lambdas defer the lookup (monkeypatched names)
+    "PLW0603",  # module-level caches use global
+    "PLW1510",  # subprocess.run(check=) is decided per call
+    "PLW2901",  # rebinding a loop variable while normalising it
+    "RUF001", "RUF002", "RUF003",  # µ, Ω, ±, × are the domain's own characters
+    "RUF005",   # list + [x] reads fine
+    "RUF007",   # zip(a, a[1:]) reads fine
+    "RUF012",   # class-level tables are read-only by convention
+    "RUF046",   # int(round(x)): round of a numpy float is not an int
+    "RUF059",   # unpacking names the parts even when one is unused
+    "SIM102",   # nested ifs that carry a comment per condition
+    "SIM105",   # try/except/pass is as clear as contextlib.suppress
+    "SIM108",
+    "SIM112",   # Windows spells its environment variables in mixed case   # a ternary is not always clearer
+    "UP031",    # %-formatting builds the DelphiScript source
+]
+# Blind excepts are deliberate at the tool boundary and marked where chosen.
+external = ["BLE001", "N802", "S314", "D401"]
+
+[tool.ruff.lint.per-file-ignores]
+# F811: a test parameter named like an imported pytest fixture is the fixture.
+"tests/**" = ["E402", "SIM115", "B017", "F811"]
+"scripts/**" = ["E402"]
+
+[tool.ruff.lint.isort]
+# Keep wrapped imports packed, as the code writes them.
+split-on-trailing-comma = false

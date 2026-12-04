@@ -34,7 +34,7 @@ import time
 import urllib.request
 from importlib import metadata
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from .noconsole import no_window
 
@@ -62,7 +62,7 @@ _STEP_TIMEOUT_S = 300
 
 _lock = threading.Lock()
 #: The last check's failure in this process, until a check succeeds.
-_failure: Optional[str] = None
+_failure: str | None = None
 #: What this process has already put on a tool reply.
 _delivered: set[str] = set()
 
@@ -71,7 +71,7 @@ _delivered: set[str] = set()
 _GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
 
 
-def repo_root() -> Optional[Path]:
+def repo_root() -> Path | None:
     """The clone this package runs from, or None for an installed wheel."""
     root = Path(__file__).resolve().parents[2]
     if (root / ".git").exists() and (root / "pyproject.toml").exists():
@@ -113,7 +113,7 @@ def _cache_path() -> Path:
     return get_config().workspace_dir / "update_check.json"
 
 
-def _read_cache() -> Optional[dict]:
+def _read_cache() -> dict | None:
     try:
         return json.loads(_cache_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -134,7 +134,7 @@ def _checks_enabled() -> bool:
         not in ("0", "false", "no", "off")
 
 
-def check(force: bool = False, root: Optional[Path] = None) -> dict[str, Any]:
+def check(force: bool = False, root: Path | None = None) -> dict[str, Any]:
     """What an update would bring. Fetches from the remote unless a check
     of the same checkout is less than a day old (``force`` always fetches).
     """
@@ -199,7 +199,7 @@ def _check_clone(force: bool, root: Path) -> dict[str, Any]:
     return info
 
 
-def _remote_moved(root: Path, latest: Optional[str]) -> bool:
+def _remote_moved(root: Path, latest: str | None) -> bool:
     """The remote branch's head is not the one the last check saw. One
     ls-remote, no objects fetched; unreachable counts as not moved, so the
     last check stands."""
@@ -346,7 +346,7 @@ def _check_package(force: bool) -> dict[str, Any]:
     return info
 
 
-def notice() -> Optional[dict[str, Any]]:
+def notice() -> dict[str, Any] | None:
     """The last check's news, for app_ping and app_context. Never touches
     the network, so it costs nothing on every ping."""
     cached = _read_cache()
@@ -389,7 +389,7 @@ def notice() -> Optional[dict[str, Any]]:
     }
 
 
-def notice_once() -> Optional[dict[str, Any]]:
+def notice_once() -> dict[str, Any] | None:
     """News this process has not yet put on a tool reply: an update, once
     per published version, or a failed check, once per failure. Goes on
     the reply of whichever tool runs next, so a session that never pings
@@ -521,7 +521,7 @@ def _altium_running() -> bool:
         return False
 
 
-def apply(relaunch: bool = True, root: Optional[Path] = None) -> dict[str, Any]:
+def apply(relaunch: bool = True, root: Path | None = None) -> dict[str, Any]:
     """Fast-forward the clone and make the new code run. Call only after
     the user has agreed; a clone with local work is refused untouched."""
     root = root if root is not None else repo_root()

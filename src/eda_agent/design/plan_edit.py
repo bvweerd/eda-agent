@@ -32,7 +32,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, _NET_PATTERN
+from eda_agent.design.plan import _NET_PATTERN, DesignPlan, Net, Part, PinRef
 
 _NET_NAME_RE = re.compile(_NET_PATTERN)
 

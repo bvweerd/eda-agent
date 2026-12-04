@@ -31,15 +31,24 @@ wave's figures, and ``sim_get_results()`` returns the traces.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..bridge import get_bridge
 from ..bridge.path_spelling import same_file
 from ..preferences import if_the_user_insists
 from ..sim.sdf import SdfError, latest_charts, read_sdf, summarise
-from ..sim.simcfg import (ANALYSES, DEFAULT_NAME, SimCfgError, analysis_changes,
-                          apply, describe, new_simcfg, only_analyses, read_simcfg,
-                          write_simcfg)
+from ..sim.simcfg import (
+    ANALYSES,
+    DEFAULT_NAME,
+    SimCfgError,
+    analysis_changes,
+    apply,
+    describe,
+    new_simcfg,
+    only_analyses,
+    read_simcfg,
+    write_simcfg,
+)
 
 #: The results document the last sim_run produced, so sim_get_results can
 #: be called without repeating its path.
@@ -326,11 +335,11 @@ def register_sim_tools(mcp):
         """
         from ..preferences import check_on, check_skipped
         bridge = get_bridge()
-        checked: Optional[dict[str, Any]] = None
+        checked: dict[str, Any] | None = None
         if check_on("spice_model"):
             from ..bridge.exceptions import AltiumError
             from ..sim.model_file import check_model_file
-            pin_count: Optional[int] = None
+            pin_count: int | None = None
             if (primitive or "X").strip().upper().startswith("X"):
                 try:
                     info = await bridge.send_command_async(

@@ -6,8 +6,6 @@ callers toward bulk tools when the same singular tool is hit repeatedly.
 
 from __future__ import annotations
 
-import time
-
 import pytest
 
 from eda_agent.tools.bulk_hints import BulkHintTracker

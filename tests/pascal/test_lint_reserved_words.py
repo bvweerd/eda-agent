@@ -84,7 +84,7 @@ def test_reserved_word_caught_in_parameter_list(lint):
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted({'Label', 'Type', 'Class', 'Object', 'Record', 'Array', 'Set', 'String', 'File', 'Unit', 'Function', 'Procedure', 'Const', 'Var', 'End', 'Begin', 'If', 'Then', 'Else', 'Goto', 'With', 'In', 'Is', 'As', 'Of', 'Out'}))):
+    for _i, _v0 in enumerate(sorted({'Label', 'Type', 'Class', 'Object', 'Record', 'Array', 'Set', 'String', 'File', 'Unit', 'Function', 'Procedure', 'Const', 'Var', 'End', 'Begin', 'If', 'Then', 'Else', 'Goto', 'With', 'In', 'Is', 'As', 'Of', 'Out'})):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         kw = _v0

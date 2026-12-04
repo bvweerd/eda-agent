@@ -87,7 +87,7 @@ def test_a_hand_calculation():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(GOLDEN))):
+    for _i, _v0 in enumerate(sorted(GOLDEN)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         case = _v0
@@ -123,7 +123,7 @@ def test_b_close_to_vendor_pattern():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(GOLDEN))):
+    for _i, _v0 in enumerate(sorted(GOLDEN)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         case = _v0

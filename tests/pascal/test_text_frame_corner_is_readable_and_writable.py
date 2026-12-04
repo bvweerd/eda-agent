@@ -73,7 +73,7 @@ def test_other_types_stay_outside_the_corner_branch():
         branch = _corner_branch(_units()[name])
         for t in ("eRectangle", "eRoundRectangle", "eLine", "eTextFrame", "eNote",
                   "eImage"):
-            assert "Obj.ObjectId = %s" % t in branch, (name, t)
+            assert f"Obj.ObjectId = {t}" in branch, (name, t)
         for t in ("eLabel", "ePin", "eWire", "eSheetSymbol", "eHarnessConnector",
                   "ePolygon", "eEllipse", "eArc"):
-            assert "Obj.ObjectId = %s" % t not in branch, (name, t)
+            assert f"Obj.ObjectId = {t}" not in branch, (name, t)

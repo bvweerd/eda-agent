@@ -16,7 +16,7 @@ where it is. Only free copper moves (not a footprint's). Lengths are mils.
 from __future__ import annotations
 
 import math
-from typing import Any, Optional
+from typing import Any
 
 from . import geom
 from .model import LayoutBoard, Track, Via
@@ -28,7 +28,7 @@ def _at(ax: float, ay: float, bx: float, by: float, tol: float = TOL) -> bool:
     return math.hypot(ax - bx, ay - by) <= tol
 
 
-def _find_via(board: LayoutBoard, x: float, y: float) -> Optional[Via]:
+def _find_via(board: LayoutBoard, x: float, y: float) -> Via | None:
     best, best_d = None, math.inf
     for v in board.vias:
         if v.comp:
@@ -51,9 +51,9 @@ def _find_track(board: LayoutBoard, key: list[float], layer: str) -> list[Track]
     return out
 
 
-def plan_drag(board: LayoutBoard, dx: float, dy: float, via_at: Optional[list[float]] = None,
-              track: Optional[list[float]] = None, layer: str = "",
-              clearance: Optional[float] = None) -> dict[str, Any]:
+def plan_drag(board: LayoutBoard, dx: float, dy: float, via_at: list[float] | None = None,
+              track: list[float] | None = None, layer: str = "",
+              clearance: float | None = None) -> dict[str, Any]:
     """The geometry map that moves a via or a track and keeps it connected."""
     if (via_at is None) == (track is None):
         return {"ok": False, "reason": "give exactly one of via_at or track"}
@@ -68,7 +68,7 @@ def plan_drag(board: LayoutBoard, dx: float, dy: float, via_at: Optional[list[fl
     index = {id(t): i for i, t in enumerate(board.tracks)}
     arcs_left: list[dict[str, Any]] = []
 
-    def follow(net: str, x: float, y: float, layers: Optional[set], skip: set) -> None:
+    def follow(net: str, x: float, y: float, layers: set | None, skip: set) -> None:
         """Track ends of ``net`` at (x, y) on ``layers`` (None: any) move by dx, dy."""
         for t in board.tracks:
             if t.net != net or t.comp or id(t) in skip:

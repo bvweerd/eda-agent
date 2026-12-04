@@ -25,10 +25,7 @@ import urllib.error
 import pytest
 
 from eda_agent.libimport.providers import public_libraries as pl
-from eda_agent.libimport.providers.base import (
-    ProviderError,
-    ProviderUnavailable,
-)
+from eda_agent.libimport.providers.base import ProviderError, ProviderUnavailable
 
 _TREE = {
     "truncated": False,

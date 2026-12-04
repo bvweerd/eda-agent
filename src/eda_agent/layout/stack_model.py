@@ -17,9 +17,9 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+from typing import Any
 
 import defusedxml.ElementTree as safe_xml
-from typing import Any, Optional
 
 #: The manager's layer type ids, named as pcb.layer_stack_manager names them
 #: (PCB.pas LsmTypeName). A flex stack's coverlay is a solder mask layer. Any
@@ -40,7 +40,7 @@ _MILS_PER = {"mil": 1.0, "mils": 1.0, "in": 1000.0, "inch": 1000.0,
              "μm": 1.0 / 25.4, "m": 1e6 / 25.4, "cm": 1e4 / 25.4}
 
 
-def to_mils(text: Optional[str]) -> Optional[float]:
+def to_mils(text: str | None) -> float | None:
     """A model length ("6.063mil", "0.1mm", "0m") in mils; None when not one."""
     m = _LENGTH.match(text or "")
     if not m:
@@ -51,7 +51,7 @@ def to_mils(text: Optional[str]) -> Optional[float]:
     return round(float(m.group(1)) * _MILS_PER[unit], 6)
 
 
-def _number(text: Optional[str]) -> Optional[float]:
+def _number(text: str | None) -> float | None:
     """The number at the front of "50ohm", "10%", "1.58%"; None when none."""
     m = re.match(r"^\s*(-?[0-9.]+(?:[eE][-+]?[0-9]+)?)", text or "")
     return float(m.group(1)) if m else None
@@ -61,16 +61,16 @@ def _tag(e: ET.Element) -> str:
     return e.tag.split("}")[-1]
 
 
-def _children(e: Optional[ET.Element], name: str) -> list[ET.Element]:
+def _children(e: ET.Element | None, name: str) -> list[ET.Element]:
     return [] if e is None else [c for c in e if _tag(c) == name]
 
 
-def _child(e: Optional[ET.Element], name: str) -> Optional[ET.Element]:
+def _child(e: ET.Element | None, name: str) -> ET.Element | None:
     found = _children(e, name)
     return found[0] if found else None
 
 
-def _key(guid: Optional[str]) -> str:
+def _key(guid: str | None) -> str:
     """A layer / stack id compared without case or braces."""
     return (guid or "").strip("{}").lower()
 

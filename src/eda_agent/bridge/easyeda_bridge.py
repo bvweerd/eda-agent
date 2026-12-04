@@ -32,7 +32,7 @@ import socket
 import threading
 import time
 import uuid
-from typing import Any, Optional
+from typing import Any
 
 from eda_agent.bridge.websocket import (
     OPCODE_CLOSE,
@@ -135,8 +135,8 @@ class EasyEdaBridge:
         return is_verified(command)
 
     def __init__(self) -> None:
-        self._server: Optional[socket.socket] = None
-        self._client: Optional[socket.socket] = None
+        self._server: socket.socket | None = None
+        self._client: socket.socket | None = None
         self._buffer = bytearray()
         self._lock = threading.Lock()
         # One request on the wire at a time: replies are read off the
@@ -146,10 +146,10 @@ class EasyEdaBridge:
         # on the editor), which makes this the line that keeps them in
         # turn. Re-entrant: routing pings the editors from inside a send.
         self._request_lock = threading.RLock()
-        self._thread: Optional[threading.Thread] = None
+        self._thread: threading.Thread | None = None
         self._stop = threading.Event()
-        self._connected_at: Optional[float] = None
-        self._bound_port: Optional[int] = None
+        self._connected_at: float | None = None
+        self._bound_port: int | None = None
         # Every connected editor runtime, keyed by its socket.
         #
         # EasyEDA injects its API PER DOCUMENT TYPE: a PCB tab and a
@@ -163,16 +163,16 @@ class EasyEdaBridge:
         # The value is {buffer, context, at}. Each connection needs its
         # OWN frame buffer: they interleave on the wire, and a shared
         # buffer would hand one editor's half-frame to the other.
-        self._conns: "dict[socket.socket, dict[str, Any]]" = {}
+        self._conns: dict[socket.socket, dict[str, Any]] = {}
 
         #: Extension build id -> when this process first saw it. The id
         #: is a content hash and carries no ordering, so first-seen is
         #: what makes one build "newer" than another.
-        self._build_first_seen: "dict[str, float]" = {}
+        self._build_first_seen: dict[str, float] = {}
         #: Builds retired because a newer one appeared. Reported rather
         #: than discarded: "your editor was running three builds" is the
         #: explanation for a fix that looked like it did not work.
-        self._retired_builds: "set[str]" = set()
+        self._retired_builds: set[str] = set()
 
     # ---- lifecycle ---------------------------------------------------
 
@@ -250,7 +250,7 @@ class EasyEdaBridge:
         while not self._stop.is_set() and self._server is not None:
             try:
                 conn, _ = self._server.accept()
-            except (socket.timeout, OSError):
+            except (TimeoutError, OSError):
                 continue
             try:
                 self._handshake(conn)
@@ -413,13 +413,13 @@ class EasyEdaBridge:
 
     # ---- commands ----------------------------------------------------
 
-    def send_editor_command(self, command: str, params: Optional[dict] = None,
+    def send_editor_command(self, command: str, params: dict | None = None,
                      timeout: float = _DEFAULT_TIMEOUT) -> dict[str, Any]:
         """Run one command in the editor and return its reply."""
         with self._request_lock:
             return self._send_editor_command(command, params, timeout)
 
-    def _send_editor_command(self, command: str, params: Optional[dict],
+    def _send_editor_command(self, command: str, params: dict | None,
                              timeout: float) -> dict[str, Any]:
         # Route to the runtime that owns this namespace. Only when more
         # than one editor is connected: with a single connection there
@@ -471,7 +471,7 @@ class EasyEdaBridge:
         return self._await_reply(request_id, timeout, client)
 
     def _await_reply(self, request_id: str, timeout: float,
-                     client: "Optional[socket.socket]" = None
+                     client: socket.socket | None = None
                      ) -> dict[str, Any]:
         """Wait for one reply on the connection the request went out on.
 
@@ -523,7 +523,7 @@ class EasyEdaBridge:
             f"not answer, which usually means the extension raised.")
 
     def _next_frame(self, client: socket.socket,
-                    deadline: float) -> Optional[tuple[int, bytes]]:
+                    deadline: float) -> tuple[int, bytes] | None:
         # This connection's OWN buffer, looked up by socket rather than
         # taken from self._buffer. Two editors interleave on the wire,
         # and a buffer that belongs to whichever connection was
@@ -540,7 +540,7 @@ class EasyEdaBridge:
         client.settimeout(max(0.05, min(1.0, deadline - time.time())))
         try:
             chunk = client.recv(65536)
-        except socket.timeout:
+        except TimeoutError:
             return None
         except OSError as exc:
             self._drop_client()
@@ -667,7 +667,7 @@ class EasyEdaBridge:
         "export.simulation_netlist": "schematic",
     }
 
-    def _select_locked(self, command: str) -> Optional[socket.socket]:
+    def _select_locked(self, command: str) -> socket.socket | None:
         """Pick the connection that can actually run this command.
 
         Falls back to the most recent connection rather than refusing:
@@ -813,7 +813,7 @@ class EasyEdaBridge:
                 "verified_live": self.verified_live}
 
 
-_BRIDGE: Optional[EasyEdaBridge] = None
+_BRIDGE: EasyEdaBridge | None = None
 
 
 def get_easyeda_bridge() -> EasyEdaBridge:

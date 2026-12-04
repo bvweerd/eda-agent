@@ -21,7 +21,6 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -43,13 +42,13 @@ class ComponentSummary(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     lib_ref: str = Field(min_length=1)
-    designator_prefix: Optional[str] = None
-    description: Optional[str] = None
-    pin_count: Optional[int] = None
-    footprint: Optional[str] = None
-    mpn: Optional[str] = None
-    manufacturer: Optional[str] = None
-    datasheet: Optional[str] = None
+    designator_prefix: str | None = None
+    description: str | None = None
+    pin_count: int | None = None
+    footprint: str | None = None
+    mpn: str | None = None
+    manufacturer: str | None = None
+    datasheet: str | None = None
     parameters: dict[str, str] = Field(default_factory=dict)
 
 
@@ -72,7 +71,7 @@ class LibraryInventory(BaseModel):
     def total_components(self) -> int:
         return sum(len(lib.components) for lib in self.libraries)
 
-    def find(self, lib_ref: str) -> Optional[tuple[str, ComponentSummary]]:
+    def find(self, lib_ref: str) -> tuple[str, ComponentSummary] | None:
         """Look up a component by lib_ref. Returns (lib_path, summary) or None."""
         for lib in self.libraries:
             for comp in lib.components:
@@ -81,8 +80,8 @@ class LibraryInventory(BaseModel):
         return None
 
     @classmethod
-    def from_json_file(cls, path: Path) -> "LibraryInventory":
-        with open(path, "r", encoding="utf-8") as f:
+    def from_json_file(cls, path: Path) -> LibraryInventory:
+        with open(path, encoding="utf-8") as f:
             return cls.model_validate(json.load(f))
 
     def to_json_file(self, path: Path) -> None:
@@ -103,14 +102,14 @@ def _component_summary_from_raw(row: dict) -> ComponentSummary:
     using the canonical Altium parameter names.
     """
 
-    def _get(*keys: str) -> Optional[str]:
+    def _get(*keys: str) -> str | None:
         for k in keys:
             v = row.get(k)
             if v not in (None, ""):
                 return v if isinstance(v, str) else str(v)
         return None
 
-    pin_count: Optional[int] = None
+    pin_count: int | None = None
     raw_pin_count = row.get("pin_count") or row.get("PinCount") or row.get("pins")
     if isinstance(raw_pin_count, int):
         pin_count = raw_pin_count
@@ -127,7 +126,7 @@ def _component_summary_from_raw(row: dict) -> ComponentSummary:
                 continue
             parameters[str(k)] = v if isinstance(v, str) else str(v)
 
-    def _param(*keys: str) -> Optional[str]:
+    def _param(*keys: str) -> str | None:
         """Case-insensitive lookup into the parameters dict."""
         if not parameters:
             return None

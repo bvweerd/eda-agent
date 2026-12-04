@@ -12,13 +12,13 @@ from __future__ import annotations
 import math
 import os
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 from PIL import Image
 
-from .backdrops import (BACKDROPS, IMAGE_SUFFIXES, Backdrop, image_backdrop,
-                        texture as backdrop_texture, vignette)
+from .backdrops import BACKDROPS, IMAGE_SUFFIXES, Backdrop, image_backdrop, vignette
+from .backdrops import texture as backdrop_texture
 from .board import BoardScene, _lin
 
 QUALITY = {"draft": (16, 3), "normal": (64, 4), "high": (256, 6)}
@@ -52,7 +52,7 @@ class View:
     depth_of_field: float = 0.15
 
 
-def view_for(name: str, azimuth: Optional[float], elevation: Optional[float],
+def view_for(name: str, azimuth: float | None, elevation: float | None,
              zoom: float, depth_of_field: float = 0.15) -> View:
     az, el = VIEWS.get(name, VIEWS["iso"])
     if azimuth is not None:
@@ -69,7 +69,7 @@ MARGIN = 0.06
 
 
 def camera(scene: BoardScene, view: View, width: int, height: int,
-           points: Optional[np.ndarray] = None) -> dict[str, Any]:
+           points: np.ndarray | None = None) -> dict[str, Any]:
     """The camera that frames ``points`` (the vertices drawn, N x 3 in mm;
     the bare board's box without them): at zoom 1 they sit in the middle
     of the picture with MARGIN free on the two sides they reach and at
@@ -218,7 +218,7 @@ def _join(a: dict, b: dict) -> dict:
 
 
 def background_settings(background: str, backdrop_width_mm: float = 300.0
-                        ) -> tuple[dict[str, Any], Optional[Backdrop]]:
+                        ) -> tuple[dict[str, Any], Backdrop | None]:
     """Tracer settings for a background, and the surface to lay, if any:
     a named backdrop, a photo's path, transparent or a colour."""
     raw = (background or "studio").strip().strip('"')

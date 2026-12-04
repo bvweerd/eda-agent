@@ -7,23 +7,19 @@ Part of the project tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...ui import change_order
 from ..answering import send_answering
-from . import (
-    _after_sync,
-    _pair_names,
-    _record_change_order,
-)
+from . import _after_sync, _pair_names, _record_change_order
 
 
 def register(mcp):
     """Register these 13 project tools."""
 
     @mcp.tool()
-    async def proj_compile(project_path: Optional[str] = None) -> dict[str, Any]:
+    async def proj_compile(project_path: str | None = None) -> dict[str, Any]:
         """Compile a project to check for errors.
 
 
@@ -42,7 +38,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_load_sheets(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Load every schematic sheet of a project into the Altium editor.
 
@@ -106,7 +102,7 @@ def register(mcp):
     @mcp.tool()
     async def proj_get_erc_levels(
         match: str = "",
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """The project's ERC report level for every violation type (Project
         Options > Error Reporting): no_report, warning, error or fatal.
@@ -129,7 +125,7 @@ def register(mcp):
     @mcp.tool()
     async def proj_set_erc_levels(
         levels: dict[str, str],
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
         save: bool = True,
     ) -> dict[str, Any]:
         """Set ERC report levels (Project Options > Error Reporting).
@@ -231,7 +227,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_compare_sch_pcb(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Compare schematic and PCB component counts.
 
@@ -363,7 +359,7 @@ def register(mcp):
 
     @mcp.tool()
     async def proj_get_differences(
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Get detailed differences between schematic and PCB netlist.
 

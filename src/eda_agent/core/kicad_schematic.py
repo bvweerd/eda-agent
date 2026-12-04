@@ -11,7 +11,8 @@ Eeschema. Wire routing is a later refinement; this establishes a valid emitter.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from .kicad_symbol import _esc, _num, _pin_sexpr
 from .placement_order import order_by_connectivity
@@ -69,10 +70,10 @@ def _grid(i: int, cols: int, dx: float, dy: float,
 
 
 def build_schematic(parts: list[dict[str, Any]], nets: list[dict[str, Any]],
-                    uid: Optional[Callable[[], str]] = None,
+                    uid: Callable[[], str] | None = None,
                     title: str = "",
-                    symbols: Optional[dict[str, str]] = None,
-                    part_symbol: Optional[dict[str, str]] = None) -> str:
+                    symbols: dict[str, str] | None = None,
+                    part_symbol: dict[str, str] | None = None) -> str:
     """Build a valid .kicad_sch string placing every part and labelling nets.
 
     ``parts``: ``[{refdes, lib_ref?, value?, pin_count?}]``.

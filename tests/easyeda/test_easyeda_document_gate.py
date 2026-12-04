@@ -35,8 +35,8 @@ import re
 
 import pytest
 
-from tests.support import REPO
 from tests.easyeda.test_easyeda_api_calls_are_real import strip_comments
+from tests.support import REPO
 
 ROOT = REPO
 MAIN_JS = ROOT / "extensions" / "easyeda" / "main.js"
@@ -48,7 +48,7 @@ MAIN_JS = ROOT / "extensions" / "easyeda" / "main.js"
 #: malformed name has to be VISIBLE here so the handler check can reject
 #: it, which means matching any quoted key and judging it afterwards.
 _HANDLER = re.compile(r"handlers\['([^']+)'\]")
-_GATED = re.compile(r"^\s*'([^']+)':\s*'(pcb|schematic)',", re.M)
+_GATED = re.compile(r"^\s*'([^']+)':\s*'(pcb|schematic)',", re.MULTILINE)
 
 
 def _source() -> str:
@@ -64,7 +64,7 @@ def _gated() -> dict:
 
 
 def _works_anywhere() -> set:
-    block = re.search(r"WORKS_ANYWHERE = \[(.*?)\];", _source(), re.S)
+    block = re.search(r"WORKS_ANYWHERE = \[(.*?)\];", _source(), re.DOTALL)
     assert block, "WORKS_ANYWHERE has moved or been renamed"
     return set(re.findall(r"'([^']+)'", block.group(1)))
 
@@ -143,6 +143,6 @@ def test_the_throw_path_still_declines_to_invent_a_kind():
     gate = src[src.index("async function wrongDocumentFor"):]
     gate = gate[:gate.index("\nfunction send(")]
     catch = gate[gate.index("catch (e)"):]
-    assert catch.lstrip("catch (e)").lstrip().startswith("{"), "shape changed"
+    assert catch.removeprefix("catch (e)").lstrip().startswith("{"), "shape changed"
     assert "return null;" in catch[:120], (
         "a failed document probe must still fall through, not refuse")

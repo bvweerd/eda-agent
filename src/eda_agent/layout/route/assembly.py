@@ -27,7 +27,7 @@ be on ("D1.K": "VIN"), from the datasheet's polarity marking.
 
 from __future__ import annotations
 
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 import numpy as np
 
@@ -75,7 +75,7 @@ def via_bars(board: LayoutBoard, rule, via_pads: Iterable[int] = ()) -> list[tup
     return out
 
 
-def barred(bars: list[tuple], x: float, y: float, diameter: float) -> Optional[tuple]:
+def barred(bars: list[tuple], x: float, y: float, diameter: float) -> tuple | None:
     """The first bar a via at (x, y) breaks, with its gap: (bar, gap)."""
     disc = geom.circle(x, y, diameter)
     for bar in bars:

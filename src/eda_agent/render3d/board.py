@@ -20,14 +20,14 @@ at z = 0.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Optional
+from typing import Any
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from ..units import MM_PER_MIL
-
 
 #: Solder mask colours, sRGB, as fabs sell them.
 MASKS = {
@@ -68,7 +68,7 @@ class Look:
     #: Vias covered by mask (tented), as most boards are made.
     tent_vias: bool = True
 
-    def problem(self) -> Optional[str]:
+    def problem(self) -> str | None:
         if self.mask not in MASKS:
             return f"mask is one of {', '.join(MASKS)}"
         if self.finish not in FINISHES:
@@ -271,7 +271,8 @@ def pad_outline(p: dict[str, Any]) -> list[tuple[float, float]]:
     rot = float(p.get("rotation", 0) or 0)
     shape = str(p.get("shape", "")).lower()
     c, s_ = math.cos(math.radians(rot)), math.sin(math.radians(rot))
-    turn = lambda pts: [(x + a * c - b * s_, y + a * s_ + b * c) for a, b in pts]
+    def turn(pts):
+        return [(x + a * c - b * s_, y + a * s_ + b * c) for a, b in pts]
     if "round" in shape and "rect" not in shape:
         return _stadium(x, y, max(w, h), min(w, h), rot + (0 if w >= h else 90))
     if "oct" in shape:
@@ -533,7 +534,7 @@ def _downsample_params(a: np.ndarray, k: int, px_per_mm: float) -> np.ndarray:
 class BoardScene:
     mesh: Mesh
     materials: list[dict[str, Any]]
-    textures: list[tuple[int, int, bytes, Optional[bytes]]]
+    textures: list[tuple[int, int, bytes, bytes | None]]
     thickness_mm: float
     size_mm: tuple[float, float]
     #: Board centre in mils: where the scene's origin sits on the board.
@@ -694,7 +695,7 @@ def _edge_texture(length_mm: float, thick: float, stackup: dict[str, Any], look:
     height = np.zeros(Z.shape, np.float32)
     tint = np.zeros(Z.shape + (3,), np.float32)
     for kind, z0, z1 in _stack_bands(stackup, thick):
-        inside = (Z >= z0) & (Z < z1)
+        inside = (z0 <= Z) & (z1 > Z)
         if kind == "copper":
             # Pulled back from the edge: a seam of resin where it would be.
             mix[inside] = 0.0

@@ -31,7 +31,7 @@ def _replicate():
 
 
 def _creation(body, name):
-    line = re.search(rf"^\s*{name} := TStringList\.Create;.*$", body, re.M)
+    line = re.search(rf"^\s*{name} := TStringList\.Create;.*$", body, re.MULTILINE)
     assert line, f"{name} is not made where it was"
     return line.group(0).strip()
 

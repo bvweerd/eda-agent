@@ -12,12 +12,13 @@ rendering with ``kicad-cli sym export svg``.
 from __future__ import annotations
 
 import os
-from typing import Any, Optional
+from pathlib import Path
+from typing import Any
 
 from .kicad_footprint import _block_end, is_inside, is_plain_name
 
 
-def standard_symbol_dirs(cli_path: Optional[str] = None) -> list[str]:
+def standard_symbol_dirs(cli_path: str | None = None) -> list[str]:
     """Directories holding KiCad ``.kicad_sym`` symbol libraries."""
     dirs: list[str] = []
     for key in ("KICAD9_SYMBOL_DIR", "KICAD_SYMBOL_DIR", "KICAD8_SYMBOL_DIR",
@@ -33,7 +34,7 @@ def standard_symbol_dirs(cli_path: Optional[str] = None) -> list[str]:
     return dirs
 
 
-def extract_symbol(lib_id: str, search_dirs: list[str]) -> Optional[str]:
+def extract_symbol(lib_id: str, search_dirs: list[str]) -> str | None:
     """Extract a symbol block ("Lib:Name") from a .kicad_sym library, renamed
     to its full lib_id for embedding in a schematic's lib_symbols. None if not
     found.
@@ -58,10 +59,10 @@ def extract_symbol(lib_id: str, search_dirs: list[str]) -> Optional[str]:
         if not os.path.isfile(f) or not is_inside(d, f):
             continue
         try:
-            txt = open(f, "r", encoding="utf-8").read()
+            txt = Path(f).read_text(encoding="utf-8")
         except OSError:
             continue
-        key = '(symbol "%s"' % name
+        key = f'(symbol "{name}"'
         i = txt.find(key)
         if i < 0:
             continue
@@ -70,7 +71,7 @@ def extract_symbol(lib_id: str, search_dirs: list[str]) -> Optional[str]:
             continue
         block = txt[i:end]
         # Top-level name becomes the full lib_id; sub-symbols keep the bare name.
-        return block.replace(key, '(symbol "%s:%s"' % (lib, name), 1)
+        return block.replace(key, f'(symbol "{lib}:{name}"', 1)
     return None
 
 

@@ -38,7 +38,7 @@ def _source() -> str:
 
 
 def _decommented(text: str) -> str:
-    text = re.sub(r"\{[^}]*\}", " ", text, flags=re.S)
+    text = re.sub(r"\{[^}]*\}", " ", text, flags=re.DOTALL)
     return re.sub(r"//.*", " ", text)
 
 
@@ -106,7 +106,7 @@ def test_a_quick_code_is_given_only_behind_its_type_check():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_QUICK_GUARDS))):
+    for _i, _v0 in enumerate(sorted(_QUICK_GUARDS)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         number = _v0
@@ -243,7 +243,7 @@ def _routine(code: str, name: str) -> str:
     # Keep quoted JSON/string literals intact while stripping Pascal comments.
     return re.sub(r"'(?:(?:'')|[^'])*'|\{[^}]*\}|//[^\n]*",
                   lambda m: m[0] if m[0].startswith("'") else " ",
-                  body, flags=re.S)
+                  body, flags=re.DOTALL)
 
 
 def _assert_property_contract(code: str, prop: str, guard: str, rejected: str,

@@ -9,17 +9,13 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any, Optional, Union
+from typing import Any
 
 from ...bridge import get_bridge
 from ...layout import pad_relief
 from ...units import format_length
 from ..library import _angle_text, _edge_arc, _mils
-from . import (
-    _pour_choice,
-    _pour_params,
-    _teardrops,
-)
+from . import _pour_choice, _pour_params, _teardrops
 
 
 def register(mcp):
@@ -28,7 +24,7 @@ def register(mcp):
     @mcp.tool()
     async def pcb_grow_pour(
         name: str = "", distance_mils: float = 0,
-        index: Optional[int] = None,
+        index: int | None = None,
     ) -> dict[str, Any]:
         """Move a pour's outline out by a distance all round, or in with a
         negative distance, as Altium's own Grow does: to pull a pour back
@@ -116,8 +112,8 @@ def register(mcp):
                 item["connection"] = {0: "relief", 1: "direct", 2: "none"}.get(style, str(style))
         return reply
 
-    def _relief_target(designator: str, pad: str, x: Optional[float],
-                       y: Optional[float], kind: str = "pad",
+    def _relief_target(designator: str, pad: str, x: float | None,
+                       y: float | None, kind: str = "pad",
                        layer: str = "", footprint: str = "") -> dict[str, str]:
         params: dict[str, str] = {}
         if footprint.strip():
@@ -137,10 +133,10 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_pad_relief(
-        designator: str = "", pad: str = "", x: Optional[float] = None,
-        y: Optional[float] = None, style: str = "", spokes: int = 0,
-        width: Optional[float] = None, gap: Optional[float] = None,
-        rotation: int = 0, custom: Optional[bool] = None, read_spokes: bool = False,
+        designator: str = "", pad: str = "", x: float | None = None,
+        y: float | None = None, style: str = "", spokes: int = 0,
+        width: float | None = None, gap: float | None = None,
+        rotation: int = 0, custom: bool | None = None, read_spokes: bool = False,
         kind: str = "pad", layer: str = "", footprint: str = "",
     ) -> dict[str, Any]:
         """Read or set ONE pad's or free via's own thermal relief.
@@ -217,9 +213,9 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_pad_relief_spokes(
-        spokes: Union[list[str], str], designator: str = "", pad: str = "",
-        x: Optional[float] = None, y: Optional[float] = None, frame: str = "pad",
-        width: Optional[float] = None, gap: Optional[float] = None,
+        spokes: list[str] | str, designator: str = "", pad: str = "",
+        x: float | None = None, y: float | None = None, frame: str = "pad",
+        width: float | None = None, gap: float | None = None,
         dry_run: bool = False, kind: str = "pad", layer: str = "",
         footprint: str = "",
     ) -> dict[str, Any]:
@@ -376,9 +372,9 @@ def register(mcp):
     async def pcb_modify_bend_line(
         region: str,
         index: int,
-        radius_mils: Optional[float] = None,
-        angle: Optional[float] = None,
-        fold_index: Optional[int] = None,
+        radius_mils: float | None = None,
+        angle: float | None = None,
+        fold_index: int | None = None,
     ) -> dict[str, Any]:
         """Change a bend line's radius, angle or fold order: the region it
         belongs to and its index there, as pcb_get_board_regions lists
@@ -421,7 +417,7 @@ def register(mcp):
     async def pcb_set_board_region(
         region: str,
         name: str = "",
-        locked_3d: Optional[bool] = None,
+        locked_3d: bool | None = None,
     ) -> dict[str, Any]:
         """Rename a board region, or lock it in 3D (folding the board then
         moves the other regions around it) or unlock it.
@@ -472,12 +468,12 @@ def register(mcp):
     @mcp.tool()
     async def pcb_add_teardrops(
         scope: str = "all",
-        via_th_pads: Optional[bool] = None,
-        smd_pads: Optional[bool] = None,
-        tracks: Optional[bool] = None,
-        t_junctions: Optional[bool] = None,
-        force: Optional[bool] = None,
-        adjust_size: Optional[bool] = None,
+        via_th_pads: bool | None = None,
+        smd_pads: bool | None = None,
+        tracks: bool | None = None,
+        t_junctions: bool | None = None,
+        force: bool | None = None,
+        adjust_size: bool | None = None,
     ) -> dict[str, Any]:
         """Add teardrops through Altium's Teardrops dialog.
 
@@ -584,9 +580,9 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_repour_polygons(
-        names: Optional[list[str]] = None,
-        indices: Optional[list[int]] = None,
-        exclude: Optional[list[str]] = None,
+        names: list[str] | None = None,
+        indices: list[int] | None = None,
+        exclude: list[str] | None = None,
         board_path: str = "",
         timeout: float = 60.0,
         clean_first: bool = False,
@@ -1071,14 +1067,14 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_modify_polygon(
-        index: Optional[int] = None,
+        index: int | None = None,
         name: str = "",
         net: str = "",
         layer: str = "",
         hatch_style: str = "",
-        remove_dead: Optional[bool] = None,
-        remove_narrow_necks: Optional[bool] = None,
-        remove_islands_by_area: Optional[bool] = None,
+        remove_dead: bool | None = None,
+        remove_narrow_necks: bool | None = None,
+        remove_islands_by_area: bool | None = None,
     ) -> dict[str, Any]:
         """Modify a polygon pour's properties and its pour options.
 
@@ -1138,7 +1134,7 @@ def register(mcp):
         y2: float = 0,
         layer: str = "TopLayer",
         net: str = "",
-        points: Optional[list[Any]] = None,
+        points: list[Any] | None = None,
         name: str = "",
     ) -> dict[str, Any]:
         """Place a solid copper region on a rectangle or a polygon outline.

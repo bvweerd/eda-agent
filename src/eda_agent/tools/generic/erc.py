@@ -10,9 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...bridge import get_bridge
-from . import (
-    _mark_erc_page,
-)
+from . import _mark_erc_page
 
 
 def register(mcp):

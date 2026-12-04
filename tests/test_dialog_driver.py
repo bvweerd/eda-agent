@@ -21,6 +21,9 @@ Every dialog shape below is recorded from real Altium.
 
 from __future__ import annotations
 
+import functools
+import operator
+
 import pytest
 
 from eda_agent.ui import dialog_driver as dd
@@ -507,7 +510,7 @@ def test_update_all_is_not_mistaken_for_an_action():
     """'Update All' selects rows; it is not the forward action."""
     roles = dd.buttons_by_role(CHANGE_PREVIEW)
     assert roles.get("commit") == ["Accept Changes (Create ECO)"]
-    assert "Update All" not in sum(roles.values(), [])
+    assert "Update All" not in functools.reduce(operator.iadd, roles.values(), [])
 
 
 def test_the_board_results_list_can_be_backed_out_of():

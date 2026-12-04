@@ -22,7 +22,7 @@ import os
 import re
 import uuid
 from collections import Counter
-from typing import Any, Optional
+from typing import Any
 
 from ...units import MM_PER_MIL as MIL
 from .tree import Sym, find, first, num, prop, read, write
@@ -30,7 +30,7 @@ from .tree import Sym, find, first, num, prop, read, write
 GRID = 1.27
 _COORD_TAGS = {"at", "xy", "start", "end", "mid", "center"}
 _IMPORT_LIB = "-altium-import"
-_LIBRARY_SUFFIX = re.compile(r"\.(IntLib|SchLib|LibPkg|DbLib)$", re.I)
+_LIBRARY_SUFFIX = re.compile(r"\.(IntLib|SchLib|LibPkg|DbLib)$", re.IGNORECASE)
 #: Altium parameters the importer copies that KiCad then misreads: a field
 #: named FOOTPRINT is taken for the Footprint field and reported as a
 #: footprint mismatch.
@@ -63,7 +63,7 @@ def canonical(lib_id: str, sheet_bases: list[str]) -> tuple[str, str, bool]:
         # the name ends "_*".
         name = name[: -len(suffix)]
     # A unit index the importer appends to a repeated part ("_2").
-    name = re.sub(r"_" + re.escape(lib) + r"\.(IntLib|SchLib|LibPkg|DbLib)_\d+$", "", name, flags=re.I)
+    name = re.sub(r"_" + re.escape(lib) + r"\.(IntLib|SchLib|LibPkg|DbLib)_\d+$", "", name, flags=re.IGNORECASE)
     return lib, name, mirrored
 
 
@@ -315,7 +315,7 @@ def normalize(project_dir: str, project_name: str,
 
 # --- wiring ---------------------------------------------------------------
 
-def _transform(px: float, py: float, angle: float, mirror: Optional[str]) -> tuple[float, float]:
+def _transform(px: float, py: float, angle: float, mirror: str | None) -> tuple[float, float]:
     """A library pin point placed on the sheet: library y-up to sheet
     y-down, rotated, then mirrored."""
     x, y = px, -py
@@ -389,7 +389,7 @@ def trim_stubs(sheet: list) -> dict[str, Any]:
     def connected(p, own):
         if p in points:
             return True
-        return any(k != own and (p == a or p == b or _on_segment(p, a, b))
+        return any(k != own and (p in (a, b) or _on_segment(p, a, b))
                    for k, (a, b) in enumerate(segments))
 
     for wi, w in enumerate(wires):
@@ -447,7 +447,7 @@ _TEMPLATE_KINDS = ("text", "polyline", "rectangle", "text_box", "image", "arc", 
 TEMPLATE_SLACK_MM = 0.3
 
 
-def _paper_size(sheet: list) -> Optional[tuple[float, float]]:
+def _paper_size(sheet: list) -> tuple[float, float] | None:
     paper = first(sheet, "paper")
     size = _PAPER.get(str(paper[1])) if paper else None
     if paper is not None and str(paper[1]) == "User" and len(paper) >= 4:
@@ -460,7 +460,7 @@ def _paper_size(sheet: list) -> Optional[tuple[float, float]]:
     return size
 
 
-def remove_title_block(sheet: list, template_boxes: Optional[list] = None,
+def remove_title_block(sheet: list, template_boxes: list | None = None,
                        width: float = 130.0, height: float = 50.0) -> list[str]:
     """What the Altium sheet template drew, taken out: KiCad draws its own
     border and title block. ``template_boxes`` are the template objects'
@@ -508,7 +508,7 @@ def set_title_block(sheet: list, fields: dict[str, str]) -> int:
     if block is None:
         block = [Sym("title_block")]
         at = next((i for i, e in enumerate(sheet) if isinstance(e, list) and e
-                   and e[0] in ("lib_symbols",)), len(sheet))
+                   and e[0] == "lib_symbols"), len(sheet))
         sheet.insert(at, block)
     for key, value in fields.items():
         if key.startswith("comment "):
@@ -527,7 +527,7 @@ def set_title_block(sheet: list, fields: dict[str, str]) -> int:
     return len(fields)
 
 
-def power_flag_definition(kicad_share: str) -> Optional[list]:
+def power_flag_definition(kicad_share: str) -> list | None:
     """KiCad's own PWR_FLAG symbol, from its power library."""
     path = os.path.join(kicad_share, "symbols", "power.kicad_sym")
     if not os.path.isfile(path):

@@ -12,12 +12,7 @@ from mcp.server.fastmcp import FastMCP
 
 from eda_agent.tools import _register_full, register_backend
 from eda_agent.tools.registry import ToolRegistry
-from eda_agent.tools.requests import (
-    BUILT_IN,
-    REPORT_ONLY,
-    load_requests,
-    register_request_prompts,
-)
+from eda_agent.tools.requests import BUILT_IN, REPORT_ONLY, load_requests, register_request_prompts
 
 BACKENDS = ("altium", "kicad", "easyeda", "both")
 

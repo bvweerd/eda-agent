@@ -111,11 +111,12 @@ within ``via_reach`` mils of the pad, and the datasheet's ``power`` (W),
 from __future__ import annotations
 
 import hashlib
-import math
 import json
+import math
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any
 
 import numpy as np
 
@@ -166,7 +167,7 @@ def current_width(current: float, temp_rise: float, copper_mils: float,
     return area / copper_mils
 
 
-def current_widths(board: LayoutBoard, e: "NetRules") -> dict[str, float]:
+def current_widths(board: LayoutBoard, e: NetRules) -> dict[str, float]:
     """Layer -> the width the entry's current needs there, for the copper
     layers it may use (all of them when it names none)."""
     if not e.current:
@@ -179,7 +180,7 @@ def current_widths(board: LayoutBoard, e: "NetRules") -> dict[str, float]:
             for l in layers if not e.layers or l.name in e.layers}
 
 
-def _num(d: dict[str, Any], key: str) -> Optional[float]:
+def _num(d: dict[str, Any], key: str) -> float | None:
     return float(d[key]) if d.get(key) not in (None, "") else None
 
 
@@ -199,13 +200,13 @@ class AreaRule:
     name: str
     polygons: list[Polygon]
     kind: str = "keep_out"         # antenna, creepage, mechanical, keep_out...
-    layers: Optional[tuple[str, ...]] = None   # None: every copper layer
+    layers: tuple[str, ...] | None = None   # None: every copper layer
     allow: tuple[str, ...] = ()
     source: str = ""
     reason: str = ""
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "AreaRule":
+    def from_dict(cls, d: dict[str, Any]) -> AreaRule:
         layers = d.get("layers")
         allow = d.get("allow") or []
         return cls(
@@ -242,8 +243,8 @@ class LoopRule:
     name: str
     members: tuple[str, ...]           # pad keys, "C5.1"
     kind: str = "loop"                 # hot_loop, gate_drive, kelvin...
-    max_area: Optional[float] = None   # square mils
-    max_length: Optional[float] = None
+    max_area: float | None = None   # square mils
+    max_length: float | None = None
     source: str = ""
     reason: str = ""
 
@@ -252,7 +253,7 @@ class LoopRule:
         return self.kind in AREA_LOOPS
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "LoopRule":
+    def from_dict(cls, d: dict[str, Any]) -> LoopRule:
         members = d.get("members") or d.get("pads") or []
         return cls(name=str(d.get("name") or "").strip(),
                    members=tuple(str(m).strip() for m in members),
@@ -277,8 +278,8 @@ class BarrierRule:
     name: str
     nets: tuple[str, ...]
     apart_from: tuple[str, ...] = ()
-    creepage: Optional[float] = None
-    clearance: Optional[float] = None
+    creepage: float | None = None
+    clearance: float | None = None
     source: str = ""
     reason: str = ""
 
@@ -287,7 +288,7 @@ class BarrierRule:
         return max(self.creepage or 0.0, self.clearance or 0.0)
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "BarrierRule":
+    def from_dict(cls, d: dict[str, Any]) -> BarrierRule:
         def names(v):
             return tuple(str(n) for n in ([v] if isinstance(v, str) else (v or [])))
         return cls(name=str(d.get("name") or "").strip(), nets=names(d.get("nets")),
@@ -309,14 +310,14 @@ class AssemblyRule:
     """Where vias may go and how far apart parts are, for assembly (see
     ``assembly``)."""
 
-    via_to_pad: Optional[float] = None
-    vias_under_parts: Optional[bool] = None
-    part_gap: Optional[float] = None
+    via_to_pad: float | None = None
+    vias_under_parts: bool | None = None
+    part_gap: float | None = None
     source: str = ""
     reason: str = ""
 
     @classmethod
-    def from_dict(cls, d: Optional[dict[str, Any]]) -> Optional["AssemblyRule"]:
+    def from_dict(cls, d: dict[str, Any] | None) -> AssemblyRule | None:
         if not d:
             return None
         under = d.get("vias_under_parts")
@@ -337,14 +338,14 @@ class OrientRule:
 
     name: str
     parts: tuple[str, ...] = ()
-    rotation: Optional[float] = None
+    rotation: float | None = None
     side: str = ""
     pins: dict[str, str] = field(default_factory=dict)
     source: str = ""
     reason: str = ""
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "OrientRule":
+    def from_dict(cls, d: dict[str, Any]) -> OrientRule:
         parts = d.get("parts") or []
         pins = {str(k).strip(): str(v).strip() for k, v in (d.get("pins") or {}).items()}
         parts = [parts] if isinstance(parts, str) else list(parts)
@@ -375,14 +376,14 @@ class PdnRule:
     part: str
     rails: tuple[str, ...] = ()
     decaps: tuple[str, ...] = ()
-    max_distance: Optional[float] = None
-    min_vias: Optional[int] = None
-    via_reach: Optional[float] = None
+    max_distance: float | None = None
+    min_vias: int | None = None
+    via_reach: float | None = None
     source: str = ""
     reason: str = ""
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "PdnRule":
+    def from_dict(cls, d: dict[str, Any]) -> PdnRule:
         def names(v):
             return tuple(str(n).strip() for n in ([v] if isinstance(v, str) else (v or [])))
         return cls(name=str(d.get("name") or d.get("part") or "").strip(),
@@ -409,18 +410,18 @@ class ThermalRule:
     name: str
     part: str
     pad: str = ""
-    min_area: Optional[float] = None
-    min_vias: Optional[int] = None
-    via_reach: Optional[float] = None
-    power: Optional[float] = None
-    theta_ja: Optional[float] = None
-    ambient: Optional[float] = None
-    tj_max: Optional[float] = None
+    min_area: float | None = None
+    min_vias: int | None = None
+    via_reach: float | None = None
+    power: float | None = None
+    theta_ja: float | None = None
+    ambient: float | None = None
+    tj_max: float | None = None
     source: str = ""
     reason: str = ""
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "ThermalRule":
+    def from_dict(cls, d: dict[str, Any]) -> ThermalRule:
         return cls(name=str(d.get("name") or d.get("part") or "").strip(),
                    part=str(d.get("part") or "").strip(), pad=str(d.get("pad") or "").strip(),
                    min_area=_num(d, "min_area"),
@@ -434,7 +435,7 @@ class ThermalRule:
         return {k: v for k, v in asdict(self).items() if v not in (None, "", [], ())}
 
     @property
-    def tj(self) -> Optional[float]:
+    def tj(self) -> float | None:
         """The junction temperature its figures give, C."""
         if None in (self.power, self.theta_ja, self.ambient):
             return None
@@ -485,35 +486,35 @@ def thermal_measure(board: LayoutBoard, rule: ThermalRule) -> dict[str, Any]:
 class NetRules:
     nets: tuple[str, ...]
     kind: str = ""
-    layers: Optional[tuple[str, ...]] = None
-    width: Optional[float] = None
-    region: Optional[list[Polygon]] = None
+    layers: tuple[str, ...] | None = None
+    width: float | None = None
+    region: list[Polygon] | None = None
     keep_out: list[Polygon] = field(default_factory=list)
-    max_vias: Optional[int] = None
-    min_length: Optional[float] = None
-    max_length: Optional[float] = None
+    max_vias: int | None = None
+    min_length: float | None = None
+    max_length: float | None = None
     match: str = ""
-    skew: Optional[float] = None
+    skew: float | None = None
     reference: str = ""
-    impedance: Optional[float] = None
-    diff_impedance: Optional[float] = None
-    gap: Optional[float] = None
-    impedance_tol: Optional[float] = None
+    impedance: float | None = None
+    diff_impedance: float | None = None
+    gap: float | None = None
+    impedance_tol: float | None = None
     apart_from: tuple[str, ...] = ()
-    spacing: Optional[float] = None
-    max_parallel: Optional[float] = None
-    parallel_gap: Optional[float] = None
-    max_broadside: Optional[float] = None
+    spacing: float | None = None
+    max_parallel: float | None = None
+    parallel_gap: float | None = None
+    max_broadside: float | None = None
     guard: str = ""
-    guard_gap: Optional[float] = None
-    max_unguarded: Optional[float] = None
+    guard_gap: float | None = None
+    max_unguarded: float | None = None
     terminate: str = ""
     terminate_at: str = ""
     driver: str = ""
-    max_stub: Optional[float] = None
-    current: Optional[float] = None
-    temp_rise: Optional[float] = None
-    return_via: Optional[float] = None
+    max_stub: float | None = None
+    current: float | None = None
+    temp_rise: float | None = None
+    return_via: float | None = None
     source: str = ""
     reason: str = ""
     #: What the AI checked on the board for these nets, given in a later
@@ -522,7 +523,7 @@ class NetRules:
     verified_for: str = ""
     #: How sure the AI is, 0 to 100, that this is the best choice, and the
     #: other choice it weighed it against and why that one lost.
-    confidence: Optional[float] = None
+    confidence: float | None = None
     alternative: str = ""
 
     def decision_key(self) -> str:
@@ -538,7 +539,7 @@ class NetRules:
                 and (self.confidence or 0) >= MIN_CONFIDENCE)
 
     @property
-    def target_ohms(self) -> Optional[float]:
+    def target_ohms(self) -> float | None:
         return self.diff_impedance or self.impedance
 
     @property
@@ -546,7 +547,7 @@ class NetRules:
         return self.impedance_tol if self.impedance_tol is not None else IMPEDANCE_TOL
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "NetRules":
+    def from_dict(cls, d: dict[str, Any]) -> NetRules:
         nets = d.get("nets") or ([d["net"]] if d.get("net") else [])
         if isinstance(nets, str):
             nets = [nets]
@@ -609,7 +610,7 @@ class Brief:
 
     def __init__(self, entries: Iterable[NetRules] = (), areas: Iterable[AreaRule] = (),
                  loops: Iterable[LoopRule] = (), barriers: Iterable[BarrierRule] = (),
-                 assembly: Optional[AssemblyRule] = None, orient: Iterable[OrientRule] = (),
+                 assembly: AssemblyRule | None = None, orient: Iterable[OrientRule] = (),
                  pdn: Iterable[PdnRule] = (), thermal: Iterable[ThermalRule] = ()):
         self.entries = list(entries)
         self.areas = list(areas)
@@ -629,10 +630,10 @@ class Brief:
                   areas: Iterable[dict[str, Any]] = (),
                   loops: Iterable[dict[str, Any]] = (),
                   barriers: Iterable[dict[str, Any]] = (),
-                  assembly: Optional[dict[str, Any]] = None,
+                  assembly: dict[str, Any] | None = None,
                   orient: Iterable[dict[str, Any]] = (),
                   pdn: Iterable[dict[str, Any]] = (),
-                  thermal: Iterable[dict[str, Any]] = ()) -> "Brief":
+                  thermal: Iterable[dict[str, Any]] = ()) -> Brief:
         return cls((NetRules.from_dict(d) for d in items or []),
                    (AreaRule.from_dict(d) for d in areas or []),
                    (LoopRule.from_dict(d) for d in loops or []),
@@ -642,7 +643,7 @@ class Brief:
                    (PdnRule.from_dict(d) for d in pdn or []),
                    (ThermalRule.from_dict(d) for d in thermal or []))
 
-    def keeping(self, entries: Iterable[NetRules]) -> "Brief":
+    def keeping(self, entries: Iterable[NetRules]) -> Brief:
         """This brief with other net entries, every other rule kept."""
         return Brief(entries, self.areas, self.loops, self.barriers, self.assembly,
                      self.orient, self.pdn, self.thermal)
@@ -671,7 +672,7 @@ class Brief:
     def thermal_list(self) -> list[dict[str, Any]]:
         return [r.as_dict() for r in self.thermal]
 
-    def barrier_sides(self, board: LayoutBoard) -> list[tuple[frozenset, Optional[frozenset], float]]:
+    def barrier_sides(self, board: LayoutBoard) -> list[tuple[frozenset, frozenset | None, float]]:
         """Each barrier as (one side's nets, the other's or None for every
         other net, the larger of its creepage and clearance)."""
         from .creepage import side_nets
@@ -679,7 +680,7 @@ class Brief:
                  frozenset(side_nets(board, b.apart_from)) if b.apart_from else None,
                  b.distance) for b in self.barriers if b.distance > 0]
 
-    def spacing_pairs(self, board: Optional[LayoutBoard] = None) -> dict[tuple[str, str], float]:
+    def spacing_pairs(self, board: LayoutBoard | None = None) -> dict[tuple[str, str], float]:
         """(net, net) -> the spacing the brief asks between them, both ways
         round, the larger where two entries ask; a net class in apart_from
         stands for its nets on ``board``."""
@@ -718,7 +719,7 @@ def _rf_name(net: str) -> bool:
     return any(w in ("RF", "ANT", "ANTENNA") for w in re.split(r"[^A-Z0-9]+", net.upper()))
 
 
-def critical_nets(board: LayoutBoard, widths: Optional[dict[str, float]] = None) -> dict[str, str]:
+def critical_nets(board: LayoutBoard, widths: dict[str, float] | None = None) -> dict[str, str]:
     """Net -> the critical kind the board shows it to be.
 
     From the board alone: a defined or named differential pair; a small net
@@ -788,7 +789,7 @@ def board_layers(board: LayoutBoard, brief: Brief) -> Brief:
     return brief
 
 
-def check(board: LayoutBoard, brief: Brief, nets: Optional[Iterable[str]] = None,
+def check(board: LayoutBoard, brief: Brief, nets: Iterable[str] | None = None,
           rules=None) -> dict[str, Any]:
     """Whether the brief can be routed as written, and what it still lacks.
 
@@ -808,7 +809,7 @@ def check(board: LayoutBoard, brief: Brief, nets: Optional[Iterable[str]] = None
     copper = set(board.signal_layers()) | set(board.copper_layers())
     errors: list[str] = []
     seen: dict[str, int] = {}
-    fanned: Optional[set] = None
+    fanned: set | None = None
     for k, e in enumerate(brief.entries):
         tag = f"entry {k + 1} ({', '.join(e.nets[:3])}{'...' if len(e.nets) > 3 else ''})"
         if not e.nets:
@@ -1186,7 +1187,7 @@ def _loop_errors(board: LayoutBoard, brief: Brief) -> list[str]:
 
 
 def _apart_errors(e: NetRules, tag: str, net_id: dict[str, int],
-                  classes: Optional[dict] = None) -> list[str]:
+                  classes: dict | None = None) -> list[str]:
     """Why an entry's spacing from other nets cannot be obeyed as written."""
     out = []
     classes = classes or {}
@@ -1366,7 +1367,7 @@ def _inside(rings: list[Polygon], x: float, y: float) -> bool:
 
 # --- what the router obeys ----------------------------------------------------------
 
-def masks(router, brief: Brief) -> dict[str, tuple[np.ndarray, Optional[np.ndarray]]]:
+def masks(router, brief: Brief) -> dict[str, tuple[np.ndarray, np.ndarray | None]]:
     """Net -> (the routing layers it may use, (L,) bool; the cells it may
     use, (ny, nx) bool, or None for all)."""
     from .grid import fill_polygon
@@ -1626,5 +1627,21 @@ def record_decisions(board_path: str, decided: list[dict]) -> Path:
     return path
 
 
-__all__ = ["CRITICAL", "AreaRule", "BarrierRule", "LoopRule", "NetRules", "PdnRule", "Brief", "critical_nets", "check", "masks",
-           "area_walls", "broken", "load", "save", "load_decisions", "record_decisions"]
+__all__ = [
+    "CRITICAL",
+    "AreaRule",
+    "BarrierRule",
+    "Brief",
+    "LoopRule",
+    "NetRules",
+    "PdnRule",
+    "area_walls",
+    "broken",
+    "check",
+    "critical_nets",
+    "load",
+    "load_decisions",
+    "masks",
+    "record_decisions",
+    "save",
+]

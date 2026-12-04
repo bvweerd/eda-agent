@@ -39,8 +39,7 @@ def pin_electrical(value: str) -> str:
     """A pin electrical type by the name the bridge writes, '' for a word it
     does not know (that one would silently fall back to passive)."""
     s = str(value).strip().lower()
-    if s.startswith("eelectric"):
-        s = s[len("eelectric"):]
+    s = s.removeprefix("eelectric")
     return _ELECTRICAL.get(s.replace("_", ""), "")
 
 
@@ -351,7 +350,7 @@ def check_rows(doc: str, kind: str, rows: list[dict[str, str]],
         for key, v in r.items():
             if key == "id":
                 continue
-            name = key[1:] if key.startswith("?") else key
+            name = key.removeprefix("?")
             spec = fields.get(name)
             if spec is None:
                 return ("BAD_FIELD", f'row {rid}: unknown field "{name}"; this kind has: '

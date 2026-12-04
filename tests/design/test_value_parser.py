@@ -6,11 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.design.value_parser import (
-    format_value,
-    parse_value,
-    try_parse_value,
-)
+from eda_agent.design.value_parser import format_value, parse_value, try_parse_value
 
 
 @pytest.mark.parametrize("text,expected", [

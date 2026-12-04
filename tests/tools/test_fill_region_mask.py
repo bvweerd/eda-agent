@@ -59,7 +59,7 @@ def _helper(name: str) -> str:
 def _raw(path: Path, name: str) -> str:
     """The routine as written, comments and all, header to its End;."""
     code = path.read_text(encoding="utf-8", errors="replace")
-    start = re.search(r"(?m)^(?:Function|Procedure) %s\b" % name, code)
+    start = re.search(rf"(?m)^(?:Function|Procedure) {name}\b", code)
     assert start, f"missing {name}"
     end = re.search(r"(?m)^End;", code[start.start():])
     return code[start.start():start.start() + end.end()]
@@ -404,7 +404,7 @@ def test_the_value_goes_in_through_its_setter_only():
     for line in code.splitlines():
         if re.search(r"\.\s*(?:SolderMask|PasteMask)Expansion\s*:=", line):
             seen += 1
-            assert re.match(r"\s*\w*Cache\.", line, re.I), line
+            assert re.match(r"\s*\w*Cache\.", line, re.IGNORECASE), line
     assert seen, "the scan found no cache write at all; it reads nothing"
     # Only the two routines write; FillMaskWrite goes through them.
     body = _helper("FillMaskWrite")

@@ -22,7 +22,6 @@ data (``STAGE_PLAYBOOKS``) so they stay easy to audit and extend.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 from .session import SessionState
 
@@ -41,13 +40,13 @@ COMPLETE = "complete"    # all stages done
 class NextAction:
     session_id: str
     status: str                       # proceed | retry | blocked | complete
-    stage: Optional[str]
+    stage: str | None
     goal: str
     suggested_tools: list = field(default_factory=list)
     exit_gate: str = ""
     guidance: str = ""
     attempt: int = 0
-    open_question: Optional[str] = None
+    open_question: str | None = None
 
 
 # Per-stage playbook: what the stage is for, which tools do it, and what

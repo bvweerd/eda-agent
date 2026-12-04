@@ -81,7 +81,7 @@ def test_every_tool_the_discipline_names_exists():
     assert not missing, (
         "the discipline rules tell the agent to use these, but nothing "
         "registers them, so following the rules leads to a failed "
-        f"call:\n  " + "\n  ".join(missing))
+        "call:\n  " + "\n  ".join(missing))
 
 
 def test_plan_fields_are_excluded_by_derivation():

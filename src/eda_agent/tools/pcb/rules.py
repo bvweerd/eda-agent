@@ -7,7 +7,7 @@ Part of the pcb tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ..library import _mils
@@ -84,7 +84,7 @@ def register(mcp):
         object1: str,
         object2: str = "",
         rule_name: str = "",
-        rule_kind: Optional[int] = None,
+        rule_kind: int | None = None,
     ) -> dict[str, Any]:
         """Which rule Altium itself applies to an object, or a pair of objects.
 
@@ -237,7 +237,7 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_delete_xsignals(
-        names: Optional[list[str]] = None,
+        names: list[str] | None = None,
         all: bool = False,
     ) -> dict[str, Any]:
         """Delete xSignals by name, or all of them.
@@ -552,14 +552,14 @@ def register(mcp):
         name: str,
         rule_type: str = "clearance",
         value: float = 10,
-        max_value: Optional[float] = None,
-        favored_value: Optional[float] = None,
-        max_uncoupled_length: Optional[int] = None,
+        max_value: float | None = None,
+        favored_value: float | None = None,
+        max_uncoupled_length: int | None = None,
         scope: str = "",
         net_scope: str = "different_nets",
-        allowed: Optional[bool] = None,
+        allowed: bool | None = None,
         connect_style: str = "direct",
-        match_mode: Optional[str] = None,
+        match_mode: str | None = None,
     ) -> dict[str, Any]:
         """Create a new design rule on the active PCB.
 

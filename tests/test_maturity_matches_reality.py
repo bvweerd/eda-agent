@@ -223,7 +223,7 @@ def test_docstrings_saying_interactive_are_flagged_as_such():
                             or "right-click" in doc))
         if not interactive:
             continue
-        if tool_metadata(name)["interaction"] in ("silent",):
+        if tool_metadata(name)["interaction"] == "silent":
             offenders.append(f"{name} ({module})")
     assert not offenders, (
         "these describe an interactive Altium mode needing a human, but "

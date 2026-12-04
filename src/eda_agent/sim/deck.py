@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Optional
 
 from eda_agent.core.net_naming import is_ground_net, is_power_net
 from eda_agent.design.value_parser import parse_value
@@ -27,10 +26,10 @@ PRIMITIVE_PREFIX = {"R": "R", "C": "C", "L": "L"}
 #: SPICE element letters for a vendor primitive model, by refdes prefix.
 MODEL_ELEMENT = {"D": "D", "Q": "Q", "M": "M"}
 
-_SUBCKT = re.compile(r"^\s*\.subckt\s+(\S+)\s+(.*)$", re.I | re.M)
+_SUBCKT = re.compile(r"^\s*\.subckt\s+(\S+)\s+(.*)$", re.IGNORECASE | re.MULTILINE)
 
 
-def rail_voltage(name: str) -> Optional[float]:
+def rail_voltage(name: str) -> float | None:
     """The voltage a rail's name states: +12V, 12V, 3V3, 5V0, V3P3, VCC_1V8,
     -15V. None when the name states none (VCC, VIN)."""
     n = name.upper()
@@ -48,7 +47,7 @@ def rail_voltage(name: str) -> Optional[float]:
     return None
 
 
-def subckt_nodes(model_file: str, name: str) -> Optional[list[str]]:
+def subckt_nodes(model_file: str, name: str) -> list[str] | None:
     """The node list of ``.SUBCKT name`` in a vendor file, continuation
     lines included."""
     text = Path(model_file).read_text(encoding="utf-8", errors="replace")
@@ -62,7 +61,7 @@ def subckt_nodes(model_file: str, name: str) -> Optional[list[str]]:
                 nodes += lines[j].lstrip()[1:].split()
                 j += 1
             return [n for n in nodes
-                    if "=" not in n and n.lower() not in ("params:",)]
+                    if "=" not in n and n.lower() != "params:"]
     return None
 
 
@@ -70,10 +69,10 @@ def _node(net: str, ground: bool) -> str:
     return "0" if ground else re.sub(r"[^A-Za-z0-9_]", "_", net)
 
 
-def deck_from_plan(plan, models: Optional[dict[str, dict]] = None,
-                   supplies: Optional[dict[str, float]] = None,
-                   pin_names: Optional[dict[str, dict[str, str]]] = None,
-                   break_at: Optional[tuple[str, str]] = None,
+def deck_from_plan(plan, models: dict[str, dict] | None = None,
+                   supplies: dict[str, float] | None = None,
+                   pin_names: dict[str, dict[str, str]] | None = None,
+                   break_at: tuple[str, str] | None = None,
                    title: str = "") -> dict:
     """Netlist text plus everything that stopped it being complete.
 
@@ -84,7 +83,7 @@ def deck_from_plan(plan, models: Optional[dict[str, dict]] = None,
     supplies = {k.upper(): v for k, v in (supplies or {}).items()}
     pin_net: dict[tuple[str, str], str] = {}
     ground: set[str] = set()
-    rails: dict[str, Optional[float]] = {}
+    rails: dict[str, float | None] = {}
     for n in plan.nets:
         for pr in n.pins:
             pin_net[(pr.refdes, str(pr.pin))] = n.name
@@ -102,7 +101,7 @@ def deck_from_plan(plan, models: Optional[dict[str, dict]] = None,
         load_node = _node(pin_net[key], pin_net[key] in ground)
         driver_node = "lg_drv"
 
-    def node_of(refdes: str, pin: str) -> Optional[str]:
+    def node_of(refdes: str, pin: str) -> str | None:
         if break_at and (refdes, pin) == (break_at[0], str(break_at[1])):
             return driver_node
         net = pin_net.get((refdes, pin))
@@ -166,7 +165,7 @@ def deck_from_plan(plan, models: Optional[dict[str, dict]] = None,
         nodes_out = []
         for p in order:
             nd = node_of(ref, p)
-            nodes_out.append(nd if nd else f"nc_{ref}_{p}")
+            nodes_out.append(nd or f"nc_{ref}_{p}")
         if model.get("subckt"):
             lines.append(f"X{ref} {' '.join(nodes_out)} {model['subckt']}")
         elif model.get("model") and prefix in MODEL_ELEMENT:

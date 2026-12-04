@@ -24,7 +24,6 @@ SPICE parasitics, not a field solution.
 from __future__ import annotations
 
 import math
-from typing import Optional
 
 from eda_agent.design.loops import Loop, find_loops, graph_from_board
 from eda_agent.layout.geom import ring_area
@@ -95,7 +94,7 @@ def routed_points(board: LayoutBoard, loop: Loop, pads: dict, planes: set,
     return pts, routed, hops
 
 
-def measure_loop(loop: Loop, xy: dict, routed: Optional[tuple] = None) -> dict:
+def measure_loop(loop: Loop, xy: dict, routed: tuple | None = None) -> dict:
     """Geometry of one loop: the member pads in order, area or length."""
     pts = [xy[m] for m in loop.members if m in xy]
     missing = [f"{r}.{p}" for r, p in loop.members if (r, p) not in xy]
@@ -129,7 +128,7 @@ def measure_loop(loop: Loop, xy: dict, routed: Optional[tuple] = None) -> dict:
 
 
 def analyze_loops(board: LayoutBoard,
-                  pin_names: Optional[dict[str, dict[str, str]]] = None,
+                  pin_names: dict[str, dict[str, str]] | None = None,
                   kinds=None) -> list[dict]:
     """Find the loops on ``board`` and measure each, worst first per kind."""
     from eda_agent.layout.copper_path import plane_nets
@@ -153,7 +152,7 @@ def analyze_loops(board: LayoutBoard,
 
 
 def loop_audit(board: LayoutBoard, limit: int = 50,
-               pin_names: Optional[dict[str, dict[str, str]]] = None) -> dict:
+               pin_names: dict[str, dict[str, str]] | None = None) -> dict:
     """Layout audit check: every recognised loop, measured and ranked.
 
     Advisory: ``pass`` stays True because no limit is known without the
@@ -180,4 +179,4 @@ def loop_audit(board: LayoutBoard, limit: int = 50,
     }
 
 
-__all__ = ["analyze_loops", "loop_audit", "measure_loop", "loop_inductance_nh"]
+__all__ = ["analyze_loops", "loop_audit", "loop_inductance_nh", "measure_loop"]

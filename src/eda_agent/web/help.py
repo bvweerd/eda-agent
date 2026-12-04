@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Optional
 
 from ..atomicfile import replace_with_retry
 
@@ -30,7 +29,7 @@ PREFIX = "help:"
 _SETTING = re.compile(r"[a-z0-9-]{1,40}")
 
 
-def link_target(text: str, workspace_dir: Path) -> Optional[str]:
+def link_target(text: str, workspace_dir: Path) -> str | None:
     """The address to open for what the link file held: a web address as
     it is, ``help:<setting>`` as the help page on that setting, anything
     else None."""
@@ -58,7 +57,7 @@ def page_html() -> str:
     return html
 
 
-def page_for(setting: str, workspace_dir: Path) -> Optional[str]:
+def page_for(setting: str, workspace_dir: Path) -> str | None:
     """A file address of the help page that opens on ``setting`` (the top
     when empty or unknown)."""
     try:
@@ -82,7 +81,7 @@ def page_for(setting: str, workspace_dir: Path) -> Optional[str]:
 __all__ = ["PAGE", "PREFIX", "link_target", "page_for", "page_html"]
 
 
-def open_link_file(workspace_dir: Path) -> Optional[str]:
+def open_link_file(workspace_dir: Path) -> str | None:
     """Open what the Altium panel's link file asks for, if it is there.
 
     The panel writes a web address or ``help:<setting>`` to

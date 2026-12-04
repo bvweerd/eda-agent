@@ -14,7 +14,6 @@ from eda_agent.design.audit import (
     audit_schematic,
 )
 
-
 SHEET = "C:\\proj\\main.SchDoc"
 
 

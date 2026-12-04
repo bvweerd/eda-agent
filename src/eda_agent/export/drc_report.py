@@ -13,7 +13,7 @@ from __future__ import annotations
 import html
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 _SUMMARY = (("Warnings:", "warnings"), ("Rule Violations:", "rule_violations"),
             ("Waived Violations:", "waived_violations"))
@@ -23,7 +23,7 @@ def _text(fragment: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", fragment)).strip()
 
 
-def read_drc_report(path: str) -> Optional[dict[str, Any]]:
+def read_drc_report(path: str) -> dict[str, Any] | None:
     """The report's totals, rules and early stop; None when it is not one.
 
     ``rules`` is None when the rule table could not be read whole, so an

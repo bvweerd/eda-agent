@@ -69,7 +69,7 @@ def test_a_pin_name_carrying_the_field_separator_arrives_intact(
     # ";". The documented substitution is ";" -> ",".
     assert got["name"] == "A,rotation=270"
     # ...and the tail must not have become a field of its own.
-    assert got["rotation"] == "0", "the name injected a rotation" 
+    assert got["rotation"] == "0", "the name injected a rotation"
 
 
 def test_an_overbar_name_is_not_mangled(e2e_bridge, altium_sim):

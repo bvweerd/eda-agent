@@ -25,9 +25,10 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterator, Optional
+from typing import Any
 
 from ..units import MM_PER_MIL
 
@@ -55,19 +56,19 @@ KINDS: dict[str, Kind] = {
 }
 #: Net names Altium makes up for unnamed nets.
 _MADE_UP_NET = re.compile(r"(?:Net|NetC|N\$)\w*")
-_STATED_LENGTH = re.compile(r"(\w+)\s*=\s*(\d*\.?\d+)\s*(mm|mil|um)\b", re.I)
+_STATED_LENGTH = re.compile(r"(\w+)\s*=\s*(\d*\.?\d+)\s*(mm|mil|um)\b", re.IGNORECASE)
 
 
 def to_mm(text: str) -> float:
     """"0.15mm", "6 mil" or "150um" in mm."""
-    hit = re.fullmatch(r"\s*(\d*\.?\d+)\s*(mm|mil|um)\s*", text or "", re.I)
+    hit = re.fullmatch(r"\s*(\d*\.?\d+)\s*(mm|mil|um)\s*", text or "", re.IGNORECASE)
     if not hit:
         raise ValueError(f"{text!r} is not a length (a number then mm, mil or um)")
     scale = {"mm": 1.0, "mil": MM_PER_MIL, "um": 0.001}[hit.group(2).lower()]
     return float(hit.group(1)) * scale
 
 
-def _bad_pattern(pattern: Any) -> Optional[str]:
+def _bad_pattern(pattern: Any) -> str | None:
     try:
         re.compile(pattern)
     except (re.error, TypeError) as exc:
@@ -122,12 +123,12 @@ def inputs_of(rules: dict) -> set[str]:
                          if not c.get("off") and c.get("check") in KINDS))
 
 
-def rule_files(policy: Optional[Path]) -> list[str]:
+def rule_files(policy: Path | None) -> list[str]:
     folder = policy / "rules" if policy else None
     return sorted(p.stem for p in folder.glob("*.json")) if folder and folder.is_dir() else []
 
 
-def open_rules(policy: Optional[Path], name: str) -> dict:
+def open_rules(policy: Path | None, name: str) -> dict:
     if not re.fullmatch(_NAME, name or ""):
         raise ValueError("a rules name is letters, digits, _ and -")
     if policy is None:

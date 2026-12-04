@@ -29,14 +29,14 @@ LIBRARY = load(SCRIPTS / "Library.pas")
 _WRITES = re.compile(
     r"AddSchComponent\(|RemoveSchComponent\(|AddPCBObject\(|RemovePCBObject\("
     r"|DestroyPCBObject\(|AddSchObject\(|RemoveSchObject\(|RegisterComponent\("
-    r"|\.Height\s*:=|LibReference\s*:=|\.Name\s*:=", re.I)
+    r"|\.Height\s*:=|LibReference\s*:=|\.Name\s*:=", re.IGNORECASE)
 #: The handler is working on a library rather than a board or sheet.
 _ON_A_LIBRARY = re.compile(
-    r"ISch_Lib\b|IPCB_Library|GetCurrentPCBLibrary|eSchLib\b", re.I)
+    r"ISch_Lib\b|IPCB_Library|GetCurrentPCBLibrary|eSchLib\b", re.IGNORECASE)
 #: Records the edit, or writes the file itself.
 _RECORDS = re.compile(
     r"MarkLibDirty|MarkDocDirtyByPath|NoteDocEdited|DoFileSave|SaveObject",
-    re.I)
+    re.IGNORECASE)
 
 
 def _calls(body: str, name: str) -> bool:

@@ -4,10 +4,7 @@
 
 from __future__ import annotations
 
-from eda_agent.design.mixed_signal import (
-    classify_domains,
-    infer_keepout_groups,
-)
+from eda_agent.design.mixed_signal import classify_domains, infer_keepout_groups
 from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet
 
 

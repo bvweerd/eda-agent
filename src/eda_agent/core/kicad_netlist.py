@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import os
 import tempfile
+from typing import Any
 
 import defusedxml.ElementTree as safe_xml
-from typing import Any
 
 from .kicad_export import run_cli
 

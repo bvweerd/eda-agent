@@ -12,14 +12,14 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 #: Element letter and the .MODEL types it takes.
 MODEL_TYPES = {"D": ("D",), "Q": ("NPN", "PNP"), "M": ("NMOS", "PMOS", "VDMOS"),
                "J": ("NJF", "PJF"), "Z": ("NMF", "PMF")}
 
-_DECL = re.compile(r"^\s*\.(subckt|model)\s+(\S+)\s*(.*)$", re.I)
-_ENDS = re.compile(r"^\s*\.ends\b", re.I)
+_DECL = re.compile(r"^\s*\.(subckt|model)\s+(\S+)\s*(.*)$", re.IGNORECASE)
+_ENDS = re.compile(r"^\s*\.ends\b", re.IGNORECASE)
 #: Words a publisher's header carries: an owner, a company, a link.
 _PUBLISHER = re.compile(
     r"copyright|\(c\)|\u00a9|https?://|www\.|\binc\b|\bcorp|\bltd\b|\bgmbh\b|"
@@ -28,7 +28,7 @@ _PUBLISHER = re.compile(
     r"renesas|analog devices|linear technology|maxim|stmicro|texas|nxp|"
     r"wolfspeed|bourns|murata|tdk|panasonic|allegro|monolithic power|"
     r"richtek|silicon labs|alpha ?& ?omega|taiwan semi|mccsemi|epc\b",
-    re.I)
+    re.IGNORECASE)
 
 
 def _logical_lines(text: str) -> list[str]:
@@ -42,7 +42,7 @@ def _logical_lines(text: str) -> list[str]:
     return out
 
 
-def _comment(line: str) -> Optional[str]:
+def _comment(line: str) -> str | None:
     s = line.strip()
     if s.startswith(("*", ";", "$", "//")):
         return s.lstrip("*;$/ ").strip()
@@ -50,7 +50,7 @@ def _comment(line: str) -> Optional[str]:
 
 
 def check_model_file(path: str, model_name: str, primitive: str = "X",
-                     pin_count: Optional[int] = None) -> dict[str, Any]:
+                     pin_count: int | None = None) -> dict[str, Any]:
     """``{ok, kind, nodes, publisher, reason?, note?}`` for ``model_name``
     in ``path`` attached as element ``primitive``."""
     f = Path(path)

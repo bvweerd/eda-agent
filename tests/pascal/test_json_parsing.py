@@ -12,8 +12,6 @@ Corresponding DelphiScript files:
 """
 
 import json
-import re
-
 
 # ---------------------------------------------------------------------------
 # Python reimplementations, EXACT mirrors of DelphiScript
@@ -168,7 +166,7 @@ def build_error_response(request_id: str, error_code: str, error_msg: str,
     error_msg = error_msg.replace('\r', '\\r')
     error_msg = error_msg.replace('\n', '\\n')
     error_msg = error_msg.replace('\t', '\\t')
-    details_field = details_json if details_json else 'null'
+    details_field = details_json or 'null'
     return ('{"protocol_version":' + str(PROTOCOL_VERSION) +
             ',"id":"' + request_id +
             '","success":false,"data":null,'

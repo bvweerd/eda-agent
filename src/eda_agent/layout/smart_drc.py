@@ -24,8 +24,6 @@ regulator's or oscillator's datasheet layout section where one is given.
 
 from __future__ import annotations
 
-from typing import Optional
-
 from eda_agent.design.loops import find_loops, graph_from_board
 from eda_agent.layout import geom
 from eda_agent.layout.drc import _Distances, conductive_items
@@ -36,7 +34,7 @@ NOISY_KINDS = ("hot_loop", "bootstrap", "gate_drive")
 
 
 def loop_net_sets(board: LayoutBoard,
-                  pin_names: Optional[dict[str, dict[str, str]]] = None
+                  pin_names: dict[str, dict[str, str]] | None = None
                   ) -> tuple[set[str], set[str], set[str], list]:
     """(sensitive nets, noisy nets, hot-loop nets, loops) from the loops."""
     graph = graph_from_board(board, pin_names)
@@ -86,7 +84,7 @@ def net_pair_gaps(board: LayoutBoard, nets_a: set[str], nets_b: set[str],
 
 
 def hot_loop_widths(board: LayoutBoard, hot_nets: set[str],
-                    currents: Optional[dict[str, float]] = None) -> list[dict]:
+                    currents: dict[str, float] | None = None) -> list[dict]:
     """Tracks on hot-loop nets narrower than the IPC-2221 width for their
     current. Only nets with a current in ``currents`` are judged."""
     from eda_agent.design.trace_sizing import trace_width_for_current
@@ -108,8 +106,8 @@ def hot_loop_widths(board: LayoutBoard, hot_nets: set[str],
 
 def smart_drc(board: LayoutBoard, *, spacing_mils: float = 40.0,
               probe_mils: float = 100.0,
-              currents: Optional[dict[str, float]] = None,
-              pin_names: Optional[dict[str, dict[str, str]]] = None,
+              currents: dict[str, float] | None = None,
+              pin_names: dict[str, dict[str, str]] | None = None,
               limit: int = 50) -> dict:
     """Run the temporary-rule checks above. Changes nothing."""
     sensitive, noisy, hot, loops = loop_net_sets(board, pin_names)
@@ -136,4 +134,4 @@ def smart_drc(board: LayoutBoard, *, spacing_mils: float = 40.0,
     }
 
 
-__all__ = ["smart_drc", "net_pair_gaps", "loop_net_sets", "hot_loop_widths"]
+__all__ = ["hot_loop_widths", "loop_net_sets", "net_pair_gaps", "smart_drc"]

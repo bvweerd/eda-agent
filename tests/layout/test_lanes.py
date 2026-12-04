@@ -93,7 +93,7 @@ def test_dog_bones_in_a_buss_way_are_taken_up_and_planned_again_round_it():
     # dog-bone via pointing into it: between them there is no room for
     # four lanes. Rather than detour, the bus takes the vias up, is laid
     # straight, and the vias are planned again, now beside their pads.
-    from eda_agent.layout.model import Layer, Region
+    from eda_agent.layout.model import Region
 
     b = _board(w=360, h=600, layers=("TopLayer", "MidLayer1", "MidLayer2", "BottomLayer"))
     whole = [(-5, -5), (365, -5), (365, 605), (-5, 605)]

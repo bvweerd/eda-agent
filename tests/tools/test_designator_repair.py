@@ -9,11 +9,7 @@ import json
 
 from mcp.server.fastmcp import FastMCP
 
-import eda_agent.tools.library as lib
-from eda_agent.design.footprint_policy import (
-    designator_conventions,
-    plan_designator_repairs,
-)
+from eda_agent.design.footprint_policy import designator_conventions, plan_designator_repairs
 from eda_agent.tools import register_all_tools
 
 # The house layer is named, not "MechanicalN", and carries a large ordinal,

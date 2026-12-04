@@ -104,9 +104,9 @@ def _risky_call_sites():
 def _every_library_open_is_resolved_first_case(
         unit: str, func: str, call: str, arg: str) -> None:
     """No single call may open a library from an unresolved path."""
-    body = dict(
-        (n, b) for u, n, b in _functions_with_risky_calls() if u == unit
-    )[func]
+    body = {
+        n: b for u, n, b in _functions_with_risky_calls() if u == unit
+    }[func]
 
     if call == "CreateLibCompInfoReader":
         # Two legitimate shapes: wrapped at the call site, or a variable

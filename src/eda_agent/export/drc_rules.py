@@ -19,7 +19,7 @@ import json
 import re
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..units import MILS_PER_MM
 
@@ -50,21 +50,21 @@ def fingerprint(rules: list[dict[str, Any]]) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
-def baseline_path(board_path: str) -> Optional[Path]:
+def baseline_path(board_path: str) -> Path | None:
     if not board_path:
         return None
     p = Path(board_path)
     return p.with_name(p.stem + BASELINE_SUFFIX)
 
 
-def log_path(board_path: str) -> Optional[Path]:
+def log_path(board_path: str) -> Path | None:
     if not board_path:
         return None
     p = Path(board_path)
     return p.with_name(p.stem + LOG_SUFFIX)
 
 
-def read_baseline(board_path: str) -> Optional[dict[str, Any]]:
+def read_baseline(board_path: str) -> dict[str, Any] | None:
     p = baseline_path(board_path)
     if p is None or not p.is_file():
         return None
@@ -179,7 +179,7 @@ def diff(approved: list[dict[str, Any]], current: list[dict[str, Any]]) -> list[
 
 
 def not_checked(rules: list[dict[str, Any]],
-                report_rules: Optional[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+                report_rules: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     """Rules this DRC did not check, and why."""
     # Altium's report names each rule it checked by its descriptor
     # (MEASURED: "Hole Size Constraint (Min=1mil) (Max=130mil) (All)"),
@@ -235,7 +235,7 @@ def read_log(board_path: str, since: str = "") -> list[dict[str, Any]]:
     return out
 
 
-def verdict(drc: dict[str, Any], baseline: Optional[dict[str, Any]],
+def verdict(drc: dict[str, Any], baseline: dict[str, Any] | None,
             changes: list[dict[str, Any]]) -> tuple[str, str]:
     """One word for the result and the sentence that explains it."""
     if drc.get("drc_confirmed") is not True:
@@ -415,7 +415,7 @@ def _remember_read(bridge, rules: Any) -> None:
                           at=time.monotonic(), rules=rules)
 
 
-def _reusable_read(bridge) -> Optional[dict[str, Any]]:
+def _reusable_read(bridge) -> dict[str, Any] | None:
     """The rules read after the previous edit, while they still hold.
 
     Only when the last command Altium answered is that very read (the

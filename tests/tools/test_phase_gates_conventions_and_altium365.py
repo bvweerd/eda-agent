@@ -494,6 +494,7 @@ def test_a_pkce_challenge_is_the_unpadded_base64url_sha256_of_its_verifier():
 def test_logout_removes_the_saved_login_and_says_when_there_was_none(tmp_path, monkeypatch,
                                                                     capsys):
     import sys
+
     from eda_agent import server
     saved = tmp_path / "nexar_login.bin"
     saved.write_bytes(b"sealed")

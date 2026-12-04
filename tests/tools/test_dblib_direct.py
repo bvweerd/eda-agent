@@ -382,6 +382,7 @@ def test_an_svndblib_search_hands_out_the_ipn(monkeypatch, tmp_path):
 
 def test_an_installed_svndblib_is_searched(monkeypatch, tmp_path):
     import asyncio
+
     from eda_agent.tools import library as lib_tools
     seen = []
 

@@ -15,7 +15,8 @@ never as passed. A board within 2 % of a figure passes it: fabs print
 from __future__ import annotations
 
 import re
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 from ..units import MILS_PER_MM
 from . import fab_library
@@ -38,10 +39,10 @@ _RULES = {
 #: How far under a figure a board may be and pass: unit conversion only.
 SLACK = 0.02
 
-_GAP = re.compile(r"\((?:Gap|Minimum|Clearance)\s*=\s*([\d.]+)\s*(mil|mm)\)", re.I)
+_GAP = re.compile(r"\((?:Gap|Minimum|Clearance)\s*=\s*([\d.]+)\s*(mil|mm)\)", re.IGNORECASE)
 
 
-def _rule_gap_mils(rule: dict[str, Any]) -> Optional[float]:
+def _rule_gap_mils(rule: dict[str, Any]) -> float | None:
     gap = rule.get("gap_mm")
     if isinstance(gap, (int, float)) and gap > 0:
         return float(gap) * MILS_PER_MM
@@ -52,7 +53,7 @@ def _rule_gap_mils(rule: dict[str, Any]) -> Optional[float]:
     return value * MILS_PER_MM if m.group(2).lower() == "mm" else value
 
 
-def _smallest_rule(rules: Iterable[dict[str, Any]], kind: str) -> Optional[tuple[float, str]]:
+def _smallest_rule(rules: Iterable[dict[str, Any]], kind: str) -> tuple[float, str] | None:
     """(mils, rule name) of the smallest enabled rule of ``kind``."""
     found = []
     for r in rules:
@@ -101,7 +102,7 @@ def custom_vendor(limits: Any) -> dict[str, Any]:
 
 def check_board(stats: dict[str, Any], rules: list[dict[str, Any]], vendor: str, *,
                 tier: str = "standard", outer_oz: float = 1.0,
-                limits: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+                limits: dict[str, Any] | None = None) -> dict[str, Any]:
     """``{ok, vendor, tier, layers, rows, failed, unchecked, reason?}``.
 
     ``rows`` has one entry per figure: what the board has, what the fab

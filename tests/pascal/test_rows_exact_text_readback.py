@@ -35,7 +35,7 @@ def _code(unit: str) -> str:
 
 def _strip(body: str) -> str:
     return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.S)
+                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 def _routine(unit: str, name: str) -> str:

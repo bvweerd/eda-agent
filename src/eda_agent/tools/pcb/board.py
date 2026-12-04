@@ -8,16 +8,11 @@ Part of the pcb tools; see the package docstring.
 from __future__ import annotations
 
 import math
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ..library import _mils
-from . import (
-    _encode_bindings_param,
-    _outline_vertices,
-    derive_netlist_build,
-    parse_tabular_netlist,
-)
+from . import _encode_bindings_param, _outline_vertices, derive_netlist_build, parse_tabular_netlist
 
 
 def register(mcp):
@@ -202,7 +197,7 @@ def register(mcp):
         center_x: float = 0,
         center_y: float = 0,
         radius: float = 0,
-        points: Optional[list[Any]] = None,
+        points: list[Any] | None = None,
     ) -> dict[str, Any]:
         """Define the physical PCB board outline: a rectangle, a circle or
         a polygon.

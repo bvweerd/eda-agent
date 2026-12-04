@@ -25,6 +25,7 @@ from eda_agent.catalog import metadata as M
 @pytest.fixture(scope="module")
 def tool_names() -> list[str]:
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_backend
 
     # register_backend, NOT register_all_tools: the latter is only the
@@ -120,8 +121,8 @@ def test_no_easyeda_tool_falls_back_to_the_flat_category():
     has mapped yet. Both land back in the flat bucket, and nothing else
     would notice.
     """
-    from eda_agent.tools import register_backend
     from eda_agent.catalog.metadata import category_of
+    from eda_agent.tools import register_backend
     from eda_agent.tools.registry import ToolRegistry
 
     registry = ToolRegistry()
@@ -146,8 +147,8 @@ def test_the_easyeda_categories_are_the_same_headings_altium_uses():
     "pcb" has to mean pcb on either backend, or a client written against
     one cannot browse the other.
     """
-    from eda_agent.tools import register_backend
     from eda_agent.catalog.metadata import category_of
+    from eda_agent.tools import register_backend
     from eda_agent.tools.registry import ToolRegistry
 
     altium = ToolRegistry()

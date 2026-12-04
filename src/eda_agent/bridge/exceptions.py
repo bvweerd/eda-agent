@@ -10,8 +10,6 @@ subclasses so callers can ``except PreconditionError`` instead of
 inspecting strings.
 """
 
-from typing import Optional
-
 
 # ---------------------------------------------------------------------------
 # Error code categories. Keep aligned with the Pascal side. New codes get
@@ -90,7 +88,7 @@ class AltiumError(Exception):
         self,
         message: str,
         code: str = "ALTIUM_ERROR",
-        details: Optional[dict] = None,
+        details: dict | None = None,
     ):
         self.message = message
         self.code = code
@@ -105,7 +103,7 @@ class AltiumNotRunningError(AltiumError):
 
 class AltiumTimeoutError(AltiumError):
     def __init__(self, message: str = "Timeout waiting for Altium response",
-                 details: Optional[dict] = None):
+                 details: dict | None = None):
         super().__init__(message, code="ALTIUM_TIMEOUT", details=details)
 
 
@@ -113,7 +111,7 @@ class AltiumScriptCrashError(AltiumError):
     """A handler crashed the bridge script; the bridge cleared it and
     restarted the loop (bridge/script_crash.py)."""
 
-    def __init__(self, message: str, details: Optional[dict] = None):
+    def __init__(self, message: str, details: dict | None = None):
         super().__init__(message, code="SCRIPT_CRASHED", details=details)
 
 
@@ -136,7 +134,7 @@ class AltiumCommandError(AltiumError):
         self,
         message: str,
         code: str = "COMMAND_FAILED",
-        details: Optional[dict] = None,
+        details: dict | None = None,
     ):
         super().__init__(message, code=code, details=details)
 
@@ -145,9 +143,9 @@ class AltiumProtocolError(AltiumCommandError):
     """Wire protocol version mismatch between client and server."""
 
     def __init__(self, client_version: int = 0, server_version: int = 0,
-                 message: Optional[str] = None,
+                 message: str | None = None,
                  code: str = "PROTOCOL_VERSION_MISMATCH",
-                 details: Optional[dict] = None):
+                 details: dict | None = None):
         if message is None:
             message = (
                 f"Protocol version mismatch: client={client_version} "
@@ -181,8 +179,8 @@ class InvalidParameterError(AltiumCommandError):
         self,
         message: str,
         code: str = "INVALID_PARAMETER",
-        details: Optional[dict] = None,
-        param: Optional[str] = None,
+        details: dict | None = None,
+        param: str | None = None,
     ):
         if param and "Invalid parameter" not in message:
             message = f"Invalid parameter '{param}': {message}"
@@ -234,7 +232,7 @@ def _exception_class_for_code(code: str) -> type:
     return AltiumCommandError
 
 
-def raise_for_code(code: str, message: str, details: Optional[dict] = None) -> None:
+def raise_for_code(code: str, message: str, details: dict | None = None) -> None:
     """Raise the appropriate AltiumCommandError subclass for the given code."""
     cls = _exception_class_for_code(code)
     if cls is AltiumProtocolError:

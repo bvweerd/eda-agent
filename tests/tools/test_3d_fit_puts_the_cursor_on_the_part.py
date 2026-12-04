@@ -10,11 +10,10 @@ now goes into 3D from above, posts a mouse move to the middle of the view
 """
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 
 from eda_agent.tools import generic
+from tests.support import patch_tool_name
 
 
 class _Bridge:
@@ -34,7 +33,7 @@ def _tool(monkeypatch, log):
     async def no_wait(_):
         return None
 
-    monkeypatch.setattr(generic.asyncio, "sleep", no_wait)
+    monkeypatch.setattr(asyncio, "sleep", no_wait)
     tools = {}
 
     class _Mcp:

@@ -16,7 +16,7 @@ import re
 import subprocess
 import sys
 from pathlib import PureWindowsPath
-from typing import Any, Optional
+from typing import Any
 
 from . import altium_side, checks, footprints, hierarchy, importer, schematic, variants
 from .tree import find, first, read, write
@@ -110,7 +110,7 @@ def netlist(cli: str, root_sheet: str, out_xml: str) -> str:
 
 
 def altium_sheet(kicad_stem: str, altium_stems: list[str],
-                 kicad_stems: list[str]) -> Optional[str]:
+                 kicad_stems: list[str]) -> str | None:
     """The Altium sheet a KiCad sheet came from: the one of its name, else,
     for the sheet KiCad names after the project, the one Altium sheet no
     KiCad sheet is named after. None when that is not one sheet (the root
@@ -265,7 +265,7 @@ def _project_classes(pro_path: str, classes: list[dict], names: dict[str, str]) 
     return len(classes)
 
 
-def convert(prjpcb: str, out_dir: str, altium: Optional[dict[str, Any]] = None,
+def convert(prjpcb: str, out_dir: str, altium: dict[str, Any] | None = None,
             kicad_cli: str = "", remove_title_block: bool = True) -> dict[str, Any]:
     """Altium project ``prjpcb`` to a KiCad project in the empty ``out_dir``.
 
@@ -313,7 +313,7 @@ def convert(prjpcb: str, out_dir: str, altium: Optional[dict[str, Any]] = None,
         steps["hierarchy"]["labels"] = hierarchy.globalize_labels(
             out_dir, hierarchy.child_files(out_dir, name))
     steps["schematic"] = schematic.normalize(out_dir, name, fp_ids)
-    copies = [f for f in os.listdir(out_dir) if re.search(r"\.(SchLib|IntLib)$", f, re.I)]
+    copies = [f for f in os.listdir(out_dir) if re.search(r"\.(SchLib|IntLib)$", f, re.IGNORECASE)]
     for f in copies:
         os.remove(os.path.join(out_dir, f))
     steps["schematic"]["altium_library_copies_removed"] = copies

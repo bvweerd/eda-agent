@@ -20,7 +20,7 @@ SOURCE = REPO / "scripts" / "altium" / "PCBGeneric.pas"
 
 def _body(text: str, header: str) -> str:
     start = text.index(header)
-    end = re.compile(r"^End;", re.M).search(text, start).end()
+    end = re.compile(r"^End;", re.MULTILINE).search(text, start).end()
     return text[start:end]
 
 

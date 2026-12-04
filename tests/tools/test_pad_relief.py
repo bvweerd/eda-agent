@@ -438,7 +438,7 @@ def test_segment_fraction_is_the_exact_point():
 def test_a_concave_corner_is_refused_however_it_is_reached():
     pad = _custom_l()
     for token in ("11:0", "9:1", "10:0.5"):
-        with pytest.raises(pad_relief.SpokeError, match="concave|no length"):
+        with pytest.raises(pad_relief.SpokeError, match=r"concave|no length"):
             pad_relief.resolve(pad, [token])
     with pytest.raises(pad_relief.SpokeError, match="concave"):
         pad_relief.resolve(pad, ["9:1"])

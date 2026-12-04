@@ -304,7 +304,7 @@ class LayoutBoard:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, data: dict) -> "LayoutBoard":
+    def from_dict(cls, data: dict) -> LayoutBoard:
         return _build(cls, data)
 
     def save(self, path: str | Path) -> None:
@@ -317,7 +317,7 @@ class LayoutBoard:
             path.write_text(text, encoding="utf-8")
 
     @classmethod
-    def load(cls, path: str | Path) -> "LayoutBoard":
+    def load(cls, path: str | Path) -> LayoutBoard:
         path = Path(path)
         if path.suffix == ".gz":
             with gzip.open(path, "rt", encoding="utf-8") as f:

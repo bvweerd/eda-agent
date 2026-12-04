@@ -15,7 +15,7 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any
 
 from ..bridge import get_bridge
 
@@ -225,7 +225,7 @@ def register_convention_tools(mcp) -> None:
         return {"name": name, "ipc_name": decoded is not None, **(decoded or {})}
 
     @mcp.tool()
-    async def lib_verify_ipc_names(library_path: str, footprints: Optional[list[str]] = None,
+    async def lib_verify_ipc_names(library_path: str, footprints: list[str] | None = None,
                                    limit: int = 200) -> dict[str, Any]:
         """Check that every footprint with an IPC-7351 name has the pads the
         name claims: the pin count and, for leaded packages, the pitch.
@@ -263,7 +263,7 @@ def register_convention_tools(mcp) -> None:
         return result
 
     @mcp.tool()
-    async def lib_check_naming(kind: str, names: Optional[list[str]] = None,
+    async def lib_check_naming(kind: str, names: list[str] | None = None,
                                library_path: str = "") -> dict[str, Any]:
         """Check names against the company naming policy (naming.json in
         EDA_AGENT_POLICY_DIR); without one nothing is enforced.
@@ -312,7 +312,7 @@ def register_convention_tools(mcp) -> None:
 
     @mcp.tool()
     async def lib_read_pin_table(table_csv: str,
-                                 package_pins: Optional[int] = None) -> dict[str, Any]:
+                                 package_pins: int | None = None) -> dict[str, Any]:
         """Check a pin table copied from a datasheet and turn it into symbol pins.
 
         CSV with the header ``number,name,type``, optionally ``side``
@@ -343,8 +343,8 @@ def register_convention_tools(mcp) -> None:
         return result
 
     @mcp.tool()
-    async def design_check_company_rules(rules: Union[str, dict] = "", project_path: str = "",
-                                         data: Optional[dict] = None) -> dict[str, Any]:
+    async def design_check_company_rules(rules: str | dict = "", project_path: str = "",
+                                         data: dict | None = None) -> dict[str, Any]:
         """Check the open design against one of the company's rules files.
 
         Rules files are JSON in ``rules/`` under EDA_AGENT_POLICY_DIR; an
@@ -364,8 +364,7 @@ def register_convention_tools(mcp) -> None:
             ``passed`` (no error-level finding), ``tally``, ``findings``,
             ``notes``, ``not_run``, and ``remarks`` about the read.
         """
-        from ..design.company_rules import (inputs_of, open_rules, problems_in,
-                                            rule_files, run_rules)
+        from ..design.company_rules import inputs_of, open_rules, problems_in, rule_files, run_rules
         from ..design.library_conventions import policy_folder
         folder = policy_folder()
         if isinstance(rules, dict):
@@ -457,8 +456,8 @@ def register_convention_tools(mcp) -> None:
             ``board_rules`` and ``erc_levels`` replies, and ``skipped``,
             ``failed`` and ``ok`` (no part failed).
         """
-        from ..design.policy_targets import erc_set_names
         from ..design.library_conventions import policy_folder
+        from ..design.policy_targets import erc_set_names
         folder = policy_folder()
         if folder is None:
             return _unset("policy folder")
@@ -479,8 +478,8 @@ def register_convention_tools(mcp) -> None:
         return out
 
     @mcp.tool()
-    async def design_compare_plans(before: Union[str, dict],
-                                   after: Union[str, dict]) -> dict[str, Any]:
+    async def design_compare_plans(before: str | dict,
+                                   after: str | dict) -> dict[str, Any]:
         """Compare two DesignPlans: parts new, dropped or edited (library
         reference, value, footprint, maker, part number, sheet), nets new,
         dropped or rewired, and pins that changed net.

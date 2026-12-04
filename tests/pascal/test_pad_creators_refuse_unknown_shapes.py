@@ -49,7 +49,7 @@ def _routine(code: str, name: str) -> str:
     body = code[start.start():start.start() + end.end()]
     return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
                   lambda m: m[0] if m[0].startswith("'") else " ", body,
-                  flags=re.S)
+                  flags=re.DOTALL)
 
 
 def _words(tmp_path, words):

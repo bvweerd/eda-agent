@@ -20,7 +20,7 @@ from __future__ import annotations
 import asyncio
 import json
 from types import SimpleNamespace
-from typing import Any, Optional
+from typing import Any
 
 import pytest
 
@@ -123,7 +123,7 @@ def _read(fn, **args):
 
 
 def test_text_an_argument_takes_as_text_stays_text():
-    def t(spec_json: str = "", note: Optional[str] = None, vertices: "str" = ""):
+    def t(spec_json: str = "", note: str | None = None, vertices: str = ""):
         pass
 
     args = {"spec_json": '{"pitch": 0.5}', "note": "[1, 2]", "vertices": "0,0,100,0"}
@@ -131,9 +131,9 @@ def test_text_an_argument_takes_as_text_stays_text():
 
 
 def test_a_list_an_object_and_a_number_are_read():
-    def t(pads: list[dict[str, Any]], box: Optional[dict] = None,
-          package: Any = None, x: float = 0.0, n: Optional[int] = None,
-          names: "list[str]" = ()):
+    def t(pads: list[dict[str, Any]], box: dict | None = None,
+          package: Any = None, x: float = 0.0, n: int | None = None,
+          names: list[str] = ()):
         pass
 
     got = _read(t, pads='[{"x": 1}]', box='{"left": 0}', package='{"pitch": 0.5}',
@@ -144,7 +144,7 @@ def test_a_list_an_object_and_a_number_are_read():
 
 @pytest.mark.parametrize("value", ["true", "null", '"text"', "R1", "", "1e", "[1, 2"])
 def test_text_that_is_no_list_object_or_number_is_left(value):
-    def t(x: float = 0.0, flag: bool = False, pads: Optional[list] = None):
+    def t(x: float = 0.0, flag: bool = False, pads: list | None = None):
         pass
 
     for key in ("x", "flag", "pads"):
@@ -152,7 +152,7 @@ def test_text_that_is_no_list_object_or_number_is_left(value):
 
 
 def test_a_number_as_text_is_left_where_text_is_also_taken():
-    def t(value: "float | str" = 0.0, anything: Any = None):
+    def t(value: float | str = 0.0, anything: Any = None):
         pass
 
     args = {"value": "10", "anything": "10"}
@@ -160,7 +160,7 @@ def test_a_number_as_text_is_left_where_text_is_also_taken():
 
 
 def test_values_and_unknown_names_pass_through_untouched():
-    def t(pads: Optional[list] = None, x: float = 0.0):
+    def t(pads: list | None = None, x: float = 0.0):
         pass
 
     args = {"pads": [{"x": 1}], "x": 2.0, "other": "[1]"}

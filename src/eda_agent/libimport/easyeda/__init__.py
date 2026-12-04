@@ -32,10 +32,7 @@ from eda_agent.libimport.easyeda.document import (
     EasyEdaSymbol,
     parse_component,
 )
-from eda_agent.libimport.easyeda.kicad import (
-    footprint_to_kicad_mod,
-    symbol_to_kicad_sym,
-)
+from eda_agent.libimport.easyeda.kicad import footprint_to_kicad_mod, symbol_to_kicad_sym
 
 __all__ = [
     "EasyEdaComponent",

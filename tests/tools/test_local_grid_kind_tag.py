@@ -76,7 +76,7 @@ def test_the_name_helpers_read_and_write_the_tag(tmp_path):
              _helper("GridKindOfName"), _helper("GridShownName"),
              _helper("GridTaggedName"), "begin"]
     for name, default, _ in KIND:
-        lines.append(f"  WriteLn('[' + GridKindOfName('{name}', {str(default)}) + ']');")
+        lines.append(f"  WriteLn('[' + GridKindOfName('{name}', {default!s}) + ']');")
     for name, _ in SHOWN:
         lines.append(f"  WriteLn('[' + GridShownName('{name}') + ']');")
     for name, kind, _ in TAGGED:

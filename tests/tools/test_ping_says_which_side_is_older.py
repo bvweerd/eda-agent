@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from eda_agent import cli, script_paths
+from eda_agent import script_paths
 from eda_agent.tools import application as app_mod
 from eda_agent.tools.registry import ToolRegistry
 

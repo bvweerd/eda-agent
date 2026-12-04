@@ -7,7 +7,7 @@ from register_pcb_tools at the point they always held in its listing.
 """
 
 import math
-from typing import Any, Optional
+from typing import Any
 
 from .pcb import _TERMINATION_DEFAULTS
 
@@ -199,19 +199,19 @@ def _register_calculators(mcp):
     async def pcb_calc_termination(
         length_mils: float,
         rise_time_ns: float,
-        z0_ohms: Optional[float] = None,
-        dielectric_constant: Optional[float] = None,
+        z0_ohms: float | None = None,
+        dielectric_constant: float | None = None,
         geometry: str = "microstrip",
-        driver_impedance_ohms: Optional[float] = None,
+        driver_impedance_ohms: float | None = None,
         vcc: float = 0.0,
         width_mils: float = 0.0,
-        dielectric_height_mils: Optional[float] = None,
+        dielectric_height_mils: float | None = None,
         length_fraction: float = 1.0 / 6.0,
         multi_load: bool = False,
-        z0: Optional[float] = None,
-        er: Optional[float] = None,
-        driver_impedance: Optional[float] = None,
-        height_mils: Optional[float] = None,
+        z0: float | None = None,
+        er: float | None = None,
+        driver_impedance: float | None = None,
+        height_mils: float | None = None,
     ) -> dict[str, Any]:
         """Decide if a net needs termination and size the resistor(s).
 
@@ -335,7 +335,7 @@ def _register_calculators(mcp):
 
     @mcp.tool()
     async def pcb_calc_length_match(
-        lengths: Optional[dict[str, float]] = None,
+        lengths: dict[str, float] | None = None,
         skew_budget_ps: float = 0.0,
         rise_time_ns: float = 0.0,
         match_fraction: float = 0.1,
@@ -435,8 +435,8 @@ def _register_calculators(mcp):
     @mcp.tool()
     async def pcb_calc_thermal_vias(
         drill_mm: float,
-        board_thickness_mm: Optional[float] = None,
-        length_mm: Optional[float] = None,
+        board_thickness_mm: float | None = None,
+        length_mm: float | None = None,
         plating_um: float = 25.0,
         filled_copper: bool = False,
         k_cu: float = 385.0,
@@ -575,13 +575,13 @@ def _register_calculators(mcp):
 
     @mcp.tool()
     async def pcb_calc_trace_width_for_current(
-        current_amps: Optional[float] = None,
+        current_amps: float | None = None,
         copper_oz: float = 1.0,
         delta_t_c: float = 10.0,
         layer: str = "external",
         margin: float = 0.2,
         length_mils: float = 0.0,
-        current_a: Optional[float] = None,
+        current_a: float | None = None,
     ) -> dict[str, Any]:
         """Minimum track WIDTH to carry a target current (inverse IPC-2221).
 

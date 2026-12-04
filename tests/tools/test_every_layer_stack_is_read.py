@@ -33,10 +33,10 @@ _COVER = "7b384237-13d8-4318-8bcb-accd8d9a51e7"  # solder mask: a coverlay
 
 
 def _layer(guid, type_id, name, thick="1.4mil", enabled=None):
-    on = "" if enabled is None else ' IsEnabled="%s"' % enabled
-    return ('<Layer Id="%s" TypeId="%s" Name="%s"%s><Properties>'
-            '<Property Name="Thickness" Type="LengthValue">%s</Property>'
-            '</Properties></Layer>' % (guid, type_id, name, on, thick))
+    on = "" if enabled is None else f' IsEnabled="{enabled}"'
+    return (f'<Layer Id="{guid}" TypeId="{type_id}" Name="{name}"{on}><Properties>'
+            f'<Property Name="Thickness" Type="LengthValue">{thick}</Property>'
+            '</Properties></Layer>')
 
 
 #: Rigid: four copper layers. Flex (a board-region stack): the two inner
@@ -99,7 +99,7 @@ def test_every_stack_with_its_own_layers_and_spans():
 
 def test_an_unknown_layer_type_is_other_with_its_id():
     odd = "b0827674-798c-4cf8-807c-8e6c2a11c145"
-    m = sm.read_stack_model(MODEL.replace(_COVER, "{%s}" % odd.upper()))
+    m = sm.read_stack_model(MODEL.replace(_COVER, f"{{{odd.upper()}}}"))
     top = m["stacks"][1]["layers"][0]
     assert (top["type"], top["type_id"]) == ("other", odd)
 

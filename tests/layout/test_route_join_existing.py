@@ -23,8 +23,9 @@ def _board() -> LayoutBoard:
     b = LayoutBoard(name="t", outline=[(0, 0), (700, 0), (700, 500), (0, 500)],
                     layers=[Layer("TopLayer", "signal", 0), Layer("BottomLayer", "signal", 1)],
                     rules=rules)
-    pad = lambda comp, x, y, net: Pad(comp, "1", x, y, net=net,
-                                      copper=[PadCopper("TopLayer", "rect", 20.0, 20.0)])
+    def pad(comp, x, y, net):
+        return Pad(comp, "1", x, y, net=net,
+                                          copper=[PadCopper("TopLayer", "rect", 20.0, 20.0)])
     b.pads = [pad("P1", 100, 100, "A"), pad("P2", 400, 100, "A"), pad("P3", 250, 300, "A"),
               pad("Q1", 100, 420, "B"), pad("Q2", 600, 420, "B")]
     # A is joined from P1 to P2 by hand; B is joined whole.

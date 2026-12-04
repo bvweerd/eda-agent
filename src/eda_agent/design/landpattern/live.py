@@ -17,10 +17,9 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any, Optional
+from typing import Any
 
-from .model import (Arc, Body3D, Circle, FootprintModel, Line, Pad, Polygon,
-                    Text)
+from .model import Arc, Body3D, Circle, FootprintModel, Line, Pad, Polygon, Text
 
 #: Layer roles by Altium's mechanical layer kind (MechKindToString).
 _ROLE_BY_KIND = {
@@ -39,7 +38,7 @@ _SHAPES = {"roundrectangle": "roundrect", "rectangle": "rect",
            "octagonal": "rect", "oval": "oval", "obround": "oval"}
 
 
-def layer_roles(mech_layers: Optional[list] = None, *,
+def layer_roles(mech_layers: list | None = None, *,
                 courtyard_layer: str = "",
                 assembly_layer: str = "") -> dict[str, str]:
     """{layer name, lower case: role}. Both the MechanicalN name and the
@@ -85,7 +84,7 @@ def _pad(p: dict) -> Pad:
         mask_expansion=float(p.get("mask_expansion_mm") or 0.0))
 
 
-def _bbox(graphics) -> Optional[tuple[float, float, float, float]]:
+def _bbox(graphics) -> tuple[float, float, float, float] | None:
     xs: list[float] = []
     ys: list[float] = []
     for g in graphics:
@@ -104,7 +103,7 @@ def _bbox(graphics) -> Optional[tuple[float, float, float, float]]:
 
 
 def model_from_live(pads_reply: dict, prims_reply: dict,
-                    mech_layers: Optional[list] = None, *,
+                    mech_layers: list | None = None, *,
                     courtyard_layer: str = "",
                     assembly_layer: str = "") -> FootprintModel:
     """The footprint lib_get_pad_geometry and lib_get_footprint_primitives
@@ -303,5 +302,10 @@ def _natural(name: str):
             for t in re.split(r"(\d+)", str(name)) if t]
 
 
-__all__ = ["layer_roles", "model_from_live", "role_summary", "compare_live",
-           "silk_over_copper"]
+__all__ = [
+    "compare_live",
+    "layer_roles",
+    "model_from_live",
+    "role_summary",
+    "silk_over_copper",
+]

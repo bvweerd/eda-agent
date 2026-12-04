@@ -19,6 +19,7 @@ def _payload(result):
 @pytest.fixture(scope="module")
 def plan_mcp():
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_plan_tools
     m = FastMCP("test")
     register_plan_tools(m)
@@ -45,6 +46,7 @@ _PLAN = {
 
 def test_kicad_backend_registers_plan_tools():
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_backend
     m = FastMCP("test")
     register_backend(m, "kicad")
@@ -54,6 +56,7 @@ def test_kicad_backend_registers_plan_tools():
 
 def test_both_backend_does_not_double_register_plan():
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_backend
     m = FastMCP("test")
     register_backend(m, "both")  # would raise on duplicate tool name

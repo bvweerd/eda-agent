@@ -18,8 +18,9 @@ tool places it.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Iterable, Optional
+from typing import Any
 
 from . import geom
 from .model import LayoutBoard, Pad
@@ -29,17 +30,17 @@ from .model import LayoutBoard, Pad
 class _Obstacle:
     shape: geom.Shape
     net: str
-    layers: Optional[frozenset]     # None: every copper layer (a via, a hole)
+    layers: frozenset | None     # None: every copper layer (a via, a hole)
 
 
-def _pad_copper(p: Pad, layer: Optional[str] = None):
+def _pad_copper(p: Pad, layer: str | None = None):
     for c in p.copper:
         if layer is None or c.layer in (layer, "MultiLayer"):
             return c
     return None
 
 
-def _pad_shape(p: Pad, layer: Optional[str] = None) -> Optional[geom.Shape]:
+def _pad_shape(p: Pad, layer: str | None = None) -> geom.Shape | None:
     c = _pad_copper(p, layer)
     if c is None:
         return None
@@ -100,7 +101,7 @@ def _connected(p: Pad, layer: str, board: LayoutBoard) -> bool:
     return False
 
 
-def _clear(shape: geom.Shape, layer: Optional[str], net: str, obstacles: Iterable[_Obstacle],
+def _clear(shape: geom.Shape, layer: str | None, net: str, obstacles: Iterable[_Obstacle],
            gap: float) -> bool:
     box = shape.bbox
     for o in obstacles:
@@ -116,9 +117,9 @@ def _clear(shape: geom.Shape, layer: Optional[str], net: str, obstacles: Iterabl
     return True
 
 
-def plan_fanout(board: LayoutBoard, designators: list[str], nets: Optional[list[str]] = None,
-                pads: Optional[list[str]] = None, width: float = 8.0,
-                clearance: Optional[float] = None, via_diameter: float = 24.0,
+def plan_fanout(board: LayoutBoard, designators: list[str], nets: list[str] | None = None,
+                pads: list[str] | None = None, width: float = 8.0,
+                clearance: float | None = None, via_diameter: float = 24.0,
                 via_hole: float = 12.0, max_distance: float = 80.0,
                 step: float = 1.0) -> dict[str, Any]:
     """The vias and tracks that fan out the chosen pads; see the module."""

@@ -171,7 +171,9 @@ def test_pcb_bridge_legs_via_tools(e2e_bridge, monkeypatch):
     # Drive the two SCH->PCB legs through the real MCP tool wrappers, which
     # own the wire encoding (pipe-join / ~~-op grammar).
     import asyncio
+
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_all_tools
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: e2e_bridge)
@@ -220,12 +222,16 @@ def test_pcb_place_components_synced_creates_nets(e2e_bridge):
 def test_pcb_place_components_full_bridge_via_tool(e2e_bridge, monkeypatch):
     # The full SCH->PCB trio through the real tool: place (synced) then
     # verify connectivity landed as pad-net bindings.
-    import asyncio, json as _j
+    import asyncio
+    import json as _j
+
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_all_tools
 
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: e2e_bridge)
-    m = FastMCP("t"); register_all_tools(m)
+    m = FastMCP("t")
+    register_all_tools(m)
     r = asyncio.run(m.call_tool("pcb_place_components", {"placements": [
         {"footprint": "0603", "library_path": "Std.PcbLib",
          "designator": "C9", "x": 400, "y": 500,
@@ -251,11 +257,15 @@ def test_pcb_place_tracks_bumps_track_count(e2e_bridge):
 def test_pcb_place_tracks_via_tool(e2e_bridge, monkeypatch):
     # The routing-apply step through the real tool (which owns the
     # comma/pipe track encoding).
-    import asyncio, json as _j
+    import asyncio
+    import json as _j
+
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_all_tools
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: e2e_bridge)
-    m = FastMCP("t"); register_all_tools(m)
+    m = FastMCP("t")
+    register_all_tools(m)
     r = asyncio.run(m.call_tool("pcb_place_tracks", {"tracks": [
         {"x1": 100, "y1": 100, "x2": 200, "y2": 100, "width": 8, "net_name": "VCC"},
     ]}))

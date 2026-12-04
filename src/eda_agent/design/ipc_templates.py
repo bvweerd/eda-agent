@@ -16,12 +16,12 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 _SUBDIR = Path("Extensions") / "IPC Footprint Generator" / "Templates"
 
 
-def template_folders(root: Optional[Path] = None) -> list[Path]:
+def template_folders(root: Path | None = None) -> list[Path]:
     """Every installed template folder, the most recently changed first."""
     base = root or Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "Altium"
     if not base.is_dir():
@@ -83,7 +83,7 @@ def families(folder: Path) -> list[dict[str, Any]]:
     return out
 
 
-def find_template(folder: Path, name: str) -> Optional[dict[str, Any]]:
+def find_template(folder: Path, name: str) -> dict[str, Any] | None:
     """The template whose family code is ``name`` (case aside), else the
     one whose file name starts with it."""
     want = name.strip().lower()
@@ -111,7 +111,7 @@ def required_columns(template: dict[str, Any]) -> list[str]:
     return out
 
 
-def table_problems(rows: list[list[str]], template: Optional[dict[str, Any]],
+def table_problems(rows: list[list[str]], template: dict[str, Any] | None,
                    known_families: set[str]) -> tuple[list[str], int]:
     """What is wrong with a batch table read as rows of cells, and how
     many footprints it holds. ``template`` is the family's, when found."""

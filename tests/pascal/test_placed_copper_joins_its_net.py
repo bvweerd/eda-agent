@@ -101,7 +101,7 @@ def test_the_handlers_that_were_reported_are_bound(functions):
 def test_the_exemption_is_the_two_polygon_placers(functions):
     """A growing exemption list is how this defect comes back: only the
     handlers that create a polygon, which pours its own copper, are on it."""
-    assert _EXEMPT == {"PCB_PlacePolygonRect", "PCB_PlacePolygonBoard"}
+    assert {"PCB_PlacePolygonRect", "PCB_PlacePolygonBoard"} == _EXEMPT
     assert all(name in functions for name in _EXEMPT)
     for name in _EXEMPT:
         assert "ePolyObject" in functions[name], f"{name} is not a polygon placer"

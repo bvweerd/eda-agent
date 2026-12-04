@@ -13,11 +13,18 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Optional
 
 from ..libimport.kicad.sexpr import loads
-from .kicad_sexpr_edit import (cut, find_children, forms, insert_before_close, parse, q,
-                               read_file, write_file)
+from .kicad_sexpr_edit import (
+    cut,
+    find_children,
+    forms,
+    insert_before_close,
+    parse,
+    q,
+    read_file,
+    write_file,
+)
 
 KINDS = {"symbol": "sym-lib-table", "footprint": "fp-lib-table"}
 
@@ -27,12 +34,12 @@ def settings_dir(version: str = "10.0") -> str:
     return os.path.join(base, "kicad", version)
 
 
-def install_root(cli_path: Optional[str]) -> str:
+def install_root(cli_path: str | None) -> str:
     """KiCad's install folder from the kicad-cli path (``<root>/bin``)."""
     return os.path.dirname(os.path.dirname(cli_path)) if cli_path else ""
 
 
-def env_vars(project_dir: str = "", cli_path: Optional[str] = None) -> dict[str, str]:
+def env_vars(project_dir: str = "", cli_path: str | None = None) -> dict[str, str]:
     share = os.path.join(install_root(cli_path), "share", "kicad") if cli_path else ""
     out: dict[str, str] = {}
     if share:
@@ -83,7 +90,7 @@ def read_table(path: str, variables: dict[str, str], scope: str,
     return rows
 
 
-def libraries(kind: str, project_dir: str = "", cli_path: Optional[str] = None
+def libraries(kind: str, project_dir: str = "", cli_path: str | None = None
               ) -> list[dict[str, str]]:
     """Every library of a kind the project sees; project rows first, as
     KiCad resolves a nickname found in both from the project."""
@@ -96,7 +103,7 @@ def libraries(kind: str, project_dir: str = "", cli_path: Optional[str] = None
 
 
 def resolve(kind: str, nickname: str, project_dir: str = "",
-            cli_path: Optional[str] = None) -> Optional[str]:
+            cli_path: str | None = None) -> str | None:
     for row in libraries(kind, project_dir, cli_path):
         if row["nickname"] == nickname and not row["disabled"]:
             return row["path"]
@@ -139,5 +146,13 @@ def remove_row(kind: str, scope: str, nickname: str, project_dir: str = "") -> s
     raise ValueError(f"{nickname} is not in {path}")
 
 
-__all__ = ["libraries", "resolve", "add_row", "remove_row", "env_vars", "expand",
-           "table_path", "settings_dir"]
+__all__ = [
+    "add_row",
+    "env_vars",
+    "expand",
+    "libraries",
+    "remove_row",
+    "resolve",
+    "settings_dir",
+    "table_path",
+]

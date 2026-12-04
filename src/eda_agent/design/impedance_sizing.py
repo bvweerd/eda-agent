@@ -190,9 +190,9 @@ def impedance_validity(z0: float, width_mils: float,
 
 __all__ = [
     "ImpedanceWidthResult",
+    "diff_coupling_factor",
+    "impedance_validity",
+    "trace_width_for_impedance",
     "z0_microstrip",
     "z0_stripline",
-    "diff_coupling_factor",
-    "trace_width_for_impedance",
-    "impedance_validity",
 ]

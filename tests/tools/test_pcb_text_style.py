@@ -83,7 +83,7 @@ async def test_place_text_takes_a_decimal_height_and_a_stroke(monkeypatch):
 
 def _handler(text: str, header: str) -> str:
     start = text.index(header)
-    end = re.compile(r"^End;", re.M).search(text, start).end()
+    end = re.compile(r"^End;", re.MULTILINE).search(text, start).end()
     return text[start:end]
 
 

@@ -2,7 +2,7 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Component data models."""
 
-from typing import Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -25,8 +25,8 @@ class Parameter(BaseModel):
     name: str
     value: str
     visible: bool = True
-    x: Optional[float] = None
-    y: Optional[float] = None
+    x: float | None = None
+    y: float | None = None
 
 
 class Component(BaseModel):
@@ -48,7 +48,7 @@ class Component(BaseModel):
     parameters: list[Parameter] = Field(default_factory=list)
     unique_id: str = ""
 
-    def get_parameter(self, name: str) -> Optional[Parameter]:
+    def get_parameter(self, name: str) -> Parameter | None:
         """Get a parameter by name."""
         for param in self.parameters:
             if param.name.lower() == name.lower():

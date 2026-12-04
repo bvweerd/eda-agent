@@ -11,7 +11,8 @@ must match them.
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 #: Measured against a single printed value: the larger of these.
 ABS_TOL_MM = 0.05
@@ -40,7 +41,7 @@ def _extent(s: Any) -> tuple[float, float, float, float, float]:
     return x0, x1, y0, y1, z1
 
 
-def _bounds(solids: Iterable[Any]) -> Optional[tuple[float, float, float]]:
+def _bounds(solids: Iterable[Any]) -> tuple[float, float, float] | None:
     from .models3d import _drawn
 
     ext = [_extent(s) for s in solids if _drawn(s)]

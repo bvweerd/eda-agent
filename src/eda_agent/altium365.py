@@ -37,9 +37,10 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 NEXAR_GRAPHQL = "https://api.nexar.com/graphql"
 NEXAR_UPLOAD = "https://files.nexar.com/File/Upload"
@@ -88,7 +89,7 @@ class Altium365Config:
         return f"https://{self.domain}/api/files" if self.domain else NEXAR_UPLOAD
 
 
-def read_environment(env: Optional[dict] = None) -> Altium365Config:
+def read_environment(env: dict | None = None) -> Altium365Config:
     env = os.environ if env is None else env
     domain = re.sub(r"^https?://", "", env.get("EDA_AGENT_ALTIUM365_DOMAIN", "").strip())
     allowed = [_workspace_key(u) for u in
@@ -253,7 +254,7 @@ def store_login(path: Path, token: dict) -> None:
     path.write_bytes(_windows_crypt(json.dumps(token).encode(), True))
 
 
-def fetch_login(path: Path) -> Optional[dict]:
+def fetch_login(path: Path) -> dict | None:
     if sys.platform != "win32" or not path.is_file():
         return None
     return json.loads(_windows_crypt(path.read_bytes(), False))
@@ -379,7 +380,7 @@ class Altium365Session:
 
     _BACKOFF_S = (1.0, 2.0, 4.0)
 
-    def __init__(self, config: Optional[Altium365Config] = None,
+    def __init__(self, config: Altium365Config | None = None,
                  urlopen: Callable = urllib.request.urlopen,
                  now: Callable[[], float] = time.time, pause: Callable = time.sleep):
         self.config = config or read_environment()
@@ -416,7 +417,7 @@ class Altium365Session:
         store_login(cfg.saved_login, renewed)
         return renewed["access_token"]
 
-    def _send(self, operation: str, variables: Optional[dict]) -> dict:
+    def _send(self, operation: str, variables: dict | None) -> dict:
         payload = json.dumps({"query": operation, "variables": variables or {}}).encode()
         waits = list(self._BACKOFF_S)
         while True:
@@ -443,7 +444,7 @@ class Altium365Session:
                 str(p.get("message", p)) for p in problems[:5]))
         return answer.get("data") or {}
 
-    def read(self, query: str, variables: Optional[dict] = None) -> dict:
+    def read(self, query: str, variables: dict | None = None) -> dict:
         """Run a reading query; the same query within ten minutes is answered
         from memory."""
         refuse_changes(query)
@@ -561,7 +562,7 @@ class Altium365Session:
         nested = [f["name"] for f in members
                   if self._base_type(f["type"]).get("kind") not in ("SCALAR", "ENUM")]
         found = self.read(
-            "query($id: ID!) { %s(id: $id) { %s } }" % (query_field,
+            "query($id: ID!) {{ {}(id: $id) {{ {} }} }}".format(query_field,
                                                         " ".join(plain[:most_fields])),
             {"id": object_id}).get(query_field)
         if found is None:
@@ -591,7 +592,7 @@ class Altium365Session:
             raise Altium365Error(f"the schema has no {type_name}.{field_name}, so "
                                  f"{name} is not sent")
 
-    def run_change(self, operation: str, variables: Optional[dict] = None) -> dict:
+    def run_change(self, operation: str, variables: dict | None = None) -> dict:
         """One of the fixed operations above, never answered from memory."""
         return self._send(operation, variables)
 

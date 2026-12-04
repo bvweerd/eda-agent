@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 logger = logging.getLogger("eda_agent.design.validator")
 
@@ -34,10 +34,10 @@ class Issue:
     category: str  # e.g. "erc", "unconnected_pin", "compile_error"
     severity: str  # "error" | "warning" | "info"
     text: str
-    refdes: Optional[str] = None
-    pin: Optional[str] = None
-    net: Optional[str] = None
-    sheet: Optional[str] = None
+    refdes: str | None = None
+    pin: str | None = None
+    net: str | None = None
+    sheet: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -56,7 +56,7 @@ class ValidationReport:
     """The structured validator output."""
 
     passed: bool = True
-    project_path: Optional[str] = None
+    project_path: str | None = None
     errors: list[Issue] = field(default_factory=list)
     warnings: list[Issue] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
@@ -208,11 +208,11 @@ def _ingest_unconnected_pins(report: ValidationReport, raw: Any) -> None:
 
 
 def validate(
-    project_path: Optional[str] = None,
+    project_path: str | None = None,
     *,
-    bridge: Optional[Any] = None,
+    bridge: Any | None = None,
     skip_erc: bool = False,
-    plan: Optional[Any] = None,
+    plan: Any | None = None,
 ) -> ValidationReport:
     """Run the validation pipeline.
 

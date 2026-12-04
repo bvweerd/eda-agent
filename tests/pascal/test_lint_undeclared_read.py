@@ -23,7 +23,7 @@ from tests.support import REPO
 
 SCRIPTS = REPO / "scripts" / "altium"
 sys.path.insert(0, str(SCRIPTS))
-import lint  # noqa: E402
+import lint
 
 UNIT = """\
 Const

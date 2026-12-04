@@ -29,13 +29,14 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Optional
+
+from ..units import OZ_TO_MILS as _OZ_TO_MILS  # 1 oz/ft^2 in mils
 
 _K_EXTERNAL = 0.048
 _K_INTERNAL = 0.024
 _DT_EXP = 0.44            # temperature-rise exponent
 _AREA_EXP = 0.725        # cross-section exponent
-from ..units import OZ_TO_MILS as _OZ_TO_MILS  # 1 oz/ft^2 in mils
+
 # Annealed copper, IACS: 1.7241e-8 ohm-m at 20 degC, over 2.54e-5 m per mil.
 _RHO_OHM_MIL = 1.7241e-8 / 2.54e-5
 
@@ -94,8 +95,8 @@ class TraceWidthResult:
     copper_oz: float
     delta_t_c: float
     layer: str
-    resistance_mohm: Optional[float] = None   # at recommended width, if length
-    voltage_drop_mv: Optional[float] = None
+    resistance_mohm: float | None = None   # at recommended width, if length
+    voltage_drop_mv: float | None = None
 
 
 def trace_width_for_current(

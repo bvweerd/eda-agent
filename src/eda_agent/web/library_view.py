@@ -15,7 +15,8 @@ import os
 import re
 import threading
 import time
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 #: Parameter names read as the manufacturer part number, the maker, the
 #: datasheet and a supplier part number. Matched without case or spaces;
@@ -155,7 +156,7 @@ def build(bom: list[dict], models: dict[str, list[dict]],
 class LibraryView:
     """Reads the project once on request, in the background, and keeps it."""
 
-    def __init__(self, send: Optional[Callable[[str, dict, float], Any]] = None) -> None:
+    def __init__(self, send: Callable[[str, dict, float], Any] | None = None) -> None:
         self._send = send
         self.state: dict[str, Any] = {"state": "empty"}
         self._lock = threading.Lock()
@@ -211,7 +212,7 @@ class LibraryView:
         return self.state
 
 
-_VIEW: Optional[LibraryView] = None
+_VIEW: LibraryView | None = None
 
 
 def get_library_view() -> LibraryView:

@@ -286,7 +286,7 @@ def _category_to_module() -> dict[str, str]:
             continue
         body = path.read_text(encoding="utf-8", errors="replace")
         for fn in set(routes.values()):
-            if re.search(r"^Function\s+" + fn + r"\b", body, re.M):
+            if re.search(r"^Function\s+" + fn + r"\b", body, re.MULTILINE):
                 defined_in[fn] = path.name
     return {cat: defined_in[fn] for cat, fn in routes.items()
             if fn in defined_in}

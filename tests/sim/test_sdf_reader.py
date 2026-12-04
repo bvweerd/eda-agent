@@ -22,8 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from eda_agent.sim.sdf import (SdfError, latest_charts, parse_sdf, read_sdf,
-                               summarise)
+from eda_agent.sim.sdf import SdfError, latest_charts, parse_sdf, read_sdf, summarise
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "sim"
 

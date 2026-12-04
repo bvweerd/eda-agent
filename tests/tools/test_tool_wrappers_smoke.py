@@ -242,7 +242,7 @@ def test_no_argument_tools_survive_being_called(isolated_bridge):
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_FLOOR))):
+    for _i, _v0 in enumerate(sorted(_FLOOR)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         backend = _v0

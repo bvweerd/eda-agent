@@ -42,7 +42,6 @@ def deploy(tmp_path, monkeypatch):
     bundled.mkdir()
     installed.mkdir()
 
-    import eda_agent.cli as cli
     monkeypatch.setattr(script_paths, "get_bundled_scripts_path", lambda: bundled)
     monkeypatch.setattr(script_paths, "get_default_scripts_dest", lambda: installed)
     return bundled, installed

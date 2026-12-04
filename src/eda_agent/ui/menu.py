@@ -65,9 +65,8 @@ try:                                            # pragma: no cover - platform
     from comtypes.automation import VARIANT
 
     comtypes.client.GetModule("oleacc.dll")
-    from comtypes.gen.Accessibility import IAccessible
-
     import win32gui
+    from comtypes.gen.Accessibility import IAccessible
     _AVAILABLE = True
 except Exception:                               # pragma: no cover - platform
     _AVAILABLE = False

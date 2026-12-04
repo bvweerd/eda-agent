@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Optional, Union
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -33,18 +33,18 @@ class StackupLayer(BaseModel):
     name: str = Field(min_length=1)
     kind: Literal["copper", "core", "prepreg"]
     thickness_mils: float = Field(gt=0)
-    er: Optional[float] = Field(
+    er: float | None = Field(
         default=None, gt=0,
         description="Relative permittivity. Dielectric plies only; needed "
         "for impedance sizing.",
     )
-    copper_oz: Optional[float] = Field(
+    copper_oz: float | None = Field(
         default=None, gt=0,
         description="Copper weight in oz/ft^2. Copper plies only.",
     )
 
     @model_validator(mode="after")
-    def _fields_match_kind(self) -> "StackupLayer":
+    def _fields_match_kind(self) -> StackupLayer:
         if self.kind == "copper" and self.er is not None:
             raise ValueError(f"layer {self.name!r}: er is meaningless on copper")
         if self.kind != "copper" and self.copper_oz is not None:
@@ -62,7 +62,7 @@ class Stackup(BaseModel):
     layers: list[StackupLayer] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def _sane_stack(self) -> "Stackup":
+    def _sane_stack(self) -> Stackup:
         kinds = [layer.kind for layer in self.layers]
         if kinds.count("copper") < 2:
             raise ValueError(
@@ -88,7 +88,7 @@ class FabProfile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1)
-    source: Optional[str] = Field(
+    source: str | None = Field(
         default=None,
         description="Where the numbers came from: capability page URL plus "
         "the date transcribed.",
@@ -107,7 +107,7 @@ class FabProfile(BaseModel):
     stackups: list[Stackup] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _counts_positive_and_stackups_offered(self) -> "FabProfile":
+    def _counts_positive_and_stackups_offered(self) -> FabProfile:
         for n in self.copper_layer_counts:
             if n < 1:
                 raise ValueError("copper_layer_counts entries must be >= 1")
@@ -122,7 +122,7 @@ class FabProfile(BaseModel):
 
 
 def load_fab_profile(
-    source: Union[FabProfile, dict, str, Path],
+    source: FabProfile | dict | str | Path,
 ) -> dict:
     """Load and validate a fab profile from a dict, a JSON file path, or an
     already-built :class:`FabProfile` (passthrough).
@@ -164,7 +164,7 @@ class DielectricSpan:
     the IPC-2141 forms this feeds."""
 
     height_mils: float        # sum of ply thicknesses
-    er: Optional[float]       # thickness-weighted mean; None if any ply lacks er
+    er: float | None       # thickness-weighted mean; None if any ply lacks er
     kind: str                 # first ply's kind ("core" / "prepreg")
     ply_count: int
 
@@ -197,11 +197,11 @@ def _make_span(plies: list[StackupLayer]) -> DielectricSpan:
 
 
 __all__ = [
-    "StackupLayer",
-    "Stackup",
-    "FabProfile",
     "DielectricSpan",
-    "load_fab_profile",
+    "FabProfile",
+    "Stackup",
+    "StackupLayer",
     "copper_layers",
     "dielectric_spans",
+    "load_fab_profile",
 ]

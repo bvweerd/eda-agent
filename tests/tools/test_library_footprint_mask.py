@@ -41,7 +41,7 @@ _UTILS = SCRIPTS / "Utils.pas"
 
 def _raw(path: Path, name: str) -> str:
     code = path.read_text(encoding="utf-8", errors="replace")
-    start = re.search(r"(?m)^(?:Function|Procedure) %s\b" % name, code)
+    start = re.search(rf"(?m)^(?:Function|Procedure) {name}\b", code)
     assert start, f"missing {name}"
     end = re.search(r"(?m)^End;", code[start.start():])
     return code[start.start():start.start() + end.end()]

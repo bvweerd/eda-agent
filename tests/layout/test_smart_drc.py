@@ -4,8 +4,7 @@
 
 from __future__ import annotations
 
-from eda_agent.layout.model import (Component, Layer, LayoutBoard, Pad,
-                                    PadCopper, Track)
+from eda_agent.layout.model import Component, Layer, LayoutBoard, Pad, PadCopper, Track
 from eda_agent.layout.smart_drc import net_pair_gaps, smart_drc
 
 PINS = {"U1": {"1": "VIN", "2": "SW", "3": "GND", "4": "FB", "5": "EN"}}

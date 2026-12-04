@@ -14,7 +14,6 @@ Corresponding DelphiScript files:
   - Library.pas:894 Batch rename line parsing (OldName|NewName)
 """
 
-import math
 
 
 # ---------------------------------------------------------------------------

@@ -33,7 +33,6 @@ import secrets
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
-from typing import Optional
 
 from ..noconsole import no_window
 from .ngspice import INSTALL_OFFERS, find_ltspice, find_ngspice
@@ -104,17 +103,7 @@ def _within(path: Path, folders: list[Path]) -> bool:
 #: vectors, variables, measurements, printing and flow. Anything else (shell,
 #: source, exec, codemodel, cd, edit, load, gnuplot, alias, circbyline ...)
 #: is refused, so a new or unknown command is refused too.
-_CONTROL_COMMANDS = frozenset("""
-    ac dc op tran noise pz sens tf disto pss sp run reset resume stop step
-    alter altermod remcirc save iplot delete trace status where
-    let unlet compose linearize setplot setscale settype deftype destroy cutout
-    fft fourier spec psd meas measure transpose interpolate
-    set unset option options setcs strcmp
-    print echo display show showmod listing rusage version inventory sysinfo
-    devhelp plot asciiplot write wrdata wrs2p hardcopy eprint eprvcd
-    if else end while repeat dowhile foreach break continue label goto
-    quit exit
-""".split())
+_CONTROL_COMMANDS = frozenset(["ac", "dc", "op", "tran", "noise", "pz", "sens", "tf", "disto", "pss", "sp", "run", "reset", "resume", "stop", "step", "alter", "altermod", "remcirc", "save", "iplot", "delete", "trace", "status", "where", "let", "unlet", "compose", "linearize", "setplot", "setscale", "settype", "deftype", "destroy", "cutout", "fft", "fourier", "spec", "psd", "meas", "measure", "transpose", "interpolate", "set", "unset", "option", "options", "setcs", "strcmp", "print", "echo", "display", "show", "showmod", "listing", "rusage", "version", "inventory", "sysinfo", "devhelp", "plot", "asciiplot", "write", "wrdata", "wrs2p", "hardcopy", "eprint", "eprvcd", "if", "else", "end", "while", "repeat", "dowhile", "foreach", "break", "continue", "label", "goto", "quit", "exit"])
 
 #: Control commands whose first argument is a file they write.
 _CONTROL_WRITES = frozenset({"write", "wrdata", "wrs2p", "hardcopy"})
@@ -163,7 +152,7 @@ def _on_share(name: str) -> bool:
     return name.startswith(("\\\\", "//"))
 
 
-def _screen(deck: str, base: Path, allowed: Optional[list[Path]], label: str,
+def _screen(deck: str, base: Path, allowed: list[Path] | None, label: str,
             seen: set, depth: int) -> list[str]:
     """``allowed`` None: any local include, screened all the same."""
     found = [f"{label}contains a NUL byte"] if "\x00" in deck else []
@@ -204,7 +193,7 @@ def _screen(deck: str, base: Path, allowed: Optional[list[Path]], label: str,
     return found
 
 
-def _screen_file(path: Path, allowed: Optional[list[Path]], seen: set,
+def _screen_file(path: Path, allowed: list[Path] | None, seen: set,
                  depth: int) -> list[str]:
     """An included file, screened like the deck."""
     try:
@@ -272,13 +261,13 @@ def decode_output(path: Path) -> str:
 _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 #: Ways the two simulators print a measurement, most specific first.
 _MEASURE_FORMS = (
-    re.compile(rf"([A-Za-z_]\w*)\s*=\s*({_NUMBER})\s+(?:FROM|AT)\b", re.I),   # LTspice
+    re.compile(rf"([A-Za-z_]\w*)\s*=\s*({_NUMBER})\s+(?:FROM|AT)\b", re.IGNORECASE),   # LTspice
     re.compile(rf"([A-Za-z_]\w*)\s*:\s*.*?=\s*\(?({_NUMBER})"),               # LTspice
     re.compile(rf"([A-Za-z_]\w*)\s*=\s*({_NUMBER})(?:\s|$)"),                 # ngspice
 )
 _NOT_MEASURES = {"tnom", "temp", "method", "solver", "asciirawfile"}
 _FAILURE = re.compile(r"\b(?:error|fatal|singular matrix|time ?step too small|"
-                      r"unknown subc|can't find|could not find|interrupted)\b", re.I)
+                      r"unknown subc|can't find|could not find|interrupted)\b", re.IGNORECASE)
 
 
 def parse_log(text: str) -> dict:
@@ -363,7 +352,7 @@ def parse_ascii_raw(text: str) -> list[Waveset]:
     return found
 
 
-def describe(wave: Waveset, wanted: Optional[list[str]] = None, samples: int = 0) -> dict:
+def describe(wave: Waveset, wanted: list[str] | None = None, samples: int = 0) -> dict:
     """Range, start and end of each trace; ``samples`` of the wanted ones too."""
     asked = {w.lower() for w in wanted or []}
     traces: dict[str, dict] = {}
@@ -389,7 +378,7 @@ def describe(wave: Waveset, wanted: Optional[list[str]] = None, samples: int = 0
 
 
 def simulate(deck: str, workspace: Path, engine: str = "auto", timeout_s: float = 120,
-             wanted: Optional[list[str]] = None, samples: int = 0) -> dict:
+             wanted: list[str] | None = None, samples: int = 0) -> dict:
     """Screen a deck, run it in a fresh folder under the workspace, read it back."""
     choice = pick_simulator(engine)
     if not choice.get("engine"):

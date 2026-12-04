@@ -301,31 +301,13 @@ NOT_APPLICABLE: dict[str, str] = {
     # A KiCad dimension's ends are plain points: nothing binds them.
     "pcb_dimension_bindings": "Altium binds a dimension's ends to pads and arcs; KiCad does not",
     # Altium 365
-    **{name: _A365 for name in (
-        "altium365_check_setup", "altium365_describe_type", "altium365_get_component",
-        "altium365_get_project", "altium365_list_components",
-        "altium365_list_library_folders", "altium365_list_projects",
-        "altium365_list_workspaces", "altium365_publish_library_file",
-        "altium365_read_object", "altium365_release_component", "altium365_run_query",
-        "altium365_set_component_parameters", "lib_find_vault_components",
-        "lib_get_vault_component", "lib_get_vault_name", "sch_place_vault_components")},
+    **dict.fromkeys(("altium365_check_setup", "altium365_describe_type", "altium365_get_component", "altium365_get_project", "altium365_list_components", "altium365_list_library_folders", "altium365_list_projects", "altium365_list_workspaces", "altium365_publish_library_file", "altium365_read_object", "altium365_release_component", "altium365_run_query", "altium365_set_component_parameters", "lib_find_vault_components", "lib_get_vault_component", "lib_get_vault_name", "sch_place_vault_components"), _A365),
     # DbLib / IntLib
-    **{name: _DBLIB for name in (
-        "lib_dblib_get_record", "lib_dblib_info", "lib_dblib_search",
-        "lib_build_integrated_library", "lib_extract_intlib",
-        "proj_make_integrated_library", "sch_place_dblib_component",
-        "sch_place_dblib_rows", "sch_add_datafile_link", "lib_normalize_implementations")},
+    **dict.fromkeys(("lib_dblib_get_record", "lib_dblib_info", "lib_dblib_search", "lib_build_integrated_library", "lib_extract_intlib", "proj_make_integrated_library", "sch_place_dblib_component", "sch_place_dblib_rows", "sch_add_datafile_link", "lib_normalize_implementations"), _DBLIB),
     # OutJobs
-    **{name: _OUTJOB for name in (
-        "proj_create_outjob", "proj_list_outjob_containers", "proj_run_outjob",
-        "proj_run_outjob_all", "proj_output_panel", "proj_add_generated_document")},
+    **dict.fromkeys(("proj_create_outjob", "proj_list_outjob_containers", "proj_run_outjob", "proj_run_outjob_all", "proj_output_panel", "proj_add_generated_document"), _OUTJOB),
     # Altium's interface
-    **{name: _UI for name in (
-        "app_ui", "app_ui_snapshot", "app_drive_dialogs", "app_list_open_dialogs",
-        "app_press_dialog_button", "app_list_panels", "app_open_panel", "app_read_panel",
-        "app_exit_active_command", "pcb_layer_stack_manager", "pcb_sync_stack_manager",
-        "sch_editor_options", "pcb_edit_options", "pcb_route_options", "pcb_paste_options",
-        "proj_get_messages")},
+    **dict.fromkeys(("app_ui", "app_ui_snapshot", "app_drive_dialogs", "app_list_open_dialogs", "app_press_dialog_button", "app_list_panels", "app_open_panel", "app_read_panel", "app_exit_active_command", "pcb_layer_stack_manager", "pcb_sync_stack_manager", "sch_editor_options", "pcb_edit_options", "pcb_route_options", "pcb_paste_options", "proj_get_messages"), _UI),
     # the Altium session itself
     "app_attach": "Altium session attach; KiCad is reached through its API socket",
     "app_detach": "Altium session detach; KiCad needs none",
@@ -364,15 +346,7 @@ NOT_APPLICABLE: dict[str, str] = {
     "pcb_focus_board": "Altium document focus",
     "sch_set_units": "Altium document units; KiCad files are mm",
     # project bookkeeping
-    **{name: _ALT_DOC for name in (
-        "proj_add_document", "proj_remove_document", "proj_rename_document", "proj_import_document",
-        "proj_load_sheets", "proj_close", "proj_open", "proj_save",
-        "proj_get_compile_freshness", "proj_get_declared_design_objects",
-        "proj_get_channels", "proj_get_hierarchy", "proj_get_physical_designators",
-        "proj_push_parameters",
-        "proj_component_models",
-        "proj_make_schematic_library", "pcb_make_library", "proj_get_erc_levels",
-        "proj_set_erc_levels")},
+    **dict.fromkeys(("proj_add_document", "proj_remove_document", "proj_rename_document", "proj_import_document", "proj_load_sheets", "proj_close", "proj_open", "proj_save", "proj_get_compile_freshness", "proj_get_declared_design_objects", "proj_get_channels", "proj_get_hierarchy", "proj_get_physical_designators", "proj_push_parameters", "proj_component_models", "proj_make_schematic_library", "pcb_make_library", "proj_get_erc_levels", "proj_set_erc_levels"), _ALT_DOC),
     "proj_sync_pcb": "ECO from schematic: KiCad runs Update PCB from its own dialog only",
     "proj_sync_schematic": "back-annotation runs in KiCad's dialog only",
     "proj_cross_probe": "cross-probing is between KiCad's editors; no API call",
@@ -381,16 +355,9 @@ NOT_APPLICABLE: dict[str, str] = {
     "proj_delete_sheet": "Altium sheet removal from a project",
     "proj_remove_parameter": "kicad_set_text_variable sets a variable; KiCad's API has no remove",
     # variants
-    **{name: _VARIANT for name in (
-        "proj_create_variant", "proj_copy_variant", "proj_delete_variant",
-        "proj_rename_variant", "proj_list_variants", "proj_get_active_variant",
-        "proj_set_active_variant", "proj_set_component_variation",
-        "proj_set_parameter_variation", "proj_export_variant_matrix_csv",
-        "proj_print_all_variants", "pcb_filter_variant_components")},
+    **dict.fromkeys(("proj_create_variant", "proj_copy_variant", "proj_delete_variant", "proj_rename_variant", "proj_list_variants", "proj_get_active_variant", "proj_set_active_variant", "proj_set_component_variation", "proj_set_parameter_variation", "proj_export_variant_matrix_csv", "proj_print_all_variants", "pcb_filter_variant_components"), _VARIANT),
     # simulation
-    **{name: _SIM for name in (
-        "sim_attach_model", "sim_attach_primitives", "sim_get_probes", "sim_get_readiness",
-        "sim_get_results", "sim_get_setup", "sim_setup_analysis", "sch_place_probe")},
+    **dict.fromkeys(("sim_attach_model", "sim_attach_primitives", "sim_get_probes", "sim_get_readiness", "sim_get_results", "sim_get_setup", "sim_setup_analysis", "sch_place_probe"), _SIM),
     # Altium-only board objects and features
     "pcb_add_bend_line": "rigid-flex bend lines are Altium's",
     "pcb_delete_bend_line": "rigid-flex bend lines are Altium's",
@@ -613,4 +580,4 @@ GAPS: dict[str, str] = {
     "design_visual_review": "not ported",
 }
 
-__all__ = ["COVERED", "NOT_APPLICABLE", "GAPS"]
+__all__ = ["COVERED", "GAPS", "NOT_APPLICABLE"]

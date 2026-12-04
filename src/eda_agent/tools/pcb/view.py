@@ -7,7 +7,7 @@ Part of the pcb tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ..editor_options import run_options
@@ -116,21 +116,21 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_set_grids(
-        snap_x: Optional[float] = None,
-        snap_y: Optional[float] = None,
-        track: Optional[float] = None,
-        via: Optional[float] = None,
-        visible: Optional[float] = None,
-        visible_big: Optional[float] = None,
-        dot_grid: Optional[bool] = None,
-        visible_big_factor: Optional[float] = None,
-        snap_unit: Optional[str] = None,
-        visible_unit: Optional[str] = None,
-        visible_big_unit: Optional[str] = None,
-        fine_color: Optional[str] = None,
-        coarse_color: Optional[str] = None,
-        fine_style: Optional[str] = None,
-        coarse_style: Optional[str] = None,
+        snap_x: float | None = None,
+        snap_y: float | None = None,
+        track: float | None = None,
+        via: float | None = None,
+        visible: float | None = None,
+        visible_big: float | None = None,
+        dot_grid: bool | None = None,
+        visible_big_factor: float | None = None,
+        snap_unit: str | None = None,
+        visible_unit: str | None = None,
+        visible_big_unit: str | None = None,
+        fine_color: str | None = None,
+        coarse_color: str | None = None,
+        fine_style: str | None = None,
+        coarse_style: str | None = None,
     ) -> dict[str, Any]:
         """Read, or set, the active board's grids, in mils, and their look.
 
@@ -211,36 +211,36 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_view_options(
-        show_pad_nets: Optional[bool] = None,
-        show_pad_numbers: Optional[bool] = None,
-        show_via_nets: Optional[bool] = None,
-        show_test_points: Optional[bool] = None,
-        single_layer_mode: Optional[bool] = None,
-        show_special_strings: Optional[bool] = None,
-        highlight_in_net_color: Optional[bool] = None,
-        highlight_full: Optional[bool] = None,
-        highlight_whole_net: Optional[bool] = None,
-        show_component_reference_point: Optional[bool] = None,
-        plane_draw_mode: Optional[int] = None,
-        pad_types_display: Optional[int] = None,
-        from_tos_display: Optional[int] = None,
-        layer_name_display: Optional[int] = None,
-        draft_track_threshold_mils: Optional[float] = None,
-        show_invisible_objects: Optional[bool] = None,
-        transparent_layers: Optional[bool] = None,
-        clean_redraw: Optional[bool] = None,
-        redraw_layer_on_toggle: Optional[bool] = None,
-        text_as_box_below: Optional[int] = None,
-        pad_net_font: Optional[str] = None,
-        pad_net_min_font_size: Optional[int] = None,
-        pad_net_font_color: Optional[int] = None,
-        pad_net_font_background: Optional[int] = None,
-        default_truetype_font: Optional[str] = None,
-        board_area_color: Optional[int] = None,
-        board_line_color: Optional[int] = None,
-        sheet_area_color: Optional[int] = None,
-        sheet_line_color: Optional[int] = None,
-        draw_modes: Optional[dict[str, str]] = None,
+        show_pad_nets: bool | None = None,
+        show_pad_numbers: bool | None = None,
+        show_via_nets: bool | None = None,
+        show_test_points: bool | None = None,
+        single_layer_mode: bool | None = None,
+        show_special_strings: bool | None = None,
+        highlight_in_net_color: bool | None = None,
+        highlight_full: bool | None = None,
+        highlight_whole_net: bool | None = None,
+        show_component_reference_point: bool | None = None,
+        plane_draw_mode: int | None = None,
+        pad_types_display: int | None = None,
+        from_tos_display: int | None = None,
+        layer_name_display: int | None = None,
+        draft_track_threshold_mils: float | None = None,
+        show_invisible_objects: bool | None = None,
+        transparent_layers: bool | None = None,
+        clean_redraw: bool | None = None,
+        redraw_layer_on_toggle: bool | None = None,
+        text_as_box_below: int | None = None,
+        pad_net_font: str | None = None,
+        pad_net_min_font_size: int | None = None,
+        pad_net_font_color: int | None = None,
+        pad_net_font_background: int | None = None,
+        default_truetype_font: str | None = None,
+        board_area_color: int | None = None,
+        board_line_color: int | None = None,
+        sheet_area_color: int | None = None,
+        sheet_line_color: int | None = None,
+        draw_modes: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         """Read, or set, how the board editor draws a board: net names
         and numbers on pads and vias, test points, single layer mode,
@@ -342,35 +342,35 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_edit_options(
-        rotation_step: Optional[float] = None,
-        protect_locked: Optional[bool] = None,
-        select_only_visible: Optional[bool] = None,
-        click_clears_selection: Optional[bool] = None,
-        double_click_runs_inspector: Optional[bool] = None,
-        snap_to_centre: Optional[bool] = None,
-        allow_duplicate_designators: Optional[bool] = None,
-        auto_pan: Optional[bool] = None,
-        drag_mode: Optional[int] = None,
-        component_move: Optional[int] = None,
-        confirm_delete: Optional[bool] = None,
-        confirm_global_edit: Optional[bool] = None,
-        confirm_drag: Optional[bool] = None,
-        confirm_selection_memory_clear: Optional[bool] = None,
-        shift_to_select: Optional[bool] = None,
-        global_edit_includes_arcs: Optional[bool] = None,
-        pick_nearest_component: Optional[bool] = None,
-        defaults_permanent: Optional[bool] = None,
-        check_board_on_load: Optional[bool] = None,
-        netlist_remove_unconnected_parts: Optional[bool] = None,
-        netlist_remove_unconnected_objects: Optional[bool] = None,
-        netlist_check_footprints: Optional[bool] = None,
-        netlist_check_comments: Optional[bool] = None,
-        auto_pan_mode: Optional[int] = None,
-        auto_pan_step: Optional[int] = None,
-        auto_pan_big_step: Optional[int] = None,
-        auto_pan_speed: Optional[int] = None,
-        pour_redraw_threshold: Optional[int] = None,
-        online_drc: Optional[bool] = None,
+        rotation_step: float | None = None,
+        protect_locked: bool | None = None,
+        select_only_visible: bool | None = None,
+        click_clears_selection: bool | None = None,
+        double_click_runs_inspector: bool | None = None,
+        snap_to_centre: bool | None = None,
+        allow_duplicate_designators: bool | None = None,
+        auto_pan: bool | None = None,
+        drag_mode: int | None = None,
+        component_move: int | None = None,
+        confirm_delete: bool | None = None,
+        confirm_global_edit: bool | None = None,
+        confirm_drag: bool | None = None,
+        confirm_selection_memory_clear: bool | None = None,
+        shift_to_select: bool | None = None,
+        global_edit_includes_arcs: bool | None = None,
+        pick_nearest_component: bool | None = None,
+        defaults_permanent: bool | None = None,
+        check_board_on_load: bool | None = None,
+        netlist_remove_unconnected_parts: bool | None = None,
+        netlist_remove_unconnected_objects: bool | None = None,
+        netlist_check_footprints: bool | None = None,
+        netlist_check_comments: bool | None = None,
+        auto_pan_mode: int | None = None,
+        auto_pan_step: int | None = None,
+        auto_pan_big_step: int | None = None,
+        auto_pan_speed: int | None = None,
+        pour_redraw_threshold: int | None = None,
+        online_drc: bool | None = None,
     ) -> dict[str, Any]:
         """Read, or set, how the board editor behaves while editing.
 
@@ -459,17 +459,17 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_paste_options(
-        paste_same_net: Optional[bool] = None,
-        paste_same_class: Optional[bool] = None,
-        paste_same_layer: Optional[bool] = None,
-        paste_same_designator: Optional[bool] = None,
-        repeat_count: Optional[int] = None,
-        repeat_increment: Optional[str] = None,
-        repeat_circular: Optional[bool] = None,
-        repeat_angle: Optional[float] = None,
-        repeat_rotate: Optional[bool] = None,
-        repeat_x_mils: Optional[float] = None,
-        repeat_y_mils: Optional[float] = None,
+        paste_same_net: bool | None = None,
+        paste_same_class: bool | None = None,
+        paste_same_layer: bool | None = None,
+        paste_same_designator: bool | None = None,
+        repeat_count: int | None = None,
+        repeat_increment: str | None = None,
+        repeat_circular: bool | None = None,
+        repeat_angle: float | None = None,
+        repeat_rotate: bool | None = None,
+        repeat_x_mils: float | None = None,
+        repeat_y_mils: float | None = None,
     ) -> dict[str, Any]:
         """Read, or set, what the board editor keeps when pasting, and
         its paste array (Paste Special > Paste Array): how many
@@ -523,13 +523,13 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_route_options(
-        route_mode: Optional[int] = None,
-        plow_through_pours: Optional[bool] = None,
-        auto_via: Optional[bool] = None,
-        shove_depth: Optional[int] = None,
-        lock_pre_routes: Optional[bool] = None,
-        delete_dead_ends: Optional[bool] = None,
-        smart_track_ends: Optional[bool] = None,
+        route_mode: int | None = None,
+        plow_through_pours: bool | None = None,
+        auto_via: bool | None = None,
+        shove_depth: int | None = None,
+        lock_pre_routes: bool | None = None,
+        delete_dead_ends: bool | None = None,
+        smart_track_ends: bool | None = None,
     ) -> dict[str, Any]:
         """Read, or set, the board editor's routing preferences.
 
@@ -563,8 +563,8 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_board_options(
-        polygon_name_template: Optional[int] = None,
-        display_unit: Optional[str] = None,
+        polygon_name_template: int | None = None,
+        display_unit: str | None = None,
     ) -> dict[str, Any]:
         """Read, or set, settings saved in the active board: the template
         new pours are named from, (read only) whether split planes are
@@ -650,16 +650,16 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_local_grid(action: str, x: float = 0, y: float = 0, name: str = "",
-                             step_x: Optional[float] = None, step_y: Optional[float] = None,
-                             rotation: Optional[float] = None,
-                             angular_step: Optional[float] = None,
-                             radial_step: Optional[float] = None,
-                             min_radius: Optional[float] = None,
-                             max_radius: Optional[float] = None,
-                             start_angle: Optional[float] = None,
-                             end_angle: Optional[float] = None,
-                             width: Optional[float] = None,
-                             height: Optional[float] = None) -> dict[str, Any]:
+                             step_x: float | None = None, step_y: float | None = None,
+                             rotation: float | None = None,
+                             angular_step: float | None = None,
+                             radial_step: float | None = None,
+                             min_radius: float | None = None,
+                             max_radius: float | None = None,
+                             start_angle: float | None = None,
+                             end_angle: float | None = None,
+                             width: float | None = None,
+                             height: float | None = None) -> dict[str, Any]:
         """Add a cartesian or polar grid for one area, list or delete grids, or read the grid at a point.
 
         A polar grid places parts on circles and spokes about a centre, as
@@ -751,10 +751,10 @@ def register(mcp):
     @mcp.tool()
     async def pcb_view(
         action: str = "get",
-        left: Optional[float] = None,
-        bottom: Optional[float] = None,
-        right: Optional[float] = None,
-        top: Optional[float] = None,
+        left: float | None = None,
+        bottom: float | None = None,
+        right: float | None = None,
+        top: float | None = None,
     ) -> dict[str, Any]:
         """Read or set the area of the board the PCB editor shows.
 
@@ -804,9 +804,9 @@ def register(mcp):
     async def pcb_pick(
         action: str = "object",
         prompt: str = "",
-        x: Optional[float] = None,
-        y: Optional[float] = None,
-        kinds: Optional[Any] = None,
+        x: float | None = None,
+        y: float | None = None,
+        kinds: Any | None = None,
         timeout_s: float = 120.0,
     ) -> dict[str, Any]:
         """Let the user pick a point or an object in Altium, and read what it is.

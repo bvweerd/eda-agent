@@ -7,7 +7,7 @@ Part of the generic tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ..bulk import bulk_items_by, removals_together
@@ -280,21 +280,21 @@ def register(mcp):
 
     @mcp.tool()
     async def sch_set_sheet_options(
-        zones_x: Optional[int] = None,
-        zones_y: Optional[int] = None,
-        margin_width: Optional[float] = None,
-        border_style: Optional[int] = None,
-        reference_zones: Optional[bool] = None,
-        show_template_graphics: Optional[bool] = None,
-        custom_zones_x: Optional[int] = None,
-        custom_zones_y: Optional[int] = None,
-        custom_margin_width: Optional[float] = None,
-        title_block_on: Optional[bool] = None,
-        border_on: Optional[bool] = None,
-        zone_origin: Optional[str] = None,
-        document_font_id: Optional[int] = None,
-        sheet_color: Optional[str] = None,
-        border_color: Optional[str] = None,
+        zones_x: int | None = None,
+        zones_y: int | None = None,
+        margin_width: float | None = None,
+        border_style: int | None = None,
+        reference_zones: bool | None = None,
+        show_template_graphics: bool | None = None,
+        custom_zones_x: int | None = None,
+        custom_zones_y: int | None = None,
+        custom_margin_width: float | None = None,
+        title_block_on: bool | None = None,
+        border_on: bool | None = None,
+        zone_origin: str | None = None,
+        document_font_id: int | None = None,
+        sheet_color: str | None = None,
+        border_color: str | None = None,
     ) -> dict[str, Any]:
         """Read, or set, the active sheet's reference zones and where they
         are counted from, margin, border style, template graphics, title
@@ -630,11 +630,11 @@ def register(mcp):
         action: str = "list",
         file_path: str = "",
         name: str = "",
-        index: Optional[int] = None,
+        index: int | None = None,
         # str, not Optional[str]: the None default tells a missing value
         # from an empty one without offering "string or null".
-        value: str = None,  # type: ignore[assignment]
-        rule: Optional[dict[str, Any]] = None,
+        value: str = None,  # type: ignore[assignment]  # noqa: RUF013
+        rule: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """List, add, set or remove a schematic sheet's own parameters (the
         title block fields and the sheet's design rules), never a part's.
@@ -754,7 +754,7 @@ def register(mcp):
 
     @mcp.tool()
     async def sch_reference_zones(
-        kinds: Optional[list[str]] = None,
+        kinds: list[str] | None = None,
     ) -> dict[str, Any]:
         """Where each part, net label, port, power port, sheet symbol and
         off-sheet connector sits on the active sheet, as the border zone
@@ -784,45 +784,45 @@ def register(mcp):
 
     @mcp.tool()
     async def sch_editor_options(
-        snap_to_electrical_grid: Optional[bool] = None,
-        electrical_grid_distance: Optional[int] = None,
-        drag_orthogonal: Optional[bool] = None,
-        components_cut_wires: Optional[bool] = None,
-        optimize_wires: Optional[bool] = None,
-        single_slash_negation: Optional[bool] = None,
-        convert_special_strings: Optional[bool] = None,
-        mark_manual_parameters: Optional[bool] = None,
-        show_pin_direction: Optional[bool] = None,
-        auto_zoom: Optional[bool] = None,
-        click_clears_selection: Optional[bool] = None,
-        double_click_runs_inspector: Optional[bool] = None,
-        undo_levels: Optional[int] = None,
-        pin_name_margin: Optional[int] = None,
-        pin_number_margin: Optional[int] = None,
-        multi_part_naming: Optional[int] = None,
-        increment_primary: Optional[str] = None,
-        increment_secondary: Optional[str] = None,
-        power_ground_name: Optional[str] = None,
-        signal_ground_name: Optional[str] = None,
-        earth_name: Optional[str] = None,
-        expand_designators: Optional[bool] = None,
-        expand_net_labels: Optional[bool] = None,
-        expand_ports: Optional[bool] = None,
-        expand_sheet_number: Optional[bool] = None,
-        expand_document_number: Optional[bool] = None,
-        watermark_read_only_sheets: Optional[bool] = None,
-        always_drag: Optional[bool] = None,
-        use_printer_fonts: Optional[bool] = None,
-        default_template: Optional[str] = None,
-        increment_drops_leading_zero: Optional[bool] = None,
-        ctrl_double_click_goes_down: Optional[bool] = None,
-        confirm_selection_memory_clear: Optional[bool] = None,
-        allow_device_sheet_editing: Optional[bool] = None,
-        watermark_device_sheets: Optional[bool] = None,
-        cutter_grid_multiple: Optional[int] = None,
-        cutter_fixed_length: Optional[int] = None,
-        physical_view_dim_level: Optional[int] = None,
-        dot_grid: Optional[bool] = None,
+        snap_to_electrical_grid: bool | None = None,
+        electrical_grid_distance: int | None = None,
+        drag_orthogonal: bool | None = None,
+        components_cut_wires: bool | None = None,
+        optimize_wires: bool | None = None,
+        single_slash_negation: bool | None = None,
+        convert_special_strings: bool | None = None,
+        mark_manual_parameters: bool | None = None,
+        show_pin_direction: bool | None = None,
+        auto_zoom: bool | None = None,
+        click_clears_selection: bool | None = None,
+        double_click_runs_inspector: bool | None = None,
+        undo_levels: int | None = None,
+        pin_name_margin: int | None = None,
+        pin_number_margin: int | None = None,
+        multi_part_naming: int | None = None,
+        increment_primary: str | None = None,
+        increment_secondary: str | None = None,
+        power_ground_name: str | None = None,
+        signal_ground_name: str | None = None,
+        earth_name: str | None = None,
+        expand_designators: bool | None = None,
+        expand_net_labels: bool | None = None,
+        expand_ports: bool | None = None,
+        expand_sheet_number: bool | None = None,
+        expand_document_number: bool | None = None,
+        watermark_read_only_sheets: bool | None = None,
+        always_drag: bool | None = None,
+        use_printer_fonts: bool | None = None,
+        default_template: str | None = None,
+        increment_drops_leading_zero: bool | None = None,
+        ctrl_double_click_goes_down: bool | None = None,
+        confirm_selection_memory_clear: bool | None = None,
+        allow_device_sheet_editing: bool | None = None,
+        watermark_device_sheets: bool | None = None,
+        cutter_grid_multiple: int | None = None,
+        cutter_fixed_length: int | None = None,
+        physical_view_dim_level: int | None = None,
+        dot_grid: bool | None = None,
     ) -> dict[str, Any]:
         """Read, or set, the schematic editor's preferences.
 
@@ -1016,10 +1016,10 @@ def register(mcp):
         fill: str = "",
         border_color: str = "",
         text_color: str = "",
-        show_border: Optional[bool] = None,
-        text_margin: Optional[float] = None,
-        word_wrap: Optional[bool] = None,
-        clip_to_rect: Optional[bool] = None,
+        show_border: bool | None = None,
+        text_margin: float | None = None,
+        word_wrap: bool | None = None,
+        clip_to_rect: bool | None = None,
         typed_breaks: bool = True,
     ) -> dict[str, Any]:
         """Place a multi-line text frame (note block) on the active sheet.
@@ -1091,7 +1091,7 @@ def register(mcp):
         x2: float = 2400,
         y2: float = 1800,
         title: str = "Table of Contents",
-        project_path: Optional[str] = None,
+        project_path: str | None = None,
     ) -> dict[str, Any]:
         """Place a table-of-contents note listing every schematic sheet.
 

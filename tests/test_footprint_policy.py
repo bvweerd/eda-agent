@@ -79,7 +79,7 @@ def test_stray_silk_alongside_good_silk_is_never_auto_moved():
     # it would stack duplicate geometry. Must stay manual.
     lib = [_fp("A"), _fp("B"), _fp_extra_silk("STRAY", "BottomOverlay")]
     report = audit_footprint_library(lib)
-    f = [x for x in _findings(report, "silk_layer") if x["footprint"] == "STRAY"][0]
+    f = next(x for x in _findings(report, "silk_layer") if x["footprint"] == "STRAY")
     assert f["stray"] is True
     assert f["actual"] == ["BottomOverlay", "Top Overlay"]
     assert f["target"] == ["BottomOverlay"]

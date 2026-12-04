@@ -17,8 +17,9 @@ wires and pin ends at each end decide. Everything here works on the rows
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Iterable, Optional
+from typing import Any
 
 #: Distance Altium leaves between a port end and its reference, mils.
 OFFSET = 20.0
@@ -35,7 +36,7 @@ TEXT_LEFTWARD = 5
 ALONG_X = {0, 1, 2, 3}
 
 
-def _num(row: dict, key: str) -> Optional[float]:
+def _num(row: dict, key: str) -> float | None:
     try:
         return float(row.get(key))
     except (TypeError, ValueError):
@@ -49,10 +50,10 @@ class Port:
     stop: float
     y: float
     style: int
-    connected_end: Optional[int]
+    connected_end: int | None
 
     @classmethod
-    def from_row(cls, row: dict) -> "Port | str":
+    def from_row(cls, row: dict) -> Port | str:
         """A port, or why the row cannot be one."""
         x, y, width = _num(row, "Location.X"), _num(row, "Location.Y"), _num(row, "Width")
         if x is None or y is None or not width:
@@ -92,7 +93,7 @@ def reaches(point: tuple[float, float], segments, pin_ends, slack: float = 0.5) 
     return False
 
 
-def wired_side(port: Port, segments, pin_ends) -> tuple[Optional[str], str]:
+def wired_side(port: Port, segments, pin_ends) -> tuple[str | None, str]:
     """("start" | "stop" | None, how it was decided or why not)."""
     if port.connected_end == 1:
         return "start", "ConnectedEnd"

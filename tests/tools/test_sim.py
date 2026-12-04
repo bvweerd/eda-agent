@@ -6,11 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.tools.sim import (
-    SPICE_MODEL_RULES,
-    _guidance_block,
-    _suggest_vendor_search,
-)
+from eda_agent.tools.sim import SPICE_MODEL_RULES, _guidance_block, _suggest_vendor_search
 from tests.support import fake_mcp_into
 
 

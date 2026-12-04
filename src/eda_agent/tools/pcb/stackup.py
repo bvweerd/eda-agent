@@ -7,7 +7,7 @@ Part of the pcb tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...design import fab_library
@@ -18,12 +18,7 @@ from ...layout.stack_model import (
     impedance_solve_report,
     read_stack_model,
 )
-from . import (
-    _layer_names,
-    _stack_model,
-    stack_manager_out_of_step,
-    sync_stack_manager,
-)
+from . import _layer_names, _stack_model, stack_manager_out_of_step, sync_stack_manager
 
 
 def register(mcp):
@@ -43,9 +38,9 @@ def register(mcp):
     @mcp.tool()
     async def pcb_set_drill_pair(
         index: int,
-        backdrill: Optional[bool] = None,
-        plot_drill_drawing: Optional[bool] = None,
-        plot_drill_guide: Optional[bool] = None,
+        backdrill: bool | None = None,
+        plot_drill_drawing: bool | None = None,
+        plot_drill_guide: bool | None = None,
     ) -> dict[str, Any]:
         """Mark a drill pair as a backdrill, and choose whether its drill
         drawing and drill guide are plotted.
@@ -94,7 +89,7 @@ def register(mcp):
         action: str = "list",
         stack: str = "",
         name: str = "",
-        flex: Optional[bool] = None,
+        flex: bool | None = None,
         layer: str = "",
         region: str = "",
     ) -> dict[str, Any]:
@@ -166,7 +161,7 @@ def register(mcp):
             "pcb.gloss", {"nets": "\t".join(items), "mode": mode}, timeout=300.0)
 
     @mcp.tool()
-    async def pcb_physical_stack(style: Optional[int] = None) -> dict[str, Any]:
+    async def pcb_physical_stack(style: int | None = None) -> dict[str, Any]:
         """Read the board's whole physical layer stack top down, as Altium's
         Layer Stack Manager shows it: copper, dielectric, solder mask,
         overlay and paste layers, each with its Z top, Z bottom and
@@ -308,7 +303,7 @@ def register(mcp):
     @mcp.tool()
     async def pcb_compute_impedance(
         apply: bool = True, force: bool = False,
-        modes: Optional[list[dict[str, Any]]] = None,
+        modes: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Run Altium's impedance solver on the board's impedance profiles.
 
@@ -403,7 +398,7 @@ def register(mcp):
                                             result.get("model_after") or "")
         except (ValueError, SyntaxError) as exc:  # ET.ParseError is a SyntaxError
             return {"ok": False, "applied": result.get("applied"),
-                    "reason": "the Layer Stack Manager's model did not parse: %s" % exc}
+                    "reason": f"the Layer Stack Manager's model did not parse: {exc}"}
         out = {"applied": result.get("applied"), "solve_ms": result.get("solve_ms"),
                "apply_ms": result.get("apply_ms"), **report}
         if modes:
@@ -495,7 +490,7 @@ def register(mcp):
             return {**result, "ok": False,
                     "reason": "save the board first; a failed run is undone by reopening it"}
 
-        async def apply(edit: dict[str, Any]) -> Optional[Any]:
+        async def apply(edit: dict[str, Any]) -> Any | None:
             """None when the edit held, else what Altium answered."""
             if edit["do"] == "drop":
                 reply = await bridge.send_command_async(
@@ -529,7 +524,7 @@ def register(mcp):
             reply = await bridge.send_command_async("pcb.set_dielectric", ask)
             return None if isinstance(reply, dict) and not reply.get("not_applied") else reply
 
-        trouble: Optional[dict[str, Any]] = None
+        trouble: dict[str, Any] | None = None
         for edit in first:
             answer = await apply(edit)
             if answer is not None:
@@ -564,13 +559,13 @@ def register(mcp):
     @mcp.tool()
     async def pcb_set_dielectric(
         layer: str,
-        dielectric_type: Optional[int] = None,
-        material: Optional[str] = None,
-        constant: Optional[float] = None,
-        loss_tangent: Optional[float] = None,
-        thickness_mils: Optional[float] = None,
-        stiffener: Optional[bool] = None,
-        rename_to: Optional[str] = None,
+        dielectric_type: int | None = None,
+        material: str | None = None,
+        constant: float | None = None,
+        loss_tangent: float | None = None,
+        thickness_mils: float | None = None,
+        stiffener: bool | None = None,
+        rename_to: str | None = None,
     ) -> dict[str, Any]:
         """Set a dielectric or solder mask (coverlay) layer of the stack:
         its type (Altium's number), material, dielectric constant (Dk),
@@ -619,10 +614,10 @@ def register(mcp):
         action: str,
         profile: str,
         name: str = "",
-        target_ohms: Optional[float] = None,
-        tolerance: Optional[float] = None,
-        differential: Optional[bool] = None,
-        coplanar: Optional[bool] = None,
+        target_ohms: float | None = None,
+        tolerance: float | None = None,
+        differential: bool | None = None,
+        coplanar: bool | None = None,
     ) -> dict[str, Any]:
         """Create, change or remove an impedance profile in the Layer Stack
         Manager. pcb_get_impedance_profiles reads them, with the width
@@ -663,19 +658,19 @@ def register(mcp):
     async def pcb_impedance_profile_layer(
         profile: str,
         layer: str,
-        enabled: Optional[bool] = None,
-        width_locked: Optional[bool] = None,
-        gap_locked: Optional[bool] = None,
-        width_mils: Optional[float] = None,
-        min_width_mils: Optional[float] = None,
-        max_width_mils: Optional[float] = None,
-        gap_mils: Optional[float] = None,
-        min_gap_mils: Optional[float] = None,
-        max_gap_mils: Optional[float] = None,
-        clearance_to_plane_mils: Optional[float] = None,
-        use_solder_mask: Optional[bool] = None,
-        mask_between_mils: Optional[float] = None,
-        mask_on_top_mils: Optional[float] = None,
+        enabled: bool | None = None,
+        width_locked: bool | None = None,
+        gap_locked: bool | None = None,
+        width_mils: float | None = None,
+        min_width_mils: float | None = None,
+        max_width_mils: float | None = None,
+        gap_mils: float | None = None,
+        min_gap_mils: float | None = None,
+        max_gap_mils: float | None = None,
+        clearance_to_plane_mils: float | None = None,
+        use_solder_mask: bool | None = None,
+        mask_between_mils: float | None = None,
+        mask_on_top_mils: float | None = None,
         top_reference: str = "",
         bottom_reference: str = "",
     ) -> dict[str, Any]:
@@ -1156,7 +1151,7 @@ def register(mcp):
     async def pcb_set_layer_visibility(
         layer: str = "",
         visible: bool = True,
-        layers: Optional[Any] = None,
+        layers: Any | None = None,
     ) -> dict[str, Any]:
         """Show or hide a PCB layer, or several.
 
@@ -1296,12 +1291,12 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_layer_view(
-        show: Optional[Any] = None,
-        hide: Optional[Any] = None,
-        lock: Optional[Any] = None,
-        unlock: Optional[Any] = None,
+        show: Any | None = None,
+        hide: Any | None = None,
+        lock: Any | None = None,
+        unlock: Any | None = None,
         current_layer: str = "",
-        single_layer_mode: Optional[bool] = None,
+        single_layer_mode: bool | None = None,
     ) -> dict[str, Any]:
         """Read the board view, and change it in one call.
 
@@ -1344,7 +1339,7 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_layer_info(
-        names: Optional[Any] = None,
+        names: Any | None = None,
         used_layers: bool = False,
     ) -> dict[str, Any]:
         """Plain facts about the board's layers. Reads only.

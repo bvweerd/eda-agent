@@ -23,7 +23,6 @@ versions it was measured on, where an older one is known to lack it.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -33,7 +32,7 @@ class MemberRow:
     sdk: tuple[str, ...]
     measured: tuple[str, ...]
     note: str = ""
-    min_version: Optional[int] = None
+    min_version: int | None = None
     #: Types the SDK gives the member that are left out on purpose.
     excluded: dict[str, str] = field(default_factory=dict)
 
@@ -191,7 +190,7 @@ SCH_TYPES: frozenset[str] = frozenset(
         "eSheetFileName"))
 
 
-def member_refusal(object_type: str, member: str) -> Optional[str]:
+def member_refusal(object_type: str, member: str) -> str | None:
     """Why ``member`` cannot be read or written on ``object_type``, or None.
 
     None also for a member the table does not govern (the base interface
@@ -201,7 +200,7 @@ def member_refusal(object_type: str, member: str) -> Optional[str]:
     ot = (object_type or "").strip()
     if types is None or ot not in SCH_TYPES or ot in types:
         return None
-    return "%s has no %s; it is read and written on %s" % (ot, member, ", ".join(types))
+    return "{} has no {}; it is read and written on {}".format(ot, member, ", ".join(types))
 
 
 def member_refusals(object_type: str, members: list[str]) -> dict[str, str]:

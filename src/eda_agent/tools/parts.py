@@ -87,10 +87,7 @@ def register_parts_tools(mcp):
             numbers are not merged), or {"ok", "providers"} for an empty
             query.
         """
-        from eda_agent.libimport.providers import (
-            available_providers,
-            search_all,
-        )
+        from eda_agent.libimport.providers import available_providers, search_all
 
         if not str(query).strip():
             return {

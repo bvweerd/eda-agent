@@ -192,7 +192,7 @@ def test_every_advertised_tool_that_should_take_items_does():
         elif not has:
             lacking.append(t.name)
     assert not lacking, f"no bulk form: {lacking}"
-    assert tool_bulk.LIST_NATIVE <= {t.name for t in tools}
+    assert {t.name for t in tools} >= tool_bulk.LIST_NATIVE
 
 
 def test_the_folded_batch_names_are_unadvertised_and_still_reachable():

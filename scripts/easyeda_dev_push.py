@@ -142,7 +142,7 @@ def main() -> int:
                 reply = conn.recv(4096)
                 if reply:
                     print(f"  {peer}: client sent {len(reply)} bytes back")
-            except socket.timeout:
+            except TimeoutError:
                 pass
         except Exception as exc:                 # noqa: BLE001
             print(f"  {peer}: {exc}")
@@ -152,7 +152,7 @@ def main() -> int:
     while time.time() < deadline:
         try:
             conn, peer = server.accept()
-        except socket.timeout:
+        except TimeoutError:
             continue
         threading.Thread(target=_serve, args=(conn, peer),
                          daemon=True).start()

@@ -45,7 +45,7 @@ _BARE_CORE = re.compile(r"Core Core ([\d.]+)mm ([\d.]+ .*?(?:with|without) coppe
 
 
 def page_text(raw: str) -> str:
-    raw = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", raw, flags=re.S | re.I)
+    raw = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", raw, flags=re.DOTALL | re.IGNORECASE)
     return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw)))
 
 

@@ -242,7 +242,7 @@ def test_review_plan_bundles_all_sections():
         plan_json=_undecoupled_ic_plan_json()))   # MCU on VCC/GND, no decap
     assert out["ok"] is True
     # All four sections present.
-    assert set(["stats", "erc", "circuits", "placement_constraints"]) <= set(out)
+    assert {"stats", "erc", "circuits", "placement_constraints"} <= set(out)
     # Stats see the MCU and the power rail.
     assert out["stats"]["ic_count"] == 1
     assert out["stats"]["power_rails"] == ["VCC"]

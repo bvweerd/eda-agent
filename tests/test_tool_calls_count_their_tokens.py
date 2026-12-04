@@ -5,7 +5,6 @@ out, images by size, and the time taken, summed per tool."""
 
 from __future__ import annotations
 
-import asyncio
 import base64
 import json
 import struct

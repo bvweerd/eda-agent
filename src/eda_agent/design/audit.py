@@ -30,10 +30,9 @@ supplies the explicit fields the algorithm reads.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
-
 
 # Default half-extent for a component body in mils when no
 # BoundingRectangle.* properties are accessible from the Pascal layer.
@@ -101,7 +100,7 @@ class SchematicAuditReport(BaseModel):
     """Top-level audit result."""
 
     ok: bool = True
-    project_path: Optional[str] = None
+    project_path: str | None = None
     overlaps: list[OverlapViolation] = Field(default_factory=list)
     wire_crossings: list[WireCrossing] = Field(default_factory=list)
     stacked_ports: list[StackedPorts] = Field(default_factory=list)
@@ -302,8 +301,8 @@ def _query(
     return []
 
 
-def _list_sheets(bridge: Any, project_path: Optional[str],
-                 unread: Optional[list[str]] = None) -> list[str]:
+def _list_sheets(bridge: Any, project_path: str | None,
+                 unread: list[str] | None = None) -> list[str]:
     """Find every .SchDoc in the project (or focused project).
 
     Uses `project.get_project_documents` when available, falls back to
@@ -374,7 +373,7 @@ def _list_sheets(bridge: Any, project_path: Optional[str],
 # --------------------------------------------------------------------
 
 
-def _row_to_box(row: dict[str, Any], sheet: str) -> Optional[_CompBox]:
+def _row_to_box(row: dict[str, Any], sheet: str) -> _CompBox | None:
     refdes = str(row.get("Designator.Text") or row.get("Designator") or "").strip()
     if not refdes:
         return None
@@ -413,7 +412,7 @@ def _row_to_box(row: dict[str, Any], sheet: str) -> Optional[_CompBox]:
     )
 
 
-def _row_to_wire(row: dict[str, Any], sheet: str, idx: int) -> Optional[_WireSeg]:
+def _row_to_wire(row: dict[str, Any], sheet: str, idx: int) -> _WireSeg | None:
     # Prefer Vertex.1.X / .2.X if exposed; otherwise no wire geometry
     # is available (Location.X gives one point only, not a segment).
     v1x = row.get("Vertex.1.X")
@@ -429,7 +428,7 @@ def _row_to_wire(row: dict[str, Any], sheet: str, idx: int) -> Optional[_WireSeg
     return None
 
 
-def _row_to_port(row: dict[str, Any], sheet: str) -> Optional[_Port]:
+def _row_to_port(row: dict[str, Any], sheet: str) -> _Port | None:
     net = str(row.get("Text") or "").strip()
     if not net:
         return None
@@ -591,9 +590,9 @@ def _detect_stacked_ports(
 
 
 def audit_schematic(
-    project_path: Optional[str] = None,
+    project_path: str | None = None,
     *,
-    bridge: Optional[Any] = None,
+    bridge: Any | None = None,
     cluster_radius_mils: int = DEFAULT_CLUSTER_RADIUS_MILS,
 ) -> SchematicAuditReport:
     """Audit visual / layout problems on the project's schematic sheets.

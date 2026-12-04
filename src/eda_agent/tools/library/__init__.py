@@ -8,20 +8,15 @@ import math
 import os
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
-from ... import dblib_direct, footprint_export
+from ... import dblib_direct
 from ...atomicfile import replace_with_retry
 from ...bridge import get_bridge
 from ...bridge.path_spelling import same_file
 from ...bridge.payload import payload_safe
 from ...config import get_config
-from ...library_db import (
-    is_dblib_path,
-    redact_connection_text,
-    redact_reply,
-    search_hit_as_result,
-)
+from ...library_db import is_dblib_path, redact_connection_text, redact_reply, search_hit_as_result
 from ...preferences import if_the_user_insists
 from ...units import format_length, length_in, normalise_units
 from ...via_structures import via_structure_number
@@ -57,7 +52,7 @@ def _extracted_sources(result: dict) -> dict:
     return result
 
 
-def _file_locked(path: str) -> Optional[bool]:
+def _file_locked(path: str) -> bool | None:
     """Whether another process holds ``path`` against writing.
 
     A handle probe only: the file is opened for update and closed with
@@ -286,7 +281,7 @@ def _same_plan(a, b) -> bool:
     return bool(a) and key(a) == key(b)
 
 
-def _step_solid_count(path: str) -> Optional[int]:
+def _step_solid_count(path: str) -> int | None:
     """Solids in a STEP file, or None when it cannot be read."""
     try:
         text = Path(path).read_text(encoding="latin-1", errors="ignore")
@@ -434,7 +429,7 @@ async def _read_library_geometry(bridge, library_path):
     if library_path:
         base["library_path"] = library_path
     footprints: list[dict[str, Any]] = []
-    resolved: Optional[str] = None
+    resolved: str | None = None
     offset, total = 0, None
     while total is None or offset < total:
         page = await bridge.send_command_async(
@@ -583,7 +578,7 @@ _LAST_NEW: list[str] = []
 
 
 def _unchecked_lands(footprint_name: str, count: int,
-                     compared: str) -> Optional[dict[str, Any]]:
+                     compared: str) -> dict[str, Any] | None:
     """Refuses lands placed one by one into a new, empty footprint unless
     they were compared with the datasheet figure: a footprint drawn pad by
     pad passes none of the checks the package route makes."""
@@ -609,7 +604,7 @@ def _unchecked_lands(footprint_name: str, count: int,
 
 
 async def _footprint_pads(bridge, footprint_name: str, near: str = "",
-                          docs: Any = None) -> tuple[Optional[list[dict[str, Any]]], str]:
+                          docs: Any = None) -> tuple[list[dict[str, Any]] | None, str]:
     """The pads of ``footprint_name`` from the first open .PcbLib that
     holds it, and that library; ``(None, "")`` when none does. Libraries
     in the folder of ``near`` (the symbol's SchLib) are tried first, so
@@ -642,7 +637,7 @@ async def _footprint_pads(bridge, footprint_name: str, near: str = "",
 
 
 async def _link_footprint(component_name: str, footprint_name: str, replace: bool,
-                          pads_of: Optional[dict[str, tuple]] = None) -> dict[str, Any]:
+                          pads_of: dict[str, tuple] | None = None) -> dict[str, Any]:
     """lib_link_footprint for one symbol. ``pads_of`` holds footprints'
     pads already read (``_footprint_pads`` answers by name), so a list of
     links reads each footprint once instead of a trip to its PcbLib per
@@ -725,7 +720,7 @@ async def _front_schlib(bridge) -> str:
     return schlib if schlib.lower().endswith(".schlib") else ""
 
 
-async def _links_together(items: list, shared: dict) -> Optional[dict[str, Any]]:
+async def _links_together(items: list, shared: dict) -> dict[str, Any] | None:
     """lib_link_footprint for a list: every footprint's pads read in one
     visit to the PcbLibs, then the links one after another in order."""
     from ...preferences import check_on
@@ -759,7 +754,7 @@ async def _links_together(items: list, shared: dict) -> Optional[dict[str, Any]]
             "failed": failed, "items": out}
 
 
-def _lands_skipped(footprint_name: str) -> Optional[dict[str, str]]:
+def _lands_skipped(footprint_name: str) -> dict[str, str] | None:
     """The note a result carries when lands go into a new footprint with
     the drawing check switched off on the Config tab."""
     from ...preferences import check_on, check_skipped
@@ -835,7 +830,7 @@ def _unplated(plated: Any) -> bool:
     return not plated
 
 
-def _slot_rotation(p: dict[str, Any], units: str) -> Optional[float]:
+def _slot_rotation(p: dict[str, Any], units: str) -> float | None:
     """The slot's turn from the pad's X axis, or None for no slot.
 
     Altium runs a slot along the pad's X. A slot given without
@@ -1034,7 +1029,7 @@ def _deepest_point(poly: list[tuple[float, float]]) -> tuple[float, float]:
     return best
 
 
-def _area_centroid(poly: list[tuple[float, float]]) -> Optional[tuple[float, float]]:
+def _area_centroid(poly: list[tuple[float, float]]) -> tuple[float, float] | None:
     area = cx = cy = 0.0
     for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1], strict=False):
         cross = x1 * y2 - x2 * y1
@@ -1501,7 +1496,7 @@ def _bodies_payload(bodies: list[dict[str, Any]]) -> tuple[str, list[str]]:
 
 
 def _pins_payload(pins: list[dict[str, Any]],
-                  pins_on_part: Optional[int] = None,
+                  pins_on_part: int | None = None,
                   grid: int = _SCHEMATIC_GRID_MILS) -> tuple[str, int]:
     """Build the ``pins`` batch payload, and count what was dropped.
 
@@ -1655,7 +1650,6 @@ def _spill_pin_list(result, pins, comp, output_path):
     part, and electrical type. Both are the checks that catch a symbol
     built from a mis-transcribed table.
     """
-    import json
     from collections import Counter
     from pathlib import Path
 
@@ -1714,7 +1708,7 @@ def _primitive_kinds(kinds: str) -> tuple[str, list[str]]:
              str(kinds or "").replace(",", "|").replace(";", "|").split("|")]
     known, unknown = [], []
     for w in (w for w in words if w):
-        one = {"bodies": "body"}.get(w, w[:-1] if w.endswith("s") else w)
+        one = {"bodies": "body"}.get(w, w.removesuffix("s"))
         if w in _PRIMITIVE_KINDS:
             one = w
         if one in _PRIMITIVE_KINDS:
@@ -1932,10 +1926,10 @@ async def _search_dblibs(bridge, result: dict[str, Any], query: str,
     result["truncated"] = truncated or len(results) >= limit
 
 
-async def _search_dblibs_direct(bridge, query: str, library_path: Optional[str],
-                                table: Optional[str], fields: tuple,
+async def _search_dblibs_direct(bridge, query: str, library_path: str | None,
+                                table: str | None, fields: tuple,
                                 limit: int, max_rows: int
-                                ) -> Optional[dict[str, Any]]:
+                                ) -> dict[str, Any] | None:
     """lib_dblib_search answered from Python, or None to ask Altium.
 
     Without library_path every installed database library is read, as
@@ -2299,7 +2293,7 @@ async def _bring_schlib_forward(bridge: Any) -> None:
 
 
 async def _pin_table_gate(datasheet: Any, pins: list[dict[str, Any]]
-                          ) -> tuple[Optional[dict[str, Any]], dict[str, Any]]:
+                          ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     """``(refusal, note)`` for a symbol's pins against the datasheet pin
     table: the refusal when they differ or cannot be checked, else the
     note the result carries (the check, or why it did not run)."""
@@ -2439,7 +2433,7 @@ async def _show_new_footprint(bridge: Any, lib_path: str, fp_name: str) -> dict:
         return {"ok": False, "reason": str(exc)}
 
 
-async def _show_one_part(bridge: Any, name: str) -> Optional[int]:
+async def _show_one_part(bridge: Any, name: str) -> int | None:
     """Make the editor draw ONE part of a multi-part symbol just built.
 
     Pins and bodies added to the symbol on screen are drawn on the part on

@@ -1165,7 +1165,7 @@ def write_inputs(test_cases, filepath):
 def read_outputs(filepath):
     """Read base64-encoded results from the output file."""
     results = []
-    with open(filepath, 'r', encoding='ascii') as f:
+    with open(filepath, encoding='ascii') as f:
         for line in f:
             line = line.strip()
             if line:

@@ -22,15 +22,7 @@ from eda_agent.convert.altium_kicad import (
     schematic,
     variants,
 )
-from eda_agent.convert.altium_kicad.tree import (
-    Sym,
-    dump,
-    find,
-    first,
-    parse,
-    read,
-    write,
-)
+from eda_agent.convert.altium_kicad.tree import Sym, dump, find, first, parse, read, write
 from tests.support import fake_mcp_into
 
 # --- names ---------------------------------------------------------------

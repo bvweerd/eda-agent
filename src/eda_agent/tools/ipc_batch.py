@@ -15,8 +15,8 @@ import re
 from html import unescape
 from pathlib import Path
 
-from ..bridge import get_bridge
 from .. import footprint_export
+from ..bridge import get_bridge
 
 PROCESS = "FootprintWizard:BatchPCBLibCreate"
 
@@ -75,8 +75,8 @@ def _check_table(path: Path) -> int | None:
 def _report(path: Path) -> dict:
     raw = path.read_text(encoding="utf-8", errors="replace")
     rows = []
-    for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", raw, re.I | re.S):
-        cells = re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.I | re.S)
+    for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", raw, re.IGNORECASE | re.DOTALL):
+        cells = re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.IGNORECASE | re.DOTALL)
         rows.append([unescape(re.sub(r"<[^>]+>", "", cell)).strip() for cell in cells])
     totals = [r for r in rows if len(r) == 4 and all(re.fullmatch(r"\d+", c) for c in r[1:])]
     return {"path": str(path), "fatal_errors": sum(int(r[1]) for r in totals),

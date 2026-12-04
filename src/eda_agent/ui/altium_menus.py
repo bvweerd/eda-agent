@@ -24,7 +24,6 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
 
 from . import altium_locale
 
@@ -242,7 +241,7 @@ def _items(install: str, editor: str) -> tuple:
     return tuple(out)
 
 
-def menu_items(editor: str, install: Optional[Path] = None) -> list:
+def menu_items(editor: str, install: Path | None = None) -> list:
     """Every item in one editor's menu bar, as the install declares it."""
     install = install or altium_locale.install_dir()
     if install is None:
@@ -254,11 +253,11 @@ def _flat(text: str) -> str:
     return altium_locale.plain_caption(text)
 
 
-def resolve(menu_path, editor: str, install: Optional[Path] = None):
+def resolve(menu_path, editor: str, install: Path | None = None):
     """The item a pipe path names, in English or in any language Altium
     ships, or None. Accelerators and "..." are ignored."""
     levels = ([str(x) for x in menu_path] if isinstance(menu_path, (list, tuple))
-              else [p for p in str(menu_path or "").split("|")])
+              else list(str(menu_path or "").split("|")))
     want = [_flat(level) for level in levels if level.strip()]
     if not want:
         return None
@@ -279,7 +278,7 @@ def resolve(menu_path, editor: str, install: Optional[Path] = None):
 
 
 def nearest(menu_path, editor: str, limit: int = 8,
-            install: Optional[Path] = None) -> list:
+            install: Path | None = None) -> list:
     """The paths closest to one that does not exist, for a misspelling or
     a submenu named wrongly: word search first, then by similarity."""
     import difflib
@@ -297,7 +296,7 @@ def nearest(menu_path, editor: str, limit: int = 8,
 
 
 def search(query: str, editor: str = "", limit: int = 20,
-           install: Optional[Path] = None) -> list:
+           install: Path | None = None) -> list:
     """Menu items whose path, command or description contains every word
     of the query. Words may be in any language Altium ships."""
     words = [w for w in _flat(query).split() if w]

@@ -39,13 +39,14 @@ import sys
 import threading
 import time
 from collections import deque
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Optional
-from eda_agent.atomicfile import replace_with_retry
+from typing import Any
 
 from flask import Flask, Response, jsonify, stream_with_context
 
+from eda_agent.atomicfile import replace_with_retry
 from eda_agent.config import get_config
 
 logger = logging.getLogger("eda_agent.web.dashboard")
@@ -182,8 +183,8 @@ def _empty_drawing_svg(message: str) -> str:
     )
 
 
-def _bridge_call(command: str, params: Optional[dict] = None,
-                 timeout: float = 12.0) -> Optional[dict]:
+def _bridge_call(command: str, params: dict | None = None,
+                 timeout: float = 12.0) -> dict | None:
     """Send one MCP command via the shared bridge.
 
     Returns the response data dict on success, or None if Altium is
@@ -290,7 +291,7 @@ class SessionEvent:
     requests: int = 0
 
 
-def _parse_line(line: str) -> Optional[LogEntry | SessionEvent]:
+def _parse_line(line: str) -> LogEntry | SessionEvent | None:
     """Parse one activity.log line. Returns None for unparseable lines."""
     stripped = line.strip()
     if not stripped:
@@ -353,12 +354,12 @@ class ActivityTailer:
     def __init__(self, log_path: Path):
         self.log_path = log_path
         self.entries: deque[LogEntry] = deque(maxlen=self.BUFFER_LINES)
-        self.session: Optional[SessionEvent] = None
+        self.session: SessionEvent | None = None
         self._listeners: list[threading.Event] = []
         self._listener_queues: dict[int, deque[dict]] = {}
         self._lock = threading.Lock()
         self._stop = threading.Event()
-        self._thread: Optional[threading.Thread] = None
+        self._thread: threading.Thread | None = None
 
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
@@ -775,7 +776,7 @@ def code_stamp() -> float:
 SHUTDOWN: dict[str, Any] = {}
 
 
-def create_app(workspace_dir: Optional[Path] = None) -> Flask:
+def create_app(workspace_dir: Path | None = None) -> Flask:
     if workspace_dir is None:
         workspace_dir = get_config().workspace_dir
     log_path = workspace_dir / "activity.log"
@@ -834,8 +835,10 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
     heartbeat_thread.start()
     def _remove_heartbeat() -> None:
         heartbeat_stop.set()
-        try: heartbeat_path.unlink()
-        except OSError: pass
+        try:
+            heartbeat_path.unlink()
+        except OSError:
+            pass
     import atexit as _atexit
     _atexit.register(_remove_heartbeat)
 
@@ -921,10 +924,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
         ``{available: false}`` when no PcbLib is open (or Altium is
         unreachable), so the panel can show a hint instead of an error.
         """
-        from ..design.footprint_policy import (
-            audit_footprint_library,
-            plan_footprint_fixes,
-        )
+        from ..design.footprint_policy import audit_footprint_library, plan_footprint_fixes
 
         footprints: list = []
         library_path = None
@@ -998,6 +998,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
     def usage_stats() -> Response:
         """Estimated tokens and time per tool (diag/usage)."""
         from flask import request
+
         from eda_agent.diag import usage
         try:
             days = max(1, min(int(request.args.get("days", 7)), 90))
@@ -1038,10 +1039,8 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
         # source of truth for which audits run, in what order, with what
         # severity).
         try:
-            from ..tools.review import (
-                LINT_SEVERITY as _LINT_SEVERITY,
-                LINT_AUDIT_LIST as _LINT_AUDIT_LIST,
-            )
+            from ..tools.review import LINT_AUDIT_LIST as _LINT_AUDIT_LIST
+            from ..tools.review import LINT_SEVERITY as _LINT_SEVERITY
         except ImportError:  # the review tools are optional to the dashboard
             _LINT_SEVERITY = {}
             _LINT_AUDIT_LIST = []
@@ -1085,9 +1084,9 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
         # LINT_AUDIT_LIST because the call shape differs.
         try:
             from eda_agent.tools.audit import (
-                find_unconnected_ic_pins_from_bom,
-                find_pin_net_name_mismatches_from_bom,
                 find_missing_decoupling_from_bom,
+                find_pin_net_name_mismatches_from_bom,
+                find_unconnected_ic_pins_from_bom,
             )
             bom = _bridge_call("project.get_bom",
                                 {"limit": "5000"}, timeout=20)
@@ -1459,6 +1458,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
         """The board in front as the Layout tab draws it, shaped like
         /api/live: ``since`` the version the page has gives ``unchanged``."""
         from flask import request as _req
+
         from .cockpit import get_cockpit
         cockpit = get_cockpit()
         cockpit.touch()
@@ -1488,6 +1488,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
         teardrops, repour, drc) and its ``args``. Only on the board the page
         shows, while it is in front; one action at a time."""
         from flask import request as _req
+
         from .board_actions import after, get_runner, plan
         from .cockpit import get_cockpit
         body = _req.get_json(silent=True) or {}
@@ -1528,6 +1529,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
         """Pin the cockpit to one board (``file``), or follow the board in
         front again (empty)."""
         from flask import request as _req
+
         from .cockpit import get_cockpit
         body = _req.get_json(silent=True) or {}
         cockpit = get_cockpit()
@@ -1550,6 +1552,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
         ``part`` selects that part and zooms to it, ``net`` highlights it.
         Never moves the focus to another document."""
         from flask import request as _req
+
         from .cockpit import get_cockpit
         body = _req.get_json(silent=True) or {}
         cockpit = get_cockpit()
@@ -1677,6 +1680,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
         """
         import asyncio
         import time as _time
+
         from flask import request as _req
 
         body = _req.get_json(silent=True) or {}
@@ -1783,7 +1787,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
             return Response(_empty_drawing_svg("no geometry returned"),
                             mimetype="image/svg+xml", status=200)
         _hot_reload_render_modules()
-        from ..render import render_sch_svg, SchRenderOptions
+        from ..render import SchRenderOptions, render_sch_svg
         svg = render_sch_svg(geom, SchRenderOptions())
         resp = Response(svg, mimetype="image/svg+xml")
         resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
@@ -1831,7 +1835,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
                             mimetype="image/svg+xml", status=200)
         try:
             _hot_reload_render_modules()
-            from ..render import render_pcb_svg, PcbRenderOptions
+            from ..render import PcbRenderOptions, render_pcb_svg
             no_legend = _req.args.get("nolegend", "").strip() in (
                 "1", "true", "yes")
             # ?view=bottom requests the bottom-side render: top-side
@@ -1908,8 +1912,10 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
                 py = float(p.get("y") or 0)
                 hw = float(p.get("x_size") or 0) / 2.0
                 hh = float(p.get("y_size") or 0) / 2.0
-                xmn = min(xmn, px - hw); xmx = max(xmx, px + hw)
-                ymn = min(ymn, py - hh); ymx = max(ymx, py + hh)
+                xmn = min(xmn, px - hw)
+                xmx = max(xmx, px + hw)
+                ymn = min(ymn, py - hh)
+                ymx = max(ymx, py + hh)
             w = xmx - xmn
             h = ymx - ymn
             return (max(w, h), min(w, h), len(pads))
@@ -2040,7 +2046,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
             trace_path = workspace_dir / "bridge_trace.log"
             if trace_path.exists():
                 short = rid[:8]
-                with open(trace_path, "r", encoding="utf-8", errors="replace") as f:
+                with open(trace_path, encoding="utf-8", errors="replace") as f:
                     for line in f:
                         if short in line:
                             trace_lines.append(line.rstrip())
@@ -2062,7 +2068,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
     live_root = workspace_dir / "live"
     live_cache: dict[str, Any] = {}
 
-    def _live_doc() -> Optional[dict]:
+    def _live_doc() -> dict | None:
         """The latest board.json, parsed once per change on disk.
 
         A read that fails while the file is being replaced serves the last
@@ -2090,6 +2096,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
         once a second does not resend the board.
         """
         from flask import request as _req
+
         from ..design import live
         progress = live.read_progress(live_root)
         doc = _live_doc()
@@ -2112,6 +2119,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
         the page's own means the log was cleared and the page starts over.
         """
         from flask import request as _req
+
         from ..design import live
         since = max(0, _req.args.get("since", default=0, type=int) or 0)
         rows = live.decisions(0, root=live_root, limit=10 ** 9)
@@ -2158,7 +2166,7 @@ def create_app(workspace_dir: Optional[Path] = None) -> Flask:
 # CLI entry
 # ---------------------------------------------------------------------------
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="eda-agent dashboard",
         description="Local web dashboard for the EDA Agent MCP bridge.",
@@ -2187,13 +2195,16 @@ def main(argv: Optional[list[str]] = None) -> int:
     # on the next start.
     from ..config import get_config as _get_cfg
     pid_path = (args.workspace or _get_cfg().workspace_dir) / "dashboard.pid"
-    import os as _os, atexit
+    import atexit
+    import os as _os
     try:
         pid_path.parent.mkdir(parents=True, exist_ok=True)
         pid_path.write_text(str(_os.getpid()), encoding="utf-8")
         def _remove_pid():
-            try: pid_path.unlink()
-            except OSError: pass
+            try:
+                pid_path.unlink()
+            except OSError:
+                pass
         atexit.register(_remove_pid)
     except OSError as e:
         logger.warning("could not write dashboard PID file (%s): %s",
@@ -2205,8 +2216,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     # we don't get the "development server -- do not use in production"
     # warning. For a local single-user dashboard the warning is just
     # noise. threaded=True so SSE doesn't lock out other requests.
-    from werkzeug.serving import make_server
     import logging as _log
+
+    from werkzeug.serving import make_server
     _log.getLogger("werkzeug").setLevel(_log.WARNING)
     srv = make_server(args.host, args.port, app, threaded=True)
     try:

@@ -35,7 +35,7 @@ def _code(unit: str) -> str:
 
 def _strip(body: str) -> str:
     return re.sub(r"'(?:''|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.S)
+                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 def _routine(name: str) -> str:
@@ -75,7 +75,7 @@ def test_rows_lists_and_routes_project_part():
 
 
 def test_the_field_table():
-    spec = re.search(r"Result := '([^;]*);", _routine("AmxSpec"), re.S)[0]
+    spec = re.search(r"Result := '([^;]*);", _routine("AmxSpec"), re.DOTALL)[0]
     spec = "".join(re.findall(r"'([^']*)'", spec))
     fields = dict(f.split(":", 1) for f in spec.split("|"))
     assert list(fields)[:4] == ["id", "sheet", "x", "y"]

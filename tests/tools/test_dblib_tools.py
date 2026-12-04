@@ -15,8 +15,8 @@ import pytest
 
 from eda_agent.library_db import redact_connection_text, redact_reply
 from eda_agent.tools import library as library_module
-from tests.support import fake_mcp_into
 from tests.pascal.test_dblib_pascal_helpers import REDACTION_CASES
+from tests.support import fake_mcp_into
 
 OPEN_LIB = r"C:\libs\Passives.SchLib"
 DBLIB = r"C:\libs\Company.DbLib"

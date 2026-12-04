@@ -20,7 +20,7 @@ import json
 import re
 import uuid
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from .units import MM_PER_MIL
 
@@ -29,8 +29,8 @@ class ExportFailed(ValueError):
     """Altium did not export the footprint; the message says why."""
 
 
-def _mils(text: str) -> Optional[float]:
-    m = re.fullmatch(r"\s*(-?[\d.]+(?:E[-+]?\d+)?)\s*(mil|mm)?\s*", text or "", re.I)
+def _mils(text: str) -> float | None:
+    m = re.fullmatch(r"\s*(-?[\d.]+(?:E[-+]?\d+)?)\s*(mil|mm)?\s*", text or "", re.IGNORECASE)
     if not m:
         return None
     value = float(m.group(1))
@@ -94,7 +94,7 @@ def model_files(export: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         text = re.sub(r"\s+", "", str(entry.get("FILE") or ""))
         try:
-            data: Optional[bytes] = base64.b64decode(text, validate=True)
+            data: bytes | None = base64.b64decode(text, validate=True)
         except (binascii.Error, ValueError):
             data = None
         out.append({"name": str(entry.get("FILENAME") or ""),
@@ -115,7 +115,7 @@ def _safe_name(name: str, index: int) -> str:
 
 
 async def extract_models(bridge, library_path: str, out_dir: str | Path, *,
-                         footprints: list[str], names: Optional[list[str]] = None,
+                         footprints: list[str], names: list[str] | None = None,
                          overwrite: bool = False,
                          per_footprint_directory: bool = False) -> dict[str, Any]:
     """Write the original files of the embedded models the footprints use.
@@ -173,4 +173,4 @@ async def extract_models(bridge, library_path: str, out_dir: str | Path, *,
             "not_found": missing}
 
 
-__all__ = ["ExportFailed", "read_export", "body_models", "model_files", "extract_models"]
+__all__ = ["ExportFailed", "body_models", "extract_models", "model_files", "read_export"]

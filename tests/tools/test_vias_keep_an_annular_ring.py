@@ -39,7 +39,7 @@ def _routine(code: str, name: str) -> str:
     end = re.search(r"(?m)^End;", code[start.start():])
     body = code[start.start():start.start() + end.end()]
     return re.sub(r"'(?:(?:'')|[^'])*'|\{[^}]*\}|//[^\n]*",
-                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.S)
+                  lambda m: m[0] if m[0].startswith("'") else " ", body, flags=re.DOTALL)
 
 
 def _fpc():
@@ -119,9 +119,8 @@ def test_no_setter_branch_reports_a_write_it_did_not_make():
     silent = []
     for a, b in zip(starts, starts[1:] + [len(setter)]):
         branch = setter[a:b]
-        if "Oid =" in branch or "Oid <>" in branch:
-            if "Matched := False" not in branch:
-                silent.append(re.search(r"PropName = '(\w+)'", branch).group(1))
+        if ("Oid =" in branch or "Oid <>" in branch) and "Matched := False" not in branch:
+            silent.append(re.search(r"PropName = '(\w+)'", branch).group(1))
     assert silent == [], f"branches that succeed on a type they do not write: {silent}"
 
 

@@ -34,10 +34,7 @@ import hmac
 import json
 import urllib.parse
 
-from eda_agent.libimport.providers._distributor import (
-    DistributorProvider,
-    first_string,
-)
+from eda_agent.libimport.providers._distributor import DistributorProvider, first_string
 from eda_agent.libimport.providers.base import PartHit
 
 __all__ = [

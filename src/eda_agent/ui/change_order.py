@@ -60,7 +60,7 @@ def library_on_the_way():
 #: "Add Components(5)" and the buttons.
 _NOT_A_LINE = re.compile(
     r"Engineering Change|^Order\b|^Modifications|Affected Object|Validate Changes|"
-    r"Execute Changes|Only Show Errors|\(\w{1,3}\)\s*$", re.I)
+    r"Execute Changes|Only Show Errors|\(\w{1,3}\)\s*$", re.IGNORECASE)
 
 #: Control characters OCR reads out of the status icons.
 _CONTROL = re.compile(r"[\x00-\x1f]")

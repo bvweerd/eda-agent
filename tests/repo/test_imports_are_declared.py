@@ -41,7 +41,7 @@ def _declared() -> set[str]:
     specs = list(project["dependencies"])
     for extra in project.get("optional-dependencies", {}).values():
         specs += extra
-    return {re.split(r"[<>=!~;\[ ]", s, 1)[0].strip().lower() for s in specs}
+    return {re.split(r"[<>=!~;\[ ]", s, maxsplit=1)[0].strip().lower() for s in specs}
 
 
 def _imported() -> dict[str, str]:

@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.design.plan_stats import summarize_plan
 from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet
+from eda_agent.design.plan_stats import summarize_plan
 
 
 def _net(name, pins, **kw):

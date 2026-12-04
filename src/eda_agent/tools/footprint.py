@@ -22,7 +22,7 @@ from __future__ import annotations
 import asyncio
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..config import get_config
 
@@ -165,7 +165,7 @@ def register_footprint_tools(mcp):
                                         view: str = "top",
                                         dpi: int = 400,
                                         names_page: int = 0,
-                                        names_region: Optional[list[float]] = None,
+                                        names_region: list[float] | None = None,
                                         names_view: str = "") -> dict[str, Any]:
         """Set the land-pattern figure beside the lands a package builds,
         to compare them by eye before the footprint is drawn.
@@ -208,8 +208,16 @@ def register_footprint_tools(mcp):
         from ..design.landpattern.builder import build_footprint
         from ..design.landpattern.check import read_package
         from ..design.landpattern.compare_figure import (
-            axis_names, built_values, check_ball_names, compared_id, draw_lands,
-            grid_named, land_outlines, names_in_figure, side_by_side)
+            axis_names,
+            built_values,
+            check_ball_names,
+            compared_id,
+            draw_lands,
+            grid_named,
+            land_outlines,
+            names_in_figure,
+            side_by_side,
+        )
         from ..design.landpattern.spec import SpecError
 
         names_view = names_view or view
@@ -319,7 +327,7 @@ def register_footprint_tools(mcp):
                                        rotation: float = 0.0,
                                        offset_x: float = 0.0,
                                        offset_y: float = 0.0,
-                                       courtyard: Optional[list[float]] = None,
+                                       courtyard: list[float] | None = None,
                                        tolerance: float = 0.1,
                                        png_path: str = "") -> dict[str, Any]:
         """Check which way round a STEP model sits on a footprint, without
@@ -378,7 +386,7 @@ def register_footprint_tools(mcp):
     @mcp.tool()
     async def footprint_compare_pinout(path: str, page: int,
                                        pads: list[dict[str, Any]],
-                                       region: Optional[list[float]] = None,
+                                       region: list[float] | None = None,
                                        view: str = "top",
                                        dpi: int = 300) -> dict[str, Any]:
         """Check that every pad NUMBER sits where the datasheet's
@@ -505,8 +513,14 @@ def register_footprint_tools(mcp):
         if (raw_dims or raw_numbers) and not report["errors"]:
             from ..design.landpattern.builder import build_footprint
             from ..design.landpattern.drawing_dims import (
-                body_box, check_dims, outlines_of, read_dims, read_not_built,
-                read_numbers, unplaced_numbers)
+                body_box,
+                check_dims,
+                outlines_of,
+                read_dims,
+                read_not_built,
+                read_numbers,
+                unplaced_numbers,
+            )
             not_built: list[dict[str, Any]] = []
             try:
                 dims = read_dims(raw_dims)

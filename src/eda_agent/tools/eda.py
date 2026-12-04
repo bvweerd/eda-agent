@@ -11,13 +11,13 @@ error family).
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ..core.backends import BackendUnavailableError, resolve_backend
 from ..core.review_engine import review_snapshot
 
 
-async def _snapshot(backend: Optional[str]):
+async def _snapshot(backend: str | None):
     """Resolve the backend and pull its snapshot, or return a reason string."""
     be = None
     try:
@@ -39,7 +39,7 @@ async def _snapshot(backend: Optional[str]):
 def register_eda_tools(mcp) -> None:
 
     @mcp.tool()
-    async def review_design(backend: Optional[str] = None) -> dict[str, Any]:
+    async def review_design(backend: str | None = None) -> dict[str, Any]:
         """EDA-agnostic design review of the open board.
 
         Runs the same netlist-level review regardless of the active EDA
@@ -57,7 +57,7 @@ def register_eda_tools(mcp) -> None:
         return review_snapshot(snap)
 
     @mcp.tool()
-    async def get_board_info(backend: Optional[str] = None) -> dict[str, Any]:
+    async def get_board_info(backend: str | None = None) -> dict[str, Any]:
         """Object counts and net-class summary for the open board, from the
         active backend (or the one named by ``backend``)."""
         snap, reason = await _snapshot(backend)
@@ -71,7 +71,7 @@ def register_eda_tools(mcp) -> None:
         return out
 
     @mcp.tool()
-    async def list_components(backend: Optional[str] = None) -> dict[str, Any]:
+    async def list_components(backend: str | None = None) -> dict[str, Any]:
         """Every component on the open board (reference, value, footprint,
         kind), from the active backend (or the one named by ``backend``)."""
         snap, reason = await _snapshot(backend)
@@ -87,7 +87,7 @@ def register_eda_tools(mcp) -> None:
         return out
 
     @mcp.tool()
-    async def run_drc(backend: Optional[str] = None) -> dict[str, Any]:
+    async def run_drc(backend: str | None = None) -> dict[str, Any]:
         """Run geometric design-rule check (DRC) on the open board.
 
         Dispatches to the active backend: Altium runs its native DRC; KiCad
@@ -107,7 +107,7 @@ def register_eda_tools(mcp) -> None:
             return {"ok": False, "reason": f"{who} DRC failed: {e}"}
 
     @mcp.tool()
-    async def run_erc(backend: Optional[str] = None) -> dict[str, Any]:
+    async def run_erc(backend: str | None = None) -> dict[str, Any]:
         """Run the schematic Electrical Rules Check (ERC) on the open design.
 
         Dispatches to the active backend: Altium runs its native ERC; KiCad runs
@@ -126,7 +126,7 @@ def register_eda_tools(mcp) -> None:
             return {"ok": False, "reason": f"{who} ERC failed: {e}"}
 
     @mcp.tool()
-    async def list_nets(backend: Optional[str] = None) -> dict[str, Any]:
+    async def list_nets(backend: str | None = None) -> dict[str, Any]:
         """Every net on the open board with pin count and class (power / ground
         / signal), from the active backend (or the one named by ``backend``)."""
         snap, reason = await _snapshot(backend)

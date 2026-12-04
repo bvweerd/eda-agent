@@ -25,10 +25,10 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Iterable, Optional
 
 STAGES = ("feasibility", "prototype", "evt", "dvt", "pvt")
 DONE = "production"
@@ -69,7 +69,7 @@ class Check:
     done_when: str
     tools: tuple[str, ...] = ()   # in the order to call them
     required: bool = True         # False: reported, never holds the stage
-    good_for_days: Optional[int] = 30   # None: a fact that does not age
+    good_for_days: int | None = 30   # None: a fact that does not age
 
     @property
     def stage(self) -> str:
@@ -283,7 +283,7 @@ class Answer:
 @dataclass
 class Line:
     check: Check
-    answer: Optional[Answer] = None
+    answer: Answer | None = None
     ignored_because: str = ""     # empty when the answer counts
 
     @property
@@ -311,7 +311,7 @@ class StageReview:
         return [line for line in self.lines if line.holding]
 
     def tally(self) -> dict[str, int]:
-        counts = {o: 0 for o in OUTCOMES}
+        counts = dict.fromkeys(OUTCOMES, 0)
         for line in self.lines:
             counts[line.outcome] += 1
         return counts
@@ -332,7 +332,7 @@ class StageReview:
 
 
 def review(stage: str, answers: Iterable[Answer], revision: str = "",
-           today: Optional[datetime] = None) -> StageReview:
+           today: datetime | None = None) -> StageReview:
     """One stage scored against the latest answer to each of its checks."""
     today = today or datetime.now()
     latest: dict[str, Answer] = {}
@@ -354,7 +354,7 @@ def review(stage: str, answers: Iterable[Answer], revision: str = "",
 
 
 def standing(answers: Iterable[Answer], revision: str = "",
-             today: Optional[datetime] = None) -> tuple[str, list[StageReview]]:
+             today: datetime | None = None) -> tuple[str, list[StageReview]]:
     """The stage a product is in: the first one that does not clear."""
     given = list(answers)
     reviews = [review(s, given, revision, today) for s in STAGES]
@@ -376,7 +376,7 @@ class Ledger:
         self.path = Path(path)
 
     def add(self, key: str, outcome: str, source: str = "", detail: str = "",
-            revision: str = "", when: Optional[datetime] = None) -> Answer:
+            revision: str = "", when: datetime | None = None) -> Answer:
         if key not in CHECKS:
             raise ValueError(f"no check {key!r}; design_phase_gate lists a stage's checks")
         if outcome not in OUTCOMES:

@@ -44,6 +44,7 @@ def test_a_model_is_written_without_importing_cadquery_here(tmp_path):
     import sys
 
     import pytest
+
     from eda_agent.design import models3d
 
     if not models3d._has_cadquery():

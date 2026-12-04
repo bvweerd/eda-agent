@@ -19,14 +19,12 @@ NDA scope: only the current plan's topology and part values.
 
 from __future__ import annotations
 
-from typing import Optional
-
 from eda_agent.design.plan import DesignPlan
 from eda_agent.design.plan_erc import ErcIssue
 from eda_agent.design.value_parser import try_parse_value
 
 
-def _values_equal(a: str, b: str, *, rel: float = 1e-3) -> Optional[bool]:
+def _values_equal(a: str, b: str, *, rel: float = 1e-3) -> bool | None:
     """True/False if both strings parse (equal within ``rel``); None if either
     is missing or unparseable (then there is nothing to compare)."""
     va, vb = try_parse_value(a), try_parse_value(b)

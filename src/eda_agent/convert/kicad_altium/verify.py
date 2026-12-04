@@ -17,7 +17,8 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 from ...core.kicad_sexpr_edit import all_of, first
 from ...libimport.kicad.sexpr import loads
@@ -49,7 +50,7 @@ def _mil(v: float) -> float:
     return float(v) * MILS_PER_MM
 
 
-def _num(node: Optional[list], i: int = 1, default: float = 0.0) -> float:
+def _num(node: list | None, i: int = 1, default: float = 0.0) -> float:
     try:
         return float(node[i]) if node and len(node) > i else default
     except (TypeError, ValueError):
@@ -79,7 +80,7 @@ def expected_symbol(text: str) -> dict[str, Any]:
     node = loads(text)
     if node and node[0] == "kicad_symbol_lib":
         node = first(node, "symbol")
-    subs = [s for s in all_of(node, "symbol")]
+    subs = list(all_of(node, "symbol"))
     units = sorted({_unit_style(str(s[1]))[0] for s in subs} - {0}) or [1]
     styles = sorted({_unit_style(str(s[1]))[1] for s in subs} - {0}) or [1]
     style = styles[0]
@@ -142,7 +143,7 @@ def _symbol_art(body: list) -> dict[str, list]:
     return {"rects": rects, "segments": segments, "arcs": arcs, "texts": texts}
 
 
-def _arc_through(a, m, b) -> Optional[tuple]:
+def _arc_through(a, m, b) -> tuple | None:
     """Centre, radius and counter-clockwise start and end angles of the
     arc from a through m to b."""
     ax, ay = a

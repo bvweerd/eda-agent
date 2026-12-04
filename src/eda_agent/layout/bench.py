@@ -21,8 +21,8 @@ from __future__ import annotations
 
 import math
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from .drc import run_drc
 from .model import LayoutBoard
@@ -432,7 +432,7 @@ def hpwl(board: LayoutBoard, skip_nets: set[str] | None = None) -> float:
     estimate placement is scored on."""
     total = 0.0
     for net, pads in board.pads_by_net().items():
-        if skip_nets and net in skip_nets or len(pads) < 2:
+        if (skip_nets and net in skip_nets) or len(pads) < 2:
             continue
         xs = [p.x for p in pads]
         ys = [p.y for p in pads]

@@ -17,7 +17,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 # Each rubric item: what to look for, and which audit tool(s) measure it
 # exactly (so the agent can promote a visual suspicion to a hard finding).
 _SCHEMATIC_RUBRIC: list[dict[str, Any]] = [

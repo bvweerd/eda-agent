@@ -300,9 +300,10 @@ def _shape(payload) -> dict:
 
 
 def main() -> int:
+    from easyeda_smoke import local_build_id
+
     from eda_agent.bridge import easyeda_bridge as EB
     from eda_agent.bridge.easyeda_bridge import EasyEdaBridge
-    from easyeda_smoke import local_build_id
 
     out_path = pathlib.Path(
         os.environ.get("EDA_SWEEP_OUT", "easyeda_tool_sweep.json"))
@@ -429,7 +430,7 @@ def main() -> int:
             reply = asyncio.run(asyncio.wait_for(fn(), timeout=25))
             results[name] = classify(
                 reply, round(time.time() - started, 2), name)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             results[name] = {"verdict": "timeout",
                              "seconds": round(time.time() - started, 2)}
         except Exception as exc:                       # noqa: BLE001

@@ -53,7 +53,7 @@ async def run_kicad_cli_drc(cli_path: str, board_path: str) -> dict[str, Any]:
         try:
             stdout, stderr = await asyncio.wait_for(
                 proc.communicate(), timeout=_DRC_TIMEOUT)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             proc.kill()
             raise RuntimeError("kicad-cli DRC timed out") from None
 
@@ -64,7 +64,7 @@ async def run_kicad_cli_drc(cli_path: str, board_path: str) -> dict[str, Any]:
             raise RuntimeError(
                 f"kicad-cli DRC failed (exit {proc.returncode}): {msg}")
 
-        with open(report_path, "r", encoding="utf-8") as fh:
+        with open(report_path, encoding="utf-8") as fh:
             report = json.load(fh)
     finally:
         try:
@@ -104,14 +104,14 @@ async def run_kicad_cli_erc(cli_path: str, sch_path: str) -> dict[str, Any]:
         try:
             stdout, stderr = await asyncio.wait_for(
                 proc.communicate(), timeout=_DRC_TIMEOUT)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             proc.kill()
             raise RuntimeError("kicad-cli ERC timed out") from None
         if proc.returncode not in (0, 5):
             msg = (stderr or stdout or b"").decode(errors="replace").strip()
             raise RuntimeError(
                 f"kicad-cli ERC failed (exit {proc.returncode}): {msg}")
-        with open(report_path, "r", encoding="utf-8") as fh:
+        with open(report_path, encoding="utf-8") as fh:
             report = json.load(fh)
     finally:
         try:
@@ -126,8 +126,7 @@ def _normalize_erc(report: dict[str, Any], sch_path: str) -> dict[str, Any]:
     sheets = report.get("sheets", []) or []
     flat: list[dict[str, Any]] = []
     for sheet in sheets:
-        for v in sheet.get("violations", []) or []:
-            flat.append(v)
+        flat.extend(sheet.get("violations", []) or [])
     rows = []
     summary = {"error": 0, "warning": 0}
     for v in flat:

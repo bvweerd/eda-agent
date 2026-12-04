@@ -21,6 +21,7 @@ import pytest
 @pytest.fixture
 def mcp(tmp_path, monkeypatch):
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_all_tools
 
     # Point the session store at a temp workspace (tools import get_config

@@ -27,7 +27,7 @@ def _form() -> dict:
 def test_the_card_its_label_and_its_value_take_the_double_click():
     dfm = (_ALTIUM / "StatusForm.dfm").read_text(encoding="utf-8")
     for obj in ("pnl_K4", "lbl_LblStop", "lbl_ValStop"):
-        block = re.search(rf"object {obj}: \w+(.*?)\n\s*(object |end)", dfm, re.S)
+        block = re.search(rf"object {obj}: \w+(.*?)\n\s*(object |end)", dfm, re.DOTALL)
         assert block and "OnDblClick = pnl_K4DblClick" in block.group(1), obj
 
 
@@ -42,7 +42,7 @@ def test_the_double_click_toggles_between_off_and_the_configured_period():
 
 def test_always_on_is_shown_instead_of_a_countdown():
     body = _form()["ColorCountdown"]
-    assert re.search(r"If AutoShutdownMs = 0 Then\s+Begin.*?'always on'.*?Exit;", body, re.S)
+    assert re.search(r"If AutoShutdownMs = 0 Then\s+Begin.*?'always on'.*?Exit;", body, re.DOTALL)
     assert body.index("'always on'") < body.index("IdleSecToShutdown <= 30")
 
 

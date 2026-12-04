@@ -52,7 +52,7 @@ def test_every_backend_implements_the_whole_contract():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_BACKENDS))):
+    for _i, _v0 in enumerate(sorted(_BACKENDS)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         name = _v0
@@ -73,7 +73,7 @@ def test_every_backend_names_itself():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_BACKENDS))):
+    for _i, _v0 in enumerate(sorted(_BACKENDS)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         name = _v0
@@ -205,7 +205,7 @@ def test_an_unreachable_backend_raises_the_shared_error():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_BACKENDS))):
+    for _i, _v0 in enumerate(sorted(_BACKENDS)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         name = _v0

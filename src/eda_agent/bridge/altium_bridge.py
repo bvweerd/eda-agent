@@ -9,9 +9,10 @@ race that the older single-file scheme had when keep-alive pings overlapped
 user tool calls.
 """
 
+import asyncio
 import contextlib
-import functools
 import contextvars
+import functools
 import itertools
 import json
 import locale
@@ -19,15 +20,13 @@ import logging
 import os
 import re
 import sys
+import threading
 import time
 import uuid
-import asyncio
-import threading
 from concurrent.futures import ThreadPoolExecutor
-
-from pathlib import Path
-from typing import Any, Optional
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 from eda_agent.atomicfile import discard, replace_with_retry
 
@@ -37,28 +36,26 @@ from eda_agent.atomicfile import discard, replace_with_retry
 # or separate processes -- never share a filename. A file-locking primitive
 # that once guarded a single shared pointer file was removed with that
 # design.
-
 from ..config import get_config
-from .path_spelling import one_spelling
-from .process_manager import AltiumProcessManager
+from ..safety import refuse_command
 from .exceptions import (
+    AltiumCommandError,
     AltiumError,
     AltiumNotRunningError,
-    AltiumTimeoutError,
-    AltiumCommandError,
     AltiumProtocolError,
     AltiumScriptCrashError,
+    AltiumTimeoutError,
     raise_for_code,
 )
+from .path_spelling import one_spelling
+from .process_manager import AltiumProcessManager
 from .recovery import (
+    CORRUPT_RESPONSE,
+    DEAD_LOOP,
+    STUCK_HANDLER,
     recovery_guidance,
     recovery_message,
-    STUCK_HANDLER,
-    DEAD_LOOP,
-    CORRUPT_RESPONSE,
 )
-
-from ..safety import refuse_command
 
 logger = logging.getLogger("eda_agent.bridge")
 
@@ -100,7 +97,7 @@ _DIALOG_PROBE_AFTER = 1.0
 _DIALOG_PROBE_EVERY = 0.5
 
 
-def _blocking_signature(report: Optional[dict], expected: frozenset = frozenset()) -> str:
+def _blocking_signature(report: dict | None, expected: frozenset = frozenset()) -> str:
     """The dialogs blocking Altium, as one comparable string; '' if none.
 
     A dialog whose title contains one of ``expected`` is one the caller
@@ -128,7 +125,7 @@ _CALL = threading.local()
 #: inside a tool call its commands keep the turn together; background work
 #: such as the dashboard's reads waits while any session has a request.
 #: Context variables, so the marks reach the executor thread a call runs on.
-_TOOL_CALL: "contextvars.ContextVar[Optional[dict]]" = contextvars.ContextVar(
+_TOOL_CALL: "contextvars.ContextVar[dict | None]" = contextvars.ContextVar(
     "eda_tool_call", default=None)
 _BACKGROUND: "contextvars.ContextVar[bool]" = contextvars.ContextVar(
     "eda_background", default=False)
@@ -419,7 +416,7 @@ def _is_valid_wake_target(form_hwnd: int, wake_hwnd: int,
 
 
 def _find_wake_target(title_prefix: str,
-                      pid: Optional[int] = None) -> Optional[tuple[int, int]]:
+                      pid: int | None = None) -> tuple[int, int] | None:
     """Locate ``(form_hwnd, wake_hwnd)`` for Altium's MCP status window."""
     if _user32 is None or _ENUM_WINDOWS_PROC is None:
         return None
@@ -542,7 +539,7 @@ os.environ[SESSION_ENV] = _SESSION_TAG
 _SEQUENCE = itertools.count(1)
 
 
-def dialog_owner(workspace_dir: Path) -> Optional[dict[str, Any]]:
+def dialog_owner(workspace_dir: Path) -> dict[str, Any] | None:
     """Whose call raised the dialog Altium is showing, from what is on disk.
 
     The handler that raised a modal is still running, so its progress
@@ -684,7 +681,7 @@ _READ_VERBS = ("get_", "query", "count", "list", "find", "read", "export",
                "clear_highlights")
 
 
-def _wants_board_in_view(command: str, now: Optional[float] = None) -> bool:
+def _wants_board_in_view(command: str, now: float | None = None) -> bool:
     """True when the view should be fitted after ``command``.
 
     Only with ``EDA_AGENT_KEEP_BOARD_IN_VIEW`` set or Keep board in view on
@@ -768,7 +765,7 @@ class CommandResponse:
     success: bool
     protocol_version: int = 0
     data: Any = None
-    error: Optional[dict] = None
+    error: dict | None = None
     # Siblings the Pascal dispatcher appends to EVERY reply, success or
     # error: the follow-up a handler named with NoteNextStep, and a note
     # when the command moved the focused document. They were dropped here,
@@ -776,11 +773,11 @@ class CommandResponse:
     # flagged for saving, a part that could not be reached) never reached
     # a caller, and a refusal read as a bare "not found".
     next_step: str = ""
-    active_document_changed: Optional[dict] = None
+    active_document_changed: dict | None = None
     #: What became of this session's document before the command ran:
     #: ``restored`` (put back in front), ``missing`` (closed) or
     #: ``not_restored``. Absent when it was already in front.
-    session_document: Optional[dict] = None
+    session_document: dict | None = None
     #: Documents the command named that it loaded: they were not open before
     #: it (see note_opened_documents).
     opened_documents: list = field(default_factory=list)
@@ -841,7 +838,7 @@ def _actor() -> str:
     return "user" if (getattr(_CALL, "follow_front", False) or _FOLLOW.get()) else ""
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _tool_writes(name: str) -> bool:
     if not name:
         return False
@@ -858,7 +855,7 @@ def _call_writes() -> bool:
     return bool(call) and _tool_writes(str(call.get("tool") or ""))
 
 
-def _unpinned(command: str, params: Optional[dict]) -> bool:
+def _unpinned(command: str, params: dict | None) -> bool:
     return (getattr(_CALL, "follow_front", False) or _FOLLOW.get()
             or command in _UNPINNED) or (
         command == "application.get_active_document"
@@ -1035,9 +1032,9 @@ class AltiumBridge:
         #: runs; the poll loop does not stop for them. See expecting().
         self.expected_dialogs: frozenset = frozenset()
         self._attached = False
-        self._keepalive_thread: Optional[threading.Thread] = None
+        self._keepalive_thread: threading.Thread | None = None
         self._keepalive_stop = threading.Event()
-        self._attach_time: Optional[float] = None
+        self._attach_time: float | None = None
         self._detach_hint_shown = False
         # The heavy workspace prep -- pointer file, runtime config, and the
         # Pydantic-schema export -- only needs to run once. Doing it on every
@@ -1053,7 +1050,7 @@ class AltiumBridge:
         # recovery banner; steady-state healthy calls then touch no disk.
         self._stale_fault_checked = False
         # The last non-ping command and when, for the FRAME_SHOWN trace line.
-        self._last_command: Optional[tuple] = None
+        self._last_command: tuple | None = None
         # The document this session last had in front, sent with every
         # command so Altium can put it back if another session moved the
         # focus in between. Read from the session's file (SESSION_DOCS_DIR)
@@ -1065,7 +1062,7 @@ class AltiumBridge:
         self._loop_script_version = ""
         # Cached Win32 (form_hwnd, wake_hwnd) for StatusForm's off-screen
         # btn_Wake control; re-validated before every PostMessageW.
-        self._wake_target: Optional[tuple[int, int]] = None
+        self._wake_target: tuple[int, int] | None = None
         self._outdated_noted_at = 0.0
 
     @property
@@ -1388,11 +1385,10 @@ class AltiumBridge:
             self.process_manager, "STATUS_FORM_TITLE", "EDA Agent MCP")
         target = self._wake_target
         if target is not None and _is_valid_wake_target(
-                target[0], target[1], title_prefix):
-            if _post_wake(target[0], target[1]):
-                return True
+                target[0], target[1], title_prefix) and _post_wake(target[0], target[1]):
+            return True
         self._wake_target = None
-        pid: Optional[int] = None
+        pid: int | None = None
         try:
             info = self.process_manager.get_altium_info()
             if info is not None and info.pid:
@@ -1500,7 +1496,7 @@ class AltiumBridge:
         extensions = 0
         queue_extensions = 0
         poll_count = 0
-        first_appearance: Optional[float] = None
+        first_appearance: float | None = None
         parse_errors = 0
         next_dialog_probe = start + _DIALOG_PROBE_AFTER
         #: The blocking dialogs the last look saw; see _DIALOG_PROBE_EVERY.
@@ -1600,7 +1596,7 @@ class AltiumBridge:
             if ready:
                 try:
                     data = _read_response_json(response_path)
-                except (json.JSONDecodeError, IOError, UnicodeDecodeError) as e:
+                except (OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
                     parse_errors += 1
                     if parse_errors <= 3 or parse_errors % 50 == 0:
                         _trace_log(
@@ -1627,7 +1623,7 @@ class AltiumBridge:
                             f"The corrupt file was removed; retry the call. "
                             + recovery_message(CORRUPT_RESPONSE),
                             details={"recovery": recovery_guidance(CORRUPT_RESPONSE)},
-                        )
+                        ) from e
 
                     # Fall through to the deadline check so a permanently
                     # corrupt file cannot wedge us in an infinite parse loop.
@@ -1761,7 +1757,7 @@ class AltiumBridge:
                      "dialogs": probe},
         )
 
-    def _dialog_probe(self) -> Optional[dict]:
+    def _dialog_probe(self) -> dict | None:
         """What is on Altium's screen, asked WITHOUT the bridge.
 
         A silent bridge looks identical whether the polling loop is
@@ -1791,7 +1787,7 @@ class AltiumBridge:
             return None
 
     def _recover_script_crash(self, request_id: str, response_path: Path,
-                              probe: Optional[dict]) -> Optional[str]:
+                              probe: dict | None) -> str | None:
         """Clear a handler that crashed the script, and restart the loop.
 
         Only for THIS call's handler: Altium has taken the request and not
@@ -1894,7 +1890,7 @@ class AltiumBridge:
                                      details=outcome)
 
     def _clear_orphan_crash(self, request_id: str,
-                            probe: Optional[dict]) -> Optional[str]:
+                            probe: dict | None) -> str | None:
         """Answer a script error box that an EARLIER call left behind.
 
         _recover_script_crash only acts for the call whose handler crashed.
@@ -1976,7 +1972,7 @@ class AltiumBridge:
         return "continue"
 
     @staticmethod
-    def _dialog_suffix(probe: Optional[dict], owner: Optional[dict] = None) -> str:
+    def _dialog_suffix(probe: dict | None, owner: dict | None = None) -> str:
         """One sentence naming what is blocking, for the timeout text."""
         if not probe:
             return ""
@@ -2184,8 +2180,8 @@ class AltiumBridge:
     def send_command(
         self,
         command: str,
-        params: Optional[dict[str, Any]] = None,
-        timeout: Optional[float] = None,
+        params: dict[str, Any] | None = None,
+        timeout: float | None = None,
     ) -> Any:
         refusal = refuse_command(command, params)
         if refusal is not None:
@@ -2212,8 +2208,8 @@ class AltiumBridge:
     async def send_command_async(
         self,
         command: str,
-        params: Optional[dict[str, Any]] = None,
-        timeout: Optional[float] = None,
+        params: dict[str, Any] | None = None,
+        timeout: float | None = None,
     ) -> Any:
         # An item of a bulk call: its request waits with the others' and
         # goes to Altium in one bulk request. See bridge/bulk.py.
@@ -2237,7 +2233,7 @@ class AltiumBridge:
 
     async def ensure_target_async(self, target_document: str = "",
                                   target_project: str = "",
-                                  timeout: Optional[float] = None) -> dict:
+                                  timeout: float | None = None) -> dict:
         """Put the document a tool call names in front before the tool runs (#491).
 
         Altium's Ensure (EnsureTarget in StatusForm.pas, #428) opens the
@@ -2285,7 +2281,7 @@ class AltiumBridge:
         self,
         command: str,
         items: list,
-        timeout: Optional[float] = None,
+        timeout: float | None = None,
         keep_going: bool = False,
     ) -> list:
         """Run one command for many items in ONE request, and so in one
@@ -2339,8 +2335,8 @@ class AltiumBridge:
     async def send_command_direct(
         self,
         command: str,
-        params: Optional[dict[str, Any]] = None,
-        timeout: Optional[float] = None,
+        params: dict[str, Any] | None = None,
+        timeout: float | None = None,
     ) -> Any:
         """Send one request now, collector or not."""
         refusal = refuse_command(command, params)
@@ -2386,7 +2382,7 @@ class AltiumBridge:
         except Exception:  # any failure is the answer: Altium did not reply
             return False
 
-    def ping_with_version(self) -> Optional[dict[str, Any]]:
+    def ping_with_version(self) -> dict[str, Any] | None:
         try:
             result = self.send_command("application.ping", timeout=3.0)
         except Exception:  # any failure is the answer: Altium did not reply
@@ -2398,17 +2394,17 @@ class AltiumBridge:
         return None
 
 
-_bridge: Optional[AltiumBridge] = None
+_bridge: AltiumBridge | None = None
 
 #: Tests set this to a callable returning a stand-in bridge. Every tool
 #: asks get_bridge, so one setting reaches all of them wherever they live;
 #: replacing get_bridge per module tied each test to the file its tool
 #: happened to be in.
-_factory: Optional[Any] = None
+_factory: Any | None = None
 
 #: Opens what the Altium panel's link file asks for; set by the server
 #: (web.help.open_link_file), which the bridge must not import.
-link_opener: Optional[Any] = None
+link_opener: Any | None = None
 
 
 def get_bridge() -> AltiumBridge:

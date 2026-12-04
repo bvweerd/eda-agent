@@ -23,14 +23,8 @@ import urllib.error
 
 import pytest
 
-from eda_agent.libimport.providers._distributor import (
-    DistributorProvider,
-    first_string,
-)
-from eda_agent.libimport.providers.base import (
-    ProviderError,
-    ProviderUnavailable,
-)
+from eda_agent.libimport.providers._distributor import DistributorProvider, first_string
+from eda_agent.libimport.providers.base import ProviderError, ProviderUnavailable
 from eda_agent.libimport.providers.distributors import (
     DigiKeyProvider,
     Element14Provider,

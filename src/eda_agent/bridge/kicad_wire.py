@@ -15,11 +15,11 @@ module knows only the wire format.
 from __future__ import annotations
 
 import struct
-from typing import Iterable, Optional, Union
+from collections.abc import Iterable
 
 VARINT, FIXED64, BYTES, FIXED32 = 0, 1, 2, 5
 
-Value = Union[int, bytes]
+Value = int | bytes
 
 
 def encode_varint(n: int) -> bytes:
@@ -60,13 +60,14 @@ class Message:
     """One protobuf message as an ordered list of [number, wire type, value]."""
 
     __slots__ = ("fields",)
+    __hash__ = None  # type: ignore[assignment]  # fields change; equal is not stable
 
-    def __init__(self, fields: Optional[list] = None):
+    def __init__(self, fields: list | None = None):
         self.fields: list[list] = fields if fields is not None else []
 
     # -- wire ---------------------------------------------------------------
     @classmethod
-    def decode(cls, data: bytes) -> "Message":
+    def decode(cls, data: bytes) -> Message:
         fields: list[list] = []
         pos = 0
         while pos < len(data):
@@ -103,7 +104,7 @@ class Message:
                 out += value
         return bytes(out)
 
-    def copy(self) -> "Message":
+    def copy(self) -> Message:
         return Message([list(f) for f in self.fields])
 
     # -- reading ------------------------------------------------------------
@@ -150,16 +151,16 @@ class Message:
         values = self.raw(num)
         return values[-1] if values else b""
 
-    def msg(self, num: int) -> Optional["Message"]:
+    def msg(self, num: int) -> Message | None:
         """The sub-message in field ``num``, or None when it is absent."""
         values = self.raw(num)
         return Message.decode(values[-1]) if values else None
 
-    def msgs(self, num: int) -> list["Message"]:
+    def msgs(self, num: int) -> list[Message]:
         return [Message.decode(v) for v in self.raw(num)]
 
     # -- writing ------------------------------------------------------------
-    def _put(self, num: int, wire: int, value: Value) -> "Message":
+    def _put(self, num: int, wire: int, value: Value) -> Message:
         for f in self.fields:
             if f[0] == num:
                 f[1], f[2] = wire, value
@@ -169,36 +170,36 @@ class Message:
         self.fields.sort(key=lambda g: g[0])  # stable: repeated fields keep order
         return self
 
-    def remove(self, num: int) -> "Message":
+    def remove(self, num: int) -> Message:
         self.fields = [f for f in self.fields if f[0] != num]
         return self
 
-    def set_int(self, num: int, value: int) -> "Message":
+    def set_int(self, num: int, value: int) -> Message:
         return self._put(num, VARINT, int(value))
 
-    def set_bool(self, num: int, value: bool) -> "Message":
+    def set_bool(self, num: int, value: bool) -> Message:
         return self._put(num, VARINT, 1 if value else 0)
 
-    def set_double(self, num: int, value: float) -> "Message":
+    def set_double(self, num: int, value: float) -> Message:
         return self._put(num, FIXED64, struct.pack("<d", float(value)))
 
-    def set_str(self, num: int, value: str) -> "Message":
+    def set_str(self, num: int, value: str) -> Message:
         return self._put(num, BYTES, str(value).encode("utf-8"))
 
-    def set_bytes(self, num: int, value: bytes) -> "Message":
+    def set_bytes(self, num: int, value: bytes) -> Message:
         return self._put(num, BYTES, bytes(value))
 
-    def set_msg(self, num: int, value: "Message") -> "Message":
+    def set_msg(self, num: int, value: Message) -> Message:
         return self._put(num, BYTES, value.encode())
 
-    def set_msgs(self, num: int, values: Iterable["Message"]) -> "Message":
+    def set_msgs(self, num: int, values: Iterable[Message]) -> Message:
         self.remove(num)
         for v in values:
             self.fields.append([num, BYTES, v.encode()])
         self.fields.sort(key=lambda g: g[0])
         return self
 
-    def set_ints(self, num: int, values: Iterable[int]) -> "Message":
+    def set_ints(self, num: int, values: Iterable[int]) -> Message:
         """A repeated integer field, packed as proto3 sends it."""
         self.remove(num)
         packed = b"".join(encode_varint(int(v)) for v in values)

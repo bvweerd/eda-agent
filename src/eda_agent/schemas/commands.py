@@ -20,7 +20,6 @@ from pydantic import BaseModel, Field
 from .registry import register_command
 from .scope import ScopeSchema
 
-
 # ---------------------------------------------------------------------------
 # application.*
 # ---------------------------------------------------------------------------

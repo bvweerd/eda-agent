@@ -4,12 +4,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 
 def register_length_units_tools(mcp) -> None:
     @mcp.tool()
-    async def length_units(to: Optional[str] = None) -> dict[str, Any]:
+    async def length_units(to: str | None = None) -> dict[str, Any]:
         """Read, or set, the unit this session gives and reads lengths in.
 
         One rule on every tool: a length whose name has no unit (x,

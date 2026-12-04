@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Optional
 
 from eda_agent.design.plan import DesignPlan
 from eda_agent.design.value_parser import format_value, try_parse_value
@@ -37,7 +36,7 @@ class MotifDescription:
     params: dict[str, float] = field(default_factory=dict)
 
 
-def _v(value_of: dict[str, str], match, pattern_name: str) -> Optional[float]:
+def _v(value_of: dict[str, str], match, pattern_name: str) -> float | None:
     ref = match.host_refdes(pattern_name)
     if ref is None:
         return None

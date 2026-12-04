@@ -13,7 +13,6 @@ ResolveLayerId on it, may call it.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from tests.repo.test_pas_constants_declared import _build_files, _code
 

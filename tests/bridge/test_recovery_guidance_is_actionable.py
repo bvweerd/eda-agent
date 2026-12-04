@@ -78,7 +78,7 @@ def test_the_relaunch_step_names_a_procedure_that_exists():
         text = path.read_text(encoding="utf-8", errors="replace")
         declared = re.search(
             r"^\s*(?:Procedure|Function)\s+" + re.escape(proc) + r"\b",
-            text, re.M | re.I)
+            text, re.MULTILINE | re.IGNORECASE)
         assert declared, (
             f"recovery tells the user to run {proc} from {filename}, but "
             f"{filename} declares no such routine. Someone renamed the "

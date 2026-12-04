@@ -19,12 +19,7 @@ to make missing preconditions hard-fail (CI mode).
 import pytest
 
 from eda_agent.bridge.altium_bridge import PROTOCOL_VERSION
-from eda_agent.bridge.exceptions import (
-    AltiumCommandError,
-    PreconditionError,
-    InvalidParameterError,
-)
-
+from eda_agent.bridge.exceptions import InvalidParameterError, PreconditionError
 
 # ---------------------------------------------------------------------------
 # Protocol-level contracts

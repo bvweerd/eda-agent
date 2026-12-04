@@ -14,7 +14,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Optional
 
 import numpy as np
 from PIL import Image
@@ -137,7 +136,7 @@ def _esd_mat(n: int, size_mm: float, rng) -> tuple[np.ndarray, np.ndarray]:
     return rgb, 128 + 50 * pebble + 10 * scuffs
 
 
-def _photo(n: int, size_mm: float, b: "Backdrop") -> tuple[np.ndarray, np.ndarray]:
+def _photo(n: int, size_mm: float, b: Backdrop) -> tuple[np.ndarray, np.ndarray]:
     """The user's photo tiled over the surface at its real size, every
     other tile mirrored so no seam shows; its relief from its shading."""
     img = Image.open(b.image).convert("RGB")
@@ -161,7 +160,8 @@ def _desk(n: int, size_mm: float, rng) -> tuple[np.ndarray, np.ndarray]:
     from PIL import ImageDraw
 
     px = n / size_mm
-    cells = lambda along, across: (max(2, int(size_mm / across)), max(2, int(size_mm / along)))
+    def cells(along, across):
+        return (max(2, int(size_mm / across)), max(2, int(size_mm / along)))
     pores = Image.new("L", (n, n), 0)
     draw = ImageDraw.Draw(pores)
     # Rows of pores across the grain, unevenly spaced.
@@ -208,7 +208,7 @@ def _desk(n: int, size_mm: float, rng) -> tuple[np.ndarray, np.ndarray]:
 
 
 @lru_cache(maxsize=4)
-def texture(b: Backdrop, size_mm: float, n: int = 4096) -> Optional[tuple[int, int, bytes, bytes]]:
+def texture(b: Backdrop, size_mm: float, n: int = 4096) -> tuple[int, int, bytes, bytes] | None:
     """The surface as a texture (w, h, rgba, params), or None if plain."""
     rng = np.random.default_rng(7)
     if b.image:

@@ -16,7 +16,6 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Optional
 
 from .noconsole import no_window
 
@@ -35,7 +34,7 @@ _CHECKOUT = Path(__file__).resolve().parents[2] / "extensions" / "easyeda"
 _PACKAGED = Path(__file__).resolve().parent / "easyeda_extension"
 
 
-def source_dir() -> Optional[Path]:
+def source_dir() -> Path | None:
     """The extension source: the checkout's, else the wheel's, else None."""
     for candidate in (_CHECKOUT, _PACKAGED):
         if (candidate / "main.js").is_file():
@@ -43,7 +42,7 @@ def source_dir() -> Optional[Path]:
     return None
 
 
-def is_packaged(path: Optional[Path] = None) -> bool:
+def is_packaged(path: Path | None = None) -> bool:
     """Whether ``path`` (default the source in use) is the wheel's copy."""
     path = source_dir() if path is None else path
     return path is not None and path.resolve() == _PACKAGED.resolve()
@@ -56,7 +55,7 @@ def default_build_dir() -> Path:
     return _default_workspace_dir().parent / "easyeda-extension"
 
 
-def build(out_dir: Optional[str] = None) -> tuple[int, str]:
+def build(out_dir: str | None = None) -> tuple[int, str]:
     """Build the .eext and return ``(exit code, message)``.
 
     A checkout builds in place, as ``python extensions/easyeda/build.py``

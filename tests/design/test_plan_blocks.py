@@ -7,11 +7,7 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.design.plan import DesignPlan
-from eda_agent.design.plan_blocks import (
-    BLOCK_SPECS,
-    add_block,
-    describe_blocks,
-)
+from eda_agent.design.plan_blocks import BLOCK_SPECS, add_block, describe_blocks
 
 
 def _base_plan() -> DesignPlan:
@@ -512,7 +508,7 @@ def test_mosfet_custom_fet_pins():
         "control_net": "GPIO", "load_net": "RELAY_LO", "ground_net": "GND",
         "lib_ref_r": "RES", "lib_ref_fet": "FET", "pulldown": False,
         "fet_pins": ["1", "2", "3"]})   # gate, drain, source
-    fet_q = next(p for p in res.plan.parts if p.refdes == "Q1")
+    next(p for p in res.plan.parts if p.refdes == "Q1")
     gnd = next(n for n in res.plan.nets if n.name == "GND")
     assert any(p.refdes == "Q1" and p.pin == "3" for p in gnd.pins)  # source
 

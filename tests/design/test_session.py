@@ -8,14 +8,7 @@ from datetime import datetime
 
 import pytest
 
-from eda_agent.design.session import (
-    STAGES,
-    STATUS_BLOCKED,
-    STATUS_FAILED,
-    STATUS_OK,
-    SessionJournal,
-    SessionStore,
-)
+from eda_agent.design.session import STAGES, STATUS_FAILED, STATUS_OK, SessionStore
 
 
 def _store(tmp_path):

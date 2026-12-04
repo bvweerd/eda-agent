@@ -17,7 +17,6 @@ from eda_agent.design.component_values import (
     series_mantissas,
 )
 
-
 # ---------------------------------------------------------------------------
 # E-series tables
 # ---------------------------------------------------------------------------
@@ -355,6 +354,7 @@ def test_holdup_capacitance():
 
 def test_discharge_resistor():
     import math
+
     from eda_agent.design.component_values import discharge_resistor
     # R = t / (C * ln(Vi/Vf)); 0.47 uF, 325 -> 50 V, 1 s.
     r = discharge_resistor(0.47e-6, 325, 50, 1.0)
@@ -401,7 +401,10 @@ def test_required_theta_ja():
 def test_thermal_trio_is_self_consistent():
     # The three forms invert each other.
     from eda_agent.design.component_values import (
-        junction_temperature, max_power_dissipation, required_theta_ja)
+        junction_temperature,
+        max_power_dissipation,
+        required_theta_ja,
+    )
     p = max_power_dissipation(125, 50, 25)
     assert junction_temperature(p, 50, 25) == pytest.approx(125)
     assert required_theta_ja(p, 125, 25) == pytest.approx(50)

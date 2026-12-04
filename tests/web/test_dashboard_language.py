@@ -86,7 +86,7 @@ def _page():
 def test_each_whole_sentence_has_its_key():
     """A sentence broken by inline elements is translated whole, keyed
     with {n} where each element sits, the way the page builds the key."""
-    found = re.findall(r'data-i18n="whole"[^>]*>(.*?)</(?:dd|div)>', _page(), re.S)
+    found = re.findall(r'data-i18n="whole"[^>]*>(.*?)</(?:dd|div)>', _page(), re.DOTALL)
     assert len(found) == 3, found
     labels = json.loads((_STATIC / "_labels.json").read_text(encoding="utf-8"))
     for inner in found:

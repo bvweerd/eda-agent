@@ -17,11 +17,11 @@ from __future__ import annotations
 
 import fnmatch
 import math
-from typing import Any, Optional
+from typing import Any
 
+from ...units import MILS_PER_MM
 from .plan import _clean
 from .verify import FOOTPRINT_LAYERS
-from ...units import MILS_PER_MM
 
 _TOL = 1e-3
 
@@ -72,7 +72,7 @@ def copper_layer_names(copper: list[str]) -> dict[str, str]:
 # --- outline ---------------------------------------------------------------------
 
 
-def _centre(a, m, b) -> Optional[tuple[float, float]]:
+def _centre(a, m, b) -> tuple[float, float] | None:
     ax, ay = a
     bx, by = m
     cx, cy = b
@@ -155,7 +155,7 @@ def _area(points: list[list[float]]) -> float:
                    for p, q in zip(points, points[1:] + points[:1], strict=False))) / 2
 
 
-def outline_step(board: dict[str, Any], frame: Frame) -> tuple[Optional[dict], list[str]]:
+def outline_step(board: dict[str, Any], frame: Frame) -> tuple[dict | None, list[str]]:
     """The pcb_set_board_shape call for the largest closed outline."""
     edges, shapes = _edges(board, frame)
     candidates = []
@@ -188,7 +188,7 @@ def outline_step(board: dict[str, Any], frame: Frame) -> tuple[Optional[dict], l
 # --- stack ------------------------------------------------------------------------
 
 
-def stack_step(board: dict[str, Any], doc: str) -> Optional[dict]:
+def stack_step(board: dict[str, Any], doc: str) -> dict | None:
     """pcb_make_layer_stack from KiCad's stack-up: copper and dielectrics,
     top to bottom."""
     layers = []
@@ -259,7 +259,7 @@ def net_map(board: dict[str, Any], altium_pin_net: dict[str, str]) -> dict[str, 
 # --- copper -----------------------------------------------------------------------
 
 
-def _arc(a, m, b) -> Optional[dict[str, float]]:
+def _arc(a, m, b) -> dict[str, float] | None:
     c = _centre(a, m, b)
     if c is None:
         return None
@@ -272,7 +272,7 @@ def _arc(a, m, b) -> Optional[dict[str, float]]:
             "start_angle": round(s, 4), "end_angle": round(e, 4)}
 
 
-def label_fields(label: Optional[dict[str, Any]], key: str, frame: Frame) -> dict[str, Any]:
+def label_fields(label: dict[str, Any] | None, key: str, frame: Frame) -> dict[str, Any]:
     """A part's designator (key ``name``) or comment (``comment``) as KiCad
     draws it, for pcb_place_components: shown or hidden, its layer, height,
     stroke, angle and mirror, and the point its middle lands on: KiCad's
@@ -344,7 +344,7 @@ def board_plan(board: dict[str, Any], doc: str, pcblib: str,
 
     unknown_layers: set[str] = set()
 
-    def layer_of(name: str) -> Optional[str]:
+    def layer_of(name: str) -> str | None:
         if name not in layers:
             unknown_layers.add(name)
             return None

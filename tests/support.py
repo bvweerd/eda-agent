@@ -17,7 +17,8 @@ that had nothing to do with the move.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 
 class _Recorder:
@@ -71,7 +72,7 @@ class RecordingBridge:
     params. A command not listed gets ``default``.
     """
 
-    def __init__(self, replies: Optional[dict[str, Any]] = None,
+    def __init__(self, replies: dict[str, Any] | None = None,
                  default: Any = None) -> None:
         self.replies = dict(replies or {})
         self.default = {"success": True} if default is None else default
@@ -81,7 +82,7 @@ class RecordingBridge:
     def commands(self) -> list[str]:
         return [c for c, _ in self.sent]
 
-    def _answer(self, command: str, params: Optional[dict]) -> Any:
+    def _answer(self, command: str, params: dict | None) -> Any:
         self.sent.append((command, dict(params or {})))
         reply = self.replies.get(command, self.default)
         return reply(params or {}) if callable(reply) else reply
@@ -101,7 +102,7 @@ def use_bridge(monkeypatch, bridge: Any) -> Any:
 
 # --- paths -------------------------------------------------------------------
 
-from pathlib import Path as _Path  # noqa: E402
+from pathlib import Path as _Path
 
 #: The repository root and the tests directory. Tests name files through
 #: these rather than through their own __file__, so a test file can move

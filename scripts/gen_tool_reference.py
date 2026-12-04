@@ -65,7 +65,7 @@ _CATEGORY_ORDER = [
 
 def _collect() -> list[dict]:
     from mcp.server.fastmcp import FastMCP
-    from eda_agent.tools import register_backend
+
     from eda_agent.catalog import metadata as M
 
     # "both" is Altium plus KiCad plus the EDA-agnostic tools. It does NOT
@@ -77,7 +77,7 @@ def _collect() -> list[dict]:
     # question from what any one backend advertises, so the EasyEDA-native
     # tools are added on top. They share no names with the others, so
     # nothing is registered twice.
-    from eda_agent.tools import register_easyeda_tools
+    from eda_agent.tools import register_backend, register_easyeda_tools
 
     mcp = FastMCP("gen")
     register_backend(mcp, "both")

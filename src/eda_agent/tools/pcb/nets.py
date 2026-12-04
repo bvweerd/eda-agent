@@ -7,16 +7,11 @@ Part of the pcb tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...bridge.payload import payload_safe
-from . import (
-    _FREE_NETS_TIMEOUT,
-    _FREE_NETS_TITLE,
-    _answer_free_nets_prompt,
-    _encode_bindings_param,
-)
+from . import _FREE_NETS_TIMEOUT, _FREE_NETS_TITLE, _answer_free_nets_prompt, _encode_bindings_param
 
 
 def register(mcp):
@@ -35,7 +30,7 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_delete_net(
-        nets: Optional[list[str]] = None,
+        nets: list[str] | None = None,
         force: bool = False,
     ) -> dict[str, Any]:
         """Delete nets from the active PCB.
@@ -162,11 +157,11 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_net_display(
-        nets: Optional[list[str]] = None,
-        show_connections: Optional[bool] = None,
-        loop_removal: Optional[bool] = None,
-        use_net_color: Optional[bool] = None,
-        show_jumpers: Optional[bool] = None,
+        nets: list[str] | None = None,
+        show_connections: bool | None = None,
+        loop_removal: bool | None = None,
+        use_net_color: bool | None = None,
+        show_jumpers: bool | None = None,
         color: str = "",
         from_project: bool = False,
     ) -> dict[str, Any]:
@@ -226,8 +221,7 @@ def register(mcp):
         for entry in (reply.get("nets") if isinstance(reply, dict) else None) or []:
             if isinstance(entry, dict) and isinstance(entry.get("color"), int):
                 bgr = entry["color"]
-                entry["color"] = "#%02X%02X%02X" % (bgr & 0xFF, (bgr >> 8) & 0xFF,
-                                                    (bgr >> 16) & 0xFF)
+                entry["color"] = f"#{bgr & 0xFF:02X}{(bgr >> 8) & 0xFF:02X}{(bgr >> 16) & 0xFF:02X}"
         return reply
 
     @mcp.tool()
@@ -305,7 +299,7 @@ def register(mcp):
         return result
 
     @mcp.tool()
-    async def pcb_net_figures(nets: Optional[list[str]] = None,
+    async def pcb_net_figures(nets: list[str] | None = None,
                               limit: int = 500) -> dict[str, Any]:
         """Altium's own figures for each net: lengths, delays, vias and pads.
 

@@ -37,7 +37,7 @@ def test_every_unit_is_plain_ascii_without_a_mark():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted((p.name for p in SCRIPTS.glob('*.pas') if p.name != 'Altium_MCP.pas')))):
+    for _i, _v0 in enumerate(sorted(p.name for p in SCRIPTS.glob('*.pas') if p.name != 'Altium_MCP.pas')):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         unit = _v0

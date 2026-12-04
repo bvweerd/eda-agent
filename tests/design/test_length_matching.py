@@ -9,15 +9,15 @@ Er=4.2 gives ~0.174 ps/mil, so 5 ps of skew is ~29 mils of length and a
 
 import pytest
 
-from eda_agent.design.signal_integrity import effective_dielectric_constant
 from eda_agent.design.length_matching import (
-    length_for_skew,
-    skew_for_length,
-    match_tolerance_for_rise_time,
-    match_group_report,
-    intra_pair_skew,
     assess_length_match,
+    intra_pair_skew,
+    length_for_skew,
+    match_group_report,
+    match_tolerance_for_rise_time,
+    skew_for_length,
 )
+from eda_agent.design.signal_integrity import effective_dielectric_constant
 
 _STRIP_FR4 = effective_dielectric_constant(4.2, "stripline")  # == 4.2
 

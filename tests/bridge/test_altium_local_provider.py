@@ -25,10 +25,7 @@ import pathlib
 import pytest
 
 from eda_agent.libimport.providers.altium_local import AltiumLocalProvider
-from eda_agent.libimport.providers.base import (
-    ProviderError,
-    ProviderUnavailable,
-)
+from eda_agent.libimport.providers.base import ProviderError, ProviderUnavailable
 from tests.platform_marks import windows_only
 
 
@@ -71,7 +68,6 @@ def _libraries(tmp_path, monkeypatch, altium, *names):
     for name in names:
         (tmp_path / name).write_bytes(b"")
     monkeypatch.setenv("EDA_AGENT_ALTIUM_LIBRARIES", str(tmp_path))
-    import eda_agent.bridge
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: altium)
 
 

@@ -29,8 +29,9 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Iterable
 from pathlib import PureWindowsPath
-from typing import Any, Iterable
+from typing import Any
 
 _HEADER = re.compile(r"^\[(?P<name>[^\]\r\n]+)\]\s*$")
 _KEY = re.compile(r"^(?P<key>[A-Za-z_]+?)(?P<n>\d+)=(?P<value>.*)$")

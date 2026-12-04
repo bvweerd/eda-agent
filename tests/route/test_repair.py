@@ -12,7 +12,6 @@ from eda_agent.route.repair import (
     plan_repairs,
 )
 
-
 # ---------------------------------------------------------------------------
 # Synthetic violation builders, mirroring BuildViolationJson's shape.
 # ---------------------------------------------------------------------------

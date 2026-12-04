@@ -17,10 +17,8 @@ import os
 import shutil
 import sys
 from pathlib import Path
-from typing import Optional
 
 from . import script_paths
-
 
 # --------------------------------------------------------------------------
 # scripts-path
@@ -41,7 +39,7 @@ def cmd_scripts_path() -> int:
 # easyeda-extension
 # --------------------------------------------------------------------------
 
-def cmd_easyeda_extension(action: str, out: Optional[str] = None) -> int:
+def cmd_easyeda_extension(action: str, out: str | None = None) -> int:
     """Print the EasyEDA extension source folder, or build its .eext."""
     from . import easyeda_extension
 
@@ -89,7 +87,7 @@ RESTART_DIALOG_GIVE_UP_S = 10.0
 
 
 def _wait_for_loop_to_stop(workspace: Path, trust_progress: bool = True,
-                           idle_wait: Optional[float] = None) -> str:
+                           idle_wait: float | None = None) -> str:
     """Drop the stop file and wait for the loop to take it.
 
     The loop deletes it between commands, so a command in flight always
@@ -177,11 +175,10 @@ def _restart(command: list, frames_pid: int) -> int:
     import time
 
     from .bridge.altium_bridge import MAINTENANCE_FILE
+    from .bridge.script_crash import clear_error_boxes
     from .config import get_config
     from .diag.doctor import _ping_altium
     from .ui import windows
-
-    from .bridge.script_crash import clear_error_boxes
 
     def clear(stage: str) -> str:
         """Clear script error boxes; what still blocks, "" for nothing.
@@ -266,7 +263,7 @@ def _restart(command: list, frames_pid: int) -> int:
         _reshow_hidden_frames(launcher, frames)
         phase("hand-off done")
         deadline = time.monotonic() + RESTART_PING_WAIT_S
-        blocked_since: Optional[float] = None
+        blocked_since: float | None = None
         while time.monotonic() < deadline:
             ping = _ping_altium()
             if ping is None:
@@ -345,7 +342,7 @@ def cmd_update(check_only: bool = False, assume_yes: bool = False,
     return 1 if out.get("failed_steps") else 0
 
 
-def cmd_relaunch(prjscr: Optional[str] = None, dry_run: bool = False,
+def cmd_relaunch(prjscr: str | None = None, dry_run: bool = False,
                  force: bool = False, restart: bool = False) -> int:
     """Start the bridge script in the running Altium, when you ask for it.
 
@@ -432,8 +429,9 @@ def _reshow_hidden_frames(launcher, frames: list) -> list:
     """
     if not frames:
         return []
-    from .ui import windows
     import time
+
+    from .ui import windows
 
     wait = getattr(launcher, "wait", None)
     if wait is not None:
@@ -479,7 +477,7 @@ def _stamp_deployed_unit(path: Path) -> None:
         path.write_bytes(raw[len(_UTF8_BOM):])
 
 
-def cmd_install_scripts(dest: Optional[str] = None, force: bool = False) -> int:
+def cmd_install_scripts(dest: str | None = None, force: bool = False) -> int:
     """Copy the bundled script project where Altium loads it from.
 
     Default destination: every folder an Altium install registers the
@@ -619,7 +617,7 @@ def _install_scripts_into(dst: Path, force: bool) -> int:
     return 0
 
 
-def cmd_calc(name: Optional[str], inputs: list[str], as_json: bool = False) -> int:
+def cmd_calc(name: str | None, inputs: list[str], as_json: bool = False) -> int:
     """Run one calculator from design/calculators.py.
 
     The inputs are read against the function's own signature, so a flag

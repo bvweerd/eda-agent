@@ -43,7 +43,7 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from eda_agent.atomicfile import replace_with_retry
 
@@ -158,7 +158,7 @@ class CheckpointStore:
                 return c.files
         return {}
 
-    def unchanged(self, path: Path, meta: Optional[dict]) -> bool:
+    def unchanged(self, path: Path, meta: dict | None) -> bool:
         """``path`` has the size and time ``meta`` recorded and its blob is
         still stored, so it is the stored file without reading it."""
         if not meta or "mtime" not in meta:
@@ -187,10 +187,10 @@ class CheckpointStore:
         project_file: str = "",
         label: str = "",
         *,
-        now: Optional[datetime] = None,
-        checkpoint_id: Optional[str] = None,
-        staged: Optional[dict[str, Path]] = None,
-        not_written: Optional[dict[str, str]] = None,
+        now: datetime | None = None,
+        checkpoint_id: str | None = None,
+        staged: dict[str, Path] | None = None,
+        not_written: dict[str, str] | None = None,
         altium_writes: bool = False,
     ) -> CheckpointInfo:
         """Snapshot ``project_dir`` into the store and return its manifest.

@@ -17,8 +17,7 @@ import pytest
 
 from eda_agent.layout import geom
 from eda_agent.layout.drc import BIG_POLY, run_drc
-from eda_agent.layout.model import (Layer, LayoutBoard, Pad, PadCopper, Region,
-                                    Rule, Track, Via)
+from eda_agent.layout.model import Layer, LayoutBoard, Pad, PadCopper, Region, Rule, Track, Via
 
 
 def _rule(gap: float) -> Rule:

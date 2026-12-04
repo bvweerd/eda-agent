@@ -58,4 +58,4 @@ def test_locked_is_written_as_the_inverse_of_moveable():
 
 def test_locked_is_read_the_same_way_it_is_written():
     reader = load(_ALTIUM / "PCBGeneric.pas", minimum=20)["GetPCBProperty"]
-    assert re.search(r"PropName\s*=\s*'Locked'.*?Not\s+Obj\.Moveable", reader, re.S)
+    assert re.search(r"PropName\s*=\s*'Locked'.*?Not\s+Obj\.Moveable", reader, re.DOTALL)

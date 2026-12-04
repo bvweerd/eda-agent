@@ -4,10 +4,7 @@
 
 from __future__ import annotations
 
-from eda_agent.export.stackup_csv import (
-    format_stackup_csv,
-    stackup_total_thickness_mils,
-)
+from eda_agent.export.stackup_csv import format_stackup_csv, stackup_total_thickness_mils
 
 # A representative 2-layer stackup as pcb.get_layer_stackup returns it: each
 # entry is a copper layer plus the dielectric beneath it.

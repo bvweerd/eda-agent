@@ -39,7 +39,7 @@ def fns():
 
 def _routine(name: str) -> str:
     code = _PCB.read_text(encoding="utf-8", errors="replace")
-    start = re.search(r"(?m)^Function %s\b" % name, code)
+    start = re.search(rf"(?m)^Function {name}\b", code)
     assert start, f"missing {name}"
     end = re.search(r"(?m)^End;", code[start.start():])
     return code[start.start():start.start() + end.end()]

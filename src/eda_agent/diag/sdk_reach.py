@@ -20,7 +20,6 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 _ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = _ROOT / "scripts" / "altium"
@@ -34,7 +33,7 @@ DOMAINS = {
             "ObjectTypeFromStringPCB", "Utils.pas"),
 }
 
-_HEADER = re.compile(r"^(?:Function|Procedure) (\w+)\(", re.M)
+_HEADER = re.compile(r"^(?:Function|Procedure) (\w+)\(", re.MULTILINE)
 _TESTED = re.compile(r"PropName\s*=\s*'([^']+)'")
 _CALLED = re.compile(r"\b(\w+)\s*\(")
 _TYPE_WORD = re.compile(r"(?:N|Raw) = '([a-z]+)'\s*Then Result := (e\w+)")
@@ -91,7 +90,7 @@ class SdkIndex:
             pending.extend(entry.get("bases", []))
         return reads, writes
 
-    def interface_for(self, constant: str, prefix: str) -> Optional[str]:
+    def interface_for(self, constant: str, prefix: str) -> str | None:
         """The interface an object-type constant stands for, looked up in the
         index: the name after ``e``, also without a trailing ``Object`` or a
         leading ``Sch``, and ``Poly`` read as ``Polygon``."""
@@ -105,7 +104,7 @@ class SdkIndex:
 class Reach:
     word: str
     constant: str
-    interface: Optional[str]
+    interface: str | None
     readable: set[str]
     writable: set[str]
     reads_named: set[str]

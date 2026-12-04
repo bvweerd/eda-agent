@@ -243,7 +243,8 @@ def test_what_is_drawn_sits_in_the_middle_with_the_same_margin_each_side(view, s
     if "ortho_height" in cam:
         assert closer["ortho_height"] == pytest.approx(cam["ortho_height"] / 2)
     else:
-        away = lambda c: np.linalg.norm(np.array(c["position"]) - np.array(c["target"]))
+        def away(c):
+            return np.linalg.norm(np.array(c["position"]) - np.array(c["target"]))
         assert away(closer) == pytest.approx(away(cam) / 2)
 
 

@@ -27,11 +27,12 @@ from __future__ import annotations
 
 import secrets
 import threading
+import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-import time
 from datetime import datetime
-from typing import Any, Callable, Optional
+from typing import Any
 
 from .. import job_control
 
@@ -48,9 +49,9 @@ class JobRecord:
     kind: str
     status: str = PENDING
     created: str = ""
-    started: Optional[str] = None
-    finished: Optional[str] = None
-    error: Optional[str] = None
+    started: str | None = None
+    finished: str | None = None
+    error: str | None = None
     # result is kept off the summary payload (can be large); fetch via result().
     result: Any = field(default=None, repr=False)
     control: job_control.Control = field(default_factory=job_control.Control, repr=False)
@@ -146,7 +147,7 @@ class JobStore:
         self._ex.submit(_run)
         return jid
 
-    def cancel(self, job_id: str) -> Optional[dict]:
+    def cancel(self, job_id: str) -> dict | None:
         """Cancel a job: one still waiting never starts; a running one
         stops at the engine's next checkpoint (status shows
         cancel_requested until it has). None for an unknown id."""
@@ -163,18 +164,18 @@ class JobStore:
                 rec.control.cancel.set()
             return rec.summary()
 
-    def get(self, job_id: str) -> Optional[JobRecord]:
+    def get(self, job_id: str) -> JobRecord | None:
         with self._lock:
             return self._jobs.get(job_id)
 
-    def status(self, job_id: str) -> Optional[dict]:
+    def status(self, job_id: str) -> dict | None:
         # Snapshot under the lock: a worker mutates the record's fields under
         # the same lock, so reading them outside it could observe a torn state.
         with self._lock:
             rec = self._jobs.get(job_id)
             return rec.summary() if rec else None
 
-    def result(self, job_id: str) -> Optional[dict]:
+    def result(self, job_id: str) -> dict | None:
         with self._lock:
             rec = self._jobs.get(job_id)
             if rec is None:
@@ -192,7 +193,7 @@ class JobStore:
             recs = sorted(self._jobs.values(), key=lambda r: r.id, reverse=True)
             return [r.summary() for r in recs]
 
-    def wait(self, job_id: str, timeout: Optional[float] = None) -> bool:
+    def wait(self, job_id: str, timeout: float | None = None) -> bool:
         """Block until the job finishes. Returns False on timeout/unknown id."""
         with self._lock:
             ev = self._events.get(job_id)
@@ -202,7 +203,7 @@ class JobStore:
 
 
 # --- module singleton -------------------------------------------------------
-_STORE: Optional[JobStore] = None
+_STORE: JobStore | None = None
 
 
 def get_job_store() -> JobStore:

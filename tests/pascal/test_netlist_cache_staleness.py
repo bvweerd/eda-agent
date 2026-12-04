@@ -50,7 +50,7 @@ def _dispatch_unit() -> Path:
         if path.name == "Altium_MCP.pas":        # generated, would double count
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
-        if re.search(r"^Function\s+ProcessSingleRequest\b", text, re.M):
+        if re.search(r"^Function\s+ProcessSingleRequest\b", text, re.MULTILINE):
             return path
     raise AssertionError(
         "no .pas file defines ProcessSingleRequest, so the search for the "
@@ -87,7 +87,7 @@ def test_the_invalidator_is_actually_called():
         # sentence in Dispatcher.pas explaining that the procedure was
         # never called, and so passed with the call removed. Caught by
         # mutating the defect back in, not by reading the test.
-        text = re.sub(r"\{[^}]*\}", " ", text, flags=re.S)
+        text = re.sub(r"\{[^}]*\}", " ", text, flags=re.DOTALL)
         text = re.sub(r"//.*", " ", text)
         for i, line in enumerate(text.splitlines(), 1):
             if "InvalidateCompileCache" in line and "Procedure" not in line:
@@ -129,7 +129,7 @@ def test_the_invalidation_also_covers_the_exception_path():
 
 # The rules are in eda_agent.safety; the Pascal is generated from them, and
 # test_preferences.py runs the compiled Pascal against them on every command.
-from eda_agent.safety import command_is_read_only  # noqa: E402
+from eda_agent.safety import command_is_read_only
 
 
 @pytest.mark.parametrize("command", [

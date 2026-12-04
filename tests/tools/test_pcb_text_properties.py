@@ -39,7 +39,7 @@ def _generic(name):
 def test_new_text_properties_belong_to_a_text():
     body = _generic("ExtraPCBPropertyOwner")
     for name in ("TextKind", "FontID", "Bold", "Italic", "InvRectWidth", "InvRectHeight"):
-        assert "(PropName = '%s')" % name in body
+        assert f"(PropName = '{name}')" in body
     owner = body[body.index("(PropName = 'FontName')"):]
     assert owner.index("Then Result := 3") < owner.index("Then Result := 4")
 

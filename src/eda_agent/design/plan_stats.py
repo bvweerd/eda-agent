@@ -66,9 +66,8 @@ def summarize_plan(plan: DesignPlan) -> PlanStats:
     for net in plan.nets:
         parts = len({pr.refdes for pr in net.pins})
         degrees.append(parts)
-        if net.name not in power_ground:
-            if hotspot is None or parts > hotspot[1]:
-                hotspot = (net.name, parts)
+        if net.name not in power_ground and (hotspot is None or parts > hotspot[1]):
+            hotspot = (net.name, parts)
     avg_degree = sum(degrees) / len(degrees) if degrees else 0.0
 
     return PlanStats(

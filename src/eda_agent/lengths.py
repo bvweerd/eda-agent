@@ -43,8 +43,9 @@ import contextvars
 import json
 import re
 import time
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, Callable, Iterable, Optional
+from typing import Any
 
 from .units import MILS_PER_MM, MM_PER_MIL, format_length, normalise_units
 
@@ -355,7 +356,7 @@ def converts(tool: str) -> bool:
     return tool not in NO_LENGTHS and not tool.startswith(NO_LENGTHS_PREFIXES)
 
 
-def plain_lengths(tool: str, args: Optional[dict] = None) -> frozenset[str]:
+def plain_lengths(tool: str, args: dict | None = None) -> frozenset[str]:
     """The plain names that are lengths in ``tool`` (for this call)."""
     keys = (LENGTH_KEYS - NOT_LENGTHS.get(tool, frozenset())) | ADDED.get(tool, frozenset())
     rule = CONDITIONAL.get(tool)
@@ -445,7 +446,7 @@ def _vertices(value: Any, k: float, walk: Callable[[dict], Any]) -> Any:
     return out
 
 
-def _walk(obj: Any, keys: frozenset[str], k: float, name_for: Callable[[str, "re.Match"], str],
+def _walk(obj: Any, keys: frozenset[str], k: float, name_for: Callable[[str, re.Match], str],
           in_points: bool = False, arcs: frozenset[str] = frozenset()) -> Any:
     """``obj`` with its lengths scaled by ``k`` and its names with a unit
     renamed by ``name_for`` (converted to the unit the new name says).
@@ -522,21 +523,21 @@ def _whole_mils(converted: dict, given: dict, whole: frozenset[str]) -> dict:
     return converted
 
 
-def _named(target: str) -> Callable[[str, "re.Match"], str]:
+def _named(target: str) -> Callable[[str, re.Match], str]:
     """Rename a name with a unit to ``target``'s, in its own spelling."""
-    def name_for(key: str, m: "re.Match") -> str:
+    def name_for(key: str, m: re.Match) -> str:
         if _unit_of(m.group("unit")) == target:
             return key
         return f"{m.group('stem')}_{_suffix_for(target, m.group('unit'))}"
     return name_for
 
 
-def _taken(params: set, native: str) -> Callable[[str, "re.Match"], str]:
+def _taken(params: set, native: str) -> Callable[[str, re.Match], str]:
     """Rename a name with a unit to the spelling the tool takes; below
     the top level, to the tool's own unit."""
     below = _named(native)
 
-    def name_for(key: str, m: "re.Match") -> str:
+    def name_for(key: str, m: re.Match) -> str:
         if key in params:
             return key
         for spelled in ("mils", "mil", "mm"):
@@ -604,7 +605,7 @@ def _document(value: Any, unit: str, own: str) -> Any:
     return json.dumps(out) if text else out
 
 
-def reply_in(tool: str, reply: Any, unit: str, args: Optional[dict] = None) -> Any:
+def reply_in(tool: str, reply: Any, unit: str, args: dict | None = None) -> Any:
     """``tool``'s reply, in its own unit, given in ``unit``."""
     if not converts(tool):
         return reply
@@ -785,17 +786,17 @@ def _session_tag() -> str:
     return _SESSION_TAG
 
 
-def _session_file(workspace: Optional[Path] = None) -> Path:
+def _session_file(workspace: Path | None = None) -> Path:
     return (workspace or _workspace()) / SESSIONS_DIR / f"{_session_tag()}.json"
 
 
-def default_unit(workspace: Optional[Path] = None) -> str:
+def default_unit(workspace: Path | None = None) -> str:
     """The unit chosen on the Config tab for new sessions."""
     from .preferences import preferences
     return preferences(workspace)["length_units"]
 
 
-def session_unit(workspace: Optional[Path] = None) -> str:
+def session_unit(workspace: Path | None = None) -> str:
     """This session's unit: its own choice, else the Config tab's."""
     try:
         stored = json.loads(_session_file(workspace).read_text(encoding="utf-8"))
@@ -806,7 +807,7 @@ def session_unit(workspace: Optional[Path] = None) -> str:
     return unit or default_unit(workspace)
 
 
-def set_session_unit(unit: str, workspace: Optional[Path] = None) -> str:
+def set_session_unit(unit: str, workspace: Path | None = None) -> str:
     """Keep ``unit`` as this session's; answers the unit kept."""
     u = normalise_units(unit)
     if u is None:

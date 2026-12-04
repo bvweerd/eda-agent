@@ -151,7 +151,7 @@ def test_each_batch_writer_checks_first_and_counts_what_reads_back():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_WRITERS.items()))):
+    for _i, _v0 in enumerate(sorted(_WRITERS.items())):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values
         routine, var = _v0

@@ -18,7 +18,7 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass
-from typing import Any, Optional, Union
+from typing import Any
 
 from . import windows
 
@@ -48,7 +48,7 @@ class Read:
     show: str = ""
 
 
-Step = Union[Check, Press, Read]
+Step = Check | Press | Read
 
 
 @dataclass(frozen=True)
@@ -97,9 +97,9 @@ def _set(dialog, step: Check) -> dict[str, Any]:
 
 
 def answer(pid: int, title: str, steps: list[Step],
-           stop: Optional[threading.Event] = None, appear_within: float = 60.0,
+           stop: threading.Event | None = None, appear_within: float = 60.0,
            run_within: float = 300.0, poll: float = 0.1,
-           on_the_way: Optional[dict[str, Union[str, "Pass"]]] = None) -> dict[str, Any]:
+           on_the_way: dict[str, str | Pass] | None = None) -> dict[str, Any]:
     """Wait for the dialog titled ``title`` and run ``steps`` on it.
 
     ``on_the_way`` maps the title of a dialog that can come up first to
@@ -127,7 +127,7 @@ def answer(pid: int, title: str, steps: list[Step],
 
 def _answer(pid: int, title: str, steps: list[Step], stop: threading.Event,
             appear_within: float, run_within: float, poll: float,
-            on_the_way: dict[str, Union[str, Pass]]) -> dict[str, Any]:
+            on_the_way: dict[str, str | Pass]) -> dict[str, Any]:
     out: dict[str, Any] = {"dialog": title, "appeared": False, "done": [],
                            "closed": False}
     heard: dict[int, str] = {}           # what a text-matched dialog said, by window
@@ -213,7 +213,7 @@ def _answer(pid: int, title: str, steps: list[Step], stop: threading.Event,
     return out
 
 
-def _pass(pid: int, on_the_way: dict[str, Union[str, Pass]],
+def _pass(pid: int, on_the_way: dict[str, str | Pass],
           heard: dict[int, str], out: dict[str, Any],
           pressed: dict[int, float]) -> None:
     """Press the button that carries on in any dialog of ``on_the_way``

@@ -11,9 +11,10 @@ tools (the server, and the test suite's conftest, import them first).
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
-_registrar: Optional[Callable[..., Any]] = None
+_registrar: Callable[..., Any] | None = None
 
 
 def install(registrar: Callable[..., Any]) -> None:

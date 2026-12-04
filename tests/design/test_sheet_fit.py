@@ -5,9 +5,7 @@
 from __future__ import annotations
 
 from eda_agent.bridge import altium_bridge as _altium_bridge
-
-from eda_agent.design.sheet_fit import (ALTIUM_FRAMES, Box, altium_frame,
-                                        fit_report, next_size)
+from eda_agent.design.sheet_fit import ALTIUM_FRAMES, Box, altium_frame, fit_report, next_size
 
 
 def test_altium_frames_are_not_paper_sizes():

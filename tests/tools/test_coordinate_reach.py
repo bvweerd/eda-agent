@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import typing
 
 import pytest
 
@@ -54,13 +53,13 @@ def _server():
         return {"x": x, "y": y}
 
     @mcp.tool()
-    async def pcb_put_tracks(tracks: typing.Optional[list] = None) -> dict:
+    async def pcb_put_tracks(tracks: list | None = None) -> dict:
         seen["tracks"] = tracks
         return {"placed": len(tracks or [])}
 
     @mcp.tool()
-    async def pcb_put_outline(points: typing.Optional[list] = None,
-                              bounds: typing.Optional[list] = None,
+    async def pcb_put_outline(points: list | None = None,
+                              bounds: list | None = None,
                               width: float = 10) -> dict:
         seen["outline"] = (points, bounds, width)
         return {"placed": 1}

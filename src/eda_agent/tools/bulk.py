@@ -18,7 +18,8 @@ from __future__ import annotations
 import functools
 import inspect
 import typing
-from typing import Annotated, Any, Callable, Optional
+from collections.abc import Callable
+from typing import Annotated, Any, Optional
 
 from pydantic import Field
 
@@ -123,7 +124,7 @@ def with_items(fn: Callable, name: str) -> Callable:
     required = [p.name for p in sig.parameters.values() if p.default is p.empty]
     advertised = [p if p.default is not p.empty else
                   p.replace(default=None,
-                            annotation=Optional[p.annotation]
+                            annotation=Optional[p.annotation]  # noqa: UP045 -- may be a string
                             if p.annotation is not p.empty else Any)
                   for p in sig.parameters.values()]
     # After keyword-only arguments (a family tool's) it must be one too.
@@ -132,11 +133,11 @@ def with_items(fn: Callable, name: str) -> Callable:
             else inspect.Parameter.POSITIONAL_OR_KEYWORD)
     items_param = inspect.Parameter(
         "items", kind, default=None,
-        annotation=Annotated[Optional[list[dict[str, Any]]],
+        annotation=Annotated[list[dict[str, Any]] | None,
                              Field(description=ITEMS_DESCRIPTION)])
 
     @functools.wraps(fn)
-    async def wrapper(*args: Any, items: Optional[list] = None,
+    async def wrapper(*args: Any, items: list | None = None,
                       **kwargs: Any) -> Any:
         if items is None:
             missing = [n for n in required[len(args):]
@@ -173,7 +174,7 @@ def with_items(fn: Callable, name: str) -> Callable:
     returns = sig.return_annotation
     if returns is not sig.empty and returns is not Any \
             and typing.get_origin(returns) is not dict and returns is not dict:
-        returns = typing.Union[returns, dict[str, Any]]
+        returns = typing.Union[returns, dict[str, Any]]  # noqa: UP007 -- may be a string
     wrapper.__signature__ = sig.replace(parameters=[*advertised, items_param],
                                         return_annotation=returns)
     # inspect.signature follows __wrapped__ and would hide ``items``.
@@ -288,7 +289,7 @@ def removals_together(command: str, params_of):
     ``params_of(args)`` gives one item's bridge parameters, or None for an
     item that must run on its own (then the whole list does).
     """
-    async def handler(items: list, shared: dict) -> Optional[dict[str, Any]]:
+    async def handler(items: list, shared: dict) -> dict[str, Any] | None:
         from ..bridge import get_bridge
         from ..prjpcb import finish_removals
         calls = [{**shared, **i} for i in items if isinstance(i, dict)]

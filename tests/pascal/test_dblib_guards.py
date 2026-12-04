@@ -67,10 +67,10 @@ def _sql_calls(text: str) -> list[str]:
 
 def test_the_handlers_only_ever_select():
     writes = re.compile(r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|EXEC|EXECUTE|"
-                        r"MERGE|TRUNCATE|GRANT|INTO)\b", re.I)
+                        r"MERGE|TRUNCATE|GRANT|INTO)\b", re.IGNORECASE)
     members = re.compile(r"(ExecSQL|ExecProc|\.Execute\b|\.Post\b|\.Edit\b|"
                          r"\.Append\b|\.Insert\(|\.Delete\(|CommandText|TADOCommand|"
-                         r"TADODataSet|TADOTable|SaveToFile|WriteString)", re.I)
+                         r"TADODataSet|TADOTable|SaveToFile|WriteString)", re.IGNORECASE)
     statements = 0
     for name, body in _dblib_routines().items():
         code = _after_begin(body)

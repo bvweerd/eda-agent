@@ -261,7 +261,7 @@ def placement(angle: float, mirror: str) -> tuple[int, bool]:
     return a, mirror == "y"
 
 
-_GROUND = re.compile(r"GND|VSS|EARTH|CHASSIS", re.I)
+_GROUND = re.compile(r"GND|VSS|EARTH|CHASSIS", re.IGNORECASE)
 
 
 def _port_style(lib_id: str, net: str) -> str:

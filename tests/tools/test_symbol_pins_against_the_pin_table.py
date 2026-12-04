@@ -3,13 +3,12 @@
 """A symbol's pins are checked against the datasheet's pin table."""
 from __future__ import annotations
 
-from tests.support import patch_tool_name
-
 import asyncio
 
 import pytest
 
 from eda_agent.design.pin_table import check_pin_table, norm
+from tests.support import patch_tool_name
 
 
 def _pdf(pages: list[list[str]]) -> bytes:

@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import threading
 from collections import deque
-from typing import Optional
 
 from .captions import plain
 
@@ -209,7 +208,7 @@ def text_of(hwnd: int) -> list:
 
 
 def element_info(hwnd: int, name: str,
-                 control_type: Optional[str] = None) -> Optional[dict]:
+                 control_type: str | None = None) -> dict | None:
     """One element's description by name or automation id, or None.
 
     For a caller that waits for an element to appear or go, such as a
@@ -221,7 +220,7 @@ def element_info(hwnd: int, name: str,
     return hit[1] if hit else None
 
 
-def _find(hwnd: int, name: str, control_type: Optional[str] = None):
+def _find(hwnd: int, name: str, control_type: str | None = None):
     """One element by name, ignoring case, accelerators and curly quotes."""
     def flat(text):
         return plain(text).replace("&", "").strip().lower()

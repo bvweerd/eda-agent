@@ -58,7 +58,7 @@ def test_every_tool_a_briefing_names_exists_on_its_backend():
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, (_v0, _v1) in enumerate(itertools.product(list(['altium', 'kicad', 'easyeda']), list(KINDS))):
+    for _i, (_v0, _v1) in enumerate(itertools.product(['altium', 'kicad', 'easyeda'], list(KINDS))):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         if hasattr(_v1, 'marks'):

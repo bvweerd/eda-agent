@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from eda_agent import footprint_export
 from eda_agent.bridge import altium_bridge
 from eda_agent.tools import application, generic, library, pcb, project
 from tests.platform_marks import windows_only
@@ -331,8 +332,8 @@ def test_a_body_centre_needs_the_body_and_is_checked_after_the_move(monkeypatch,
     tools, bridge = _registered(library, "register_library_tools", monkeypatch,
                                 {"library.set_3d_body": answer})
     async def no_export(*a):
-        raise library.footprint_export.ExportFailed("not exported in this test")
-    monkeypatch.setattr(library.footprint_export, "read_export", no_export)
+        raise footprint_export.ExportFailed("not exported in this test")
+    monkeypatch.setattr(footprint_export, "read_export", no_export)
     no_body = asyncio.run(tools["lib_set_3d_body"](footprint_name="F", library_path=str(lib),
                                                    center_x=10))
     assert no_body["ok"] is False and not bridge.sent

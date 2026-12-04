@@ -15,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import os
 import time
-from typing import Any, Optional
+from typing import Any
 
 from ..noconsole import no_window
 
@@ -24,7 +24,7 @@ _CLI_TIMEOUT = 600.0
 
 async def run_cli(cli_path: str, args: list[str],
                   timeout: float = _CLI_TIMEOUT,
-                  cwd: Optional[str] = None) -> dict[str, Any]:
+                  cwd: str | None = None) -> dict[str, Any]:
     """Run ``kicad-cli <args>`` and return exit code, stdout and stderr.
 
     ``cwd`` is the folder the program starts in; None keeps this process's.
@@ -37,7 +37,7 @@ async def run_cli(cli_path: str, args: list[str],
         **no_window())
     try:
         out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         proc.kill()
         raise RuntimeError("kicad-cli timed out") from None
     return {
@@ -63,7 +63,7 @@ def default_output_dir(source_path: str, tag: str) -> str:
     return out
 
 
-def resolve_output(output_dir: Optional[str], source_path: str,
+def resolve_output(output_dir: str | None, source_path: str,
                    tag: str) -> str:
     d = output_dir or default_output_dir(source_path, tag)
     os.makedirs(d, exist_ok=True)

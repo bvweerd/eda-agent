@@ -42,24 +42,24 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 __all__ = [
     "DENSITIES",
     "DENSITY_LEVEL",
     "FAB_TOL",
-    "PLACE_TOL",
-    "Goals",
-    "GoalTable",
-    "LandCalc",
     "GOAL_TABLES",
+    "PLACE_TOL",
+    "GoalTable",
+    "Goals",
+    "LandCalc",
+    "bga_land",
     "goal_table",
     "land_calc",
-    "round_nearest",
-    "round_up",
-    "round_out",
-    "bga_land",
     "pth_padstack",
+    "round_nearest",
+    "round_out",
+    "round_up",
 ]
 
 DENSITIES = ("L", "N", "M")
@@ -186,7 +186,7 @@ class GoalTable:
         return {"L": self.least, "N": self.nominal, "M": self.most}[d]
 
 
-def normalise_density(density: Optional[str]) -> str:
+def normalise_density(density: str | None) -> str:
     d = str(density or "N").strip().upper()
     aliases = {"LEAST": "L", "C": "L", "NOMINAL": "N", "B": "N",
                "MOST": "M", "A": "M"}
@@ -327,8 +327,8 @@ FINE_PITCH = 0.625
 OUTWARD_L_TTOL = 0.5
 
 
-def gullwing_form(*, pitch: Optional[float], s_min: float,
-                  body_across_max: Optional[float], t_tol: float) -> str:
+def gullwing_form(*, pitch: float | None, s_min: float,
+                  body_across_max: float | None, t_tol: float) -> str:
     """The gull-wing goal table key for one row of leads."""
     fine = pitch is not None and pitch <= FINE_PITCH + _EPS
     outward = (body_across_max is not None and s_min <= body_across_max + _EPS
@@ -399,7 +399,7 @@ def land_calc(L: tuple[float, float], T: tuple[float, float],
               F: float = FAB_TOL, P: float = PLACE_TOL,
               size_round: float = LAND_SIZE_ROUND,
               span_round: float = LAND_SPAN_ROUND,
-              nominal_terminal: bool = False, t_nom: Optional[float] = None,
+              nominal_terminal: bool = False, t_nom: float | None = None,
               lead_form: str = "", density: str = "N") -> LandCalc:
     """Z, G and X for two opposed terminals, then the rounded lands.
 
@@ -524,8 +524,8 @@ def land_calc_asym(L: tuple[float, float], T1: tuple[float, float],
                    F: float = FAB_TOL, P: float = PLACE_TOL,
                    size_round: float = LAND_SIZE_ROUND,
                    centre_round: float = LAND_SPAN_ROUND / 2.0,
-                   t1_nom: Optional[float] = None,
-                   t2_nom: Optional[float] = None) -> AsymLandCalc:
+                   t1_nom: float | None = None,
+                   t2_nom: float | None = None) -> AsymLandCalc:
     l_min, l_max = float(L[0]), float(L[1])
     a_min, a_max = float(T1[0]), float(T1[1])
     b_min, b_max = float(T2[0]), float(T2[1])

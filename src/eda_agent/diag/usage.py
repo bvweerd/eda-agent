@@ -25,9 +25,10 @@ import struct
 import threading
 import time
 from collections import defaultdict
+from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any
 
 OFF_ENV = "EDA_AGENT_USAGE_OFF"
 CHARS_PER_TOKEN = 4.0
@@ -51,7 +52,7 @@ def text_tokens(chars: int) -> int:
     return int(round(chars / CHARS_PER_TOKEN))
 
 
-def image_size(data: str) -> Optional[tuple[int, int]]:
+def image_size(data: str) -> tuple[int, int] | None:
     """(width, height) of a base64 PNG or JPEG, read from its header."""
     try:
         head = base64.b64decode(data[:4096] + "=" * (-len(data[:4096]) % 4))
@@ -111,7 +112,7 @@ def measure(arguments: Any, result: Any) -> dict[str, int]:
 
 
 def record(tool: str, arguments: Any, result: Any, seconds: float,
-           session: str = "", member: str = "", ok: bool = True) -> Optional[dict]:
+           session: str = "", member: str = "", ok: bool = True) -> dict | None:
     """Measure one call and append it to today's file. Never raises."""
     if not enabled():
         return None
@@ -131,7 +132,7 @@ def record(tool: str, arguments: Any, result: Any, seconds: float,
         return None
 
 
-def _rows(days: int, where: Optional[Path] = None) -> Iterable[dict]:
+def _rows(days: int, where: Path | None = None) -> Iterable[dict]:
     base = where or folder()
     for back in range(max(days, 1)):
         day = (date.today() - timedelta(days=back)).isoformat()
@@ -146,7 +147,7 @@ def _rows(days: int, where: Optional[Path] = None) -> Iterable[dict]:
                     continue
 
 
-def summary(days: int = 7, where: Optional[Path] = None, top: int = 0) -> dict[str, Any]:
+def summary(days: int = 7, where: Path | None = None, top: int = 0) -> dict[str, Any]:
     """Calls, tokens and time per tool, per day and per session over the
     last ``days`` days, heaviest tool first."""
     tools: dict[str, dict] = defaultdict(lambda: {"calls": 0, "in": 0, "out": 0,
@@ -185,7 +186,7 @@ def summary(days: int = 7, where: Optional[Path] = None, top: int = 0) -> dict[s
             "estimate": "about 4 characters a token; images by size"}
 
 
-def gaps(days: int = 1, where: Optional[Path] = None, top: int = 15,
+def gaps(days: int = 1, where: Path | None = None, top: int = 15,
          idle_s: float = 600.0) -> dict[str, Any]:
     """Where the wall clock goes: in the server, or between calls.
 

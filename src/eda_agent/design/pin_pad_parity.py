@@ -8,7 +8,8 @@ board: the pad has no net, or the pin goes nowhere.
 """
 from __future__ import annotations
 
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 
 def _plated(pad: dict[str, Any]) -> bool:

@@ -256,7 +256,7 @@ def _flatten(outline: list[list[float]], step_deg: float = 10.0) -> list[tuple[f
         d = r * math.cos(half)
         ux, uy = (nx - x) / chord, (ny - y) / chord
         sign = 1.0 if sweep > 0 else -1.0
-        cx, cy = mx - sign * uy * d * (1 if abs(sweep) <= 180 else 1), my + sign * ux * d
+        cx, cy = mx - sign * uy * d, my + sign * ux * d
         a0 = math.atan2(y - cy, x - cx)
         count = max(2, int(abs(sweep) / step_deg))
         for i in range(1, count):

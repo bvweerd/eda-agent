@@ -214,7 +214,7 @@ def test_force_include_has_no_entries_for_missing_files():
     packaging, which is the worst moment to discover it. Cheap to catch
     here instead.
     """
-    text = PYPROJECT.read_text(encoding="utf-8")
+    PYPROJECT.read_text(encoding="utf-8")
     missing = sorted(
         name for name in _wheel_force_include_filenames()
         if not (SCRIPTS_DIR / name).exists()

@@ -28,11 +28,7 @@ import re
 
 import pytest
 
-from eda_agent.libimport.kicad.reader import (
-    MM_TO_MIL,
-    read_kicad_footprint,
-    read_kicad_symbol,
-)
+from eda_agent.libimport.kicad.reader import MM_TO_MIL, read_kicad_footprint, read_kicad_symbol
 from eda_agent.libimport.kicad.sexpr import dumps, loads
 
 # --------------------------- s-expressions ---------------------------
@@ -1115,8 +1111,8 @@ def test_markers_survive_the_payload_grammar():
     equivalent to the compiled original, so this is a statement about
     what Altium will actually receive.
     """
-    from tests.tools.test_cross_validate import get_batch_field, next_batch_op
     from eda_agent.tools.library import _pins_payload
+    from tests.tools.test_cross_validate import get_batch_field, next_batch_op
 
     pins = _pin_args(read_kicad_symbol(_MARKER_SYM))
     payload, skipped = _pins_payload(
@@ -1210,7 +1206,7 @@ def test_the_writer_emits_exactly_one_graphic_style_token():
     text = symbol_to_kicad_sym(read_kicad_symbol(_MARKER_SYM))
     styles = re.findall(r"\(pin\s+(\S+)\s+(\S+)\s", text)
     assert styles, "no pins were written"
-    for elec, style in styles:
+    for _elec, style in styles:
         assert style in ("line", "inverted", "clock", "inverted_clock"), (
             f"{style!r} is not a KiCad graphic style")
     # And the markers themselves must be the right ones.
@@ -1441,9 +1437,7 @@ def test_an_already_closed_point_list_is_not_closed_twice():
     """Belt and braces: a shape whose points still repeat the first
     vertex must not gain a zero-length segment on top."""
     from eda_agent.libimport.easyeda.altium import build_altium_plan
-    from eda_agent.libimport.easyeda.document import (
-        EasyEdaComponent, EasyEdaFootprint,
-    )
+    from eda_agent.libimport.easyeda.document import EasyEdaComponent, EasyEdaFootprint
     from eda_agent.libimport.easyeda.shapes import EePolyline
 
     poly = EePolyline(kind="solid_region", raw="", layer=3, closed=True,
@@ -1499,11 +1493,9 @@ def test_bottom_side_text_is_mirrored_and_top_side_is_not():
 def test_a_source_mirror_flag_is_honoured_on_non_bottom_layers():
     """EasyEDA carries an explicit mirror flag. The layer wins where it
     settles the question; elsewhere the source is the only evidence."""
-    from eda_agent.libimport.easyeda.document import (
-        EasyEdaComponent, EasyEdaFootprint,
-    )
-    from eda_agent.libimport.easyeda.shapes import EeText
     from eda_agent.libimport.easyeda.altium import build_altium_plan
+    from eda_agent.libimport.easyeda.document import EasyEdaComponent, EasyEdaFootprint
+    from eda_agent.libimport.easyeda.shapes import EeText
 
     txt = EeText(kind="text", raw="", text="M", x=0, y=0, font_size=50,
                  layer=12, mirror=True)          # Mechanical1, neither side

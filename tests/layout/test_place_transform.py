@@ -6,8 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from eda_agent.layout.model import (Arc, Component, LayoutBoard, Pad, PadCopper,
-                                    Track)
+from eda_agent.layout.model import Arc, Component, LayoutBoard, Pad, PadCopper, Track
 from eda_agent.layout.place import set_pose
 
 

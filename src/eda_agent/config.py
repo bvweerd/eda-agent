@@ -14,11 +14,12 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Optional
+
+from pydantic import BaseModel, Field
+
+from eda_agent.atomicfile import replace_with_retry
 
 logger = logging.getLogger("eda_agent.config")
-from pydantic import BaseModel, Field
-from eda_agent.atomicfile import replace_with_retry
 
 
 # Pointer file that the DelphiScript reads to find the workspace dir.
@@ -72,7 +73,7 @@ def _default_workspace_dir() -> Path:
     return Path.home() / "EDA Agent" / "workspace"
 
 
-def read_workspace_pointer() -> Optional[Path]:
+def read_workspace_pointer() -> Path | None:
     """The workspace the pointer file names, or None when there is none to read.
 
     Under pytest the machine-global pointer is not read, for the reason it is
@@ -89,7 +90,7 @@ def read_workspace_pointer() -> Optional[Path]:
     return Path(text) if text else None
 
 
-def _bound_workspace() -> Optional[Path]:
+def _bound_workspace() -> Path | None:
     """The workspace a running bridge is already bound to, if the pointer
     names one that exists: a directory holding the runtime config that
     ``ensure_workspace`` writes."""
@@ -115,7 +116,7 @@ def _workspace_dir() -> Path:
     return _bound_workspace() or _default_workspace_dir()
 
 
-def pointer_mismatch(workspace_dir: Path) -> Optional[str]:
+def pointer_mismatch(workspace_dir: Path) -> str | None:
     """A sentence for a timeout when the pointer names another workspace.
 
     The script reads the pointer once at startup, so a loop started while it
@@ -313,8 +314,10 @@ class AltiumConfig(BaseModel):
         if the schema files are missing.
         """
         try:
-            from .schemas import write_schemas_to
-            from .schemas import commands  # noqa: F401  (registers commands)
+            from .schemas import (
+                commands,  # noqa: F401  (registers commands)
+                write_schemas_to,
+            )
             write_schemas_to(self.workspace_dir)
         except Exception:  # schema export must not stop the server starting
             pass

@@ -94,7 +94,7 @@ def _function_bodies(text: str) -> dict[str, str]:
     """Each Function/Procedure body, from its header to the next one."""
     out: dict[str, str] = {}
     starts = [(m.start(), m.group(1)) for m in
-              re.finditer(r"^(?:Function|Procedure)\s+(\w+)", text, re.M)]
+              re.finditer(r"^(?:Function|Procedure)\s+(\w+)", text, re.MULTILINE)]
     for i, (pos, name) in enumerate(starts):
         end = starts[i + 1][0] if i + 1 < len(starts) else len(text)
         out[name] = text[pos:end]
@@ -121,7 +121,7 @@ class _Pascal:
         assert routes, "could not parse the dispatcher's category routing"
         module_of = {fn: m for fn in set(routes.values())
                      for m, t in self.sources.items()
-                     if re.search(r"^Function\s+" + fn + r"\b", t, re.M)}
+                     if re.search(r"^Function\s+" + fn + r"\b", t, re.MULTILINE)}
         self.category_module = {c: module_of[f] for c, f in routes.items()
                                 if f in module_of}
 

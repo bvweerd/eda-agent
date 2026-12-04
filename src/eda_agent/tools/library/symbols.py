@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...config import get_config
@@ -88,13 +88,13 @@ def register(mcp):
     @mcp.tool()
     async def lib_create_ic_symbol(
         name: str,
-        left_pins: list[Optional[dict[str, Any]]],
-        right_pins: list[Optional[dict[str, Any]]],
+        left_pins: list[dict[str, Any] | None],
+        right_pins: list[dict[str, Any] | None],
         designator_prefix: str = "U",
         description: str = "",
         body: str = "auto",
         invert_on_top: bool = False,
-        datasheet: Optional[dict[str, Any]] = None,
+        datasheet: dict[str, Any] | None = None,
         pin_length: int = 200,
         fill_color: int = 8454143,
         border_color: int = 0,
@@ -251,8 +251,8 @@ def register(mcp):
         description: str = "",
         pin_length: int = 200,
         pin_pitch: int = 100,
-        shared_pins: Optional[dict[str, Any]] = None,
-        datasheet: Optional[dict[str, Any]] = None,
+        shared_pins: dict[str, Any] | None = None,
+        datasheet: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Create a multi-part IC symbol, each part with its own body, in ONE call.
         It brings the open SchLib forward itself and fits the new symbol.
@@ -309,7 +309,7 @@ def register(mcp):
         if refusal:
             return refusal
 
-        def lay_out(min_inner: Optional[int]) -> list:
+        def lay_out(min_inner: int | None) -> list:
             # Shared rows go under the tallest part's pins on every part,
             # so each Part Zero pin has one place whatever part is shown.
             rows = max(max(len(s.get("left_pins") or []), len(s.get("right_pins") or []))
@@ -393,7 +393,7 @@ def register(mcp):
         kind: str,
         designator_prefix: str = "",
         description: str = "",
-        pin_map: Optional[dict[str, str]] = None,
+        pin_map: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         """Create a standard DISCRETE symbol (the conventional glyph) in ONE call.
         It brings the open SchLib forward itself and fits the new symbol.
@@ -516,7 +516,7 @@ def register(mcp):
     @mcp.tool()
     async def lib_set_current_component(
         component_name: str,
-        part: Optional[int] = None,
+        part: int | None = None,
     ) -> dict[str, Any]:
         """Make a named component the editor's current selection in the
         active SchLib.
@@ -557,8 +557,8 @@ def register(mcp):
     @mcp.tool()
     async def lib_add_pins(
         pins: list[dict[str, Any]],
-        pins_on_part: Optional[int] = None,
-        datasheet: Optional[dict[str, Any]] = None,
+        pins_on_part: int | None = None,
+        datasheet: dict[str, Any] | None = None,
         grid: int = _SCHEMATIC_GRID_MILS,
     ) -> dict[str, Any]:
         """Add MANY pins to the current symbol in ONE call (there is no
@@ -655,9 +655,9 @@ def register(mcp):
         y2: float,
         fill_color: int = -1,
         border_color: int = 0,
-        line_width: Optional[int] = None,
-        is_solid: Optional[bool] = None,
-        owner_part_id: Optional[int] = None,
+        line_width: int | None = None,
+        is_solid: bool | None = None,
+        owner_part_id: int | None = None,
         grid: int = _SCHEMATIC_GRID_MILS,
     ) -> dict[str, Any]:
         """Add a rectangle to the current symbol body.
@@ -813,8 +813,8 @@ def register(mcp):
         end_angle: float = 360,
         width: int = 1,
         grid: int = 25,
-        color: Optional[int] = None,
-        owner_part_id: Optional[int] = None,
+        color: int | None = None,
+        owner_part_id: int | None = None,
     ) -> dict[str, Any]:
         """Add an arc to the current library symbol.
 
@@ -859,11 +859,11 @@ def register(mcp):
     async def lib_add_symbol_polygon(
         vertices: str,
         grid: int = 25,
-        fill_color: Optional[int] = None,
-        owner_part_id: Optional[int] = None,
-        color: Optional[int] = None,
-        line_width: Optional[int] = None,
-        is_solid: Optional[bool] = None,
+        fill_color: int | None = None,
+        owner_part_id: int | None = None,
+        color: int | None = None,
+        line_width: int | None = None,
+        is_solid: bool | None = None,
     ) -> dict[str, Any]:
         """Add a polygon (filled shape) to the current library symbol.
 
@@ -1246,9 +1246,9 @@ def register(mcp):
     async def lib_set_symbol_parts(
         name: str,
         library_path: str = "",
-        part_count: Optional[int] = None,
-        display_mode_count: Optional[int] = None,
-        remove_parts: Optional[list[int]] = None,
+        part_count: int | None = None,
+        display_mode_count: int | None = None,
+        remove_parts: list[int] | None = None,
         allow_pins: bool = False,
     ) -> dict[str, Any]:
         """Set how many parts and display modes a SchLib symbol has, or
@@ -1327,8 +1327,8 @@ def register(mcp):
     async def lib_set_symbol_aliases(
         name: str,
         library_path: str = "",
-        add: Optional[list[str]] = None,
-        remove: Optional[list[str]] = None,
+        add: list[str] | None = None,
+        remove: list[str] | None = None,
     ) -> dict[str, Any]:
         """Read, add or remove a SchLib symbol's aliases.
 

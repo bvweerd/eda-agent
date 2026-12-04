@@ -316,7 +316,7 @@ def register(mcp):
             # narrowed when exactly one is missing.
             reply["missing_count"] = len(ids) - found
             reply["missing"] = (
-                [i for i in ids] if found == 0 else None)
+                list(ids) if found == 0 else None)
             reply["partial_warning"] = (
                 f"{len(ids)} ids requested and {found} devices returned. "
                 f"The editor does not say which id produced which device, "
@@ -1548,10 +1548,7 @@ def register(mcp):
             return {"ok": False, "reason": (
                 "a symbol needs at least one pin on one side")}
 
-        from eda_agent.design.symbol_gen import (
-            generate_amplifier_symbol,
-            looks_like_amplifier,
-        )
+        from eda_agent.design.symbol_gen import generate_amplifier_symbol, looks_like_amplifier
 
         wanted_body = str(body or "auto").strip().lower()
         amp = None
@@ -1849,7 +1846,7 @@ def register(mcp):
         pad_width: float = 24.0, pad_height: float = 30.0,
         row_span: float = 0.0, corner_radius: float = 0.0,
         hole_diameter: float = 0.0, description: str = "",
-        rows: int = 0, cols: int = 0, skip: "list[str] | None" = None,
+        rows: int = 0, cols: int = 0, skip: list[str] | None = None,
         tab_width: float = 0.0, tab_height: float = 0.0,
         exposed_pad: float = 0.0, courtyard: float = 10.0,
         body_width: float = 0.0, body_height: float = 0.0,
@@ -2017,7 +2014,7 @@ def register(mcp):
         library_uuid: str = "", package: Any = None, name: str = "",
         density: str = "", description: str = "",
         courtyard_layer: str = "DOCUMENT",
-        drafting: "dict | None" = None,
+        drafting: dict | None = None,
     ) -> dict[str, Any]:
         """Create a COMPLETE footprint from a datasheet package drawing.
 
@@ -2066,10 +2063,7 @@ def register(mcp):
         """
         import math
 
-        from eda_agent.design.landpattern.emit import (
-            easyeda_plan,
-            model_from_package,
-        )
+        from eda_agent.design.landpattern.emit import easyeda_plan, model_from_package
         from eda_agent.design.landpattern.spec import SpecError
         from eda_agent.units import MM_PER_MIL
 

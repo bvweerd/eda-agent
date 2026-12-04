@@ -12,12 +12,12 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from ...units import MILS_PER_MM
 from ..bench import copy_board, hpwl, overlaps, strip_routing
 from ..drc import verdict
 from ..model import LayoutBoard
 from .placer import DEFAULT_STRATEGY, Placer
 from .transform import set_pose
-from ...units import MILS_PER_MM
 
 
 def place_job(params: dict[str, Any]) -> dict[str, Any]:

@@ -15,7 +15,8 @@ three pieces and bends once or twice, so it is not one.
 from __future__ import annotations
 
 import math
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 #: A step is a track shorter than this many of its own widths.
 STEP = 1.5
@@ -86,7 +87,7 @@ def _find(tracks: Iterable[Any], limit: int) -> tuple[dict[str, Any], set[int]]:
             continue
         bends = 0
         members = set(group)
-        for node, here in ends.items():
+        for here in ends.values():
             mine = [i for i in here if i in members]
             if len(mine) != 2:
                 continue

@@ -189,7 +189,7 @@ class StageOptions:
                     or self.via_cost != LEGACY_VIA_COST)
 
     @classmethod
-    def coerce(cls, value) -> "StageOptions":
+    def coerce(cls, value) -> StageOptions:
         """None for the defaults, False for the router exactly as it was
         before the stages (``legacy``), a dict of fields, or options."""
         if isinstance(value, cls):
@@ -351,7 +351,7 @@ class StageContext:
         b = self.r.board
         limit = self.r.options.fine_pitch
         out = {}
-        for comp, idx in self.comp_pads.items():
+        for idx in self.comp_pads.values():
             pads = [i for i in idx if b.pads[i].is_smd and b.pads[i].copper]
             if len(pads) < 6:
                 continue
@@ -419,10 +419,7 @@ class StageContext:
                         geom.clearance(disc, s) < self.web - EPS:
                     return False
         # Its solder mask opening leaves the board's web to every other.
-        if not r.options.legacy() and r.via_leaves_web(via, via.x, via.y,
-                                                       pad if in_pad else None):
-            return False
-        return True
+        return not (not r.options.legacy() and r.via_leaves_web(via, via.x, via.y, pad if in_pad else None))
 
     # -- laying copper -------------------------------------------------------
 
@@ -523,7 +520,7 @@ def reserve_pin_lanes(ctx: StageContext) -> None:
             if li is None:
                 continue
             nid = r.grid.net_id[net]
-            w = min(ctx.width(net), min(pad.copper[0].w, pad.copper[0].h))
+            w = min(ctx.width(net), pad.copper[0].w, pad.copper[0].h)
             if ctx.fine[i] < w + r.c - EPS:
                 continue        # no room for the neighbour's track beside the lane
             d = outward(pad, centre)

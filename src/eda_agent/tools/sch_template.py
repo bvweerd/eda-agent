@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import functools
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..bridge import get_bridge
 from ..bridge.exceptions import AltiumError
@@ -262,7 +262,7 @@ def register_sch_template_tools(mcp):
 
     @mcp.tool()
     async def sch_preview_template(
-        template: Optional[dict[str, Any]] = None,
+        template: dict[str, Any] | None = None,
         png_path: str = "",
         grid: int = 100,
         plan_json: str = "",
@@ -349,7 +349,7 @@ def register_sch_template_tools(mcp):
 
     @mcp.tool()
     async def sch_draw_template(
-        template: Optional[dict[str, Any]] = None,
+        template: dict[str, Any] | None = None,
         document_path: str = "",
         png_path: str = "",
         grid: int = 100,

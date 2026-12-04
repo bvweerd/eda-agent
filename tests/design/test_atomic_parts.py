@@ -12,22 +12,11 @@ parameters dict.
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
-import pytest
-
 from eda_agent.design.inventory import _component_summary_from_raw
-from eda_agent.design.plan import (
-    DesignPlan,
-    Net,
-    Part,
-    PartStatus,
-    PinRef,
-    Sheet,
-)
+from eda_agent.design.plan import DesignPlan, Net, Part, PartStatus, PinRef, Sheet
 from eda_agent.design.validator import _check_atomic_parts, validate
-
 
 # ---------------------------------------------------------------------------
 # Part fields + validate_atomic

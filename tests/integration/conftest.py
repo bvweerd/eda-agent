@@ -28,9 +28,7 @@ from pathlib import Path
 
 import pytest
 
-from eda_agent.bridge.altium_bridge import AltiumBridge, PROTOCOL_VERSION
-from eda_agent.bridge.exceptions import AltiumNotRunningError, AltiumTimeoutError
-
+from eda_agent.bridge.altium_bridge import AltiumBridge
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 FIXTURE_PROJECT = FIXTURES_DIR / "EDAAgentTest.PrjPcb"

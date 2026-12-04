@@ -30,14 +30,7 @@ from eda_agent.design.motifs import (
     resolve_matches,
     splat_motif,
 )
-from eda_agent.design.plan import (
-    DesignPlan,
-    Net,
-    Part,
-    PinRef,
-    Sheet,
-    Zone,
-)
+from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet, Zone
 
 # ---------------------------------------------------------------------------
 # Helpers

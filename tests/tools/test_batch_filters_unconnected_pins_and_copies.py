@@ -9,6 +9,7 @@ import asyncio
 
 from eda_agent.tools import generic
 
+
 class _Bridge:
     """Answers each command with its own reply; records what was sent."""
 

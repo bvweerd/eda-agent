@@ -11,10 +11,7 @@ import os
 import re
 from pathlib import Path
 
-from eda_agent.config import (
-    workspace_pointer_file,
-    get_config,
-)
+from eda_agent.config import get_config, workspace_pointer_file
 from eda_agent.diag.checks import Check, Severity, Status
 
 

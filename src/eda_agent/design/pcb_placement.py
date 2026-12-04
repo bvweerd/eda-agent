@@ -62,7 +62,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
-from typing import Optional
 
 import numpy as np
 
@@ -70,8 +69,8 @@ from eda_agent.placement.autoplace import (
     BoardRegion,
     PlaceComp,
     PlaceNet,
-    PlacePin,
     PlaceOptions,
+    PlacePin,
     _hard_shove,
     _net_pairs_and_weights,
     _optimize_rotations,
@@ -79,23 +78,23 @@ from eda_agent.placement.autoplace import (
 )
 
 __all__ = [
-    "DesignRules",
-    "ObjectiveWeights",
     "ConstructOptions",
-    "ObjectiveReport",
-    "Placement",
     "ConstructResult",
+    "DesignRules",
+    "ObjectiveReport",
+    "ObjectiveWeights",
+    "Placement",
     "construct_placement",
     "construct_placement_best_of",
     "construct_placement_visual",
-    "tighten_match_clusters",
-    "size_board",
     "constructive_seed",
-    "score",
-    "net_spans",
     "decoupling_report",
+    "net_spans",
     "ratsnest_crossings",
     "sa_polish",
+    "score",
+    "size_board",
+    "tighten_match_clusters",
 ]
 
 
@@ -967,9 +966,9 @@ def _flow_rank(
         if _is_connector(c) or c.ref in fixed_pos or c.fixed
     ]
     if not roots:
-        return {r: 0.5 for r in refs}
+        return dict.fromkeys(refs, 0.5)
 
-    dist = {r: math.inf for r in refs}
+    dist = dict.fromkeys(refs, math.inf)
     for r in roots:
         dist[r] = 0.0
     # Bellman-Ford-style relaxation (graph is small).
@@ -1334,7 +1333,7 @@ def _segments_cross(
         return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 
     # Any shared endpoint => not a proper crossing.
-    if p1 == p2 or p1 == q2 or q1 == p2 or q1 == q2:
+    if p1 in (p2, q2) or q1 in (p2, q2):
         return False
     d1 = _orient(p2, q2, p1)
     d2 = _orient(p2, q2, q1)
@@ -1645,7 +1644,7 @@ def _cong_term(
         return 0.0
     density = np.zeros((bins, bins), dtype=float)
 
-    for name, pts in world.items():
+    for pts in world.values():
         if len(pts) < 2:
             continue
         xs = [p[0] for p in pts]
@@ -2343,8 +2342,8 @@ def _apply_random_move(
     two_layer: bool,
     opts: ConstructOptions,
     rng: np.random.Generator,
-    match_groups: dict[str, list[str]] = None,
-    member_to_group: dict[str, str] = None,
+    match_groups: dict[str, list[str]] | None = None,
+    member_to_group: dict[str, str] | None = None,
 ) -> None:
     """Apply one in-place random move, sampled by type weight."""
     rx_lo = min(region.x1, region.x2)
@@ -2467,7 +2466,7 @@ def construct_placement(
     comps: list[PlaceComp],
     nets: list[PlaceNet],
     rules: DesignRules,
-    opts: ConstructOptions = ConstructOptions(),
+    opts: ConstructOptions | None = None,
 ) -> ConstructResult:
     """Build a legal first-pass placement and the board it sits on.
 
@@ -2484,6 +2483,7 @@ def construct_placement(
     :class:`numpy.random.Generator` is threaded through every stochastic
     step.
     """
+    opts = opts or ConstructOptions()
     weights = ObjectiveWeights()
     notes: list[str] = []
 
@@ -2691,7 +2691,7 @@ def _cluster_anchor(
     centroids: dict[str, list[float]],
     rotations: dict[str, float],
     sides: dict[str, int],
-) -> tuple[Optional[tuple[float, float]], Optional[str]]:
+) -> tuple[tuple[float, float] | None, str | None]:
     """Where a keep-together cluster should sit: the centroid of the cluster's
     external pin connections, and the multi-pin IC it serves.
 
@@ -2715,7 +2715,7 @@ def _cluster_anchor(
     if not signal_nets:
         signal_nets = group_nets
     pts: list[tuple[float, float]] = []
-    anchor_ic: Optional[str] = None
+    anchor_ic: str | None = None
     for c in comps:
         if c.ref in members or c.ref not in centroids:
             continue

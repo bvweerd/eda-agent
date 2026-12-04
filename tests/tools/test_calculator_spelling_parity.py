@@ -108,7 +108,7 @@ def test_both_spellings_are_accepted(registries):
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BACKENDS), list(sorted(_CASES)))):
+    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BACKENDS), sorted(_CASES))):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         if hasattr(_v1, 'marks'):
@@ -136,7 +136,7 @@ def _omitting_the_quantity_entirely_is_a_clean_refusal_case(
         pytest.skip(f"{name} is not registered on {backend}")
 
     canonical, aliases = _CASES[name]
-    aliased_key = sorted(aliases)[0]
+    aliased_key = min(aliases)
     without = {k: v for k, v in canonical.items() if k != aliased_key}
 
     reply = _call(registry, name, without)
@@ -175,7 +175,7 @@ def test_omitting_the_quantity_entirely_is_a_clean_refusal(registries):
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BACKENDS), list(sorted(_CASES)))):
+    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BACKENDS), sorted(_CASES))):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         if hasattr(_v1, 'marks'):
@@ -197,7 +197,7 @@ def _two_spellings_that_disagree_are_refused_case(backend, name, registries):
         pytest.skip(f"{name} is not registered on {backend}")
 
     canonical, aliases = _CASES[name]
-    key = sorted(aliases)[0]
+    key = min(aliases)
     conflicting = dict(canonical)
     conflicting[aliases[key]] = canonical[key] * 2 + 1
 
@@ -212,7 +212,7 @@ def test_two_spellings_that_disagree_are_refused(registries):
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BACKENDS), list(sorted(_CASES)))):
+    for _i, (_v0, _v1) in enumerate(itertools.product(list(_BACKENDS), sorted(_CASES))):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         if hasattr(_v1, 'marks'):
@@ -294,7 +294,7 @@ def test_the_aliases_are_documented(registries):
 
     The cases that fail are all listed in the failure."""
     failed = []
-    for _i, _v0 in enumerate(list(sorted(_CASES))):
+    for _i, _v0 in enumerate(sorted(_CASES)):
         if hasattr(_v0, 'marks'):
             _v0 = _v0.values[0]
         name = _v0

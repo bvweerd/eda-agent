@@ -186,7 +186,7 @@ def _pt_seg(px, py, ax, ay, bx, by) -> float:
     if d2 == 0.0:
         return math.hypot(px - ax, py - ay)
     t = ((px - ax) * dx + (py - ay) * dy) / d2
-    t = 0.0 if t < 0.0 else 1.0 if t > 1.0 else t
+    t = 0.0 if t < 0.0 else min(t, 1.0)
     return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
@@ -199,9 +199,7 @@ def _segs_cross(a, b, c, d) -> bool:
     d2 = _orient(*c, *d, *b)
     d3 = _orient(*a, *b, *c)
     d4 = _orient(*a, *b, *d)
-    if ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)) and d1 and d2 and d3 and d4:
-        return True
-    return False
+    return bool((d1 > 0) != (d2 > 0) and (d3 > 0) != (d4 > 0) and d1 and d2 and d3 and d4)
 
 
 def _seg_seg(a, b, c, d) -> float:
@@ -333,9 +331,8 @@ class PolyIndex:
         inside = False
         for i in self.rows.get(int(math.floor(py / self.cell)), ()):
             (xi, yi), (xj, yj) = self.edges[i]
-            if (yi > py) != (yj > py):
-                if px < xi + (py - yi) * (xj - xi) / (yj - yi):
-                    inside = not inside
+            if (yi > py) != (yj > py) and px < xi + (py - yi) * (xj - xi) / (yj - yi):
+                inside = not inside
         return inside
 
     def _near_edges(self, x0, y0, x1, y1, cutoff):
@@ -429,7 +426,7 @@ def ring_area(pts) -> float:
 
 def convex_hull(pts) -> list[Point]:
     """Counter-clockwise hull (monotone chain)."""
-    p = sorted(set((float(x), float(y)) for x, y in pts))
+    p = sorted({(float(x), float(y)) for x, y in pts})
     if len(p) < 3:
         return p
 

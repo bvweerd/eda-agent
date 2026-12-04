@@ -41,7 +41,7 @@ def _handleless(uiauto, monkeypatch, invoke):
     """A WPF dialog: no button windows, a UIA invoke that answers as given."""
     dialog = SimpleNamespace(hwnd=31, title="Unsaved Changes",
                              find_button=lambda caption: None,
-                             buttons=lambda: [])
+                             buttons=list)
     monkeypatch.setattr(uiauto.windows, "dialogs", lambda pid: [dialog])
     monkeypatch.setattr(uiauto.windows, "wait_for_close",
                         lambda hwnd, timeout=5.0: True)

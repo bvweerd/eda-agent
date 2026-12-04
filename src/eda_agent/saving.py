@@ -16,12 +16,12 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 SAVING_FILE = "saving.json"
 
 
-def saving_off(workspace: Optional[Path] = None) -> bool:
+def saving_off(workspace: Path | None = None) -> bool:
     """True when the dashboard's Saving switch is off."""
     if workspace is None:
         from .config import get_config

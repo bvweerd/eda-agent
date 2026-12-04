@@ -16,8 +16,15 @@ import pytest
 from eda_agent.design.landpattern.builder import build_footprint
 from eda_agent.design.landpattern.check import read_package
 from eda_agent.design.landpattern.drawing_dims import (
-    body_box, check_dims, drawing_refusal, outlines_of, read_dims,
-    read_not_built, read_numbers, unplaced_numbers)
+    body_box,
+    check_dims,
+    drawing_refusal,
+    outlines_of,
+    read_dims,
+    read_not_built,
+    read_numbers,
+    unplaced_numbers,
+)
 from eda_agent.design.landpattern.spec import SpecError
 
 # The corner land with its 0.6 x 0.6 cut, two plain lands numbered alike,

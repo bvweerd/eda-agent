@@ -29,7 +29,6 @@ from eda_agent.bridge.websocket import (
     parse_frame,
 )
 
-
 # ---- handshake --------------------------------------------------------
 
 def test_accept_key_matches_the_rfc_worked_example():

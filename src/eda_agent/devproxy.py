@@ -27,7 +27,6 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Optional
 
 from .noconsole import no_window
 
@@ -73,7 +72,7 @@ def script_version_stamp() -> dict:
 
 class Proxy:
     def __init__(self, child_args: list, stdin, stdout,
-                 child_command: Optional[list] = None,
+                 child_command: list | None = None,
                  root: Path = _PACKAGE) -> None:
         self.child_args = child_args
         #: The server a user runs; a test passes a stand-in.
@@ -84,14 +83,14 @@ class Proxy:
         self.stdout = stdout
         self.write_lock = threading.Lock()
         self.state = threading.Condition()
-        self.child: Optional[subprocess.Popen] = None
+        self.child: subprocess.Popen | None = None
         self.ready = False
         self.dead_reason = ""
         self.pending: set = set()
         self.queue: list = []
         self.swallow: set = set()
-        self.init_line: Optional[bytes] = None
-        self.initialized_line: Optional[bytes] = None
+        self.init_line: bytes | None = None
+        self.initialized_line: bytes | None = None
         self.client_init_id = None
         self.generation = 0
         self.restarting = False
@@ -128,7 +127,7 @@ class Proxy:
             self._forward(line, message)
         self.stop()
 
-    def _forward(self, line: bytes, message: Optional[dict]) -> None:
+    def _forward(self, line: bytes, message: dict | None) -> None:
         with self.state:
             if self.dead_reason and message and "id" in message \
                     and message.get("method"):
@@ -141,7 +140,7 @@ class Proxy:
                 return
             self._dispatch(line, message)
 
-    def _dispatch(self, line: bytes, message: Optional[dict]) -> None:
+    def _dispatch(self, line: bytes, message: dict | None) -> None:
         """Send to the child, counting a request as in flight. Called with
         ``state`` held."""
         if message and message.get("method") and "id" in message:
@@ -299,7 +298,7 @@ class Proxy:
         return 0
 
 
-def _parse(line: bytes) -> Optional[dict]:
+def _parse(line: bytes) -> dict | None:
     try:
         message = json.loads(line)
     except (ValueError, UnicodeDecodeError):

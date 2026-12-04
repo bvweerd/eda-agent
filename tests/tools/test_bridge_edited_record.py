@@ -470,7 +470,7 @@ def test_unsaved_is_edited_or_altiums_flag(tmp_path, edited, modified, unsaved):
             if edited else "")
     out = _run(tmp_path, [
         mark,
-        f"  WriteLn('F=', EdDocFields({_pas(str(doc))}, {str(modified)}));",
+        f"  WriteLn('F=', EdDocFields({_pas(str(doc))}, {modified!s}));",
     ], app=("EdDocFields",), stubs=_JSON_STUBS)
     line = next(x for x in out if x.startswith("F="))
     assert f'"edited":{str(edited).lower()}' in line

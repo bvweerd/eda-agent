@@ -37,7 +37,6 @@ from eda_agent.core.backends import (
     set_active_backend,
 )
 
-
 # --------------------------------------------------------------------
 # A reply carrying an error is not a reply carrying no data.
 # --------------------------------------------------------------------

@@ -79,7 +79,7 @@ def _unit_globals() -> set[str]:
             if block.group(2) == "Begin":
                 continue  # a routine's own locals
             for names in re.findall(r"^\s*([\w ,]+?)\s*:\s*[\w.]+\s*;",
-                                    block.group(1), re.M):
+                                    block.group(1), re.MULTILINE):
                 found.update(n.strip() for n in names.split(","))
     assert len(found) > 50, "the declaration scan found almost nothing"
     return found
@@ -92,7 +92,7 @@ def _reset_by_dispatch() -> set[str]:
         encoding="utf-8", errors="replace")))
     body = (status["ResetRequestState"] + status["ResetItemState"]
             + utils["ResetPropertyDiag"])
-    return set(re.findall(r"^\s*(\w+)\s*:=", body, re.M))
+    return set(re.findall(r"^\s*(\w+)\s*:=", body, re.MULTILINE))
 
 
 def test_every_unit_variable_is_classified():

@@ -14,7 +14,7 @@ Offline family: ``{"ok": True, ...}`` / ``{"ok": False, "reason": ...}``.
 from __future__ import annotations
 
 import dataclasses
-from typing import Any, Optional
+from typing import Any
 
 
 def _dictify(obj: Any) -> dict[str, Any]:
@@ -118,9 +118,7 @@ def register_calc_tools(mcp) -> None:
         """
         import math
 
-        from ..design.impedance_sizing import (
-            diff_coupling_factor, z0_microstrip, z0_stripline,
-        )
+        from ..design.impedance_sizing import diff_coupling_factor, z0_microstrip, z0_stripline
         from ..units import OZ_TO_MILS
 
         geometry = geometry.strip().lower()
@@ -253,16 +251,16 @@ def register_calc_tools(mcp) -> None:
     @mcp.tool()
     async def pcb_calc_termination(
             length_mils: float, rise_time_ns: float,
-            z0: Optional[float] = None, er: Optional[float] = None,
+            z0: float | None = None, er: float | None = None,
             geometry: str = "microstrip",
-            driver_impedance: Optional[float] = None,
-            vcc: Optional[float] = None, width_mils: Optional[float] = None,
-            height_mils: Optional[float] = None,
+            driver_impedance: float | None = None,
+            vcc: float | None = None, width_mils: float | None = None,
+            height_mils: float | None = None,
             multi_load: bool = False,
-            z0_ohms: Optional[float] = None,
-            dielectric_constant: Optional[float] = None,
-            driver_impedance_ohms: Optional[float] = None,
-            dielectric_height_mils: Optional[float] = None) -> dict[str, Any]:
+            z0_ohms: float | None = None,
+            dielectric_constant: float | None = None,
+            driver_impedance_ohms: float | None = None,
+            dielectric_height_mils: float | None = None) -> dict[str, Any]:
         """Assess whether a net is electrically long for its edge rate and, if
         so, recommend a termination (series for point-to-point, Thevenin /
         parallel for a multi-load bus) with E24 values.
@@ -310,12 +308,12 @@ def register_calc_tools(mcp) -> None:
     @mcp.tool()
     async def pcb_calc_length_match(
             dielectric_constant: float = 4.2, geometry: str = "stripline",
-            width_mils: Optional[float] = None,
-            dielectric_height_mils: Optional[float] = None,
-            skew_budget_ps: Optional[float] = None,
-            rise_time_ns: Optional[float] = None,
+            width_mils: float | None = None,
+            dielectric_height_mils: float | None = None,
+            skew_budget_ps: float | None = None,
+            rise_time_ns: float | None = None,
             match_fraction: float = 0.1,
-            lengths: Optional[dict[str, float]] = None) -> dict[str, Any]:
+            lengths: dict[str, float] | None = None) -> dict[str, Any]:
         """Resolve the effective Er and a match tolerance from a skew budget (or
         match_fraction * rise_time_ns), then optionally report a group of net
         lengths against it."""
@@ -355,12 +353,12 @@ def register_calc_tools(mcp) -> None:
     @mcp.tool()
     async def pcb_calc_thermal_vias(
             drill_mm: float, plating_um: float,
-            length_mm: Optional[float] = None,
-            filled_copper: bool = False, power_w: Optional[float] = None,
-            delta_t_c: Optional[float] = None,
-            target_k_per_w: Optional[float] = None,
-            via_count: Optional[int] = None,
-            board_thickness_mm: Optional[float] = None) -> dict[str, Any]:
+            length_mm: float | None = None,
+            filled_copper: bool = False, power_w: float | None = None,
+            delta_t_c: float | None = None,
+            target_k_per_w: float | None = None,
+            via_count: int | None = None,
+            board_thickness_mm: float | None = None) -> dict[str, Any]:
         """Size a thermal-via field for a target thermal resistance (given
         directly, or as power_w with a delta_t_c budget), or score an existing
         via_count. Fourier conduction, R = L/(k*A).
@@ -394,11 +392,11 @@ def register_calc_tools(mcp) -> None:
 
     @mcp.tool()
     async def pcb_calc_trace_width_for_current(
-            current_a: Optional[float] = None, copper_oz: float = 1.0,
+            current_a: float | None = None, copper_oz: float = 1.0,
             delta_t_c: float = 10.0,
             layer: str = "external", margin: float = 0.2,
             length_mils: float = 0.0,
-            current_amps: Optional[float] = None) -> dict[str, Any]:
+            current_amps: float | None = None) -> dict[str, Any]:
         """Minimum track width (mils) to carry a current at a temperature rise
         (IPC-2221), widened by ``margin`` and snapped to a 0.1 mil grid.
 
@@ -487,7 +485,7 @@ def register_physics_calc_tools(mcp) -> None:
         return calc.pdn_target_impedance(supply_v, ripple_pct, transient_a)
 
     @mcp.tool()
-    async def pcb_calc_wire_gauge(awg: Optional[int] = None,
+    async def pcb_calc_wire_gauge(awg: int | None = None,
                                   diameter_mils: float = 0.0) -> dict[str, Any]:
         """AWG size: diameter, area and kcmil for a gauge (-3 for 0000 up
         to 40), or the nearest gauge for a diameter. Exact (ASTM B258)."""

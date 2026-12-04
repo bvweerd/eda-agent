@@ -44,7 +44,7 @@ class _Bridge:
         if command == "project.run_outjob":
             if self.write:
                 from PIL import Image
-                target = re.search(r"^OutputFilePath1=(.*)$", self.outjob_text, re.M).group(1)
+                target = re.search(r"^OutputFilePath1=(.*)$", self.outjob_text, re.MULTILINE).group(1)
                 sheets = [Image.new("RGB", (200, 100), "white") for _ in range(self.pages)]
                 sheets[0].save(target.strip(), "PDF", save_all=True, append_images=sheets[1:])
             return {"process_issued": True}

@@ -28,17 +28,17 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, fields
-from typing import Any, Optional, Union
+from typing import Any
 
 __all__ = [
+    "FAMILIES",
     "Citation",
-    "Dim",
-    "dim",
     "CustomPad",
-    "VendorLandPattern",
+    "Dim",
     "PackageSpec",
     "SpecError",
-    "FAMILIES",
+    "VendorLandPattern",
+    "dim",
 ]
 
 
@@ -61,7 +61,7 @@ class Citation:
         return {k: v for k, v in self.__dict__.items() if v}
 
     @classmethod
-    def from_any(cls, value: Any) -> Optional["Citation"]:
+    def from_any(cls, value: Any) -> Citation | None:
         if value is None or isinstance(value, Citation):
             return value
         if isinstance(value, str):
@@ -84,7 +84,7 @@ class Dim:
     min: float
     nom: float
     max: float
-    cite: Optional[Citation] = None
+    cite: Citation | None = None
 
     @property
     def tol(self) -> float:
@@ -95,19 +95,19 @@ class Dim:
         return (self.min, self.max)
 
     @classmethod
-    def basic(cls, value: float, cite: Any = None) -> "Dim":
+    def basic(cls, value: float, cite: Any = None) -> Dim:
         v = float(value)
         return cls(v, v, v, Citation.from_any(cite))
 
     @classmethod
-    def range(cls, lo: float, hi: float, nom: Optional[float] = None,
-              cite: Any = None) -> "Dim":
+    def range(cls, lo: float, hi: float, nom: float | None = None,
+              cite: Any = None) -> Dim:
         lo, hi = float(lo), float(hi)
         n = (lo + hi) / 2.0 if nom is None else float(nom)
         return cls(lo, n, hi, Citation.from_any(cite))
 
     @classmethod
-    def tol_(cls, nom: float, tol: float, cite: Any = None) -> "Dim":
+    def tol_(cls, nom: float, tol: float, cite: Any = None) -> Dim:
         """``nom`` plus or minus ``tol``."""
         n, t = float(nom), abs(float(tol))
         return cls(round(n - t, 9), n, round(n + t, 9), Citation.from_any(cite))
@@ -132,10 +132,10 @@ class Dim:
         return d
 
 
-DimLike = Union[Dim, float, int, tuple, list, dict, None]
+DimLike = Dim | float | int | tuple | list | dict | None
 
 
-def dim(value: DimLike, cite: Any = None) -> Optional[Dim]:
+def dim(value: DimLike, cite: Any = None) -> Dim | None:
     """Read a dimension from the forms a caller is likely to have.
 
     * ``0.95`` -> basic (min = nom = max);
@@ -214,7 +214,7 @@ class CustomPad:
         return dict(self.__dict__)
 
     @classmethod
-    def from_any(cls, value: Any) -> "CustomPad":
+    def from_any(cls, value: Any) -> CustomPad:
         if isinstance(value, CustomPad):
             return value
         if isinstance(value, dict):
@@ -253,19 +253,19 @@ class VendorLandPattern:
     other axis of a quad), ``pitch``, plus an optional exposed pad.
     """
 
-    cite: Optional[Citation] = None
+    cite: Citation | None = None
     pads: tuple[CustomPad, ...] = ()
-    pad_length: Optional[float] = None
-    pad_width: Optional[float] = None
-    span: Optional[float] = None
-    span_y: Optional[float] = None
-    pitch: Optional[float] = None
-    ep_x: Optional[float] = None
-    ep_y: Optional[float] = None
-    tab_length: Optional[float] = None
-    tab_width: Optional[float] = None
-    land_diameter: Optional[float] = None
-    paste_coverage: Optional[float] = None
+    pad_length: float | None = None
+    pad_width: float | None = None
+    span: float | None = None
+    span_y: float | None = None
+    pitch: float | None = None
+    ep_x: float | None = None
+    ep_y: float | None = None
+    tab_length: float | None = None
+    tab_width: float | None = None
+    land_diameter: float | None = None
+    paste_coverage: float | None = None
     notes: str = ""
 
     def to_dict(self) -> dict:
@@ -283,7 +283,7 @@ class VendorLandPattern:
         return d
 
     @classmethod
-    def from_any(cls, value: Any) -> Optional["VendorLandPattern"]:
+    def from_any(cls, value: Any) -> VendorLandPattern | None:
         if value is None or isinstance(value, VendorLandPattern):
             return value
         if not isinstance(value, dict):
@@ -361,44 +361,44 @@ class PackageSpec:
 
     family: str
     pins: int = 0
-    pitch: Optional[Dim] = None
-    pitch_y: Optional[Dim] = None
-    body_x: Optional[Dim] = None
-    body_y: Optional[Dim] = None
-    height: Optional[Dim] = None
-    standoff: Optional[Dim] = None
-    lead_span_x: Optional[Dim] = None
-    lead_span_y: Optional[Dim] = None
-    lead_length: Optional[Dim] = None
-    lead_width: Optional[Dim] = None
-    lead_diameter: Optional[Dim] = None
-    lead_thickness: Optional[Dim] = None
-    ep_x: Optional[Dim] = None
-    ep_y: Optional[Dim] = None
+    pitch: Dim | None = None
+    pitch_y: Dim | None = None
+    body_x: Dim | None = None
+    body_y: Dim | None = None
+    height: Dim | None = None
+    standoff: Dim | None = None
+    lead_span_x: Dim | None = None
+    lead_span_y: Dim | None = None
+    lead_length: Dim | None = None
+    lead_width: Dim | None = None
+    lead_diameter: Dim | None = None
+    lead_thickness: Dim | None = None
+    ep_x: Dim | None = None
+    ep_y: Dim | None = None
     ep_offset: tuple[float, float] = (0.0, 0.0)
-    ep_number: Optional[str] = None
-    tab_width: Optional[Dim] = None
-    tab_length: Optional[Dim] = None
-    tab_number: Optional[str] = None
-    lead_numbers: Optional[tuple[str, ...]] = None
-    pins_per_side: Optional[tuple[int, ...]] = None
+    ep_number: str | None = None
+    tab_width: Dim | None = None
+    tab_length: Dim | None = None
+    tab_number: str | None = None
+    lead_numbers: tuple[str, ...] | None = None
+    pins_per_side: tuple[int, ...] | None = None
     pin1: str = "default"
     rows: int = 0
     cols: int = 0
-    ball_diameter: Optional[Dim] = None
+    ball_diameter: Dim | None = None
     ball_type: str = "collapsing"
     depopulated: tuple[str, ...] = ()
-    row_pitch: Optional[Dim] = None
+    row_pitch: Dim | None = None
     custom_pads: tuple[CustomPad, ...] = ()
     mounting_pads: tuple[CustomPad, ...] = ()
-    polarized: Optional[bool] = None
-    lead_form: Optional[str] = None
+    polarized: bool | None = None
+    lead_form: str | None = None
     density: str = "N"
     name: str = ""
     part_number: str = ""
     description: str = ""
-    source: Optional[Citation] = None
-    vendor: Optional[VendorLandPattern] = None
+    source: Citation | None = None
+    vendor: VendorLandPattern | None = None
     options: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -439,7 +439,7 @@ class PackageSpec:
         for name in _DIM_FIELDS:
             d = getattr(self, name)
             if d is not None:
-                d.check(name, allow_zero=name in ("standoff",))
+                d.check(name, allow_zero=name == "standoff")
         warnings: list[str] = []
         if self.pitch is not None and self.lead_width is not None:
             if self.lead_width.max >= self.pitch.nom and self.family not in (
@@ -508,9 +508,7 @@ class PackageSpec:
             v = getattr(self, f.name)
             if v is None or v == () or v == {} or v == "":
                 continue
-            if isinstance(v, Dim):
-                d[f.name] = v.to_dict()
-            elif isinstance(v, (Citation, VendorLandPattern)):
+            if isinstance(v, (Dim, Citation, VendorLandPattern)):
                 d[f.name] = v.to_dict()
             elif f.name in ("custom_pads", "mounting_pads"):
                 d[f.name] = [p.to_dict() for p in v]
@@ -521,7 +519,7 @@ class PackageSpec:
         return d
 
     @classmethod
-    def from_dict(cls, d: dict) -> "PackageSpec":
+    def from_dict(cls, d: dict) -> PackageSpec:
         known = {f.name for f in fields(cls)}
         unknown = set(d) - known
         if unknown:

@@ -25,7 +25,6 @@ Pure offline.
 from __future__ import annotations
 
 import math
-from typing import Optional
 
 from ..units import MM_PER_MIL as _MM_PER_MIL
 from ..units import OZ_TO_MILS
@@ -101,7 +100,7 @@ def pdn_target_impedance(supply_v: float, ripple_pct: float,
                 target_ohms=ripple_v / transient_a, ripple_v=ripple_v)
 
 
-def wire_gauge(awg: Optional[int] = None, diameter_mils: float = 0.0) -> dict:
+def wire_gauge(awg: int | None = None, diameter_mils: float = 0.0) -> dict:
     """AWG n: d = 0.005 in x 92^((36 - n) / 39); 0000 is n = -3. With a
     diameter instead, the nearest gauge and its size."""
     if awg is None and diameter_mils <= 0:
@@ -275,4 +274,4 @@ CALCULATORS = {
     "padstack": padstack,
 }
 
-__all__ = ["CALCULATORS", *[f.__name__ for f in CALCULATORS.values()]]
+__all__ = ["CALCULATORS", *[f.__name__ for f in CALCULATORS.values()]]  # noqa: PLE0604

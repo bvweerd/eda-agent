@@ -67,4 +67,4 @@ def classify_nets(plan: DesignPlan) -> NetClassReport:
         groups={c: tuple(sorted(n)) for c, n in sorted(groups.items())})
 
 
-__all__ = ["NetClassReport", "net_class_of", "classify_nets"]
+__all__ = ["NetClassReport", "classify_nets", "net_class_of"]

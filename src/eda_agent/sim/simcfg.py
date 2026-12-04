@@ -90,8 +90,8 @@ def read_simcfg(path) -> SimCfg:
 def parse_simcfg(text: str) -> SimCfg:
     if "<ProjectConfig" not in text:
         raise SimCfgError("not a simulation settings file: no <ProjectConfig>")
-    affect = re.search(r"<Affect>(.*?)</Affect>", text, re.S)
-    sheets = re.findall(r"<DocumentConfig>.*?<Name>(.*?)</Name>", text, re.S)
+    affect = re.search(r"<Affect>(.*?)</Affect>", text, re.DOTALL)
+    sheets = re.findall(r"<DocumentConfig>.*?<Name>(.*?)</Name>", text, re.DOTALL)
     if not _config_spans(text):
         raise SimCfgError("the settings file holds no project or sheet Config")
     return SimCfg(text=text, affect=(affect.group(1).strip() if affect else ""),
@@ -146,7 +146,7 @@ def only_analyses(names) -> dict:
             chosen.append(key)
     if not chosen:
         raise SimCfgError("name at least one analysis to run")
-    changes = {flag: "False" for flag in _ALL_FLAGS}
+    changes = dict.fromkeys(_ALL_FLAGS, "False")
     for key in chosen:
         changes[ANALYSES[key]] = "True"
     return changes
@@ -199,11 +199,11 @@ def _enabled_outputs(settings: dict, prefix: str) -> list:
 def _results_history(text: str) -> list:
     """Each recorded run: its name, type, date and whether it is locked."""
     out = []
-    for block in re.findall(r"<ResultConfig>(.*?)</ResultConfig>", text, re.S):
+    for block in re.findall(r"<ResultConfig>(.*?)</ResultConfig>", text, re.DOTALL):
         row = {}
         for tag, key in (("Name", "name"), ("Type", "type"), ("Date", "date"),
                          ("IsLocked", "locked")):
-            m = re.search(rf"<{tag}>(.*?)</{tag}>", block, re.S)
+            m = re.search(rf"<{tag}>(.*?)</{tag}>", block, re.DOTALL)
             if m:
                 row[key] = unescape(m.group(1).strip())
         if "locked" in row:
@@ -356,7 +356,7 @@ def _pair(key: str, value) -> dict:
 _SUFFIX = {"f": 1e-15, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3,
            "k": 1e3, "meg": 1e6, "g": 1e9, "t": 1e12}
 _NUMBER = re.compile(r"^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(meg|[fpnumkgt])?[a-z]*\s*$",
-                     re.I)
+                     re.IGNORECASE)
 
 
 def spice_number(value) -> float:

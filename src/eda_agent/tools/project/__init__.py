@@ -4,7 +4,7 @@
 
 import re
 from pathlib import PureWindowsPath
-from typing import Any, Optional
+from typing import Any
 
 from ...ui import change_order
 
@@ -18,7 +18,7 @@ def _rows(result: Any, key: str) -> list:
     return []
 
 
-def _removal_params(args: dict) -> Optional[dict[str, str]]:
+def _removal_params(args: dict) -> dict[str, str] | None:
     """proj_remove_document's bridge parameters for one list item; None
     when the item keeps its removal unsaved, which runs on its own."""
     if args.get("save_project") is False or not args.get("document_path"):
@@ -86,7 +86,7 @@ async def _footprint_source(bridge, designator: str) -> dict:
 
 def _signal(name: str) -> str:
     """An entry or port name as it connects: Repeat(X) is X, case aside."""
-    m = re.fullmatch(r"\s*repeat\s*\(\s*([^,()]+?)\s*\)\s*", name or "", re.I)
+    m = re.fullmatch(r"\s*repeat\s*\(\s*([^,()]+?)\s*\)\s*", name or "", re.IGNORECASE)
     return (m.group(1) if m else (name or "")).strip().upper()
 
 
@@ -119,7 +119,7 @@ def _harness_member_of(sig: str, other: dict) -> bool:
     return any(k.startswith(sig + ".") for k in other)
 
 
-def _place_key(path: str, x: Any, y: Any) -> Optional[tuple]:
+def _place_key(path: str, x: Any, y: Any) -> tuple | None:
     """A sheet entry's place: its sheet's file name and x / y in mils."""
     try:
         return (PureWindowsPath(str(path)).name.lower(),
@@ -336,7 +336,7 @@ def _dir_stamps(folder: str) -> dict[str, float]:
     return out
 
 
-def _step_option_params(options: Optional[dict]) -> dict[str, str]:
+def _step_option_params(options: dict | None) -> dict[str, str]:
     """STEP exporter settings as bridge parameters; raises on an unknown one."""
     out: dict[str, str] = {}
     for name, value in (options or {}).items():

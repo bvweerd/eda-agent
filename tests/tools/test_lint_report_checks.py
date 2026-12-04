@@ -26,6 +26,7 @@ class _FakeBridge:
 @pytest.fixture
 def mcp_with_fake(monkeypatch):
     from mcp.server.fastmcp import FastMCP
+
     from eda_agent.tools import register_all_tools
 
     fake = _FakeBridge()

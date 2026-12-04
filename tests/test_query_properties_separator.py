@@ -7,9 +7,9 @@ empty value and SheetFileName.Text was reported as unknown (#293).
 """
 from __future__ import annotations
 
-from tests.tools.test_metric_grid_coordinates import _tools
-
 import asyncio
+
+from tests.tools.test_metric_grid_coordinates import _tools
 
 
 def test_a_pipe_in_properties_is_refused_before_sending(monkeypatch):

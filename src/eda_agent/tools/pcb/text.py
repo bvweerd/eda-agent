@@ -7,16 +7,12 @@ Part of the pcb tools; see the package docstring.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from ...bridge import get_bridge
 from ...layout import dimensions
 from ...units import format_length
-from . import (
-    _TEXT_ANCHORS,
-    _dimension_values,
-    _text_anchor,
-)
+from . import _TEXT_ANCHORS, _dimension_values, _text_anchor
 
 
 def register(mcp):
@@ -24,9 +20,9 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_auto_position_text(
-        designators: Optional[list[str]] = None,
-        name_position: Optional[str] = None,
-        comment_position: Optional[str] = None,
+        designators: list[str] | None = None,
+        name_position: str | None = None,
+        comment_position: str | None = None,
     ) -> dict[str, Any]:
         """Put parts' designator and comment back in Altium's automatic
         positions, or at a chosen anchor.
@@ -168,7 +164,7 @@ def register(mcp):
 
     @mcp.tool()
     async def pcb_resize_designators(
-        designators: Optional[list[str]] = None,
+        designators: list[str] | None = None,
         top_layer: str = "",
         bottom_layer: str = "",
         smallest_mm: float = 0.1,
@@ -507,15 +503,15 @@ def register(mcp):
         spacing: float = 300,
         label: str = "",
         shape: str = "none",
-        radius: Optional[float] = None,
+        radius: float | None = None,
         sector: int = 1,
-        size: Optional[float] = None,
-        text_height: Optional[float] = None,
-        line_width: Optional[float] = None,
+        size: float | None = None,
+        text_height: float | None = None,
+        line_width: float | None = None,
         unit: str = "",
-        precision: Optional[int] = None,
-        prefix: Optional[str] = None,
-        suffix: Optional[str] = None,
+        precision: int | None = None,
+        prefix: str | None = None,
+        suffix: str | None = None,
     ) -> dict[str, Any]:
         """Draw a measuring dimension from points: Altium works out the value.
 
@@ -581,23 +577,23 @@ def register(mcp):
         x: float,
         y: float,
         keep_bindings: bool = True,
-        points: Optional[list] = None,
+        points: list | None = None,
         dx: float = 0,
         dy: float = 0,
-        angle: Optional[float] = None,
-        offset: Optional[float] = None,
-        spacing: Optional[float] = None,
-        label: Optional[str] = None,
-        shape: Optional[str] = None,
-        radius: Optional[float] = None,
-        sector: Optional[int] = None,
-        size: Optional[float] = None,
-        text_height: Optional[float] = None,
-        line_width: Optional[float] = None,
-        unit: Optional[str] = None,
-        precision: Optional[int] = None,
-        prefix: Optional[str] = None,
-        suffix: Optional[str] = None,
+        angle: float | None = None,
+        offset: float | None = None,
+        spacing: float | None = None,
+        label: str | None = None,
+        shape: str | None = None,
+        radius: float | None = None,
+        sector: int | None = None,
+        size: float | None = None,
+        text_height: float | None = None,
+        line_width: float | None = None,
+        unit: str | None = None,
+        precision: int | None = None,
+        prefix: str | None = None,
+        suffix: str | None = None,
     ) -> dict[str, Any]:
         """Change a dimension: its points, position, angle or style.
 

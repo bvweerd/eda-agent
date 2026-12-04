@@ -38,8 +38,8 @@ import tempfile
 
 import psutil
 
-from ..noconsole import no_window
 from ..atomicfile import replace_with_retry
+from ..noconsole import no_window
 from . import windows as win
 
 #: PrintWindow flag. Renders the full window content including anything
@@ -102,8 +102,8 @@ def available() -> bool:
     if not win.available():
         return False
     try:
-        import PIL.Image                          # noqa: F401
-        import win32ui                            # noqa: F401
+        import PIL.Image  # noqa: F401
+        import win32ui  # noqa: F401
     except ImportError:
         return False
     return os.name == "nt"
