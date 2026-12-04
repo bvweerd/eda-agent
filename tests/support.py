@@ -7,7 +7,7 @@ some 270 their own fake bridge, and replaced ``get_bridge`` on whichever
 module the tool lived in, so moving a tool to another file broke tests
 that had nothing to do with the move.
 
-    from support import collect_tools, RecordingBridge, use_bridge
+    from tests.support import collect_tools, RecordingBridge, use_bridge
 
     tools = collect_tools(register_pcb_tools)
     bridge = use_bridge(monkeypatch, RecordingBridge({"pcb.get_nets": {...}}))

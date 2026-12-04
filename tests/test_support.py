@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import asyncio
 
-from support import RecordingBridge, collect_tools, use_bridge
+from tests.support import RecordingBridge, collect_tools, use_bridge
 
 
 def test_use_bridge_reaches_every_module(monkeypatch):
