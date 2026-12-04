@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
-"""Read-only board and netlist checks built on reads that already exist.
+"""Board and netlist checks, and a pad fan-out, built on existing reads.
 
-The analysis is in ``layout/board_checks.py``; these tools read the board
-(a live read through ``read_live_board`` or a saved LayoutBoard) or the
-compiled netlist, and hand it over. Nothing here changes a document.
+The analysis is in ``layout/board_checks.py`` and ``layout/fanout.py``;
+these tools read the board (a live read through ``read_live_board`` or a
+saved LayoutBoard) or the compiled netlist, and hand it over. Only
+``pcb_fanout_pads`` with ``apply`` changes a document, and it does so
+through the same commands as ``pcb_place_vias`` and ``pcb_place_tracks``.
 """
 
 from __future__ import annotations
@@ -222,4 +224,89 @@ def register_board_check_tools(mcp):
             out.setdefault("baseline_at", stamp)
         else:
             out["saved"] = False
+        return out
+
+    @mcp.tool()
+    async def pcb_fanout_pads(
+        designators: list[str],
+        expect_file: str,
+        nets: Optional[list[str]] = None,
+        pads: Optional[list[str]] = None,
+        width_mils: float = 8.0,
+        clearance_mils: Optional[float] = None,
+        via_diameter_mils: float = 24.0,
+        via_hole_mils: float = 12.0,
+        max_distance_mils: float = 80.0,
+        apply: bool = False,
+    ) -> dict[str, Any]:
+        """Fan out surface pads: a short track from each pad to a through via
+        beside it, e.g. to take an IC's ground and power pads down to their
+        planes, or to free a pad for routing on another layer.
+
+        Each via goes outward from its component first (then the other 45
+        degree directions), at the nearest spot that keeps ``clearance_mils``
+        from other nets' copper on every layer and stays on the board,
+        within ``max_distance_mils`` of the pad centre. Pads that already
+        carry a track end or via of their net, and through-hole pads, are
+        skipped. Pours are not obstacles: repour afterwards
+        (``pcb_repour_polygons``).
+
+        Without ``apply`` this only returns the plan. With it the vias are
+        placed in one transaction and the tracks in a second (two undo
+        steps); run ``pcb_run_drc`` or ``pcb_smart_drc`` afterwards.
+
+        Args:
+            designators: Components whose pads to fan out.
+            expect_file: The focused board's .PcbDoc path; it is read live
+                and is the board placed on.
+            nets: Only pads on these nets, e.g. ["GND", "3V3"].
+            pads: Only these pads, as "U1-5" or a pad name.
+            width_mils: Track width.
+            clearance_mils: Gap to other nets' copper. Default: the board's
+                All-to-All clearance rule, else its largest clearance.
+            via_diameter_mils, via_hole_mils: Via size; through, Top to
+                Bottom.
+            max_distance_mils: Farthest a via may be from its pad centre.
+            apply: Place the plan.
+
+        Returns:
+            ``fanned`` [{pad, net, layer, via, track, distance,
+            direction_deg}], ``skipped`` [{pad, net, why}],
+            ``missing_components``, and with ``apply`` the ``vias_placed``
+            and ``tracks_placed`` replies.
+        """
+        from ..layout.fanout import plan_fanout
+
+        if not designators:
+            return {"ok": False, "reason": "give the designators whose pads to fan out"}
+        if not 0 < via_hole_mils < via_diameter_mils:
+            return {"ok": False, "reason": "the via hole must be above 0 and smaller "
+                    "than the via diameter"}
+        if width_mils <= 0 or max_distance_mils <= 0:
+            return {"ok": False, "reason": "width_mils and max_distance_mils are above 0"}
+        board, source = await _board("", expect_file)
+        if board is None:
+            return source
+        plan = await asyncio.to_thread(
+            plan_fanout, board, list(designators), nets, pads, width_mils, clearance_mils,
+            via_diameter_mils, via_hole_mils, max_distance_mils)
+        out: dict[str, Any] = {"ok": True, "applied": False, **plan}
+        if not apply or not plan["fanned"]:
+            return out
+
+        def num(v: float) -> str:
+            return f"{v:.4f}".rstrip("0").rstrip(".")
+
+        bridge = get_bridge()
+        vias = "|".join(",".join([num(f["via"][0]), num(f["via"][1]), num(via_diameter_mils),
+                                  num(via_hole_mils), "TopLayer", "BottomLayer", f["net"]])
+                        for f in plan["fanned"])
+        out["vias_placed"] = await bridge.send_command_async(
+            "pcb.place_vias", {"vias": vias, "board_path": expect_file})
+        tracks = "|".join(",".join([*(num(v) for v in f["track"]), num(width_mils),
+                                    f["layer"], f["net"]])
+                          for f in plan["fanned"])
+        out["tracks_placed"] = await bridge.send_command_async(
+            "pcb.place_tracks", {"tracks": tracks, "board_path": expect_file})
+        out["applied"] = True
         return out
