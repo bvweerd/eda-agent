@@ -183,3 +183,50 @@ def summary(days: int = 7, where: Optional[Path] = None, top: int = 0) -> dict[s
             "per_session": dict(sorted(per_session.items(),
                                        key=lambda kv: -kv[1]["tokens"])),
             "estimate": "about 4 characters a token; images by size"}
+
+
+def gaps(days: int = 1, where: Optional[Path] = None, top: int = 15,
+         idle_s: float = 600.0) -> dict[str, Any]:
+    """Where the wall clock goes: in the server, or between calls.
+
+    Per session, each call's start is its end (``t``) less its ``ms``; the
+    time from one call's end to the next call's start is spent outside the
+    server: the AI reading the reply and deciding, and the client. Gaps
+    longer than ``idle_s`` count as idle (the person away), not as waiting.
+    The longest gaps are listed with the call before them and its reply
+    size, since a big reply takes the AI long to read.
+    """
+    by_session: dict[str, list[dict]] = defaultdict(list)
+    for row in _rows(days, where):
+        by_session[str(row.get("session") or "?")].append(row)
+    server_ms = between_ms = idle_ms = calls = 0
+    longest: list[dict] = []
+    for session, rows in by_session.items():
+        rows.sort(key=lambda r: float(r.get("t") or 0))
+        for prev, row in zip(rows, rows[1:], strict=False):
+            start = float(row.get("t") or 0) - int(row.get("ms") or 0) / 1000.0
+            gap = start - float(prev.get("t") or 0)
+            if gap < 0:
+                continue        # overlapping calls: no gap to speak of
+            if gap > idle_s:
+                idle_ms += int(gap * 1000)
+                continue
+            between_ms += int(gap * 1000)
+            longest.append({"gap_s": round(gap, 1), "session": session,
+                            "after": prev.get("tool"), "after_ms": prev.get("ms"),
+                            "after_reply_tokens": prev.get("out"),
+                            "before": row.get("tool"),
+                            "at": datetime.fromtimestamp(start).isoformat(timespec="seconds")})
+        for row in rows:
+            server_ms += int(row.get("ms") or 0)
+            calls += 1
+    longest.sort(key=lambda g: -g["gap_s"])
+    busy = server_ms + between_ms
+    return {"days": days, "enabled": enabled(), "calls": calls,
+            "in_server_s": round(server_ms / 1000, 1),
+            "between_calls_s": round(between_ms / 1000, 1),
+            "idle_s": round(idle_ms / 1000, 1),
+            "share_between_calls": round(between_ms / busy, 3) if busy else None,
+            "longest_gaps": longest[:top],
+            "note": "between calls = the AI reading and deciding, and the client; "
+                    f"gaps over {idle_s:g} s are counted as idle"}

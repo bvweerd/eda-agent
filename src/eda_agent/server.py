@@ -1224,6 +1224,8 @@ def main() -> int:
     usage_p.add_argument("--days", type=int, default=7)
     usage_p.add_argument("--top", type=int, default=25)
     usage_p.add_argument("--json", action="store_true")
+    usage_p.add_argument("--gaps", action="store_true",
+                         help="time in the server against time between calls")
 
     # sdk-reach -- how much of Altium's SDK the property tools reach
     sdk_p = subparsers.add_parser(
@@ -1363,6 +1365,20 @@ def main() -> int:
     if args.command == "usage":
         import json as _json
         from .diag import usage
+        if args.gaps:
+            g = usage.gaps(args.days, top=args.top)
+            if args.json:
+                print(_json.dumps(g, indent=2))
+                return
+            print(f"Last {args.days} day(s): {g['calls']} calls; "
+                  f"{g['in_server_s']} s in the server, {g['between_calls_s']} s between "
+                  f"calls ({g['idle_s']} s idle left out)"
+                  + ("" if g["enabled"] else "  [recording is off]"))
+            print(f"{'gap s':>7}  {'after':40} {'its ms':>7} {'reply tok':>9}  before")
+            for x in g["longest_gaps"]:
+                print(f"{x['gap_s']:>7}  {str(x['after'])[:40]:40} {x['after_ms'] or 0:>7} "
+                      f"{x['after_reply_tokens'] or 0:>9}  {x['before']}")
+            return
         report = usage.summary(args.days, top=args.top)
         if args.json:
             print(_json.dumps(report, indent=2))
