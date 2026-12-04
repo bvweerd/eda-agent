@@ -17,6 +17,7 @@ import datetime as _dt
 import hashlib
 import json
 import re
+import time
 from pathlib import Path
 from typing import Any, Optional
 
@@ -375,16 +376,19 @@ async def logged_rule_edit(bridge, tool: str, args: dict[str, Any], run) -> Any:
     """
     from ..bridge.altium_bridge import _SESSION_TAG
 
-    try:
-        before = await bridge.send_command_async("pcb.get_design_rules", {})
-    except Exception:  # the edit still runs; only its log is lost, and the reply says so
-        before = None
+    before = _reusable_read(bridge)
+    if before is None:
+        try:
+            before = await bridge.send_command_async("pcb.get_design_rules", {})
+        except Exception:  # the edit still runs; only its log is lost, and the reply says so
+            before = None
     result = await run()
     if before is None and isinstance(result, dict):
         result["rule_changes_unread"] = "the rules could not be read before the edit"
     if isinstance(before, dict) and isinstance(result, dict):
         try:
             after = await bridge.send_command_async("pcb.get_design_rules", {})
+            _remember_read(bridge, after)
             changes = diff(before.get("rules") or [], after.get("rules") or [])
             board = str(after.get("board_path") or before.get("board_path") or "")
             log_change(board, tool, args, changes, session=_SESSION_TAG)
@@ -392,6 +396,44 @@ async def logged_rule_edit(bridge, tool: str, args: dict[str, Any], run) -> Any:
         except Exception as exc:
             result["rule_changes_unread"] = str(exc)
     return result
+
+
+#: How long the rules read after one edit stand in for the read before the
+#: next. Edits come in runs (set, create, set: a read of every rule before
+#: and after each, 200 to 800 ms apiece on a real board); the read that
+#: closes one edit is the board as the next one finds it, as long as no
+#: other command reached Altium in between.
+_REUSE_SECONDS = 30.0
+_last_read: dict[str, Any] = {}
+
+
+def _remember_read(bridge, rules: Any) -> None:
+    """Keep the rules just read, stamped with the bridge's last command."""
+    _last_read.clear()
+    if isinstance(rules, dict) and isinstance(rules.get("rules"), list):
+        _last_read.update(bridge=bridge, stamp=getattr(bridge, "_last_command", None),
+                          at=time.monotonic(), rules=rules)
+
+
+def _reusable_read(bridge) -> Optional[dict[str, Any]]:
+    """The rules read after the previous edit, while they still hold.
+
+    Only when the last command Altium answered is that very read (the
+    bridge records each reply in ``_last_command``, so any other command
+    replaces it) and it is under ``_REUSE_SECONDS`` old; else None and the
+    rules are read again. A rule changed by hand in Altium inside that
+    window is not seen here; the read after the edit still holds it, so
+    the board's rules are never wrong, only that change is credited to
+    the edit.
+    """
+    if not _last_read or _last_read.get("bridge") is not bridge:
+        return None
+    stamp = _last_read.get("stamp")
+    if stamp is None or getattr(bridge, "_last_command", None) is not stamp:
+        return None
+    if time.monotonic() - float(_last_read.get("at") or 0) > _REUSE_SECONDS:
+        return None
+    return _last_read.get("rules")
 
 
 def is_rule_type(object_type: str) -> bool:
