@@ -9,6 +9,8 @@ review's read cache belongs to the thread running that review.
 
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 import threading
 import time
@@ -32,7 +34,7 @@ def test_a_slow_editor_reply_leaves_the_loop_free(monkeypatch):
         time.sleep(0.5)
         return {"ok": True, "document": "pcb"}
 
-    monkeypatch.setattr(ez, "_call", slow_call)
+    patch_tool_name(monkeypatch, ez, "_call", slow_call)
     mcp = _Mcp()
     ez.register_easyeda_tools(mcp)
 

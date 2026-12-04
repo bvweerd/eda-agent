@@ -143,9 +143,12 @@ def patch_tool_name(monkeypatch, module, name: str, value: Any) -> None:
     import importlib
     import pkgutil
 
+    # Import the parts first: one imported after the package is patched
+    # would take the replacement as its own and keep it after the test.
+    parts = [importlib.import_module(f"{module.__name__}.{info.name}")
+             for info in pkgutil.iter_modules(getattr(module, "__path__", []) or [])]
     old = getattr(module, name, None)
     monkeypatch.setattr(module, name, value)
-    for info in pkgutil.iter_modules(getattr(module, "__path__", []) or []):
-        part = importlib.import_module(f"{module.__name__}.{info.name}")
+    for part in parts:
         if name in vars(part) and vars(part)[name] is old:
             monkeypatch.setattr(part, name, value)

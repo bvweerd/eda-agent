@@ -22,6 +22,8 @@ on this side is that a bad request never reaches the bridge at all.
 
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 import base64
 
@@ -51,7 +53,7 @@ def call_import(monkeypatch):
         sent["params"] = params
         return {"ok": True, "imported": True}
 
-    monkeypatch.setattr(ez, "_call", fake_call)
+    patch_tool_name(monkeypatch, ez, "_call", fake_call)
     mcp = _FakeMcp()
     ez.register_easyeda_tools(mcp)
     fn = mcp.tools["easyeda_import_routing"]

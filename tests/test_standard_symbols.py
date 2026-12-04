@@ -11,6 +11,8 @@ from a triangle elsewhere in the library.
 
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 from pathlib import Path
 
@@ -270,7 +272,7 @@ def _easyeda(monkeypatch):
             return {"ok": True, "uuid": "u1"}
         return {"ok": True}
 
-    monkeypatch.setattr(ez, "_call", fake_call)
+    patch_tool_name(monkeypatch, ez, "_call", fake_call)
     tools = {}
 
     class _Mcp:

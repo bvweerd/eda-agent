@@ -12,6 +12,8 @@ parsed back by two independent readers.
 
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 import os
 
@@ -402,7 +404,7 @@ def easyeda(monkeypatch):
             return {"ok": True, "pads": out}
         return {"ok": True, "created": {"id": len(calls)}}
 
-    monkeypatch.setattr(ez, "_call", fake_call)
+    patch_tool_name(monkeypatch, ez, "_call", fake_call)
     mcp = _Mcp()
     ez.register_easyeda_tools(mcp)
     return mcp.tools["easyeda_create_footprint_from_package"], calls

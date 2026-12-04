@@ -21,6 +21,8 @@ and face a direction, and those are the two this reads.
 
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 
 import pytest
@@ -55,7 +57,7 @@ def audit(monkeypatch):
         assert command == "sch.components", command
         return box["reply"]
 
-    monkeypatch.setattr(ez, "_call", fake_call)
+    patch_tool_name(monkeypatch, ez, "_call", fake_call)
     mcp = _FakeMcp()
     ez.register_easyeda_tools(mcp)
     fn = mcp.tools["easyeda_audit_power_port_orientation"]
@@ -156,7 +158,7 @@ def test_a_failed_read_is_passed_through_not_reported_clean(monkeypatch):
     before.
     """
     refusal = {"ok": False, "reason": "no schematic is open"}
-    monkeypatch.setattr(ez, "_call",
+    patch_tool_name(monkeypatch, ez, "_call",
                         lambda command, params=None, timeout=None: refusal)
     mcp = _FakeMcp()
     ez.register_easyeda_tools(mcp)

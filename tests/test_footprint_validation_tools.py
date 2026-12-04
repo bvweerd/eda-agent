@@ -12,6 +12,8 @@ reading its source, since it cannot run here.
 
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 import copy
 import re
@@ -316,7 +318,7 @@ def test_easyeda_audit_reads_pads_and_lists_what_it_cannot(monkeypatch):
         assert command == "pcb.pads"
         return {"ok": True, "pads": raw}
 
-    monkeypatch.setattr(ez, "_call", fake_call)
+    patch_tool_name(monkeypatch, ez, "_call", fake_call)
     mcp = _Mcp()
     ez.register_easyeda_tools(mcp)
     out = run(mcp.tools["easyeda_audit_footprint_vs_package"](
@@ -331,7 +333,7 @@ def test_easyeda_audit_reads_pads_and_lists_what_it_cannot(monkeypatch):
 def test_easyeda_audit_needs_an_open_footprint(monkeypatch):
     import eda_agent.tools.easyeda as ez
 
-    monkeypatch.setattr(ez, "_call", lambda c, p=None, timeout=None: {
+    patch_tool_name(monkeypatch, ez, "_call", lambda c, p=None, timeout=None: {
         "ok": True, "pads": []})
     mcp = _Mcp()
     ez.register_easyeda_tools(mcp)

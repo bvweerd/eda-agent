@@ -19,6 +19,8 @@ Every test here fails on the code before the fix:
 
 from __future__ import annotations
 
+from tests.support import patch_tool_name
+
 import asyncio
 
 import pytest
@@ -116,7 +118,7 @@ def easyeda(monkeypatch):
         return {"ok": True, "created": {"id": 1}}
 
     calls_pads: list = []
-    monkeypatch.setattr(ez, "_call", fake_call)
+    patch_tool_name(monkeypatch, ez, "_call", fake_call)
     mcp = _Mcp()
     ez.register_easyeda_tools(mcp)
     return mcp.tools, calls, calls_pads
