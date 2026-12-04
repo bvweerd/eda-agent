@@ -97,7 +97,7 @@ def test_apply_sends_vias_then_tracks(monkeypatch):
     async def fake_board(path, expect):
         return board, "live"
 
-    monkeypatch.setattr(mod, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     monkeypatch.setattr(mod, "_board", fake_board)
     tools = {}
 

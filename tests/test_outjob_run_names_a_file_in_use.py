@@ -22,7 +22,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32",
 
 
 def _tools(bridge, monkeypatch):
-    monkeypatch.setattr(project, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
     class _Mcp:

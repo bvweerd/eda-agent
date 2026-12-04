@@ -95,7 +95,7 @@ def test_tidy_tracks_marks_landed_short_stubs_and_still_refuses_floating_blobs(
     from eda_agent.layout.route import brief as brief_mod
     from eda_agent.layout.route import gloss as gloss_mod
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     monkeypatch.setattr(cfg_mod, "get_config", lambda: SimpleNamespace(workspace_dir=tmp_path))
     monkeypatch.setattr(read_altium, "read_live_board", lambda bp: _Board([old_t]))
     monkeypatch.setattr(

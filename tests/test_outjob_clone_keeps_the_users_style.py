@@ -123,7 +123,7 @@ def test_with_no_source_it_asks_and_writes_nothing(monkeypatch, tmp_path):
         def __getattr__(self, n):
             return lambda *a, **k: (lambda fn: fn)
 
-    monkeypatch.setattr(project, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     project.register_project_tools(_Mcp())
     out = asyncio.run(tools["proj_create_outjob"](str(tmp_path / "P.PrjPcb")))
     assert out["needs_input"] is True
@@ -175,7 +175,7 @@ def _run_create(monkeypatch, tmp_path, altium_saves):
     monkeypatch.setattr(saving, "saving_off", lambda workspace=None: False)
     monkeypatch.setattr(config, "get_config",
                         lambda: types.SimpleNamespace(workspace_dir=str(workspace)))
-    monkeypatch.setattr(project, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     project.register_project_tools(_Mcp())
     out = asyncio.run(tools["proj_create_outjob"](
         str(project_dir / "New.PrjPcb"), source_outjob=str(source)))

@@ -37,7 +37,7 @@ def _tool(monkeypatch, tmp_path, held):
                     for d in names]}
             return {"focused": True}
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     tools = {}
 
     class _Mcp:
@@ -167,7 +167,7 @@ def _intlib_tool(monkeypatch, tmp_path, with_source=True):
                     for d in params["designators"].split("|")]}
             return {"focused": True}
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     tools = {}
 
     class _Mcp:
@@ -222,7 +222,7 @@ def test_a_library_named_without_a_folder_is_found_beside_the_board(monkeypatch,
                      "library": params["library_path"] or "Own.PcbLib"}]}
             return {"focused": True}
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     tools = {}
 
     class _Mcp:

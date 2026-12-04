@@ -277,7 +277,7 @@ def apply(monkeypatch, tmp_path):
     bridge = _Bridge()
     install_bridge_fake(monkeypatch, tmp_path, bridge)
     monkeypatch.setattr(get_config(), "workspace_dir", tmp_path, raising=False)
-    monkeypatch.setattr(route_module, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class DummyMcp:

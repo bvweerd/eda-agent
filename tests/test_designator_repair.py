@@ -313,7 +313,7 @@ class _FakeBridge:
 
 def _call(args, monkeypatch, tmp_path, bridge=None):
     bridge = bridge or _FakeBridge(tmp_path)
-    monkeypatch.setattr(lib, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     m = FastMCP("t")
     register_all_tools(m)
     r = asyncio.run(m.call_tool("lib_fix_designators", args))
@@ -620,7 +620,7 @@ def test_convert_to_stroke_saves_and_reloads_when_something_changed(
                 return {"saved": True}
             return {}
 
-    monkeypatch.setattr(lib, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     m = FastMCP("t")
     register_all_tools(m)
     r = asyncio.run(m.call_tool("lib_convert_designators_to_stroke", {}))
@@ -646,7 +646,7 @@ def test_convert_to_stroke_no_save_when_nothing_to_convert(monkeypatch, tmp_path
                         "converted": 0, "names": []}
             return {}
 
-    monkeypatch.setattr(lib, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     m = FastMCP("t")
     register_all_tools(m)
     r = asyncio.run(m.call_tool("lib_convert_designators_to_stroke", {}))

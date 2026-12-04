@@ -55,8 +55,7 @@ class TestForceRecompileThreading:
     @pytest.mark.asyncio
     async def test_get_nets_threads_force_flag(self, monkeypatch):
         fake = _FakeBridge({"pins": [{"component": "U1", "net": "VCC"}]})
-        monkeypatch.setattr(
-            "eda_agent.tools.project.get_bridge", lambda: fake
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake
         )
         from eda_agent.tools import project
         tools = _capture(project, "register_project_tools")
@@ -72,8 +71,7 @@ class TestForceRecompileThreading:
     @pytest.mark.asyncio
     async def test_get_connectivity_threads_force_flag(self, monkeypatch):
         fake = _FakeBridge({"designator": "U1", "pins": []})
-        monkeypatch.setattr(
-            "eda_agent.tools.project.get_bridge", lambda: fake
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake
         )
         from eda_agent.tools import project
         tools = _capture(project, "register_project_tools")
@@ -88,8 +86,7 @@ class TestForceRecompileThreading:
         fake = _FakeBridge({
             "components": [], "matched": 0, "requested": 2, "not_found": []
         })
-        monkeypatch.setattr(
-            "eda_agent.tools.project.get_bridge", lambda: fake
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake
         )
         from eda_agent.tools import project
         tools = _capture(project, "register_project_tools")
@@ -107,8 +104,7 @@ class TestNewFreshnessTools:
             "recompiled": True, "prev_compile_tick": 0,
             "new_compile_tick": 12345, "project": "C:\\p.PrjPcb",
         })
-        monkeypatch.setattr(
-            "eda_agent.tools.project.get_bridge", lambda: fake
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake
         )
         from eda_agent.tools import project
         tools = _capture(project, "register_project_tools")
@@ -128,8 +124,7 @@ class TestNewFreshnessTools:
             "dirty_docs": ["C:\\proj\\PoE.SchDoc"],
             "project": "C:\\proj.PrjPcb",
         })
-        monkeypatch.setattr(
-            "eda_agent.tools.project.get_bridge", lambda: fake
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake
         )
         from eda_agent.tools import project
         tools = _capture(project, "register_project_tools")
@@ -154,8 +149,7 @@ class TestDesignReviewSnapshotForceRecompile:
                     return {"name": "proj"}
                 return {"ok": True}
 
-        monkeypatch.setattr(
-            "eda_agent.tools.review.get_bridge", lambda: FakeBridge()
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
         )
         from eda_agent.tools import review
         tools = _capture(review, "register_review_tools")
@@ -179,8 +173,7 @@ class TestDesignReviewSnapshotForceRecompile:
                 calls.append(command)
                 return {"ok": True}
 
-        monkeypatch.setattr(
-            "eda_agent.tools.review.get_bridge", lambda: FakeBridge()
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
         )
         from eda_agent.tools import review
         tools = _capture(review, "register_review_tools")

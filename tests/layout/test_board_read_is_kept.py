@@ -41,7 +41,7 @@ class _Bridge:
 @pytest.fixture
 def bridge(monkeypatch):
     b = _Bridge()
-    monkeypatch.setattr("eda_agent.bridge.altium_bridge.get_bridge", lambda: b)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: b)
     monkeypatch.setattr(ra, "_READS", {})
     return b
 

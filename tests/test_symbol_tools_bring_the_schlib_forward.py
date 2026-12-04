@@ -134,7 +134,7 @@ def test_switch_view_brings_the_pcblib_forward_for_a_footprint(monkeypatch):
         return await orig(command, params, timeout)
 
     b.send_command_async = send
-    monkeypatch.setattr(generic, "get_bridge", lambda: b)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: b)
     tools = {}
 
     class _Mcp:

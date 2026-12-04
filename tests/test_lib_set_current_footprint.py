@@ -40,7 +40,7 @@ def test_the_tool_sends_the_name_and_the_library(monkeypatch):
             sent.append((command, params))
             return {"success": True}
 
-    monkeypatch.setattr(library, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     captured = {}
 
     class _Mcp:

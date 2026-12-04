@@ -175,7 +175,7 @@ def test_compare_netlist_saves_then_compares(monkeypatch, tmp_path):
     from eda_agent.tools import board_checks as mod
 
     bridge = _Bridge()
-    monkeypatch.setattr(mod, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(mod, "_baseline_path", lambda project: tmp_path / "b.json")
     tools = {}
 

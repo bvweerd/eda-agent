@@ -47,7 +47,7 @@ def _run(monkeypatch, tool, view="2d", appears=True, **kwargs):
         shown = appears and bridge.view == "2d"
         return (lambda: {"appeared": shown, "done": [], "closed": shown}), threading.Event()
 
-    monkeypatch.setattr(pcb, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(answering, "driver", driver)
     tools = {}
 

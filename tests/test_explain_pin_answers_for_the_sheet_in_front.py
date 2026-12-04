@@ -66,7 +66,7 @@ class _Bridge:
 
 def _explain(monkeypatch, found_on, **kw):
     bridge = _Bridge(found_on)
-    monkeypatch.setattr(generic_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     generic_tools.register_generic_tools(mcp)
     out = asyncio.run(mcp.tools["obj_explain_pin"]("U1", "1", **kw))

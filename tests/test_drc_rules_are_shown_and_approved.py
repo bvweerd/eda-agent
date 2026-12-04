@@ -135,7 +135,7 @@ def test_a_rule_edit_through_a_tool_is_logged_and_listed_by_the_next_drc(tmp_pat
     board = tmp_path / "B.PcbDoc"
     drc_rules.write_baseline(str(board), [CLEAR, WIDTH])
     bridge = _Bridge(board, [CLEAR, WIDTH])
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     reply = asyncio.run(pcb_tools._rule_edit(
         "pcb_set_rules_enabled", {"names": "Clearance"}, "pcb.set_rules_enabled",
         {"names": "Clearance", "enabled": "false", "match": "name"}))

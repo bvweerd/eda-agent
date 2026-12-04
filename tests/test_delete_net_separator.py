@@ -29,7 +29,7 @@ from eda_agent.tools import pcb as pcb_module
 
 
 def _capture_tool(monkeypatch, bridge):
-    monkeypatch.setattr(pcb_module, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class DummyMcp:

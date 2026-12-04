@@ -131,7 +131,7 @@ def test_ui_tools_name_themselves_in_the_trace(monkeypatch, tmp_path):
             return {"running": True, "pid": 4242}
 
     monkeypatch.setattr(altium_bridge, "_bridge", _Bridge())
-    monkeypatch.setattr("eda_agent.bridge.get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
 
     def app_click_menu():
         return uiauto._altium_pid(reads_only=True)

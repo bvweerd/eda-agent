@@ -58,7 +58,7 @@ def test_the_tool_sends_only_what_was_asked(monkeypatch):
             sent.append((command, params))
             return {}
 
-    monkeypatch.setattr(pcb_mod, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     registry = ToolRegistry()
     pcb_mod.register_pcb_tools(registry)
     tool = {t.name: t.fn for t in asyncio.run(registry.list_tools())}["pcb_get_vias"]

@@ -50,7 +50,7 @@ class _Bridge:
 
 def _tools(monkeypatch):
     mcp, bridge = _Mcp(), _Bridge()
-    monkeypatch.setattr(rows_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     # the kinds are remembered per bridge OBJECT (by id): a stand-in from another
     # test may have had this one's address
     monkeypatch.setattr(rows_tools, "_KINDS", {})

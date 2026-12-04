@@ -29,7 +29,7 @@ class _Bridge:
 
 
 def _export(monkeypatch, path):
-    monkeypatch.setattr(project_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mcp = _Mcp()
     project_tools.register_project_tools(mcp)
     return asyncio.run(mcp.tools["proj_export_image"](str(path)))

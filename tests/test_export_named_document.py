@@ -56,7 +56,7 @@ class _Bridge:
 
 
 def _tool(monkeypatch, bridge, tmp_path):
-    monkeypatch.setattr(project, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     from eda_agent import config
     monkeypatch.setattr(config.get_config(), "workspace_dir", tmp_path / "ws", raising=False)
     tools = {}

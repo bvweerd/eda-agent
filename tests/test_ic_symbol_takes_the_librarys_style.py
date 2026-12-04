@@ -39,7 +39,7 @@ def tool(monkeypatch):
     async def gate(datasheet, pins):
         return None, {}
 
-    monkeypatch.setattr(lib_mod, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(lib_mod, "_pin_table_gate", gate)
     monkeypatch.setattr(lib_mod, "_create_symbol", passes)
     monkeypatch.setattr(lib_mod, "_pin_check", passes)

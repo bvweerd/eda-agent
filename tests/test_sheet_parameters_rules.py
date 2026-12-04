@@ -291,7 +291,7 @@ class _Bridge:
 
 def _call(monkeypatch, tool="sch_sheet_parameters", reply=None, **kwargs):
     bridge = _Bridge(reply if reply is not None else {"success": True})
-    monkeypatch.setattr(generic, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class _Mcp:

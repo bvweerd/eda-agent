@@ -36,7 +36,7 @@ def _tool(monkeypatch, sent):
             sent.append((command, params))
             return {"success": True}
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     pcb_tools.register_pcb_tools(_Mcp())
     return tools["pcb_set_board_shape"]
 
@@ -127,7 +127,7 @@ def test_arc_vertices_pass_the_servers_argument_check(monkeypatch):
             sent.append((command, params))
             return {"success": True}
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     m = FastMCP("t")
     pcb_tools.register_pcb_tools(m)
     asyncio.run(m.call_tool("pcb_set_board_shape", {

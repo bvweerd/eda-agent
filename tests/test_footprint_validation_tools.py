@@ -201,7 +201,7 @@ def audit(monkeypatch):
     from eda_agent.tools import library as lib
 
     box = {}
-    monkeypatch.setattr(lib, "get_bridge", lambda: box["bridge"])
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: box["bridge"])
     mcp = _Mcp()
     lib.register_library_tools(mcp)
     tool = mcp.tools["lib_audit_footprint_vs_package"]

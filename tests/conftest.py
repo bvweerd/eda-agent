@@ -108,10 +108,10 @@ def install_bridge_fake(monkeypatch, tmp_path, fake):
     monkeypatch.setattr(ab.AltiumBridge, "send_command", tripwire)
     monkeypatch.setattr(ab.AltiumBridge, "send_command_async", tripwire)
     monkeypatch.setattr(ab, "_bridge", fake, raising=False)
-    monkeypatch.setattr(ab, "get_bridge", lambda: fake)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
 
     import eda_agent.bridge as bridge_pkg
-    monkeypatch.setattr(bridge_pkg, "get_bridge", lambda: fake)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
 
     # A running KiCad is as live as Altium: a no-argument sweep would
     # save, revert or renumber whatever project is open in it. Every
@@ -127,7 +127,7 @@ def install_bridge_fake(monkeypatch, tmp_path, fake):
     for mod_info in pkgutil.iter_modules(tools_pkg.__path__):
         mod = importlib.import_module(f"eda_agent.tools.{mod_info.name}")
         if hasattr(mod, "get_bridge"):
-            monkeypatch.setattr(mod, "get_bridge", lambda: fake)
+            monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
         if hasattr(mod, "get_config"):
             monkeypatch.setattr(mod, "get_config", sandboxed_config)
 
@@ -658,7 +658,7 @@ def altium_tool_harness(monkeypatch):
 
     bridge = RecordingBridge()
     for mod in (app_mod, lib_mod):
-        monkeypatch.setattr(mod, "get_bridge", lambda: bridge)
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
 
     captured: dict = {}
 

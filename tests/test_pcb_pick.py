@@ -300,7 +300,7 @@ def _register(monkeypatch, sent):
             sent.append((command, params, timeout))
             return {"success": True}
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge(), raising=False)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(), raising=False)
     pcb_tools.register_pcb_tools(_Mcp())
     return tools
 

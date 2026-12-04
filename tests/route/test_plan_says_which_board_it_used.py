@@ -58,7 +58,7 @@ def test_a_fetched_plan_says_it_read_the_board(monkeypatch):
             assert command == "generic.get_pcb_geometry"
             return _geom(counts={"pads": 2, "tracks": 0})
 
-    monkeypatch.setattr(route_mod, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     out = asyncio.run(_tools()["route_plan"](fetch_geometry=True))
     assert out["ok"]
     assert out["geometry"]["source"] == "live"

@@ -80,7 +80,7 @@ class _Bridge:
 def _tools(monkeypatch, bridge):
     import eda_agent.tools.pcb as pcb
 
-    monkeypatch.setattr(pcb, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
     class Mcp:

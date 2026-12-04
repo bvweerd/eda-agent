@@ -178,7 +178,7 @@ def test_the_altium_review_says_so_when_it_fetched_nothing(monkeypatch):
                 raise RuntimeError("Altium is not reachable")
             return _boom
 
-    monkeypatch.setattr(review_mod, "get_bridge", lambda: _FailingBridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _FailingBridge())
 
     reply = asyncio.run(mcp.tools["design_review_snapshot"]())
     assert isinstance(reply, dict)

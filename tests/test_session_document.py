@@ -222,7 +222,7 @@ def test_the_public_tool_asks_for_what_is_really_in_front(monkeypatch):
             return reg
 
     import asyncio
-    monkeypatch.setattr(app_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mcp = _Mcp()
     app_tools.register_application_tools(mcp)
     asyncio.run(mcp.tools["app_get_active_document"]())

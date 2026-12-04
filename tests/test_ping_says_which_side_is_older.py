@@ -34,7 +34,7 @@ def _ping(monkeypatch, running, bundled):
             return {"pong": True, "script_version": running,
                     "altium_version": "23.3.1.30"}
 
-    monkeypatch.setattr(app_mod, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     monkeypatch.setattr(app_mod, "get_bundled_scripts_path", lambda: BUNDLED)
     monkeypatch.setattr(app_mod, "_bundled_script_version", lambda: bundled)
     monkeypatch.setattr(cli, "get_default_scripts_dest", lambda: BUNDLED)

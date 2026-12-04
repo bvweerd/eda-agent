@@ -130,7 +130,7 @@ class _Bridge:
 
 def _replace(monkeypatch, **kw):
     bridge = _Bridge()
-    monkeypatch.setattr(generic_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     generic_tools.register_generic_tools(mcp)
     asyncio.run(mcp.tools["proj_replace_component"](**kw))

@@ -74,7 +74,7 @@ def bridge(monkeypatch, tmp_path):
     from eda_agent.config import get_config
     monkeypatch.setattr(get_config(), "workspace_dir", tmp_path, raising=False)
     fake = _Bridge(tmp_path)
-    monkeypatch.setattr(altium_bridge, "get_bridge", lambda: fake)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
     monkeypatch.setattr(srv, "ACTIVE_BACKEND", "altium")
     return fake
 

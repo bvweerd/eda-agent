@@ -61,7 +61,7 @@ class _Bridge:
 
 
 def _run(monkeypatch, bridge):
-    monkeypatch.setattr(generic_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     generic_tools.register_generic_tools(mcp)
     return asyncio.run(mcp.tools["proj_run_erc"]())

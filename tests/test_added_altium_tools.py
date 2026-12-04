@@ -46,7 +46,7 @@ class _Bridge:
 
 def _tools(module, register, monkeypatch):
     bridge = _Bridge()
-    monkeypatch.setattr(module, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class _Mcp:
@@ -602,7 +602,7 @@ def test_harness_wires_connect_by_reloading_the_diagram(monkeypatch, tmp_path):
             return replies.get(command, {"success": True})
 
     bridge = _Replying()
-    monkeypatch.setattr(generic, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
     class _Mcp:
@@ -992,7 +992,7 @@ def test_board_view_and_edit_options_map_names_both_ways(monkeypatch):
         return {"options": {"ShowPadNets": True, "SingleLayerMode": False},
                 "not_applied": ["SingleLayerMode"], "refused": []}
 
-    monkeypatch.setattr("eda_agent.tools.editor_options.get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     bridge.send_command_async = send
     result = asyncio.run(tools["pcb_view_options"](show_pad_nets=True,
                                                    single_layer_mode=False))
@@ -1029,7 +1029,7 @@ def test_board_options_reach_only_names_the_script_knows():
 
 def test_schematic_editor_options_map_names_and_refuse(monkeypatch):
     tools, bridge = _tools(generic, "register_generic_tools", monkeypatch)
-    monkeypatch.setattr("eda_agent.tools.editor_options.get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     asyncio.run(tools["sch_editor_options"](power_ground_name="GND",
                                             components_cut_wires=False,
                                             pin_name_margin=5))
@@ -1091,7 +1091,7 @@ def test_part_pad_and_pin_extras_are_typed():
 
 def test_route_options_and_board_options_send_and_refuse(monkeypatch):
     tools, bridge = _tools(pcb, "register_pcb_tools", monkeypatch)
-    monkeypatch.setattr("eda_agent.tools.editor_options.get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     asyncio.run(tools["pcb_route_options"](auto_via=False, shove_depth=2))
     command, params = bridge.sent[0]
     assert command == "pcb.editor_options"
@@ -1408,7 +1408,7 @@ def test_stack_pascal_keeps_its_measured_shapes():
 
 def test_board_output_options_send_their_group_and_map_names(monkeypatch):
     tools, bridge = _tools(pcb, "register_pcb_tools", monkeypatch)
-    monkeypatch.setattr("eda_agent.tools.editor_options.get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     asyncio.run(tools["pcb_gerber_options"](embed_apertures=True, film_x_mils=20000))
     command, params = bridge.sent[0]
     assert command == "pcb.output_options" and params["group"] == "gerber"
@@ -1495,7 +1495,7 @@ def test_pad_drill_type_and_read_only_extras_are_typed():
 
 def test_paste_and_more_editor_options_send_and_refuse(monkeypatch):
     tools, bridge = _tools(pcb, "register_pcb_tools", monkeypatch)
-    monkeypatch.setattr("eda_agent.tools.editor_options.get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     asyncio.run(tools["pcb_paste_options"](repeat_count=4, repeat_x_mils=-100,
                                            repeat_increment="2"))
     command, params = bridge.sent[0]

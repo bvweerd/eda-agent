@@ -341,7 +341,7 @@ def test_no_outjob_is_written_while_saving_is_off(tmp_path, monkeypatch):
         async def send_command_async(self, command, params=None, timeout=None):
             called.append(command)
             return {}
-    monkeypatch.setattr(project_tools, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
     class Mcp:

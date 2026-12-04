@@ -24,7 +24,7 @@ from eda_agent.tools import library as library_module
 
 
 def _capture_tool(monkeypatch, bridge):
-    monkeypatch.setattr(library_module, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class DummyMcp:

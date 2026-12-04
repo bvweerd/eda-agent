@@ -82,7 +82,7 @@ def test_the_tool_forwards_the_new_fields(monkeypatch):
         def __getattr__(self, n):
             return lambda *a, **k: (lambda fn: fn)
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     pcb_tools.register_pcb_tools(_Mcp())
     asyncio.run(tools["pcb_set_rule_properties"](
         "PolygonConnect", connect_style="direct", air_gap_mm=0.25, entries=4))

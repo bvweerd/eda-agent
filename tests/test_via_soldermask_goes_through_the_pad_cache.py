@@ -40,7 +40,7 @@ class _Bridge:
 @pytest.fixture()
 def tool_and_bridge(monkeypatch):
     bridge = _Bridge()
-    monkeypatch.setattr(pcb_mod, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     registry = ToolRegistry()
     pcb_mod.register_pcb_tools(registry)
     tools = {t.name: t.fn for t in asyncio.run(registry.list_tools())}

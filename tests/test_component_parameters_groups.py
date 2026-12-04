@@ -144,7 +144,7 @@ class _Bridge:
 
 def _tools(monkeypatch):
     bridge = _Bridge()
-    monkeypatch.setattr(pcb, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class _Mcp:

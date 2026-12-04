@@ -145,7 +145,7 @@ def close_opened(monkeypatch, tmp_path):
     def run(opened, docs, **kw):
         ab.keep_opened_documents(tmp_path, opened)
         bridge = _Bridge(docs)
-        monkeypatch.setattr(app_mod, "get_bridge", lambda: bridge)
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
         registry = ToolRegistry()
         app_mod.register_application_tools(registry)
         tool = {t.name: t.fn for t in asyncio.run(registry.list_tools())}["app_close_opened_documents"]

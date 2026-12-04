@@ -41,7 +41,7 @@ def sim(monkeypatch):
                 return {}
             return replies.pop(0)
 
-    monkeypatch.setattr(sim_mod, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     mcp = _Mcp()
     sim_mod.register_sim_tools(mcp)
     return mcp.tools, replies

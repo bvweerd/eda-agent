@@ -73,7 +73,7 @@ class WireBridge:
 @pytest.fixture
 def wire(monkeypatch):
     bridge = WireBridge()
-    monkeypatch.setattr(bridge_pkg, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     return bridge
 
 
@@ -141,7 +141,7 @@ def test_application_commands_go_one_request_per_item(wire):
 
 def test_a_failed_item_stops_the_rest_and_says_which(monkeypatch):
     bridge = WireBridge(fail_on=lambda p: "off the board" if p.get("x") == 2 else None)
-    monkeypatch.setattr(bridge_pkg, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     out = asyncio.run(_tool()(items=[{"x": 1, "y": 0}, {"x": 2, "y": 0},
                                      {"x": 3, "y": 0}]))
     first, second, third = out["items"]
@@ -220,7 +220,7 @@ def _generic_tools(monkeypatch):
     from eda_agent.tools import generic
 
     bridge = _RecordingBridge()
-    monkeypatch.setattr(generic, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class DummyMcp:
@@ -275,7 +275,7 @@ def _library_tools(monkeypatch, tmp_path):
     from eda_agent.tools import library
 
     bridge = _RecordingBridge()
-    monkeypatch.setattr(library, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
 
     class _Config:
         workspace_dir = tmp_path
@@ -310,7 +310,7 @@ def test_renames_by_name_go_to_the_batch_rename(monkeypatch, tmp_path):
 
 
 def test_renames_by_index_run_one_by_one(monkeypatch, tmp_path):
-    monkeypatch.setattr(bridge_pkg, "get_bridge", lambda: _RecordingBridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _RecordingBridge())
     tools, bridge = _library_tools(monkeypatch, tmp_path)
     out = asyncio.run(tools["lib_rename_component"](items=[
         {"component_index": 3, "new_name": "B"},

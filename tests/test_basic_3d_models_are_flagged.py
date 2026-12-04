@@ -58,7 +58,7 @@ class _LibBridge:
 
 def _call(tool, args, monkeypatch):
     bridge = _LibBridge()
-    monkeypatch.setattr(lib, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     m = FastMCP("t")
     register_all_tools(m)
     r = asyncio.run(m.call_tool(tool, args))
@@ -132,7 +132,7 @@ class _BoardBridge:
 
 
 def _components(monkeypatch):
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _BoardBridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _BoardBridge())
     mcp = _Mcp()
     pcb_tools.register_pcb_tools(mcp)
     return asyncio.run(mcp.tools["pcb_get_components"]())

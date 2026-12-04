@@ -69,8 +69,8 @@ class _Bridge:
 
 def _tools(monkeypatch, reply=None):
     bridge = _Bridge(reply)
-    monkeypatch.setattr(pcb, "get_bridge", lambda: bridge)
-    monkeypatch.setattr("eda_agent.tools.editor_options.get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class _Mcp:

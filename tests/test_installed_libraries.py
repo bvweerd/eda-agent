@@ -37,7 +37,7 @@ class _Sent:
                 sent.calls.append((command, params or {}))
                 return reply if reply is not None else {"libraries": []}
 
-        monkeypatch.setattr(lib_mod, "get_bridge", lambda: _Fake())
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Fake())
         return self
 
 

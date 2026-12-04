@@ -75,8 +75,8 @@ class _SchLib:
 @pytest.fixture
 def schlib(monkeypatch):
     lib = _SchLib()
-    monkeypatch.setattr(bridge_pkg, "get_bridge", lambda: lib)
-    monkeypatch.setattr(lib_tools, "get_bridge", lambda: lib)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: lib)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: lib)
     return lib
 
 
@@ -166,7 +166,7 @@ def test_the_standard_footprint_names_the_footprint_it_fills(monkeypatch):
             sent.append((command, dict(params or {})))
             return {"success": True}
 
-    monkeypatch.setattr(lib_tools, "get_bridge", lambda: _PcbLib())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _PcbLib())
     asyncio.run(_tools()["lib_create_standard_footprint"](
         name="SOIC8_TEST", family="dual", pin_count=8, row_span=200))
     writes = [p for c, p in sent if c in ("library.add_footprint_pads",
@@ -217,8 +217,8 @@ def test_items_from_different_libraries_each_read_their_own(monkeypatch):
     """Gathered, both libraries were focused before either read ran, so
     each read went to the last one and found nothing."""
     lib = _TwoLibraries()
-    monkeypatch.setattr(bridge_pkg, "get_bridge", lambda: lib)
-    monkeypatch.setattr(lib_tools, "get_bridge", lambda: lib)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: lib)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: lib)
     tools = _tools()
     out = asyncio.run(tools["lib_get_pin_list"](items=[
         {"component_name": "CAP", "library_path": r"C:\lib\A.SchLib"},

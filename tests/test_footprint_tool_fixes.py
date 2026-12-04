@@ -67,7 +67,7 @@ class _Recorder:
 def _library_tools(monkeypatch, bridge):
     from eda_agent.tools import library as lib
 
-    monkeypatch.setattr(lib, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     lib.register_library_tools(mcp)
     return mcp.tools

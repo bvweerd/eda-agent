@@ -237,7 +237,7 @@ def _tools(monkeypatch, bridge):
     from eda_agent.tools import application
     mcp = _Mcp()
     application.register_application_tools(mcp)
-    monkeypatch.setattr(application, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     return mcp.tools
 
 

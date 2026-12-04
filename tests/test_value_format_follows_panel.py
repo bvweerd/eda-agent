@@ -43,7 +43,7 @@ def _call(monkeypatch, tmp_path, prefs, reply, **kwargs):
     monkeypatch.setattr(get_config(), "workspace_dir", tmp_path, raising=False)
     (tmp_path / "preferences.json").write_text(json.dumps(prefs))
     bridge = _Bridge(reply)
-    monkeypatch.setattr(application, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     application.register_application_tools(mcp)
     return asyncio.run(mcp.tools["app_format_value"](**kwargs)), bridge.sent

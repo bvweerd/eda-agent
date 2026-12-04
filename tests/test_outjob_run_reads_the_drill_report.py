@@ -52,7 +52,7 @@ class _Bridge:
 def run(monkeypatch, tmp_path):
     def go(files):
         bridge = _Bridge(tmp_path / "Outputs", files)
-        monkeypatch.setattr(project_tools, "get_bridge", lambda: bridge)
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
         mcp = _Mcp()
         project_tools.register_project_tools(mcp)
         return asyncio.run(mcp.tools["proj_run_outjob"](container_name="Fabrication"))

@@ -261,7 +261,7 @@ class _Bridge:
 
 def _call(monkeypatch, **kw):
     bridge = _Bridge()
-    monkeypatch.setattr(project_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     project_tools.register_project_tools(mcp)
     out = asyncio.run(mcp.tools["proj_get_physical_designators"](**kw))

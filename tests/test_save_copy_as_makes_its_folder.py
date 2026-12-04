@@ -34,7 +34,7 @@ def test_a_missing_folder_is_made_and_named(monkeypatch, tmp_path):
         def __getattr__(self, n):
             return lambda *a, **k: (lambda fn: fn)
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     pcb_tools.register_pcb_tools(_Mcp())
     out = asyncio.run(tools["pcb_save_copy_as"](str(target)))
     assert out["written"] is True
@@ -65,7 +65,7 @@ def test_the_backup_of_an_existing_target_is_altiums_save(monkeypatch, tmp_path)
         def __getattr__(self, n):
             return lambda *a, **k: (lambda fn: fn)
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     pcb_tools.register_pcb_tools(_Mcp())
     out = asyncio.run(tools["pcb_save_copy_as"](str(target)))
     assert sent[0]["backup_path"] == str(target) + ".bak"

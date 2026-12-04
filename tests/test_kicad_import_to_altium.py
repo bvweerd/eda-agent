@@ -666,7 +666,7 @@ def test_place_components_passes_the_texts_on(monkeypatch):
             sent[command] = params
             return {"placed": 1}
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     m = FastMCP("t")
     pcb_tools.register_pcb_tools(m)
     asyncio.run(m.call_tool("pcb_place_components", {"placements": [
@@ -735,7 +735,7 @@ def test_a_list_of_links_reads_each_footprint_once(monkeypatch):
                 return {"success": True}
             return {}
 
-    monkeypatch.setattr(L, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     reply = asyncio.run(L._links_together(
         [{"component_name": "R", "footprint_name": "R0603"},
          {"component_name": "C", "footprint_name": "R0603"},

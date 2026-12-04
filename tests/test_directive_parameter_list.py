@@ -29,7 +29,7 @@ class _Bridge:
 
 def _gen(monkeypatch, tool, **kwargs):
     bridge = _Bridge()
-    monkeypatch.setattr(generic, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
     class _Mcp:

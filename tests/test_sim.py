@@ -125,8 +125,7 @@ class TestSimToolsOrchestration:
                     "needs_file_count": 1,
                 }
 
-        monkeypatch.setattr(
-            "eda_agent.tools.sim.get_bridge", lambda: FakeBridge()
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
         )
 
         from eda_agent.tools import sim as sim_mod
@@ -165,8 +164,7 @@ class TestSimToolsOrchestration:
                 sent["params"] = params
                 return {"success": True}
 
-        monkeypatch.setattr(
-            "eda_agent.tools.sim.get_bridge", lambda: FakeBridge()
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
         )
 
         from eda_agent.tools import sim as sim_mod
@@ -200,8 +198,7 @@ class TestSimToolsOrchestration:
                 sent["timeout"] = timeout
                 return {"success": True}
 
-        monkeypatch.setattr(
-            "eda_agent.tools.sim.get_bridge", lambda: FakeBridge()
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
         )
 
         from eda_agent.tools import sim as sim_mod

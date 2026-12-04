@@ -26,7 +26,7 @@ class _Bridge:
 
 def _tool(monkeypatch, answers):
     bridge = _Bridge(answers)
-    monkeypatch.setattr(pcb, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
     class _Server:

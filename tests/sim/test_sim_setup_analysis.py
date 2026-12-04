@@ -49,7 +49,7 @@ def setup(monkeypatch, tmp_path):
                 return {"success": True}
             raise AssertionError(f"unexpected command {command}")
 
-    monkeypatch.setattr(sim_mod, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     mcp = _Mcp()
     sim_mod.register_sim_tools(mcp)
     return mcp.tools["sim_setup_analysis"], calls, state, tmp_path
@@ -106,7 +106,7 @@ def test_a_failed_save_stops_before_the_file_is_touched(setup, monkeypatch):
                 return state["docs"]
             return {"success": False, "error": "SIMCFG_SAVE_FAILED"}
 
-    monkeypatch.setattr(sim_mod, "get_bridge", lambda: Refusing())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Refusing())
     out = asyncio.run(tool(transient={"stop": "3u", "step": "10n"}))
     assert out["error"] == "SIMCFG_NOT_SAVED"
     assert cfg_path.read_bytes() == before

@@ -204,7 +204,7 @@ def test_ui_tools_refuse_an_ambiguous_status(monkeypatch):
                     "candidate_pids": [OTHER, SCRIPTED]}
 
     monkeypatch.setattr(windows, "automation_enabled", lambda: True)
-    monkeypatch.setattr(bridge_pkg, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
 
     pid, problem = uiauto._altium_pid()
     assert pid is None

@@ -72,7 +72,7 @@ def _libraries(tmp_path, monkeypatch, altium, *names):
         (tmp_path / name).write_bytes(b"")
     monkeypatch.setenv("EDA_AGENT_ALTIUM_LIBRARIES", str(tmp_path))
     import eda_agent.bridge
-    monkeypatch.setattr(eda_agent.bridge, "get_bridge", lambda: altium)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: altium)
 
 
 _ICS = [{"name": "TPS54331D", "description": "Buck DC-DC converter"},

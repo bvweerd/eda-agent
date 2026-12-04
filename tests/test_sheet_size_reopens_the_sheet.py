@@ -36,7 +36,7 @@ def _tool(monkeypatch, sent, active=_SHEET):
                 return {"file_path": active}
             return {"success": True}
 
-    monkeypatch.setattr(gen_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     gen_tools.register_generic_tools(_Mcp())
     return tools["sch_set_sheet_size"]
 

@@ -82,7 +82,7 @@ def test_set_grid_sends_the_switches_only_when_given(monkeypatch):
             return {"ok": True}
 
     import eda_agent.tools.generic as generic
-    monkeypatch.setattr(generic, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
     class Mcp:

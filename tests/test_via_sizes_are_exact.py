@@ -32,7 +32,7 @@ class _Bridge:
 
 def _place_via(monkeypatch):
     bridge = _Bridge()
-    monkeypatch.setattr(pcb_module, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class DummyMcp:

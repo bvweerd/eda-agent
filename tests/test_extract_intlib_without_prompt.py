@@ -86,7 +86,7 @@ class _Bridge:
 
 def _extract(monkeypatch, reply):
     bridge = _Bridge(reply)
-    monkeypatch.setattr(lib_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     lib_tools.register_library_tools(mcp)
     out = asyncio.run(mcp.tools["lib_extract_intlib"](intlib_path=r"C:\l\SEAM.IntLib"))

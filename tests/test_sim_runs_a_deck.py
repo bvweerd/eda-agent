@@ -36,7 +36,7 @@ def _tool(monkeypatch, sent, reply=None):
             return reply if reply is not None else {"success": True, "ran": True,
                                                     "results_document": "", "results_saved": False}
 
-    monkeypatch.setattr(sim_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     sim_tools.register_sim_tools(_Mcp())
     return tools["sim_run_deck"]
 

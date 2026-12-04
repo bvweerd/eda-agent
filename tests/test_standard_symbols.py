@@ -153,7 +153,7 @@ def _tools(monkeypatch):
     import eda_agent.tools.library as lib
 
     bridge = _Bridge()
-    monkeypatch.setattr(lib, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
     class _Mcp:

@@ -31,7 +31,7 @@ class _Bridge:
 
 
 def _tools(monkeypatch, every=None):
-    monkeypatch.setattr(app_mod, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     monkeypatch.setattr(app_mod, "_reminder_calls", 0)
     if every is None:
         monkeypatch.delenv(app_mod._REMINDER_EVERY_ENV, raising=False)

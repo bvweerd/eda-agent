@@ -31,7 +31,7 @@ _GENERIC = SCRIPTS / "Generic.pas"
 
 
 def _tools(monkeypatch, sent):
-    monkeypatch.setattr(generic, "get_bridge", lambda: _Bridge(sent))
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(sent))
     tools = {}
 
     class _Mcp:

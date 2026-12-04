@@ -68,7 +68,7 @@ def test_one_ounce_copper_reaches_the_script(monkeypatch):
             sent.append(dict(params or {}))
             return {"success": True}
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mcp = _Mcp()
     pcb_tools.register_pcb_tools(mcp)
     asyncio.run(mcp.tools["pcb_modify_layer"](

@@ -30,7 +30,7 @@ def mcp_with_fake(monkeypatch):
 
     fake = _FakeBridge()
     # The tool resolves the bridge via get_bridge() at call time.
-    monkeypatch.setattr("eda_agent.tools.review.get_bridge", lambda: fake)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
     m = FastMCP("test")
     register_all_tools(m)
     return m, fake

@@ -148,7 +148,7 @@ class _Mcp:
 @pytest.fixture
 def zoom(monkeypatch):
     bridge = _Bridge()
-    monkeypatch.setattr(generic_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     generic_tools.register_generic_tools(mcp)
     return mcp.tools["obj_zoom"], bridge

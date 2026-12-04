@@ -112,7 +112,7 @@ def test_bad_angles_are_refused_before_altium(monkeypatch):
         def __getattr__(self, n):
             return lambda *a, **k: (lambda fn: fn)
 
-    monkeypatch.setattr(mod, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mod.register_library_tools(_Mcp())
     rot = tools["lib_rotate_footprint"]
     assert "angle" in asyncio.run(rot("L.PcbLib", "FP", 45))["error"]
@@ -139,7 +139,7 @@ def test_bad_angles_are_refused_before_altium(monkeypatch):
             calls.append((command, dict(params or {})))
             return {"mismatches": 2}
 
-    monkeypatch.setattr(mod, "get_bridge", lambda: _Bad())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bad())
     out = asyncio.run(rot("L.PcbLib", "FP", 90))
     assert out["saved"] is False, "a mismatch is never saved"
     assert "application.save_document" not in [c for c, _ in calls]

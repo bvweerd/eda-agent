@@ -51,7 +51,7 @@ def test_part_id_reaches_the_bridge(monkeypatch):
     async def nothing(*a, **k):
         return None
 
-    monkeypatch.setattr(generic, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     monkeypatch.setattr(generic, "_refuse_manual_sheet_layout", nothing)
     monkeypatch.setattr(generic, "_focus_sheet", nothing)
     tools = {}

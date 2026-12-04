@@ -169,7 +169,7 @@ def _tools(monkeypatch, servers):
         def get_altium_status(self):
             return {"running": True, "pid": 1}
 
-    monkeypatch.setattr(app_mod, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     monkeypatch.setattr(reg, "others", lambda ws: list(servers))
     registry = ToolRegistry()
     app_mod.register_application_tools(registry)

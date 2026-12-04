@@ -2416,9 +2416,17 @@ class AltiumBridge:
 
 _bridge: Optional[AltiumBridge] = None
 
+#: Tests set this to a callable returning a stand-in bridge. Every tool
+#: asks get_bridge, so one setting reaches all of them wherever they live;
+#: replacing get_bridge per module tied each test to the file its tool
+#: happened to be in.
+_factory: Optional[Any] = None
+
 
 def get_bridge() -> AltiumBridge:
     global _bridge
+    if _factory is not None:
+        return _factory()
     if _bridge is None:
         _bridge = AltiumBridge()
     return _bridge

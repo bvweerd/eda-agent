@@ -87,7 +87,7 @@ def _convert_tools(monkeypatch):
         async def send_command_async(self, *a, **k):
             raise AssertionError("Altium was asked before the path was checked")
 
-    monkeypatch.setattr(convert, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
     class Mcp:
@@ -212,7 +212,7 @@ def test_altiums_simulator_gets_no_refused_deck(monkeypatch, tmp_path):
             sent.append(command)
             return {}
 
-    monkeypatch.setattr(sim_tools, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     sim_tools.register_sim_tools(Mcp())
     path = tmp_path / "x.nsx"
     out = asyncio.run(tools["sim_run_deck"](

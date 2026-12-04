@@ -94,8 +94,8 @@ def _tools():
 @pytest.fixture
 def libs(monkeypatch):
     lib = _Libraries()
-    monkeypatch.setattr(bridge_pkg, "get_bridge", lambda: lib)
-    monkeypatch.setattr(lib_tools, "get_bridge", lambda: lib)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: lib)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: lib)
     return lib
 
 
@@ -126,7 +126,7 @@ def test_a_missing_symbol_fails_only_its_own_item(libs):
 
 def test_older_scripts_are_read_one_symbol_at_a_time(monkeypatch):
     lib = _Libraries(lists=False)
-    monkeypatch.setattr(lib_tools, "get_bridge", lambda: lib)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: lib)
     out = asyncio.run(lib_tools.read_pin_lists(lib, ["CAP 10n", "CAP 4u7"]))
     assert {n: r["component"] for n, r in out.items()} == {
         "CAP 10n": "CAP 10n", "CAP 4u7": "CAP 4u7"}

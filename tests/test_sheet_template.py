@@ -112,7 +112,7 @@ class _Bridge:
 
 def _call(monkeypatch, reply=None, **kw):
     bridge = _Bridge(reply)
-    monkeypatch.setattr(generic_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     generic_tools.register_generic_tools(mcp)
     out = asyncio.run(mcp.tools["sch_sheet_template"](**kw))
@@ -182,7 +182,7 @@ def test_the_tool_passes_the_sheet_it_names(monkeypatch):
             sent.append((command, params))
             return {"applied": True}
 
-    monkeypatch.setattr(generic, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
     class Mcp:

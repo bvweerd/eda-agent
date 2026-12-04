@@ -393,7 +393,7 @@ def test_document_path_is_sent_for_a_sheet(monkeypatch):
             return deco
 
     bridge = _B()           # one instance: the kind cache is keyed by it
-    monkeypatch.setattr(rows_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(rows_tools, "_KINDS", {})
     rows_tools.register_rows_tools(_M())
     out = asyncio.run(_M.tools["rows_read"](doc="sch", kind="polyline",

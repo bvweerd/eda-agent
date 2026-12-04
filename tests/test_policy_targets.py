@@ -110,7 +110,7 @@ class _Bridge:
 def _run(monkeypatch, tmp_path, coro_fn, replies, *args):
     monkeypatch.setenv("EDA_AGENT_POLICY_DIR", str(tmp_path))
     bridge = _Bridge(replies)
-    monkeypatch.setattr(conventions, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     return asyncio.run(coro_fn(*args)), bridge.sent
 
 

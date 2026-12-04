@@ -42,7 +42,7 @@ class _Bridge:
 
 def _tools(monkeypatch):
     bridge = _Bridge()
-    monkeypatch.setattr(generic, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class _Mcp:
@@ -147,7 +147,7 @@ def _server(monkeypatch):
     from eda_agent.tools.folds import FoldingServer
     from eda_agent.tools.length_units import register_length_units_tools
     bridge = _Bridge()
-    monkeypatch.setattr(generic, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     server = _CompactFastMCP("obj-mm-test")
     mcp = FoldingServer(server)
     generic.register_generic_tools(mcp)

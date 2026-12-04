@@ -52,7 +52,7 @@ class _Bridge:
 
 
 def _modify(monkeypatch, **kwargs):
-    monkeypatch.setattr(generic, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mcp = _Mcp()
     generic.register_generic_tools(mcp)
     return asyncio.run(mcp.tools["obj_modify"](**kwargs))

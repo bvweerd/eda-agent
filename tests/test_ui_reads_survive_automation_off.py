@@ -60,7 +60,7 @@ class _Bridge:
 
 def test_with_automation_off_a_read_gets_a_pid(monkeypatch):
     monkeypatch.setenv(windows.UI_AUTOMATION_ENV, "0")
-    monkeypatch.setattr("eda_agent.bridge.get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     monkeypatch.setattr(windows, "_make_dpi_aware", lambda: None)
     pid, problem = uiauto._altium_pid(reads_only=True)
     assert (pid, problem) == (4242, None)

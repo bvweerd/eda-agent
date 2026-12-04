@@ -100,7 +100,7 @@ def _tools(monkeypatch, module_name, register, reply=None, raises=None):
             sent.detached = True
 
     module = importlib.import_module(module_name)
-    monkeypatch.setattr(module, "get_bridge", lambda: FakeBridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge())
     captured = {}
 
     class DummyMcp:

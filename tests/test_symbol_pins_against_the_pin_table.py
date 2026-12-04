@@ -120,7 +120,7 @@ def _tool(monkeypatch, checks_off=""):
                 return {"file_path": "C:/lib/Parts.SchLib"}
             return {"success": True}
 
-    monkeypatch.setattr(library, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     monkeypatch.setattr(preferences, "_read",
                         lambda workspace=None: {"checks_off": checks_off})
     tools = {}

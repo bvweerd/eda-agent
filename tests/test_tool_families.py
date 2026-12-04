@@ -141,7 +141,7 @@ def test_bulk_vias_take_millimetres_as_the_single_tool_did(monkeypatch):
             sent.append((command, params))
             return {"success": True}
 
-    monkeypatch.setattr(pcb, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     registry = ToolRegistry()
     pcb.register_pcb_tools(registry)
     _run(registry.call_tool("pcb_place_vias", {"vias": [

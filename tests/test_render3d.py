@@ -276,7 +276,7 @@ def test_the_tool_refuses_bad_choices_before_reading_the_board(monkeypatch):
 
     from eda_agent.tools import render as tool
 
-    monkeypatch.setattr(tool, "get_bridge", lambda: (_ for _ in ()).throw(AssertionError))
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: (_ for _ in ()).throw(AssertionError))
     captured = {}
 
     class _Mcp:
@@ -340,7 +340,7 @@ def test_the_tool_asks_for_a_backdrop_before_reading_the_board(monkeypatch):
     from eda_agent.render3d.backdrops import BACKDROPS
     from eda_agent.tools import render as tool
 
-    monkeypatch.setattr(tool, "get_bridge", lambda: (_ for _ in ()).throw(AssertionError))
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: (_ for _ in ()).throw(AssertionError))
     captured = {}
 
     class _Mcp:

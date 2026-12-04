@@ -574,7 +574,7 @@ def test_the_tool_reads_and_acknowledges(monkeypatch):
     mcp = _Mcp()
     application.register_application_tools(mcp)
     bridge = _Bridge()
-    monkeypatch.setattr(application, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tool = mcp.tools["app_edited_documents"]
     asyncio.run(tool())
     asyncio.run(tool(project_path=r"C:\B\B.PrjPcb"))

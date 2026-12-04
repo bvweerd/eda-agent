@@ -79,7 +79,7 @@ def test_the_tool_writes_beside_the_library_and_links(monkeypatch, tmp_path):
     def _write(plan, path, name="part", review=None):
         return {"ok": True, "path": str(path), "writer": "fake"}
 
-    monkeypatch.setattr(lib_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     monkeypatch.setattr(models3d, "write_step", _write)
     lib_tools.register_library_tools(_Mcp())
     out = asyncio.run(tools["lib_create_3d_model"](

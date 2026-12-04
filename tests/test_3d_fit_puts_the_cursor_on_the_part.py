@@ -25,7 +25,7 @@ class _Bridge:
 
 
 def _tool(monkeypatch, log):
-    monkeypatch.setattr(generic, "get_bridge", lambda: _Bridge(log))
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(log))
     monkeypatch.setattr(generic, "_cursor_to_view_centre",
                         lambda: log.append(("cursor", {})) or True)
 

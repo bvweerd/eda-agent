@@ -105,7 +105,7 @@ class _Bridge:
 
 def _tool(monkeypatch, bridge, auto=False):
     from eda_agent.tools import answering, project
-    monkeypatch.setattr(project, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(answering, "driver", lambda *a, **k: None)
     tools = {}
 

@@ -39,7 +39,7 @@ def tools(monkeypatch):
     from eda_agent.tools import generic as generic_mod
 
     bridge = _RecordingBridge()
-    monkeypatch.setattr(generic_mod, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
 
     captured: dict = {}
 

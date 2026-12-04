@@ -53,7 +53,7 @@ class _FakeBridge:
 
 def _call(args, monkeypatch, bridge=None):
     bridge = bridge or _FakeBridge()
-    monkeypatch.setattr(lib, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     m = FastMCP("t")
     register_all_tools(m)
     r = asyncio.run(m.call_tool("lib_audit_footprint_policies", args))

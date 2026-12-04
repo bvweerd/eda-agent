@@ -21,7 +21,7 @@ def _tools(monkeypatch):
             sent.append((command, params))
             return {"success": True}
 
-    monkeypatch.setattr(generic, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
     class Mcp:

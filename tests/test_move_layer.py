@@ -148,7 +148,7 @@ class _Bridge:
 
 def _call(monkeypatch, board=_BOARD, **kw):
     bridge = _Bridge(board)
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     pcb_tools.register_pcb_tools(mcp)
     out = asyncio.run(mcp.tools["pcb_move_layer"](**kw))
@@ -196,7 +196,7 @@ def test_a_stale_manager_refuses_the_move(monkeypatch):
 
 def test_force_moves_a_stale_board_without_comparing(monkeypatch):
     bridge = _Bridge(_STALE)
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     pcb_tools.register_pcb_tools(mcp)
     asyncio.run(mcp.tools["pcb_move_layer"](layer="L1", direction="down", force=True))

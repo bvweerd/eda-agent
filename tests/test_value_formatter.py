@@ -74,7 +74,7 @@ class _Mcp:
 
 def _call(monkeypatch, **kwargs):
     bridge = _Bridge()
-    monkeypatch.setattr(application, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     application.register_application_tools(mcp)
     result = asyncio.run(mcp.tools["app_format_value"](**kwargs))

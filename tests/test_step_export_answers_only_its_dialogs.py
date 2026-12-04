@@ -56,7 +56,7 @@ def _tool(monkeypatch, tmp_path, titles, writes=True, exporter_writes=False):
             out.write_text("ISO-10303-21;")
         queue.pop(0)
 
-    monkeypatch.setattr(project, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     monkeypatch.setattr(uiauto, "_altium_pid", lambda reads_only=False: (1, None))
     monkeypatch.setattr(windows, "dialogs", lambda pid: queue[:1])
     monkeypatch.setattr(windows, "click", _click)

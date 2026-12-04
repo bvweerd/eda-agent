@@ -337,7 +337,7 @@ def test_the_tool_refuses_a_folder_that_is_not_empty(tmp_path, monkeypatch):
         async def send_command_async(self, command, params=None, timeout=None):
             return {}
 
-    monkeypatch.setattr(convert, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
     class Mcp:

@@ -509,7 +509,7 @@ class _Bridge:
 
 def _tool(monkeypatch, name, read=None, **kwargs):
     bridge = _Bridge(read or {})
-    monkeypatch.setattr(pcb, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     pcb.register_pcb_tools(mcp)
     return asyncio.run(mcp.tools[name](**kwargs)), bridge.sent

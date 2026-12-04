@@ -47,7 +47,7 @@ def test_python_obj_modify_refuses_readonly_pcb_property_before_sending(monkeypa
     def forbidden():
         raise AssertionError("bridge must not be called when preflight fails")
 
-    monkeypatch.setattr(generic_tools, "get_bridge", forbidden)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", forbidden)
     mcp = _Mcp()
     generic_tools.register_generic_tools(mcp)
 

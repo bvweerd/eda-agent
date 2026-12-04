@@ -85,7 +85,7 @@ async def test_the_tool_forwards_clearances_and_refuses_nonsense(monkeypatch):
             calls.append((command, params or {}))
             return {"success": True}
 
-    monkeypatch.setattr(pcb_module, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     captured = {}
 
     class DummyMcp:
@@ -181,7 +181,7 @@ def test_rotations_are_sent_as_a_pipe_list(monkeypatch, rotations, sent):
             calls.append(dict(params or {}))
             return {"success": True}
 
-    monkeypatch.setattr(pcb_module, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     captured = {}
 
     class _Mcp:
@@ -200,7 +200,7 @@ def test_rotations_are_sent_as_a_pipe_list(monkeypatch, rotations, sent):
 def test_a_rotation_that_is_not_a_number_is_refused_unsent(monkeypatch):
     import asyncio
 
-    monkeypatch.setattr(pcb_module, "get_bridge",
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory",
                         lambda: (_ for _ in ()).throw(AssertionError("sent")))
     captured = {}
 

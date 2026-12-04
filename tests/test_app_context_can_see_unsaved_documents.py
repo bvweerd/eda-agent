@@ -64,7 +64,7 @@ def context(monkeypatch):
     """Run app_context over a canned document list."""
 
     def run(docs):
-        monkeypatch.setattr(app_mod, "get_bridge", lambda: _Bridge(docs))
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(docs))
         monkeypatch.setattr(app_mod, "_bundled_script_version", lambda: "test")
         return asyncio.run(_tools()["app_context"]())
 

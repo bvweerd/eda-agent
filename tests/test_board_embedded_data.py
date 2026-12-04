@@ -60,7 +60,7 @@ class _Mcp:
 
 def _tool(monkeypatch):
     bridge = _Bridge()
-    monkeypatch.setattr(pcb, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     pcb.register_pcb_tools(mcp)
     return mcp.tools["pcb_embedded_data"], bridge

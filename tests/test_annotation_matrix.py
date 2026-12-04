@@ -247,7 +247,7 @@ class _Bridge:
 
 
 def _tools(monkeypatch, bridge):
-    monkeypatch.setattr(amx, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(rows_tools, "_KINDS", {})
     mcp = _Mcp()
     amx.register_annotation_matrix_tools(mcp)

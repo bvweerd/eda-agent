@@ -63,7 +63,7 @@ def test_repour_polygons_restores_shelved_when_requested(monkeypatch):
                 return fn
             return register
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mcp = _Mcp()
     pcb_tools.register_pcb_tools(mcp)
 

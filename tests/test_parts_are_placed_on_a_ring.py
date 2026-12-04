@@ -22,7 +22,7 @@ def _place(monkeypatch, **kw):
             sent.append((command, params))
             return {"applied": len(params["placements"].split("|"))}
 
-    monkeypatch.setattr(pcb, "get_bridge", lambda: _B())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _B())
     tools = {}
 
     class _Mcp:

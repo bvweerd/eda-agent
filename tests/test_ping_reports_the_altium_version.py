@@ -46,7 +46,7 @@ class _Bridge:
 
 
 def test_the_version_reaches_the_caller(monkeypatch):
-    monkeypatch.setattr(app_mod, "get_bridge", lambda: _Bridge(
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(
         {"pong": True, "script_version": "2026.09.09.4",
          "altium_version": "26.9.1.9"}))
     out = asyncio.run(_tools()["app_ping"]())
@@ -56,7 +56,7 @@ def test_the_version_reaches_the_caller(monkeypatch):
 def test_an_old_build_is_reported_not_refused(monkeypatch):
     """The whole point. AD12 answers the ping; the reply says so and the
     call succeeds."""
-    monkeypatch.setattr(app_mod, "get_bridge", lambda: _Bridge(
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(
         {"pong": True, "script_version": "2026.09.09.4",
          "altium_version": "12.0.0.23161"}))
     out = asyncio.run(_tools()["app_ping"]())
@@ -69,7 +69,7 @@ def test_an_old_build_is_reported_not_refused(monkeypatch):
 def test_a_script_that_cannot_answer_reports_an_empty_string(monkeypatch):
     """Client.GetProductVersion is wrapped; an empty answer is a fact,
     not a reason to fail the ping."""
-    monkeypatch.setattr(app_mod, "get_bridge", lambda: _Bridge(
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(
         {"pong": True, "script_version": "2026.09.09.4"}))
     out = asyncio.run(_tools()["app_ping"]())
     assert out["success"] is True
@@ -79,13 +79,13 @@ def test_a_script_that_cannot_answer_reports_an_empty_string(monkeypatch):
 def test_the_field_is_present_when_altium_is_not_running(monkeypatch):
     """A caller reading the field should not have to branch on whether
     the key exists."""
-    monkeypatch.setattr(app_mod, "get_bridge", lambda: _Bridge(running=False))
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(running=False))
     out = asyncio.run(_tools()["app_ping"]())
     assert out["altium_version"] == ""
 
 
 def test_the_field_is_present_when_the_script_is_silent(monkeypatch):
-    monkeypatch.setattr(app_mod, "get_bridge", lambda: _Bridge(ping=None))
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(ping=None))
     out = asyncio.run(_tools()["app_ping"]())
     assert out["altium_version"] == ""
 
@@ -146,7 +146,7 @@ def test_the_ping_says_which_folder_the_loop_serves(monkeypatch):
     text = _PAS.read_text(encoding="utf-8", errors="replace")
     body = text.split("Function App_Ping(", 1)[1].split(chr(10) + "End;", 1)[0]
     assert '"workspace_dir":"' in body and "EscapeJsonString(WorkspaceDir)" in body
-    monkeypatch.setattr(app_mod, "get_bridge", lambda: _Bridge(
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge(
         {"pong": True, "script_version": "2026.10.21.4",
          "workspace_dir": r"C:\ws" + "\\"}))
     out = asyncio.run(_tools()["app_ping"]())

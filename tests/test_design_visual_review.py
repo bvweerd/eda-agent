@@ -18,7 +18,7 @@ from eda_agent.tools import render as render_module
 
 
 def _capture_tool(monkeypatch, fake_bridge):
-    monkeypatch.setattr(render_module, "get_bridge", lambda: fake_bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake_bridge)
     # Keep the renderer + rasterizer out of the way; they have their own tests.
     monkeypatch.setattr(render_module, "render_sch_svg",
                         lambda geom, opts: '<svg viewBox="0 0 800 400">sch</svg>')

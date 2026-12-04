@@ -60,7 +60,7 @@ def _tool(monkeypatch):
             return lambda *a, **k: (lambda fn: fn)
 
     bridge = _Bridge()
-    monkeypatch.setattr(library, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     library.register_library_tools(_Mcp())
     return tools["lib_get_footprint_primitives"], bridge
 

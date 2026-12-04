@@ -39,7 +39,7 @@ def _tool(monkeypatch, sent, loaded):
                 raise AltiumError("Document not loaded: x")
             return {"success": True}
 
-    monkeypatch.setattr(app_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     app_tools.register_application_tools(_Mcp())
     return tools["app_set_active_document"]
 

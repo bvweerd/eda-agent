@@ -64,8 +64,8 @@ def sent(monkeypatch, tmp_path):
             calls.append((command, params))
             return replies.get(command, {"success": True})
 
-    monkeypatch.setattr(lib_tools, "get_bridge", lambda: _Bridge())
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     return calls, replies
 
 

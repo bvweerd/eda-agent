@@ -66,7 +66,7 @@ def _run(bridge, detail=None, monkeypatch=None):
                 return fn
             return deco
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     # The report file is read from report_path; hand its rows in directly.
     monkeypatch.setattr("eda_agent.export.drc_report.read_drc_report",
                         lambda path: {"counts": {"rule_violations": 3},

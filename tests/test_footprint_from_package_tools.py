@@ -146,7 +146,7 @@ def altium(monkeypatch):
     from eda_agent.tools import library as lib
 
     box = {"bridge": FakeAltium()}
-    monkeypatch.setattr(lib, "get_bridge", lambda: box["bridge"])
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: box["bridge"])
     mcp = _Mcp()
     lib.register_library_tools(mcp)
     tool = mcp.tools["lib_create_footprint_from_package"]
@@ -316,7 +316,7 @@ def test_the_region_tool_refuses_a_region_with_no_layer(monkeypatch):
     from eda_agent.tools import library as lib
 
     bridge = FakeAltium()
-    monkeypatch.setattr(lib, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     lib.register_library_tools(mcp)
     tool = mcp.tools["lib_add_footprint_regions"]

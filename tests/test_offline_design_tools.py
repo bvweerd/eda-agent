@@ -80,8 +80,8 @@ def design_tools(monkeypatch):
         hits.append("bridge")
         raise _Tripwire("touched the Altium bridge")
 
-    monkeypatch.setattr(bridge_mod, "get_bridge", _no_bridge)
-    monkeypatch.setattr(altium_bridge, "get_bridge", _no_bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", _no_bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", _no_bridge)
 
     captured: dict = {}
 
@@ -121,8 +121,8 @@ def test_an_offline_review_tool_never_reaches_the_altium_bridge(
         hits.append("bridge")
         raise _Tripwire("touched the Altium bridge")
 
-    monkeypatch.setattr(bridge_mod, "get_bridge", _no_bridge)
-    monkeypatch.setattr(altium_bridge, "get_bridge", _no_bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", _no_bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", _no_bridge)
 
     captured: dict = {}
 

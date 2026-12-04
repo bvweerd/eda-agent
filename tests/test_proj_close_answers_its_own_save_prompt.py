@@ -119,7 +119,7 @@ class _Altium:
 def altium(monkeypatch):
     def install(**kwargs):
         fake = _Altium(**kwargs)
-        monkeypatch.setattr(project_tools, "get_bridge", lambda: fake)
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: fake)
         monkeypatch.setattr(windows, "available", lambda: True)
         monkeypatch.setattr(windows, "automation_enabled", lambda: True)
         monkeypatch.setattr(windows, "window_title", fake.window_title)

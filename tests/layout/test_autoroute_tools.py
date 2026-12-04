@@ -74,7 +74,7 @@ class _Bridge:
 def _apply_tool(monkeypatch, tmp_path, bridge):
     install_bridge_fake(monkeypatch, tmp_path, bridge)
     from eda_agent.tools import route as route_module
-    monkeypatch.setattr(route_module, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class DummyMcp:

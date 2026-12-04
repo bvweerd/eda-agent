@@ -120,7 +120,7 @@ def _tool(monkeypatch, reply):
         def __getattr__(self, n):
             return lambda *a, **k: (lambda fn: fn)
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     pcb_tools.register_pcb_tools(_Mcp())
     return tools["pcb_set_rule_properties"], sent
 

@@ -86,7 +86,7 @@ def draw(monkeypatch):
     mod.register_sch_template_tools(_Capture())
 
     def run(bridge, **kw):
-        monkeypatch.setattr(mod, "get_bridge", lambda: bridge)
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
         return asyncio.run(captured["sch_draw_template"](
             TEMPLATE, "S.SchDoc", **kw))
     return run

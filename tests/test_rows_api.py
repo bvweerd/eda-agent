@@ -522,7 +522,7 @@ class _Bridge:
 
 def _tools(monkeypatch, workspace=None):
     mcp, bridge = _Mcp(), _Bridge(workspace)
-    monkeypatch.setattr(rows_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     rows_tools.register_rows_tools(mcp)
     return mcp.tools, bridge
 

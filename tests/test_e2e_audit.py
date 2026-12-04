@@ -22,8 +22,8 @@ def _reg(e2e_bridge, monkeypatch):
     from eda_agent.tools import register_all_tools
     # design_lint_report + audit tools resolve the bridge via their module's
     # get_bridge at call time.
-    monkeypatch.setattr("eda_agent.tools.review.get_bridge", lambda: e2e_bridge)
-    monkeypatch.setattr("eda_agent.tools.audit.get_bridge", lambda: e2e_bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: e2e_bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: e2e_bridge)
     m = FastMCP("t")
     register_all_tools(m)
     return m

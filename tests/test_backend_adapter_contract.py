@@ -85,7 +85,7 @@ def test_the_check_result_shape_is_identical_across_backends(monkeypatch):
     # nothing, and left this test talking to the REAL Altium session:
     # 20 seconds of timeout per run, and live contact from a unit test,
     # which this project forbids for good reason.
-    monkeypatch.setattr("eda_agent.bridge.get_bridge",
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory",
                         lambda: _FakeAltiumBridge())
 
     shapes = {}
@@ -155,7 +155,7 @@ def test_an_unreachable_backend_raises_the_shared_error(name, monkeypatch):
         async def send_command_async(self, *a, **k):
             raise AltiumError("stubbed: nothing is listening")
 
-    monkeypatch.setattr("eda_agent.bridge.get_bridge",
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory",
                         lambda: _RefusingBridge())
 
     backend = resolve_backend(name)
@@ -386,7 +386,7 @@ def test_a_board_outside_the_compiled_project_lists_its_own_parts(monkeypatch):
             return {}
 
     bridge = _Bridge()
-    monkeypatch.setattr("eda_agent.bridge.get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     snap = asyncio.run(AltiumBackend().snapshot())
     assert [p.refdes for p in snap.parts] == ["U1"]
     assert "board in front" in snap.raw_stats["parts_from"]
@@ -402,6 +402,6 @@ def test_parts_from_the_project_bom_say_which_project(monkeypatch):
             return {"components": [{"designator": "R1", "pins": []}],
                     "project_path": r"C:\p\P.PrjPcb"}
 
-    monkeypatch.setattr("eda_agent.bridge.get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     snap = asyncio.run(AltiumBackend().snapshot())
     assert snap.raw_stats["parts_from"] == r"the BOM of C:\p\P.PrjPcb"

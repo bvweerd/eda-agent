@@ -101,7 +101,7 @@ class _Bridge:
 
 def _run(module, register, tool, monkeypatch, *args, **kw):
     bridge = _Bridge()
-    monkeypatch.setattr(module, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     getattr(module, register)(mcp)
     asyncio.run(mcp.tools[tool](*args, **kw))

@@ -89,7 +89,7 @@ def _tools(monkeypatch):
             return {"placed": len((params or {}).get("tracks", "").split("|"))}
 
     bridge = _Bridge()
-    monkeypatch.setattr(pcb, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
     class _Server:

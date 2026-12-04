@@ -121,7 +121,7 @@ def _tools(monkeypatch, stats, checks_off=""):
                 return {"success": True}
             return {"success": True}
 
-    monkeypatch.setattr(proj, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     monkeypatch.setattr(preferences, "_read",
                         lambda workspace=None: {"checks_off": checks_off})
     ran = []

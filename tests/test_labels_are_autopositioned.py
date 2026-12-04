@@ -123,7 +123,7 @@ def test_the_tool_sends_the_names_and_refuses_what_the_wire_cannot_carry(monkeyp
             sent.append((command, params))
             return {"count": 0}
 
-    monkeypatch.setattr(generic, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     captured = {}
 
     class DummyMcp:

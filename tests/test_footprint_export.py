@@ -117,7 +117,7 @@ def test_the_tool_exports_every_footprint_altium_lists(monkeypatch, tmp_path):
     libfile.write_bytes(b"stand-in")
     bridge = _Bridge(tmp_path, {"A": _export(("a.step", _STEP)), "B": _export(("b.step", _STEP))},
                      footprints=["A", "B"])
-    monkeypatch.setattr(lib_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
     class Mcp:

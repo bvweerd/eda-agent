@@ -191,7 +191,7 @@ class _Mcp:
 
 def test_a_refused_write_never_reaches_the_bridge(monkeypatch):
     mcp, bridge = _Mcp(), _Bridge()
-    monkeypatch.setattr(rows_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     rows_tools._KINDS.clear()
     rows_tools.register_rows_tools(mcp)
     out = asyncio.run(mcp.tools["rows_write"](doc="pcblib", kind="track", rows=[

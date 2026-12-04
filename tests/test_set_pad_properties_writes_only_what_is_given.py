@@ -49,7 +49,7 @@ def test_the_tool_sends_only_what_was_passed(monkeypatch):
             return {"ok": True}
 
     import eda_agent.tools.library as library
-    monkeypatch.setattr(library, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     tools = {}
 
     class Mcp:

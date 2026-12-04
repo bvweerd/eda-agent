@@ -45,7 +45,7 @@ class _Bridge:
 
 def _call(monkeypatch, tool, **kwargs):
     bridge = _Bridge()
-    monkeypatch.setattr(project, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     captured = {}
 
     class _Mcp:

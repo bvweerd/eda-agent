@@ -12,7 +12,7 @@ from eda_agent.tools import pcb as pcb_module
 
 
 def _tool(monkeypatch):
-    monkeypatch.setattr(pcb_module, "get_bridge", lambda: None)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: None)
     cap: dict = {}
 
     class M:
@@ -50,7 +50,7 @@ async def test_length_adds_resistance(monkeypatch):
 async def test_capacity_resistance_is_the_shared_figure(monkeypatch):
     """pcb_calc_track_current_capacity computed resistance on its own
     once, with the same wrong-unit constant; it now uses the shared one."""
-    monkeypatch.setattr(pcb_module, "get_bridge", lambda: None)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: None)
     cap: dict = {}
 
     class M:
@@ -80,7 +80,7 @@ async def test_nonpositive_current_returns_reason(monkeypatch):
 
 
 def _imp_tool(monkeypatch):
-    monkeypatch.setattr(pcb_module, "get_bridge", lambda: None)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: None)
     cap: dict = {}
 
     class M:

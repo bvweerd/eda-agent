@@ -187,8 +187,7 @@ class TestDesignReviewSnapshotOrchestration:
                     }
                 return {"ok": True, "command": command}
 
-        monkeypatch.setattr(
-            "eda_agent.tools.review.get_bridge", lambda: FakeBridge()
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
         )
 
         from eda_agent.tools import review as review_mod
@@ -242,8 +241,7 @@ class TestDesignReviewSnapshotOrchestration:
             async def send_command_async(self, command, params=None, timeout=None):
                 return {"ok": True}
 
-        monkeypatch.setattr(
-            "eda_agent.tools.review.get_bridge", lambda: FakeBridge()
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
         )
 
         from eda_agent.tools import review as review_mod

@@ -80,7 +80,7 @@ class _Bridge:
 
 def _tool(monkeypatch, reply):
     bridge = _Bridge(reply)
-    monkeypatch.setattr(library_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     library_tools.register_library_tools(mcp)
     return mcp.tools["lib_get_footprints"], bridge

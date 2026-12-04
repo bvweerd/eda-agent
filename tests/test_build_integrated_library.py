@@ -46,7 +46,7 @@ class _Bridge:
 
 
 def _call(monkeypatch, bridge, **kw):
-    monkeypatch.setattr(library_tools, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     library_tools.register_library_tools(mcp)
     return asyncio.run(mcp.tools["lib_build_integrated_library"](**kw))

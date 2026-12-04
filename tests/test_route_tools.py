@@ -215,7 +215,7 @@ def test_route_plan_fetch_flag_uses_bridge(tools, monkeypatch):
             calls.append(command)
             return geom
 
-    monkeypatch.setattr(route_tools, "get_bridge", lambda: _FakeBridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _FakeBridge())
     res = _run(tools["route_plan"](rules=RULES, fetch_geometry=True))
     assert calls == ["generic.get_pcb_geometry"]
     assert res["ok"] is True
@@ -226,7 +226,7 @@ def test_route_plan_passed_geometry_skips_bridge(tools, monkeypatch):
     def _no_bridge():
         raise AssertionError("bridge must not be touched")
 
-    monkeypatch.setattr(route_tools, "get_bridge", _no_bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", _no_bridge)
     geom = _geom([_pad(100, 300, "SIG"), _pad(900, 300, "SIG")])
     res = _run(tools["route_plan"](geometry=geom, rules=RULES))
     assert res["ok"] is True
@@ -238,7 +238,7 @@ def test_route_plan_fetch_returns_garbage(tools, monkeypatch):
                                      timeout=None):
             return None
 
-    monkeypatch.setattr(route_tools, "get_bridge", lambda: _FakeBridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _FakeBridge())
     res = _run(tools["route_plan"](fetch_geometry=True))
     assert res["ok"] is False
 

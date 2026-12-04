@@ -102,7 +102,7 @@ def test_the_tool_sends_levels_and_saves(monkeypatch):
         def __getattr__(self, n):
             return lambda *a, **k: (lambda fn: fn)
 
-    monkeypatch.setattr(mod, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     mod.register_project_tools(_Mcp())
     out = asyncio.run(tools["proj_set_erc_levels"](
         {"Nets with multiple names": "no_report", "Nets with no driving source": "warning"}))

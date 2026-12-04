@@ -76,7 +76,7 @@ def _attach(monkeypatch, pins=5, checks_off=""):
                 return {"pins": [{"pin": str(n)} for n in range(1, pins + 1)]}
             return {"success": True}
 
-    monkeypatch.setattr(sim_mod, "get_bridge", lambda: Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: Bridge())
     monkeypatch.setattr(preferences, "_read",
                         lambda workspace=None: {"checks_off": checks_off})
     tools = {}

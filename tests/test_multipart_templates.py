@@ -165,7 +165,7 @@ def _draw(mod, monkeypatch, bridge, tmp_path):
                 return fn
             return deco
 
-    monkeypatch.setattr(mod, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(mod, "_render", lambda d, p, t: {})
     mod.register_sch_template_tools(_Capture())
     path = tmp_path / "t.json"

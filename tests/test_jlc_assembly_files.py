@@ -45,7 +45,7 @@ class _B:
 
 
 def test_both_files_come_from_the_board(tmp_path, monkeypatch):
-    monkeypatch.setattr(project, "get_bridge", lambda: _B())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _B())
     tools = {}
 
     class _Mcp:
@@ -73,7 +73,7 @@ def test_both_files_come_from_the_board(tmp_path, monkeypatch):
 
 
 def _tool(monkeypatch, bridge):
-    monkeypatch.setattr(project, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
     class _Mcp:

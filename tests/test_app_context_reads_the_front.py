@@ -47,7 +47,7 @@ class _Bridge:
 
 def _run(monkeypatch):
     bridge = _Bridge()
-    monkeypatch.setattr(app_mod, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     monkeypatch.setattr(app_mod, "_bundled_script_version", lambda: "test")
     return asyncio.run(_tools()["app_context"]()), bridge
 

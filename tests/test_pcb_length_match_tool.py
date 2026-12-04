@@ -11,7 +11,7 @@ from eda_agent.tools import pcb as pcb_module
 
 
 def _tool(monkeypatch):
-    monkeypatch.setattr(pcb_module, "get_bridge", lambda: None)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: None)
     cap: dict = {}
 
     class M:

@@ -152,8 +152,7 @@ class TestIntegrationWithRegisteredTools:
                     "count": 1,
                 }
 
-        monkeypatch.setattr(
-            "eda_agent.tools.pcb.get_bridge", lambda: FakeBridge()
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
         )
         from eda_agent.tools import pcb
 
@@ -180,8 +179,7 @@ class TestIntegrationWithRegisteredTools:
             def ping(self): return True
             def get_altium_status(self): return {}
 
-        monkeypatch.setattr(
-            "eda_agent.tools.application.get_bridge", lambda: FakeBridge()
+        monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: FakeBridge()
         )
         from eda_agent.tools import application
 

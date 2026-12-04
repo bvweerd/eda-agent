@@ -26,7 +26,7 @@ class RecBridge:
 
 
 def _capture(module, register_fn, monkeypatch, bridge):
-    monkeypatch.setattr(module, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     cap: dict = {}
 
     class M:

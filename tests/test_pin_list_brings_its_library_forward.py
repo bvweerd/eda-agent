@@ -35,7 +35,7 @@ def _tool(monkeypatch, sent):
                 return {"component": "U", "count": 1, "pins": [{"name": "VDD"}]}
             return {"success": True}
 
-    monkeypatch.setattr(lib_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     lib_tools.register_library_tools(_Mcp())
     return tools["lib_get_pin_list"]
 

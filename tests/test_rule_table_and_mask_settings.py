@@ -47,7 +47,7 @@ class _Recorder:
 @pytest.fixture()
 def run(monkeypatch):
     recorder = _Recorder()
-    monkeypatch.setattr(pcb_mod, "get_bridge", lambda: recorder)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: recorder)
     registry = ToolRegistry()
     pcb_mod.register_pcb_tools(registry)
     found = {t.name: t.fn for t in asyncio.run(registry.list_tools())}

@@ -207,7 +207,7 @@ class _Mcp:
 async def test_the_tool_releases_one_document_or_all(monkeypatch):
     from eda_agent.tools import application
     bridge = _Bridge()
-    monkeypatch.setattr(application, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     mcp = _Mcp()
     application.register_application_tools(mcp)
     release = mcp.tools["app_release_document"]

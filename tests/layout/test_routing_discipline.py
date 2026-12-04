@@ -23,7 +23,7 @@ def tools(monkeypatch, tmp_path):
 
     bridge = _Bridge()
     workspace = install_bridge_fake(monkeypatch, tmp_path, bridge)
-    monkeypatch.setattr(route_module, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
 
     def radio_board(expect_file):
         b = _board()

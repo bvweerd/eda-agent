@@ -58,7 +58,7 @@ def test_the_tool_still_runs_it_and_adds_the_warning(tmp_path, monkeypatch):
             sent.append((command, params))
             return {"dispatched": True}
 
-    monkeypatch.setattr(generic, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     tools = {}
 
     class _Mcp:

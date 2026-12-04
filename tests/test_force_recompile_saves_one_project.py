@@ -336,7 +336,7 @@ class _Bridge:
 
 def _tool(monkeypatch):
     bridge = _Bridge()
-    monkeypatch.setattr(project, "get_bridge", lambda: bridge)
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: bridge)
     tools = {}
 
     class _Mcp:

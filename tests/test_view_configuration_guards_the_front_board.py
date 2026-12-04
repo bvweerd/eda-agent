@@ -44,7 +44,7 @@ def _tool(monkeypatch, fronts, picked):
         picked.append(name)
         return {"ok": True, "value": name, "changed": True}
 
-    monkeypatch.setattr(pcb_tools, "get_bridge", lambda: _Bridge())
+    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _Bridge())
     monkeypatch.setattr(uiauto, "_altium_pid", lambda reads_only=False: (1, None))
     monkeypatch.setattr(uiauto.menu, "set_view_configuration", _set)
     pcb_tools.register_pcb_tools(_Mcp())
