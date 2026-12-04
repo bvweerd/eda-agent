@@ -4560,8 +4560,15 @@ def register_pcb_tools(mcp):
         mask_expansion_mils: float = 4,
         designators: list[str] | None = None,
         rotations: list[float] | None = None,
+        check_only: bool = False,
     ) -> dict[str, Any]:
         """Move designators that break silk clearance to a clear position.
+
+        With ``check_only`` nothing is moved: it lists the designators that
+        need work and, for each, the anchors (and angles) that would clear
+        (``options``: [{designator, options: [{anchor, rotation}]}]; an
+        empty list means none clears, so it needs a hand). Put one there
+        with ``pcb_auto_position_text`` (``name_position`` = the anchor).
 
         A visible designator that is closer than the silk clearance to
         anything else on its overlay layer (component outlines, texts,
@@ -4620,6 +4627,8 @@ def register_pcb_tools(mcp):
             except (TypeError, ValueError):
                 return {"ok": False,
                         "reason": "rotations are angles in degrees"}
+        if check_only:
+            params["check_only"] = "true"
         bridge = get_bridge()
         return await bridge.send_command_async("pcb.autoplace_silkscreen", params)
 

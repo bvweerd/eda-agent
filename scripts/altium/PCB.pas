@@ -21646,6 +21646,23 @@ End;
 
 { True when Angle reads the same as one of the angles in Rots (degrees, any  }
 { multiple of 360 apart), to a hundredth of a degree.                        }
+{ The name pcb_auto_position_text takes for anchor I of SilkAnchorForIndex. }
+Function SilkAnchorName(I : Integer) : String;
+Begin
+    Case I Of
+        0: Result := 'center_right';
+        1: Result := 'top_center';
+        2: Result := 'bottom_center';
+        3: Result := 'center_left';
+        4: Result := 'top_right';
+        5: Result := 'top_left';
+        6: Result := 'bottom_right';
+        7: Result := 'bottom_left';
+    Else
+        Result := 'center';
+    End;
+End;
+
 Function RotationListed(Angle : Double; Rots : TStringList) : Boolean;
 Var
     I : Integer;
@@ -21684,7 +21701,11 @@ End;
 { direction: one not at a listed angle is turned even when clear, and each   }
 { angle is tried in order, with the whole anchor ring, before the next. One  }
 { no angle and anchor clears gets its angle and place back.                  }
-{ Params: designators (pipe list, optional), rotations, the three above.    }
+{ CHECK_ONLY (true) moves nothing for good: each designator that needs work }
+{ is tried at every anchor (and listed angle), the clear ones are reported   }
+{ as its options, and it goes back to its angle, anchor and place.          }
+{ Params: designators (pipe list, optional), rotations, check_only, the     }
+{ three above.                                                              }
 {..............................................................................}
 Function PCB_AutoplaceSilkscreen(Params : String; RequestId : String) : String;
 Var
@@ -21706,6 +21727,9 @@ Var
     R, PipePos, Turned : Integer;
     OrigRot : Double;
     Remaining, Item : String;
+    CheckOnly : Boolean;
+    NeedsWork : Integer;
+    OptList, OptionsJson : String;
 Begin
     Board := GetPCBBoardAnywhere(0);
     If Board = Nil Then
@@ -21781,6 +21805,9 @@ Begin
         ExpMils := StrToFloatDef(S, 4);
     End;
     DesStr := ExtractJsonValue(Params, 'designators');
+    CheckOnly := LowerCase(Trim(ExtractJsonValue(Params, 'check_only'))) = 'true';
+    NeedsWork := 0;
+    OptionsJson := '';
 
     If (SilkSrc = '') Or (MaskSrc = '') Then
     Begin
@@ -21896,6 +21923,49 @@ Begin
             OrigY := Slk.YLocation;
             OrigRot := Slk.Rotation;
             Ok := False;
+
+            If CheckOnly Then
+            Begin
+                { Every anchor at every angle, then back where it was. }
+                Inc(NeedsWork);
+                OptList := '';
+                R := 0;
+                While (R = 0) Or (R < Rots.Count) Do
+                Begin
+                    If Rots.Count > 0 Then
+                    Begin
+                        Comp.BeginModify;
+                        Try Slk.Rotation := StrToFloatDef(Rots.Strings[R], 0); Except { the clearance check below reads where it is } End;
+                        Comp.EndModify;
+                    End;
+                    For K := 0 To 7 Do
+                    Begin
+                        Comp.BeginModify;
+                        Try Comp.ChangeNameAutoposition(SilkAnchorForIndex(K)); Except End;
+                        Comp.EndModify;
+                        If Not SilkBlocked(Board, Slk, SilkGap, MaskGap, BL, BB, BR, BT) Then
+                        Begin
+                            If OptList <> '' Then OptList := OptList + ',';
+                            OptList := OptList + '{"anchor":"' + SilkAnchorName(K)
+                                + '","rotation":' + FloatToJsonStr(Slk.Rotation) + '}';
+                        End;
+                    End;
+                    Inc(R);
+                End;
+                Comp.BeginModify;
+                If Abs(Slk.Rotation - OrigRot) > 0.01 Then
+                Begin
+                    Try Slk.Rotation := OrigRot; Except NoteWriteFailed('designator rotation back'); End;
+                End;
+                Try Comp.ChangeNameAutoposition(OrigAuto); Except End;
+                If (Slk.XLocation <> OrigX) Or (Slk.YLocation <> OrigY) Then
+                    Slk.MoveToXY(OrigX, OrigY);
+                Comp.EndModify;
+                If OptionsJson <> '' Then OptionsJson := OptionsJson + ',';
+                OptionsJson := OptionsJson + '{"designator":"' + EscapeJsonString(CompName)
+                    + '","options":[' + OptList + ']}';
+                Continue;
+            End;
             { Without rotations the ring runs once at the designator's own }
             { angle; with them, once per angle, in the order given.        }
             R := 0;
@@ -21953,6 +22023,9 @@ Begin
     If Placed + Unplaced > 0 Then MarkDocDirtyByPath(Board.FileName);
     Result := BuildSuccessResponse(RequestId,
         '{"success":' + BoolToJsonStr(Unplaced = 0) + ','
+        + '"check_only":' + BoolToJsonStr(CheckOnly) + ','
+        + '"needs_work":' + IntToStr(NeedsWork) + ','
+        + '"options":[' + OptionsJson + '],'
         + '"placed":' + IntToStr(Placed) + ','
         + '"turned":' + IntToStr(Turned) + ','
         + '"already_clear":' + IntToStr(AlreadyClear) + ','
