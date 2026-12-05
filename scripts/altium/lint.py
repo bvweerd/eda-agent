@@ -367,6 +367,14 @@ _UNBRACKETED_COMPARISON = re.compile(
 )
 
 
+# A brace comment, a (* *) comment, a // comment, or a string literal
+# ('it''s'); each runs to the end of the text when it is not closed.
+_COMMENT_OR_STRING = re.compile(
+    r"\{[^}]*\}?|\(\*.*?(?:\*\)|\Z)|//[^\n]*|'((?:[^']|'')*)'?", re.DOTALL
+)
+_NOT_NEWLINE = re.compile(r"[^\n]")
+
+
 def _blank_comments_and_strings(text: str) -> str:
     """``text`` with every comment and string body blanked, across lines.
 
@@ -374,43 +382,12 @@ def _blank_comments_and_strings(text: str) -> str:
     lines, so prose inside one is never read as code. Newlines are kept.
     """
 
-    def blank(chunk: str) -> str:
-        return "".join("\n" if c == "\n" else " " for c in chunk)
+    def blank(m: re.Match) -> str:
+        if m.group(1) is not None:  # a string keeps its quotes
+            return "'" + _NOT_NEWLINE.sub(" ", m.group(1)) + "'"
+        return _NOT_NEWLINE.sub(" ", m.group())
 
-    out = []
-    i, n = 0, len(text)
-    while i < n:
-        ch = text[i]
-        if ch == "{":
-            end = text.find("}", i)
-            end = n if end == -1 else end + 1
-            out.append(blank(text[i:end]))
-            i = end
-        elif text.startswith("(*", i):
-            end = text.find("*)", i)
-            end = n if end == -1 else end + 2
-            out.append(blank(text[i:end]))
-            i = end
-        elif text.startswith("//", i):
-            end = text.find("\n", i)
-            end = n if end == -1 else end
-            out.append(blank(text[i:end]))
-            i = end
-        elif ch == "'":
-            end = i + 1
-            while end < n:
-                if text[end] == "'":
-                    if text[end + 1 : end + 2] == "'":
-                        end += 2
-                        continue
-                    break
-                end += 1
-            out.append("'" + blank(text[i + 1 : end]) + "'")
-            i = end + 1
-        else:
-            out.append(ch)
-            i += 1
-    return "".join(out)
+    return _COMMENT_OR_STRING.sub(blank, text)
 
 
 def _scan_unbracketed_comparison(path: str, text: str) -> list[Finding]:
@@ -1194,6 +1171,13 @@ def strip_comments_and_strings(line: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+@functools.cache
+def _anywhere(pattern: re.Pattern) -> re.Pattern:
+    """``pattern`` for a whole file: ^ and $ at every line. A line a rule
+    matches on its own is then matched in the file too."""
+    return re.compile(pattern.pattern, pattern.flags | re.MULTILINE)
+
+
 def lint_file(path: str) -> list[Finding]:
     rel = os.path.relpath(path, SCRIPT_DIR)
     with open(path, encoding="utf-8") as f:
@@ -1202,9 +1186,14 @@ def lint_file(path: str) -> list[Finding]:
     stripped = [strip_comments_and_strings(l) for l in raw_lines]
 
     findings: list[Finding] = []
+    # A rule that matches nowhere in the file is not tried line by line:
+    # most rules never match a clean file, and trying each on every line
+    # was most of the lint's time.
+    whole = "\n".join(stripped)
+    rules = [rule for rule in LINE_RULES if _anywhere(rule.pattern).search(whole)]
     for i, raw in enumerate(raw_lines, 1):
         clean = stripped[i - 1]
-        for rule in LINE_RULES:
+        for rule in rules:
             for m in rule.pattern.finditer(clean):
                 if rule.confirm and not rule.confirm(m, clean):
                     continue
@@ -1613,6 +1602,12 @@ _BUILTIN_NAMES = {
 }
 
 
+_BRACE = re.compile(r"[{}]")
+# At depth 0: a string literal ('it''s', or open to the line's end), a
+# line comment, an opening brace, or a run of anything else.
+_CODE_TOKEN = re.compile(r"'(?:[^']|'')*'?|//.*|\{|[^'{/]+|/")
+
+
 def _blank_block_comments(lines: list[str]) -> list:
     """Lines with `{ ... }` comment text replaced by spaces.
 
@@ -1627,35 +1622,32 @@ def _blank_block_comments(lines: list[str]) -> list:
     out, depth = [], 0
     for line in lines:
         buf = []
-        i = 0
-        while i < len(line):
-            ch = line[i]
-            if depth == 0 and ch == "'":
+        i, n = 0, len(line)
+        while i < n:
+            if depth > 0:
+                # Inside a comment only braces count; a quote is prose.
+                m = _BRACE.search(line, i)
+                end = m.start() if m else n
+                buf.append(" " * (end - i))
+                if not m:
+                    break
+                depth += 1 if m.group() == "{" else -1
+                buf.append(" ")
+                i = end + 1
+                continue
+            m = _CODE_TOKEN.match(line, i)
+            tok = m.group()
+            if tok == "{":
                 # A string literal is code, and its braces are text: the
                 # JSON in '{"count":' opened a "comment" that blanked the
                 # code up to the next brace, routines and all.
-                end = line.find("'", i + 1)
-                while end != -1 and line[end + 1 : end + 2] == "'":
-                    end = line.find("'", end + 2)
-                end = len(line) if end == -1 else end + 1
-                buf.append(line[i:end])
-                i = end
-                continue
-            if depth == 0 and ch == "{":
-                depth += 1
+                depth = 1
                 buf.append(" ")
-            elif depth > 0:
-                if ch == "{":
-                    depth += 1
-                elif ch == "}":
-                    depth -= 1
-                buf.append(" ")
-            elif ch == "/" and i + 1 < len(line) and line[i + 1] == "/":
-                buf.append(" " * (len(line) - i))
-                break
+            elif tok.startswith("//"):
+                buf.append(" " * len(tok))
             else:
-                buf.append(ch)
-            i += 1
+                buf.append(tok)
+            i = m.end()
         out.append("".join(buf))
     return out
 
@@ -1805,7 +1797,9 @@ def _file_level_names(lines: list[str]) -> set:
             in_block = False
         if not in_block:
             continue
-        declared = re.match(r"^\s*([\w\s,]+?)\s*[:=]", line)
+        # Greedy: the lazy "([\w\s,]+?)\s*" backtracked over every space
+        # and made this scan quadratic in a line's length.
+        declared = re.match(r"^\s*([\w\s,]*)[:=]", line)
         if declared:
             names.update(
                 n.strip().lower() for n in declared.group(1).split(",") if n.strip().isidentifier()
