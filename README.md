@@ -189,7 +189,7 @@ startup, so a client that reads them starts out knowing it.
 An MCP client sends every listed tool's name, description and schema to the
 model before the first call. All of eda-agent's tools together are over a
 megabyte of listing, so by default (`core`) the server lists the 70 everyday
-tools, about 144 KB, and keeps the rest registered and reachable:
+tools, about 113 KB, and keeps the rest registered and reachable:
 
 - `tool_catalog` - find an operation by category, maturity, interaction or name,
   and get its whole description and parameters with `with_schema=True`.
@@ -203,7 +203,13 @@ claude mcp add -s user altium -e EDA_AGENT_TOOLSET=full eda-agent
 ```
 
 The listed descriptions leave out the `Returns:` section, since the reply
-shows it; `tool_catalog(..., with_schema=True)` gives the whole text.
+shows it, and the `Details:` section of reference a call rarely needs (every
+property name, every rule kind's fields); `tool_catalog(..., with_schema=True)`
+gives the whole text.
+
+Replies are kept small too: five or more similar records come as
+`{columns, rows}` (about 44% less on a board read), and the datasheet
+discipline goes out once a session, then only with parts not named before.
 
 Only families of tools that differ by a mode are advertised as one tool each:
 the calculators (`pcb_calc`), the audits (`audit`), the dimension and 3D body
