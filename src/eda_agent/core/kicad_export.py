@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import asyncio
 import os
-import time
 from typing import Any
 
 from ..noconsole import no_window
@@ -49,29 +48,6 @@ async def run_cli(
         "stdout": (out or b"").decode(errors="replace").strip(),
         "stderr": (err or b"").decode(errors="replace").strip(),
     }
-
-
-def default_output_dir(source_path: str, tag: str) -> str:
-    """A fresh output directory beside the OS temp root, named by tag+time.
-
-    Exports are deliverables the user wants to keep, but writing into their
-    project directory is intrusive; this returns a discoverable temp location
-    and the tool reports the absolute path. Pass an explicit output_dir to
-    place them elsewhere.
-    """
-    import tempfile
-
-    base = os.path.join(tempfile.gettempdir(), "eda_agent_exports")
-    stamp = time.strftime("%Y%m%d_%H%M%S")
-    out = os.path.join(base, f"{tag}_{stamp}")
-    os.makedirs(out, exist_ok=True)
-    return out
-
-
-def resolve_output(output_dir: str | None, source_path: str, tag: str) -> str:
-    d = output_dir or default_output_dir(source_path, tag)
-    os.makedirs(d, exist_ok=True)
-    return d
 
 
 def summarize(result: dict[str, Any], produced: str) -> dict[str, Any]:

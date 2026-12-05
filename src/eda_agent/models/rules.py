@@ -127,32 +127,3 @@ class RoutingVia(Rule):
     via_hole_min: float = 10  # mils
     via_hole_preferred: float = 12  # mils
     via_hole_max: float = 25  # mils
-
-
-class SolderMaskExpansion(Rule):
-    """Solder mask expansion rule."""
-
-    rule_type: RuleType = RuleType.SOLDER_MASK_EXPANSION
-    expansion: float = 4  # mils
-
-
-class PasteMaskExpansion(Rule):
-    """Paste mask expansion rule."""
-
-    rule_type: RuleType = RuleType.PASTE_MASK_EXPANSION
-    expansion: float = 0  # mils (negative = shrink)
-
-
-class MinimumAnnularRing(Rule):
-    """Minimum annular ring rule."""
-
-    rule_type: RuleType = RuleType.MINIMUM_ANNULAR_RING
-    minimum: float = 7  # mils
-
-
-class HoleSize(Rule):
-    """Hole size constraints."""
-
-    rule_type: RuleType = RuleType.HOLE_SIZE
-    minimum: float = 8  # mils
-    maximum: float = 250  # mils

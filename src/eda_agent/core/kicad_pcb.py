@@ -2,8 +2,7 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Emit a KiCad board (.kicad_pcb) from a normalized parts+nets model.
 
-The PCB side of design-execution (the counterpart of :mod:`kicad_schematic`):
-declare the nets, then place a footprint per part -- a generated box footprint
+Declare the nets, then place a footprint per part -- a generated box footprint
 whose pads are assigned to the right nets. The result is a valid .kicad_pcb that
 opens in pcbnew with the ratsnest ready to route. Components sit on a grid;
 auto-placement/routing is a later refinement.

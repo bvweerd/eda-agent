@@ -46,18 +46,3 @@ class Component(BaseModel):
     pins: list[Pin] = Field(default_factory=list)
     parameters: list[Parameter] = Field(default_factory=list)
     unique_id: str = ""
-
-    def get_parameter(self, name: str) -> Parameter | None:
-        """Get a parameter by name."""
-        for param in self.parameters:
-            if param.name.lower() == name.lower():
-                return param
-        return None
-
-    def set_parameter(self, name: str, value: str) -> None:
-        """Set a parameter value, creating if it doesn't exist."""
-        param = self.get_parameter(name)
-        if param:
-            param.value = value
-        else:
-            self.parameters.append(Parameter(name=name, value=value))

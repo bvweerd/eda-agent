@@ -260,15 +260,6 @@ def _check_bridge_constructable() -> Check:
 _STAMPED_BUILD_ID = re.compile(r"^const BUILD_ID = '([^']*)';$", re.MULTILINE)
 
 
-def _stamped_build_id(built: Path) -> str | None:
-    """The BUILD_ID a built extension carries, or None if unreadable."""
-    try:
-        match = _STAMPED_BUILD_ID.search(built.read_text(encoding="utf-8", errors="replace"))
-    except OSError:
-        return None
-    return match.group(1) if match else None
-
-
 def _check_script_registration() -> Check:
     """Which script project Altium loads, and whether it exists.
 

@@ -54,18 +54,6 @@ class PowerPort(BaseModel):
     color: int = 0
 
 
-class SheetSymbol(BaseModel):
-    """Represents a hierarchical sheet symbol."""
-
-    x: float
-    y: float
-    width: float = 500
-    height: float = 400
-    file_name: str = ""
-    sheet_name: str = ""
-    unique_id: str = ""
-
-
 # ============================================================================
 # PCB Primitives
 # ============================================================================
@@ -142,18 +130,6 @@ class Polygon(BaseModel):
     relief_air_gap: float = 10
 
 
-class Fill(BaseModel):
-    """Represents a solid fill region."""
-
-    x1: float
-    y1: float
-    x2: float
-    y2: float
-    layer: str = "TopLayer"
-    net_name: str = ""
-    rotation: float = 0
-
-
 class Region(BaseModel):
     """Represents a PCB region."""
 
@@ -205,19 +181,3 @@ class Rectangle(BaseModel):
     layer: str = "TopOverlay"
     filled: bool = False
     transparent: bool = True
-
-
-class Dimension(BaseModel):
-    """Represents a dimension annotation."""
-
-    x1: float
-    y1: float
-    x2: float
-    y2: float
-    layer: str = "MechanicalLayer1"
-    text_height: float = 60
-    line_width: float = 10
-    arrow_size: float = 100
-    prefix: str = ""
-    suffix: str = ""
-    units: str = "mils"

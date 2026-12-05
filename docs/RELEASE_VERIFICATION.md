@@ -2321,9 +2321,7 @@ documents only.
     timeout, the trace shows `POLL_QUEUED ... restart`, and a session
     whose server started before the deploy gets `server_outdated` once.
 
-Offline only, already covered by tests: the wheel carries the EasyEDA
-extension source and `eda-agent easyeda-extension path|build` finds or
-builds it; CI compiles everything on Python 3.11 and installs the built
+Offline only, already covered by tests: CI compiles everything on Python 3.11 and installs the built
 wheel; `validate_requirement` returns board-intent questions in `notes`
 without failing; SECURITY.md and the templates match the repository.
 

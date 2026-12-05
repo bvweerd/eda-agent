@@ -258,7 +258,6 @@ module = [
     "eda_agent.convert.kicad_altium.read",
     "eda_agent.convert.kicad_altium.verify",
     "eda_agent.core.kicad_footprint",
-    "eda_agent.core.kicad_libtables",
     "eda_agent.dblib_direct",
     "eda_agent.design.autonomy",
     "eda_agent.design.bom",

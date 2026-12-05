@@ -21,14 +21,6 @@ def _dictify(obj: Any) -> dict[str, Any]:
     return {"result": obj}
 
 
-def _ok(obj: Any) -> dict[str, Any]:
-    return {"ok": True, **_dictify(obj)}
-
-
-def _fail(e: Exception) -> dict[str, Any]:
-    return {"ok": False, "reason": str(e)}
-
-
 def _either(canonical_name: str, canonical, alias_name: str, alias):
     """One quantity, spelled two ways, so the same call works anywhere.
 

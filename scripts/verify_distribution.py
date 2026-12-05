@@ -3,8 +3,7 @@
 """Check a built wheel carries what an install needs, then use it.
 
 Run after ``python -m build``: ``python scripts/verify_distribution.py dist``.
-It opens the wheel and checks for the DelphiScript files and the EasyEDA
-extension source, installs it into a fresh virtual environment, and runs
+It opens the wheel and checks for the DelphiScript files, installs it into a fresh virtual environment, and runs
 the commands a user runs first. A file left out of the wheel only shows
 up after somebody installs it, so CI does it first.
 """

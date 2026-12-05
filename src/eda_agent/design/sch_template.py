@@ -230,21 +230,6 @@ def pins_from_sheet(rows: Iterable[dict]) -> dict[str, list[PinEnd]]:
     return out
 
 
-def pins_from_positions(positions: dict[str, Any]) -> dict[str, list[PinEnd]]:
-    """Pins known only by their wire end, ``"REFDES.PIN": [x, y]`` in mils,
-    as an editor that reports no pin direction gives them. Without the
-    body side there is no body box, so the through-body check is skipped
-    for these parts."""
-    out: dict[str, list[PinEnd]] = {}
-    for key, xy in positions.items():
-        ref, _, pin = str(key).partition(".")
-        if not pin or not isinstance(xy, (list, tuple)) or len(xy) != 2:
-            raise TemplateError(f"pin_positions[{key!r}] must be REFDES.PIN: [x, y]")
-        x, y = int(round(float(xy[0]))), int(round(float(xy[1])))
-        out.setdefault(ref, []).append(PinEnd(ref, pin, "", x, y, x, y, 0))
-    return out
-
-
 def body_box(pins: list[PinEnd]) -> tuple[int, int, int, int] | None:
     """The part body estimated from where its pins meet it."""
     if not pins or all((p.x, p.y) == (p.root_x, p.root_y) for p in pins):

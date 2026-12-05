@@ -16,21 +16,8 @@ same names so a future un-mangling pass can flip both at once.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from eda_agent.design.plan import DesignPlan, Net, Part
-
-
-def _sheet_path(project_path: Path, sheet_name: str) -> Path:
-    """Default SchDoc path for a plan-declared sheet.
-
-    Namespaced by the project stem so two projects in the same workspace can
-    both declare a sheet called 'main' without colliding on disk. Without the
-    namespace, calling design.execute_plan twice with two different .PrjPcb
-    paths but the same plan.sheets[].name silently writes the second design
-    onto the first one's SchDoc, mixing parts from two unrelated projects.
-    """
-    return project_path.parent / f"{project_path.stem}__{sheet_name}.SchDoc"
 
 
 def _bom_lookup(plan: DesignPlan) -> dict[str, tuple[str | None, str | None]]:

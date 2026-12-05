@@ -12,7 +12,6 @@ touched keeps its bytes. Values are read with the parser in
 
 from __future__ import annotations
 
-import uuid as _uuid
 from collections.abc import Iterator
 from typing import Any
 
@@ -131,10 +130,6 @@ def insert_before_close(text: str, span: Span, block: str, indent: str = "\t") -
     if text[s:close].strip():
         return text[:close] + "\n" + body + text[close:]
     return text[:s] + body + text[s:]
-
-
-def new_uuid() -> str:
-    return str(_uuid.uuid4())
 
 
 def q(value: Any) -> str:

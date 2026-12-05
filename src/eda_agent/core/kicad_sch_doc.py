@@ -24,10 +24,8 @@ from .kicad_sexpr_edit import (
     forms,
     head,
     insert_before_close,
-    new_uuid,
     num,
     parse,
-    q,
     read_file,
     write_file,
 )
@@ -176,13 +174,6 @@ class SchDoc:
         else:
             self.changed(insert_before_close(self.text, self.root, block))
 
-    def add_lib_symbol(self, block: str) -> None:
-        spans = self.top("lib_symbols")
-        if not spans:
-            self.append("(lib_symbols\n)")
-            spans = self.top("lib_symbols")
-        self.changed(insert_before_close(self.text, spans[0], _reindent(block, 0), "\t\t"))
-
     def remove(self, span: Span) -> None:
         self.changed(cut(self.text, span))
 
@@ -194,14 +185,6 @@ class SchDoc:
 
     def save(self) -> None:
         write_file(self.path, self.text)
-
-    def find_uuid(self, uid: str) -> Span | None:
-        for s in self.top():
-            node = parse(self.text, s)
-            u = first(node, "uuid")
-            if u and u[1] == uid:
-                return s
-        return None
 
     # -- reading ------------------------------------------------------------------
     def symbols(self) -> list[tuple[Span, list]]:
@@ -283,71 +266,6 @@ def effects(size: float = 1.27, justify: str = "", hide: bool = False) -> str:
     if hide:
         parts.append(" (hide yes)")
     return "".join(parts) + ")"
-
-
-def wire_block(a, b, bus: bool = False) -> str:
-    tag = "bus" if bus else "wire"
-    return (
-        f"({tag}\n\t(pts\n\t\t(xy {num(a[0])} {num(a[1])}) (xy {num(b[0])} {num(b[1])})\n\t)\n"
-        f"\t(stroke\n\t\t(width 0)\n\t\t(type default)\n\t)\n\t(uuid {q(new_uuid())})\n)"
-    )
-
-
-def label_block(
-    kind: str,
-    text: str,
-    x: float,
-    y: float,
-    angle: float = 0.0,
-    shape: str = "bidirectional",
-    size: float = 1.27,
-) -> str:
-    justify = "left bottom" if angle in (0, 90) else "right bottom"
-    if kind == "local":
-        return (
-            f"(label {q(text)}\n\t(at {num(x)} {num(y)} {num(angle)})\n"
-            f"\t{effects(size, justify)}\n\t(uuid {q(new_uuid())})\n)"
-        )
-    tag = {"global": "global_label", "hierarchical": "hierarchical_label"}[kind]
-    justify = "left" if angle in (0, 90) else "right"
-    extra = ""
-    if kind == "global":
-        extra = (
-            f'\n\t(property "Intersheetrefs" "${{INTERSHEET_REFS}}"\n'
-            f"\t\t(at {num(x)} {num(y)} 0)\n\t\t{effects(size, justify, hide=True)}\n\t)"
-        )
-    return (
-        f"({tag} {q(text)}\n\t(shape {shape})\n\t(at {num(x)} {num(y)} {num(angle)})\n"
-        f"\t{effects(size, justify)}\n\t(uuid {q(new_uuid())}){extra}\n)"
-    )
-
-
-def junction_block(x: float, y: float) -> str:
-    return (
-        f"(junction\n\t(at {num(x)} {num(y)})\n\t(diameter 0)\n\t(color 0 0 0 0)\n"
-        f"\t(uuid {q(new_uuid())})\n)"
-    )
-
-
-def no_connect_block(x: float, y: float) -> str:
-    return f"(no_connect\n\t(at {num(x)} {num(y)})\n\t(uuid {q(new_uuid())})\n)"
-
-
-def text_block(text: str, x: float, y: float, angle: float = 0.0, size: float = 1.27) -> str:
-    return (
-        f"(text {q(text)}\n\t(exclude_from_sim no)\n\t(at {num(x)} {num(y)} {num(angle)})\n"
-        f"\t{effects(size, 'left bottom')}\n\t(uuid {q(new_uuid())})\n)"
-    )
-
-
-def project_of(sch_path: str) -> tuple[str, str]:
-    """(project name, project folder) for a schematic: the .kicad_pro in
-    its folder."""
-    folder = os.path.dirname(os.path.abspath(sch_path))
-    pros = [f for f in os.listdir(folder) if f.endswith(".kicad_pro")]
-    if not pros:
-        raise ValueError(f"no .kicad_pro beside {sch_path}")
-    return os.path.splitext(pros[0])[0], folder
 
 
 def sheet_paths(root_path: str) -> dict[str, str]:
