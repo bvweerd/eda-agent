@@ -73,12 +73,10 @@ _CATEGORY_BY_PREFIX = (
     ("sim_", "simulation"),
     ("route_", "routing"),
     ("tool_", "meta"),
-    ("part_", "parts"),
     # Package checks and renders work on a footprint before it exists in any
     # library; filed with the library tools that draw it.
     ("footprint_", "library"),
-    # A datasheet is a part's document, fetched like part_fetch fetches a
-    # part, and with no editor involved.
+    # A datasheet is a part's document, fetched with no editor involved.
     ("datasheet_", "parts"),
     # Altium 365 through its own API or Nexar; no editor involved.
     ("altium365_", "altium365"),
@@ -189,8 +187,7 @@ _SIMULATOR_TOOLS = frozenset(
         "sch_tidy_port_references",
     }
 )
-# "parts" queries part providers (catalogues, EasyEDA/LCSC, local libraries)
-# and never touches the Altium bridge, so it works with no Altium
+# "parts" (datasheets) never touches the Altium bridge, so it works with no Altium
 # running, which is what "offline" means here.
 _OFFLINE_CATEGORIES = frozenset({"routing", "meta", "parts"})
 # pcb / audit / simulation -> live_only; design is mixed (mostly offline,
@@ -351,7 +348,7 @@ INTERACTION_OVERRIDES = {
     "lib_dblib_info": READONLY,
     # Writes the downloaded PDF and its sidecar into the workspace cache.
     # Filed under parts, which is offline and so falls back to READONLY;
-    # a tool that writes files is SILENT here, as part_fetch is.
+    # a tool that writes files is SILENT here.
     "datasheet_fetch": SILENT,
     # Writes the SVG (and a PNG) it draws, as pcb_render_svg does.
     "footprint_render_package": SILENT,

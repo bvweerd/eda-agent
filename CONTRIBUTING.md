@@ -55,16 +55,6 @@ Altium would otherwise not let the user write or save.
 If you are unsure whether a change could be read this way, open an issue
 before writing it.
 
-### EasyEDA / LCSC
-
-The LCSC part import (`lib_easyeda_search`, `lib_easyeda_import`) reads
-EasyEDA's public part library. A contribution must respect every term EasyEDA and its operators set:
-their terms of service, their extension and API terms, and any rate
-limits or access rules of their services. It must not scrape their
-sites or services, get around an account, access or usage control, or
-redistribute their component, library or project data beyond what those
-terms allow.
-
 ### Other code and data
 
 Code, data or models from anywhere else come in only under a licence

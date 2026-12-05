@@ -7,7 +7,6 @@ Part of the library tools; see the package docstring.
 
 from __future__ import annotations
 
-import asyncio
 import os
 from pathlib import Path
 from typing import Any
@@ -985,126 +984,6 @@ def register(mcp):
                 "library.install_library", {"library_path": str(intlib)}
             )
         return out
-
-    @mcp.tool()
-    async def lib_easyeda_search(query: str, limit: int = 20) -> dict[str, Any]:
-        """Search LCSC / EasyEDA for parts by MPN or description.
-
-        EXPECT THIS TO FAIL: the service's search routes do not answer.
-        Search LCSC in a browser and import by id instead
-        (lib_easyeda_import(lcsc_id="C1234", ...)). EASYEDA_API_BASE
-        overrides the endpoint.
-
-        Args:
-            query: MPN, keyword, or description fragment.
-            limit: max candidates (default 20).
-
-        Returns:
-            {"ok": true, "count": N, "results": [{lcsc_id, mpn,
-             manufacturer, package, description}]}.
-        """
-        from eda_agent.libimport.easyeda.fetch import EasyEdaFetchError, search_components
-
-        try:
-            rows = await asyncio.to_thread(search_components, query, limit)
-        except EasyEdaFetchError as exc:
-            return {"ok": False, "reason": str(exc)}
-        return {"ok": True, "count": len(rows), "results": rows}
-
-    @mcp.tool()
-    async def lib_easyeda_import(
-        lcsc_id: str = "",
-        payload_path: str = "",
-        target: str = "altium",
-        schlib_path: str = "",
-        pcblib_path: str = "",
-        symbol_name: str = "",
-        footprint_name: str = "",
-        include_body_art: bool = True,
-    ) -> dict[str, Any]:
-        """Convert an EasyEDA / LCSC part to an Altium plan (own converter,
-        from EasyEDA's published format).
-
-        Args:
-            lcsc_id: fetch online, e.g. "C7420".
-            payload_path: or read a saved component JSON (offline).
-            target: "inspect" parses only (use first on an unfamiliar
-                part); "altium" returns an ordered plan of
-                this server's lib_* tools that recreates the part in
-                ``schlib_path`` / ``pcblib_path``. Nothing is written to
-                Altium; review the plan, then run the steps
-                (tool_invoke).
-            schlib_path, pcblib_path: required for target="altium".
-            symbol_name, footprint_name: override the part's own names.
-            include_body_art: also draw the symbol body; False gives
-                pins only.
-
-        An imported footprint is a vendor drawing, not ground truth:
-        audit it with ``lib_audit_footprint_vs_datasheet``. Polygon pads
-        and slotted holes are reported in ``warnings``.
-
-        Returns:
-            {"ok": ..., "component": {...}, "warnings": [...]} plus
-            "steps"/"summary" (altium).
-        """
-        import json as _json
-
-        from eda_agent.libimport.easyeda import build_altium_plan, parse_component
-        from eda_agent.libimport.easyeda.fetch import EasyEdaFetchError, fetch_component_json
-
-        if not lcsc_id and not payload_path:
-            return {"ok": False, "reason": "give lcsc_id (online) or payload_path (offline)"}
-        try:
-            if payload_path:
-                payload = _json.loads(Path(payload_path).read_text(encoding="utf-8"))
-            else:
-                payload = await asyncio.to_thread(fetch_component_json, lcsc_id)
-        except EasyEdaFetchError as exc:
-            return {"ok": False, "reason": str(exc)}
-        except (OSError, ValueError) as exc:
-            return {"ok": False, "reason": f"cannot read payload: {exc}"}
-
-        comp = parse_component(payload)
-        base = {"ok": True, "component": comp.to_dict(), "warnings": comp.warnings}
-
-        mode = (target or "altium").strip().lower()
-        if mode == "inspect":
-            return base
-
-        if mode == "altium":
-            if not schlib_path or not pcblib_path:
-                return {
-                    "ok": False,
-                    "reason": "schlib_path and pcblib_path are required for target=altium",
-                }
-            plan = build_altium_plan(
-                comp,
-                schlib_path,
-                pcblib_path,
-                symbol_name=symbol_name or None,
-                footprint_name=footprint_name or None,
-                include_body_art=include_body_art,
-            )
-            if not plan["steps"]:
-                # An empty plan with ok=True reads as success, and the
-                # caller then executes nothing and believes the part was
-                # imported.
-                return {
-                    "ok": False,
-                    "reason": "payload had no symbol or footprint "
-                    "geometry, so there is nothing to build",
-                    "component": base.get("component"),
-                    "warnings": plan["warnings"],
-                }
-            base["steps"] = plan["steps"]
-            base["summary"] = plan["summary"]
-            # build_altium_plan already appends a warning for any text
-            # the bridge will flatten, so both importers get it and
-            # neither can drift.
-            base["warnings"] = plan["warnings"]
-            return base
-
-        return {"ok": False, "reason": f"unknown target {target!r}; use altium or inspect"}
 
     @mcp.tool()
     async def lib_inspect_cse_zip(zip_path: str) -> dict[str, Any]:

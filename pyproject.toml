@@ -323,8 +323,6 @@ module = [
     "eda_agent.layout.stack_model",
     "eda_agent.layout.staircase",
     "eda_agent.lengths",
-    "eda_agent.libimport.easyeda.altium",
-    "eda_agent.libimport.easyeda.document",
     "eda_agent.outjob",
     "eda_agent.placement.autoplace",
     "eda_agent.render.sch_svg",

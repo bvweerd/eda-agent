@@ -86,8 +86,6 @@ CORE_TOOLS = frozenset(
         "lib_create_standard_footprint",
         "lib_create_footprint_from_package",
         "lib_link_footprint",
-        "part_search",
-        "part_fetch",
         # Design flow and review.
         "design_next_action",
         "design_session_log",

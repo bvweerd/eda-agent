@@ -3,8 +3,8 @@
 """Guard: emitted tool-call plans must match the real tool signatures.
 
 Several modules return a PLAN of this server's own MCP tool calls for a
-caller to execute later (the EasyEDA to Altium importer, the CSE
-importer, the hierarchy planner). Nothing executes them at build time,
+caller to execute later (the CSE importer, the hierarchy
+planner). Nothing executes them at build time,
 so a plan can stay perfectly self-consistent while every argument name
 is invented, and the mistake only surfaces when a user runs it against
 Altium.
@@ -31,15 +31,13 @@ from __future__ import annotations
 import ast
 import importlib
 import inspect
-import json
 import pkgutil
 
 import pytest
 
-from tests.support import REPO, TESTS
+from tests.support import REPO
 
 SRC = REPO / "src" / "eda_agent"
-FIXTURE = TESTS / "fixtures" / "easyeda_soic8.json"
 
 
 class _Capture:
@@ -111,29 +109,6 @@ def _check(name: str, keys, signatures: dict, where: str) -> list[str]:
 # --------------------------------------------------------------------
 
 
-def test_easyeda_altium_plan_matches_tool_signatures(signatures):
-    from eda_agent.libimport.easyeda import parse_component
-    from eda_agent.libimport.easyeda.altium import build_altium_plan
-
-    comp = parse_component(json.loads(FIXTURE.read_text(encoding="utf-8")))
-    plan = build_altium_plan(comp, "T.SchLib", "T.PcbLib")
-    assert plan["steps"]
-
-    problems: list[str] = []
-    for step in plan["steps"]:
-        name, args = step["tool"], step["args"]
-        problems += _check(name, args, signatures, "altium plan")
-        sig = signatures.get(name)
-        if sig is not None:
-            required = {
-                n for n, p in sig.parameters.items() if p.default is inspect.Parameter.empty
-            }
-            missing = sorted(required - set(args))
-            if missing:
-                problems.append(f"altium plan: {name} missing {missing}")
-    assert not problems, "\n".join(problems)
-
-
 # --------------------------------------------------------------------
 # Static: scan every module for step dicts.
 # --------------------------------------------------------------------
@@ -179,7 +154,6 @@ def _iter_step_dicts(tree: ast.AST):
 #: Modules known to emit tool-call plans. If one stops being scanned the
 #: guard has gone blind for it.
 _EMITTER_MODULES = {
-    "libimport/easyeda/altium.py",
     "design/hierarchy.py",
     "libimport/cse.py",
 }
@@ -204,12 +178,12 @@ def test_no_module_emits_a_step_with_invented_arguments(signatures):
                 name, keys, signatures, f"{path.relative_to(SRC.parent.parent)}:{lineno}"
             )
 
-    # 22 today across three modules. A bare "> 0" would still pass if a
+    # 6 today across two modules. A bare "> 0" would still pass if a
     # refactor changed the step shape and coverage collapsed to one, so
     # assert a real floor AND that every known emitter is still seen.
     # A guard that has gone blind is worse than no guard: the file still
     # looks covered.
-    assert scanned >= 18, (
+    assert scanned >= 6, (
         f"static scanner inspected only {scanned} step dicts; the step "
         f"shape probably changed and this guard has gone blind"
     )

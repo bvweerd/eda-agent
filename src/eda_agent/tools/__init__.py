@@ -31,7 +31,6 @@ from .guidance import register_guidance_tools
 from .ipc_batch import register_ipc_batch_tools
 from .length_units import register_length_units_tools
 from .library import register_library_tools
-from .parts import register_parts_tools
 from .pcb import register_pcb_tools
 from .project import register_project_tools
 from .render import register_render_tools
@@ -82,7 +81,6 @@ def register_all_tools(mcp):
     register_update_tools(mcp)
     register_length_units_tools(mcp)
     register_guidance_tools(mcp)
-    register_parts_tools(mcp)
     register_footprint_tools(mcp)
     register_physics_calc_tools(mcp)
 
@@ -170,7 +168,6 @@ __all__ = [
     "register_length_units_tools",
     "register_library_tools",
     "register_meta_tools",
-    "register_parts_tools",
     "register_pcb_tools",
     "register_physics_calc_tools",
     "register_project_tools",

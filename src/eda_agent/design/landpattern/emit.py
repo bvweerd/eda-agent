@@ -299,11 +299,12 @@ _ALTIUM_SHAPE = {
 
 
 def _altium_corner_pct(ratio: float) -> int:
-    # The importer's conversion, so the two cannot drift: Altium's percent
-    # is of HALF the short side, the model's ratio of the whole side.
-    from eda_agent.libimport.easyeda.altium import _corner_radius_pct
+    """The model's corner ratio as the percentage Altium's pad expects.
 
-    return _corner_radius_pct(ratio)
+    Altium's percent is of HALF the shortest pad side, the model's ratio
+    of the whole side: 0.25 is 50%, a fully rounded end 0.5 and 100.
+    """
+    return max(0, min(100, int(round(float(ratio or 0.0) * 200.0))))
 
 
 def _suppress_paste(p: Pad) -> bool:

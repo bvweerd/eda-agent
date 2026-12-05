@@ -42,7 +42,6 @@ from __future__ import annotations
 import pytest
 
 from eda_agent.bridge.payload import unsendable_chars
-from eda_agent.libimport.easyeda.altium import unsendable_in_plan
 
 OHM = chr(0x03A9)
 MICRO = chr(0x00B5)
@@ -89,72 +88,3 @@ def test_the_boundary_is_255_not_127():
     is the intuitive but wrong rule."""
     assert unsendable_chars(chr(0x00FF)) == ""
     assert unsendable_chars(chr(0x0100)) == chr(0x0100)
-
-
-def test_a_plan_reports_the_tool_and_field(monkeypatch):
-    steps = [
-        {"tool": "lib_create_symbol", "args": {"name": "MODULE_A", "description": "chip " + CJK}},
-        {"tool": "lib_add_pins", "args": {"pins": "1,VIN"}},
-    ]
-    found = unsendable_in_plan(steps)
-
-    assert found == [("lib_create_symbol.description", CJK)], (
-        "the caller needs to know WHICH field, not just that something is wrong"
-    )
-
-
-def test_a_clean_plan_reports_nothing(monkeypatch):
-    steps = [
-        {
-            "tool": "lib_create_symbol",
-            "args": {"name": "MODULE_A", "description": "10" + MICRO + "F"},
-        }
-    ]
-    assert unsendable_in_plan(steps) == []
-
-
-def test_non_string_arguments_are_skipped():
-    """Coordinates cannot be flattened, and str() on them would be noise."""
-    steps = [{"tool": "lib_add_pins", "args": {"x": -300, "y": 0, "count": 4, "visible": True}}]
-    assert unsendable_in_plan(steps) == []
-
-
-def test_a_malformed_plan_does_not_raise():
-    """The warning path must never be the thing that breaks an import."""
-    assert unsendable_in_plan(None) == []
-    assert unsendable_in_plan([None]) == []
-    assert unsendable_in_plan([{}]) == []
-    assert unsendable_in_plan([{"tool": "t"}]) == []
-    assert unsendable_in_plan([{"args": None}]) == []
-
-
-def test_the_same_field_is_not_reported_twice():
-    steps = [
-        {"tool": "lib_create_symbol", "args": {"description": CJK}},
-        {"tool": "lib_create_symbol", "args": {"description": CJK}},
-    ]
-    assert len(unsendable_in_plan(steps)) == 1
-
-
-def _plan_with_description(description: str):
-    import dataclasses
-    import json
-
-    from eda_agent.libimport.easyeda import build_altium_plan, parse_component
-    from tests.support import TESTS
-
-    raw = json.loads((TESTS / "fixtures" / "easyeda_soic8.json").read_text(encoding="utf-8"))
-    comp = dataclasses.replace(parse_component(raw), description=description)
-    return build_altium_plan(comp, "T.SchLib", "T.PcbLib")
-
-
-def test_the_plan_builder_emits_the_warning():
-    plan = _plan_with_description("chip " + CJK)
-    hits = [w for w in plan["warnings"] if "cannot carry" in w]
-    assert any("lib_create_footprint.description" in w for w in hits), hits
-    assert CJK in hits[0]
-
-
-def test_the_shared_plan_builder_stays_quiet_on_latin1():
-    plan = _plan_with_description("10" + MICRO + "F " + DEGREE + "C")
-    assert [w for w in plan["warnings"] if "cannot carry" in w] == []

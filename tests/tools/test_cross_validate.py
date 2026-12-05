@@ -1626,22 +1626,45 @@ def generate_batch_field_cases():
         ("SessionFocusAction", [r"C:\A\a.PcbDoc", ""]),
     ]
 
-    # And the real thing: payloads the LCSC importer's Altium plan produces.
-    import json
-
-    from eda_agent.libimport.easyeda import build_altium_plan, parse_component
+    # And real payloads: an SOIC-8's pins and pads as the library tools send them.
     from eda_agent.tools import library as _lib
-    from tests.support import REPO
 
-    payload_json = json.loads((REPO / "tests/fixtures/easyeda_soic8.json").read_text())
-    plan = build_altium_plan(parse_component(payload_json), "a.SchLib", "b.PcbLib")
-    steps = {s["tool"]: s for s in plan["steps"]}
+    pins = [
+        {"designator": str(i), "name": n, "electrical_type": t, "x": 0, "y": -100 * i}
+        for i, (n, t) in enumerate(
+            [("VCC", "power"), ("IN", "input"), ("OUT", "output"), ("GND", "power")], 1
+        )
+    ]
+    pads = [
+        {
+            "designator": str(i),
+            "shape": "rounded_rectangle",
+            "corner_radius": 50,
+            "x": -2.7 if i <= 4 else 2.7,
+            "y": 1.905 - 1.27 * ((i - 1) % 4),
+            "width": 1.55,
+            "height": 0.6,
+            "layer": "TopLayer",
+        }
+        for i in range(1, 9)
+    ] + [
+        {
+            "designator": "9",
+            "shape": "round",
+            "x": 0,
+            "y": 0,
+            "width": 1.2,
+            "height": 1.2,
+            "hole_size": 0.6,
+            "layer": "MultiLayer",
+        }
+    ]
 
-    payload, _skipped = _lib._pins_payload(steps["lib_add_pins"]["args"]["pins"])
+    payload, _skipped = _lib._pins_payload(pins)
     for key in ("designator", "name", "electrical_type", "hidden"):
         cases.append(("BatchFieldSweep", [payload, key]))
 
-    pad_payload, _dropped = _lib._pads_payload(steps["lib_add_footprint_pads"]["args"]["pads"])
+    pad_payload, _dropped = _lib._pads_payload(pads)
     for key in ("designator", "shape", "corner_radius", "hole_size", "layer"):
         cases.append(("BatchFieldSweep", [pad_payload, key]))
 

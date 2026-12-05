@@ -183,21 +183,6 @@ _LOCAL_ONLY_FIXTURES = (
 _AGGREGATOR_FIXTURES = ("EDAAgentTest.PrjPcb", "EDAAgentTest.PrjPcbStructure")
 
 
-def pytest_addoption(parser):
-    parser.addoption(
-        "--bare-machine",
-        action="store_true",
-        default=False,
-        help=(
-            "Simulate a machine with no EDA tool installed, which is "
-            "what CI is. Disables the auto-detection of local KiCad "
-            "and Altium libraries so a test that silently depends on "
-            "a developer's install fails HERE rather than after a "
-            "push."
-        ),
-    )
-
-
 def pytest_collection_modifyitems(config, items):
     """Skip tests that need a local-only binary fixture when it is absent."""
     missing = [n for n in _LOCAL_ONLY_FIXTURES if not (_FIXTURE_DIR / n).exists()]
@@ -519,30 +504,6 @@ def pytest_configure(config):
         "session-wide block. Use sparingly, it makes CI depend on a "
         "third party being reachable.",
     )
-    config.addinivalue_line(
-        "markers",
-        "kicad_libs: test reads the KiCad symbol/footprint libraries "
-        "installed on this machine. Skipped when KiCad is absent, so CI "
-        "stays green without it; the value is checking a converter "
-        "against a real corpus instead of only hand-written fixtures.",
-    )
-
-    # Simulate a machine with no EDA tool installed, which is what CI
-    # is. ONLY the auto-detection roots are emptied: environment
-    # overrides keep working, so a test pointing a provider at its own
-    # tmp_path behaves normally and only dependence on a real install
-    # breaks. Replacing the directory lookup outright would also defeat
-    # tests that build their own libraries, turning artefacts into
-    # failures and burying the real ones.
-    #
-    # Three CI runs failed in a row on tests that passed locally,
-    # because this state could not be reproduced without pushing. Run
-    # `pytest --bare-machine` before pushing anything that touches a
-    # local provider.
-    if config.getoption("--bare-machine"):
-        from eda_agent.libimport.providers import altium_local
-
-        altium_local._DEFAULT_ROOTS = ()
 
 
 @pytest.fixture(autouse=True)
@@ -702,15 +663,12 @@ def pytest_sessionfinish(session, exitstatus):
 @pytest.fixture(autouse=True)
 def _library_session_marks_start_clear():
     """The library tools remember, for the session, which symbol and
-    footprints were just made (their checks apply to those) and which pin
-    lists came from an import. A test that made a symbol left the mark for
+    footprints were just made (their checks apply to those). A test that made a symbol left the mark for
     whichever test ran next in the same process, where lib_add_pins then
     asked for a datasheet it was never meant to need. Cleared after each
     test."""
     yield
-    from eda_agent.design import pin_table
     from eda_agent.tools import library
 
     library._NEW_SYMBOL.clear()
     library._NEW_FOOTPRINTS.clear()
-    pin_table.IMPORTED.clear()

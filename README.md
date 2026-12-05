@@ -220,17 +220,6 @@ tool's own error rather than a schema validation message. Call
 guessing argument names - some are not what they look like (`current_amps`,
 not `current_a`). The list of core tools is `src/eda_agent/catalog/core.py`.
 
-## Part sourcing
-
-`part_search` queries every enabled provider and merges the results, each
-hit attributed to the source that found it; `part_fetch` then pulls one
-part's detail from a provider you name. **No provider is enabled by
-default**, and there is no fallback order, so a result always names its
-source.
-
-The providers, their credentials and their access policies are in
-[`docs/PART_SOURCING.md`](https://github.com/bvweerd/eda-agent/blob/main/docs/PART_SOURCING.md).
-
 ## Altium 365, company policies, simulators
 
 **Altium 365.** The `altium365_` tools read workspaces, projects and the
@@ -566,7 +555,7 @@ eda-agent/
 │   ├── core/               EDA-agnostic design snapshot and review
 │   ├── design/             Design agent: plan / inventory / discipline / executor / validator
 │   ├── layout/, placement/, route/   Board geometry, rules, placement and routing engines
-│   ├── libimport/          Part providers and vendor library import
+│   ├── libimport/          Vendor library-zip import
 │   ├── render/, export/    Drawing designs to SVG/PNG; file-format exporters
 │   ├── sim/                Simulation results and settings
 │   ├── ui/                 Windows UI automation for dialogs and menus
@@ -611,7 +600,7 @@ Apache License 2.0. See [LICENSE](https://github.com/bvweerd/eda-agent/blob/main
 
 This software is provided "as is", without warranty of any kind, express or implied. The authors and contributors are not liable for any damage to your designs, projects, data, or installation.
 
-This project is not affiliated with, endorsed by, or sponsored by Altium or EasyEDA, and neither develops, reviews or supports it. "Altium" and "Altium Designer" are trademarks of Altium or its affiliates; "EasyEDA" is a trademark of its owner. `eda-agent` is an independent community tool that interoperates with these through their own published interfaces: Altium Designer via its scripting API, and EasyEDA/LCSC via its public part library.
+This project is not affiliated with, endorsed by, or sponsored by Altium, and Altium does not develop, review or support it. "Altium" and "Altium Designer" are trademarks of Altium or its affiliates; `eda-agent` is an independent community tool that interoperates with Altium Designer through its published scripting API.
 
 ## About
 

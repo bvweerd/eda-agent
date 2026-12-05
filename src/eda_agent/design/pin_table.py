@@ -52,11 +52,6 @@ _ANY_NUMBER = re.compile(r"(?<![A-Za-z0-9.])[A-Z]{0,2}\d{1,3}" + _AFTER_NUMBER)
 _ONLY_NUMBER = re.compile(r"\s*[A-Z]{0,2}\d{1,3}\s*\.?\s*")
 
 
-#: Pins read from a library being imported (EasyEDA, KiCad), by the id the
-#: importer gives them, and how many: the source library is their record.
-IMPORTED: dict[str, int] = {}
-
-
 def norm(name: str) -> str:
     """A pin name as compared: no overbar marks, no #, /, ~ or _, upper case."""
     return _DROP.sub("", str(name or "")).upper()

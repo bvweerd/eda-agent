@@ -1696,8 +1696,7 @@ def _safe_filename(name: str, fallback: str = "part") -> str:
     """Thin alias for the shared importer helper.
 
     Kept as a name so existing call sites and their tests do not move;
-    the implementation lives in libimport._names so the providers and the
-    EasyEDA importer cannot drift apart on which characters are illegal.
+    the implementation lives in libimport._names, shared with the library-zip importer.
     """
     from ...libimport._names import safe_filename
 
@@ -2636,13 +2635,6 @@ async def _pin_table_gate(
     if not pins or numbered_only(pins):
         return None, {
             "pin_table": {"ok": True, "note": ("pins named by number only: nothing to compare")}
-        }
-    from ...design.pin_table import IMPORTED
-
-    imported = str((datasheet or {}).get("imported", "")) if isinstance(datasheet, dict) else ""
-    if imported and IMPORTED.get(imported, 0) >= len(pins):
-        return None, {
-            "pin_table": {"ok": True, "note": ("pins read from the library being imported")}
         }
     table = await asyncio.to_thread(check_pin_table, datasheet, pins)
     if not table["ok"]:

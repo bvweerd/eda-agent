@@ -108,14 +108,14 @@ _ALL: list[Check] = [
             "Are the critical parts in stock and in production?",
             "An unbuyable part found now changes the plan; after EVT it is a new board.",
             "each critical part shows stock and is neither EOL nor NRND",
-            ["part_search", "part_fetch"],
+            [],
         ),
         (
             "lead-times",
             "Which parts have long lead times, and what is the plan?",
             "The build date follows the slowest part, not the cheapest.",
             "parts above the lead-time limit are listed with their lead time and a plan",
-            ["part_fetch"],
+            [],
         ),
         (
             "cost-target",
@@ -186,7 +186,7 @@ _ALL: list[Check] = [
             "Can every BOM line be ordered?",
             "Otherwise purchasing finds out.",
             "each fitted line has a part number a distributor stocks",
-            ["design_generate_bom", "part_search"],
+            ["design_generate_bom"],
         ),
         (
             "fits-enclosure",
@@ -305,14 +305,14 @@ _ALL: list[Check] = [
             "Do critical parts have a second source or an accepted risk?",
             "Single sourcing should be decided, not inherited.",
             "each critical line has a qualified alternate or a signed acceptance",
-            ["design_generate_bom", "part_search"],
+            ["design_generate_bom"],
         ),
         (
             "lifecycle",
             "Is every part still in production?",
             "Lifecycles change while validation runs; the feasibility check is old.",
             "no fitted line is EOL or NRND",
-            ["design_generate_bom", "part_fetch"],
+            ["design_generate_bom"],
         ),
         (
             "silkscreen",
