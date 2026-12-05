@@ -87,7 +87,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "lib_create_3d_model",
             "sim_attach_model",
             "proj_run_outjob",
-            "proj_export_jlc_assembly",
         ],
         "avoid": [
             (
