@@ -22,7 +22,7 @@ test until someone noticed their library had grown a component.
 
 The property is worth keeping rather than just documenting: it is what
 makes the live suite runnable without ceremony. Verification that has
-to mutate belongs in ``docs/RELEASE_VERIFICATION.md``, where it is a
+to mutate is done by hand on a scratch project, where it is a
 deliberate step a human takes against a session they chose, not a side
 effect of running the tests.
 
@@ -95,8 +95,8 @@ def test_no_live_test_sends_a_design_mutating_command():
     assert not offenders, (
         "these live-Altium tests send commands that modify the design, "
         "so running the suite would edit whatever session the developer "
-        "has open:\n  " + "\n  ".join(offenders) + "\nPut verification that has to mutate in "
-        "docs/RELEASE_VERIFICATION.md instead."
+        "has open:\n  " + "\n  ".join(offenders) + "\nVerify what has to mutate by hand "
+        "on a scratch project instead."
     )
 
 

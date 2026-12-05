@@ -36,7 +36,7 @@ def _code(unit: str) -> str:
 _STUBS = """
 const PREFS_FILE = 'preferences.json';
 var ValueFormat, ValueUnit, EditsMode, DeletingMode, ClosingMode,
-    UiAutomationMode, KeepInViewMode, LengthUnits, DialogMode, UsageMode, RoutingMode,
+    UiAutomationMode, KeepInViewMode, LengthUnits, DialogMode, UsageMode,
     Basic3dMode, AutorouterMode, ChecksOff,
     WorkspaceDir : String;
 
@@ -148,7 +148,6 @@ def test_python_reads_the_same_file(tmp_path):
         "dialogs": "auto",
         "length_units": "mil",
         "usage": "off",
-        "routing": "enforced",
         "basic_3d_models": "not_allowed",
         "altium_autorouter": "not_allowed",
     }
@@ -192,9 +191,6 @@ def test_the_config_tab_is_wired_and_painted_at_start():
         "opt_EcoManualClick",
         "opt_UsageOffClick",
         "opt_UsageOnClick",
-        "opt_RouteEnforcedClick",
-        "opt_RouteAdvisoryClick",
-        "opt_RouteOffClick",
         "opt_Basic3dNotAllowedClick",
         "opt_Basic3dAllowedClick",
         "opt_AutorouterNotAllowedClick",
@@ -229,9 +225,6 @@ def test_the_config_tab_is_wired_and_painted_at_start():
         ("EcoManual", "'dialogs', 'manual'"),
         ("UsageOff", "'usage', 'off'"),
         ("UsageOn", "'usage', 'on'"),
-        ("RouteEnforced", "'routing', 'enforced'"),
-        ("RouteAdvisory", "'routing', 'advisory'"),
-        ("RouteOff", "'routing', 'off'"),
         ("Basic3dNotAllowed", "'basic_3d_models', 'not_allowed'"),
         ("Basic3dAllowed", "'basic_3d_models', 'allowed'"),
         ("AutorouterNotAllowed", "'altium_autorouter', 'not_allowed'"),
@@ -500,14 +493,12 @@ def test_every_check_is_on_until_the_panel_turns_it_off(tmp_path):
     assert all(preferences.check_on(n, tmp_path) for n in preferences.CHECKS)
     with pytest.raises(KeyError):
         preferences.check_on("no_such_check", tmp_path)
-    (tmp_path / "preferences.json").write_text(
-        '{"checks_off":"spice_model, footprint_drawing,bogus"}'
-    )
-    assert preferences.checks_off(tmp_path) == {"spice_model", "footprint_drawing"}
-    assert not preferences.check_on("footprint_drawing", tmp_path)
+    (tmp_path / "preferences.json").write_text('{"checks_off":"spice_model, symbol_pins,bogus"}')
+    assert preferences.checks_off(tmp_path) == {"spice_model", "symbol_pins"}
+    assert not preferences.check_on("symbol_pins", tmp_path)
     assert preferences.check_on("pins_pads", tmp_path)
-    note = preferences.check_skipped("footprint_drawing")
-    assert note["check"] == "footprint_drawing" and "switched off" in note["skipped"]
+    note = preferences.check_skipped("symbol_pins")
+    assert note["check"] == "symbol_pins" and "switched off" in note["skipped"]
 
 
 def test_the_panel_turns_checks_off_and_on_and_keeps_them(tmp_path):
@@ -548,7 +539,6 @@ def test_the_check_switches_are_wired_on_the_config_tab():
     form = functions(strip_comments(_code("StatusForm.pas")))
     painted = form["PaintChecks"]
     names = {
-        "Fp": "footprint_drawing",
         "Sym": "symbol_pins",
         "Pad": "pins_pads",
         "Body": "model_body",

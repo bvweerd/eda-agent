@@ -204,9 +204,6 @@ Var
     { UsageMode 'on' counts each tool call's token cost (the Python side  }
     { does the counting). Default off.                                    }
     UsageMode : String;
-    { RoutingMode is the routing discipline: 'enforced' (the default),    }
-    { 'advisory' or 'off'. The Python side holds the router to it.        }
-    RoutingMode : String;
     { Basic3dMode 'allowed' lets a footprint keep extruded, cylinder or   }
     { sphere bodies as its 3D model; 'not_allowed' (the default) has the  }
     { Python side report them and ask before replacing them.              }
@@ -215,9 +212,9 @@ Var
     { 'not_allowed' (the default) has the Python side refuse it.          }
     AutorouterMode : String;
     { ChecksOff lists the checks switched off on the Config tab, by name,  }
-    { comma separated (footprint_drawing, symbol_pins, pins_pads,         }
-    { model_body, spice_model, fab_export). Empty, the default, keeps    }
-    { every check on; the Python side runs them.                         }
+    { comma separated (symbol_pins, pins_pads, model_body, spice_model,    }
+    { fab_export). Empty, the default, keeps every check on; the Python  }
+    { side runs them.                                                     }
     ChecksOff : String;
     LastCompiledProject : IProject;
     { Sheets a project-wide read asked for in the current request, and how }
@@ -3578,7 +3575,6 @@ Begin
     LengthUnits := 'mil';
     DialogMode := 'auto';
     UsageMode := 'off';
-    RoutingMode := 'enforced';
     Basic3dMode := 'not_allowed';
     AutorouterMode := 'not_allowed';
     ChecksOff := '';
@@ -3597,8 +3593,6 @@ Begin
     If LowerCase(ExtractJsonValue(Content, 'dialogs')) = 'manual' Then DialogMode := 'manual';
     If LowerCase(ExtractJsonValue(Content, 'length_units')) = 'mm' Then LengthUnits := 'mm';
     If LowerCase(ExtractJsonValue(Content, 'usage')) = 'on' Then UsageMode := 'on';
-    If LowerCase(ExtractJsonValue(Content, 'routing')) = 'advisory' Then RoutingMode := 'advisory';
-    If LowerCase(ExtractJsonValue(Content, 'routing')) = 'off' Then RoutingMode := 'off';
     If LowerCase(ExtractJsonValue(Content, 'basic_3d_models')) = 'allowed' Then Basic3dMode := 'allowed';
     If LowerCase(ExtractJsonValue(Content, 'altium_autorouter')) = 'allowed' Then AutorouterMode := 'allowed';
     ChecksOff :=LowerCase(ExtractJsonValue(Content, 'checks_off'));
@@ -3614,7 +3608,6 @@ Begin
         + '","length_units":"' + LengthUnits
         + '","dialogs":"' + DialogMode
         + '","usage":"' + UsageMode
-        + '","routing":"' + RoutingMode
         + '","basic_3d_models":"' + Basic3dMode
         + '","altium_autorouter":"' + AutorouterMode
         + '","checks_off":"' + ChecksOff + '"}');

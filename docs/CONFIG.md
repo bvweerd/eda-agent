@@ -40,7 +40,6 @@ default.
 
 | Row on the tab | What it checks | When a user may want past it |
 |---|---|---|
-| Footprint vs drawing | the footprint against its datasheet drawing | lands deliberately changed from the vendor's pattern (longer for hand soldering, a house rule) |
 | Symbol vs pin table | the symbol's pins against the datasheet pin table | a pin table that is a picture, or names deliberately written another way |
 | Symbol pins vs pads | the symbol's pin numbers against the footprint's pads | a footprint held in an installed library or vault, or named pads deliberately left off the symbol |
 | 3D body vs drawing | the 3D body against the datasheet outline | a deliberately simplified body, or a part with no outline drawing |
@@ -70,9 +69,6 @@ without the record that it differs from its source.
 | Setting | Choices | What it does |
 |---|---|---|
 | Altium autorouter | Not allowed / Allowed | Not allowed, the default: `obj_run_process` refuses `PCB:AutoRoute` with `AUTOROUTER_NOT_ALLOWED`. Allowed: the AI may start Altium's own autorouter when the user asks for it. Altium's autorouter takes no routing brief, and the bridge does not answer until it ends, so the AI can neither work nor stop it meanwhile. |
-
-The Config tab still shows a "Routing discipline" row; it belonged to the
-router this project no longer has and changes nothing.
 
 ## Diagnostics
 

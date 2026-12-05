@@ -95,7 +95,6 @@ STAGE_PLAYBOOKS = {
         "tools": [
             "design_snapshot_inventory",
             "lib_search",
-            "lib_inspect_cse_zip",
             "lib_create_symbol",
             "lib_create_footprint",
         ],

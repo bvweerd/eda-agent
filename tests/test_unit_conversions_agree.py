@@ -9,8 +9,8 @@ bare literal that ``route/repair.py`` divides by to go the other way).
 They all agree today and nothing makes them keep agreeing.
 
 A unit error is the failure this project already worries about most:
-``docs/RELEASE_VERIFICATION.md`` tells the verifier that a 3D body
-moving 25.4 times too far means the property wanted different units. The
+a 3D body moving 25.4 times too far means the property wanted
+different units. The
 same mistake in an exporter is quieter, because the file is still valid
 and only the dimensions are wrong, and a footprint that is 25.4 times
 too large is caught by a human or by the fab, not by a test.

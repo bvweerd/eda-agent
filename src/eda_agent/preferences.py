@@ -25,8 +25,7 @@ the Teardrops options) for the user (default ``auto``: the tool answers
 them). ``length_units`` is the unit a new AI session gives and reads
 lengths in, ``mil`` (the default) or ``mm``; each session may change its
 own (lengths.py). ``usage`` is ``on`` to count what each tool call costs
-in tokens (diag/usage.py; default ``off``). ``routing`` is kept for the
-Config tab's row and has no effect. ``basic_3d_models`` is ``allowed`` to let a footprint keep
+in tokens (diag/usage.py; default ``off``). ``basic_3d_models`` is ``allowed`` to let a footprint keep
 a basic 3D model, extruded boxes, cylinders or spheres with no STEP model
 among them (default ``not_allowed``: such footprints are reported, and the
 AI asks the user before replacing them; see :func:`basic_3d_models_report`).
@@ -61,7 +60,6 @@ CHOICES: dict[str, tuple[str, ...]] = {
     "dialogs": ("auto", "manual"),
     "length_units": ("mil", "mm"),
     "usage": ("off", "on"),
-    "routing": ("enforced", "advisory", "off"),
     "basic_3d_models": ("not_allowed", "allowed"),
     "altium_autorouter": ("not_allowed", "allowed"),
 }
@@ -199,7 +197,6 @@ def basic_3d_models_report(names: list[str], workspace: Path | None = None) -> d
 #: The checks the Config tab can switch off, and what each one checks. Every
 #: check is on unless the user turns it off there.
 CHECKS: dict[str, str] = {
-    "footprint_drawing": "the footprint against its datasheet drawing",
     "symbol_pins": "the symbol's pins against the datasheet pin table",
     "pins_pads": "the symbol's pin numbers against the footprint's pads",
     "model_body": "the 3D body against the datasheet outline",
@@ -223,7 +220,6 @@ def check_on(name: str, workspace: Path | None = None) -> bool:
 
 #: Each check's row on the Config tab, as the panel labels it.
 CHECK_LABELS: dict[str, str] = {
-    "footprint_drawing": "Footprint vs drawing",
     "symbol_pins": "Symbol vs pin table",
     "pins_pads": "Symbol pins vs pads",
     "model_body": "3D body vs drawing",
@@ -233,10 +229,6 @@ CHECK_LABELS: dict[str, str] = {
 
 #: When a user may rightly want a part that does not pass the check.
 CHECK_REASONS: dict[str, str] = {
-    "footprint_drawing": (
-        "lands deliberately changed from the vendor's "
-        "pattern (longer for hand soldering, a house rule)"
-    ),
     "symbol_pins": ("a pin table that is a picture, or names deliberately written another way"),
     "pins_pads": (
         "a footprint held in an installed library or vault, or "

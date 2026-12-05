@@ -40,7 +40,7 @@ from __future__ import annotations
 
 import re
 
-__all__ = ["payload_safe", "unsendable_chars"]
+__all__ = ["payload_safe"]
 
 #: Two or more consecutive tildes. A single one is data.
 #:
@@ -63,30 +63,3 @@ def payload_safe(value: object) -> str:
     """
     text = str(value).replace(";", ",")
     return _MULTI_TILDE.sub("~", text)
-
-
-def unsendable_chars(value: object) -> str:
-    """Characters in ``value`` the bridge cannot carry, first-seen order.
-
-    Altium's DelphiScript strings are single-byte. ``UnescapeJsonString``
-    in Main.pas emits ``Chr(Code)`` for a codepoint up to 255 and a
-    literal ``?`` for anything above, so text crossing the wire is
-    silently flattened rather than rejected: ``10`` + the ohm sign
-    arrives as ``10?``.
-
-    The boundary is exactly U+00FF, not "non-ASCII". The micro sign, the
-    degree sign and accented Latin all survive; the ohm sign and any CJK
-    text do not. Returning the offending characters rather than a
-    boolean lets a caller name them, which matters because the damage is
-    invisible in the result: the call succeeds and the field is simply
-    wrong.
-
-    Returns "" when the text survives intact.
-    """
-    seen: set[str] = set()
-    out: list[str] = []
-    for ch in str(value):
-        if ord(ch) > 255 and ch not in seen:
-            seen.add(ch)
-            out.append(ch)
-    return "".join(out)

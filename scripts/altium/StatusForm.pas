@@ -556,17 +556,8 @@ Begin
         + 'Tools panel and with eda-agent usage. Nothing is added to what the '
         + 'AI reads.';
     SetTip(lbl_CfgUsage, Tip);  SetTip(opt_UsageOff, Tip);  SetTip(opt_UsageOn, Tip);
-    Tip := 'How strictly the router holds the AI to routing discipline. '
-        + 'Enforced: a critical net (pair, clock, switching node, antenna '
-        + 'feed) needs a sourced routing brief first, and a round is written '
-        + 'only once the AI has answered every finding. Advisory: findings are '
-        + 'reported but nothing waits. Off: neither. The rules the AI gives '
-        + 'are obeyed at every level, and your own routing is never blocked.';
-    SetTip(lbl_CfgRouting, Tip);  SetTip(opt_RouteEnforced, Tip);
-    SetTip(opt_RouteAdvisory, Tip);  SetTip(opt_RouteOff, Tip);
     Tip := 'Whether the AI may start Altium''s own autorouter. Not allowed: '
-        + 'the AI routes with the EDA Agent router, which follows its routing '
-        + 'brief and stops for review after each round. Allowed: the AI may '
+        + 'the AI never starts it. Allowed: the AI may '
         + 'start Altium''s autorouter when you ask for it; the AI cannot work '
         + 'or stop it until it ends. Your own use of it is never blocked.';
     SetTip(lbl_CfgAutorouter, Tip);  SetTip(opt_AutorouterNotAllowed, Tip);
@@ -783,8 +774,7 @@ Begin
     OwnPanelColours(opt_EcoAuto);   OwnPanelColours(opt_EcoManual);
     OwnPanelColours(sep_Cfg8);
     OwnPanelColours(opt_UsageOff);  OwnPanelColours(opt_UsageOn);
-    OwnPanelColours(sep_Cfg9);      OwnPanelColours(opt_RouteEnforced);
-    OwnPanelColours(opt_RouteAdvisory);  OwnPanelColours(opt_RouteOff);
+    OwnPanelColours(sep_Cfg9);
     OwnPanelColours(sep_Cfg10);     OwnPanelColours(opt_Basic3dNotAllowed);
     OwnPanelColours(opt_Basic3dAllowed);
     OwnPanelColours(opt_AutorouterNotAllowed);
@@ -892,13 +882,6 @@ Var
 Begin
     Try
         Off := '';
-        PaintOption(opt_ChkFpOn, Not CheckIsOff('footprint_drawing'));
-        PaintWarnOption(opt_ChkFpOff, CheckIsOff('footprint_drawing'));
-        If CheckIsOff('footprint_drawing') Then
-        Begin
-            If Off <> '' Then Off := Off + ', ';
-            Off := Off + 'footprints vs drawing';
-        End;
         PaintOption(opt_ChkSymOn, Not CheckIsOff('symbol_pins'));
         PaintWarnOption(opt_ChkSymOff, CheckIsOff('symbol_pins'));
         If CheckIsOff('symbol_pins') Then
@@ -1007,18 +990,6 @@ Begin
                 + 'counted, for the dashboard and eda-agent usage.'
         Else
             lbl_CfgUsageHint.Caption := 'Tool calls are not counted.';
-        PaintOption(opt_RouteEnforced, (RoutingMode <> 'advisory') And (RoutingMode <> 'off'));
-        PaintOption(opt_RouteAdvisory, RoutingMode = 'advisory');
-        PaintOption(opt_RouteOff, RoutingMode = 'off');
-        If RoutingMode = 'off' Then
-            lbl_CfgRoutingHint.Caption := 'No brief is asked for and nothing '
-                + 'waits on findings. The AI''s rules are still obeyed.'
-        Else If RoutingMode = 'advisory' Then
-            lbl_CfgRoutingHint.Caption := 'Findings are reported; nothing waits '
-                + 'for the AI to answer them.'
-        Else
-            lbl_CfgRoutingHint.Caption := 'Critical nets need a sourced brief; '
-                + 'each finding is answered before a round is written.';
         PaintOption(opt_AutorouterNotAllowed, AutorouterMode <> 'allowed');
         PaintOption(opt_AutorouterAllowed, AutorouterMode = 'allowed');
         If AutorouterMode = 'allowed' Then
@@ -1483,7 +1454,6 @@ Begin
         Else If Setting = 'length_units' Then LengthUnits := Choice
         Else If Setting = 'dialogs' Then DialogMode := Choice
         Else If Setting = 'usage' Then UsageMode := Choice
-        Else If Setting = 'routing' Then RoutingMode := Choice
         Else If Setting = 'basic_3d_models' Then Basic3dMode := Choice
         Else If Setting = 'altium_autorouter' Then AutorouterMode := Choice;
         StorePreferences(0);
@@ -1540,15 +1510,6 @@ Begin ChooseAgentSetting('usage', 'off'); End;
 Procedure opt_UsageOnClick(Sender : TObject);
 Begin ChooseAgentSetting('usage', 'on'); End;
 
-Procedure opt_RouteEnforcedClick(Sender : TObject);
-Begin ChooseAgentSetting('routing', 'enforced'); End;
-
-Procedure opt_RouteAdvisoryClick(Sender : TObject);
-Begin ChooseAgentSetting('routing', 'advisory'); End;
-
-Procedure opt_RouteOffClick(Sender : TObject);
-Begin ChooseAgentSetting('routing', 'off'); End;
-
 Procedure opt_AutorouterNotAllowedClick(Sender : TObject);
 Begin ChooseAgentSetting('altium_autorouter', 'not_allowed'); End;
 
@@ -1603,12 +1564,6 @@ Begin
             mmo_Log.Lines.Insert(0, '      check ' + CheckName + ' off');
     Except End;
 End;
-
-Procedure opt_ChkFpOnClick(Sender : TObject);
-Begin ChooseCheck('footprint_drawing', True); End;
-
-Procedure opt_ChkFpOffClick(Sender : TObject);
-Begin ChooseCheck('footprint_drawing', False); End;
 
 Procedure opt_ChkSymOnClick(Sender : TObject);
 Begin ChooseCheck('symbol_pins', True); End;

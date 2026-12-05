@@ -26,8 +26,7 @@ checked only for remaining unused, so adopting it later fails this
 file first.
 
 Only SPELLINGS are checked. Which Altium enum member a word becomes
-cannot be verified without Altium, so step 7 of
-docs/RELEASE_VERIFICATION.md covers that half.
+cannot be verified without Altium.
 """
 
 from __future__ import annotations

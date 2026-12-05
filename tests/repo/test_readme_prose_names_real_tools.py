@@ -40,10 +40,8 @@ def _prose_files() -> list[Path]:
         p
         for p in sorted((_ROOT / "docs").glob("*.md"))
         # TOOL_REFERENCE is generated from the tool surface and
-        # guarded by tests/tools/test_gen_tool_reference.py;
-        # RELEASE_VERIFICATION is a dated log of what was checked,
-        # and names tools as they were then.
-        if p.name not in ("TOOL_REFERENCE.md", "RELEASE_VERIFICATION.md")
+        # guarded by tests/tools/test_gen_tool_reference.py.
+        if p.name != "TOOL_REFERENCE.md"
     ]
     return [p for p in files if p.exists()]
 

@@ -72,7 +72,6 @@ SESSION = {
     "KeepInViewMode",
     "DialogMode",
     "UsageMode",
-    "RoutingMode",
     "ChecksOff",
     "LengthUnits",
     "Basic3dMode",

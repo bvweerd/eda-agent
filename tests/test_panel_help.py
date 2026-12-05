@@ -62,10 +62,10 @@ def test_every_section_of_the_window_is_pictured_and_labelled(tmp_path):
 
 
 def test_help_link_opens_a_copy_that_jumps_to_the_setting(tmp_path):
-    uri = H.link_target("help:routing\n", tmp_path)
+    uri = H.link_target("help:altium-autorouter\n", tmp_path)
     copy = _path(uri)
     assert copy.parent == tmp_path / "help"
-    assert '<html lang="en" data-jump="routing">' in copy.read_text(encoding="utf-8")
+    assert '<html lang="en" data-jump="altium-autorouter">' in copy.read_text(encoding="utf-8")
     # An unknown setting opens the page at the top.
     top = _path(H.link_target("help:nope", tmp_path)).read_text(encoding="utf-8")
     assert '<html lang="en">' in top

@@ -7,8 +7,6 @@
   - design_synthesize_rules      (stage 8, design/rule_synthesis.py)
   - design_plan_hierarchy        (stage 6, design/hierarchy.py)
   - design_apply_hierarchy       (stage 6, design/hierarchy.py)
-  - lib_inspect_cse_zip          (stage 5, libimport/cse.py)
-  - lib_extract_cse_zip          (stage 5, libimport/cse.py)
 
 The underlying modules carry their own logic suites (tests/design/ and
 tests/pascal/test_cse_import.py); these tests cover the tool layer: argument
@@ -21,8 +19,6 @@ real fab's capabilities.
 from __future__ import annotations
 
 import json
-import zipfile
-from pathlib import Path
 
 from eda_agent.tools import design as design_module
 from eda_agent.tools import library as library_module
@@ -187,19 +183,6 @@ def _dense_plan_dict() -> dict:
         "parts": parts,
         "nets": nets,
     }
-
-
-def _make_cse_zip(path: Path, mpn: str = "STM32F103C8T6", members: dict | None = None) -> Path:
-    if members is None:
-        members = {
-            f"{mpn}.SchLib": b"schlib-bytes",
-            f"{mpn}.PcbLib": b"pcblib-bytes",
-            f"{mpn}.stp": b"step-bytes",
-        }
-    with zipfile.ZipFile(path, "w") as zf:
-        for name, data in members.items():
-            zf.writestr(name, data)
-    return path
 
 
 # ---------------------------------------------------------------------------
@@ -448,87 +431,3 @@ async def test_apply_hierarchy_invalid_json():
     out = await apply_tool("{not json", {"ok": True, "split": False})
     assert out["ok"] is False
     assert "invalid plan JSON" in out["reason"]
-
-
-# ---------------------------------------------------------------------------
-# lib_inspect_cse_zip
-# ---------------------------------------------------------------------------
-
-
-async def test_inspect_cse_zip_ok(tmp_path):
-    tool = _library_tool("lib_inspect_cse_zip")
-    zp = _make_cse_zip(tmp_path / "LIB_STM32F103C8T6.zip")
-    out = await tool(str(zp))
-    assert out["ok"] is True
-    assert out["mpn"] == "STM32F103C8T6"
-    assert out["schlib"] == "STM32F103C8T6.SchLib"
-    assert out["pcblib"] == "STM32F103C8T6.PcbLib"
-    assert out["step"] == "STM32F103C8T6.stp"
-    assert out["suspicious"] == []
-
-
-async def test_inspect_cse_zip_missing_file(tmp_path):
-    tool = _library_tool("lib_inspect_cse_zip")
-    out = await tool(str(tmp_path / "nope.zip"))
-    assert out["ok"] is False
-    assert "not found" in out["reason"]
-
-
-async def test_inspect_cse_zip_no_libs(tmp_path):
-    tool = _library_tool("lib_inspect_cse_zip")
-    zp = _make_cse_zip(tmp_path / "junk.zip", members={"readme.txt": b"hello"})
-    out = await tool(str(zp))
-    assert out["ok"] is False
-
-
-# ---------------------------------------------------------------------------
-# lib_extract_cse_zip
-# ---------------------------------------------------------------------------
-
-
-async def test_extract_cse_zip_explicit_dest(tmp_path):
-    tool = _library_tool("lib_extract_cse_zip")
-    zp = _make_cse_zip(tmp_path / "LIB_STM32F103C8T6.zip")
-    dest = tmp_path / "staged"
-    out = await tool(str(zp), dest_dir=str(dest))
-    assert out["ok"] is True
-    assert out["mpn"] == "STM32F103C8T6"
-    for f in out["files"]:
-        p = Path(f)
-        assert p.is_file()
-        assert p.parent == dest
-    # Install plan: both libraries first, then the links.
-    tools_in_order = [step["tool"] for step in out["install_plan"]]
-    assert tools_in_order[:2] == ["lib_install_library", "lib_install_library"]
-    assert "lib_link_footprint" in tools_in_order
-    assert "lib_link_3d_model" in tools_in_order
-
-
-async def test_extract_cse_zip_default_dest_under_workspace(tmp_path, monkeypatch):
-    class _Cfg:
-        workspace_dir = tmp_path / "workspace"
-
-    monkeypatch.setattr("eda_agent.tools.library.sources.get_config", lambda: _Cfg())
-    tool = _library_tool("lib_extract_cse_zip")
-    zp = _make_cse_zip(tmp_path / "LIB_STM32F103C8T6.zip")
-    out = await tool(str(zp))
-    assert out["ok"] is True
-    expected = tmp_path / "workspace" / "cse_imports" / "LIB_STM32F103C8T6"
-    for f in out["files"]:
-        assert Path(f).parent == expected
-
-
-async def test_extract_cse_zip_rejects_zip_slip(tmp_path):
-    tool = _library_tool("lib_extract_cse_zip")
-    zp = _make_cse_zip(
-        tmp_path / "evil.zip",
-        members={
-            "OK.SchLib": b"x",
-            "../escape.PcbLib": b"y",
-        },
-    )
-    dest = tmp_path / "staged"
-    out = await tool(str(zp), dest_dir=str(dest))
-    assert out["ok"] is False
-    assert "zip-slip" in out["reason"]
-    assert not dest.exists() or not any(dest.iterdir())

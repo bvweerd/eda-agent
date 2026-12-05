@@ -1643,17 +1643,6 @@ def _pins_payload(
     return "~~".join(op_strs), skipped_invalid
 
 
-def _safe_filename(name: str, fallback: str = "part") -> str:
-    """Thin alias for the shared importer helper.
-
-    Kept as a name so existing call sites and their tests do not move;
-    the implementation lives in libimport._names, shared with the library-zip importer.
-    """
-    from ...libimport._names import safe_filename
-
-    return safe_filename(name, fallback)
-
-
 #: Symbols asked for in one pin-list request. An IC runs to hundreds of
 #: pins, so a whole library in one reply would grow without bound.
 PIN_LIST_CHUNK = 25

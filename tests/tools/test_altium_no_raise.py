@@ -82,8 +82,6 @@ _TOOLS = _registered()
 #: validation. Each is named with the reason it is set aside.
 _SET_ASIDE = {
     # Spawns kicad-cli / external processes with the given arguments.
-    "lib_extract_cse_zip": "reads and extracts the given archive",
-    "lib_inspect_cse_zip": "reads the given archive",
     "lib_extract_intlib": "runs an external extractor",
     # Read the live server's registry, which this stand-in does not have.
     "tool_catalog": "lists the server's own tools",

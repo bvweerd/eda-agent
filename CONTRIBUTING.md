@@ -226,7 +226,7 @@ Once you opt in, those tests still only read: they open and compile a
 project and query it, and send no command that changes the design. A
 test that would is rejected by
 `tests/test_integration_suite_is_non_destructive.py`. Verification that
-has to modify something belongs in `docs/RELEASE_VERIFICATION.md`.
+has to modify something is done by hand on a scratch project.
 
 The Pascal scripts cannot be fully unit-tested without a running Altium
 instance; cross-validation runs the same logic compiled by `fpc` against

@@ -13,8 +13,6 @@ from typing import Any
 
 from ... import dblib_direct
 from ...bridge import get_bridge
-from ...config import get_config
-from ...libimport import extract_cse_zip, inspect_cse_zip
 from ...library_db import dblib_path_refusal, is_dblib_path, redact_reply
 from ..datasheet_hints import tag_response
 from . import (
@@ -984,53 +982,3 @@ def register(mcp):
                 "library.install_library", {"library_path": str(intlib)}
             )
         return out
-
-    @mcp.tool()
-    async def lib_inspect_cse_zip(zip_path: str) -> dict[str, Any]:
-        """Identify the library members of a Component Search Engine zip.
-
-        Reads a SamacSys / Component Search Engine zip WITHOUT extracting:
-        which member is the .SchLib, the .PcbLib and the STEP model, the
-        MPN, and any member attempting path traversal (``suspicious``).
-        Then stage the files with ``lib_extract_cse_zip``. Offline.
-
-        Args:
-            zip_path: Absolute path to the downloaded zip.
-
-        Returns:
-            ``{"ok": True, "mpn", "schlib", "pcblib", "step", "extras",
-            "suspicious"}`` (member names; None when absent) or
-            ``{"ok": False, "reason": "..."}`` when the file is missing,
-            not a zip, or contains no .SchLib/.PcbLib.
-        """
-        return inspect_cse_zip(zip_path)
-
-    @mcp.tool()
-    async def lib_extract_cse_zip(
-        zip_path: str,
-        dest_dir: str = "",
-    ) -> dict[str, Any]:
-        """Extract a Component Search Engine zip and build its install plan.
-
-        Writes the .SchLib, .PcbLib and STEP into ``dest_dir`` and returns
-        an ordered ``install_plan`` of ``lib_install_library`` /
-        ``lib_link_footprint`` / ``lib_link_3d_model`` calls; run them in
-        order. A member with an absolute path, drive letter or ``..``
-        rejects the WHOLE archive before anything is written.
-
-        Args:
-            zip_path: Absolute path to the downloaded zip.
-            dest_dir: Where to stage the files. Default:
-                ``<workspace>/cse_imports/<zip stem>``.
-
-        Returns:
-            ``{"ok": True, "mpn", "files": [abs paths], "extracted":
-            {"schlib"/"pcblib"/"step": abs path or None}, "install_plan":
-            [{"tool", "params"}]}`` or ``{"ok": False, "reason": "..."}``.
-        """
-        dest = (
-            Path(dest_dir)
-            if dest_dir
-            else get_config().workspace_dir / "cse_imports" / Path(zip_path).stem
-        )
-        return extract_cse_zip(zip_path, dest)

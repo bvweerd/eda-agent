@@ -155,7 +155,6 @@ def _iter_step_dicts(tree: ast.AST):
 #: guard has gone blind for it.
 _EMITTER_MODULES = {
     "design/hierarchy.py",
-    "libimport/cse.py",
 }
 
 
@@ -178,12 +177,12 @@ def test_no_module_emits_a_step_with_invented_arguments(signatures):
                 name, keys, signatures, f"{path.relative_to(SRC.parent.parent)}:{lineno}"
             )
 
-    # 6 today across two modules. A bare "> 0" would still pass if a
+    # 3 today, in one module. A bare "> 0" would still pass if a
     # refactor changed the step shape and coverage collapsed to one, so
     # assert a real floor AND that every known emitter is still seen.
     # A guard that has gone blind is worse than no guard: the file still
     # looks covered.
-    assert scanned >= 6, (
+    assert scanned >= 3, (
         f"static scanner inspected only {scanned} step dicts; the step "
         f"shape probably changed and this guard has gone blind"
     )

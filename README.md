@@ -326,7 +326,7 @@ A list given to `pcb_move_components` or `sch_place_components` (or as `items` t
 
 **This tool is experimental. Please read this section before using on a design you haven't backed up.**
 
-> Bridge changes are checked by Free Pascal and a linter before they ship, which cannot prove Altium's own DelphiScript engine accepts them: the two differ on which identifiers exist, and an undeclared one faults at runtime rather than at compile time. [`docs/RELEASE_VERIFICATION.md`](https://github.com/bvweerd/eda-agent/blob/main/docs/RELEASE_VERIFICATION.md) is the procedure for closing that gap on a release, starting with a self-test that runs inside Altium and needs no document.
+> Bridge changes are checked by Free Pascal and a linter before they ship, which cannot prove Altium's own DelphiScript engine accepts them: the two differ on which identifiers exist, and an undeclared one faults at runtime rather than at compile time. Run `app_ping` and the read-only integration tests against a scratch project after updating the bridge.
 
 ### UI automation synthesises real keyboard and mouse input
 
@@ -555,7 +555,6 @@ eda-agent/
 │   ├── core/               EDA-agnostic design snapshot and review
 │   ├── design/             Design agent: plan / inventory / discipline / executor / validator
 │   ├── layout/, placement/, route/   Board geometry, rules, placement and routing engines
-│   ├── libimport/          Vendor library-zip import
 │   ├── render/, export/    Drawing designs to SVG/PNG; file-format exporters
 │   ├── sim/                Simulation results and settings
 │   ├── ui/                 Windows UI automation for dialogs and menus
