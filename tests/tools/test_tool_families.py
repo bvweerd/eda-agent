@@ -106,7 +106,9 @@ def test_the_description_names_every_kind_and_its_arguments(altium):
     doc = altium.get("pcb_body").description
     for kind in ("step", "extruded", "simple"):
         assert f"- {kind}(" in doc
-    assert "[pcb_place_simple_body]" in doc
+    # A member's own name is given only when its kind is not part of it.
+    assert "[pcb_place_3d_body]" in doc
+    assert "[pcb_place_simple_body]" not in doc
     assert "simple(shape, x, y, radius" in doc
 
 

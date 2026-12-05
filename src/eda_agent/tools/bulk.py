@@ -113,11 +113,9 @@ DOCUMENT_ARGS = frozenset(
     }
 )
 
-ITEMS_DESCRIPTION = (
-    "Several at once: a list of this tool's arguments, one dict per item. "
-    "Altium runs up to 200 as one edit (one undo step). Other arguments given "
-    "apply to every item."
-)
+# The instructions explain items once (server.py, ONE CALL FOR MANY);
+# this is sent with every tool that takes them.
+ITEMS_DESCRIPTION = "Many at once: one dict of this tool's arguments per item (max 200)."
 
 
 def takes_items(name: str, fn: Callable) -> bool:

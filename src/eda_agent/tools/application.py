@@ -306,6 +306,7 @@ def register_meta_tools(mcp):
         _SCHEMA_CAP = 40
 
         from .folds import reach_of
+        from .listing import full_description
 
         tools = list(await mcp.list_tools())
         # Members of a family tool and single-item tools are not
@@ -325,7 +326,7 @@ def register_meta_tools(mcp):
                 continue
             if interaction and md["interaction"] != interaction:
                 continue
-            desc = (t.description or "").strip()
+            desc = full_description(t.name, (t.description or "").strip())
             if q and q not in t.name.lower() and q not in desc.lower():
                 continue
             cat_counts[md["category"]] = cat_counts.get(md["category"], 0) + 1
@@ -336,7 +337,8 @@ def register_meta_tools(mcp):
                 # A FastMCP tool and a captured ToolSpec both expose
                 # inputSchema, so this reads the same in either toolset.
                 schema = getattr(t, "inputSchema", None) or {}
-                # The whole docstring: the listing leaves out Returns.
+                # The whole docstring: the listing leaves out Returns
+                # and Details.
                 rec["description"] = desc
                 rec["parameters"] = schema.get("properties", {})
                 rec["required"] = schema.get("required", [])

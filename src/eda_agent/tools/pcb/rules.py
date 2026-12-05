@@ -882,55 +882,58 @@ def register(mcp):
                 Width values, every layer; decimals allowed. The *_mm forms are exact (0.09 mm is 3.543 mil).
                 On a Differential Pairs Routing rule (kind 51) they set the
                 pair's track widths.
-            dp_min_gap_mils / dp_max_gap_mils / dp_preferred_gap_mils and
-                the *_mm forms: a Differential Pairs Routing rule's gaps,
-                every layer. Read back in ``diff_pair_descriptor``.
-            dp_max_uncoupled_length_mils: a pair rule's longest uncoupled run.
-            dp_impedance_driven, dp_min/max/preferred_impedance (ohms):
-                a pair rule follows an impedance profile. Read back in
-                ``impedance`` / ``impedance_not_applied``.
-            height_min_mils / height_max_mils / height_preferred_mils: a
-                Height rule's part height limits.
-            vertical_gap_mils, show_distances, collision_check_mode
-                (Altium's number): a Component Clearance rule.
-            corner_min_setback_mils / corner_max_setback_mils: a Routing
-                Corners rule's setbacks.
-            antenna_tolerance_mils: a Net Antennae rule's tolerance.
-            object_clearances_mils: a Clearance rule's table by object
-                kind, ``{"Track-SMDPad": 4, "Text-*": 3.5}``; kinds Track,
-                Arc, SMDPad, THPad, Via, Fill, Poly, Region, Text, ``*``.
-            clearance_to_exposed_copper: a Silk To Solder Mask rule
-                measures to exposed copper (True) or mask openings (False).
-            fanout_style, fanout_direction, bga_fanout_direction,
-                bga_via_mode (Altium's numbers) and fanout_via_grid_mils:
-                a Fanout Control rule.
-            width_impedance_driven, width_min_impedance /
-                width_max_impedance / width_preferred_impedance (ohms) and
-                check_connected_copper: a Width rule;
-                matched_tolerance_mils, matched_mode ("group" or
-                "within_pair"): a Matched Lengths rule.
-                These settings are read back in ``settings``; any that did
-                not take is in ``settings_not_applied``. A setting for a
-                rule of another kind is refused.
-            connect_style: Polygon Connect (kind 20) or Power Plane Connect
-                (kind 6) rule: "relief", "direct" or "none". Confirmed from
-                the rule's own descriptor (``connect_style_confirmed``).
-            relief_width_mils / relief_width_mm, air_gap_mils / air_gap_mm,
-                entries (2 or 4), relief_angle (45 or 90 degrees, polygon only),
-                relief_expansion_mils (plane only): the relief's settings.
-            min_hole_size_mils / max_hole_size_mils: HoleSize limits.
-            min_length_mils / max_length_mils, min_signal_impedance_ohms /
-                max_signal_impedance_ohms, max_flight_time_ns: Length,
-                Impedance and Flight Time limits, read back in limits;
-                one that did not hold is named in limits_note.
-            testpoint: a Testpoint Style rule's settings by name:
-                min/max/preferred_size_mils, min/max/preferred_hole_mils,
-                grid_mils, grid_tolerance_mils, min_spacing_mils,
-                body_clearance_mils, edge_clearance_mils, under_component,
-                use_grid. Read back in ``settings``.
+            Every other field belongs to one rule kind: Details.
 
         Returns:
             Dict with name, rule_kind, and properties_updated count.
+
+        Details:
+        dp_min_gap_mils / dp_max_gap_mils / dp_preferred_gap_mils and
+            the *_mm forms: a Differential Pairs Routing rule's gaps,
+            every layer. Read back in ``diff_pair_descriptor``.
+        dp_max_uncoupled_length_mils: a pair rule's longest uncoupled run.
+        dp_impedance_driven, dp_min/max/preferred_impedance (ohms):
+            a pair rule follows an impedance profile. Read back in
+            ``impedance`` / ``impedance_not_applied``.
+        height_min_mils / height_max_mils / height_preferred_mils: a
+            Height rule's part height limits.
+        vertical_gap_mils, show_distances, collision_check_mode
+            (Altium's number): a Component Clearance rule.
+        corner_min_setback_mils / corner_max_setback_mils: a Routing
+            Corners rule's setbacks.
+        antenna_tolerance_mils: a Net Antennae rule's tolerance.
+        object_clearances_mils: a Clearance rule's table by object
+            kind, ``{"Track-SMDPad": 4, "Text-*": 3.5}``; kinds Track,
+            Arc, SMDPad, THPad, Via, Fill, Poly, Region, Text, ``*``.
+        clearance_to_exposed_copper: a Silk To Solder Mask rule
+            measures to exposed copper (True) or mask openings (False).
+        fanout_style, fanout_direction, bga_fanout_direction,
+            bga_via_mode (Altium's numbers) and fanout_via_grid_mils:
+            a Fanout Control rule.
+        width_impedance_driven, width_min_impedance /
+            width_max_impedance / width_preferred_impedance (ohms) and
+            check_connected_copper: a Width rule;
+            matched_tolerance_mils, matched_mode ("group" or
+            "within_pair"): a Matched Lengths rule.
+            These settings are read back in ``settings``; any that did
+            not take is in ``settings_not_applied``. A setting for a
+            rule of another kind is refused.
+        connect_style: Polygon Connect (kind 20) or Power Plane Connect
+            (kind 6) rule: "relief", "direct" or "none". Confirmed from
+            the rule's own descriptor (``connect_style_confirmed``).
+        relief_width_mils / relief_width_mm, air_gap_mils / air_gap_mm,
+            entries (2 or 4), relief_angle (45 or 90 degrees, polygon only),
+            relief_expansion_mils (plane only): the relief's settings.
+        min_hole_size_mils / max_hole_size_mils: HoleSize limits.
+        min_length_mils / max_length_mils, min_signal_impedance_ohms /
+            max_signal_impedance_ohms, max_flight_time_ns: Length,
+            Impedance and Flight Time limits, read back in limits;
+            one that did not hold is named in limits_note.
+        testpoint: a Testpoint Style rule's settings by name:
+            min/max/preferred_size_mils, min/max/preferred_hole_mils,
+            grid_mils, grid_tolerance_mils, min_spacing_mils,
+            body_clearance_mils, edge_clearance_mils, under_component,
+            use_grid. Read back in ``settings``.
         """
         for given in (scope1, scope2):
             refusal = _scope_refusal(given, properties_updated=0) if given else None

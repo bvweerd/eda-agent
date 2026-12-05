@@ -18,6 +18,7 @@ else through, and :meth:`FoldingServer.finish` registers the family tools.
 from __future__ import annotations
 
 import inspect
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -55,24 +56,27 @@ def _signature_line(kind: str, fn: Callable) -> str:
 
 
 def _first_line(fn: Callable) -> str:
+    """The member's first sentence, at most 90 characters: the family's
+    listing names every member, and tool_catalog gives the rest."""
     doc = (inspect.getdoc(fn) or "").strip()
-    line = doc.split("\n\n", 1)[0].replace("\n", " ")
-    return line if len(line) <= 140 else line[:137].rstrip() + "..."
+    line = " ".join(doc.split("\n\n", 1)[0].split())
+    line = re.split(r"(?<=[.!?])\s", line, maxsplit=1)[0]
+    return line if len(line) <= 90 else line[:87].rstrip() + "..."
 
 
 def _describe(fold_name: str, fold: Fold, members: dict[str, ToolSpec]) -> str:
     lines = [
         fold.summary,
         "",
-        f"{fold.key}: one of the names below. args: that {fold.key}'s "
-        f"arguments as a dict. Each is also the tool named in "
-        f"brackets; tool_catalog(query='<that name>', with_schema=True) "
-        f"gives its full description and schema.",
+        f"{fold.key}: one of the names below; args: its arguments as a dict. "
+        f"tool_catalog(query='<name>', with_schema=True) gives one's full "
+        f"description and schema (a bracketed name is the one to query).",
         "",
     ]
     for kind in sorted(members):
         spec = members[kind]
-        lines.append(f"- {_signature_line(kind, spec.fn)} [{spec.name}]: {_first_line(spec.fn)}")
+        also = "" if kind in spec.name else f" [{spec.name}]"
+        lines.append(f"- {_signature_line(kind, spec.fn)}{also}: {_first_line(spec.fn)}")
     return "\n".join(lines)
 
 

@@ -59,13 +59,8 @@ def register(mcp):
                 Schematic: "eNetLabel", "ePort", "ePowerObject", "eSchComponent",
                 "eWire", "eBus", "eBusEntry", "eParameter", "eParameterSet", "ePin",
                 "eLabel", "eLine", "ePolyline", "eRectangle", "eSheetSymbol", "eSheetEntry",
-                "eNoERC", "eJunction", "eBlanket" (outline in "Vertices",
-                settable as "x1,y1,x2,y2,..."; also "LineStyle",
-                "Collapsed"); symbol graphics as "sch_polygon",
-                "sch_arc", "sch_ellipse", "sch_elliptical_arc", "sch_bezier"
-                (plain "polygon" and "arc" are the board's), the bare
-                "ellipse", "elliptical_arc" and "bezier", "eDesignator",
-                "eRoundRectangle", "eIEEESymbol" (Symbol, ScaleFactor)
+                "eNoERC", "eJunction", "eBlanket", "eDesignator", "eRoundRectangle",
+                "eIEEESymbol", symbol graphics (Details).
                 PCB: "eTrackObject", "ePadObject", "eViaObject", "eComponentObject",
                 "eArcObject", "eFillObject", "eTextObject", "eRuleObject", "eDimensionObject",
                 "eSplitPlaneObject" (a plane layer's regions, with Net
@@ -80,42 +75,21 @@ def register(mcp):
                 (ConnectionX/Y is the ELECTRICAL end a wire must touch;
                 Location is the body-side root);
                 "Designator.Text,Comment.Text,LibReference" for
-                components, "DisplayMode,DisplayModeCount" and
-                "DisplayModeNames" (the alternate drawing; names
-                ";"-separated from Normal; settable) and
-                "FootprintPinMap" (the current footprint model's pin map,
-                "(G:1),(D:2),(S:3)"; obj_modify also takes "G:1;D:2" and
-                merges by schematic pin, so a map cannot be cleared).
-                "ComponentKind" is its Component Type, read and set by
-                name: standard, mechanical, graphical, net_tie_bom,
-                net_tie_no_bom, standard_no_bom or jumper; with scope
-                "lib_component:NAME" it sets a library symbol's.
-                "TextFontId" is a sheet or harness entry's label font;
-                "OwnerSheetSymbol" an entry's symbol. A
-                managed component also reads
-                "LibraryIdentifier,DesignItemId,ItemGUID,RevisionGUID"
-                and the other Vault/Symbol GUIDs.
+                components.
 
                 PCB PRIMITIVES ARE FLAT, NOT DOTTED: a track's net is
                 "Net", never "Net.Name". "Net,Layer,Width" for tracks;
                 "Net,Layer,HoleSize,Size" for vias;
                 "Designator,Comment,Pattern,Rotation,X,Y,NameOn,CommentOn"
                 for components; "Text,Height,StrokeWidth,IsDesignator,
-                IsHidden" for texts, and "MirrorFlag" (settable; the text
-                stays put). Polygons ("polygon") read and set their pour
-                settings: "Name,Grid,TrackSize,
-                MinTrack,ArcApproximation,NeckWidthThreshold" (decimal
-                mils), "IslandAreaThreshold" (square mils),
-                "PolyHatchStyle,PourOver" (raw ordinals), "UseOctagons",
-                and the read-only "PourIndex,Poured"; nothing repours.
+                IsHidden" for texts.
 
                 A board type returns EVERY primitive of that type
                 ("InComponent=false|InPolygon=false": free copper).
                 Mechanical-layer tracks have no net. On a board only an
-                exact Net=,
-                Component= or BoundsLeft/BoundsBottom (X1/Y1) is indexed;
-                any other condition (X=, Y=) is checked on every object
-                (Layer=: one layer's).
+                exact Net=, Component= or BoundsLeft/BoundsBottom (X1/Y1)
+                is indexed; any other condition (X=, Y=) is checked on
+                every object (Layer=: one layer's).
             scope: "active_doc" (default); "project" (every sheet of the
                 focused project); "doc:PATH" or the bare path (that sheet,
                 no focus change); "project:PATH"; "lib_component:NAME" (a
@@ -138,6 +112,35 @@ def register(mcp):
         Returns:
             "objects", "count"; "not_on_this_type": properties the type
             lacks.
+
+        Details:
+        "eBlanket" keeps its outline in "Vertices", settable as
+        "x1,y1,x2,y2,..."; also "LineStyle", "Collapsed". Symbol graphics
+        are "sch_polygon", "sch_arc", "sch_ellipse", "sch_elliptical_arc",
+        "sch_bezier" (plain "polygon" and "arc" are the board's), and the
+        bare "ellipse", "elliptical_arc" and "bezier". "eIEEESymbol" has
+        Symbol and ScaleFactor.
+
+        Schematic components also read "DisplayMode,DisplayModeCount" and
+        "DisplayModeNames" (the alternate drawing; names ";"-separated
+        from Normal; settable) and "FootprintPinMap" (the current
+        footprint model's pin map, "(G:1),(D:2),(S:3)"; obj_modify also
+        takes "G:1;D:2" and merges by schematic pin, so a map cannot be
+        cleared). "ComponentKind" is its Component Type, read and set by
+        name: standard, mechanical, graphical, net_tie_bom,
+        net_tie_no_bom, standard_no_bom or jumper; with scope
+        "lib_component:NAME" it sets a library symbol's. "TextFontId" is
+        a sheet or harness entry's label font; "OwnerSheetSymbol" an
+        entry's symbol. A managed component also reads
+        "LibraryIdentifier,DesignItemId,ItemGUID,RevisionGUID" and the
+        other Vault/Symbol GUIDs.
+
+        Board texts read "MirrorFlag" (settable; the text stays put).
+        Polygons ("polygon") read and set their pour settings:
+        "Name,Grid,TrackSize,MinTrack,ArcApproximation,NeckWidthThreshold"
+        (decimal mils), "IslandAreaThreshold" (square mils),
+        "PolyHatchStyle,PourOver" (raw ordinals), "UseOctagons", and the
+        read-only "PourIndex,Poured"; nothing repours.
         """
         properties = _names(properties)
         properties, in_mm = _mm_properties(properties, object_type)
@@ -301,70 +304,7 @@ def register(mcp):
                 "Location.X=100|Location.Y=200". Board lengths are
                 decimal mils in any session, mm with _mm (Y_mm=44.5);
                 a non-number is reported failed, never written as 0.
-                Board properties include: HolePositiveTolerance and
-                HoleNegativeTolerance on pads and vias ("unset" when
-                none is set; Altium keeps a negative tolerance as its
-                size; IsCounterHole reads); BarCode* and Multiline* on a
-                text (their sizes follow the text: read them back); TextHeight,
-                TextFormat, TextPrecision, TextPrefix, TextSuffix,
-                Arrow* and Extension* on a dimension; PolygonType,
-                BorderWidth, AvoidObsticles (Altium's spelling),
-                ClipAcuteCorners, MitreCorners, IgnoreViolations and
-                ArcPourMode on a pour; EnablePinSwapping and
-                EnablePartSwapping on a part (IsBGA reads); also on a
-                part LockStrings, PrimitiveLock,
-                NameAutoPosition and CommentAutoPosition
-                (Altium's anchor numbers), FootprintDescription, DefaultPCB3DModel
-                (PackageSpecificHash reads), SourceDescription,
-                JumpersVisible, ChannelOffset and GroupNum; on a board
-                pad JumperID, SwapID_Pad, SwapID_Part, SwappedPadName and
-                OwnerPart_ID; on pads and vias PasteMaskExpansionMode and
-                SolderMaskExpansionMode (Altium's numbers: rule or manual;
-                fills and regions too), PasteMaskUsePercent, PasteMaskPercent
-                and PasteMaskEnabled; on any board object DetailString,
-                DRCError, UniqueID and IsElectricalPrim (reads); on any
-                schematic object DescriptionString, IdentifierString and
-                ErrorString (reads); on tracks, arcs and vias IsPreRoute
-                and UserRouted; on a pour DrawRemovedNecks,
-                DrawRemovedIslands, DrawDeadCopper, ExpandOutline and
-                AutoGenerateName; on board text Inverted,
-                UseInvertedRectangle, InvertedTTTextBorder,
-                TTFInvertedTextJustify, TTFOffsetFromInvertedRect and
-                ConvertedString (reads: the text as shown) and
-                UnderlyingString (reads: the text as typed); on a 3D body OverrideColor (draw its
-                own colour, not the model's), Texture (an image file) and
-                TextureRotation; on a board pad DrillType (how the hole
-                is made: 0 drilled, 1 punched, 2 laser, 3 plasma) and
-                IsVirtualPin (reads); on a placed part FlippedOnLayer
-                (reads: its "flip on layer" option, not its side); on
-                board text BorderSpaceType (Altium's number).
-                Schematic pins take
-                Symbol_Inner, Symbol_Outer, Symbol_InnerEdge,
-                Symbol_OuterEdge and Symbol_LineWidth (Altium's numbers),
-                HiddenNetName and DefinedFunctions (the pin's functions,
-                ";"-separated; writing replaces the list); schematic parts
-                take ShowHiddenPins, ShowHiddenFields, PinsMoveable,
-                PartIdLocked, DisplayFieldNames, OverideColors (Altium's
-                spelling) and PinColor. Pins also take where their name
-                and number sit: Name_PositionMode,
-                Name_CustomPosition_Margin,
-                Name_CustomPosition_RotationAnchor,
-                Name_CustomPosition_RotationRelative and the same four
-                for Designator_ (Altium's numbers), DefaultValue and
-                FormalType; schematic parts also LibraryPath (the library
-                the symbol came from) and AliasAsText. Schematic parameters
-                take ReadOnlyState, ParamType, AllowLibrarySynchronize
-                and AllowDatabaseSynchronize, and report NameIsReadOnly,
-                ValueIsReadOnly, IsRule, IsSystemParameter and
-                IsConfigurable, and with designators ShowName,
-                Autoposition and GraphicallyLocked (not saved); ports
-                take AutoSize,
-                OverrideDisplayString and HarnessColor (not saved).
-                Styles of notes, frames, shapes, ports, power
-                ports and off-sheet connectors: tool_guide.
-                Symbol pins
-                take SwapIdPart (shared by every pin of the part),
-                SwapIdPin, SwapIdPair, SwapIdPartPin.
+                Less common properties by object: Details.
             scope: "active_doc" (default), "project" (all SCH sheets),
                 "doc:C:\\path\\Sheet.SchDoc" (no focus change), or
                 "lib_component:NAME" (a symbol in the active SchLib,
@@ -393,6 +333,72 @@ def register(mcp):
         via, pad, fill, region, polygon; the net must exist, "" = no net):
             obj_modify(object_type="eRegionObject",
                        filter="Layer=TopLayer|Net=GND", set="Net=")
+
+        Details:
+        Board properties include: HolePositiveTolerance and
+        HoleNegativeTolerance on pads and vias ("unset" when
+        none is set; Altium keeps a negative tolerance as its
+        size; IsCounterHole reads); BarCode* and Multiline* on a
+        text (their sizes follow the text: read them back); TextHeight,
+        TextFormat, TextPrecision, TextPrefix, TextSuffix,
+        Arrow* and Extension* on a dimension; PolygonType,
+        BorderWidth, AvoidObsticles (Altium's spelling),
+        ClipAcuteCorners, MitreCorners, IgnoreViolations and
+        ArcPourMode on a pour; EnablePinSwapping and
+        EnablePartSwapping on a part (IsBGA reads); also on a
+        part LockStrings, PrimitiveLock,
+        NameAutoPosition and CommentAutoPosition
+        (Altium's anchor numbers), FootprintDescription, DefaultPCB3DModel
+        (PackageSpecificHash reads), SourceDescription,
+        JumpersVisible, ChannelOffset and GroupNum; on a board
+        pad JumperID, SwapID_Pad, SwapID_Part, SwappedPadName and
+        OwnerPart_ID; on pads and vias PasteMaskExpansionMode and
+        SolderMaskExpansionMode (Altium's numbers: rule or manual;
+        fills and regions too), PasteMaskUsePercent, PasteMaskPercent
+        and PasteMaskEnabled; on any board object DetailString,
+        DRCError, UniqueID and IsElectricalPrim (reads); on any
+        schematic object DescriptionString, IdentifierString and
+        ErrorString (reads); on tracks, arcs and vias IsPreRoute
+        and UserRouted; on a pour DrawRemovedNecks,
+        DrawRemovedIslands, DrawDeadCopper, ExpandOutline and
+        AutoGenerateName; on board text Inverted,
+        UseInvertedRectangle, InvertedTTTextBorder,
+        TTFInvertedTextJustify, TTFOffsetFromInvertedRect and
+        ConvertedString (reads: the text as shown) and
+        UnderlyingString (reads: the text as typed); on a 3D body OverrideColor (draw its
+        own colour, not the model's), Texture (an image file) and
+        TextureRotation; on a board pad DrillType (how the hole
+        is made: 0 drilled, 1 punched, 2 laser, 3 plasma) and
+        IsVirtualPin (reads); on a placed part FlippedOnLayer
+        (reads: its "flip on layer" option, not its side); on
+        board text BorderSpaceType (Altium's number).
+        Schematic pins take
+        Symbol_Inner, Symbol_Outer, Symbol_InnerEdge,
+        Symbol_OuterEdge and Symbol_LineWidth (Altium's numbers),
+        HiddenNetName and DefinedFunctions (the pin's functions,
+        ";"-separated; writing replaces the list); schematic parts
+        take ShowHiddenPins, ShowHiddenFields, PinsMoveable,
+        PartIdLocked, DisplayFieldNames, OverideColors (Altium's
+        spelling) and PinColor. Pins also take where their name
+        and number sit: Name_PositionMode,
+        Name_CustomPosition_Margin,
+        Name_CustomPosition_RotationAnchor,
+        Name_CustomPosition_RotationRelative and the same four
+        for Designator_ (Altium's numbers), DefaultValue and
+        FormalType; schematic parts also LibraryPath (the library
+        the symbol came from) and AliasAsText. Schematic parameters
+        take ReadOnlyState, ParamType, AllowLibrarySynchronize
+        and AllowDatabaseSynchronize, and report NameIsReadOnly,
+        ValueIsReadOnly, IsRule, IsSystemParameter and
+        IsConfigurable, and with designators ShowName,
+        Autoposition and GraphicallyLocked (not saved); ports
+        take AutoSize,
+        OverrideDisplayString and HarnessColor (not saved).
+        Styles of notes, frames, shapes, ports, power
+        ports and off-sheet connectors: tool_guide.
+        Symbol pins
+        take SwapIdPart (shared by every pin of the part),
+        SwapIdPin, SwapIdPair, SwapIdPartPin.
         """
         set = _assignments(set)
         if items is not None:

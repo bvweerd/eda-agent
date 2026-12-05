@@ -16,9 +16,6 @@ New tools should match the family they belong to rather than invent a third
 shape.
 """
 
-import re
-from typing import Any
-
 from .altium365 import register_altium365_tools
 from .annotation_matrix import register_annotation_matrix_tools
 from .application import register_application_tools, register_meta_tools
@@ -109,69 +106,22 @@ def register_tools(mcp, toolset: str = DEFAULT_TOOLSET) -> None:
         from ..catalog.core import CORE_TOOLS
 
         _register_full(mcp, CORE_TOOLS)
-    _drop_schema_titles(mcp)
-    _drop_returns_sections(mcp)
+    _compact_listing(mcp)
     # The canned requests go on the real server under either toolset: a
     # minimal server hides tools, not the prompts a user picks from.
     register_request_prompts(mcp)
 
 
-def _without_titles(schema: Any) -> Any:
-    """A JSON schema without the "title" keywords pydantic generates.
+def _compact_listing(mcp) -> None:
+    """Shrink what the listing sends for each tool (listing.py)."""
+    from .listing import compact_schema, listed_description
 
-    Each one repeats its property's name ("layer" -> "Layer") and is sent
-    with every tool listing. A property that is itself called "title" is
-    a name under "properties", not the keyword, and is kept.
-    """
-    if isinstance(schema, list):
-        return [_without_titles(s) for s in schema]
-    if not isinstance(schema, dict):
-        return schema
-    out = {}
-    for key, value in schema.items():
-        if key == "title" and isinstance(value, str):
-            continue
-        if key in ("properties", "$defs", "definitions") and isinstance(value, dict):
-            out[key] = {name: _without_titles(sub) for name, sub in value.items()}
-        else:
-            out[key] = _without_titles(value)
-    return out
-
-
-def _drop_schema_titles(mcp) -> None:
     manager = getattr(mcp, "_tool_manager", None)
     if manager is None:
         return
     for tool in manager.list_tools():
-        tool.parameters = _without_titles(tool.parameters)
-
-
-_SECTION = re.compile(r"^(Args|Arguments|Returns|Raises|Examples?|Notes?|Yields):\s*$")
-
-
-def without_returns(doc: str) -> str:
-    """A docstring without its ``Returns:`` section.
-
-    The reply shows what a tool returns; the listing is sent before every
-    session, so it carries what a caller needs to make the call.
-    tool_catalog(with_schema=True) still gives the whole docstring.
-    """
-    out, skipping = [], False
-    for line in doc.splitlines():
-        head = _SECTION.match(line.strip())
-        if head and not line[:1].isspace():
-            skipping = head.group(1) == "Returns"
-        if not skipping:
-            out.append(line)
-    return "\n".join(out).rstrip()
-
-
-def _drop_returns_sections(mcp) -> None:
-    manager = getattr(mcp, "_tool_manager", None)
-    if manager is None:
-        return
-    for tool in manager.list_tools():
-        tool.description = without_returns(tool.description or "")
+        tool.parameters = compact_schema(tool.parameters)
+        tool.description = listed_description(tool.description or "", tool.name)
 
 
 def _register_minimal(mcp) -> None:

@@ -72,6 +72,7 @@ def _collect() -> list[dict]:
     mcp = FastMCP("gen")
     register_tools(mcp, "full")
     from eda_agent.tools.folds import call_form
+    from eda_agent.tools.listing import full_description, reflow
 
     tools = list(asyncio.run(mcp.list_tools()))
     # Members of a family tool and single-item tools are not advertised;
@@ -80,7 +81,7 @@ def _collect() -> list[dict]:
     out = []
     for t in tools + hidden:
         md = M.tool_metadata(t.name)
-        summary = (t.description or "").strip().split("\n", 1)[0]
+        summary = reflow(full_description(t.name, t.description or "")).split("\n", 1)[0]
         if t in hidden:
             summary = f"(through `{call_form(t.name)}`) {summary}"
             md["hidden"] = True
