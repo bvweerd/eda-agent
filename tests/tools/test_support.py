@@ -25,4 +25,4 @@ def test_collect_tools_keeps_tools_by_name():
     from eda_agent.tools.board_checks import register_board_check_tools
 
     tools = collect_tools(register_board_check_tools)
-    assert "pcb_fanout_pads" in tools and callable(tools["pcb_fanout_pads"])
+    assert "pcb_check_routing" in tools and callable(tools["pcb_check_routing"])

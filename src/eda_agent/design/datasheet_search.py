@@ -85,15 +85,3 @@ def find_pages(path: str, terms: Iterable[str] = LAND_PATTERN_TERMS) -> dict[str
 
 #: (path, size, mtime) -> result, so a large datasheet is read once a session.
 _CACHE: dict[tuple[str, int, float], dict[str, Any]] = {}
-
-
-def land_pattern_pages(path: str) -> dict[str, Any]:
-    """:func:`find_pages` with the land-pattern words, cached per file."""
-    try:
-        st = Path(path).stat()
-    except OSError:
-        return find_pages(path)
-    key = (str(Path(path).resolve()).lower(), st.st_size, st.st_mtime)
-    if key not in _CACHE:
-        _CACHE[key] = find_pages(path)
-    return _CACHE[key]

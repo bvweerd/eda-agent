@@ -26,7 +26,6 @@ from pathlib import Path
 
 from eda_agent.tools import design as design_module
 from eda_agent.tools import library as library_module
-from tests.support import patch_tool_name
 
 # ---------------------------------------------------------------------------
 # Harness: capture the @mcp.tool-decorated closures without a real server.
@@ -509,7 +508,7 @@ async def test_extract_cse_zip_default_dest_under_workspace(tmp_path, monkeypatc
     class _Cfg:
         workspace_dir = tmp_path / "workspace"
 
-    patch_tool_name(monkeypatch, library_module, "get_config", lambda: _Cfg())
+    monkeypatch.setattr("eda_agent.tools.library.sources.get_config", lambda: _Cfg())
     tool = _library_tool("lib_extract_cse_zip")
     zp = _make_cse_zip(tmp_path / "LIB_STM32F103C8T6.zip")
     out = await tool(str(zp))

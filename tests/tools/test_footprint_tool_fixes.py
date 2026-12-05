@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 
 from tests.support import FakeMcp
-from tests.tools.test_cross_validate import get_batch_field, next_batch_op
+from tests.tools.test_cross_validate import next_batch_op
 
 _Mcp = FakeMcp
 
@@ -55,33 +55,6 @@ def _library_tools(monkeypatch, bridge):
     mcp = _Mcp()
     lib.register_library_tools(mcp)
     return mcp.tools
-
-
-def test_standard_footprint_tracks_keep_fractional_mils(monkeypatch):
-    from eda_agent.design.footprint_gen import generate_footprint
-
-    bridge = _Recorder()
-    tools = _library_tools(monkeypatch, bridge)
-    kw = {
-        "pitch": 59.055,
-        "pad_w": 31.496,
-        "pad_h": 39.37,
-        "body_w": 78.74,
-        "body_h": 49.213,
-        "courtyard": 9.843,
-    }
-    asyncio.run(
-        tools["lib_create_standard_footprint"](name="R_1206", family="chip", pin_count=2, **kw)
-    )
-    tracks = next(p for c, p in bridge.calls if c == "library.add_footprint_tracks")["tracks"]
-    sent = [
-        {k: float(get_batch_field(op, k)) for k in ("x1", "y1", "x2", "y2", "width")}
-        for op in _ops(tracks)
-    ]
-    geom = generate_footprint("chip", 2, **kw)
-    want = [{k: float(t[k]) for k in ("x1", "y1", "x2", "y2", "width")} for t in geom.all_tracks()]
-    assert sent == want
-    assert any(v["x1"] != round(v["x1"]) for v in sent), "every edge was rounded to a whole mil"
 
 
 _SRC = {
@@ -135,38 +108,3 @@ def test_altium_audit_of_a_real_empty_footprint_still_reports_it(monkeypatch):
 
 
 # --- the KiCad board writer ---------------------------------------------------
-
-
-def test_standard_footprint_courtyard_goes_on_the_courtyard_layer(monkeypatch):
-    # #302: the courtyard went on Mechanical1 as plain tracks and the
-    # renderer found no layer of the Courtyard kind.
-    class Bridge(_Recorder):
-        async def send_command_async(self, command, params=None, timeout=None):
-            if command == "library.get_mech_layers":
-                self.calls.append((command, dict(params or {})))
-                return {
-                    "layers": [
-                        {"layer": "Mechanical15", "name": "Courtyard", "kind": "Courtyard Top"}
-                    ]
-                }
-            return await super().send_command_async(command, params, timeout)
-
-    bridge = Bridge()
-    tools = _library_tools(monkeypatch, bridge)
-    out = asyncio.run(
-        tools["lib_create_standard_footprint"](
-            name="SON",
-            family="dual",
-            pin_count=8,
-            pitch=25.6,
-            pad_w=30,
-            pad_h=12,
-            row_span=110,
-            body_w=118,
-            body_h=118,
-        )
-    )
-    tracks = next(p for c, p in bridge.calls if c == "library.add_footprint_tracks")["tracks"]
-    layers = [get_batch_field(op, "layer") for op in _ops(tracks)]
-    assert layers.count("Mechanical15") == 4 and "Mechanical1" not in layers
-    assert out["courtyard_layer"] == "Mechanical15"

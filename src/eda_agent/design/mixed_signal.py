@@ -82,7 +82,7 @@ def classify_domains(plan: DesignPlan) -> DomainAssignment:
 
 def infer_keepout_groups(plan: DesignPlan) -> dict[str, str]:
     """Map clearly-analog and clearly-digital parts to ``"analog"`` /
-    ``"digital"`` keepout tags, ready for ``pcb_plan_placement(keepout_groups=)``.
+    ``"digital"`` keepout tags, to keep the two apart when placing.
 
     Returns ``{}`` unless BOTH domains are present -- a single-domain board has
     nothing to separate (the separation term is identically zero when every tag

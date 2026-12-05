@@ -45,9 +45,6 @@ pipeline, because the integrity lives server-side.
      `design_session_report` and review outputs with the user.
 4. Checkpoint again before each high-risk mutating stage: `sch_to_pcb`,
    `routing`, `pours_tuning`.
-5. Long engine runs (routing a dense board) can exceed the tool timeout;
-   start them with `design_job_start` and poll `design_job_status` /
-   `design_job_result`.
 
 Bounded retries: a stage that fails 3 times escalates to a human question
 automatically. Don't loop past it; surface it.
@@ -56,8 +53,8 @@ automatically. Don't loop past it; surface it.
 
 The discipline's "Board layout method" is the standard: floorplan before
 placement (fixed skeleton, critical corridors, sections, one rectangle per
-sub-block in signal-flow order), each block laid out to a pattern, the
-legaliser's moves read rather than accepted, routing in stages (pairs,
+sub-block in signal-flow order), each block laid out to a pattern,
+routing in stages (pairs,
 plane fan-out with dog-bones, buses as a whole, then the rest), and one
 small checked step at a time. A scattered placement means the method is
 wrong; no parameter fixes it.
@@ -74,8 +71,7 @@ truth.
 - **Datasheet-first**: every device fact fetched and cited from the
   manufacturer datasheet; never fabricated. Use WebSearch/WebFetch.
 - **NDA isolation**: never mine or reference other client designs.
-- **No third-party routing engines or account-gated APIs** in the design
-  loop: the in-house router is the only routing engine.
+- **No account-gated APIs** in the design loop; routing is done in Altium.
 - **Verify render-and-look**, not by score alone; the visual rubric is the
   shipping bar.
 - **No unverifiable safety tables**: ship only sourced/verified values.

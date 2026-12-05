@@ -92,9 +92,7 @@ def refuse_altium_autorouter(process_name: str) -> str | None:
     return (
         f"{process_name!r} starts Altium's own autorouter, and \"Altium "
         f'autorouter" is Not allowed on the Config tab of the Altium '
-        f"panel. Route with pcb_route_brief and pcb_route_round (or "
-        f"pcb_autoroute for one run), which follow your brief and stop "
-        f"for review. If the user specifically asks for Altium's "
+        f"panel. If the user specifically asks for Altium's "
         f"autorouter, ask them to set that row to Allowed; only the user "
         f"changes it. The bridge does not answer until Altium's "
         f"autorouter ends, which can be hours, and no tool here can stop it."

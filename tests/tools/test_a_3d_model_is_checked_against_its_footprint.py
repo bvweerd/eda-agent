@@ -15,7 +15,7 @@ import asyncio
 import pytest
 
 from eda_agent.design import model_fit as mf
-from eda_agent.design.models3d import _freecadcmd
+from eda_agent.design.model_fit import _freecadcmd
 
 
 def _module():

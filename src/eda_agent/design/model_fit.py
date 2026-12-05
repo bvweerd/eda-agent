@@ -21,7 +21,10 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -64,6 +67,53 @@ json.dump({{"box": [box.XMin, box.YMin, box.ZMin, box.XMax, box.YMax, box.ZMax],
 """
 
 
+def _freecadcmd() -> str | None:
+    found = shutil.which("freecadcmd") or shutil.which("FreeCADCmd")
+    if found:
+        return found
+    if sys.platform == "win32":
+        roots = [
+            Path(os.environ.get(k, "")) for k in ("ProgramFiles", "ProgramW6432", "LOCALAPPDATA")
+        ]
+        for root in roots:
+            if not root.is_dir():
+                continue
+            for exe in sorted(root.glob("FreeCAD*/bin/freecadcmd.exe"), reverse=True):
+                return str(exe)
+    return None
+
+
+def warm_cadquery() -> None:
+    """Load CadQuery once in a throwaway process, in the background.
+
+    Measured: the first STEP read after a reboot spent 140 s importing
+    CadQuery's kernel from disk, which moved the first call
+    past the client's two-minute wait; the next import took 2 s. A
+    child process that imports and exits fills the OS file cache for
+    this server's later import without holding the kernel in memory in
+    every server that never draws a model.
+    """
+    import importlib.util
+    import subprocess
+    import sys
+
+    try:
+        if importlib.util.find_spec("cadquery") is None:
+            return
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
+            subprocess, "IDLE_PRIORITY_CLASS", 0
+        )
+        subprocess.Popen(
+            [sys.executable, "-c", "import cadquery"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=flags,
+        )
+    except (OSError, ImportError, ValueError):  # a warm-up only; the real import reports
+        pass
+
+
 def step_facts(path: str | Path) -> dict[str, Any]:
     """``{box, solids, underside}`` of a STEP model, in its own millimetres.
 
@@ -71,8 +121,6 @@ def step_facts(path: str | Path) -> dict[str, Any]:
     model's lowest point: ``{box: [x0, y0, x1, y1], area}``. Raises
     RuntimeError with the reason when the file cannot be read.
     """
-    from .models3d import _freecadcmd
-
     path = Path(path)
     if not path.is_file():
         raise RuntimeError(f"no STEP file at {path}")

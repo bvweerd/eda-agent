@@ -173,7 +173,7 @@ def detect_diff_pairs(plan: DesignPlan) -> list[DiffPair]:
 
 def diff_pair_match_groups(plan: DesignPlan) -> dict[str, str]:
     """Map each differential pair's matched series elements to a shared
-    ``match_group`` tag, ready to pass to ``pcb_plan_placement``.
+    ``match_group`` tag, to keep each group together when placing.
 
     The 2-pin elements on a pair are grouped BY KIND (resistors with
     resistors, caps with caps): a kind that appears at least twice -- one on

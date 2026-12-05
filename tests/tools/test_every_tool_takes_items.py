@@ -20,7 +20,7 @@ import pytest
 import eda_agent.bridge as bridge_pkg
 from eda_agent.bridge import altium_bridge as ab
 from eda_agent.tools import bulk as tool_bulk
-from tests.support import RecordingBridge, fake_mcp_into, patch_tool_name
+from tests.support import RecordingBridge, fake_mcp_into
 
 REAL_SEND_ASYNC = ab.AltiumBridge.send_command_async
 REAL_SEND_BULK = ab.AltiumBridge.send_bulk_async
@@ -247,7 +247,7 @@ def _library_tools(monkeypatch, tmp_path):
         def ensure_workspace(self):
             pass
 
-    patch_tool_name(monkeypatch, library, "get_config", lambda: _Config())
+    monkeypatch.setattr("eda_agent.tools.library.maintenance.get_config", lambda: _Config())
     captured = {}
 
     DummyMcp = fake_mcp_into(captured)

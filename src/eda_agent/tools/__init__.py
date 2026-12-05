@@ -28,7 +28,6 @@ from .eda import register_eda_tools
 from .footprint import register_footprint_tools
 from .generic import register_generic_tools
 from .guidance import register_guidance_tools
-from .ipc_batch import register_ipc_batch_tools
 from .length_units import register_length_units_tools
 from .library import register_library_tools
 from .pcb import register_pcb_tools
@@ -36,7 +35,6 @@ from .project import register_project_tools
 from .render import register_render_tools
 from .requests import register_request_prompts
 from .review import register_review_tools
-from .route import register_route_tools
 from .rows import register_rows_tools
 from .sch_template import register_sch_template_tools
 from .schdoc_checks import register_schdoc_check_tools
@@ -60,7 +58,6 @@ def register_all_tools(mcp):
     register_application_tools(mcp)
     register_project_tools(mcp)
     register_library_tools(mcp)
-    register_ipc_batch_tools(mcp)
     register_generic_tools(mcp)
     register_pcb_tools(mcp)
     register_review_tools(mcp)
@@ -72,7 +69,6 @@ def register_all_tools(mcp):
     register_audit_tools(mcp)
     register_rows_tools(mcp)
     register_annotation_matrix_tools(mcp)
-    register_route_tools(mcp)
     register_sch_template_tools(mcp)
     register_convention_tools(mcp)
     register_altium365_tools(mcp)
@@ -164,7 +160,6 @@ __all__ = [
     "register_footprint_tools",
     "register_generic_tools",
     "register_guidance_tools",
-    "register_ipc_batch_tools",
     "register_length_units_tools",
     "register_library_tools",
     "register_meta_tools",
@@ -174,7 +169,6 @@ __all__ = [
     "register_render_tools",
     "register_request_prompts",
     "register_review_tools",
-    "register_route_tools",
     "register_rows_tools",
     "register_sch_template_tools",
     "register_schdoc_check_tools",

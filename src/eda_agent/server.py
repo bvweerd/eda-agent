@@ -826,8 +826,8 @@ def serve_mcp() -> int:
         daemon=True,
     ).start()
 
-    # The first 3D model would otherwise wait on a cold CadQuery import.
-    from .design.models3d import warm_cadquery
+    # A first STEP read would otherwise wait on a cold CadQuery import.
+    from .design.model_fit import warm_cadquery
 
     warm_cadquery()
 

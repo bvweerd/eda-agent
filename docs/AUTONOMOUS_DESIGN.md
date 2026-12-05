@@ -49,7 +49,6 @@ next, do it, log the result.
    - `complete` → `design_session_report` writes the design report, then
      review outputs.
 5. Checkpoint before `sch_to_pcb`, `routing`, `pours_tuning`.
-6. Long runs → `design_job_start` + poll `design_job_status`.
 
 ## Resuming
 

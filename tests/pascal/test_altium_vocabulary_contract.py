@@ -178,26 +178,6 @@ def test_every_documented_shape_is_accepted_or_the_fallback():
     )
 
 
-def test_generated_footprints_emit_only_documented_shapes():
-    """footprint_gen's output feeds the pad tools with nobody reading
-    the words in between."""
-    from eda_agent.design.footprint_gen import generate_footprint
-
-    emitted: set[str] = set()
-    for geom in (
-        generate_footprint("chip", 2, pitch=40, pad_w=24, pad_h=28),
-        generate_footprint("quad", 32, pitch=20, pad_w=12, pad_h=60, row_span=350),
-        generate_footprint("dual", 8, pitch=100, pad_w=60, pad_h=60, row_span=300, hole=32),
-    ):
-        emitted.update(p.get("shape", "") for p in geom.pads if p.get("shape"))
-    unknown = [s for s in emitted if s not in DOCUMENTED_SHAPES]
-    assert not unknown, (
-        f"footprint_gen emits pad shapes {unknown} that are not in the "
-        "documented vocabulary; on the Pascal side they fall back to "
-        "rounded"
-    )
-
-
 # ---------------------------------------------------------------- obj types
 
 

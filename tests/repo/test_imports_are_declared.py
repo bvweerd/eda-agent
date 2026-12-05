@@ -33,7 +33,6 @@ DISTRIBUTION = {
     "win32clipboard": "pywin32",
     "win32gui_struct": "pywin32",
     "eda_agent_render": "eda-agent-render",
-    "eda_agent_route": "eda-agent-route",
 }
 # Provided by a declared distribution rather than declared themselves.
 TRANSITIVE = {"OCP": "cadquery"}

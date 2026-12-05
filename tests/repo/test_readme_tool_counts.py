@@ -37,7 +37,6 @@ SECTION_FILES: dict[str, tuple[str, ...]] = {
     "Schematic and general": ("generic.py", "audit.py"),
     "PCB": ("pcb.py", "pcb_calc.py"),
     "Design agent": ("design.py",),
-    "Routing": ("route.py",),
 }
 
 

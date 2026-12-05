@@ -25,14 +25,13 @@ the Teardrops options) for the user (default ``auto``: the tool answers
 them). ``length_units`` is the unit a new AI session gives and reads
 lengths in, ``mil`` (the default) or ``mm``; each session may change its
 own (lengths.py). ``usage`` is ``on`` to count what each tool call costs
-in tokens (diag/usage.py; default ``off``). ``routing`` is how strictly the
-router holds the AI to its routing discipline (see :data:`ROUTING`; default
-``enforced``). ``basic_3d_models`` is ``allowed`` to let a footprint keep
+in tokens (diag/usage.py; default ``off``). ``routing`` is kept for the
+Config tab's row and has no effect. ``basic_3d_models`` is ``allowed`` to let a footprint keep
 a basic 3D model, extruded boxes, cylinders or spheres with no STEP model
 among them (default ``not_allowed``: such footprints are reported, and the
 AI asks the user before replacing them; see :func:`basic_3d_models_report`).
 ``altium_autorouter`` is ``allowed`` to let the AI start Altium's own
-autorouter (default ``not_allowed``: the AI routes with the router here).
+autorouter (default ``not_allowed``).
 ``checks_off`` names the checks switched off, comma separated
 (see :data:`CHECKS`; default none: every check runs). Each of the others
 also has an environment variable in the AI client's config; for the first two
@@ -141,31 +140,6 @@ def dialogs_auto(workspace: Path | None = None) -> bool:
     return preferences(workspace)["dialogs"] == "auto"
 
 
-#: What each routing discipline level asks of the AI. At every level the
-#: brief the AI gave is obeyed; the levels differ in what is asked for first.
-ROUTING: dict[str, str] = {
-    "enforced": (
-        "the router lays only nets the AI has decided in the brief (their layers "
-        "and why), a critical net also needs the entry's source, and a round is "
-        "applied only once every finding is answered"
-    ),
-    "advisory": (
-        "a net the AI has not decided, or a critical net without a sourced entry, "
-        "is routed and named, and the findings are reported but nothing waits "
-        "for an answer"
-    ),
-    "off": (
-        "no brief entry is asked for and nothing waits on findings; the brief "
-        "the AI gives is still obeyed"
-    ),
-}
-
-
-def routing_discipline(workspace: Path | None = None) -> str:
-    """'enforced', 'advisory' or 'off', as chosen on the Config tab."""
-    return preferences(workspace)["routing"]
-
-
 def altium_autorouter_allowed(workspace: Path | None = None) -> bool:
     """True when the AI may start Altium's own autorouter (the Config tab's
     "Altium autorouter" set to Allowed)."""
@@ -209,14 +183,12 @@ def basic_3d_models_report(names: list[str], workspace: Path | None = None) -> d
             "ask_the_user": (
                 "Tell the user which footprints have a basic 3D model and ask "
                 "whether to replace them. Replace only the ones they agree to, "
-                "each with a STEP model built from the part's datasheet "
-                "mechanical drawing: lib_create_3d_model (replace_existing "
-                "removes the old bodies), or lib_create_footprint_from_package "
-                "for a standard package family. For parts on a board, replace "
+                "each with the vendor's STEP model (lib_link_3d_model). For "
+                "parts on a board, replace "
                 "the model in the footprint's library, then bring it onto the "
                 "board with pcb_update_footprints_from_library. Never replace "
                 "a model without "
-                "asking, and never build one from guessed dimensions. A user "
+                "asking. A user "
                 'who wants to keep basic models sets "Basic 3D models" to '
                 "Allowed on the Config tab."
             ),

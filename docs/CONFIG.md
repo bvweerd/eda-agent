@@ -69,12 +69,10 @@ without the record that it differs from its source.
 
 | Setting | Choices | What it does |
 |---|---|---|
-| Routing discipline | Enforced / Advisory / Off | Enforced, the default: the router leaves out a critical net (a differential pair, clock, switching node, high-current path or antenna feed) until the AI gives it a routing brief entry with its source, and `pcb_autoroute_apply` writes a round only once the AI has answered every finding of its review. Advisory: those nets are routed and named, and the findings are listed but nothing waits for an answer. Off: neither is asked for. |
-| Altium autorouter | Not allowed / Allowed | Not allowed, the default: the AI routes with the router here (`pcb_route_brief`, `pcb_route_round`, `pcb_autoroute`), and `obj_run_process` refuses `PCB:AutoRoute` with `AUTOROUTER_NOT_ALLOWED`. Allowed: the AI may start Altium's own autorouter when the user asks for it. Altium's autorouter takes no routing brief, and the bridge does not answer until it ends, so the AI can neither work nor stop it meanwhile. |
+| Altium autorouter | Not allowed / Allowed | Not allowed, the default: `obj_run_process` refuses `PCB:AutoRoute` with `AUTOROUTER_NOT_ALLOWED`. Allowed: the AI may start Altium's own autorouter when the user asks for it. Altium's autorouter takes no routing brief, and the bridge does not answer until it ends, so the AI can neither work nor stop it meanwhile. |
 
-At every level the router obeys the brief the AI did give (layers, widths,
-regions, keep-outs, areas), and the review still measures the copper. Routes
-you draw yourself in Altium are never checked or blocked by any of this.
+The Config tab still shows a "Routing discipline" row; it belonged to the
+router this project no longer has and changes nothing.
 
 ## Diagnostics
 
@@ -86,7 +84,7 @@ you draw yourself in Altium are never checked or blocked by any of this.
 
 | Setting | Choices | What it does |
 |---|---|---|
-| Basic 3D models | Not allowed / Allowed | A basic 3D model is a footprint whose bodies are only extruded boxes, cylinders or spheres, with no STEP model among them. Not allowed, the default: the footprint checks (`lib_check_pcblib`, `lib_audit_footprint_policies`) and `pcb_get_components` name each such footprint under `basic_3d_models`, and the AI tells the user and asks whether to replace them. Each one the user agrees to is rebuilt as a STEP model from the part's datasheet drawing (`lib_create_3d_model`), and a board takes it with `pcb_update_footprints_from_library`. A new footprint gets no extruded box when its STEP model cannot be built; the reply says why. Allowed: basic models are kept and not reported. |
+| Basic 3D models | Not allowed / Allowed | A basic 3D model is a footprint whose bodies are only extruded boxes, cylinders or spheres, with no STEP model among them. Not allowed, the default: the footprint checks (`lib_check_pcblib`, `lib_audit_footprint_policies`) and `pcb_get_components` name each such footprint under `basic_3d_models`, and the AI tells the user and asks whether to replace them. Each one the user agrees to gets the vendor's STEP model (`lib_link_3d_model`), and a board takes it with `pcb_update_footprints_from_library`. Allowed: basic models are kept and not reported. |
 
 Bodies added with `lib_add_footprint_bodies` are still added either way,
 because a clearance or keep-in volume is a body too. When basic models are

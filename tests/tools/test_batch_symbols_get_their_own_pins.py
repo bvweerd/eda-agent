@@ -189,26 +189,6 @@ def test_an_unreadable_pin_list_does_not_fail_the_tool():
     assert out["pins_verified"] is None and "ok" not in out
 
 
-def test_the_standard_footprint_names_the_footprint_it_fills(monkeypatch):
-    sent = []
-
-    class _PcbLib:
-        async def send_command_async(self, command, params=None, timeout=None):
-            sent.append((command, dict(params or {})))
-            return {"success": True}
-
-    monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: _PcbLib())
-    asyncio.run(
-        _tools()["lib_create_standard_footprint"](
-            name="SOIC8_TEST", family="dual", pin_count=8, row_span=200
-        )
-    )
-    writes = [
-        p for c, p in sent if c in ("library.add_footprint_pads", "library.add_footprint_tracks")
-    ]
-    assert writes and all(p.get("footprint_name") == "SOIC8_TEST" for p in writes)
-
-
 def test_a_part_symbol_whose_pins_are_elsewhere_is_not_ok(schlib):
     real = schlib._one
 

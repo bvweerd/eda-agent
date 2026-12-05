@@ -63,6 +63,19 @@ ANGLE_TOL = 0.1
 HIGH_SPEED_CLASSES = ("differential", "clock", "highspeed")
 
 
+#: Designator prefixes of parts that sit where the mechanics put them.
+FIXED_PREFIXES = ("J", "P", "CN", "USB", "H", "MH", "FID", "TP", "T", "BTN", "SW", "K", "BT", "ANT")
+KEEPOUT_LAYER = "KeepOutLayer"
+
+
+def is_fixed(comp) -> bool:
+    """Locked, unnamed, or mechanical by its designator."""
+    if comp.locked or not comp.ref:
+        return True
+    prefix = "".join(ch for ch in comp.ref if ch.isalpha()).upper()
+    return prefix in FIXED_PREFIXES
+
+
 def _pt(x: float, y: float) -> list[float]:
     return [round(x, 2), round(y, 2)]
 
@@ -257,13 +270,10 @@ def placement_audit(board: LayoutBoard, limit: int = LIMIT) -> dict:
     ``off_board`` lists parts any of whose outline (body, or pads when it
     has no body) leaves the board outline or sits over a cutout. A part
     the placer holds fixed (locked, or mechanical by its designator, see
-    ``bench.is_fixed``) is listed in ``off_board_fixed`` instead and does
+    ``is_fixed``) is listed in ``off_board_fixed`` instead and does
     not fail the check: an edge connector overhangs the edge on purpose,
     and placement did not put it there.
     """
-    from .bench import is_fixed
-    from .route.grid import KEEPOUT_LAYER
-
     pads_of = _pads_of(board)
     copper = board.copper_layers()
     side_layer = {

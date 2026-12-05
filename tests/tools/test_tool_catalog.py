@@ -70,7 +70,7 @@ def test_query_substring(mcp):
 
 
 def test_with_description_included(mcp):
-    res = _payload(_call(mcp, category="routing", with_description=True))
+    res = _payload(_call(mcp, category="altium365", with_description=True))
     assert res["count"] >= 1
     assert all("description" in t and t["description"] for t in res["tools"])
 
@@ -111,8 +111,8 @@ def test_tool_invoke_bad_args_returns_error(mcp):
 
 
 def test_tool_invoke_catalog_through_invoke(mcp):
-    res = _invoke(mcp, "tool_catalog", {"category": "routing"})
-    assert res["result"]["count"] == 2
+    res = _invoke(mcp, "tool_catalog", {"category": "altium365"})
+    assert res["result"]["count"] == 13
 
 
 def test_tool_invoke_unknown_tool(mcp):

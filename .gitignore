@@ -103,4 +103,3 @@ tests/integration/fixtures/schematic_snapshot.*
 *.tmp.*
 
 # The Rust route core's build output
-route-core/target/

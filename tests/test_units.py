@@ -62,7 +62,6 @@ def test_the_former_definition_sites_import_the_shared_one():
     """
     expected = {
         "export/stackup_csv.py": "from eda_agent.units import",
-        "route/repair.py": "from eda_agent.units import",
     }
     missing = []
     for rel, needle in expected.items():

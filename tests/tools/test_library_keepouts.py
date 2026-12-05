@@ -25,8 +25,22 @@ from eda_agent.tools.library import (
     _tracks_payload,
 )
 from tests.support import every_case
-from tests.tools.test_footprint_from_package_tools import _pascal_routine
 from tests.tools.test_handlers_verify_their_outcome import _decommented
+
+
+def _pascal_routine(name: str) -> str:
+    import re
+
+    from tests.support import REPO
+
+    code = (REPO / "scripts" / "altium" / "Library.pas").read_text(
+        encoding="utf-8", errors="replace"
+    )
+    start = re.search(rf"(?m)^Function {name}\(", code)
+    assert start, name
+    end = re.search(r"(?m)^End;", code[start.start() :])
+    return code[start.start() : start.start() + end.end()]
+
 
 _SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]]
 _FLAGS = {

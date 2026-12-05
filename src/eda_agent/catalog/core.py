@@ -63,13 +63,9 @@ CORE_TOOLS = frozenset(
         "sch_render_svg",
         # Board.
         "pcb_get_components",
-        "pcb_plan_placement",
         "pcb_place_tracks",
         "pcb_place_vias",
         "pcb_get_unrouted_nets",
-        "pcb_route_brief",
-        "pcb_autoroute",
-        "pcb_autoroute_apply",
         "pcb_run_drc",
         "pcb_create_design_rule",
         "pcb_set_rule_properties",
@@ -83,15 +79,11 @@ CORE_TOOLS = frozenset(
         "lib_get_components",
         "lib_get_pin_list",
         "lib_create_ic_symbol",
-        "lib_create_standard_footprint",
-        "lib_create_footprint_from_package",
         "lib_link_footprint",
         # Design flow and review.
         "design_next_action",
         "design_session_log",
         "design_review_snapshot",
-        "design_job_status",
-        "design_job_result",
         "audit",
     }
 )

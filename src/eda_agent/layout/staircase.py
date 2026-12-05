@@ -173,28 +173,6 @@ def _point_landed(cells: dict[tuple[int, int], list], layer: str, x: float, y: f
     )
 
 
-def landed_stubs(
-    tracks: Iterable[Any], pads: Iterable[Any] = (), vias: Iterable[Any] = ()
-) -> set[int]:
-    """Indices of short tracks (length < width) whose end lands on a pad or via."""
-    cells = _land_cells(pads, vias)
-    stubs: set[int] = set()
-    for idx, t in enumerate(tracks):
-        try:
-            x1, y1 = float(_get(t, "x1")), float(_get(t, "y1"))
-            x2, y2 = float(_get(t, "x2")), float(_get(t, "y2"))
-            width = float(_get(t, "width", default=10))
-        except (TypeError, ValueError):
-            continue
-        length = math.hypot(x2 - x1, y2 - y1)
-        if length <= _SNAP or length >= width:
-            continue
-        layer = str(_get(t, "layer", default="TopLayer"))
-        if _point_landed(cells, layer, x1, y1) or _point_landed(cells, layer, x2, y2):
-            stubs.add(idx)
-    return stubs
-
-
 def short(
     tracks: Iterable[Any], pads: Iterable[Any] = (), vias: Iterable[Any] = (), limit: int = 20
 ) -> dict[str, Any]:

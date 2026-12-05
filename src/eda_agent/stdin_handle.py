@@ -3,7 +3,7 @@
 """The client's requests read from a private copy of standard input.
 
 On Windows a read waiting on the stdin pipe holds up every other call on
-that pipe, and loading a compiled module (numpy's, scipy's) queries the
+that pipe, and loading a compiled module (numpy's) queries the
 process's standard handles. Read on the shared handle, the first tool to
 load one waited for the client's next message. Here the requests come
 from a duplicate of the pipe, and the process's standard input is NUL.

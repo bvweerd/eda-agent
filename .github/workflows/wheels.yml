@@ -1,7 +1,6 @@
 name: wheels
 
-# The compiled parts (route-core: the router's grid search; render-core:
-# the path tracer) ship as wheels, so nobody installing eda-agent needs
+# The compiled path tracer (render-core) ships as wheels, so nobody installing eda-agent needs
 # Rust. Each wheel is abi3: one per platform serves Python 3.11 and later.
 #
 # A push or pull request that touches a crate builds and tests it. Nothing
@@ -9,9 +8,9 @@ name: wheels
 on:
   push:
     branches: [main]
-    paths: ["route-core/**", "render-core/**", ".github/workflows/wheels.yml"]
+    paths: ["render-core/**", ".github/workflows/wheels.yml"]
   pull_request:
-    paths: ["route-core/**", "render-core/**", ".github/workflows/wheels.yml"]
+    paths: ["render-core/**", ".github/workflows/wheels.yml"]
 
 permissions:
   contents: read
@@ -21,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        crate: [route-core, render-core]
+        crate: [render-core]
         platform:
           - { os: windows-latest, target: x86_64-pc-windows-msvc }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
@@ -56,16 +55,6 @@ jobs:
         run: |
           python -m pip install ${{ matrix.crate }}/dist/*.whl
           python -c "import importlib; m = '${{ matrix.crate }}'.replace('-core', ''); importlib.import_module('eda_agent_' + m)"
-
-      # The router's search must find paths that cost exactly what the
-      # scipy search's do; here the wheel is there, so the test runs.
-      - name: The compiled search matches scipy
-        if: matrix.crate == 'route-core' && matrix.platform.target != 'x86_64-apple-darwin'
-        shell: bash
-        run: |
-          python -m pip install -e ".[dev]"
-          python -c "from eda_agent.layout.route import search; assert search.kernel() == 'compiled'"
-          python -m pytest -q tests/layout/test_compiled_search_finds_the_same_cost.py
 
       - uses: actions/upload-artifact@v7
         with:

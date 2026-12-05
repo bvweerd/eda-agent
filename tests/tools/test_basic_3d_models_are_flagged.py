@@ -14,11 +14,9 @@ from __future__ import annotations
 
 import asyncio
 import json
-from types import SimpleNamespace
 
 from mcp.server.fastmcp import FastMCP
 
-import eda_agent.tools.library as lib
 from eda_agent import preferences
 from eda_agent.tools import pcb as pcb_tools
 from eda_agent.tools import register_all_tools
@@ -160,30 +158,6 @@ async def _step(_name, coro):
     return await coro
 
 
-def _body(monkeypatch, allowed):
-    _allow(monkeypatch, allowed)
-    bridge = _BodyBridge()
-    model = SimpleNamespace(body=SimpleNamespace(x0=-1, y0=-1, x1=1, y1=1, z0=0, z1=1))
-    out = asyncio.run(
-        lib._footprint_3d_body(
-            bridge, _step, SimpleNamespace(family="sot"), model, "SOT23", "extruded"
-        )
-    )
-    return out, bridge.sent
-
-
-def test_a_new_footprint_gets_no_box_when_basic_models_are_not_allowed(monkeypatch):
-    out, sent = _body(monkeypatch, False)
-    assert out["kind"] == "none" and not sent
-    assert "Basic 3D models" in out["note"] and "lib_create_3d_model" in out["note"]
-
-
-def test_a_new_footprint_gets_its_box_when_allowed(monkeypatch):
-    out, sent = _body(monkeypatch, True)
-    assert out["kind"] == "extruded"
-    assert sent == ["library.add_footprint_bodies"]
-
-
 def test_tool_guide_answers_how_to_replace_them():
     from eda_agent.tools.guidance import guidance_for
 
@@ -193,4 +167,4 @@ def test_tool_guide_answers_how_to_replace_them():
     ):
         top = guidance_for(question)["recipes"][0]
         assert top["task"].startswith("Find and replace basic 3D models"), question
-        assert "lib_create_3d_model" in top["use"]
+        assert "lib_link_3d_model" in top["use"]

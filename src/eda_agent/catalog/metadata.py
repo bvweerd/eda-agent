@@ -124,7 +124,6 @@ _SIMULATOR_TOOLS = frozenset(
         "lib_add_symbol_text",
         "lib_audit_footprint_vs_datasheet",
         "lib_batch_set_params",
-        "lib_create_3d_model",
         "lib_create_footprint",
         "lib_create_ic_symbol",
         "lib_create_symbol",
@@ -202,8 +201,6 @@ _OFFLINE_SUBSTRINGS = ("_calc_", "calc_", "_compute_", "compute_")
 # editor, so they work with nothing running.
 _OFFLINE_BY_NAME = frozenset(
     {
-        "footprint_check_package",
-        "footprint_render_package",
         "footprint_check_3d_model",
         "footprint_compare_pinout",
     }
@@ -351,13 +348,11 @@ INTERACTION_OVERRIDES = {
     # a tool that writes files is SILENT here.
     "datasheet_fetch": SILENT,
     # Writes the SVG (and a PNG) it draws, as pcb_render_svg does.
-    "footprint_render_package": SILENT,
     # Writes the .cir / .net deck it builds into the workspace.
     "design_export_spice_deck": SILENT,
     # Reads the footprint's pads, primitives and the library's layers and
     # writes nothing. The lib_ prefix says nothing about that, and the
     # default would publish an audit as a tool that edits the library.
-    "lib_audit_footprint_vs_package": READONLY,
     # Read Altium 365 or the user's policy files, or read a library and
     # report; none of them changes anything. The Altium 365 changes
     # (publish, release, set parameters) keep the SILENT default.

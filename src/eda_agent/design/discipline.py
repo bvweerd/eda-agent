@@ -391,17 +391,12 @@ one design. They apply in every session.
    Connectivity comes from the netlist; the render comes from the geometry.
    Do not substitute one for the other.
 
-9. **Author components with the one-call generators, never primitive-by-
-   primitive.** When creating a NEW library part:
-   - **Footprint:** `lib_create_standard_footprint(name, family, ...)` emits
-     the WHOLE footprint (every pad + silkscreen + courtyard) in one call.
-     `family` = `chip` (0402/0603 passives) / `sip` (single-row headers) /
-     `dual` (SOIC/SOP/SON/SOT/SOT-23/DIP) / `header` (2-row pin/box header,
-     IDC, SWD/JTAG) / `tab` (SOT-223/DPAK/TO-220 power packages, pass
-     tab_w/tab_h) / `quad` (QFP/QFN) / `bga`. Pass the
-     datasheet's recommended land-pattern dimensions (pitch, pad size,
-     row_span); `hole>0` for through-hole, `exposed_pad>0` for a QFN
-     thermal pad. Do NOT place pads one at a time.
+9. **Author components in whole sets, never primitive-by-primitive.**
+   When creating a NEW library part:
+   - **Footprint:** `lib_create_footprint`, then every land in ONE
+     `lib_add_footprint_pads` call with the datasheet's recommended land
+     pattern, and silkscreen, assembly and courtyard in one
+     `lib_add_footprint_tracks` call. Do NOT place pads one at a time.
    - **Standard symbol first:** look in the user's own library for a part
      already drawn the conventional way (a triangle op-amp, a MOSFET) and
      copy it with `lib_copy_component`, renaming and renumbering the pins
@@ -675,18 +670,16 @@ which is why they are written down rather than left to the checker.
 1. **45 degree corners, not 90.** A right-angle corner in signal
    copper is the first thing a reviewer notices and the standard house
    rule on nearly every board. Turn with two 45 degree bends instead.
-   `route_plan` does this by default; if you place tracks yourself with
-   `pcb_place_tracks`, emit the chamfer segment rather than a single
+   When you place tracks with `pcb_place_tracks`, emit the chamfer segment rather than a single
    corner point. Acute (less than 90 degree) corners are worse than
    either and are what `audit` with kind `acute_angles` looks for.
 
 2. **No via in a pad unless the part forces it.** A via inside a
    surface-mount pad wicks solder off the joint and has to be filled
    and capped, which is a different and more expensive process. Put the
-   via beside the pad with a short stub. The router (`route_plan`,
-   `pcb_autoroute`) puts a via in a pad only in a BGA's balls and an
-   IC's exposed pad, where it is intentional and the fabricator is told
-   about it.
+   via beside the pad with a short stub. A via in a pad belongs only in a
+   BGA's balls and an IC's exposed pad, where it is intentional and the
+   fabricator is told about it.
 
 3. **One of these DRC can enforce and one it cannot.** Altium has a
    Vias Under SMD rule, and switching it on is worth more than care
@@ -728,10 +721,9 @@ discipline.
    orientation, uniform pitch. Repeated channels are identical tiles
    on a grid.
 
-3. **Read the legaliser's moves.** A part pushed more than about 2 mm
-   to clear a collision means the floorplan is wrong there: fix the
-   floorplan, not the part. If a placement looks scattered, the method
-   is wrong, and tuning a cost-driven placer's weights will not fix it.
+3. **A part pushed to clear a collision means the floorplan is wrong
+   there.** Fix the floorplan, not the part. If a placement looks
+   scattered, the method is wrong.
 
 4. **Route in stages, critical first.** Differential pairs (coupled,
    45 degree corners, skew matched with bumps on the shorter track),
@@ -744,7 +736,7 @@ discipline.
    later ones. When earlier copper blocks a bus, rip it up and re-plan
    it with the bus instead of detouring round it. A pin that cannot be
    reached is a placement problem at that pin: fix the placement there
-   rather than re-running the router.
+   rather than detouring round it.
 
 5. **Silkscreen on a dense board.** Keep designators on the assembly
    drawing (`pcb_copy_designators_to_mech`, then

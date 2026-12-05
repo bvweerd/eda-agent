@@ -77,8 +77,6 @@ def test_the_part_tools_need_no_library_focused_by_hand():
         ("lib_create_symbol_in_parts", "_create_symbol"),
         ("lib_create_passive_symbol", "_create_symbol"),
         ("lib_link_footprint", "_bring_schlib_forward"),
-        ("lib_create_3d_model", "_focus_document"),
-        ("lib_create_footprint_from_package", "_unfocused_pcblib"),
     ):
         start = src.index(f"async def {tool}(")
         body = src[start : src.index("@mcp.tool()", start)]

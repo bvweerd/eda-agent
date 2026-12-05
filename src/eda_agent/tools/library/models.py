@@ -7,21 +7,15 @@ Part of the library tools; see the package docstring.
 
 from __future__ import annotations
 
-import asyncio
 import math
 from pathlib import Path
 from typing import Any
 
 from ... import footprint_export
 from ...bridge import get_bridge
-from ...config import get_config
-from ...preferences import if_the_user_insists
 from ...units import MILS_PER_MM
 from . import (
     _bodies_payload,
-    _focus_document,
-    _footprint_lands,
-    _only_open_pcblib,
     _remove_old_bodies,
     _units_refusal,
     _with_units,
@@ -32,171 +26,6 @@ def register(mcp):
     """Register these 13 library tools."""
 
     @mcp.tool()
-    async def lib_create_3d_model(
-        footprint_name: str,
-        solids: list[dict[str, Any]],
-        source: str,
-        output_dir: str = "",
-        replace_existing: bool = True,
-        terminals: dict[str, Any] | None = None,
-        drawing: dict[str, Any] | None = None,
-        groups: dict[str, list[dict[str, Any]]] | None = None,
-        review: bool = True,
-    ) -> dict[str, Any]:
-        """Build a STEP model from the datasheet drawing and link it to a
-        footprint in the open .PcbLib (brought forward itself).
-
-        For a part no package family covers: read each feature off the
-        mechanical drawing as a primitive. lib_create_footprint_from_package
-        models the standard families. Written with CadQuery (FreeCAD when
-        EDA_AGENT_STEP_WRITER is "freecad", plain shapes only).
-
-        Terminals come from the footprint: ``terminals`` puts one on every
-        land. A flat terminal box covering lands of two names is refused.
-
-        Args:
-            footprint_name: the footprint to link the model to.
-            solids: primitives in mm, footprint origin, Z up from the
-                board; each has ``kind`` and ``role`` (a colour, or
-                ``cut``). box ``x0 y0 z0 x1 y1 z1``; extrude ``outline``
-                [[x, y]...] ``z0 z1``; both take ``corner_r``, ``edge_r``
-                (top edges), ``taper`` (deg); cylinder ``r cx cy z0 z1``
-                (``axis`` "x": ``cy cz x0 x1``); sphere ``cx cy cz r``
-                (``clip_z0 clip_z1``); prism ``profile`` [[u, z]...] over
-                ``y0 y1`` (``axis`` "x": ``x0 x1``); text ``text size cx
-                cy z1`` (``angle bold``), dot ``cx cy r z1``: marks cut
-                flush into the top face at z1, inside its edges; instance
-                ``group rot dx dy dz``. A cut is taken from what it
-                overlaps, or from the ``cut_from`` names (``name``).
-                Roles: body metal ceramic ceramic_ivory ball white lens
-                gold pin1 nickel seal_ring silicon backside_coat
-                substrate pcb_green tin lcp_white; marks ink, laser.
-            source: the drawing (document, revision, page or figure).
-                Required: a model is not built from guesses.
-            output_dir: folder for the .step; empty: ``3D`` beside the
-                library.
-            replace_existing: remove the footprint's 3D bodies first.
-            terminals: ``{"kind": "plate", "height"}`` shaped as each land
-                (``chamfered`` {land: {size, corners}}), or ``{"kind":
-                "ball", "height": A1, "diameter"}``, seated from the
-                board to the package underside.
-            groups: name -> solids that instance solids place.
-            review: write a PNG from above and below.
-            drawing: the outline drawing's totals in mm, a number or
-                [min, max]: ``body_x``, ``body_y``, ``height`` (max only:
-                [0, max]), ``span_x`` / ``span_y`` where printed. The
-                model is refused when its extents differ.
-
-        Returns:
-            ``ok``, ``path``, ``writer``, ``height_mm``, ``drawing_dims``,
-            ``linked``, ``replaced_bodies``, ``terminals``, ``review``, or
-            ``ok: false`` with ``problems`` or ``reason``.
-        """
-        from ...design import models3d
-
-        plan, problems = (
-            models3d.plan_from_solids(solids, source, groups)
-            if solids or not terminals
-            else (None, [])
-        )
-        if plan is None and (problems or not terminals):
-            return {"ok": False, "problems": problems or ["no solids given"]}
-        bridge = get_bridge()
-        lib = await _only_open_pcblib(bridge)
-        await _focus_document(bridge, lib)
-        lands = await _footprint_lands(bridge, footprint_name, lib)
-        placed = 0
-        if terminals:
-            extra, problems = models3d.terminal_solids(
-                lands,
-                str(terminals.get("kind", "")),
-                float(terminals.get("height") or 0),
-                float(terminals.get("diameter") or 0),
-                terminals.get("chamfered"),
-            )
-            if problems:
-                return {"ok": False, "problems": problems}
-            if plan is None:
-                plan, problems = models3d.plan_from_solids([s.to_dict() for s in extra], source)
-                if plan is None:
-                    return {"ok": False, "problems": problems}
-            else:
-                plan.solids.extend(extra)
-                plan.height = round(max(plan.height, *(models3d._top(x) for x in extra)), 6)
-            placed = len(extra)
-        strips = models3d.strip_terminals(plan.solids, lands)
-        if strips:
-            return {"ok": False, "problems": strips}
-        from ...preferences import check_on, check_skipped
-
-        dims: dict[str, Any] | None = None
-        if check_on("model_body"):
-            from ...design.model_drawing import check_model_dims
-
-            dims = check_model_dims(plan.solids, drawing or {})
-            if not dims["ok"]:
-                return {
-                    "ok": False,
-                    "check": "model_body",
-                    "if_the_user_insists": if_the_user_insists("model_body"),
-                    "drawing_dims": dims["rows"],
-                    "reason": dims["reason"],
-                }
-        folder = Path(output_dir) if output_dir else None
-        if folder is None:
-            active = await bridge.send_command_async("application.get_active_document", {}) or {}
-            doc = str(active.get("file_path") or "") if isinstance(active, dict) else ""
-            folder = (
-                Path(doc).parent / "3D"
-                if doc.lower().endswith(".pcblib")
-                else get_config().workspace_dir / "models"
-            )
-        safe = (
-            "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in footprint_name) or "model"
-        )
-        wrote = await asyncio.to_thread(
-            models3d.write_step,
-            plan,
-            folder / f"{safe}.step",
-            name=footprint_name or safe,
-            review=folder / f"{safe}_review.png" if review else None,
-        )
-        if not wrote["ok"]:
-            return {"ok": False, "reason": wrote.get("reason"), "tried": wrote.get("tried")}
-        replaced = await _remove_old_bodies(bridge, footprint_name) if replace_existing else None
-        linked = await bridge.send_command_async(
-            "library.link_3d_model",
-            {
-                "component_name": footprint_name,
-                "model_path": wrote["path"],
-                "offset_x": 0,
-                "offset_y": 0,
-                "offset_z": 0,
-                "rotation_x": 0,
-                "rotation_y": 0,
-                "rotation_z": 0,
-            },
-        )
-        ok = isinstance(linked, dict) and linked.get("success") is not False
-        return {
-            "ok": ok,
-            "path": wrote["path"],
-            "writer": wrote["writer"],
-            "height_mm": plan.height,
-            "solids": len(plan.solids),
-            "source": source,
-            "linked": linked,
-            "replaced_bodies": replaced,
-            "terminals": placed,
-            **({"review": wrote["review"]} if wrote.get("review") else {}),
-            **(
-                {"drawing_dims": dims["rows"]}
-                if dims is not None
-                else {"unchecked": check_skipped("model_body")}
-            ),
-        }
-
-    @mcp.tool()
     async def lib_add_footprint_bodies(
         bodies: list[dict[str, Any]],
         footprint_name: str = "",
@@ -205,9 +34,8 @@ def register(mcp):
         """Add extruded 3D bodies to a PcbLib footprint in ONE call.
 
         THE FALLBACK BODY. A part's 3D body should be its STEP model:
-        the vendor's, linked with lib_link_3d_model, or one generated from
-        the package description (lib_create_footprint_from_package does
-        that first). Use this for a part with neither, or for a clearance
+        the vendor's, linked with lib_link_3d_model. Use this for a part
+        without one, or for a clearance
         or keep-in volume: an outline lifted from standoff_height to
         overall_height.
 
@@ -258,8 +86,8 @@ def register(mcp):
                 "An extruded body is a basic 3D model, which the Config tab "
                 "does not allow as a part's model. A clearance or keep-in "
                 "volume is fine. If these bodies stand in for the part, tell "
-                "the user and ask whether to build its STEP model from the "
-                "datasheet drawing with lib_create_3d_model instead."
+                "the user and ask whether to link the vendor's STEP model "
+                "with lib_link_3d_model instead."
             )
         return result
 

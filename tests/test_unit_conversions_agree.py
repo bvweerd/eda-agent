@@ -27,8 +27,6 @@ guard holds the invariant until then.
 
 from __future__ import annotations
 
-import pytest
-
 from tests.support import REPO
 
 # One inch is exactly 25.4 mm by definition, so this is not a
@@ -43,17 +41,6 @@ def test_the_stackup_column_converts_the_same_way():
     assert stackup_mm(1000) == "25.4000"
     assert stackup_mm(62) == "1.5748"
     assert stackup_mm(None) == ""
-
-
-def test_the_drc_parser_converts_mm_back_to_mils():
-    """The one that divides. A multiply here is off by 645x, not 25.4x."""
-    from eda_agent.route.repair import _to_mils
-
-    assert _to_mils(25.4, "mm") == pytest.approx(1000.0, abs=1e-6)
-    assert _to_mils(1.0, "mm") == pytest.approx(39.3700787, abs=1e-5)
-    # A value already in mils passes through untouched.
-    assert _to_mils(10.0, "mil") == 10.0
-    assert _to_mils(10.0, "MIL") == 10.0
 
 
 def test_the_copper_thickness_factor_is_defined_only_in_units():

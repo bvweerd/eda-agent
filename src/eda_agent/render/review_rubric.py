@@ -71,7 +71,7 @@ _PCB_RUBRIC: list[dict[str, Any]] = [
     },
     {
         "check": "Long airwires / obvious ratsnest crossings (placement quality)",
-        "audits": ["pcb_get_unrouted_nets", "pcb_plan_placement"],
+        "audits": ["pcb_get_unrouted_nets"],
     },
     {
         "check": "Pads / copper too close to the board edge",
@@ -95,8 +95,7 @@ _LOOP_PROTOCOL: list[str] = [
     "roughly where (designator / region).",
     "4. Cross-check: for items with `audits`, run those tools -- vision "
     "surfaces candidates, the audits confirm and give exact coordinates.",
-    "5. Fix: apply changes with the normal tools (move/rotate/relabel; for "
-    "PCB placement use pcb_plan_placement).",
+    "5. Fix: apply changes with the normal tools (move/rotate/relabel).",
     "6. Re-render: call design_visual_review again and confirm the issue is "
     "gone and nothing else regressed.",
     "7. Stop when the rubric is clean or a couple of iterations stop improving things.",

@@ -53,8 +53,8 @@ _PCBLIB_ALTIUM = (
     "lib_ tools act on the .PcbLib in front, and pcb_layer_view,\n"
     "pcb_pad_relief, pcb_renumber_pads and pcb_set_grids do too; any\n"
     "other pcb_ tool acts on a board, even with a library in front.\n"
-    "Lands are built from the datasheet's drawing with\n"
-    "lib_create_footprint_from_package, which checks them against it.\n"
+    "Lands follow the datasheet's recommended land pattern; check them\n"
+    "with lib_audit_footprint_vs_datasheet.\n"
 )
 
 _SCHLIB_ALTIUM = (

@@ -51,8 +51,6 @@ LOOP_PROTOCOL = [
     "   - complete: the pipeline is done; write design_session_report into "
     "the project's docs and proceed to outputs review.",
     "5. Checkpoint again before each high-risk mutating stage (sch_to_pcb, routing, pours_tuning).",
-    "6. Long engine runs (routing a dense board) can exceed the tool "
-    "timeout: start them with design_job_start and poll design_job_status.",
     f"Bounded retries: a stage that fails {MAX_STAGE_ATTEMPTS} times escalates "
     "to a human question automatically: do not loop past it.",
 ]

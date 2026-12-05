@@ -262,7 +262,6 @@ def register(mcp):
         A straight chain of any number of tracks becomes one track. Free
         tracks on every layer are taken; a footprint's own, a pour's and a
         dimension's are not. The whole change is one edit in Altium.
-        Stepped runs are pcb_tidy_tracks' work, not this tool's.
 
         Args:
             mode: "slivers", "merge", or "both" (default "slivers").
@@ -685,119 +684,6 @@ def register(mcp):
             name=name,
             bounds=bounds,
         )
-
-    @mcp.tool()
-    async def pcb_tidy_tracks(
-        board_path: str,
-        nets: list[str] | None = None,
-        layers: list[str] | None = None,
-        dry_run: bool = False,
-    ) -> dict[str, Any]:
-        """Lay the board's free tracks again as the shortest clean 45/90 runs.
-
-        Each run between fixed points (pads, vias, arcs, junctions, width
-        changes) becomes the shortest octilinear path that turns 90 degrees
-        or less, leaves and enters a surface pad from its centre along a pad
-        axis, crosses no other pad of its net, keeps every join it had, and
-        clears every other net, the board edge and keep-outs by the board's
-        rules. A run is changed only when it gets shorter, or as short with
-        fewer bends. The board's pcb_route_brief holds too: its areas,
-        spacings and barriers, and each net's region and keep-outs. Footprint tracks and arcs are left as they are. Altium's
-        own Gloss is pcb_gloss.
-
-        Args:
-            board_path: The .PcbDoc; refused if another board is focused.
-            nets: Only these nets (default every net).
-            layers: Only these copper layers (default every signal layer).
-            dry_run: Work out and match the changes without writing them.
-
-        Returns:
-            ``gloss`` (runs, relaid, length and bends before and after,
-            nets), ``removed`` and ``added`` track counts, and ``map``:
-            what matched on the board and, when written, what was applied.
-        """
-        import asyncio
-        import json
-
-        from ...config import get_config
-        from ...layout.read_altium import WrongBoard, read_live_board
-        from ...layout.route.gloss import gloss
-
-        try:
-            board = await asyncio.to_thread(read_live_board, board_path)
-        except WrongBoard as exc:
-            return {"error": str(exc)}
-        except Exception as exc:  # noqa: BLE001 - reported to the caller
-            return {"error": f"board read failed: {exc}"}
-        # The board's routing brief holds here as it does for the router:
-        # its spacings, barriers and areas, and each net's region and
-        # keep-outs.
-        from ...layout.route import brief as brief_mod
-
-        brief = brief_mod.load(board_path)
-        fences = {n: (e.region, e.keep_out) for n, e in brief.of.items() if e.region or e.keep_out}
-        before = list(board.tracks)
-        report = await asyncio.to_thread(
-            gloss,
-            board,
-            None,
-            nets,
-            layers,
-            spacing=brief.spacing_pairs(board),
-            barriers=brief.barrier_sides(board),
-            areas=brief.areas,
-            fences=fences,
-        )
-        now = {id(t) for t in board.tracks}
-        was = {id(t) for t in before}
-        removed = [t for t in before if id(t) not in now]
-        added = [t for t in board.tracks if id(t) not in was]
-        told = report.as_dict()
-        # A whole board's net names are a long list: the count and the first few.
-        told["net_count"] = len(told["nets"])
-        told["nets"] = told["nets"][:25]
-        out: dict[str, Any] = {"gloss": told, "removed": len(removed), "added": len(added)}
-        if not removed:
-            return {**out, "dry_run": dry_run}
-        from ...layout.staircase import landed_stubs
-
-        stubs = landed_stubs(added, board.pads, board.vias)
-        create_rows = []
-        for idx, t in enumerate(added):
-            row: dict[str, Any] = {
-                "kind": "track",
-                "layer": t.layer,
-                "width": t.width,
-                "geom": [t.x1, t.y1, t.x2, t.y2],
-                "net": t.net,
-            }
-            if idx in stubs:
-                row["stub"] = True
-            create_rows.append(row)
-        geometry_map = {
-            "delete": [
-                {
-                    "kind": "track",
-                    "layer": t.layer,
-                    "width": t.width,
-                    "key": [t.x1, t.y1, t.x2, t.y2],
-                }
-                for t in removed
-            ],
-            "create": create_rows,
-        }
-        map_path = get_config().workspace_dir / "tidy_tracks_map.json"
-        map_path.write_text(json.dumps(geometry_map), encoding="utf-8")
-        out["map"] = _map_summary(
-            await pcb_apply_geometry_map(
-                map_path=str(map_path),
-                board_path=board_path,
-                kinds="track",
-                dry_run=dry_run,
-                repour=False,
-            )
-        )
-        return out
 
     @mcp.tool()
     async def pcb_place_stitching_vias(

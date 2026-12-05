@@ -67,12 +67,6 @@ INTENTIONALLY_UNREAD: dict[tuple[str, str], str] = {
         "application.run_process",
         "file_path",
     ): "names the document an open acts on, for the ownership check",
-    # Read by PadArg(Src, IsOp, 'paste_top_enabled') in Lib_SetPadProperties,
-    # a helper whose key is an argument the scan cannot follow.
-    (
-        "library.set_pad_properties",
-        "paste_top_enabled",
-    ): "read through PadArg, which takes the key as an argument",
     # Read before the handler, by CommandLeavesDocuments in StatusForm.pas:
     # a grid read says so, and the bridge does not record the board edited.
     (

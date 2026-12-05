@@ -5,35 +5,10 @@ a footprint library as well as a board."""
 
 from __future__ import annotations
 
-from eda_agent.design import models3d
 from tests.pascal_source import load
 from tests.support import REPO
 
 _ALTIUM = REPO / "scripts" / "altium"
-
-
-def _both(monkeypatch):
-    monkeypatch.setattr(models3d, "_has_cadquery", lambda: True)
-    monkeypatch.setattr(models3d, "_freecadcmd", lambda: "freecadcmd")
-
-
-def test_cadquery_is_tried_first_by_default(monkeypatch):
-    _both(monkeypatch)
-    monkeypatch.delenv(models3d.STEP_WRITER_ENV, raising=False)
-    assert models3d.available_writers() == ["cadquery", "freecad"]
-
-
-def test_the_setting_puts_freecad_first_and_keeps_the_fallback(monkeypatch):
-    _both(monkeypatch)
-    monkeypatch.setenv(models3d.STEP_WRITER_ENV, "FreeCAD")
-    assert models3d.available_writers() == ["freecad", "cadquery"]
-
-
-def test_a_writer_the_machine_lacks_is_not_added(monkeypatch):
-    monkeypatch.setattr(models3d, "_has_cadquery", lambda: True)
-    monkeypatch.setattr(models3d, "_freecadcmd", lambda: None)
-    monkeypatch.setenv(models3d.STEP_WRITER_ENV, "freecad")
-    assert models3d.available_writers() == ["cadquery"]
 
 
 def test_a_focused_pcblib_is_switched_without_a_board():

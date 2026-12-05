@@ -89,33 +89,6 @@ def _divider_payload(r, series: str, mode: str) -> dict[str, Any]:
 _JOB_LIST_INLINE = 25
 
 
-def _trim_job_result(rec: dict, job_id: str) -> dict:
-    """``rec`` with each long list in its result cut to its first entries
-    and counted, the whole of it written to the workspace."""
-    import json
-
-    from ..config import get_config
-
-    result = dict(rec["result"])
-    trimmed = {}
-    for key, value in list(result.items()):
-        if isinstance(value, list) and len(value) > _JOB_LIST_INLINE:
-            trimmed[key] = len(value)
-            result[key] = value[:_JOB_LIST_INLINE]
-    out = dict(rec, result=result)
-    if trimmed:
-        folder = get_config().workspace_dir / "jobs"
-        folder.mkdir(parents=True, exist_ok=True)
-        safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in job_id)
-        path = folder / f"{safe}.json"
-        path.write_text(json.dumps(rec, default=str), encoding="utf-8")
-        out["trimmed"] = {
-            k: f"{n} entries, first {_JOB_LIST_INLINE} shown" for k, n in trimmed.items()
-        }
-        out["full_path"] = str(path)
-    return out
-
-
 def register_design_tools(mcp) -> None:
     """Register the design-agent tools with the MCP server."""
 
@@ -512,110 +485,6 @@ def register_design_tools(mcp) -> None:
             from ..design.autonomy import autonomy_prompt_text
 
             return autonomy_prompt_text(requirement)
-
-    # --- async jobs (engine runs that outlive a tool timeout) ------------
-
-    #: Longest design_job_status holds a call: under the client's 120 s.
-    _JOB_WAIT_CAP_S = 100.0
-
-    @mcp.tool()
-    async def design_job_start(kind: str, params: dict) -> dict[str, Any]:
-        """Start a long engine run as a background job; returns its id.
-
-        For work that can exceed the MCP tool timeout (routing a dense
-        board). Call `design_job_status` with ``wait_seconds`` until it is
-        done (nothing notifies you), then `design_job_result`.
-
-        Args:
-            kind: registered job kind. Currently: ``route`` (route_plan as
-                a job; ``params`` needs a ``geometry`` dict, optional
-                ``rules`` / ``nets`` / ``net_classes``).
-            params: keyword arguments for the engine.
-
-        Returns:
-            ``{"job_id": ..., "kind": ...}`` or ``{"error": ...}`` for an
-            unknown kind.
-        """
-        from ..design.jobs import JOB_KINDS, get_job_store
-
-        if kind not in JOB_KINDS:
-            return {"error": f"unknown job kind {kind!r}; known: {sorted(JOB_KINDS)}"}
-        store = get_job_store()
-        job_id = store.submit(kind, JOB_KINDS[kind], params or {})
-        return {"job_id": job_id, "kind": kind}
-
-    @mcp.tool()
-    async def design_job_status(job_id: str = "", wait_seconds: float = 0) -> dict[str, Any]:
-        """Status of a background job (or all jobs if ``job_id`` is blank).
-
-        Nothing tells you when a job finishes, so keep calling this until
-        it is done rather than ending your turn: a session that stopped to
-        "check when it finishes" was never woken again.
-
-        A running job shows ``elapsed_s`` and ``progress``, the engine's
-        latest line (a router's: the round, nets routed, conflicts).
-
-        Args:
-            job_id: the job; blank lists every job.
-            wait_seconds: hold the call until the job finishes or this
-                many seconds pass (capped at 100, inside the client's
-                two-minute limit). 0 answers at once.
-        """
-        import asyncio
-
-        from ..design.jobs import get_job_store
-
-        store = get_job_store()
-        if not job_id:
-            return {"jobs": store.list()}
-        wait = max(0.0, min(float(wait_seconds or 0), _JOB_WAIT_CAP_S))
-        if wait and store.get(job_id) is not None:
-            await asyncio.to_thread(store.wait, job_id, wait)
-        rec = store.status(job_id)
-        return rec or {"error": f"no such job: {job_id}"}
-
-    @mcp.tool()
-    async def design_job_cancel(job_id: str) -> dict[str, Any]:
-        """Cancel a background job.
-
-        One still waiting never starts. A running one stops at the
-        engine's next step (a net routed, a progress line), usually within
-        seconds: design_job_status shows ``cancel_requested`` until then,
-        and ``cancelled`` after. Nothing a cancelled job made is kept.
-        To keep what a long route has made, give it a time limit instead
-        (pcb_route_round time_limit_s).
-
-        Args:
-            job_id: the job.
-        """
-        from ..design.jobs import get_job_store
-
-        rec = get_job_store().cancel(job_id)
-        return rec or {"error": f"no such job: {job_id}"}
-
-    @mcp.tool()
-    async def design_job_result(job_id: str, full: bool = False) -> dict[str, Any]:
-        """Fetch a finished job's result payload (None until it's done).
-
-        A router result lists every track and via, which ran to 250,000
-        characters on a 61-LED board; the client set it aside in a file
-        instead of reading it. So any list longer than a few dozen
-        entries comes back as its count and first entries, and the whole
-        result is written to ``full_path`` (pcb_autoroute_apply takes the
-        tracks from the job itself, not from this reply).
-
-        Args:
-            job_id: the job.
-            full: return every entry inline, however long.
-        """
-        from ..design.jobs import get_job_store
-
-        rec = get_job_store().result(job_id)
-        if not rec:
-            return {"error": f"no such job: {job_id}"}
-        if full or not isinstance(rec.get("result"), dict):
-            return rec
-        return _trim_job_result(rec, job_id)
 
     @mcp.tool()
     async def design_snapshot_inventory(
@@ -2206,8 +2075,8 @@ def register_design_tools(mcp) -> None:
             ``passed`` is False only on a hard error.
           - ``circuits``: the computed behaviour of each recognised block
             (divider ratios, filter cut-offs, crystal load).
-          - ``placement_constraints``: the match / keepout groups that would be
-            auto-derived for ``pcb_plan_placement(plan_json=...)``.
+          - ``placement_constraints``: the match / keepout groups the plan
+            implies (parts to keep together, analog and digital apart).
           - ``net_classes``: each net's class (power / ground / differential /
             clock / analog / ... / signal) grouped for PCB net-class setup.
 

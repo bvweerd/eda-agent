@@ -18,7 +18,7 @@ import pytest
 from eda_agent.tools import library as lib_mod
 from eda_agent.tools.registry import ToolRegistry
 from tests.pascal_source import load
-from tests.support import REPO, RecordingBridge, patch_tool_name
+from tests.support import REPO, RecordingBridge
 
 _LIB_PAS = REPO / "scripts" / "altium" / "Library.pas"
 _L = [[0, 0], [80, 0], [80, 20], [20, 20], [20, 60], [0, 60]]
@@ -110,7 +110,6 @@ def _Recorder():
 def tools(monkeypatch):
     rec = _Recorder()
     monkeypatch.setattr("eda_agent.bridge.altium_bridge._factory", lambda: rec)
-    patch_tool_name(monkeypatch, lib_mod, "_unchecked_lands", lambda *a, **k: None)
     reg = ToolRegistry()
     lib_mod.register_library_tools(reg)
     return {t.name: t.fn for t in asyncio.run(reg.list_tools())}, rec

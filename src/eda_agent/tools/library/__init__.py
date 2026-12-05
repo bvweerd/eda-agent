@@ -13,9 +13,7 @@ from typing import Any
 from ... import dblib_direct
 from ...atomicfile import replace_with_retry
 from ...bridge import get_bridge
-from ...bridge.path_spelling import same_file
 from ...bridge.payload import payload_safe
-from ...config import get_config
 from ...library_db import is_dblib_path, redact_connection_text, redact_reply, search_hit_as_result
 from ...preferences import if_the_user_insists
 from ...units import format_length, length_in, normalise_units
@@ -631,42 +629,6 @@ def _grouped_designators(items: list[dict[str, Any]]) -> list[str]:
 #: datasheet pin table as lib_create_ic_symbol checks its pins.
 _NEW_SYMBOL: list[str] = []
 
-#: Footprints made empty by lib_create_footprint in this server, lower
-#: case, until their lands are checked; and the last one made, which is
-#: the current footprint a pad call without a name writes into.
-_NEW_FOOTPRINTS: set[str] = set()
-_LAST_NEW: list[str] = []
-
-
-def _unchecked_lands(footprint_name: str, count: int, compared: str) -> dict[str, Any] | None:
-    """Refuses lands placed one by one into a new, empty footprint unless
-    they were compared with the datasheet figure: a footprint drawn pad by
-    pad passes none of the checks the package route makes."""
-    from ...design.landpattern.compare_figure import ISSUED
-    from ...preferences import check_on
-
-    name = (footprint_name or (_LAST_NEW[-1] if _LAST_NEW else "")).lower()
-    if name not in _NEW_FOOTPRINTS or not check_on("footprint_drawing"):
-        return None
-    if compared and ISSUED.get(compared, 0) >= count:
-        _NEW_FOOTPRINTS.discard(name)
-        return None
-    return {
-        "ok": False,
-        "added": 0,
-        "check": "footprint_drawing",
-        "if_the_user_insists": if_the_user_insists("footprint_drawing"),
-        "reason": (
-            f"{footprint_name or name} is a new footprint without lands: build "
-            "them with lib_create_footprint_from_package, which checks them "
-            "against the datasheet, or give compared, the id "
-            "footprint_compare_drawing returned for these lands"
-            + (" (that id is not one it returned, or covers fewer lands)" if compared else "")
-            + ". If the comparison cannot run, stop and report why; do not "
-            "build the lands another way."
-        ),
-    }
-
 
 async def _footprint_pads(
     bridge, footprint_name: str, near: str = "", docs: Any = None
@@ -857,17 +819,6 @@ async def _links_together(items: list, shared: dict) -> dict[str, Any] | None:
         "failed": failed,
         "items": out,
     }
-
-
-def _lands_skipped(footprint_name: str) -> dict[str, str] | None:
-    """The note a result carries when lands go into a new footprint with
-    the drawing check switched off on the Config tab."""
-    from ...preferences import check_on, check_skipped
-
-    name = (footprint_name or (_LAST_NEW[-1] if _LAST_NEW else "")).lower()
-    if name in _NEW_FOOTPRINTS and not check_on("footprint_drawing"):
-        return check_skipped("footprint_drawing")
-    return None
 
 
 def _pads_payload(pads: list[dict[str, Any]], units: str = "mil") -> tuple[str, int]:
@@ -2354,146 +2305,6 @@ _LABEL_OP_KEYS = frozenset(
 )
 
 
-async def _footprint_3d_body(
-    bridge: Any, step: Any, spec: Any, model: Any, fp_name: str, mode: str, lib_path: str = ""
-) -> dict[str, Any]:
-    """The 3D body of a footprint built from a package drawing.
-
-    First choice a STEP model designed from the same drawing
-    (design.models3d), linked to the footprint; the fallback an extruded
-    body of the package outline from its standoff to its height. Returns
-    ``{kind, note, ...}`` where kind is step, extruded or none.
-    """
-    from ...design import models3d
-
-    if mode == "none":
-        return {"kind": "none", "note": "3D body: none, as asked"}
-    why_not_step = ""
-    if mode in ("auto", "step"):
-        import logging
-        import time as _time
-
-        log = logging.getLogger(__name__)
-        t0 = _time.monotonic()
-        plan = models3d.plan_model(spec, model)
-        if plan is None:
-            why_not_step = (
-                f"the {spec.family} family is not modelled yet "
-                f"(modelled: {', '.join(models3d.MODELLED_FAMILIES)})"
-                if spec.family not in models3d.MODELLED_FAMILIES
-                else "the package gives too few dimensions for its shape"
-            )
-        else:
-            safe = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in fp_name)
-            # Beside the library, as lib_create_3d_model writes them.
-            folder = (
-                Path(lib_path).parent / "3D"
-                if lib_path and Path(lib_path).is_absolute()
-                else get_config().workspace_dir / "models"
-            )
-            path = folder / f"{safe}.step"
-            t1 = _time.monotonic()
-            wrote = models3d.write_step(plan, path, name=fp_name)
-            # The first model in a server once took 146 s here and none
-            # outside it could be made slow; the log says which step.
-            log.info(
-                "3D model %s: plan %.1f s, write %.1f s (%s)",
-                fp_name,
-                t1 - t0,
-                _time.monotonic() - t1,
-                wrote.get("writer") or "none",
-            )
-            if wrote["ok"]:
-                linked = await step(
-                    "model_3d",
-                    bridge.send_command_async(
-                        "library.link_3d_model",
-                        {
-                            "component_name": fp_name,
-                            "model_path": wrote["path"],
-                            "offset_x": 0,
-                            "offset_y": 0,
-                            "offset_z": 0,
-                            "rotation_x": 0,
-                            "rotation_y": 0,
-                            "rotation_z": 0,
-                        },
-                    ),
-                )
-                if linked is not None:
-                    note = (
-                        f"3D body: STEP model from the drawing, written with "
-                        f"{wrote['writer']} to {wrote['path']} and linked"
-                    )
-                    if plan.assumed:
-                        note += "; not in the drawing, so assumed: " + "; ".join(plan.assumed)
-                    return {
-                        "kind": "step",
-                        "path": wrote["path"],
-                        "writer": wrote["writer"],
-                        "assumed": plan.assumed,
-                        "sources": plan.sources,
-                        "note": note,
-                    }
-                why_not_step = "the STEP model was written but Altium did not link it"
-            else:
-                why_not_step = wrote.get("reason") or "no STEP writer worked"
-        if mode == "step":
-            return {"kind": "none", "note": f"3D body: none, {why_not_step}"}
-
-    from ...preferences import basic_3d_models_allowed
-
-    if not basic_3d_models_allowed():
-        reason = f" because {why_not_step}" if why_not_step else ""
-        return {
-            "kind": "none",
-            "note": (
-                "3D body: none. No STEP model was built"
-                + reason
-                + ", and the extruded box this would fall back to is "
-                "a basic 3D model, which the Config tab does not "
-                "allow. Tell the user and ask: build the model from "
-                "the datasheet drawing with lib_create_3d_model, or, "
-                'if they want a basic model, they set "Basic 3D '
-                'models" to Allowed on the Config tab and this is '
-                'run again with model_3d "extruded".'
-            ),
-        }
-
-    b = model.body
-    if b.z1 <= b.z0 or b.x1 <= b.x0 or b.y1 <= b.y0:
-        return {
-            "kind": "none",
-            "note": "3D body: none, the package gives no "
-            "body size and height" + (f" ({why_not_step})" if why_not_step else ""),
-        }
-    payload = (
-        f"points={b.x0},{b.y0}/{b.x1},{b.y0}/{b.x1},{b.y1}/{b.x0},{b.y1}"
-        f";overall_height={b.z1};standoff_height={max(b.z0, 0.0)}"
-        f";identifier={payload_safe(fp_name)}"
-    )
-    reply = await step(
-        "model_3d",
-        bridge.send_command_async(
-            "library.add_footprint_bodies",
-            _with_units({"bodies": payload, "footprint_name": fp_name}, "mm"),
-        ),
-    )
-    ok = isinstance(reply, dict) and int(reply.get("added") or 0) == 1
-    reason = f" because {why_not_step}" if why_not_step else ""
-    if not ok:
-        return {
-            "kind": "none",
-            "note": f"3D body: none, the extruded fallback was not added{reason}",
-        }
-    return {
-        "kind": "extruded",
-        "note": "3D body: an extruded box of the package "
-        f"outline and height, the fallback{reason}; lib_create_3d_model "
-        "replaces it with a STEP model built from the drawing",
-    }
-
-
 def _stacked_pins(pins: list[Any]) -> list[list[str]]:
     """Pins given at the same point, same rotation and same part: each
     group's designators, in order. Empty when every pin has its own place."""
@@ -2509,38 +2320,6 @@ def _stacked_pins(pins: list[Any]) -> list[list[str]]:
         )
         at.setdefault(key, []).append(str(p.get("designator", "")))
     return [names for names in at.values() if len(names) > 1]
-
-
-async def _footprint_lands(bridge: Any, footprint: str, library: str = "") -> list[dict]:
-    """The footprint's lands as ``{name, x, y, w, h, shape, rotation}`` in
-    mm, read from the library; empty when they cannot be read."""
-    if not footprint.strip():
-        return []
-    params: dict[str, Any] = {"footprint_name": footprint}
-    if library:
-        params["library_path"] = library
-    try:
-        reply = await bridge.send_command_async("library.get_pad_geometry", params, timeout=60.0)
-    except Exception:  # noqa: BLE001 - no lands to check against; the model is still built
-        return []
-    reply = reply.get("result", reply) if isinstance(reply, dict) else {}
-    out = []
-    for p in (reply or {}).get("pads") or []:
-        try:
-            out.append(
-                {
-                    "name": str(p.get("name", "")),
-                    "x": float(p["x_mm"]),
-                    "y": float(p["y_mm"]),
-                    "w": float(p["w_mm"]),
-                    "h": float(p["h_mm"]),
-                    "shape": str(p.get("shape", "")),
-                    "rotation": float(p.get("rotation") or 0),
-                }
-            )
-        except (KeyError, TypeError, ValueError):
-            continue
-    return out
 
 
 async def _only_open_pcblib(bridge: Any) -> str:
@@ -2568,28 +2347,6 @@ async def _only_open_pcblib(bridge: Any) -> str:
 
 #: Above this many pads the footprint reply summarises them.
 _PAD_LIST_LIMIT = 64
-
-
-def _pad_summary(pads: Any) -> dict:
-    """Counts by size and shape, the centre extents and the first and last
-    names; lib_get_pad_geometry lists every pad."""
-    from collections import Counter
-
-    sizes = Counter((round(p.width, 4), round(p.height, 4), p.shape) for p in pads)
-    xs = [p.x for p in pads]
-    ys = [p.y for p in pads]
-    return {
-        "count": len(pads),
-        "sizes": [
-            {"width": w, "height": h, "shape": sh, "count": n}
-            for (w, h, sh), n in sorted(sizes.items())
-        ],
-        "x_range": [round(min(xs), 4), round(max(xs), 4)],
-        "y_range": [round(min(ys), 4), round(max(ys), 4)],
-        "first": pads[0].number,
-        "last": pads[-1].number,
-        "listed_by": "lib_get_pad_geometry",
-    }
 
 
 async def _unfocused_schlib(bridge: Any) -> str:
@@ -2704,37 +2461,6 @@ async def _show_new_symbol(bridge: Any) -> str:
         return f"not fitted: {e}"
 
 
-async def _fit_footprint_2d(bridge: Any, fp_name: str) -> dict:
-    """Frame ``fp_name`` in 2D; a report, never fatal."""
-    from ...bridge.exceptions import AltiumError
-
-    try:
-        await bridge.send_command_async(
-            "generic.switch_view", {"mode": "2d", "footprint_name": fp_name, "fit": "true"}
-        )
-        return {"ok": True}
-    except AltiumError as exc:  # the footprint is built either way; only the view is missed
-        return {"ok": False, "reason": str(exc)}
-
-
-async def _unfocused_pcblib(bridge: Any, library_path: str) -> str:
-    """The PcbLib a footprint goes to when it is open but NOT in front:
-    ``library_path``, else the only open one. Empty when it already has
-    focus or none resolves."""
-    try:
-        active = await bridge.send_command_async("application.get_active_document", {})
-        focused = str(active.get("file_path") or "") if isinstance(active, dict) else ""
-        if focused.lower().endswith(".pcblib") and (
-            not library_path or same_file(focused, library_path)
-        ):
-            return ""
-        if library_path:
-            return library_path
-        return await _only_open_pcblib(bridge)
-    except Exception:  # noqa: BLE001 - the focused library is used, as before
-        return ""
-
-
 async def _focus_document(bridge: Any, path: str) -> None:
     """Focus ``path`` unless it already has focus; never fatal."""
     if not path:
@@ -2746,25 +2472,6 @@ async def _focus_document(bridge: Any, path: str) -> None:
             await bridge.send_command_async("application.set_active_document", {"file_path": path})
     except Exception:  # noqa: BLE001 - the write that follows reports the focus it finds
         return
-
-
-async def _show_new_footprint(bridge: Any, lib_path: str, fp_name: str) -> dict:
-    """Bring ``lib_path`` forward on ``fp_name`` in 2D; a report, never fatal."""
-    from ...bridge.exceptions import AltiumError
-
-    try:
-        active = await bridge.send_command_async("application.get_active_document", {})
-        focused = str(active.get("file_path") or "") if isinstance(active, dict) else ""
-        if lib_path and focused.lower() != lib_path.lower():
-            await bridge.send_command_async(
-                "application.set_active_document", {"file_path": lib_path}
-            )
-        await bridge.send_command_async(
-            "generic.switch_view", {"mode": "2d", "footprint_name": fp_name}
-        )
-        return {"ok": True}
-    except AltiumError as exc:  # the footprint is built either way; only the view is missed
-        return {"ok": False, "reason": str(exc)}
 
 
 async def _show_one_part(bridge: Any, name: str) -> int | None:
@@ -2804,26 +2511,6 @@ async def _show_one_part(bridge: Any, name: str) -> int | None:
         return 2
     except Exception:  # noqa: BLE001 - the symbol is built; only the view stays unrefreshed
         return None
-
-
-async def _courtyard_layer(bridge) -> tuple[str, str]:
-    """The focused library's courtyard layer, by kind or name, and a note
-    when there is none and Mechanical1 is used."""
-    from ...design.landpattern.emit import LayerRoleError, resolve_altium_layers
-
-    try:
-        mech = await bridge.send_command_async("library.get_mech_layers", {})
-        # Only the courtyard is wanted here; the assembly role is named so
-        # its lookup cannot refuse the call.
-        layers = resolve_altium_layers((mech or {}).get("layers") or [], assembly_layer="-")
-        return str(layers["courtyard"]["layer"]), ""
-    except LayerRoleError as e:
-        return "", (f"{e} The courtyard went on Mechanical1; pass courtyard_layer to choose.")
-    except Exception as e:  # noqa: BLE001 - the footprint is still made
-        return "", (
-            f"the library's mechanical layers could not be read "
-            f"({e}); the courtyard went on Mechanical1"
-        )
 
 
 def register_library_tools(mcp):

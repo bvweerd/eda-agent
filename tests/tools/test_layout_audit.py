@@ -19,7 +19,6 @@ import pytest
 
 from eda_agent.layout.audit import (
     CHECKS,
-    body_outline,
     connectivity_summary,
     corner_audit,
     placement_audit,
@@ -27,7 +26,6 @@ from eda_agent.layout.audit import (
     return_via_audit,
     run_audits,
 )
-from eda_agent.layout.bench import copy_board
 from eda_agent.layout.model import (
     Component,
     DiffPair,
@@ -261,37 +259,6 @@ def test_a_body_over_a_cutout_is_off_the_board():
     b.cutouts = [_square(190, 80, 210, 220)]  # a slot through the body
     _add(b, "R9", 200, 150, "J", "K", w=80.0, h=30.0)
     assert placement_audit(b)["counts"]["off_board"] == 1
-
-
-def test_the_body_is_the_one_the_placer_keeps_apart():
-    """The audit and the placer must agree on what a body is, or the gate
-    fails boards the placer calls legal (or passes ones it would not)."""
-    from eda_agent.layout.place.placer import _footprint
-    from eda_agent.layout.place.transform import _Frame
-
-    b = _clean()
-    for source in ("courtyard", "body", "primitives", "pads", ""):
-        c, pads = _part("Q1", 300, 150, "X", "Y")
-        c.courtyard_source = source
-        b.components.append(c)
-        b.pads += pads
-        frame = _Frame(c.x, c.y, c.rotation, c.side)
-        ids = [i for i, p in enumerate(b.pads) if p.comp == "Q1"]
-        placer_bodies = [
-            [frame.to_world(x, y) for x, y in poly]
-            for poly, kind in _footprint(b, c, frame, ids)
-            if kind == "body"
-        ]
-        mine = body_outline(c)
-        if not placer_bodies:
-            assert mine == [], source
-        else:
-            assert len(placer_bodies) == 1
-            assert [(round(x, 6), round(y, 6)) for x, y in placer_bodies[0]] == [
-                (round(x, 6), round(y, 6)) for x, y in mine
-            ], source
-        b.components.pop()
-        del b.pads[-2:]
 
 
 # ---------------------------------------------------------------------------
@@ -534,7 +501,7 @@ def test_findings_are_cut_at_the_limit_but_counts_are_not():
 def test_audits_do_not_change_the_board():
     b = _clean()
     _split_pour(b)
-    before = copy_board(b).to_dict()
+    before = LayoutBoard.from_dict(b.to_dict()).to_dict()
     run_audits(b)
     assert b.to_dict() == before
 

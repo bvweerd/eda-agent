@@ -289,7 +289,6 @@ NO_LENGTHS = frozenset(
         "pcb_render_svg",
         "sch_render_svg",
         "lib_render_footprint",
-        "footprint_render_package",
     }
 )
 
@@ -316,7 +315,6 @@ ADDED: dict[str, frozenset[str]] = {
     "lib_set_footprint_mask": frozenset({"solder_expansion"}),
     "pcb_place_via_array": frozenset({"size"}),
     "pcb_place_vias": frozenset({"size"}),
-    "pcb_drag_copper": frozenset({"via_at", "track"}),
     "pcb_place_text": frozenset({"margin"}),
     "sch_place_text_frame": frozenset({"text_margin"}),
     "pcb_set_grids": frozenset(
@@ -394,7 +392,6 @@ SELF_CONVERTING = frozenset(
         "lib_add_footprint_arc",
         "lib_add_footprint_bodies",
         "lib_add_footprint_fills",
-        "lib_create_electrode",
         "lib_add_footprint_pads",
         "lib_add_footprint_regions",
         "lib_add_footprint_text",
@@ -546,10 +543,7 @@ def plain_board_lengths(tool: str, args: Any) -> list[str]:
 MM_NATIVE_PREFIXES = ("footprint_",)
 MM_NATIVE = frozenset(
     {
-        "lib_create_footprint_from_package",
         "lib_audit_footprint_vs_datasheet",
-        "lib_audit_footprint_vs_package",
-        "lib_create_3d_model",
         "lib_get_footprint_primitives",
         "lib_select_footprint_primitives",
     }

@@ -671,4 +671,3 @@ def _library_session_marks_start_clear():
     from eda_agent.tools import library
 
     library._NEW_SYMBOL.clear()
-    library._NEW_FOOTPRINTS.clear()

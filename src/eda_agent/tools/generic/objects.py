@@ -949,8 +949,7 @@ def register(mcp):
                 "ObjectKind=Document|FileName=C:\\path\\to\\file.SchDoc"
                 PCB:AutoRoute, Altium's own autorouter, is refused
                 (AUTOROUTER_NOT_ALLOWED) unless the user has set "Altium
-                autorouter" to Allowed on the Config tab: route with
-                pcb_route_brief and pcb_route_round.
+                autorouter" to Allowed on the Config tab.
             launcher: True sends it through Altium's command launcher
                 instead, with the view in front as its context and the
                 parameters as one text (the reply names that view's

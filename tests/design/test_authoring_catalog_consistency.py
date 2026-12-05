@@ -20,7 +20,6 @@ from pathlib import Path
 
 from eda_agent.design.plan_blocks import _BLOCKS, BLOCK_SPECS
 from eda_agent.design.plan_edit import _EDIT_OPS
-from tests.support import tool_module_text
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -151,14 +150,3 @@ def test_discipline_tool_call_params_are_real():
             if kw not in defs[name]:
                 problems.append(f"{name}(...{kw}=...) -- no such param")
     assert not problems, problems
-
-
-def test_every_footprint_family_documented():
-    fam_src = _read("src/eda_agent/design/footprint_gen.py")
-    families = set(re.findall(r'if fam == "([a-z]+)":', fam_src))
-    assert families, "no families parsed -- regex drifted from the source"
-    lib = tool_module_text("library")
-    discipline = _read("src/eda_agent/design/discipline.py")
-    for fam in families:
-        assert fam in lib, f"family {fam} missing from library.py docstring"
-        assert fam in discipline, f"family {fam} missing from discipline rule"

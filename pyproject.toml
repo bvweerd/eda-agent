@@ -44,9 +44,6 @@ dependencies = [
     "comtypes>=1.2,<2; sys_platform == 'win32'",
     "networkx>=3.0,<4",
     "numpy>=1.24,<3",
-    # The board layout engine (layout/): distance transforms, sparse
-    # solves and graph searches for the placer, router and pours.
-    "scipy>=1.10,<2",
     # Text search in datasheet PDFs (design/datasheet_search.py): finds the
     # page a manufacturer's land pattern is on. Pure Python, BSD.
     "pypdf>=4,<7",
@@ -77,20 +74,10 @@ render = [
 render3d = [
     "eda-agent-render>=0.1",
 ]
-# The board router's grid search, compiled (pcb_autoroute): eda-agent's
-# own, built from route-core/. Without it the router searches with scipy,
-# more slowly, and finds paths of the same cost.
-route = [
-    "eda-agent-route>=0.2",
-]
-# STEP models built from a package drawing (design/models3d.py). CadQuery
-# is imported lazily; without it the generator uses FreeCAD's freecadcmd
-# when installed, and with neither a footprint falls back to an extruded
-# body and says so. Kept out of the core install for its size.
+# Reading STEP models for the 3D board picture (pcb_render_3d): CadQuery's
+# OCP kernel, imported lazily. Kept out of the core install for its size.
 models3d = [
     "cadquery>=2.4",
-    # The review picture of a built model; CadQuery itself depends on it.
-    "vtk>=9.2",
 ]
 dev = [
     "pytest>=7.0",
@@ -255,29 +242,17 @@ module = [
     "eda_agent.design.calculators",
     "eda_agent.design.component_values",
     "eda_agent.design.diffpairs",
-    "eda_agent.design.electrode",
     "eda_agent.design.fab_library",
     "eda_agent.design.fab_profile",
     "eda_agent.design.footprint_policy",
     "eda_agent.design.hierarchy",
     "eda_agent.design.impedance_sizing",
-    "eda_agent.design.ipc_templates",
-    "eda_agent.design.landpattern.audit",
-    "eda_agent.design.landpattern.check",
-    "eda_agent.design.landpattern.compare",
-    "eda_agent.design.landpattern.compare_figure",
-    "eda_agent.design.landpattern.drawing_dims",
-    "eda_agent.design.landpattern.emit",
     "eda_agent.design.landpattern.live",
-    "eda_agent.design.landpattern.smd",
     "eda_agent.design.landpattern.svg",
-    "eda_agent.design.landpattern.tht",
     "eda_agent.design.layer_stack_plan",
     "eda_agent.design.loops",
-    "eda_agent.design.models3d",
     "eda_agent.design.motifs",
     "eda_agent.design.partition",
-    "eda_agent.design.pcb_placement",
     "eda_agent.design.phase_gates",
     "eda_agent.design.pin_table",
     "eda_agent.design.plan_erc",
@@ -289,42 +264,18 @@ module = [
     "eda_agent.design.sheet_fit",
     "eda_agent.design.sheet_plan",
     "eda_agent.design.state_machine",
-    "eda_agent.design.step_worker",
     "eda_agent.devproxy",
     "eda_agent.diag.sdk_reach",
     "eda_agent.export.drc_report",
     "eda_agent.geometry_map",
     "eda_agent.housekeeping",
     "eda_agent.layout.audit",
-    "eda_agent.layout.bench",
-    "eda_agent.layout.bench_run",
-    "eda_agent.layout.channel_match",
     "eda_agent.layout.copper_path",
-    "eda_agent.layout.drag",
     "eda_agent.layout.drc",
-    "eda_agent.layout.fanout",
-    "eda_agent.layout.place.compose",
-    "eda_agent.layout.place.floorplan",
-    "eda_agent.layout.place.placer",
-    "eda_agent.layout.route.brief",
-    "eda_agent.layout.route.creepage",
-    "eda_agent.layout.route.diffpair",
-    "eda_agent.layout.route.gloss",
-    "eda_agent.layout.route.grid",
-    "eda_agent.layout.route.integrity",
-    "eda_agent.layout.route.job",
-    "eda_agent.layout.route.lanes",
-    "eda_agent.layout.route.params",
-    "eda_agent.layout.route.pour",
-    "eda_agent.layout.route.review",
-    "eda_agent.layout.route.router",
-    "eda_agent.layout.route.simulate",
-    "eda_agent.layout.route.stages",
     "eda_agent.layout.stack_model",
     "eda_agent.layout.staircase",
     "eda_agent.lengths",
     "eda_agent.outjob",
-    "eda_agent.placement.autoplace",
     "eda_agent.render.sch_svg",
     "eda_agent.render3d.board",
     "eda_agent.render3d.engine",
@@ -345,7 +296,6 @@ module = [
     "eda_agent.tools.generic.components",
     "eda_agent.tools.generic.objects",
     "eda_agent.tools.generic.sheets",
-    "eda_agent.tools.ipc_batch",
     "eda_agent.tools.library",
     "eda_agent.tools.library.footprints",
     "eda_agent.tools.library.models",
@@ -365,7 +315,6 @@ module = [
     "eda_agent.tools.render",
     "eda_agent.tools.requests",
     "eda_agent.tools.review",
-    "eda_agent.tools.route",
     "eda_agent.tools.rows",
     "eda_agent.tools.sch_template",
     "eda_agent.ui.change_order",

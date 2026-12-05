@@ -35,7 +35,7 @@ def register(mcp):
 
         When several PcbDocs are open, the other PCB tools
         (`pcb_get_components`, `pcb_delete_object`, `pcb_delete_net`,
-        `pcb_plan_placement`, `design_visual_review`, …) operate on the
+        `design_visual_review`, …) operate on the
         *focused* board, and `app_set_active_document` does NOT reliably set
         that for a PcbDoc. Call this first to point them all at the board
         you mean. (`pcb_place_components` already accepts `board_path`

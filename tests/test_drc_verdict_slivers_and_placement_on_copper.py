@@ -16,8 +16,6 @@ All boards are synthetic.
 
 from __future__ import annotations
 
-import pytest
-
 from eda_agent.layout.audit import drc_summary, run_audits
 from eda_agent.layout.drc import mask_slivers, verdict
 from eda_agent.layout.model import (
@@ -26,12 +24,10 @@ from eda_agent.layout.model import (
     LayoutBoard,
     Pad,
     PadCopper,
-    Region,
     Rule,
     Track,
     Via,
 )
-from eda_agent.layout.place.job import place_job
 from eda_agent.layout.rules import RuleSet
 
 CLEARANCE = Rule(
@@ -240,39 +236,6 @@ def _placement_board() -> LayoutBoard:
         Track("TopLayer", 300, 420, 700, 420, 10, "X"),
     ]
     return b
-
-
-@pytest.mark.parametrize("strategy", ["analytic", "blocks"])
-def test_a_moved_part_keeps_clear_of_the_tracks_already_there(strategy):
-    out = place_job({"board": _placement_board(), "parts": ["R1"], "strategy": strategy})
-    s = out["summary"]
-    assert s["parts_moved"] == 1
-    assert s["drc_status"] == "pass", out["violations"]
-    assert s["violations"] == 0
-
-
-def test_the_placement_is_judged_with_the_routing_it_leaves():
-    """A track of another net already runs under fixed R2. Whatever R1
-    does, applying the moves leaves that short, and the job must say so:
-    judged with the routing taken away, it said 0."""
-    b = _placement_board()
-    b.tracks.append(Track("TopLayer", 450, 380, 550, 380, 10, "X"))
-    out = place_job({"board": b, "parts": ["R1"]})
-    assert out["summary"]["drc_status"] == "fail"
-    assert out["summary"]["violations"] >= 1
-
-
-def test_the_analytic_placer_keeps_parts_off_a_keepout():
-    b = _placement_board()
-    b.tracks.clear()
-    keep = [_square(300, 330, 700, 350), _square(300, 410, 700, 430)]
-    b.regions += [Region("TopLayer", k, [], "", "keepout", True) for k in keep]
-    out = place_job({"board": b, "parts": ["R1"], "strategy": "analytic"})
-    r1 = next(m for m in out["moves"] if m["designator"] == "R1")
-    # Unturned or turned, R1's pads lie within 25 mil of its centre.
-    x0, y0, x1, y1 = r1["x"] - 25, r1["y"] - 25, r1["x"] + 25, r1["y"] + 25
-    for kx0, ky0, kx1, ky1 in ((300, 330, 700, 350), (300, 410, 700, 430)):
-        assert x1 <= kx0 or x0 >= kx1 or y1 <= ky0 or y0 >= ky1, r1
 
 
 # -- the read that feeds the sliver check -------------------------------------

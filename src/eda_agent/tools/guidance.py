@@ -81,27 +81,15 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         ),
         "document_kind": "any",
         "use": [
-            "lib_create_footprint_from_package",
             "lib_create_ic_symbol",
             "lib_link_footprint",
-            "lib_create_3d_model",
             "sim_attach_model",
             "proj_run_outjob",
         ],
         "avoid": [
             (
-                "lib_set_pad_properties",
-                "resizing the pads of a footprint "
-                "just built passes the drawing check "
-                "by another route",
-            ),
-            (
-                "lib_add_footprint_pads",
-                "pads placed one by one into a new footprint are the route the check closes",
-            ),
-            (
                 "obj_modify",
-                "editing pins or pads after the build is the check passed by another route",
+                "editing pins after the build is the check passed by another route",
             ),
         ],
         "note": checks_guide(),
@@ -284,33 +272,27 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         ),
         "document_kind": "library",
         "use": [
-            "lib_create_footprint_from_package",
-            "footprint_check_package",
+            "lib_create_footprint",
+            "lib_add_footprint_pads",
+            "lib_add_footprint_tracks",
             "lib_create_ic_symbol",
             "lib_create_symbol_in_parts",
             "lib_create_passive_symbol",
-            "lib_create_3d_model",
+            "lib_link_3d_model",
             "obj_switch_view",
             "lib_link_footprint",
             "lib_check_pcblib",
             "lib_get_pad_geometry",
+            "lib_audit_footprint_vs_datasheet",
             "datasheet_find_pages",
             "datasheet_view_page",
-            "footprint_compare_drawing",
             "app_save_all",
         ],
         "avoid": [
             (
-                "lib_add_footprint_pads",
-                "pads one by one skip the readback "
-                "and the drawing check; give the "
-                "package to lib_create_footprint_from_package",
-            ),
-            (
                 "lib_add_footprint_bodies",
-                "an extruded box is not a model of "
-                "the part; build the STEP with "
-                "lib_create_3d_model",
+                "an extruded box is not a model of the part; link the "
+                "vendor's STEP with lib_link_3d_model",
             ),
         ],
         "note": (
@@ -318,62 +300,22 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "symbol, footprint, model, link, before the next datasheet. The "
             "symbol and footprint tools bring their library forward and show "
             "the new part themselves; do not focus a library by hand "
-            "(app_set_active_document) between parts: it shows the last part "
-            "until the next one is drawn. Read "
+            "(app_set_active_document) between parts. Read "
             "a PDF one page or one range per call (a list of pages is refused). "
             "LAND PATTERN: the manufacturer's recommended land pattern when the "
             "datasheet gives one (a separate drawing from the package's own "
-            "pads in its bottom view, and the two differ); it is often far from the outline, so "
-            "datasheet_find_pages lists where before deciding it gives none; "
-            "give the PDF as source.path and the footprint tool refuses a "
-            "source page that is not one of them "
-            "(family custom with custom_pads, each pad's "
-            "number, x, y, width, height in mm); where it gives none, the IPC-7351 "
-            "calculation from the package drawing (the package family with "
-            "min/nom/max dimensions), never a terminal plus a guessed extension. "
-            "A BGA land size from the datasheet goes in vendor land_diameter; "
-            "ball lands are round (custom pads shape circle). Measure every gap "
-            "on the drawing: rows or columns can step by more than the pitch; "
-            "custom pads go with drawing_numbers, every number printed on the "
-            "land drawing as read, and drawing_dims placing each one (copied, "
-            "never worked out): pitches, gaps, spans, a land's length and width, "
-            "an edge to a centre line, the body (BODY), an edge of a land's "
-            "outline ({pad, edge}), a drill ({pad, hole: true}); pads that "
-            "disagree are refused. Work out "
-            "what each number spans from its extension lines: a drawing can "
-            "print a different land length per side. A pin "
-            "with several lands (a FET's drain bars, a microphone's ring) "
-            "repeats its number in custom_pads, so the silkscreen and "
-            "courtyard clear every land; lands added afterwards do not; in "
-            "drawing_dims D#1, D#2 name the first and second land numbered D. "
-            "One land that serves two pins (a DFN's centre ground land) is "
-            "two lands that meet along an edge, one per number. "
-            "A land that is not a rectangle (a stepped corner land, a cut "
-            "corner) keeps its real shape: overlapping rectangles of one "
-            "number, or the pad plus outline [[x, y], ...]. READ DRAWINGS "
-            "ZOOMED: datasheet_view_page renders a region of a page at 400 "
-            "dpi; a whole page is too small for a 0.75 among 0.5s or a step "
-            "in a land. Before drawing custom pads, footprint_compare_drawing "
-            "sets the figure (source.page, region) beside the lands built, "
-            "mirrored for a bottom view: compare every land, gap, size and "
-            "shape, correct the package, and pass the compared id it returns; "
-            "the footprint tool refuses custom pads without it. Every "
-            "footprint is built by lib_create_footprint_from_package: pads "
-            "placed one by one into a new footprint are refused without that "
-            "id too, and when the comparison cannot run, stop and report it "
-            "rather than build the lands another way. Lands named like balls "
-            "(A1, H8) also need names_page and names_region, the ball map, "
-            "when the land figure prints no names. "
-            "PACKAGE AXES: two-row parts have their rows LEFT and RIGHT, so "
-            "lead_span_x is the tip-to-tip span across them (JEDEC E) and "
-            "body_y the body along them (D); lead_length is the terminal along "
-            "the span (L), lead_width across it (b); exposed pad ep_x/ep_y. "
-            "Check it with footprint_check_package, then compare the pads read "
-            "back (lib_get_pad_geometry) with the drawing and the top-view pin "
-            "figure, pad by pad. A bottom-view pinout is "
-            "mirrored for the top-view footprint; a BGA's letters and A1 corner "
-            "follow the ball map (options letters and a1); empty ball "
-            "positions go in depopulated. "
+            "pads in its bottom view, and the two differ); it is often far from "
+            "the outline, so datasheet_find_pages lists where before deciding "
+            "it gives none. READ DRAWINGS ZOOMED: datasheet_view_page renders "
+            "a region of a page at 400 dpi; a whole page is too small for a "
+            "0.75 among 0.5s or a step in a land. Make the footprint with "
+            "lib_create_footprint, its lands in one lib_add_footprint_pads "
+            "call, silkscreen, assembly and courtyard with "
+            "lib_add_footprint_tracks. Measure every gap on the drawing: rows "
+            "or columns can step by more than the pitch. A bottom-view pinout "
+            "is mirrored for the top-view footprint. Then read the pads back "
+            "(lib_get_pad_geometry) and check them with "
+            "lib_audit_footprint_vs_datasheet, pad by pad. "
             "SYMBOL: an IC or module is a rectangle in Altium's standard yellow "
             "with pins on the LEFT and RIGHT only, grouped by function with an "
             "empty row (null) between groups, not in pin-number order; every pin "
@@ -382,15 +324,10 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "part (lib_create_symbol_in_parts). A discrete part (MOSFET, diode, "
             "passive) gets its standard symbol from lib_create_passive_symbol, "
             "drain and source up and down. "
-            "3D MODEL: the vendor's STEP when it can be downloaded, else "
-            "lib_create_3d_model from the drawing: body, leads, pin-1 mark, "
-            "any lens, window or shield, each solid with its role (the role "
-            "sets the colour), and terminals to put a pad or ball on every "
-            "land of the footprint. EDA_AGENT_STEP_WRITER=freecad builds "
-            "it with FreeCAD (CadQuery is the default); either writes the "
-            "colours. Then show it: obj_switch_view mode 2d with footprint_name "
-            "and fit true (the pads), then mode 3d with footprint_name, fit true "
-            'and views "iso,bottom,front" to turn it, ending on camera iso. '
+            "3D MODEL: the vendor's STEP, linked with lib_link_3d_model. Then "
+            "show it: obj_switch_view mode 2d with footprint_name and fit true "
+            "(the pads), then mode 3d with footprint_name, fit true and views "
+            '"iso,bottom,front" to turn it, ending on camera iso. '
             "Finish with lib_check_pcblib across the library."
         ),
     },
@@ -821,7 +758,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         "use": [
             "lib_link_3d_model",
             "lib_set_3d_body",
-            "lib_create_3d_model",
             "lib_export_3d_model",
             "lib_auto_link_3d_models",
             "lib_update_footprint_heights_from_3d",
@@ -845,10 +781,7 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         ],
         "note": (
             "lib_link_3d_model puts a STEP model in a footprint with its "
-            "offsets and rotations; lib_create_3d_model builds one from "
-            "solids read off the datasheet drawing, for a part no package "
-            "family covers (connector, LED with a lens, header); "
-            "lib_set_3d_body reads or changes an "
+            "offsets and rotations; lib_set_3d_body reads or changes an "
             "existing body's standoff, overall height, opacity and layer "
             "in place (on a STEP body the standoff is the model's Z offset, "
             "and its saved_bodies give the saved rotations and Z offset); "
@@ -868,8 +801,7 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "lib_check_pcblib",
             "lib_audit_footprint_policies",
             "pcb_get_components",
-            "lib_create_3d_model",
-            "lib_create_footprint_from_package",
+            "lib_link_3d_model",
             "pcb_update_footprints_from_library",
         ],
         "avoid": [
@@ -884,9 +816,8 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             '3D models" is Allowed on the Config tab, lib_check_pcblib, '
             "lib_audit_footprint_policies and pcb_get_components name them "
             "under basic_3d_models. Tell the user which ones and ask; replace "
-            "only those they agree to, each with a STEP model built from the "
-            "datasheet mechanical drawing (lib_create_3d_model with "
-            "replace_existing removes the old bodies). For parts on a board, "
+            "only those they agree to, each with the vendor's STEP model "
+            "(lib_link_3d_model). For parts on a board, "
             "replace the model in the library, then "
             "pcb_update_footprints_from_library. Only the user changes the "
             "Config tab setting; see docs/CONFIG.md."
@@ -1033,115 +964,40 @@ _RECIPES: tuple[dict[str, Any], ...] = (
         ),
     },
     {
-        "task": "Route a board, steering the router with a brief and reviewing each round",
+        "task": "Route a board with Altium's own tools",
         "keywords": (
             "route",
             "routing",
             "autoroute",
             "router",
-            "brief",
-            "round",
-            "review",
-            "steer",
-            "unroutable",
             "unrouted",
             "traces",
         ),
         "document_kind": "board",
         "use": [
-            "pcb_route_brief",
-            "pcb_route_round",
-            "design_job_result",
-            "pcb_route_simulate",
-            "pcb_autoroute_apply",
-            "pcb_route_review",
-            "pcb_move_components",
+            "pcb_get_unrouted_nets",
+            "pcb_place_tracks",
+            "pcb_place_vias",
+            "pcb_gloss",
+            "pcb_route_options",
             "pcb_unroute",
+            "pcb_run_drc",
+            "obj_run_process",
         ],
-        "avoid": [
-            (
-                "pcb_autoroute",
-                "one run for the whole board decides every net "
-                "itself and gives no advice on the nets it "
-                "leaves unrouted; rounds stop for your review "
-                "after each group. Its result is reviewed all "
-                "the same: pcb_autoroute_apply waits on every "
-                "finding",
-            ),
-            (
-                "obj_run_process",
-                "PCB:AutoRoute starts Altium's own "
-                "autorouter, which takes no brief; the bridge "
-                "does not answer until it ends, which can be "
-                "hours, and no tool here can stop it; it is "
-                'refused unless the user has set "Altium '
-                'autorouter" to Allowed on the Config tab',
-            ),
-        ],
+        "avoid": [],
         "note": (
-            "Route with these tools. Altium's own autorouter is used only "
-            'when the user specifically asks for it and has set "Altium '
-            'autorouter" to Allowed on the Config tab. '
-            "You decide how the board is routed; the router does the "
-            "mechanical work and obeys, and lays nothing you have not "
-            "decided: every net needs an entry with its layers and the "
-            "reason first (one entry for a group of plain nets), with the "
-            "route you want in mind, confirmed in a later call with what "
-            "you verified on the board for each net against the facts "
-            "the reply gives (to_confirm); a read lists the undecided ones. "
-            "Plan the board before the first round, never hand it over "
-            "to be routed whole. Layers decide return paths: an inner "
-            "plane is routed on only if an entry names its layer, so keep "
-            "the planes next to the outer layers whole and give a middle "
-            "ground or a supply layer first (summary.plane_declined says "
-            "what one would close). On two layers, route on the side "
-            "facing the solid pour, without vias where a net fits; the "
-            "parts' pads cut the pour on their own side. "
-            "pcb_route_brief with no changes "
-            "lists the critical nets (pairs, clocks, switching nodes, "
-            "high-current paths, antenna feeds) and what to read for "
-            "each: read the datasheet's layout section and the "
-            "standards, then add an entry per net or group (layers, "
-            "width, region, keep_out, max_vias, min/max_length, match "
-            "and skew, reference plane, source), and areas no other net "
-            "may enter (an antenna's keep-out, allowing its feed). An "
-            "impedance target goes in the entry, with the width the check "
-            "gives for each layer; clearance is an Altium rule. To keep "
-            "a net clear of a noisy one (a feedback line from a switch "
-            "node, an analog input from a clock), give apart_from with "
-            "the spacing and parallel run its sources allow. Name the "
-            "current loops that matter (a converter's hot loop, a gate "
-            "drive) as loops with the max_area or max_length the datasheet "
-            "gives; a read lists the loops the board shows. Across an "
-            "isolation barrier give a barrier: the side's nets or class, "
-            "the creepage and clearance from the standard's table for the "
-            "working voltage, pollution degree and material group. "
-            "From the assembler's rules give assembly (via_to_pad, "
-            "vias_under_parts, part_gap), and orient for parts that must "
-            "face one way or a polarity pin on its net. A terminated "
-            "net gets terminate, driver and max_stub; a sensitive one a "
-            "guard net; an IC's decoupling a pdn rule (rails, "
-            "max_distance, min_vias) from its datasheet. A finding a "
-            "closed form cannot settle names a pcb_route_simulate call "
-            "(ngspice for loops and decoupling, openEMS for impedance "
-            "and crosstalk) whose result file is the evidence. "
-            "pcb_route_round "
-            "routes the next group as a job; its review has a picture, "
-            "per-net figures and findings: each brief rule measured on "
-            "the copper, and each judgement that is yours. For a net it "
-            "could not route, advice lists the options it tried (a part "
-            "moved, an earlier net ripped up, a brief rule dropped) with "
-            "what each gave and the call that applies it. "
-            "pcb_autoroute_apply refuses while a finding is unanswered: "
-            "route again, or accept each with its reason (and evidence, "
-            "a simulation's result, where one decides it). A route you "
-            "draw yourself is kept by every later round; pcb_route_review "
-            "measures it against the brief the same way (current against "
-            "IPC-2221, loops, decoupling, spacing, shape), so check your "
-            "own copper with it before going on. The user's "
-            "Routing discipline on the Config tab can make the brief and "
-            "the findings advisory or off; replies then carry "
-            "routing_discipline. Only the user changes it."
+            "Altium routes; this server sets up the rules and places what you "
+            "decide. Set the rules first (widths, clearances, differential "
+            "pairs, via styles), read pcb_get_unrouted_nets, and place tracks "
+            "and vias with pcb_place_tracks and pcb_place_vias, critical nets "
+            "first (pairs, clocks, switching nodes, high-current paths). "
+            "pcb_gloss smooths and shortens what is routed. Altium's own "
+            "autorouter runs through obj_run_process (PCB:AutoRoute) only when "
+            'the user asks for it and "Altium autorouter" is Allowed on the '
+            "Config tab: the bridge does not answer until it ends, which can "
+            "be hours, and no tool here can stop it. Interactive routing "
+            "(Route > Interactive Routing, Interactive Differential Pair "
+            "Routing) is for the user in Altium. Finish with pcb_run_drc."
         ),
     },
     {
@@ -1169,7 +1025,6 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "pcb_create_diff_pair",
             "pcb_create_design_rule",
             "pcb_set_rule_properties",
-            "pcb_autoroute",
         ],
         "avoid": [
             (
@@ -1186,18 +1041,13 @@ _RECIPES: tuple[dict[str, Any], ...] = (
             "and a chosen gap. pcb_create_diff_pair names the pair; "
             "pcb_create_design_rule rule_type differential_pairs with scope "
             "InDifferentialPair('<name>') sets the gap, and "
-            "pcb_set_rule_properties its widths. Once its pcb_route_brief "
-            "entry decides it (layers, impedance, source), pcb_autoroute "
-            "routes the pair first, coupled at that width and gap, and reports it under "
-            "pairs (length, skew); a pair it reports with a note was routed "
-            "at defaults, not to an impedance. Keep a solid ground plane "
-            "beside it: each pair's ``reference`` names the plane next to its "
-            "layer and that plane's net. A part in series with the pair (an "
-            "ESD protector, a common-mode choke) splits each line into two "
-            "nets; the router follows a pair through a small flow-through "
-            'part (source "through U1"), but defining both halves as pairs '
-            "is surer, and a pair the schematic does not define is removed "
-            "by the next schematic sync."
+            "pcb_set_rule_properties its widths. The pair is then routed "
+            "with Altium's Interactive Differential Pair Routing, which keeps "
+            "that width and gap. Keep a solid ground plane beside it. A part "
+            "in series with the pair (an ESD protector, a common-mode choke) "
+            "splits each line into two nets: define both halves as pairs, "
+            "and a pair the schematic does not define is removed by the next "
+            "schematic sync."
         ),
     },
     {

@@ -79,7 +79,7 @@ or `uv tool install "git+https://github.com/bvweerd/eda-agent"` with [uv](https:
 
 Each copy looks for updates where it came from and, when there are some, says the command that upgrades it: `pipx upgrade eda-agent`, `uv tool upgrade eda-agent`, or `python -m pip install --upgrade` with the same source. A clone you install yourself is for working on eda-agent; see [Development](#development).
 
-Two optional parts are compiled, and come as ready-built wheels (no Rust needed): `eda-agent[route]` makes the board router's path search several times faster, and `eda-agent[render3d]` adds the path tracer for `pcb_render_3d`. Without them the same tools run on numpy and scipy. These two wheels come from PyPI, where the original project publishes them; to use your own changes to `route-core/` or `render-core/`, build them with `maturin develop --release` in that folder (needs Rust).
+One optional part is compiled, and comes as a ready-built wheel (no Rust needed): `eda-agent[render3d]` adds the path tracer for `pcb_render_3d`. Without it the same tool runs on numpy. The wheel comes from PyPI, where the original project publishes it; to use your own changes to `render-core/`, build it with `maturin develop --release` in that folder (needs Rust).
 
 With pip, use `python -m pip` rather than a bare `pip`. It works even when pip's `Scripts` folder is not on your `PATH`, which is common when Python was installed for you by IT, and it guarantees the package goes into the same Python you will run it with.
 

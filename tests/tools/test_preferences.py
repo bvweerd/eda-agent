@@ -587,7 +587,7 @@ def test_tool_guide_answers_a_user_who_insists():
 
     recipe = next(r for r in guidance._RECIPES if "go ahead anyway" in r["task"])
     assert recipe["note"] == preferences.checks_guide()
-    assert "lib_set_pad_properties" in [name for name, _ in recipe["avoid"]]
+    assert "obj_modify" in [name for name, _ in recipe["avoid"]]
 
 
 def test_the_length_unit_is_kept_and_defaults_to_mils(tmp_path):
@@ -617,30 +617,6 @@ def test_the_token_count_is_kept_and_defaults_to_off(tmp_path):
     assert preferences.usage_on(tmp_path)
     painted = functions(strip_comments(_code("StatusForm.pas")))["PaintAgentSettings"]
     assert "opt_UsageOn" in painted and "lbl_CfgUsageHint" in painted
-
-
-def test_the_routing_discipline_is_kept_and_defaults_to_enforced(tmp_path):
-    out = _run(
-        tmp_path,
-        [
-            "  LoadPreferences(0); WriteLn(RoutingMode);",
-            "  RoutingMode := 'advisory'; StorePreferences(0);",
-            "  RoutingMode := ''; LoadPreferences(0); WriteLn(RoutingMode);",
-            "  RoutingMode := 'off'; StorePreferences(0);",
-            "  RoutingMode := ''; LoadPreferences(0); WriteLn(RoutingMode);",
-        ],
-    )
-    assert out == ["enforced", "advisory", "off"]
-    assert preferences.routing_discipline(tmp_path) == "off"
-    (tmp_path / "preferences.json").write_text('{"routing":"lax"}')
-    assert preferences.routing_discipline(tmp_path) == "enforced"
-    assert _run(tmp_path, ["  LoadPreferences(0); WriteLn(RoutingMode);"]) == ["enforced"]
-    painted = functions(strip_comments(_code("StatusForm.pas")))["PaintAgentSettings"]
-    for name in ("opt_RouteEnforced", "opt_RouteAdvisory", "opt_RouteOff", "lbl_CfgRoutingHint"):
-        assert name in painted, name
-    doc = (REPO / "docs" / "CONFIG.md").read_text(encoding="utf-8")
-    assert "| Routing discipline | Enforced / Advisory / Off |" in doc
-    assert set(preferences.ROUTING) == set(preferences.CHOICES["routing"])
 
 
 def test_basic_3d_models_are_kept_and_default_to_not_allowed(tmp_path):
@@ -693,7 +669,7 @@ def test_altiums_autorouter_is_refused_until_the_user_allows_it(monkeypatch):
     monkeypatch.setattr(preferences, "altium_autorouter_allowed", lambda *a: False)
     for name in ("PCB:AutoRoute", " pcb:autoroute "):
         reason = safety.refuse_altium_autorouter(name)
-        assert "Config tab" in reason and "pcb_route_round" in reason
+        assert "Config tab" in reason
     assert safety.refuse_altium_autorouter("PCB:Zoom") is None
     monkeypatch.setattr(preferences, "altium_autorouter_allowed", lambda *a: True)
     assert safety.refuse_altium_autorouter("PCB:AutoRoute") is None
@@ -709,7 +685,7 @@ def test_basic_models_are_reported_with_what_to_ask(tmp_path):
     report = preferences.basic_3d_models_report(["SOT23", "", "QFN16", "SOT23"], tmp_path)
     flag = report["basic_3d_models"]
     assert flag["footprints"] == ["QFN16", "SOT23"]
-    assert "ask" in flag["ask_the_user"] and "lib_create_3d_model" in flag["ask_the_user"]
+    assert "ask" in flag["ask_the_user"] and "lib_link_3d_model" in flag["ask_the_user"]
     assert preferences.basic_3d_models_report([], tmp_path) == {}
     (tmp_path / "preferences.json").write_text('{"basic_3d_models":"allowed"}')
     assert preferences.basic_3d_models_report(["SOT23"], tmp_path) == {}
