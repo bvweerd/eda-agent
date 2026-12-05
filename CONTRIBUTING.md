@@ -65,17 +65,6 @@ sites or services, get around an account, access or usage control, or
 redistribute their component, library or project data beyond what those
 terms allow.
 
-### KiCad
-
-KiCad is free software licensed under the GPL, and its libraries carry
-their own licence. This repository is licensed under Apache-2.0, and GPL
-code cannot be relicensed into it. So a contribution must not copy,
-translate or closely adapt KiCad source code, and must not add KiCad's
-library files (symbols, footprints, 3D models) or demo projects to the
-repository. Working with KiCad through its documented file formats, its
-command-line tools and its published APIs is fine; tests build the small
-fixtures they need themselves.
-
 ### Other code and data
 
 Code, data or models from anywhere else come in only under a licence

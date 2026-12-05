@@ -363,10 +363,6 @@ def model_findings(mesh: PartsMesh | None, fitted: list[str]) -> dict[str, Any]:
     return {"parts_without_a_model": missing, "placeholder_models": sorted(plain)}
 
 
-def triangle_count(mesh: PartsMesh) -> int:
-    return int(len(mesh.indices))
-
-
 def place(
     mesh: PartsMesh, centre_mils: tuple[float, float], thickness_mm: float, first_material: int
 ) -> tuple[dict[str, np.ndarray], list[dict[str, Any]]]:

@@ -29,7 +29,6 @@ from typing import Any
 
 __all__ = [
     "EasyEdaFetchError",
-    "fetch_3d_model",
     "fetch_component_json",
     "search_components",
 ]
@@ -206,16 +205,3 @@ def search_components(query: str, limit: int = 20) -> list[dict[str, Any]]:
             }
         )
     return out
-
-
-def fetch_3d_model(uuid: str) -> bytes:
-    """Raw 3D model bytes for a footprint's model uuid.
-
-    EasyEDA serves an OBJ-family payload here; Altium wants STEP, so the
-    caller may need a conversion step. Returned as bytes so this module
-    never decides where a file lands.
-    """
-    u = str(uuid).strip()
-    if not u:
-        raise EasyEdaFetchError("empty 3D model uuid")
-    return _get(f"{_model_base()}/3dmodel/{urllib.parse.quote(u)}")

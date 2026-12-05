@@ -150,14 +150,6 @@ eda-agent update --check  # only shows what is new
 
 A clone with uncommitted changes, commits of its own or another branch checked out is never touched; the update says why and stops. Set `EDA_AGENT_UPDATE_CHECK=0` to stop the background check from reaching the network.
 
-## KiCad files
-
-Altium Designer is the only editor this server drives. A design can still
-be exchanged with KiCad in both directions as files (`proj_import_from_kicad`,
-`proj_convert_to_kicad`), for handing it to someone who works in KiCad or for
-review. No running KiCad is needed; `kicad-cli`, where installed, is used
-for an extra netlist check.
-
 ## Finding the right tool
 
 Tools are grouped by the **document** they act on, and mixing them up is the
@@ -619,7 +611,7 @@ Apache License 2.0. See [LICENSE](https://github.com/bvweerd/eda-agent/blob/main
 
 This software is provided "as is", without warranty of any kind, express or implied. The authors and contributors are not liable for any damage to your designs, projects, data, or installation.
 
-This project is not affiliated with, endorsed by, or sponsored by Altium, the KiCad project, or EasyEDA, and none of them develops, reviews or supports it. "Altium" and "Altium Designer" are trademarks of Altium or its affiliates; "KiCad" and "EasyEDA" are trademarks of their respective owners. `eda-agent` is an independent community tool that interoperates with each of these applications through its own published interfaces: Altium Designer via its scripting API, KiCad via its file formats and command line, and EasyEDA/LCSC via its public part library.
+This project is not affiliated with, endorsed by, or sponsored by Altium or EasyEDA, and neither develops, reviews or supports it. "Altium" and "Altium Designer" are trademarks of Altium or its affiliates; "EasyEDA" is a trademark of its owner. `eda-agent` is an independent community tool that interoperates with these through their own published interfaces: Altium Designer via its scripting API, and EasyEDA/LCSC via its public part library.
 
 ## About
 

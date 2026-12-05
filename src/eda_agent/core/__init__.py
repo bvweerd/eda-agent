@@ -3,8 +3,8 @@
 """EDA-agnostic core.
 
 The main flows (review, board info, component and net listing) are expressed
-here against a single normalized :class:`DesignSnapshot`. Each EDA backend
-(Altium, KiCad) provides an adapter that fills that snapshot from its own live
+here against a single normalized :class:`DesignSnapshot`. The EDA backend
+(Altium) provides an adapter that fills that snapshot from its own live
 API; the review engine and the neutral tools then run identically regardless of
 which tool is underneath. Adding a new EDA means writing one adapter, not a new
 tool surface.

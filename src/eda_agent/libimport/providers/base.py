@@ -38,8 +38,6 @@ __all__ = [
 #: to a converter that exists, not to an intention.
 ALTIUM_CONVERTIBLE_FORMATS = {
     "easyeda_json": "lib_easyeda_import",
-    "kicad_sym": "lib_kicad_import",
-    "kicad_mod": "lib_kicad_import",
 }
 
 

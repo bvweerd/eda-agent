@@ -24,7 +24,6 @@ from . import (
     _extracted_sources,
     _file_locked,
     _mils,
-    _safe_filename,
     _search_coverage,
     _search_dblibs,
     _search_dblibs_direct,
@@ -1013,139 +1012,32 @@ def register(mcp):
         return {"ok": True, "count": len(rows), "results": rows}
 
     @mcp.tool()
-    async def lib_kicad_import(
-        symbol_path: str = "",
-        footprint_path: str = "",
-        symbol_name: str = "",
-        target: str = "altium",
-        schlib_path: str = "",
-        pcblib_path: str = "",
-        include_body_art: bool = True,
-        unit: int = 0,
-        model_3d_path: str = "",
-    ) -> dict[str, Any]:
-        """Convert a KiCad .kicad_sym / .kicad_mod into an Altium plan.
-
-        target="altium" returns an ORDERED PLAN of this server's library
-        tools, like lib_easyeda_import; nothing is written until you run
-        the steps. target="inspect" only parses. A multi-unit symbol
-        becomes one Altium multi-part symbol; hidden pins stay hidden;
-        derived symbols take their parent's geometry. Audit a converted
-        footprint with ``lib_audit_footprint_vs_datasheet`` before
-        trusting it.
-
-        Args:
-            symbol_path, footprint_path: the KiCad files; give either or
-                both.
-            symbol_name: one symbol of a multi-symbol library; default
-                the first.
-            target: "altium" (default) or "inspect".
-            schlib_path, pcblib_path: destination libraries, required
-                for target="altium".
-            include_body_art: also draw the symbol body; False gives
-                pins only.
-            unit: convert only this sub-part (0 = all).
-            model_3d_path: a resolved 3D model file to link (for example
-                from part_fetch).
-
-        Returns:
-            ``{"ok": ..., "component": {...}, "warnings": [...]}`` plus
-            "steps"/"summary" for target="altium".
-        """
-        from ...libimport.easyeda.altium import build_altium_plan
-        from ...libimport.kicad.reader import read_kicad_files
-
-        if not symbol_path and not footprint_path:
-            return {"ok": False, "reason": "give symbol_path, footprint_path, or both"}
-
-        for label, path in (("symbol_path", symbol_path), ("footprint_path", footprint_path)):
-            if path and not Path(path).is_file():
-                return {"ok": False, "reason": f"{label} not found: {path}"}
-
-        try:
-            comp = read_kicad_files(
-                symbol_path or None,
-                footprint_path or None,
-                symbol_name or None,
-                unit=(int(unit) if int(unit or 0) > 0 else None),
-            )
-        except (TypeError, ValueError, OSError) as exc:
-            return {"ok": False, "reason": f"cannot read KiCad files: {exc}"}
-
-        # A 3D body is only linked from a path the caller resolved, since
-        # lib_link_3d_model loads the file: a guess would either fail at
-        # execution or attach the wrong shape. part_fetch returns one in
-        # model_3d_path when the installed KiCad ships it.
-        if model_3d_path and comp.footprint is not None:
-            if not Path(model_3d_path).is_file():
-                return {"ok": False, "reason": f"model_3d_path not found: {model_3d_path}"}
-            comp.footprint.model_3d_path = model_3d_path
-
-        base: dict[str, Any] = {
-            "ok": True,
-            "component": comp.to_dict(),
-            "warnings": list(comp.warnings),
-        }
-
-        mode = (target or "altium").strip().lower()
-        if mode == "inspect":
-            return base
-
-        if mode != "altium":
-            return {"ok": False, "reason": f"unknown target {target!r}; use altium or inspect"}
-
-        if not schlib_path or not pcblib_path:
-            return {
-                "ok": False,
-                "reason": "schlib_path and pcblib_path are required for target=altium",
-            }
-
-        plan = build_altium_plan(comp, schlib_path, pcblib_path, include_body_art=include_body_art)
-        if not plan["steps"]:
-            return {
-                "ok": False,
-                "reason": "the KiCad files carried no usable geometry",
-                "component": base["component"],
-                "warnings": plan["warnings"],
-            }
-        base["steps"] = plan["steps"]
-        base["summary"] = plan["summary"]
-        base["warnings"] = plan["warnings"]
-        return base
-
-    @mcp.tool()
     async def lib_easyeda_import(
         lcsc_id: str = "",
         payload_path: str = "",
         target: str = "altium",
         schlib_path: str = "",
         pcblib_path: str = "",
-        output_dir: str = "",
         symbol_name: str = "",
         footprint_name: str = "",
         include_body_art: bool = True,
-        fetch_3d: bool = True,
     ) -> dict[str, Any]:
-        """Convert an EasyEDA / LCSC part to KiCad files or an Altium plan
-        (own converter, from EasyEDA's published format).
+        """Convert an EasyEDA / LCSC part to an Altium plan (own converter,
+        from EasyEDA's published format).
 
         Args:
             lcsc_id: fetch online, e.g. "C7420".
             payload_path: or read a saved component JSON (offline).
             target: "inspect" parses only (use first on an unfamiliar
-                part); "kicad" writes ``.kicad_sym`` and ``.kicad_mod``
-                into ``output_dir``; "altium" returns an ordered plan of
+                part); "altium" returns an ordered plan of
                 this server's lib_* tools that recreates the part in
                 ``schlib_path`` / ``pcblib_path``. Nothing is written to
                 Altium; review the plan, then run the steps
                 (tool_invoke).
             schlib_path, pcblib_path: required for target="altium".
-            output_dir: required for target="kicad".
             symbol_name, footprint_name: override the part's own names.
             include_body_art: also draw the symbol body; False gives
                 pins only.
-            fetch_3d: kicad only; fetch the 3D model as a ``.wrl`` the
-                footprint references (Altium needs STEP, not VRML).
 
         An imported footprint is a vendor drawing, not ground truth:
         audit it with ``lib_audit_footprint_vs_datasheet``. Polygon pads
@@ -1153,16 +1045,11 @@ def register(mcp):
 
         Returns:
             {"ok": ..., "component": {...}, "warnings": [...]} plus
-            "files" (kicad) or "steps"/"summary" (altium).
+            "steps"/"summary" (altium).
         """
         import json as _json
 
-        from eda_agent.libimport.easyeda import (
-            build_altium_plan,
-            footprint_to_kicad_mod,
-            parse_component,
-            symbol_to_kicad_sym,
-        )
+        from eda_agent.libimport.easyeda import build_altium_plan, parse_component
         from eda_agent.libimport.easyeda.fetch import EasyEdaFetchError, fetch_component_json
 
         if not lcsc_id and not payload_path:
@@ -1184,58 +1071,6 @@ def register(mcp):
         if mode == "inspect":
             return base
 
-        if mode == "kicad":
-            if not output_dir:
-                return {"ok": False, "reason": "output_dir is required for target=kicad"}
-            out = Path(output_dir)
-            try:
-                out.mkdir(parents=True, exist_ok=True)
-            except OSError as exc:
-                return {"ok": False, "reason": f"cannot create {output_dir}: {exc}"}
-            stem = _safe_filename(
-                symbol_name or comp.mpn or comp.lcsc_id or "easyeda_part", "easyeda_part"
-            )
-            files: dict[str, str] = {}
-            if comp.symbol is not None:
-                p = out / f"{stem}.kicad_sym"
-                p.write_text(symbol_to_kicad_sym(comp), encoding="utf-8")
-                files["symbol"] = str(p)
-            if comp.footprint is not None:
-                model_ref = None
-                if fetch_3d and comp.footprint.model_3d_uuid:
-                    # EasyEDA serves an OBJ-family payload with the
-                    # material library inlined; model3d converts it to
-                    # the VRML KiCad renders natively.
-                    try:
-                        from eda_agent.libimport.easyeda.fetch import fetch_3d_model
-                        from eda_agent.libimport.easyeda.model3d import (
-                            obj_to_wrl,
-                            parse_easyeda_obj,
-                        )
-
-                        raw3d = fetch_3d_model(comp.footprint.model_3d_uuid)
-                        mdl = parse_easyeda_obj(raw3d.decode("utf-8", "replace"))
-                        wrl_name = (
-                            _safe_filename(comp.footprint.model_3d_name or stem, stem) + ".wrl"
-                        )
-                        wp = out / wrl_name
-                        wp.write_text(obj_to_wrl(mdl, name=comp.footprint.name), encoding="utf-8")
-                        files["model_3d"] = str(wp)
-                        model_ref = f"${{KIPRJMOD}}/{wrl_name}"
-                        comp.warnings.extend(mdl.warnings)
-                    except (EasyEdaFetchError, ValueError, OSError) as exc:
-                        # A missing 3D model must not lose the symbol and
-                        # footprint that already converted cleanly.
-                        comp.warnings.append(f"3D model could not be converted: {exc}")
-                fp_stem = _safe_filename(footprint_name or comp.footprint.name, stem)
-                p = out / f"{fp_stem}.kicad_mod"
-                p.write_text(footprint_to_kicad_mod(comp, model_path=model_ref), encoding="utf-8")
-                files["footprint"] = str(p)
-            if not files:
-                return {"ok": False, "reason": "payload had no geometry", "warnings": comp.warnings}
-            base["files"] = files
-            return base
-
         if mode == "altium":
             if not schlib_path or not pcblib_path:
                 return {
@@ -1253,8 +1088,7 @@ def register(mcp):
             if not plan["steps"]:
                 # An empty plan with ok=True reads as success, and the
                 # caller then executes nothing and believes the part was
-                # imported. The kicad branch already refuses this; keep
-                # both targets honest about a payload with no geometry.
+                # imported.
                 return {
                     "ok": False,
                     "reason": "payload had no symbol or footprint "
@@ -1270,7 +1104,7 @@ def register(mcp):
             base["warnings"] = plan["warnings"]
             return base
 
-        return {"ok": False, "reason": f"unknown target {target!r}; use kicad, altium, or inspect"}
+        return {"ok": False, "reason": f"unknown target {target!r}; use altium or inspect"}
 
     @mcp.tool()
     async def lib_inspect_cse_zip(zip_path: str) -> dict[str, Any]:

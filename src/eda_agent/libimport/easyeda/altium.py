@@ -584,9 +584,7 @@ def build_altium_plan(
     # codepoint above 255, so an LCSC description in Chinese imports as
     # question marks with nothing reporting it.
     #
-    # This lives in the shared plan builder rather than in either import
-    # tool: lib_easyeda_import and lib_kicad_import both call it, and
-    # putting the scan in one of them is how the two drift apart.
+    # This lives in the plan builder, so every caller of it gets the scan.
     for field, chars in unsendable_in_plan(steps):
         warnings.append(
             f"{field} contains characters the bridge cannot carry "

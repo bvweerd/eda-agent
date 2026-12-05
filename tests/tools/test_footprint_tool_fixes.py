@@ -137,27 +137,6 @@ def test_altium_audit_of_a_real_empty_footprint_still_reports_it(monkeypatch):
 # --- the KiCad board writer ---------------------------------------------------
 
 
-def test_build_pcb_reports_only_the_boxes():
-    from eda_agent.core.kicad_footprint import build_footprint
-    from eda_agent.core.kicad_pcb import build_pcb
-
-    mod = build_footprint(
-        "R",
-        [
-            {"number": "1", "x_mm": -0.8, "y_mm": 0, "w_mm": 0.9, "h_mm": 0.95},
-            {"number": "2", "x_mm": 0.8, "y_mm": 0, "w_mm": 0.9, "h_mm": 0.95},
-        ],
-    )
-    boxes: list[str] = []
-    build_pcb(
-        [{"refdes": "R1"}, {"refdes": "R2"}],
-        [{"name": "A", "nodes": [{"refdes": "R1", "pin": "1"}, {"refdes": "R2", "pin": "1"}]}],
-        mod_texts={"R1": mod},
-        placeholders=boxes,
-    )
-    assert boxes == ["R2"]
-
-
 def test_standard_footprint_courtyard_goes_on_the_courtyard_layer(monkeypatch):
     # #302: the courtyard went on Mechanical1 as plain tracks and the
     # renderer found no layer of the Courtyard kind.

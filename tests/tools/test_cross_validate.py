@@ -1626,51 +1626,22 @@ def generate_batch_field_cases():
         ("SessionFocusAction", [r"C:\A\a.PcbDoc", ""]),
     ]
 
-    # And the real thing: payloads the Altium emitter produces.
-    try:
-        from eda_agent.libimport.easyeda.altium import build_altium_plan
-        from eda_agent.libimport.easyeda.document import EasyEdaComponent
-        from eda_agent.libimport.kicad.reader import read_kicad_symbol
-    except Exception:  # pragma: no cover  # noqa: BLE001 - converter absent
-        return cases
+    # And the real thing: payloads the LCSC importer's Altium plan produces.
+    import json
 
-    sym = read_kicad_symbol("""(kicad_symbol_lib (version 20251024) (generator t)
-  (symbol "X" (property "Reference" "U" (at 0 0 0))
-    (symbol "X_1_1"
-      (pin input inverted (at -5 0 0) (length 2)
-        (name "~{RESET}") (number "1"))
-      (pin open_collector line (at -5 -2 0) (length 2)
-        (name "OC=OUT") (number "2"))
-      (pin power_in line (at -5 -4 0) (length 2)
-        (hide yes) (name "") (number "3")))))""")
-    plan = build_altium_plan(EasyEdaComponent(mpn="X", symbol=sym.symbol), "a.SchLib", "b.PcbLib")
-    step = next(s for s in plan["steps"] if s["tool"] == "lib_add_pins")
-
+    from eda_agent.libimport.easyeda import build_altium_plan, parse_component
     from eda_agent.tools import library as _lib
+    from tests.support import REPO
 
-    payload, _skipped = _lib._pins_payload(step["args"]["pins"])
+    payload_json = json.loads((REPO / "tests/fixtures/easyeda_soic8.json").read_text())
+    plan = build_altium_plan(parse_component(payload_json), "a.SchLib", "b.PcbLib")
+    steps = {s["tool"]: s for s in plan["steps"]}
+
+    payload, _skipped = _lib._pins_payload(steps["lib_add_pins"]["args"]["pins"])
     for key in ("designator", "name", "electrical_type", "hidden"):
         cases.append(("BatchFieldSweep", [payload, key]))
 
-    # And the land-pattern payload, where a parse mistake is a board
-    # that cannot be assembled. Built from a footprint carrying the
-    # fields this converter had defects in: a rounded-rectangle pad with
-    # an explicit corner ratio, a slotted through-hole, and an unplated
-    # hole.
-    from eda_agent.libimport.kicad.reader import read_kicad_footprint
-
-    fp = read_kicad_footprint("""(footprint "F" (layer "F.Cu")
-  (pad "1" smd roundrect (at -0.25 0) (size 0.4 0.3)
-    (roundrect_rratio 0.25) (layers "F.Cu" "F.Paste" "F.Mask"))
-  (pad "2" thru_hole oval (at 0 0) (size 1 0.8) (drill oval 1.6 0.8)
-    (layers "*.Cu" "*.Mask"))
-  (pad "3" np_thru_hole circle (at 2 0) (size 1 1) (drill 0.9)
-    (layers "*.Cu" "*.Mask")))""")
-    fp_plan = build_altium_plan(
-        EasyEdaComponent(mpn="F", footprint=fp.footprint), "a.SchLib", "b.PcbLib"
-    )
-    pad_step = next(s for s in fp_plan["steps"] if s["tool"] == "lib_add_footprint_pads")
-    pad_payload, _dropped = _lib._pads_payload(pad_step["args"]["pads"])
+    pad_payload, _dropped = _lib._pads_payload(steps["lib_add_footprint_pads"]["args"]["pads"])
     for key in ("designator", "shape", "corner_radius", "hole_size", "layer"):
         cases.append(("BatchFieldSweep", [pad_payload, key]))
 

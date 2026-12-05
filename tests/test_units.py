@@ -54,19 +54,15 @@ def test_no_second_definition_of_the_factor_exists():
 
 
 def test_the_former_definition_sites_import_the_shared_one():
-    """The six consolidated sites must actually use the module.
+    """The consolidated sites must actually use the module.
 
     Deleting an import and re-inlining the number would satisfy the
     assignment guard above only if the literal were also changed; this
     closes the half where someone re-inlines it exactly.
     """
     expected = {
-        "export/kicad_footprint.py": "from eda_agent.units import",
         "export/stackup_csv.py": "from eda_agent.units import",
-        "libimport/easyeda/kicad.py": "from eda_agent.units import",
-        "libimport/kicad/reader.py": "from eda_agent.units import",
         "route/repair.py": "from eda_agent.units import",
-        "tools/library.py": "from eda_agent.units import",
     }
     missing = []
     for rel, needle in expected.items():

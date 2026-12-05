@@ -550,8 +550,6 @@ MM_NATIVE = frozenset(
         "lib_audit_footprint_vs_datasheet",
         "lib_audit_footprint_vs_package",
         "lib_create_3d_model",
-        "lib_export_kicad_symbol",
-        "lib_export_kicad_footprint",
         "lib_get_footprint_primitives",
         "lib_select_footprint_primitives",
     }

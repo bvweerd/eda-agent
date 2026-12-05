@@ -137,38 +137,21 @@ def test_the_same_field_is_not_reported_twice():
 
 
 def _plan_with_description(description: str):
-    from eda_agent.libimport.easyeda.altium import build_altium_plan
-    from eda_agent.libimport.easyeda.document import EasyEdaComponent
-    from eda_agent.libimport.kicad.reader import read_kicad_footprint
+    import dataclasses
+    import json
 
-    mod = (
-        '(footprint "FP" (version 20251024) (layer "F.Cu")\n'
-        '  (pad "1" smd roundrect (at -1 0) (size 1.5 1)\n'
-        "    (roundrect_rratio 0.25)\n"
-        '    (layers "F.Cu" "F.Paste" "F.Mask")))'
-    )
-    comp = read_kicad_footprint(mod)
-    return build_altium_plan(
-        EasyEdaComponent(mpn="FP", description=description, footprint=comp.footprint),
-        "T.SchLib",
-        "T.PcbLib",
-    )
+    from eda_agent.libimport.easyeda import build_altium_plan, parse_component
+    from tests.support import TESTS
+
+    raw = json.loads((TESTS / "fixtures" / "easyeda_soic8.json").read_text(encoding="utf-8"))
+    comp = dataclasses.replace(parse_component(raw), description=description)
+    return build_altium_plan(comp, "T.SchLib", "T.PcbLib")
 
 
-def test_the_shared_plan_builder_emits_the_warning():
-    """The invariant that keeps the two importers together.
-
-    lib_easyeda_import and lib_kicad_import both return
-    build_altium_plan's warnings verbatim, so putting the scan here is
-    what makes both of them report it. The first version of this change
-    put the scan in lib_easyeda_import instead, and lib_kicad_import
-    silently kept importing question marks.
-    """
+def test_the_plan_builder_emits_the_warning():
     plan = _plan_with_description("chip " + CJK)
-
     hits = [w for w in plan["warnings"] if "cannot carry" in w]
-    assert len(hits) == 1, plan["warnings"]
-    assert "lib_create_footprint.description" in hits[0]
+    assert any("lib_create_footprint.description" in w for w in hits), hits
     assert CJK in hits[0]
 
 

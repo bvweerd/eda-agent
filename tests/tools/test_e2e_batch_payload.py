@@ -297,43 +297,6 @@ def test_a_blank_pad_designator_never_reaches_the_bridge(e2e_bridge, altium_sim)
     assert [p["designator"] for p in altium_sim.lib_pads] == ["1"]
 
 
-def test_an_imported_kicad_footprint_reaches_the_bridge_intact(e2e_bridge, altium_sim):
-    """End to end from a real .kicad_mod: reader -> Altium plan ->
-    payload -> IPC. Everything before this test checked those stages
-    separately."""
-    from eda_agent.libimport.easyeda.altium import build_altium_plan
-    from eda_agent.libimport.easyeda.document import EasyEdaComponent
-    from eda_agent.libimport.kicad.reader import read_kicad_footprint
-
-    mod = """(footprint "FP" (version 20251024) (layer "F.Cu")
-      (pad "1" smd roundrect (at -1 0) (size 1.5 1) (roundrect_rratio 0.25)
-        (layers "F.Cu" "F.Paste" "F.Mask"))
-      (pad "2" thru_hole circle (at 1 0) (size 1.6 1.6) (drill 0.8)
-        (layers "*.Cu" "*.Mask")))"""
-    comp = read_kicad_footprint(mod)
-    plan = build_altium_plan(
-        EasyEdaComponent(mpn="FP", footprint=comp.footprint), "T.SchLib", "T.PcbLib"
-    )
-    step = next(s for s in plan["steps"] if s["tool"] == "lib_add_footprint_pads")
-
-    reply, skipped = _add_pads(e2e_bridge, step["args"]["pads"])
-    assert skipped == 0 and reply["added"] == 2
-
-    by_num = {p["designator"]: p for p in altium_sim.lib_pads}
-    assert set(by_num) == {"1", "2"}
-    # KiCad's roundrect_rratio is over the WHOLE shorter side; Altium's
-    # percentage is over HALF of it, hence 0.25 -> 50.
-    assert by_num["1"]["shape"] == "roundrect"
-    assert by_num["1"]["corner_radius"] == "50"
-    # The through-hole pad must arrive drilled, and its layer is decided
-    # by the DRILL, not by the layer field: Lib_AddFootprintPads forces
-    # MultiLayer whenever hole_size > 0. The emitter sends TopLayer here
-    # and that is fine precisely because the drill wins.
-    assert int(by_num["2"]["hole_size"]) > 0
-    assert by_num["2"]["layer_requested"] == "TopLayer"
-    assert by_num["2"]["layer"] == "MultiLayer"
-
-
 # ------------- outline geometry: the closing edge, end to end --------
 
 
@@ -355,60 +318,6 @@ def _add_tracks(bridge, tracks):
     return bridge.send_command(
         "library.add_footprint_tracks", {"tracks": "~~".join(ops)}, timeout=5.0
     )
-
-
-def test_a_closed_polygon_arrives_sealed(e2e_bridge, altium_sim):
-    """The closing edge, all the way to the far end.
-
-    fp_poly stores a closed area WITHOUT repeating the final vertex, so
-    the closure survives only as the model's `closed` flag. Walking
-    consecutive pairs alone drew every edge except the one back to the
-    start: 6028 polygons across 3626 footprints in the installed corpus,
-    each with a notch in an outline meant to be sealed. That fix had
-    unit tests and no round trip.
-    """
-    from eda_agent.libimport.easyeda.altium import build_altium_plan
-    from eda_agent.libimport.easyeda.document import EasyEdaComponent
-    from eda_agent.libimport.kicad.reader import read_kicad_footprint
-
-    mod = """(footprint "TRI" (version 20251024) (layer "F.Cu")
-      (fp_poly (pts (xy 0 0) (xy 2 0) (xy 1 2) (xy 0 0))
-        (stroke (width 0.12) (type solid)) (fill none) (layer "F.SilkS"))
-      (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu")))"""
-    comp = read_kicad_footprint(mod)
-    plan = build_altium_plan(
-        EasyEdaComponent(mpn="TRI", footprint=comp.footprint), "T.SchLib", "T.PcbLib"
-    )
-    step = next(s for s in plan["steps"] if s["tool"] == "lib_add_footprint_tracks")
-
-    reply = _add_tracks(e2e_bridge, step["args"]["tracks"])
-    assert reply["added"] == 3, "a triangle needs three edges, not two"
-
-    # Every vertex must be both a start and an end, which is what makes
-    # the outline a loop rather than an open run.
-    starts = {(t["x1"], t["y1"]) for t in altium_sim.lib_tracks}
-    ends = {(t["x2"], t["y2"]) for t in altium_sim.lib_tracks}
-    assert starts == ends, f"outline not closed: {starts} vs {ends}"
-
-
-def test_a_filled_polygon_arrives_as_a_region():
-    """(fill solid) is a filled area, placed as a region with every
-    vertex; an outline-only polygon stays an outline (above)."""
-    from eda_agent.libimport.easyeda.altium import build_altium_plan
-    from eda_agent.libimport.easyeda.document import EasyEdaComponent
-    from eda_agent.libimport.kicad.reader import read_kicad_footprint
-
-    mod = """(footprint "TRI" (version 20251024) (layer "F.Cu")
-      (fp_poly (pts (xy 0 0) (xy 2 0) (xy 1 2))
-        (stroke (width 0.12) (type solid)) (fill solid) (layer "F.SilkS"))
-      (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu")))"""
-    comp = read_kicad_footprint(mod)
-    plan = build_altium_plan(
-        EasyEdaComponent(mpn="TRI", footprint=comp.footprint), "T.SchLib", "T.PcbLib"
-    )
-    [step] = [s for s in plan["steps"] if s["tool"] == "lib_add_footprint_regions"]
-    [region] = step["args"]["regions"]
-    assert region["layer"] == "TopOverlay" and len(region["points"]) == 3
 
 
 def test_silkscreen_art_does_not_land_on_copper(e2e_bridge, altium_sim):

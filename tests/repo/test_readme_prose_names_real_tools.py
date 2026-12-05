@@ -71,7 +71,6 @@ _FAMILIES = (
 #: with what it actually is, so the list cannot quietly absorb a real
 #: mistake.
 NOT_TOOLS: dict[str, str] = {
-    "kicad_local": "a part provider id, listed in the provider table",
     "part_count": "a parameter of lib_create_symbol",
     "pcb_only": "a reply field of the schematic/PCB comparison",
     "sch_only": "a reply field of the schematic/PCB comparison",

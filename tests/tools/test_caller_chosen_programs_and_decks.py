@@ -13,14 +13,12 @@ the deck and in every file it includes.
 from __future__ import annotations
 
 import asyncio
-import os
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from eda_agent.convert.altium_kicad import pipeline
 from eda_agent.sim import deck_runner, ngspice
 from tests.platform_marks import windows_only
 from tests.support import fake_mcp_into
@@ -38,56 +36,6 @@ _PROBE = (
 # --- kicad_cli ---------------------------------------------------------------
 
 
-def test_only_a_kicad_cli_on_a_local_drive_is_taken(tmp_path):
-    good = tmp_path / "kicad-cli.exe"
-    good.write_text("")
-    other = tmp_path / "cmd.exe"
-    other.write_text("")
-    assert pipeline.kicad_cli_refusal(str(good)) == ""
-    assert pipeline.find_kicad_cli(str(good)) == os.path.realpath(good)
-    assert "kicad-cli.exe" in pipeline.kicad_cli_refusal(str(other))
-    assert pipeline.find_kicad_cli(str(other)) == ""
-    assert "does not exist" in pipeline.kicad_cli_refusal(str(tmp_path / "x" / "kicad-cli.exe"))
-    assert pipeline.kicad_cli_refusal("") == ""
-
-
-@pytest.mark.parametrize(
-    "share", [B * 2 + "host" + B + "s" + B + "kicad-cli.exe", "//host/s/kicad-cli.exe"]
-)
-def test_a_share_is_refused_before_anything_looks_at_it(monkeypatch, share):
-    def touched(*a, **k):
-        raise AssertionError("the path was resolved")
-
-    monkeypatch.setattr(pipeline.os.path, "realpath", touched)
-    monkeypatch.setattr(pipeline.os.path, "isfile", touched)
-    assert "network" in pipeline.kicad_cli_refusal(share)
-
-
-def test_a_mapped_network_drive_is_refused(monkeypatch, tmp_path):
-    good = tmp_path / "kicad-cli.exe"
-    good.write_text("")
-    monkeypatch.setattr(pipeline, "_on_network", lambda p: True)
-    assert "network" in pipeline.kicad_cli_refusal(str(good))
-
-
-def test_a_link_named_kicad_cli_is_judged_by_its_target(tmp_path):
-    target = tmp_path / "calc.exe"
-    target.write_text("")
-    link = tmp_path / "kicad-cli.exe"
-    try:
-        link.symlink_to(target)
-    except OSError:
-        pytest.skip("this account cannot make links")
-    assert "calc.exe" in pipeline.kicad_cli_refusal(str(link))
-
-
-def test_the_conversion_stops_at_a_refused_kicad_cli(tmp_path):
-    report = pipeline.convert(
-        str(tmp_path / "P.PrjPcb"), str(tmp_path / "out"), kicad_cli=str(tmp_path / "cmd.exe")
-    )
-    assert report["ok"] is False and "kicad-cli.exe" in report["reason"]
-
-
 def _convert_tools(monkeypatch):
     from eda_agent.tools import convert
 
@@ -102,21 +50,6 @@ def _convert_tools(monkeypatch):
 
     convert.register_convert_tools(Mcp())
     return tools
-
-
-def test_both_convert_tools_refuse_before_touching_altium(monkeypatch, tmp_path):
-    tools = _convert_tools(monkeypatch)
-    bad = str(tmp_path / "cmd.exe")
-    out = asyncio.run(tools["proj_convert_to_kicad"](output_dir=str(tmp_path / "o"), kicad_cli=bad))
-    assert out["ok"] is False and "kicad-cli.exe" in out["reason"]
-    out = asyncio.run(
-        tools["proj_import_from_kicad"](
-            kicad_project=str(tmp_path / "p.kicad_pro"),
-            output_dir=str(tmp_path / "o"),
-            kicad_cli=bad,
-        )
-    )
-    assert out["ok"] is False and "kicad-cli.exe" in out["reason"]
 
 
 # --- .control blocks -----------------------------------------------------------

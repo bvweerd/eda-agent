@@ -23,7 +23,6 @@ from .audit import register_audit_tools
 from .board_checks import register_board_check_tools
 from .calc import register_physics_calc_tools
 from .conventions import register_convention_tools
-from .convert import register_convert_tools
 from .design import register_design_tools
 from .eda import register_eda_tools
 from .footprint import register_footprint_tools
@@ -61,7 +60,6 @@ def register_all_tools(mcp):
     register_uiauto_tools(mcp)
     register_application_tools(mcp)
     register_project_tools(mcp)
-    register_convert_tools(mcp)
     register_library_tools(mcp)
     register_ipc_batch_tools(mcp)
     register_generic_tools(mcp)
@@ -163,7 +161,6 @@ __all__ = [
     "register_audit_tools",
     "register_board_check_tools",
     "register_convention_tools",
-    "register_convert_tools",
     "register_design_tools",
     "register_eda_tools",
     "register_footprint_tools",

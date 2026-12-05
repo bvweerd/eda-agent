@@ -2,11 +2,9 @@
 # Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """Turn a :class:`FootprintModel` into what Altium's calls take.
 
-Pure data, no bridge. The package footprint tools in ``tools/library.py``
-send what these functions return, and
-``core/kicad_footprint.py`` writes the KiCad file from the same model, so
-every coordinate can be checked offline before anything reaches an
-editor.
+Pure data, no bridge. The package footprint tools in ``tools/library``
+send what these functions return, so every coordinate can be checked
+offline before anything reaches the editor.
 
 * :func:`model_from_package` reads the caller's package description and
   builds the model, refusing a bad description with the spec's own text.
@@ -16,7 +14,7 @@ editor.
 * :func:`altium_plan` / :func:`verify_altium_readback` are the Altium
   emitter and the check of what ``library.get_pad_geometry`` reads back.
 
-Lengths stay in millimetres for Altium and KiCad. Altium takes them with
+Lengths stay in millimetres. Altium takes them with
 ``units="mm"`` on the existing library calls, through the same
 ``format_length`` path the units work uses, so nothing is rounded to a
 mil on the way.

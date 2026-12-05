@@ -143,7 +143,6 @@ def register_parts_tools(mcp):
     async def part_fetch(
         part_id: str,
         provider: str = "",
-        download_dir: str = "",
     ) -> dict[str, Any]:
         """Fetch one part's detail, by the ``ref`` a search returned.
 
@@ -151,14 +150,9 @@ def register_parts_tools(mcp):
         with no ``provider`` and no known prefix is refused, never
         guessed; ``provider`` wins over a prefix.
 
-        ``download_dir`` also writes the provider's library files there.
-        A downloaded KiCad file in a newer format than the local KiCad
-        reads comes back with a ``*_warning`` entry.
-
         Returns the provider's own detail plus a normalised summary
         (mpn, manufacturer, datasheet, provenance, license) where the
-        provider supplies one, and ``files`` when a download was asked
-        for.
+        provider supplies one.
         """
         from eda_agent.libimport.providers import (
             ProviderError,
@@ -220,17 +214,4 @@ def register_parts_tools(mcp):
         }
         result.update(_fit_detail(detail, source.name, part_id))
 
-        if download_dir:
-            download = getattr(source, "download", None)
-            if not callable(download):
-                result["files"] = {}
-                result["download_note"] = f"{source.name} offers no downloadable files"
-            else:
-                try:
-                    result["files"] = download(part_id, download_dir)
-                except (ProviderError, OSError) as exc:
-                    # The detail already succeeded; report the download
-                    # failure without discarding what did work.
-                    result["files"] = {}
-                    result["download_error"] = str(exc)
         return result

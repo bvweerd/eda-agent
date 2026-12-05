@@ -176,7 +176,6 @@ _SIMULATOR_TOOLS = frozenset(
         "proj_get_nets",
         "proj_get_parameters",
         "proj_get_stats",
-        "proj_import_from_kicad",
         "proj_list_documents",
         "proj_list_open",
         "proj_list_variants",
@@ -190,7 +189,7 @@ _SIMULATOR_TOOLS = frozenset(
         "sch_tidy_port_references",
     }
 )
-# "parts" queries part providers (registries, local KiCad libraries)
+# "parts" queries part providers (catalogues, EasyEDA/LCSC, local libraries)
 # and never touches the Altium bridge, so it works with no Altium
 # running, which is what "offline" means here.
 _OFFLINE_CATEGORIES = frozenset({"routing", "meta", "parts"})
@@ -350,13 +349,6 @@ INTERACTION_OVERRIDES = {
     # Reads a database library's declared tables and fields. The lib_ prefix
     # does not make that clear to the classifier; it writes nothing.
     "lib_dblib_info": READONLY,
-    # part_fetch writes library files when given download_dir. The
-    # "parts" category is offline, and offline falls back to READONLY,
-    # which would advertise a tool that touches the filesystem as
-    # read-only. Every other file-writing tool here (lib_easyeda_import,
-    # lib_extract_cse_zip, proj_export_pdf, pcb_render_svg) is SILENT,
-    # so match them. part_search never writes and stays readonly.
-    "part_fetch": SILENT,
     # Writes the downloaded PDF and its sidecar into the workspace cache.
     # Filed under parts, which is offline and so falls back to READONLY;
     # a tool that writes files is SILENT here, as part_fetch is.

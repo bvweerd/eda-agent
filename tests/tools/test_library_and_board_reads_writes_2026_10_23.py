@@ -110,12 +110,6 @@ def test_every_pad_shape_reader_knows_a_custom_pad():
     assert readers >= 8
 
 
-def test_a_custom_pad_exported_to_kicad_is_named(monkeypatch):
-    from eda_agent.export.kicad_footprint import _pad_shape
-
-    assert _pad_shape("custom") == "rect"
-
-
 # -- #105: the paste flag on Altium 25 -----------------------------------------
 
 

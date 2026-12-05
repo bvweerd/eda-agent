@@ -39,8 +39,7 @@ In scope:
 
 Out of scope:
 
-- Vulnerabilities in Altium Designer or KiCad themselves:
-  report those to their makers
+- Vulnerabilities in Altium Designer itself: report those to Altium
 - Vulnerabilities in upstream Python packages: report those to the
   package maintainers (we will bump pins once a fix is available)
 - Issues that require an attacker who already has interactive access
@@ -82,12 +81,6 @@ What that text can reach in turn is bounded deliberately:
   (`RunScript`, `RunScriptFile`, `RunScriptText`). Those run arbitrary
   script code inside Altium, which would turn any text read out of a
   design file into executable input. Every other process still runs.
-- `kicad_cli` passes arguments only to `kicad-cli`; it cannot invoke
-  another program. `proj_import_from_kicad` and `proj_convert_to_kicad`
-  take a `kicad_cli` path and run it, and `kicad.exe` and `python.exe`
-  beside it, so they accept only a file named `kicad-cli.exe` on a local
-  drive, also after links are followed. A UNC path or a mapped network
-  drive is refused.
 - `design_simulate_deck` screens a deck before it runs: `.ferret` is
   refused; `.include`/`.lib` must name a bare file or one inside the run
   folder, the workspace or `EDA_AGENT_SPICE_MODEL_DIRS`, and such files

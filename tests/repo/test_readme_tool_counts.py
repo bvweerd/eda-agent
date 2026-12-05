@@ -267,7 +267,7 @@ def test_every_tool_named_in_the_readme_exists():
 def test_a_table_outside_a_catalog_section_is_not_read_as_tools():
     """Rows elsewhere have the same shape and must stay out of scope.
 
-    The part providers (easyeda, kicad_local, partreel) are written as
+    The part providers (easyeda, digikey, mouser) are written as
     a table of backticked names, identical in shape to a tool row.
     Counting them would fail the check above on correct documentation,
     and the obvious fix would be an allowlist that then hides a
@@ -286,7 +286,7 @@ def test_a_table_outside_a_catalog_section_is_not_read_as_tools():
         "\n"
         "## Part sourcing\n"
         "| `easyeda` | a provider, not a tool |\n"
-        "| `partreel` | also a provider |\n"
+        "| `mouser` | also a provider |\n"
     )
     assert set(named) == {"pcb_get_nets", "pcb_place_via"}, named
     assert named["pcb_get_nets"] == "PCB"
@@ -295,7 +295,7 @@ def test_a_table_outside_a_catalog_section_is_not_read_as_tools():
 def test_the_real_provider_table_is_still_out_of_scope():
     """And the same holds for the README as it is actually written."""
     named = _tools_named_in_catalog_sections()
-    for provider in ("easyeda", "kicad_local", "partreel"):
+    for provider in ("easyeda", "digikey", "mouser"):
         assert provider not in named, (
             f"{provider} is a part provider, not a tool, but it was picked up as one"
         )

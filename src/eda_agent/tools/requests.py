@@ -246,24 +246,6 @@ BUILT_IN: tuple[Request, ...] = (
         ),
         tools=("proj_get_board_info", "pcb_get_components", "proj_get_nets"),
     ),
-    Request(
-        name="convert_to_kicad",
-        title="Convert to KiCad",
-        description="A KiCad copy of the open Altium project, for sharing or review, checked pin by pin.",
-        text=(
-            "Convert the open Altium project into a KiCad project in {folder}. "
-            "Report what each step did and whether the schematic, the board and "
-            "Altium's own netlist still put the same pins together. Then list "
-            "what is left for me: the ERC and DRC findings by kind and the "
-            "rules that were not ported. Do not change the Altium project."
-        ),
-        tools=("proj_convert_to_kicad",),
-        arguments=(
-            Argument(
-                "folder", "An empty folder for the KiCad project, for example D:/Work/Board_KiCad"
-            ),
-        ),
-    ),
 )
 
 

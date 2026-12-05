@@ -99,8 +99,8 @@ def _catalog_names() -> list[str]:
 
     Scoped to sections whose header carries a ``(N tools)`` count,
     because other tables in the README have a name-shaped first column
-    too: the part-provider table lists ``easyeda``, ``kicad_local`` and
-    ``partreel``, which are providers rather than tools. The existing
+    too: the part-provider table lists ``easyeda``, ``digikey`` and
+    ``mouser``, which are providers rather than tools. The existing
     count guard scopes the same way for the same reason.
     """
     names: list[str] = []

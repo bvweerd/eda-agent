@@ -36,15 +36,6 @@ from tests.support import REPO
 MM_PER_MIL_EXACT = 0.0254
 
 
-def test_the_exporters_convert_mils_to_mm():
-    from eda_agent.export.kicad_footprint import _mm as footprint_mm
-    from eda_agent.libimport.easyeda.kicad import _mm as easyeda_mm
-
-    for mils, expected_mm in [(1000, 25.4), (100, 2.54), (0, 0.0), (39.37007874, 1.0)]:
-        assert footprint_mm(mils) == pytest.approx(expected_mm, abs=1e-6)
-        assert easyeda_mm(mils) == pytest.approx(expected_mm, abs=1e-6)
-
-
 def test_the_stackup_column_converts_the_same_way():
     from eda_agent.export.stackup_csv import _mm as stackup_mm
 
@@ -63,33 +54,6 @@ def test_the_drc_parser_converts_mm_back_to_mils():
     # A value already in mils passes through untouched.
     assert _to_mils(10.0, "mil") == 10.0
     assert _to_mils(10.0, "MIL") == 10.0
-
-
-def test_a_round_trip_returns_the_original():
-    """Catches a factor that is self-consistently wrong in both halves."""
-    from eda_agent.export.kicad_footprint import _mm
-    from eda_agent.route.repair import _to_mils
-
-    for mils in (1.0, 62.0, 1000.0, 3937.0):
-        assert _to_mils(_mm(mils), "mm") == pytest.approx(mils, rel=1e-9)
-
-
-def test_every_declared_factor_is_the_exact_one():
-    """Named constants, checked as well, so a divergence names itself."""
-    from eda_agent.export.kicad_footprint import MM_PER_MIL as a
-    from eda_agent.export.stackup_csv import MM_PER_MIL as b
-    from eda_agent.libimport.easyeda.kicad import _MIL_TO_MM as c
-
-    for name, value in [
-        ("export.kicad_footprint.MM_PER_MIL", a),
-        ("export.stackup_csv.MM_PER_MIL", b),
-        ("libimport.easyeda.kicad._MIL_TO_MM", c),
-    ]:
-        assert value == MM_PER_MIL_EXACT, (
-            f"{name} is {value}, not {MM_PER_MIL_EXACT}. An inch is "
-            "exactly 25.4 mm; this factor is a definition, not a "
-            "measurement."
-        )
 
 
 def test_the_copper_thickness_factor_is_defined_only_in_units():

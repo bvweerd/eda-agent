@@ -44,9 +44,6 @@ from eda_agent.libimport.providers.distributors import (
     TmeProvider,
 )
 from eda_agent.libimport.providers.easyeda import EasyEdaProvider
-from eda_agent.libimport.providers.kicad_local import KicadLocalProvider
-from eda_agent.libimport.providers.partreel import PartReelProvider
-from eda_agent.libimport.providers.public_libraries import PublicLibrariesProvider
 
 __all__ = [
     "PartHit",
@@ -72,11 +69,8 @@ _ALL: tuple = (
     DigiKeyProvider,
     EasyEdaProvider,
     Element14Provider,
-    KicadLocalProvider,
     MouserProvider,
     NexarProvider,
-    PartReelProvider,
-    PublicLibrariesProvider,
     TmeProvider,
 )
 
@@ -159,7 +153,7 @@ def _describe(hit: PartHit, provider: Any) -> dict[str, Any]:
 
     A hit on its own says nothing about whether it can be used: the
     formats live on the provider, so a caller reading only the result
-    could not tell that a KiCad-format part is usable on Altium. The
+    could not tell whether a part's format is usable on Altium. The
     answer is derived from ALTIUM_CONVERTIBLE_FORMATS, the same constant
     that gates a provider's ``usable_in`` claim, so a format with no
     converter can never be advertised as importable.
@@ -222,8 +216,7 @@ def _correlate(hits: list[PartHit]) -> list[dict[str, Any]]:
                 # state provenance and a license where a symbol library
                 # states neither, and that difference is the useful signal.
                 # NOTE these come from the SEARCH hit. A provider whose
-                # index is thinner than its detail endpoint (PartReel states
-                # a license on fetch but not in the index) shows blank here,
+                # index is thinner than its detail endpoint shows blank here,
                 # and blank means "not stated in the index", not "none".
                 "provenance": hit.provenance,
                 "license": hit.license,

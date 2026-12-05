@@ -3,7 +3,7 @@
 """Pure file-format exporters (no Altium / bridge dependency).
 
 Each module here turns already-structured design data into a conventional
-on-disk report format (CSV stackup, KiCad footprint, ...). Keeping the
+on-disk report format (CSV stackup, ...). Keeping the
 formatting pure makes it unit-testable offline; the MCP tool layer fetches
 the data over the bridge and hands it to these functions.
 """

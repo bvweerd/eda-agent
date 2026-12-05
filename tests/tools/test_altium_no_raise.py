@@ -82,7 +82,6 @@ _TOOLS = _registered()
 #: validation. Each is named with the reason it is set aside.
 _SET_ASIDE = {
     # Spawns kicad-cli / external processes with the given arguments.
-    "lib_kicad_import": "invokes converters on the given path",
     "lib_easyeda_import": "reaches the network or reads the given file",
     "lib_extract_cse_zip": "reads and extracts the given archive",
     "lib_inspect_cse_zip": "reads the given archive",
