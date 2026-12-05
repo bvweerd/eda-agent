@@ -216,11 +216,12 @@ def build_server_instructions(toolset: str = DEFAULT_TOOLSET) -> str:
     items = (
         "ONE CALL FOR MANY. Nearly every tool takes items: a list of its own\n"
         "arguments, one dict per item; arguments beside it apply to all.\n"
-        "Twenty arcs or ten pin renames are one call and one undo step in\n"
-        "Altium (up to 200 items a request). The reply gives each item's\n"
-        "result in order and which failed; items before a failure stay\n"
-        "applied. A plural tool (pcb_place_arcs) takes its list directly.\n"
-        "A single call works as it always has.\n"
+        "Up to 200 items are one call and one undo step in Altium. The\n"
+        "reply gives each item's result in order; items before a failure\n"
+        "stay applied. A plural tool (pcb_place_arcs) takes a list directly.\n"
+        "\n"
+        "TABLES. Five or more records in a reply come as {columns, rows}:\n"
+        "each row is one record's values in column order (null: absent).\n"
         "\n"
         "NO SERVER OF YOUR OWN. Call these tools through this connection.\n"
         "A script that starts eda-agent as its own MCP server is refused;\n"
@@ -248,6 +249,38 @@ def build_server_instructions(toolset: str = DEFAULT_TOOLSET) -> str:
 
 
 SERVER_INSTRUCTIONS = build_server_instructions(ACTIVE_TOOLSET)
+
+
+def tabulate_result(result):
+    """A tool result with its long record lists as tables (tables.py):
+    the structured copy and the JSON text copy alike."""
+    import json
+
+    from .tables import tabulate
+
+    blocks, structured = result if isinstance(result, tuple) else (result, None)
+    if isinstance(structured, dict):
+        structured = tabulate(structured)
+    if isinstance(blocks, list):
+        out = []
+        for block in blocks:
+            text = getattr(block, "text", None)
+            if isinstance(text, str) and text[:1] in ("{", "["):
+                try:
+                    body = json.loads(text)
+                except ValueError:
+                    body = None
+                if body is not None:
+                    block = block.model_copy(
+                        update={
+                            "text": json.dumps(
+                                tabulate(body), separators=(",", ":"), ensure_ascii=False
+                            )
+                        }
+                    )
+            out.append(block)
+        blocks = out
+    return (blocks, structured) if isinstance(result, tuple) else blocks
 
 
 def compact_text_blocks(blocks):
@@ -715,6 +748,9 @@ class _CompactFastMCP(FastMCP):
             news = None
         if news:
             result = add_update_notice(result, news)
+        if outermost:
+            # Only the client's copy: a tool calling another reads dicts.
+            result = tabulate_result(result)
         if isinstance(result, tuple):
             result = (compact_text_blocks(result[0]), result[1])
         elif isinstance(result, list):

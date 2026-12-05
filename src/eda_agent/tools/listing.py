@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """What the tool listing sends: each tool's schema and description, made small.
 
 The listing goes to the client before every session, so every character

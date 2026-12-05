@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 George Saliba <george.saliba@salitronic.com>
 """The tool listing is made small without losing what a call needs."""
 
 from __future__ import annotations
