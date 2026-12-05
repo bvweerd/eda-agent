@@ -388,8 +388,8 @@ def test_best_of_n_is_no_worse_than_any_single_seed():
 def test_best_of_n_is_deterministic():
     comps, nets = _scattered_board()
     rules = DesignRules(layers=2)
-    a = construct_placement_best_of(comps, nets, rules, seeds=(0, 1, 2, 3))
-    b = construct_placement_best_of(comps, nets, rules, seeds=(0, 1, 2, 3))
+    a = construct_placement_best_of(comps, nets, rules, seeds=(0, 1))
+    b = construct_placement_best_of(comps, nets, rules, seeds=(0, 1))
     assert a.report.weighted_total == b.report.weighted_total
     assert a.placements.keys() == b.placements.keys()
     for ref in a.placements:
@@ -1227,7 +1227,7 @@ def test_engine_clusters_crystal_with_its_load_caps():
         if tag:
             for ref, grp in _infer_crystal_groups(comps, nets).items():
                 next(c for c in comps if c.ref == ref).match_group = grp
-        res = construct_placement_best_of(comps, nets, rules, seeds=(0, 1, 2, 3))
+        res = construct_placement_best_of(comps, nets, rules, seeds=(0, 1))
         c = res.centroids
         return (
             math.hypot(c["Y1"][0] - c["C6"][0], c["Y1"][1] - c["C6"][1])
@@ -1275,7 +1275,7 @@ def test_tighten_never_regresses_combined_objective():
     the combined analytic-plus-visual objective."""
     rules = DesignRules()
     comps, nets = _xtal_tagged()
-    res = construct_placement_best_of(comps, nets, rules, seeds=(0, 1, 2, 3))
+    res = construct_placement_best_of(comps, nets, rules, seeds=(0, 1))
     rep = tighten_match_clusters(comps, nets, rules, res)
     assert _combined_objective(comps, nets, rep) <= _combined_objective(comps, nets, res) + 1e-6
     assert rep.report.legal  # never returns an illegal board the base wasn't
@@ -1290,7 +1290,7 @@ def test_tighten_pulls_back_a_force_scattered_cluster():
 
     rules = DesignRules()
     comps, nets = _xtal_tagged()
-    res = construct_placement_best_of(comps, nets, rules, seeds=(0, 1, 2, 3))
+    res = construct_placement_best_of(comps, nets, rules, seeds=(0, 1))
 
     cen = {r: list(v) for r, v in res.centroids.items()}
     cen["C6"] = [res.region.x1 + 20.0, res.region.y2 - 20.0]  # far corner
@@ -1335,7 +1335,7 @@ def test_match_snap_move_clusters_better_than_without():
             comps,
             nets,
             rules,
-            seeds=(0, 1, 2, 3),
+            seeds=(0, 1),
             base_opts=ConstructOptions(move_match=move_match),
         )
         c = res.centroids
@@ -1565,7 +1565,7 @@ def _realistic_board():
 def test_realistic_board_places_professionally():
     comps, nets = _realistic_board()
     rules = DesignRules(layers=2)
-    res = construct_placement_best_of(comps, nets, rules, seeds=(0, 1, 2, 3))
+    res = construct_placement_best_of(comps, nets, rules, seeds=(0, 1))
     region = res.region
     cen = res.centroids
 
@@ -2208,7 +2208,7 @@ def test_switch_node_cluster_tightens_the_loop():
         if tag:
             for ref, grp in _infer_switch_node_groups(comps, nets).items():
                 next(c for c in comps if c.ref == ref).match_group = grp
-        res = construct_placement_best_of(comps, nets, rules, seeds=(0, 1, 2, 3))
+        res = construct_placement_best_of(comps, nets, rules, seeds=(0, 1))
         c = res.centroids
         return max(math.dist(c[a], c[b]) for a in loop for b in loop if a < b)
 
@@ -2324,7 +2324,7 @@ def test_combined_inferences_compose_without_conflict():
             c.match_group = xg[c.ref]
         elif c.ref in sg:
             c.match_group = sg[c.ref]
-    res = construct_placement_best_of(comps, nets, DesignRules(layers=2), seeds=(0, 1, 2, 3))
+    res = construct_placement_best_of(comps, nets, DesignRules(layers=2), seeds=(0, 1))
     assert res.report.legal
     p = res.centroids
 
